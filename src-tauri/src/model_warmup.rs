@@ -8,7 +8,9 @@
 //! The request runs on its own, never holds up the recording, and its errors
 //! only go to the log.
 
-use crate::settings::{AppSettings, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID};
+use crate::settings::{
+    AppSettings, PostProcessMode, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID,
+};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -75,11 +77,14 @@ pub fn warmup_system(settings: &AppSettings) -> Option<String> {
 }
 
 /// The warm-up a dictation needs: one when it post-processes (`post_process`,
-/// as its profile's mode expects, `dictation_start::plan_start`) and the
-/// profile may (not "never") with a provider on this computer that has a
-/// model.
+/// as its profile's mode expects, `dictation_start::plan_start`) or may still
+/// (the mode "only with an instruction key": the key may come during the
+/// recording; user, 2026-11-28), and the profile may (not "never"), with a
+/// provider on this computer that has a model.
 pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> {
-    if !post_process || !settings.post_process_mode.allows() {
+    let may_post_process =
+        post_process || settings.post_process_mode == PostProcessMode::WithInstructionKey;
+    if !may_post_process || !settings.post_process_mode.allows() {
         return None;
     }
     let provider = settings.active_post_process_provider()?;
@@ -226,6 +231,20 @@ mod tests {
         let mut switched_off = settings;
         switched_off.post_process_mode = crate::settings::PostProcessMode::Never;
         assert!(warmup_for(&switched_off, true).is_none());
+    }
+
+    #[test]
+    fn a_dictation_that_may_get_an_instruction_warms_up_at_its_start() {
+        // "Only with an instruction key" (user, 2026-11-28): the start plans
+        // no post-processing, but an instruction key may still come, so a
+        // model on this computer loads while the user speaks.
+        let mut settings = custom_settings("http://localhost:11434/v1", "gemma4:12b");
+        settings.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
+        let warmup = warmup_for(&settings, false).expect("a warm-up at the start");
+        assert_eq!(warmup.model, "gemma4:12b");
+
+        settings.post_process_mode = crate::settings::PostProcessMode::Never;
+        assert!(warmup_for(&settings, false).is_none());
     }
 
     #[test]
