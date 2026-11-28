@@ -1223,6 +1223,7 @@ pub async fn send_warmup(
     provider: &PostProcessProvider,
     api_key: &str,
     model: &str,
+    system: Option<&str>,
     time_limit: Duration,
 ) -> Result<(), String> {
     // DanyWhere: through ChatGPT's plan a request would cost plan usage
@@ -1243,11 +1244,32 @@ pub async fn send_warmup(
         format!("{}/chat/completions", base_url)
     };
     // The same body suits both formats: one short message, one token back.
-    let body = serde_json::json!({
-        "model": model,
-        "max_tokens": 1,
-        "messages": [{ "role": "user", "content": "Hi" }],
-    });
+    // DanyWhere: with the start of the system prompt (`model_warmup`), so a
+    // server that keeps its prompt cache reads it now, not after the
+    // recording; Anthropic's format takes it as its own field.
+    let body = match system {
+        Some(system) if provider.api_format == PostProcessApiFormat::Anthropic => {
+            serde_json::json!({
+                "model": model,
+                "max_tokens": 1,
+                "system": system,
+                "messages": [{ "role": "user", "content": "Hi" }],
+            })
+        }
+        Some(system) => serde_json::json!({
+            "model": model,
+            "max_tokens": 1,
+            "messages": [
+                { "role": "system", "content": system },
+                { "role": "user", "content": "Hi" },
+            ],
+        }),
+        None => serde_json::json!({
+            "model": model,
+            "max_tokens": 1,
+            "messages": [{ "role": "user", "content": "Hi" }],
+        }),
+    };
     let client = create_client(provider, api_key)?;
     let response = client
         .post(&url)
@@ -2121,6 +2143,7 @@ mod tests {
             &provider("custom", &base_url),
             "",
             "gemma4:12b",
+            None,
             Duration::from_secs(5),
         )
         .await;
@@ -2139,6 +2162,7 @@ mod tests {
             &anthropic_format_provider(&base_url),
             "",
             "local-model",
+            None,
             Duration::from_secs(5),
         )
         .await;
@@ -2280,6 +2304,7 @@ mod tests {
             &provider("custom", &base_url),
             "",
             "missing",
+            None,
             Duration::from_secs(5),
         )
         .await;
@@ -2605,6 +2630,7 @@ mod tests {
             &plan_provider(&base_url),
             "",
             "gpt-6.2-sol",
+            None,
             Duration::from_secs(5),
         )
         .await;
@@ -2865,9 +2891,92 @@ mod tests {
         assert!(error.contains("not set up"), "{error}");
     }
 
+    /// Answers one request with 200 and hands back what was sent.
+    async fn capture_one_request() -> (String, tokio::task::JoinHandle<String>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let handle = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut received = Vec::new();
+            let mut buffer = [0_u8; 4096];
+            loop {
+                let read = stream.read(&mut buffer).await.unwrap();
+                received.extend_from_slice(&buffer[..read]);
+                let text = String::from_utf8_lossy(&received).to_string();
+                if let Some(head_end) = text.find("\r\n\r\n") {
+                    let length = text[..head_end]
+                        .lines()
+                        .find_map(|line| {
+                            line.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(|value| value.trim().parse::<usize>().unwrap_or(0))
+                        })
+                        .unwrap_or(0);
+                    if received.len() >= head_end + 4 + length || read == 0 {
+                        break;
+                    }
+                }
+                if read == 0 {
+                    break;
+                }
+            }
+            let body = "{}";
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(response.as_bytes()).await.unwrap();
+            String::from_utf8_lossy(&received).to_string()
+        });
+        (format!("http://{address}/v1"), handle)
+    }
+
+    #[tokio::test]
+    async fn the_warm_up_sends_the_start_of_the_system_prompt() {
+        let (base_url, request) = capture_one_request().await;
+        send_warmup(
+            &provider("custom", &base_url),
+            "",
+            "gemma4:12b",
+            Some("You process the output of a speech recognition system."),
+            Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
+        let request = request.await.unwrap();
+        let body: Value = serde_json::from_str(&request[request.find("\r\n\r\n").unwrap() + 4..])
+            .expect("a JSON body");
+        assert_eq!(body["max_tokens"], 1);
+        assert_eq!(body["messages"][0]["role"], "system");
+        assert_eq!(
+            body["messages"][0]["content"],
+            "You process the output of a speech recognition system."
+        );
+        assert_eq!(body["messages"][1]["role"], "user");
+    }
+
+    #[tokio::test]
+    async fn a_warm_up_without_a_prompt_stays_one_short_message() {
+        let (base_url, request) = capture_one_request().await;
+        send_warmup(&provider("custom", &base_url), "", "gemma4:12b", None, Duration::from_secs(5))
+            .await
+            .unwrap();
+        let request = request.await.unwrap();
+        let body: Value = serde_json::from_str(&request[request.find("\r\n\r\n").unwrap() + 4..])
+            .expect("a JSON body");
+        assert_eq!(body["messages"].as_array().unwrap().len(), 1);
+        assert_eq!(body["messages"][0]["content"], "Hi");
+    }
+
     #[tokio::test]
     async fn the_warm_up_of_the_local_model_goes_through_its_server() {
-        let error = send_warmup(&local_provider(), "", "gemma-4-12b", Duration::from_secs(1))
+        let error = send_warmup(
+            &local_provider(),
+            "",
+            "gemma-4-12b",
+            None,
+            Duration::from_secs(1),
+        )
             .await
             .unwrap_err();
         assert!(error.contains("not set up"), "{error}");

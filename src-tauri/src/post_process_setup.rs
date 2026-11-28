@@ -800,7 +800,7 @@ pub async fn check_key(
     let recommended = recommended_model(&provider.id, &models);
     if OPEN_MODEL_LISTS.contains(&provider.id.as_str()) {
         if let Some(model) = &recommended {
-            crate::llm_client::send_warmup(&provider, api_key, model, limit)
+            crate::llm_client::send_warmup(&provider, api_key, model, None, limit)
                 .await
                 .map_err(|error| refused(&error))?;
         }

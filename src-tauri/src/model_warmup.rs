@@ -47,6 +47,31 @@ pub struct Warmup {
     pub provider: PostProcessProvider,
     pub model: String,
     pub api_key: String,
+    /// DanyWhere: the fixed start of the request's system prompt
+    /// ([`warmup_system`]), so the server reads it while the user speaks.
+    pub system: Option<String>,
+}
+
+/// The fixed start of the post-processing request's system prompt for
+/// `settings`: the frame and the profile's prompts with their word lists,
+/// without the context block, the spoken instruction or a dictation's
+/// possibly misheard words, which all come after it. A server that keeps
+/// its prompt cache (llama-server, Ollama) reads it while the user speaks;
+/// on an M1 Pro that is 2.5 s for the factory prompt and 9 s for a long
+/// one of one's own (sidecar note `2026-11-28_1346_auftrag-lokales-modell`).
+/// `None` for a prompt with `${output}`, which goes without the frame.
+pub fn warmup_system(settings: &AppSettings) -> Option<String> {
+    let prompts = crate::prompt_library::requested(settings);
+    let instructions = crate::prompt_library::request_instructions(&prompts);
+    if crate::prompt_frame::uses_output_placeholder(&instructions) {
+        return None;
+    }
+    let instructions = crate::prompt_frame::with_known_terms(&instructions, settings, &[]);
+    Some(crate::prompt_frame::framed_instructions(
+        &instructions,
+        None,
+        None,
+    ))
 }
 
 /// The warm-up a dictation needs: one when it post-processes (`post_process`,
@@ -74,6 +99,7 @@ pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> 
             .get(&provider.id)
             .cloned()
             .unwrap_or_default(),
+        system: warmup_system(settings),
     })
 }
 
@@ -97,6 +123,7 @@ pub fn start(settings: &AppSettings, post_process: bool) {
             &warmup.provider,
             &warmup.api_key,
             &warmup.model,
+            warmup.system.as_deref(),
             WARMUP_TIME_LIMIT,
         )
         .await
@@ -226,6 +253,35 @@ mod tests {
     fn a_local_provider_without_a_model_is_not_warmed_up() {
         assert!(warmup_for(&custom_settings("http://localhost:11434/v1", ""), true).is_none());
         assert!(warmup_for(&custom_settings("http://localhost:11434/v1", "  "), true).is_none());
+    }
+
+    #[test]
+    fn the_warmup_carries_the_fixed_start_of_the_request() {
+        let settings = custom_settings("http://localhost:11434/v1", "gemma4:12b");
+        let warmup = warmup_for(&settings, true).expect("a warm-up");
+        let system = warmup.system.expect("the start of the system prompt");
+        assert!(system.starts_with(crate::prompt_frame::FRAME_TEXT));
+        let prompts = crate::prompt_library::requested(&settings);
+        let instructions = crate::prompt_frame::with_known_terms(
+            &crate::prompt_library::request_instructions(&prompts),
+            &settings,
+            &[],
+        );
+        // What the request sends starts with it, with or without context
+        // and a spoken instruction.
+        for (context, instruction) in [
+            (None, None),
+            (Some("<context>\nFrüher diktiert.\n</context>"), None),
+            (None, Some("Übersetze das ins Englische.")),
+            (
+                Some("<context>\nFrüher diktiert.\n</context>"),
+                Some("Mach das kürzer."),
+            ),
+        ] {
+            let request =
+                crate::prompt_frame::framed_instructions(&instructions, context, instruction);
+            assert!(request.starts_with(&system), "{context:?} {instruction:?}");
+        }
     }
 
     #[test]
