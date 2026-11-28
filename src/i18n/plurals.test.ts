@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import i18next from "i18next";
+import { LANGUAGE_METADATA } from "./languages";
 
 type Tree = { [key: string]: unknown };
 
@@ -23,6 +24,11 @@ const keys = (node: Tree, prefix = ""): string[] =>
       : [path];
   });
 const english = new Set(keys(load("en")));
+// Every language the app offers, with or without its folder: a language in
+// the picker without its texts shows English for every count.
+const offered = [...new Set([...locales, ...Object.keys(LANGUAGE_METADATA)])];
+const loadOffered = (lang: string): Tree =>
+  locales.includes(lang) ? load(lang) : {};
 
 // A counted text has all six plural forms in English, so every locale can
 // give the forms its language needs; i18next falls back to English for a
@@ -54,23 +60,30 @@ assert.deepStrictEqual(
 const i18n = i18next.createInstance();
 await i18n.init({
   resources: Object.fromEntries(
-    locales.map((lang) => [lang, { translation: load(lang) }]),
+    offered.map((lang) => [lang, { translation: loadOffered(lang) }]),
   ),
   fallbackLng: false,
   lng: "en",
 });
-const leaking: string[] = [];
-for (const lang of locales.filter((l) => l !== "en")) {
+// Per language, per counted text: how many of the counts fall back.
+const leaking: Record<string, Record<string, number>> = {};
+for (const lang of offered.filter((l) => l !== "en")) {
   for (const base of counted) {
     if (PICKED_BY_CODE.has(base)) continue;
     for (const count of [0, 1, 2, 3, 4, 5, 11, 21, 22, 25, 101, 102, 103]) {
       const text = i18n.t(base, { lng: lang, count, languages: "X" });
-      if (text === base) leaking.push(`${lang} ${base} ${count}`);
+      if (text !== base) continue;
+      leaking[lang] ??= {};
+      leaking[lang][base] = (leaking[lang][base] ?? 0) + 1;
     }
   }
 }
-assert.deepStrictEqual(leaking, [], "counted texts that fall back to English");
+assert.deepStrictEqual(
+  leaking,
+  {},
+  "counted texts that fall back to English (number of counts)",
+);
 
 console.log(
-  `plurals: ${counted.size} counted texts in ${locales.length} languages`,
+  `plurals: ${counted.size} counted texts in ${offered.length} languages`,
 );

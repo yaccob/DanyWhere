@@ -30,6 +30,7 @@ const NEWEST: Record<string, RegExp> = {
   fr: /plus récent|plus nouv/iu,
   he: /חדש\p{L}* ביותר|האחרונה/u,
   hi: /सबसे न[याएई]|नवीनतम/u,
+  hu: /legújabb|legfrissebb|legutóbbi|utolsó változat/iu,
   id: /terbaru/iu,
   it: /più recent|più nuov/iu,
   ja: /最新/u,
