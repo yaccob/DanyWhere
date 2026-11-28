@@ -3,11 +3,10 @@
 
 use crate::local_llm::{self, catalog, Unavailable};
 use crate::managers::model::{local_model_download_id, ModelManager};
-use log::error;
 use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, State};
+use tauri::State;
 
 /// Why the local model can't run here, as the frontend names it.
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
@@ -80,29 +79,17 @@ pub fn get_local_model_status(model_manager: State<'_, Arc<ModelManager>>) -> Lo
 }
 
 /// Downloads the suggested local model; returns once it is complete,
-/// cancelled or failed (progress comes as `model-download-progress`).
+/// cancelled or failed. Its events (progress, check, end) come from the
+/// model manager.
 #[tauri::command]
 #[specta::specta]
 pub async fn download_local_model(
-    app_handle: AppHandle,
     model_manager: State<'_, Arc<ModelManager>>,
 ) -> Result<(), String> {
-    let model = catalog::suggested();
-    let result = model_manager
-        .download_local_model(model)
+    model_manager
+        .download_local_model(catalog::suggested())
         .await
-        .map_err(|e| e.to_string());
-    if let Err(ref message) = result {
-        error!(
-            "Download of the local model {} failed: {}",
-            model.name, message
-        );
-        let _ = app_handle.emit(
-            "model-download-failed",
-            serde_json::json!({ "model_id": local_model_download_id(model), "error": message }),
-        );
-    }
-    result
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

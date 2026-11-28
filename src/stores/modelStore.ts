@@ -291,11 +291,6 @@ export const useModelStore = create<ModelsStore>()(
       listen<{ model_id: string; error: string }>(
         "model-download-failed",
         (event) => {
-          // DanyWhere: only the object with the error counts; a bare id
-          // (as the local model's manager also sends it) says nothing more.
-          if (typeof event.payload !== "object" || event.payload === null) {
-            return;
-          }
           const { model_id: modelId, error } = event.payload;
           set(
             produce((state) => {
