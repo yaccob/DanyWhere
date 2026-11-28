@@ -247,7 +247,9 @@ mod tests {
     #[test]
     fn the_helper_sits_in_the_app_s_helpers() {
         assert_eq!(
-            helper_path(Path::new("/Applications/DanyWhere.app/Contents/MacOS/danywhere")),
+            helper_path(Path::new(
+                "/Applications/DanyWhere.app/Contents/MacOS/danywhere"
+            )),
             Some(PathBuf::from(
                 "/Applications/DanyWhere.app/Contents/Helpers/llama-server"
             ))
@@ -341,7 +343,10 @@ mod tests {
             .await
             .unwrap();
         let spec = specs.lock().unwrap()[0].clone();
-        assert_eq!(resolved.base_url, format!("http://127.0.0.1:{}/v1", spec.port));
+        assert_eq!(
+            resolved.base_url,
+            format!("http://127.0.0.1:{}/v1", spec.port)
+        );
         assert_eq!(key, spec.api_key);
         assert_eq!(spec.model, model_path(dir.path(), &catalog::GEMMA_4_12B));
         assert_eq!(resolved.id, PROVIDER_ID);

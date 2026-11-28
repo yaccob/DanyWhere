@@ -241,9 +241,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let model = model_for(BODY);
         let (url, _) = serve(BODY).await;
-        let outcome = fetch_local_model(dir.path(), model, &url, &CancellationToken::new(), &|_| {})
-            .await
-            .unwrap();
+        let outcome =
+            fetch_local_model(dir.path(), model, &url, &CancellationToken::new(), &|_| {})
+                .await
+                .unwrap();
         assert!(matches!(outcome, HttpDownloadOutcome::Completed));
         assert!(crate::local_llm::is_downloaded(dir.path(), model));
         assert!(!partial_path(dir.path(), model).exists());
@@ -275,11 +276,15 @@ mod tests {
         let wrong: &'static [u8] = b"what the server sends instead, same length here";
         assert_eq!(wrong.len() as u64, model.size_bytes);
         let (url, _) = serve(wrong).await;
-        let result = fetch_local_model(dir.path(), model, &url, &CancellationToken::new(), &|_| {}).await;
+        let result =
+            fetch_local_model(dir.path(), model, &url, &CancellationToken::new(), &|_| {}).await;
         assert!(result.is_err());
         assert!(!crate::local_llm::is_downloaded(dir.path(), model));
         assert!(!crate::local_llm::model_path(dir.path(), model).exists());
-        assert!(!partial_path(dir.path(), model).exists(), "the bad bytes are gone");
+        assert!(
+            !partial_path(dir.path(), model).exists(),
+            "the bad bytes are gone"
+        );
     }
 
     #[tokio::test]

@@ -309,7 +309,8 @@ impl LocalServer {
         }
     }
 
-    /// Whether a server is running now (for the settings page).
+    /// Whether a server is running now.
+    #[cfg(test)]
     pub async fn is_running(&self) -> bool {
         let mut running = self.running.lock().await;
         match running.as_mut() {
@@ -328,7 +329,6 @@ impl LocalServer {
     }
 }
 
-
 /// A stand-in for llama-server: answers `/health` on the launch's port.
 #[cfg(test)]
 pub(crate) mod testing {
@@ -337,7 +337,6 @@ pub(crate) mod testing {
     use std::sync::{Arc, Mutex};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
-
 
     /// How the stand-in behaves after a launch.
     #[derive(Clone, Copy)]
@@ -503,7 +502,9 @@ mod tests {
     async fn the_start_waits_while_the_model_loads() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(3));
         let server = server(launcher, Duration::from_secs(10));
-        let endpoint = server.ensure(Path::new(BINARY), Path::new("/m/a.gguf")).await;
+        let endpoint = server
+            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .await;
         assert!(endpoint.is_ok(), "{endpoint:?}");
     }
 
@@ -512,9 +513,15 @@ mod tests {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
         let specs = launcher.specs.clone();
         let server = server(launcher, Duration::from_secs(10));
-        let endpoint = server.ensure(Path::new(BINARY), Path::new("/m/a.gguf")).await.unwrap();
+        let endpoint = server
+            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .await
+            .unwrap();
         let spec = specs.lock().unwrap()[0].clone();
-        assert_eq!(endpoint.base_url, format!("http://127.0.0.1:{}/v1", spec.port));
+        assert_eq!(
+            endpoint.base_url,
+            format!("http://127.0.0.1:{}/v1", spec.port)
+        );
         assert_eq!(endpoint.api_key, spec.api_key);
         assert_eq!(spec.binary, PathBuf::from(BINARY));
         assert_eq!(spec.model, PathBuf::from("/m/a.gguf"));
@@ -540,10 +547,19 @@ mod tests {
         let launches = launcher.launches.clone();
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
-        server.ensure(Path::new(BINARY), Path::new("/m/a.gguf")).await.unwrap();
-        server.ensure(Path::new(BINARY), Path::new("/m/b.gguf")).await.unwrap();
+        server
+            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .await
+            .unwrap();
+        server
+            .ensure(Path::new(BINARY), Path::new("/m/b.gguf"))
+            .await
+            .unwrap();
         assert_eq!(launches.load(Ordering::SeqCst), 2);
-        assert!(!alive.lock().unwrap()[0].load(Ordering::SeqCst), "the first was stopped");
+        assert!(
+            !alive.lock().unwrap()[0].load(Ordering::SeqCst),
+            "the first was stopped"
+        );
         let (_, model) = server.endpoint_and_model().await.unwrap();
         assert_eq!(model, PathBuf::from("/m/b.gguf"));
     }
@@ -579,7 +595,10 @@ mod tests {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
-        server.ensure(Path::new(BINARY), Path::new("/m/a.gguf")).await.unwrap();
+        server
+            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .await
+            .unwrap();
         server.stop().await;
         assert!(!alive.lock().unwrap()[0].load(Ordering::SeqCst));
         assert!(!server.is_running().await);

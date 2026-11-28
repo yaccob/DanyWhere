@@ -89,7 +89,12 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for model in MODELS {
             assert!(ids.insert(model.id), "{} twice", model.id);
-            assert_eq!(model.revision.len(), 40, "{}: a commit, not a branch", model.id);
+            assert_eq!(
+                model.revision.len(),
+                40,
+                "{}: a commit, not a branch",
+                model.id
+            );
             assert!(model.revision.chars().all(|c| c.is_ascii_hexdigit()));
             assert_eq!(model.sha256.len(), 64, "{}", model.id);
             assert!(model.sha256.chars().all(|c| c.is_ascii_hexdigit()));

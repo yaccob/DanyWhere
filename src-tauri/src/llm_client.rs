@@ -2958,9 +2958,15 @@ mod tests {
     #[tokio::test]
     async fn a_warm_up_without_a_prompt_stays_one_short_message() {
         let (base_url, request) = capture_one_request().await;
-        send_warmup(&provider("custom", &base_url), "", "gemma4:12b", None, Duration::from_secs(5))
-            .await
-            .unwrap();
+        send_warmup(
+            &provider("custom", &base_url),
+            "",
+            "gemma4:12b",
+            None,
+            Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
         let request = request.await.unwrap();
         let body: Value = serde_json::from_str(&request[request.find("\r\n\r\n").unwrap() + 4..])
             .expect("a JSON body");
@@ -2977,8 +2983,8 @@ mod tests {
             None,
             Duration::from_secs(1),
         )
-            .await
-            .unwrap_err();
+        .await
+        .unwrap_err();
         assert!(error.contains("not set up"), "{error}");
     }
 }

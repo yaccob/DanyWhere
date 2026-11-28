@@ -93,7 +93,10 @@ pub async fn download_local_model(
         .await
         .map_err(|e| e.to_string());
     if let Err(ref message) = result {
-        error!("Download of the local model {} failed: {}", model.name, message);
+        error!(
+            "Download of the local model {} failed: {}",
+            model.name, message
+        );
         let _ = app_handle.emit(
             "model-download-failed",
             serde_json::json!({ "model_id": local_model_download_id(model), "error": message }),
