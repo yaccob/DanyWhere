@@ -1349,7 +1349,8 @@ async getLocalModelStatus() : Promise<LocalModelStatus> {
 },
 /**
  * Downloads the suggested local model; returns once it is complete,
- * cancelled or failed (progress comes as `model-download-progress`).
+ * cancelled or failed. Its events (progress, check, end) come from the
+ * model manager.
  */
 async downloadLocalModel() : Promise<Result<null, string>> {
     try {
