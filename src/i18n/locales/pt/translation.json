@@ -429,7 +429,7 @@
           },
           "paste_last_transcript": {
             "name": "Colar a última transcrição",
-            "description": "Cola a última transcrição onde o cursor está agora, por exemplo se não chegou porque nenhum campo de texto estava em foco. Sem Acessibilidade, um serviço do macOS insere-a e termina primeiro o ditado em curso; as apps que já estão abertas só aplicam um atalho alterado depois de reiniciadas."
+            "description": "Cola a última transcrição onde o cursor está agora, por exemplo se não chegou porque nenhum campo de texto estava em foco. Sem Acessibilidade, um serviço do macOS a insere e termina primeiro o ditado em andamento; os apps que já estão abertos só aplicam um atalho alterado depois de reiniciados."
           },
           "copy_last_transcript": {
             "name": "Copiar a última transcrição",
@@ -476,11 +476,11 @@
       },
       "dictationKeyInserts": {
         "label": "O atalho de ditado também insere",
-        "description": "Toque novamente no atalho de ditado para terminar o ditado e inseri-lo assim que estiver pronto, nas apps que suportam os serviços do macOS. As apps que já estão abertas só aplicam isto depois de reiniciadas. Onde não for possível inserir nada, use «Copiar a última transcrição»."
+        "description": "Toque novamente no atalho de ditado para terminar o ditado e inseri-lo assim que estiver pronto, nos apps que suportam os serviços do macOS. Os apps que já estão abertos só aplicam isto depois de reiniciados. Onde não for possível inserir nada, use “Copiar a última transcrição”."
       },
       "dictationServiceWhenIdle": {
-        "title": "Quando nada está a ser gravado",
-        "description": "Se o atalho chegar a uma app enquanto o DanyWhere não está a gravar, por exemplo porque o DanyWhere ainda não estava em execução: iniciar uma gravação ou não fazer nada. Um ditado anterior nunca é inserido.",
+        "title": "Quando nada está sendo gravado",
+        "description": "Se o atalho chegar a um app enquanto o DanyWhere não está gravando, por exemplo porque o DanyWhere ainda não estava em execução: iniciar uma gravação ou não fazer nada. Um ditado anterior nunca é inserido.",
         "options": {
           "startRecording": "Iniciar uma gravação",
           "doNothing": "Não fazer nada"
@@ -493,14 +493,14 @@
       "alsoHold": "Também atalho de segurar",
       "alsoInstruction": "Também atalho de instrução",
       "add": "Adicionar atalho de início",
-      "addPressKeys": "Prima a combinação para o novo atalho de início",
-      "delete": "Eliminar o atalho de início {{shortcut}}",
+      "addPressKeys": "Pressione a combinação para o novo atalho de início",
+      "delete": "Excluir o atalho de início {{shortcut}}",
       "lastOne": "Tem de ficar um atalho de início ou de segurar, para que uma gravação possa sempre ser iniciada.",
       "refName": "Atalho de início {{shortcut}}",
       "errors": {
-        "save": "Não foi possível guardar os atalhos de início: {{error}}",
+        "save": "Não foi possível salvar os atalhos de início: {{error}}",
         "needsShortcut": "Cada atalho de início precisa de uma combinação de teclas.",
-        "shortcutTwice": "Dois atalhos de início não podem partilhar uma combinação.",
+        "shortcutTwice": "Dois atalhos de início não podem compartilhar uma combinação.",
         "last": "O último atalho de início ou de segurar não pode ser removido: deve ser sempre possível iniciar uma gravação.",
         "cannotEnd": "No Linux não seria possível terminar uma gravação iniciada por {{shortcut}}: mantenha um atalho de fim com a mesma combinação."
       }
@@ -513,39 +513,39 @@
       "holdOnly": "Só atalho de segurar: um toque breve não faz nada.",
       "alsoInstruction": "Também atalho de instrução: durante uma gravação, muda para a instrução.",
       "add": "Adicionar atalho de segurar",
-      "addPressKeys": "Prima a combinação para o novo atalho de segurar",
+      "addPressKeys": "Pressione a combinação para o novo atalho de segurar",
       "refName": "Atalho de segurar {{name}}",
       "errors": {
-        "save": "Não foi possível guardar os atalhos de segurar: {{error}}",
+        "save": "Não foi possível salvar os atalhos de segurar: {{error}}",
         "needsShortcut": "Cada atalho de segurar precisa de uma combinação de teclas.",
-        "shortcutTwice": "Dois atalhos de segurar não podem partilhar uma combinação."
+        "shortcutTwice": "Dois atalhos de segurar não podem compartilhar uma combinação."
       }
     },
     "instructionKeys": {
       "title": "Atalhos de Instrução",
-      "description": "Durante uma gravação, um atalho de instrução muda do texto para uma instrução: o que disser a seguir não é inserido, mas diz ao pós-processamento o que fazer com o texto, por exemplo “traduz isto para polaco”. Toque nele, e um atalho de fim envia o ditado; segure-o, e soltá-lo envia o ditado como definido aqui. Um ditado assim é sempre pós-processado.",
-      "shortcutHint": "Durante uma gravação, premir esta combinação muda do texto para a instrução. Só fica ocupada durante a gravação.",
+      "description": "Durante uma gravação, um atalho de instrução muda do texto para uma instrução: o que disser a seguir não é inserido, mas diz ao pós-processamento o que fazer com o texto, por exemplo “traduza isto para o polonês”. Toque nele, e um atalho de fim envia o ditado; segure-o, e soltá-lo envia o ditado como definido aqui. Um ditado assim é sempre pós-processado.",
+      "shortcutHint": "Durante uma gravação, pressionar esta combinação muda do texto para a instrução. Só fica ocupada durante a gravação.",
       "onlyWhileRecording": "Ocupada só durante uma gravação.",
       "sameAsStartOrHold": "A mesma combinação que um atalho de início ou de segurar: sem gravação, inicia uma; durante uma gravação, muda para a instrução.",
       "linuxNotTaken": "Não fica ocupado no Linux: nenhum atalho de início ou de segurar tem esta combinação.",
-      "notTakenNever": "O pós-processamento está definido como “{{mode}}”: os atalhos de instrução não ficam ocupados. Escolha outra definição para “{{setting}}” em Avançado.",
+      "notTakenNever": "O pós-processamento está definido como “{{mode}}”: os atalhos de instrução não ficam ocupados. Escolha outra opção para “{{setting}}” em Avançado.",
       "notSetUp": "O pós-processamento ainda não está configurado: depois de um atalho de instrução, o texto é inserido como foi ouvido, sem a instrução, e um aviso oferece configurá-lo.",
       "linuxNote": "No Linux, o Handy não consegue ocupar uma combinação só durante uma gravação, por isso um atalho de instrução precisa da combinação de um atalho de início ou de segurar: pressionado durante uma gravação, ele muda para a instrução.",
       "add": "Adicionar atalho de instrução",
-      "addPressKeys": "Prima a combinação para o novo atalho de instrução",
+      "addPressKeys": "Pressione a combinação para o novo atalho de instrução",
       "refName": "Atalho de instrução {{name}}",
       "errors": {
-        "save": "Não foi possível guardar os atalhos de instrução: {{error}}",
+        "save": "Não foi possível salvar os atalhos de instrução: {{error}}",
         "needsShortcut": "Cada atalho de instrução precisa de uma combinação de teclas.",
         "needsStartOrHold": "No Linux, um atalho de instrução precisa da combinação de um atalho de início ou de segurar.",
-        "shortcutTwice": "Dois atalhos de instrução não podem partilhar uma combinação."
+        "shortcutTwice": "Dois atalhos de instrução não podem compartilhar uma combinação."
       }
     },
     "endKeys": {
       "title": "Atalhos de fim",
       "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma.",
       "name": "Nome",
-      "shortcutHint": "Premir esta combinação durante uma gravação termina-a desta forma. Só fica ocupada durante a gravação.",
+      "shortcutHint": "Pressionar esta combinação durante uma gravação termina-a desta forma. Só fica ocupada durante a gravação.",
       "sameAsStart": "A mesma combinação que um atalho de início: tocar nela de novo durante uma gravação termina-a desta forma.",
       "sameAsHold": "A mesma combinação que um atalho de segurar: tocar nela durante uma gravação termina-a desta forma.",
       "append": "Acrescentar",
@@ -553,10 +553,10 @@
       "sendContext": "Enviar contexto",
       "sendContextHint": "Os ditados anteriores da mesma janela são enviados como contexto. Só conta quando o ditado é pós-processado.",
       "add": "Adicionar atalho de fim",
-      "addPressKeys": "Prima a combinação para o novo atalho de fim",
-      "delete": "Eliminar {{name}}",
+      "addPressKeys": "Pressione a combinação para o novo atalho de fim",
+      "delete": "Excluir {{name}}",
       "lastOne": "Tem de ficar um atalho de fim, para que uma gravação possa sempre ser terminada.",
-      "held": "{{shortcut}} mantido premido",
+      "held": "{{shortcut}} mantido pressionado",
       "refName": "Atalho de fim {{name}}",
       "factoryNames": {
         "space": "Espaço",
@@ -566,11 +566,11 @@
         "enter": "Enviar Enter",
         "shiftEnter": "Enviar Shift+Enter"
       },
-      "linuxNoShortcuts": "No Linux, as combinações dos atalhos de fim não ficam ocupadas durante a gravação. Aí, uma gravação termina quando se solta um atalho de segurar, ou quando se toca de novo num atalho de início cuja combinação também pertence a um atalho de fim.",
+      "linuxNoShortcuts": "No Linux, as combinações dos atalhos de fim não ficam ocupadas durante a gravação. Aí, uma gravação termina quando se solta um atalho de segurar, ou quando se toca de novo em um atalho de início cuja combinação também pertence a um atalho de fim.",
       "errors": {
-        "save": "Não foi possível guardar os atalhos de fim: {{error}}",
+        "save": "Não foi possível salvar os atalhos de fim: {{error}}",
         "needsShortcut": "Cada atalho de fim precisa de uma combinação de teclas.",
-        "shortcutTwice": "Dois atalhos de fim não podem partilhar um atalho.",
+        "shortcutTwice": "Dois atalhos de fim não podem compartilhar um atalho.",
         "last": "O último atalho de fim não pode ser removido: deve ser sempre possível terminar uma gravação.",
         "cannotEnd": "No Linux já não seria possível terminar uma gravação: mantenha um atalho de fim com a combinação de um atalho de início."
       }
@@ -773,7 +773,7 @@
       },
       "airpodsMode": {
         "label": "Modo AirPods",
-        "description": "Alterna automaticamente os AirPods para o Mac para a transcrição quando um iPhone está a reproduzir áudio. Sem isto, as gravações podem ficar em silêncio."
+        "description": "Alterna automaticamente os AirPods para o Mac para a transcrição quando um iPhone está reproduzindo áudio. Sem isto, as gravações podem ficar em silêncio."
       },
       "acceleration": {
         "transcribe": {
@@ -817,8 +817,8 @@
       },
       "pasteMethod": {
         "title": "Método de Colar",
-        "description": "Como um ditado terminado chega à app em primeiro plano. Área de Transferência (Ctrl+V): o Handy coloca o texto na área de transferência e prime Ctrl+V por si; Ctrl+Shift+V e Shift+Insert fazem o mesmo com essas teclas, por exemplo para terminais. Direto: escreve o texto através da entrada do sistema. Script externo (só Linux): passa o texto ao seu script. Nenhum: o Handy não insere nada; o texto fica no histórico e, conforme «Manipulação da Área de Transferência», na área de transferência. «Colar a última transcrição» insere da mesma forma; com «Nenhum» coloca o texto na área de transferência.",
-        "descriptionMacos": "Como um ditado terminado chega à app em primeiro plano. Área de Transferência (Cmd+V): o Handy coloca o texto na área de transferência e prime ⌘V por si; isto requer Acessibilidade. Nenhum: o Handy não insere nada; o texto fica no histórico e, conforme «Manipulação da Área de Transferência», na área de transferência. «Colar a última transcrição» insere da mesma forma; com «Nenhum» coloca o texto na área de transferência. Sem Acessibilidade, em vez disso um serviço do macOS insere o ditado.",
+        "description": "Como um ditado terminado chega ao app em primeiro plano. Área de Transferência (Ctrl+V): o Handy coloca o texto na área de transferência e pressiona Ctrl+V por conta própria; Ctrl+Shift+V e Shift+Insert fazem o mesmo com essas teclas, por exemplo para terminais. Direto: escreve o texto através da entrada do sistema. Script externo (só Linux): passa o texto ao seu script. Nenhum: o Handy não insere nada; o texto fica no histórico e, conforme “Manipulação da Área de Transferência”, na área de transferência. “Colar a última transcrição” insere da mesma forma; com “Nenhum” coloca o texto na área de transferência.",
+        "descriptionMacos": "Como um ditado terminado chega ao app em primeiro plano. Área de Transferência (Cmd+V): o Handy coloca o texto na área de transferência e pressiona ⌘V por conta própria; isto requer Acessibilidade. Nenhum: o Handy não insere nada; o texto fica no histórico e, conforme “Manipulação da Área de Transferência”, na área de transferência. “Colar a última transcrição” insere da mesma forma; com “Nenhum” coloca o texto na área de transferência. Sem Acessibilidade, em vez disso um serviço do macOS insere o ditado.",
         "options": {
           "clipboard": "Área de Transferência ({{keys}})",
           "clipboardCtrlShiftV": "Área de Transferência (Ctrl+Shift+V)",
@@ -890,7 +890,7 @@
       "customWords": {
         "title": "Palavras Personalizadas",
         "description": "Ajude os modelos compatíveis a reconhecer nomes e termos especializados.",
-        "placeholder": "Adicionar uma palavra",
+        "placeholder": "Adicionar palavra",
         "add": "Adicionar",
         "remove": "Remover {{word}}",
         "duplicate": "\"{{word}}\" já existe"
@@ -902,7 +902,7 @@
         "modelIgnores": "{{model}} não usa as listas de palavras por conta própria. Elas funcionam em ditados com pós-processamento, onde o LLM as recebe como termos conhecidos.",
         "modelIgnoresNoPostProcess": "{{model}} não usa as listas de palavras por conta própria, e sem pós-processamento elas não têm efeito.",
         "llmCheckTitle": "Verificar nomes com o LLM, também sem pós-processamento",
-        "llmCheckDescription": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. A frase vai então para {{provider}}.",
+        "llmCheckDescription": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. A frase vai então para o provedor de pós-processamento: {{provider}}.",
         "llmCheckNeedsProvider": "Precisa de um provedor de pós-processamento com um modelo.",
         "llmCheckNever": "Não enquanto o pós-processamento estiver definido como “{{mode}}”: nesse caso, nada é enviado a um provedor.",
         "llmCheckNotWith": "Não com {{provider}}: precisa de outro provedor de pós-processamento com um modelo.",
@@ -1092,7 +1092,7 @@
       },
       "context": {
         "title": "Contexto de ditados anteriores",
-        "privacy": "Os ditados anteriores da mesma janela vão para o fornecedor do pós-processamento junto com o atual, incluindo os que nunca foram pós-processados. O histórico marca cada entrada que saiu assim.",
+        "privacy": "Os ditados anteriores da mesma janela vão para o provedor de pós-processamento junto com o atual, incluindo os que nunca foram pós-processados. O histórico marca cada entrada que saiu assim.",
         "ageLimit": "Idade máxima",
         "ageLimitDescription": "Apenas ditados no máximo esta quantidade de minutos mais antigos que o atual ({{min}}–{{max}}).",
         "minutes": "min",
@@ -1118,7 +1118,7 @@
       },
       "mode": {
         "title": "Pós-Processamento",
-        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Com atalho de instrução: só um ditado em que foi premido um atalho de instrução. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Com atalho de instrução: só um ditado em que foi pressionado um atalho de instrução. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "Com atalho de instrução",
@@ -1365,7 +1365,7 @@
       },
       "edit": "Corrigir o texto",
       "contextSent": "Enviado como contexto",
-      "contextSentTooltip": "Foi em {{date}} para o fornecedor do pós-processamento como contexto de um ditado posterior.",
+      "contextSentTooltip": "Foi em {{date}} para o provedor de pós-processamento como contexto de um ditado posterior.",
       "contextUsed": "Ditados anteriores como contexto: {{count}}",
       "windowFilter": "Janela: {{window}} ({{count}})",
       "showAll": "Mostrar tudo",
@@ -1476,7 +1476,7 @@
       },
       "onboardingPreview": {
         "title": "Pré-visualizar configuração inicial",
-        "description": "Pré-visualize os ecrãs de configuração sem alterar permissões, modelos ou o estado de conclusão",
+        "description": "Pré-visualize as telas de configuração sem alterar permissões, modelos ou o estado de conclusão",
         "exitButton": "Sair da pré-visualização",
         "choose": "Escolha uma tela",
         "screens": {
@@ -1534,7 +1534,7 @@
       },
       "clamshellMicrophone": {
         "title": "Microfone em Modo Fechado",
-        "description": "Microfone a usar quando a tampa do laptop está fechada"
+        "description": "Microfone a ser usado quando a tampa do laptop está fechada"
       },
       "muteWhileRecording": {
         "label": "Silenciar Durante Gravação",
@@ -1703,7 +1703,7 @@
       "overview": {
         "ownValues": "Valores próprios ({{number}})",
         "none": "Este perfil segue as configurações básicas em tudo.",
-        "jumpHint": "Um clique numa linha abre a página com a configuração.",
+        "jumpHint": "Um clique em uma linha abre a página com a configuração.",
         "resetWhole": "Perfil inteiro para configurações básicas",
         "resetWholeTitle": "Redefinir “{{name}}” totalmente para as configurações básicas?",
         "keeps": "O nome e os aplicativos do perfil permanecem.",
@@ -1780,7 +1780,7 @@
       "noPrompt": "Nenhum prompt está ativo.",
       "noApiKey": "{{provider}} precisa de uma chave da API, e nenhuma foi informada.",
       "keyRefused": "{{provider}} recusou a chave da API.",
-      "noCredit": "Seu crédito na {{provider}} acabou; recarregue-o lá.",
+      "noCredit": "Seu crédito em {{provider}} acabou; recarregue-o lá.",
       "modelNotFound": "{{provider}} não tem o modelo “{{model}}”.",
       "unreachable": "Não foi possível conectar a {{provider}}.",
       "timeout": "{{provider}} não respondeu dentro do tempo limite ({{seconds}} s).",
@@ -1810,7 +1810,7 @@
         "signInAgain": "Entrar de novo"
       }
     },
-    "appMissedShortcutTitle": "Copiado – reinicie a app",
+    "appMissedShortcutTitle": "Copiado – reinicie o app",
     "appMissedShortcut": "{{app}} já estava aberto quando o DanyWhere configurou o atalho de ditado, por isso só o reconhece depois de reiniciado. O texto está na área de transferência.",
     "outdatedPromptsTitle": "Atualize os prompts",
     "outdatedPrompts": "Agora o DanyWhere envia com cada prompt a transcrição e uma explicação sobre ela. Remova destes prompts ${output}, as tags <transcript> e qualquer frase que as explique: {{prompts}}. Até lá, um prompt com ${output} é enviado como antes.",
@@ -1820,7 +1820,7 @@
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
     "transcriptionFailedTitle": "Falha na transcrição",
     "instructionTranscriptionFailedTitle": "Falha na instrução – texto pronto",
-    "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: «Colar a última transcrição» insere-o, «Copiar a última transcrição» coloca-o na área de transferência."
+    "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência."
   },
   "notices": {
     "errorOne": "{{n}} erro",
@@ -1830,7 +1830,7 @@
     "errorsAndWarnings": "{{errors}}, {{warnings}}"
   },
   "appLanguage": {
-    "title": "Idioma da Aplicação",
+    "title": "Idioma do Aplicativo",
     "description": "Alterar o idioma da interface do Handy"
   },
   "theme": {
