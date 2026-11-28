@@ -269,6 +269,17 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // even before Tauri state is populated.
     let model_manager =
         Arc::new(ModelManager::new(app_handle).expect("Failed to initialize model manager"));
+    // DanyWhere: the local post-processing model's helper and files
+    // (`local_llm`); ends a server a crashed DanyWhere left running.
+    local_llm::init(
+        local_llm::Paths {
+            helper: std::env::current_exe()
+                .ok()
+                .and_then(|exe| local_llm::helper_path(&exe)),
+            models_dir: model_manager.models_dir().to_path_buf(),
+        },
+        &crate::portable::app_log_dir(app_handle).unwrap_or_else(|_| std::env::temp_dir()),
+    );
     let transcription_manager = Arc::new(
         TranscriptionManager::new(app_handle, model_manager.clone())
             .expect("Failed to initialize transcription manager"),
@@ -936,6 +947,10 @@ pub fn run(cli_args: CliArgs) {
             commands::models::get_available_models,
             commands::models::get_model_info,
             commands::models::download_model,
+            commands::local_llm::get_local_model_status,
+            commands::local_llm::download_local_model,
+            commands::local_llm::cancel_local_model_download,
+            commands::local_llm::delete_local_model,
             commands::models::download_language_detector,
             commands::models::is_language_detector_downloaded,
             commands::models::delete_model,
@@ -1420,6 +1435,8 @@ pub fn run(cli_args: CliArgs) {
             }
             show_main_window(app);
         }
+        // DanyWhere: the local model's server is a process of its own.
+        tauri::RunEvent::Exit => local_llm::shutdown(),
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end
         // of its stdin closes, even if it is hung. Waiting on an unload here

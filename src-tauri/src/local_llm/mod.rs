@@ -142,6 +142,38 @@ pub fn paths() -> Option<&'static Paths> {
     PATHS.get()
 }
 
+/// Stops the server and waits for it (before its file is deleted).
+pub async fn stop() {
+    if let Some(server) = SERVER.get() {
+        server.stop().await;
+    }
+}
+
+/// Free space on the volume of `path`, in bytes, when the system says.
+pub fn free_disk_bytes(path: &Path) -> Option<u64> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let mut existing = path;
+        while !existing.exists() {
+            existing = existing.parent()?;
+        }
+        let c_path = std::ffi::CString::new(existing.as_os_str().as_bytes()).ok()?;
+        // SAFETY: statvfs(3) fills `stats` for a NUL-terminated path.
+        let mut stats: libc::statvfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statvfs(c_path.as_ptr(), &mut stats) } != 0 {
+            return None;
+        }
+        #[allow(clippy::unnecessary_cast)]
+        Some(stats.f_bavail as u64 * stats.f_frsize as u64)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        None
+    }
+}
+
 /// Stops the server when DanyWhere quits.
 pub fn shutdown() {
     if let Some(server) = SERVER.get() {
@@ -264,6 +296,14 @@ mod tests {
             availability(true, true, 8 * GIB, model),
             Err(Unavailable::TooLittleMemory)
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_free_space_of_a_folder_is_known() {
+        let dir = tempfile::tempdir().unwrap();
+        let free = free_disk_bytes(&dir.path().join("models/llm")).expect("free space");
+        assert!(free > 0);
     }
 
     #[tokio::test]
