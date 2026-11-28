@@ -970,6 +970,14 @@
         "invalid": "Ange hela sekunder från {{min}} till {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, för efterbearbetning på den här datorn",
+        "partial": "Delvis nedladdad: {{done}} av {{total}}",
+        "downloading": "Laddar ner …",
+        "deleteAskInUse": "Ta bort {{name}}? Efterbearbetningen på den här datorn slutar fungera tills du ställer in den igen."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "Efterbearbetningen körs på den här datorn. Texten i dina dikteringar lämnar den inte.",
             "cloudHint": "Efterbearbetningen skickar texten i varje diktering till den här leverantören, utanför den här datorn."
           },
-          "custom": "Egen leverantör"
+          "custom": "Egen leverantör",
+          "local": "DanyWhere (lokal)"
         },
         "apiFormat": {
           "title": "API-format",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "En modell på den här datorn kräver 16 GB minne; den här datorn har {{memory}}. En egen server fungerar, till exempel ditt företags.",
           "ownServer": "Ställ in en egen server",
           "ownServerHint": "Ange dess adress och modell nedan.",
-          "ownServerLater": "En egen server anger du senare under Grundinställningar › Efterbearbetning, bakom ”Alla leverantörer …”."
+          "ownServerLater": "En egen server anger du senare under Grundinställningar › Efterbearbetning, bakom ”Alla leverantörer …”.",
+          "title": "Förslag: {{name}} på den här datorn",
+          "body": "Dina texter stannar på den här datorn: DanyWhere laddar ner modellen en gång och kör den här.",
+          "size": "Nedladdning: {{size}}, {{free}} ledigt på den här datorn.",
+          "sizeOnly": "Nedladdning: {{size}}.",
+          "strong": "Den kräver en kraftfull dator.",
+          "firstAnswer": "Det första svaret efter en paus tar några sekunder längre.",
+          "download": "Ladda ner och ställ in",
+          "starting": "Nedladdningen startar …",
+          "progress": "{{percent}} av {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} av {{total}}",
+          "verifying": "Nedladdningen kontrolleras …",
+          "cancel": "Avbryt",
+          "partial": "Hittills har {{done}} av {{total}} laddats ner.",
+          "continue": "Fortsätt nedladdningen",
+          "deletePartial": "Ta bort den påbörjade nedladdningen",
+          "deletePartialConfirm": "Klicka igen för att ta bort {{size}}",
+          "failed": "Nedladdningen fungerade inte.",
+          "failedCorrupt": "Filen kom fram skadad och har tagits bort.",
+          "failedConnection": "Anslutningen till nedladdningsservern bröts.",
+          "failedServer": "Nedladdningsservern svarade med HTTP-status {{status}}.",
+          "failedDiskFull": "Det finns inget ledigt utrymme kvar på den här datorn.",
+          "failedOther": "Fel: {{error}}",
+          "tryAgain": "Försök igen",
+          "noRoom": "Inte tillräckligt med ledigt utrymme: nedladdningen behöver {{needed}}, den här datorn har {{free}} ledigt.",
+          "alreadyDownloaded": "Modellen finns redan på den här datorn.",
+          "setUp": "Ställ in",
+          "setUpFailed": "Modellen är nedladdad, men inställningen fungerade inte: {{error}}",
+          "noHelperTitle": "På den här datorn: inte i det här bygget",
+          "noHelperBody": "Det här bygget av DanyWhere saknar modellen för den här datorn, precis som utvecklingsbyggen. En egen server fungerar, till exempel Ollama eller LM Studio på den här datorn, eller ditt företags.",
+          "connectedTitle": "På den här datorn: {{name}}",
+          "connectedBody": "Dina texter stannar på den här datorn.",
+          "deleteModel": "Ta bort modellen",
+          "deleteModelConfirm": "Klicka igen för att ta bort modellen ({{size}})"
         },
         "signIn": {
           "waiting": "Väntar på webbläsaren …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "Inte frånkopplad",
-          "reopen": "Sidan öppnades inte igen"
+          "reopen": "Sidan öppnades inte igen",
+          "deleteLocalModel": "Modellen togs inte bort"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "Efterbearbetningen är inte inställd än.",
       "notSetUpTitle": "Efterbearbetning inte inställd",
       "rateLimited": "{{provider}} begränsar hur mycket som får skickas per minut; vänta en stund och diktera igen.",
+      "localModelMissing": "Modellen på den här datorn är inte nedladdad; ställ in den igen under Efterbearbetning.",
       "actions": {
         "setUp": "Ställ in",
         "topUp": "Fyll på",

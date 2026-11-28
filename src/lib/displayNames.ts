@@ -26,15 +26,20 @@ const DEFAULT_DEVICE_NAMES = new Set(["Default", "default"]);
 export const deviceLabel = (name: string, t: Translate): string =>
   DEFAULT_DEVICE_NAMES.has(name) ? t("settings.sound.systemDefault") : name;
 
-/** The provider whose label comes from Handy's defaults in English. */
-const CUSTOM_PROVIDER_ID = "custom";
+/** The providers whose labels come from the backend's defaults in English:
+ * Handy's custom provider, and DanyWhere's own model on this computer. */
+const TRANSLATED_PROVIDERS = new Map([
+  ["custom", "settings.postProcessing.api.provider.custom"],
+  ["local", "settings.postProcessing.api.provider.local"],
+]);
 
-/** What a provider is called: the custom provider by a translated name, the
- * others by their stored label (brand names). */
+/** What a provider is called: the custom provider and the model on this
+ * computer by a translated name, the others by their stored label (brand
+ * names). */
 export const providerName = (
   provider: { id: string; label: string },
   t: Translate,
-): string =>
-  provider.id === CUSTOM_PROVIDER_ID
-    ? t("settings.postProcessing.api.provider.custom")
-    : provider.label;
+): string => {
+  const key = TRANSLATED_PROVIDERS.get(provider.id);
+  return key ? t(key) : provider.label;
+};

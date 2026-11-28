@@ -3,6 +3,7 @@
 // settings, notices or pending jump.
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useModelStore } from "@/stores/modelStore";
+import { useLocalModelStore } from "@/stores/localModelStore";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { useFieldKinds } from "@/components/settings/profiles/scope/fieldKinds";
 import { useDecoupleBar } from "@/components/settings/profiles/scope/decoupleBarStore";
@@ -21,6 +22,7 @@ const reset = <S>(store: Resettable<S>) =>
 export const resetStores = (): void => {
   reset(useSettingsStore);
   reset(useModelStore);
+  reset(useLocalModelStore);
   reset(useNoticeStore);
   reset(useFieldKinds);
   reset(useDecoupleBar);

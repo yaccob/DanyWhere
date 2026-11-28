@@ -970,6 +970,14 @@
         "invalid": "Angiv hele sekunder fra {{min}} til {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, til efterbehandling på denne computer",
+        "partial": "Delvist downloadet: {{done}} af {{total}}",
+        "downloading": "Downloader …",
+        "deleteAskInUse": "Slet {{name}}? Efterbehandlingen på denne computer holder op, indtil du sætter den op igen."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "Efterbehandlingen kører på denne computer. Teksten i dine dikteringer forlader den ikke.",
             "cloudHint": "Efterbehandlingen sender teksten i hver diktering til denne udbyder uden for denne computer."
           },
-          "custom": "Egen udbyder"
+          "custom": "Egen udbyder",
+          "local": "DanyWhere (lokal)"
         },
         "apiFormat": {
           "title": "API-format",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "En model på denne computer kræver 16 GB hukommelse; denne computer har {{memory}}. Din egen server virker, fx din virksomheds.",
           "ownServer": "Sæt din egen server op",
           "ownServerHint": "Angiv dens adresse og model nedenfor.",
-          "ownServerLater": "Din egen server kan du angive senere under Grundindstillinger › Efterbehandling, bag »Alle udbydere …«."
+          "ownServerLater": "Din egen server kan du angive senere under Grundindstillinger › Efterbehandling, bag »Alle udbydere …«.",
+          "title": "Forslag: {{name}} på denne computer",
+          "body": "Dine tekster bliver på denne computer: DanyWhere downloader modellen én gang og kører den her.",
+          "size": "Download: {{size}}, {{free}} ledigt på denne computer.",
+          "sizeOnly": "Download: {{size}}.",
+          "strong": "Den kræver en kraftig computer.",
+          "firstAnswer": "Det første svar efter en pause tager et par sekunder længere.",
+          "download": "Download og sæt op",
+          "starting": "Downloaden starter …",
+          "progress": "{{percent}} af {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} af {{total}}",
+          "verifying": "Downloaden kontrolleres …",
+          "cancel": "Annuller",
+          "partial": "{{done}} af {{total}} er downloadet indtil videre.",
+          "continue": "Fortsæt download",
+          "deletePartial": "Slet den påbegyndte download",
+          "deletePartialConfirm": "Klik igen for at slette {{size}}",
+          "failed": "Downloaden lykkedes ikke.",
+          "failedCorrupt": "Filen kom frem beskadiget og blev slettet.",
+          "failedConnection": "Forbindelsen til downloadserveren blev afbrudt.",
+          "failedServer": "Downloadserveren svarede med HTTP-status {{status}}.",
+          "failedDiskFull": "Der er ikke mere ledig plads på denne computer.",
+          "failedOther": "Fejl: {{error}}",
+          "tryAgain": "Prøv igen",
+          "noRoom": "Ikke nok ledig plads: downloaden kræver {{needed}}, denne computer har {{free}} ledigt.",
+          "alreadyDownloaded": "Modellen er allerede på denne computer.",
+          "setUp": "Sæt op",
+          "setUpFailed": "Modellen er downloadet, men opsætningen lykkedes ikke: {{error}}",
+          "noHelperTitle": "På denne computer: ikke i dette build",
+          "noHelperBody": "Dette build af DanyWhere har ikke modellen til denne computer med, ligesom udviklingsbuilds. Du kan bruge din egen server, fx Ollama eller LM Studio på denne computer eller din virksomheds.",
+          "connectedTitle": "På denne computer: {{name}}",
+          "connectedBody": "Dine tekster bliver på denne computer.",
+          "deleteModel": "Slet model",
+          "deleteModelConfirm": "Klik igen for at slette modellen ({{size}})"
         },
         "signIn": {
           "waiting": "Venter på browseren …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "Ikke afbrudt",
-          "reopen": "Siden blev ikke åbnet igen"
+          "reopen": "Siden blev ikke åbnet igen",
+          "deleteLocalModel": "Modellen blev ikke slettet"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "Efterbehandlingen er ikke sat op endnu.",
       "notSetUpTitle": "Efterbehandling ikke sat op",
       "rateLimited": "{{provider}} begrænser, hvor meget der må sendes pr. minut; vent lidt, og dikter igen.",
+      "localModelMissing": "Modellen på denne computer er ikke downloadet; sæt den op igen under Efterbehandling.",
       "actions": {
         "setUp": "Sæt op",
         "topUp": "Fyld op",

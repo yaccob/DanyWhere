@@ -11,6 +11,7 @@ import {
   type SetupAnswers,
 } from "@/lib/postProcessSetup/questions";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useLocalModelStore } from "@/stores/localModelStore";
 import {
   signInActive,
   signInIntentOf,
@@ -92,11 +93,14 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
   }, [place]);
 
   const status = store.status;
+  const localModel = useLocalModelStore((s) => s.status);
   const machine: Machine = {
     // Until the backend says how much memory there is, nothing is greyed
     // out by mistake.
     memoryBytes: status?.memory_bytes ?? Number.MAX_SAFE_INTEGER,
     platform: os === "windows" || os === "linux" ? os : "macos",
+    // Until it says whether its own model can run here, none is offered.
+    localModel: localModel ? localModel.unavailable : undefined,
   };
   const answers = store.answers ?? EMPTY;
   const providers = settings?.post_process_providers ?? [];

@@ -4,6 +4,7 @@
 // a system that asks for less motion.
 import type {
   AppSettings,
+  LocalModelStatus,
   PostProcessProvider,
   SetupAnswers,
   SetupStatus,
@@ -43,6 +44,45 @@ export const answerStatus = (status: SetupStatus | (() => SetupStatus)) =>
   mockCommand("getPostProcessSetupStatus", async () =>
     typeof status === "function" ? status() : status,
   );
+
+/** The model on this computer as the backend describes it
+ * (`get_local_model_status`): by default on a Mac where it can run, not
+ * downloaded, 61 GB free. */
+export const localModel = (
+  status: Partial<LocalModelStatus> = {},
+): LocalModelStatus => ({
+  model_id: "gemma-4-12b",
+  name: "Gemma 4 12B",
+  size_bytes: 6_975_879_296,
+  downloaded: false,
+  partial_bytes: 0,
+  downloading: false,
+  download_id: LOCAL_DOWNLOAD_ID,
+  unavailable: null,
+  free_disk_bytes: 61 * GiB,
+  ...status,
+});
+
+/** The id the local model's download reports under. */
+export const LOCAL_DOWNLOAD_ID = "local-llm:gemma-4-12b";
+
+/** `get_local_model_status` answers `status`, or what `status()` gives at
+ * the time of the call. */
+export const answerLocalModel = (
+  status: LocalModelStatus | (() => LocalModelStatus),
+) =>
+  mockCommand("getLocalModelStatus", async () =>
+    typeof status === "function" ? status() : status,
+  );
+
+/** The backend's status once the model on this computer is set up. */
+export const readyLocal = (status: Partial<SetupStatus> = {}): SetupStatus =>
+  ready({
+    provider_id: "local",
+    model: "gemma-4-12b",
+    way: { kind: "local_model", model: "gemma-4-12b" },
+    ...status,
+  });
 
 /** The providers of the defaults as the backend lists them. */
 export const PROVIDERS: PostProcessProvider[] = [
@@ -84,6 +124,11 @@ export const PROVIDERS: PostProcessProvider[] = [
     label: "Custom",
     base_url: "http://localhost:11434/v1",
     allow_base_url_edit: true,
+  },
+  {
+    id: "local",
+    label: "DanyWhere (local)",
+    base_url: "http://127.0.0.1:0/v1",
   },
 ];
 

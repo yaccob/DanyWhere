@@ -8,6 +8,7 @@ import type { SignInState } from "@/stores/postProcessSetupStore";
 import { CardLine, SetupCard } from "./SetupCard";
 import { SignInButton } from "./SignInButton";
 import { GuidedKey } from "./GuidedKey";
+import { LocalModelCard } from "./LocalModelCard";
 
 const KEY = "settings.postProcessing.setup";
 
@@ -186,9 +187,26 @@ export const SetupSuggestion: React.FC<SetupSuggestionProps> = ({
         />
       );
     case "local_model":
+      if (way.unavailable === null) {
+        return <LocalModelCard prominent={prominent} inert={inert} />;
+      }
+      // Not on this platform yet, or a build without the helper (a
+      // development build): a server of one's own instead.
       return (
-        <SetupCard title={t(`${KEY}.local.laterTitle`)}>
-          <CardLine>{t(`${KEY}.local.laterBody`)}</CardLine>
+        <SetupCard
+          title={t(
+            way.unavailable === "no_helper"
+              ? `${KEY}.local.noHelperTitle`
+              : `${KEY}.local.laterTitle`,
+          )}
+        >
+          <CardLine>
+            {t(
+              way.unavailable === "no_helper"
+                ? `${KEY}.local.noHelperBody`
+                : `${KEY}.local.laterBody`,
+            )}
+          </CardLine>
           <OwnServer
             prominent={prominent}
             inert={inert}

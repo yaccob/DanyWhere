@@ -970,6 +970,14 @@
         "invalid": "{{min}} ile {{max}} arasında tam saniye girin."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, bu bilgisayarda son işlem için",
+        "partial": "Kısmen indirildi: {{total}} içinden {{done}}",
+        "downloading": "İndiriliyor …",
+        "deleteAskInUse": "{{name}} silinsin mi? Yeniden ayarlayana kadar bu bilgisayarda son işlem çalışmaz."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "Son işleme bu bilgisayarda çalışır. Dikte metinleriniz bilgisayardan çıkmaz.",
             "cloudHint": "Son işleme her diktenin metnini bu bilgisayarın dışındaki bu sağlayıcıya gönderir."
           },
-          "custom": "Özel sağlayıcı"
+          "custom": "Özel sağlayıcı",
+          "local": "DanyWhere (yerel)"
         },
         "apiFormat": {
           "title": "API Biçimi",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu bilgisayarda {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "ownServer": "Kendi sunucunuzu ayarlayın",
           "ownServerHint": "Adresini ve modelini aşağıya girin.",
-          "ownServerLater": "Kendi sunucunuzu daha sonra Temel Ayarlar › Son İşlem altında, “Tüm sağlayıcılar …” içinde girebilirsiniz."
+          "ownServerLater": "Kendi sunucunuzu daha sonra Temel Ayarlar › Son İşlem altında, “Tüm sağlayıcılar …” içinde girebilirsiniz.",
+          "title": "Öneri: Bu bilgisayarda {{name}}",
+          "body": "Metinleriniz bu bilgisayarda kalır: DanyWhere modeli bir kez indirir ve burada çalıştırır.",
+          "size": "İndirme: {{size}}, bu bilgisayarda {{free}} boş alan var.",
+          "sizeOnly": "İndirme: {{size}}.",
+          "strong": "Güçlü bir bilgisayar gerekir.",
+          "firstAnswer": "Bir aradan sonraki ilk yanıt birkaç saniye daha uzun sürer.",
+          "download": "İndir ve ayarla",
+          "starting": "İndirme başlıyor …",
+          "progress": "{{total}} içinden {{percent}}, {{speed}}",
+          "progressNoSpeed": "{{total}} içinden {{percent}}",
+          "verifying": "İndirme denetleniyor …",
+          "cancel": "İptal",
+          "partial": "Şimdiye kadar {{total}} içinden {{done}} indirildi.",
+          "continue": "İndirmeye devam et",
+          "deletePartial": "Yarım kalan indirmeyi sil",
+          "deletePartialConfirm": "{{size}} silmek için yeniden tıklayın",
+          "failed": "İndirme başarısız oldu.",
+          "failedCorrupt": "Dosya bozuk geldi ve silindi.",
+          "failedConnection": "İndirme sunucusuyla bağlantı koptu.",
+          "failedServer": "İndirme sunucusu HTTP durumu {{status}} ile yanıt verdi.",
+          "failedDiskFull": "Bu bilgisayarda boş alan kalmadı.",
+          "failedOther": "Hata: {{error}}",
+          "tryAgain": "Tekrar dene",
+          "noRoom": "Yeterli boş alan yok: indirme için {{needed}} gerekir, bu bilgisayarda {{free}} boş alan var.",
+          "alreadyDownloaded": "Model zaten bu bilgisayarda.",
+          "setUp": "Ayarla",
+          "setUpFailed": "Model indirildi ancak ayarlanamadı: {{error}}",
+          "noHelperTitle": "Bu bilgisayarda: bu derlemede yok",
+          "noHelperBody": "Bu DanyWhere derlemesi, geliştirme derlemeleri gibi, bu bilgisayar için modeli içermiyor. Kendi sunucunuzu kullanabilirsiniz; örneğin bu bilgisayarda Ollama ya da LM Studio veya şirketinizin sunucusu.",
+          "connectedTitle": "Bu bilgisayarda: {{name}}",
+          "connectedBody": "Metinleriniz bu bilgisayarda kalır.",
+          "deleteModel": "Modeli sil",
+          "deleteModelConfirm": "Modeli ({{size}}) silmek için yeniden tıklayın"
         },
         "signIn": {
           "waiting": "Tarayıcı bekleniyor …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "Bağlantı kesilmedi",
-          "reopen": "Sayfa yeniden açılmadı"
+          "reopen": "Sayfa yeniden açılmadı",
+          "deleteLocalModel": "Model silinmedi"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "Son işlem henüz ayarlanmadı.",
       "notSetUpTitle": "Son işlem ayarlanmadı",
       "rateLimited": "{{provider}}: dakikada gönderilebilecek miktarı sınırlıyor; biraz bekleyip yeniden dikte edin.",
+      "localModelMissing": "Bu bilgisayardaki model indirilmemiş; Son İşlem altında yeniden ayarlayın.",
       "actions": {
         "setUp": "Ayarla",
         "topUp": "Kredi yükle",

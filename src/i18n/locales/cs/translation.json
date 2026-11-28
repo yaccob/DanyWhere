@@ -970,6 +970,14 @@
         "invalid": "Zadejte celé sekundy od {{min}} do {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, pro následné zpracování na tomto počítači",
+        "partial": "Částečně staženo: {{done}} z {{total}}",
+        "downloading": "Stahuje se …",
+        "deleteAskInUse": "Smazat {{name}}? Následné zpracování na tomto počítači nebude fungovat, dokud ho znovu nenastavíte."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "Následné zpracování běží na tomto počítači. Text diktátů ho neopouští.",
             "cloudHint": "Následné zpracování posílá text každého diktátu tomuto poskytovateli, mimo tento počítač."
           },
-          "custom": "Vlastní poskytovatel"
+          "custom": "Vlastní poskytovatel",
+          "local": "DanyWhere (místně)"
         },
         "apiFormat": {
           "title": "Formát API",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "Model na tomto počítači potřebuje 16 GB paměti; tento počítač má {{memory}}. Můžete použít vlastní server, třeba server vaší firmy.",
           "ownServer": "Nastavit vlastní server",
           "ownServerHint": "Níže zadejte jeho adresu a model.",
-          "ownServerLater": "Vlastní server můžete zadat později v části Základní nastavení › Následné zpracování, pod „Všichni poskytovatelé …“."
+          "ownServerLater": "Vlastní server můžete zadat později v části Základní nastavení › Následné zpracování, pod „Všichni poskytovatelé …“.",
+          "title": "Návrh: {{name}} na tomto počítači",
+          "body": "Vaše texty zůstanou na tomto počítači: DanyWhere model jednou stáhne a spouští ho tady.",
+          "size": "Stažení: {{size}}, na tomto počítači je volných {{free}}.",
+          "sizeOnly": "Stažení: {{size}}.",
+          "strong": "Potřebuje výkonný počítač.",
+          "firstAnswer": "První odpověď po pauze trvá o pár sekund déle.",
+          "download": "Stáhnout a nastavit",
+          "starting": "Stahování začíná …",
+          "progress": "{{percent}} z {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} z {{total}}",
+          "verifying": "Stažený soubor se kontroluje …",
+          "cancel": "Zrušit",
+          "partial": "Zatím staženo {{done}} z {{total}}.",
+          "continue": "Pokračovat ve stahování",
+          "deletePartial": "Smazat rozpracované stahování",
+          "deletePartialConfirm": "Klikněte znovu pro smazání {{size}}",
+          "failed": "Stahování se nepovedlo.",
+          "failedCorrupt": "Soubor dorazil poškozený a byl smazán.",
+          "failedConnection": "Spojení se serverem pro stahování se přerušilo.",
+          "failedServer": "Server pro stahování odpověděl se stavem HTTP {{status}}.",
+          "failedDiskFull": "Na tomto počítači už není volné místo.",
+          "failedOther": "Chyba: {{error}}",
+          "tryAgain": "Zkusit znovu",
+          "noRoom": "Nedostatek volného místa: stahování potřebuje {{needed}}, na tomto počítači je volných {{free}}.",
+          "alreadyDownloaded": "Model už je na tomto počítači.",
+          "setUp": "Nastavit",
+          "setUpFailed": "Model je stažený, ale nastavení se nepovedlo: {{error}}",
+          "noHelperTitle": "Na tomto počítači: není v tomto sestavení",
+          "noHelperBody": "Toto sestavení DanyWhere nemá model pro tento počítač, stejně jako vývojová sestavení. Můžete použít vlastní server, třeba Ollama nebo LM Studio na tomto počítači, nebo server vaší firmy.",
+          "connectedTitle": "Na tomto počítači: {{name}}",
+          "connectedBody": "Vaše texty zůstanou na tomto počítači.",
+          "deleteModel": "Smazat model",
+          "deleteModelConfirm": "Klikněte znovu pro smazání modelu ({{size}})"
         },
         "signIn": {
           "waiting": "Čekám na prohlížeč …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "Neodpojeno",
-          "reopen": "Stránka nebyla znovu otevřena"
+          "reopen": "Stránka nebyla znovu otevřena",
+          "deleteLocalModel": "Model nebyl smazán"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "Následné zpracování ještě není nastavené.",
       "notSetUpTitle": "Následné zpracování není nastavené",
       "rateLimited": "{{provider}}: omezuje, kolik se smí poslat za minutu; chvíli počkejte a diktujte znovu.",
+      "localModelMissing": "Model na tomto počítači není stažený; nastavte ho znovu v části Následné zpracování.",
       "actions": {
         "setUp": "Nastavit",
         "topUp": "Dobít",

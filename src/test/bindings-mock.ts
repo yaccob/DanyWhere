@@ -109,6 +109,19 @@ const DEFAULT_ANSWERS: Partial<
       name,
       kind,
     })),
+  // DanyWhere's own post-processing model where it can't run (Windows,
+  // Linux, an Intel Mac), nothing downloaded.
+  getLocalModelStatus: () => ({
+    model_id: "gemma-4-12b",
+    name: "Gemma 4 12B",
+    size_bytes: 6_975_879_296,
+    downloaded: false,
+    partial_bytes: 0,
+    downloading: false,
+    download_id: "local-llm:gemma-4-12b",
+    unavailable: "not_this_platform",
+    free_disk_bytes: null,
+  }),
   // A build without an input method (`input_method::NotAvailable`).
   getInputMethodStatus: () => ({
     available: false,

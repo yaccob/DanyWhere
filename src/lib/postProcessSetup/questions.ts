@@ -10,6 +10,7 @@
 // local model comes last in every choice and only on a computer with 16 GB.
 
 import type {
+  LocalModelUnavailable,
   NextStep,
   SetupAnswers as KeptAnswers,
   Subscription,
@@ -30,6 +31,11 @@ export type SetupAnswers = Partial<KeptAnswers>;
 export interface Machine {
   memoryBytes: number;
   platform: "macos" | "windows" | "linux";
+  /** Why DanyWhere's own model can't run here, as the backend says
+   * (`LocalModelStatus.unavailable`); null: it can. Missing while the
+   * backend hasn't said, which counts as "not on this platform": nothing is
+   * offered for download that might not run. */
+  localModel?: LocalModelUnavailable | null;
 }
 
 /** The providers a guided key sets up (ids of the post-processing providers). */
@@ -46,19 +52,24 @@ export type Way =
   /** `dataNotDescribed`: the texts mustn't be kept, and OpenAI doesn't describe how it treats requests paid by the plan. */
   | { kind: "chatgpt_plan"; dataNotDescribed: boolean }
   | { kind: "guided_key"; provider: GuidedKeyProvider }
-  /** `available` is false until the local model is built: the page says it comes later and offers a server of one's own. */
-  | { kind: "local_model"; available: boolean }
+  /** DanyWhere's own model on this computer. `unavailable` is null where it
+   * can run (the card downloads and sets it up); "not_this_platform": it
+   * comes with a later version; "no_helper": this build has none (a
+   * development build). Both offer a server of one's own. */
+  | {
+      kind: "local_model";
+      unavailable: Exclude<LocalModelUnavailable, "too_little_memory"> | null;
+    }
   /** "Nowhere" on a computer with too little memory for the local model. */
   | { kind: "nowhere_unavailable" };
 
 /** The local model is offered from this much memory as the system reports
  * it: a computer with 16 GB. macOS reports the memory built in; Linux
  * (`MemTotal`) and Windows (`GlobalMemoryStatusEx`) report what's left after
- * the firmware and graphics take theirs, about 15.3 to 15.8 GiB there. */
+ * the firmware and graphics take theirs, about 15.3 to 15.8 GiB there. The
+ * backend's limit is the same (`min_memory_bytes` of the model in
+ * `local_llm/catalog.rs`). */
 export const LOCAL_MODEL_MIN_BYTES = 15 * 1024 ** 3;
-
-/** Whether the local model is built yet (stage 2 of the setup). */
-const LOCAL_MODEL_BUILT = false;
 
 const TEXTS_MAY_GO: readonly TextsMayGo[] = [
   "free_services",
@@ -112,8 +123,28 @@ function oneOf<T extends string>(
     : null;
 }
 
+/** Enough memory for the local model, by the memory reported and by the
+ * backend's own check. */
 function localModelFits(m: Machine): boolean {
-  return m.memoryBytes >= LOCAL_MODEL_MIN_BYTES;
+  return (
+    m.memoryBytes >= LOCAL_MODEL_MIN_BYTES &&
+    m.localModel !== "too_little_memory"
+  );
+}
+
+/** The local model's way: itself where it can run, else why not. */
+function localModelWay(m: Machine): Way {
+  switch (m.localModel) {
+    case null:
+      return { kind: "local_model", unavailable: null };
+    case "no_helper":
+      return { kind: "local_model", unavailable: "no_helper" };
+    case "too_little_memory":
+      return { kind: "nowhere_unavailable" };
+    default:
+      // Not this platform, or not told yet.
+      return { kind: "local_model", unavailable: "not_this_platform" };
+  }
 }
 
 function clean(a: SetupAnswers, m?: Machine): KeptAnswers {
@@ -161,7 +192,7 @@ export function nextQuestion(a: SetupAnswers, m?: Machine): 1 | 2 | 3 | null {
 /** The way the answers lead to on this computer, or `null` while a question is open. */
 export function suggest(a: SetupAnswers, m: Machine): Way | null {
   const s = clean(a, m);
-  const localModel: Way = { kind: "local_model", available: LOCAL_MODEL_BUILT };
+  const localModel = localModelWay(m);
   if (s.texts_may_go === "nowhere") {
     return localModelFits(m) ? localModel : { kind: "nowhere_unavailable" };
   }

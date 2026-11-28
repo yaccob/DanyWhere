@@ -970,6 +970,14 @@
         "invalid": "Nhập số giây nguyên từ {{min}} đến {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, cho xử lý sau trên máy tính này",
+        "partial": "Đã tải một phần: {{done}} trên {{total}}",
+        "downloading": "Đang tải xuống …",
+        "deleteAskInUse": "Xóa {{name}}? Xử lý sau trên máy tính này sẽ dừng cho đến khi bạn thiết lập lại."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "Hậu xử lý chạy trên máy tính này. Văn bản đọc chính tả không rời khỏi máy.",
             "cloudHint": "Hậu xử lý gửi văn bản của mỗi lần đọc chính tả đến nhà cung cấp này, ra ngoài máy tính này."
           },
-          "custom": "Nhà cung cấp tùy chỉnh"
+          "custom": "Nhà cung cấp tùy chỉnh",
+          "local": "DanyWhere (cục bộ)"
         },
         "apiFormat": {
           "title": "Định dạng API",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy tính này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "ownServer": "Thiết lập máy chủ riêng",
           "ownServerHint": "Nhập địa chỉ và mô hình của máy chủ ở bên dưới.",
-          "ownServerLater": "Bạn có thể nhập máy chủ của riêng mình sau trong Cài đặt cơ bản › Xử lý sau, ở mục “Tất cả nhà cung cấp …”."
+          "ownServerLater": "Bạn có thể nhập máy chủ của riêng mình sau trong Cài đặt cơ bản › Xử lý sau, ở mục “Tất cả nhà cung cấp …”.",
+          "title": "Gợi ý: {{name}} trên máy tính này",
+          "body": "Văn bản của bạn ở lại trên máy tính này: DanyWhere tải mô hình xuống một lần và chạy nó tại đây.",
+          "size": "Tải xuống: {{size}}, máy tính này còn trống {{free}}.",
+          "sizeOnly": "Tải xuống: {{size}}.",
+          "strong": "Cần một máy tính mạnh.",
+          "firstAnswer": "Câu trả lời đầu tiên sau một lúc tạm nghỉ mất thêm vài giây.",
+          "download": "Tải xuống và thiết lập",
+          "starting": "Đang bắt đầu tải xuống …",
+          "progress": "{{percent}} của {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} của {{total}}",
+          "verifying": "Đang kiểm tra bản tải xuống …",
+          "cancel": "Hủy",
+          "partial": "Đến giờ đã tải xuống {{done}} trên {{total}}.",
+          "continue": "Tiếp tục tải xuống",
+          "deletePartial": "Xóa phần đã tải dở",
+          "deletePartialConfirm": "Nhấp lần nữa để xóa {{size}}",
+          "failed": "Tải xuống không thành công.",
+          "failedCorrupt": "Tệp đến nơi bị hỏng và đã bị xóa.",
+          "failedConnection": "Kết nối tới máy chủ tải xuống bị ngắt.",
+          "failedServer": "Máy chủ tải xuống trả lời với mã trạng thái HTTP {{status}}.",
+          "failedDiskFull": "Máy tính này không còn dung lượng trống.",
+          "failedOther": "Lỗi: {{error}}",
+          "tryAgain": "Thử lại",
+          "noRoom": "Không đủ dung lượng trống: bản tải xuống cần {{needed}}, máy tính này còn trống {{free}}.",
+          "alreadyDownloaded": "Mô hình đã có trên máy tính này.",
+          "setUp": "Thiết lập",
+          "setUpFailed": "Mô hình đã được tải xuống, nhưng không thiết lập được: {{error}}",
+          "noHelperTitle": "Trên máy tính này: không có trong bản build này",
+          "noHelperBody": "Bản build DanyWhere này không kèm mô hình cho máy tính này, giống các bản build phát triển. Bạn có thể dùng máy chủ riêng, ví dụ Ollama hoặc LM Studio trên máy tính này, hoặc máy chủ của công ty bạn.",
+          "connectedTitle": "Trên máy tính này: {{name}}",
+          "connectedBody": "Văn bản của bạn ở lại trên máy tính này.",
+          "deleteModel": "Xóa mô hình",
+          "deleteModelConfirm": "Nhấp lần nữa để xóa mô hình ({{size}})"
         },
         "signIn": {
           "waiting": "Đang chờ trình duyệt …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "Chưa ngắt kết nối",
-          "reopen": "Chưa mở lại trang"
+          "reopen": "Chưa mở lại trang",
+          "deleteLocalModel": "Chưa xóa mô hình"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "Xử lý sau chưa được thiết lập.",
       "notSetUpTitle": "Chưa thiết lập xử lý sau",
       "rateLimited": "{{provider}} giới hạn lượng dữ liệu được gửi mỗi phút; hãy chờ một chút rồi đọc lại.",
+      "localModelMissing": "Mô hình trên máy tính này chưa được tải xuống; hãy thiết lập lại trong Xử lý sau.",
       "actions": {
         "setUp": "Thiết lập",
         "topUp": "Nạp tiền",

@@ -970,6 +970,14 @@
         "invalid": "Voer hele seconden in van {{min}} tot {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, voor naverwerking op deze computer",
+        "partial": "Deels gedownload: {{done}} van {{total}}",
+        "downloading": "Bezig met downloaden …",
+        "deleteAskInUse": "{{name}} verwijderen? De naverwerking op deze computer stopt tot je die opnieuw instelt."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "Nabewerking draait op deze computer. De tekst van je dictaten verlaat hem niet.",
             "cloudHint": "Nabewerking stuurt de tekst van elk dictaat naar deze provider, buiten deze computer."
           },
-          "custom": "Eigen provider"
+          "custom": "Eigen provider",
+          "local": "DanyWhere (lokaal)"
         },
         "apiFormat": {
           "title": "API-indeling",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "Een model op deze computer heeft 16 GB werkgeheugen nodig; deze computer heeft {{memory}}. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
           "ownServer": "Eigen server instellen",
           "ownServerHint": "Vul hieronder het adres en het model in.",
-          "ownServerLater": "Een eigen server vul je later in via Basisinstellingen › Naverwerking, achter „Alle providers …”."
+          "ownServerLater": "Een eigen server vul je later in via Basisinstellingen › Naverwerking, achter „Alle providers …”.",
+          "title": "Voorstel: {{name}} op deze computer",
+          "body": "Je teksten blijven op deze computer: DanyWhere downloadt het model één keer en draait het hier.",
+          "size": "Download: {{size}}, {{free}} vrij op deze computer.",
+          "sizeOnly": "Download: {{size}}.",
+          "strong": "Het vraagt een krachtige computer.",
+          "firstAnswer": "Het eerste antwoord na een pauze duurt een paar seconden langer.",
+          "download": "Downloaden en instellen",
+          "starting": "Download start …",
+          "progress": "{{percent}} van {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} van {{total}}",
+          "verifying": "Download wordt gecontroleerd …",
+          "cancel": "Annuleren",
+          "partial": "Tot nu toe {{done}} van {{total}} gedownload.",
+          "continue": "Download hervatten",
+          "deletePartial": "Begonnen download verwijderen",
+          "deletePartialConfirm": "Klik nogmaals om {{size}} te verwijderen",
+          "failed": "De download is niet gelukt.",
+          "failedCorrupt": "Het bestand kwam beschadigd aan en is verwijderd.",
+          "failedConnection": "De verbinding met de downloadserver is verbroken.",
+          "failedServer": "De downloadserver antwoordde met HTTP-status {{status}}.",
+          "failedDiskFull": "Deze computer heeft geen vrije ruimte meer.",
+          "failedOther": "Fout: {{error}}",
+          "tryAgain": "Opnieuw proberen",
+          "noRoom": "Niet genoeg vrije ruimte: de download heeft {{needed}} nodig, deze computer heeft {{free}} vrij.",
+          "alreadyDownloaded": "Het model staat al op deze computer.",
+          "setUp": "Instellen",
+          "setUpFailed": "Het model is gedownload, maar het instellen is niet gelukt: {{error}}",
+          "noHelperTitle": "Op deze computer: niet in deze build",
+          "noHelperBody": "Deze build van DanyWhere heeft het model voor deze computer niet aan boord, net als ontwikkelbuilds. Een eigen server werkt, bijvoorbeeld Ollama of LM Studio op deze computer, of die van je bedrijf.",
+          "connectedTitle": "Op deze computer: {{name}}",
+          "connectedBody": "Je teksten blijven op deze computer.",
+          "deleteModel": "Model verwijderen",
+          "deleteModelConfirm": "Klik nogmaals om het model ({{size}}) te verwijderen"
         },
         "signIn": {
           "waiting": "Wachten op de browser …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "Niet ontkoppeld",
-          "reopen": "Pagina niet opnieuw geopend"
+          "reopen": "Pagina niet opnieuw geopend",
+          "deleteLocalModel": "Model niet verwijderd"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "De naverwerking is nog niet ingesteld.",
       "notSetUpTitle": "Naverwerking niet ingesteld",
       "rateLimited": "{{provider}} beperkt hoeveel er per minuut mag worden verstuurd; wacht even en dicteer opnieuw.",
+      "localModelMissing": "Het model op deze computer is niet gedownload; stel het opnieuw in onder Naverwerking.",
       "actions": {
         "setUp": "Instellen",
         "topUp": "Aanvullen",

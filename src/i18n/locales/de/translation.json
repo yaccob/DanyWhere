@@ -970,6 +970,14 @@
         "invalid": "Gib ganze Sekunden von {{min}} bis {{max}} ein."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, für die Nachbearbeitung auf diesem Computer",
+        "partial": "Angefangener Download: {{done}} von {{total}}",
+        "downloading": "Wird heruntergeladen …",
+        "deleteAskInUse": "{{name}} löschen? Die Nachbearbeitung auf diesem Computer geht erst wieder, wenn du sie neu einrichtest."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "Die Nachbearbeitung läuft auf diesem Computer. Der Text deiner Diktate verlässt ihn nicht.",
             "cloudHint": "Die Nachbearbeitung schickt den Text jedes Diktats an diesen Anbieter, außerhalb dieses Computers."
           },
-          "custom": "Eigener Anbieter"
+          "custom": "Eigener Anbieter",
+          "local": "DanyWhere (lokal)"
         },
         "apiFormat": {
           "title": "API-Format",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "Ein Modell auf diesem Computer braucht 16 GB Arbeitsspeicher, dieser Computer hat {{memory}}. Ein eigener Server geht, etwa der deiner Firma.",
           "ownServer": "Eigenen Server einrichten",
           "ownServerHint": "Trag unten seine Adresse und sein Modell ein.",
-          "ownServerLater": "Einen eigenen Server trägst du später unter Grundeinstellungen › Nachbearbeitung ein, hinter „Alle Anbieter …“."
+          "ownServerLater": "Einen eigenen Server trägst du später unter Grundeinstellungen › Nachbearbeitung ein, hinter „Alle Anbieter …“.",
+          "title": "Vorschlag: {{name}} auf diesem Computer",
+          "body": "Deine Texte bleiben auf diesem Computer: DanyWhere lädt das Modell einmal herunter und lässt es hier laufen.",
+          "size": "Download: {{size}}, auf diesem Computer sind {{free}} frei.",
+          "sizeOnly": "Download: {{size}}.",
+          "strong": "Es braucht einen leistungsstarken Computer.",
+          "firstAnswer": "Die erste Antwort nach einer Pause dauert ein paar Sekunden länger.",
+          "download": "Herunterladen und einrichten",
+          "starting": "Download startet …",
+          "progress": "{{percent}} von {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} von {{total}}",
+          "verifying": "Download wird geprüft …",
+          "cancel": "Abbrechen",
+          "partial": "{{done}} von {{total}} sind schon heruntergeladen.",
+          "continue": "Download fortsetzen",
+          "deletePartial": "Angefangenen Download löschen",
+          "deletePartialConfirm": "Zum Löschen von {{size}} noch einmal klicken",
+          "failed": "Der Download hat nicht geklappt.",
+          "failedCorrupt": "Die Datei kam beschädigt an und wurde gelöscht.",
+          "failedConnection": "Die Verbindung zum Download-Server ist abgebrochen.",
+          "failedServer": "Der Download-Server hat mit HTTP-Status {{status}} geantwortet.",
+          "failedDiskFull": "Auf diesem Computer ist kein Speicherplatz mehr frei.",
+          "failedOther": "Fehler: {{error}}",
+          "tryAgain": "Noch einmal versuchen",
+          "noRoom": "Nicht genug Speicherplatz: Der Download braucht {{needed}}, auf diesem Computer sind {{free}} frei.",
+          "alreadyDownloaded": "Das Modell ist schon auf diesem Computer.",
+          "setUp": "Einrichten",
+          "setUpFailed": "Das Modell ist heruntergeladen, aber das Einrichten hat nicht geklappt: {{error}}",
+          "noHelperTitle": "Auf diesem Computer: nicht in diesem Build",
+          "noHelperBody": "Dieser Build von DanyWhere bringt das Modell für diesen Computer nicht mit, wie Entwicklungs-Builds. Ein eigener Server geht, etwa Ollama oder LM Studio auf diesem Computer oder der deiner Firma.",
+          "connectedTitle": "Auf diesem Computer: {{name}}",
+          "connectedBody": "Deine Texte bleiben auf diesem Computer.",
+          "deleteModel": "Modell löschen",
+          "deleteModelConfirm": "Zum Löschen des Modells ({{size}}) noch einmal klicken"
         },
         "signIn": {
           "waiting": "Warte auf den Browser …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "Nicht getrennt",
-          "reopen": "Seite nicht erneut geöffnet"
+          "reopen": "Seite nicht erneut geöffnet",
+          "deleteLocalModel": "Modell nicht gelöscht"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "Die Nachbearbeitung ist noch nicht eingerichtet.",
       "notSetUpTitle": "Nachbearbeitung nicht eingerichtet",
       "rateLimited": "Der Anbieter „{{provider}}“ begrenzt, wie viel pro Minute gehen darf; warte kurz und diktiere noch einmal.",
+      "localModelMissing": "Das Modell auf diesem Computer ist nicht heruntergeladen; richte es unter Nachbearbeitung neu ein.",
       "actions": {
         "setUp": "Einrichten",
         "topUp": "Aufladen",

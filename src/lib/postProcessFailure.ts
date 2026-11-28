@@ -103,6 +103,10 @@ const reasonSentence = (t: Translate, failure: Failure): string | null => {
       return withProvider("noSignIn");
     case "not-set-up":
       return t(`${KEY}.notSetUp`);
+    // DanyWhere's own model whose file isn't there: not downloaded yet, or
+    // deleted in Storage (sidecar qa 2026-11-28_1346).
+    case "local-model-missing":
+      return t(`${KEY}.localModelMissing`);
     case "rate-limited":
       return withProvider("rateLimited");
     case "other": {
@@ -210,6 +214,7 @@ export const postProcessFailureAction = (
     case "no-model":
     case "no-api-key":
     case "not-set-up":
+    case "local-model-missing":
       return { kind: "set_up" };
     case "no-sign-in":
       return providerId === "chatgpt"

@@ -970,6 +970,14 @@
         "invalid": "Saisissez un nombre entier de secondes entre {{min}} et {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, pour le post-traitement sur cet ordinateur",
+        "partial": "Téléchargé en partie : {{done}} sur {{total}}",
+        "downloading": "Téléchargement …",
+        "deleteAskInUse": "Supprimer {{name}} ? Le post-traitement sur cet ordinateur s'arrête jusqu'à ce que vous le configuriez à nouveau."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "Le post-traitement s’exécute sur cet ordinateur. Le texte de vos dictées ne le quitte pas.",
             "cloudHint": "Le post-traitement envoie le texte de chaque dictée à ce fournisseur, hors de cet ordinateur."
           },
-          "custom": "Fournisseur personnalisé"
+          "custom": "Fournisseur personnalisé",
+          "local": "DanyWhere (local)"
         },
         "apiFormat": {
           "title": "Format d'API",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "Un modèle sur cet ordinateur demande 16 Go de mémoire ; cet ordinateur en a {{memory}}. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
           "ownServer": "Configurer votre propre serveur",
           "ownServerHint": "Saisissez son adresse et son modèle ci-dessous.",
-          "ownServerLater": "Vous pourrez saisir votre propre serveur plus tard dans Paramètres de base › Post-traitement, sous « Tous les fournisseurs … »."
+          "ownServerLater": "Vous pourrez saisir votre propre serveur plus tard dans Paramètres de base › Post-traitement, sous « Tous les fournisseurs … ».",
+          "title": "Suggestion : {{name}} sur cet ordinateur",
+          "body": "Vos textes restent sur cet ordinateur : DanyWhere télécharge le modèle une fois et l'exécute ici.",
+          "size": "Téléchargement : {{size}}, {{free}} libres sur cet ordinateur.",
+          "sizeOnly": "Téléchargement : {{size}}.",
+          "strong": "Il faut un ordinateur puissant.",
+          "firstAnswer": "La première réponse après une pause prend quelques secondes de plus.",
+          "download": "Télécharger et configurer",
+          "starting": "Démarrage du téléchargement …",
+          "progress": "{{percent}} sur {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} sur {{total}}",
+          "verifying": "Vérification du téléchargement …",
+          "cancel": "Annuler",
+          "partial": "{{done}} sur {{total}} téléchargés jusqu'ici.",
+          "continue": "Reprendre le téléchargement",
+          "deletePartial": "Supprimer le téléchargement commencé",
+          "deletePartialConfirm": "Cliquez encore pour supprimer {{size}}",
+          "failed": "Le téléchargement n'a pas abouti.",
+          "failedCorrupt": "Le fichier est arrivé endommagé et a été supprimé.",
+          "failedConnection": "La connexion au serveur de téléchargement a été interrompue.",
+          "failedServer": "Le serveur de téléchargement a répondu avec le statut HTTP {{status}}.",
+          "failedDiskFull": "Cet ordinateur n'a plus d'espace libre.",
+          "failedOther": "Erreur : {{error}}",
+          "tryAgain": "Réessayer",
+          "noRoom": "Pas assez d'espace libre : le téléchargement demande {{needed}}, cet ordinateur a {{free}} de libre.",
+          "alreadyDownloaded": "Le modèle est déjà sur cet ordinateur.",
+          "setUp": "Configurer",
+          "setUpFailed": "Le modèle est téléchargé, mais sa configuration a échoué : {{error}}",
+          "noHelperTitle": "Sur cet ordinateur : absent de ce build",
+          "noHelperBody": "Ce build de DanyWhere ne contient pas le modèle pour cet ordinateur, comme les builds de développement. Votre propre serveur fait l'affaire, par exemple Ollama ou LM Studio sur cet ordinateur, ou celui de votre entreprise.",
+          "connectedTitle": "Sur cet ordinateur : {{name}}",
+          "connectedBody": "Vos textes restent sur cet ordinateur.",
+          "deleteModel": "Supprimer le modèle",
+          "deleteModelConfirm": "Cliquez encore pour supprimer le modèle ({{size}})"
         },
         "signIn": {
           "waiting": "En attente du navigateur …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "Non déconnecté",
-          "reopen": "Page non rouverte"
+          "reopen": "Page non rouverte",
+          "deleteLocalModel": "Modèle non supprimé"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "Le post-traitement n'est pas encore configuré.",
       "notSetUpTitle": "Post-traitement non configuré",
       "rateLimited": "{{provider}} limite ce qui peut être envoyé par minute ; patientez un instant et dictez à nouveau.",
+      "localModelMissing": "Le modèle sur cet ordinateur n'est pas téléchargé ; configurez-le à nouveau dans Post-traitement.",
       "actions": {
         "setUp": "Configurer",
         "topUp": "Recharger",

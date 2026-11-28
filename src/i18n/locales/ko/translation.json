@@ -970,6 +970,14 @@
         "invalid": "{{min}}에서 {{max}} 사이의 정수 초를 입력하세요."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, 이 컴퓨터의 후처리용",
+        "partial": "일부 다운로드됨: {{total}} 중 {{done}}",
+        "downloading": "다운로드 중 …",
+        "deleteAskInUse": "{{name}}을(를) 삭제할까요? 다시 설정할 때까지 이 컴퓨터의 후처리가 멈춥니다."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "후처리가 이 컴퓨터에서 실행됩니다. 받아쓰기 텍스트는 컴퓨터 밖으로 나가지 않습니다.",
             "cloudHint": "후처리 시 각 받아쓰기의 텍스트를 이 컴퓨터 밖의 이 제공자에게 보냅니다."
           },
-          "custom": "사용자 정의 제공자"
+          "custom": "사용자 정의 제공자",
+          "local": "DanyWhere (로컬)"
         },
         "apiFormat": {
           "title": "API 형식",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "이 컴퓨터에서 모델을 실행하려면 메모리 16GB가 필요하지만 이 컴퓨터는 {{memory}}입니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
           "ownServer": "직접 운영하는 서버 설정",
           "ownServerHint": "아래에 주소와 모델을 입력하세요.",
-          "ownServerLater": "직접 운영하는 서버는 나중에 ‘기본 설정 › 후처리’의 ‘모든 제공자 …’에서 입력할 수 있습니다."
+          "ownServerLater": "직접 운영하는 서버는 나중에 ‘기본 설정 › 후처리’의 ‘모든 제공자 …’에서 입력할 수 있습니다.",
+          "title": "추천: 이 컴퓨터에서 {{name}}",
+          "body": "텍스트가 이 컴퓨터에 그대로 남습니다. DanyWhere가 모델을 한 번 다운로드해 여기서 실행합니다.",
+          "size": "다운로드: {{size}}, 이 컴퓨터의 여유 공간 {{free}}.",
+          "sizeOnly": "다운로드: {{size}}.",
+          "strong": "성능이 좋은 컴퓨터가 필요합니다.",
+          "firstAnswer": "한동안 쉬었다가 받는 첫 응답은 몇 초 더 걸립니다.",
+          "download": "다운로드 후 설정",
+          "starting": "다운로드를 시작하는 중 …",
+          "progress": "{{total}} 중 {{percent}}, {{speed}}",
+          "progressNoSpeed": "{{total}} 중 {{percent}}",
+          "verifying": "다운로드를 확인하는 중 …",
+          "cancel": "취소",
+          "partial": "지금까지 {{total}} 중 {{done}}을(를) 다운로드했습니다.",
+          "continue": "다운로드 계속",
+          "deletePartial": "중단된 다운로드 삭제",
+          "deletePartialConfirm": "{{size}}을(를) 삭제하려면 한 번 더 클릭하세요",
+          "failed": "다운로드하지 못했습니다.",
+          "failedCorrupt": "파일이 손상된 채로 도착해 삭제했습니다.",
+          "failedConnection": "다운로드 서버와의 연결이 끊어졌습니다.",
+          "failedServer": "다운로드 서버가 HTTP 상태 {{status}}(으)로 응답했습니다.",
+          "failedDiskFull": "이 컴퓨터에 남은 공간이 없습니다.",
+          "failedOther": "오류: {{error}}",
+          "tryAgain": "다시 시도",
+          "noRoom": "여유 공간이 부족합니다. 다운로드에는 {{needed}}이(가) 필요하지만 이 컴퓨터의 여유 공간은 {{free}}입니다.",
+          "alreadyDownloaded": "모델이 이미 이 컴퓨터에 있습니다.",
+          "setUp": "설정하기",
+          "setUpFailed": "모델은 다운로드했지만 설정하지 못했습니다: {{error}}",
+          "noHelperTitle": "이 컴퓨터에서: 이 빌드에는 없음",
+          "noHelperBody": "이 DanyWhere 빌드에는 개발 빌드처럼 이 컴퓨터용 모델이 들어 있지 않습니다. 직접 운영하는 서버를 쓸 수 있습니다. 예를 들어 이 컴퓨터의 Ollama나 LM Studio, 또는 회사 서버입니다.",
+          "connectedTitle": "이 컴퓨터에서: {{name}}",
+          "connectedBody": "텍스트가 이 컴퓨터에 그대로 남습니다.",
+          "deleteModel": "모델 삭제",
+          "deleteModelConfirm": "모델({{size}})을 삭제하려면 한 번 더 클릭하세요"
         },
         "signIn": {
           "waiting": "브라우저를 기다리는 중 …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "연결 해제 안 됨",
-          "reopen": "페이지를 다시 열지 못함"
+          "reopen": "페이지를 다시 열지 못함",
+          "deleteLocalModel": "모델 삭제 안 됨"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "후처리가 아직 설정되지 않았습니다.",
       "notSetUpTitle": "후처리 설정 안 됨",
       "rateLimited": "{{provider}}: 1분당 보낼 수 있는 양이 제한되어 있습니다. 잠시 기다린 후 다시 받아쓰기하세요.",
+      "localModelMissing": "이 컴퓨터의 모델이 다운로드되어 있지 않습니다. 후처리에서 다시 설정하세요.",
       "actions": {
         "setUp": "설정하기",
         "topUp": "충전",

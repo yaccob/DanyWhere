@@ -970,6 +970,14 @@
         "invalid": "Introduce un número entero de segundos de {{min}} a {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, para el post proceso en este ordenador",
+        "partial": "Descargado en parte: {{done}} de {{total}}",
+        "downloading": "Descargando …",
+        "deleteAskInUse": "¿Eliminar {{name}}? El post proceso en este ordenador se detiene hasta que vuelvas a configurarlo."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -983,7 +991,8 @@
             "localHint": "El posprocesamiento se ejecuta en este ordenador. El texto de tus dictados no sale de él.",
             "cloudHint": "El posprocesamiento envía el texto de cada dictado a este proveedor, fuera de este ordenador."
           },
-          "custom": "Proveedor personalizado"
+          "custom": "Proveedor personalizado",
+          "local": "DanyWhere (local)"
         },
         "apiFormat": {
           "title": "Formato de API",
@@ -1211,7 +1220,40 @@
           "unavailableBody": "Un modelo en este ordenador necesita 16 GB de memoria; este ordenador tiene {{memory}}. Sirve un servidor propio, por ejemplo el de tu empresa.",
           "ownServer": "Configurar un servidor propio",
           "ownServerHint": "Introduce abajo su dirección y su modelo.",
-          "ownServerLater": "Un servidor propio lo puedes introducir más tarde en Configuración básica › Post proceso, dentro de «Todos los proveedores …»."
+          "ownServerLater": "Un servidor propio lo puedes introducir más tarde en Configuración básica › Post proceso, dentro de «Todos los proveedores …».",
+          "title": "Sugerencia: {{name}} en este ordenador",
+          "body": "Tus textos se quedan en este ordenador: DanyWhere descarga el modelo una vez y lo ejecuta aquí.",
+          "size": "Descarga: {{size}}, {{free}} libres en este ordenador.",
+          "sizeOnly": "Descarga: {{size}}.",
+          "strong": "Necesita un ordenador potente.",
+          "firstAnswer": "La primera respuesta después de una pausa tarda unos segundos más.",
+          "download": "Descargar y configurar",
+          "starting": "Iniciando la descarga …",
+          "progress": "{{percent}} de {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} de {{total}}",
+          "verifying": "Comprobando la descarga …",
+          "cancel": "Cancelar",
+          "partial": "Descargados hasta ahora: {{done}} de {{total}}.",
+          "continue": "Continuar la descarga",
+          "deletePartial": "Eliminar la descarga a medias",
+          "deletePartialConfirm": "Haz clic de nuevo para eliminar {{size}}",
+          "failed": "La descarga no ha funcionado.",
+          "failedCorrupt": "El archivo llegó dañado y se ha eliminado.",
+          "failedConnection": "Se cortó la conexión con el servidor de descarga.",
+          "failedServer": "El servidor de descarga respondió con el estado HTTP {{status}}.",
+          "failedDiskFull": "Este ordenador ya no tiene espacio libre.",
+          "failedOther": "Error: {{error}}",
+          "tryAgain": "Intentar de nuevo",
+          "noRoom": "No hay suficiente espacio libre: la descarga necesita {{needed}} y este ordenador tiene {{free}} libres.",
+          "alreadyDownloaded": "El modelo ya está en este ordenador.",
+          "setUp": "Configurar",
+          "setUpFailed": "El modelo está descargado, pero no se ha podido configurar: {{error}}",
+          "noHelperTitle": "En este ordenador: no en esta compilación",
+          "noHelperBody": "Esta compilación de DanyWhere no incluye el modelo para este ordenador, como las compilaciones de desarrollo. Sirve un servidor propio, por ejemplo Ollama o LM Studio en este ordenador, o el de tu empresa.",
+          "connectedTitle": "En este ordenador: {{name}}",
+          "connectedBody": "Tus textos se quedan en este ordenador.",
+          "deleteModel": "Eliminar modelo",
+          "deleteModelConfirm": "Haz clic de nuevo para eliminar el modelo ({{size}})"
         },
         "signIn": {
           "waiting": "Esperando al navegador …",
@@ -1268,7 +1310,8 @@
         },
         "errors": {
           "disconnect": "No desconectado",
-          "reopen": "Página no abierta de nuevo"
+          "reopen": "Página no abierta de nuevo",
+          "deleteLocalModel": "Modelo no eliminado"
         }
       }
     },
@@ -1753,6 +1796,7 @@
       "notSetUp": "El post proceso aún no está configurado.",
       "notSetUpTitle": "Post proceso no configurado",
       "rateLimited": "{{provider}} limita cuánto se puede enviar por minuto; espera un momento y vuelve a dictar.",
+      "localModelMissing": "El modelo de este ordenador no está descargado; vuelve a configurarlo en Post proceso.",
       "actions": {
         "setUp": "Configurar",
         "topUp": "Recargar",
