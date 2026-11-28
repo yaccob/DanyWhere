@@ -1026,6 +1026,19 @@ pub(crate) fn default_post_process_providers() -> Vec<PostProcessProvider> {
     }
 
     // AWS Bedrock via Mantle (OpenAI-compatible endpoint)
+    // DanyWhere: its own model on this computer (`local_llm`), in stage 1 on
+    // Macs with Apple silicon only.
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    providers.push(PostProcessProvider {
+        id: crate::local_llm::PROVIDER_ID.to_string(),
+        label: "DanyWhere (local)".to_string(),
+        base_url: crate::local_llm::BASE_URL.to_string(),
+        allow_base_url_edit: false,
+        models_endpoint: Some("/models".to_string()),
+        supports_structured_output: true,
+        api_format: PostProcessApiFormat::OpenAi,
+    });
+
     providers.push(PostProcessProvider {
         id: "bedrock_mantle".to_string(),
         label: "AWS Bedrock (Mantle)".to_string(),
@@ -1111,6 +1124,8 @@ fn default_post_process_api_keys() -> SecretMap {
 pub(crate) fn default_model_for_provider(provider_id: &str) -> String {
     match provider_id {
         APPLE_INTELLIGENCE_PROVIDER_ID => APPLE_INTELLIGENCE_DEFAULT_MODEL_ID.to_string(),
+        // DanyWhere: the model the setup downloads (`local_llm::catalog`).
+        crate::local_llm::PROVIDER_ID => crate::local_llm::catalog::suggested().id.to_string(),
         // DanyWhere: through ChatGPT's plan it met every rule of the user's
         // long prompt, at 2.1 s in the median (sidecar note
         // `2026-11-26_1955_nachbearbeitung-versuche`, section 2).
@@ -3294,6 +3309,27 @@ mod tests {
         assert_eq!(values["post_process_api_keys"]["openai"], "sk-other");
         assert_eq!(values["post_process_api_keys"]["anthropic"], "");
         assert!(!ensure_post_process_defaults_everywhere(&mut settings));
+    }
+
+    #[test]
+    fn the_local_model_is_a_provider_on_macs_with_apple_silicon() {
+        let local = default_post_process_providers()
+            .into_iter()
+            .find(|provider| provider.id == crate::local_llm::PROVIDER_ID);
+        if !crate::local_llm::on_apple_silicon() {
+            assert!(local.is_none());
+            return;
+        }
+        let local = local.expect("the local model's provider");
+        assert_eq!(local.base_url, crate::local_llm::BASE_URL);
+        assert!(!local.allow_base_url_edit);
+        assert!(local.supports_structured_output);
+        assert_eq!(local.api_format, PostProcessApiFormat::OpenAi);
+        assert_eq!(
+            default_model_for_provider(crate::local_llm::PROVIDER_ID),
+            "gemma-4-12b"
+        );
+        assert!(crate::model_warmup::is_local_base_url(&local.base_url));
     }
 
     #[test]

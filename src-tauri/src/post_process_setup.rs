@@ -216,6 +216,19 @@ impl Readiness {
 pub fn missing_reason(settings: &AppSettings) -> Option<FailureReason> {
     match post_process_ready(settings) {
         Readiness::Ready => None,
+        // DanyWhere: the local model's file is missing (not yet downloaded,
+        // or deleted in Storage), also before the setup was finished.
+        Readiness::Model
+            if settings
+                .active_post_process_provider()
+                .is_some_and(|provider| provider.id == crate::local_llm::PROVIDER_ID)
+                && settings
+                    .post_process_models
+                    .get(crate::local_llm::PROVIDER_ID)
+                    .is_some_and(|model| !model.trim().is_empty()) =>
+        {
+            Some(FailureReason::LocalModelMissing)
+        }
         _ if !settings.post_process_setup.finished => Some(FailureReason::NotSetUp),
         readiness => readiness.failure_reason(),
     }
@@ -235,7 +248,10 @@ pub const OLLAMA_CLOUD_PROVIDER_ID: &str = "ollama_cloud";
 pub fn needs_key(provider_id: &str) -> bool {
     !matches!(
         provider_id,
-        CUSTOM_PROVIDER_ID | APPLE_INTELLIGENCE_PROVIDER_ID | CHATGPT_PROVIDER_ID
+        CUSTOM_PROVIDER_ID
+            | APPLE_INTELLIGENCE_PROVIDER_ID
+            | CHATGPT_PROVIDER_ID
+            | crate::local_llm::PROVIDER_ID
     )
 }
 
@@ -252,6 +268,14 @@ pub fn post_process_ready(settings: &AppSettings) -> Readiness {
         .unwrap_or_default();
     if model.is_empty() {
         return Readiness::Model;
+    }
+    // DanyWhere: the local model needs its file, no key.
+    if provider.id == crate::local_llm::PROVIDER_ID {
+        return if crate::local_llm::model_on_disk(model) {
+            Readiness::Ready
+        } else {
+            Readiness::Model
+        };
     }
     if provider.id == CHATGPT_PROVIDER_ID {
         return if settings.chatgpt_signed_in {
@@ -292,6 +316,8 @@ pub enum SetupWay {
     OwnServer,
     /// Apple Intelligence on this Mac.
     OnDevice,
+    /// DanyWhere's own model on this computer (`local_llm`).
+    LocalModel { model: String },
 }
 
 /// What the setup shows of the ChatGPT sign-in: never its tokens. It comes
@@ -326,6 +352,13 @@ pub fn current_way(settings: &AppSettings, account: Option<&ChatGptAccount>) -> 
         },
         CUSTOM_PROVIDER_ID => SetupWay::OwnServer,
         APPLE_INTELLIGENCE_PROVIDER_ID => SetupWay::OnDevice,
+        crate::local_llm::PROVIDER_ID => SetupWay::LocalModel {
+            model: settings
+                .post_process_models
+                .get(crate::local_llm::PROVIDER_ID)
+                .map(|model| model.trim().to_string())
+                .unwrap_or_default(),
+        },
         id => SetupWay::GuidedKey {
             provider: id.to_string(),
         },
@@ -1042,6 +1075,51 @@ mod tests {
             });
         }
         assert_eq!(post_process_ready(&apple), Readiness::Ready);
+    }
+
+    fn with_local_model() -> AppSettings {
+        let mut settings = with_provider(crate::local_llm::PROVIDER_ID, "gemma-4-12b");
+        // Only Macs with Apple silicon list it; the rules don't depend on that.
+        if settings.active_post_process_provider().is_none() {
+            settings.post_process_providers.push(PostProcessProvider {
+                id: crate::local_llm::PROVIDER_ID.to_string(),
+                label: "DanyWhere".to_string(),
+                base_url: crate::local_llm::BASE_URL.to_string(),
+                allow_base_url_edit: false,
+                models_endpoint: None,
+                supports_structured_output: true,
+                api_format: PostProcessApiFormat::OpenAi,
+            });
+        }
+        settings.post_process_setup.finished = true;
+        settings
+    }
+
+    #[test]
+    fn the_local_model_needs_its_file_not_a_key() {
+        let settings = with_local_model();
+        crate::local_llm::pretend_on_disk(false);
+        assert_eq!(post_process_ready(&settings), Readiness::Model);
+        assert_eq!(
+            missing_reason(&settings),
+            Some(FailureReason::LocalModelMissing)
+        );
+        crate::local_llm::pretend_on_disk(true);
+        assert_eq!(post_process_ready(&settings), Readiness::Ready);
+        assert_eq!(missing_reason(&settings), None);
+        assert!(!needs_key(crate::local_llm::PROVIDER_ID));
+    }
+
+    #[test]
+    fn the_local_model_is_its_own_way() {
+        let settings = with_local_model();
+        crate::local_llm::pretend_on_disk(true);
+        assert_eq!(
+            current_way(&settings, None),
+            Some(SetupWay::LocalModel {
+                model: "gemma-4-12b".to_string()
+            })
+        );
     }
 
     #[test]

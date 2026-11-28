@@ -328,63 +328,20 @@ impl LocalServer {
     }
 }
 
+
+/// A stand-in for llama-server: answers `/health` on the launch's port.
 #[cfg(test)]
-mod tests {
+pub(crate) mod testing {
     use super::*;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
-    fn spec() -> LaunchSpec {
-        LaunchSpec {
-            binary: PathBuf::from("/Applications/DanyWhere.app/Contents/Helpers/llama-server"),
-            model: PathBuf::from("/Users/a/Library/Application Support/x/models/llm/m.gguf"),
-            port: 54321,
-            api_key: "k3y".to_string(),
-        }
-    }
-
-    fn value_after<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
-        args.iter()
-            .position(|arg| arg == flag)
-            .and_then(|at| args.get(at + 1))
-            .map(String::as_str)
-    }
-
-    #[test]
-    fn the_server_listens_only_on_this_computer_with_a_key() {
-        let args = arguments(&spec());
-        assert_eq!(value_after(&args, "--host"), Some("127.0.0.1"));
-        assert_eq!(value_after(&args, "--port"), Some("54321"));
-        assert_eq!(value_after(&args, "--api-key"), Some("k3y"));
-        assert!(args.iter().any(|arg| arg == "--offline"));
-        assert!(args.iter().any(|arg| arg == "--no-webui"));
-        assert!(!args.iter().any(|arg| arg.contains("0.0.0.0")));
-    }
-
-    #[test]
-    fn the_server_runs_the_model_as_measured() {
-        let args = arguments(&spec());
-        assert_eq!(
-            value_after(&args, "-m"),
-            Some("/Users/a/Library/Application Support/x/models/llm/m.gguf")
-        );
-        assert_eq!(value_after(&args, "-c"), Some("8192"));
-        assert_eq!(value_after(&args, "-np"), Some("1"));
-        assert_eq!(value_after(&args, "-fa"), Some("on"));
-        assert_eq!(value_after(&args, "-ctk"), Some("q8_0"));
-        assert_eq!(value_after(&args, "-ctv"), Some("q8_0"));
-        assert_eq!(value_after(&args, "--reasoning"), Some("off"));
-        assert_eq!(value_after(&args, "-n"), Some("2048"));
-        assert_eq!(value_after(&args, "--sleep-idle-seconds"), Some("1800"));
-    }
-
-    // ---- a stand-in for llama-server -----------------------------------------
 
     /// How the stand-in behaves after a launch.
     #[derive(Clone, Copy)]
-    enum Behaviour {
+    pub(crate) enum Behaviour {
         /// `/health` answers 503 this many times, then 200.
         LoadsAfter(usize),
         /// The process ends before it answers.
@@ -393,7 +350,7 @@ mod tests {
         Hangs,
     }
 
-    struct FakeProcess {
+    pub(crate) struct FakeProcess {
         alive: Arc<AtomicBool>,
         task: Option<tokio::task::JoinHandle<()>>,
     }
@@ -410,15 +367,15 @@ mod tests {
         }
     }
 
-    struct FakeLauncher {
+    pub(crate) struct FakeLauncher {
         behaviour: Behaviour,
-        launches: Arc<AtomicUsize>,
-        specs: Arc<Mutex<Vec<LaunchSpec>>>,
-        alive: Arc<Mutex<Vec<Arc<AtomicBool>>>>,
+        pub(crate) launches: Arc<AtomicUsize>,
+        pub(crate) specs: Arc<Mutex<Vec<LaunchSpec>>>,
+        pub(crate) alive: Arc<Mutex<Vec<Arc<AtomicBool>>>>,
     }
 
     impl FakeLauncher {
-        fn new(behaviour: Behaviour) -> Self {
+        pub(crate) fn new(behaviour: Behaviour) -> Self {
             Self {
                 behaviour,
                 launches: Arc::new(AtomicUsize::new(0)),
@@ -467,6 +424,57 @@ mod tests {
             };
             Ok(Box::new(FakeProcess { alive, task }))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testing::*;
+    use super::*;
+    use std::sync::atomic::Ordering;
+
+    fn spec() -> LaunchSpec {
+        LaunchSpec {
+            binary: PathBuf::from("/Applications/DanyWhere.app/Contents/Helpers/llama-server"),
+            model: PathBuf::from("/Users/a/Library/Application Support/x/models/llm/m.gguf"),
+            port: 54321,
+            api_key: "k3y".to_string(),
+        }
+    }
+
+    fn value_after<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
+        args.iter()
+            .position(|arg| arg == flag)
+            .and_then(|at| args.get(at + 1))
+            .map(String::as_str)
+    }
+
+    #[test]
+    fn the_server_listens_only_on_this_computer_with_a_key() {
+        let args = arguments(&spec());
+        assert_eq!(value_after(&args, "--host"), Some("127.0.0.1"));
+        assert_eq!(value_after(&args, "--port"), Some("54321"));
+        assert_eq!(value_after(&args, "--api-key"), Some("k3y"));
+        assert!(args.iter().any(|arg| arg == "--offline"));
+        assert!(args.iter().any(|arg| arg == "--no-webui"));
+        assert!(!args.iter().any(|arg| arg.contains("0.0.0.0")));
+    }
+
+    #[test]
+    fn the_server_runs_the_model_as_measured() {
+        let args = arguments(&spec());
+        assert_eq!(
+            value_after(&args, "-m"),
+            Some("/Users/a/Library/Application Support/x/models/llm/m.gguf")
+        );
+        assert_eq!(value_after(&args, "-c"), Some("8192"));
+        assert_eq!(value_after(&args, "-np"), Some("1"));
+        assert_eq!(value_after(&args, "-fa"), Some("on"));
+        assert_eq!(value_after(&args, "-ctk"), Some("q8_0"));
+        assert_eq!(value_after(&args, "-ctv"), Some("q8_0"));
+        assert_eq!(value_after(&args, "--reasoning"), Some("off"));
+        assert_eq!(value_after(&args, "-n"), Some("2048"));
+        assert_eq!(value_after(&args, "--sleep-idle-seconds"), Some("1800"));
     }
 
     fn server(launcher: FakeLauncher, timeout: Duration) -> LocalServer {

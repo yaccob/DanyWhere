@@ -787,6 +787,10 @@ pub async fn send_chat_completion_with_schema(
         )
         .await;
     }
+    // DanyWhere: the local model's own server, started when needed; its
+    // address and key replace the stored ones (`local_llm::resolve`).
+    let (resolved, api_key) = crate::local_llm::resolve(provider, &api_key, model).await?;
+    let provider = &resolved;
     let base_url = provider.base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base_url);
 
@@ -1140,6 +1144,14 @@ pub async fn fetch_models(
         )
         .await;
     }
+    // DanyWhere: the local models are DanyWhere's own; listing them needs
+    // no server.
+    if provider.id == crate::local_llm::PROVIDER_ID {
+        return Ok(crate::local_llm::catalog::MODELS
+            .iter()
+            .map(|model| model.id.to_string())
+            .collect());
+    }
     let base_url = provider.base_url.trim_end_matches('/');
     let url = format!("{}/models", base_url);
 
@@ -1220,6 +1232,10 @@ pub async fn send_warmup(
             .await
             .map(|_| ());
     }
+    // DanyWhere: for the local model this starts its server.
+    let (resolved, api_key) = crate::local_llm::resolve(provider, api_key, model).await?;
+    let provider = &resolved;
+    let api_key = api_key.as_str();
     let base_url = provider.base_url.trim_end_matches('/');
     let url = if provider.api_format == PostProcessApiFormat::Anthropic {
         format!("{}/messages", base_url)
@@ -2812,5 +2828,48 @@ mod tests {
             Some("DanyWhere/1.0 (+https://github.com/yaccob/DanyWhere)")
         );
         assert_eq!(headers.get("X-Title").unwrap(), "DanyWhere");
+    }
+
+    // ---- DanyWhere: the local model (`local_llm`) -----------------------
+
+    fn local_provider() -> PostProcessProvider {
+        PostProcessProvider {
+            supports_structured_output: true,
+            ..provider(crate::local_llm::PROVIDER_ID, crate::local_llm::BASE_URL)
+        }
+    }
+
+    #[tokio::test]
+    async fn the_local_models_are_listed_without_starting_a_server() {
+        let models = fetch_models(&local_provider(), String::new(), Duration::from_secs(1))
+            .await
+            .unwrap();
+        assert_eq!(models, vec!["gemma-4-12b".to_string()]);
+    }
+
+    // No test sets up the local model (`local_llm::init`), so a request to
+    // it says so instead of trying the stored port 0.
+    #[tokio::test]
+    async fn a_request_to_the_local_model_goes_through_its_server() {
+        let error = send_chat_completion_with_schema(
+            &local_provider(),
+            String::new(),
+            "gemma-4-12b",
+            "<transcript>\nHallo\n</transcript>".to_string(),
+            Some("Clean up.".to_string()),
+            None,
+            &ReasoningRequest::default(),
+        )
+        .await
+        .unwrap_err();
+        assert!(error.contains("not set up"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn the_warm_up_of_the_local_model_goes_through_its_server() {
+        let error = send_warmup(&local_provider(), "", "gemma-4-12b", Duration::from_secs(1))
+            .await
+            .unwrap_err();
+        assert!(error.contains("not set up"), "{error}");
     }
 }
