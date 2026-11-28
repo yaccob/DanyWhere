@@ -174,6 +174,7 @@ fn a_dictation_with_a_spoken_instruction_from_the_cut_to_the_paste() {
             Event::SplitRecording,
             Event::InstructionSound,
             instruction_overlay(false, None),
+            Event::WarmUpPostProcessing,
             Event::TranscribeTextSection { samples: SAMPLES },
             instruction_overlay(true, None),
         ],
@@ -487,6 +488,7 @@ fn an_instruction_without_a_dictation_post_processes_the_instruction_alone() {
             Event::SplitRecording,
             Event::InstructionSound,
             instruction_overlay(false, None),
+            Event::WarmUpPostProcessing,
             Event::CancelStream,
             instruction_overlay(true, None),
         ],
@@ -586,6 +588,7 @@ fn escape_after_the_cut_throws_the_instruction_away() {
             Event::SplitRecording,
             Event::InstructionSound,
             instruction_overlay(false, None),
+            Event::WarmUpPostProcessing,
             Event::TranscribeTextSection { samples: SAMPLES },
         ]
     );

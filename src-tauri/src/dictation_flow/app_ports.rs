@@ -311,6 +311,10 @@ impl Report for AppPorts {
 }
 
 impl Session for AppPorts {
+    fn warm_up_post_processing(&self) {
+        crate::model_warmup::start(&crate::app_profiles::dictation_settings(&self.app), true);
+    }
+
     fn cancelled(&self) -> bool {
         self.rm.was_cancelled_since(self.cancel_generation)
     }

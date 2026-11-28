@@ -440,6 +440,10 @@ where
         text_ready: false,
         heard: None,
     });
+    // An instruction is always post-processed, also when the start planned
+    // no post-processing (the mode "only with an instruction key"): a model
+    // on this computer loads while the instruction is spoken, not after it.
+    ports.warm_up_post_processing();
     // The check mark, unless Escape or a newer dictation came first: a
     // result thrown away may still report (`TextTranscription::discard`).
     let on_ready = {
