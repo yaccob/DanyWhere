@@ -973,6 +973,14 @@
         "invalid": "{{min}}〜{{max}} 秒の整数を入力してください。"
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}、このコンピュータ上の後処理用",
+        "partial": "一部ダウンロード済み：{{total}} のうち {{done}}",
+        "downloading": "ダウンロード中 …",
+        "deleteAskInUse": "{{name}} を削除しますか? もう一度設定するまで、このコンピュータ上の後処理は使えなくなります。"
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -986,7 +994,8 @@
             "localHint": "後処理はこのコンピュータ上で行われます。音声入力のテキストは外部に送信されません。",
             "cloudHint": "後処理では、各音声入力のテキストをこのコンピュータの外にあるこのプロバイダーへ送信します。"
           },
-          "custom": "カスタムプロバイダー"
+          "custom": "カスタムプロバイダー",
+          "local": "DanyWhere（ローカル）"
         },
         "apiFormat": {
           "title": "API 形式",
@@ -1214,7 +1223,40 @@
           "unavailableBody": "このコンピュータ上でモデルを動かすには 16 GB のメモリが必要ですが、このコンピュータは {{memory}} です。自分のサーバー（たとえば会社のサーバー）なら使えます。",
           "ownServer": "自分のサーバーを設定する",
           "ownServerHint": "下にアドレスとモデルを入力してください。",
-          "ownServerLater": "自分のサーバーは、後から「基本設定 › 後処理」の「すべてのプロバイダー …」で入力できます。"
+          "ownServerLater": "自分のサーバーは、後から「基本設定 › 後処理」の「すべてのプロバイダー …」で入力できます。",
+          "title": "おすすめ：このコンピュータ上の {{name}}",
+          "body": "テキストはこのコンピュータから出ません。DanyWhere がモデルを一度ダウンロードし、ここで動かします。",
+          "size": "ダウンロード：{{size}}（このコンピュータの空き容量：{{free}}）",
+          "sizeOnly": "ダウンロード：{{size}}",
+          "strong": "高性能なコンピュータが必要です。",
+          "firstAnswer": "しばらく使わなかった後の最初の応答は、数秒長くかかります。",
+          "download": "ダウンロードして設定",
+          "starting": "ダウンロードを開始しています …",
+          "progress": "{{total}} のうち {{percent}}、{{speed}}",
+          "progressNoSpeed": "{{total}} のうち {{percent}}",
+          "verifying": "ダウンロードを確認しています …",
+          "cancel": "キャンセル",
+          "partial": "これまでに {{total}} のうち {{done}} をダウンロードしました。",
+          "continue": "ダウンロードを再開",
+          "deletePartial": "途中までのダウンロードを削除",
+          "deletePartialConfirm": "もう一度クリックすると {{size}} を削除します",
+          "failed": "ダウンロードできませんでした。",
+          "failedCorrupt": "ファイルが壊れた状態で届いたため、削除しました。",
+          "failedConnection": "ダウンロードサーバーとの接続が切れました。",
+          "failedServer": "ダウンロードサーバーが HTTP ステータス {{status}} を返しました。",
+          "failedDiskFull": "このコンピュータの空き容量がなくなりました。",
+          "failedOther": "エラー: {{error}}",
+          "tryAgain": "もう一度試す",
+          "noRoom": "空き容量が足りません。ダウンロードには {{needed}} 必要ですが、このコンピュータの空きは {{free}} です。",
+          "alreadyDownloaded": "モデルはすでにこのコンピュータにあります。",
+          "setUp": "設定する",
+          "setUpFailed": "モデルはダウンロード済みですが、設定できませんでした: {{error}}",
+          "noHelperTitle": "このコンピュータ上で：このビルドには含まれていません",
+          "noHelperBody": "この DanyWhere のビルドには、開発ビルドと同じく、このコンピュータ用のモデルが含まれていません。自分のサーバー（たとえばこのコンピュータ上の Ollama や LM Studio、または会社のサーバー）なら使えます。",
+          "connectedTitle": "このコンピュータ上で：{{name}}",
+          "connectedBody": "テキストはこのコンピュータから出ません。",
+          "deleteModel": "モデルを削除",
+          "deleteModelConfirm": "もう一度クリックするとモデル（{{size}}）を削除します"
         },
         "signIn": {
           "waiting": "ブラウザを待っています …",
@@ -1271,7 +1313,8 @@
         },
         "errors": {
           "disconnect": "接続を解除できませんでした",
-          "reopen": "ページをもう一度開けませんでした"
+          "reopen": "ページをもう一度開けませんでした",
+          "deleteLocalModel": "モデルを削除できませんでした"
         }
       }
     },
@@ -1756,6 +1799,7 @@
       "notSetUp": "後処理はまだ設定されていません。",
       "notSetUpTitle": "後処理が未設定です",
       "rateLimited": "{{provider}} は 1 分あたりに送れる量を制限しています。少し待ってから、もう一度音声入力してください。",
+      "localModelMissing": "このコンピュータ上のモデルがダウンロードされていません。後処理でもう一度設定してください。",
       "actions": {
         "setUp": "設定する",
         "topUp": "チャージ",

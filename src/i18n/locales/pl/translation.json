@@ -973,6 +973,14 @@
         "invalid": "Wpisz pełne sekundy od {{min}} do {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, do postprocesu na tym komputerze",
+        "partial": "Pobrano częściowo: {{done}} z {{total}}",
+        "downloading": "Pobieranie …",
+        "deleteAskInUse": "Usunąć {{name}}? Postproces na tym komputerze przestanie działać, dopóki nie skonfigurujesz go ponownie."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -986,7 +994,8 @@
             "localHint": "Przetwarzanie końcowe odbywa się na tym komputerze. Tekst dyktowania go nie opuszcza.",
             "cloudHint": "Przetwarzanie końcowe wysyła tekst każdego dyktowania do tego dostawcy, poza ten komputer."
           },
-          "custom": "Własny dostawca"
+          "custom": "Własny dostawca",
+          "local": "DanyWhere (lokalnie)"
         },
         "apiFormat": {
           "title": "Format API",
@@ -1214,7 +1223,40 @@
           "unavailableBody": "Model na tym komputerze potrzebuje 16 GB pamięci, a ten komputer ma {{memory}}. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "ownServer": "Skonfiguruj własny serwer",
           "ownServerHint": "Wpisz poniżej jego adres i model.",
-          "ownServerLater": "Własny serwer możesz wpisać później w Ustawieniach podstawowych › Postproces, pod „Wszyscy dostawcy …”."
+          "ownServerLater": "Własny serwer możesz wpisać później w Ustawieniach podstawowych › Postproces, pod „Wszyscy dostawcy …”.",
+          "title": "Propozycja: {{name}} na tym komputerze",
+          "body": "Twoje teksty zostają na tym komputerze: DanyWhere pobiera model raz i uruchamia go tutaj.",
+          "size": "Pobieranie: {{size}}, wolne na tym komputerze: {{free}}.",
+          "sizeOnly": "Pobieranie: {{size}}.",
+          "strong": "Potrzebny jest wydajny komputer.",
+          "firstAnswer": "Pierwsza odpowiedź po przerwie trwa kilka sekund dłużej.",
+          "download": "Pobierz i skonfiguruj",
+          "starting": "Rozpoczynanie pobierania …",
+          "progress": "{{percent}} z {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} z {{total}}",
+          "verifying": "Sprawdzanie pobranego pliku …",
+          "cancel": "Anuluj",
+          "partial": "Pobrano dotąd {{done}} z {{total}}.",
+          "continue": "Wznów pobieranie",
+          "deletePartial": "Usuń rozpoczęte pobieranie",
+          "deletePartialConfirm": "Kliknij ponownie, aby usunąć {{size}}",
+          "failed": "Pobieranie się nie udało.",
+          "failedCorrupt": "Plik dotarł uszkodzony i został usunięty.",
+          "failedConnection": "Połączenie z serwerem pobierania zostało przerwane.",
+          "failedServer": "Serwer pobierania odpowiedział statusem HTTP {{status}}.",
+          "failedDiskFull": "Na tym komputerze nie ma już wolnego miejsca.",
+          "failedOther": "Błąd: {{error}}",
+          "tryAgain": "Spróbuj ponownie",
+          "noRoom": "Za mało wolnego miejsca: pobieranie wymaga {{needed}}, a na tym komputerze wolne jest {{free}}.",
+          "alreadyDownloaded": "Model jest już na tym komputerze.",
+          "setUp": "Skonfiguruj",
+          "setUpFailed": "Model jest pobrany, ale konfiguracja się nie udała: {{error}}",
+          "noHelperTitle": "Na tym komputerze: nie w tej kompilacji",
+          "noHelperBody": "Ta kompilacja DanyWhere nie zawiera modelu dla tego komputera, podobnie jak kompilacje deweloperskie. Sprawdzi się własny serwer, na przykład Ollama albo LM Studio na tym komputerze lub serwer twojej firmy.",
+          "connectedTitle": "Na tym komputerze: {{name}}",
+          "connectedBody": "Twoje teksty zostają na tym komputerze.",
+          "deleteModel": "Usuń model",
+          "deleteModelConfirm": "Kliknij ponownie, aby usunąć model ({{size}})"
         },
         "signIn": {
           "waiting": "Czekam na przeglądarkę …",
@@ -1271,7 +1313,8 @@
         },
         "errors": {
           "disconnect": "Nie rozłączono",
-          "reopen": "Strona nie została ponownie otwarta"
+          "reopen": "Strona nie została ponownie otwarta",
+          "deleteLocalModel": "Nie usunięto modelu"
         }
       }
     },
@@ -1756,6 +1799,7 @@
       "notSetUp": "Postproces nie jest jeszcze skonfigurowany.",
       "notSetUpTitle": "Postproces nieskonfigurowany",
       "rateLimited": "{{provider}}: obowiązuje limit tego, ile można wysłać na minutę; odczekaj chwilę i podyktuj ponownie.",
+      "localModelMissing": "Model na tym komputerze nie jest pobrany; skonfiguruj go ponownie w sekcji Postproces.",
       "actions": {
         "setUp": "Skonfiguruj",
         "topUp": "Doładuj",

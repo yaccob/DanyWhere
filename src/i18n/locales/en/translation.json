@@ -973,6 +973,14 @@
         "invalid": "Enter whole seconds from {{min}} to {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, for post-processing on this computer",
+        "partial": "Partly downloaded: {{done}} of {{total}}",
+        "downloading": "Downloading …",
+        "deleteAskInUse": "Delete {{name}}? Post-processing on this computer stops until you set it up again."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -986,7 +994,8 @@
             "localHint": "Post-processing runs on this computer. The text of your dictations doesn't leave it.",
             "cloudHint": "Post-processing sends the text of each dictation to this provider, outside this computer."
           },
-          "custom": "Custom"
+          "custom": "Custom",
+          "local": "DanyWhere (local)"
         },
         "apiFormat": {
           "title": "API Format",
@@ -1214,7 +1223,40 @@
           "unavailableBody": "A model on this computer needs 16 GB of memory; this computer has {{memory}}. A server of your own works, for example your company's.",
           "ownServer": "Set up a server of your own",
           "ownServerHint": "Enter its address and model below.",
-          "ownServerLater": "You can enter a server of your own later under Defaults › Post Process, behind “All providers …”."
+          "ownServerLater": "You can enter a server of your own later under Defaults › Post Process, behind “All providers …”.",
+          "title": "Suggestion: {{name}} on this computer",
+          "body": "Your texts stay on this computer: DanyWhere downloads the model once and runs it here.",
+          "size": "Download: {{size}}, {{free}} free on this computer.",
+          "sizeOnly": "Download: {{size}}.",
+          "strong": "It needs a strong computer.",
+          "firstAnswer": "The first answer after a pause takes a few seconds longer.",
+          "download": "Download and set up",
+          "starting": "Starting the download …",
+          "progress": "{{percent}} of {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} of {{total}}",
+          "verifying": "Checking the download …",
+          "cancel": "Cancel",
+          "partial": "{{done}} of {{total}} downloaded so far.",
+          "continue": "Continue download",
+          "deletePartial": "Delete the partial download",
+          "deletePartialConfirm": "Click again to delete {{size}}",
+          "failed": "The download didn't work.",
+          "failedCorrupt": "The file arrived damaged and was deleted.",
+          "failedConnection": "The connection to the download server broke off.",
+          "failedServer": "The download server answered with HTTP status {{status}}.",
+          "failedDiskFull": "This computer has no free space left.",
+          "failedOther": "Error: {{error}}",
+          "tryAgain": "Try again",
+          "noRoom": "Not enough free space: the download needs {{needed}}, this computer has {{free}} free.",
+          "alreadyDownloaded": "The model is already on this computer.",
+          "setUp": "Set up",
+          "setUpFailed": "The model is downloaded, but setting it up didn't work: {{error}}",
+          "noHelperTitle": "On this computer: not in this build",
+          "noHelperBody": "This build of DanyWhere comes without the model for this computer, as development builds do. A server of your own works, for example Ollama or LM Studio on this computer, or your company's.",
+          "connectedTitle": "On this computer: {{name}}",
+          "connectedBody": "Your texts stay on this computer.",
+          "deleteModel": "Delete model",
+          "deleteModelConfirm": "Click again to delete the model ({{size}})"
         },
         "signIn": {
           "waiting": "Waiting for the browser …",
@@ -1271,7 +1313,8 @@
         },
         "errors": {
           "disconnect": "Not Disconnected",
-          "reopen": "Page Not Opened Again"
+          "reopen": "Page Not Opened Again",
+          "deleteLocalModel": "Model Not Deleted"
         }
       }
     },
@@ -1756,6 +1799,7 @@
       "notSetUp": "Post-processing isn't set up yet.",
       "notSetUpTitle": "Post-Processing Not Set Up",
       "rateLimited": "{{provider}} limits how much may be sent per minute; wait a moment and dictate again.",
+      "localModelMissing": "The model on this computer isn't downloaded; set it up again under Post Process.",
       "actions": {
         "setUp": "Set up",
         "topUp": "Top up",

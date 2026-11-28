@@ -973,6 +973,14 @@
         "invalid": "Introdueix un nombre sencer de segons de {{min}} a {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, per al postprocessament en aquest ordinador",
+        "partial": "Baixat en part: {{done}} de {{total}}",
+        "downloading": "S'està baixant …",
+        "deleteAskInUse": "Voleu suprimir {{name}}? El postprocessament en aquest ordinador s'atura fins que el torneu a configurar."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -986,7 +994,8 @@
             "localHint": "El postprocessament s’executa en aquest ordinador. El text dels dictats no en surt.",
             "cloudHint": "El postprocessament envia el text de cada dictat a aquest proveïdor, fora d’aquest ordinador."
           },
-          "custom": "Proveïdor personalitzat"
+          "custom": "Proveïdor personalitzat",
+          "local": "DanyWhere (local)"
         },
         "apiFormat": {
           "title": "Format de l'API",
@@ -1214,7 +1223,40 @@
           "unavailableBody": "Un model en aquest ordinador necessita 16 GB de memòria; aquest ordinador en té {{memory}}. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
           "ownServer": "Configura un servidor propi",
           "ownServerHint": "Introduïu-ne l'adreça i el model a sota.",
-          "ownServerLater": "Un servidor propi el podeu introduir més tard a Configuració bàsica › Postprocessament, dins de «Tots els proveïdors …»."
+          "ownServerLater": "Un servidor propi el podeu introduir més tard a Configuració bàsica › Postprocessament, dins de «Tots els proveïdors …».",
+          "title": "Suggeriment: {{name}} en aquest ordinador",
+          "body": "Els vostres textos es queden en aquest ordinador: DanyWhere baixa el model una vegada i l'executa aquí.",
+          "size": "Baixada: {{size}}, {{free}} lliures en aquest ordinador.",
+          "sizeOnly": "Baixada: {{size}}.",
+          "strong": "Cal un ordinador potent.",
+          "firstAnswer": "La primera resposta després d'una pausa triga uns segons més.",
+          "download": "Baixa i configura",
+          "starting": "S'està iniciant la baixada …",
+          "progress": "{{percent}} de {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} de {{total}}",
+          "verifying": "S'està comprovant la baixada …",
+          "cancel": "Cancel·la",
+          "partial": "De moment s'han baixat {{done}} de {{total}}.",
+          "continue": "Continua la baixada",
+          "deletePartial": "Suprimeix la baixada a mitges",
+          "deletePartialConfirm": "Torneu a fer clic per suprimir {{size}}",
+          "failed": "La baixada no ha funcionat.",
+          "failedCorrupt": "El fitxer ha arribat malmès i s'ha suprimit.",
+          "failedConnection": "S'ha tallat la connexió amb el servidor de baixada.",
+          "failedServer": "El servidor de baixada ha respost amb l'estat HTTP {{status}}.",
+          "failedDiskFull": "Aquest ordinador ja no té espai lliure.",
+          "failedOther": "Error: {{error}}",
+          "tryAgain": "Torna-ho a provar",
+          "noRoom": "No hi ha prou espai lliure: la baixada necessita {{needed}} i aquest ordinador en té {{free}} de lliures.",
+          "alreadyDownloaded": "El model ja és en aquest ordinador.",
+          "setUp": "Configura",
+          "setUpFailed": "El model s'ha baixat, però no s'ha pogut configurar: {{error}}",
+          "noHelperTitle": "En aquest ordinador: no en aquesta compilació",
+          "noHelperBody": "Aquesta compilació de DanyWhere no inclou el model per a aquest ordinador, com passa amb les compilacions de desenvolupament. Podeu fer servir un servidor propi, per exemple Ollama o LM Studio en aquest ordinador, o el de la vostra empresa.",
+          "connectedTitle": "En aquest ordinador: {{name}}",
+          "connectedBody": "Els vostres textos es queden en aquest ordinador.",
+          "deleteModel": "Suprimeix el model",
+          "deleteModelConfirm": "Torneu a fer clic per suprimir el model ({{size}})"
         },
         "signIn": {
           "waiting": "S'està esperant el navegador …",
@@ -1271,7 +1313,8 @@
         },
         "errors": {
           "disconnect": "No s'ha desconnectat",
-          "reopen": "No s'ha tornat a obrir la pàgina"
+          "reopen": "No s'ha tornat a obrir la pàgina",
+          "deleteLocalModel": "No s'ha suprimit el model"
         }
       }
     },
@@ -1756,6 +1799,7 @@
       "notSetUp": "El postprocessament encara no està configurat.",
       "notSetUpTitle": "Postprocessament no configurat",
       "rateLimited": "{{provider}} limita quant es pot enviar per minut; espereu una mica i torneu a dictar.",
+      "localModelMissing": "El model d'aquest ordinador no està baixat; torneu-lo a configurar a Postprocessament.",
       "actions": {
         "setUp": "Configura",
         "topUp": "Recarrega",

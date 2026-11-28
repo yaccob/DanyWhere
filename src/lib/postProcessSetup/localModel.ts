@@ -1,0 +1,89 @@
+// DanyWhere: what the card of the model on this computer shows besides its
+// texts (sidecar qa 2026-11-28_1346): sizes, speed and progress in the
+// app's language (Intl, GB of 1024³ bytes as the Models page counts them),
+// whether there is room for the download, and the download's error, which
+// the backend sends as raw text (`managers/model/download.rs`), sorted into
+// what a user can understand.
+import type { LocalModelStatus } from "@/bindings";
+
+/** The provider of DanyWhere's own model (`local_llm::PROVIDER_ID`). */
+export const LOCAL_PROVIDER_ID = "local";
+
+/** What a download leaves free at least, beside the file. */
+export const LOCAL_MODEL_SPARE_BYTES = 1024 ** 3;
+
+const GiB = 1024 ** 3;
+const MiB = 1024 ** 2;
+
+/** A size: GB with one decimal below 10 GB, whole above; MB below 1 GB. */
+export const bytesLabel = (bytes: number, language: string): string => {
+  if (bytes < GiB) {
+    return new Intl.NumberFormat(language, {
+      style: "unit",
+      unit: "megabyte",
+      maximumFractionDigits: 0,
+    }).format(Math.round(bytes / MiB));
+  }
+  const gigabytes = bytes / GiB;
+  const digits = gigabytes >= 10 ? 0 : 1;
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: "gigabyte",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(gigabytes);
+};
+
+/** A download's speed in MB/s, with at most one decimal. */
+export const speedLabel = (bytesPerSec: number, language: string): string =>
+  new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: "megabyte-per-second",
+    maximumFractionDigits: 1,
+  }).format(bytesPerSec / MiB);
+
+/** A percentage from 0 to 100, whole, as the language writes it. */
+export const percentLabel = (percent: number, language: string): string =>
+  new Intl.NumberFormat(language, {
+    style: "percent",
+    maximumFractionDigits: 0,
+  }).format(Math.min(100, Math.max(0, percent)) / 100);
+
+/** The free space the download needs: what is still missing, plus 1 GB. */
+export const spaceNeeded = (status: LocalModelStatus): number =>
+  Math.max(0, status.size_bytes - status.partial_bytes) +
+  LOCAL_MODEL_SPARE_BYTES;
+
+/** Whether the free space is enough for the download; when it isn't known,
+ * the download may try. */
+export const hasRoom = (status: LocalModelStatus): boolean =>
+  status.free_disk_bytes === null ||
+  status.free_disk_bytes >= spaceNeeded(status);
+
+/** Why a download failed, as the card says it. */
+export type DownloadProblem =
+  | { kind: "corrupt" }
+  | { kind: "connection" }
+  | { kind: "server"; status: number }
+  | { kind: "disk_full" }
+  | { kind: "other"; error: string };
+
+/** The kind of a download's error, from the backend's text. */
+export const downloadProblem = (error: string): DownloadProblem => {
+  if (/verification failed|file is corrupt|failed to verify/i.test(error)) {
+    return { kind: "corrupt" };
+  }
+  if (/no space left|os error 28|enospc|disk full/i.test(error)) {
+    return { kind: "disk_full" };
+  }
+  const http = /\bHTTP (\d{3})\b/.exec(error);
+  if (http) return { kind: "server", status: Number(http[1]) };
+  if (
+    /stalled|no response within|error sending request|connection|timed out|dns|network|incomplete/i.test(
+      error,
+    )
+  ) {
+    return { kind: "connection" };
+  }
+  return { kind: "other", error };
+};

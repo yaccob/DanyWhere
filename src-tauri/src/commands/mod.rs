@@ -1,6 +1,7 @@
 pub mod audio;
 pub mod history;
 pub mod input_method;
+pub mod local_llm;
 pub mod models;
 pub mod transcription;
 

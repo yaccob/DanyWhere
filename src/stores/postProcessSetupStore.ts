@@ -23,6 +23,8 @@ import {
   type SetupAnswers as GivenAnswers,
 } from "@/lib/postProcessSetup/questions";
 import { providerPages } from "@/lib/postProcessSetup/guides";
+import { LOCAL_PROVIDER_ID } from "@/lib/postProcessSetup/localModel";
+import { useLocalModelStore } from "./localModelStore";
 import { notify } from "./noticeStore";
 import { useSettingsStore } from "./settingsStore";
 
@@ -90,14 +92,17 @@ interface PostProcessSetupState {
   /** "I've topped up" couldn't ask OpenRouter (sidecar qa 2026-11-26_2250,
    * D, N8). */
   topUpFailure: FailureDto | null;
+  /** The model on this computer is downloaded, but setting it up failed:
+   * the backend's error. */
+  localSetUpError: string | null;
   /** The listener of `post-process-sign-in-finished` is registered. */
   listening: boolean;
 
   /** Reads the answers and "Later" from the settings, once. */
   hydrate: (kept: { answers?: SetupAnswers | null; skipped?: boolean }) => void;
-  /** Asks the backend for the status. */
+  /** Asks the backend for the status, and for the local model's. */
   loadStatus: () => Promise<void>;
-  /** Asks the backend for the status and reloads the settings. */
+  /** Asks the backend for the statuses and reloads the settings. */
   refresh: () => Promise<void>;
   listen: () => Promise<void>;
   /** A new answer: drops what no longer applies and keeps the answers. */
@@ -121,6 +126,12 @@ interface PostProcessSetupState {
   checkTopUp: () => Promise<void>;
   /** Forgets the way in use: a sign-in, or the key of a guided way. */
   disconnect: () => Promise<void>;
+  /** The model on this computer: downloads it (unless it is there), then
+   * sets it up as the defaults' provider and goes on as every way does,
+   * unless the answers have moved on meanwhile. */
+  setUpLocalModel: () => Promise<void>;
+  /** Deletes the model on this computer, or its partial download. */
+  deleteLocalModel: () => Promise<void>;
 }
 
 const EMPTY: SetupAnswers = {
@@ -146,6 +157,7 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
     sample: null,
     notToppedUp: false,
     topUpFailure: null,
+    localSetUpError: null,
     listening: false,
 
     hydrate: (kept) => {
@@ -157,15 +169,20 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
     },
 
     loadStatus: async () => {
-      set({ status: await readStatus(get().status) });
+      const [status] = await Promise.all([
+        readStatus(get().status),
+        useLocalModelStore.getState().load(),
+      ]);
+      set({ status });
     },
 
     refresh: async () => {
-      set({ status: await readStatus(get().status) });
+      await get().loadStatus();
       await useSettingsStore.getState().refreshSettings();
     },
 
     listen: async () => {
+      void useLocalModelStore.getState().listen();
       if (get().listening) return;
       set({ listening: true });
       await events.postProcessSignInFinished.listen(({ payload }) => {
@@ -300,13 +317,15 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
         else if (outcome.data?.revoke_confirmed === false) revokeUnconfirmed();
       } else {
         // A pasted key: an empty key removes it; the rest stays. A server
-        // of one's own and Apple Intelligence have nothing to disconnect.
+        // of one's own, Apple Intelligence and the model on this computer
+        // have nothing to disconnect.
         const provider =
           way?.kind === "guided_key" ? way.provider : status.provider_id;
         if (
           !provider ||
           way?.kind === "own_server" ||
-          way?.kind === "on_device"
+          way?.kind === "on_device" ||
+          way?.kind === "local_model"
         )
           return;
         const removed = await commands.applyPostProcessChoice({
@@ -321,6 +340,38 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
         notify({ title: i18n.t(`${TEXTS}.errors.disconnect`), detail: failed });
       }
       set({ sample: null, notToppedUp: false, topUpFailure: null });
+      await get().refresh();
+    },
+
+    setUpLocalModel: async () => {
+      set({ localSetUpError: null });
+      const local = useLocalModelStore.getState();
+      if (!local.status?.downloaded && !(await local.download())) return;
+      // Another answer meanwhile: the file stays, nothing is set up.
+      if (!leadsToLocalModel(get().answers)) return;
+      const model = useLocalModelStore.getState().status?.model_id ?? null;
+      const applied = await commands.applyPostProcessChoice({
+        provider_id: LOCAL_PROVIDER_ID,
+        model,
+        api_key: null,
+        effort: null,
+      });
+      if (applied.status === "error") {
+        set({ localSetUpError: applied.error });
+        return;
+      }
+      await get().finishWay();
+    },
+
+    deleteLocalModel: async () => {
+      const removed = await useLocalModelStore.getState().remove();
+      if (!removed) {
+        notify({
+          title: i18n.t(`${TEXTS}.errors.deleteLocalModel`),
+          detail: useLocalModelStore.getState().error ?? undefined,
+        });
+      }
+      set({ sample: null, localSetUpError: null });
       await get().refresh();
     },
   }),
@@ -381,6 +432,13 @@ const ANY_MACHINE: Machine = {
   memoryBytes: Number.MAX_SAFE_INTEGER,
   platform: "macos",
 };
+
+/** Whether the answers lead to the model on this computer where it can
+ * run. */
+const leadsToLocalModel = (answers: GivenAnswers | null): boolean =>
+  answers !== null &&
+  suggest(answers, { ...ANY_MACHINE, localModel: null })?.kind ===
+    "local_model";
 
 /**
  * The way of the setup a sign-in is for, from the answers (sidecar qa

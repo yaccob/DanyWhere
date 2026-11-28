@@ -6,7 +6,9 @@ import { commands, type ModelInfo } from "@/bindings";
 import i18n from "@/i18n";
 import { notify, useNoticeStore } from "@/stores/noticeStore";
 
-const downloadNoticeKey = (modelId: string) => `model-download:${modelId}`;
+/** The key of a download's failure notice in the footer. */
+export const downloadNoticeKey = (modelId: string) =>
+  `model-download:${modelId}`;
 
 export interface DownloadProgress {
   model_id: string;
@@ -254,6 +256,10 @@ export const useModelStore = create<ModelsStore>()(
 
     initialize: async () => {
       if (get().initialized) return;
+      // DanyWhere: set before the first await, so a second caller (the
+      // local post-processing model's store) can't register the listeners
+      // twice.
+      set({ initialized: true });
 
       const { loadModels, loadCurrentModel } = get();
 
@@ -345,8 +351,6 @@ export const useModelStore = create<ModelsStore>()(
         get().loadModels();
         get().loadCurrentModel();
       });
-
-      set({ initialized: true });
     },
   })),
 );

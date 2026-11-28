@@ -129,6 +129,20 @@ check("the custom provider has a German name", () =>
 check("the custom provider keeps its English name in English", () =>
   assert.equal(providerName({ id: "custom", label: "Custom" }, en), "Custom"),
 );
+// DanyWhere's own model on this computer (the provider `local`, stored as
+// "DanyWhere (local)").
+check("the local provider has a German name", () =>
+  assert.equal(
+    providerName({ id: "local", label: "DanyWhere (local)" }, de),
+    "DanyWhere (lokal)",
+  ),
+);
+check("the local provider keeps its English name in English", () =>
+  assert.equal(
+    providerName({ id: "local", label: "DanyWhere (local)" }, en),
+    "DanyWhere (local)",
+  ),
+);
 check("another provider keeps its stored label", () =>
   assert.equal(
     providerName({ id: "anthropic", label: "Anthropic" }, de),
@@ -160,6 +174,7 @@ const NEW_KEYS = [
   "settings.sound.systemDefault",
   "settings.debug.soundTheme.preview",
   "settings.postProcessing.api.provider.custom",
+  "settings.postProcessing.api.provider.local",
   "overlay.cancel",
 ];
 check("every locale has every new text", () => {

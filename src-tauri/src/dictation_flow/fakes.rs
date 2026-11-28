@@ -252,6 +252,8 @@ pub enum Event {
     Overlay(Overlay),
     StopSound,
     InstructionSound,
+    /// A post-processing model on this computer was asked to load.
+    WarmUpPostProcessing,
     SendsContext(bool),
     BeginWindowCapture,
     SoundAfterDictation(DictationEnd),
@@ -747,6 +749,10 @@ impl Session for FakePorts {
     fn finished(&self) {
         self.record(Event::Finished);
         let _ = self.0.finished.0.lock().unwrap().send(());
+    }
+
+    fn warm_up_post_processing(&self) {
+        self.record(Event::WarmUpPostProcessing);
     }
 }
 

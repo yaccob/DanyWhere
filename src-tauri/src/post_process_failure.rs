@@ -86,6 +86,9 @@ pub enum FailureReason {
     EmptyReply,
     Truncated,
     Unavailable,
+    /// DanyWhere: the local model's file is not on this computer (not yet
+    /// downloaded, or deleted in Storage).
+    LocalModelMissing,
     /// The raw error, shortened to [`MAX_ERROR_CHARS`].
     Other(String),
     /// No detail: the notice says what it said before this was built.
@@ -326,6 +329,7 @@ impl FailureReason {
             FailureReason::EmptyReply => "empty-reply",
             FailureReason::Truncated => "truncated",
             FailureReason::Unavailable => "unavailable",
+            FailureReason::LocalModelMissing => "local-model-missing",
             FailureReason::Other(_) => "other",
             FailureReason::Unknown => return None,
         })
@@ -906,6 +910,7 @@ mod tests {
             (FailureReason::EmptyReply, "empty-reply"),
             (FailureReason::Truncated, "truncated"),
             (FailureReason::Unavailable, "unavailable"),
+            (FailureReason::LocalModelMissing, "local-model-missing"),
         ];
         for (reason, name) in reasons {
             let detail = detail_of(&PostProcessFailure::new(&settings, reason));

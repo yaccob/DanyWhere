@@ -973,6 +973,14 @@
         "invalid": "请输入 {{min}} 到 {{max}} 之间的整数秒。"
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}，用于此电脑上的后处理",
+        "partial": "已下载部分：{{done}}，共 {{total}}",
+        "downloading": "正在下载 …",
+        "deleteAskInUse": "删除{{name}}？在重新设置之前，此电脑上的后处理将无法使用。"
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -986,7 +994,8 @@
             "localHint": "后处理在此电脑上运行，听写文本不会离开此电脑。",
             "cloudHint": "后处理会将每次听写的文本发送到此电脑之外的该提供商。"
           },
-          "custom": "自定义提供商"
+          "custom": "自定义提供商",
+          "local": "DanyWhere（本地）"
         },
         "apiFormat": {
           "title": "API 格式",
@@ -1214,7 +1223,40 @@
           "unavailableBody": "在此电脑上运行模型需要 16 GB 内存，此电脑只有 {{memory}}。可以使用你自己的服务器，例如你公司的服务器。",
           "ownServer": "设置自己的服务器",
           "ownServerHint": "在下方填写它的地址和模型。",
-          "ownServerLater": "自己的服务器可以稍后在“基本设置 › 后处理”的“所有提供商 …”中填写。"
+          "ownServerLater": "自己的服务器可以稍后在“基本设置 › 后处理”的“所有提供商 …”中填写。",
+          "title": "建议：在此电脑上使用 {{name}}",
+          "body": "你的文字会留在此电脑上：DanyWhere 只下载一次模型，并在这里运行它。",
+          "size": "下载大小：{{size}}，此电脑可用空间 {{free}}。",
+          "sizeOnly": "下载大小：{{size}}。",
+          "strong": "需要一台性能强劲的电脑。",
+          "firstAnswer": "停用一段时间后的第一次回答会多花几秒。",
+          "download": "下载并设置",
+          "starting": "正在开始下载 …",
+          "progress": "{{percent}}（共 {{total}}），{{speed}}",
+          "progressNoSpeed": "{{percent}}（共 {{total}}）",
+          "verifying": "正在检查下载 …",
+          "cancel": "取消",
+          "partial": "已下载 {{done}}，共 {{total}}。",
+          "continue": "继续下载",
+          "deletePartial": "删除未完成的下载",
+          "deletePartialConfirm": "再点一次即可删除 {{size}}",
+          "failed": "下载未成功。",
+          "failedCorrupt": "文件下载后已损坏，已被删除。",
+          "failedConnection": "与下载服务器的连接已中断。",
+          "failedServer": "下载服务器返回了 HTTP 状态 {{status}}。",
+          "failedDiskFull": "此电脑已没有可用空间。",
+          "failedOther": "错误：{{error}}",
+          "tryAgain": "再试一次",
+          "noRoom": "可用空间不足：下载需要 {{needed}}，此电脑只有 {{free}} 可用。",
+          "alreadyDownloaded": "模型已在此电脑上。",
+          "setUp": "设置",
+          "setUpFailed": "模型已下载，但设置失败：{{error}}",
+          "noHelperTitle": "在此电脑上：此构建版本不包含",
+          "noHelperBody": "此 DanyWhere 构建版本和开发版本一样，不包含适用于此电脑的模型。可以使用你自己的服务器，例如此电脑上的 Ollama 或 LM Studio，或者你公司的服务器。",
+          "connectedTitle": "在此电脑上：{{name}}",
+          "connectedBody": "你的文字会留在此电脑上。",
+          "deleteModel": "删除模型",
+          "deleteModelConfirm": "再点一次即可删除模型（{{size}}）"
         },
         "signIn": {
           "waiting": "正在等待浏览器 …",
@@ -1271,7 +1313,8 @@
         },
         "errors": {
           "disconnect": "未断开连接",
-          "reopen": "未能重新打开页面"
+          "reopen": "未能重新打开页面",
+          "deleteLocalModel": "模型未删除"
         }
       }
     },
@@ -1756,6 +1799,7 @@
       "notSetUp": "尚未设置后处理。",
       "notSetUpTitle": "未设置后处理",
       "rateLimited": "{{provider}} 限制了每分钟可发送的量，请稍等片刻再听写。",
+      "localModelMissing": "此电脑上的模型尚未下载；请在后处理中重新设置。",
       "actions": {
         "setUp": "设置",
         "topUp": "充值",

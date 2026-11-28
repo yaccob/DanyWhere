@@ -143,6 +143,17 @@ const REASONS: [string, Record<string, unknown>, string][] = [
     },
     "Error: Invalid authorization header value",
   ],
+  [
+    // DanyWhere's own model: its file isn't downloaded, or was deleted.
+    "the model on this computer is missing",
+    {
+      reason: "local-model-missing",
+      providerId: "local",
+      provider: "DanyWhere (local)",
+      model: "gemma-4-12b",
+    },
+    "The model on this computer isn't downloaded; set it up again under Post Process.",
+  ],
 ];
 
 // ---- the sentence per reason -----------------------------------------------
@@ -175,6 +186,16 @@ check("German: a model the custom provider doesn't have", () =>
       detail({ reason: "model-not-found", ...CUSTOM }),
     ),
     "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt. Der Anbieter „Eigener Anbieter“ kennt das Modell „gemma4-12b-qat“ nicht.",
+  ),
+);
+check("German: the model on this computer is missing", () =>
+  assert.equal(
+    withPostProcessFailureReason(
+      de,
+      "BASE",
+      detail({ reason: "local-model-missing", providerId: "local" }),
+    ),
+    "BASE Das Modell auf diesem Computer ist nicht heruntergeladen; richte es unter Nachbearbeitung neu ein.",
   ),
 );
 check("German: no API key", () =>

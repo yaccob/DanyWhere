@@ -43,6 +43,21 @@ const MACHINES = [
 ];
 const describe = (m: Machine) =>
   `${m.platform} with ${(m.memoryBytes / GIB).toFixed(2)} GiB`;
+// What the backend says about DanyWhere's own model (`LocalModelStatus`'s
+// `unavailable`): null where it can run. A machine without it hasn't been
+// told yet, which counts as "not on this platform".
+const withLocal = (m: Machine, localModel: Machine["localModel"]): Machine => ({
+  ...m,
+  localModel,
+});
+const MAC_16_LOCAL = withLocal(MAC_16, null);
+const MAC_32_LOCAL = withLocal(machine(32 * GIB), null);
+const MAC_16_NO_HELPER = withLocal(MAC_16, "no_helper");
+const MAC_16_INTEL = withLocal(MAC_16, "not_this_platform");
+// The backend's own memory check, should it ever say no where the reported
+// memory alone would fit.
+const MAC_16_TOO_LITTLE = withLocal(MAC_16, "too_little_memory");
+const MAC_8_LOCAL = withLocal(MAC_8, null);
 
 const NONE_ANSWERED = {
   texts_may_go: null,
@@ -108,28 +123,82 @@ const CLOUD_ROWS: Array<[string, SetupAnswers, Way]> = [
   ],
 ];
 
-// Until stage 2 the local model isn't built: the way says so ("coming in a
-// later version" and a server of one's own), from 16 GiB only.
+// The local model from 16 GiB only. Where the backend hasn't said (or says
+// "not this platform") the way says it comes later, with a server of one's
+// own; where it can run, the way is the model itself.
+const THIS_COMPUTER_ANSWERS: SetupAnswers = {
+  texts_may_go: "not_kept",
+  subscription: "none",
+  next_step: "this_computer",
+};
 const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
   [
-    "not kept, no subscription, this computer, 16 GiB: the local model (not built yet)",
+    "this computer, 16 GiB, the model can run here: the local model",
+    THIS_COMPUTER_ANSWERS,
+    MAC_16_LOCAL,
+    { kind: "local_model", unavailable: null },
+  ],
+  [
+    "nowhere, 32 GiB, the model can run here: the local model",
+    { texts_may_go: "nowhere" },
+    MAC_32_LOCAL,
+    { kind: "local_model", unavailable: null },
+  ],
+  [
+    "nowhere, a build without the helper: the local model, not in this build",
+    { texts_may_go: "nowhere" },
+    MAC_16_NO_HELPER,
+    { kind: "local_model", unavailable: "no_helper" },
+  ],
+  [
+    "this computer, a build without the helper: the local model, not in this build",
+    THIS_COMPUTER_ANSWERS,
+    MAC_16_NO_HELPER,
+    { kind: "local_model", unavailable: "no_helper" },
+  ],
+  [
+    "nowhere, not this platform: the local model comes later",
+    { texts_may_go: "nowhere" },
+    MAC_16_INTEL,
+    { kind: "local_model", unavailable: "not_this_platform" },
+  ],
+  [
+    "nowhere, the backend says too little memory: not possible on this computer",
+    { texts_may_go: "nowhere" },
+    MAC_16_TOO_LITTLE,
+    { kind: "nowhere_unavailable" },
+  ],
+  [
+    "this computer, the backend says too little memory: no suggestion, the option is greyed out",
+    THIS_COMPUTER_ANSWERS,
+    MAC_16_TOO_LITTLE,
+    null,
+  ],
+  [
+    "nowhere, 8 GiB although the backend says it can run: memory decides, not possible",
+    { texts_may_go: "nowhere" },
+    MAC_8_LOCAL,
+    { kind: "nowhere_unavailable" },
+  ],
+  [
+    "not kept, no subscription, this computer, 16 GiB: the local model, comes later (not told otherwise)",
     {
       texts_may_go: "not_kept",
       subscription: "none",
       next_step: "this_computer",
     },
     MAC_16,
-    { kind: "local_model", available: false },
+    { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "not kept, no subscription, this computer, 32 GiB: the local model (not built yet)",
+    "not kept, no subscription, this computer, 32 GiB: the local model, comes later (not told otherwise)",
     {
       texts_may_go: "not_kept",
       subscription: "none",
       next_step: "this_computer",
     },
     LINUX_32,
-    { kind: "local_model", available: false },
+    { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
     // Greyed out below 16 GiB, so a stored choice of it counts as unanswered.
@@ -153,28 +222,28 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     null,
   ],
   [
-    "nowhere, 16 GiB: the local model (not built yet)",
+    "nowhere, 16 GiB: the local model, comes later (not told otherwise)",
     { texts_may_go: "nowhere" },
     MAC_16,
-    { kind: "local_model", available: false },
+    { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 32 GiB: the local model (not built yet)",
+    "nowhere, 32 GiB: the local model, comes later (not told otherwise)",
     { texts_may_go: "nowhere" },
     LINUX_32,
-    { kind: "local_model", available: false },
+    { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 16 GB on Linux (15.3 GiB reported): the local model (not built yet)",
+    "nowhere, 16 GB on Linux (15.3 GiB reported): the local model, comes later (not told otherwise)",
     { texts_may_go: "nowhere" },
     LINUX_16,
-    { kind: "local_model", available: false },
+    { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 16 GB on Windows (15.8 GiB reported): the local model (not built yet)",
+    "nowhere, 16 GB on Windows (15.8 GiB reported): the local model, comes later (not told otherwise)",
     { texts_may_go: "nowhere" },
     WINDOWS_16,
-    { kind: "local_model", available: false },
+    { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
     "nowhere, 8 GiB: not possible on this computer",
@@ -242,7 +311,7 @@ const staleCases: Case[] = [
     () =>
       assert.deepStrictEqual(
         suggest({ texts_may_go: "nowhere", subscription: "chatgpt" }, MAC_16),
-        { kind: "local_model", available: false },
+        { kind: "local_model", unavailable: "not_this_platform" },
       ),
   ],
   [
@@ -618,6 +687,39 @@ const optionCases: Case[] = [
         { id: "groq", disabled: false },
         { id: "this_computer", disabled: true, reason: "memory" },
       ]),
+  ],
+  [
+    "next steps where the backend says too little memory: this computer greyed out for memory",
+    () =>
+      assert.deepStrictEqual(nextStepOptions(MAC_16_TOO_LITTLE)[2], {
+        id: "this_computer",
+        disabled: true,
+        reason: "memory",
+      }),
+  ],
+  [
+    "next steps where the model can run: this computer can be chosen",
+    () =>
+      assert.deepStrictEqual(nextStepOptions(MAC_16_LOCAL)[2], {
+        id: "this_computer",
+        disabled: false,
+      }),
+  ],
+  [
+    "next steps in a build without the helper: this computer can be chosen (its card says why not)",
+    () =>
+      assert.deepStrictEqual(nextStepOptions(MAC_16_NO_HELPER)[2], {
+        id: "this_computer",
+        disabled: false,
+      }),
+  ],
+  [
+    "the backend's too little memory drops a stored this computer",
+    () =>
+      assert.deepStrictEqual(
+        sanitize(THIS_COMPUTER_ANSWERS, MAC_16_TOO_LITTLE),
+        { texts_may_go: "not_kept", subscription: "none", next_step: null },
+      ),
   ],
   [
     "next steps 1 byte under 15 GiB: this computer greyed out for memory",

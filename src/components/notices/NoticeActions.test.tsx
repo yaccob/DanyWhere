@@ -170,6 +170,26 @@ describe("a post-processing notice with its next step", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // DanyWhere's own model whose file isn't there (not downloaded yet, or
+  // deleted in Storage): the setup downloads it again.
+  test("local-model-missing: the sentence, and Set up", async () => {
+    await showToast(
+      failedWith("local-model-missing", {
+        providerId: "local",
+        provider: "DanyWhere (local)",
+        model: "gemma-4-12b",
+      }),
+    );
+    expect(visibleText()).toContain(
+      "The model on this computer isn't downloaded; set it up again under Post Process.",
+    );
+    await press(button("Set up")!);
+    expect(useNavigationRequest.getState().requested).toEqual(
+      POST_PROCESS_PAGE,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
   // ChatGPT after Disconnect, or a session OpenAI no longer takes (D, M2).
   test("no-sign-in at ChatGPT: the sentence, and Sign in again", async () => {
     signInStarts();

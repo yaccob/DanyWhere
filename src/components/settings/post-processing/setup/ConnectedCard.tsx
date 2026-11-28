@@ -7,13 +7,16 @@ import { DoneMark } from "../../../shared/DoneMark";
 import { failureSentence } from "@/lib/postProcessFailure";
 import { providerPages } from "@/lib/postProcessSetup/guides";
 import { dollarsLabel, secondsLabel } from "@/lib/postProcessSetup/labels";
+import { bytesLabel } from "@/lib/postProcessSetup/localModel";
+import { useLocalModelStore } from "@/stores/localModelStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { CardLine, SetupCard } from "./SetupCard";
 
 const KEY = "settings.postProcessing.setup";
 
-/** Ways that need nothing to disconnect: no key, no sign-in. */
-const NOTHING_TO_DISCONNECT = ["own_server", "on_device"];
+/** Ways that need nothing to disconnect: no key, no sign-in. The model on
+ * this computer is deleted instead. */
+const NOTHING_TO_DISCONNECT = ["own_server", "on_device", "local_model"];
 
 /** The sample sentence and what the provider made of it. */
 const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
@@ -90,6 +93,8 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const checkTopUp = usePostProcessSetupStore((s) => s.checkTopUp);
   const disconnect = usePostProcessSetupStore((s) => s.disconnect);
   const openQuestions = usePostProcessSetupStore((s) => s.openQuestions);
+  const deleteLocalModel = usePostProcessSetupStore((s) => s.deleteLocalModel);
+  const localModel = useLocalModelStore((s) => s.status);
   const notToppedUp = usePostProcessSetupStore((s) => s.notToppedUp);
   const topUpFailure = usePostProcessSetupStore((s) => s.topUpFailure);
   const running = usePostProcessSetupStore(
@@ -100,6 +105,9 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
     way?.kind === "chatgpt_plan" ? "chatgpt" : (status.provider_id ?? ""),
   );
   const name = way?.kind === "chatgpt_plan" ? "ChatGPT" : providerLabel;
+  const local = way?.kind === "local_model";
+  const localName =
+    way?.kind === "local_model" ? (localModel?.name ?? way.model) : "";
   const awaitsTopUp =
     way?.kind === "openrouter" && way.free_tier && intent === "credit";
   // The free way keeps to the free models, also once the account has
@@ -139,6 +147,9 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
         ),
         url: pages.credit,
       };
+  } else if (local) {
+    lines.push(t(`${KEY}.local.connectedBody`));
+    lines.push(t(`${KEY}.local.firstAnswer`));
   } else {
     if (status.model)
       lines.push(t(`${KEY}.connected.model`, { model: status.model }));
@@ -151,12 +162,17 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const removesKey =
     canDisconnect && way?.kind !== "chatgpt_plan" && way?.kind !== "openrouter";
   const [confirming, setConfirming] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   return (
     <div className="space-y-3">
       <SetupCard
         icon={<DoneMark />}
-        title={t(`${KEY}.connected.title`, { provider: name })}
+        title={
+          local
+            ? t(`${KEY}.local.connectedTitle`, { name: localName })
+            : t(`${KEY}.connected.title`, { provider: name })
+        }
       >
         {lines.map((line, index) => (
           <CardLine key={index}>{line}</CardLine>
@@ -201,6 +217,33 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
               onClick={() => void checkTopUp()}
             >
               {t(`${KEY}.connected.toppedUp`)}
+            </Button>
+          )}
+          {/* Deleting the model on this computer asks once more: it
+              frees several GB, and getting it back is a long download. */}
+          {local && (
+            <Button
+              variant="danger-ghost"
+              size="sm"
+              disabled={inert}
+              onClick={() => {
+                if (!confirmingDelete) {
+                  setConfirmingDelete(true);
+                  return;
+                }
+                setConfirmingDelete(false);
+                void deleteLocalModel();
+              }}
+              onBlur={() => setConfirmingDelete(false)}
+            >
+              {confirmingDelete
+                ? t(`${KEY}.local.deleteModelConfirm`, {
+                    size: bytesLabel(
+                      localModel?.size_bytes ?? 0,
+                      i18n.language,
+                    ),
+                  })
+                : t(`${KEY}.local.deleteModel`)}
             </Button>
           )}
           {canDisconnect && (

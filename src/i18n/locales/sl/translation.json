@@ -973,6 +973,14 @@
         "invalid": "Vnesite celo število sekund od {{min}} do {{max}}."
       }
     },
+    "storage": {
+      "localModel": {
+        "downloaded": "{{size}}, za naknadno obdelavo v tem računalniku",
+        "partial": "Delno preneseno: {{done}} od {{total}}",
+        "downloading": "Prenašanje …",
+        "deleteAskInUse": "Želite izbrisati {{name}}? Naknadna obdelava v tem računalniku ne bo delovala, dokler je znova ne nastavite."
+      }
+    },
     "postProcessing": {
       "api": {
         "title": "API",
@@ -986,7 +994,8 @@
             "localHint": "Naknadna obdelava poteka na tem računalniku. Besedilo vaših narekov ga ne zapusti.",
             "cloudHint": "Naknadna obdelava pošlje besedilo vsakega nareka temu ponudniku, zunaj tega računalnika."
           },
-          "custom": "Lasten ponudnik"
+          "custom": "Lasten ponudnik",
+          "local": "DanyWhere (lokalno)"
         },
         "apiFormat": {
           "title": "Oblika API",
@@ -1214,7 +1223,40 @@
           "unavailableBody": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta računalnik ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "ownServer": "Nastavi lasten strežnik",
           "ownServerHint": "Spodaj vnesite njegov naslov in model.",
-          "ownServerLater": "Lasten strežnik lahko pozneje vnesete pod Osnovne nastavitve › Naknadna obdelava, za »Vsi ponudniki …«."
+          "ownServerLater": "Lasten strežnik lahko pozneje vnesete pod Osnovne nastavitve › Naknadna obdelava, za »Vsi ponudniki …«.",
+          "title": "Predlog: {{name}} v tem računalniku",
+          "body": "Vaša besedila ostanejo v tem računalniku: aplikacija DanyWhere model enkrat prenese in ga zažene tukaj.",
+          "size": "Prenos: {{size}}, v tem računalniku je prostih {{free}}.",
+          "sizeOnly": "Prenos: {{size}}.",
+          "strong": "Potreben je zmogljiv računalnik.",
+          "firstAnswer": "Prvi odgovor po premoru traja nekaj sekund dlje.",
+          "download": "Prenesi in nastavi",
+          "starting": "Prenos se začenja …",
+          "progress": "{{percent}} od {{total}}, {{speed}}",
+          "progressNoSpeed": "{{percent}} od {{total}}",
+          "verifying": "Prenos se preverja …",
+          "cancel": "Prekliči",
+          "partial": "Doslej je preneseno {{done}} od {{total}}.",
+          "continue": "Nadaljuj prenos",
+          "deletePartial": "Izbriši začeti prenos",
+          "deletePartialConfirm": "Kliknite znova, da izbrišete {{size}}",
+          "failed": "Prenos ni uspel.",
+          "failedCorrupt": "Datoteka je prispela poškodovana in je bila izbrisana.",
+          "failedConnection": "Povezava s strežnikom za prenos se je prekinila.",
+          "failedServer": "Strežnik za prenos je odgovoril s kodo stanja HTTP {{status}}.",
+          "failedDiskFull": "V tem računalniku ni več prostega prostora.",
+          "failedOther": "Napaka: {{error}}",
+          "tryAgain": "Poskusi znova",
+          "noRoom": "Premalo prostega prostora: prenos potrebuje {{needed}}, v tem računalniku je prostih {{free}}.",
+          "alreadyDownloaded": "Model je že v tem računalniku.",
+          "setUp": "Nastavi",
+          "setUpFailed": "Model je prenesen, vendar nastavitev ni uspela: {{error}}",
+          "noHelperTitle": "V tem računalniku: ni vključen v to gradnjo",
+          "noHelperBody": "Ta gradnja aplikacije DanyWhere je brez modela za ta računalnik, kot razvojne gradnje. Uporabite lahko lasten strežnik, na primer Ollama ali LM Studio v tem računalniku ali strežnik vašega podjetja.",
+          "connectedTitle": "V tem računalniku: {{name}}",
+          "connectedBody": "Vaša besedila ostanejo v tem računalniku.",
+          "deleteModel": "Izbriši model",
+          "deleteModelConfirm": "Kliknite znova, da izbrišete model ({{size}})"
         },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",
@@ -1271,7 +1313,8 @@
         },
         "errors": {
           "disconnect": "Povezava ni prekinjena",
-          "reopen": "Strani ni bilo mogoče znova odpreti"
+          "reopen": "Strani ni bilo mogoče znova odpreti",
+          "deleteLocalModel": "Model ni izbrisan"
         }
       }
     },
@@ -1756,6 +1799,7 @@
       "notSetUp": "Naknadna obdelava še ni nastavljena.",
       "notSetUpTitle": "Naknadna obdelava ni nastavljena",
       "rateLimited": "Ponudnik {{provider}} omejuje, koliko se sme poslati na minuto; malo počakajte in znova narekujte.",
+      "localModelMissing": "Model v tem računalniku ni prenesen; znova ga nastavite pod Naknadna obdelava.",
       "actions": {
         "setUp": "Nastavi",
         "topUp": "Napolni",

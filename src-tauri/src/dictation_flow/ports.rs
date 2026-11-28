@@ -262,6 +262,10 @@ pub trait Session {
     /// The dictation is done with the transcription pipeline: its profile
     /// ends, the model may unload, the coordinator may start the next one.
     fn finished(&self);
+    /// The dictation post-processes now, whatever its start planned (a
+    /// spoken instruction): a post-processing model on this computer starts
+    /// loading while the instruction is spoken (`model_warmup`).
+    fn warm_up_post_processing(&self);
 }
 
 /// Everything the end of a dictation needs, as one bound.
