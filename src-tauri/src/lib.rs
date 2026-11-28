@@ -38,6 +38,7 @@ mod key_sides;
 mod language_detection;
 mod languages;
 mod llm_client;
+mod local_llm;
 // DanyWhere: the Responses API for ChatGPT's plan (`llm_client` sends the
 // provider format `Responses` there).
 mod llm_responses;
