@@ -4,7 +4,7 @@
 // "Einstellungen auf ‚Allgemein‘"). During a recording an instruction
 // shortcut switches from the text to a spoken instruction for
 // post-processing. The card sits between Hold Shortcuts and End Shortcuts,
-// uses the end shortcuts' editor with names that follow the keys ("⇥ held"),
+// uses the end shortcuts' editor with names that follow the keys ("⇥"),
 // may be emptied, says that its shortcuts are taken only during a recording,
 // and when they aren't taken at all (post-processing "never", no provider).
 // Linux has them only on a start or hold shortcut's combination (below).
@@ -116,10 +116,10 @@ describe("Instruction Shortcuts: where and what", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("out of the box: ⇥, named “⇥ held”, taken only during a recording", async () => {
+  test("out of the box: ⇥, named “⇥”, taken only during a recording", async () => {
     await renderGeneral({ defaults: READY });
 
-    expect(nameFields().map((field) => field.value)).toEqual(["⇥ held"]);
+    expect(nameFields().map((field) => field.value)).toEqual(["⇥"]);
     expect(within(card()).getByRole("button", { name: "⇥" })).toBeTruthy();
     expect(visibleText(card())).toContain(ONLY_WHILE);
     expect(rawTextIn()).toEqual([]);
@@ -221,7 +221,7 @@ describe("Instruction Shortcuts: adding and deleting", () => {
   test("the list may become empty: the last one can be deleted, and added again", async () => {
     await renderGeneral({ defaults: READY });
 
-    const remove = screen.getByRole("button", { name: "Delete ⇥ held" });
+    const remove = screen.getByRole("button", { name: "Delete ⇥" });
     expect((remove as HTMLButtonElement).disabled).toBe(false);
     await press(remove);
 
@@ -408,7 +408,7 @@ describe("Instruction Shortcuts on Linux", () => {
       DEFAULTS_SCOPE,
       false,
     );
-    await press(screen.getByRole("button", { name: "Delete Tab held" }));
+    await press(screen.getByRole("button", { name: "Delete Tab" }));
 
     expect(raisedNotices()).toEqual([
       "On Linux an instruction shortcut needs the combination of a start or hold shortcut.",
@@ -437,14 +437,14 @@ describe("Instruction Shortcuts in a profile", () => {
 
     const text = visibleText(card());
     expect(text).toContain("Übersetzen own");
-    expect(text).toContain("⇥ held off");
+    expect(text).toContain("⇥ off");
     expect(rawTextIn()).toEqual([]);
   });
 
   test("under the defaults, the deviating profile lists them by name", async () => {
     await renderGeneral(spec);
 
-    expect(visibleText(card())).toContain("Work own: Übersetzen · off: ⇥ held");
+    expect(visibleText(card())).toContain("Work own: Übersetzen · off: ⇥");
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -453,7 +453,7 @@ describe("refusals of the backend for instruction shortcuts", () => {
   const refuse = async (error: string) => {
     mockCommand("setProfileValue", async () => err(error));
     await renderGeneral({ defaults: READY }, DEFAULTS_SCOPE, false);
-    await press(screen.getByRole("button", { name: "Delete ⇥ held" }));
+    await press(screen.getByRole("button", { name: "Delete ⇥" }));
     return raisedNotices();
   };
 
@@ -471,7 +471,7 @@ describe("refusals of the backend for instruction shortcuts", () => {
 
   test("a combination an instruction shortcut has names it", async () => {
     expect(await refuse("conflict:instruction_key:instruction_tab")).toEqual([
-      "Instruction shortcut ⇥ held already uses this shortcut",
+      "Instruction shortcut ⇥ already uses this shortcut",
     ]);
   });
 
@@ -508,8 +508,8 @@ describe("Instruction Shortcuts in German", () => {
       "Endtasten",
     ]);
     expect(nameFields("Anweisungstasten").map((field) => field.value)).toEqual([
-      "⇥ gehalten",
-      "⌃ Leertaste gehalten",
+      "⇥",
+      "⌃ Leertaste",
     ]);
     const text = visibleText(card("Anweisungstasten"));
     expect(text).toContain(
@@ -548,10 +548,10 @@ describe("Instruction Shortcuts in German", () => {
       err("conflict:instruction_key:instruction_tab"),
     );
     await renderGeneral({ defaults: READY }, DEFAULTS_SCOPE, false);
-    await press(screen.getByRole("button", { name: "⇥ gehalten löschen" }));
+    await press(screen.getByRole("button", { name: "⇥ löschen" }));
 
     expect(raisedNotices()).toEqual([
-      "„Anweisungstaste ⇥ gehalten“ verwendet dieses Kürzel schon",
+      "„Anweisungstaste ⇥“ verwendet dieses Kürzel schon",
     ]);
   });
 });

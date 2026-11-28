@@ -104,8 +104,9 @@ const LIST_OF: Record<KeyKind, string> = {
 };
 
 /** What a reference is called: a start shortcut by its keys, a hold,
- * instruction or end shortcut by its name ("<keys> held" for the first two
- * without one of their own). It is looked up in `sources` in turn (the
+ * instruction or end shortcut by its name (without one of its own, a hold
+ * shortcut "<keys> held", the others their keys). It is looked up in
+ * `sources` in turn (the
  * values in use, the defaults', each profile's); null when none has it. */
 export const keyRefLabel = (
   ref: KeyRef,
@@ -125,9 +126,9 @@ export const keyRefLabel = (
     if (!entry || typeof entry.shortcut !== "string") continue;
     if (ref.kind === "start") return format(entry.shortcut);
     const shaped = { name: "", ...entry } as unknown as EndKey;
-    return ref.kind === "end"
-      ? endKeyName(shaped, format)
-      : holdKeyName(shaped, format, held);
+    return ref.kind === "hold"
+      ? holdKeyName(shaped, format, held)
+      : endKeyName(shaped, format);
   }
   return null;
 };

@@ -74,7 +74,7 @@ const factoryHoldKeys = (): EndKey[] => [
   },
 ];
 
-/** macOS's factory instruction shortcut ⇥, unnamed ("⇥ held"), appending a
+/** macOS's factory instruction shortcut ⇥, unnamed (so named "⇥"), appending a
  * space, with "Send Context" (`factory_instruction_keys_on` in
  * `src-tauri/src/instruction_keys.rs`). */
 const factoryInstructionKeys = (): EndKey[] => [

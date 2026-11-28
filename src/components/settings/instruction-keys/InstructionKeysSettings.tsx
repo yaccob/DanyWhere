@@ -56,8 +56,9 @@ const useScopeReadiness = (): Readiness => {
  * instruction for post-processing; tapped, an end shortcut then sends the
  * dictation, held, releasing it sends it with this entry's values. Such a
  * dictation is always post-processed. The end shortcuts' editor, with names
- * that follow the keys ("⇥ held", since the name stands for the end when it
- * is released); the list may be empty. Under each entry: taken only during
+ * that follow the keys ("⇥"; until 2026-11-28 "⇥ held", for the end when it
+ * is released, which read as if the shortcut worked only held, user); the
+ * list may be empty. Under each entry: taken only during
  * a recording, and with a start or hold shortcut's keys, what those do
  * outside one. Above the list, when the scope's mode is "never", that the
  * shortcuts aren't taken, and without a provider, what happens to a

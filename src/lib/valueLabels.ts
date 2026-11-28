@@ -149,9 +149,10 @@ export const entryName = (
     );
   }
   const format = ctx.formatShortcut ?? ((keys: string) => keys);
-  // An end without an own name is called by its combination, a hold or
-  // instruction shortcut "<keys> held"; a start shortcut has only its
-  // combination (qa 2026-11-26_1810).
+  // An end or instruction shortcut without an own name is called by its
+  // combination, a hold shortcut "<keys> held"; a start shortcut has only
+  // its combination (qa 2026-11-26_1810; an instruction shortcut works
+  // tapped too, so "held" misled, user 2026-11-28).
   if (
     field === "end_keys" ||
     field === "hold_keys" ||
@@ -160,11 +161,11 @@ export const entryName = (
     if (isObject(stored) && typeof stored.name === "string") {
       const end = { shortcut: "", ...stored } as unknown as EndKey;
       const name =
-        field === "end_keys"
-          ? endKeyName(end, format)
-          : holdKeyName(end, format, (shortcut) =>
+        field === "hold_keys"
+          ? holdKeyName(end, format, (shortcut) =>
               ctx.t("settings.endKeys.held", { shortcut }),
-            );
+            )
+          : endKeyName(end, format);
       return name || id;
     }
     return id;

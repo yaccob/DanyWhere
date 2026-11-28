@@ -8,8 +8,9 @@
 // same combination may stand in several lists. Every layer keeps one start
 // or hold shortcut. The backend's refusals for them read as sentences that
 // name the shortcut by its name or its combination. Instruction shortcuts
-// are a fourth list of the hold shortcuts' shape, named the same way ("⇥
-// held"), and may be none (qa 2026-11-26_1810, "Schnittstelle Phase 2").
+// are a fourth list of the hold shortcuts' shape, named like an end shortcut
+// by their keys ("⇥", not "⇥ held": they work tapped too; user, 2026-11-28),
+// and may be none (qa 2026-11-26_1810, "Schnittstelle Phase 2").
 import assert from "node:assert/strict";
 import type { EndKey } from "../bindings";
 import {
@@ -202,8 +203,8 @@ check(
     assert.equal(label("start_key:start"), "⌃ Space");
     assert.equal(label("start_key:start", "de"), "⌃ Leertaste");
     assert.equal(label("hold_key:hold_post"), "⌃⇧ Space held");
-    assert.equal(label("instruction_key:instruction_tab"), "⇥ held");
-    assert.equal(label("instruction_key:instruction_tab", "de"), "⇥ gehalten");
+    assert.equal(label("instruction_key:instruction_tab"), "⇥");
+    assert.equal(label("instruction_key:instruction_tab", "de"), "⇥");
     assert.equal(label("end_key:plain"), "Direkt · Leerzeichen");
     assert.equal(label("end_key:end_1795307754299"), "⌃↩");
     // Found in any of the layers given.
@@ -267,8 +268,8 @@ const REFUSALS: Array<[string, string, string]> = [
   ],
   [
     "conflict:instruction_key:instruction_tab",
-    "Instruction shortcut ⇥ held already uses this shortcut",
-    "„Anweisungstaste ⇥ gehalten“ verwendet dieses Kürzel schon",
+    "Instruction shortcut ⇥ already uses this shortcut",
+    "„Anweisungstaste ⇥“ verwendet dieses Kürzel schon",
   ],
   [
     "conflict:end_key:plain",

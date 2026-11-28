@@ -19,7 +19,7 @@ const tidy = (text: string): string =>
 
 /** How the notice names a start, hold, instruction or end shortcut: "Start
  * shortcut ⌃ Space", "Hold shortcut ⌃⇧ Space held", "Instruction shortcut
- * ⇥ held", "End shortcut Senden", or just its kind when its name isn't
+ * ⇥", "End shortcut Senden", or just its kind when its name isn't
  * known. */
 const keyRefName = (ref: KeyRef, t: Translate, label?: KeyRefLabel): string => {
   const known = label?.(ref) ?? "";

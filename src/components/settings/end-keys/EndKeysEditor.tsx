@@ -87,8 +87,9 @@ interface EndKeysEditorProps {
  * name, its own key combination, its "Append" field, and whether it sends
  * context, which counts only when the dictation is post-processed. No entry
  * says whether it post-processes ("Schnittstelle Phase 2"). Without a name
- * of its own an end shortcut is called by its combination, a hold or
- * instruction shortcut "<keys> held". A controlled component: the list
+ * of its own an end or instruction shortcut is called by its combination,
+ * a hold shortcut "<keys> held" (an instruction shortcut works tapped too,
+ * so "held" misled; user, 2026-11-28). A controlled component: the list
  * comes in and a changed one goes out, so it can edit the defaults or a
  * profile's own list alike.
  */
@@ -109,11 +110,11 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
   );
   const followed = useCallback(
     (entry: EndKey) =>
-      kind === "end"
-        ? format(entry.shortcut)
-        : holdKeyDefaultName(entry, format, (shortcut) =>
+      kind === "hold"
+        ? holdKeyDefaultName(entry, format, (shortcut) =>
             t("settings.endKeys.held", { shortcut }),
-          ),
+          )
+        : format(entry.shortcut),
     [kind, format, t],
   );
   const change = (id: string, part: Partial<EndKey>) =>

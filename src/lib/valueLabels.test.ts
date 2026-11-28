@@ -417,18 +417,19 @@ check("the post-processing mode shows its choice's label", () => {
   assert.equal(valueLabel(de, "post_process_mode", "never"), "Nie");
   assert.equal(valueLabel(en, "post_process_mode", "always"), "Always");
 });
-// An instruction shortcut is named like a hold shortcut: "⇥ held".
+// An instruction shortcut is named like an end shortcut, "⇥", not "⇥ held":
+// it works tapped too (user, 2026-11-28).
 check(
-  "an instruction shortcut without an own name is called after its keys, held",
+  "an instruction shortcut without an own name is called by its keys",
   () => {
     const tab = { ...plain, id: "instruction_tab", shortcut: "tab" };
     assert.equal(
       entryName(en, "instruction_keys", "instruction_tab", tab),
-      "⇥ held",
+      "⇥",
     );
     assert.equal(
       entryName(de, "instruction_keys", "instruction_tab", tab),
-      "⇥ gehalten",
+      "⇥",
     );
     assert.equal(
       entryName(de, "instruction_keys", "instruction_tab", {
