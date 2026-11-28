@@ -1344,6 +1344,40 @@ async downloadModel(modelId: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+async getLocalModelStatus() : Promise<LocalModelStatus> {
+    return await TAURI_INVOKE("get_local_model_status");
+},
+/**
+ * Downloads the suggested local model; returns once it is complete,
+ * cancelled or failed (progress comes as `model-download-progress`).
+ */
+async downloadLocalModel() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("download_local_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async cancelLocalModelDownload() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("cancel_local_model_download") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stops the server and deletes the suggested local model's file.
+ */
+async deleteLocalModel() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_local_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * Download the language detector on its own. Progress, completion,
  * cancellation and failure use the model download events under
@@ -2744,6 +2778,38 @@ export type LanguageStatus =
  * Auto can't work here; `language` is used instead.
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
+/**
+ * The suggested local model as the setup and Storage show it.
+ */
+export type LocalModelStatus = { 
+/**
+ * What the settings store as the local provider's model.
+ */
+model_id: string; name: string; size_bytes: number; 
+/**
+ * The file is complete.
+ */
+downloaded: boolean; 
+/**
+ * Bytes of an interrupted download (0 when there is none).
+ */
+partial_bytes: number; downloading: boolean; 
+/**
+ * The id its download reports progress, completion and cancel under.
+ */
+download_id: string; 
+/**
+ * `None`: it can run here.
+ */
+unavailable: LocalModelUnavailable | null; 
+/**
+ * Free space where the file goes, when known.
+ */
+free_disk_bytes: number | null }
+/**
+ * Why the local model can't run here, as the frontend names it.
+ */
+export type LocalModelUnavailable = "not_this_platform" | "no_helper" | "too_little_memory"
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
 /**
  * A macOS privacy permission Handy asks for during onboarding.
@@ -3356,7 +3422,11 @@ export type SetupWay =
 /**
  * Apple Intelligence on this Mac.
  */
-{ kind: "on_device" }
+{ kind: "on_device" } | 
+/**
+ * DanyWhere's own model on this computer (`local_llm`).
+ */
+{ kind: "local_model"; model: string }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
  * Why a sign-in failed, as [`PostProcessSignInFinished`] tells the
