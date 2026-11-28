@@ -29,7 +29,7 @@
     "areas": {
       "defaults": "Alapbeállítások",
       "profiles": "Profilbeállítások",
-      "application": "Alkalmazásbeállítások"
+      "application": "Programbeállítások"
     },
     "inUse": "Használatban",
     "updates": "Frissítések",
@@ -121,7 +121,7 @@
       "notAdded": "Még nincs hozzáadva",
       "added": "Hozzáadva. A diktált szövegei mostantól egyenesen a szövegmezőbe kerülnek.",
       "later": "Később",
-      "laterHint": "Később is hozzáadhatja itt: Alkalmazásbeállítások › Kisegítő lehetőségek."
+      "laterHint": "Később is hozzáadhatja itt: Programbeállítások › Kisegítő lehetőségek."
     },
     "shell": {
       "back": "Vissza",
