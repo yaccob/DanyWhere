@@ -27,7 +27,7 @@ Puedes usar la combinación de dos maneras: mantenla pulsada mientras hablas y s
 La forma en que terminas la grabación decide qué va detrás del texto. Hay tres maneras:
 
 - **Suelta** un atajo de mantener que tenías pulsado. La grabación termina como dice ese atajo de mantener.
-- **Toca un atajo de fin.** Cada uno indica qué va detrás del texto y si los dictados anteriores se envían como contexto. En un Mac, por ejemplo, <kbd>↩</kbd> termina la grabación y pulsa Intro después del texto, lo que envía un mensaje de chat; <kbd>⌥↩</kbd> empieza en su lugar un párrafo nuevo.
+- **Toca un atajo de fin.** Cada uno indica qué va detrás del texto y si los dictados anteriores y el texto seleccionado se envían como contexto. En un Mac, por ejemplo, <kbd>↩</kbd> termina la grabación y pulsa Intro después del texto, lo que envía un mensaje de chat; <kbd>⌥↩</kbd> empieza en su lugar un párrafo nuevo.
 - **Vuelve a tocar el atajo de inicio.** Esto termina la grabación si un atajo de fin tiene la misma combinación. En un Mac, tocar otra vez <kbd>⌃ Espacio</kbd> pone un espacio detrás del texto, listo para la siguiente frase.
 
 Antes de terminar, un atajo de instrucción te deja decir qué debe hacer un modelo de lenguaje con el texto: en un Mac, toca <kbd>⇥</kbd>, di «tradúcelo al polaco» y termina como siempre. [La instrucción hablada](../spoken-instruction/) muestra cómo.
@@ -55,6 +55,8 @@ Si pulsaste un atajo de instrucción durante la grabación, o el perfil posproce
 Cuál de los dos casos vale lo decide el ajuste **Post procesamiento**, en **Configuración básica › Avanzado** o en el perfil: **Nunca**, **Con atajo de instrucción** (el ajuste de fábrica) o **Siempre**, para cada dictado. Que el texto vaya a un proveedor en la nube o a un modelo en tu propio equipo depende del proveedor que elijas en la página **Post proceso**, y la página te dice cuál de los dos. [Configurar el posprocesamiento](../post-processing/) muestra cómo unas pocas preguntas encuentran uno para ti.
 
 Con **Enviar contexto**, los dictados anteriores de la misma ventana se envían también, para que el modelo sepa de qué estás hablando: de fábrica, hasta cinco de la última hora. El historial marca cada entrada que salió así.
+
+El texto que tenías seleccionado al empezar va con el mismo interruptor, y la superposición muestra su longitud en cuanto empieza la grabación. [Configurar el posprocesamiento](../post-processing/) explica cuándo se lee y adónde va entonces el texto.
 
 Si el posprocesamiento falla, por ejemplo porque no se puede contactar con el proveedor, igualmente recibes tus palabras. DanyWhere inserta la transcripción tal cual, y un aviso, **Pegado sin post proceso**, te dice por qué.
 

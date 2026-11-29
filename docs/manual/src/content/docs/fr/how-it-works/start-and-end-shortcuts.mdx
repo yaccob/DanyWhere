@@ -59,7 +59,7 @@ Chaque entrée comporte ces éléments :
 - **Nom** : ce que la liste affiche. Un raccourci de fin sans nom propre affiche sa combinaison de touches. Un raccourci de maintien ou d'instruction affiche sa combinaison suivie de « maintenu », par exemple **⌃ Espace maintenu**, car ses valeurs disent ce qui se passe au relâchement.
 - **La combinaison de touches.** Chaque entrée en a besoin d'une.
 - **Ajouter à la fin** : ce qui suit le texte. Dans le champ de texte, `\s` est une espace, `\n` un saut de ligne et `\t` une tabulation ; tout le reste est ajouté tel qu'écrit. À côté, vous pouvez choisir une touche, comme Entrée, envoyée après le collage du texte. Une ligne en dessous dit en mots ce qui sera ajouté.
-- **Envoyer le contexte** : les dictées précédentes de la même fenêtre sont envoyées aussi, pour que le modèle sache de quoi il est question. Cela ne compte que si la dictée est post-traitée.
+- **Envoyer le contexte** : les dictées précédentes de la même fenêtre sont envoyées aussi, avec le texte que vous aviez sélectionné au début de l'enregistrement, pour que le modèle sache de quoi il est question. Cela ne compte que si la dictée est post-traitée. Une dictée qui envoie la sélection met son texte après elle au lieu de la remplacer.
 
 Ce n'est pas l'entrée qui décide si une dictée est post-traitée. C'est **Post-traitement** sous **Paramètres de base › Avancé**, réglé d'usine sur **Avec raccourci d'instruction** : une dictée est alors post-traitée quand vous pressez un raccourci d'instruction pendant l'enregistrement. [L'instruction orale](../spoken-instruction/) présente les trois choix.
 
@@ -87,7 +87,7 @@ Sur un Mac, la même combinaison démarre et maintient, et les raccourcis de fin
 | | <kbd>↩</kbd> | **Envoyer Entrée** | un appui sur Entrée |
 | | <kbd>⇧↩</kbd> | **Envoyer Maj+Entrée** | un appui sur Maj+Entrée |
 
-Tous ont **Envoyer le contexte** coché, si bien qu'une dictée post-traitée voit ce que vous avez écrit avant dans la même fenêtre.
+Tous ont **Envoyer le contexte** coché, si bien qu'une dictée post-traitée voit ce que vous avez écrit avant dans la même fenêtre et ce que vous aviez sélectionné.
 
 En pratique : pour un long texte, appuyez brièvement sur <kbd>⌃ Espace</kbd> pour commencer et à nouveau pour terminer ; chaque morceau reçoit son espace, prêt pour le suivant. Ou maintenez-la pendant que vous parlez. Dans un e-mail, terminez avec <kbd>⌥↩</kbd> et le paragraphe suivant est prêt. Dans un chat, <kbd>↩</kbd> envoie le message, comme si vous l'aviez tapé ; appuyez avant brièvement sur <kbd>⇥</kbd> et dites « un peu plus aimable », et le message est d'abord peaufiné.
 
@@ -138,7 +138,7 @@ Dans un chat, vous voulez en général dire votre message et qu'il parte, sans t
 
 3. Sous **Ajouter à la fin**, laissez le champ de texte vide et choisissez **Entrée** comme touche (<kbd>↩</kbd> sur un Mac).
 
-4. Cochez **Envoyer le contexte** si un message peaufiné doit voir ce qui a été dit avant.
+4. Cochez **Envoyer le contexte** si un message peaufiné doit voir ce qui a été dit avant et ce que vous aviez sélectionné.
 
 5. Donnez-lui un nom que vous reconnaîtrez, par exemple `Envoyer`.
 

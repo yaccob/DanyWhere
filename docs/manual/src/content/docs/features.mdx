@@ -7,7 +7,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 
 ## Ending a dictation
 
-- **Decide at the end what happens to a dictation.** A recording starts with a start shortcut and ends with an end shortcut of your choice. Each end shortcut has a key combination of its own and says what follows the text and whether earlier dictations go along as context.
+- **Decide at the end what happens to a dictation.** A recording starts with a start shortcut and ends with an end shortcut of your choice. Each end shortcut has a key combination of its own and says what follows the text and whether earlier dictations and the selected text go along as context.
 - **Four lists of the same kind:** start, hold, instruction and end shortcuts, as many of each as you like. What a combination does follows from the lists it stands in, so one combination can start with a tap and record while held.
 - **Six end shortcuts on a Mac, in a new installation,** by one rule: ⇧ (Shift) picks the smaller variant, ↩ (Return) sends, and ⌥ (Option) keeps it from sending. <kbd>⌃ Space</kbd> ends with a space, <kbd>↩</kbd> presses Enter to send a chat message, and <kbd>⌥↩</kbd> ends with a new paragraph.
 - **On Windows,** the combinations of the two hold shortcuts end the recording; **on Linux,** that of the start shortcut.
@@ -22,6 +22,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **Tap or hold.** Tap the instruction shortcut and end with any end shortcut, or hold it while you speak and let go.
 - **No waiting.** The text is transcribed while you're still saying the instruction.
 - **An instruction without text** writes something from scratch, such as a polite reply.
+- **Rework a selected text.** Select a text and say only an instruction, such as “translate this into English”: the result replaces the selection.
 - **The text stays text.** Only what you say after the key counts as an instruction, and later dictations get the result as context, never the instruction.
 - **Kept in the History** with its audio: **Re-transcribe** hears both parts again, and the wand works with or without the instruction.
 
@@ -45,6 +46,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **Several prompts in one go.** The prompts are one library for all profiles. Each profile switches on the ones it uses and puts them in order. They go to the model in one request and apply in turn.
 - **Your word lists as known terms.** Post-processing gets the word lists in effect, so it writes a misheard name as listed, with every speech model.
 - **Earlier dictations as context.** With **Send Context**, an end, hold or instruction shortcut sends your earlier dictations from the same window along, so the model knows what the conversation is about.
+- **The selected text as context.** Text you've selected when you start a recording goes along with **Send Context** too: select the message you're answering and dictate the reply. The overlay shows its length, crossed out while it doesn't go along, and the text goes after the selection instead of replacing it. On a Mac it needs Accessibility; on Linux it's the primary selection; on Windows it isn't there yet.
 - **On this computer or in the cloud, and you see which.** Next to the provider, the settings say whether post-processing stays on this computer or goes to the cloud. With a model served on this computer, for example through Ollama or LM Studio, DanyWhere loads it as soon as you start speaking, so its cold start doesn't add to the wait.
 
 [Setting up post-processing](../how-it-works/post-processing/) walks through the questions.
