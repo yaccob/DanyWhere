@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementasi Keyboard",
         "description": "Pilih backend pintasan keyboard.",
+        "options": {
+          "systemShortcuts": "Pintasan Sistem",
+          "readKeyboard": "Baca Keyboard Langsung",
+          "none": "Tidak Ada"
+        },
         "bindingsReset": "Pintasan keyboard tidak kompatibel dan telah dikembalikan ke nilai awal"
       },
       "pasteDelay": {

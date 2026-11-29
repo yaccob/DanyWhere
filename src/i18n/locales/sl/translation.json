@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementacija tipkovnice",
         "description": "Izberite zaledje za bližnjice na tipkovnici.",
+        "options": {
+          "systemShortcuts": "Sistemske bližnjice",
+          "readKeyboard": "Neposredno branje tipkovnice",
+          "none": "Brez"
+        },
         "bindingsReset": "Bližnjice na tipkovnici niso bile združljive in so bile ponastavljene na privzete vrednosti"
       },
       "pasteDelay": {

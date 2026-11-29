@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementazione tastiera",
         "description": "Scegli il backend per le scorciatoie da tastiera.",
+        "options": {
+          "systemShortcuts": "Scorciatoie di sistema",
+          "readKeyboard": "Leggi la tastiera direttamente",
+          "none": "Nessuna"
+        },
         "bindingsReset": "Le scorciatoie da tastiera erano incompatibili e sono state ripristinate ai valori predefiniti"
       },
       "pasteDelay": {

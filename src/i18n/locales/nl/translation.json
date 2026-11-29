@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Toetsenbord-implementatie",
         "description": "Kies de backend voor sneltoetsen.",
+        "options": {
+          "systemShortcuts": "Systeemsneltoetsen",
+          "readKeyboard": "Toetsenbord direct uitlezen",
+          "none": "Geen"
+        },
         "bindingsReset": "Sneltoetsen waren incompatibel en zijn teruggezet naar de standaardwaarden"
       },
       "pasteDelay": {

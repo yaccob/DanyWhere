@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Tastaturimplementering",
         "description": "Vælg backend til tastaturgenveje.",
+        "options": {
+          "systemShortcuts": "Systemets genveje",
+          "readKeyboard": "Læs tastaturet direkte",
+          "none": "Ingen"
+        },
         "bindingsReset": "Tastaturgenveje var inkompatible og blev nulstillet til standard"
       },
       "pasteDelay": {

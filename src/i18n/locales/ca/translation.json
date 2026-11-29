@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementació del teclat",
         "description": "Tria el motor de dreceres de teclat.",
+        "options": {
+          "systemShortcuts": "Dreceres del sistema",
+          "readKeyboard": "Llegeix el teclat directament",
+          "none": "Cap"
+        },
         "bindingsReset": "Les dreceres de teclat eren incompatibles i s'han restablert als valors per defecte"
       },
       "pasteDelay": {

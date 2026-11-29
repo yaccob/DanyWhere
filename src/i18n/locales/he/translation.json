@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "מימוש מקלדת",
         "description": "בחר את מנגנון קיצורי המקלדת.",
+        "options": {
+          "systemShortcuts": "קיצורי המערכת",
+          "readKeyboard": "קריאת המקלדת ישירות",
+          "none": "ללא"
+        },
         "bindingsReset": "קיצורי המקלדת לא היו תואמים ואופסו לברירות המחדל"
       },
       "pasteDelay": {

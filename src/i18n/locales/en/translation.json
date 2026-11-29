@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Keyboard Implementation",
         "description": "Choose the keyboard shortcut backend.",
+        "options": {
+          "systemShortcuts": "System shortcuts",
+          "readKeyboard": "Read the keyboard directly",
+          "none": "None"
+        },
         "bindingsReset": "Keyboard shortcuts were incompatible and reset to defaults"
       },
       "pasteDelay": {

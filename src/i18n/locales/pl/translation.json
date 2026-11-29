@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementacja klawiatury",
         "description": "Wybierz backend dla skrótów klawiaturowych.",
+        "options": {
+          "systemShortcuts": "Skróty systemowe",
+          "readKeyboard": "Bezpośredni odczyt klawiatury",
+          "none": "Brak"
+        },
         "bindingsReset": "Skróty klawiaturowe były niekompatybilne i zostały zresetowane do wartości domyślnych"
       },
       "pasteDelay": {

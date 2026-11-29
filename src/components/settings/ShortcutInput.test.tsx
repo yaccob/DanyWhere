@@ -138,9 +138,10 @@ describe("recording key by key, as without Accessibility", () => {
   });
 });
 
-// With Handy Keys, macOS Secure Input makes the backend refuse to record
-// (no key events would arrive). The notice's How to fix shows DanyWhere's
-// own manual chapter, never another project's documentation.
+// While DanyWhere reads the keyboard directly (handy_keys), macOS Secure
+// Input makes the backend refuse to record (no key events would arrive). The
+// notice's How to fix shows DanyWhere's own manual chapter, never another
+// project's documentation.
 describe("recording while macOS Secure Input blocks the keys", () => {
   test("the notice's How to fix shows the manual's Secure Input chapter", async () => {
     mockCommand("startHandyKeysRecording", async () =>

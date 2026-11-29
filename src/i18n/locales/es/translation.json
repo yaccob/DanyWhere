@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementación del teclado",
         "description": "Elige el sistema que gestiona los atajos de teclado.",
+        "options": {
+          "systemShortcuts": "Atajos del sistema",
+          "readKeyboard": "Leer el teclado directamente",
+          "none": "Ninguna"
+        },
         "bindingsReset": "Los atajos de teclado eran incompatibles y se restablecieron a los valores predeterminados"
       },
       "pasteDelay": {

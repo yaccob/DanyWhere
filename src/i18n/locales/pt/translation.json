@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementação do Teclado",
         "description": "Escolha o sistema responsável pelos atalhos de teclado.",
+        "options": {
+          "systemShortcuts": "Atalhos do sistema",
+          "readKeyboard": "Ler o teclado diretamente",
+          "none": "Nenhuma"
+        },
         "bindingsReset": "Os atalhos de teclado eram incompatíveis e foram redefinidos para os padrões"
       },
       "pasteDelay": {

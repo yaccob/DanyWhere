@@ -21,7 +21,7 @@ Shortcuts with the fn (Globe) key work only on Apple keyboards, the Mac's built-
 
 ### Apps running as administrator (Windows)
 
-Windows doesn't let an app send keys to an app that runs as administrator. DanyWhere then can't paste there: it shows a notice, and the transcript stays in History. With the **Handy Keys** keyboard implementation, DanyWhere's shortcuts also don't react while such an app is in front. To dictate into it, run DanyWhere as administrator too.
+Windows doesn't let an app send keys to an app that runs as administrator. DanyWhere then can't paste there: it shows a notice, and the transcript stays in History. With the keyboard implementation **Read the keyboard directly** (up to 0.6.1: **Handy Keys**), DanyWhere's shortcuts also don't react while such an app is in front. To dictate into it, run DanyWhere as administrator too.
 
 ## The previous clipboard content is pasted instead of the transcript
 

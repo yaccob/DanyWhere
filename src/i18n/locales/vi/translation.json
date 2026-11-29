@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Triển khai bàn phím",
         "description": "Chọn hệ thống xử lý phím tắt.",
+        "options": {
+          "systemShortcuts": "Phím tắt của hệ thống",
+          "readKeyboard": "Đọc bàn phím trực tiếp",
+          "none": "Không có"
+        },
         "bindingsReset": "Các phím tắt không tương thích và đã được đặt lại về mặc định"
       },
       "pasteDelay": {

@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "किबोर्ड कार्यान्वयन",
         "description": "किबोर्ड सर्टकट ब्याकइन्ड छान्नुहोस्।",
+        "options": {
+          "systemShortcuts": "प्रणालीका सर्टकटहरू",
+          "readKeyboard": "किबोर्ड सिधै पढ्ने",
+          "none": "कुनै होइन"
+        },
         "bindingsReset": "किबोर्ड सर्टकटहरू असंगत भएकाले डिफल्टमा रिसेट गरियो"
       },
       "pasteDelay": {

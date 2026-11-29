@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "键盘实现",
         "description": "选择键盘快捷键的后端。",
+        "options": {
+          "systemShortcuts": "系统快捷键",
+          "readKeyboard": "直接读取键盘",
+          "none": "无"
+        },
         "bindingsReset": "键盘快捷键不兼容，已重置为默认值"
       },
       "pasteDelay": {

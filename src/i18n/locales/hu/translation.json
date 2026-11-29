@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Billentyűzetkezelés",
         "description": "Válassza ki a billentyűparancsokat kezelő háttérrendszert.",
+        "options": {
+          "systemShortcuts": "A rendszer billentyűparancsai",
+          "readKeyboard": "A billentyűzet közvetlen olvasása",
+          "none": "Nincs"
+        },
         "bindingsReset": "A billentyűparancsok nem voltak kompatibilisek, ezért visszaálltak az alapértelmezett értékekre"
       },
       "pasteDelay": {

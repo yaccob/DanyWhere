@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "कीबोर्ड बैकएंड",
         "description": "कीबोर्ड शॉर्टकट का बैकएंड चुनें.",
+        "options": {
+          "systemShortcuts": "सिस्टम शॉर्टकट",
+          "readKeyboard": "कीबोर्ड को सीधे पढ़ें",
+          "none": "कोई नहीं"
+        },
         "bindingsReset": "कीबोर्ड शॉर्टकट संगत नहीं थे, इसलिए उन्हें डिफ़ॉल्ट पर रीसेट कर दिया गया"
       },
       "pasteDelay": {

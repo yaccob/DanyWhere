@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementace klávesnice",
         "description": "Zvolte backend pro klávesové zkratky.",
+        "options": {
+          "systemShortcuts": "Systémové klávesové zkratky",
+          "readKeyboard": "Číst klávesnici přímo",
+          "none": "Žádná"
+        },
         "bindingsReset": "Klávesové zkratky byly nekompatibilní a byly obnoveny na výchozí hodnoty"
       },
       "pasteDelay": {

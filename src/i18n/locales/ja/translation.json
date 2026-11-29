@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "キーボード実装",
         "description": "キーボードショートカットのバックエンドを選択してください。",
+        "options": {
+          "systemShortcuts": "システムのショートカット",
+          "readKeyboard": "キーボードを直接読み取る",
+          "none": "なし"
+        },
         "bindingsReset": "キーボードショートカットに互換性がなかったため、デフォルトにリセットされました"
       },
       "pasteDelay": {

@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Tangentbordsimplementering",
         "description": "Välj tangentbordsgenvägens implementation.",
+        "options": {
+          "systemShortcuts": "Systemets kortkommandon",
+          "readKeyboard": "Läs tangentbordet direkt",
+          "none": "Ingen"
+        },
         "bindingsReset": "Kortkommandona var inkompatibla och återställdes till standardvärden"
       },
       "pasteDelay": {

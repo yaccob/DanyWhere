@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Tastatur-Implementierung",
         "description": "Wähle das Backend für Tastaturkürzel.",
+        "options": {
+          "systemShortcuts": "Tastenkombinationen des Systems",
+          "readKeyboard": "Tastatur direkt lesen",
+          "none": "Keine"
+        },
         "bindingsReset": "Tastaturkürzel waren inkompatibel und wurden auf die Standardwerte zurückgesetzt"
       },
       "pasteDelay": {

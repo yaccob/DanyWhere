@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Klavye Uygulaması",
         "description": "Klavye kısayolları için kullanılacak altyapıyı seçin.",
+        "options": {
+          "systemShortcuts": "Sistem Kısayolları",
+          "readKeyboard": "Klavyeyi Doğrudan Oku",
+          "none": "Yok"
+        },
         "bindingsReset": "Klavye kısayolları uyumsuzdu ve varsayılan ayarlara sıfırlandı"
       },
       "pasteDelay": {
