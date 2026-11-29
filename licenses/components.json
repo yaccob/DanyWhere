@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "f9cc4a8fd657b0a89a84add2bfd54cb0c4567e20f60273b24a1b7993daeb44e7"
+    "sha256": "55218ab82113ee23d2bb8b646935100dc10c9f32b206246ece7c8e6c868722fa"
   },
   "cargo": {
     "targets": [
@@ -3494,6 +3494,953 @@
       "name": "Microsoft Edge WebView2 SDK (WebView2 loader)",
       "version": "1.0.3650.58, as in webview2-com-sys 0.38.2",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Vulkan headers (Vulkan-Headers, Vulkan-Hpp; in ggml-vulkan)",
+      "version": "1.4.309 (Windows x64), 1.3.290 (Linux x64), 1.4.335 (Linux arm64), from the CI's Vulkan SDKs",
+      "license": "Apache-2.0 (vulkan.hpp: Apache-2.0 OR MIT)"
+    },
+    {
+      "name": "SPIR-V headers (SPIRV-Headers; in ggml-vulkan)",
+      "version": "1.4.309 (Windows x64), 1.3.290 (Linux x64), 1.4.335 (Linux arm64), from the CI's Vulkan SDKs",
+      "license": "MIT-Khronos-old"
+    },
+    {
+      "name": "Microsoft Visual C++ Runtime",
+      "version": "14.52 (14.52.37029.0 in DanyWhere 0.6.1; the CI's Visual Studio 2026)",
+      "license": "Microsoft Software License Terms for Visual Studio, Distributable Code; not open source"
+    }
+  ],
+  "appimage": [
+    {
+      "name": "gir1.2-atk-1.0",
+      "version": "2.52.0-1build1",
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain"
+    },
+    {
+      "name": "gir1.2-atspi-2.0",
+      "version": "2.52.0-1build1",
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain"
+    },
+    {
+      "name": "gir1.2-dbusmenu-glib-0.4",
+      "version": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "license": "GPL-3, LGPL-2.1 or LGPL-3"
+    },
+    {
+      "name": "gir1.2-freedesktop",
+      "version": "1.80.1-1",
+      "license": "GPL-2+, LGPL-2+, LGPL-2 or MPL-1.1, LGPL-2.1+, BSD-2-clause, FSFAP and FSFULLR, Expat and GPL-2+, LGPL-2+ and LGPL-2.1+ and FSFULLR and CC0-1.0, AFL-2.0 or LGPL-2.1+, Unicode-DFS-2016, Expat, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, GPL with Autoconf exception"
+    },
+    {
+      "name": "gir1.2-gdkpixbuf-2.0",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "license": "LGPL-2+ and LGPL-2.1+ and CC0-1.0, GPL-2+"
+    },
+    {
+      "name": "gir1.2-girepository-2.0",
+      "version": "1.80.1-1",
+      "license": "GPL-2+, LGPL-2+, LGPL-2 or MPL-1.1, LGPL-2.1+, BSD-2-clause, FSFAP and FSFULLR, Expat and GPL-2+, LGPL-2+ and LGPL-2.1+ and FSFULLR and CC0-1.0, AFL-2.0 or LGPL-2.1+, Unicode-DFS-2016, Expat, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, GPL with Autoconf exception"
+    },
+    {
+      "name": "gir1.2-glib-2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "license": "LGPL-2.1+, old-glib-tests, AFL-2.0 or LGPL-2.1+, Janik-permissive, LGPL-2+, FSFULLR, Iconv-PD, CC0-1.0, CC0-1.0 or Mingw-PD, Janik-permissive and old-glib-tests, Unicode-DFS-2016, Expat, GPL-2+, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, cmph"
+    },
+    {
+      "name": "gir1.2-gtk-3.0",
+      "version": "3.24.41-4ubuntu1.3",
+      "license": "LGPL-2+ and LGPL-2.1+ and Expat, GPL-3+, LGPL-2+, CC-BY-SA-4.0, unencumbered, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive"
+    },
+    {
+      "name": "gir1.2-gtklayershell-0.1",
+      "version": "0.8.2-1build2",
+      "license": "Expat, LGPL-3+, MIT~OldStyleWithLegalDisclaimer"
+    },
+    {
+      "name": "gir1.2-harfbuzz-0.0",
+      "version": "8.3.0-2build2",
+      "license": "MIT, Unicode, ISC, Apache-2.0, OFL-1.1, Monotype, CC0-1.0, GPL-3+, GPL-2+ with Font exception, UFL-1.0, FSFULLR, GPL-2+ with AutoConf exception, GPL-3+ with AutoConf exception, FSFAP, LGPL-2.1+, GPL-2+ with LibTool exception, Expat, FSFUL"
+    },
+    {
+      "name": "gir1.2-javascriptcoregtk-4.1",
+      "version": "2.44.0-2",
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, LGPL-2.1+, MPL-2.0"
+    },
+    {
+      "name": "gir1.2-javascriptcoregtk-4.1",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0"
+    },
+    {
+      "name": "gir1.2-pango-1.0",
+      "version": "1.52.1+ds-1build1",
+      "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, Apache-2 and Bitstream-Vera and OFL-1.1"
+    },
+    {
+      "name": "gir1.2-rsvg-2.0",
+      "version": "2.58.0+dfsg-1ubuntu0.1",
+      "license": "LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-zero-waive-1.0-us, OFL-1.1"
+    },
+    {
+      "name": "gir1.2-soup-3.0",
+      "version": "3.4.4-5ubuntu0.11",
+      "license": "LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat"
+    },
+    {
+      "name": "gir1.2-webkit2-4.1",
+      "version": "2.44.0-2",
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, LGPL-2.1+, MPL-2.0"
+    },
+    {
+      "name": "gir1.2-webkit2-4.1",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0"
+    },
+    {
+      "name": "glib-networking",
+      "version": "2.80.0-1build1",
+      "license": "LGPL-2+ and LGPL-2.1+"
+    },
+    {
+      "name": "gsettings-desktop-schemas",
+      "version": "46.1-0ubuntu1",
+      "license": "LGPL-2.1+"
+    },
+    {
+      "name": "gstreamer1.0-gl",
+      "version": "1.24.2-1ubuntu0.7",
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+"
+    },
+    {
+      "name": "gstreamer1.0-plugins-base",
+      "version": "1.24.2-1ubuntu0.7",
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+"
+    },
+    {
+      "name": "gstreamer1.0-plugins-good",
+      "version": "1.24.2-1ubuntu1.8",
+      "license": "LGPL-2+, LGPL-2.1+, MIT/X11 (BSD like) LGPL-2+, GPL-2+, LGPL, LGPL-2, BSD (3 clause), BSD"
+    },
+    {
+      "name": "gstreamer1.0-x",
+      "version": "1.24.2-1ubuntu0.7",
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+"
+    },
+    {
+      "name": "libaa1",
+      "version": "1.4p5-51.1",
+      "license": "LGPL-2.0+, Custom, Abstyles"
+    },
+    {
+      "name": "libapparmor1",
+      "version": "4.0.1really4.0.1-0ubuntu0.24.04.9",
+      "license": "GPL-2+, BSD-3-clause or GPL-2+, LGPL-2.1+, GPL-2"
+    },
+    {
+      "name": "libappindicator3-1",
+      "version": "12.10.1+20.10.20200706.1-0ubuntu5",
+      "license": "GPL v3, LGPL v2.1"
+    },
+    {
+      "name": "libasyncns0",
+      "version": "0.8-6build4",
+      "license": "LGPL-2.1+"
+    },
+    {
+      "name": "libatk-bridge2.0-0t64",
+      "version": "2.52.0-1build1",
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain"
+    },
+    {
+      "name": "libatk1.0-0t64",
+      "version": "2.52.0-1build1",
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain"
+    },
+    {
+      "name": "libatomic1",
+      "version": "14.2.0-4ubuntu2~24.04.1",
+      "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat"
+    },
+    {
+      "name": "libatspi2.0-0t64",
+      "version": "2.52.0-1build1",
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain"
+    },
+    {
+      "name": "libavahi-client3",
+      "version": "0.8-13ubuntu6.2",
+      "license": "LGPL-2+, GPL-2"
+    },
+    {
+      "name": "libavahi-common3",
+      "version": "0.8-13ubuntu6.2",
+      "license": "LGPL-2+, GPL-2"
+    },
+    {
+      "name": "libavc1394-0",
+      "version": "0.5.4-5build3",
+      "license": "LGPL-2.1+, GPL-2+"
+    },
+    {
+      "name": "libblkid1",
+      "version": "2.39.3-9ubuntu6.6",
+      "license": "GPL-2+, GPL-2, GPL-3+, public-domain, BSD-4-clause, MIT, BSD-3-clause, BSLA, LGPL-2+, LGPL-2.1+, LGPL, LGPL-3+"
+    },
+    {
+      "name": "libbrotli1",
+      "version": "1.1.0-2ubuntu0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "libbsd0",
+      "version": "0.12.1-1build1.1",
+      "license": "BSD-3-clause, BSD-3-clause-Regents, BSD-3-clause-Regents and BSD-2-clause-NetBSD, BSD-3-clause-author, BSD-3-clause-John-Birrell, BSD-5-clause-Peter-Wemm, BSD-2-clause-NetBSD, BSD-2-clause, BSD-2-clause-verbatim, BSD-2-clause-author, ISC, ISC-Original, Expat, public-domain, Beerware"
+    },
+    {
+      "name": "libbz2-1.0",
+      "version": "1.0.8-5.1ubuntu0.1",
+      "license": "BSD-variant, GPL-2"
+    },
+    {
+      "name": "libcaca0",
+      "version": "0.99.beta20-4ubuntu0.2",
+      "license": "WTFPL-2, ISC, LGPL-2+, GPL-2+, GPL"
+    },
+    {
+      "name": "libcairo-gobject2",
+      "version": "1.18.0-3build1",
+      "license": "LGPL-2.1 or MPL-1.1, MIT/X11"
+    },
+    {
+      "name": "libcairo2",
+      "version": "1.18.0-3build1",
+      "license": "LGPL-2.1 or MPL-1.1, MIT/X11"
+    },
+    {
+      "name": "libcap2",
+      "version": "1:2.66-5ubuntu2.4",
+      "license": "BSD-3-clause or GPL-2, BSD-3-clause or GPL-2+"
+    },
+    {
+      "name": "libcdparanoia0",
+      "version": "3.10.2+debian-14build3",
+      "license": "GPL-2+, LGPL-2.1+"
+    },
+    {
+      "name": "libcolord2",
+      "version": "1.4.7-1build2",
+      "license": "GPL-2+, LGPL-2.1+, GFDL-NIV, CC0-1.0, CC0-1.0 and NPES"
+    },
+    {
+      "name": "libcups2t64",
+      "version": "2.4.7-1.2ubuntu7.14",
+      "license": "Apache-2.0-with-GPL2-LGPL2-Exception, FSFUL, Zlib, Apache-2.0, Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause"
+    },
+    {
+      "name": "libdatrie1",
+      "version": "0.2.13-3build1",
+      "license": "LGPL-2.1+, GPL-2+"
+    },
+    {
+      "name": "libdbus-1-3",
+      "version": "1.14.10-4ubuntu4.1",
+      "license": "GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish, GPL-2+, BSD-3-clause and BSD-3-clause-generic, autoconf-archive-permissive, FSF-unlimited-permission, LGPL-2.1+, g10-permissive"
+    },
+    {
+      "name": "libdbusmenu-glib4",
+      "version": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "license": "GPL-3, LGPL-2.1 or LGPL-3"
+    },
+    {
+      "name": "libdbusmenu-gtk3-4",
+      "version": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "license": "GPL-3, LGPL-2.1 or LGPL-3"
+    },
+    {
+      "name": "libdeflate0",
+      "version": "1.19-1build1.1",
+      "license": "Expat"
+    },
+    {
+      "name": "libdv4t64",
+      "version": "1.0.0-17.1build1",
+      "license": "LGPL-2.1+, GPL-2+"
+    },
+    {
+      "name": "libdw1t64",
+      "version": "0.190-1.1ubuntu0.1",
+      "license": "GPL-3+, LGPL-3+ or GPL-2+, BSD-2-clause, GFDL-NIV-1.3, LGPL-2.1+, GPL-3+ with Bison exception"
+    },
+    {
+      "name": "libelf1t64",
+      "version": "0.190-1.1ubuntu0.1",
+      "license": "GPL-3+, LGPL-3+ or GPL-2+, BSD-2-clause, GFDL-NIV-1.3, LGPL-2.1+, GPL-3+ with Bison exception"
+    },
+    {
+      "name": "libenchant-2-2",
+      "version": "2.3.3-2build2",
+      "license": "LGPL-2.1+, Expat, LGPL-2.0+, LGPL-3.0+, GPL-3.0+, FSFAP, GPL-2.0+"
+    },
+    {
+      "name": "libepoxy0",
+      "version": "1.5.10-1build1",
+      "license": "Expat"
+    },
+    {
+      "name": "libevdev2",
+      "version": "1.13.1+dfsg-1build1",
+      "license": "MIT, Apache-2.0, BSD-3, GPL-2, GPL-2+"
+    },
+    {
+      "name": "libffi8",
+      "version": "3.4.6-1build1",
+      "license": "Expat, X11, GPL-2+, GPL-3+, MPL-1.1 or GPL-2+ or LGPL-2.1+, public-domain, GPL"
+    },
+    {
+      "name": "libflac12t64",
+      "version": "1.4.3+ds-2.1ubuntu2",
+      "license": "GPL-2+ or LGPL-2.1+, GFDL-1.1+, GPL-2+, BSD-3-clause, LGPL-2.1+, LGPL-2+, Public-domain, ISC"
+    },
+    {
+      "name": "libgcrypt20",
+      "version": "1.10.3-2ubuntu0.2",
+      "license": "LGPL-2.1+, GPL-2+, BSD, public-domain"
+    },
+    {
+      "name": "libgdk-pixbuf-2.0-0",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "license": "LGPL-2+ and LGPL-2.1+ and CC0-1.0, GPL-2+"
+    },
+    {
+      "name": "libgfortran5",
+      "version": "14.2.0-4ubuntu2~24.04.1",
+      "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat"
+    },
+    {
+      "name": "libglib2.0-0t64",
+      "version": "2.80.0-6ubuntu3.10",
+      "license": "LGPL-2.1+, old-glib-tests, AFL-2.0 or LGPL-2.1+, Janik-permissive, LGPL-2+, FSFULLR, Iconv-PD, CC0-1.0, CC0-1.0 or Mingw-PD, Janik-permissive and old-glib-tests, Unicode-DFS-2016, Expat, GPL-2+, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, cmph"
+    },
+    {
+      "name": "libglib2.0-dev",
+      "version": "2.80.0-6ubuntu3.10",
+      "license": "LGPL-2.1+, old-glib-tests, AFL-2.0 or LGPL-2.1+, Janik-permissive, LGPL-2+, FSFULLR, Iconv-PD, CC0-1.0, CC0-1.0 or Mingw-PD, Janik-permissive and old-glib-tests, Unicode-DFS-2016, Expat, GPL-2+, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, cmph"
+    },
+    {
+      "name": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "license": "LGPL-2.1+, LGPL-3+, GPL-3+, GPL-2+, Expat, Apache-2.0"
+    },
+    {
+      "name": "libgpm2",
+      "version": "1.20.7-11",
+      "license": "GPL-2.0+, GPL-3.0+"
+    },
+    {
+      "name": "libgraphene-1.0-0",
+      "version": "1.10.8-3build2",
+      "license": "Expat"
+    },
+    {
+      "name": "libgraphite2-3",
+      "version": "1.3.14-2ubuntu0.24.04.1",
+      "license": "LGPL-2.1+ or MPL-1.1 or GPL-2+, LGPL-2.1+, public-domain, Artistic or GPL-1+, LGPL-2.1+ or GPL-2+ or MPL-1.1, custom-sil-open-font-license"
+    },
+    {
+      "name": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "license": "MIT/X11, BSD, GPL-2+"
+    },
+    {
+      "name": "libgstreamer-gl1.0-0",
+      "version": "1.24.2-1ubuntu0.7",
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+"
+    },
+    {
+      "name": "libgstreamer-plugins-base1.0-0",
+      "version": "1.24.2-1ubuntu0.7",
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+"
+    },
+    {
+      "name": "libgstreamer-plugins-good1.0-0",
+      "version": "1.24.2-1ubuntu1.8",
+      "license": "LGPL-2+, LGPL-2.1+, MIT/X11 (BSD like) LGPL-2+, GPL-2+, LGPL, LGPL-2, BSD (3 clause), BSD"
+    },
+    {
+      "name": "libgstreamer1.0-0",
+      "version": "1.24.2-1ubuntu0.2",
+      "license": "LGPL-2+, LGPL-2.1+, GPL-2+, GPL-3+"
+    },
+    {
+      "name": "libgtk-3-0t64",
+      "version": "3.24.41-4ubuntu1.3",
+      "license": "LGPL-2+ and LGPL-2.1+ and Expat, GPL-3+, LGPL-2+, CC-BY-SA-4.0, unencumbered, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive"
+    },
+    {
+      "name": "libgtk-3-common",
+      "version": "3.24.41-4ubuntu1.3",
+      "license": "LGPL-2+ and LGPL-2.1+ and Expat, GPL-3+, LGPL-2+, CC-BY-SA-4.0, unencumbered, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive"
+    },
+    {
+      "name": "libgtk-layer-shell0",
+      "version": "0.8.2-1build2",
+      "license": "Expat, LGPL-3+, MIT~OldStyleWithLegalDisclaimer"
+    },
+    {
+      "name": "libgudev-1.0-0",
+      "version": "1:238-5ubuntu1",
+      "license": "LGPL-2+"
+    },
+    {
+      "name": "libharfbuzz-icu0",
+      "version": "8.3.0-2build2",
+      "license": "MIT, Unicode, ISC, Apache-2.0, OFL-1.1, Monotype, CC0-1.0, GPL-3+, GPL-2+ with Font exception, UFL-1.0, FSFULLR, GPL-2+ with AutoConf exception, GPL-3+ with AutoConf exception, FSFAP, LGPL-2.1+, GPL-2+ with LibTool exception, Expat, FSFUL"
+    },
+    {
+      "name": "libhogweed6t64",
+      "version": "3.9.1-2.2build1.1",
+      "license": "LGPL-3+ or GPL-2+, LGPL-2+, Expat, GPL-2+, GPL-3+ with Autoconf exception, public-domain, GPL-2, GAP"
+    },
+    {
+      "name": "libhyphen0",
+      "version": "2.8.8-7build3",
+      "license": "GPL-2+ or LGPL-2.1+ or MPL-1.1+, GPL-2+"
+    },
+    {
+      "name": "libicu74",
+      "version": "74.2-1ubuntu3.1",
+      "license": "MIT, GPL-3"
+    },
+    {
+      "name": "libidn2-0",
+      "version": "2.3.7-2build1.1",
+      "license": "GPL-3+, LGPL-3+ or GPL-2+, Unicode"
+    },
+    {
+      "name": "libiec61883-0",
+      "version": "1.2.0-6build1",
+      "license": "LGPL-2.1+"
+    },
+    {
+      "name": "libjavascriptcoregtk-4.1-0",
+      "version": "2.44.0-2",
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, LGPL-2.1+, MPL-2.0"
+    },
+    {
+      "name": "libjavascriptcoregtk-4.1-0",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0"
+    },
+    {
+      "name": "libjbig0",
+      "version": "2.1-6.1ubuntu2",
+      "license": "GPL-2+"
+    },
+    {
+      "name": "libjpeg-turbo8",
+      "version": "2.1.5-2ubuntu2",
+      "license": "BSD-BY-LC-NE, Zlib, BSD-3-clause, Expat, NTP, zlib"
+    },
+    {
+      "name": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "license": "MIT/X11, BSD, GPL-2+"
+    },
+    {
+      "name": "libkeyutils1",
+      "version": "1.6.3-3build1",
+      "license": "GPL-2+, LGPL-2+"
+    },
+    {
+      "name": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "license": "MIT/X11, BSD, GPL-2+"
+    },
+    {
+      "name": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "license": "MIT/X11, BSD, GPL-2+"
+    },
+    {
+      "name": "liblcms2-2",
+      "version": "2.14-2ubuntu0.1",
+      "license": "MIT, GPL-3, IJG, GPL-2+"
+    },
+    {
+      "name": "liblerc4",
+      "version": "4.0.0+ds-4ubuntu2",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "liblz4-1",
+      "version": "1.9.4-1build1.1",
+      "license": "BSD-2-clause, GPL-2+, GPL-2+ or BSD-2-clause"
+    },
+    {
+      "name": "liblzma5",
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "license": "PD, probably-PD, GPL-2+, LGPL-2.1+, permissive-fsf, Autoconf, GPL-2, none, permissive-nowarranty, config-h, noderivs, PD-debian"
+    },
+    {
+      "name": "libmanette-0.2-0",
+      "version": "0.2.7-1build2",
+      "license": "LGPL-2.1+"
+    },
+    {
+      "name": "libmd0",
+      "version": "1.1.0-2build1.1",
+      "license": "BSD-3-clause, BSD-3-clause-Aaron-D-Gifford, BSD-2-clause, BSD-2-clause-NetBSD, ISC, Beerware, public-domain-md4, public-domain-md5, public-domain-sha1"
+    },
+    {
+      "name": "libmount1",
+      "version": "2.39.3-9ubuntu6.6",
+      "license": "GPL-2+, GPL-2, GPL-3+, public-domain, BSD-4-clause, MIT, BSD-3-clause, BSLA, LGPL-2+, LGPL-2.1+, LGPL, LGPL-3+"
+    },
+    {
+      "name": "libmp3lame0",
+      "version": "3.100-6build1",
+      "license": "LGPL-2+, LGPL-2.1+, zlib/libpng, BSD-3-clause, GPL-1+"
+    },
+    {
+      "name": "libmpg123-0t64",
+      "version": "1.32.5-1ubuntu1.1",
+      "license": "LGPL-2.1"
+    },
+    {
+      "name": "libncurses6",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "license": "MIT/X11, X11, BSD-3-clause"
+    },
+    {
+      "name": "libncursesw6",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "license": "MIT/X11, X11, BSD-3-clause"
+    },
+    {
+      "name": "libnettle8t64",
+      "version": "3.9.1-2.2build1.1",
+      "license": "LGPL-3+ or GPL-2+, LGPL-2+, Expat, GPL-2+, GPL-3+ with Autoconf exception, public-domain, GPL-2, GAP"
+    },
+    {
+      "name": "libnghttp2-14",
+      "version": "1.59.0-1ubuntu0.4",
+      "license": "Expat, all-permissive, GPL-3+ with autoconf exception, MIT, BSD-2-clause"
+    },
+    {
+      "name": "libogg0",
+      "version": "1.3.5-3build1",
+      "license": "BSD-3-clause, rfc3533-license, rfc5334-license"
+    },
+    {
+      "name": "libopenblas0-pthread",
+      "version": "0.3.26+ds-1ubuntu0.1",
+      "license": "BSD-3-clause, BSD-2-clause-texas, public-domain, Apache-2.0, BSD-2-clause"
+    },
+    {
+      "name": "libopus0",
+      "version": "1.4-1build1",
+      "license": "BSD-3-clause, BSD-2-clause"
+    },
+    {
+      "name": "liborc-0.4-0t64",
+      "version": "1:0.4.38-1ubuntu0.1",
+      "license": "BSD-2-clause, BSD-3-clause"
+    },
+    {
+      "name": "libp11-kit0",
+      "version": "0.25.3-4ubuntu2.2",
+      "license": "BSD-3-clause, FSFULLR, GPL-2+ with Autoconf-data exception, GPL-3+ with Autoconf-data exception, X11, ISC, customFSFULLRWD, Apache-2.0, LGPL-2.1+, customFSFUL, FSFAP"
+    },
+    {
+      "name": "libpango-1.0-0",
+      "version": "1.52.1+ds-1build1",
+      "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, Apache-2 and Bitstream-Vera and OFL-1.1"
+    },
+    {
+      "name": "libpangocairo-1.0-0",
+      "version": "1.52.1+ds-1build1",
+      "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, Apache-2 and Bitstream-Vera and OFL-1.1"
+    },
+    {
+      "name": "libpangoft2-1.0-0",
+      "version": "1.52.1+ds-1build1",
+      "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, Apache-2 and Bitstream-Vera and OFL-1.1"
+    },
+    {
+      "name": "libpcre2-8-0",
+      "version": "10.42-4ubuntu2.2",
+      "license": "BSD-3-clause-Cambridge with BINARY LIBRARY-LIKE PACKAGES exception, BSD-3-clause, X11, BSD-2-clause, public-domain"
+    },
+    {
+      "name": "libpixman-1-0",
+      "version": "0.42.2-1build1",
+      "license": "Expat"
+    },
+    {
+      "name": "libpng16-16t64",
+      "version": "1.6.43-5ubuntu0.7",
+      "license": "libpng, expat, GPL-2+ or BSD-like-with-advertising-clause, libpng OR Apache-2.0 OR BSD-3-clause, Apache-2.0, GPL-2+"
+    },
+    {
+      "name": "libpsl5t64",
+      "version": "0.21.2-1.1build1",
+      "license": "MIT, gnulib, Chromium"
+    },
+    {
+      "name": "libpulse0",
+      "version": "1:16.1+dfsg1-2ubuntu10.1",
+      "license": "LGPL-2.1+, other, GPL-2+, LGPL-2+"
+    },
+    {
+      "name": "libraw1394-11",
+      "version": "2.1.2-2build3",
+      "license": "LGPL-2.1+, GPL-2"
+    },
+    {
+      "name": "librsvg2-2",
+      "version": "2.58.0+dfsg-1ubuntu0.1",
+      "license": "LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-zero-waive-1.0-us, OFL-1.1"
+    },
+    {
+      "name": "librsvg2-common",
+      "version": "2.58.0+dfsg-1ubuntu0.1",
+      "license": "LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-zero-waive-1.0-us, OFL-1.1"
+    },
+    {
+      "name": "libseccomp2",
+      "version": "2.5.5-1ubuntu3.1",
+      "license": "LGPL-2.1"
+    },
+    {
+      "name": "libsecret-1-0",
+      "version": "0.21.4-1build3",
+      "license": "LGPL-2.1+, BSD-3-clause, GPL-2+, Apache-2.0"
+    },
+    {
+      "name": "libselinux1",
+      "version": "3.5-2ubuntu2.1",
+      "license": "public-domain, GPL-2"
+    },
+    {
+      "name": "libsharpyuv0",
+      "version": "1.3.2-0.4build3",
+      "license": "BSD-3-Clause, Apache-2.0"
+    },
+    {
+      "name": "libshout3",
+      "version": "2.4.6-1build2",
+      "license": "LGPL-2+, FSFULLR~Makefile.in, FSFULLR and GPL-2+ with Libtool exception, GPL-2+ with Autoconf exception, GPL-3+~file with Autoconf exception, NTP~Rushing, FSFUL, FSFULLR, X11, GPL-3+"
+    },
+    {
+      "name": "libslang2",
+      "version": "2.3.3-3build2",
+      "license": "GPL-2+"
+    },
+    {
+      "name": "libsndfile1",
+      "version": "1.2.2-1ubuntu5.24.04.1",
+      "license": "LGPL-2.1+, gsm, Apache-2.0, sun, GPL-2+, LGPL-2+, BSD-3-clause, BSD-3-clause and LGPL-2.1+, BSD-2-clause, FSFAP, GPL-3+, NTP"
+    },
+    {
+      "name": "libsoup-3.0-0",
+      "version": "3.4.4-5ubuntu0.11",
+      "license": "LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat"
+    },
+    {
+      "name": "libspeex1",
+      "version": "1.2.1-2ubuntu2.24.04.2",
+      "license": "BSD-3-Clause, GFDL-1.1-or-later, BSD-3-Clause and custom-1, LGPL-2.0-or-later"
+    },
+    {
+      "name": "libsqlite3-0",
+      "version": "3.45.1-1ubuntu2.9",
+      "license": "public-domain, GPL-2+"
+    },
+    {
+      "name": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "license": "Apache-2.0, Artistic or GPL-1+"
+    },
+    {
+      "name": "libsystemd0",
+      "version": "255.4-1ubuntu8.19",
+      "license": "LGPL-2.1+, CC0-1.0, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+"
+    },
+    {
+      "name": "libtag1v5-vanilla",
+      "version": "1.13.1-1build1",
+      "license": "LGPL-2.1 or MPL-1.1, BSL-1.0, LGPL-2.1, BSD-2-clause"
+    },
+    {
+      "name": "libtasn1-6",
+      "version": "4.19.0-3ubuntu0.24.04.2",
+      "license": "LGPL-2.1+, GPL-3+"
+    },
+    {
+      "name": "libthai0",
+      "version": "0.1.29-2build1",
+      "license": "LGPL-2.1+, GPL-2+"
+    },
+    {
+      "name": "libtheora0",
+      "version": "1.1.1+dfsg.1-16.1build3",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "libtiff6",
+      "version": "4.5.1+git230720-4ubuntu2.6",
+      "license": "Hylafax"
+    },
+    {
+      "name": "libtinfo6",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "license": "MIT/X11, X11, BSD-3-clause"
+    },
+    {
+      "name": "libtwolame0",
+      "version": "0.4.0-2build3",
+      "license": "LGPL-2+"
+    },
+    {
+      "name": "libudev1",
+      "version": "255.4-1ubuntu8.19",
+      "license": "LGPL-2.1+, CC0-1.0, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+"
+    },
+    {
+      "name": "libunistring5",
+      "version": "1.1-2build1.1",
+      "license": "LGPL-3+ or GPL-2+, FreeSoftware, GPL-3+ or GFDL-NIV-1.2+, GPL-3+, GPL-2+, GPL-2+ with distribution exception, GPL-2+ with distribution exception, Expat and GPL-2+, X11"
+    },
+    {
+      "name": "libunwind8",
+      "version": "1.6.2-3build1.1",
+      "license": "Expat, GPL-2+"
+    },
+    {
+      "name": "libv4l-0t64",
+      "version": "1.26.1-4build3",
+      "license": "GPL-2, LGPL-2.1+, BSD-3-clause or GPL-2+, GPL-2+, FSFULLR, LGPL, GPL-3+, BSD-3-clause or GPL-2, LGPL-2.1, BSD-2-clause, jpeg-group, LGPL-2+, BSD-3-clause, Expat, BSD-3-clause or LGPL-2.1, HPND-sell-variant"
+    },
+    {
+      "name": "libv4lconvert0t64",
+      "version": "1.26.1-4build3",
+      "license": "GPL-2, LGPL-2.1+, BSD-3-clause or GPL-2+, GPL-2+, FSFULLR, LGPL, GPL-3+, BSD-3-clause or GPL-2, LGPL-2.1, BSD-2-clause, jpeg-group, LGPL-2+, BSD-3-clause, Expat, BSD-3-clause or LGPL-2.1, HPND-sell-variant"
+    },
+    {
+      "name": "libvisual-0.4-0",
+      "version": "0.4.2-2build1",
+      "license": "LGPL-2.1+, LGPL-2+, GPL-2+"
+    },
+    {
+      "name": "libvorbis0a",
+      "version": "1.3.7-1build3",
+      "license": "BSD-3-Clause, RFC-special"
+    },
+    {
+      "name": "libvorbisenc2",
+      "version": "1.3.7-1build3",
+      "license": "BSD-3-Clause, RFC-special"
+    },
+    {
+      "name": "libvpx9",
+      "version": "1.14.0-1ubuntu2.3",
+      "license": "BSD-3-Clause, public-domain, ISC"
+    },
+    {
+      "name": "libwavpack1",
+      "version": "5.6.0-1build1",
+      "license": "BSD-3-clause, BSD-2-clause, public-domain"
+    },
+    {
+      "name": "libwayland-cursor0",
+      "version": "1.22.0-2.1build1",
+      "license": "Expat, X11"
+    },
+    {
+      "name": "libwayland-egl1",
+      "version": "1.22.0-2.1build1",
+      "license": "Expat, X11"
+    },
+    {
+      "name": "libwayland-server0",
+      "version": "1.22.0-2.1build1",
+      "license": "Expat, X11"
+    },
+    {
+      "name": "libwebkit2gtk-4.1-0",
+      "version": "2.44.0-2",
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, LGPL-2.1+, MPL-2.0"
+    },
+    {
+      "name": "libwebkit2gtk-4.1-0",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0"
+    },
+    {
+      "name": "libwebp7",
+      "version": "1.3.2-0.4build3",
+      "license": "BSD-3-Clause, Apache-2.0"
+    },
+    {
+      "name": "libwebpdemux2",
+      "version": "1.3.2-0.4build3",
+      "license": "BSD-3-Clause, Apache-2.0"
+    },
+    {
+      "name": "libwebpmux3",
+      "version": "1.3.2-0.4build3",
+      "license": "BSD-3-Clause, Apache-2.0"
+    },
+    {
+      "name": "libwoff1",
+      "version": "1.0.2-2build1",
+      "license": "Expat"
+    },
+    {
+      "name": "libxau6",
+      "version": "1:1.0.9-1build6",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxcb-render0",
+      "version": "1.15-1ubuntu2",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxcb-shm0",
+      "version": "1.15-1ubuntu2",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxcomposite1",
+      "version": "1:0.4.5-1build3",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxcursor1",
+      "version": "1:1.2.1-1build1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxdamage1",
+      "version": "1:1.1.6-1build1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxdmcp6",
+      "version": "1:1.1.3-0ubuntu6",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxext6",
+      "version": "2:1.3.4-1build2",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxfixes3",
+      "version": "1:6.0.0-2build1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxi6",
+      "version": "2:1.8.1-1ubuntu0.1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxinerama1",
+      "version": "2:1.1.4-3build1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxkbcommon0",
+      "version": "1.6.0-1build1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxml2",
+      "version": "2.9.14+dfsg-1.3ubuntu3.10",
+      "license": "MIT-1, ISC"
+    },
+    {
+      "name": "libxrandr2",
+      "version": "2:1.5.2-2build1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxrender1",
+      "version": "1:0.9.10-1.1ubuntu0.1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxslt1.1",
+      "version": "1.1.39-0exp1ubuntu0.24.04.3",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxtst6",
+      "version": "2:1.2.3-1.1ubuntu0.1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libxv1",
+      "version": "2:1.0.11-1.1build1",
+      "license": "MIT/X11"
+    },
+    {
+      "name": "libzstd1",
+      "version": "1.5.5+dfsg2-2build1.1",
+      "license": "BSD-3-clause or GPL-2, zlib, Expat"
+    },
+    {
+      "name": "xdg-utils",
+      "version": "1.1.3-4.1ubuntu3",
+      "license": "Expat"
+    },
+    {
+      "name": "AppImage runtime (type2-runtime)",
+      "version": "commit fedfad5",
+      "license": "MIT"
+    },
+    {
+      "name": "libfuse (in the AppImage runtime)",
+      "version": "3.15.0, with type2-runtime's patch of lib/mount.c",
+      "license": "LGPL-2.1"
+    },
+    {
+      "name": "squashfuse (in the AppImage runtime)",
+      "version": "0.5.2",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "name": "Zstandard (in the AppImage runtime)",
+      "version": "1.5.6",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "zlib (in the AppImage runtime)",
+      "version": "1.3.2",
+      "license": "Zlib"
+    },
+    {
+      "name": "mimalloc (in the AppImage runtime)",
+      "version": "as in Alpine Linux 3.21",
+      "license": "MIT"
+    },
+    {
+      "name": "musl libc (in the AppImage runtime)",
+      "version": "as in Alpine Linux 3.21",
+      "license": "MIT"
+    },
+    {
+      "name": "AppRun of AppImageKit (via linuxdeploy)",
+      "version": "as linuxdeploy ships it",
+      "license": "MIT"
+    },
+    {
+      "name": "linuxdeploy and linuxdeploy-plugin-gtk",
+      "version": "as the CI downloads them (continuous, master)",
+      "license": "MIT"
     }
   ]
 }

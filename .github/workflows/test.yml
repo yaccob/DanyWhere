@@ -5,15 +5,19 @@ on:
     branches: [main]
     paths:
       - "src-tauri/**"
-      # license_notices.rs reads these
+      # license_notices.rs reads these (the workflows: the AppImage list's pins)
       - "LICENSE"
       - "licenses/**"
+      - ".github/workflows/build.yml"
+      - ".github/workflows/release.yml"
   pull_request:
     paths:
       - "src-tauri/**"
-      # license_notices.rs reads these
+      # license_notices.rs reads these (the workflows: the AppImage list's pins)
       - "LICENSE"
       - "licenses/**"
+      - ".github/workflows/build.yml"
+      - ".github/workflows/release.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
