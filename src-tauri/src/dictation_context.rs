@@ -230,7 +230,6 @@ impl PromptSelection {
     /// (`truncated` or not), its `transcript` and its `spoken_instruction`:
     /// reworked when the instruction stands alone, context otherwise
     /// (`selected_text::selection_use`).
-    #[allow(dead_code)] // called once the flow takes the selection along
     pub fn for_run(
         text: &str,
         truncated: bool,
@@ -271,14 +270,12 @@ impl ContextQuery {
 
     /// DanyWhere: this query with `selection` as the selected text that
     /// goes along.
-    #[allow(dead_code)] // called once the flow takes the selection along
     pub fn with_selection(self, selection: Option<PromptSelection>) -> Self {
         Self { selection, ..self }
     }
 
     /// DanyWhere: this query without any context: neither earlier
     /// dictations of its window nor a selection.
-    #[allow(dead_code)] // called once the flow takes the selection along
     pub fn without_context(self) -> Self {
         Self {
             window: None,

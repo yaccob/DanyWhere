@@ -721,7 +721,6 @@ pub struct ProcessedTranscription {
     pub context_entry_ids: Vec<i64>,
     /// DanyWhere: the selected text went along, and what for
     /// (`selected_text`); `None`: it didn't, or there was none.
-    #[allow(dead_code)] // read once the flow takes the selection along
     pub selection_sent: Option<crate::selected_text::SelectionUse>,
 }
 

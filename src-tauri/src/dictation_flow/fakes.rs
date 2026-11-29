@@ -131,14 +131,11 @@ pub struct Script {
     pub instruction_language: Option<LanguageDecision>,
     /// DanyWhere: the text selected when the recording started, as read
     /// (`selected_text`); `None`: nothing was selected, or nothing read.
-    #[allow(dead_code)] // read once the flow takes the selection along
     pub selection: Option<SelectedText>,
     /// Where the cursor is when the text goes in, compared with that
     /// selection.
-    #[allow(dead_code)] // read once the flow takes the selection along
     pub cursor_at_end: CursorAtEnd,
     /// What collapsing the selection to its end gives.
-    #[allow(dead_code)] // read once the flow takes the selection along
     pub collapsed: Collapsed,
 }
 
@@ -277,10 +274,8 @@ pub enum Event {
     PressKeys(Vec<AppendKey>),
     /// DanyWhere: the flow asked where the cursor is, compared with the
     /// selection that went along.
-    #[allow(dead_code)] // recorded once the flow takes the selection along
     CursorLookedAt,
     /// The selection was collapsed to its end, the way given.
-    #[allow(dead_code)] // recorded once the flow takes the selection along
     SelectionCollapsed(Collapsed),
     Tray(TrayIconState),
     Overlay(Overlay),

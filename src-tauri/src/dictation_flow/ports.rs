@@ -194,11 +194,9 @@ pub trait Deliver {
     /// DanyWhere: where the cursor is now, compared with the selection read
     /// when the dictation started at `anchor` (`selected_text::cursor_at_end`).
     /// Asked only when that selection went along.
-    #[allow(dead_code)] // called once the flow takes the selection along
     fn cursor_at_end(&self, anchor: Option<&SelectionAnchor>) -> CursorAtEnd;
     /// DanyWhere: collapses the selection at `anchor` to its end, so the
     /// text goes after it (`selected_text::collapse_to_end`).
-    #[allow(dead_code)] // called once the flow takes the selection along
     fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed;
 }
 
@@ -276,7 +274,6 @@ pub trait Session {
     fn take_window(&self) -> Option<CapturedApp>;
     /// DanyWhere: the text selected when the recording started, once read
     /// (`selected_text::take`); `None` when there was none, or no read.
-    #[allow(dead_code)] // called once the flow takes the selection along
     fn take_selection(&self) -> Option<SelectedText>;
     /// Runs `run` off the async runtime, on a thread of its own that keeps
     /// the dictation's profile `values` (`app_profiles::keep_values_here`).

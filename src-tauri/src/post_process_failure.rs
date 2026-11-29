@@ -201,7 +201,6 @@ impl PostProcessFailure {
     /// Its detail is [`Self::notice_detail`] with `"rework": true` (only
     /// that for a reason not known), which the frontend shows the rework's
     /// text for.
-    #[allow(dead_code)] // raised once the flow reworks a selection
     pub fn rework_notice(&self, code: NoticeCode, source: NoticeSource) -> Notice {
         let mut detail = self
             .notice_detail()

@@ -405,6 +405,10 @@ pub struct Cut<'a> {
     pub values: Option<ProfileValues>,
     /// The overlay shows the live text now.
     pub use_streaming_overlay: bool,
+    /// DanyWhere: the dictation sends context if it ends now, with the
+    /// instruction key's values: its pills show whether the selection goes
+    /// along (`selected_text`).
+    pub sends_context: bool,
 }
 
 /// Cuts the running recording for a spoken instruction, as
@@ -440,6 +444,9 @@ where
         text_ready: false,
         heard: None,
     });
+    // DanyWhere: whether the selection goes along now, as the end would
+    // send it if the key ended the dictation; the stop decides again.
+    ports.sends_context(cut.sends_context);
     // An instruction is always post-processed, also when the start planned
     // no post-processing (the mode "only with an instruction key"): a model
     // on this computer loads while the instruction is spoken, not after it.
@@ -483,20 +490,40 @@ pub fn begin_instruction(
         .state::<Arc<crate::managers::transcription::TranscriptionManager>>()
         .is_streaming();
     let ports = super::app_ports::AppPorts::for_recording(app);
-    begin(
+    let values = ProfileValues::from_settings(&settings);
+    let session = crate::actions::current_recording_session();
+    let sends_context = sends_context_at_the_cut(&values, instruction_key_id);
+    let cut = begin(
         &ports,
         &PENDING,
         Cut {
-            session: crate::actions::current_recording_session(),
+            session,
             binding_id,
             key_id: instruction_key_id,
-            values: Some(ProfileValues::from_settings(&settings)),
+            values: Some(values),
             use_streaming_overlay: crate::dictation_snapshot::should_use_streaming_overlay(
                 settings.overlay_style,
                 streaming,
             ),
+            sends_context,
         },
-    )
+    );
+    // DanyWhere: a copy with ⌘C put off at the start comes now, while the
+    // same application is in front; only when the selection goes along.
+    if cut && sends_context {
+        crate::selected_text::cut_came(session);
+    }
+    cut
+}
+
+/// DanyWhere: whether a dictation with `values` sends context when the
+/// instruction key `key_id` it was cut with ends it: while the key is down
+/// the end is its (`end_keys::EndChoice::Instruction`), and an instruction
+/// post-processes unless the profile never does.
+pub(crate) fn sends_context_at_the_cut(values: &ProfileValues, key_id: &str) -> bool {
+    crate::dictation_snapshot::wants_post_processing(values, true)
+        && crate::instruction_keys::instruction_end(values, key_id)
+            .is_some_and(|end| end.send_context)
 }
 
 /// The waiting instruction of the recording `binding_id` that ends now, for

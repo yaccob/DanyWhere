@@ -24,7 +24,7 @@ use crate::actions::{complete_unless_cancelled, process_transcription_with_setti
 use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
-use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use crate::dictation_context::{CapturedApp, ContextQuery, PromptSelection, WordReplacement};
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::input_method::{InputMethod, InsertFailure};
 use crate::managers::history::HistoryManager;
@@ -33,6 +33,9 @@ use crate::notices::{Notice, NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::profile_redo::{ForInsert, Working};
 use crate::profiles::ProfileValues;
+use crate::selected_text::{
+    BeforeInsert, CursorAtEnd, EntrySelection, Placement, SelectedText, SelectionUse,
+};
 use crate::settings::AppSettings;
 use crate::tray::TrayIconState;
 use crate::utils::{self, PasteOutcome};
@@ -566,6 +569,21 @@ async fn finish_transcribed<P: DictationPorts>(
     // DanyWhere: the window this dictation started
     // in, and what the word list replaced in it.
     let window = ports.take_window();
+    // DanyWhere: the text selected when it started (`selected_text`), only
+    // with "Send Context"; taken either way, so a read still under way
+    // sends no ⌘C any more. Reworked when only an instruction was spoken.
+    let selection = ports.take_selection().filter(|_| snapshot.with_context);
+    let prompt_selection = selection.as_ref().map(|selection| {
+        PromptSelection::for_run(
+            &selection.text,
+            selection.truncated,
+            &transcription,
+            spoken_instruction,
+        )
+    });
+    let reworks = prompt_selection
+        .as_ref()
+        .is_some_and(|selection| selection.used == SelectionUse::Rework);
     let context_query = ContextQuery::for_new_dictation(
         // Only "Send Context" sends context; every
         // dictation keeps its window.
@@ -577,7 +595,8 @@ async fn finish_transcribed<P: DictationPorts>(
         },
         word_replacements.clone(),
     )
-    .with_misheard(candidates);
+    .with_misheard(candidates)
+    .with_selection(prompt_selection.clone());
     // DanyWhere: with the snapshot's settings; a
     // change made meanwhile applies from the next
     // dictation on.
@@ -650,8 +669,33 @@ async fn finish_transcribed<P: DictationPorts>(
                 ) {
                     warn!("Failed to store the dictation's window: {}", err);
                 }
+                // DanyWhere: and the selection that went along, or was to.
+                if let Some(selection) = &selection {
+                    let kept = entry_selection(selection, processed.selection_sent.is_some());
+                    if let Err(err) = ports.history().record_entry_selection(entry.id, &kept) {
+                        warn!("Failed to store the dictation's selection: {}", err);
+                    }
+                }
             }
             Err(err) => error!("Failed to save history entry: {}", err),
+        }
+    }
+
+    // DanyWhere: a rework that failed, for whatever reason, inserts nothing:
+    // the selection stays as it was (user, 2026-11-30), and the notice says
+    // so with the reason.
+    if reworks {
+        if let Some(failure) = &processed.post_process_failure {
+            log::info!(
+                "The rework of the selected text failed ({:?}); nothing is inserted.",
+                failure.reason
+            );
+            ports.raise(
+                failure.rework_notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation),
+            );
+            ports.tray(TrayIconState::Idle);
+            ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
+            return;
         }
     }
 
@@ -682,6 +726,13 @@ async fn finish_transcribed<P: DictationPorts>(
             stop_time,
             paste_time: Instant::now(),
             input_source,
+            selection: selection
+                .zip(prompt_selection)
+                .map(|(selection, prompt)| Placement {
+                    used: prompt.used,
+                    truncated: selection.truncated,
+                    anchor: selection.anchor,
+                }),
         };
         // DanyWhere: the dictation profile's values from
         // the snapshot, for the paste (the profile ends
@@ -701,6 +752,19 @@ async fn finish_transcribed<P: DictationPorts>(
             ports.tray(TrayIconState::Idle);
             ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
         }
+    }
+}
+
+/// DanyWhere: `selection` as History keeps it, `sent` now or not
+/// (`selected_text::history`); an application without a name (Linux) has
+/// none.
+fn entry_selection(selection: &SelectedText, sent: bool) -> EntrySelection {
+    EntrySelection {
+        text: selection.text.clone(),
+        chars: u32::try_from(selection.chars).unwrap_or(u32::MAX),
+        truncated: selection.truncated,
+        app_name: Some(selection.app_name.trim().to_string()).filter(|name| !name.is_empty()),
+        sent_at: sent.then(|| chrono::Utc::now().timestamp()),
     }
 }
 
@@ -1034,6 +1098,9 @@ enum Delivered {
 /// ignores DanyWhere's input source until it restarts: then its name comes
 /// back with the outcome, for the notice that says so. The dictation holds
 /// DanyWhere's input source before inserting through it (`input_source`).
+/// DanyWhere: where a selection went along (`placement`), the cursor is
+/// placed once before the text goes in, inserted or pasted
+/// ([`place_before_insert`]); never for a text that waits.
 #[allow(clippy::too_many_arguments)]
 fn deliver_text<P: Deliver>(
     ports: &P,
@@ -1044,12 +1111,19 @@ fn deliver_text<P: Deliver>(
     values: Option<ProfileValues>,
     append_text: &str,
     with_append: &str,
+    placement: Option<&Placement>,
 ) -> (Result<Delivered, String>, Option<String>) {
     let mut failed = None;
+    let insertion = crate::delivery::insertion(settings, context);
+    if let Some(placement) = placement {
+        if matches!(insertion, Insertion::InputMethod { .. } | Insertion::Paste) {
+            place_before_insert(ports, placement);
+        }
+    }
     if let Insertion::InputMethod {
         then_keys,
         then_copy,
-    } = crate::delivery::insertion(settings, context)
+    } = insertion
     {
         input_source.hold();
         match input_source.input_method().insert(with_append) {
@@ -1118,6 +1192,28 @@ fn deliver_text<P: Deliver>(
     (delivered, app_to_restart)
 }
 
+/// DanyWhere: before a text goes in where the selection of its start went
+/// along (`selected_text::before_insert`): after a selection sent as context,
+/// never over it; a reworked one is replaced, unless it was cut. Only a
+/// selection sent as context asks where the cursor is: a cut rework is
+/// collapsed without asking, since collapsing looks by itself.
+fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) {
+    let at_end = match placement.used {
+        SelectionUse::Context => ports.cursor_at_end(placement.anchor.as_ref()),
+        SelectionUse::Rework => CursorAtEnd::Unknown,
+    };
+    match crate::selected_text::before_insert(Some(placement.used), placement.truncated, at_end) {
+        BeforeInsert::Nothing => log::info!(
+            "The text goes where the cursor is (selection {:?}, cursor {at_end:?}).",
+            placement.used
+        ),
+        BeforeInsert::CollapseToEnd => {
+            let collapsed = ports.collapse_selection(placement.anchor.as_ref());
+            log::info!("The selection was collapsed to its end ({collapsed:?}) before the text.");
+        }
+    }
+}
+
 /// What the paste thread delivers ([`deliver_dictation`]).
 struct Delivery {
     /// The dictation's snapshot: its settings, profile values, end, session
@@ -1136,6 +1232,9 @@ struct Delivery {
     /// The dictation's hold on DanyWhere's input source, ended once the
     /// text is in.
     input_source: DictationInputSource,
+    /// DanyWhere: the selection that went along with it (`selected_text`),
+    /// for the cursor before the text goes in; `None` without one.
+    selection: Option<Placement>,
 }
 
 /// The paste thread: puts the dictation's text where it goes, says how it
@@ -1151,6 +1250,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         stop_time,
         paste_time,
         mut input_source,
+        selection,
     } = delivery;
     let session = snapshot.session;
     let use_streaming_overlay = snapshot.use_streaming_overlay;
@@ -1218,6 +1318,17 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 effort_refused_by,
             ),
         };
+    // DanyWhere: a reworked selection is replaced by the result exactly,
+    // without the end's "Append" text (decision 3 of the sidecar note
+    // `2026-11-29_2350_markierung-als-kontext-umsetzung`).
+    let append_text = if selection
+        .as_ref()
+        .is_some_and(|selection| selection.used == SelectionUse::Rework)
+    {
+        String::new()
+    } else {
+        append_text
+    };
     // DanyWhere: the "Insert Last Dictation"
     // service may be waiting for this text.
     let text_for_service = final_text.clone();
@@ -1252,6 +1363,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             dictation_values,
             &append_text,
             &service_text,
+            selection.as_ref(),
         )
     };
     let inserted_by_input_method = pasted == Ok(Delivered::ThroughInputMethod);
@@ -4529,4 +4641,8 @@ mod tests {
     // DanyWhere: a dictation with a spoken instruction, as a whole
     // (`tests/instruction_flow.rs`).
     mod instruction_flow;
+
+    // DanyWhere: a dictation with the selected text, as a whole
+    // (`tests/selection_flow.rs`).
+    mod selection_flow;
 }

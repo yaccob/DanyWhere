@@ -218,6 +218,26 @@ fn instruction_of(entry: &HistoryEntry) -> Option<&str> {
     entry.spoken_instruction.as_deref()
 }
 
+/// DanyWhere: the query a redo post-processes `transcription` of `entry`
+/// with: its window and its selection when `with_context` (the target's
+/// end sends context), the selection reworked again when nothing was
+/// transcribed and the entry has a spoken instruction
+/// (`selected_text::history::redo_query`).
+fn redo_query(
+    entry: &HistoryEntry,
+    transcription: &str,
+    replacements: Vec<crate::dictation_context::WordReplacement>,
+    with_context: bool,
+) -> crate::dictation_context::ContextQuery {
+    crate::selected_text::history::redo_query(
+        entry,
+        replacements,
+        with_context,
+        transcription,
+        instruction_of(entry),
+    )
+}
+
 /// The values of profile `id`, or of the defaults (`profiles::values_of`).
 pub fn values_of(settings: &AppSettings, id: &str) -> Option<ProfileValues> {
     crate::profiles::values_of(settings, id)
@@ -563,13 +583,13 @@ fn post_process_again(
     profile_id: &str,
 ) -> Result<String, PostProcessFailure> {
     // The word list's hint goes along with the transcription it was made in.
-    let mut query = crate::dictation_context::ContextQuery::for_entry(
+    // DanyWhere: and the selection, as the target's end says.
+    let query = redo_query(
         entry,
+        transcription,
         entry.window_context.word_replacements.clone(),
+        with_context,
     );
-    if !with_context {
-        query.window = None;
-    }
     // DanyWhere: the dictation's spoken instruction goes along.
     let instruction = instruction_of(entry);
     let processed =
@@ -617,6 +637,11 @@ fn post_process_again(
             warn!("Failed to store the entry's context: {e}");
         }
     }
+    if processed.selection_sent.is_some() {
+        if let Err(e) = hm.mark_selection_sent(entry.id) {
+            warn!("Failed to mark the entry's selection as sent: {e}");
+        }
+    }
     Ok(text)
 }
 
@@ -646,13 +671,12 @@ fn transcribe_again(
     if post_process {
         show(Working::PostProcessing);
     }
-    let mut query = crate::dictation_context::ContextQuery::for_entry(
+    let query = redo_query(
         entry,
+        &transcription.text,
         transcription.word_replacements.clone(),
+        with_context,
     );
-    if !with_context {
-        query.window = None;
-    }
     // DanyWhere: the dictation's spoken instruction goes along.
     let processed =
         tauri::async_runtime::block_on(crate::actions::process_transcription_output_with(
@@ -681,6 +705,11 @@ fn transcribe_again(
         with_context.then_some(processed.context_entry_ids.as_slice()),
     ) {
         warn!("Failed to store the entry's context: {e}");
+    }
+    if processed.selection_sent.is_some() {
+        if let Err(e) = hm.mark_selection_sent(entry.id) {
+            warn!("Failed to mark the entry's selection as sent: {e}");
+        }
     }
     Ok((processed.final_text, processed.post_process_failure))
 }
@@ -938,6 +967,50 @@ mod tests {
                 .recv_timeout(std::time::Duration::from_millis(500))
                 .is_err(),
             "no request left the computer"
+        );
+    }
+
+    /// DanyWhere: an entry dictated with context and a selection, from
+    /// `transcript`, with `instruction` spoken.
+    fn selected_entry(transcript: &str, instruction: Option<&str>) -> HistoryEntry {
+        let mut entry = test_entry(vec![crate::history_versions::HistoryVersion::transcribed(
+            transcript, None,
+        )]);
+        entry.window_context.window_app_id = Some("com.apple.mail".to_string());
+        entry.window_context.window_title = Some("Kaffee".to_string());
+        entry.window_context.context_requested = true;
+        entry.spoken_instruction = instruction.map(str::to_string);
+        entry.selection = Some(crate::selected_text::EntrySelection {
+            text: "Hättest du Donnerstag Zeit?".to_string(),
+            chars: 27,
+            truncated: false,
+            app_name: Some("Mail".to_string()),
+            sent_at: Some(5),
+        });
+        entry
+    }
+
+    #[test]
+    fn the_redo_for_another_profile_sends_the_selection() {
+        use crate::selected_text::SelectionUse;
+        let entry = selected_entry("ja Donnerstag passt mir", None);
+        // The target's end sends context: the selection goes along again.
+        let query = redo_query(&entry, "ja Donnerstag passt mir", Vec::new(), true);
+        let selection = query.selection.expect("the selection");
+        assert_eq!(selection.text, "Hättest du Donnerstag Zeit?");
+        assert_eq!(selection.used, SelectionUse::Context);
+        assert!(query.window.is_some());
+        // It doesn't: neither goes.
+        let query = redo_query(&entry, "ja Donnerstag passt mir", Vec::new(), false);
+        assert_eq!(query.selection, None);
+        assert_eq!(query.window, None);
+        // A rework with the entry's instruction is reworked again.
+        let reworked = selected_entry("", Some("mach das höflicher"));
+        assert_eq!(
+            redo_query(&reworked, "", Vec::new(), true)
+                .selection
+                .map(|selection| selection.used),
+            Some(SelectionUse::Rework)
         );
     }
 
