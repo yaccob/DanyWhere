@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, {{time}} tilbage"
     },
     "model": {
-      "title": "Vælg en talemodel",
-      "subtitle": "Talemodellen omdanner din tale til tekst, direkte på denne computer",
+      "title": "Download en talemodel",
+      "subtitle": "DanyWhere skal bruge en talemodel, der omdanner din tale til tekst, direkte på denne computer. Den bedste til dine sprog er allerede valgt.",
       "label": "Talemodel",
       "lines": {
         "recommended": "Den bedste balance mellem hastighed og nøjagtighed for dine sprog",
@@ -184,11 +184,13 @@
       },
       "model": "Model",
       "showAll": "Vis alle {{count}} modeller",
+      "moreLater": "Du kan tilføje flere modeller senere under Indstillinger.",
       "download": "Download {{size}}",
+      "downloadRecommended": "Download den anbefalede ({{size}})",
       "downloadInstead": "Download {{size}} i stedet",
       "pauses": "{{name}} holder pause ved {{percent}} %",
       "resumeLater": "Vælg den igen for at fortsætte, hvor den slap",
-      "hint": "Downloader, mens du gør opsætningen færdig"
+      "hint": "Downloader i baggrunden, mens du fortsætter."
     },
     "demo": {
       "title": "Tal i enhver app med én genvej",

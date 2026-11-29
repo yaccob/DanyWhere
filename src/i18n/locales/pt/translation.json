@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, faltam {{time}}"
     },
     "model": {
-      "title": "Escolha um modelo de fala",
-      "subtitle": "O modelo de fala transforma sua voz em texto, aqui mesmo neste computador",
+      "title": "Baixe um modelo de fala",
+      "subtitle": "O DanyWhere precisa de um modelo de fala que transforme sua voz em texto, aqui mesmo neste computador. O melhor para os seus idiomas já está selecionado.",
       "label": "Modelo de fala",
       "lines": {
         "recommended": "O melhor equilíbrio entre velocidade e precisão para os seus idiomas",
@@ -184,11 +184,13 @@
       },
       "model": "Modelo",
       "showAll": "Mostrar todos os {{count}} modelos",
+      "moreLater": "Você pode adicionar outros modelos depois em Configurações.",
       "download": "Baixar {{size}}",
+      "downloadRecommended": "Baixar o recomendado ({{size}})",
       "downloadInstead": "Baixar {{size}} em vez disso",
       "pauses": "{{name}} pausa em {{percent}}%",
       "resumeLater": "Escolha-o de novo para continuar de onde parou",
-      "hint": "Baixa enquanto você termina a configuração"
+      "hint": "Baixa em segundo plano enquanto você continua."
     },
     "demo": {
       "title": "Fale em qualquer app, com um único atalho",

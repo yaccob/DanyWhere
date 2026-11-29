@@ -97,11 +97,11 @@ describe("onboarding: when Insert Directly comes", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("a build without the input method goes on to the model", async () => {
+  test("a build without the input method goes on to Demo", async () => {
     await renderFlow({ inputMethod: null });
     await press(button(SKIP)!);
     await press(button("Continue")!);
-    expect(step()).toBe("model");
+    expect(step()).toBe("demo");
     expect(visibleText()).not.toContain(TITLE);
   });
 
@@ -146,9 +146,9 @@ describe("onboarding: when Insert Directly comes", () => {
 
   test("counts as a step of the flow", async () => {
     await renderFlow({ skipped: true, at: "insertDirectly" });
-    // Welcome, Insert Directly, Model, Demo, Try it, Improve your texts,
+    // Welcome, Model, Insert Directly, Demo, Try it, Improve your texts,
     // All set: the permissions were already given.
-    expect(screen.queryByRole("img", { name: "Step 2 of 7" })).not.toBeNull();
+    expect(screen.queryByRole("img", { name: "Step 3 of 7" })).not.toBeNull();
   });
 });
 
@@ -163,14 +163,14 @@ describe("onboarding › Insert Directly: what it does", () => {
     await renderFlow({ skipped: true, at: "insertDirectly" });
     expect(button("Continue")).toBeNull();
     await press(button("Later")!);
-    expect(step()).toBe("model");
+    expect(step()).toBe("demo");
     expect(callsOf("setInputMethodGuideSeen")).toEqual([[true]]);
   });
 
   test("Back goes to the screen before it", async () => {
     await renderFlow({ skipped: true, at: "insertDirectly" });
     await press(button("Back")!);
-    expect(step()).toBe("welcome");
+    expect(step()).toBe("model");
   });
 
   test("the state follows System Settings: added, then Continue", async () => {
@@ -192,7 +192,7 @@ describe("onboarding › Insert Directly: what it does", () => {
     expect(button("Later")).toBeNull();
     expect(rawTextIn()).toEqual([]);
     await press(button("Continue")!);
-    expect(step()).toBe("model");
+    expect(step()).toBe("demo");
     expect(callsOf("setInputMethodGuideSeen")).toEqual([[true]]);
   });
 });

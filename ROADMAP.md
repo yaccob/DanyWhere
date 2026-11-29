@@ -4,6 +4,14 @@ Planned work on DanyWhere, roughly in priority order within each section. Since 
 
 ## Features and improvements
 
+### Setup: the speech model is chosen before anything downloads
+
+**Idea (user, 2026-11-29):** a fresh installation started downloading the recommended speech model as soon as the languages were chosen, and the model step then still asked "Choose a speech model", which confused: had something been chosen already, and should one pick another? Better: nothing downloads by itself, and the step makes clear that a model has to be downloaded first and guides a beginner through it (sidecar note `qa/2026-11-29_2235_auftrag-modellschritt-vorziehen.md`).
+
+**Decided (user, 2026-11-29, Claude's recommendation):** no automatic download; the model step moves right after the languages, before the permissions, so the chosen download still runs while the permissions are granted.
+
+**Built (2026-11-29, branch `feat/model-step-first`, not merged):** the setup's order is Welcome (languages), speech model, permissions, Insert Directly, Demo, Try it, post-processing, All set. The step is titled "Download a speech model" and says that DanyWhere needs one and that the best one for the chosen languages is selected; its button reads "Download recommended (size)" while the recommendation is selected, the hint beside it says the download runs in the background, and a line under "Show all" says that more models can be added later in Settings. A download cut off by a relaunch (the permissions page offers one) goes on where it stopped instead of showing "Download stopped". Texts in all 28 locales (Claude's translations); README and the manual's features page follow the new order.
+
 ### Inserting on macOS: an input method of DanyWhere's own
 
 **Found (user, 2026-11-23, in 0.3.1 on the company Mac):** without Accessibility an end shortcut ends the recording but can't insert (the text waits for the "Insert Last Dictation" service), and a key press in Append is dropped. The input method set aside on 2026-11-11 (see "Running without the Accessibility permission") was tried there with a small test app, the pre-release `eingabe-test-1` of this repository: installing it in the user's folder, selecting it with the keyboard layout kept, inserting into another app and inserting right before an Enter that still reaches the app all worked. Enabling it by a program call (`TISEnableInputSource`) answers success but enables nothing, also on an unmanaged Mac, so the user adds it once in System Settings.

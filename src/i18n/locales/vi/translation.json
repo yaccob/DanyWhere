@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, còn {{time}}"
     },
     "model": {
-      "title": "Chọn mô hình giọng nói",
-      "subtitle": "Mô hình giọng nói biến lời nói của bạn thành văn bản, ngay trên máy tính này",
+      "title": "Tải xuống mô hình giọng nói",
+      "subtitle": "DanyWhere cần một mô hình giọng nói để biến lời nói của bạn thành văn bản, ngay trên máy tính này. Mô hình tốt nhất cho các ngôn ngữ của bạn đã được chọn sẵn.",
       "label": "Mô hình giọng nói",
       "lines": {
         "recommended": "Cân bằng tốt nhất giữa tốc độ và độ chính xác cho các ngôn ngữ của bạn",
@@ -184,11 +184,13 @@
       },
       "model": "Mô hình",
       "showAll": "Hiển thị cả {{count}} mô hình",
+      "moreLater": "Bạn có thể thêm mô hình khác sau trong Cài đặt.",
       "download": "Tải xuống {{size}}",
+      "downloadRecommended": "Tải xuống mô hình đề xuất ({{size}})",
       "downloadInstead": "Tải xuống {{size}} thay thế",
       "pauses": "{{name}} tạm dừng ở {{percent}}%",
       "resumeLater": "Chọn lại để tiếp tục từ chỗ đã dừng",
-      "hint": "Tải xuống trong lúc bạn hoàn tất thiết lập"
+      "hint": "Tải xuống ở chế độ nền trong lúc bạn tiếp tục."
     },
     "demo": {
       "title": "Nói trong mọi ứng dụng, chỉ với một phím tắt",

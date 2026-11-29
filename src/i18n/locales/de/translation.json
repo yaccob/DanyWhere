@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, noch {{time}}"
     },
     "model": {
-      "title": "Sprachmodell wählen",
-      "subtitle": "Das Sprachmodell wandelt deine Sprache direkt auf diesem Computer in Text um",
+      "title": "Sprachmodell herunterladen",
+      "subtitle": "DanyWhere braucht ein Sprachmodell, das deine Sprache direkt auf diesem Computer in Text umwandelt. Das beste für deine Sprachen ist schon ausgewählt.",
       "label": "Sprachmodell",
       "lines": {
         "recommended": "Die beste Balance aus Geschwindigkeit und Genauigkeit für deine Sprachen",
@@ -184,11 +184,13 @@
       },
       "model": "Modell",
       "showAll": "Alle {{count}} Modelle anzeigen",
+      "moreLater": "Weitere Modelle kannst du später in den Einstellungen hinzufügen.",
       "download": "{{size}} herunterladen",
+      "downloadRecommended": "Empfohlenes herunterladen ({{size}})",
       "downloadInstead": "Stattdessen {{size}} herunterladen",
       "pauses": "{{name}} pausiert bei {{percent}} %",
       "resumeLater": "Wähle es erneut, um dort weiterzumachen, wo es aufgehört hat",
-      "hint": "Wird heruntergeladen, während du die Einrichtung abschließt"
+      "hint": "Lädt im Hintergrund, während du weitermachst."
     },
     "demo": {
       "title": "Sprich in jeder App, mit einem Tastenkürzel",

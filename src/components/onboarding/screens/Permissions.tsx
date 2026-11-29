@@ -88,7 +88,7 @@ interface PermissionsProps {
   onContinue: () => void;
 }
 
-/** Screen 2: microphone, plus Accessibility on macOS, granted in order. */
+/** Screen 3: microphone, plus Accessibility on macOS, granted in order. */
 export const Permissions: React.FC<PermissionsProps> = ({
   permissions,
   progress,
