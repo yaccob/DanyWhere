@@ -24,13 +24,12 @@ const parse = (detail?: string | null): Failure | null => {
   if (!detail) return null;
   try {
     const value: unknown = JSON.parse(detail);
-    if (
-      typeof value === "object" &&
-      value !== null &&
-      !Array.isArray(value) &&
-      typeof (value as { reason?: unknown }).reason === "string"
-    ) {
-      return value as Failure;
+    if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+      const fields = value as { reason?: unknown; rework?: unknown };
+      if (typeof fields.reason === "string") return value as Failure;
+      // A failed rework whose reason isn't known comes as `{"rework": true}`
+      // alone: still a rework, with no reason sentence.
+      if (fields.rework === true) return { ...fields, reason: "" };
     }
   } catch {
     // A raw error, not a reason.

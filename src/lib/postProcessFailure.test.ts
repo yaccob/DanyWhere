@@ -305,6 +305,21 @@ check("German: a failed rework", () =>
     "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert. Das Modell gab keinen brauchbaren Text zurück.",
   ),
 );
+// A rework whose failure has no known reason: the backend sends only
+// `{"rework": true}` (a failure without a reason has no detail otherwise).
+// It is still a rework's notice, and the detail is never shown as raw text.
+check("a failed rework without a known reason", () => {
+  const onlyRework = detail({ rework: true });
+  assert.equal(
+    dictationFailureExplanation(en, onlyRework),
+    "Post Process didn't finish, so the selected text stayed as it was.",
+  );
+  assert.equal(
+    postProcessFailureTitle(onlyRework),
+    "errors.selectionReworkFailed.title",
+  );
+  assert.equal(isPostProcessFailureDetail(onlyRework), true);
+});
 check("a failed rework's title says the selection wasn't reworked", () => {
   const title = postProcessFailureTitle(
     detail({ reason: "truncated", ...OPENAI, rework: true }),
