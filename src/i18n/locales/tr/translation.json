@@ -49,7 +49,7 @@
     "customModelDescription": "Resmi olarak desteklenmiyor",
     "migration": {
       "title": "Modellerinizin güncellenmesi gerekiyor",
-      "description": "Handy artık daha yeni bir model türü kullanıyor. Transkripsiyona devam etmek için yeni sürümü indirin. Eski sürümler kaldırılacak.",
+      "description": "DanyWhere artık daha yeni bir model türü kullanıyor. Transkripsiyona devam etmek için yeni sürümü indirin. Eski sürümler kaldırılacak.",
       "replaces": "{{name}} yerine geçer",
       "oldFormat": "Eski format",
       "failed": "İndirme başarısız oldu",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Handy sizi duyabilsin diye. Ses bu bilgisayarda metne dönüştürülür, hiçbir yere yüklenmez."
+        "why": "DanyWhere sizi duyabilsin diye. Ses bu bilgisayarda metne dönüştürülür, hiçbir yere yüklenmez."
       },
       "accessibility": {
         "skip": "Erişilebilirlik olmadan devam et",
@@ -94,7 +94,7 @@
         "skipped": "Atlandı — dikteleri ⌃⇧V ile ekleyin",
         "shortcutsReset": "Bazı kısayollar Erişilebilirlik gerektirdiği için varsayılanlara sıfırlandı.",
         "name": "Erişilebilirlik",
-        "why": "Kısayolunuz her uygulamada çalışsın ve Handy metni imlecinizin bulunduğu yere yazabilsin diye."
+        "why": "Kısayolunuz her uygulamada çalışsın ve DanyWhere metni imlecinizin bulunduğu yere yazabilsin diye."
       },
       "errors": {
         "checkFailed": "İzinler kontrol edilemedi. Lütfen tekrar deneyin.",
@@ -108,12 +108,12 @@
       "openSettings": "Ayarları aç",
       "allowed": "İzin verildi",
       "waiting": "Bekleniyor",
-      "turnOnMac": "Sistem Ayarları'nda Handy'yi açın, sonra buraya dönün.",
+      "turnOnMac": "Sistem Ayarları'nda DanyWhere'yi açın, sonra buraya dönün.",
       "turnOnWindows": "Windows Ayarları'nda mikrofon erişimini açın, sonra buraya dönün.",
       "hintBoth": "Devam etmek için ikisine de izin verin",
       "hintMicrophone": "Devam etmek için mikrofona izin verin",
       "welcomeBack": "Tekrar hoş geldiniz. Kaldığınız yerden devam ediyoruz.",
-      "relaunch": "Bundan sonra kısayol yanıt vermiyor mu? <relaunch>Handy'yi yeniden başlatın</relaunch>, doğrudan buraya döneceksiniz."
+      "relaunch": "Bundan sonra kısayol yanıt vermiyor mu? <relaunch>DanyWhere'yi yeniden başlatın</relaunch>, doğrudan buraya döneceksiniz."
     },
     "insertDirectly": {
       "title": "Doğrudan ekle",
@@ -132,11 +132,11 @@
       "title": "Yazmak yerine konuşun, her uygulamada",
       "subtitle": "Konuşacağınız dilleri seçin",
       "languagesLabel": "Diller",
-      "noMatch": "“{{query}}” ile eşleşen dil yok. Handy'nin modelleri yaklaşık 100 dili kapsıyor; daha fazlası ayarlarda.",
+      "noMatch": "“{{query}}” ile eşleşen dil yok. DanyWhere'nin modelleri yaklaşık 100 dili kapsıyor; daha fazlası ayarlarda.",
       "appLanguage": "Uygulama dili",
       "menusIn": "Menüler <b>{{language}}</b> dilinde",
       "chinese": {
-        "question": "{{languages}} konuşuyorsunuz. Handy hangi karakterleri yazsın?",
+        "question": "{{languages}} konuşuyorsunuz. DanyWhere hangi karakterleri yazsın?",
         "label": "Çince karakterler",
         "zh-Hans": "Basitleştirilmiş",
         "zh-Hant": "Tayvan",
@@ -210,7 +210,7 @@
     },
     "try": {
       "title": "Bir deneyin!",
-      "subtitle": "Handy köşede, size yol göstermek için hazır",
+      "subtitle": "DanyWhere köşede, size yol göstermek için hazır",
       "noteLabel": "Not",
       "placeholder": "Yeni not",
       "hold": "<keys/> tuşlarını basılı tutun ve konuşun.",
@@ -238,14 +238,14 @@
     },
     "done": {
       "title": "Hazırsınız",
-      "subMac": "Handy artık menü çubuğunuzda. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
-      "subTray": "Handy artık sistem tepsinizde. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
+      "subMac": "DanyWhere artık menü çubuğunuzda. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
+      "subTray": "DanyWhere artık sistem tepsinizde. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
       "hint": "Bunları daha sonra Ayarlar'dan değiştirebilirsiniz",
       "highFiveLabel": "Çak bir beşlik",
-      "atLogin": "Oturum açtığımda Handy'yi başlat",
+      "atLogin": "Oturum açtığımda DanyWhere'yi başlat",
       "finish": "Bitti",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "Hazır",
         "languages": "Diller",
         "model": "Konuşma modeli",
@@ -416,7 +416,7 @@
       "startShortcuts": "Başlatma Kısayolları",
       "otherShortcuts": "Diğer Kısayollar",
       "shortcut": {
-        "title": "Handy Kısayolları",
+        "title": "DanyWhere Kısayolları",
         "description": "Sesle yazma kaydını başlatmak için klavye kısayollarını yapılandırın",
         "loading": "Kısayollar yükleniyor...",
         "none": "Kısayol yapılandırılmadı",
@@ -466,7 +466,7 @@
       },
       "preferredLanguages": {
         "title": "Tercih Edilen Diller",
-        "description": "Konuştuğunuz diller. Handy bunları model önermek için kullanır.",
+        "description": "Konuştuğunuz diller. DanyWhere bunları model önermek için kullanır.",
         "noMatch": "“{{query}}” ile eşleşen dil yok",
         "weak": "Henüz hiçbir model {{languages}} dilini iyi tanımıyor."
       },
@@ -530,7 +530,7 @@
       "linuxNotTaken": "Linux'ta kullanılmaz: hiçbir başlatma veya basılı tutma kısayolu bu kombinasyona sahip değil.",
       "notTakenNever": "Son işlem “{{mode}}” olarak ayarlı: talimat kısayolları kullanılmaz. Gelişmiş altında “{{setting}}” için başka bir ayar seçin.",
       "notSetUp": "Son işlem henüz ayarlanmadı: bir talimat kısayolundan sonra metin duyulduğu gibi, talimat olmadan eklenir ve bir bildirim son işlemi ayarlamayı önerir.",
-      "linuxNote": "Linux'ta Handy bir tuş kombinasyonunu yalnızca kayıt sırasında kullanamaz; bu yüzden orada bir talimat kısayolunun bir başlatma veya basılı tutma kısayoluyla aynı kombinasyona sahip olması gerekir: kayıt sırasında basıldığında talimata geçer.",
+      "linuxNote": "Linux'ta DanyWhere bir tuş kombinasyonunu yalnızca kayıt sırasında kullanamaz; bu yüzden orada bir talimat kısayolunun bir başlatma veya basılı tutma kısayoluyla aynı kombinasyona sahip olması gerekir: kayıt sırasında basıldığında talimata geçer.",
       "add": "Talimat Kısayolu Ekle",
       "addPressKeys": "Yeni talimat kısayolu için tuş kombinasyonuna basın",
       "refName": "Talimat kısayolu {{name}}",
@@ -680,21 +680,21 @@
         "fits": "Dilleriniz için",
         "untested": "Test edilmemiş"
       },
-      "untestedNote": "Handy ile test edilmedi. Daha yavaş olabilir veya daha fazla hata yapabilir.",
+      "untestedNote": "DanyWhere ile test edilmedi. Daha yavaş olabilir veya daha fazla hata yapabilir.",
       "untestedHidden_zero": "{{count}} model daha yazdırma için ayarlanmamış. Bulmak için arama yapın.",
       "untestedHidden_one": "{{count}} model daha yazdırma için ayarlanmamış. Bulmak için arama yapın.",
       "untestedHidden_two": "{{count}} model daha yazdırma için ayarlanmamış. Bulmak için arama yapın.",
       "untestedHidden_few": "{{count}} model daha yazdırma için ayarlanmamış. Bulmak için arama yapın.",
       "untestedHidden_many": "{{count}} model daha yazdırma için ayarlanmamış. Bulmak için arama yapın.",
       "untestedHidden_other": "{{count}} model daha yazdırma için ayarlanmamış. Bulmak için arama yapın.",
-      "emptyYours": "Henüz model yok. Aşağıdan birini seçin: iner, sonra Handy onu kullanır.",
+      "emptyYours": "Henüz model yok. Aşağıdan birini seçin: iner, sonra DanyWhere onu kullanır.",
       "showMore": "{{count}} tane daha göster",
       "showFewer": "Daha az göster",
       "download": "İndir ve kullan",
       "downloadingThenUse": "{{total}} içinden %{{percent}}, sonra geçilir",
       "loading": "Yükleniyor…",
       "deleteAsk": "{{name}} silinsin mi? {{size}} yer açılır.",
-      "deleteAskActive": "{{name}} silinsin mi? Başka bir model seçene kadar Handy transkripsiyon yapamaz.",
+      "deleteAskActive": "{{name}} silinsin mi? Başka bir model seçene kadar DanyWhere transkripsiyon yapamaz.",
       "cancel": "İptal",
       "deleteModel": "{{name}} modelini sil",
       "cancelDownload": "{{name}} indirmesini durdur",
@@ -708,14 +708,14 @@
         "marks": "? henüz ölçülmedi. — o dili duymaz."
       },
       "retiredNotice": {
-        "title": "Eski modeller artık Handy ile çalışmıyor",
+        "title": "Eski modeller artık DanyWhere ile çalışmıyor",
         "description": "Bilgisayarınızda {{size}} yer kaplıyorlar.",
         "delete": "Modelleri sil",
         "deleteFailed": "Bazı eski modeller silinemedi. Ayrıntılar için günlüğe bakın."
       },
       "rescan": {
         "label": "Yeniden Tara",
-        "tooltip": "Handy dışında modeller klasörüne veya Hugging Face önbelleğine eklenen modelleri yeniden tara"
+        "tooltip": "DanyWhere dışında modeller klasörüne veya Hugging Face önbelleğine eklenen modelleri yeniden tara"
       }
     },
     "languages": {
@@ -790,11 +790,11 @@
       },
       "autostart": {
         "label": "Başlangıçta Çalıştır",
-        "description": "Bilgisayara giriş yaptığınızda Handy otomatik olarak başlatılır."
+        "description": "Bilgisayara giriş yaptığınızda DanyWhere otomatik olarak başlatılır."
       },
       "showTrayIcon": {
         "label": "Tepsi Simgesini Göster",
-        "description": "Handy simgesini sistem tepsisinde göster."
+        "description": "DanyWhere simgesini sistem tepsisinde göster."
       },
       "overlay": {
         "style": {
@@ -817,8 +817,8 @@
       },
       "pasteMethod": {
         "title": "Yapıştırma Yöntemi",
-        "description": "Biten bir dikte öndeki uygulamaya nasıl ulaşır. Pano (Ctrl+V): Handy metni panoya koyar ve sizin yerinize Ctrl+V'ye basar; Ctrl+Shift+V ve Shift+Insert aynı işi bu tuşlarla yapar, örneğin terminaller için. Doğrudan: metni sistem girişiyle yazar. Harici Betik (yalnızca Linux): metni betiğinize iletir. Yok: Handy hiçbir şey eklemez; metin geçmişte ve Pano Yönetimi ayarına göre panoda kalır. Son transkripti yapıştır da aynı şekilde ekler; Yok seçiliyken metni panoya koyar.",
-        "descriptionMacos": "Biten bir dikte öndeki uygulamaya nasıl ulaşır. Pano (Cmd+V): Handy metni panoya koyar ve sizin yerinize ⌘V'ye basar; bunun için Erişilebilirlik gerekir. Yok: Handy hiçbir şey eklemez; metin geçmişte ve Pano Yönetimi ayarına göre panoda kalır. Son transkripti yapıştır da aynı şekilde ekler; Yok seçiliyken metni panoya koyar. Erişilebilirlik olmadan bunun yerine dikteyi bir macOS hizmeti ekler.",
+        "description": "Biten bir dikte öndeki uygulamaya nasıl ulaşır. Pano (Ctrl+V): DanyWhere metni panoya koyar ve sizin yerinize Ctrl+V'ye basar; Ctrl+Shift+V ve Shift+Insert aynı işi bu tuşlarla yapar, örneğin terminaller için. Doğrudan: metni sistem girişiyle yazar. Harici Betik (yalnızca Linux): metni betiğinize iletir. Yok: DanyWhere hiçbir şey eklemez; metin geçmişte ve Pano Yönetimi ayarına göre panoda kalır. Son transkripti yapıştır da aynı şekilde ekler; Yok seçiliyken metni panoya koyar.",
+        "descriptionMacos": "Biten bir dikte öndeki uygulamaya nasıl ulaşır. Pano (Cmd+V): DanyWhere metni panoya koyar ve sizin yerinize ⌘V'ye basar; bunun için Erişilebilirlik gerekir. Yok: DanyWhere hiçbir şey eklemez; metin geçmişte ve Pano Yönetimi ayarına göre panoda kalır. Son transkripti yapıştır da aynı şekilde ekler; Yok seçiliyken metni panoya koyar. Erişilebilirlik olmadan bunun yerine dikteyi bir macOS hizmeti ekler.",
         "options": {
           "clipboard": "Pano ({{keys}})",
           "clipboardCtrlShiftV": "Pano (Ctrl+Shift+V)",
@@ -1104,9 +1104,9 @@
         "excludedApps": "Hariç tutulan uygulamalar",
         "excludedAppsDescription": "Bu uygulamaların pencereleri hiçbir zaman kaydedilmez, bu yüzden dikteleri asla bağlam olmaz. Her satıra bir uygulama: adı veya paket kimliği (Windows: programın adı).",
         "windowTitles": "Pencere başlıkları",
-        "windowTitlesAvailable": "Handy, dikte ettiğiniz pencerenin başlığını okur.",
-        "windowTitlesUnsupported": "Handy bu sistemde henüz pencere başlıklarını bilmiyor, bu yüzden burada bağlam yok.",
-        "windowTitlesAutomation": "Erişilebilirlik olmadan Handy bu uygulamalardan pencere başlığını isteyebilir. macOS bunu size her uygulama için bir kez sorar; Handy yalnızca başlığı okur.",
+        "windowTitlesAvailable": "DanyWhere, dikte ettiğiniz pencerenin başlığını okur.",
+        "windowTitlesUnsupported": "DanyWhere bu sistemde henüz pencere başlıklarını bilmiyor, bu yüzden burada bağlam yok.",
+        "windowTitlesAutomation": "Erişilebilirlik olmadan DanyWhere bu uygulamalardan pencere başlığını isteyebilir. macOS bunu size her uygulama için bir kez sorar; DanyWhere yalnızca başlığı okur.",
         "windowTitlesOtherApps": "Diğer uygulamalar Erişilebilirlik olmadan başlık vermez; oradaki diktelerin bağlamı olmaz.",
         "windowTitlesNotRunning": "Yüklü, çalışmıyor",
         "allow": "İzin ver…",
@@ -1492,7 +1492,7 @@
       },
       "updateChecks": {
         "label": "Güncellemeleri Kontrol Et",
-        "description": "Handy için yeni sürümleri otomatik olarak kontrol eder",
+        "description": "DanyWhere için yeni sürümleri otomatik olarak kontrol eder",
         "lockedDescription": "Sistem yapılandırması tarafından devre dışı bırakıldı (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
@@ -1611,7 +1611,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Klavye Tanılaması",
-        "description": "Klavye olaylarının Handy'ye ulaşıp ulaşmadığını denetler. Yalnızca olay sayıları kaydedilir — hangi tuşlara bastığınız asla kaydedilmez.",
+        "description": "Klavye olaylarının DanyWhere'ye ulaşıp ulaşmadığını denetler. Yalnızca olay sayıları kaydedilir — hangi tuşlara bastığınız asla kaydedilmez.",
         "run": "10 sn'lik tanılamayı çalıştır",
         "running": "Dinleniyor… kısayolunuza birkaç kez basın (ör. Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -1625,7 +1625,7 @@
         "mouse": "Fare",
         "verdictBlocked": "Secure Input tuş olaylarını engelliyor — normal tuş içeren kısayollar bu sorun çözülene kadar çalışamaz.",
         "verdictSuspicious": "Değiştirici olayları geldi ancak hiç tuş olayı gelmedi — Secure Input devre dışı görünmesine rağmen bir şey tuşları bastırıyor. Lütfen bunu GitHub'da bildirin.",
-        "verdictOk": "Tuş olayları Handy'ye normal şekilde ulaşıyor.",
+        "verdictOk": "Tuş olayları DanyWhere'ye normal şekilde ulaşıyor.",
         "verdictNoEvents": "Hiç olay yakalanmadı — test sırasında herhangi bir tuşa bastınız mı?",
         "failed": "Tanılama başarısız: {{error}}"
       }
@@ -1634,11 +1634,11 @@
       "title": "Hakkında",
       "version": {
         "title": "Sürüm",
-        "description": "Handy'nin mevcut sürümü"
+        "description": "DanyWhere'nin mevcut sürümü"
       },
       "appDataDirectory": {
         "title": "Uygulama Veri Dizini",
-        "description": "Handy'nin verilerini sakladığı konum"
+        "description": "DanyWhere'nin verilerini sakladığı konum"
       },
       "sourceCode": {
         "title": "Kaynak Kodu",
@@ -1665,12 +1665,12 @@
         "ggml": {
           "title": "ggml",
           "description": "Cihaz üzerinde makine öğrenmesi çıkarımı için yüksek performanslı tensör kütüphanesi",
-          "details": "Handy'nin yerel konuşmadan metne dönüştürme özelliği transcribe.cpp ve ggml üzerine kuruludur. Georgi Gerganov'a ve katkıda bulunanlara harika çalışmaları için teşekkür ederiz."
+          "details": "DanyWhere'nin yerel konuşmadan metne dönüştürme özelliği transcribe.cpp ve ggml üzerine kuruludur. Georgi Gerganov'a ve katkıda bulunanlara harika çalışmaları için teşekkür ederiz."
         }
       },
       "whatsNewUpdates": {
         "label": "Yenilikleri Göster",
-        "description": "Handy güncellemelerinden sonra sürüm notlarını göster"
+        "description": "DanyWhere güncellemelerinden sonra sürüm notlarını göster"
       }
     },
     "profileView": {
@@ -1772,7 +1772,7 @@
     "portableUpdateBrowseButton": "GitHub Releases’i aç"
   },
   "whatsNew": {
-    "title": "Handy v{{version}} yenilikleri"
+    "title": "DanyWhere v{{version}} yenilikleri"
   },
   "common": {
     "playbackPosition": "Oynatma konumu",
@@ -1800,7 +1800,7 @@
     "microphoneSilentTitle": "Mikrofon sessiz",
     "microphoneSilent": "Mikrofonunuz yalnızca sessizlik gönderdi. Sesinin kapalı olmadığını kontrol edin veya Ayarlar'dan başka bir mikrofon seçin.",
     "recordingFailedTitle": "Kayıt başlatılamadı",
-    "modelLoadFailed": "Handy bu modeli yükleyemedi. Yeniden deneyin veya başka bir model seçin.",
+    "modelLoadFailed": "DanyWhere bu modeli yükleyemedi. Yeniden deneyin veya başka bir model seçin.",
     "modelLoadFailedTitle": "Model yüklenemedi",
     "noModelSelected": "Ayarlar > Modeller bölümünden bir model indirin veya seçin.",
     "noModelSelectedTitle": "Model seçilmedi",
@@ -1808,7 +1808,7 @@
     "pasteFailedTitle": "Metin yapıştırılamadı",
     "pasteFailed": "Metin etkin uygulamaya yapıştırılamadı.",
     "pasteBlockedElevatedTitle": "Yapıştırma engellendi",
-    "pasteBlockedElevated": "Etkin uygulama yönetici olarak çalışıyor, bu yüzden Handy içine yapıştıramıyor. Metni Geçmiş'ten kopyalayabilirsiniz.",
+    "pasteBlockedElevated": "Etkin uygulama yönetici olarak çalışıyor, bu yüzden DanyWhere içine yapıştıramıyor. Metni Geçmiş'ten kopyalayabilirsiniz.",
     "postProcessFailedTitle": "Son işlem olmadan yapıştırıldı",
     "postProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi yapıştırıldı.",
     "filePostProcessFailedTitle": "Son işlem olmadan yazıya döküldü",
@@ -1874,11 +1874,11 @@
   },
   "appLanguage": {
     "title": "Uygulama Dili",
-    "description": "Handy arayüzünün dilini değiştirin"
+    "description": "DanyWhere arayüzünün dilini değiştirin"
   },
   "theme": {
     "title": "Uygulama Teması",
-    "description": "Handy'nin sistem temasını izlemesini ya da açık veya koyu kalmasını seçin",
+    "description": "DanyWhere'nin sistem temasını izlemesini ya da açık veya koyu kalmasını seçin",
     "options": {
       "system": "Sistem",
       "light": "Açık",

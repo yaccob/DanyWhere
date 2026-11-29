@@ -49,7 +49,7 @@
     "customModelDescription": "Nem hivatalosan támogatott",
     "migration": {
       "title": "A modelljeit frissíteni kell",
-      "description": "A Handy mostantól újabb típusú modelleket használ. Töltse le az új verziót, hogy továbbra is átírhasson. A régi verziók törlődnek.",
+      "description": "A DanyWhere mostantól újabb típusú modelleket használ. Töltse le az új verziót, hogy továbbra is átírhasson. A régi verziók törlődnek.",
       "replaces": "Ezt váltja fel: {{name}}",
       "oldFormat": "Régi formátum",
       "failed": "A letöltés sikertelen",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Hogy a Handy hallja Önt. A hangot ezen a számítógépen alakítja szöveggé, és soha nem tölti fel."
+        "why": "Hogy a DanyWhere hallja Önt. A hangot ezen a számítógépen alakítja szöveggé, és soha nem tölti fel."
       },
       "accessibility": {
         "skip": "Folytatás Kisegítő lehetőségek nélkül",
@@ -94,7 +94,7 @@
         "skipped": "Kihagyva – beszúrás a ⌃⇧V billentyűkombinációval",
         "shortcutsReset": "Néhány billentyűparancshoz a Kisegítő lehetőségek engedély kell, ezért visszaálltak az alapértelmezett értékükre.",
         "name": "Kisegítő lehetőségek",
-        "why": "Hogy a billentyűparancsa minden appban működjön, és a Handy oda írhassa a szöveget, ahol a kurzor áll."
+        "why": "Hogy a billentyűparancsa minden appban működjön, és a DanyWhere oda írhassa a szöveget, ahol a kurzor áll."
       },
       "errors": {
         "checkFailed": "Nem sikerült ellenőrizni az engedélyeket. Próbálja újra.",
@@ -108,12 +108,12 @@
       "openSettings": "Beállítások megnyitása",
       "allowed": "Engedélyezve",
       "waiting": "Várakozás",
-      "turnOnMac": "Kapcsolja be a Handy-t a Rendszerbeállításokban, majd térjen vissza ide.",
+      "turnOnMac": "Kapcsolja be a DanyWhere-t a Rendszerbeállításokban, majd térjen vissza ide.",
       "turnOnWindows": "Kapcsolja be a mikrofonhozzáférést a Windows Gépházban, majd térjen vissza ide.",
       "hintBoth": "A folytatáshoz engedélyezze mindkettőt",
       "hintMicrophone": "A folytatáshoz engedélyezze a mikrofont",
       "welcomeBack": "Üdv újra! Ott folytatjuk, ahol abbahagyta.",
-      "relaunch": "Ezután sem reagál a billentyűparancs? <relaunch>Indítsa újra a Handy-t</relaunch>, és rögtön ide jut vissza."
+      "relaunch": "Ezután sem reagál a billentyűparancs? <relaunch>Indítsa újra a DanyWhere-t</relaunch>, és rögtön ide jut vissza."
     },
     "insertDirectly": {
       "title": "Közvetlen beszúrás",
@@ -132,11 +132,11 @@
       "title": "Beszéljen gépelés helyett, bármelyik appban",
       "subtitle": "Válassza ki, milyen nyelveken fog diktálni",
       "languagesLabel": "Nyelvek",
-      "noMatch": "Nincs ilyen nyelv: „{{query}}”. A Handy modelljei körülbelül 100 nyelvet ismernek; a többit a beállításokban találja.",
+      "noMatch": "Nincs ilyen nyelv: „{{query}}”. A DanyWhere modelljei körülbelül 100 nyelvet ismernek; a többit a beállításokban találja.",
       "appLanguage": "Az app nyelve",
       "menusIn": "A menük nyelve: <b>{{language}}</b>",
       "chinese": {
-        "question": "Az Ön nyelvei: {{languages}}. Milyen írásjegyeket használjon a Handy?",
+        "question": "Az Ön nyelvei: {{languages}}. Milyen írásjegyeket használjon a DanyWhere?",
         "label": "Kínai írásjegyek",
         "zh-Hans": "Egyszerűsített",
         "zh-Hant": "Tajvan",
@@ -210,7 +210,7 @@
     },
     "try": {
       "title": "Próbálja ki!",
-      "subtitle": "A Handy ott van a sarokban, és végigvezeti Önt",
+      "subtitle": "A DanyWhere ott van a sarokban, és végigvezeti Önt",
       "noteLabel": "Jegyzet",
       "placeholder": "Új jegyzet",
       "hold": "Tartsa lenyomva: <keys/>, és beszéljen.",
@@ -238,14 +238,14 @@
     },
     "done": {
       "title": "Minden kész",
-      "subMac": "A Handy most már a menüsorban van. Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
-      "subTray": "A Handy most már a rendszertálcán van. Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
+      "subMac": "A DanyWhere most már a menüsorban van. Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
+      "subTray": "A DanyWhere most már a rendszertálcán van. Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
       "hint": "Ezeket később a Beállításokban módosíthatja",
       "highFiveLabel": "Pacsi",
-      "atLogin": "A Handy indítása bejelentkezéskor",
+      "atLogin": "A DanyWhere indítása bejelentkezéskor",
       "finish": "Kész",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "Készen áll",
         "languages": "Nyelvek",
         "model": "Beszédmodell",
@@ -416,7 +416,7 @@
       "startShortcuts": "Indítóbillentyűk",
       "otherShortcuts": "Egyéb billentyűparancsok",
       "shortcut": {
-        "title": "A Handy billentyűparancsai",
+        "title": "A DanyWhere billentyűparancsai",
         "description": "Billentyűparancsok beállítása a beszédfelvétel indításához",
         "loading": "Billentyűparancsok betöltése...",
         "none": "Nincs beállított billentyűparancs",
@@ -466,7 +466,7 @@
       },
       "preferredLanguages": {
         "title": "Preferált nyelvek",
-        "description": "A nyelvek, amelyeken beszél. A Handy ezek alapján ajánl modelleket.",
+        "description": "A nyelvek, amelyeken beszél. A DanyWhere ezek alapján ajánl modelleket.",
         "noMatch": "Egy nyelv sem felel meg ennek: „{{query}}”",
         "weak": "Még egyik modell sem ismeri fel jól: {{languages}}."
       },
@@ -530,7 +530,7 @@
       "linuxNotTaken": "Linuxon nincs lefoglalva: egyik indító- vagy nyomva tartott billentyűnek sincs ez a billentyűkombinációja.",
       "notTakenNever": "Az utófeldolgozás beállítása: „{{mode}}”, ezért az utasításbillentyűk nincsenek lefoglalva. A Haladó oldalon válasszon másik értéket ennél: „{{setting}}”.",
       "notSetUp": "Az utófeldolgozás még nincs beállítva: utasításbillentyű után a szöveg az utasítás nélkül, úgy kerül be, ahogy elhangzott, és egy értesítés felajánlja az utófeldolgozás beállítását.",
-      "linuxNote": "Linuxon a Handy nem tud egy billentyűkombinációt csak a felvétel idejére lefoglalni, ezért ott az utasításbillentyűhöz egy indító- vagy nyomva tartott billentyű kombinációja kell: ha felvétel közben megnyomja, az utasításra vált.",
+      "linuxNote": "Linuxon a DanyWhere nem tud egy billentyűkombinációt csak a felvétel idejére lefoglalni, ezért ott az utasításbillentyűhöz egy indító- vagy nyomva tartott billentyű kombinációja kell: ha felvétel közben megnyomja, az utasításra vált.",
       "add": "Utasításbillentyű hozzáadása",
       "addPressKeys": "Nyomja meg az új utasításbillentyű billentyűkombinációját",
       "refName": "Utasításbillentyű {{name}}",
@@ -680,21 +680,21 @@
         "fits": "Az Ön nyelveihez",
         "untested": "Nem tesztelt"
       },
-      "untestedNote": "Nincsenek tesztelve a Handy-rel. Lassabbak lehetnek, vagy több hibát véthetnek.",
+      "untestedNote": "Nincsenek tesztelve a DanyWhere-rel. Lassabbak lehetnek, vagy több hibát véthetnek.",
       "untestedHidden_zero": "További {{count}} modell nincs diktálásra optimalizálva. Kereséssel találhat közülük egyet.",
       "untestedHidden_one": "További {{count}} modell nincs diktálásra optimalizálva. Kereséssel megtalálhatja.",
       "untestedHidden_two": "További {{count}} modell nincs diktálásra optimalizálva. Kereséssel találhat közülük egyet.",
       "untestedHidden_few": "További {{count}} modell nincs diktálásra optimalizálva. Kereséssel találhat közülük egyet.",
       "untestedHidden_many": "További {{count}} modell nincs diktálásra optimalizálva. Kereséssel találhat közülük egyet.",
       "untestedHidden_other": "További {{count}} modell nincs diktálásra optimalizálva. Kereséssel találhat közülük egyet.",
-      "emptyYours": "Még nincs modell. Válasszon egyet lent: letöltődik, majd a Handy azt használja.",
+      "emptyYours": "Még nincs modell. Válasszon egyet lent: letöltődik, majd a DanyWhere azt használja.",
       "showMore": "További {{count}} megjelenítése",
       "showFewer": "Kevesebb megjelenítése",
       "download": "Letöltés és használat",
       "downloadingThenUse": "{{percent}}% / {{total}}, majd átvált rá",
       "loading": "Betöltés…",
       "deleteAsk": "{{name}} törlése? {{size}} szabadul fel.",
-      "deleteAskActive": "Törli a(z) {{name}} modellt? A Handy addig nem tud átírni, amíg nem választ egy másikat.",
+      "deleteAskActive": "Törli a(z) {{name}} modellt? A DanyWhere addig nem tud átírni, amíg nem választ egy másikat.",
       "cancel": "Mégsem",
       "deleteModel": "Törlés: {{name}}",
       "cancelDownload": "Letöltés leállítása: {{name}}",
@@ -708,14 +708,14 @@
         "marks": "? még nincs megmérve. — nem ismeri fel ezt a nyelvet."
       },
       "retiredNotice": {
-        "title": "A régi modellek már nem működnek a Handy-rel",
+        "title": "A régi modellek már nem működnek a DanyWhere-rel",
         "description": "{{size}} helyet foglalnak a számítógépén.",
         "delete": "Modellek törlése",
         "deleteFailed": "Néhány régi modellt nem sikerült törölni. A részleteket a naplóban találja."
       },
       "rescan": {
         "label": "Újrakeresés",
-        "tooltip": "Újrakeresés olyan modellek után, amelyeket nem a Handy tett a modellek mappájába vagy a Hugging Face gyorsítótárába"
+        "tooltip": "Újrakeresés olyan modellek után, amelyeket nem a DanyWhere tett a modellek mappájába vagy a Hugging Face gyorsítótárába"
       }
     },
     "languages": {
@@ -790,11 +790,11 @@
       },
       "autostart": {
         "label": "Indítás bejelentkezéskor",
-        "description": "A Handy automatikus indítása, amikor bejelentkezik a számítógépére."
+        "description": "A DanyWhere automatikus indítása, amikor bejelentkezik a számítógépére."
       },
       "showTrayIcon": {
         "label": "Tálcaikon megjelenítése",
-        "description": "A Handy ikonjának megjelenítése a rendszertálcán."
+        "description": "A DanyWhere ikonjának megjelenítése a rendszertálcán."
       },
       "overlay": {
         "style": {
@@ -817,8 +817,8 @@
       },
       "pasteMethod": {
         "title": "Beillesztési mód",
-        "description": "Hogyan kerül a kész diktált szöveg az előtérben lévő appba. Vágólap (Ctrl+V): a Handy a vágólapra teszi a szöveget, és Ön helyett lenyomja a Ctrl+V billentyűkombinációt; a Ctrl+Shift+V és a Shift+Insert ugyanezt teszi ezekkel a billentyűkkel, pl. terminálokhoz. Közvetlen: a szöveget a rendszer bevitelén keresztül gépeli be. Külső szkript (csak Linux): átadja a szöveget az Ön szkriptjének. Nincs: a Handy semmit sem szúr be; a szöveg az előzményekben van, és a „Vágólap kezelése” beállítástól függően a vágólapon. Az „Utolsó átirat beillesztése” ugyanígy szúr be; „Nincs” esetén a vágólapra teszi a szöveget.",
-        "descriptionMacos": "Hogyan kerül a kész diktált szöveg az előtérben lévő appba. Vágólap (Cmd+V): a Handy a vágólapra teszi a szöveget, és Ön helyett lenyomja a ⌘V billentyűkombinációt; ehhez a Kisegítő lehetőségek engedélyre van szükség. Nincs: a Handy semmit sem szúr be; a szöveg az előzményekben van, és a „Vágólap kezelése” beállítástól függően a vágólapon. Az „Utolsó átirat beillesztése” ugyanígy szúr be; „Nincs” esetén a vágólapra teszi a szöveget. Kisegítő lehetőségek engedély nélkül egy macOS-szolgáltatás szúrja be helyette a diktált szöveget.",
+        "description": "Hogyan kerül a kész diktált szöveg az előtérben lévő appba. Vágólap (Ctrl+V): a DanyWhere a vágólapra teszi a szöveget, és Ön helyett lenyomja a Ctrl+V billentyűkombinációt; a Ctrl+Shift+V és a Shift+Insert ugyanezt teszi ezekkel a billentyűkkel, pl. terminálokhoz. Közvetlen: a szöveget a rendszer bevitelén keresztül gépeli be. Külső szkript (csak Linux): átadja a szöveget az Ön szkriptjének. Nincs: a DanyWhere semmit sem szúr be; a szöveg az előzményekben van, és a „Vágólap kezelése” beállítástól függően a vágólapon. Az „Utolsó átirat beillesztése” ugyanígy szúr be; „Nincs” esetén a vágólapra teszi a szöveget.",
+        "descriptionMacos": "Hogyan kerül a kész diktált szöveg az előtérben lévő appba. Vágólap (Cmd+V): a DanyWhere a vágólapra teszi a szöveget, és Ön helyett lenyomja a ⌘V billentyűkombinációt; ehhez a Kisegítő lehetőségek engedélyre van szükség. Nincs: a DanyWhere semmit sem szúr be; a szöveg az előzményekben van, és a „Vágólap kezelése” beállítástól függően a vágólapon. Az „Utolsó átirat beillesztése” ugyanígy szúr be; „Nincs” esetén a vágólapra teszi a szöveget. Kisegítő lehetőségek engedély nélkül egy macOS-szolgáltatás szúrja be helyette a diktált szöveget.",
         "options": {
           "clipboard": "Vágólap ({{keys}})",
           "clipboardCtrlShiftV": "Vágólap (Ctrl+Shift+V)",
@@ -1104,9 +1104,9 @@
         "excludedApps": "Kizárt appok",
         "excludedAppsDescription": "Ezeknek az appoknak az ablakai mindig kimaradnak a rögzítésből, így az ott diktált szövegek soha nem szolgálnak kontextusként. Soronként egy app: a neve vagy a csomagazonosítója (bundle ID; Windows: a program neve).",
         "windowTitles": "Ablakcímek",
-        "windowTitlesAvailable": "A Handy beolvassa annak az ablaknak a címét, amelybe diktál.",
-        "windowTitlesUnsupported": "Ezen a rendszeren a Handy még nem tudja megállapítani az ablakcímeket, ezért itt nincs kontextus.",
-        "windowTitlesAutomation": "Kisegítő lehetőségek engedély nélkül a Handy lekérdezheti ezektől az appoktól az ablakcímüket. A macOS ehhez minden appnál egyszer megkérdezi Önt; a Handy csak a címet olvassa be.",
+        "windowTitlesAvailable": "A DanyWhere beolvassa annak az ablaknak a címét, amelybe diktál.",
+        "windowTitlesUnsupported": "Ezen a rendszeren a DanyWhere még nem tudja megállapítani az ablakcímeket, ezért itt nincs kontextus.",
+        "windowTitlesAutomation": "Kisegítő lehetőségek engedély nélkül a DanyWhere lekérdezheti ezektől az appoktól az ablakcímüket. A macOS ehhez minden appnál egyszer megkérdezi Önt; a DanyWhere csak a címet olvassa be.",
         "windowTitlesOtherApps": "Kisegítő lehetőségek engedély nélkül más appok nem adják meg az ablakcímet; az ott végzett diktálásokhoz nincs kontextus.",
         "windowTitlesNotRunning": "Telepítve, nem fut",
         "allow": "Engedélyezés…",
@@ -1492,7 +1492,7 @@
       },
       "updateChecks": {
         "label": "Frissítések keresése",
-        "description": "A Handy új verzióinak automatikus keresése",
+        "description": "A DanyWhere új verzióinak automatikus keresése",
         "lockedDescription": "A rendszerkonfiguráció letiltotta (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
@@ -1611,7 +1611,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Billentyűzet-diagnosztika",
-        "description": "Ellenőrzi, hogy a billentyűzetesemények eljutnak-e a Handy-hez. Csak az események száma rögzül — az soha, hogy mely billentyűket nyomja meg.",
+        "description": "Ellenőrzi, hogy a billentyűzetesemények eljutnak-e a DanyWhere-hez. Csak az események száma rögzül — az soha, hogy mely billentyűket nyomja meg.",
         "run": "10 másodperces diagnosztika indítása",
         "running": "Figyelés… nyomja meg néhányszor a billentyűparancsát (pl. Option+Szóköz)",
         "secureInputLabel": "Secure Input",
@@ -1625,7 +1625,7 @@
         "mouse": "Egér",
         "verdictBlocked": "A Secure Input blokkolja a billentyűeseményeket — a normál billentyűt tartalmazó billentyűparancsok nem működnek, amíg ez meg nem szűnik.",
         "verdictSuspicious": "Módosítóbillentyű-események érkeztek, billentyűesemények viszont nem — valami elnyomja a billentyűket, pedig a Secure Input kikapcsoltnak jelzi magát. Kérjük, jelentse ezt a GitHubon.",
-        "verdictOk": "A billentyűesemények rendben eljutnak a Handy-hez.",
+        "verdictOk": "A billentyűesemények rendben eljutnak a DanyWhere-hez.",
         "verdictNoEvents": "Nem rögzült esemény — megnyomott valamilyen billentyűt a teszt alatt?",
         "failed": "A diagnosztika nem sikerült: {{error}}"
       }
@@ -1634,15 +1634,15 @@
       "title": "Névjegy",
       "version": {
         "title": "Verzió",
-        "description": "A Handy jelenlegi verziója"
+        "description": "A DanyWhere jelenlegi verziója"
       },
       "whatsNewUpdates": {
         "label": "Újdonságok megjelenítése",
-        "description": "Kiadási megjegyzések megjelenítése a Handy frissítése után"
+        "description": "Kiadási megjegyzések megjelenítése a DanyWhere frissítése után"
       },
       "appDataDirectory": {
         "title": "Alkalmazásadatok mappája",
-        "description": "A Handy adatainak tárolási helye"
+        "description": "A DanyWhere adatainak tárolási helye"
       },
       "sourceCode": {
         "title": "Forráskód",
@@ -1669,7 +1669,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Nagy teljesítményű tenzorkönyvtár eszközön futó gépi tanulási következtetéshez",
-          "details": "A Handy helyi beszédfelismerése a transcribe.cpp és a ggml könyvtárakra épül. Köszönet Georgi Gerganov és a közreműködők nagyszerű munkájáért."
+          "details": "A DanyWhere helyi beszédfelismerése a transcribe.cpp és a ggml könyvtárakra épül. Köszönet Georgi Gerganov és a közreműködők nagyszerű munkájáért."
         }
       }
     },
@@ -1772,7 +1772,7 @@
     "portableUpdateBrowseButton": "GitHub Releases megnyitása"
   },
   "whatsNew": {
-    "title": "A Handy v{{version}} újdonságai"
+    "title": "A DanyWhere v{{version}} újdonságai"
   },
   "common": {
     "playbackPosition": "Lejátszási pozíció",
@@ -1800,7 +1800,7 @@
     "microphoneSilentTitle": "A mikrofon néma",
     "microphoneSilent": "A mikrofonja csak csendet küldött. Ellenőrizze, hogy nincs-e lenémítva, vagy válasszon másik mikrofont a Beállításokban.",
     "recordingFailedTitle": "A felvétel nem indult el",
-    "modelLoadFailed": "A Handy nem tudta betölteni ezt a modellt. Próbálja újra, vagy válasszon másikat.",
+    "modelLoadFailed": "A DanyWhere nem tudta betölteni ezt a modellt. Próbálja újra, vagy válasszon másikat.",
     "modelLoadFailedTitle": "A modell betöltése sikertelen",
     "noModelSelected": "Töltsön le vagy válasszon modellt itt: Beállítások > Modellek.",
     "noModelSelectedTitle": "Nincs kiválasztott modell",
@@ -1808,7 +1808,7 @@
     "pasteFailedTitle": "Nem sikerült beilleszteni",
     "pasteFailed": "A szöveget nem sikerült beilleszteni az aktív appba.",
     "pasteBlockedElevatedTitle": "Nincs beillesztés admin appba",
-    "pasteBlockedElevated": "Az aktív app rendszergazdaként fut, ezért a Handy nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatja ki.",
+    "pasteBlockedElevated": "Az aktív app rendszergazdaként fut, ezért a DanyWhere nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatja ki.",
     "postProcessFailedTitle": "Beillesztve utófeldolgozás nélkül",
     "postProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlanul lett beillesztve.",
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
@@ -1874,11 +1874,11 @@
   },
   "appLanguage": {
     "title": "Az alkalmazás nyelve",
-    "description": "Itt módosíthatja a Handy kezelőfelületének nyelvét"
+    "description": "Itt módosíthatja a DanyWhere kezelőfelületének nyelvét"
   },
   "theme": {
     "title": "Az alkalmazás témája",
-    "description": "Válassza ki, hogy a Handy kövesse-e a rendszer témáját, vagy mindig világos, illetve sötét maradjon",
+    "description": "Válassza ki, hogy a DanyWhere kövesse-e a rendszer témáját, vagy mindig világos, illetve sötét maradjon",
     "options": {
       "system": "Rendszer",
       "light": "Világos",

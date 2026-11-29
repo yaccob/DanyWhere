@@ -174,8 +174,8 @@ const LANGUAGES_MADE = ONLY_LANGUAGES
   ? LANGUAGES.filter((language) => ONLY_LANGUAGES.includes(language))
   : LANGUAGES;
 
-/** A translation as the app shows it: the locale's text, the product named
- * DanyWhere (`src/i18n/branding.ts`), English where the locale lacks it. */
+/** A translation as the app shows it: the locale's text, English where the
+ * locale lacks it. */
 const translation = (language: string, key: string): string => {
   const read = (code: string) =>
     JSON.parse(
@@ -193,7 +193,7 @@ const translation = (language: string, key: string): string => {
       );
   const text = lookup(read(language)) ?? lookup(read("en"));
   if (typeof text !== "string") throw new Error(`no text for ${key}`);
-  return text.replace(/\bHandy(?=s?\b)/g, "DanyWhere");
+  return text;
 };
 
 /** Opens the window in `language`, `theme` and `scene` and waits until it

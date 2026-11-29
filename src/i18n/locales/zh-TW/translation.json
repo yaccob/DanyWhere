@@ -49,7 +49,7 @@
     "customModelDescription": "官方不支援",
     "migration": {
       "title": "您的模型需要更新",
-      "description": "Handy 現在使用更新的模型類型。請下載新版本以繼續轉錄。舊版本將會移除。",
+      "description": "DanyWhere 現在使用更新的模型類型。請下載新版本以繼續轉錄。舊版本將會移除。",
       "replaces": "取代 {{name}}",
       "oldFormat": "舊格式",
       "failed": "下載失敗",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "麥克風",
-        "why": "讓 Handy 聽得到您說話。音訊只會在這台電腦上轉成文字，絕不會上傳。"
+        "why": "讓 DanyWhere 聽得到您說話。音訊只會在這台電腦上轉成文字，絕不會上傳。"
       },
       "accessibility": {
         "skip": "不使用輔助使用繼續",
@@ -94,7 +94,7 @@
         "skipped": "已略過 — 用 ⌃⇧V 插入聽寫",
         "shortcutsReset": "部分快捷鍵需要輔助使用，已重設為預設值。",
         "name": "輔助使用",
-        "why": "讓快捷鍵在每個應用程式中都能使用，也讓 Handy 能把文字打在游標所在的位置。"
+        "why": "讓快捷鍵在每個應用程式中都能使用，也讓 DanyWhere 能把文字打在游標所在的位置。"
       },
       "errors": {
         "checkFailed": "檢查權限失敗，請重試",
@@ -108,12 +108,12 @@
       "openSettings": "開啟設定",
       "allowed": "已允許",
       "waiting": "等待中",
-      "turnOnMac": "請在「系統設定」中開啟 Handy，然後回到這裡。",
+      "turnOnMac": "請在「系統設定」中開啟 DanyWhere，然後回到這裡。",
       "turnOnWindows": "請在「Windows 設定」中開啟麥克風存取權，然後回到這裡。",
       "hintBoth": "請允許兩項權限以繼續",
       "hintMicrophone": "請允許麥克風以繼續",
       "welcomeBack": "歡迎回來，我們從上次中斷的地方繼續。",
-      "relaunch": "之後快捷鍵沒有反應嗎？<relaunch>重新啟動 Handy</relaunch>，就會直接回到這裡。"
+      "relaunch": "之後快捷鍵沒有反應嗎？<relaunch>重新啟動 DanyWhere</relaunch>，就會直接回到這裡。"
     },
     "insertDirectly": {
       "title": "直接插入",
@@ -132,11 +132,11 @@
       "title": "在任何應用程式中，用說的取代打字",
       "subtitle": "選擇您要用來聽寫的語言",
       "languagesLabel": "語言",
-      "noMatch": "找不到符合「{{query}}」的語言。Handy 的模型涵蓋約 100 種語言，更多語言可在設定中找到。",
+      "noMatch": "找不到符合「{{query}}」的語言。DanyWhere 的模型涵蓋約 100 種語言，更多語言可在設定中找到。",
       "appLanguage": "應用程式語言",
       "menusIn": "選單使用<b>{{language}}</b>",
       "chinese": {
-        "question": "您說{{languages}}。Handy 該使用哪種字體書寫？",
+        "question": "您說{{languages}}。DanyWhere 該使用哪種字體書寫？",
         "label": "中文字體",
         "zh-Hans": "簡體",
         "zh-Hant": "臺灣",
@@ -210,7 +210,7 @@
     },
     "try": {
       "title": "來試試看吧！",
-      "subtitle": "Handy 就在角落，陪您一步步操作",
+      "subtitle": "DanyWhere 就在角落，陪您一步步操作",
       "noteLabel": "備忘錄",
       "placeholder": "新增備忘錄",
       "hold": "按住 <keys/> 並開始說話。",
@@ -238,14 +238,14 @@
     },
     "done": {
       "title": "全部設定完成",
-      "subMac": "Handy 現在位於選單列中。在任何應用程式中按住或輕按 <keys/> 即可開口說話。",
-      "subTray": "Handy 現在位於系統匣中。在任何應用程式中按住或輕按 <keys/> 即可開口說話。",
+      "subMac": "DanyWhere 現在位於選單列中。在任何應用程式中按住或輕按 <keys/> 即可開口說話。",
+      "subTray": "DanyWhere 現在位於系統匣中。在任何應用程式中按住或輕按 <keys/> 即可開口說話。",
       "hint": "之後可以隨時在「設定」中變更",
       "highFiveLabel": "擊掌",
-      "atLogin": "登入時啟動 Handy",
+      "atLogin": "登入時啟動 DanyWhere",
       "finish": "完成",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "已就緒",
         "languages": "語言",
         "model": "語音模型",
@@ -416,7 +416,7 @@
       "startShortcuts": "開始快捷鍵",
       "otherShortcuts": "其他快捷鍵",
       "shortcut": {
-        "title": "Handy 快捷鍵",
+        "title": "DanyWhere 快捷鍵",
         "description": "設定啟動語音轉文字錄製的鍵盤快捷鍵",
         "loading": "載入快捷鍵中...",
         "none": "未設定快捷鍵",
@@ -466,7 +466,7 @@
       },
       "preferredLanguages": {
         "title": "偏好語言",
-        "description": "您所說的語言。Handy 會依據這些語言推薦模型。",
+        "description": "您所說的語言。DanyWhere 會依據這些語言推薦模型。",
         "noMatch": "找不到符合「{{query}}」的語言",
         "weak": "目前還沒有模型能把{{languages}}辨識得很準。"
       },
@@ -530,7 +530,7 @@
       "linuxNotTaken": "在 Linux 上不會被占用：沒有任何開始快捷鍵或按住快捷鍵使用此按鍵組合。",
       "notTakenNever": "後處理設為「{{mode}}」：指令快捷鍵不佔用。請在「進階」中為「{{setting}}」選擇其他設定。",
       "notSetUp": "尚未設定後處理：按下指令快捷鍵後，文字會依聽到的原樣插入，不含指令，並有通知提示你進行設定。",
-      "linuxNote": "在 Linux 上，Handy 無法只在錄音期間占用按鍵組合，因此指令快捷鍵需要與某個開始快捷鍵或按住快捷鍵使用相同的按鍵組合：錄音時按下它，會切換到指令。",
+      "linuxNote": "在 Linux 上，DanyWhere 無法只在錄音期間占用按鍵組合，因此指令快捷鍵需要與某個開始快捷鍵或按住快捷鍵使用相同的按鍵組合：錄音時按下它，會切換到指令。",
       "add": "新增指令快捷鍵",
       "addPressKeys": "按下新指令快捷鍵的按鍵組合",
       "refName": "指令快捷鍵 {{name}}",
@@ -680,21 +680,21 @@
         "fits": "適用於您的語言",
         "untested": "未測試"
       },
-      "untestedNote": "尚未經過 Handy 測試，可能較慢或錯誤較多。",
+      "untestedNote": "尚未經過 DanyWhere 測試，可能較慢或錯誤較多。",
       "untestedHidden_zero": "另有 {{count}} 個模型並未針對聽寫調校，請搜尋以找到它們。",
       "untestedHidden_one": "另有 {{count}} 個模型並未針對聽寫調校，請搜尋以找到它。",
       "untestedHidden_two": "另有 {{count}} 個模型並未針對聽寫調校，請搜尋以找到它們。",
       "untestedHidden_few": "另有 {{count}} 個模型並未針對聽寫調校，請搜尋以找到它們。",
       "untestedHidden_many": "另有 {{count}} 個模型並未針對聽寫調校，請搜尋以找到它們。",
       "untestedHidden_other": "另有 {{count}} 個模型並未針對聽寫調校，請搜尋以找到它們。",
-      "emptyYours": "尚無模型。請從下方選擇一個：下載完成後 Handy 就會使用它。",
+      "emptyYours": "尚無模型。請從下方選擇一個：下載完成後 DanyWhere 就會使用它。",
       "showMore": "再顯示 {{count}} 個",
       "showFewer": "顯示較少",
       "download": "下載並使用",
       "downloadingThenUse": "{{percent}}%（共 {{total}}），完成後自動切換",
       "loading": "載入中…",
       "deleteAsk": "要刪除 {{name}} 嗎？這會釋出 {{size}} 的空間。",
-      "deleteAskActive": "要刪除 {{name}} 嗎？在您選擇其他模型之前，Handy 無法進行轉錄。",
+      "deleteAskActive": "要刪除 {{name}} 嗎？在您選擇其他模型之前，DanyWhere 無法進行轉錄。",
       "cancel": "取消",
       "deleteModel": "刪除 {{name}}",
       "cancelDownload": "停止下載 {{name}}",
@@ -708,14 +708,14 @@
         "marks": "? 表示尚未測量。— 表示聽不懂該語言。"
       },
       "retiredNotice": {
-        "title": "舊模型已無法在 Handy 中使用",
+        "title": "舊模型已無法在 DanyWhere 中使用",
         "description": "它們佔用了您電腦上 {{size}} 的空間。",
         "delete": "刪除模型",
         "deleteFailed": "部分舊模型無法刪除。請查看記錄檔以了解詳情。"
       },
       "rescan": {
         "label": "重新掃描",
-        "tooltip": "重新掃描在 Handy 之外新增到模型資料夾或 Hugging Face 快取中的模型"
+        "tooltip": "重新掃描在 DanyWhere 之外新增到模型資料夾或 Hugging Face 快取中的模型"
       }
     },
     "languages": {
@@ -790,11 +790,11 @@
       },
       "autostart": {
         "label": "開機啟動",
-        "description": "登入電腦時自動啟動 Handy"
+        "description": "登入電腦時自動啟動 DanyWhere"
       },
       "showTrayIcon": {
         "label": "顯示系統匣圖示",
-        "description": "在系統匣中顯示 Handy 圖示"
+        "description": "在系統匣中顯示 DanyWhere 圖示"
       },
       "overlay": {
         "style": {
@@ -817,8 +817,8 @@
       },
       "pasteMethod": {
         "title": "貼上方式",
-        "description": "完成的聽寫如何進入前景 App。「剪貼簿 (Ctrl+V)」：Handy 將文字放入剪貼簿並替你按下 Ctrl+V；Ctrl+Shift+V 和 Shift+Insert 用這些按鍵做同樣的事，例如用於終端機。「直接」：透過系統輸入鍵入文字。「外部腳本」（僅 Linux）：把文字傳給你的腳本。「無」：Handy 不插入任何內容，文字保存在歷史紀錄中，並視「剪貼簿處理」設定留在剪貼簿中。「貼上最近的轉錄」也以同樣方式插入；選擇「無」時會把文字放入剪貼簿。",
-        "descriptionMacos": "完成的聽寫如何進入前景 App。「剪貼簿 (Cmd+V)」：Handy 將文字放入剪貼簿並替你按下 ⌘V；這需要輔助使用權限。「無」：Handy 不插入任何內容，文字保存在歷史紀錄中，並視「剪貼簿處理」設定留在剪貼簿中。「貼上最近的轉錄」也以同樣方式插入；選擇「無」時會把文字放入剪貼簿。沒有輔助使用權限時，改由 macOS 服務插入聽寫內容。",
+        "description": "完成的聽寫如何進入前景 App。「剪貼簿 (Ctrl+V)」：DanyWhere 將文字放入剪貼簿並替你按下 Ctrl+V；Ctrl+Shift+V 和 Shift+Insert 用這些按鍵做同樣的事，例如用於終端機。「直接」：透過系統輸入鍵入文字。「外部腳本」（僅 Linux）：把文字傳給你的腳本。「無」：DanyWhere 不插入任何內容，文字保存在歷史紀錄中，並視「剪貼簿處理」設定留在剪貼簿中。「貼上最近的轉錄」也以同樣方式插入；選擇「無」時會把文字放入剪貼簿。",
+        "descriptionMacos": "完成的聽寫如何進入前景 App。「剪貼簿 (Cmd+V)」：DanyWhere 將文字放入剪貼簿並替你按下 ⌘V；這需要輔助使用權限。「無」：DanyWhere 不插入任何內容，文字保存在歷史紀錄中，並視「剪貼簿處理」設定留在剪貼簿中。「貼上最近的轉錄」也以同樣方式插入；選擇「無」時會把文字放入剪貼簿。沒有輔助使用權限時，改由 macOS 服務插入聽寫內容。",
         "options": {
           "clipboard": "剪貼簿 ({{keys}})",
           "clipboardCtrlShiftV": "剪貼簿 (Ctrl+Shift+V)",
@@ -1104,9 +1104,9 @@
         "excludedApps": "排除的 App",
         "excludedAppsDescription": "這些 App 的視窗永遠不會被記錄，因此它們的聽寫永遠不會作為上下文。每行一個 App：名稱或 Bundle ID（Windows：程式名稱）。",
         "windowTitles": "視窗標題",
-        "windowTitlesAvailable": "Handy 會讀取你聽寫所在視窗的標題。",
-        "windowTitlesUnsupported": "Handy 尚無法取得此系統上的視窗標題，因此這裡沒有上下文。",
-        "windowTitlesAutomation": "沒有輔助使用權限時，Handy 可以向這些 App 詢問視窗標題。macOS 會針對每個 App 詢問你一次；Handy 只讀取標題。",
+        "windowTitlesAvailable": "DanyWhere 會讀取你聽寫所在視窗的標題。",
+        "windowTitlesUnsupported": "DanyWhere 尚無法取得此系統上的視窗標題，因此這裡沒有上下文。",
+        "windowTitlesAutomation": "沒有輔助使用權限時，DanyWhere 可以向這些 App 詢問視窗標題。macOS 會針對每個 App 詢問你一次；DanyWhere 只讀取標題。",
         "windowTitlesOtherApps": "其他 App 在沒有輔助使用權限時不提供標題；在其中的聽寫沒有上下文。",
         "windowTitlesNotRunning": "已安裝，未執行",
         "allow": "允許…",
@@ -1492,7 +1492,7 @@
       },
       "updateChecks": {
         "label": "檢查更新",
-        "description": "自動檢查 Handy 的新版本",
+        "description": "自動檢查 DanyWhere 的新版本",
         "lockedDescription": "已被系統設定停用 (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
@@ -1611,7 +1611,7 @@
       },
       "keyboardDiagnostic": {
         "title": "鍵盤診斷",
-        "description": "檢查鍵盤事件是否能送達 Handy。只會記錄事件數量，絕不記錄您按了哪些按鍵。",
+        "description": "檢查鍵盤事件是否能送達 DanyWhere。只會記錄事件數量，絕不記錄您按了哪些按鍵。",
         "run": "執行 10 秒診斷",
         "running": "正在監聽… 請按幾次您的快捷鍵（例如 Option+Space）",
         "secureInputLabel": "Secure Input",
@@ -1625,7 +1625,7 @@
         "mouse": "滑鼠",
         "verdictBlocked": "Secure Input 正在阻擋按鍵事件——在問題解決前，包含一般按鍵的快捷鍵無法運作。",
         "verdictSuspicious": "收到了修飾鍵事件，但沒有按鍵事件——即使 Secure Input 回報為已停用，仍有程式在抑制按鍵。請在 GitHub 上回報此問題。",
-        "verdictOk": "按鍵事件正常送達 Handy。",
+        "verdictOk": "按鍵事件正常送達 DanyWhere。",
         "verdictNoEvents": "未擷取到任何事件——測試期間您有按鍵嗎？",
         "failed": "診斷失敗：{{error}}"
       }
@@ -1634,11 +1634,11 @@
       "title": "關於",
       "version": {
         "title": "版本",
-        "description": "Handy 的目前版本"
+        "description": "DanyWhere 的目前版本"
       },
       "appDataDirectory": {
         "title": "應用程式資料目錄",
-        "description": "Handy 儲存資料的位置"
+        "description": "DanyWhere 儲存資料的位置"
       },
       "sourceCode": {
         "title": "原始碼",
@@ -1665,12 +1665,12 @@
         "ggml": {
           "title": "ggml",
           "description": "針對 OpenAI Whisper 自動語音辨識模型的高效能推理引擎",
-          "details": "Handy 使用 ggml 進行快速的本機語音轉文字處理。感謝 Georgi Gerganov 和貢獻者們的傑出工作"
+          "details": "DanyWhere 使用 ggml 進行快速的本機語音轉文字處理。感謝 Georgi Gerganov 和貢獻者們的傑出工作"
         }
       },
       "whatsNewUpdates": {
         "label": "顯示新功能",
-        "description": "Handy 更新後顯示版本資訊"
+        "description": "DanyWhere 更新後顯示版本資訊"
       }
     },
     "profileView": {
@@ -1772,7 +1772,7 @@
     "portableUpdateBrowseButton": "開啟 GitHub Releases"
   },
   "whatsNew": {
-    "title": "Handy v{{version}} 新功能"
+    "title": "DanyWhere v{{version}} 新功能"
   },
   "common": {
     "playbackPosition": "播放位置",
@@ -1800,7 +1800,7 @@
     "microphoneSilentTitle": "麥克風沒有聲音",
     "microphoneSilent": "麥克風只傳來靜音。請檢查是否已靜音，或在 設定 中選擇其他麥克風。",
     "recordingFailedTitle": "錄音啟動失敗",
-    "modelLoadFailed": "Handy 無法載入此模型。請再試一次或選擇其他模型。",
+    "modelLoadFailed": "DanyWhere 無法載入此模型。請再試一次或選擇其他模型。",
     "modelLoadFailedTitle": "載入模型失敗",
     "noModelSelected": "請在 設定 > 模型 中下載或選擇模型。",
     "noModelSelectedTitle": "未選擇模型",
@@ -1808,7 +1808,7 @@
     "pasteFailedTitle": "貼上文字失敗",
     "pasteFailed": "無法將文字貼上至目前作用中的應用程式。",
     "pasteBlockedElevatedTitle": "無法貼上到系統管理員應用程式",
-    "pasteBlockedElevated": "目前作用中的應用程式以系統管理員身分執行，因此 Handy 無法貼上到其中。可以從歷史紀錄中複製轉錄內容。",
+    "pasteBlockedElevated": "目前作用中的應用程式以系統管理員身分執行，因此 DanyWhere 無法貼上到其中。可以從歷史紀錄中複製轉錄內容。",
     "postProcessFailedTitle": "已貼上，未經後處理",
     "postProcessFailed": "後處理未完成，因此按原樣貼上轉錄內容。",
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
@@ -1874,11 +1874,11 @@
   },
   "appLanguage": {
     "title": "應用程式語言",
-    "description": "變更 Handy 介面的語言"
+    "description": "變更 DanyWhere 介面的語言"
   },
   "theme": {
     "title": "應用程式主題",
-    "description": "選擇 Handy 跟隨系統主題，或維持淺色或深色",
+    "description": "選擇 DanyWhere 跟隨系統主題，或維持淺色或深色",
     "options": {
       "system": "跟隨系統",
       "light": "淺色",

@@ -54,6 +54,16 @@ pub fn get_tray_translations(locale: Option<String>) -> TrayStrings {
 mod tests {
     use super::{get_tray_translations, TRANSLATIONS};
 
+    /// DanyWhere: the locale files name the app themselves, and build.rs
+    /// takes the tray texts as they are, so none may name Handy.
+    #[test]
+    fn no_tray_text_names_handy() {
+        for (locale, strings) in TRANSLATIONS.iter() {
+            let texts = format!("{strings:?}");
+            assert!(!texts.to_lowercase().contains("handy"), "{locale}: {texts}");
+        }
+    }
+
     #[test]
     fn resolves_locale_fallbacks() {
         for (locale, expected) in [
