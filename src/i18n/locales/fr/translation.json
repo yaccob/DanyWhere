@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, {{time}} restantes"
     },
     "model": {
-      "title": "Choisissez un modèle vocal",
-      "subtitle": "Le modèle vocal transforme votre voix en texte, directement sur cet ordinateur",
+      "title": "Téléchargez un modèle vocal",
+      "subtitle": "DanyWhere a besoin d'un modèle vocal qui transforme votre voix en texte, directement sur cet ordinateur. Le plus adapté à vos langues est déjà sélectionné.",
       "label": "Modèle vocal",
       "lines": {
         "recommended": "Le meilleur équilibre entre vitesse et précision pour vos langues",
@@ -184,11 +184,13 @@
       },
       "model": "Modèle",
       "showAll": "Afficher les {{count}} modèles",
+      "moreLater": "Vous pourrez ajouter d'autres modèles plus tard dans les Paramètres.",
       "download": "Télécharger {{size}}",
+      "downloadRecommended": "Télécharger le modèle recommandé ({{size}})",
       "downloadInstead": "Télécharger {{size}} à la place",
       "pauses": "{{name}} se met en pause à {{percent}} %",
       "resumeLater": "Sélectionnez-le à nouveau pour reprendre là où il s'était arrêté",
-      "hint": "Se télécharge pendant que vous terminez la configuration"
+      "hint": "Se télécharge en arrière-plan pendant que vous continuez."
     },
     "demo": {
       "title": "Parlez dans n'importe quelle app, avec un seul raccourci",

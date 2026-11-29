@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, zostało {{time}}"
     },
     "model": {
-      "title": "Wybierz model mowy",
-      "subtitle": "Model mowy zamienia Twoją mowę na tekst, bezpośrednio na tym komputerze",
+      "title": "Pobierz model mowy",
+      "subtitle": "DanyWhere potrzebuje modelu mowy, który zamienia Twoją mowę na tekst, bezpośrednio na tym komputerze. Najlepszy dla Twoich języków jest już wybrany.",
       "label": "Model mowy",
       "lines": {
         "recommended": "Najlepsza równowaga szybkości i dokładności dla Twoich języków",
@@ -184,11 +184,13 @@
       },
       "model": "Model",
       "showAll": "Pokaż wszystkie modele ({{count}})",
+      "moreLater": "Więcej modeli możesz dodać później w Ustawieniach.",
       "download": "Pobierz ({{size}})",
+      "downloadRecommended": "Pobierz zalecany ({{size}})",
       "downloadInstead": "Pobierz zamiast tego ({{size}})",
       "pauses": "{{name}} zatrzymuje się na {{percent}}%",
       "resumeLater": "Wybierz go ponownie, aby wznowić od miejsca zatrzymania",
-      "hint": "Pobiera się, gdy kończysz konfigurację"
+      "hint": "Pobiera się w tle, gdy kontynuujesz."
     },
     "demo": {
       "title": "Mów w dowolnej aplikacji, jednym skrótem",

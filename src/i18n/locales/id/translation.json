@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, sisa {{time}}"
     },
     "model": {
-      "title": "Pilih model ucapan",
-      "subtitle": "Model ucapan mengubah ucapan Anda menjadi teks, langsung di komputer ini",
+      "title": "Unduh model ucapan",
+      "subtitle": "DanyWhere memerlukan model ucapan yang mengubah ucapan Anda menjadi teks, langsung di komputer ini. Model terbaik untuk bahasa Anda sudah dipilih.",
       "label": "Model ucapan",
       "lines": {
         "recommended": "Keseimbangan terbaik antara kecepatan dan akurasi untuk bahasa Anda",
@@ -184,11 +184,13 @@
       },
       "model": "Model",
       "showAll": "Tampilkan semua {{count}} model",
+      "moreLater": "Anda dapat menambahkan model lain nanti di Pengaturan.",
       "download": "Unduh {{size}}",
+      "downloadRecommended": "Unduh yang direkomendasikan ({{size}})",
       "downloadInstead": "Unduh {{size}} saja",
       "pauses": "{{name}} berhenti sejenak di {{percent}}%",
       "resumeLater": "Pilih lagi untuk melanjutkan dari titik terhenti",
-      "hint": "Diunduh selagi Anda menyelesaikan penyiapan"
+      "hint": "Diunduh di latar belakang selagi Anda melanjutkan."
     },
     "demo": {
       "title": "Bicara di aplikasi apa pun, dengan satu pintasan",

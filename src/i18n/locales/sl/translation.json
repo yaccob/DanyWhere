@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, še {{time}}"
     },
     "model": {
-      "title": "Izberite model za govor",
-      "subtitle": "Model za govor pretvori vaš govor v besedilo, kar na tem računalniku",
+      "title": "Prenesite model za govor",
+      "subtitle": "Aplikacija DanyWhere potrebuje model za govor, ki vaš govor pretvori v besedilo, kar na tem računalniku. Najprimernejši za vaše jezike je že izbran.",
       "label": "Model za govor",
       "lines": {
         "recommended": "Najboljše razmerje med hitrostjo in natančnostjo za vaše jezike",
@@ -184,11 +184,13 @@
       },
       "model": "Model",
       "showAll": "Pokaži vse modele ({{count}})",
+      "moreLater": "Več modelov lahko pozneje dodate v nastavitvah.",
       "download": "Prenesi {{size}}",
+      "downloadRecommended": "Prenesi priporočenega ({{size}})",
       "downloadInstead": "Raje prenesi {{size}}",
       "pauses": "Prenos modela {{name}} se ustavi pri {{percent}} %",
       "resumeLater": "Znova ga izberite in prenos se bo nadaljeval tam, kjer se je ustavil",
-      "hint": "Prenaša se, medtem ko končujete uvodno nastavitev"
+      "hint": "Prenaša se v ozadju, medtem ko nadaljujete."
     },
     "demo": {
       "title": "Govorite v vsaki aplikaciji, z eno samo bližnjico",

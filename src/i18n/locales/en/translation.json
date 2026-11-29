@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, {{time}} left"
     },
     "model": {
-      "title": "Choose a speech model",
-      "subtitle": "The speech model turns your speech into text, right on this computer",
+      "title": "Download a speech model",
+      "subtitle": "DanyWhere needs a speech model to turn your speech into text, right on this computer. The best one for your languages is already selected.",
       "label": "Speech model",
       "lines": {
         "recommended": "The best balance of speed and accuracy for your languages",
@@ -184,11 +184,13 @@
       },
       "model": "Model",
       "showAll": "Show all {{count}} models",
+      "moreLater": "You can add more models later in Settings.",
       "download": "Download {{size}}",
+      "downloadRecommended": "Download recommended ({{size}})",
       "downloadInstead": "Download {{size}} instead",
       "pauses": "{{name}} pauses at {{percent}}%",
       "resumeLater": "Pick it again to pick up where it left off",
-      "hint": "Downloads while you finish setup"
+      "hint": "Downloads in the background while you go on."
     },
     "demo": {
       "title": "Talk in any app, with one shortcut",

@@ -75,7 +75,11 @@ interface ModelProps {
   onChoose: (modelId: string) => void;
 }
 
-/** Screen 3: pick one of three suggested models, or Show all for the table. */
+/**
+ * Screen 2: pick one of three suggested models, or Show all for the table.
+ * DanyWhere: nothing downloads before this screen; its button starts the
+ * download, which runs while the next screens are done.
+ */
 export const Model: React.FC<ModelProps> = ({
   progress,
   models,
@@ -491,14 +495,26 @@ export const Model: React.FC<ModelProps> = ({
     loading && loading.id !== selectedId && loadingState.state === "downloading"
       ? { name: loading.name, percent: words.percent(loadingState) }
       : null;
+  // DanyWhere: the button names the recommendation it downloads.
+  const recommended = picks.some(
+    (p) => p.role === "pick" && p.model.id === selectedId,
+  );
+  // DanyWhere: one line, however long the label; the hint beside it wraps.
   const primary = (
-    <Button variant="primary" size="lg" onClick={() => onChoose(selectedId)}>
+    <Button
+      variant="primary"
+      size="lg"
+      className="shrink-0 whitespace-nowrap"
+      onClick={() => onChoose(selectedId)}
+    >
       {continuing
         ? t("onboarding.shell.continue")
         : t(
             switching
               ? "onboarding.model.downloadInstead"
-              : "onboarding.model.download",
+              : recommended
+                ? "onboarding.model.downloadRecommended"
+                : "onboarding.model.download",
             { size: sizeOf(selected) },
           )}
     </Button>
@@ -565,6 +581,10 @@ export const Model: React.FC<ModelProps> = ({
             {t("onboarding.model.showAll", { count: models.offered.length })}
             <Chevron />
           </button>
+          {/* DanyWhere: the choice here isn't final. */}
+          <p className="mt-[14px] mb-0 flex-none text-center text-small text-ink-3">
+            {t("onboarding.model.moreLater")}
+          </p>
         </ScreenMain>
       </OnboardingShell>
     );

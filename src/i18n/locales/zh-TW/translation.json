@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}，還需 {{time}}"
     },
     "model": {
-      "title": "選擇語音模型",
-      "subtitle": "語音模型會直接在這台電腦上把您的語音轉成文字",
+      "title": "下載語音模型",
+      "subtitle": "DanyWhere 需要一個語音模型，直接在這台電腦上把您的語音轉成文字。最適合您所用語言的模型已經選好。",
       "label": "語音模型",
       "lines": {
         "recommended": "最適合您所用語言的速度與準確度平衡",
@@ -184,11 +184,13 @@
       },
       "model": "模型",
       "showAll": "顯示全部 {{count}} 個模型",
+      "moreLater": "之後可以在設定中新增更多模型。",
       "download": "下載 {{size}}",
+      "downloadRecommended": "下載推薦模型（{{size}}）",
       "downloadInstead": "改為下載 {{size}}",
       "pauses": "{{name}} 會在 {{percent}}% 暫停",
       "resumeLater": "再次選擇它即可從中斷處繼續",
-      "hint": "會在您完成設定的同時下載"
+      "hint": "會在您繼續的同時於背景下載。"
     },
     "demo": {
       "title": "一個快捷鍵，在任何應用程式中開口說話",
