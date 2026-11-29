@@ -1,7 +1,7 @@
 // DanyWhere: the About page credits Handy under its own name. DanyWhere
-// grew out of Handy, and the row says so and thanks Handy's makers; the
-// branding that renames "Handy" to "DanyWhere" everywhere else must leave
-// this row alone, and its button opens Handy's repository. A second row
+// grew out of Handy, and the row says so and thanks Handy's makers (one of
+// the few texts that name Handy, `src/i18n/productName.test.ts`), and its
+// button opens Handy's repository. A second row
 // opens the open-source licenses that every package ships.
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen, within } from "@testing-library/react";

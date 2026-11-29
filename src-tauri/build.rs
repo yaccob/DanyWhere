@@ -75,15 +75,13 @@ fn link_clang_rt_osx() {
 /// DLLs beside `handy.exe` covers machines with no redistributable installed and
 /// machines whose system redist is older than the CI toolset (issue #1527).
 ///
-/// Driven by `HANDY_VC_REDIST_DIRS`, set by CI to the redist dirs from the same
+/// Driven by `DANYWHERE_VC_REDIST_DIRS`, set by CI to the redist dirs from the same
 /// Visual Studio install that compiled the native code. Copies only the runtime
 /// DLL families Handy imports and no-ops when the env var is unset.
 fn stage_vc_runtime_dlls() {
     use std::path::PathBuf;
 
-    println!("cargo:rerun-if-env-changed=HANDY_VC_REDIST_DIRS");
-
-    let Some(redist_dirs) = std::env::var_os("HANDY_VC_REDIST_DIRS") else {
+    let Some(redist_dirs) = env_var_os_with_legacy("DANYWHERE_VC_REDIST_DIRS") else {
         return;
     };
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
@@ -96,7 +94,7 @@ fn stage_vc_runtime_dlls() {
     let mut copied: Vec<String> = Vec::new();
     for dir in std::env::split_paths(&redist_dirs) {
         for entry in std::fs::read_dir(&dir)
-            .unwrap_or_else(|e| panic!("HANDY_VC_REDIST_DIRS: read {}: {e}", dir.display()))
+            .unwrap_or_else(|e| panic!("DANYWHERE_VC_REDIST_DIRS: read {}: {e}", dir.display()))
             .flatten()
         {
             let src = entry.path();
@@ -122,7 +120,7 @@ fn stage_vc_runtime_dlls() {
     for required in ["msvcp140.dll", "vcruntime140.dll"] {
         if !copied.iter().any(|n| n == required) {
             panic!(
-                "HANDY_VC_REDIST_DIRS is set but {required} was not found in it; \
+                "DANYWHERE_VC_REDIST_DIRS is set but {required} was not found in it; \
                  the app-local VC++ runtime would be incomplete and Handy would \
                  crash on machines without a current redist (issue #1527)"
             );
@@ -359,7 +357,6 @@ fn generate_tray_translations() {
         out.push_str(&format!("    m.insert(\"{lang}\", TrayStrings {{\n"));
         for (rust_field, json_key) in &fields {
             let val = tray.get(json_key).and_then(|v| v.as_str()).unwrap_or("");
-            let val = &rebrand_product_name(val);
             out.push_str(&format!(
                 "        {rust_field}: \"{}\".to_string(),\n",
                 escape_string(val)
@@ -379,28 +376,14 @@ fn generate_tray_translations() {
     );
 }
 
-/// DanyWhere branding: replaces the product name "Handy" (whole word, or the
-/// genitive "Handys") with "DanyWhere" in the tray strings taken from the
-/// upstream locale files. Same rule as `src/i18n/branding.ts` for the
-/// frontend; identifiers such as "HandyKeys" or "HANDY_..." are left alone.
-fn rebrand_product_name(text: &str) -> String {
-    const NAME: &str = "Handy";
-    let is_word = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_');
-    let mut out = String::with_capacity(text.len());
-    let mut copied = 0;
-    for (start, _) in text.match_indices(NAME) {
-        let end = start + NAME.len();
-        let rest = &text[end..];
-        let before = text[..start].chars().next_back();
-        let after = rest.strip_prefix('s').unwrap_or(rest).chars().next();
-        if !is_word(before) && !is_word(after) {
-            out.push_str(&text[copied..start]);
-            out.push_str("DanyWhere");
-            copied = end;
-        }
-    }
-    out.push_str(&text[copied..]);
-    out
+/// DanyWhere: the value of the build variable `name` (`DANYWHERE_…`), or of
+/// its old `HANDY_…` name when `name` isn't set, as `utils::env_var_os` reads
+/// the app's variables; cargo reruns the script when either changes.
+fn env_var_os_with_legacy(name: &str) -> Option<std::ffi::OsString> {
+    let legacy = name.replacen("DANYWHERE_", "HANDY_", 1);
+    println!("cargo:rerun-if-env-changed={name}");
+    println!("cargo:rerun-if-env-changed={legacy}");
+    std::env::var_os(name).or_else(|| std::env::var_os(&legacy))
 }
 
 fn camel_to_snake(s: &str) -> String {
@@ -459,11 +442,12 @@ fn build_apple_intelligence_bridge() {
     // Check if the SDK supports FoundationModels (required for Apple Intelligence)
     let framework_path =
         Path::new(&sdk_path).join("System/Library/Frameworks/FoundationModels.framework");
-    // HANDY_FORCE_AI_STUB=1 is an explicit escape hatch: force the stub even when
+    // DANYWHERE_FORCE_AI_STUB=1 is an explicit escape hatch: force the stub even when
     // the active toolchain could build the real path (e.g. to skip the Swift
     // compile, or if the auto-detection below misfires). The common CLT-only case
     // is detected automatically just below, so this flag is rarely needed.
-    let force_stub = env::var("HANDY_FORCE_AI_STUB").as_deref() == Ok("1");
+    let force_stub =
+        env_var_os_with_legacy("DANYWHERE_FORCE_AI_STUB").is_some_and(|value| value == "1");
 
     // Auto-detect a Command-Line-Tools-only toolchain. The CLT SDK contains
     // FoundationModels.framework, so the `framework_path.exists()` check alone
@@ -478,7 +462,7 @@ fn build_apple_intelligence_bridge() {
         println!(
             "cargo:warning=Command Line Tools-only toolchain detected; Apple Intelligence \
              (FoundationModels) needs full Xcode. Falling back to stubs. Install Xcode and run \
-             `sudo xcode-select -s /Applications/Xcode.app`, or set HANDY_FORCE_AI_STUB=1 to \
+             `sudo xcode-select -s /Applications/Xcode.app`, or set DANYWHERE_FORCE_AI_STUB=1 to \
              silence this message."
         );
     }
@@ -490,7 +474,7 @@ fn build_apple_intelligence_bridge() {
         REAL_SWIFT_FILE
     } else {
         // The SDK genuinely lacking FoundationModels is only one reason we build
-        // stubs — CLT-only detection and HANDY_FORCE_AI_STUB (each warned about
+        // stubs — CLT-only detection and DANYWHERE_FORCE_AI_STUB (each warned about
         // above) also land here, and for those the framework does exist. Only
         // claim it's "not found" when that's actually true.
         if framework_path.exists() {

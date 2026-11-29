@@ -29,12 +29,10 @@ use download::{
 /// for downloading and on-disk resolution.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub enum ModelSource {
-    /// Direct HTTP download from a URL (current blob.handy.computer hosting).
-    Url {
-        url: String,
-        /// Expected SHA-256 for integrity verification; `None` skips it.
-        sha256: Option<String>,
-    },
+    /// A Whisper GGML file from before the catalog, which Handy's own server
+    /// once served. DanyWhere never downloads one; a file already in the
+    /// models dir still runs under its old id.
+    Legacy,
     /// A file inside a Hugging Face Hub repo, fetched via hf-hub into the shared
     /// HF cache (so other tools reuse it). The file within the repo is
     /// [`ModelInfo::filename`].
@@ -889,16 +887,10 @@ pub struct ModelManager {
 }
 
 impl ModelManager {
-    pub fn new(app_handle: &AppHandle) -> Result<Self> {
-        // Create models directory in app data
-        let models_dir = crate::portable::app_data_dir(app_handle)
-            .map_err(|e| anyhow::anyhow!("Failed to get app data dir: {}", e))?
-            .join("models");
-
-        if !models_dir.exists() {
-            fs::create_dir_all(&models_dir)?;
-        }
-
+    /// The Whisper GGML files from before the catalog (`.bin`, by fixed id).
+    /// They still run from the models dir; the UI shows one only while its
+    /// file is there.
+    fn legacy_whisper_models() -> HashMap<String, ModelInfo> {
         let mut available_models = HashMap::new();
 
         // Whisper supported languages (99 languages from tokenizer)
@@ -923,13 +915,7 @@ impl ModelManager {
                 name: "Whisper Small".to_string(),
                 description: "Fast and fairly accurate.".to_string(),
                 filename: "ggml-small.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/ggml-small.bin".to_string(),
-                    sha256: Some(
-                        "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
-                            .to_string(),
-                    ),
-                },
+                source: ModelSource::Legacy,
                 size_mb: 465,
                 is_downloaded: false,
                 is_downloading: false,
@@ -955,13 +941,7 @@ impl ModelManager {
                 name: "Whisper Medium".to_string(),
                 description: "Good accuracy, medium speed".to_string(),
                 filename: "whisper-medium-q4_1.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/whisper-medium-q4_1.bin".to_string(),
-                    sha256: Some(
-                        "79283fc1f9fe12ca3248543fbd54b73292164d8df5a16e095e2bceeaaabddf57"
-                            .to_string(),
-                    ),
-                },
+                source: ModelSource::Legacy,
                 size_mb: 469,
                 is_downloaded: false,
                 is_downloading: false,
@@ -986,13 +966,7 @@ impl ModelManager {
                 name: "Whisper Turbo".to_string(),
                 description: "Balanced accuracy and speed.".to_string(),
                 filename: "ggml-large-v3-turbo.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/ggml-large-v3-turbo.bin".to_string(),
-                    sha256: Some(
-                        "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69"
-                            .to_string(),
-                    ),
-                },
+                source: ModelSource::Legacy,
                 size_mb: 1549,
                 is_downloaded: false,
                 is_downloading: false,
@@ -1017,13 +991,7 @@ impl ModelManager {
                 name: "Whisper Large".to_string(),
                 description: "Good accuracy, but slow.".to_string(),
                 filename: "ggml-large-v3-q5_0.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/ggml-large-v3-q5_0.bin".to_string(),
-                    sha256: Some(
-                        "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1"
-                            .to_string(),
-                    ),
-                },
+                source: ModelSource::Legacy,
                 size_mb: 1031,
                 is_downloaded: false,
                 is_downloading: false,
@@ -1049,13 +1017,7 @@ impl ModelManager {
                 description: "Optimized for Taiwanese Mandarin. Code-switching support."
                     .to_string(),
                 filename: "breeze-asr-q5_k.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/breeze-asr-q5_k.bin".to_string(),
-                    sha256: Some(
-                        "8efbf0ce8a3f50fe332b7617da787fb81354b358c288b008d3bdef8359df64c6"
-                            .to_string(),
-                    ),
-                },
+                source: ModelSource::Legacy,
                 size_mb: 1030,
                 is_downloaded: false,
                 is_downloading: false,
@@ -1072,6 +1034,21 @@ impl ModelManager {
                 supports_vocabulary: true,
             },
         );
+
+        available_models
+    }
+
+    pub fn new(app_handle: &AppHandle) -> Result<Self> {
+        // Create models directory in app data
+        let models_dir = crate::portable::app_data_dir(app_handle)
+            .map_err(|e| anyhow::anyhow!("Failed to get app data dir: {}", e))?
+            .join("models");
+
+        if !models_dir.exists() {
+            fs::create_dir_all(&models_dir)?;
+        }
+
+        let mut available_models = Self::legacy_whisper_models();
 
         // Seed the bundled offline catalog before the on-disk scans, so a model
         // already in the HF cache dedups onto its richer catalog entry (the scans
@@ -1132,10 +1109,10 @@ impl ModelManager {
     /// Seed every bundled catalog default into the registry (additive).
     /// Alternate quants are discovered from disk instead.
     ///
-    /// Catalog (`.gguf`, `HuggingFace`) and legacy (`.bin`/ONNX, `Url`) entries
+    /// Catalog (`.gguf`, `HuggingFace`) and legacy (`.bin`, `Legacy`) entries
     /// stay SEPARATE — different files, ids, and runtimes. Nothing is merged or
-    /// removed; the UI just hides not-on-disk `Url` entries to deprecate legacy
-    /// downloads, while already-downloaded ones stay runnable. Runs before the
+    /// removed; the UI just hides not-on-disk `Legacy` entries, which can't be
+    /// downloaded, while files already on disk stay runnable. Runs before the
     /// on-disk scans so a cached model dedups onto its catalog entry.
     fn seed_catalog_models(available_models: &mut HashMap<String, ModelInfo>) {
         use std::collections::hash_map::Entry;
@@ -1336,14 +1313,26 @@ impl ModelManager {
         let downloading_ids: HashSet<String> =
             self.cancel_flags.lock().unwrap().keys().cloned().collect();
         let mut models = self.available_models.lock().unwrap();
+        Self::refresh_download_status(&self.models_dir, &mut models, &downloading_ids);
+        Ok(())
+    }
+
+    /// The disk-derived flags of every entry, from `models_dir` and the HF
+    /// caches; entries that exist only because of a file go with it, unless
+    /// they are downloading (`downloading_ids`).
+    fn refresh_download_status(
+        models_dir: &Path,
+        models: &mut HashMap<String, ModelInfo>,
+        downloading_ids: &HashSet<String>,
+    ) {
         let mut vanished_models: Vec<String> = Vec::new();
 
         for model in models.values_mut() {
             if let ModelSource::HuggingFace { repo_id, revision } = &model.source {
                 // A models-dir copy counts too: mirror-fallback downloads land
                 // there, and it makes manual drop-ins of catalog files work.
-                let local_path = self.models_dir.join(&model.filename);
-                let partial_path = self.models_dir.join(format!("{}.partial", &model.filename));
+                let local_path = models_dir.join(&model.filename);
+                let partial_path = models_dir.join(format!("{}.partial", &model.filename));
                 model.is_downloaded = hf_cached_path(repo_id, revision, &model.filename).is_some()
                     || local_path.exists();
                 model.is_downloading = false;
@@ -1360,8 +1349,8 @@ impl ModelManager {
                 }
                 continue;
             }
-            let model_path = self.models_dir.join(&model.filename);
-            let partial_path = self.models_dir.join(format!("{}.partial", &model.filename));
+            let model_path = models_dir.join(&model.filename);
+            let partial_path = models_dir.join(format!("{}.partial", &model.filename));
 
             model.is_downloaded = model_path.exists();
             model.is_downloading = false;
@@ -1387,8 +1376,6 @@ impl ModelManager {
         for id in vanished_models {
             models.remove(&id);
         }
-
-        Ok(())
     }
 
     /// Whether `filename` is a catalog-listed quant of `repo_id` other than
@@ -2278,102 +2265,25 @@ impl ModelManager {
         let model_info =
             model_info.ok_or_else(|| anyhow::anyhow!("Model not found: {}", model_id))?;
 
-        let (url, expected_sha256) = match &model_info.source {
-            ModelSource::Url { url, sha256 } => (url.clone(), sha256.clone()),
+        match &model_info.source {
             ModelSource::HuggingFace { repo_id, revision } => {
-                return self
-                    .download_hf_model(&model_info, repo_id.clone(), revision.clone())
-                    .await;
+                self.download_hf_model(&model_info, repo_id.clone(), revision.clone())
+                    .await
             }
-            ModelSource::Local => {
-                return Err(anyhow::anyhow!("No download source for model"));
+            // A legacy file is only ever used where it already is: nothing to
+            // fetch when it's there, and nowhere to fetch it from when not.
+            ModelSource::Legacy => {
+                if self.models_dir.join(&model_info.filename).exists() {
+                    self.update_download_status()
+                } else {
+                    Err(anyhow::anyhow!(
+                        "Legacy model files are no longer downloaded: {}",
+                        model_id
+                    ))
+                }
             }
-        };
-        let model_path = self.models_dir.join(&model_info.filename);
-        let partial_path = self
-            .models_dir
-            .join(format!("{}.partial", &model_info.filename));
-
-        // Don't download if complete version already exists
-        if model_path.exists() {
-            // Clean up any partial file that might exist
-            if partial_path.exists() {
-                let _ = fs::remove_file(&partial_path);
-            }
-            self.update_download_status()?;
-            return Ok(());
+            ModelSource::Local => Err(anyhow::anyhow!("No download source for model")),
         }
-
-        // Mark as downloading
-        {
-            let mut models = self.available_models.lock().unwrap();
-            if let Some(model) = models.get_mut(model_id) {
-                model.is_downloading = true;
-            }
-        }
-
-        // Create cancellation token for this download
-        let cancel_token = CancellationToken::new();
-        {
-            let mut flags = self.cancel_flags.lock().unwrap();
-            flags.insert(model_id.to_string(), cancel_token.clone());
-        }
-
-        // Guard ensures is_downloading and cancel_flags are cleaned up on every
-        // error path. Disarmed only on success (which sets is_downloaded = true).
-        let mut cleanup = DownloadCleanup {
-            available_models: &self.available_models,
-            cancel_flags: &self.cancel_flags,
-            model_id: model_id.to_string(),
-            disarmed: false,
-        };
-
-        // URL sources carry no authoritative size, so the helper falls back to
-        // the server's content-length for progress and completeness checks.
-        match self
-            .download_http_resumable(
-                &ProgressTarget::own(model_id),
-                &url,
-                &partial_path,
-                None,
-                expected_sha256.as_deref(),
-                &cancel_token,
-            )
-            .await?
-        {
-            HttpDownloadOutcome::Cancelled => {
-                info!("Download cancelled for: {}", model_id);
-                // Keep partial file for resume functionality.
-                // Guard handles is_downloading + cancel_flags cleanup on drop.
-                return Ok(());
-            }
-            HttpDownloadOutcome::Completed => {}
-        }
-
-        fs::rename(&partial_path, &model_path)?;
-
-        // Disarm the guard — success path does its own cleanup because it
-        // additionally sets is_downloaded = true.
-        cleanup.disarmed = true;
-        {
-            let mut models = self.available_models.lock().unwrap();
-            if let Some(model) = models.get_mut(model_id) {
-                model.is_downloading = false;
-                model.is_downloaded = true;
-                model.partial_size = 0;
-            }
-        }
-        self.cancel_flags.lock().unwrap().remove(model_id);
-
-        // Emit completion event
-        let _ = self.app_handle.emit("model-download-complete", model_id);
-
-        info!(
-            "Successfully downloaded model {} to {:?}",
-            model_id, model_path
-        );
-
-        Ok(())
     }
 
     pub fn delete_model(&self, model_id: &str) -> Result<()> {
@@ -3083,10 +2993,7 @@ mod tests {
                 name: "Whisper Small".to_string(),
                 description: "Test".to_string(),
                 filename: "ggml-small.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://example.com".to_string(),
-                    sha256: None,
-                },
+                source: ModelSource::Legacy,
                 size_mb: 100,
                 is_downloaded: false,
                 is_downloading: false,
@@ -3446,5 +3353,109 @@ mod tests {
             .find(|m| m.filename == "whisper-x.gguf")
             .expect("cached file is listed");
         assert!(info.supports_vocabulary);
+    }
+
+    // DanyWhere downloads no model from Handy's server: the legacy Whisper
+    // entries keep their ids and files but carry no address to fetch from.
+    #[test]
+    fn legacy_whisper_models_carry_no_download_address() {
+        let models = ModelManager::legacy_whisper_models();
+        assert_eq!(models.len(), 5);
+        let mut with_address: Vec<String> = models
+            .values()
+            .filter_map(|m| {
+                let source = serde_json::to_string(&m.source).unwrap();
+                source
+                    .contains("://")
+                    .then(|| format!("{}: {}", m.id, source))
+            })
+            .collect();
+        with_address.sort();
+        assert!(
+            with_address.is_empty(),
+            "{} of {} legacy entries name a download address:\n{}",
+            with_address.len(),
+            models.len(),
+            with_address.join("\n")
+        );
+    }
+
+    // A legacy file already in the models dir keeps working: it is found
+    // under its old id (not as a custom model of its own) and reads as
+    // downloaded; the legacy entries without a file stay known but absent.
+    #[test]
+    fn legacy_whisper_file_on_disk_is_still_found_and_used() {
+        let dir = TempDir::new().unwrap();
+        File::create(dir.path().join("ggml-small.bin"))
+            .unwrap()
+            .write_all(b"ggml")
+            .unwrap();
+        let mut models = ModelManager::legacy_whisper_models();
+        ModelManager::discover_custom_transcribe_models(dir.path(), &mut models).unwrap();
+        ModelManager::refresh_download_status(dir.path(), &mut models, &HashSet::new());
+
+        let small = &models["small"];
+        assert!(small.is_downloaded);
+        assert!(!small.is_custom);
+        assert_eq!(small.filename, "ggml-small.bin");
+        assert!(!ModelManager::disappears_when_missing(small));
+        assert!(
+            !models.contains_key("ggml-small"),
+            "no second, custom entry"
+        );
+        for id in ["medium", "turbo", "large", "breeze-asr"] {
+            assert!(!models[id].is_downloaded, "{id}");
+        }
+        assert_eq!(models.len(), 5);
+    }
+
+    fn rust_files_under(dir: &Path, files: &mut Vec<PathBuf>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                rust_files_under(&path, files);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                files.push(path);
+            }
+        }
+    }
+
+    // No Rust file and no line of the bindings names an address on Handy's
+    // servers (a host under its domain, a link to it, a mail address there).
+    // The link to Handy's donation page is the one address allowed.
+    #[test]
+    fn no_address_on_handys_servers_in_rust_code_or_bindings() {
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut files = vec![
+            manifest.join("build.rs"),
+            manifest.join("../src/bindings.ts"),
+        ];
+        rust_files_under(&manifest.join("src"), &mut files);
+        // Spelled in parts so that this test doesn't find itself.
+        let domain = ["handy", "computer"].join(".");
+        let donation = format!("{domain}/donate");
+        let mut found = Vec::new();
+        for file in &files {
+            let text = fs::read_to_string(file).unwrap();
+            for (number, line) in text.lines().enumerate() {
+                for (at, _) in line.match_indices(domain.as_str()) {
+                    let is_address = matches!(line[..at].chars().last(), Some('/' | '.' | '@'));
+                    if is_address && !line[at..].starts_with(donation.as_str()) {
+                        found.push(format!(
+                            "{}:{}: {}",
+                            file.display(),
+                            number + 1,
+                            line.trim()
+                        ));
+                    }
+                }
+            }
+        }
+        assert!(
+            found.is_empty(),
+            "{} address(es) on Handy's servers:\n{}",
+            found.len(),
+            found.join("\n")
+        );
     }
 }

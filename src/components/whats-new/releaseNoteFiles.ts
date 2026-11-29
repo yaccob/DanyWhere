@@ -2,11 +2,10 @@
  * Which DanyWhere release a bundled release-note file belongs to, and in
  * which language it is written.
  *
- * The folder also holds Handy's notes (`<version>.md`, kept as upstream ships
- * them), named by Handy's versions; they are never DanyWhere's news. DanyWhere's
- * own notes are `danywhere-<version>.md` in English, the fallback for every
- * language, plus optional translations `danywhere-<version>.<language>.md`
- * named by the app's language codes (`de`, `zh-TW`, ...).
+ * DanyWhere's notes are `danywhere-<version>.md` in English, the fallback for
+ * every language, plus optional translations `danywhere-<version>.<language>.md`
+ * named by the app's language codes (`de`, `zh-TW`, ...). A file named only by
+ * a version, as Handy named its notes, is never DanyWhere's news.
  */
 export interface ReleaseNoteFile {
   version: string;

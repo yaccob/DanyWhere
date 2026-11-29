@@ -25,7 +25,7 @@
     "history": "Geschiedenis",
     "manual": "Handleiding",
     "debug": "Probleemoplossing",
-    "about": "Over Handy",
+    "about": "Over DanyWhere",
     "areas": {
       "defaults": "Basisinstellingen",
       "profiles": "Profielinstellingen",
@@ -49,7 +49,7 @@
     "customModelDescription": "Niet officieel ondersteund",
     "migration": {
       "title": "Je modellen moeten worden bijgewerkt",
-      "description": "Handy gebruikt nu een nieuwer soort model. Download de nieuwe versie om te blijven transcriberen. Oude versies worden verwijderd.",
+      "description": "DanyWhere gebruikt nu een nieuwer soort model. Download de nieuwe versie om te blijven transcriberen. Oude versies worden verwijderd.",
       "replaces": "Vervangt {{name}}",
       "oldFormat": "Oud formaat",
       "failed": "Downloaden mislukt",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "Microfoon",
-        "why": "Zodat Handy je kan horen. Audio wordt op deze computer omgezet in tekst en nooit geüpload."
+        "why": "Zodat DanyWhere je kan horen. Audio wordt op deze computer omgezet in tekst en nooit geüpload."
       },
       "accessibility": {
         "skip": "Doorgaan zonder Toegankelijkheid",
@@ -94,7 +94,7 @@
         "skipped": "Overgeslagen — voeg dictaten in met ⌃⇧V",
         "shortcutsReset": "Sommige sneltoetsen hebben Toegankelijkheid nodig en zijn teruggezet naar de standaardwaarden.",
         "name": "Toegankelijkheid",
-        "why": "Zodat je sneltoets in elke app werkt en Handy de tekst kan typen waar je cursor staat."
+        "why": "Zodat je sneltoets in elke app werkt en DanyWhere de tekst kan typen waar je cursor staat."
       },
       "errors": {
         "checkFailed": "Machtigingen controleren mislukt. Probeer het opnieuw.",
@@ -108,12 +108,12 @@
       "openSettings": "Instellingen openen",
       "allowed": "Toegestaan",
       "waiting": "Wachten",
-      "turnOnMac": "Zet Handy aan in Systeeminstellingen en kom dan hier terug.",
+      "turnOnMac": "Zet DanyWhere aan in Systeeminstellingen en kom dan hier terug.",
       "turnOnWindows": "Zet toegang tot de microfoon aan in Windows-instellingen en kom dan hier terug.",
       "hintBoth": "Sta beide toe om door te gaan",
       "hintMicrophone": "Sta de microfoon toe om door te gaan",
       "welcomeBack": "Welkom terug. We gaan verder waar je was gebleven.",
-      "relaunch": "Reageert de sneltoets hierna niet? <relaunch>Start Handy opnieuw</relaunch> en je komt direct weer hier uit."
+      "relaunch": "Reageert de sneltoets hierna niet? <relaunch>Start DanyWhere opnieuw</relaunch> en je komt direct weer hier uit."
     },
     "insertDirectly": {
       "title": "Direct invoegen",
@@ -132,11 +132,11 @@
       "title": "Praat in plaats van typen, in elke app",
       "subtitle": "Kies de talen waarin je gaat dicteren",
       "languagesLabel": "Talen",
-      "noMatch": "Geen taal gevonden voor „{{query}}”. De modellen van Handy dekken ongeveer 100 talen; meer vind je in de instellingen.",
+      "noMatch": "Geen taal gevonden voor „{{query}}”. De modellen van DanyWhere dekken ongeveer 100 talen; meer vind je in de instellingen.",
       "appLanguage": "App-taal",
       "menusIn": "Menu’s in het <b>{{language}}</b>",
       "chinese": {
-        "question": "Je spreekt {{languages}}. Welke tekens moet Handy schrijven?",
+        "question": "Je spreekt {{languages}}. Welke tekens moet DanyWhere schrijven?",
         "label": "Chinese tekens",
         "zh-Hans": "Vereenvoudigd",
         "zh-Hant": "Taiwan",
@@ -212,7 +212,7 @@
     },
     "try": {
       "title": "Probeer het maar!",
-      "subtitle": "Handy staat in de hoek om je er doorheen te helpen",
+      "subtitle": "DanyWhere staat in de hoek om je er doorheen te helpen",
       "noteLabel": "Notitie",
       "placeholder": "Nieuwe notitie",
       "hold": "Houd <keys/> ingedrukt en praat.",
@@ -240,14 +240,14 @@
     },
     "done": {
       "title": "Alles is klaar",
-      "subMac": "Handy staat nu in je menubalk. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
-      "subTray": "Handy staat nu in je systeemvak. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
+      "subMac": "DanyWhere staat nu in je menubalk. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
+      "subTray": "DanyWhere staat nu in je systeemvak. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
       "hint": "Je kunt dit later wijzigen in de instellingen",
       "highFiveLabel": "High five",
-      "atLogin": "Handy starten als ik inlog",
+      "atLogin": "DanyWhere starten als ik inlog",
       "finish": "Klaar",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "Klaar",
         "languages": "Talen",
         "model": "Spraakmodel",
@@ -468,7 +468,7 @@
       },
       "preferredLanguages": {
         "title": "Voorkeurstalen",
-        "description": "De talen die je spreekt. Handy gebruikt ze om modellen aan te bevelen.",
+        "description": "De talen die je spreekt. DanyWhere gebruikt ze om modellen aan te bevelen.",
         "noMatch": "Geen taal gevonden voor „{{query}}”",
         "weak": "Geen enkel model herkent {{languages}} al goed."
       },
@@ -532,7 +532,7 @@
       "linuxNotTaken": "Niet bezet op Linux: geen start- of vasthoudsneltoets heeft deze combinatie.",
       "notTakenNever": "Naverwerking staat op „{{mode}}”: instructiesneltoetsen zijn niet bezet. Kies onder Geavanceerd een andere instelling bij „{{setting}}”.",
       "notSetUp": "De naverwerking is nog niet ingesteld: na een instructiesneltoets wordt de tekst ingevoegd zoals hij gehoord is, zonder de instructie, en een melding biedt aan om haar in te stellen.",
-      "linuxNote": "Op Linux kan Handy een combinatie niet alleen tijdens een opname bezetten, dus heeft een instructiesneltoets daar de combinatie van een start- of vasthoudsneltoets nodig: tijdens een opname ingedrukt, schakelt die naar de instructie.",
+      "linuxNote": "Op Linux kan DanyWhere een combinatie niet alleen tijdens een opname bezetten, dus heeft een instructiesneltoets daar de combinatie van een start- of vasthoudsneltoets nodig: tijdens een opname ingedrukt, schakelt die naar de instructie.",
       "add": "Instructiesneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe instructiesneltoets",
       "refName": "Instructiesneltoets {{name}}",
@@ -682,21 +682,21 @@
         "fits": "Voor jouw talen",
         "untested": "Niet getest"
       },
-      "untestedNote": "Niet getest met Handy. Ze kunnen langzamer zijn of meer fouten maken.",
+      "untestedNote": "Niet getest met DanyWhere. Ze kunnen langzamer zijn of meer fouten maken.",
       "untestedHidden_zero": "{{count}} andere modellen zijn niet afgestemd op dicteren. Zoek om er een te vinden.",
       "untestedHidden_one": "{{count}} ander model is niet afgestemd op dicteren. Zoek om het te vinden.",
       "untestedHidden_two": "{{count}} andere modellen zijn niet afgestemd op dicteren. Zoek om er een te vinden.",
       "untestedHidden_few": "{{count}} andere modellen zijn niet afgestemd op dicteren. Zoek om er een te vinden.",
       "untestedHidden_many": "{{count}} andere modellen zijn niet afgestemd op dicteren. Zoek om er een te vinden.",
       "untestedHidden_other": "{{count}} andere modellen zijn niet afgestemd op dicteren. Zoek om er een te vinden.",
-      "emptyYours": "Nog geen modellen. Kies hieronder een model: het wordt gedownload en daarna gebruikt Handy het.",
+      "emptyYours": "Nog geen modellen. Kies hieronder een model: het wordt gedownload en daarna gebruikt DanyWhere het.",
       "showMore": "{{count}} meer tonen",
       "showFewer": "Minder tonen",
       "download": "Downloaden en gebruiken",
       "downloadingThenUse": "{{percent}}% van {{total}}, daarna wordt overgeschakeld",
       "loading": "Laden…",
       "deleteAsk": "{{name}} verwijderen? Dit maakt {{size}} vrij.",
-      "deleteAskActive": "{{name}} verwijderen? Handy kan niet transcriberen totdat je een ander model kiest.",
+      "deleteAskActive": "{{name}} verwijderen? DanyWhere kan niet transcriberen totdat je een ander model kiest.",
       "cancel": "Annuleren",
       "deleteModel": "{{name}} verwijderen",
       "cancelDownload": "Downloaden van {{name}} stoppen",
@@ -710,14 +710,14 @@
         "marks": "? is nog niet gemeten. — verstaat die taal niet."
       },
       "retiredNotice": {
-        "title": "Oude modellen werken niet meer met Handy",
+        "title": "Oude modellen werken niet meer met DanyWhere",
         "description": "Ze nemen {{size}} in beslag op je computer.",
         "delete": "Modellen verwijderen",
         "deleteFailed": "Sommige oude modellen konden niet worden verwijderd. Bekijk het logboek voor details."
       },
       "rescan": {
         "label": "Opnieuw scannen",
-        "tooltip": "Scannen naar modellen die buiten Handy om zijn toegevoegd aan de modellenmap of Hugging Face-cache"
+        "tooltip": "Scannen naar modellen die buiten DanyWhere om zijn toegevoegd aan de modellenmap of Hugging Face-cache"
       }
     },
     "languages": {
@@ -792,11 +792,11 @@
       },
       "autostart": {
         "label": "Starten bij opstarten",
-        "description": "Handy automatisch starten zodra je inlogt op je computer."
+        "description": "DanyWhere automatisch starten zodra je inlogt op je computer."
       },
       "showTrayIcon": {
         "label": "Pictogram in systeemvak tonen",
-        "description": "Toon het Handy-pictogram in het systeemvak."
+        "description": "Toon het DanyWhere-pictogram in het systeemvak."
       },
       "overlay": {
         "style": {
@@ -819,8 +819,8 @@
       },
       "pasteMethod": {
         "title": "Plakmethode",
-        "description": "Hoe een klaar dictaat in de app vooraan komt. 'Klembord (Ctrl+V)': Handy zet de tekst op het klembord en drukt Ctrl+V voor je; Ctrl+Shift+V en Shift+Insert doen hetzelfde met die toetsen, bijvoorbeeld voor terminals. 'Direct': typt de tekst via de systeeminvoer. 'Extern script' (alleen Linux): geeft de tekst door aan je script. 'Geen': Handy voegt niets in; de tekst staat in de geschiedenis en, afhankelijk van 'Klembordbeheer', op het klembord. 'Laatste transcriptie plakken' voegt op dezelfde manier in; bij 'Geen' zet het de tekst op het klembord.",
-        "descriptionMacos": "Hoe een klaar dictaat in de app vooraan komt. 'Klembord (Cmd+V)': Handy zet de tekst op het klembord en drukt ⌘V voor je; daarvoor is Toegankelijkheid nodig. 'Geen': Handy voegt niets in; de tekst staat in de geschiedenis en, afhankelijk van 'Klembordbeheer', op het klembord. 'Laatste transcriptie plakken' voegt op dezelfde manier in; bij 'Geen' zet het de tekst op het klembord. Zonder Toegankelijkheid voegt in plaats daarvan een macOS-dienst het dictaat in.",
+        "description": "Hoe een klaar dictaat in de app vooraan komt. 'Klembord (Ctrl+V)': DanyWhere zet de tekst op het klembord en drukt Ctrl+V voor je; Ctrl+Shift+V en Shift+Insert doen hetzelfde met die toetsen, bijvoorbeeld voor terminals. 'Direct': typt de tekst via de systeeminvoer. 'Extern script' (alleen Linux): geeft de tekst door aan je script. 'Geen': DanyWhere voegt niets in; de tekst staat in de geschiedenis en, afhankelijk van 'Klembordbeheer', op het klembord. 'Laatste transcriptie plakken' voegt op dezelfde manier in; bij 'Geen' zet het de tekst op het klembord.",
+        "descriptionMacos": "Hoe een klaar dictaat in de app vooraan komt. 'Klembord (Cmd+V)': DanyWhere zet de tekst op het klembord en drukt ⌘V voor je; daarvoor is Toegankelijkheid nodig. 'Geen': DanyWhere voegt niets in; de tekst staat in de geschiedenis en, afhankelijk van 'Klembordbeheer', op het klembord. 'Laatste transcriptie plakken' voegt op dezelfde manier in; bij 'Geen' zet het de tekst op het klembord. Zonder Toegankelijkheid voegt in plaats daarvan een macOS-dienst het dictaat in.",
         "options": {
           "clipboard": "Klembord ({{keys}})",
           "clipboardCtrlShiftV": "Klembord (Ctrl+Shift+V)",
@@ -1106,9 +1106,9 @@
         "excludedApps": "Uitgesloten apps",
         "excludedAppsDescription": "Vensters van deze apps worden nooit vastgelegd, dus hun dicteringen dienen nooit als context. Eén app per regel: de naam of de bundel-ID (Windows: de programmanaam).",
         "windowTitles": "Venstertitels",
-        "windowTitlesAvailable": "Handy leest de titel van het venster waarin je dicteert.",
-        "windowTitlesUnsupported": "Handy kent op dit systeem nog geen venstertitels, dus hier is geen context.",
-        "windowTitlesAutomation": "Zonder Toegankelijkheid kan Handy deze apps om hun venstertitel vragen. macOS vraagt je dat één keer per app; Handy leest alleen de titel.",
+        "windowTitlesAvailable": "DanyWhere leest de titel van het venster waarin je dicteert.",
+        "windowTitlesUnsupported": "DanyWhere kent op dit systeem nog geen venstertitels, dus hier is geen context.",
+        "windowTitlesAutomation": "Zonder Toegankelijkheid kan DanyWhere deze apps om hun venstertitel vragen. macOS vraagt je dat één keer per app; DanyWhere leest alleen de titel.",
         "windowTitlesOtherApps": "Andere apps geven zonder Toegankelijkheid geen titel; dicteringen daar hebben geen context.",
         "windowTitlesNotRunning": "Geïnstalleerd, niet actief",
         "allow": "Toestaan…",
@@ -1494,8 +1494,8 @@
       },
       "updateChecks": {
         "label": "Controleren op updates",
-        "description": "Automatisch controleren op nieuwe versies van Handy",
-        "lockedDescription": "Uitgeschakeld door systeemconfiguratie (HANDY_DISABLE_UPDATER)"
+        "description": "Automatisch controleren op nieuwe versies van DanyWhere",
+        "lockedDescription": "Uitgeschakeld door systeemconfiguratie (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Voorbeeld van release-notes",
@@ -1585,6 +1585,11 @@
       "keyboardImplementation": {
         "title": "Toetsenbord-implementatie",
         "description": "Kies de backend voor sneltoetsen.",
+        "options": {
+          "systemShortcuts": "Systeemsneltoetsen",
+          "readKeyboard": "Toetsenbord direct uitlezen",
+          "none": "Geen"
+        },
         "bindingsReset": "Sneltoetsen waren incompatibel en zijn teruggezet naar de standaardwaarden"
       },
       "pasteDelay": {
@@ -1613,7 +1618,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Toetsenborddiagnose",
-        "description": "Controleert of toetsenbordgebeurtenissen Handy bereiken. Alleen het aantal gebeurtenissen wordt vastgelegd — nooit welke toetsen je indrukt.",
+        "description": "Controleert of toetsenbordgebeurtenissen DanyWhere bereiken. Alleen het aantal gebeurtenissen wordt vastgelegd — nooit welke toetsen je indrukt.",
         "run": "Diagnose van 10 s uitvoeren",
         "running": "Luisteren… druk je sneltoets een paar keer in (bijv. Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -1627,24 +1632,24 @@
         "mouse": "Muis",
         "verdictBlocked": "Secure Input blokkeert toetsgebeurtenissen — sneltoetsen met een gewone toets kunnen pas weer werken als dit is opgelost.",
         "verdictSuspicious": "Er kwamen wel modificatiegebeurtenissen binnen, maar geen toetsgebeurtenissen — iets onderdrukt toetsen terwijl Secure Input als uitgeschakeld wordt gemeld. Meld dit op GitHub.",
-        "verdictOk": "Toetsgebeurtenissen bereiken Handy normaal.",
+        "verdictOk": "Toetsgebeurtenissen bereiken DanyWhere normaal.",
         "verdictNoEvents": "Geen gebeurtenissen vastgelegd — heb je tijdens de test toetsen ingedrukt?",
         "failed": "Diagnose mislukt: {{error}}"
       }
     },
     "about": {
-      "title": "Over Handy",
+      "title": "Over DanyWhere",
       "version": {
         "title": "Versie",
-        "description": "Huidige versie van Handy"
+        "description": "Huidige versie van DanyWhere"
       },
       "whatsNewUpdates": {
         "label": "Toon 'Wat is er nieuw'",
-        "description": "Release-notes tonen nadat Handy is bijgewerkt"
+        "description": "Release-notes tonen nadat DanyWhere is bijgewerkt"
       },
       "appDataDirectory": {
         "title": "App-datamap",
-        "description": "Locatie waar Handy de gegevens opslaat"
+        "description": "Locatie waar DanyWhere de gegevens opslaat"
       },
       "sourceCode": {
         "title": "Broncode",
@@ -1671,7 +1676,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Krachtige tensorbibliotheek voor lokale AI-verwerking",
-          "details": "Handy's lokale spraak-naar-tekst is gebouwd op transcribe.cpp en ggml. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
+          "details": "DanyWhere's lokale spraak-naar-tekst is gebouwd op transcribe.cpp en ggml. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
         }
       }
     },
@@ -1774,7 +1779,7 @@
     "portableUpdateBrowseButton": "GitHub Releases openen"
   },
   "whatsNew": {
-    "title": "Nieuw in Handy v{{version}}"
+    "title": "Nieuw in DanyWhere v{{version}}"
   },
   "common": {
     "playbackPosition": "Afspeelpositie",
@@ -1802,7 +1807,7 @@
     "microphoneSilentTitle": "Microfoon is stil",
     "microphoneSilent": "Je microfoon stuurde alleen stilte. Controleer of hij niet gedempt is, of kies een andere microfoon via Instellingen.",
     "recordingFailedTitle": "Opname starten mislukt",
-    "modelLoadFailed": "Handy kon dit model niet laden. Probeer het opnieuw of kies een ander model.",
+    "modelLoadFailed": "DanyWhere kon dit model niet laden. Probeer het opnieuw of kies een ander model.",
     "modelLoadFailedTitle": "Model laden mislukt",
     "noModelSelected": "Download of kies een model via Instellingen > Modellen.",
     "noModelSelectedTitle": "Geen model geselecteerd",
@@ -1810,7 +1815,7 @@
     "pasteFailedTitle": "Tekst plakken mislukt",
     "pasteFailed": "Tekst kon niet worden geplakt in de actieve applicatie.",
     "pasteBlockedElevatedTitle": "Kan niet plakken in admin-apps",
-    "pasteBlockedElevated": "De actieve applicatie draait als administrator, dus Handy kan er niet in plakken. Je kunt de transcriptie kopiëren vanuit Geschiedenis.",
+    "pasteBlockedElevated": "De actieve applicatie draait als administrator, dus DanyWhere kan er niet in plakken. Je kunt de transcriptie kopiëren vanuit Geschiedenis.",
     "postProcessFailedTitle": "Geplakt zonder naverwerking",
     "postProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd geplakt.",
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",
@@ -1876,11 +1881,11 @@
   },
   "appLanguage": {
     "title": "Interfacetaal",
-    "description": "Wijzig de taal van de Handy-interface"
+    "description": "Wijzig de taal van de DanyWhere-interface"
   },
   "theme": {
     "title": "App-thema",
-    "description": "Kies of Handy het systeemthema volgt of licht of donker blijft",
+    "description": "Kies of DanyWhere het systeemthema volgt of licht of donker blijft",
     "options": {
       "system": "Systeem",
       "light": "Licht",
