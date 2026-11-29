@@ -106,6 +106,8 @@ Where: `PostProcessOutcome::Failed` (`src-tauri/src/actions.rs`) carries no reas
 
 **Decided (user, 2026-11-30):** whenever context goes along, the prompt explains what it is, and the context sits in tags of its own, as the dictation does in `<transcript>`: the selection in `<selected_text>`, earlier dictations in `<context>` as before. So the selection being reworked never stands in for the transcript.
 
+**Decided (user, 2026-11-30, ~00:25):** reworking keeps whatever form of address the models choose ("make this more polite" usually turns du into Sie). And a plausibility check before every paste of a post-processed answer comes with this feature: the free models answered with no text in about one of 25 requests ("x", "placeholder", the answer format as JSON); such an answer counts as a failed post-processing (a new reason, "implausible reply"), so the transcript goes in unchanged as with every failure, and a failed rework leaves the selection as it was.
+
 **Proposed (Claude, 2026-11-29; accepted the same day):** one rule for where the text goes: where the cursor is at the end, and after the selection when the start's selection is still selected there. Ends without context keep replacing a selection as today, so re-dictating a misheard word over its selection still corrects it. With only an instruction and nothing dictated, the selection is the text the instruction works on and the result replaces it, unless the cursor was moved: then the result goes there and the original stays (a translation under the original, say).
 
 ### Recording level: playback that can be heard, and an input level DanyWhere sets
