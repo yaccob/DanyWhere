@@ -123,6 +123,47 @@ pub struct CapturedWindow {
     pub title: String,
 }
 
+/// The app a dictation ended in, with its window's title when that tells the
+/// window apart from the app's others. History shows the app either way;
+/// context needs the title ([`CapturedApp::window`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CapturedApp {
+    /// Bundle id on macOS, exe file name on Windows.
+    pub app_id: String,
+    /// Without marks around it that only set the text direction
+    /// ([`clean_app_name`]).
+    pub app_name: String,
+    /// Cleaned ([`clean_window_title`]); `None` when the window had none, or
+    /// one that is only the app's name (Signal and WhatsApp say just
+    /// "Signal" and "WhatsApp", whichever chat is open), a counter or status
+    /// symbols.
+    pub title: Option<String>,
+}
+
+impl CapturedApp {
+    /// The window as context chooses by: only with a title. Without one
+    /// DanyWhere can't tell the user's chats or documents in the app apart,
+    /// and a wrong context is worse than none (decided with the user on
+    /// 2026-11-12).
+    pub fn window(&self) -> Option<CapturedWindow> {
+        Some(CapturedWindow {
+            app_id: self.app_id.clone(),
+            app_name: self.app_name.clone(),
+            title: self.title.clone()?,
+        })
+    }
+}
+
+impl From<CapturedWindow> for CapturedApp {
+    fn from(window: CapturedWindow) -> Self {
+        Self {
+            app_id: window.app_id,
+            app_name: window.app_name,
+            title: Some(window.title),
+        }
+    }
+}
+
 /// What a History entry knows about its window and its context.
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, Type)]
 pub struct EntryWindowContext {
@@ -205,9 +246,20 @@ impl ContextQuery {
     }
 }
 
+/// Invisible marks that only set the direction of the text around them: the
+/// left-to-right, right-to-left and Arabic letter marks, the embeddings,
+/// overrides and isolates.
+fn is_direction_mark(c: char) -> bool {
+    matches!(
+        c,
+        '\u{200e}' | '\u{200f}' | '\u{061c}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+    )
+}
+
 /// Symbols apps put in front of or behind a title to show a state (Claude
 /// Code's spinner and ✳ in a terminal title, an editor's unsaved dot), which
-/// change while the window stays the same.
+/// change while the window stays the same, and the invisible direction marks
+/// some put there ([`is_direction_mark`]).
 fn is_status_symbol(c: char) -> bool {
     matches!(
         c,
@@ -218,6 +270,7 @@ fn is_status_symbol(c: char) -> bool {
             | '◐' | '◑' | '◒' | '◓' | '◴' | '◵' | '◶' | '◷'
             | '|' | '/' | '\\' | '-' | '–' | '—'
     ) || c.is_whitespace()
+        || is_direction_mark(c)
 }
 
 /// `title` without an unread counter such as "(3)" at its start or end.
@@ -257,19 +310,29 @@ pub fn clean_window_title(raw: &str, app_name: &str) -> Option<String> {
         }
         title = stripped;
     }
-    if title.is_empty() || title.eq_ignore_ascii_case(app_name.trim()) {
+    if title.is_empty() || title.eq_ignore_ascii_case(&clean_app_name(app_name)) {
         return None;
     }
     Some(title.to_string())
 }
 
-/// Whether `app` is on the exclusion list (its id or name, ignoring case).
+/// `name` as History shows and compares an app's name: without the marks
+/// some apps put around it that only set the text direction (WhatsApp's is
+/// U+200E, "\u{200e}WhatsApp", so it sorts and matches as if it began with
+/// something else) and without spaces around it.
+pub fn clean_app_name(name: &str) -> String {
+    name.trim_matches(|c: char| c.is_whitespace() || is_direction_mark(c))
+        .to_string()
+}
+
+/// Whether `app` is on the exclusion list (its id or name, ignoring case and
+/// direction marks around the name, [`clean_app_name`]).
 pub fn is_excluded_app(app_id: &str, app_name: &str, excluded: &[String]) -> bool {
     let id = app_id.trim().to_lowercase();
-    let name = app_name.trim().to_lowercase();
+    let name = clean_app_name(app_name).to_lowercase();
     let exe_stem = id.strip_suffix(".exe").unwrap_or(&id).to_string();
     excluded.iter().any(|entry| {
-        let entry = entry.trim().to_lowercase();
+        let entry = clean_app_name(entry).to_lowercase();
         !entry.is_empty()
             && (entry == id
                 || entry == exe_stem
@@ -458,7 +521,7 @@ pub(crate) fn context_candidates(
 pub(crate) fn record_entry_context(
     conn: &Connection,
     id: i64,
-    window: Option<&CapturedWindow>,
+    window: Option<&CapturedApp>,
     replacements: &[WordReplacement],
     context_ids: Option<&[i64]>,
     now: i64,
@@ -618,7 +681,7 @@ impl HistoryManager {
     pub fn record_entry_context(
         &self,
         id: i64,
-        window: Option<&CapturedWindow>,
+        window: Option<&CapturedApp>,
         replacements: &[WordReplacement],
         context_ids: Option<&[i64]>,
     ) -> Result<()> {
@@ -810,6 +873,86 @@ mod tests {
             "iTerm2",
             &excluded
         ));
+    }
+
+    /// WhatsApp's name is "\u{200e}WhatsApp" (read through Accessibility and
+    /// NSRunningApplication on 2026-11-29): the mark sets the text direction
+    /// and is invisible, so the user types "WhatsApp".
+    #[test]
+    fn a_direction_mark_in_the_name_doesnt_hide_an_excluded_app() {
+        let excluded = vec!["WhatsApp".to_string()];
+        assert!(is_excluded_app(
+            "net.whatsapp.WhatsApp",
+            "\u{200e}WhatsApp",
+            &excluded
+        ));
+        let typed_with_mark = vec!["\u{200e}WhatsApp".to_string()];
+        assert!(is_excluded_app(
+            "net.whatsapp.WhatsApp",
+            "WhatsApp",
+            &typed_with_mark
+        ));
+    }
+
+    #[test]
+    fn an_apps_name_loses_its_direction_marks() {
+        assert_eq!(clean_app_name("\u{200e}WhatsApp"), "WhatsApp");
+        assert_eq!(clean_app_name(" \u{200f}Signal\u{200e} "), "Signal");
+        assert_eq!(clean_app_name("\u{2068}Mail\u{2069}"), "Mail");
+        // Inside a name a mark stays: it may be needed there.
+        assert_eq!(clean_app_name("A\u{200e}B"), "A\u{200e}B");
+        assert_eq!(clean_app_name("iTerm2"), "iTerm2");
+    }
+
+    // --- an app whose window title doesn't tell its windows apart ---
+
+    fn signal(title: Option<&str>) -> CapturedApp {
+        CapturedApp {
+            app_id: "org.whispersystems.signal-desktop".to_string(),
+            app_name: "Signal".to_string(),
+            title: title.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn an_app_without_a_title_gives_no_window_for_context() {
+        assert_eq!(signal(None).window(), None);
+        assert_eq!(
+            signal(Some("Notiz an mich")).window(),
+            Some(CapturedWindow {
+                app_id: "org.whispersystems.signal-desktop".to_string(),
+                app_name: "Signal".to_string(),
+                title: "Notiz an mich".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn an_app_without_a_title_is_stored_with_the_entry() {
+        let conn = database();
+        let id = insert(&conn, 100, "eins", None);
+        record_entry_context(&conn, id, Some(&signal(None)), &[], None, 1_000).expect("record");
+        let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
+        let window = &entry.window_context;
+        assert_eq!(
+            window.window_app_id.as_deref(),
+            Some("org.whispersystems.signal-desktop")
+        );
+        assert_eq!(window.window_app_name.as_deref(), Some("Signal"));
+        assert_eq!(window.window_title, None);
+        assert_eq!(window.window(), None, "no window for context");
+    }
+
+    #[test]
+    fn entries_of_an_app_without_a_title_are_no_context() {
+        let conn = database();
+        let earlier = insert(&conn, 100, "eins", None);
+        record_entry_context(&conn, earlier, Some(&signal(None)), &[], None, 1_000)
+            .expect("record");
+        // A later dictation in Signal: no window for context, so nothing.
+        let later = signal(None).window();
+        let found = context_candidates(&conn, &query(later, 200, i64::MAX), 0, &[]).expect("query");
+        assert!(found.is_empty());
     }
 
     #[test]
@@ -1164,7 +1307,7 @@ mod tests {
         let changed = record_entry_context(
             &conn,
             current,
-            Some(&iterm),
+            Some(&iterm.clone().into()),
             &[replacement("Bild", "Build")],
             Some(&[a, b]),
             1_000,
@@ -1203,7 +1346,8 @@ mod tests {
         let iterm = window("com.googlecode.iterm2", "Release");
         let id = insert(&conn, 100, "eins", None);
         let changed =
-            record_entry_context(&conn, id, Some(&iterm), &[], None, 1_000).expect("record");
+            record_entry_context(&conn, id, Some(&iterm.clone().into()), &[], None, 1_000)
+                .expect("record");
         assert!(changed.is_empty());
         let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
         assert_eq!(entry.window_context.window(), Some(iterm));

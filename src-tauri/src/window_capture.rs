@@ -39,7 +39,7 @@ use specta::Type;
 use tauri::AppHandle;
 
 use crate::accessibility::AccessibilityState;
-use crate::dictation_context::{self, CapturedWindow};
+use crate::dictation_context::{self, CapturedApp};
 // The title query by Apple event exists on macOS only (`title_query`), and
 // with it everything below that asks for a title that way.
 #[cfg(target_os = "macos")]
@@ -97,7 +97,7 @@ pub fn status_from_os(code: i32) -> AutomationStatus {
 /// One capture per recording, handed from the capture thread to the end of
 /// the recording.
 pub struct CaptureSlot {
-    state: Mutex<Option<(u64, Option<Option<CapturedWindow>>)>>,
+    state: Mutex<Option<(u64, Option<Option<CapturedApp>>)>>,
     ready: Condvar,
 }
 
@@ -116,7 +116,7 @@ impl CaptureSlot {
     }
 
     /// The capture for `session` is done; ignored when a newer one began.
-    pub fn finish(&self, session: u64, window: Option<CapturedWindow>) {
+    pub fn finish(&self, session: u64, window: Option<CapturedApp>) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((current, result)) = state.as_mut() {
             if *current == session {
@@ -126,9 +126,9 @@ impl CaptureSlot {
         }
     }
 
-    /// The window captured for `session`, waiting up to `wait` for a capture
+    /// The app captured for `session`, waiting up to `wait` for a capture
     /// still under way. `None` when there was none or it took too long.
-    pub fn take(&self, session: u64, wait: Duration) -> Option<CapturedWindow> {
+    pub fn take(&self, session: u64, wait: Duration) -> Option<CapturedApp> {
         let deadline = Instant::now() + wait;
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         loop {
@@ -177,11 +177,12 @@ pub fn begin_capture(settings: &crate::settings::AppSettings, session: u64) {
                 "Captured the dictation's window in {:?}: {}",
                 started.elapsed(),
                 match &window {
-                    Some(w) => format!(
-                        "{} ({} title characters)",
-                        w.app_id,
-                        w.title.chars().count()
-                    ),
+                    Some(w) => match &w.title {
+                        Some(title) => {
+                            format!("{} ({} title characters)", w.app_id, title.chars().count())
+                        }
+                        None => format!("{} (no title that tells its windows apart)", w.app_id),
+                    },
                     None => "none".to_string(),
                 }
             );
@@ -191,8 +192,8 @@ pub fn begin_capture(settings: &crate::settings::AppSettings, session: u64) {
         .ok();
 }
 
-/// The window captured when the recording `session` ended.
-pub fn take_capture(session: u64) -> Option<CapturedWindow> {
+/// The app and window captured when the recording `session` ended.
+pub fn take_capture(session: u64) -> Option<CapturedApp> {
     SLOT.take(session, CAPTURE_LIMIT)
 }
 
@@ -305,10 +306,10 @@ fn frontmost_window_of(windows: &[ListedWindow], pid: i32) -> Option<ScreenRect>
         .map(|window| window.bounds)
 }
 
-/// The frontmost window as a [`CapturedWindow`], unless its app is excluded,
-/// is DanyWhere itself or has no usable title. `access` says how its title
-/// may be read ([`title_source`]).
-fn frontmost_window(excluded: &[String], access: AccessibilityState) -> Option<CapturedWindow> {
+/// The frontmost app and its window's title as a [`CapturedApp`], unless the
+/// app is excluded or is DanyWhere itself. `access` says how its title may be
+/// read ([`title_source`]).
+fn frontmost_window(excluded: &[String], access: AccessibilityState) -> Option<CapturedApp> {
     capture_front(
         |wants_title| platform::frontmost(wants_title, access),
         excluded,
@@ -324,7 +325,7 @@ type WantsTitle<'a> = &'a dyn Fn(&str, &str) -> bool;
 fn capture_front(
     front: impl FnOnce(WantsTitle) -> Option<(String, String, Option<String>)>,
     excluded: &[String],
-) -> Option<CapturedWindow> {
+) -> Option<CapturedApp> {
     let not_excluded =
         |id: &str, name: &str| !dictation_context::is_excluded_app(id, name, excluded);
     let (app_id, app_name, raw_title) = front(&not_excluded)?;
@@ -332,8 +333,11 @@ fn capture_front(
         log::debug!("The frontmost app is excluded from context");
         return None;
     }
-    let title = dictation_context::clean_window_title(&raw_title?, &app_name)?;
-    Some(CapturedWindow {
+    let app_name = dictation_context::clean_app_name(&app_name);
+    // Without a title that tells the window apart, History still shows the
+    // app; context needs the title (`CapturedApp::window`).
+    let title = raw_title.and_then(|raw| dictation_context::clean_window_title(&raw, &app_name));
+    Some(CapturedApp {
         app_id,
         app_name,
         title,
@@ -1805,14 +1809,80 @@ mod tests {
         assert!(asked.get());
         let captured = captured.expect("a window");
         assert_eq!(captured.app_id, "com.apple.Notes");
-        assert_eq!(captured.title, "Notes about the trip");
+        assert_eq!(captured.title.as_deref(), Some("Notes about the trip"));
     }
 
-    fn window(title: &str) -> CapturedWindow {
-        CapturedWindow {
+    /// The app in front whose window says `title`, asked or not.
+    fn front_with_title<'a>(
+        id: &'a str,
+        name: &'a str,
+        title: Option<&'a str>,
+    ) -> impl FnOnce(WantsTitle) -> Option<(String, String, Option<String>)> + 'a {
+        move |wants_title| {
+            let title = if wants_title(id, name) {
+                title.map(str::to_string)
+            } else {
+                None
+            };
+            Some((id.to_string(), name.to_string(), title))
+        }
+    }
+
+    /// Signal and WhatsApp call their window just "Signal" and "WhatsApp",
+    /// whichever chat is open (read through Accessibility on 2026-11-29):
+    /// History shows the app, context gets no window.
+    #[test]
+    fn an_app_whose_title_is_its_name_is_captured_without_a_title() {
+        for (id, name, title) in [
+            ("org.whispersystems.signal-desktop", "Signal", "Signal"),
+            (
+                "net.whatsapp.WhatsApp",
+                "\u{200e}WhatsApp",
+                "\u{200e}WhatsApp",
+            ),
+            ("org.whispersystems.signal-desktop", "Signal", "Signal (3)"),
+        ] {
+            let captured = capture_front(front_with_title(id, name, Some(title)), &[])
+                .unwrap_or_else(|| panic!("{title:?}: the app was dropped"));
+            assert_eq!(captured.app_id, id);
+            assert_eq!(captured.app_name, name.trim_start_matches('\u{200e}'));
+            assert_eq!(captured.title, None, "{title:?} tells no window apart");
+            assert_eq!(captured.window(), None);
+        }
+    }
+
+    #[test]
+    fn an_app_whose_window_gives_no_title_is_captured_without_one() {
+        // No window, an empty title, or (without Accessibility) an app that
+        // can't be asked: the app is still known.
+        for title in [None, Some(""), Some("  ")] {
+            let captured =
+                capture_front(front_with_title("com.apple.finder", "Finder", title), &[])
+                    .unwrap_or_else(|| panic!("{title:?}: the app was dropped"));
+            assert_eq!(captured.app_name, "Finder");
+            assert_eq!(captured.title, None);
+        }
+    }
+
+    #[test]
+    fn an_excluded_app_is_not_captured_even_by_its_name_with_a_direction_mark() {
+        let excluded = vec!["WhatsApp".to_string()];
+        let captured = capture_front(
+            front_with_title(
+                "net.whatsapp.WhatsApp",
+                "\u{200e}WhatsApp",
+                Some("\u{200e}WhatsApp"),
+            ),
+            &excluded,
+        );
+        assert_eq!(captured, None);
+    }
+
+    fn window(title: &str) -> CapturedApp {
+        CapturedApp {
             app_id: "com.googlecode.iterm2".to_string(),
             app_name: "iTerm2".to_string(),
-            title: title.to_string(),
+            title: Some(title.to_string()),
         }
     }
 

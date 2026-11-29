@@ -63,7 +63,25 @@ check("History shows app and window title", () => {
     windowLabel({ ...context, window_app_name: null }),
     "com.googlecode.iterm2 – Release 0.1.4",
   );
-  assert.equal(windowLabel({ ...context, window_title: null }), null);
+  // Signal and WhatsApp: the window's title is only the app's name.
+  assert.equal(windowLabel({ ...context, window_title: null }), "iTerm2");
+  assert.equal(
+    windowLabel({ ...context, window_app_name: null, window_title: null }),
+    "com.googlecode.iterm2",
+  );
+  assert.equal(
+    windowLabel({ ...context, window_app_id: null, window_app_name: null }),
+    "Release 0.1.4",
+  );
+  assert.equal(
+    windowLabel({
+      ...context,
+      window_app_id: null,
+      window_app_name: null,
+      window_title: null,
+    }),
+    null,
+  );
   assert.equal(windowLabel(undefined), null);
 });
 

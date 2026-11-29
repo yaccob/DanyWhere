@@ -15,7 +15,7 @@ use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
 use crate::append_text::AppendKey;
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::{DictationEnd, DictationNotice};
-use crate::dictation_context::{CapturedWindow, ContextQuery};
+use crate::dictation_context::{CapturedApp, ContextQuery};
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::input_method::InputMethod;
 use crate::managers::history::{HistoryEntry, HistoryManager};
@@ -251,7 +251,7 @@ pub trait Session {
     /// (`window_capture::begin_capture`).
     fn begin_window_capture(&self, settings: &AppSettings);
     /// That window, once captured.
-    fn take_window(&self) -> Option<CapturedWindow>;
+    fn take_window(&self) -> Option<CapturedApp>;
     /// Runs `run` off the async runtime, on a thread of its own that keeps
     /// the dictation's profile `values` (`app_profiles::keep_values_here`).
     fn spawn_paste(

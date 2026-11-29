@@ -273,8 +273,26 @@ check("the window line falls back to the app id as History does", () => {
   );
 });
 
+check("a window line with only the app highlights the app", () => {
+  // Signal and WhatsApp: the window's title is only the app's name.
+  assert.deepEqual(lineRanges(win("Signal", null), { window: "sig" }), [
+    [0, 3],
+  ]);
+  assert.deepEqual(
+    lineRanges(win("Signal", null), { window: "^signal$", regex: true }),
+    [[0, 6]],
+  );
+  assert.deepEqual(
+    lineRanges(win(null, null, "net.whatsapp.WhatsApp"), { window: "whats" }),
+    [
+      [4, 9],
+      [13, 18],
+    ],
+  );
+});
+
 check("no window line or no window field highlights nothing", () => {
-  assert.deepEqual(lineRanges(win("Mail", null), { window: "mail" }), []);
+  assert.deepEqual(lineRanges(win(null, null, null), { window: "mail" }), []);
   assert.deepEqual(lineRanges(safari, { text: "safari" }), []);
   assert.deepEqual(
     windowLineRanges(null, windowMatcher(fields({ window: "a" }))),
