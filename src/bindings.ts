@@ -1674,6 +1674,26 @@ async reprocessHistoryEntry(id: number, mode: ReprocessMode, version: number | n
     await TAURI_INVOKE("reprocess_history_entry", { id, mode, version, promptIds, useSpokenInstruction, instruction });
 },
 /**
+ * Starts a dictation whose text goes into the instruction field, with the
+ * profile in use, as `--toggle-transcription` starts one. Errors: `busy`
+ * while a dictation is under way.
+ */
+async dictateIntoField() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictate_into_field") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Ends the field's dictation, which then hands its text to the field. Does
+ * nothing when the field doesn't wait.
+ */
+async stopFieldDictation() : Promise<void> {
+    await TAURI_INVOKE("stop_field_dictation");
+},
+/**
  * Saves the user's `text`, an edit of version `base` of the entry:
  * `replace` changes the top version (only the top), `new` puts a new
  * version on top. Errors: `blank`, `not_top` (replacing a version below
@@ -1934,6 +1954,7 @@ async openSoundFile() : Promise<Result<null, string>> {
 
 
 export const events = __makeEvents__<{
+fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
@@ -1943,6 +1964,7 @@ streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob
 }>({
+fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
@@ -2478,6 +2500,14 @@ word_replacements: WordReplacement[] }
  * `src/lib/postProcessFailure.ts` reads.
  */
 export type FailureDto = { reason: string; detail: string | null }
+/**
+ * What the field hears when its dictation ends.
+ */
+export type FieldDictation = { 
+/**
+ * The text as heard, trimmed; `None` when nothing came.
+ */
+text: string | null }
 /**
  * How a field of [`ProfileValues`] couples, for the interface.
  */

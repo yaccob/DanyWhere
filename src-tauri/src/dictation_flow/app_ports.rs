@@ -205,6 +205,14 @@ impl Deliver for AppPorts {
         crate::insert_service::deliver_to_waiting_call(text)
     }
 
+    fn field_waiting(&self) -> bool {
+        crate::field_dictation::waiting()
+    }
+
+    fn deliver_to_field(&self, text: Option<String>) {
+        crate::field_dictation::deliver(&self.app, text);
+    }
+
     fn put_on_clipboard_if_requested(&self, session: u64, text: &str) -> Option<ClipboardReason> {
         crate::dictation_key_inserts::put_on_clipboard_if_requested(&self.app, session, text)
     }
@@ -351,6 +359,9 @@ impl Session for AppPorts {
         // DanyWhere: the dictation's own profile ends with it, before the
         // coordinator may start the next one.
         crate::app_profiles::end_dictation();
+        // DanyWhere: a field that still waits (cancelled, nothing recorded)
+        // hears that nothing came, so its button doesn't stay on.
+        crate::field_dictation::end_unanswered(&self.app);
         self.tm.maybe_unload_immediately("transcription session");
         if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
             c.notify_processing_finished();

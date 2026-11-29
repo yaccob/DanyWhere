@@ -167,6 +167,11 @@ pub trait Deliver {
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String>;
     /// Hands `text` to a waiting service call; whether one took it.
     fn deliver_to_waiting_call(&self, text: &str) -> bool;
+    /// DanyWhere: History's instruction field waits for this dictation's
+    /// text (`field_dictation`): it goes there as heard, and nowhere else.
+    fn field_waiting(&self) -> bool;
+    /// Hands the waiting field the dictation's text; `None`: nothing came.
+    fn deliver_to_field(&self, text: Option<String>);
     /// Puts `text` on the clipboard if "Copy Last Transcript" asked for it
     /// during `session`, or the app in front missed the dictation shortcut;
     /// says why when it did.
