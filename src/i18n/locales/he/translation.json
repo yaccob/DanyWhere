@@ -1493,7 +1493,7 @@
       "updateChecks": {
         "label": "בדוק עדכונים",
         "description": "בדוק אוטומטית אם קיימות גרסאות חדשות של Handy",
-        "lockedDescription": "מושבת על ידי תצורת המערכת (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "מושבת על ידי תצורת המערכת (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "תצוגה מקדימה של מה חדש",

@@ -1493,7 +1493,7 @@
       "updateChecks": {
         "label": "Проверка за актуализации",
         "description": "Автоматична проверка за нови версии на Handy",
-        "lockedDescription": "Деактивирано от системната конфигурация (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Деактивирано от системната конфигурация (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Преглед на новостите",

@@ -1493,7 +1493,7 @@
       "updateChecks": {
         "label": "Güncellemeleri Kontrol Et",
         "description": "Handy için yeni sürümleri otomatik olarak kontrol eder",
-        "lockedDescription": "Sistem yapılandırması tarafından devre dışı bırakıldı (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Sistem yapılandırması tarafından devre dışı bırakıldı (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Yenilikleri Önizle",

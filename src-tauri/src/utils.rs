@@ -331,18 +331,58 @@ pub fn is_gnome_wayland() -> bool {
     is_wayland() && is_gnome()
 }
 
-/// Returns true when the environment variable is set to a truthy value
-/// (e.g. "1", "true", "yes", "on").
-/// "0", "false", "no", "off" and empty string are treated as falsy (case-insensitive).
-/// Returns false when the variable is not set.
-pub fn env_flag_enabled(name: &str) -> bool {
-    match std::env::var(name) {
-        Ok(v) => !matches!(
+/// DanyWhere: its environment variables start with `DANYWHERE_`. Up to 0.6.1
+/// they started with `HANDY_`, the names DanyWhere inherited from Handy. The
+/// old name still counts when the new one isn't set, so launchers, desktop
+/// entries and scripts written for an older DanyWhere keep working.
+pub const ENV_PREFIX: &str = "DANYWHERE_";
+/// The prefix up to 0.6.1 (see [`ENV_PREFIX`]).
+const LEGACY_ENV_PREFIX: &str = "HANDY_";
+
+/// The name DanyWhere's variable `name` (`DANYWHERE_…`) had up to 0.6.1;
+/// `None` for a name without [`ENV_PREFIX`].
+pub fn legacy_env_name(name: &str) -> Option<String> {
+    name.strip_prefix(ENV_PREFIX)
+        .map(|rest| format!("{LEGACY_ENV_PREFIX}{rest}"))
+}
+
+/// `name`'s value as `lookup` finds it, else the value of its old name.
+fn env_var_os_with(
+    name: &str,
+    lookup: impl Fn(&str) -> Option<std::ffi::OsString>,
+) -> Option<std::ffi::OsString> {
+    lookup(name).or_else(|| legacy_env_name(name).and_then(|old| lookup(&old)))
+}
+
+/// The value of DanyWhere's variable `name` (`DANYWHERE_…`), or of its old
+/// `HANDY_…` name when `name` isn't set. A set `name` wins even when empty.
+pub fn env_var_os(name: &str) -> Option<std::ffi::OsString> {
+    env_var_os_with(name, |n| std::env::var_os(n))
+}
+
+/// [`env_var_os`] as a string; `None` too when the value isn't Unicode.
+pub fn env_var(name: &str) -> Option<String> {
+    env_var_os(name).and_then(|value| value.into_string().ok())
+}
+
+/// Whether `value` is a truthy flag (e.g. "1", "true", "yes", "on").
+/// "0", "false", "no", "off" and the empty string are falsy
+/// (case-insensitive), and so is no value.
+fn flag_value_enabled(value: Option<&str>) -> bool {
+    value.is_some_and(|v| {
+        !matches!(
             v.trim().to_ascii_lowercase().as_str(),
             "" | "0" | "false" | "no" | "off"
-        ),
-        Err(_) => false,
-    }
+        )
+    })
+}
+
+/// Returns true when DanyWhere's variable `name` (`DANYWHERE_…`, or its old
+/// `HANDY_…` name, see [`env_var_os`]) is set to a truthy value (e.g. "1",
+/// "true", "yes", "on"). "0", "false", "no", "off" and empty string are
+/// treated as falsy (case-insensitive). Returns false when it is not set.
+pub fn env_flag_enabled(name: &str) -> bool {
+    flag_value_enabled(env_var(name).as_deref())
 }
 
 #[cfg(target_os = "linux")]
@@ -372,7 +412,7 @@ pub fn gamescope_wsi_disabled_by_handy() -> bool {
     GAMESCOPE_WSI_DISABLED_BY_HANDY.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// The `GDK_BACKEND` value requested through `HANDY_GDK_BACKEND`, if any.
+/// The `GDK_BACKEND` value requested through `DANYWHERE_GDK_BACKEND`, if any.
 /// Empty or whitespace-only values count as unset.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn requested_gdk_backend(value: Option<&str>) -> Option<&str> {
@@ -383,7 +423,7 @@ fn requested_gdk_backend(value: Option<&str>) -> Option<&str> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 enum GdkBackendOverride<'a> {
-    /// The user's `HANDY_GDK_BACKEND`.
+    /// The user's `DANYWHERE_GDK_BACKEND` (or its old name).
     Requested(&'a str),
     /// Native Wayland with X11 as fallback, for the AppImage on a Wayland
     /// session.
@@ -404,11 +444,11 @@ impl<'a> GdkBackendOverride<'a> {
 
 /// The `GDK_BACKEND` value to set before GTK starts, if any.
 ///
-/// Inputs are the environment as DanyWhere finds it: `HANDY_GDK_BACKEND`,
+/// Inputs are the environment as DanyWhere finds it: `DANYWHERE_GDK_BACKEND`,
 /// `GDK_BACKEND`, whether it runs from the AppImage (`APPIMAGE` or `APPDIR`
 /// set) and `WAYLAND_DISPLAY`.
 ///
-/// `HANDY_GDK_BACKEND` always wins. Without it, the AppImage on a Wayland
+/// `DANYWHERE_GDK_BACKEND` always wins. Without it, the AppImage on a Wayland
 /// session replaces the `x11` its GTK hook forces with native Wayland:
 /// under Xwayland GTK only learns an integer scale from the X11 side, so the
 /// window misses the compositor's (fractional) scaling and comes out too
@@ -434,15 +474,16 @@ fn gdk_backend_override<'a>(
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 static GDK_BACKEND_SET_BY: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
-/// Set `GDK_BACKEND` from `HANDY_GDK_BACKEND`, or to native Wayland for the
+/// Set `GDK_BACKEND` from `DANYWHERE_GDK_BACKEND`, or to native Wayland for the
 /// AppImage on a Wayland session (see [`gdk_backend_override`]).
 ///
 /// The AppImage's `apprun-hooks/linuxdeploy-plugin-gtk.sh` unconditionally
 /// runs `export GDK_BACKEND=x11` (a workaround for tauri-apps/tauri#8541) after
 /// the user's environment, so `GDK_BACKEND=wayland ./Handy.AppImage` never
 /// reaches Handy. The hook cannot overwrite a variable it does not know about,
-/// so `HANDY_GDK_BACKEND=x11 ./DanyWhere.AppImage` keeps X11 and
-/// `HANDY_GDK_BACKEND=wayland` forces Wayland (cjpais/Handy#1729, #2034).
+/// so `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere.AppImage` keeps X11 and
+/// `DANYWHERE_GDK_BACKEND=wayland` forces Wayland (cjpais/Handy#1729, #2034;
+/// Handy's `HANDY_GDK_BACKEND`, which still counts, see [`env_var_os`]).
 /// Must run before GTK initializes.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn apply_handy_gdk_backend() {
@@ -450,7 +491,7 @@ pub fn apply_handy_gdk_backend() {
     let in_appimage = ["APPIMAGE", "APPDIR"]
         .iter()
         .any(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty()));
-    let requested = env("HANDY_GDK_BACKEND");
+    let requested = env_var("DANYWHERE_GDK_BACKEND");
     let current = env("GDK_BACKEND");
     let wayland_display = env("WAYLAND_DISPLAY");
     if let Some(choice) = gdk_backend_override(
@@ -461,7 +502,7 @@ pub fn apply_handy_gdk_backend() {
     ) {
         std::env::set_var("GDK_BACKEND", choice.value());
         let _ = GDK_BACKEND_SET_BY.set(match choice {
-            GdkBackendOverride::Requested(_) => "HANDY_GDK_BACKEND",
+            GdkBackendOverride::Requested(_) => "DANYWHERE_GDK_BACKEND",
             GdkBackendOverride::AppImageOnWayland => "AppImage on Wayland",
         });
     }
@@ -586,20 +627,147 @@ mod tests {
     #[test]
     fn env_flag_enabled_true_for_truthy_values() {
         for value in ["1", "true", "TRUE", "yes", "on", " 1 "] {
-            std::env::set_var("HANDY_TEST_FLAG_TRUTHY", value);
-            assert!(env_flag_enabled("HANDY_TEST_FLAG_TRUTHY"), "{value:?}");
+            std::env::set_var("DANYWHERE_TEST_FLAG_TRUTHY", value);
+            assert!(env_flag_enabled("DANYWHERE_TEST_FLAG_TRUTHY"), "{value:?}");
         }
-        std::env::remove_var("HANDY_TEST_FLAG_TRUTHY");
+        std::env::remove_var("DANYWHERE_TEST_FLAG_TRUTHY");
     }
 
     #[test]
     fn env_flag_enabled_false_for_falsy_or_unset() {
-        assert!(!env_flag_enabled("HANDY_TEST_FLAG_UNSET"));
+        assert!(!env_flag_enabled("DANYWHERE_TEST_FLAG_UNSET"));
 
         for value in ["0", "false", "FALSE", "no", "off", ""] {
-            std::env::set_var("HANDY_TEST_FLAG_FALSY", value);
-            assert!(!env_flag_enabled("HANDY_TEST_FLAG_FALSY"), "{value:?}");
+            std::env::set_var("DANYWHERE_TEST_FLAG_FALSY", value);
+            assert!(!env_flag_enabled("DANYWHERE_TEST_FLAG_FALSY"), "{value:?}");
         }
-        std::env::remove_var("HANDY_TEST_FLAG_FALSY");
+        std::env::remove_var("DANYWHERE_TEST_FLAG_FALSY");
+    }
+
+    // DanyWhere: `DANYWHERE_*`, with the old `HANDY_*` names as fallback.
+    #[test]
+    fn a_variables_old_name_is_its_handy_name() {
+        assert_eq!(
+            legacy_env_name("DANYWHERE_GDK_BACKEND").as_deref(),
+            Some("HANDY_GDK_BACKEND")
+        );
+        assert_eq!(
+            legacy_env_name("DANYWHERE_DISABLE_UPDATER").as_deref(),
+            Some("HANDY_DISABLE_UPDATER")
+        );
+        // Names that aren't DanyWhere's have no old name.
+        assert_eq!(legacy_env_name("GDK_BACKEND"), None);
+        assert_eq!(legacy_env_name("HANDY_GDK_BACKEND"), None);
+    }
+
+    fn lookup_in<'a>(
+        vars: &'a [(&'a str, &'a str)],
+    ) -> impl Fn(&str) -> Option<std::ffi::OsString> + 'a {
+        move |name| {
+            vars.iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| std::ffi::OsString::from(value))
+        }
+    }
+
+    #[test]
+    fn the_new_name_wins_over_the_old_one() {
+        let vars = [
+            ("DANYWHERE_GDK_BACKEND", "wayland"),
+            ("HANDY_GDK_BACKEND", "x11"),
+        ];
+        assert_eq!(
+            env_var_os_with("DANYWHERE_GDK_BACKEND", lookup_in(&vars)),
+            Some("wayland".into())
+        );
+    }
+
+    #[test]
+    fn the_old_name_counts_when_the_new_one_is_not_set() {
+        let vars = [("HANDY_GDK_BACKEND", "x11")];
+        assert_eq!(
+            env_var_os_with("DANYWHERE_GDK_BACKEND", lookup_in(&vars)),
+            Some("x11".into())
+        );
+    }
+
+    #[test]
+    fn a_new_name_set_to_nothing_still_wins() {
+        let vars = [("DANYWHERE_GDK_BACKEND", ""), ("HANDY_GDK_BACKEND", "x11")];
+        assert_eq!(
+            env_var_os_with("DANYWHERE_GDK_BACKEND", lookup_in(&vars)),
+            Some("".into())
+        );
+    }
+
+    #[test]
+    fn neither_name_set_is_none() {
+        let vars = [("GDK_BACKEND", "x11")];
+        assert_eq!(
+            env_var_os_with("DANYWHERE_GDK_BACKEND", lookup_in(&vars)),
+            None
+        );
+    }
+
+    #[test]
+    fn a_flag_set_by_its_old_name_counts_and_the_new_name_overrides_it() {
+        let new = "DANYWHERE_TEST_FLAG_LEGACY";
+        let old = "HANDY_TEST_FLAG_LEGACY";
+        std::env::remove_var(new);
+        std::env::set_var(old, "1");
+        assert!(env_flag_enabled(new));
+        std::env::set_var(new, "0");
+        assert!(!env_flag_enabled(new));
+        std::env::remove_var(new);
+        std::env::remove_var(old);
+    }
+
+    /// Every place that reads or sets one of DanyWhere's variables uses its
+    /// `DANYWHERE_*` name and goes through [`env_var_os`] (or build.rs's own
+    /// fallback); a read of a `HANDY_*` name would skip the new name.
+    #[test]
+    fn no_code_reads_a_variable_by_its_old_name() {
+        // A variable's old name passed to a reader or setter, named in a
+        // `rerun-if-env-changed`, or kept in a constant (`LEGACY_ENV_PREFIX`
+        // itself, "HANDY_" alone, is no name).
+        let direct_use = regex::Regex::new(concat!(
+            r#"\b(var|var_os|env|env_flag_enabled|env_path|set_var|remove_var)\("HANDY_[A-Z0-9]"#,
+            r#"|env-changed=HANDY_[A-Z0-9]"#,
+            r#"|: &str = "HANDY_[A-Z0-9]"#,
+        ))
+        .unwrap();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut files = vec![root.join("build.rs")];
+        let mut dirs = vec![root.join("src")];
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    files.push(path);
+                }
+            }
+        }
+        let mut found = Vec::new();
+        for file in &files {
+            let text = std::fs::read_to_string(file).unwrap();
+            for (number, line) in text.lines().enumerate() {
+                if direct_use.is_match(line) {
+                    found.push(format!(
+                        "{}:{}: {}",
+                        file.strip_prefix(root).unwrap().display(),
+                        number + 1,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+        assert!(
+            found.is_empty(),
+            "{} uses of an old HANDY_* name:\n{}",
+            found.len(),
+            found.join("\n")
+        );
     }
 }

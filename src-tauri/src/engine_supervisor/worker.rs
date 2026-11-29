@@ -352,18 +352,18 @@ fn load(
 }
 
 /// Debug-build fault injection for exercising crash/hang recovery:
-/// `HANDY_WORKER_FAULT=<abort|segv|hang|backend>@<init|list|load|run|feed|finalize>`
+/// `DANYWHERE_WORKER_FAULT=<abort|segv|hang|backend>@<init|list|load|run|feed|finalize>`
 /// (`abort` is what `GGML_ASSERT` ends in, `segv` a real invalid memory write,
 /// `backend` a backend error such as a lost device, which returns true so the
 /// caller answers with it; only at `run`, `feed` and `finalize`)
-/// (`init` is backend registration, before the hello). With `HANDY_WORKER_FAULT_ONCE=<marker
+/// (`init` is backend registration, before the hello). With `DANYWHERE_WORKER_FAULT_ONCE=<marker
 /// path>` it fires only in the first worker to reach that stage (the marker
-/// file records that it fired). With `HANDY_WORKER_FAULT_GPU_ONLY=1` it fires
+/// file records that it fired). With `DANYWHERE_WORKER_FAULT_GPU_ONLY=1` it fires
 /// only on a GPU (backend init and device listing count as GPU work unless
 /// the worker is CPU-only), so recovery on CPU can succeed.
 #[cfg(debug_assertions)]
 fn inject_fault(stage: &str, on_gpu: bool) -> bool {
-    let Ok(spec) = std::env::var("HANDY_WORKER_FAULT") else {
+    let Some(spec) = crate::utils::env_var("DANYWHERE_WORKER_FAULT") else {
         return false;
     };
     let Some((kind, at)) = spec.split_once('@') else {
@@ -372,10 +372,10 @@ fn inject_fault(stage: &str, on_gpu: bool) -> bool {
     if at != stage {
         return false;
     }
-    if !on_gpu && std::env::var_os("HANDY_WORKER_FAULT_GPU_ONLY").is_some() {
+    if !on_gpu && crate::utils::env_var_os("DANYWHERE_WORKER_FAULT_GPU_ONLY").is_some() {
         return false;
     }
-    if let Some(marker) = std::env::var_os("HANDY_WORKER_FAULT_ONCE") {
+    if let Some(marker) = crate::utils::env_var_os("DANYWHERE_WORKER_FAULT_ONCE") {
         if std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -445,8 +445,7 @@ impl Log for StderrLogger {
 
 fn init_logger() {
     static LOGGER: StderrLogger = StderrLogger;
-    let level = std::env::var(LOG_LEVEL_ENV)
-        .ok()
+    let level = crate::utils::env_var(LOG_LEVEL_ENV)
         .and_then(|v| v.parse::<LevelFilter>().ok())
         .unwrap_or(LevelFilter::Info);
     if log::set_logger(&LOGGER).is_ok() {

@@ -1493,7 +1493,7 @@
       "updateChecks": {
         "label": "Preveri posodobitve",
         "description": "Samodejno preverja, ali so na voljo nove različice aplikacije Handy",
-        "lockedDescription": "Onemogočeno v sistemski konfiguraciji (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Onemogočeno v sistemski konfiguraciji (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Predogled novosti",
