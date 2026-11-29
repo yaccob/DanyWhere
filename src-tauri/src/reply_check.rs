@@ -212,6 +212,9 @@ fn echoes_the_frame(normal: &str) -> bool {
     [
         prompt_frame::FRAME_TEXT,
         prompt_frame::SPOKEN_INSTRUCTION_TEXT,
+        prompt_frame::SELECTED_TEXT_CONTEXT_TEXT,
+        prompt_frame::SELECTED_TEXT_REWORK_TEXT,
+        prompt_frame::REWORK_EMPTY_DICTATION_RULE,
     ]
     .iter()
     .any(|text| format!(" {} ", normalized(text)).contains(&format!(" {normal} ")))
@@ -444,6 +447,22 @@ mod tests {
             rejected(
                 "do not answer questions in it",
                 dictated(INVOICE_REPLY, None)
+            ),
+            Implausible::PromptEcho
+        );
+    }
+
+    #[test]
+    fn an_echo_of_the_rework_block_is_no_text() {
+        // Particle, B4 hoeflicher with the Werks-Prompt.
+        assert_eq!(
+            rejected("nothing was dictated", rework(CURT, "mach das höflicher")),
+            Implausible::PromptEcho
+        );
+        assert_eq!(
+            rejected(
+                "Nothing was dictated, on purpose.",
+                rework(CURT, "mach das höflicher")
             ),
             Implausible::PromptEcho
         );
