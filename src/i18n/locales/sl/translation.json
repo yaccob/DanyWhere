@@ -49,7 +49,7 @@
     "customModelDescription": "Ni uradno podprt",
     "migration": {
       "title": "Vaše modele je treba posodobiti",
-      "description": "Handy zdaj uporablja novejšo vrsto modelov. Če želite še naprej prepisovati, prenesite novo različico. Stare različice bodo odstranjene.",
+      "description": "DanyWhere zdaj uporablja novejšo vrsto modelov. Če želite še naprej prepisovati, prenesite novo različico. Stare različice bodo odstranjene.",
       "replaces": "Nadomešča {{name}}",
       "oldFormat": "Stara oblika",
       "failed": "Prenos ni uspel",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Da vas Handy lahko sliši. Zvok se v besedilo pretvori na tem računalniku in se nikoli ne pošlje v splet."
+        "why": "Da vas DanyWhere lahko sliši. Zvok se v besedilo pretvori na tem računalniku in se nikoli ne pošlje v splet."
       },
       "accessibility": {
         "skip": "Nadaljuj brez Dostopnosti",
@@ -94,7 +94,7 @@
         "skipped": "Preskočeno – nareke vstavite s ⌃⇧V",
         "shortcutsReset": "Nekatere bližnjice potrebujejo Dostopnost, zato so bile ponastavljene na privzete vrednosti.",
         "name": "Dostopnost",
-        "why": "Da vaša bližnjica deluje v vsaki aplikaciji in da Handy lahko vpiše besedilo tja, kjer je kazalec."
+        "why": "Da vaša bližnjica deluje v vsaki aplikaciji in da DanyWhere lahko vpiše besedilo tja, kjer je kazalec."
       },
       "errors": {
         "checkFailed": "Preverjanje dovoljenj ni uspelo. Poskusite znova.",
@@ -108,12 +108,12 @@
       "openSettings": "Odpri nastavitve",
       "allowed": "Dovoljeno",
       "waiting": "Čakanje",
-      "turnOnMac": "V Sistemskih nastavitvah vklopite aplikacijo Handy in se nato vrnite sem.",
+      "turnOnMac": "V Sistemskih nastavitvah vklopite aplikacijo DanyWhere in se nato vrnite sem.",
       "turnOnWindows": "V nastavitvah sistema Windows vklopite dostop do mikrofona in se nato vrnite sem.",
       "hintBoth": "Za nadaljevanje dovolite oboje",
       "hintMicrophone": "Za nadaljevanje dovolite mikrofon",
       "welcomeBack": "Dobrodošli nazaj. Nadaljujemo tam, kjer ste ostali.",
-      "relaunch": "Bližnjica se potem ne odziva? <relaunch>Znova zaženite aplikacijo Handy</relaunch> in vrnili se boste prav sem."
+      "relaunch": "Bližnjica se potem ne odziva? <relaunch>Znova zaženite aplikacijo DanyWhere</relaunch> in vrnili se boste prav sem."
     },
     "insertDirectly": {
       "title": "Neposredno vstavljanje",
@@ -132,11 +132,11 @@
       "title": "Govorite namesto tipkanja, v vsaki aplikaciji",
       "subtitle": "Izberite jezike, v katerih boste narekovali",
       "languagesLabel": "Jeziki",
-      "noMatch": "Noben jezik ne ustreza iskanju »{{query}}«. Modeli aplikacije Handy pokrivajo približno 100 jezikov; druge najdete v nastavitvah.",
+      "noMatch": "Noben jezik ne ustreza iskanju »{{query}}«. Modeli aplikacije DanyWhere pokrivajo približno 100 jezikov; druge najdete v nastavitvah.",
       "appLanguage": "Jezik aplikacije",
       "menusIn": "Jezik menijev: <b>{{language}}</b>",
       "chinese": {
-        "question": "Izbrali ste: {{languages}}. Katere pismenke naj uporablja Handy?",
+        "question": "Izbrali ste: {{languages}}. Katere pismenke naj uporablja DanyWhere?",
         "label": "Kitajske pismenke",
         "zh-Hans": "Poenostavljene",
         "zh-Hant": "Tajvan",
@@ -210,7 +210,7 @@
     },
     "try": {
       "title": "Preizkusite!",
-      "subtitle": "Handy je v kotu in vas vodi skozi postopek",
+      "subtitle": "DanyWhere je v kotu in vas vodi skozi postopek",
       "noteLabel": "Beležka",
       "placeholder": "Nova beležka",
       "hold": "Pridržite <keys/> in govorite.",
@@ -238,14 +238,14 @@
     },
     "done": {
       "title": "Vse je pripravljeno",
-      "subMac": "Handy je zdaj v menijski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
-      "subTray": "Handy je zdaj v sistemski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
+      "subMac": "DanyWhere je zdaj v menijski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
+      "subTray": "DanyWhere je zdaj v sistemski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
       "hint": "To lahko pozneje spremenite v nastavitvah",
       "highFiveLabel": "Petka",
-      "atLogin": "Zaženi aplikacijo Handy ob prijavi",
+      "atLogin": "Zaženi aplikacijo DanyWhere ob prijavi",
       "finish": "Končaj",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "Pripravljeno",
         "languages": "Jeziki",
         "model": "Model za govor",
@@ -416,7 +416,7 @@
       "startShortcuts": "Bližnjice za začetek",
       "otherShortcuts": "Druge bližnjice",
       "shortcut": {
-        "title": "Bližnjice aplikacije Handy",
+        "title": "Bližnjice aplikacije DanyWhere",
         "description": "Nastavite bližnjice na tipkovnici za snemanje in pretvorbo govora v besedilo",
         "loading": "Nalaganje bližnjic...",
         "none": "Ni nastavljenih bližnjic",
@@ -466,7 +466,7 @@
       },
       "preferredLanguages": {
         "title": "Prednostni jeziki",
-        "description": "Jeziki, ki jih govorite. Aplikacija Handy jih uporablja za priporočanje modelov.",
+        "description": "Jeziki, ki jih govorite. Aplikacija DanyWhere jih uporablja za priporočanje modelov.",
         "noMatch": "Za »{{query}}« ni ustreznega jezika",
         "weak": "Noben model še ne prepoznava dobro: {{languages}}."
       },
@@ -530,7 +530,7 @@
       "linuxNotTaken": "V Linuxu ni zasedena: nobena bližnjica za začetek ali za držanje nima te kombinacije tipk.",
       "notTakenNever": "Naknadna obdelava je nastavljena na »{{mode}}«: bližnjice za navodila niso zasedene. Pod Napredno izberite drugo nastavitev za »{{setting}}«.",
       "notSetUp": "Naknadna obdelava še ni nastavljena: po bližnjici za navodilo se besedilo vstavi tako, kot je bilo slišano, brez navodila, obvestilo pa ponudi nastavitev.",
-      "linuxNote": "V Linuxu Handy kombinacije tipk ne more zasesti samo med snemanjem, zato bližnjica za navodilo tam potrebuje kombinacijo tipk bližnjice za začetek ali za držanje: pritisnjena med snemanjem preklopi na navodilo.",
+      "linuxNote": "V Linuxu DanyWhere kombinacije tipk ne more zasesti samo med snemanjem, zato bližnjica za navodilo tam potrebuje kombinacijo tipk bližnjice za začetek ali za držanje: pritisnjena med snemanjem preklopi na navodilo.",
       "add": "Dodaj bližnjico za navodilo",
       "addPressKeys": "Pritisnite kombinacijo tipk za novo bližnjico za navodilo",
       "refName": "Bližnjica za navodilo {{name}}",
@@ -680,21 +680,21 @@
         "fits": "Za vaše jezike",
         "untested": "Nepreizkušeni"
       },
-      "untestedNote": "Niso preizkušeni z aplikacijo Handy. Morda so počasnejši ali delajo več napak.",
+      "untestedNote": "Niso preizkušeni z aplikacijo DanyWhere. Morda so počasnejši ali delajo več napak.",
       "untestedHidden_zero": "Še {{count}} modelov ni prilagojenih za narekovanje. Do njih pridete z iskanjem.",
       "untestedHidden_one": "Še {{count}} model ni prilagojen za narekovanje. Do njega pridete z iskanjem.",
       "untestedHidden_two": "Še {{count}} modela nista prilagojena za narekovanje. Do njiju pridete z iskanjem.",
       "untestedHidden_few": "Še {{count}} modeli niso prilagojeni za narekovanje. Do njih pridete z iskanjem.",
       "untestedHidden_many": "Še {{count}} modelov ni prilagojenih za narekovanje. Do njih pridete z iskanjem.",
       "untestedHidden_other": "Še {{count}} modelov ni prilagojenih za narekovanje. Do njih pridete z iskanjem.",
-      "emptyYours": "Še ni modelov. Spodaj izberite enega: prenese se, nato ga Handy začne uporabljati.",
+      "emptyYours": "Še ni modelov. Spodaj izberite enega: prenese se, nato ga DanyWhere začne uporabljati.",
       "showMore": "Pokaži še {{count}}",
       "showFewer": "Pokaži manj",
       "download": "Prenesi in uporabi",
       "downloadingThenUse": "{{percent}} % od {{total}}, nato preklopi",
       "loading": "Nalaganje…",
       "deleteAsk": "Želite izbrisati {{name}}? Sprosti se {{size}}.",
-      "deleteAskActive": "Želite izbrisati {{name}}? Handy ne bo mogel prepisovati, dokler ne izberete drugega.",
+      "deleteAskActive": "Želite izbrisati {{name}}? DanyWhere ne bo mogel prepisovati, dokler ne izberete drugega.",
       "cancel": "Prekliči",
       "deleteModel": "Izbriši {{name}}",
       "cancelDownload": "Ustavi prenos modela {{name}}",
@@ -708,14 +708,14 @@
         "marks": "? še ni izmerjeno. — tega jezika ne prepozna."
       },
       "retiredNotice": {
-        "title": "Stari modeli ne delujejo več z aplikacijo Handy",
+        "title": "Stari modeli ne delujejo več z aplikacijo DanyWhere",
         "description": "Na vašem računalniku zasedajo {{size}}.",
         "delete": "Izbriši modele",
         "deleteFailed": "Nekaterih starih modelov ni bilo mogoče izbrisati. Podrobnosti so v dnevniku."
       },
       "rescan": {
         "label": "Znova preišči",
-        "tooltip": "Znova poišči modele, ki so bili zunaj aplikacije Handy dodani v mapo z modeli ali v predpomnilnik Hugging Face"
+        "tooltip": "Znova poišči modele, ki so bili zunaj aplikacije DanyWhere dodani v mapo z modeli ali v predpomnilnik Hugging Face"
       }
     },
     "languages": {
@@ -790,11 +790,11 @@
       },
       "autostart": {
         "label": "Zaženi ob zagonu računalnika",
-        "description": "Samodejno zaženi aplikacijo Handy, ko se prijavite v računalnik."
+        "description": "Samodejno zaženi aplikacijo DanyWhere, ko se prijavite v računalnik."
       },
       "showTrayIcon": {
         "label": "Pokaži ikono v sistemski vrstici",
-        "description": "Prikaži ikono aplikacije Handy v sistemski vrstici."
+        "description": "Prikaži ikono aplikacije DanyWhere v sistemski vrstici."
       },
       "overlay": {
         "style": {
@@ -817,8 +817,8 @@
       },
       "pasteMethod": {
         "title": "Način lepljenja",
-        "description": "Kako končani narek pride v aplikacijo v ospredju. Odložišče (Ctrl+V): aplikacija Handy kopira besedilo v odložišče in namesto vas pritisne Ctrl+V; Ctrl+Shift+V in Shift+Insert storita enako s tema tipkama, npr. za terminale. Neposredno: besedilo natipka prek sistemskega vnosa. Zunanji skript (samo Linux): besedilo preda vašemu skriptu. Brez: aplikacija Handy ne vstavi ničesar; besedilo je v zgodovini in, odvisno od nastavitve »Ravnanje z odložiščem«, v odložišču. »Prilepi zadnji prepis« vstavi na enak način; pri »Brez« besedilo kopira v odložišče.",
-        "descriptionMacos": "Kako končani narek pride v aplikacijo v ospredju. Odložišče (Cmd+V): aplikacija Handy kopira besedilo v odložišče in namesto vas pritisne ⌘V; za to potrebuje dovoljenje za Dostopnost. Brez: aplikacija Handy ne vstavi ničesar; besedilo je v zgodovini in, odvisno od nastavitve »Ravnanje z odložiščem«, v odložišču. »Prilepi zadnji prepis« vstavi na enak način; pri »Brez« besedilo kopira v odložišče. Brez dovoljenja za Dostopnost narek namesto tega vstavi storitev macOS.",
+        "description": "Kako končani narek pride v aplikacijo v ospredju. Odložišče (Ctrl+V): aplikacija DanyWhere kopira besedilo v odložišče in namesto vas pritisne Ctrl+V; Ctrl+Shift+V in Shift+Insert storita enako s tema tipkama, npr. za terminale. Neposredno: besedilo natipka prek sistemskega vnosa. Zunanji skript (samo Linux): besedilo preda vašemu skriptu. Brez: aplikacija DanyWhere ne vstavi ničesar; besedilo je v zgodovini in, odvisno od nastavitve »Ravnanje z odložiščem«, v odložišču. »Prilepi zadnji prepis« vstavi na enak način; pri »Brez« besedilo kopira v odložišče.",
+        "descriptionMacos": "Kako končani narek pride v aplikacijo v ospredju. Odložišče (Cmd+V): aplikacija DanyWhere kopira besedilo v odložišče in namesto vas pritisne ⌘V; za to potrebuje dovoljenje za Dostopnost. Brez: aplikacija DanyWhere ne vstavi ničesar; besedilo je v zgodovini in, odvisno od nastavitve »Ravnanje z odložiščem«, v odložišču. »Prilepi zadnji prepis« vstavi na enak način; pri »Brez« besedilo kopira v odložišče. Brez dovoljenja za Dostopnost narek namesto tega vstavi storitev macOS.",
         "options": {
           "clipboard": "Odložišče ({{keys}})",
           "clipboardCtrlShiftV": "Odložišče (Ctrl+Shift+V)",
@@ -1104,9 +1104,9 @@
         "excludedApps": "Izključene aplikacije",
         "excludedAppsDescription": "Okna teh aplikacij se nikoli ne zajamejo, zato njihovi nareki nikoli ne služijo kot kontekst. Ena aplikacija na vrstico: njeno ime ali ID paketa (bundle ID; v sistemu Windows: ime programa).",
         "windowTitles": "Naslovi oken",
-        "windowTitlesAvailable": "Handy prebere naslov okna, v katero narekujete.",
-        "windowTitlesUnsupported": "Handy v tem sistemu še ne zna prebrati naslovov oken, zato tu ni konteksta.",
-        "windowTitlesAutomation": "Brez dovoljenja za Dostopnost lahko Handy te aplikacije vpraša za naslov okna. macOS vas za vsako aplikacijo vpraša enkrat; Handy prebere samo naslov.",
+        "windowTitlesAvailable": "DanyWhere prebere naslov okna, v katero narekujete.",
+        "windowTitlesUnsupported": "DanyWhere v tem sistemu še ne zna prebrati naslovov oken, zato tu ni konteksta.",
+        "windowTitlesAutomation": "Brez dovoljenja za Dostopnost lahko DanyWhere te aplikacije vpraša za naslov okna. macOS vas za vsako aplikacijo vpraša enkrat; DanyWhere prebere samo naslov.",
         "windowTitlesOtherApps": "Druge aplikacije brez dovoljenja za Dostopnost ne dajo naslova; nareki v njih nimajo konteksta.",
         "windowTitlesNotRunning": "Nameščena, ni zagnana",
         "allow": "Dovoli…",
@@ -1492,8 +1492,8 @@
       },
       "updateChecks": {
         "label": "Preveri posodobitve",
-        "description": "Samodejno preverja, ali so na voljo nove različice aplikacije Handy",
-        "lockedDescription": "Onemogočeno v sistemski konfiguraciji (HANDY_DISABLE_UPDATER)"
+        "description": "Samodejno preverja, ali so na voljo nove različice aplikacije DanyWhere",
+        "lockedDescription": "Onemogočeno v sistemski konfiguraciji (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Predogled novosti",
@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementacija tipkovnice",
         "description": "Izberite zaledje za bližnjice na tipkovnici.",
+        "options": {
+          "systemShortcuts": "Sistemske bližnjice",
+          "readKeyboard": "Neposredno branje tipkovnice",
+          "none": "Brez"
+        },
         "bindingsReset": "Bližnjice na tipkovnici niso bile združljive in so bile ponastavljene na privzete vrednosti"
       },
       "pasteDelay": {
@@ -1611,7 +1616,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Diagnostika tipkovnice",
-        "description": "Preveri, ali dogodki tipkovnice dosežejo aplikacijo Handy. Beleži se samo število dogodkov — nikoli, katere tipke pritisnete.",
+        "description": "Preveri, ali dogodki tipkovnice dosežejo aplikacijo DanyWhere. Beleži se samo število dogodkov — nikoli, katere tipke pritisnete.",
         "run": "Zaženi 10-sekundno diagnostiko",
         "running": "Poslušam… nekajkrat pritisnite svojo bližnjico (npr. Option+preslednica)",
         "secureInputLabel": "Secure Input",
@@ -1625,7 +1630,7 @@
         "mouse": "Miška",
         "verdictBlocked": "Secure Input blokira dogodke tipk — bližnjice z običajno tipko ne morejo delovati, dokler to ni odpravljeno.",
         "verdictSuspicious": "Prispeli so dogodki modifikatorjev, dogodkov tipk pa ni — nekaj zavira tipke, čeprav Secure Input poroča, da je izklopljen. Prosimo, sporočite to na GitHubu.",
-        "verdictOk": "Dogodki tipk normalno dosežejo aplikacijo Handy.",
+        "verdictOk": "Dogodki tipk normalno dosežejo aplikacijo DanyWhere.",
         "verdictNoEvents": "Zajet ni bil noben dogodek — ste med preizkusom pritisnili kakšno tipko?",
         "failed": "Diagnostika ni uspela: {{error}}"
       }
@@ -1634,15 +1639,15 @@
       "title": "O aplikaciji",
       "version": {
         "title": "Različica",
-        "description": "Trenutna različica aplikacije Handy"
+        "description": "Trenutna različica aplikacije DanyWhere"
       },
       "whatsNewUpdates": {
         "label": "Pokaži novosti",
-        "description": "Po posodobitvi aplikacije Handy pokaži opombe ob izdaji"
+        "description": "Po posodobitvi aplikacije DanyWhere pokaži opombe ob izdaji"
       },
       "appDataDirectory": {
         "title": "Mapa s podatki aplikacije",
-        "description": "Mesto, kjer aplikacija Handy hrani svoje podatke"
+        "description": "Mesto, kjer aplikacija DanyWhere hrani svoje podatke"
       },
       "sourceCode": {
         "title": "Izvorna koda",
@@ -1669,7 +1674,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Visokozmogljiva knjižnica tenzorjev za sklepanje s strojnim učenjem kar v napravi",
-          "details": "Lokalno pretvarjanje govora v besedilo v aplikaciji Handy temelji na transcribe.cpp in ggml. Hvala Georgiju Gerganovu in sodelavcem za izjemno delo."
+          "details": "Lokalno pretvarjanje govora v besedilo v aplikaciji DanyWhere temelji na transcribe.cpp in ggml. Hvala Georgiju Gerganovu in sodelavcem za izjemno delo."
         }
       }
     },
@@ -1772,7 +1777,7 @@
     "portableUpdateBrowseButton": "Odpri GitHub Releases"
   },
   "whatsNew": {
-    "title": "Novosti v aplikaciji Handy {{version}}"
+    "title": "Novosti v aplikaciji DanyWhere {{version}}"
   },
   "common": {
     "playbackPosition": "Položaj predvajanja",
@@ -1800,7 +1805,7 @@
     "microphoneSilentTitle": "Mikrofon je tiho",
     "microphoneSilent": "Vaš mikrofon je pošiljal samo tišino. Preverite, ali ni utišan, ali pa v nastavitvah izberite drug mikrofon.",
     "recordingFailedTitle": "Snemanja ni bilo mogoče začeti",
-    "modelLoadFailed": "Aplikacija Handy ni mogla naložiti tega modela. Poskusite znova ali izberite drugega.",
+    "modelLoadFailed": "Aplikacija DanyWhere ni mogla naložiti tega modela. Poskusite znova ali izberite drugega.",
     "modelLoadFailedTitle": "Modela ni bilo mogoče naložiti",
     "noModelSelected": "Prenesite ali izberite model v razdelku Nastavitve > Modeli.",
     "noModelSelectedTitle": "Noben model ni izbran",
@@ -1808,7 +1813,7 @@
     "pasteFailedTitle": "Lepljenje besedila ni uspelo",
     "pasteFailed": "Besedila ni bilo mogoče prilepiti v aktivno aplikacijo.",
     "pasteBlockedElevatedTitle": "Ni lepljenja v skrbniške aplikacije",
-    "pasteBlockedElevated": "Aktivna aplikacija teče s skrbniškimi pravicami, zato aplikacija Handy vanjo ne more lepiti. Prepis lahko kopirate iz zgodovine.",
+    "pasteBlockedElevated": "Aktivna aplikacija teče s skrbniškimi pravicami, zato aplikacija DanyWhere vanjo ne more lepiti. Prepis lahko kopirate iz zgodovine.",
     "postProcessFailedTitle": "Prilepljeno brez naknadne obdelave",
     "postProcessFailed": "Naknadna obdelava se ni dokončala, zato je bil prepis prilepljen nespremenjen.",
     "filePostProcessFailedTitle": "Prepisano brez naknadne obdelave",
@@ -1874,11 +1879,11 @@
   },
   "appLanguage": {
     "title": "Jezik aplikacije",
-    "description": "Spremenite jezik vmesnika aplikacije Handy"
+    "description": "Spremenite jezik vmesnika aplikacije DanyWhere"
   },
   "theme": {
     "title": "Tema aplikacije",
-    "description": "Izberite, ali naj tema aplikacije Handy sledi sistemu ali naj bo vedno svetla oz. temna",
+    "description": "Izberite, ali naj tema aplikacije DanyWhere sledi sistemu ali naj bo vedno svetla oz. temna",
     "options": {
       "system": "Sistemska",
       "light": "Svetla",

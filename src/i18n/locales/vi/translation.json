@@ -49,7 +49,7 @@
     "customModelDescription": "Không được hỗ trợ chính thức",
     "migration": {
       "title": "Các mô hình của bạn cần được cập nhật",
-      "description": "Handy hiện sử dụng loại mô hình mới hơn. Hãy tải phiên bản mới để tiếp tục chuyển đổi giọng nói. Các phiên bản cũ sẽ bị xóa.",
+      "description": "DanyWhere hiện sử dụng loại mô hình mới hơn. Hãy tải phiên bản mới để tiếp tục chuyển đổi giọng nói. Các phiên bản cũ sẽ bị xóa.",
       "replaces": "Thay thế {{name}}",
       "oldFormat": "Định dạng cũ",
       "failed": "Tải xuống thất bại",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "Micrô",
-        "why": "Để Handy nghe được bạn. Âm thanh được chuyển thành văn bản ngay trên máy tính này và không bao giờ được tải lên."
+        "why": "Để DanyWhere nghe được bạn. Âm thanh được chuyển thành văn bản ngay trên máy tính này và không bao giờ được tải lên."
       },
       "accessibility": {
         "skip": "Tiếp tục mà không có Trợ năng",
@@ -94,7 +94,7 @@
         "skipped": "Đã bỏ qua — chèn bản đọc chính tả bằng ⌃⇧V",
         "shortcutsReset": "Một số phím tắt cần Trợ năng và đã được đặt lại về mặc định.",
         "name": "Trợ năng",
-        "why": "Để phím tắt của bạn hoạt động trong mọi ứng dụng, và Handy có thể gõ văn bản vào nơi con trỏ của bạn đang đứng."
+        "why": "Để phím tắt của bạn hoạt động trong mọi ứng dụng, và DanyWhere có thể gõ văn bản vào nơi con trỏ của bạn đang đứng."
       },
       "errors": {
         "checkFailed": "Không thể kiểm tra quyền. Vui lòng thử lại.",
@@ -108,12 +108,12 @@
       "openSettings": "Mở cài đặt",
       "allowed": "Đã cho phép",
       "waiting": "Đang chờ",
-      "turnOnMac": "Bật Handy trong Cài đặt Hệ thống, rồi quay lại đây.",
+      "turnOnMac": "Bật DanyWhere trong Cài đặt Hệ thống, rồi quay lại đây.",
       "turnOnWindows": "Bật quyền truy cập micrô trong Cài đặt Windows, rồi quay lại đây.",
       "hintBoth": "Hãy cho phép cả hai để tiếp tục",
       "hintMicrophone": "Hãy cho phép micrô để tiếp tục",
       "welcomeBack": "Chào mừng bạn quay lại. Tiếp tục từ chỗ bạn đã dừng.",
-      "relaunch": "Phím tắt không phản hồi sau bước này? <relaunch>Khởi chạy lại Handy</relaunch> và bạn sẽ quay lại đúng chỗ này."
+      "relaunch": "Phím tắt không phản hồi sau bước này? <relaunch>Khởi chạy lại DanyWhere</relaunch> và bạn sẽ quay lại đúng chỗ này."
     },
     "insertDirectly": {
       "title": "Chèn trực tiếp",
@@ -132,11 +132,11 @@
       "title": "Nói thay vì gõ, trong mọi ứng dụng",
       "subtitle": "Chọn các ngôn ngữ bạn sẽ dùng để đọc chính tả",
       "languagesLabel": "Ngôn ngữ",
-      "noMatch": "Không có ngôn ngữ nào khớp với “{{query}}”. Các mô hình của Handy hỗ trợ khoảng 100 ngôn ngữ; còn nhiều ngôn ngữ khác trong cài đặt.",
+      "noMatch": "Không có ngôn ngữ nào khớp với “{{query}}”. Các mô hình của DanyWhere hỗ trợ khoảng 100 ngôn ngữ; còn nhiều ngôn ngữ khác trong cài đặt.",
       "appLanguage": "Ngôn ngữ ứng dụng",
       "menusIn": "Menu bằng <b>{{language}}</b>",
       "chinese": {
-        "question": "Bạn nói {{languages}}. Handy nên viết bằng chữ nào?",
+        "question": "Bạn nói {{languages}}. DanyWhere nên viết bằng chữ nào?",
         "label": "Chữ Hán",
         "zh-Hans": "Giản thể",
         "zh-Hant": "Đài Loan",
@@ -210,7 +210,7 @@
     },
     "try": {
       "title": "Thử xem nào!",
-      "subtitle": "Handy ở ngay góc màn hình để hướng dẫn bạn",
+      "subtitle": "DanyWhere ở ngay góc màn hình để hướng dẫn bạn",
       "noteLabel": "Ghi chú",
       "placeholder": "Ghi chú mới",
       "hold": "Giữ <keys/> và nói.",
@@ -238,14 +238,14 @@
     },
     "done": {
       "title": "Mọi thứ đã sẵn sàng",
-      "subMac": "Handy giờ đã ở trên thanh menu. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
-      "subTray": "Handy giờ đã ở trong khay hệ thống. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
+      "subMac": "DanyWhere giờ đã ở trên thanh menu. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
+      "subTray": "DanyWhere giờ đã ở trong khay hệ thống. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
       "hint": "Bạn có thể thay đổi những mục này sau trong Cài đặt",
       "highFiveLabel": "Đập tay",
-      "atLogin": "Khởi động Handy khi tôi đăng nhập",
+      "atLogin": "Khởi động DanyWhere khi tôi đăng nhập",
       "finish": "Xong",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "Sẵn sàng",
         "languages": "Ngôn ngữ",
         "model": "Mô hình giọng nói",
@@ -416,7 +416,7 @@
       "startShortcuts": "Phím tắt bắt đầu",
       "otherShortcuts": "Phím tắt khác",
       "shortcut": {
-        "title": "Phím tắt Handy",
+        "title": "Phím tắt DanyWhere",
         "description": "Cấu hình phím tắt để kích hoạt ghi âm chuyển đổi giọng nói thành văn bản",
         "loading": "Đang tải phím tắt...",
         "none": "Chưa cấu hình phím tắt",
@@ -466,7 +466,7 @@
       },
       "preferredLanguages": {
         "title": "Ngôn ngữ ưa thích",
-        "description": "Các ngôn ngữ bạn nói. Handy dùng chúng để đề xuất mô hình.",
+        "description": "Các ngôn ngữ bạn nói. DanyWhere dùng chúng để đề xuất mô hình.",
         "noMatch": "Không có ngôn ngữ nào khớp với “{{query}}”",
         "weak": "Chưa có mô hình nào nhận dạng tốt {{languages}}."
       },
@@ -530,7 +530,7 @@
       "linuxNotTaken": "Không được chiếm trên Linux: không có phím tắt bắt đầu hoặc phím tắt giữ nào có tổ hợp phím này.",
       "notTakenNever": "Xử lý sau đang đặt là “{{mode}}”: các phím tắt hướng dẫn không được chiếm. Hãy chọn cài đặt khác cho “{{setting}}” trong mục Nâng cao.",
       "notSetUp": "Xử lý sau chưa được thiết lập: sau phím tắt hướng dẫn, văn bản được chèn đúng như đã nghe, không kèm hướng dẫn, và một thông báo đề nghị thiết lập.",
-      "linuxNote": "Trên Linux, Handy không thể chiếm một tổ hợp phím chỉ trong lúc ghi, nên phím tắt hướng dẫn ở đó cần có cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi được nhấn trong lúc ghi, phím đó chuyển sang hướng dẫn.",
+      "linuxNote": "Trên Linux, DanyWhere không thể chiếm một tổ hợp phím chỉ trong lúc ghi, nên phím tắt hướng dẫn ở đó cần có cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi được nhấn trong lúc ghi, phím đó chuyển sang hướng dẫn.",
       "add": "Thêm phím tắt hướng dẫn",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt hướng dẫn mới",
       "refName": "Phím tắt hướng dẫn {{name}}",
@@ -680,21 +680,21 @@
         "fits": "Cho các ngôn ngữ của bạn",
         "untested": "Chưa kiểm thử"
       },
-      "untestedNote": "Chưa được kiểm thử với Handy. Chúng có thể chậm hơn hoặc mắc nhiều lỗi hơn.",
+      "untestedNote": "Chưa được kiểm thử với DanyWhere. Chúng có thể chậm hơn hoặc mắc nhiều lỗi hơn.",
       "untestedHidden_zero": "{{count}} mô hình khác chưa được tinh chỉnh cho việc đọc chính tả. Hãy tìm kiếm để thấy chúng.",
       "untestedHidden_one": "{{count}} mô hình khác chưa được tinh chỉnh cho việc đọc chính tả. Hãy tìm kiếm để thấy nó.",
       "untestedHidden_two": "{{count}} mô hình khác chưa được tinh chỉnh cho việc đọc chính tả. Hãy tìm kiếm để thấy chúng.",
       "untestedHidden_few": "{{count}} mô hình khác chưa được tinh chỉnh cho việc đọc chính tả. Hãy tìm kiếm để thấy chúng.",
       "untestedHidden_many": "{{count}} mô hình khác chưa được tinh chỉnh cho việc đọc chính tả. Hãy tìm kiếm để thấy chúng.",
       "untestedHidden_other": "{{count}} mô hình khác chưa được tinh chỉnh cho việc đọc chính tả. Hãy tìm kiếm để thấy chúng.",
-      "emptyYours": "Chưa có mô hình nào. Hãy chọn một mô hình bên dưới: nó sẽ được tải xuống, rồi Handy sẽ dùng nó.",
+      "emptyYours": "Chưa có mô hình nào. Hãy chọn một mô hình bên dưới: nó sẽ được tải xuống, rồi DanyWhere sẽ dùng nó.",
       "showMore": "Hiển thị thêm {{count}}",
       "showFewer": "Hiển thị ít hơn",
       "download": "Tải xuống và dùng",
       "downloadingThenUse": "{{percent}}% của {{total}}, rồi tự chuyển sang",
       "loading": "Đang tải…",
       "deleteAsk": "Xóa {{name}}? Việc này giải phóng {{size}}.",
-      "deleteAskActive": "Xóa {{name}}? Handy không thể chuyển đổi giọng nói cho đến khi bạn chọn mô hình khác.",
+      "deleteAskActive": "Xóa {{name}}? DanyWhere không thể chuyển đổi giọng nói cho đến khi bạn chọn mô hình khác.",
       "cancel": "Hủy",
       "deleteModel": "Xóa {{name}}",
       "cancelDownload": "Dừng tải xuống {{name}}",
@@ -708,14 +708,14 @@
         "marks": "? chưa được đo. — không nghe được ngôn ngữ đó."
       },
       "retiredNotice": {
-        "title": "Các mô hình cũ không còn hoạt động với Handy",
+        "title": "Các mô hình cũ không còn hoạt động với DanyWhere",
         "description": "Chúng đang chiếm {{size}} trên máy tính của bạn.",
         "delete": "Xóa mô hình",
         "deleteFailed": "Không thể xóa một số mô hình cũ. Hãy kiểm tra nhật ký để biết chi tiết."
       },
       "rescan": {
         "label": "Quét lại",
-        "tooltip": "Quét lại các mô hình được thêm vào thư mục mô hình hoặc bộ nhớ đệm Hugging Face bên ngoài Handy"
+        "tooltip": "Quét lại các mô hình được thêm vào thư mục mô hình hoặc bộ nhớ đệm Hugging Face bên ngoài DanyWhere"
       }
     },
     "languages": {
@@ -790,11 +790,11 @@
       },
       "autostart": {
         "label": "Khởi động cùng hệ thống",
-        "description": "Tự động khởi động Handy khi bạn đăng nhập vào máy tính."
+        "description": "Tự động khởi động DanyWhere khi bạn đăng nhập vào máy tính."
       },
       "showTrayIcon": {
         "label": "Hiển thị biểu tượng khay",
-        "description": "Hiển thị biểu tượng Handy trong khay hệ thống."
+        "description": "Hiển thị biểu tượng DanyWhere trong khay hệ thống."
       },
       "overlay": {
         "style": {
@@ -817,8 +817,8 @@
       },
       "pasteMethod": {
         "title": "Phương thức dán",
-        "description": "Cách một bản đọc chính tả đã xong đến được ứng dụng phía trước. Bảng nhớ tạm (Ctrl+V): Handy đặt văn bản vào bảng nhớ tạm và nhấn Ctrl+V giúp bạn; Ctrl+Shift+V và Shift+Insert làm điều tương tự bằng các phím đó, ví dụ cho terminal. Trực tiếp: gõ văn bản qua đầu vào hệ thống. Script bên ngoài (chỉ Linux): chuyển văn bản cho script của bạn. Không có: Handy không chèn gì; văn bản nằm trong lịch sử và, tùy theo Xử lý Clipboard, trong bảng nhớ tạm. Dán bản chép gần nhất cũng chèn theo cách đó; với Không có, nó đặt văn bản vào bảng nhớ tạm.",
-        "descriptionMacos": "Cách một bản đọc chính tả đã xong đến được ứng dụng phía trước. Bảng nhớ tạm (Cmd+V): Handy đặt văn bản vào bảng nhớ tạm và nhấn ⌘V giúp bạn; việc này cần Trợ năng. Không có: Handy không chèn gì; văn bản nằm trong lịch sử và, tùy theo Xử lý Clipboard, trong bảng nhớ tạm. Dán bản chép gần nhất cũng chèn theo cách đó; với Không có, nó đặt văn bản vào bảng nhớ tạm. Khi không có Trợ năng, thay vào đó một dịch vụ của macOS sẽ chèn bản đọc.",
+        "description": "Cách một bản đọc chính tả đã xong đến được ứng dụng phía trước. Bảng nhớ tạm (Ctrl+V): DanyWhere đặt văn bản vào bảng nhớ tạm và nhấn Ctrl+V giúp bạn; Ctrl+Shift+V và Shift+Insert làm điều tương tự bằng các phím đó, ví dụ cho terminal. Trực tiếp: gõ văn bản qua đầu vào hệ thống. Script bên ngoài (chỉ Linux): chuyển văn bản cho script của bạn. Không có: DanyWhere không chèn gì; văn bản nằm trong lịch sử và, tùy theo Xử lý Clipboard, trong bảng nhớ tạm. Dán bản chép gần nhất cũng chèn theo cách đó; với Không có, nó đặt văn bản vào bảng nhớ tạm.",
+        "descriptionMacos": "Cách một bản đọc chính tả đã xong đến được ứng dụng phía trước. Bảng nhớ tạm (Cmd+V): DanyWhere đặt văn bản vào bảng nhớ tạm và nhấn ⌘V giúp bạn; việc này cần Trợ năng. Không có: DanyWhere không chèn gì; văn bản nằm trong lịch sử và, tùy theo Xử lý Clipboard, trong bảng nhớ tạm. Dán bản chép gần nhất cũng chèn theo cách đó; với Không có, nó đặt văn bản vào bảng nhớ tạm. Khi không có Trợ năng, thay vào đó một dịch vụ của macOS sẽ chèn bản đọc.",
         "options": {
           "clipboard": "Bảng nhớ tạm ({{keys}})",
           "clipboardCtrlShiftV": "Bảng nhớ tạm (Ctrl+Shift+V)",
@@ -1104,9 +1104,9 @@
         "excludedApps": "Ứng dụng bị loại trừ",
         "excludedAppsDescription": "Cửa sổ của các ứng dụng này không bao giờ được ghi nhận, nên các lần đọc chính tả trong đó không bao giờ làm ngữ cảnh. Mỗi dòng một ứng dụng: tên hoặc bundle ID (Windows: tên chương trình).",
         "windowTitles": "Tiêu đề cửa sổ",
-        "windowTitlesAvailable": "Handy đọc tiêu đề của cửa sổ bạn đang đọc chính tả vào.",
-        "windowTitlesUnsupported": "Handy chưa biết tiêu đề cửa sổ trên hệ thống này, nên ở đây không có ngữ cảnh.",
-        "windowTitlesAutomation": "Không có Trợ năng, Handy có thể hỏi các ứng dụng này tiêu đề cửa sổ. macOS hỏi bạn một lần cho mỗi ứng dụng; Handy chỉ đọc tiêu đề.",
+        "windowTitlesAvailable": "DanyWhere đọc tiêu đề của cửa sổ bạn đang đọc chính tả vào.",
+        "windowTitlesUnsupported": "DanyWhere chưa biết tiêu đề cửa sổ trên hệ thống này, nên ở đây không có ngữ cảnh.",
+        "windowTitlesAutomation": "Không có Trợ năng, DanyWhere có thể hỏi các ứng dụng này tiêu đề cửa sổ. macOS hỏi bạn một lần cho mỗi ứng dụng; DanyWhere chỉ đọc tiêu đề.",
         "windowTitlesOtherApps": "Các ứng dụng khác không cho biết tiêu đề khi không có Trợ năng; các lần đọc chính tả ở đó không có ngữ cảnh.",
         "windowTitlesNotRunning": "Đã cài đặt, không chạy",
         "allow": "Cho phép…",
@@ -1492,8 +1492,8 @@
       },
       "updateChecks": {
         "label": "Kiểm tra cập nhật",
-        "description": "Tự động kiểm tra phiên bản mới của Handy",
-        "lockedDescription": "Đã bị vô hiệu hóa bởi cấu hình hệ thống (HANDY_DISABLE_UPDATER)"
+        "description": "Tự động kiểm tra phiên bản mới của DanyWhere",
+        "lockedDescription": "Đã bị vô hiệu hóa bởi cấu hình hệ thống (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Xem trước điểm mới",
@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Triển khai bàn phím",
         "description": "Chọn hệ thống xử lý phím tắt.",
+        "options": {
+          "systemShortcuts": "Phím tắt của hệ thống",
+          "readKeyboard": "Đọc bàn phím trực tiếp",
+          "none": "Không có"
+        },
         "bindingsReset": "Các phím tắt không tương thích và đã được đặt lại về mặc định"
       },
       "pasteDelay": {
@@ -1611,7 +1616,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Chẩn đoán bàn phím",
-        "description": "Kiểm tra xem các sự kiện bàn phím có đến được Handy hay không. Chỉ số lượng sự kiện được ghi lại — không bao giờ ghi lại bạn bấm phím nào.",
+        "description": "Kiểm tra xem các sự kiện bàn phím có đến được DanyWhere hay không. Chỉ số lượng sự kiện được ghi lại — không bao giờ ghi lại bạn bấm phím nào.",
         "run": "Chạy chẩn đoán 10 giây",
         "running": "Đang lắng nghe… hãy bấm phím tắt của bạn vài lần (ví dụ: Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -1625,7 +1630,7 @@
         "mouse": "Chuột",
         "verdictBlocked": "Secure Input đang chặn các sự kiện phím — phím tắt có chứa phím thường không thể hoạt động cho đến khi vấn đề này được xử lý.",
         "verdictSuspicious": "Có sự kiện phím bổ trợ nhưng không có sự kiện phím nào — thứ gì đó đang chặn phím dù Secure Input báo là đang tắt. Vui lòng báo cáo việc này trên GitHub.",
-        "verdictOk": "Các sự kiện phím đang đến Handy bình thường.",
+        "verdictOk": "Các sự kiện phím đang đến DanyWhere bình thường.",
         "verdictNoEvents": "Không ghi nhận sự kiện nào — bạn có bấm phím nào trong lúc kiểm tra không?",
         "failed": "Chẩn đoán thất bại: {{error}}"
       }
@@ -1634,11 +1639,11 @@
       "title": "Giới thiệu",
       "version": {
         "title": "Phiên bản",
-        "description": "Phiên bản hiện tại của Handy"
+        "description": "Phiên bản hiện tại của DanyWhere"
       },
       "appDataDirectory": {
         "title": "Thư mục dữ liệu ứng dụng",
-        "description": "Vị trí Handy lưu trữ dữ liệu"
+        "description": "Vị trí DanyWhere lưu trữ dữ liệu"
       },
       "sourceCode": {
         "title": "Mã nguồn",
@@ -1665,12 +1670,12 @@
         "ggml": {
           "title": "ggml",
           "description": "Suy luận hiệu suất cao của mô hình nhận dạng giọng nói tự động Whisper của OpenAI",
-          "details": "Handy sử dụng ggml để xử lý chuyển đổi giọng nói thành văn bản nhanh, cục bộ. Cảm ơn công việc tuyệt vời của Georgi Gerganov và các cộng tác viên."
+          "details": "DanyWhere sử dụng ggml để xử lý chuyển đổi giọng nói thành văn bản nhanh, cục bộ. Cảm ơn công việc tuyệt vời của Georgi Gerganov và các cộng tác viên."
         }
       },
       "whatsNewUpdates": {
         "label": "Hiển thị điểm mới",
-        "description": "Hiển thị ghi chú phát hành sau khi Handy cập nhật"
+        "description": "Hiển thị ghi chú phát hành sau khi DanyWhere cập nhật"
       }
     },
     "profileView": {
@@ -1772,7 +1777,7 @@
     "portableUpdateBrowseButton": "Mở GitHub Releases"
   },
   "whatsNew": {
-    "title": "Điểm mới trong Handy v{{version}}"
+    "title": "Điểm mới trong DanyWhere v{{version}}"
   },
   "common": {
     "playbackPosition": "Vị trí phát",
@@ -1800,7 +1805,7 @@
     "microphoneSilentTitle": "Micrô không có âm thanh",
     "microphoneSilent": "Micrô chỉ gửi về khoảng lặng. Hãy kiểm tra xem micrô có bị tắt tiếng không, hoặc chọn micrô khác trong Cài đặt.",
     "recordingFailedTitle": "Không thể bắt đầu ghi âm",
-    "modelLoadFailed": "Handy không thể tải mô hình này. Hãy thử lại hoặc chọn mô hình khác.",
+    "modelLoadFailed": "DanyWhere không thể tải mô hình này. Hãy thử lại hoặc chọn mô hình khác.",
     "modelLoadFailedTitle": "Không thể tải mô hình",
     "noModelSelected": "Tải xuống hoặc chọn một mô hình trong Cài đặt > Mô hình.",
     "noModelSelectedTitle": "Chưa chọn mô hình",
@@ -1808,7 +1813,7 @@
     "pasteFailedTitle": "Không thể dán văn bản",
     "pasteFailed": "Không thể dán văn bản vào ứng dụng đang hoạt động.",
     "pasteBlockedElevatedTitle": "Không thể dán vào ứng dụng admin",
-    "pasteBlockedElevated": "Ứng dụng đang hoạt động chạy với quyền quản trị viên nên Handy không thể dán vào đó. Bạn có thể sao chép bản chép lời từ Lịch sử.",
+    "pasteBlockedElevated": "Ứng dụng đang hoạt động chạy với quyền quản trị viên nên DanyWhere không thể dán vào đó. Bạn có thể sao chép bản chép lời từ Lịch sử.",
     "postProcessFailedTitle": "Đã dán không qua xử lý sau",
     "postProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được dán nguyên trạng.",
     "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
@@ -1874,11 +1879,11 @@
   },
   "appLanguage": {
     "title": "Ngôn ngữ ứng dụng",
-    "description": "Thay đổi ngôn ngữ giao diện của Handy"
+    "description": "Thay đổi ngôn ngữ giao diện của DanyWhere"
   },
   "theme": {
     "title": "Giao diện ứng dụng",
-    "description": "Chọn xem Handy theo chủ đề hệ thống hay giữ ở chế độ sáng hoặc tối",
+    "description": "Chọn xem DanyWhere theo chủ đề hệ thống hay giữ ở chế độ sáng hoặc tối",
     "options": {
       "system": "Hệ thống",
       "light": "Sáng",

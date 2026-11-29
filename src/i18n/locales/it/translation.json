@@ -49,7 +49,7 @@
     "customModelDescription": "Non ufficialmente supportato",
     "migration": {
       "title": "I tuoi modelli devono essere aggiornati",
-      "description": "Handy ora usa un nuovo tipo di modello. Scarica la nuova versione per continuare a trascrivere. Le versioni precedenti verranno rimosse.",
+      "description": "DanyWhere ora usa un nuovo tipo di modello. Scarica la nuova versione per continuare a trascrivere. Le versioni precedenti verranno rimosse.",
       "replaces": "Sostituisce {{name}}",
       "oldFormat": "Formato precedente",
       "failed": "Download non riuscito",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "Microfono",
-        "why": "Così Handy può sentirti. L'audio viene trasformato in testo su questo computer e non viene mai caricato online."
+        "why": "Così DanyWhere può sentirti. L'audio viene trasformato in testo su questo computer e non viene mai caricato online."
       },
       "accessibility": {
         "skip": "Continua senza Accessibilità",
@@ -94,7 +94,7 @@
         "skipped": "Saltato — inserisci le dettature con ⌃⇧V",
         "shortcutsReset": "Alcune scorciatoie richiedono l'Accessibilità e sono state ripristinate ai valori predefiniti.",
         "name": "Accessibilità",
-        "why": "Così la tua scorciatoia funziona in ogni app e Handy può scrivere il testo dove si trova il cursore."
+        "why": "Così la tua scorciatoia funziona in ogni app e DanyWhere può scrivere il testo dove si trova il cursore."
       },
       "errors": {
         "checkFailed": "Impossibile verificare i permessi. Riprova.",
@@ -108,12 +108,12 @@
       "openSettings": "Apri le impostazioni",
       "allowed": "Consentito",
       "waiting": "In attesa",
-      "turnOnMac": "Attiva Handy in Impostazioni di Sistema, poi torna qui.",
+      "turnOnMac": "Attiva DanyWhere in Impostazioni di Sistema, poi torna qui.",
       "turnOnWindows": "Attiva l'accesso al microfono in Impostazioni di Windows, poi torna qui.",
       "hintBoth": "Consenti entrambi per continuare",
       "hintMicrophone": "Consenti il microfono per continuare",
       "welcomeBack": "Bentornato. Riprendiamo da dove eri rimasto.",
-      "relaunch": "La scorciatoia non risponde dopo questo passaggio? <relaunch>Riavvia Handy</relaunch> e tornerai subito qui."
+      "relaunch": "La scorciatoia non risponde dopo questo passaggio? <relaunch>Riavvia DanyWhere</relaunch> e tornerai subito qui."
     },
     "insertDirectly": {
       "title": "Inserisci direttamente",
@@ -132,11 +132,11 @@
       "title": "Parla invece di scrivere, in qualsiasi app",
       "subtitle": "Scegli le lingue in cui detterai",
       "languagesLabel": "Lingue",
-      "noMatch": "Nessuna lingua corrisponde a «{{query}}». I modelli di Handy coprono circa 100 lingue; altre sono nelle impostazioni.",
+      "noMatch": "Nessuna lingua corrisponde a «{{query}}». I modelli di DanyWhere coprono circa 100 lingue; altre sono nelle impostazioni.",
       "appLanguage": "Lingua dell'app",
       "menusIn": "Menu in <b>{{language}}</b>",
       "chinese": {
-        "question": "Parli {{languages}}. Quali caratteri deve scrivere Handy?",
+        "question": "Parli {{languages}}. Quali caratteri deve scrivere DanyWhere?",
         "label": "Caratteri cinesi",
         "zh-Hans": "Semplificato",
         "zh-Hant": "Taiwan",
@@ -210,7 +210,7 @@
     },
     "try": {
       "title": "Provaci!",
-      "subtitle": "Handy è nell'angolo per guidarti passo passo",
+      "subtitle": "DanyWhere è nell'angolo per guidarti passo passo",
       "noteLabel": "Nota",
       "placeholder": "Nuova nota",
       "hold": "Tieni premuto <keys/> e parla.",
@@ -238,14 +238,14 @@
     },
     "done": {
       "title": "È tutto pronto",
-      "subMac": "Handy ora è nella barra dei menu. Tieni premuto o tocca <keys/> in qualsiasi app per parlare.",
-      "subTray": "Handy ora è nell'area di notifica. Tieni premuto o tocca <keys/> in qualsiasi app per parlare.",
+      "subMac": "DanyWhere ora è nella barra dei menu. Tieni premuto o tocca <keys/> in qualsiasi app per parlare.",
+      "subTray": "DanyWhere ora è nell'area di notifica. Tieni premuto o tocca <keys/> in qualsiasi app per parlare.",
       "hint": "Puoi cambiare queste scelte più tardi nelle Impostazioni",
       "highFiveLabel": "Batti il cinque",
-      "atLogin": "Avvia Handy quando accedo",
+      "atLogin": "Avvia DanyWhere quando accedo",
       "finish": "Fatto",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "Pronto",
         "languages": "Lingue",
         "model": "Modello vocale",
@@ -416,7 +416,7 @@
       "startShortcuts": "Scorciatoie di avvio",
       "otherShortcuts": "Altre scorciatoie",
       "shortcut": {
-        "title": "Scorciatoie di Handy",
+        "title": "Scorciatoie di DanyWhere",
         "description": "Configura le scorciatoie per attivare la trascrizione vocale",
         "loading": "Caricamento delle scorciatoie...",
         "none": "Nessuna scorciatoia configurata",
@@ -466,7 +466,7 @@
       },
       "preferredLanguages": {
         "title": "Lingue preferite",
-        "description": "Le lingue che parli. Handy le usa per consigliare i modelli.",
+        "description": "Le lingue che parli. DanyWhere le usa per consigliare i modelli.",
         "noMatch": "Nessuna lingua corrisponde a «{{query}}»",
         "weak": "Nessun modello riconosce ancora bene {{languages}}."
       },
@@ -530,7 +530,7 @@
       "linuxNotTaken": "Non occupata su Linux: nessuna scorciatoia di avvio o da tenere premuta ha questa combinazione.",
       "notTakenNever": "La post-elaborazione è impostata su «{{mode}}»: le scorciatoie di istruzione non sono occupate. Scegli un'altra impostazione per «{{setting}}» in Avanzate.",
       "notSetUp": "La post-elaborazione non è ancora configurata: dopo una scorciatoia di istruzione il testo viene inserito così come è stato sentito, senza l'istruzione, e un avviso propone di configurarla.",
-      "linuxNote": "Su Linux Handy non può occupare una combinazione solo durante una registrazione, quindi una scorciatoia di istruzione ha bisogno della combinazione di una scorciatoia di avvio o da tenere premuta: premuta durante una registrazione, quella passa all'istruzione.",
+      "linuxNote": "Su Linux DanyWhere non può occupare una combinazione solo durante una registrazione, quindi una scorciatoia di istruzione ha bisogno della combinazione di una scorciatoia di avvio o da tenere premuta: premuta durante una registrazione, quella passa all'istruzione.",
       "add": "Aggiungi scorciatoia di istruzione",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia di istruzione",
       "refName": "Scorciatoia di istruzione {{name}}",
@@ -680,21 +680,21 @@
         "fits": "Per le tue lingue",
         "untested": "Non testati"
       },
-      "untestedNote": "Non testati con Handy. Potrebbero essere più lenti o commettere più errori.",
+      "untestedNote": "Non testati con DanyWhere. Potrebbero essere più lenti o commettere più errori.",
       "untestedHidden_zero": "Altri {{count}} modelli non sono ottimizzati per la dettatura. Cerca per trovarne uno.",
       "untestedHidden_one": "Un altro modello ({{count}}) non è ottimizzato per la dettatura. Cercalo per trovarlo.",
       "untestedHidden_two": "Altri {{count}} modelli non sono ottimizzati per la dettatura. Cerca per trovarne uno.",
       "untestedHidden_few": "Altri {{count}} modelli non sono ottimizzati per la dettatura. Cerca per trovarne uno.",
       "untestedHidden_many": "Altri {{count}} modelli non sono ottimizzati per la dettatura. Cerca per trovarne uno.",
       "untestedHidden_other": "Altri {{count}} modelli non sono ottimizzati per la dettatura. Cerca per trovarne uno.",
-      "emptyYours": "Ancora nessun modello. Scegline uno qui sotto: si scarica e poi Handy lo usa.",
+      "emptyYours": "Ancora nessun modello. Scegline uno qui sotto: si scarica e poi DanyWhere lo usa.",
       "showMore": "Mostra altri {{count}}",
       "showFewer": "Mostra meno",
       "download": "Scarica e usa",
       "downloadingThenUse": "{{percent}}% di {{total}}, poi passa al modello",
       "loading": "Caricamento…",
       "deleteAsk": "Eliminare {{name}}? Libera {{size}}.",
-      "deleteAskActive": "Eliminare {{name}}? Handy non potrà trascrivere finché non ne scegli un altro.",
+      "deleteAskActive": "Eliminare {{name}}? DanyWhere non potrà trascrivere finché non ne scegli un altro.",
       "cancel": "Annulla",
       "deleteModel": "Elimina {{name}}",
       "cancelDownload": "Interrompi il download di {{name}}",
@@ -708,14 +708,14 @@
         "marks": "? non è ancora stato misurato. — non riconosce quella lingua."
       },
       "retiredNotice": {
-        "title": "I modelli precedenti non funzionano più con Handy",
+        "title": "I modelli precedenti non funzionano più con DanyWhere",
         "description": "Occupano {{size}} sul tuo computer.",
         "delete": "Elimina modelli",
         "deleteFailed": "Non è stato possibile eliminare alcuni modelli precedenti. Controlla il log per i dettagli."
       },
       "rescan": {
         "label": "Riscansiona",
-        "tooltip": "Riscansiona per trovare modelli aggiunti alla cartella dei modelli o alla cache di Hugging Face al di fuori di Handy"
+        "tooltip": "Riscansiona per trovare modelli aggiunti alla cartella dei modelli o alla cache di Hugging Face al di fuori di DanyWhere"
       }
     },
     "languages": {
@@ -790,11 +790,11 @@
       },
       "autostart": {
         "label": "Avvia all'Accensione",
-        "description": "Avvia Handy automaticamente quando accedi al computer."
+        "description": "Avvia DanyWhere automaticamente quando accedi al computer."
       },
       "showTrayIcon": {
         "label": "Mostra icona nella barra di sistema",
-        "description": "Mostra l'icona di Handy nella barra di sistema."
+        "description": "Mostra l'icona di DanyWhere nella barra di sistema."
       },
       "overlay": {
         "style": {
@@ -817,8 +817,8 @@
       },
       "pasteMethod": {
         "title": "Metodo di Incollaggio",
-        "description": "Come una dettatura finita arriva nell'app in primo piano. Appunti (Ctrl+V): Handy mette il testo negli appunti e preme Ctrl+V per te; Ctrl+Shift+V e Shift+Insert fanno lo stesso con questi tasti, ad esempio per i terminali. Diretto: digita il testo tramite l'input di sistema. Script esterno (solo Linux): passa il testo al tuo script. Nessuno: Handy non inserisce nulla; il testo è nella cronologia e, secondo «Gestione Appunti», negli appunti. «Incolla l'ultima trascrizione» inserisce allo stesso modo; con «Nessuno» mette il testo negli appunti.",
-        "descriptionMacos": "Come una dettatura finita arriva nell'app in primo piano. Appunti (Cmd+V): Handy mette il testo negli appunti e preme ⌘V per te; serve l'Accessibilità. Nessuno: Handy non inserisce nulla; il testo è nella cronologia e, secondo «Gestione Appunti», negli appunti. «Incolla l'ultima trascrizione» inserisce allo stesso modo; con «Nessuno» mette il testo negli appunti. Senza Accessibilità, al suo posto un servizio di macOS inserisce la dettatura.",
+        "description": "Come una dettatura finita arriva nell'app in primo piano. Appunti (Ctrl+V): DanyWhere mette il testo negli appunti e preme Ctrl+V per te; Ctrl+Shift+V e Shift+Insert fanno lo stesso con questi tasti, ad esempio per i terminali. Diretto: digita il testo tramite l'input di sistema. Script esterno (solo Linux): passa il testo al tuo script. Nessuno: DanyWhere non inserisce nulla; il testo è nella cronologia e, secondo «Gestione Appunti», negli appunti. «Incolla l'ultima trascrizione» inserisce allo stesso modo; con «Nessuno» mette il testo negli appunti.",
+        "descriptionMacos": "Come una dettatura finita arriva nell'app in primo piano. Appunti (Cmd+V): DanyWhere mette il testo negli appunti e preme ⌘V per te; serve l'Accessibilità. Nessuno: DanyWhere non inserisce nulla; il testo è nella cronologia e, secondo «Gestione Appunti», negli appunti. «Incolla l'ultima trascrizione» inserisce allo stesso modo; con «Nessuno» mette il testo negli appunti. Senza Accessibilità, al suo posto un servizio di macOS inserisce la dettatura.",
         "options": {
           "clipboard": "Appunti ({{keys}})",
           "clipboardCtrlShiftV": "Appunti (Ctrl+Shift+V)",
@@ -1104,9 +1104,9 @@
         "excludedApps": "App escluse",
         "excludedAppsDescription": "Le finestre di queste app non vengono mai rilevate, quindi le loro dettature non servono mai da contesto. Un'app per riga: il suo nome o l'ID del bundle (Windows: il nome del programma).",
         "windowTitles": "Titoli delle finestre",
-        "windowTitlesAvailable": "Handy legge il titolo della finestra in cui detti.",
-        "windowTitlesUnsupported": "Handy non conosce ancora i titoli delle finestre su questo sistema, quindi qui non c'è contesto.",
-        "windowTitlesAutomation": "Senza Accessibilità, Handy può chiedere a queste app il titolo della finestra. macOS te lo chiede una volta per app; Handy legge solo il titolo.",
+        "windowTitlesAvailable": "DanyWhere legge il titolo della finestra in cui detti.",
+        "windowTitlesUnsupported": "DanyWhere non conosce ancora i titoli delle finestre su questo sistema, quindi qui non c'è contesto.",
+        "windowTitlesAutomation": "Senza Accessibilità, DanyWhere può chiedere a queste app il titolo della finestra. macOS te lo chiede una volta per app; DanyWhere legge solo il titolo.",
         "windowTitlesOtherApps": "Le altre app non danno un titolo senza Accessibilità; le dettature lì non hanno contesto.",
         "windowTitlesNotRunning": "Installate, non in esecuzione",
         "allow": "Consenti…",
@@ -1492,8 +1492,8 @@
       },
       "updateChecks": {
         "label": "Controlla aggiornamenti",
-        "description": "Controlla automaticamente la disponibilità di nuove versioni di Handy",
-        "lockedDescription": "Disabilitato dalla configurazione di sistema (HANDY_DISABLE_UPDATER)"
+        "description": "Controlla automaticamente la disponibilità di nuove versioni di DanyWhere",
+        "lockedDescription": "Disabilitato dalla configurazione di sistema (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Anteprima delle novità",
@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Implementazione tastiera",
         "description": "Scegli il backend per le scorciatoie da tastiera.",
+        "options": {
+          "systemShortcuts": "Scorciatoie di sistema",
+          "readKeyboard": "Leggi la tastiera direttamente",
+          "none": "Nessuna"
+        },
         "bindingsReset": "Le scorciatoie da tastiera erano incompatibili e sono state ripristinate ai valori predefiniti"
       },
       "pasteDelay": {
@@ -1611,7 +1616,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Diagnostica tastiera",
-        "description": "Verifica se gli eventi della tastiera arrivano a Handy. Viene registrato solo il numero di eventi, mai quali tasti premi.",
+        "description": "Verifica se gli eventi della tastiera arrivano a DanyWhere. Viene registrato solo il numero di eventi, mai quali tasti premi.",
         "run": "Esegui diagnostica di 10 s",
         "running": "In ascolto… premi la tua scorciatoia alcune volte (ad es. Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -1625,7 +1630,7 @@
         "mouse": "Mouse",
         "verdictBlocked": "Secure Input sta bloccando gli eventi dei tasti: le scorciatoie che includono un tasto normale non possono funzionare finché non viene risolto.",
         "verdictSuspicious": "Sono arrivati eventi dei modificatori ma nessun evento dei tasti: qualcosa sta sopprimendo i tasti anche se Secure Input risulta disabilitato. Segnalalo su GitHub.",
-        "verdictOk": "Gli eventi dei tasti arrivano a Handy normalmente.",
+        "verdictOk": "Gli eventi dei tasti arrivano a DanyWhere normalmente.",
         "verdictNoEvents": "Nessun evento rilevato: hai premuto qualche tasto durante il test?",
         "failed": "Diagnostica non riuscita: {{error}}"
       }
@@ -1634,11 +1639,11 @@
       "title": "Informazioni",
       "version": {
         "title": "Versione",
-        "description": "Versione attuale di Handy"
+        "description": "Versione attuale di DanyWhere"
       },
       "appDataDirectory": {
         "title": "Cartella Dati App",
-        "description": "Cartella in cui Handy salva i dati"
+        "description": "Cartella in cui DanyWhere salva i dati"
       },
       "sourceCode": {
         "title": "Codice Sorgente",
@@ -1665,12 +1670,12 @@
         "ggml": {
           "title": "ggml",
           "description": "Inferenza ad alte prestazioni del modello di riconoscimento vocale automatico Whisper di OpenAI",
-          "details": "Handy usa ggml per il riconoscimento vocale veloce in locale. Grazie a Georgi Gerganov e collaboratori per il fantastico lavoro."
+          "details": "DanyWhere usa ggml per il riconoscimento vocale veloce in locale. Grazie a Georgi Gerganov e collaboratori per il fantastico lavoro."
         }
       },
       "whatsNewUpdates": {
         "label": "Mostra novità",
-        "description": "Mostra le note di rilascio dopo gli aggiornamenti di Handy"
+        "description": "Mostra le note di rilascio dopo gli aggiornamenti di DanyWhere"
       }
     },
     "profileView": {
@@ -1772,7 +1777,7 @@
     "portableUpdateBrowseButton": "Apri i rilasci su GitHub"
   },
   "whatsNew": {
-    "title": "Novità in Handy v{{version}}"
+    "title": "Novità in DanyWhere v{{version}}"
   },
   "common": {
     "playbackPosition": "Posizione di riproduzione",
@@ -1800,7 +1805,7 @@
     "microphoneSilentTitle": "Il microfono è muto",
     "microphoneSilent": "Il microfono ha inviato solo silenzio. Verifica che non sia disattivato o scegli un altro microfono in Impostazioni.",
     "recordingFailedTitle": "Impossibile avviare la registrazione",
-    "modelLoadFailed": "Handy non è riuscito a caricare questo modello. Riprova o scegline un altro.",
+    "modelLoadFailed": "DanyWhere non è riuscito a caricare questo modello. Riprova o scegline un altro.",
     "modelLoadFailedTitle": "Impossibile caricare il modello",
     "noModelSelected": "Scarica o scegli un modello in Impostazioni > Modelli.",
     "noModelSelectedTitle": "Nessun modello selezionato",
@@ -1808,7 +1813,7 @@
     "pasteFailedTitle": "Impossibile incollare il testo",
     "pasteFailed": "Non è stato possibile incollare il testo nell'applicazione attiva.",
     "pasteBlockedElevatedTitle": "Impossibile incollare in app admin",
-    "pasteBlockedElevated": "L'applicazione attiva è in esecuzione come amministratore, quindi Handy non può incollarvi il testo. Puoi copiare la trascrizione da Cronologia.",
+    "pasteBlockedElevated": "L'applicazione attiva è in esecuzione come amministratore, quindi DanyWhere non può incollarvi il testo. Puoi copiare la trascrizione da Cronologia.",
     "postProcessFailedTitle": "Incollato senza post-elaborazione",
     "postProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata incollata così com'è.",
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
@@ -1874,11 +1879,11 @@
   },
   "appLanguage": {
     "title": "Lingua Applicazione",
-    "description": "Cambia la lingua dell'interfaccia di Handy"
+    "description": "Cambia la lingua dell'interfaccia di DanyWhere"
   },
   "theme": {
     "title": "Tema dell'applicazione",
-    "description": "Scegli se Handy segue il tema di sistema o resta chiaro o scuro",
+    "description": "Scegli se DanyWhere segue il tema di sistema o resta chiaro o scuro",
     "options": {
       "system": "Sistema",
       "light": "Chiaro",

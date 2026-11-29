@@ -73,8 +73,8 @@ The factory shortcuts of a new installation, for reference (English names; since
 | --------------------- | ------------------------------------------ | ---------------------------- | ------------------------------------ |
 | Start Shortcuts       | ⌃ Space                                    | Ctrl+Space                   | Ctrl+Alt+Space                       |
 | Hold Shortcuts        | ⌃ Space (a space), ⌃⇧ Space (nothing)      | Ctrl+Space, Ctrl+Shift+Space | Ctrl+Alt+Space, Ctrl+Alt+Shift+Space |
-| Instruction Shortcuts | ⇥ (a space)                                | Tab                          | (none, not on Linux)                 |
-| End Shortcuts         | six: ⌃ Space, ⌃⇧ Space, ⌥↩, ⌥⇧↩, ↩, ⇧↩ | Ctrl+Space, Ctrl+Shift+Space | Ctrl+Alt+Space, Ctrl+Alt+Shift+Space |
+| Instruction Shortcuts | ⇥ (a space)                                | Tab                          | Ctrl+Alt+Shift+Space                 |
+| End Shortcuts         | six: ⌃ Space, ⌃⇧ Space, ⌥↩, ⌥⇧↩, ↩, ⇧↩ | Ctrl+Space, Ctrl+Shift+Space | Ctrl+Alt+Space                       |
 | Post Processing       | With Instruction Shortcut                  | With Instruction Shortcut    | With Instruction Shortcut            |
 | Paste Last Transcript | ⌃⇧V                                        | Alt+Shift+V                  | Alt+Shift+V                          |
 | Copy Last Transcript  | ⌃⇧C                                        | Alt+Shift+C                  | Alt+Shift+C                          |

@@ -60,12 +60,12 @@ Wo du die Tasten belegst:
 
 ### Lass DanyWhere die Tastatur selbst lesen
 
-Stell **Applikationseinstellungen › Bedienungshilfen › Tastatur-Implementierung** auf **Handy Keys**. DanyWhere liest die Tastatur dann direkt, unter Wayland wie unter X11, und du kannst eine Taste halten, während du sprichst. Dafür muss dein Benutzer in der Gruppe `input` sein, wie oben, und DanyWhere sieht so jede Taste, die du drückst, nicht nur seine Tastenkombinationen.
+Stell **Applikationseinstellungen › Bedienungshilfen › Tastatur-Implementierung** auf **Tastatur direkt lesen**. Die Tastenkombinationen funktionieren dann unter Wayland wie unter X11, und du kannst eine Taste halten, während du sprichst. Dafür muss dein Benutzer in der Gruppe `input` sein, wie oben, und DanyWhere sieht so jede Taste, die du drückst, nicht nur seine Tastenkombinationen.
 
 ## Wenn DanyWhere nicht startet
 
 - **Eine Meldung über `libgtk-layer-shell.so.0`:** Installiere die Bibliothek, `libgtk-layer-shell0` unter Debian und Ubuntu, `gtk-layer-shell` unter Fedora und Arch Linux. Die deb- und rpm-Pakete installieren sie zusammen mit DanyWhere.
-- **Das Fenster des AppImage macht unter Wayland Probleme:** Starte es stattdessen über Xwayland, mit `HANDY_GDK_BACKEND=x11` vor dem Pfad des AppImage.
+- **Das Fenster des AppImage macht unter Wayland Probleme:** Starte es stattdessen über Xwayland, mit `DANYWHERE_GDK_BACKEND=x11` vor dem Pfad des AppImage.
 - **Es stürzt gleich nach dem Start ab, oder das Fenster bleibt leer:** Das Repository von DanyWhere nennt weitere Abhilfen in seinen [Hinweisen zur Fehlerbehebung](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md) (auf Englisch).
 
 Hilft nichts davon, nenn uns in den [Issues](https://github.com/yaccob/DanyWhere/issues) des Repositorys deine Distribution, deinen Desktop und deinen Sitzungstyp. Wie ein Diktat vom ersten Tastendruck bis zum eingefügten Text abläuft, erklärt [Ein Diktat von Anfang bis Ende](../../how-it-works/dictation-from-start-to-end/).

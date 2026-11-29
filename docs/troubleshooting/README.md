@@ -7,7 +7,7 @@ The [manual](https://yaccob.github.io/DanyWhere/) has chapters for the common ca
 
 This page collects known limitations and the more technical workarounds. Guides for one system: [Ubuntu 26.04 with GNOME on Wayland](ubuntu-26-04-gnome-wayland/README.md). If none of this helps, open an [issue](https://github.com/yaccob/DanyWhere/issues) with your DanyWhere version, your system and the relevant part of the log (**Application Settings → Storage → Log Directory** shows where it is; remove private dictated text first).
 
-Several workarounds below use environment variables that start with `HANDY_`: DanyWhere began as a fork of Handy, and the variables kept their names.
+Several workarounds below use environment variables that start with `DANYWHERE_`. Up to version 0.6.2 they started with `HANDY_`, because DanyWhere began as a fork of Handy: newer versions still read the old names, and 0.6.2 and older know only those.
 
 ## Known limitations
 
@@ -21,7 +21,7 @@ Shortcuts with the fn (Globe) key work only on Apple keyboards, the Mac's built-
 
 ### Apps running as administrator (Windows)
 
-Windows doesn't let an app send keys to an app that runs as administrator. DanyWhere then can't paste there: it shows a notice, and the transcript stays in History. With the **Handy Keys** keyboard implementation, DanyWhere's shortcuts also don't react while such an app is in front. To dictate into it, run DanyWhere as administrator too.
+Windows doesn't let an app send keys to an app that runs as administrator. DanyWhere then can't paste there: it shows a notice, and the transcript stays in History. With the keyboard implementation **Read the keyboard directly** (up to 0.6.2: **Handy Keys**), DanyWhere's shortcuts also don't react while such an app is in front. To dictate into it, run DanyWhere as administrator too.
 
 ## The previous clipboard content is pasted instead of the transcript
 
@@ -39,7 +39,7 @@ DanyWhere picks up speech models in transcribe.cpp's formats (`.bin` or `.gguf`)
 Try these in order. Quit DanyWhere completely, its tray icon included, before trying a setting.
 
 1. **Install or reinstall `gtk-layer-shell`**, which DanyWhere uses for its recording overlay: `libgtk-layer-shell0` on Debian and Ubuntu, `gtk-layer-shell` on Fedora and Arch Linux. A broken copy, for example after a partial upgrade, can crash DanyWhere before its window shows.
-2. **Start without the layer shell:** `HANDY_NO_GTK_LAYER_SHELL=1 danywhere`. The overlay then is an ordinary window kept on top. This was reported to help on KDE Plasma with Wayland.
+2. **Start without the layer shell:** `DANYWHERE_NO_GTK_LAYER_SHELL=1 danywhere`. The overlay then is an ordinary window kept on top. This was reported to help on KDE Plasma with Wayland.
 3. **Choose the WebKit renderer yourself.** DanyWhere picks one from the WebKitGTK version it runs with: from 2.54 on it sets `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1`, before that `WEBKIT_DISABLE_DMABUF_RENDERER=1`. A value you set yourself wins:
 
    ```bash
@@ -49,16 +49,16 @@ Try these in order. Quit DanyWhere completely, its tray icon included, before tr
    WEBKIT_DISABLE_DMABUF_RENDERER=0 danywhere
    ```
 
-4. **The AppImage's window on Wayland:** on a Wayland session the AppImage runs as a Wayland app. `HANDY_GDK_BACKEND=x11` in front of the AppImage's path runs it through Xwayland instead.
+4. **The AppImage's window on Wayland:** on a Wayland session the AppImage runs as a Wayland app. `DANYWHERE_GDK_BACKEND=x11` in front of the AppImage's path runs it through Xwayland instead.
 
-To keep a setting, put the variable into the launcher that starts DanyWhere, for example `Exec=env HANDY_NO_GTK_LAYER_SHELL=1 danywhere` in a `.desktop` file of your own; an export in your shell profile doesn't reach apps started from the desktop menu. DanyWhere's own autostart writes its entry itself, so switch it off and use an entry of your own if the variable must apply at login too. If a workaround helps, tell us in an [issue](https://github.com/yaccob/DanyWhere/issues) with your distribution, desktop and session type.
+To keep a setting, put the variable into the launcher that starts DanyWhere, for example `Exec=env DANYWHERE_NO_GTK_LAYER_SHELL=1 danywhere` in a `.desktop` file of your own; an export in your shell profile doesn't reach apps started from the desktop menu. DanyWhere's own autostart writes its entry itself, so switch it off and use an entry of your own if the variable must apply at login too. If a workaround helps, tell us in an [issue](https://github.com/yaccob/DanyWhere/issues) with your distribution, desktop and session type.
 
-## Windows: overlays and capture tools (`HANDY_KEEP_VULKAN_IMPLICIT_LAYERS`)
+## Windows: overlays and capture tools (`DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS`)
 
 On Windows, DanyWhere tells the Vulkan loader to skip implicit layers, which overlay and screen capture tools install and which have caused crashes. Graphics acceleration stays on, and nothing changes for other apps. To keep the layers, for example for a tool that picks the graphics card, quit DanyWhere with its tray icon, then start it from PowerShell:
 
 ```powershell
-$env:HANDY_KEEP_VULKAN_IMPLICIT_LAYERS = "1"
+$env:DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS = "1"
 & "$env:LOCALAPPDATA\DanyWhere\danywhere.exe"
 ```
 

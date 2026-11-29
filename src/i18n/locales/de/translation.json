@@ -49,7 +49,7 @@
     "customModelDescription": "Nicht offiziell unterstützt",
     "migration": {
       "title": "Deine Modelle brauchen ein Update",
-      "description": "Handy verwendet jetzt eine neuere Art von Modellen. Lade die neue Version herunter, um weiter zu transkribieren. Alte Versionen werden entfernt.",
+      "description": "DanyWhere verwendet jetzt eine neuere Art von Modellen. Lade die neue Version herunter, um weiter zu transkribieren. Alte Versionen werden entfernt.",
       "replaces": "Ersetzt {{name}}",
       "oldFormat": "Altes Format",
       "failed": "Download fehlgeschlagen",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Damit Handy dich hören kann. Audio wird auf diesem Computer in Text umgewandelt und nie hochgeladen."
+        "why": "Damit DanyWhere dich hören kann. Audio wird auf diesem Computer in Text umgewandelt und nie hochgeladen."
       },
       "accessibility": {
         "skip": "Ohne Bedienungshilfen fortfahren",
@@ -94,7 +94,7 @@
         "skipped": "Übersprungen – Diktate mit ⌃⇧V einfügen",
         "shortcutsReset": "Einige Tastenkürzel benötigen Bedienungshilfen und wurden auf die Standardwerte zurückgesetzt.",
         "name": "Bedienungshilfen",
-        "why": "Damit dein Tastenkürzel in jeder App funktioniert und Handy den Text dort eintippen kann, wo dein Cursor steht."
+        "why": "Damit dein Tastenkürzel in jeder App funktioniert und DanyWhere den Text dort eintippen kann, wo dein Cursor steht."
       },
       "errors": {
         "checkFailed": "Berechtigungsprüfung fehlgeschlagen. Bitte erneut versuchen.",
@@ -108,12 +108,12 @@
       "openSettings": "Einstellungen öffnen",
       "allowed": "Erlaubt",
       "waiting": "Warten",
-      "turnOnMac": "Aktiviere Handy in den Systemeinstellungen und komm dann hierher zurück.",
+      "turnOnMac": "Aktiviere DanyWhere in den Systemeinstellungen und komm dann hierher zurück.",
       "turnOnWindows": "Aktiviere den Mikrofonzugriff in den Windows-Einstellungen und komm dann hierher zurück.",
       "hintBoth": "Erlaube beides, um fortzufahren",
       "hintMicrophone": "Erlaube das Mikrofon, um fortzufahren",
       "welcomeBack": "Willkommen zurück. Es geht dort weiter, wo du aufgehört hast.",
-      "relaunch": "Tastenkürzel reagiert danach nicht? <relaunch>Handy neu starten</relaunch> und du landest direkt wieder hier."
+      "relaunch": "Tastenkürzel reagiert danach nicht? <relaunch>DanyWhere neu starten</relaunch> und du landest direkt wieder hier."
     },
     "insertDirectly": {
       "title": "Direkt einfügen",
@@ -132,11 +132,11 @@
       "title": "Sprechen statt tippen, in jeder App",
       "subtitle": "Wähle die Sprachen, in denen du diktierst",
       "languagesLabel": "Sprachen",
-      "noMatch": "Keine Sprache passt zu „{{query}}“. Die Modelle von Handy decken etwa 100 Sprachen ab; weitere findest du in den Einstellungen.",
+      "noMatch": "Keine Sprache passt zu „{{query}}“. Die Modelle von DanyWhere decken etwa 100 Sprachen ab; weitere findest du in den Einstellungen.",
       "appLanguage": "App-Sprache",
       "menusIn": "Menüs auf <b>{{language}}</b>",
       "chinese": {
-        "question": "Du sprichst {{languages}}. Welche Schriftzeichen soll Handy schreiben?",
+        "question": "Du sprichst {{languages}}. Welche Schriftzeichen soll DanyWhere schreiben?",
         "label": "Chinesische Schriftzeichen",
         "zh-Hans": "Vereinfacht",
         "zh-Hant": "Taiwan",
@@ -210,7 +210,7 @@
     },
     "try": {
       "title": "Probier es aus!",
-      "subtitle": "Handy ist in der Ecke und führt dich durch",
+      "subtitle": "DanyWhere ist in der Ecke und führt dich durch",
       "noteLabel": "Notiz",
       "placeholder": "Neue Notiz",
       "hold": "Halte <keys/> gedrückt und sprich.",
@@ -238,14 +238,14 @@
     },
     "done": {
       "title": "Alles bereit",
-      "subMac": "Handy ist jetzt in deiner Menüleiste. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
-      "subTray": "Handy ist jetzt in deinem Infobereich. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
+      "subMac": "DanyWhere ist jetzt in deiner Menüleiste. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
+      "subTray": "DanyWhere ist jetzt in deinem Infobereich. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
       "hint": "Du kannst das später in den Einstellungen ändern",
       "highFiveLabel": "High Five",
-      "atLogin": "Handy beim Anmelden starten",
+      "atLogin": "DanyWhere beim Anmelden starten",
       "finish": "Fertig",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "Bereit",
         "languages": "Sprachen",
         "model": "Sprachmodell",
@@ -416,7 +416,7 @@
       "startShortcuts": "Starttasten",
       "otherShortcuts": "Weitere Tastenkombinationen",
       "shortcut": {
-        "title": "Handy-Tastenkürzel",
+        "title": "DanyWhere-Tastenkürzel",
         "description": "Tastenkürzel für die Sprachaufnahme konfigurieren",
         "loading": "Tastenkürzel werden geladen...",
         "none": "Keine Tastenkürzel konfiguriert",
@@ -466,7 +466,7 @@
       },
       "preferredLanguages": {
         "title": "Bevorzugte Sprachen",
-        "description": "Die Sprachen, die du sprichst. Handy nutzt sie, um Modelle zu empfehlen.",
+        "description": "Die Sprachen, die du sprichst. DanyWhere nutzt sie, um Modelle zu empfehlen.",
         "noMatch": "Keine Sprache passt zu „{{query}}“",
         "weak": "Noch kein Modell erkennt {{languages}} gut."
       },
@@ -530,7 +530,7 @@
       "linuxNotTaken": "Unter Linux nicht belegt: Keine Start- oder Haltetaste hat diese Tastenkombination.",
       "notTakenNever": "Die Nachbearbeitung steht auf „{{mode}}“: Anweisungstasten sind nicht belegt. Wähle unter Erweitert bei „{{setting}}“ eine andere Einstellung.",
       "notSetUp": "Die Nachbearbeitung ist noch nicht eingerichtet: Nach einer Anweisungstaste wird der Text so eingefügt, wie er gehört wurde, ohne die Anweisung, und ein Hinweis bietet an, sie einzurichten.",
-      "linuxNote": "Unter Linux kann Handy eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Eine Anweisungstaste braucht dort deshalb die Tastenkombination einer Start- oder Haltetaste: Während einer Aufnahme gedrückt, schaltet diese zur Anweisung.",
+      "linuxNote": "Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Eine Anweisungstaste braucht dort deshalb die Tastenkombination einer Start- oder Haltetaste: Während einer Aufnahme gedrückt, schaltet diese zur Anweisung.",
       "add": "Anweisungstaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Anweisungstaste",
       "refName": "Anweisungstaste {{name}}",
@@ -680,21 +680,21 @@
         "fits": "Für deine Sprachen",
         "untested": "Ungetestet"
       },
-      "untestedNote": "Nicht mit Handy getestet. Sie könnten langsamer sein oder mehr Fehler machen.",
+      "untestedNote": "Nicht mit DanyWhere getestet. Sie könnten langsamer sein oder mehr Fehler machen.",
       "untestedHidden_zero": "{{count}} weitere Modelle sind nicht für Diktat optimiert. Suche danach, um eines zu finden.",
       "untestedHidden_one": "{{count}} weiteres Modell ist nicht für Diktat optimiert. Suche danach, um es zu finden.",
       "untestedHidden_two": "{{count}} weitere Modelle sind nicht für Diktat optimiert. Suche danach, um eines zu finden.",
       "untestedHidden_few": "{{count}} weitere Modelle sind nicht für Diktat optimiert. Suche danach, um eines zu finden.",
       "untestedHidden_many": "{{count}} weitere Modelle sind nicht für Diktat optimiert. Suche danach, um eines zu finden.",
       "untestedHidden_other": "{{count}} weitere Modelle sind nicht für Diktat optimiert. Suche danach, um eines zu finden.",
-      "emptyYours": "Noch keine Modelle. Wähle unten eines aus: Es wird heruntergeladen, dann nutzt Handy es.",
+      "emptyYours": "Noch keine Modelle. Wähle unten eines aus: Es wird heruntergeladen, dann nutzt DanyWhere es.",
       "showMore": "{{count}} weitere anzeigen",
       "showFewer": "Weniger anzeigen",
       "download": "Herunterladen und verwenden",
       "downloadingThenUse": "{{percent}} % von {{total}}, dann wird gewechselt",
       "loading": "Wird geladen…",
       "deleteAsk": "{{name}} löschen? Das gibt {{size}} frei.",
-      "deleteAskActive": "{{name}} löschen? Handy kann erst wieder transkribieren, wenn du ein anderes wählst.",
+      "deleteAskActive": "{{name}} löschen? DanyWhere kann erst wieder transkribieren, wenn du ein anderes wählst.",
       "cancel": "Abbrechen",
       "deleteModel": "{{name}} löschen",
       "cancelDownload": "Download von {{name}} abbrechen",
@@ -708,14 +708,14 @@
         "marks": "? wurde noch nicht gemessen. — versteht diese Sprache nicht."
       },
       "retiredNotice": {
-        "title": "Alte Modelle funktionieren nicht mehr mit Handy",
+        "title": "Alte Modelle funktionieren nicht mehr mit DanyWhere",
         "description": "Sie belegen {{size}} auf deinem Computer.",
         "delete": "Modelle löschen",
         "deleteFailed": "Einige alte Modelle konnten nicht gelöscht werden. Details findest du im Protokoll."
       },
       "rescan": {
         "label": "Neu scannen",
-        "tooltip": "Erneut nach Modellen scannen, die außerhalb von Handy zum Modellordner oder Hugging-Face-Cache hinzugefügt wurden"
+        "tooltip": "Erneut nach Modellen scannen, die außerhalb von DanyWhere zum Modellordner oder Hugging-Face-Cache hinzugefügt wurden"
       }
     },
     "languages": {
@@ -790,11 +790,11 @@
       },
       "autostart": {
         "label": "Beim Start ausführen",
-        "description": "Handy automatisch beim Anmelden starten."
+        "description": "DanyWhere automatisch beim Anmelden starten."
       },
       "showTrayIcon": {
         "label": "Taskleistensymbol anzeigen",
-        "description": "Das Handy-Symbol in der Taskleiste anzeigen."
+        "description": "Das DanyWhere-Symbol in der Taskleiste anzeigen."
       },
       "overlay": {
         "style": {
@@ -817,8 +817,8 @@
       },
       "pasteMethod": {
         "title": "Einfügemethode",
-        "description": "Wie ein fertiges Diktat in die App vorn kommt. Zwischenablage (Ctrl+V): Handy legt den Text in die Zwischenablage und drückt Strg+V für dich; Strg+Umschalt+V und Umschalt+Einfg tun dasselbe mit diesen Tasten, z. B. für Terminals. Direkt: tippt den Text über die Systemeingabe. Externes Skript (nur Linux): übergibt den Text deinem Skript. Keine: Handy fügt nichts ein, der Text steht im Verlauf und, je nach Zwischenablage-Verhalten, in der Zwischenablage. „Letzte Transkription einfügen“ fügt genauso ein, bei „Keine“ legt es den Text in die Zwischenablage.",
-        "descriptionMacos": "Wie ein fertiges Diktat in die App vorn kommt. Zwischenablage (Cmd+V): Handy legt den Text in die Zwischenablage und drückt ⌘V für dich; das braucht die Bedienungshilfen. Keine: Handy fügt nichts ein, der Text steht im Verlauf und, je nach Zwischenablage-Verhalten, in der Zwischenablage. „Letzte Transkription einfügen“ fügt genauso ein, bei „Keine“ legt es den Text in die Zwischenablage. Ohne Bedienungshilfen fügt stattdessen ein macOS-Dienst das Diktat ein.",
+        "description": "Wie ein fertiges Diktat in die App vorn kommt. Zwischenablage (Ctrl+V): DanyWhere legt den Text in die Zwischenablage und drückt Strg+V für dich; Strg+Umschalt+V und Umschalt+Einfg tun dasselbe mit diesen Tasten, z. B. für Terminals. Direkt: tippt den Text über die Systemeingabe. Externes Skript (nur Linux): übergibt den Text deinem Skript. Keine: DanyWhere fügt nichts ein, der Text steht im Verlauf und, je nach Zwischenablage-Verhalten, in der Zwischenablage. „Letzte Transkription einfügen“ fügt genauso ein, bei „Keine“ legt es den Text in die Zwischenablage.",
+        "descriptionMacos": "Wie ein fertiges Diktat in die App vorn kommt. Zwischenablage (Cmd+V): DanyWhere legt den Text in die Zwischenablage und drückt ⌘V für dich; das braucht die Bedienungshilfen. Keine: DanyWhere fügt nichts ein, der Text steht im Verlauf und, je nach Zwischenablage-Verhalten, in der Zwischenablage. „Letzte Transkription einfügen“ fügt genauso ein, bei „Keine“ legt es den Text in die Zwischenablage. Ohne Bedienungshilfen fügt stattdessen ein macOS-Dienst das Diktat ein.",
         "options": {
           "clipboard": "Zwischenablage ({{keys}})",
           "clipboardCtrlShiftV": "Zwischenablage (Strg+Umschalt+V)",
@@ -1104,9 +1104,9 @@
         "excludedApps": "Ausgenommene Apps",
         "excludedAppsDescription": "Die Fenster dieser Apps werden nie erfasst, ihre Diktate dienen also nie als Kontext. Eine App pro Zeile: ihr Name oder ihre Bundle-ID (Windows: der Programmname).",
         "windowTitles": "Fenstertitel",
-        "windowTitlesAvailable": "Handy liest den Titel des Fensters, in das du diktierst.",
-        "windowTitlesUnsupported": "Auf diesem System kennt Handy noch keine Fenstertitel, daher gibt es hier keinen Kontext.",
-        "windowTitlesAutomation": "Ohne Bedienungshilfen kann Handy diese Apps nach ihrem Fenstertitel fragen. macOS fragt dich dafür einmal pro App; Handy liest nur den Titel.",
+        "windowTitlesAvailable": "DanyWhere liest den Titel des Fensters, in das du diktierst.",
+        "windowTitlesUnsupported": "Auf diesem System kennt DanyWhere noch keine Fenstertitel, daher gibt es hier keinen Kontext.",
+        "windowTitlesAutomation": "Ohne Bedienungshilfen kann DanyWhere diese Apps nach ihrem Fenstertitel fragen. macOS fragt dich dafür einmal pro App; DanyWhere liest nur den Titel.",
         "windowTitlesOtherApps": "Andere Apps nennen ohne Bedienungshilfen keinen Titel; Diktate dort haben keinen Kontext.",
         "windowTitlesNotRunning": "Installiert, nicht gestartet",
         "allow": "Erlauben …",
@@ -1492,8 +1492,8 @@
       },
       "updateChecks": {
         "label": "Nach Updates suchen",
-        "description": "Automatisch nach neuen Versionen von Handy suchen",
-        "lockedDescription": "Durch Systemkonfiguration deaktiviert (HANDY_DISABLE_UPDATER)"
+        "description": "Automatisch nach neuen Versionen von DanyWhere suchen",
+        "lockedDescription": "Durch Systemkonfiguration deaktiviert (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Vorschau der Neuerungen",
@@ -1583,6 +1583,11 @@
       "keyboardImplementation": {
         "title": "Tastatur-Implementierung",
         "description": "Wähle das Backend für Tastaturkürzel.",
+        "options": {
+          "systemShortcuts": "Tastenkombinationen des Systems",
+          "readKeyboard": "Tastatur direkt lesen",
+          "none": "Keine"
+        },
         "bindingsReset": "Tastaturkürzel waren inkompatibel und wurden auf die Standardwerte zurückgesetzt"
       },
       "pasteDelay": {
@@ -1611,7 +1616,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Tastatur-Diagnose",
-        "description": "Prüft, ob Tastaturereignisse Handy erreichen. Es wird nur die Anzahl der Ereignisse erfasst — niemals, welche Tasten du drückst.",
+        "description": "Prüft, ob Tastaturereignisse DanyWhere erreichen. Es wird nur die Anzahl der Ereignisse erfasst — niemals, welche Tasten du drückst.",
         "run": "10-Sekunden-Diagnose starten",
         "running": "Lauscht… drücke dein Tastenkürzel ein paar Mal (z. B. Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -1625,7 +1630,7 @@
         "mouse": "Maus",
         "verdictBlocked": "Secure Input blockiert Tastenereignisse — Tastenkürzel mit einer normalen Taste können erst wieder funktionieren, wenn das behoben ist.",
         "verdictSuspicious": "Es kamen Modifikator-Ereignisse an, aber keine Tastenereignisse — irgendetwas unterdrückt Tasten, obwohl Secure Input als deaktiviert gemeldet wird. Bitte melde das auf GitHub.",
-        "verdictOk": "Tastenereignisse erreichen Handy normal.",
+        "verdictOk": "Tastenereignisse erreichen DanyWhere normal.",
         "verdictNoEvents": "Keine Ereignisse erfasst — hast du während des Tests Tasten gedrückt?",
         "failed": "Diagnose fehlgeschlagen: {{error}}"
       }
@@ -1634,11 +1639,11 @@
       "title": "Info",
       "version": {
         "title": "Version",
-        "description": "Aktuelle Version von Handy"
+        "description": "Aktuelle Version von DanyWhere"
       },
       "appDataDirectory": {
         "title": "App-Datenverzeichnis",
-        "description": "Speicherort der Handy-Daten"
+        "description": "Speicherort der DanyWhere-Daten"
       },
       "sourceCode": {
         "title": "Quellcode",
@@ -1665,12 +1670,12 @@
         "ggml": {
           "title": "ggml",
           "description": "Hochleistungs-Inferenz des Whisper-Spracherkennungsmodells von OpenAI",
-          "details": "Handy verwendet ggml für schnelle, lokale Sprach-zu-Text-Verarbeitung. Dank an Georgi Gerganov und die Mitwirkenden für ihre großartige Arbeit."
+          "details": "DanyWhere verwendet ggml für schnelle, lokale Sprach-zu-Text-Verarbeitung. Dank an Georgi Gerganov und die Mitwirkenden für ihre großartige Arbeit."
         }
       },
       "whatsNewUpdates": {
         "label": "Neuerungen anzeigen",
-        "description": "Versionshinweise nach Handy-Updates anzeigen"
+        "description": "Versionshinweise nach DanyWhere-Updates anzeigen"
       }
     },
     "profileView": {
@@ -1772,7 +1777,7 @@
     "portableUpdateBrowseButton": "GitHub Releases öffnen"
   },
   "whatsNew": {
-    "title": "Neu in Handy v{{version}}"
+    "title": "Neu in DanyWhere v{{version}}"
   },
   "common": {
     "playbackPosition": "Wiedergabeposition",
@@ -1800,7 +1805,7 @@
     "microphoneSilentTitle": "Mikrofon ist stumm",
     "microphoneSilent": "Dein Mikrofon hat nur Stille geliefert. Prüfe, ob es stummgeschaltet ist, oder wähle unter Einstellungen ein anderes Mikrofon.",
     "recordingFailedTitle": "Aufnahmestart fehlgeschlagen",
-    "modelLoadFailed": "Handy konnte dieses Modell nicht laden. Versuche es erneut oder wähle ein anderes.",
+    "modelLoadFailed": "DanyWhere konnte dieses Modell nicht laden. Versuche es erneut oder wähle ein anderes.",
     "modelLoadFailedTitle": "Modell konnte nicht geladen werden",
     "noModelSelected": "Lade ein Modell herunter oder wähle eines unter Einstellungen > Modelle.",
     "noModelSelectedTitle": "Kein Modell ausgewählt",
@@ -1808,7 +1813,7 @@
     "pasteFailedTitle": "Text konnte nicht eingefügt werden",
     "pasteFailed": "Der Text konnte nicht in die aktive Anwendung eingefügt werden.",
     "pasteBlockedElevatedTitle": "Kein Einfügen in Admin-Apps",
-    "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann Handy dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
+    "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann DanyWhere dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
     "postProcessFailedTitle": "Ohne Nachbearbeitung eingefügt",
     "postProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt.",
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
@@ -1874,11 +1879,11 @@
   },
   "appLanguage": {
     "title": "Anwendungssprache",
-    "description": "Sprache der Handy-Oberfläche ändern"
+    "description": "Sprache der DanyWhere-Oberfläche ändern"
   },
   "theme": {
     "title": "Anwendungsdesign",
-    "description": "Wählen Sie, ob Handy dem Systemthema folgt oder hell bzw. dunkel bleibt",
+    "description": "Wählen Sie, ob DanyWhere dem Systemthema folgt oder hell bzw. dunkel bleibt",
     "options": {
       "system": "System",
       "light": "Hell",

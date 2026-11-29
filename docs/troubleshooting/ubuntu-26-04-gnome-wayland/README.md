@@ -2,7 +2,7 @@
 
 Written for Ubuntu 26.04.1 LTS with GNOME on Wayland and tested there with Handy 0.9.8, the app DanyWhere began as; the steps below are adapted to DanyWhere but not tested with it yet. The manual's chapter [Setting up DanyWhere on Linux](https://yaccob.github.io/DanyWhere/troubleshooting/linux/) explains the background.
 
-The fix is to use `ydotool` for the paste keys and DanyWhere's **Handy Keys** keyboard implementation for shortcuts.
+The fix is to use `ydotool` for the paste keys and DanyWhere's keyboard implementation **Read the keyboard directly** for shortcuts.
 
 _Note: Run commands one by one in terminal_
 
@@ -48,7 +48,7 @@ The service should show `active (running)` and the test should type into the foc
 
 ## 3. Configure DanyWhere
 
-1. Open **Application Settings → Accessibility** and set **Keyboard Implementation** to **Handy Keys**.
+1. Open **Application Settings → Accessibility** and set **Keyboard Implementation** to **Read the keyboard directly** (up to 0.6.2: **Handy Keys**).
 2. Only if you use the **Direct** paste method: open **Defaults → Advanced → Output** and set **Typing Tool** to `ydotool`.
 
 Restart DanyWhere:
