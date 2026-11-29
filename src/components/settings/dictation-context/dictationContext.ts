@@ -52,20 +52,24 @@ export const parseExcludedApps = (text: string): string[] =>
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 
-/** The window an entry was dictated in, as History shows it, or null. */
+/** The window an entry was dictated in, as History shows it, or null:
+ * "App – Title", or only the app when its window had no title of its own
+ * (Signal and WhatsApp call every window just "Signal" and "WhatsApp"). */
 export const windowLabel = (
   context: EntryWindowContext | null | undefined,
 ): string | null => {
-  const title = context?.window_title?.trim();
-  if (!context || !title) return null;
+  if (!context) return null;
+  const title = context.window_title?.trim();
   const app = context.window_app_name?.trim() || context.window_app_id || "";
-  return app ? `${app} – ${title}` : title;
+  if (app && title) return `${app} – ${title}`;
+  return app || title || null;
 };
 
 /** One window, as History filters by it: the criterion context is chosen by. */
 export type WindowFilter = { app_id: string; title: string; label: string };
 
-/** The filter for the window an entry was dictated in, or null. */
+/** The filter for the window an entry was dictated in, or null: only for
+ * a window with a title, since that is what context goes by. */
 export const windowFilterOf = (
   context: EntryWindowContext | null | undefined,
 ): WindowFilter | null => {

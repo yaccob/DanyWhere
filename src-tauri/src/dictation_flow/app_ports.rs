@@ -15,7 +15,7 @@ use crate::append_text::AppendKey;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::DictationEnd;
-use crate::dictation_context::{CapturedWindow, ContextQuery};
+use crate::dictation_context::{CapturedApp, ContextQuery};
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::input_method::InputMethod;
@@ -327,7 +327,7 @@ impl Session for AppPorts {
         crate::window_capture::begin_capture(settings, self.session);
     }
 
-    fn take_window(&self) -> Option<CapturedWindow> {
+    fn take_window(&self) -> Option<CapturedApp> {
         crate::window_capture::take_capture(self.session)
     }
 

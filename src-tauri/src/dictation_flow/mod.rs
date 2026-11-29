@@ -24,7 +24,7 @@ use crate::actions::{complete_unless_cancelled, process_transcription_with_setti
 use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
-use crate::dictation_context::{ContextQuery, WordReplacement};
+use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::input_method::InputMethod;
 use crate::managers::history::HistoryManager;
@@ -517,8 +517,9 @@ async fn finish_transcribed<P: DictationPorts>(
     let context_query = ContextQuery::for_new_dictation(
         // Only "Send Context" sends context; every
         // dictation keeps its window.
+        // Context needs a title that tells the window apart.
         if snapshot.with_context {
-            window.clone()
+            window.as_ref().and_then(CapturedApp::window)
         } else {
             None
         },
@@ -1291,7 +1292,7 @@ mod tests {
     use crate::actions::TranscriptionOutcome;
     use crate::audio_toolkit::WordListMatch;
     use crate::delivery::{DictationEnd, DictationNotice};
-    use crate::dictation_context::{CapturedWindow, WordReplacement};
+    use crate::dictation_context::{CapturedApp, CapturedWindow, WordReplacement};
     use crate::dictation_key_inserts::ClipboardReason;
     use crate::dictation_snapshot::{build, DictationSnapshot, SnapshotInputs};
     use crate::end_keys::{EndChoice, EndKey, POST_PROCESS_ID};
@@ -2193,14 +2194,14 @@ mod tests {
         }
         let ports = FakePorts::new(Script {
             transcription: Ok("the first one".to_string()),
-            window: Some(notes_window()),
+            window: Some(notes_window().into()),
             ..Script::default()
         });
         finish(&ports, snapshot_with(settings.clone()));
         ports.take_events();
 
         ports.set_script(Script {
-            window: Some(notes_window()),
+            window: Some(notes_window().into()),
             ..Script::default()
         });
         finish(&ports, snapshot_of(settings, None, post_processing()));
@@ -2263,6 +2264,61 @@ mod tests {
         // Every dictation keeps its window.
         assert_eq!(entries[1].window_context.window(), Some(notes_window()));
         assert!(!entries[1].window_context.context_requested);
+        assert!(entries[1].window_context.context_entry_ids.is_empty());
+        assert_eq!(entries[0].window_context.sent_as_context_at, None);
+    }
+
+    /// Signal and WhatsApp call every window just "Signal" and "WhatsApp"
+    /// (2026-11-29), so the capture has the app without a title.
+    fn signal_without_a_title() -> CapturedApp {
+        CapturedApp {
+            app_id: "org.whispersystems.signal-desktop".to_string(),
+            app_name: "Signal".to_string(),
+            title: None,
+        }
+    }
+
+    #[test]
+    fn an_app_without_a_title_is_kept_in_history_but_sends_no_context() {
+        let settings = with_end(post_process_settings(""), POST_PROCESS_ID, "", true);
+        let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+        let mut settings = settings;
+        for provider in settings.post_process_providers.iter_mut() {
+            provider.base_url = url.clone();
+        }
+        let ports = FakePorts::new(Script {
+            transcription: Ok("the first one".to_string()),
+            window: Some(signal_without_a_title()),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(settings.clone()));
+        ports.take_events();
+        ports.set_script(Script {
+            window: Some(signal_without_a_title()),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_of(settings, None, post_processing()));
+        let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
+
+        let events = ports.take_events();
+        assert!(events.contains(&Event::PostProcess {
+            post_process: true,
+            with_window: false,
+        }));
+        // Another chat's dictation never goes along.
+        assert!(!request.to_string().contains("the first one"), "{request}");
+        let entries = ports.entries();
+        assert_eq!(entries.len(), 2);
+        for entry in &entries {
+            let window = &entry.window_context;
+            assert_eq!(
+                window.window_app_id.as_deref(),
+                Some("org.whispersystems.signal-desktop")
+            );
+            assert_eq!(window.window_app_name.as_deref(), Some("Signal"));
+            assert_eq!(window.window_title, None);
+        }
+        assert!(entries[1].window_context.context_requested);
         assert!(entries[1].window_context.context_entry_ids.is_empty());
         assert_eq!(entries[0].window_context.sent_as_context_at, None);
     }
