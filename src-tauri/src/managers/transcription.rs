@@ -1060,9 +1060,9 @@ impl TranscriptionManager {
         unload: bool,
     ) -> Result<Transcription> {
         #[cfg(debug_assertions)]
-        if std::env::var("HANDY_FORCE_TRANSCRIPTION_FAILURE").is_ok() {
+        if crate::utils::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
             return Err(anyhow::anyhow!(
-                "Simulated transcription failure (HANDY_FORCE_TRANSCRIPTION_FAILURE)"
+                "Simulated transcription failure (DANYWHERE_FORCE_TRANSCRIPTION_FAILURE)"
             ));
         }
 

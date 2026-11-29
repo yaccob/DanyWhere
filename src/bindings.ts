@@ -2882,13 +2882,11 @@ export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null
  */
 export type ModelSource = 
 /**
- * Direct HTTP download from a URL (current blob.handy.computer hosting).
+ * A Whisper GGML file from before the catalog, which Handy's own server
+ * once served. DanyWhere never downloads one; a file already in the
+ * models dir still runs under its old id.
  */
-{ Url: { url: string; 
-/**
- * Expected SHA-256 for integrity verification; `None` skips it.
- */
-sha256: string | null } } | 
+"Legacy" | 
 /**
  * A file inside a Hugging Face Hub repo, fetched via hf-hub into the shared
  * HF cache (so other tools reuse it). The file within the repo is

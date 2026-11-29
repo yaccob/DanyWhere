@@ -1,8 +1,7 @@
 // DanyWhere: the stand-in for `src/i18n/index.ts` in component tests. That
 // module finds the locale files with Vite's `import.meta.glob`, which bun
 // doesn't have, and asks the backend for the language. This one reads the
-// same files from disk, renames the product as the app does
-// (`rebrandTranslation`) and sets up the same i18next instance with the same
+// same files from disk and sets up the same i18next instance with the same
 // options, in English. So a test sees the real texts, and a placeholder the
 // code doesn't fill ("Items: {{number}}") or a missing key shows as it would
 // in the app.
@@ -10,7 +9,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import { rebrandTranslation } from "@/i18n/branding";
 import { LANGUAGE_METADATA } from "@/i18n/languages";
 
 export { getLanguageDirection, isRTLLanguage } from "@/lib/utils/rtl";
@@ -22,7 +20,7 @@ for (const code of readdirSync(LOCALES)) {
   const tree = JSON.parse(
     readFileSync(`${LOCALES}${code}/translation.json`, "utf8"),
   ) as Record<string, unknown>;
-  resources[code] = { translation: rebrandTranslation(tree) };
+  resources[code] = { translation: tree };
 }
 
 /** The language every test starts in. */

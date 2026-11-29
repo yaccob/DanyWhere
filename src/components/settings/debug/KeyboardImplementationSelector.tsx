@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { type } from "@tauri-apps/plugin-os";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
@@ -7,12 +8,32 @@ import { useSettings } from "../../../hooks/useSettings";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 
-const KEYBOARD_IMPLEMENTATION_OPTIONS: DropdownOption[] = [
-  { value: "tauri", label: "Tauri Global Shortcut" },
-  { value: "handy_keys", label: "Handy Keys" },
-  // Linux only: for Wayland, where the compositor owns keybindings and
-  // triggers Handy via `handy --toggle-transcription`.
-  ...(type() === "linux" ? [{ value: "none", label: "None" }] : []),
+/** DanyWhere: the ways to read shortcuts, named by what they do. The values
+ * are what the settings store: "tauri" registers the shortcuts with the
+ * system (tauri-plugin-global-shortcut), "handy_keys" reads the keyboard
+ * itself (the library handy-keys), and "none", on Linux only, is for Wayland,
+ * where the compositor owns keybindings and starts DanyWhere through
+ * `danywhere --toggle-transcription`. */
+const keyboardImplementationOptions = (
+  t: TFunction,
+  isLinux: boolean,
+): DropdownOption[] => [
+  {
+    value: "tauri",
+    label: t("settings.debug.keyboardImplementation.options.systemShortcuts"),
+  },
+  {
+    value: "handy_keys",
+    label: t("settings.debug.keyboardImplementation.options.readKeyboard"),
+  },
+  ...(isLinux
+    ? [
+        {
+          value: "none",
+          label: t("settings.debug.keyboardImplementation.options.none"),
+        },
+      ]
+    : []),
 ];
 
 interface KeyboardImplementationSelectorProps {
@@ -67,7 +88,7 @@ export const KeyboardImplementationSelector: React.FC<
       layout="horizontal"
     >
       <Dropdown
-        options={KEYBOARD_IMPLEMENTATION_OPTIONS}
+        options={keyboardImplementationOptions(t, type() === "linux")}
         selectedValue={currentImplementation}
         onSelect={handleSelect}
         disabled={isUpdating("keyboard_implementation")}

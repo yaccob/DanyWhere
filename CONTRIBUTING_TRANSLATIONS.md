@@ -9,7 +9,6 @@ This guide covers the app's interface. The [user manual](docs/manual/) has a gui
 ```
 src/i18n/
 ├── languages.ts             # the languages the app offers, with their names
-├── branding.ts              # puts the product name into the texts when they load
 └── locales/
     ├── en/translation.json  # English, the source
     ├── de/translation.json
@@ -38,12 +37,13 @@ A language comes with all of the app's texts: a partly translated file fails the
 bun run check:translations      # every locale has exactly the English keys
 bun src/i18n/locales.test.ts    # every language has its folder and its entry, and keeps the placeholders
 bun src/i18n/plurals.test.ts    # every counted text has the plural forms its language needs
+bun src/i18n/productName.test.ts # no text names Handy, except the About page's few about it
 ```
 
 ## Rules for the texts
 
 - **Keep the placeholders** such as `{{error}}`, `{{model}}` or `{{count}}` exactly as they are, and markup such as `<guide>…</guide>`, so the app can fill them in.
 - **Plurals:** a counted text has a key per plural form, for example `…_one` and `…_other`. English carries all six forms (`_zero`, `_one`, `_two`, `_few`, `_many`, `_other`), so give every form your language needs by the [Unicode plural rules](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html): Polish, Russian and Ukrainian need `_few` and `_many`, Arabic all six, Slovenian `_two` and `_few`.
-- **The product name:** many texts still say "Handy", the name of the app DanyWhere began as. `src/i18n/branding.ts` replaces it with "DanyWhere" when the texts load, so leave it as it is in the files and write "Handy" where the English text has it; a few texts about the origin keep the name on purpose. Don't translate other names either (DanyWhere, Whisper, OpenRouter, ggml).
+- **The product name** is "DanyWhere" in every language; write it as the other texts in your file do (Danish and Swedish add the genitive "s", most languages leave it as it is). Only the About page's texts about the app DanyWhere began as name "Handy", on purpose; `bun src/i18n/productName.test.ts` fails on "Handy" anywhere else. Don't translate other names either (Whisper, OpenRouter, ggml).
 - **Address the reader as the app already does in your language** (for example "du" in German, "vous" in French), and keep texts short: many sit in narrow places such as buttons, the tray menu or the recording overlay.
 - **Use your language's words for the keys**, as the other texts in your file do (German "Strg" and "Umschalt", French "Maj"); the macOS symbols (⌃ ⌥ ⇧ ⌘) stay as they are.

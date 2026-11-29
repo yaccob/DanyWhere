@@ -3,13 +3,13 @@
 Add user-facing release notes as Markdown files named by app version:
 
 ```text
-src/content/release-notes/0.8.4.md
+src/content/release-notes/danywhere-0.2.0.md
 ```
 
-**DanyWhere:** name DanyWhere's notes `danywhere-<version>.md` (e.g.
-`danywhere-0.2.0.md`). Only those are shown; the plain `<version>.md` files are
-Handy's notes, kept as upstream ships them (see
-`src/components/whats-new/releaseNoteFiles.ts`).
+Only files named `danywhere-<version>.md` and their translations are shown (see
+`src/components/whats-new/releaseNoteFiles.ts`). `releaseNoteFiles.test.ts`
+fails on any other file here but this README, and on an image folder in
+`public/release-notes/` that no note uses.
 
 `danywhere-<version>.md` is written in English and shown for every language
 without a translation. A translation sits next to it as
@@ -33,5 +33,5 @@ Place image assets in `public/release-notes/{version}/` and reference them from
 Markdown with absolute paths:
 
 ```md
-![Streaming transcription preview](/release-notes/0.9.0/streaming-transcription.webp)
+![The History with two versions of a dictation](/release-notes/0.7.0/history-versions.webp)
 ```

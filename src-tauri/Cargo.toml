@@ -1,8 +1,8 @@
 [package]
 name = "handy"
 version = "0.6.2"
-description = "Handy"
-authors = ["cjpais"]
+description = "DanyWhere"
+authors = ["cjpais", "yaccob"]
 edition = "2021"
 license = "MIT"
 default-run = "handy"
@@ -52,7 +52,9 @@ tauri-plugin-fs = "2.4.4"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 serde_json = "1"
-rdev = { git = "https://github.com/rustdesk-org/rdev" }
+# DanyWhere's fork of rustdesk-org/rdev, pinned to the commit the lockfile
+# had (tag danywhere-pin-a90dbe11), so that no change upstream breaks a fresh build.
+rdev = { git = "https://github.com/yaccob/rdev", rev = "a90dbe1172f8832f54c97c62e823c5a34af5fdfe" }
 anyhow = "1.0.95"
 hound = "3.5.1"
 # History recordings as Ogg Opus: libopus (bundled, built with cmake) for the
@@ -111,7 +113,11 @@ specta = { version = "=2.0.0-rc.22", features = ["serde_json"] }
 specta-typescript = "0.0.9"
 tauri-specta = { version = "=2.0.0-rc.21", features = ["derive", "typescript"] }
 tauri-plugin-dialog = "2.6"
-hf-hub = { git = "https://github.com/cjpais/hf-hub", branch = "cancellable-downloads", features = [
+# hf-hub with cancellable downloads, not yet in a hf-hub release: the head of
+# the `cancellable-downloads` branch of cjpais/hf-hub, pinned by commit in
+# DanyWhere's own fork (tag `danywhere-pin-fc273554` there), so a fresh build
+# never depends on another account keeping that branch.
+hf-hub = { git = "https://github.com/yaccob/hf-hub", rev = "fc273554a88ce5f5372c84386a9adf535ba71a1c", features = [
   "tokio",
 ] }
 
@@ -189,7 +195,9 @@ transcribe-cpp = { version = "0.4.2", default-features = false, features = ["met
 transcribe-cpp = { version = "0.4.2", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-tauri-nspanel = { git = "https://github.com/ahkohd/tauri-nspanel", branch = "v2.1" }
+# DanyWhere's fork of ahkohd/tauri-nspanel, pinned to the commit the branch v2.1
+# had (tag danywhere-pin-da9c9a8d).
+tauri-nspanel = { git = "https://github.com/yaccob/tauri-nspanel", rev = "da9c9a8d4eb7f0524a2508988df1a7d9585b4904" }
 # Used by the receipt-sequenced ("reliable") paste path for lazy NSPasteboard
 # promises. Versions track what Tauri already pulls in.
 objc2 = "0.6"
@@ -222,12 +230,17 @@ transcribe-cpp = { version = "0.4.2", default-features = false, features = [
 # (tao #1218, fixes tauri #11856 — dead titlebar buttons after visible(false) →
 # show()). Drop this once a tao release containing it lands in tauri.
 #
-# The rev is a cjpais/tao branch, not upstream: dev past 0.35.3 also carries
-# tao #1231 (removed window subclassing), which left the thread event target's
-# WNDPROC falling through to DefSubclassProc. On a no-longer-subclassed window
-# that returns 0, so WM_QUERYENDSESSION answered FALSE and vetoed Windows
-# shutdown (Handy #1710). `handy` = 07f3742b + a cherry-pick of tao #1274
-# (DefSubclassProc → DefWindowProcW). Repoint at upstream once #1274 merges.
+# The rev is the head of cjpais/tao's `handy` branch, not upstream: dev past
+# 0.35.3 also carries tao #1231 (removed window subclassing), which left the
+# thread event target's WNDPROC falling through to DefSubclassProc. On a
+# no-longer-subclassed window that returns 0, so WM_QUERYENDSESSION answered
+# FALSE and vetoed Windows shutdown (Handy #1710). `handy` = 07f3742b + a
+# cherry-pick of tao #1274 (DefSubclassProc → DefWindowProcW). Repoint at
+# upstream once #1274 merges.
+#
+# Fetched from DanyWhere's own fork, yaccob/tao, where the tag
+# `danywhere-pin-c3bee28c` keeps this commit, so a fresh build never depends
+# on another account keeping that branch.
 #
 # tao-macros must be patched to the SAME rev even though nothing here depends on
 # it directly: wry pulls tao-macros 0.1.3 from crates.io, so without this the
@@ -235,8 +248,8 @@ transcribe-cpp = { version = "0.4.2", default-features = false, features = [
 # that, but Nix's importCargoLock vendors both to the same `tao-macros-0.1.3`
 # dir and fails with a symlink collision. Unifying the source removes the dup.
 [patch.crates-io]
-tao = { git = "https://github.com/cjpais/tao", rev = "c3bee28c1d446d95f08c95c3b6f8d4bde052b876" }
-tao-macros = { git = "https://github.com/cjpais/tao", rev = "c3bee28c1d446d95f08c95c3b6f8d4bde052b876" }
+tao = { git = "https://github.com/yaccob/tao", rev = "c3bee28c1d446d95f08c95c3b6f8d4bde052b876" }
+tao-macros = { git = "https://github.com/yaccob/tao", rev = "c3bee28c1d446d95f08c95c3b6f8d4bde052b876" }
 
 [dev-dependencies]
 tempfile = "3"
