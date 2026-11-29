@@ -510,6 +510,35 @@
 .sglyph.context-off {
   color: var(--color-text);
 }
+/* DanyWhere: the text selected when the recording started
+   (selected_text.rs), after the bubble: its glyph and its length, both
+   struck through while it doesn't go along. 14px glyph, 3px and the count,
+   6px after it (SELECTION and SELECTION_COUNT_GAP in overlayProfile.ts). */
+.ssel {
+  display: flex;
+  align-items: center;
+  margin-right: 6px;
+  flex: none;
+  color: var(--color-moss);
+}
+.ssel-glyph {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.ssel-count {
+  font-size: 12px;
+  margin-left: 3px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ssel.off {
+  color: var(--s-muted);
+}
+.ssel.off .ssel-count {
+  text-decoration: line-through;
+}
 /* DanyWhere: the recording takes a spoken instruction
    (dictation_flow/instruction.rs): its glyph and label before the waveform,
    the check mark once the text is transcribed: 14px and 5px, the label and

@@ -1,11 +1,16 @@
 // DanyWhere: what made a version of a History entry when post-processing
 // made it (user, 2026-11-29: "mit welchem Prompt das nachbearbeitet wurde,
 // das irgendwo anzeigen zu können und feststellen zu können"): its prompts
-// with their texts as sent, the profile, provider and model, and the
-// instruction it ran with. Versions made before these were recorded keep
+// with their texts as sent, the profile, provider and model, the
+// instruction it ran with, and whether it ran with the selected text. Versions made before these were recorded keep
 // only the prompt's name, and the latest one Handy's column with the text
 // that was sent.
-import type { HistoryEntry, HistoryVersion, VersionStep } from "@/bindings";
+import type {
+  HistoryEntry,
+  HistoryVersion,
+  SelectionUse,
+  VersionStep,
+} from "@/bindings";
 
 export interface MadeWith {
   /** The AI step that made the version. */
@@ -21,6 +26,10 @@ export interface MadeWith {
   /** The instruction it ran with: the one spoken for the dictation, or one
    * typed in History. */
   instruction: { text: string; spoken: boolean } | null;
+  /** The text selected when the dictation started, if it ran with it: as
+   * context, or as the text an instruction alone reworked (user,
+   * 2026-11-29); null for a step from before this was recorded. */
+  selection: SelectionUse | null;
 }
 
 export type MadeWithEntry = Pick<
@@ -74,8 +83,21 @@ export const madeWithOf = (
     provider: filled(step.provider),
     model: filled(step.model),
     instruction: instructionOf(step, entry),
+    selection: step.selection ?? null,
   };
 };
+
+/** The translation key that adds the selected text to a step's line
+ * (`{{step}}` the line so far): as context, or reworked by an instruction
+ * alone; null for a step without it. */
+export const selectionPhraseKey = (
+  selection: SelectionUse | null | undefined,
+): string | null =>
+  selection === "context"
+    ? "settings.history.madeWith.withSelection"
+    : selection === "rework"
+      ? "settings.history.madeWith.reworkedSelection"
+      : null;
 
 /** Whether any AI step of `version` ran with an instruction, spoken or
  * typed: its chip then shows a speech bubble (user, 2026-11-29). */

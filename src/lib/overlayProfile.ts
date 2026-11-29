@@ -61,6 +61,8 @@ export function profileGlyph(
 export interface PillLayout {
   width: number;
   nameMax: number;
+  /** The selection's count fits after its glyph. */
+  count: boolean;
 }
 
 /** `chrome` plus the name, which is cut at `nameMax`, at least `min` wide. */
@@ -74,6 +76,7 @@ function layout(
   return {
     width: Math.max(min, chrome + Math.min(nameWidth, max)),
     nameMax: max,
+    count: false,
   };
 }
 
@@ -130,6 +133,68 @@ export interface DictationSegment {
   glyph: boolean;
   /** The speech bubble: this dictation sends context. */
   context: boolean;
+  /** The text selected when the recording started: the measured width of
+   * its count; null or left out: nothing was selected. */
+  selection?: number | null;
+}
+
+// DanyWhere: the text selected when a recording starts
+// (`selected_text.rs`), sent along as context by the same "Send Context".
+
+/** The selected text as the overlay hears of it
+ * (`overlay::DictationSelection`). */
+export interface DictationSelection {
+  /** Its length before it was cut to the limit. */
+  chars: number;
+  /** It was longer than the limit, so only its beginning goes along. */
+  truncated: boolean;
+}
+
+/** The selection's glyph: crossed out while it doesn't go along. */
+export type SelectionGlyph = "selection" | "selection-off";
+
+/** How many characters of a selection go along at most
+ * (`selected_text::CHAR_LIMIT`). */
+export const SELECTION_LIMIT = 8000;
+
+/**
+ * The selection's glyph in a dictation's pill: plain while it goes along as
+ * context, crossed out while the dictation doesn't send context; none when
+ * nothing was selected.
+ */
+export function selectionGlyph(
+  selection: DictationSelection | null,
+  goesAlong: boolean,
+): SelectionGlyph | null {
+  if (!selection) return null;
+  return goesAlong ? "selection" : "selection-off";
+}
+
+/**
+ * The count after the glyph: the selection's length in the language's short
+ * form ("342", "1.2K"); a selection cut to the limit counts as the limit and
+ * more ("8K+").
+ */
+export function selectionCount(
+  chars: number,
+  truncated: boolean,
+  lang: string,
+): string {
+  let format: Intl.NumberFormat;
+  try {
+    format = new Intl.NumberFormat(lang, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+  } catch {
+    format = new Intl.NumberFormat("en", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+  }
+  return truncated
+    ? `${format.format(SELECTION_LIMIT)}+`
+    : format.format(chars);
 }
 
 const SEPARATOR = 8; // .ssep: 1px and 7px after it
@@ -147,9 +212,55 @@ export function contextGlyph(
   return where === "notice" ? "context-off" : null;
 }
 
-/** The segment's width without the name, which `layout` adds. */
-const segmentChrome = (s: DictationSegment) =>
-  (s.named ? segment(s.glyph) : SEPARATOR) + (s.context ? CONTEXT : 0);
+const SELECTION = 20; // .ssel-glyph: 14px; .ssel: 6px after it (or the count)
+const SELECTION_COUNT_GAP = 3; // .ssel-count: 3px before it
+
+/**
+ * A pill keeps this much of a profile's name (all of a shorter one) before
+ * it shows the selection's count; the count gives way first.
+ */
+const NAME_KEPT = 40;
+
+const hasSelection = (s: DictationSegment) =>
+  s.selection !== undefined && s.selection !== null;
+
+/** The segment's width without the name, which `layout` adds; with or
+ * without the selection's count. */
+const segmentChrome = (s: DictationSegment, count = false) =>
+  (s.named ? segment(s.glyph) : SEPARATOR) +
+  (s.context ? CONTEXT : 0) +
+  (hasSelection(s)
+    ? SELECTION + (count ? SELECTION_COUNT_GAP + (s.selection ?? 0) : 0)
+    : 0);
+
+/**
+ * `base` and the segment, then the name, cut at `nameCap` and at the edge
+ * of `content`. The selection's count shows when it still leaves the name
+ * `NAME_KEPT` and fits; a pill without a segment (`segmented` false) is
+ * `base` alone.
+ */
+function segmentLayout(
+  base: number,
+  s: DictationSegment,
+  nameWidth: number,
+  nameCap: number,
+  content: number,
+  min: number,
+  segmented = true,
+): PillLayout {
+  const chromeOf = (count: boolean) =>
+    base + (segmented ? segmentChrome(s, count) : 0);
+  const name = s.named ? nameWidth : 0;
+  const count =
+    segmented &&
+    hasSelection(s) &&
+    chromeOf(true) + Math.min(name, NAME_KEPT) <= content;
+  const chrome = chromeOf(count);
+  return {
+    ...layout(chrome, name, Math.min(nameCap, content - chrome), min),
+    count,
+  };
+}
 
 /** The recording pill with `segment` after the waveform. */
 export function recordingPill(
@@ -158,15 +269,10 @@ export function recordingPill(
   live = false,
 ): PillLayout {
   const min = live ? PILL.live : PILL.rest;
-  const chrome = (live ? PILL.live : ROW_PAD + SIDES + WAVE) + segmentChrome(s);
+  const base = live ? PILL.live : ROW_PAD + SIDES + WAVE;
   const content =
     (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
-  return layout(
-    chrome,
-    s.named ? nameWidth : 0,
-    Math.min(RECORDING_NAME_MAX, content - chrome),
-    min,
-  );
+  return segmentLayout(base, s, nameWidth, RECORDING_NAME_MAX, content, min);
 }
 
 /**
@@ -187,9 +293,9 @@ export function workingPill(
   s: DictationSegment,
   live = false,
 ): PillLayout {
-  const chrome = ROW_PAD + SIDES + LABEL_PAD + labelWidth + segmentChrome(s);
+  const base = ROW_PAD + SIDES + LABEL_PAD + labelWidth;
   const content = live ? PILL.open : OVERLAY_WINDOW.session - BORDER;
-  return layout(chrome, s.named ? nameWidth : 0, content - chrome, PILL.work);
+  return segmentLayout(base, s, nameWidth, Infinity, content, PILL.work);
 }
 
 // DanyWhere: the spoken instruction's pill, mirrored from `RecordingOverlay.css`.
@@ -210,20 +316,22 @@ export function instructionPill(
   live = false,
 ): PillLayout {
   const min = live ? PILL.live : PILL.rest;
-  const segmented = s.named || s.context;
-  const chrome =
+  const segmented = s.named || s.context || hasSelection(s);
+  const base =
     (live ? PILL.live : ROW_PAD + SIDES + WAVE) +
     INSTRUCTION_GLYPH +
     labelWidth +
     INSTRUCTION_LABEL_GAP +
-    TEXT_READY +
-    (segmented ? segmentChrome(s) : 0);
+    TEXT_READY;
   const content =
     (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
-  return layout(
-    chrome,
-    s.named ? nameWidth : 0,
-    Math.min(RECORDING_NAME_MAX, content - chrome),
+  return segmentLayout(
+    base,
+    s,
+    nameWidth,
+    RECORDING_NAME_MAX,
+    content,
     min,
+    segmented,
   );
 }

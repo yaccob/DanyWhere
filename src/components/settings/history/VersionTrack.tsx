@@ -48,7 +48,11 @@ import {
   type ChipDrag,
   type VersionAction,
 } from "./versions";
-import { instructionOf, ranWithInstruction } from "./madeWith";
+import {
+  instructionOf,
+  ranWithInstruction,
+  selectionPhraseKey,
+} from "./madeWith";
 
 const KEYS = "settings.history.versions";
 
@@ -211,13 +215,18 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
           : modelName(model, models, (m) => getTranslatedModelName(m, t)),
     });
     // DanyWhere: "… + spoken instruction" (F6), "… + your instruction"
-    // for one typed in History.
+    // for one typed in History; then the selected text it ran with.
     const instruction = step.by === "ai" ? instructionOf(step, entry) : null;
-    const name = ranWithSpokenInstruction(step)
+    const instructed = ranWithSpokenInstruction(step)
       ? t(`${KEYS}.step.withSpokenInstruction`, { step: made })
       : instruction
         ? t("settings.history.madeWith.withTypedInstruction", { step: made })
         : made;
+    const selectionKey =
+      step.by === "ai" ? selectionPhraseKey(step.selection) : null;
+    const name = selectionKey
+      ? t(selectionKey, { step: instructed })
+      : instructed;
     const seconds = stepSeconds(entry, index, stepIndex);
     return seconds === null
       ? name

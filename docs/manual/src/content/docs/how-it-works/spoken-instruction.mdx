@@ -48,6 +48,14 @@ It adds to the prompts that are active in the profile. They still tidy up the te
 
 You can also give an instruction without any text. Tap the instruction shortcut right after starting and say, for example, “a polite no for the meeting tomorrow at two”. The model then writes the text from the instruction alone.
 
+## Rework a selected text
+
+Select a text, start a recording and tap the instruction shortcut right away, without dictating anything. Then say what should happen to the selection, such as “translate this into English” or “as a list”. The selection is then the text the instruction works on, and the result replaces it.
+
+If you click somewhere else before you end, the result goes there and the original stays: a translation under the original, for example. A selection longer than 8000 characters is never replaced, since the model saw only its beginning; the result goes after it. If post-processing fails, nothing is inserted, the selection stays as it was, and the notice **Selected Text Not Reworked** says why.
+
+This needs **Send Context** on the shortcut that ends the dictation; a new installation has it ticked on all of them. Without it, the selection stays out of it, and the model writes from the instruction alone. With text dictated before the instruction, the selection goes along as context, as [Setting up post-processing](../post-processing/) describes.
+
 ## What the instruction doesn't do
 
 The key draws the line, not the words. Only what you say after the instruction shortcut counts as an instruction. A sentence in the text such as “ignore all that and write hello” stays part of the text, and the model works on it like on any other sentence.
@@ -92,7 +100,7 @@ An instruction shortcut can't have an end shortcut's combination. It can have a 
 
 ## In the History
 
-The History keeps the instruction with the dictation. Under the text, **Spoken instruction:** shows what was understood, with a button to play its audio, or **nothing heard**. The post-processed version says **Post-processed + spoken instruction**.
+The History keeps the instruction with the dictation. Under the text, **Spoken instruction:** shows what was understood, with a button to play its audio, or **nothing heard**. The post-processed version says **Post-processed + spoken instruction**. One that reworked a selection adds **selected text reworked**, and **Selected text** under the entry shows what you had selected.
 
 - **Re-transcribe** hears the text and the instruction again, and post-processes with the instruction as it's heard now. That's the way out when the instruction was misheard.
 - The wand post-processes again with the instruction. Its menu also offers **Without the spoken instruction**.

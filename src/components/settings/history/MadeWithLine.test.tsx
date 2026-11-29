@@ -150,6 +150,48 @@ describe("what made the version shown", () => {
     expect(visibleText(document.body)).toContain("Profile “Defaults”");
   });
 
+  // DanyWhere: the text selected when the dictation started (user,
+  // 2026-11-29): as context, or the text an instruction alone reworked.
+  test("a version made with the selection as context says so", () => {
+    render(line(entryWith({ ...RECORDED, selection: "context" })));
+    expect(visibleText(document.body)).toContain(
+      "Post-processed with “Grammar + Formal” + your instruction + selected text",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a version that reworked the selection says so", () => {
+    render(
+      line(
+        entryWith(
+          {
+            prompt_name: "Grammar",
+            spoken_instruction: true,
+            instruction: "translate it into English",
+            selection: "rework",
+          },
+          { spoken_instruction: "translate it into English" },
+        ),
+      ),
+    );
+    expect(visibleText(document.body)).toContain(
+      "Post-processed with “Grammar” + spoken instruction, selected text reworked",
+    );
+  });
+
+  test("a version without the selection says nothing of one", () => {
+    render(line(entryWith(RECORDED)));
+    expect(visibleText(document.body)).not.toContain("selected text");
+  });
+
+  test("names the selection in the user's language", () => {
+    switchTestLanguage("de");
+    render(line(entryWith({ prompt_name: "Grammar", selection: "rework" })));
+    expect(visibleText(document.body)).toContain(
+      "Nachbearbeitet mit „Grammar“, markierter Text überarbeitet",
+    );
+  });
+
   test("speaks the user's language", () => {
     switchTestLanguage("de");
     render(line(entryWith(RECORDED)));

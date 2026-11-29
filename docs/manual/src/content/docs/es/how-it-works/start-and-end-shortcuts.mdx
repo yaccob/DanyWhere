@@ -59,7 +59,7 @@ Cada entrada tiene estas partes:
 - **Nombre:** cómo la muestra la lista. Un atajo de fin sin nombre propio muestra su combinación de teclas. Un atajo de mantener o de instrucción muestra su combinación con «mantenido», por ejemplo **⌃ Espacio mantenido**, porque sus valores dicen qué pasa al soltarlo.
 - **La combinación de teclas.** Cada entrada necesita una.
 - **Añadir al final:** lo que va detrás del texto. En el campo de texto, `\s` es un espacio, `\n` un salto de línea y `\t` una tabulación; todo lo demás se añade tal como está escrito. Al lado puedes elegir una pulsación de tecla, como Intro, que se envía después de pegar el texto. Una línea debajo dice con palabras qué se añadirá.
-- **Enviar contexto:** los dictados anteriores de la misma ventana se envían también, para que el modelo sepa de qué estás hablando. Solo cuenta cuando el dictado se posprocesa.
+- **Enviar contexto:** los dictados anteriores de la misma ventana se envían también, y el texto que tenías seleccionado al empezar la grabación, para que el modelo sepa de qué estás hablando. Solo cuenta cuando el dictado se posprocesa. Un dictado que envía la selección pone su texto detrás en lugar de sustituirla.
 
 Si un dictado se posprocesa no lo decide la entrada. Lo decide **Post procesamiento** en **Configuración básica › Avanzado**, de fábrica en **Con atajo de instrucción**: entonces un dictado se posprocesa cuando pulsas un atajo de instrucción durante la grabación. [La instrucción hablada](../spoken-instruction/) muestra las tres opciones.
 
@@ -87,7 +87,7 @@ En un Mac, la misma combinación inicia y mantiene, y los atajos de fin siguen u
 | | <kbd>↩</kbd> | **Enviar Enter** | una pulsación de Intro |
 | | <kbd>⇧↩</kbd> | **Enviar Mayús+Enter** | una pulsación de Mayús+Intro |
 
-Todos tienen marcado **Enviar contexto**, así que un dictado posprocesado ve lo que escribiste antes en la misma ventana.
+Todos tienen marcado **Enviar contexto**, así que un dictado posprocesado ve lo que escribiste antes en la misma ventana y lo que tenías seleccionado.
 
 En la práctica: para un texto largo, toca <kbd>⌃ Espacio</kbd> para empezar y otra vez para terminar; cada trozo recibe su espacio, listo para el siguiente. O mantenlo pulsado mientras hablas. En un correo, termina con <kbd>⌥↩</kbd> y el siguiente párrafo está listo. En un chat, <kbd>↩</kbd> envía el mensaje, como si lo hubieras escrito; si antes tocas <kbd>⇥</kbd> y dices «un poco más amable», el mensaje se pule primero.
 
@@ -138,7 +138,7 @@ En un chat, normalmente quieres decir tu mensaje y que se envíe, sin echar mano
 
 3. En **Añadir al final**, deja vacío el campo de texto y elige **Intro** como pulsación de tecla (<kbd>↩</kbd> en un Mac).
 
-4. Marca **Enviar contexto** si un mensaje pulido debe ver lo que se dijo antes.
+4. Marca **Enviar contexto** si un mensaje pulido debe ver lo que se dijo antes y lo que tenías seleccionado.
 
 5. Dale un nombre que reconozcas, como `Enviar`.
 

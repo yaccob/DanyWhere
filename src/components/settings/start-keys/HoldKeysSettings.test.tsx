@@ -154,7 +154,7 @@ describe("Hold Shortcuts: values", () => {
     expect(context.map((box) => box.disabled)).toEqual([false, false]);
     // Its tooltip says when it counts.
     expect(context[0].closest("label")?.getAttribute("title")).toBe(
-      "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
     );
 
     await press(context[0]);
