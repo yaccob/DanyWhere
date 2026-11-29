@@ -4,10 +4,16 @@
 // a title of its own can be filtered by, since that is what context goes by
 // (sidecar qa/2026-11-29_2005_auftrag-fenstertitel-im-verlauf.md).
 import { describe, expect, test } from "bun:test";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import React from "react";
-import type { EntryWindowContext, HistoryEntry } from "@/bindings";
-import { EntryWindowLine } from "./EntryContext";
+import type {
+  EntrySelection,
+  EntryWindowContext,
+  HistoryEntry,
+} from "@/bindings";
+import { EntryContextInfo, EntryWindowLine } from "./EntryContext";
+import { formatDateTime } from "@/utils/dateFormat";
+import { switchTestLanguage } from "@/test/i18n";
 import { press } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 
@@ -70,5 +76,95 @@ describe("the window line", () => {
   test("is not there without an app", () => {
     line(context(null, null, null));
     expect(visibleText().trim()).toBe("");
+  });
+});
+
+// DanyWhere: the text selected when an entry was dictated, kept with it when
+// it went along to post-processing (user, 2026-11-29, sidecar
+// qa/2026-11-29_2235_markierung-als-kontext.md): under the text, to open,
+// with when it left the computer.
+const SENT_AT = 1_795_300_000;
+
+const selection = (fields: Partial<EntrySelection> = {}): EntrySelection => ({
+  text: "Can we move the review to Friday?\nBest, Jana",
+  chars: 44,
+  truncated: false,
+  app_name: "Mail",
+  sent_at: SENT_AT,
+  ...fields,
+});
+
+/** The context lines of an entry dictated with `picked` selected. */
+const info = (
+  picked: EntrySelection | null,
+  window: EntryWindowContext | null = {
+    ...context("Mail", "Review"),
+    context_requested: true,
+  },
+) =>
+  render(
+    <EntryContextInfo
+      entry={{ window_context: window, selection: picked } as HistoryEntry}
+      onShowWindow={() => {}}
+    />,
+  );
+
+const opener = () => screen.getByRole("button", { name: /Selected text/u });
+
+describe("the selected text under an entry", () => {
+  test("names it with its app and when it was sent, its text on request", async () => {
+    info(selection());
+    const text = visibleText();
+    expect(text).toContain("Selected text in Mail");
+    expect(text).toContain(`Sent on ${formatDateTime(String(SENT_AT), "en")}`);
+    expect(text).not.toContain("move the review");
+    expect(opener().getAttribute("aria-expanded")).toBe("false");
+    await press(opener());
+    expect(opener().getAttribute("aria-expanded")).toBe("true");
+    expect(visibleText()).toContain(
+      "Can we move the review to Friday? Best, Jana",
+    );
+    expect(rawTextIn()).toEqual([]);
+    await press(opener());
+    expect(visibleText()).not.toContain("move the review");
+  });
+
+  test("says when it hasn't been sent yet", () => {
+    info(selection({ sent_at: null }));
+    expect(visibleText()).toContain("Not sent yet");
+    expect(visibleText()).not.toContain("Sent on");
+  });
+
+  test("says that only the beginning of a cut one is kept", async () => {
+    info(selection({ chars: 12_000, truncated: true }));
+    await press(opener());
+    expect(visibleText()).toContain(
+      "Too long: only its beginning is kept and sent.",
+    );
+  });
+
+  test("names no app it doesn't know", () => {
+    info(selection({ app_name: null }));
+    expect(visibleText()).toContain("Selected text");
+    expect(visibleText()).not.toContain("Selected text in");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("shows even for an entry without a window", () => {
+    info(selection(), null);
+    expect(visibleText()).toContain("Selected text in Mail");
+  });
+
+  test("is not there without a selection", () => {
+    info(null);
+    expect(visibleText()).not.toContain("Selected text");
+    expect(document.querySelector("[aria-expanded]")).toBeNull();
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    info(selection({ sent_at: null }));
+    expect(visibleText()).toContain("Markierter Text in Mail");
+    expect(visibleText()).toContain("Noch nicht gesendet");
   });
 });

@@ -1,7 +1,7 @@
 // DanyWhere: under an entry's text in History, what made the version shown
 // when post-processing made it (user, 2026-11-29): in one line its prompts,
-// profile, provider and model; on request the texts as they were sent and
-// the instruction. A version from before these were recorded shows what it
+// the instruction and the selected text it ran with, profile, provider and
+// model; on request the texts as they were sent and the instruction. A version from before these were recorded shows what it
 // kept.
 import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -48,6 +48,12 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
       : made.instruction.spoken
         ? t(`${STEP}.withSpokenInstruction`, { step: head })
         : t(`${KEYS}.withTypedInstruction`, { step: head });
+  const withSelection =
+    made.selection === "context"
+      ? t(`${KEYS}.withSelection`, { step: withInstruction })
+      : made.selection === "rework"
+        ? t(`${KEYS}.reworkedSelection`, { step: withInstruction })
+        : withInstruction;
   const provider =
     made.provider === null
       ? null
@@ -56,7 +62,7 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
           return known ? providerName(known, t) : made.provider;
         })();
   const parts = [
-    withInstruction,
+    withSelection,
     ...(made.profile
       ? [
           t(`${KEYS}.profile`, {
