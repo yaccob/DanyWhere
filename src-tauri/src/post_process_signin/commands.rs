@@ -184,6 +184,10 @@ pub trait SignInHost: Send + Sync + 'static {
     fn store_openrouter(&self, signed_in: OpenRouterSignedIn) -> Result<(), String>;
     /// Tells the frontend how the sign-in ended.
     fn finished(&self, event: PostProcessSignInFinished);
+    /// Brings DanyWhere's window to the front, so the user sees the result
+    /// without looking for the app (sidecar qa
+    /// 2026-11-29_2005_auftrag-openrouter-registrierung, D).
+    fn bring_to_front(&self);
 }
 
 /// The sign-in in progress, at most one, kept in Tauri's state.
@@ -301,7 +305,12 @@ impl SignIns {
         let spawned = std::thread::Builder::new()
             .name("post-process-sign-in".to_string())
             .spawn(move || {
-                let event = match pending.wait(timeout, &cancel) {
+                let waited = pending.wait(timeout, &cancel);
+                // The browser called back: the user just acted there and
+                // wants to see the result. Not after a cancel (the user is
+                // in DanyWhere) or a timeout (the user is elsewhere).
+                let came_back = matches!(waited, Ok(_) | Err(SignInError::Denied(_)));
+                let event = match waited {
                     // Replaced by a newer sign-in, which reports for itself.
                     Err(SignInError::Cancelled) if !inner.is_current(id) => return,
                     Err(error) => {
@@ -318,6 +327,9 @@ impl SignIns {
                     )),
                 };
                 if inner.finish(id) {
+                    if came_back {
+                        host.bring_to_front();
+                    }
                     host.finished(event);
                 } else {
                     log::info!("A replaced {provider:?} sign-in ended: {:?}", event.error);
@@ -1037,6 +1049,12 @@ impl SignInHost for TauriHost {
             log::error!("Cannot tell the frontend how the sign-in ended: {error}");
         }
     }
+
+    /// As the tray's "Settings" does. macOS may leave the browser in front
+    /// all the same; the browser's page then says to go back to DanyWhere.
+    fn bring_to_front(&self) {
+        crate::show_main_window(&self.app);
+    }
 }
 
 /// The app's ChatGPT session for the requests through the plan
@@ -1263,6 +1281,8 @@ mod tests {
         chatgpt: Mutex<Option<ChatGptSession>>,
         openrouter: Mutex<Option<OpenRouterSignedIn>>,
         events: UnboundedSender<PostProcessSignInFinished>,
+        /// How often the sign-in brought the window to the front.
+        fronted: Mutex<u32>,
     }
 
     fn fake_host(
@@ -1280,6 +1300,7 @@ mod tests {
             chatgpt: Mutex::new(None),
             openrouter: Mutex::new(None),
             events,
+            fronted: Mutex::new(0),
         };
         (Arc::new(host), received)
     }
@@ -1330,6 +1351,10 @@ mod tests {
 
         fn finished(&self, event: PostProcessSignInFinished) {
             let _ = self.events.send(event);
+        }
+
+        fn bring_to_front(&self) {
+            *self.fronted.lock().unwrap() += 1;
         }
     }
 
@@ -2086,6 +2111,107 @@ mod tests {
         assert!(!event.ok);
         assert_eq!(event.error, Some(SignInFailure::Denied));
         assert!(lines(&seen).is_empty(), "nothing was exchanged");
+    }
+
+    // --- the window comes back when the browser does (sidecar qa
+    // 2026-11-29_2005_auftrag-openrouter-registrierung, D) -------------------
+
+    /// How often the sign-in brought DanyWhere's window to the front.
+    fn fronted(host: &FakeHost) -> u32 {
+        *host.fronted.lock().unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_callback_with_a_code_brings_the_window_to_the_front() {
+        let (base, _seen) = serve(openrouter_handler(true, "200 OK")).await;
+        let (host, mut events) = fake_host(None, false);
+        let sign_ins = SignIns::default();
+        let auth_url = sign_ins
+            .start(
+                SignInProvider::Openrouter,
+                page(),
+                None,
+                host.clone(),
+                endpoints(&base, &base),
+                WAIT,
+            )
+            .unwrap();
+        assert_eq!(fronted(&host), 0, "not while the browser is open");
+        play_browser(&auth_url, "callback_url", &[("code", "code-123")])
+            .await
+            .unwrap();
+        let event = next_event(&mut events).await;
+        assert!(event.ok);
+        assert_eq!(fronted(&host), 1);
+    }
+
+    #[tokio::test]
+    async fn a_refusal_in_the_browser_brings_the_window_to_the_front() {
+        let (host, mut events) = fake_host(None, false);
+        let sign_ins = SignIns::default();
+        let auth_url = sign_ins
+            .start(
+                SignInProvider::Openrouter,
+                page(),
+                None,
+                host.clone(),
+                endpoints("http://127.0.0.1:9", "http://127.0.0.1:9"),
+                WAIT,
+            )
+            .unwrap();
+        play_browser(&auth_url, "callback_url", &[("error", "access_denied")])
+            .await
+            .unwrap();
+        let event = next_event(&mut events).await;
+        assert_eq!(event.error, Some(SignInFailure::Denied));
+        assert_eq!(fronted(&host), 1);
+    }
+
+    #[tokio::test]
+    async fn a_refused_exchange_after_the_callback_brings_the_window_to_the_front() {
+        let (base, _seen) = serve(failing_handler("500 Internal Server Error")).await;
+        let (host, event) = openrouter_sign_in_against(&base).await;
+        assert!(!event.ok);
+        assert_eq!(fronted(&host), 1);
+    }
+
+    #[tokio::test]
+    async fn cancelling_leaves_the_window_where_it_is() {
+        let (host, mut events) = fake_host(None, false);
+        let sign_ins = SignIns::default();
+        sign_ins
+            .start(
+                SignInProvider::Openrouter,
+                page(),
+                None,
+                host.clone(),
+                endpoints("http://127.0.0.1:9", "http://127.0.0.1:9"),
+                WAIT,
+            )
+            .unwrap();
+        sign_ins.cancel();
+        let event = next_event(&mut events).await;
+        assert_eq!(event.error, Some(SignInFailure::Cancelled));
+        assert_eq!(fronted(&host), 0);
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_that_times_out_leaves_the_window_where_it_is() {
+        let (host, mut events) = fake_host(None, false);
+        let sign_ins = SignIns::default();
+        sign_ins
+            .start(
+                SignInProvider::Openrouter,
+                page(),
+                None,
+                host.clone(),
+                endpoints("http://127.0.0.1:9", "http://127.0.0.1:9"),
+                Duration::from_millis(300),
+            )
+            .unwrap();
+        let event = next_event(&mut events).await;
+        assert_eq!(event.error, Some(SignInFailure::TimedOut));
+        assert_eq!(fronted(&host), 0);
     }
 
     // --- review of 2026-11-27: codes, never the error's text (N5, N17) --------
