@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Návrh: OpenRouter, zdarma",
-          "freeBody": "Účet u OpenRouter, jedno kliknutí na „Authorize“ a hotovo. Až 50 diktátů denně.",
+          "freeSummary": "Účet u OpenRouter, pak povolit DanyWhere přístup a hotovo. Až 50 diktátů denně.",
           "creditTitle": "Návrh: OpenRouter s kreditem",
-          "creditBody": "Účet u OpenRouter, jedno kliknutí na „Authorize“ a pak jednou dobít kredit od 5 $. DanyWhere vybere model, který vaše texty nepoužívá k trénování. 5 $ stačí na tisíce diktátů a nic se samo neobnovuje.",
-          "tipAccount": "Zaregistrujte se přes Google nebo GitHub: ušetříte si heslo i kód z e-mailu.",
-          "tipPayment": "Na OpenRouter poprvé? Uvítání se zeptá na platební metodu. Můžete zvolit „I'll do this later“: bezplatné modely žádnou nepotřebují. Pak se sem vraťte a stiskněte „Otevřít stránku znovu“.",
-          "tipPaymentCredit": "Na OpenRouter poprvé? Uvítání se zeptá na platební metodu, kterou k dobití stejně potřebujete. Pak se sem vraťte a stiskněte „Otevřít stránku znovu“. Dokud účet nemá kredit, DanyWhere nic neodesílá.",
-          "connect": "Připojit OpenRouter"
+          "creditSummary": "Účet u OpenRouter, povolit DanyWhere přístup a pak jednou dobít kredit od 5 $. DanyWhere vybere model, který vaše texty nepoužívá k trénování. 5 $ stačí na tisíce diktátů a nic se samo neobnovuje.",
+          "untilCredit": "Dokud účet nemá kredit, DanyWhere nic neodesílá.",
+          "connect": "Připojit OpenRouter",
+          "haveAccount": "Máte už účet u OpenRouter?",
+          "yesConnect": "Ano, připojit",
+          "noCreate": "Ne, vytvořit účet",
+          "newAccount": {
+            "createTitle": "Vytvořte si účet u OpenRouter",
+            "quickest": "Nejrychleji: zaregistrujte se přes účet, který už máte, třeba Google. Ušetříte si heslo i kód z e-mailu.",
+            "paymentFree": "Bezplatné modely žádnou platební metodu nepotřebují. Pokud se na ni OpenRouter zeptá, můžete to přeskočit.",
+            "paymentCredit": "K dobití kreditu potřebujete platební metodu. Můžete ji zadat při registraci nebo později.",
+            "keyNotNeeded": "Pokud vám OpenRouter ukáže API klíč, nemusíte ho kopírovat: DanyWhere dostane vlastní.",
+            "comeBack": "Až bude účet připravený, vraťte se sem.",
+            "allowTitle": "Povolte DanyWhere přístup",
+            "allowBody": "OpenRouter se zeptá, zda smí DanyWhere používat váš účet. Povolte to a DanyWhere se připojí sám.",
+            "continue": "Pokračovat",
+            "stepDone": "hotovo"
+          }
         },
         "chatgpt": {
           "title": "Návrh: vaše předplatné ChatGPT",

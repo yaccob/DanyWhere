@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Predlog: OpenRouter, brezplačno",
-          "freeBody": "Račun pri storitvi OpenRouter, en klik na »Authorize« in končano. Do 50 narekov na dan.",
+          "freeSummary": "Račun pri storitvi OpenRouter, nato dovolite dostop aplikaciji DanyWhere in končano. Do 50 narekov na dan.",
           "creditTitle": "Predlog: OpenRouter z dobroimetjem",
-          "creditBody": "Račun pri storitvi OpenRouter, en klik na »Authorize«, nato enkrat napolnite dobroimetje od 5 $. DanyWhere izbere model, ki vaših besedil ne uporablja za učenje. 5 $ zadošča za več tisoč narekov in nič se ne podaljša samodejno.",
-          "tipAccount": "Registrirajte se z računom Google ali GitHub: tako prihranite geslo in kodo po e-pošti.",
-          "tipPayment": "Ste novi pri storitvi OpenRouter? Pozdravna stran vpraša za način plačila. Izberete lahko »I'll do this later«: brezplačni modeli ga ne potrebujejo. Nato se vrnite sem in pritisnite »Znova odpri stran«.",
-          "tipPaymentCredit": "Ste novi pri storitvi OpenRouter? Pozdravna stran vpraša za način plačila, ki ga za polnjenje tako ali tako potrebujete. Nato se vrnite sem in pritisnite »Znova odpri stran«. Dokler račun nima dobroimetja, DanyWhere ne pošlje ničesar.",
-          "connect": "Poveži OpenRouter"
+          "creditSummary": "Račun pri storitvi OpenRouter, dovolite dostop aplikaciji DanyWhere, nato enkrat napolnite dobroimetje od 5 $. DanyWhere izbere model, ki vaših besedil ne uporablja za učenje. 5 $ zadošča za več tisoč narekov in nič se ne podaljša samodejno.",
+          "untilCredit": "Dokler račun nima dobroimetja, DanyWhere ne pošlje ničesar.",
+          "connect": "Poveži OpenRouter",
+          "haveAccount": "Ali že imate račun pri storitvi OpenRouter?",
+          "yesConnect": "Da, poveži",
+          "noCreate": "Ne, ustvari račun",
+          "newAccount": {
+            "createTitle": "Ustvarite račun pri storitvi OpenRouter",
+            "quickest": "Najhitreje: registrirajte se z računom, ki ga že imate, na primer z računom Google. Tako prihranite geslo in kodo po e-pošti.",
+            "paymentFree": "Brezplačni modeli ne potrebujejo načina plačila. Če ga OpenRouter zahteva, lahko ta korak preskočite.",
+            "paymentCredit": "Za polnjenje dobroimetja potrebujete način plačila. Dodate ga lahko ob registraciji ali pozneje.",
+            "keyNotNeeded": "Če vam OpenRouter prikaže ključ API, ga ni treba kopirati: DanyWhere dobi svojega.",
+            "comeBack": "Ko bo račun pripravljen, se vrnite sem.",
+            "allowTitle": "Dovolite dostop aplikaciji DanyWhere",
+            "allowBody": "OpenRouter vas vpraša, ali sme DanyWhere uporabljati vaš račun. Dovolite in DanyWhere se poveže samodejno.",
+            "continue": "Nadaljuj",
+            "stepDone": "opravljeno"
+          }
         },
         "chatgpt": {
           "title": "Predlog: vaša naročnina ChatGPT",

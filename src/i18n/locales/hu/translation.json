@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Javaslat: OpenRouter, ingyenesen",
-          "freeBody": "Egy OpenRouter-fiók, egy kattintás az „Authorize” gombra, és kész. Legfeljebb napi 50 diktálás.",
+          "freeSummary": "Egy OpenRouter-fiók, a DanyWhere hozzáférésének engedélyezése, és kész. Legfeljebb napi 50 diktálás.",
           "creditTitle": "Javaslat: OpenRouter egyenleggel",
-          "creditBody": "Egy OpenRouter-fiók, egy kattintás az „Authorize” gombra, majd egyszeri feltöltés 5 dollártól. A DanyWhere olyan modellt választ, amely nem használja fel a szövegeit tanításra. 5 dollár több ezer diktálásra elég, és semmi sem újul meg automatikusan.",
-          "tipAccount": "Regisztráljon Google- vagy GitHub-fiókkal: így megspórolja a jelszót és az e-mailben küldött kódot.",
-          "tipPayment": "Új OpenRouter-felhasználó? Az üdvözlőoldal fizetési módot kér. Választhatja az „I'll do this later” lehetőséget: az ingyenes modellekhez nem kell. Ezután jöjjön vissza ide, és nyomja meg az „Oldal újbóli megnyitása” gombot.",
-          "tipPaymentCredit": "Új OpenRouter-felhasználó? Az üdvözlőoldal fizetési módot kér, amely a feltöltéshez úgyis kell. Ezután jöjjön vissza ide, és nyomja meg az „Oldal újbóli megnyitása” gombot. Amíg a fiókon nincs egyenleg, a DanyWhere semmit sem küld.",
-          "connect": "OpenRouter csatlakoztatása"
+          "creditSummary": "Egy OpenRouter-fiók, a DanyWhere hozzáférésének engedélyezése, majd egyszeri feltöltés 5 dollártól. A DanyWhere olyan modellt választ, amely nem használja fel a szövegeit tanításra. 5 dollár több ezer diktálásra elég, és semmi sem újul meg automatikusan.",
+          "untilCredit": "Amíg a fiókon nincs egyenleg, a DanyWhere semmit sem küld.",
+          "connect": "OpenRouter csatlakoztatása",
+          "haveAccount": "Van már OpenRouter-fiókja?",
+          "yesConnect": "Igen, csatlakoztatás",
+          "noCreate": "Nem, fiók létrehozása",
+          "newAccount": {
+            "createTitle": "Hozza létre OpenRouter-fiókját",
+            "quickest": "A leggyorsabb: regisztráljon egy meglévő fiókjával, például Google-fiókkal. Így megspórolja a jelszót és az e-mailben küldött kódot.",
+            "paymentFree": "Az ingyenes modellekhez nem kell fizetési mód. Ha az OpenRouter kér egyet, ezt kihagyhatja.",
+            "paymentCredit": "A feltöltéshez fizetési mód kell. Megadhatja a regisztrációkor vagy később.",
+            "keyNotNeeded": "Ha az OpenRouter API-kulcsot mutat, nem kell kimásolnia: a DanyWhere saját kulcsot kap.",
+            "comeBack": "Ha elkészült a fiókja, jöjjön vissza ide.",
+            "allowTitle": "Engedélyezze a DanyWhere hozzáférését",
+            "allowBody": "Az OpenRouter megkérdezi, használhatja-e a DanyWhere a fiókját. Engedélyezze, és a DanyWhere magától csatlakozik.",
+            "continue": "Folytatás",
+            "stepDone": "kész"
+          }
         },
         "chatgpt": {
           "title": "Javaslat: az Ön ChatGPT-előfizetése",

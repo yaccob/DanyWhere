@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Forslag: OpenRouter, gratis",
-          "freeBody": "En konto hos OpenRouter, et klik på »Authorize«, færdig. Op til 50 dikteringer om dagen.",
+          "freeSummary": "En konto hos OpenRouter, giv derefter DanyWhere adgang, færdig. Op til 50 dikteringer om dagen.",
           "creditTitle": "Forslag: OpenRouter med kredit",
-          "creditBody": "En konto hos OpenRouter, et klik på »Authorize«, og fyld derefter op én gang fra 5 $. DanyWhere vælger en model, der ikke bruger dine tekster til træning. 5 $ rækker til tusindvis af dikteringer, og intet fornyes.",
-          "tipAccount": "Tilmeld dig med Google eller GitHub: så slipper du for en adgangskode og en kode på mail.",
-          "tipPayment": "Ny hos OpenRouter? Velkomsten beder om en betalingsmetode. Du kan vælge »I'll do this later«: de gratis modeller kræver ingen. Kom så tilbage hertil, og tryk på »Åbn siden igen«.",
-          "tipPaymentCredit": "Ny hos OpenRouter? Velkomsten beder om en betalingsmetode, som du alligevel skal bruge for at fylde op. Kom så tilbage hertil, og tryk på »Åbn siden igen«. Så længe kontoen ikke har kredit, sender DanyWhere intet.",
-          "connect": "Forbind med OpenRouter"
+          "creditSummary": "En konto hos OpenRouter, giv DanyWhere adgang, og fyld derefter op én gang fra 5 $. DanyWhere vælger en model, der ikke bruger dine tekster til træning. 5 $ rækker til tusindvis af dikteringer, og intet fornyes.",
+          "untilCredit": "Så længe kontoen ikke har kredit, sender DanyWhere intet.",
+          "connect": "Forbind med OpenRouter",
+          "haveAccount": "Har du allerede en konto hos OpenRouter?",
+          "yesConnect": "Ja, forbind",
+          "noCreate": "Nej, opret en",
+          "newAccount": {
+            "createTitle": "Opret din konto hos OpenRouter",
+            "quickest": "Hurtigst: tilmeld dig med en konto, du allerede har, fx Google. Så slipper du for en adgangskode og en kode på mail.",
+            "paymentFree": "De gratis modeller kræver ingen betalingsmetode. Hvis OpenRouter beder om en, kan du springe det over.",
+            "paymentCredit": "For at fylde op skal du bruge en betalingsmetode. Du kan tilføje den, når du tilmelder dig, eller senere.",
+            "keyNotNeeded": "Hvis OpenRouter viser dig en API-nøgle, behøver du ikke at kopiere den: DanyWhere får sin egen.",
+            "comeBack": "Når din konto er klar, så kom tilbage hertil.",
+            "allowTitle": "Giv DanyWhere adgang",
+            "allowBody": "OpenRouter spørger, om DanyWhere må bruge din konto. Tillad det, så opretter DanyWhere selv forbindelsen.",
+            "continue": "Fortsæt",
+            "stepDone": "færdig"
+          }
         },
         "chatgpt": {
           "title": "Forslag: dit ChatGPT-abonnement",

@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Suggestion: OpenRouter, free",
-          "freeBody": "An account with OpenRouter, one click on “Authorize”, done. Up to 50 dictations a day.",
+          "freeSummary": "An account with OpenRouter, then allow DanyWhere access, done. Up to 50 dictations a day.",
           "creditTitle": "Suggestion: OpenRouter with credit",
-          "creditBody": "An account with OpenRouter, one click on “Authorize”, then top up once from $5. DanyWhere picks a model that doesn't use your texts for training. $5 is enough for thousands of dictations, and nothing renews.",
-          "tipAccount": "Sign up with Google or GitHub: that saves a password and a code by email.",
-          "tipPayment": "New at OpenRouter? Its welcome asks for a payment method. You can choose “I'll do this later”: the free models need none. Then come back here and press “Open the page again”.",
-          "tipPaymentCredit": "New at OpenRouter? Its welcome asks for a payment method, which topping up needs anyway. Then come back here and press “Open the page again”. Until the account has credit, DanyWhere sends nothing.",
-          "connect": "Connect OpenRouter"
+          "creditSummary": "An account with OpenRouter, allow DanyWhere access, then top up once from $5. DanyWhere picks a model that doesn't use your texts for training. $5 is enough for thousands of dictations, and nothing renews.",
+          "untilCredit": "Until the account has credit, DanyWhere sends nothing.",
+          "connect": "Connect OpenRouter",
+          "haveAccount": "Do you already have an account at OpenRouter?",
+          "yesConnect": "Yes, connect",
+          "noCreate": "No, create one",
+          "newAccount": {
+            "createTitle": "Create your account at OpenRouter",
+            "quickest": "Quickest: sign up with an account you already have, such as Google. That saves a password and a code by email.",
+            "paymentFree": "The free models need no payment method. If OpenRouter asks for one, you can skip that.",
+            "paymentCredit": "Topping up needs a payment method. You can add it while signing up or later.",
+            "keyNotNeeded": "If OpenRouter shows you an API key, you don't need to copy it: DanyWhere gets its own.",
+            "comeBack": "Once your account is ready, come back here.",
+            "allowTitle": "Allow DanyWhere",
+            "allowBody": "OpenRouter asks whether DanyWhere may use your account. Allow it, and DanyWhere connects by itself.",
+            "continue": "Continue",
+            "stepDone": "done"
+          }
         },
         "chatgpt": {
           "title": "Suggestion: your ChatGPT plan",

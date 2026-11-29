@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "おすすめ：OpenRouter（無料）",
-          "freeBody": "OpenRouter のアカウントを作って「Authorize」をクリックするだけです。1 日 50 回まで音声入力できます。",
+          "freeSummary": "OpenRouter のアカウントを作って、DanyWhere にアクセスを許可するだけです。1 日 50 回まで音声入力できます。",
           "creditTitle": "おすすめ：OpenRouter（クレジットで利用）",
-          "creditBody": "OpenRouter のアカウントを作って「Authorize」をクリックし、5 ドルから一度だけチャージします。DanyWhere は、テキストを学習に使わないモデルを選びます。5 ドルで数千回の音声入力ができ、自動更新はありません。",
-          "tipAccount": "Google か GitHub で登録すると、パスワードもメールの確認コードも要りません。",
-          "tipPayment": "OpenRouter は初めてですか？最初の画面で支払い方法を聞かれますが、「I'll do this later」を選べます。無料モデルには支払い方法は不要です。そのあとここに戻って「ページをもう一度開く」を押してください。",
-          "tipPaymentCredit": "OpenRouter は初めてですか？最初の画面で支払い方法を聞かれます。チャージにはどのみち必要です。そのあとここに戻って「ページをもう一度開く」を押してください。アカウントにクレジットがあるまで、DanyWhere は何も送信しません。",
-          "connect": "OpenRouter に接続"
+          "creditSummary": "OpenRouter のアカウントを作って DanyWhere にアクセスを許可し、5 ドルから一度だけチャージします。DanyWhere は、テキストを学習に使わないモデルを選びます。5 ドルで数千回の音声入力ができ、自動更新はありません。",
+          "untilCredit": "アカウントにクレジットがあるまで、DanyWhere は何も送信しません。",
+          "connect": "OpenRouter に接続",
+          "haveAccount": "OpenRouter のアカウントはすでにお持ちですか？",
+          "yesConnect": "はい、接続する",
+          "noCreate": "いいえ、作成する",
+          "newAccount": {
+            "createTitle": "OpenRouter でアカウントを作成",
+            "quickest": "いちばん早いのは、Google など、すでにお持ちのアカウントで登録する方法です。パスワードもメールの確認コードも要りません。",
+            "paymentFree": "無料モデルには支払い方法は不要です。OpenRouter に聞かれても、スキップできます。",
+            "paymentCredit": "チャージには支払い方法が必要です。登録時に追加しても、あとで追加してもかまいません。",
+            "keyNotNeeded": "OpenRouter に API キーが表示されても、コピーする必要はありません。DanyWhere は専用のキーを受け取ります。",
+            "comeBack": "アカウントの準備ができたら、ここに戻ってください。",
+            "allowTitle": "DanyWhere を許可",
+            "allowBody": "OpenRouter から、DanyWhere がアカウントを使ってよいか確認されます。許可すると、DanyWhere が自動で接続します。",
+            "continue": "続ける",
+            "stepDone": "完了"
+          }
         },
         "chatgpt": {
           "title": "おすすめ：ChatGPT プラン",

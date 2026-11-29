@@ -120,7 +120,7 @@ describe("onboarding: Improve your texts", () => {
     );
     await press(screen.getByRole("radio", { name: /^None of these/ }));
     // Later still leads: the connect button isn't the next step.
-    const connect = button("Connect OpenRouter")!;
+    const connect = button("Yes, connect")!;
     expect(connect.className).not.toContain("bg-background-ui");
     expect(button("Later")!.className).toContain("bg-background-ui");
     signInStarts();

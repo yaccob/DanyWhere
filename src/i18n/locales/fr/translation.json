@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Suggestion : OpenRouter, gratuit",
-          "freeBody": "Un compte chez OpenRouter, un clic sur « Authorize », c'est fait. Jusqu'à 50 dictées par jour.",
+          "freeSummary": "Un compte chez OpenRouter, puis autorisez l'accès à DanyWhere, c'est fait. Jusqu'à 50 dictées par jour.",
           "creditTitle": "Suggestion : OpenRouter avec du crédit",
-          "creditBody": "Un compte chez OpenRouter, un clic sur « Authorize », puis une seule recharge à partir de 5 dollars. DanyWhere choisit un modèle qui n'utilise pas vos textes pour l'entraînement. 5 dollars suffisent pour des milliers de dictées, et rien ne se renouvelle.",
-          "tipAccount": "Inscrivez-vous avec Google ou GitHub : cela vous évite un mot de passe et un code par e-mail.",
-          "tipPayment": "Nouveau sur OpenRouter ? L'accueil demande un moyen de paiement. Vous pouvez choisir « I'll do this later » : les modèles gratuits n'en ont pas besoin. Revenez ensuite ici et appuyez sur « Rouvrir la page ».",
-          "tipPaymentCredit": "Nouveau sur OpenRouter ? L'accueil demande un moyen de paiement, dont la recharge a de toute façon besoin. Revenez ensuite ici et appuyez sur « Rouvrir la page ». Tant que le compte n'a pas de crédit, DanyWhere n'envoie rien.",
-          "connect": "Connecter OpenRouter"
+          "creditSummary": "Un compte chez OpenRouter, autorisez l'accès à DanyWhere, puis une seule recharge à partir de 5 dollars. DanyWhere choisit un modèle qui n'utilise pas vos textes pour l'entraînement. 5 dollars suffisent pour des milliers de dictées, et rien ne se renouvelle.",
+          "untilCredit": "Tant que le compte n'a pas de crédit, DanyWhere n'envoie rien.",
+          "connect": "Connecter OpenRouter",
+          "haveAccount": "Avez-vous déjà un compte chez OpenRouter ?",
+          "yesConnect": "Oui, connecter",
+          "noCreate": "Non, en créer un",
+          "newAccount": {
+            "createTitle": "Créez votre compte chez OpenRouter",
+            "quickest": "Le plus rapide : inscrivez-vous avec un compte que vous avez déjà, comme Google. Cela vous évite un mot de passe et un code par e-mail.",
+            "paymentFree": "Les modèles gratuits n'ont pas besoin de moyen de paiement. Si OpenRouter vous en demande un, vous pouvez passer cette étape.",
+            "paymentCredit": "La recharge demande un moyen de paiement. Vous pouvez l'ajouter lors de l'inscription ou plus tard.",
+            "keyNotNeeded": "Si OpenRouter vous affiche une clé API, inutile de la copier : DanyWhere obtient la sienne.",
+            "comeBack": "Une fois votre compte prêt, revenez ici.",
+            "allowTitle": "Autorisez DanyWhere",
+            "allowBody": "OpenRouter vous demande si DanyWhere peut utiliser votre compte. Autorisez-le, et DanyWhere se connecte tout seul.",
+            "continue": "Continuer",
+            "stepDone": "terminé"
+          }
         },
         "chatgpt": {
           "title": "Suggestion : votre abonnement ChatGPT",

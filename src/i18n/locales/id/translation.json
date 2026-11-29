@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Saran: OpenRouter, gratis",
-          "freeBody": "Akun OpenRouter, satu klik pada “Authorize”, selesai. Hingga 50 dikte per hari.",
+          "freeSummary": "Akun OpenRouter, lalu beri DanyWhere izin akses, selesai. Hingga 50 dikte per hari.",
           "creditTitle": "Saran: OpenRouter dengan kredit",
-          "creditBody": "Akun OpenRouter, satu klik pada “Authorize”, lalu isi ulang sekali mulai $5. DanyWhere memilih model yang tidak memakai teks Anda untuk pelatihan. $5 cukup untuk ribuan dikte, dan tidak ada yang diperpanjang otomatis.",
-          "tipAccount": "Daftar dengan Google atau GitHub: Anda tidak perlu kata sandi dan kode lewat email.",
-          "tipPayment": "Baru di OpenRouter? Halaman sambutannya meminta metode pembayaran. Anda bisa memilih “I'll do this later”: model gratis tidak memerlukannya. Lalu kembali ke sini dan tekan “Buka halaman lagi”.",
-          "tipPaymentCredit": "Baru di OpenRouter? Halaman sambutannya meminta metode pembayaran, yang memang diperlukan untuk mengisi ulang. Lalu kembali ke sini dan tekan “Buka halaman lagi”. Selama akun belum punya kredit, DanyWhere tidak mengirim apa pun.",
-          "connect": "Hubungkan OpenRouter"
+          "creditSummary": "Akun OpenRouter, beri DanyWhere izin akses, lalu isi ulang sekali mulai $5. DanyWhere memilih model yang tidak memakai teks Anda untuk pelatihan. $5 cukup untuk ribuan dikte, dan tidak ada yang diperpanjang otomatis.",
+          "untilCredit": "Selama akun belum punya kredit, DanyWhere tidak mengirim apa pun.",
+          "connect": "Hubungkan OpenRouter",
+          "haveAccount": "Apakah Anda sudah punya akun OpenRouter?",
+          "yesConnect": "Ya, hubungkan",
+          "noCreate": "Tidak, buat akun",
+          "newAccount": {
+            "createTitle": "Buat akun Anda di OpenRouter",
+            "quickest": "Paling cepat: daftar dengan akun yang sudah Anda punya, misalnya Google. Dengan begitu Anda tidak perlu kata sandi dan kode lewat email.",
+            "paymentFree": "Model gratis tidak memerlukan metode pembayaran. Jika OpenRouter memintanya, Anda bisa melewatinya.",
+            "paymentCredit": "Untuk mengisi ulang diperlukan metode pembayaran. Anda bisa menambahkannya saat mendaftar atau nanti.",
+            "keyNotNeeded": "Jika OpenRouter menampilkan kunci API, Anda tidak perlu menyalinnya: DanyWhere mendapat kuncinya sendiri.",
+            "comeBack": "Setelah akun Anda siap, kembali ke sini.",
+            "allowTitle": "Izinkan DanyWhere",
+            "allowBody": "OpenRouter menanyakan apakah DanyWhere boleh memakai akun Anda. Izinkan, dan DanyWhere akan terhubung sendiri.",
+            "continue": "Lanjutkan",
+            "stepDone": "selesai"
+          }
         },
         "chatgpt": {
           "title": "Saran: langganan ChatGPT Anda",

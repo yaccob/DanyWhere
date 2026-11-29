@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Öneri: OpenRouter, ücretsiz",
-          "freeBody": "Bir OpenRouter hesabı, “Authorize” düğmesine bir tıklama, hepsi bu. Günde 50 dikteye kadar.",
+          "freeSummary": "Bir OpenRouter hesabı, ardından DanyWhere için erişim izni, hepsi bu. Günde 50 dikteye kadar.",
           "creditTitle": "Öneri: OpenRouter, krediyle",
-          "creditBody": "Bir OpenRouter hesabı, “Authorize” düğmesine bir tıklama, ardından bir kerelik en az 5 $ kredi yükleme. DanyWhere, metinlerinizi eğitim için kullanmayan bir model seçer. 5 $ binlerce dikteye yeter ve hiçbir şey kendiliğinden yenilenmez.",
-          "tipAccount": "Google veya GitHub ile kaydolun: böylece parolaya ve e-postayla gelen koda gerek kalmaz.",
-          "tipPayment": "OpenRouter sizin için yeni mi? Karşılama ekranı bir ödeme yöntemi ister. “I'll do this later” seçeneğini seçebilirsiniz: ücretsiz modeller ödeme yöntemi gerektirmez. Ardından buraya dönüp “Sayfayı yeniden aç” düğmesine basın.",
-          "tipPaymentCredit": "OpenRouter sizin için yeni mi? Karşılama ekranı bir ödeme yöntemi ister; kredi yüklemek için zaten buna ihtiyacınız var. Ardından buraya dönüp “Sayfayı yeniden aç” düğmesine basın. Hesapta kredi olmadığı sürece DanyWhere hiçbir şey göndermez.",
-          "connect": "OpenRouter ile bağlan"
+          "creditSummary": "Bir OpenRouter hesabı, DanyWhere için erişim izni, ardından bir kerelik en az 5 $ kredi yükleme. DanyWhere, metinlerinizi eğitim için kullanmayan bir model seçer. 5 $ binlerce dikteye yeter ve hiçbir şey kendiliğinden yenilenmez.",
+          "untilCredit": "Hesapta kredi olmadığı sürece DanyWhere hiçbir şey göndermez.",
+          "connect": "OpenRouter ile bağlan",
+          "haveAccount": "Zaten bir OpenRouter hesabınız var mı?",
+          "yesConnect": "Evet, bağlan",
+          "noCreate": "Hayır, hesap oluştur",
+          "newAccount": {
+            "createTitle": "OpenRouter hesabınızı oluşturun",
+            "quickest": "En hızlısı: Google gibi zaten sahip olduğunuz bir hesapla kaydolun. Böylece parolaya ve e-postayla gelen koda gerek kalmaz.",
+            "paymentFree": "Ücretsiz modeller ödeme yöntemi gerektirmez. OpenRouter bir ödeme yöntemi isterse bu adımı atlayabilirsiniz.",
+            "paymentCredit": "Kredi yüklemek için bir ödeme yöntemi gerekir. Bunu kaydolurken veya daha sonra ekleyebilirsiniz.",
+            "keyNotNeeded": "OpenRouter size bir API anahtarı gösterirse onu kopyalamanız gerekmez: DanyWhere kendi anahtarını alır.",
+            "comeBack": "Hesabınız hazır olunca buraya dönün.",
+            "allowTitle": "DanyWhere için izin verin",
+            "allowBody": "OpenRouter, DanyWhere'in hesabınızı kullanıp kullanamayacağını sorar. İzin verin, DanyWhere kendiliğinden bağlanır.",
+            "continue": "Devam et",
+            "stepDone": "tamamlandı"
+          }
         },
         "chatgpt": {
           "title": "Öneri: ChatGPT aboneliğiniz",

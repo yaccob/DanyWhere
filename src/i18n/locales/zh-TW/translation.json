@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "建議：OpenRouter 免費版",
-          "freeBody": "註冊一個 OpenRouter 帳號，按一下「Authorize」，就完成了。每天最多 50 次聽寫。",
+          "freeSummary": "註冊一個 OpenRouter 帳號，再允許 DanyWhere 存取，就完成了。每天最多 50 次聽寫。",
           "creditTitle": "建議：OpenRouter 儲值使用",
-          "creditBody": "註冊一個 OpenRouter 帳號，按一下「Authorize」，然後一次儲值 5 美元起。DanyWhere 會選擇不拿你的文字做訓練的模型。5 美元夠聽寫好幾千次，而且不會自動續約。",
-          "tipAccount": "用 Google 或 GitHub 登入：省去密碼和電子郵件驗證碼。",
-          "tipPayment": "第一次使用 OpenRouter？歡迎頁面會要求填寫付款方式。你可以選擇「I'll do this later」，免費模型不需要付款方式。之後回到這裡，按「重新開啟頁面」。",
-          "tipPaymentCredit": "第一次使用 OpenRouter？歡迎頁面會要求填寫付款方式，反正儲值也需要它。之後回到這裡，按「重新開啟頁面」。帳戶沒有額度之前，DanyWhere 不會傳送任何內容。",
-          "connect": "連結 OpenRouter"
+          "creditSummary": "註冊一個 OpenRouter 帳號，允許 DanyWhere 存取，然後一次儲值 5 美元起。DanyWhere 會選擇不拿你的文字做訓練的模型。5 美元夠聽寫好幾千次，而且不會自動續約。",
+          "untilCredit": "帳戶沒有額度之前，DanyWhere 不會傳送任何內容。",
+          "connect": "連結 OpenRouter",
+          "haveAccount": "你已經有 OpenRouter 帳號了嗎？",
+          "yesConnect": "有，連結",
+          "noCreate": "沒有，去註冊",
+          "newAccount": {
+            "createTitle": "在 OpenRouter 註冊帳號",
+            "quickest": "最快的方式：用你已有的帳號註冊，例如 Google。這樣可以省去密碼和電子郵件驗證碼。",
+            "paymentFree": "免費模型不需要付款方式。如果 OpenRouter 要求填寫，可以略過。",
+            "paymentCredit": "儲值需要付款方式。你可以在註冊時新增，也可以之後再新增。",
+            "keyNotNeeded": "如果 OpenRouter 顯示 API 金鑰，你不需要複製：DanyWhere 會取得自己的金鑰。",
+            "comeBack": "帳號準備好後，請回到這裡。",
+            "allowTitle": "允許 DanyWhere 存取",
+            "allowBody": "OpenRouter 會詢問是否允許 DanyWhere 使用你的帳號。允許後，DanyWhere 會自動連結。",
+            "continue": "繼續",
+            "stepDone": "已完成"
+          }
         },
         "chatgpt": {
           "title": "建議：你的 ChatGPT 方案",

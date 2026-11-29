@@ -1163,13 +1163,26 @@
         },
         "openrouter": {
           "freeTitle": "Voorstel: OpenRouter, gratis",
-          "freeBody": "Een account bij OpenRouter, één klik op „Authorize”, klaar. Tot 50 dictaten per dag.",
+          "freeSummary": "Een account bij OpenRouter, dan DanyWhere toegang geven, klaar. Tot 50 dictaten per dag.",
           "creditTitle": "Voorstel: OpenRouter met tegoed",
-          "creditBody": "Een account bij OpenRouter, één klik op „Authorize”, en dan eenmalig tegoed aanvullen vanaf $ 5. DanyWhere kiest een model dat je teksten niet gebruikt om te trainen. $ 5 is genoeg voor duizenden dictaten, en er wordt niets verlengd.",
-          "tipAccount": "Meld je aan met Google of GitHub: dat scheelt een wachtwoord en een code per e-mail.",
-          "tipPayment": "Nieuw bij OpenRouter? Het welkomstscherm vraagt om een betaalmethode. Je kunt „I'll do this later” kiezen: de gratis modellen hebben er geen nodig. Kom daarna hier terug en klik op „Pagina opnieuw openen”.",
-          "tipPaymentCredit": "Nieuw bij OpenRouter? Het welkomstscherm vraagt om een betaalmethode, die je voor het aanvullen toch nodig hebt. Kom daarna hier terug en klik op „Pagina opnieuw openen”. Zolang het account geen tegoed heeft, verstuurt DanyWhere niets.",
-          "connect": "Verbinden met OpenRouter"
+          "creditSummary": "Een account bij OpenRouter, DanyWhere toegang geven en dan eenmalig tegoed aanvullen vanaf $ 5. DanyWhere kiest een model dat je teksten niet gebruikt om te trainen. $ 5 is genoeg voor duizenden dictaten, en er wordt niets verlengd.",
+          "untilCredit": "Zolang het account geen tegoed heeft, verstuurt DanyWhere niets.",
+          "connect": "Verbinden met OpenRouter",
+          "haveAccount": "Heb je al een account bij OpenRouter?",
+          "yesConnect": "Ja, verbinden",
+          "noCreate": "Nee, aanmaken",
+          "newAccount": {
+            "createTitle": "Maak je account aan bij OpenRouter",
+            "quickest": "Het snelst: meld je aan met een account dat je al hebt, zoals Google. Dat scheelt een wachtwoord en een code per e-mail.",
+            "paymentFree": "De gratis modellen hebben geen betaalmethode nodig. Vraagt OpenRouter erom, dan kun je dat overslaan.",
+            "paymentCredit": "Voor het aanvullen heb je een betaalmethode nodig. Je kunt die bij het registreren toevoegen of later.",
+            "keyNotNeeded": "Toont OpenRouter je een API-sleutel, dan hoef je die niet te kopiëren: DanyWhere krijgt een eigen sleutel.",
+            "comeBack": "Is je account klaar, kom dan hier terug.",
+            "allowTitle": "DanyWhere toegang geven",
+            "allowBody": "OpenRouter vraagt of DanyWhere je account mag gebruiken. Sta het toe, dan maakt DanyWhere zelf verbinding.",
+            "continue": "Doorgaan",
+            "stepDone": "klaar"
+          }
         },
         "chatgpt": {
           "title": "Voorstel: je ChatGPT-abonnement",

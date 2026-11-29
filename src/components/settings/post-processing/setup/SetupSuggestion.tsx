@@ -99,9 +99,9 @@ export const PendingSignIn: React.FC<{ signIn: SignInState }> = ({
 /**
  * DanyWhere: the way the answers lead to, with its button (sidecar qa
  * 2026-11-26_1840, section 4 "Wohin die Antworten führen", and section 6).
- * The sentences carry what the trials found (qa 2026-11-26_1955): sign up
- * at OpenRouter with Google or GitHub, its welcome asks for a payment
- * method that the free models don't need, then open the page again.
+ * OpenRouter's card asks whether there is an account; the hints for a new
+ * one (qa 2026-11-26_1955 and 2026-11-29_2005_auftrag-openrouter-
+ * registrierung) come with its two steps in `SignInButton`.
  */
 export const SetupSuggestion: React.FC<SetupSuggestionProps> = ({
   way,
@@ -130,30 +130,26 @@ export const SetupSuggestion: React.FC<SetupSuggestionProps> = ({
           <CardLine>
             {t(
               free
-                ? `${KEY}.openrouter.freeBody`
-                : `${KEY}.openrouter.creditBody`,
+                ? `${KEY}.openrouter.freeSummary`
+                : `${KEY}.openrouter.creditSummary`,
             )}
           </CardLine>
-          {/* Without m-0, so the card's space-y-2 leaves a gap above the
-              button (Tailwind 4 puts space-y in :where()). */}
-          <ul className="list-disc space-y-1 ps-5 text-sm text-ink-3">
-            <li className="text-pretty">{t(`${KEY}.openrouter.tipAccount`)}</li>
-            {/* With credit no free model is used, not even before the
-                top-up (sidecar qa 2026-11-26_2250, D, H1). */}
-            <li className="text-pretty">
-              {t(
-                free
-                  ? `${KEY}.openrouter.tipPayment`
-                  : `${KEY}.openrouter.tipPaymentCredit`,
-              )}
-            </li>
-          </ul>
+          {/* With credit no free model is used, not even before the top-up
+              (sidecar qa 2026-11-26_2250, D, H1). */}
+          {!free && (
+            <CardLine tone="quiet">
+              {t(`${KEY}.openrouter.untilCredit`)}
+            </CardLine>
+          )}
+          {/* What a new OpenRouter user meets comes with "No, create one"
+              (sidecar qa 2026-11-29_2005_auftrag-openrouter-registrierung). */}
           <SignInButton
             provider="openrouter"
             intent={free ? "free" : "credit"}
             label={t(`${KEY}.openrouter.connect`)}
             prominent={prominent}
             inert={inert}
+            askForAccount={true}
           />
         </SetupCard>
       );
