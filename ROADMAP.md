@@ -104,6 +104,8 @@ Where: `PostProcessOutcome::Failed` (`src-tauri/src/actions.rs`) carries no reas
 
 **Decided (user, 2026-11-29, ~23:20):** ⌘C only where Accessibility and text markers deliver nothing, so the clipboard is touched only when there is no other way (other systems and applications may behave differently). Claude's proposals below are accepted: never replacing holds only when the selection goes along as context, and ends without context keep replacing as today. Reworking the selection with an instruction alone is built together with the rest, not as a later stage. Signal and WhatsApp are measured as well.
 
+**Decided (user, 2026-11-30):** whenever context goes along, the prompt explains what it is, and the context sits in tags of its own, as the dictation does in `<transcript>`: the selection in `<selected_text>`, earlier dictations in `<context>` as before. So the selection being reworked never stands in for the transcript.
+
 **Proposed (Claude, 2026-11-29; accepted the same day):** one rule for where the text goes: where the cursor is at the end, and after the selection when the start's selection is still selected there. Ends without context keep replacing a selection as today, so re-dictating a misheard word over its selection still corrects it. With only an instruction and nothing dictated, the selection is the text the instruction works on and the result replaces it, unless the cursor was moved: then the result goes there and the original stays (a translation under the original, say).
 
 ### Recording level: playback that can be heard, and an input level DanyWhere sets
