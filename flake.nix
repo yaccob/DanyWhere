@@ -184,7 +184,9 @@
               description = "Free, open-source speech-to-text that inserts your dictation in any app; speech recognition runs offline";
               homepage = "https://github.com/yaccob/DanyWhere";
               license = lib.licenses.mit;
-              mainProgram = "handy";
+              # cargo-tauri.hook installs the deb's usr/ tree, whose binary is
+              # tauri.conf.json's mainBinaryName.
+              mainProgram = "danywhere";
               platforms = supportedSystems;
             };
           };
