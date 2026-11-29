@@ -17,8 +17,17 @@ use crate::utils::{is_gnome_wayland, is_kde_wayland, is_wayland};
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
-/// `leave_on_clipboard`, which never run on the main thread.
+/// `leave_on_clipboard` and the copy that reads a selection
+/// (`selected_text`, with a time limit), which never run on the main thread.
 static PASTE_LOCK: Mutex<()> = Mutex::new(());
+
+/// DanyWhere: the lock pastes hold, for the copy with ⌘C that reads a
+/// selection (`selected_text`): it must not save, change and put back the
+/// clipboard while a paste has the transcript on it.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn paste_lock() -> &'static Mutex<()> {
+    &PASTE_LOCK
+}
 
 /// Runs `f` with the shared Enigo on the main thread (macOS TIS APIs require it)
 /// and waits for the result. Runs inline if already on the main thread, so no deadlock.

@@ -381,20 +381,118 @@ impl SelectionSlot {
 
 static SLOT: SelectionSlot = SelectionSlot::new();
 
-// The app's side. In the contract (WP-0) these read nothing and leave the
-// cursor alone; the platform package (WP-A) fills them in.
+/// macOS: the applications asked for their tree, and a copy put off for an
+/// instruction shortcut (`reader::Memory`).
+#[cfg(target_os = "macos")]
+static MEMORY: reader::Memory = reader::Memory::new();
+
+// The app's side: the platforms do the reading (`reader` over `macos`,
+// `linux`); Windows reads nothing yet.
 
 /// Starts reading the selection for the recording `session` with its
 /// `settings`, unless it isn't [`wanted`]; `sends`: the end the recording is
 /// expected to take sends context (`StartPlan::sends_context`), so a copy
 /// with ⌘C may come at once.
 pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: bool) {
-    let _ = (app, settings, session, sends);
+    if !reader::begins(&SLOT, settings, session) {
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        macos::remember_app(app);
+        MEMORY.begin(session);
+        let excluded = settings.dictation_context.excluded_apps.clone();
+        spawn_read(app, session, move || {
+            let rules = reader::ReadRules {
+                own_pid: std::process::id() as i32,
+                excluded: &excluded,
+                copy_at_start: sends,
+                still_wanted: &|| SLOT.waiting(session),
+            };
+            reader::read_selection(&macos::MacPlatform::new(), &rules, &MEMORY, session)
+        });
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = sends;
+        spawn_read(app, session, linux::read);
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    let _ = (app, sends);
+}
+
+/// Runs `read` on a thread of its own and hands its selection to the end of
+/// the recording `session`, and to the overlay while the recording still
+/// waits for it.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn spawn_read(
+    app: &AppHandle,
+    session: u64,
+    read: impl FnOnce() -> Option<SelectedText> + Send + 'static,
+) {
+    let app = app.clone();
+    std::thread::Builder::new()
+        .name("selection-read".into())
+        .spawn(move || {
+            let started = Instant::now();
+            let selection = read();
+            log::debug!(
+                "Selection read in {:?}: {}",
+                started.elapsed(),
+                match &selection {
+                    Some(s) => format!(
+                        "{} characters{} from {} by {:?}",
+                        s.chars,
+                        if s.truncated { " (cut)" } else { "" },
+                        s.app_id,
+                        s.source
+                    ),
+                    None => "none".to_string(),
+                }
+            );
+            deliver(&app, session, selection);
+        })
+        .map_err(|e| {
+            log::warn!("Could not start the selection read: {e}");
+            SLOT.finish(session, None);
+        })
+        .ok();
+}
+
+/// Hands `selection` to the recording `session`; the overlay shows it while
+/// that recording is in progress and still waits for it.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn deliver(app: &AppHandle, session: u64, selection: Option<SelectedText>) {
+    let shown = selection
+        .as_ref()
+        .map(|s| crate::overlay::DictationSelection {
+            chars: s.chars,
+            truncated: s.truncated,
+        });
+    let waited_for = SLOT.waiting(session);
+    SLOT.finish(session, selection);
+    if waited_for && shown.is_some() && crate::actions::current_recording_session() == session {
+        crate::overlay::set_dictation_selection(app, shown);
+    }
 }
 
 /// An instruction shortcut cut the recording `session`: a copy with ⌘C put
 /// off at the start comes now, while the same application is in front.
 pub fn cut_came(session: u64) {
+    #[cfg(target_os = "macos")]
+    {
+        let Some(plan) = MEMORY.cut_came(session) else {
+            return;
+        };
+        let Some(app) = macos::app() else {
+            return;
+        };
+        SLOT.begin(session);
+        spawn_read(&app, session, move || {
+            reader::copy_with(&macos::MacPlatform::new(), &plan, &|| SLOT.waiting(session))
+        });
+    }
+    #[cfg(not(target_os = "macos"))]
     let _ = session;
 }
 
@@ -402,6 +500,8 @@ pub fn cut_came(session: u64) {
 /// failed, so no late ⌘C comes.
 pub fn discard() {
     SLOT.discard();
+    #[cfg(target_os = "macos")]
+    MEMORY.discard();
 }
 
 /// The selection read for the recording `session`, once read; waits up to
@@ -410,17 +510,48 @@ pub fn take(session: u64) -> Option<SelectedText> {
     SLOT.take(session, TAKE_LIMIT)
 }
 
-/// Where the cursor is now, compared with the selection at `anchor`.
+/// Where the cursor is now, compared with the selection at `anchor`. A
+/// selection copied with ⌘C is copied again to tell (decision 4 of the
+/// plan), so ask only when the answer matters (`before_insert`: a selection
+/// that went along as context). Linux and Windows: [`CursorAtEnd::Unknown`].
 pub fn cursor_at_end(anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
-    let _ = anchor;
-    CursorAtEnd::Unknown
+    #[cfg(target_os = "macos")]
+    {
+        let at_end = reader::look_with(
+            &macos::MacPlatform::new(),
+            anchor,
+            std::process::id() as i32,
+        );
+        log::debug!("Selection: the cursor at the end: {at_end:?}");
+        at_end
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = anchor;
+        CursorAtEnd::Unknown
+    }
 }
 
-/// Collapses the selection at `anchor` to its end, so the text goes after
-/// it.
+/// Collapses the selection where the cursor is now to its end, so the text
+/// goes after it; after [`cursor_at_end`], whose answer says whether → may
+/// be pressed. Linux and Windows: [`Collapsed::NotPossible`].
 pub fn collapse_to_end(app: &AppHandle, anchor: Option<&SelectionAnchor>) -> Collapsed {
-    let _ = (app, anchor);
-    Collapsed::NotPossible
+    #[cfg(target_os = "macos")]
+    {
+        macos::remember_app(app);
+        let collapsed = reader::collapse_with(
+            &macos::MacPlatform::new(),
+            anchor,
+            std::process::id() as i32,
+        );
+        log::debug!("Selection: collapsed to its end: {collapsed:?}");
+        collapsed
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, anchor);
+        Collapsed::NotPossible
+    }
 }
 
 /// A selection as History keeps it with its entry, when it went along.
