@@ -14,6 +14,7 @@
 //! carry no input method, [`NotAvailable`] answers: never added, so rule 1
 //! never applies and everything stays as before.
 
+pub mod app_caches;
 #[cfg(target_os = "macos")]
 pub mod platform;
 
