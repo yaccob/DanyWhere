@@ -1171,6 +1171,7 @@
           "haveAccount": "Ja teniu un compte a OpenRouter?",
           "yesConnect": "Sí, connecta",
           "noCreate": "No, crea'n un",
+          "emailCode": "És possible que OpenRouter primer us enviï un codi per correu per confirmar que sou vós.",
           "newAccount": {
             "createTitle": "Creeu el vostre compte a OpenRouter",
             "quickest": "El més ràpid: registreu-vos amb un compte que ja tingueu, com ara Google. Així us estalvieu una contrasenya i un codi per correu.",

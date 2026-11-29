@@ -1171,6 +1171,7 @@
           "haveAccount": "你已經有 OpenRouter 帳號了嗎？",
           "yesConnect": "有，連結",
           "noCreate": "沒有，去註冊",
+          "emailCode": "OpenRouter 可能會先透過電子郵件傳送驗證碼，以確認是你本人。",
           "newAccount": {
             "createTitle": "在 OpenRouter 註冊帳號",
             "quickest": "最快的方式：用你已有的帳號註冊，例如 Google。這樣可以省去密碼和電子郵件驗證碼。",

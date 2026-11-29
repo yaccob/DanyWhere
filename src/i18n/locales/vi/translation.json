@@ -1171,6 +1171,7 @@
           "haveAccount": "Bạn đã có tài khoản OpenRouter chưa?",
           "yesConnect": "Có, kết nối",
           "noCreate": "Chưa, tạo tài khoản",
+          "emailCode": "OpenRouter có thể gửi trước cho bạn một mã qua email để xác nhận đó đúng là bạn.",
           "newAccount": {
             "createTitle": "Tạo tài khoản OpenRouter của bạn",
             "quickest": "Nhanh nhất: đăng ký bằng một tài khoản bạn đã có, chẳng hạn Google. Như vậy bạn không cần mật khẩu và mã gửi qua email.",

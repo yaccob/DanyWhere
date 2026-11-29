@@ -35,6 +35,10 @@ const NO = "No, create one";
 const STEP_1 = "Create your account at OpenRouter";
 const STEP_2 = "Allow DanyWhere";
 const COME_BACK = "Once your account is ready, come back here.";
+// OpenRouter asked the user for a code by email before "Authorize" (Dev
+// check of 2026-11-29); "may" keeps the sentence true if that changes.
+const EMAIL_CODE =
+  "OpenRouter may first send you a code by email to confirm it's you.";
 
 const radio = (name: RegExp | string) => screen.getByRole("radio", { name });
 const button = (name: string | RegExp) =>
@@ -104,6 +108,7 @@ describe("post-processing setup: an OpenRouter account first", () => {
     const text = visibleText();
     expect(text).toContain("Waiting for the browser …");
     expect(button("Open the page again")).not.toBeNull();
+    expect(text).toContain(EMAIL_CODE);
     expect(text).not.toContain(STEP_1);
     expect(text).not.toContain(QUESTION);
   });
@@ -131,6 +136,8 @@ describe("post-processing setup: an OpenRouter account first", () => {
     );
     expect(text).toContain(COME_BACK);
     expect(text).toContain(STEP_2);
+    // The code comes with step 2, not while signing up.
+    expect(text).not.toContain(EMAIL_CODE);
     expect(button("Continue")).not.toBeNull();
     expect(button("Cancel")).not.toBeNull();
     expect(button("Open the page again")).toBeNull();
@@ -149,7 +156,24 @@ describe("post-processing setup: an OpenRouter account first", () => {
     expect(text).toContain(
       "OpenRouter asks whether DanyWhere may use your account. Allow it, and DanyWhere connects by itself.",
     );
+    expect(text).toContain(EMAIL_CODE);
     expect(text).not.toContain(COME_BACK);
+  });
+
+  test("ChatGPT's sign-in says nothing about OpenRouter's code", async () => {
+    answerStatus(notReady());
+    await renderPage(<PostProcessingSettings />, {
+      settings: setupSettings(),
+      scope: DEFAULTS_SCOPE,
+    });
+    await press(radio(FREE));
+    await press(radio(/^ChatGPT/));
+    signInStarts();
+    await press(button("Continue with ChatGPT")!);
+
+    const text = visibleText();
+    expect(text).toContain("Waiting for the browser …");
+    expect(text).not.toContain(EMAIL_CODE);
   });
 
   test("coming back to DanyWhere moves on to the second step", async () => {

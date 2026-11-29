@@ -1171,6 +1171,7 @@
           "haveAccount": "هل لديك بالفعل حساب لدى OpenRouter؟",
           "yesConnect": "نعم، اربط الحساب",
           "noCreate": "لا، أنشئ حسابًا",
+          "emailCode": "قد يرسل لك OpenRouter أولًا رمزًا بالبريد للتأكد من أنك صاحب الحساب.",
           "newAccount": {
             "createTitle": "أنشئ حسابك لدى OpenRouter",
             "quickest": "الأسرع: سجّل باستخدام حساب لديك بالفعل، مثل Google. هذا يغنيك عن كلمة مرور وعن رمز يصلك بالبريد.",

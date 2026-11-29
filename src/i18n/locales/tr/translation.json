@@ -1171,6 +1171,7 @@
           "haveAccount": "Zaten bir OpenRouter hesabınız var mı?",
           "yesConnect": "Evet, bağlan",
           "noCreate": "Hayır, hesap oluştur",
+          "emailCode": "OpenRouter, siz olduğunuzu doğrulamak için önce e-postayla bir kod gönderebilir.",
           "newAccount": {
             "createTitle": "OpenRouter hesabınızı oluşturun",
             "quickest": "En hızlısı: Google gibi zaten sahip olduğunuz bir hesapla kaydolun. Böylece parolaya ve e-postayla gelen koda gerek kalmaz.",

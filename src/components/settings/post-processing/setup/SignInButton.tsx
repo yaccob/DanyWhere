@@ -161,9 +161,16 @@ const NewAccountSteps: React.FC<{ signIn: SignInState }> = ({ signIn }) => {
             {t(`${OR_KEY}.newAccount.allowTitle`)}
           </span>
           {allowing && (
-            <p className="m-0 mt-1 text-pretty text-ink-3">
-              {t(`${OR_KEY}.newAccount.allowBody`)}
-            </p>
+            <>
+              <p className="m-0 mt-1 text-pretty text-ink-3">
+                {t(`${OR_KEY}.newAccount.allowBody`)}
+              </p>
+              {/* OpenRouter asked for a code by email before allowing (Dev
+                  check of 2026-11-29). */}
+              <p className="m-0 mt-1 text-pretty text-ink-3">
+                {t(`${OR_KEY}.emailCode`)}
+              </p>
+            </>
           )}
         </li>
       </ol>
@@ -221,6 +228,9 @@ export const SignInButton: React.FC<SignInButtonProps> = ({
           {t(`${KEY}.waiting`)}
         </p>
         <CardLine tone="quiet">{t(`${KEY}.waitingHint`)}</CardLine>
+        {provider === "openrouter" && (
+          <CardLine tone="quiet">{t(`${OR_KEY}.emailCode`)}</CardLine>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"

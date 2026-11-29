@@ -1171,6 +1171,7 @@
           "haveAccount": "Heb je al een account bij OpenRouter?",
           "yesConnect": "Ja, verbinden",
           "noCreate": "Nee, aanmaken",
+          "emailCode": "OpenRouter stuurt je mogelijk eerst een code per e-mail om te bevestigen dat jij het bent.",
           "newAccount": {
             "createTitle": "Maak je account aan bij OpenRouter",
             "quickest": "Het snelst: meld je aan met een account dat je al hebt, zoals Google. Dat scheelt een wachtwoord en een code per e-mail.",

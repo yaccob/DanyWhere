@@ -1171,6 +1171,7 @@
           "haveAccount": "OpenRouter のアカウントはすでにお持ちですか？",
           "yesConnect": "はい、接続する",
           "noCreate": "いいえ、作成する",
+          "emailCode": "本人確認のため、OpenRouter から先にメールで確認コードが届くことがあります。",
           "newAccount": {
             "createTitle": "OpenRouter でアカウントを作成",
             "quickest": "いちばん早いのは、Google など、すでにお持ちのアカウントで登録する方法です。パスワードもメールの確認コードも要りません。",

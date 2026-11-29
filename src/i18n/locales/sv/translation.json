@@ -1171,6 +1171,7 @@
           "haveAccount": "Har du redan ett konto hos OpenRouter?",
           "yesConnect": "Ja, anslut",
           "noCreate": "Nej, skapa ett",
+          "emailCode": "OpenRouter kan först skicka en kod till dig via e-post för att bekräfta att det är du.",
           "newAccount": {
             "createTitle": "Skapa ditt konto hos OpenRouter",
             "quickest": "Snabbast: registrera dig med ett konto du redan har, till exempel Google. Då slipper du ett lösenord och en kod via e-post.",

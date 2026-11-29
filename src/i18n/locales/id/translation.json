@@ -1171,6 +1171,7 @@
           "haveAccount": "Apakah Anda sudah punya akun OpenRouter?",
           "yesConnect": "Ya, hubungkan",
           "noCreate": "Tidak, buat akun",
+          "emailCode": "OpenRouter mungkin mengirim kode lewat email terlebih dahulu untuk memastikan bahwa itu memang Anda.",
           "newAccount": {
             "createTitle": "Buat akun Anda di OpenRouter",
             "quickest": "Paling cepat: daftar dengan akun yang sudah Anda punya, misalnya Google. Dengan begitu Anda tidak perlu kata sandi dan kode lewat email.",

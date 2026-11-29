@@ -1171,6 +1171,7 @@
           "haveAccount": "יש לך כבר חשבון ב-OpenRouter?",
           "yesConnect": "כן, להתחבר",
           "noCreate": "לא, ליצור חשבון",
+          "emailCode": "ייתכן ש-OpenRouter ישלח קודם קוד במייל כדי לאמת שזה בעל החשבון.",
           "newAccount": {
             "createTitle": "יצירת חשבון ב-OpenRouter",
             "quickest": "הכי מהיר: להירשם עם חשבון שכבר קיים, למשל Google. כך אין צורך בסיסמה ובקוד במייל.",

@@ -1171,6 +1171,7 @@
           "haveAccount": "Van már OpenRouter-fiókja?",
           "yesConnect": "Igen, csatlakoztatás",
           "noCreate": "Nem, fiók létrehozása",
+          "emailCode": "Az OpenRouter előbb e-mailben küldhet egy kódot, hogy megerősítse, valóban Ön az.",
           "newAccount": {
             "createTitle": "Hozza létre OpenRouter-fiókját",
             "quickest": "A leggyorsabb: regisztráljon egy meglévő fiókjával, például Google-fiókkal. Így megspórolja a jelszót és az e-mailben küldött kódot.",

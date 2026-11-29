@@ -1171,6 +1171,7 @@
           "haveAccount": "Máte už účet u OpenRouter?",
           "yesConnect": "Ano, připojit",
           "noCreate": "Ne, vytvořit účet",
+          "emailCode": "OpenRouter vám možná nejdřív pošle kód e-mailem, aby ověřil, že jste to vy.",
           "newAccount": {
             "createTitle": "Vytvořte si účet u OpenRouter",
             "quickest": "Nejrychleji: zaregistrujte se přes účet, který už máte, třeba Google. Ušetříte si heslo i kód z e-mailu.",

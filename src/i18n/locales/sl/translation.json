@@ -1171,6 +1171,7 @@
           "haveAccount": "Ali že imate račun pri storitvi OpenRouter?",
           "yesConnect": "Da, poveži",
           "noCreate": "Ne, ustvari račun",
+          "emailCode": "OpenRouter vam bo morda najprej po e-pošti poslal kodo, da potrdi, da ste to res vi.",
           "newAccount": {
             "createTitle": "Ustvarite račun pri storitvi OpenRouter",
             "quickest": "Najhitreje: registrirajte se z računom, ki ga že imate, na primer z računom Google. Tako prihranite geslo in kodo po e-pošti.",
