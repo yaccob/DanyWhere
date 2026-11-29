@@ -1649,6 +1649,11 @@
         "description": "Oglejte si izvorno kodo in prispevajte",
         "button": "Poglej na GitHubu"
       },
+      "licenses": {
+        "title": "Odprtokodne licence",
+        "description": "Licence aplikacije DanyWhere in programske opreme, ki jo vsebuje",
+        "button": "Prikaži licence"
+      },
       "basedOn": {
         "title": "Izhaja iz projekta Handy",
         "description": "DanyWhere je nastal iz projekta Handy, ki ga razvijajo CJ Pais in sodelavci. Hvala jim za temelje, na katerih stoji še danes.",

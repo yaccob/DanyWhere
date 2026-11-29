@@ -1645,6 +1645,11 @@
         "description": "Преглед на изходния код и принос",
         "button": "Вижте в GitHub"
       },
+      "licenses": {
+        "title": "Лицензи с отворен код",
+        "description": "Лицензите на DanyWhere и на софтуера, който съдържа",
+        "button": "Вижте лицензите"
+      },
       "basedOn": {
         "title": "Израснал от Handy",
         "description": "DanyWhere израсна от Handy на CJ Pais и сътрудници. Благодарим им за основата, на която все още стои.",

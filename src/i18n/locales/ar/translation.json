@@ -1645,6 +1645,11 @@
         "description": "عرض كود المصدر والمساهمة",
         "button": "عرض على GitHub"
       },
+      "licenses": {
+        "title": "تراخيص المصادر المفتوحة",
+        "description": "تراخيص DanyWhere والبرامج التي يتضمنها",
+        "button": "عرض التراخيص"
+      },
       "basedOn": {
         "title": "نشأ من Handy",
         "description": "نشأ DanyWhere من Handy الذي طوّره CJ Pais والمساهمون. شكرًا لهم على الأساس الذي لا يزال يقوم عليه.",

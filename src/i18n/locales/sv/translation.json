@@ -1645,6 +1645,11 @@
         "description": "Visa källkod och bidra",
         "button": "Visa på GitHub"
       },
+      "licenses": {
+        "title": "Licenser för öppen källkod",
+        "description": "Licenserna för DanyWhere och den programvara som ingår",
+        "button": "Visa licenser"
+      },
       "basedOn": {
         "title": "Sprunget ur Handy",
         "description": "DanyWhere växte fram ur Handy av CJ Pais och bidragsgivare. Tack till dem för grunden som det fortfarande står på.",

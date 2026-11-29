@@ -1649,6 +1649,11 @@
         "description": "सोर्स कोड देखें और योगदान दें",
         "button": "GitHub पर देखें"
       },
+      "licenses": {
+        "title": "ओपन-सोर्स लाइसेंस",
+        "description": "DanyWhere और उसमें शामिल सॉफ़्टवेयर के लाइसेंस",
+        "button": "लाइसेंस देखें"
+      },
       "basedOn": {
         "title": "Handy से विकसित",
         "description": "DanyWhere, CJ Pais और योगदानकर्ताओं के Handy से विकसित हुआ है। उस नींव के लिए उनका धन्यवाद, जिस पर यह आज भी टिका है।",

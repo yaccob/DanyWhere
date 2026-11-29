@@ -1645,6 +1645,11 @@
         "description": "Xem mã nguồn và đóng góp",
         "button": "Xem trên GitHub"
       },
+      "licenses": {
+        "title": "Giấy phép nguồn mở",
+        "description": "Giấy phép của DanyWhere và phần mềm đi kèm",
+        "button": "Xem giấy phép"
+      },
       "basedOn": {
         "title": "Phát triển từ Handy",
         "description": "DanyWhere phát triển từ Handy của CJ Pais và các cộng tác viên. Cảm ơn họ vì nền móng mà DanyWhere vẫn đang dựa vào.",

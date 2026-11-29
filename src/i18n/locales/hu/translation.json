@@ -1649,6 +1649,11 @@
         "description": "A forráskód megtekintése és közreműködés",
         "button": "Megtekintés a GitHubon"
       },
+      "licenses": {
+        "title": "Nyílt forráskódú licencek",
+        "description": "A DanyWhere és a benne található szoftverek licencei",
+        "button": "Licencek megtekintése"
+      },
       "basedOn": {
         "title": "A Handy-ből született",
         "description": "A DanyWhere a Handy-ből született, amelyet CJ Pais és a közreműködők készítettek. Köszönet nekik az alapokért, amelyeken ma is áll.",

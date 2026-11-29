@@ -1649,6 +1649,11 @@
         "description": "View source code and contribute",
         "button": "View on GitHub"
       },
+      "licenses": {
+        "title": "Open-Source Licenses",
+        "description": "The licenses of DanyWhere and of the software it includes",
+        "button": "View Licenses"
+      },
       "basedOn": {
         "title": "Grown out of Handy",
         "description": "DanyWhere grew out of Handy by CJ Pais and contributors. Thanks to them for the groundwork it still stands on.",

@@ -1645,6 +1645,11 @@
         "description": "Zobrazit zdrojový kód a přispět",
         "button": "Zobrazit na GitHubu"
       },
+      "licenses": {
+        "title": "Licence open source",
+        "description": "Licence aplikace DanyWhere a softwaru, který obsahuje",
+        "button": "Zobrazit licence"
+      },
       "basedOn": {
         "title": "Vzešlo z Handy",
         "description": "DanyWhere vzešlo z aplikace Handy, kterou vytvořil CJ Pais a další přispěvatelé. Děkujeme jim za základy, na kterých dodnes stojí.",

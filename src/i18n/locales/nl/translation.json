@@ -1649,6 +1649,11 @@
         "description": "Bekijk de broncode en draag bij",
         "button": "Bekijk op GitHub"
       },
+      "licenses": {
+        "title": "Opensourcelicenties",
+        "description": "De licenties van DanyWhere en van de software die het bevat",
+        "button": "Bekijk de licenties"
+      },
       "basedOn": {
         "title": "Voortgekomen uit Handy",
         "description": "DanyWhere is voortgekomen uit Handy van CJ Pais en bijdragers. Dank aan hen voor het fundament waar het nog steeds op rust.",

@@ -1645,6 +1645,11 @@
         "description": "Vedi e contribuisci al codice sorgente",
         "button": "Vedi su GitHub"
       },
+      "licenses": {
+        "title": "Licenze Open Source",
+        "description": "Le licenze di DanyWhere e del software che include",
+        "button": "Vedi le licenze"
+      },
       "basedOn": {
         "title": "Nato da Handy",
         "description": "DanyWhere è nato da Handy, di CJ Pais e dei suoi collaboratori. Grazie a loro per le fondamenta su cui poggia ancora oggi.",
