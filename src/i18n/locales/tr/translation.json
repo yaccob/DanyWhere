@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, {{time}} kaldı"
     },
     "model": {
-      "title": "Bir konuşma modeli seçin",
-      "subtitle": "Konuşma modeli, konuşmanızı doğrudan bu bilgisayarda metne dönüştürür",
+      "title": "Bir konuşma modeli indirin",
+      "subtitle": "DanyWhere için, konuşmanızı doğrudan bu bilgisayarda metne dönüştüren bir konuşma modeli gerekir. Dilleriniz için en uygun olan zaten seçili.",
       "label": "Konuşma modeli",
       "lines": {
         "recommended": "Dilleriniz için hız ve doğruluğun en iyi dengesi",
@@ -185,10 +185,11 @@
       "model": "Model",
       "showAll": "{{count}} modelin tümünü göster",
       "download": "{{size}} indir",
+      "downloadRecommended": "Önerileni indir ({{size}})",
       "downloadInstead": "Bunun yerine {{size}} indir",
       "pauses": "{{name}} %{{percent}} noktasında duraklıyor",
       "resumeLater": "Tekrar seçtiğinizde kaldığı yerden devam eder",
-      "hint": "Kurulumu bitirirken iner"
+      "hint": "Kuruluma devam ederken iner. Daha sonra Ayarlar bölümünden başka modeller ekleyebilirsiniz."
     },
     "demo": {
       "title": "Tek kısayolla her uygulamada konuşun",

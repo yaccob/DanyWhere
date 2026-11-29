@@ -26,7 +26,6 @@ import { useOnboardingModels } from "./useOnboardingModels";
 import { useModelStore } from "@/stores/modelStore";
 import { moveScreens } from "./screenTransitions";
 import { downloadPick } from "./downloadPick";
-import { autoDownloadPick } from "./autoDownload";
 import "./screenTransitions.css";
 
 interface OnboardingFlowProps {
@@ -67,15 +66,18 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     poll: false,
   });
 
-  // Once models load: start from an on-disk model if there is one, or flag a
-  // download interrupted by a quit. Reads the store since reset() runs first.
+  // Once models load: start from an on-disk model if there is one, or pick
+  // up a download interrupted by a quit. Reads the store since reset() runs
+  // first.
   useEffect(() => {
     if (preview || !models.offered.length) return;
     const { downloadId } = useOnboardingStore.getState();
     if (downloadId) {
       const model = models.offered.find((m) => m.id === downloadId);
+      // DanyWhere: the download starts before the permissions, whose page
+      // offers a relaunch; it goes on where it stopped instead of failing.
       if (model && models.downloadState(model).state === "none")
-        store.set({ downloadFailed: true });
+        models.startDownload(model);
       return;
     }
     const onDisk = models.offered.filter(
@@ -209,17 +211,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           progress={progress}
           onContinue={() => {
             saveLanguages();
-            // DanyWhere: the recommended model loads while permissions are granted.
-            const auto = preview
-              ? null
-              : autoDownloadPick({
-                  picks: models.picks,
-                  states: models.offered.map(
-                    (m) => models.downloadState(m).state,
-                  ),
-                  chosen: useOnboardingStore.getState().downloadId,
-                });
-            if (auto) startModel(auto);
             onward();
           }}
         />

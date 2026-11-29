@@ -18,10 +18,13 @@ export type OnboardingStep =
 
 export const STEP_ORDER: OnboardingStep[] = [
   "welcome",
+  // DanyWhere: the speech model right after the languages its pick depends
+  // on, so the chosen download runs while permissions are granted (sidecar
+  // qa 2026-11-29_2235). Nothing downloads before it is chosen here.
+  "model",
   "permissions",
   // DanyWhere: macOS without Accessibility, in a build with the input method.
   "insertDirectly",
-  "model",
   "demo",
   "try",
   // DanyWhere: setting up post-processing, with "Later" (sidecar qa

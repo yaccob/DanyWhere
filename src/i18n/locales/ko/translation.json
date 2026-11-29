@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, {{time}} 남음"
     },
     "model": {
-      "title": "음성 모델 선택",
-      "subtitle": "음성 모델은 이 컴퓨터에서 바로 음성을 텍스트로 바꿔 줍니다",
+      "title": "음성 모델 다운로드",
+      "subtitle": "DanyWhere에는 이 컴퓨터에서 바로 음성을 텍스트로 바꿔 주는 음성 모델이 필요합니다. 선택한 언어에 가장 잘 맞는 모델이 이미 선택되어 있습니다.",
       "label": "음성 모델",
       "lines": {
         "recommended": "선택한 언어에서 속도와 정확도의 균형이 가장 좋습니다",
@@ -185,10 +185,11 @@
       "model": "모델",
       "showAll": "모델 {{count}}개 모두 보기",
       "download": "{{size}} 다운로드",
+      "downloadRecommended": "추천 모델 다운로드 ({{size}})",
       "downloadInstead": "대신 {{size}} 다운로드",
       "pauses": "{{name}}은(는) {{percent}}%에서 일시 중지됩니다",
       "resumeLater": "다시 선택하면 중단된 곳에서 이어받습니다",
-      "hint": "설정을 마치는 동안 다운로드됩니다"
+      "hint": "설정을 계속하는 동안 다운로드됩니다. 다른 모델은 나중에 설정에서 추가할 수 있습니다."
     },
     "demo": {
       "title": "단축키 하나로 어떤 앱에서든 말하세요",

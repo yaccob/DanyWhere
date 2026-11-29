@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, {{time}} kvar"
     },
     "model": {
-      "title": "Välj en talmodell",
-      "subtitle": "Talmodellen omvandlar ditt tal till text, direkt på den här datorn",
+      "title": "Ladda ner en talmodell",
+      "subtitle": "DanyWhere behöver en talmodell som omvandlar ditt tal till text, direkt på den här datorn. Den bästa för dina språk är redan vald.",
       "label": "Talmodell",
       "lines": {
         "recommended": "Bästa balansen mellan hastighet och noggrannhet för dina språk",
@@ -185,10 +185,11 @@
       "model": "Modell",
       "showAll": "Visa alla {{count}} modeller",
       "download": "Ladda ner {{size}}",
+      "downloadRecommended": "Ladda ner den rekommenderade ({{size}})",
       "downloadInstead": "Ladda ner {{size}} i stället",
       "pauses": "{{name}} pausas vid {{percent}} %",
       "resumeLater": "Välj den igen för att fortsätta där den slutade",
-      "hint": "Laddas ner medan du slutför installationen"
+      "hint": "Laddas ner medan du fortsätter med installationen. Du kan lägga till fler modeller senare under Inställningar."
     },
     "demo": {
       "title": "Tala i vilken app som helst, med en enda genväg",

@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}，还剩 {{time}}"
     },
     "model": {
-      "title": "选择语音模型",
-      "subtitle": "语音模型直接在这台电脑上把您的语音转成文字",
+      "title": "下载语音模型",
+      "subtitle": "DanyWhere 需要一个语音模型，直接在这台电脑上把您的语音转成文字。最适合您的语言的模型已经选好。",
       "label": "语音模型",
       "lines": {
         "recommended": "针对您的语言，速度与准确度的最佳平衡",
@@ -185,10 +185,11 @@
       "model": "模型",
       "showAll": "显示全部 {{count}} 个模型",
       "download": "下载（{{size}}）",
+      "downloadRecommended": "下载推荐模型（{{size}}）",
       "downloadInstead": "改为下载（{{size}}）",
       "pauses": "{{name}}将在 {{percent}}% 时暂停",
       "resumeLater": "再次选择它，即可从中断处继续",
-      "hint": "在您完成设置的同时下载"
+      "hint": "在您继续设置的同时下载。以后可以在设置中添加更多模型。"
     },
     "demo": {
       "title": "一个快捷键，在任何应用中开口就写",

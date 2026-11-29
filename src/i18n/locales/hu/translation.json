@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, {{time}} van hátra"
     },
     "model": {
-      "title": "Válasszon beszédmodellt",
-      "subtitle": "A beszédmodell a beszédét közvetlenül ezen a számítógépen alakítja szöveggé",
+      "title": "Töltsön le egy beszédmodellt",
+      "subtitle": "A DanyWhere működéséhez beszédmodell kell, amely a beszédét közvetlenül ezen a számítógépen alakítja szöveggé. Az Ön nyelveihez legjobban illő már ki van választva.",
       "label": "Beszédmodell",
       "lines": {
         "recommended": "A sebesség és a pontosság legjobb egyensúlya az Ön nyelveihez",
@@ -185,10 +185,11 @@
       "model": "Modell",
       "showAll": "Összes modell megjelenítése ({{count}})",
       "download": "Letöltés ({{size}})",
+      "downloadRecommended": "Az ajánlott letöltése ({{size}})",
       "downloadInstead": "Letöltés helyette ({{size}})",
       "pauses": "{{name}} letöltése {{percent}}%-nál szünetel",
       "resumeLater": "Válassza ki újra, és ott folytatódik, ahol abbamaradt",
-      "hint": "Letöltődik, miközben befejezi a beállítást"
+      "hint": "Letöltődik, miközben folytatja a beállítást. Később a Beállításokban további modelleket is hozzáadhat."
     },
     "demo": {
       "title": "Beszéljen bármelyik appban, egyetlen billentyűparanccsal",

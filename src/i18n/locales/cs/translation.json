@@ -169,8 +169,8 @@
       "speedLeft": "{{speed}}, zbývá {{time}}"
     },
     "model": {
-      "title": "Vyberte model řeči",
-      "subtitle": "Model řeči mění vaši řeč na text, přímo v tomto počítači",
+      "title": "Stáhněte model řeči",
+      "subtitle": "DanyWhere potřebuje model řeči, který mění vaši řeč na text, přímo v tomto počítači. Nejvhodnější pro vaše jazyky je už vybraný.",
       "label": "Model řeči",
       "lines": {
         "recommended": "Nejlepší poměr rychlosti a přesnosti pro vaše jazyky",
@@ -185,10 +185,11 @@
       "model": "Model",
       "showAll": "Zobrazit všech {{count}} modelů",
       "download": "Stáhnout {{size}}",
+      "downloadRecommended": "Stáhnout doporučený ({{size}})",
       "downloadInstead": "Stáhnout raději {{size}}",
       "pauses": "{{name}} se pozastaví na {{percent}} %",
       "resumeLater": "Vyberte jej znovu a stahování naváže tam, kde skončilo",
-      "hint": "Stahuje se, zatímco dokončujete nastavení"
+      "hint": "Stahuje se, zatímco pokračujete v nastavení. Další modely můžete později přidat v Nastavení."
     },
     "demo": {
       "title": "Mluvte v jakékoli aplikaci jedinou zkratkou",
