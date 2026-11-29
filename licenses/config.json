@@ -1,0 +1,191 @@
+{
+  "$comment": "Input of scripts/licenses.ts, which writes src-tauri/resources/licenses/ and licenses/components.json from it. Rust crates come from cargo-about (licenses/about.toml), npm packages from the bundles themselves; this file adds what neither tool can see.",
+  "cargoTargets": [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu"
+  ],
+  "crateFiles": {
+    "$comment": "Further files of a crate to reproduce, by crate name, next to its license files and any NOTICE or THIRD-PARTY file at its root, which are found by themselves."
+  },
+  "appAlso": {
+    "$comment": "npm packages that reach the app's bundle without being a module of it.",
+    "tailwindcss": "Its base styles (preflight) are compiled into the app's CSS."
+  },
+  "npmTexts": {
+    "$comment": "License texts, under licenses/native/, for npm packages that ship none. Taken from the package's repository where it has one.",
+    "html-parse-stringify": "npm/html-parse-stringify-LICENSE",
+    "@pagefind/default-ui": "npm/pagefind-LICENSE",
+    "@handy-computer/models": "npm/handy-computer-models-LICENSE"
+  },
+  "manualAlso": {
+    "$comment": "npm packages that write files into the bundled manual without being a module of its client code.",
+    "astro-expressive-code": "Writes the code blocks' script and styles.",
+    "@expressive-code/core": "The code blocks' script and styles.",
+    "@expressive-code/plugin-frames": "The code blocks' frames and copy button.",
+    "@expressive-code/plugin-shiki": "The code blocks' highlighting styles.",
+    "@expressive-code/plugin-text-markers": "The code blocks' text markers.",
+    "pagefind": "The search index and its scripts (pagefind/)."
+  },
+  "native": [
+    {
+      "name": "llama.cpp (llama-server)",
+      "version": "1.1.0 (commit 171527522610996f5f0acf12334e185156ca8f44)",
+      "license": "MIT",
+      "where": "macOS: Contents/Helpers/llama-server, the local post-processing model's server",
+      "source": "https://github.com/ggml-org/llama.cpp",
+      "files": ["llama.cpp/LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "cpp-httplib (in llama-server)",
+      "version": "0.67.0",
+      "license": "MIT",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/yhirose/cpp-httplib",
+      "files": ["llama.cpp/cpp-httplib-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "JSON for Modern C++ (nlohmann/json, in llama-server)",
+      "version": "3.12.0",
+      "license": "MIT",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/nlohmann/json",
+      "files": ["llama.cpp/nlohmann-json-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "subprocess.h (in llama-server)",
+      "version": "as vendored by llama.cpp 1.1.0",
+      "license": "Unlicense",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/sheredom/subprocess.h",
+      "files": ["llama.cpp/subprocess.h-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "stb_image (in llama-server)",
+      "version": "as vendored by llama.cpp 1.1.0",
+      "license": "MIT OR Unlicense",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/nothings/stb",
+      "files": ["llama.cpp/stb_image-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "miniaudio (in llama-server)",
+      "version": "as vendored by llama.cpp 1.1.0",
+      "license": "Unlicense OR MIT-0",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/mackron/miniaudio",
+      "files": ["llama.cpp/miniaudio-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "xxHash (in llama-server)",
+      "version": "as vendored by llama.cpp 1.1.0",
+      "license": "BSD-2-Clause",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/Cyan4973/xxHash",
+      "files": ["llama.cpp/xxhash-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "rotate-bits (in llama-server)",
+      "version": "as vendored by llama.cpp 1.1.0",
+      "license": "MIT",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/jb55/rotate-bits.h",
+      "files": ["llama.cpp/rotate-bits-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "SHA-1 in C by Steve Reid (in llama-server)",
+      "version": "as vendored by llama.cpp 1.1.0",
+      "license": "public domain",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/clibs/sha1",
+      "files": ["llama.cpp/sha1-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "SHA-256 by Igor Pavlov (in llama-server)",
+      "version": "as vendored by llama.cpp 1.1.0",
+      "license": "public domain",
+      "where": "macOS: llama-server",
+      "source": "https://github.com/ilvn/SHA256",
+      "files": ["llama.cpp/sha256-LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/macos/llama-server/build.sh",
+        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
+      }
+    },
+    {
+      "name": "Silero VAD v6.2 model (GGUF)",
+      "version": "6.2, F32",
+      "license": "MIT",
+      "where": "Every platform: resources/models/silero-vad-v6.2-F32.gguf, the voice activity detection",
+      "source": "https://github.com/snakers4/silero-vad, converted at https://huggingface.co/handy-computer/silero-vad-v6.2-gguf",
+      "files": ["silero-vad/LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/resources/models/silero-vad-v6.2-F32.gguf",
+        "sha256": "0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6"
+      }
+    },
+    {
+      "name": "Noto Sans CJK SC (subset)",
+      "version": "2.004",
+      "license": "OFL-1.1",
+      "where": "Every platform: the interface's font for Chinese, Japanese and Korean names (cjk-subset.woff2)",
+      "source": "https://github.com/notofonts/noto-cjk",
+      "files": ["noto-sans-cjk/LICENSE"],
+      "pinnedBy": {
+        "file": "scripts/build-cjk-font.ts",
+        "contains": "noto-cjk/raw/Sans2.004/"
+      }
+    },
+    {
+      "name": "Microsoft Edge WebView2 SDK (WebView2 loader)",
+      "version": "1.0.3650.58, as in webview2-com-sys 0.38.2",
+      "license": "BSD-3-Clause",
+      "where": "Windows: linked into the program",
+      "source": "https://www.nuget.org/packages/Microsoft.Web.WebView2",
+      "files": ["webview2/LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/Cargo.lock",
+        "contains": "name = \"webview2-com-sys\"\nversion = \"0.38.2\""
+      }
+    }
+  ]
+}

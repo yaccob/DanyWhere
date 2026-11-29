@@ -7,6 +7,16 @@ on:
       - "src/**"
       - "src-tauri/src/catalog/catalog.json"
       - "scripts/**"
+      # The license notices (bun run check:licenses)
+      - "LICENSE"
+      - "licenses/**"
+      - "src-tauri/resources/licenses/**"
+      - "src-tauri/resources/models/**"
+      - "src-tauri/macos/llama-server/build.sh"
+      - "src-tauri/Cargo.lock"
+      - "docs/manual/package.json"
+      - "docs/manual/bun.lock"
+      - "vite.config.ts"
       - "package.json"
       - "bun.lock"
       - ".eslintrc*"
@@ -20,6 +30,16 @@ on:
       - "src/**"
       - "src-tauri/src/catalog/catalog.json"
       - "scripts/**"
+      # The license notices (bun run check:licenses)
+      - "LICENSE"
+      - "licenses/**"
+      - "src-tauri/resources/licenses/**"
+      - "src-tauri/resources/models/**"
+      - "src-tauri/macos/llama-server/build.sh"
+      - "src-tauri/Cargo.lock"
+      - "docs/manual/package.json"
+      - "docs/manual/bun.lock"
+      - "vite.config.ts"
       - "package.json"
       - "bun.lock"
       - ".eslintrc*"
@@ -54,6 +74,9 @@ jobs:
 
       - name: Check bundled model catalog matches @handy-computer/models
         run: bun run check:catalog
+
+      - name: Check the license notices match the app
+        run: bun run check:licenses
 
       - name: Test keyboard utilities
         run: bun run test:keyboard
