@@ -1645,6 +1645,11 @@
         "description": "Kaynak kodunu görüntüle ve katkıda bulun",
         "button": "GitHub'da Görüntüle"
       },
+      "licenses": {
+        "title": "Açık Kaynak Lisansları",
+        "description": "DanyWhere'in ve içerdiği yazılımların lisansları",
+        "button": "Lisansları Görüntüle"
+      },
       "basedOn": {
         "title": "Handy'den doğdu",
         "description": "DanyWhere, CJ Pais ve katkıda bulunanların geliştirdiği Handy'den doğdu. Hâlâ üzerinde durduğu temel için onlara teşekkürler.",

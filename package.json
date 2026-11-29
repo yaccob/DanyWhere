@@ -28,6 +28,8 @@
     "check:catalog": "bun scripts/sync-catalog.ts --check",
     "build:cjk-font": "bun scripts/build-cjk-font.ts",
     "check:cjk-font": "bun scripts/build-cjk-font.ts --check",
+    "licenses": "bun scripts/licenses.ts",
+    "check:licenses": "bun scripts/licenses.ts --check",
     "postinstall": "bun scripts/check-nix-deps.ts"
   },
   "dependencies": {

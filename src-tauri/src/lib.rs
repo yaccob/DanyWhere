@@ -38,6 +38,7 @@ mod instruction_keys;
 mod key_sides;
 mod language_detection;
 mod languages;
+mod license_notices;
 mod llm_client;
 mod local_llm;
 // DanyWhere: the Responses API for ChatGPT's plan (`llm_client` sends the
@@ -1020,6 +1021,8 @@ pub fn run(cli_args: CliArgs) {
             theme_file::get_user_theme,
             theme_file::open_theme_file,
             sound_file::open_sound_file,
+            // DanyWhere: the About page's open-source licenses.
+            license_notices::open_license_notices,
         ])
         .events(collect_events![
             managers::history::HistoryUpdatePayload,

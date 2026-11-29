@@ -1,16 +1,18 @@
 // DanyWhere: the About page credits Handy under its own name. DanyWhere
 // grew out of Handy, and the row says so and thanks Handy's makers; the
 // branding that renames "Handy" to "DanyWhere" everywhere else must leave
-// this row alone, and its button opens Handy's repository.
+// this row alone, and its button opens Handy's repository. A second row
+// opens the open-source licenses that every package ships.
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import React from "react";
 import { AboutSettings } from "./AboutSettings";
 import { UPSTREAM_URL } from "@/lib/constants/branding";
 import { switchTestLanguage } from "@/test/i18n";
-import { press, renderPage } from "@/test/render";
+import { callsOf } from "@/test/bindings-mock";
+import { press, renderPage, settle } from "@/test/render";
 import { ipcCalls } from "@/test/tauri-mock";
-import { rawTextIn, visibleText } from "@/test/visible";
+import { rawTextIn, readableTexts, visibleText } from "@/test/visible";
 
 /** The addresses the default browser was asked to open. */
 const openedInBrowser = (): string[] =>
@@ -55,5 +57,47 @@ describe("About: where DanyWhere comes from", () => {
       "DanyWhere ist aus Handy von CJ Pais und Mitwirkenden entstanden. Danke für das Fundament, auf dem es bis heute steht.",
     );
     expect(screen.getByRole("button", { name: "Handy besuchen" })).toBeTruthy();
+  });
+});
+
+describe("About: the open-source licenses", () => {
+  test("a row names the licenses of DanyWhere and of what it includes", async () => {
+    await renderPage(<AboutSettings />);
+
+    expect(visibleText()).toContain("Open-Source Licenses");
+    // Behind the info icon, as the Source Code row's description next to it.
+    const heading = screen.getByRole("heading", {
+      level: 3,
+      name: "Open-Source Licenses",
+    });
+    await act(async () => {
+      fireEvent.pointerDown(within(heading.parentElement!).getByRole("button"));
+    });
+    await settle();
+    expect(readableTexts().join(" ")).toContain(
+      "The licenses of DanyWhere and of the software it includes",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("its button opens the notices the app ships, not a web page", async () => {
+    await renderPage(<AboutSettings />);
+
+    await press(
+      screen.getByRole("button", { name: "View Licenses" }) as HTMLElement,
+    );
+
+    expect(callsOf("openLicenseNotices")).toEqual([[]]);
+    expect(openedInBrowser()).toEqual([]);
+  });
+
+  test("in German too", async () => {
+    await switchTestLanguage("de");
+    await renderPage(<AboutSettings />);
+
+    expect(visibleText()).toContain("Open-Source-Lizenzen");
+    expect(
+      screen.getByRole("button", { name: "Lizenzen anzeigen" }),
+    ).toBeTruthy();
   });
 });

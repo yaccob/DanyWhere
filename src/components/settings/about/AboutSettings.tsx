@@ -6,6 +6,7 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { Button } from "../../ui/Button";
 import { SOURCE_CODE_URL, UPSTREAM_URL } from "../../../lib/constants/branding";
+import { commands } from "@/bindings";
 
 export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -24,6 +25,19 @@ export const AboutSettings: React.FC = () => {
 
     fetchVersion();
   }, []);
+
+  // DanyWhere: the notices every package ships (resources/licenses), opened
+  // in the system's text viewer from a copy outside the app.
+  const handleLicensesClick = async () => {
+    try {
+      const result = await commands.openLicenseNotices();
+      if (result.status === "error") {
+        console.error("Failed to open the license notices:", result.error);
+      }
+    } catch (error) {
+      console.error("Failed to open the license notices:", error);
+    }
+  };
 
   const handleDonateClick = async () => {
     try {
@@ -69,6 +83,16 @@ export const AboutSettings: React.FC = () => {
             onClick={() => openUrl(SOURCE_CODE_URL)}
           >
             {t("settings.about.sourceCode.button")}
+          </Button>
+        </SettingContainer>
+
+        <SettingContainer
+          title={t("settings.about.licenses.title")}
+          description={t("settings.about.licenses.description")}
+          grouped={true}
+        >
+          <Button variant="secondary" size="md" onClick={handleLicensesClick}>
+            {t("settings.about.licenses.button")}
           </Button>
         </SettingContainer>
       </SettingsGroup>

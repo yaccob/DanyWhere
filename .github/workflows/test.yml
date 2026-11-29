@@ -5,9 +5,15 @@ on:
     branches: [main]
     paths:
       - "src-tauri/**"
+      # license_notices.rs reads these
+      - "LICENSE"
+      - "licenses/**"
   pull_request:
     paths:
       - "src-tauri/**"
+      # license_notices.rs reads these
+      - "LICENSE"
+      - "licenses/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

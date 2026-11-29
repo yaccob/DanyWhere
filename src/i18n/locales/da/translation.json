@@ -1649,6 +1649,11 @@
         "description": "Se kildekode og bidrag",
         "button": "Vis på GitHub"
       },
+      "licenses": {
+        "title": "Open source-licenser",
+        "description": "Licenserne for DanyWhere og den software, det indeholder",
+        "button": "Vis licenser"
+      },
       "basedOn": {
         "title": "Udsprunget af Handy",
         "description": "DanyWhere er udsprunget af Handy af CJ Pais og bidragydere. Tak til dem for det fundament, det stadig står på.",

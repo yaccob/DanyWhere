@@ -1649,6 +1649,11 @@
         "description": "Consulta el codi font i col·laboreu-hi",
         "button": "Mostra al GitHub"
       },
+      "licenses": {
+        "title": "Llicències de codi obert",
+        "description": "Les llicències del DanyWhere i del programari que inclou",
+        "button": "Mostra les llicències"
+      },
       "basedOn": {
         "title": "Nascut de Handy",
         "description": "DanyWhere va néixer de Handy, de CJ Pais i col·laboradors. Gràcies a ells pels fonaments sobre els quals encara es basa.",

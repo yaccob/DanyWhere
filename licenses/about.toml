@@ -1,0 +1,53 @@
+# cargo-about's configuration for scripts/licenses.ts, which runs
+# `cargo about generate --format json` with it. Every target DanyWhere ships
+# for, so that the notices cover the crates of every package.
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+]
+# Only what is linked into the program: no dev-dependencies (tests) and no
+# build-dependencies (tools that run while compiling).
+ignore-dev-dependencies = true
+ignore-build-dependencies = true
+# The licences a crate may be under; the most permissive choice is taken for a
+# crate with several (`MIT OR Apache-2.0` takes MIT).
+accepted = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "Unlicense",
+  "CC0-1.0",
+  "BSL-1.0",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "MPL-2.0",
+  "CDLA-Permissive-2.0",
+  "OpenSSL",
+  "bzip2-1.0.6",
+  "NCSA",
+]
+
+# tauri-nspanel (git) has no license field; its repository ships both texts and
+# its README says "MIT or MIT/Apache 2.0", as most Tauri plugins.
+[tauri-nspanel.clarify]
+license = "MIT OR Apache-2.0"
+
+[[tauri-nspanel.clarify.files]]
+path = "LICENSE_MIT"
+license = "MIT"
+checksum = "35e740d8a0d71739293b136b9f289c6b05f21ff6b0584b9b691dd5de5233d7e8"
+
+[[tauri-nspanel.clarify.files]]
+path = "LICENSE_APACHE-2.0"
+license = "Apache-2.0"
+checksum = "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"

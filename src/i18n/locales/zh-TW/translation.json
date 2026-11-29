@@ -1645,6 +1645,11 @@
         "description": "檢視原始碼並參與貢獻",
         "button": "在 GitHub 上檢視"
       },
+      "licenses": {
+        "title": "開放原始碼授權",
+        "description": "DanyWhere 及其包含之軟體的授權條款",
+        "button": "檢視授權"
+      },
       "basedOn": {
         "title": "源自 Handy",
         "description": "DanyWhere 源自 CJ Pais 及貢獻者開發的 Handy。感謝他們打下至今仍支撐著它的基礎。",

@@ -1645,6 +1645,11 @@
         "description": "Quellcode ansehen und beitragen",
         "button": "Auf GitHub ansehen"
       },
+      "licenses": {
+        "title": "Open-Source-Lizenzen",
+        "description": "Die Lizenzen von DanyWhere und der Software, die es enthält",
+        "button": "Lizenzen anzeigen"
+      },
       "basedOn": {
         "title": "Aus Handy entstanden",
         "description": "DanyWhere ist aus Handy von CJ Pais und Mitwirkenden entstanden. Danke für das Fundament, auf dem es bis heute steht.",

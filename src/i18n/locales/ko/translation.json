@@ -1645,6 +1645,11 @@
         "description": "소스 코드 보기 및 기여",
         "button": "GitHub에서 보기"
       },
+      "licenses": {
+        "title": "오픈 소스 라이선스",
+        "description": "DanyWhere 및 포함된 소프트웨어의 라이선스",
+        "button": "라이선스 보기"
+      },
       "basedOn": {
         "title": "Handy에서 출발",
         "description": "DanyWhere는 CJ Pais와 기여자들이 만든 Handy에서 출발했습니다. 지금도 DanyWhere를 떠받치는 토대를 마련해 준 그들에게 감사드립니다.",

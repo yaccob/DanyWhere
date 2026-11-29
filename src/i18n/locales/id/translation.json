@@ -1649,6 +1649,11 @@
         "description": "Lihat kode sumber dan berkontribusi",
         "button": "Lihat di GitHub"
       },
+      "licenses": {
+        "title": "Lisensi Sumber Terbuka",
+        "description": "Lisensi DanyWhere dan perangkat lunak yang disertakannya",
+        "button": "Lihat Lisensi"
+      },
       "basedOn": {
         "title": "Tumbuh dari Handy",
         "description": "DanyWhere tumbuh dari Handy karya CJ Pais dan para kontributor. Terima kasih kepada mereka atas fondasi yang masih menopangnya.",
