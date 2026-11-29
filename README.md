@@ -78,7 +78,7 @@ DanyWhere comes for x64 and ARM64 as a `.deb`, an `.rpm` and an AppImage:
 3. Start DanyWhere and follow the setup: allow microphone access and pick a model.
 4. Start a dictation with Ctrl+Alt+Space, held while you speak or tapped to start and to stop. Once a post-processing provider is set up (Settings → Post Process), press Ctrl+Alt+Shift+Space during a recording to have the transcript post-processed, and say what should happen to it before you end. On Wayland, global shortcuts usually have to be set up in the desktop environment: bind them to `danywhere --toggle-transcription` and `danywhere --toggle-post-process` (see [Command line](#command-line)).
 
-On a Wayland desktop the AppImage runs as a Wayland app, like the deb and rpm, so its window follows your display scaling. If it misbehaves there, start it with `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere_0.6.1_amd64.AppImage` to run it through Xwayland instead (up to 0.6.1 the variable is `HANDY_GDK_BACKEND`).
+On a Wayland desktop the AppImage runs as a Wayland app, like the deb and rpm, so its window follows your display scaling. If it misbehaves there, start it with `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere_0.6.1_amd64.AppImage` to run it through Xwayland instead (up to 0.6.2 the variable is `HANDY_GDK_BACKEND`).
 
 ## Command line
 

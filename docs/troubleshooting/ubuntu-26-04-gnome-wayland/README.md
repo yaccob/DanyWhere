@@ -48,7 +48,7 @@ The service should show `active (running)` and the test should type into the foc
 
 ## 3. Configure DanyWhere
 
-1. Open **Application Settings → Accessibility** and set **Keyboard Implementation** to **Read the keyboard directly** (up to 0.6.1: **Handy Keys**).
+1. Open **Application Settings → Accessibility** and set **Keyboard Implementation** to **Read the keyboard directly** (up to 0.6.2: **Handy Keys**).
 2. Only if you use the **Direct** paste method: open **Defaults → Advanced → Output** and set **Typing Tool** to `ydotool`.
 
 Restart DanyWhere:

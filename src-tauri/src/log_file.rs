@@ -1,6 +1,6 @@
 //! DanyWhere: the log file's name, `danywhere.log`.
 //!
-//! Up to 0.6.1 the file was `handy.log`, the name DanyWhere inherited from
+//! Up to 0.6.2 the file was `handy.log`, the name DanyWhere inherited from
 //! Handy. The first start after the update renames an old `handy.log` to
 //! `danywhere.log` before the logger opens it ([`adopt_legacy_log`]), so the
 //! lines from before the update stay in the one file a bug report sends, and
@@ -14,7 +14,7 @@ use tauri::plugin::TauriPlugin;
 /// The log file's name; tauri-plugin-log adds `.log`.
 pub const LOG_FILE_NAME: &str = "danywhere";
 
-/// The log file's name up to 0.6.1.
+/// The log file's name up to 0.6.2.
 const LEGACY_LOG_FILE_NAME: &str = "handy";
 
 /// What [`adopt_legacy_log`] found and did.
@@ -98,12 +98,12 @@ mod tests {
     #[test]
     fn an_old_handy_log_becomes_danywhere_log() {
         let dir = tempfile::tempdir().unwrap();
-        write(dir.path(), "handy.log", "a line from 0.6.1\n");
+        write(dir.path(), "handy.log", "a line from 0.6.2\n");
 
         assert_eq!(adopt_legacy_log(dir.path()).unwrap(), LegacyLog::Renamed);
         assert_eq!(
             read(dir.path(), "danywhere.log").as_deref(),
-            Some("a line from 0.6.1\n")
+            Some("a line from 0.6.2\n")
         );
         assert_eq!(read(dir.path(), "handy.log"), None);
     }

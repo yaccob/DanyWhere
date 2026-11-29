@@ -331,15 +331,15 @@ pub fn is_gnome_wayland() -> bool {
     is_wayland() && is_gnome()
 }
 
-/// DanyWhere: its environment variables start with `DANYWHERE_`. Up to 0.6.1
+/// DanyWhere: its environment variables start with `DANYWHERE_`. Up to 0.6.2
 /// they started with `HANDY_`, the names DanyWhere inherited from Handy. The
 /// old name still counts when the new one isn't set, so launchers, desktop
 /// entries and scripts written for an older DanyWhere keep working.
 pub const ENV_PREFIX: &str = "DANYWHERE_";
-/// The prefix up to 0.6.1 (see [`ENV_PREFIX`]).
+/// The prefix up to 0.6.2 (see [`ENV_PREFIX`]).
 const LEGACY_ENV_PREFIX: &str = "HANDY_";
 
-/// The name DanyWhere's variable `name` (`DANYWHERE_…`) had up to 0.6.1;
+/// The name DanyWhere's variable `name` (`DANYWHERE_…`) had up to 0.6.2;
 /// `None` for a name without [`ENV_PREFIX`].
 pub fn legacy_env_name(name: &str) -> Option<String> {
     name.strip_prefix(ENV_PREFIX)
