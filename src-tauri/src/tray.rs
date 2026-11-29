@@ -1114,10 +1114,7 @@ mod tests {
             name: "Test".to_string(),
             description: String::new(),
             filename: String::new(),
-            source: ModelSource::Url {
-                url: String::new(),
-                sha256: None,
-            },
+            source: ModelSource::Local,
             size_mb: 0,
             is_downloaded: true,
             is_downloading: false,
