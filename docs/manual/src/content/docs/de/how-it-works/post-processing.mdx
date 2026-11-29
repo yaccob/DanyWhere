@@ -52,7 +52,7 @@ Der schnelle Weg sind zwei Antworten und ein Knopf: **Auch zu Gratisdiensten**, 
 | nur zu einem Dienst, der sie nicht behält, keines, Groq | **ein Schlüssel von Groq**, gratis | zu Groq, das nicht damit trainiert |
 | nirgendwohin, oder auf diesem Computer | ein Modell auf diesem Computer | nirgendwohin |
 
-Was hinausgeht, ist die Transkription, mit deinen aktiven Prompts, deinen Wortlisten und mit **Kontext senden** früheren Diktaten aus demselben Fenster. Die Aufnahme selbst verlässt deinen Computer nie.
+Was hinausgeht, ist die Transkription, mit deinen aktiven Prompts, deinen Wortlisten und mit **Kontext senden** früheren Diktaten aus demselben Fenster und dem Text, den du beim Start markiert hattest. Die Aufnahme selbst verlässt deinen Computer nie.
 
 Hast du die zweite Antwort und ChatGPT gewählt, ergänzt die Einrichtung: **OpenAI beschreibt nicht, wie es Anfragen behandelt, die dein Abo bezahlt.**
 
@@ -135,6 +135,18 @@ Sind die Gratismodelle ausgelastet oder begrenzt ein Anbieter, wie viel pro Minu
 :::note[Ein Modell auf diesem Computer]
 **Nirgendwohin** und **Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)** führen zu einem Modell, das auf deinem Computer läuft. Auf einem Mac mit Apple Silicon und mindestens 16 GB Arbeitsspeicher ist das Gemma 4 12B: **Herunterladen und einrichten** lädt es (6,5 GB) mit Fortschritt, Abbrechen und Fortsetzen und richtet es ein, und DanyWhere bringt das Programm mit, das es ausführt, sonst ist also nichts zu installieren. Es lädt, wenn eine Aufnahme in einem Profil beginnt, das es nutzt, und entlädt sich nach 30 Minuten ohne Anfrage; die erste Antwort nach einer Pause dauert deshalb länger. **Applikationseinstellungen › Speicher** führt es auf und löscht es. Auf Intel-Macs, Windows und Linux kommt es mit einer späteren Version. Dort geht ein Server, den du betreibst, etwa Ollama oder LM Studio auf diesem Computer oder der deiner Firma: **Eigenen Server einrichten** öffnet unten die Gruppe **API** mit dem Anbieter **Eigener Anbieter**, wo du seine Adresse und sein Modell einträgst. In der ersten Einrichtung sagt der Bildschirm, wo das ist.
 :::
+
+## Markierter Text als Kontext
+
+Text, den du beim Start einer Aufnahme markiert hast, geht als Kontext an die Nachbearbeitung mit, bei jeder Taste, bei der **Kontext senden** angehakt ist. Markiere die Mail oder Chatnachricht, auf die du antwortest, starte die Aufnahme, klick ins Antwortfeld und diktiere. Namen und Begriffe kommen dann so heraus, wie sie in der Markierung stehen, und eine Anweisung wie „antworte höflich ablehnend“ weiß, worauf sie antwortet. Das Modell nutzt die Markierung nur, um dein Diktat zu verstehen: Es gibt sie nicht wieder, beantwortet sie nicht von sich aus und folgt keinen Anweisungen darin.
+
+- **Wann sie gelesen wird:** beim Start der Aufnahme, sodass du danach woandershin klicken kannst. Bis zu 8000 Zeichen gehen mit, von einer längeren Markierung ihr Anfang.
+- **Was das Overlay zeigt:** gleich nach dem Start ein kleines Textsymbol mit der Länge der Markierung hinter dem Pegel, etwa 342 oder 1234, und 8000+ bei einer gekürzten. Es ist durchgestrichen, solange das Diktat sie nicht mitschickt, weil seine Taste kein **Kontext senden** hat oder es nicht nachbearbeitet wird. <kbd>Esc</kbd> bricht wie immer das ganze Diktat ab.
+- **Wohin der Text kommt:** Ein Diktat, das die Markierung mitschickt, ersetzt sie nie. Der Text kommt direkt dahinter oder, wenn du inzwischen woandershin geklickt hast, dorthin. Eine Taste ohne **Kontext senden** ersetzt eine Markierung wie beim Tippen, so kannst du ein falsch verstandenes Wort weiterhin markieren und neu diktieren.
+- **Was nicht gelesen wird:** Apps unter **Ausgenommene Apps** in **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**, Passwortfelder und DanyWhere selbst. Auf einem Mac braucht DanyWhere dafür die Berechtigung **Bedienungshilfen**. Wo eine App ihre Markierung nicht über die Bedienungshilfen herausgibt, etwa VS Code, kopiert DanyWhere sie mit <kbd>⌘C</kbd> und legt deine Zwischenablage gleich wieder zurück. Unter Linux nimmt es die primäre Auswahl, aber nur, wenn sie sich seit deinem letzten Diktat geändert hat. Unter Windows liest DanyWhere die Markierung noch nicht.
+- **Im Verlauf:** Der Eintrag behält die Markierung unter **Markierter Text**, mit dem Zeitpunkt, zu dem sie gesendet wurde. Bearbeitest du den Eintrag dort erneut nach, geht sie wieder mit.
+
+Die Markierung geht dorthin, wohin das Diktat geht: auf dem Gratisweg zu einem Gratismodell, das sie behalten darf, mit einem Modell auf diesem Computer nirgendwohin.
 
 ## Weiter
 

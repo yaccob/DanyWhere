@@ -52,7 +52,7 @@ El camino rápido son dos respuestas y un botón: **También a servicios gratuit
 | solo a un servicio que no los guarda, ninguna, Groq | **una clave de Groq**, gratis | a Groq, que no entrena con ellos |
 | a ningún sitio, o en este equipo | un modelo en este equipo | a ningún sitio |
 
-Lo que sale es la transcripción, con tus prompts activos, tus listas de palabras y, con **Enviar contexto**, los dictados anteriores de la misma ventana. La grabación en sí nunca sale de tu equipo.
+Lo que sale es la transcripción, con tus prompts activos, tus listas de palabras y, con **Enviar contexto**, los dictados anteriores de la misma ventana y el texto que tenías seleccionado al empezar. La grabación en sí nunca sale de tu equipo.
 
 Si elegiste la segunda respuesta y ChatGPT, la configuración añade: **OpenAI no explica cómo trata las solicitudes que paga tu suscripción.**
 
@@ -135,6 +135,18 @@ Si los modelos gratuitos están ocupados o un proveedor limita cuánto puede ir 
 :::note[Un modelo en este equipo]
 **A ningún sitio** y **En este ordenador (más lento, desde 16 GB de memoria)** llevan a un modelo que funciona en tu equipo. En un Mac con Apple silicon y al menos 16 GB de memoria, es Gemma 4 12B: **Descargar y configurar** lo descarga (6,5 GB) con progreso, cancelación y reanudación y lo configura, y DanyWhere trae el programa que lo ejecuta, así que no hay nada más que instalar. Se carga cuando empieza una grabación en un perfil que lo usa y se descarga tras 30 minutos sin solicitudes, así que la primera respuesta después de una pausa tarda más. **Configuración de la aplicación › Almacenamiento** lo muestra y lo elimina. En los Mac con Intel, Windows y Linux llega con una versión posterior. Allí sirve un servidor que tú gestionas, por ejemplo Ollama o LM Studio en este equipo, o el de tu empresa: **Configurar un servidor propio** abre más abajo el grupo **API** con el proveedor **Proveedor personalizado**, donde escribes su dirección y su modelo. En la primera configuración, la pantalla dice dónde está.
 :::
+
+## Texto seleccionado como contexto
+
+El texto que tienes seleccionado al empezar una grabación va como contexto al posprocesamiento, con cada atajo que tenga **Enviar contexto** marcado. Selecciona el correo o el mensaje de chat al que respondes, empieza la grabación, haz clic en el campo de respuesta y dicta. Los nombres y términos salen entonces como están escritos en la selección, y una instrucción como «responde con un no amable» sabe a qué responde. El modelo usa la selección solo para entender tu dictado: no la repite, no la responde por su cuenta y no sigue instrucciones que contenga.
+
+- **Cuándo se lee:** al empezar la grabación, así que después puedes hacer clic en otro sitio. Van hasta 8000 caracteres; de una selección más larga, su principio.
+- **Qué muestra la superposición:** justo después de empezar, un pequeño símbolo de texto con la longitud de la selección detrás del nivel, como 342 o 1,2 mil, y 8 mil+ para una recortada. Aparece tachado mientras el dictado no la vaya a enviar, porque su atajo no tiene **Enviar contexto** o no se posprocesa. <kbd>Esc</kbd> cancela todo el dictado, como siempre.
+- **Adónde va el texto:** un dictado que envía la selección nunca la sustituye. El texto va justo detrás o, si mientras tanto has hecho clic en otro sitio, allí. Un atajo sin **Enviar contexto** sustituye una selección como al escribir, así que puedes seguir seleccionando una palabra mal entendida y dictándola de nuevo.
+- **Qué no se lee:** las apps de **Apps excluidas** en **Configuración básica › Post proceso › Contexto de dictados anteriores**, los campos de contraseña y el propio DanyWhere. En un Mac, DanyWhere necesita para ello el permiso **Accesibilidad**. Donde una app no da su selección por Accesibilidad, como VS Code, DanyWhere la copia con <kbd>⌘C</kbd> y devuelve enseguida tu portapapeles. En Linux toma la selección primaria, pero solo si cambió desde tu último dictado. En Windows, DanyWhere aún no lee la selección.
+- **En el historial:** la entrada guarda la selección en **Texto seleccionado**, con cuándo se envió. Si vuelves a posprocesar la entrada, se envía de nuevo.
+
+La selección va adonde va el dictado: por la vía gratuita a un modelo gratuito que puede guardarla; con un modelo en este equipo, a ningún sitio.
 
 ## Siguiente
 
