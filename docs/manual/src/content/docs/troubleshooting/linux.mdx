@@ -60,12 +60,12 @@ Where to bind the keys:
 
 ### Let DanyWhere read the keyboard itself
 
-Set **Application Settings › Accessibility › Keyboard Implementation** to **Handy Keys**. DanyWhere then reads the keyboard directly, on Wayland as on X11, and holding a key while you speak works. This needs your user in the group `input`, as above, and it lets DanyWhere see every key you press, not only its shortcuts.
+Set **Application Settings › Accessibility › Keyboard Implementation** to **Read the keyboard directly**. DanyWhere's shortcuts then work on Wayland as on X11, and holding a key while you speak works. This needs your user in the group `input`, as above, and it lets DanyWhere see every key you press, not only its shortcuts.
 
 ## When DanyWhere doesn't start
 
 - **A message about `libgtk-layer-shell.so.0`:** install the library, `libgtk-layer-shell0` on Debian and Ubuntu, `gtk-layer-shell` on Fedora and Arch Linux. The deb and rpm packages install it along with DanyWhere.
-- **The AppImage's window misbehaves on Wayland:** start it through Xwayland instead, with `HANDY_GDK_BACKEND=x11` in front of the AppImage's path.
+- **The AppImage's window misbehaves on Wayland:** start it through Xwayland instead, with `DANYWHERE_GDK_BACKEND=x11` in front of the AppImage's path.
 - **It crashes right after the start, or the window stays blank:** DanyWhere's repository lists further workarounds in its [troubleshooting notes](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md).
 
 If none of this helps, tell us your distribution, desktop and session type in the repository's [issues](https://github.com/yaccob/DanyWhere/issues). How a dictation runs from the first key press to the inserted text is explained in [A dictation from start to end](../../how-it-works/dictation-from-start-to-end/).

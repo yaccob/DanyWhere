@@ -60,12 +60,12 @@ Dónde asignar las teclas:
 
 ### Deja que DanyWhere lea el teclado por sí mismo
 
-Pon **Configuración de la aplicación › Accesibilidad › Implementación del teclado** en **Handy Keys**. DanyWhere lee entonces el teclado directamente, en Wayland igual que en X11, y puedes mantener una tecla pulsada mientras hablas. Para ello, tu usuario tiene que estar en el grupo `input`, como arriba, y DanyWhere ve cada tecla que pulsas, no solo sus atajos.
+Pon **Configuración de la aplicación › Accesibilidad › Implementación del teclado** en **Leer el teclado directamente**. Los atajos funcionan entonces en Wayland igual que en X11, y puedes mantener una tecla pulsada mientras hablas. Para ello, tu usuario tiene que estar en el grupo `input`, como arriba, y DanyWhere ve cada tecla que pulsas, no solo sus atajos.
 
 ## Cuando DanyWhere no arranca
 
 - **Un mensaje sobre `libgtk-layer-shell.so.0`:** instala la biblioteca, `libgtk-layer-shell0` en Debian y Ubuntu, `gtk-layer-shell` en Fedora y Arch Linux. Los paquetes deb y rpm la instalan junto con DanyWhere.
-- **La ventana del AppImage se comporta mal en Wayland:** arráncalo a través de Xwayland, con `HANDY_GDK_BACKEND=x11` delante de la ruta del AppImage.
+- **La ventana del AppImage se comporta mal en Wayland:** arráncalo a través de Xwayland, con `DANYWHERE_GDK_BACKEND=x11` delante de la ruta del AppImage.
 - **Se cierra justo después de arrancar, o la ventana se queda en blanco:** el repositorio de DanyWhere recoge más soluciones en sus [notas de solución de problemas](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md).
 
 Si nada de esto ayuda, cuéntanos tu distribución, tu escritorio y tu tipo de sesión en las [incidencias](https://github.com/yaccob/DanyWhere/issues) del repositorio. Cómo transcurre un dictado desde la primera pulsación de tecla hasta el texto insertado lo explica [Un dictado de principio a fin](../../how-it-works/dictation-from-start-to-end/).

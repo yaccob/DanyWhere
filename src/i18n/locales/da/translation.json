@@ -49,7 +49,7 @@
     "customModelDescription": "Ikke officielt understøttet",
     "migration": {
       "title": "Dine modeller skal opdateres",
-      "description": "Handy bruger nu en nyere type model. Download den nye version for at fortsætte med at transskribere. Gamle versioner vil blive fjernet.",
+      "description": "DanyWhere bruger nu en nyere type model. Download den nye version for at fortsætte med at transskribere. Gamle versioner vil blive fjernet.",
       "replaces": "Erstatter {{name}}",
       "oldFormat": "Gammelt format",
       "failed": "Download mislykkedes",
@@ -86,7 +86,7 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Så Handy kan høre dig. Lyd bliver omdannet til tekst på denne computer og uploades aldrig."
+        "why": "Så DanyWhere kan høre dig. Lyd bliver omdannet til tekst på denne computer og uploades aldrig."
       },
       "accessibility": {
         "skip": "Fortsæt uden tilgængelighed",
@@ -94,7 +94,7 @@
         "skipped": "Sprunget over — indsæt dikteringer med ⌃⇧V",
         "shortcutsReset": "Nogle genveje kræver tilgængelighed og er nulstillet til standard.",
         "name": "Hjælpemidler",
-        "why": "Så din genvej virker i alle apps, og Handy kan skrive teksten dér, hvor din markør er."
+        "why": "Så din genvej virker i alle apps, og DanyWhere kan skrive teksten dér, hvor din markør er."
       },
       "errors": {
         "checkFailed": "Kunne ikke tjekke tilladelser. Prøv igen.",
@@ -108,12 +108,12 @@
       "openSettings": "Åbn indstillinger",
       "allowed": "Tilladt",
       "waiting": "Venter",
-      "turnOnMac": "Slå Handy til i Systemindstillinger, og kom så tilbage hertil.",
+      "turnOnMac": "Slå DanyWhere til i Systemindstillinger, og kom så tilbage hertil.",
       "turnOnWindows": "Slå adgang til mikrofonen til i Windows-indstillinger, og kom så tilbage hertil.",
       "hintBoth": "Tillad begge for at fortsætte",
       "hintMicrophone": "Tillad mikrofonen for at fortsætte",
       "welcomeBack": "Velkommen tilbage. Vi fortsætter, hvor du slap.",
-      "relaunch": "Reagerer genvejen ikke efter dette? <relaunch>Genstart Handy</relaunch>, så lander du lige her igen."
+      "relaunch": "Reagerer genvejen ikke efter dette? <relaunch>Genstart DanyWhere</relaunch>, så lander du lige her igen."
     },
     "insertDirectly": {
       "title": "Indsæt direkte",
@@ -132,11 +132,11 @@
       "title": "Tal i stedet for at skrive, i enhver app",
       "subtitle": "Vælg de sprog, du vil diktere på",
       "languagesLabel": "Sprog",
-      "noMatch": "Intet sprog matcher »{{query}}«. Handys modeller dækker omkring 100 sprog; flere findes i indstillingerne.",
+      "noMatch": "Intet sprog matcher »{{query}}«. DanyWheres modeller dækker omkring 100 sprog; flere findes i indstillingerne.",
       "appLanguage": "Appens sprog",
       "menusIn": "Menuer på <b>{{language}}</b>",
       "chinese": {
-        "question": "Du taler {{languages}}. Hvilke tegn skal Handy skrive?",
+        "question": "Du taler {{languages}}. Hvilke tegn skal DanyWhere skrive?",
         "label": "Kinesiske tegn",
         "zh-Hans": "Forenklet",
         "zh-Hant": "Taiwan",
@@ -212,7 +212,7 @@
     },
     "try": {
       "title": "Giv det et forsøg!",
-      "subtitle": "Handy er i hjørnet og hjælper dig igennem",
+      "subtitle": "DanyWhere er i hjørnet og hjælper dig igennem",
       "noteLabel": "Note",
       "placeholder": "Ny note",
       "hold": "Hold <keys/> nede, og tal.",
@@ -240,14 +240,14 @@
     },
     "done": {
       "title": "Så er du klar",
-      "subMac": "Handy ligger nu i din menulinje. Hold eller tryk kort på <keys/> i en vilkårlig app for at tale.",
-      "subTray": "Handy ligger nu i dit meddelelsesområde. Hold eller tryk kort på <keys/> i en vilkårlig app for at tale.",
+      "subMac": "DanyWhere ligger nu i din menulinje. Hold eller tryk kort på <keys/> i en vilkårlig app for at tale.",
+      "subTray": "DanyWhere ligger nu i dit meddelelsesområde. Hold eller tryk kort på <keys/> i en vilkårlig app for at tale.",
       "hint": "Du kan ændre disse senere i Indstillinger",
       "highFiveLabel": "Highfive",
-      "atLogin": "Start Handy, når jeg logger ind",
+      "atLogin": "Start DanyWhere, når jeg logger ind",
       "finish": "Færdig",
       "panel": {
-        "name": "Handy",
+        "name": "DanyWhere",
         "ready": "Klar",
         "languages": "Sprog",
         "model": "Talemodel",
@@ -418,7 +418,7 @@
       "startShortcuts": "Startgenveje",
       "otherShortcuts": "Andre genveje",
       "shortcut": {
-        "title": "Handy-genveje",
+        "title": "DanyWhere-genveje",
         "description": "Konfigurer tastaturgenveje til at udløse tale-til-tekst-optagelse",
         "loading": "Indlæser genveje...",
         "none": "Ingen genveje konfigureret",
@@ -468,7 +468,7 @@
       },
       "preferredLanguages": {
         "title": "Foretrukne sprog",
-        "description": "De sprog, du taler. Handy bruger dem til at anbefale modeller.",
+        "description": "De sprog, du taler. DanyWhere bruger dem til at anbefale modeller.",
         "noMatch": "Intet sprog matcher »{{query}}«",
         "weak": "Ingen model genkender {{languages}} godt endnu."
       },
@@ -532,7 +532,7 @@
       "linuxNotTaken": "Optages ikke på Linux: ingen start- eller holdegenvej har denne tastekombination.",
       "notTakenNever": "Efterbehandling er sat til »{{mode}}«: instruktionsgenveje er ikke optaget. Vælg en anden indstilling for »{{setting}}« under Avanceret.",
       "notSetUp": "Efterbehandlingen er ikke sat op endnu: efter en instruktionsgenvej indsættes teksten, som den blev hørt, uden instruktionen, og en meddelelse tilbyder at sætte den op.",
-      "linuxNote": "På Linux kan Handy ikke optage en tastekombination kun under en optagelse, så en instruktionsgenvej skal dér have tastekombinationen fra en start- eller holdegenvej: trykket under en optagelse skifter den til instruktionen.",
+      "linuxNote": "På Linux kan DanyWhere ikke optage en tastekombination kun under en optagelse, så en instruktionsgenvej skal dér have tastekombinationen fra en start- eller holdegenvej: trykket under en optagelse skifter den til instruktionen.",
       "add": "Tilføj instruktionsgenvej",
       "addPressKeys": "Tryk på tastekombinationen til den nye instruktionsgenvej",
       "refName": "Instruktionsgenvej {{name}}",
@@ -682,21 +682,21 @@
         "fits": "Til dine sprog",
         "untested": "Ikke testet"
       },
-      "untestedNote": "Ikke testet med Handy. De kan være langsommere eller lave flere fejl.",
+      "untestedNote": "Ikke testet med DanyWhere. De kan være langsommere eller lave flere fejl.",
       "untestedHidden_zero": "{{count}} modeller mere er ikke tilpasset diktering. Søg for at finde dem.",
       "untestedHidden_one": "{{count}} model mere er ikke tilpasset diktering. Søg for at finde den.",
       "untestedHidden_two": "{{count}} modeller mere er ikke tilpasset diktering. Søg for at finde dem.",
       "untestedHidden_few": "{{count}} modeller mere er ikke tilpasset diktering. Søg for at finde dem.",
       "untestedHidden_many": "{{count}} modeller mere er ikke tilpasset diktering. Søg for at finde dem.",
       "untestedHidden_other": "{{count}} modeller mere er ikke tilpasset diktering. Søg for at finde dem.",
-      "emptyYours": "Ingen modeller endnu. Vælg en nedenfor: den downloades, og så bruger Handy den.",
+      "emptyYours": "Ingen modeller endnu. Vælg en nedenfor: den downloades, og så bruger DanyWhere den.",
       "showMore": "Vis {{count}} flere",
       "showFewer": "Vis færre",
       "download": "Download og brug",
       "downloadingThenUse": "{{percent}} % af {{total}}, så skiftes der",
       "loading": "Indlæser…",
       "deleteAsk": "Slet {{name}}? Det frigør {{size}}.",
-      "deleteAskActive": "Slet {{name}}? Handy kan ikke transskribere, før du vælger en anden.",
+      "deleteAskActive": "Slet {{name}}? DanyWhere kan ikke transskribere, før du vælger en anden.",
       "cancel": "Annuller",
       "deleteModel": "Slet {{name}}",
       "cancelDownload": "Stop download af {{name}}",
@@ -710,14 +710,14 @@
         "marks": "? er ikke målt endnu. — forstår ikke det sprog."
       },
       "retiredNotice": {
-        "title": "Gamle modeller virker ikke længere med Handy",
+        "title": "Gamle modeller virker ikke længere med DanyWhere",
         "description": "De fylder {{size}} på din computer.",
         "delete": "Slet modeller",
         "deleteFailed": "Nogle gamle modeller kunne ikke slettes. Se loggen for detaljer."
       },
       "rescan": {
         "label": "Søg igen",
-        "tooltip": "Søg igen efter modeller, der er tilføjet til modelmappen eller Hugging Face-cachen uden for Handy"
+        "tooltip": "Søg igen efter modeller, der er tilføjet til modelmappen eller Hugging Face-cachen uden for DanyWhere"
       }
     },
     "languages": {
@@ -792,11 +792,11 @@
       },
       "autostart": {
         "label": "Start ved opstart",
-        "description": "Start Handy automatisk, når du logger ind på din computer."
+        "description": "Start DanyWhere automatisk, når du logger ind på din computer."
       },
       "showTrayIcon": {
         "label": "Vis proceslinjeikon",
-        "description": "Vis Handy-ikonet i meddelelsesområdet."
+        "description": "Vis DanyWhere-ikonet i meddelelsesområdet."
       },
       "overlay": {
         "style": {
@@ -819,8 +819,8 @@
       },
       "pasteMethod": {
         "title": "Indsætningsmetode",
-        "description": "Sådan når en færdig diktering frem til appen forrest. Udklipsholder (Ctrl+V): Handy lægger teksten på udklipsholderen og trykker Ctrl+V for dig; Ctrl+Shift+V og Shift+Insert gør det samme med de taster, f.eks. til terminaler. Direkte: skriver teksten via systeminput. Eksternt script (kun Linux): giver teksten videre til dit script. Ingen: Handy indsætter intet; teksten ligger i historikken og, afhængigt af Håndtering af udklipsholder, på udklipsholderen. Indsæt seneste transskription indsætter på samme måde; med Ingen lægger den teksten på udklipsholderen.",
-        "descriptionMacos": "Sådan når en færdig diktering frem til appen forrest. Udklipsholder (Cmd+V): Handy lægger teksten på udklipsholderen og trykker ⌘V for dig; det kræver Hjælpemidler. Ingen: Handy indsætter intet; teksten ligger i historikken og, afhængigt af Håndtering af udklipsholder, på udklipsholderen. Indsæt seneste transskription indsætter på samme måde; med Ingen lægger den teksten på udklipsholderen. Uden Hjælpemidler indsætter en macOS-tjeneste i stedet dikteringen.",
+        "description": "Sådan når en færdig diktering frem til appen forrest. Udklipsholder (Ctrl+V): DanyWhere lægger teksten på udklipsholderen og trykker Ctrl+V for dig; Ctrl+Shift+V og Shift+Insert gør det samme med de taster, f.eks. til terminaler. Direkte: skriver teksten via systeminput. Eksternt script (kun Linux): giver teksten videre til dit script. Ingen: DanyWhere indsætter intet; teksten ligger i historikken og, afhængigt af Håndtering af udklipsholder, på udklipsholderen. Indsæt seneste transskription indsætter på samme måde; med Ingen lægger den teksten på udklipsholderen.",
+        "descriptionMacos": "Sådan når en færdig diktering frem til appen forrest. Udklipsholder (Cmd+V): DanyWhere lægger teksten på udklipsholderen og trykker ⌘V for dig; det kræver Hjælpemidler. Ingen: DanyWhere indsætter intet; teksten ligger i historikken og, afhængigt af Håndtering af udklipsholder, på udklipsholderen. Indsæt seneste transskription indsætter på samme måde; med Ingen lægger den teksten på udklipsholderen. Uden Hjælpemidler indsætter en macOS-tjeneste i stedet dikteringen.",
         "options": {
           "clipboard": "Udklipsholder ({{keys}})",
           "clipboardCtrlShiftV": "Udklipsholder (Ctrl+Shift+V)",
@@ -1106,9 +1106,9 @@
         "excludedApps": "Undtagne apps",
         "excludedAppsDescription": "Vinduer fra disse apps registreres aldrig, så deres dikteringer bruges aldrig som kontekst. Én app pr. linje: dens navn eller bundle-ID (Windows: programmets navn).",
         "windowTitles": "Vinduestitler",
-        "windowTitlesAvailable": "Handy læser titlen på det vindue, du dikterer i.",
-        "windowTitlesUnsupported": "Handy kender endnu ikke vinduestitler på dette system, så her er der ingen kontekst.",
-        "windowTitlesAutomation": "Uden Hjælpemidler kan Handy spørge disse apps om deres vinduestitel. macOS spørger dig én gang pr. app; Handy læser kun titlen.",
+        "windowTitlesAvailable": "DanyWhere læser titlen på det vindue, du dikterer i.",
+        "windowTitlesUnsupported": "DanyWhere kender endnu ikke vinduestitler på dette system, så her er der ingen kontekst.",
+        "windowTitlesAutomation": "Uden Hjælpemidler kan DanyWhere spørge disse apps om deres vinduestitel. macOS spørger dig én gang pr. app; DanyWhere læser kun titlen.",
         "windowTitlesOtherApps": "Andre apps giver ingen titel uden Hjælpemidler; dikteringer der har ingen kontekst.",
         "windowTitlesNotRunning": "Installeret, kører ikke",
         "allow": "Tillad…",
@@ -1503,8 +1503,8 @@
       },
       "updateChecks": {
         "label": "Tjek for opdateringer",
-        "description": "Tjek automatisk for nye versioner af Handy",
-        "lockedDescription": "Deaktiveret af systemkonfiguration (HANDY_DISABLE_UPDATER)"
+        "description": "Tjek automatisk for nye versioner af DanyWhere",
+        "lockedDescription": "Deaktiveret af systemkonfiguration (DANYWHERE_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Forhåndsvisning af nyheder",
@@ -1594,6 +1594,11 @@
       "keyboardImplementation": {
         "title": "Tastaturimplementering",
         "description": "Vælg backend til tastaturgenveje.",
+        "options": {
+          "systemShortcuts": "Systemets genveje",
+          "readKeyboard": "Læs tastaturet direkte",
+          "none": "Ingen"
+        },
         "bindingsReset": "Tastaturgenveje var inkompatible og blev nulstillet til standard"
       },
       "pasteDelay": {
@@ -1622,7 +1627,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Tastaturdiagnostik",
-        "description": "Kontrollerer, om tastaturhændelser når frem til Handy. Kun antallet af hændelser registreres — aldrig hvilke taster du trykker på.",
+        "description": "Kontrollerer, om tastaturhændelser når frem til DanyWhere. Kun antallet af hændelser registreres — aldrig hvilke taster du trykker på.",
         "run": "Kør 10 s diagnostik",
         "running": "Lytter… tryk på din genvej et par gange (f.eks. Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -1636,7 +1641,7 @@
         "mouse": "Mus",
         "verdictBlocked": "Secure Input blokerer tastehændelser — genveje med en almindelig tast kan ikke fungere, før det er løst.",
         "verdictSuspicious": "Der kom modifikatorhændelser, men ingen tastehændelser — noget undertrykker taster, selvom Secure Input rapporteres som deaktiveret. Rapportér det gerne på GitHub.",
-        "verdictOk": "Tastehændelser når frem til Handy som normalt.",
+        "verdictOk": "Tastehændelser når frem til DanyWhere som normalt.",
         "verdictNoEvents": "Ingen hændelser registreret — trykkede du på nogen taster under testen?",
         "failed": "Diagnostik mislykkedes: {{error}}"
       }
@@ -1645,15 +1650,15 @@
       "title": "Om",
       "version": {
         "title": "Version",
-        "description": "Nuværende version af Handy"
+        "description": "Nuværende version af DanyWhere"
       },
       "whatsNewUpdates": {
         "label": "Vis nyheder",
-        "description": "Vis udgivelsesnoter, efter Handy opdateres"
+        "description": "Vis udgivelsesnoter, efter DanyWhere opdateres"
       },
       "appDataDirectory": {
         "title": "Appdatamappe",
-        "description": "Placering, hvor Handy gemmer sine data"
+        "description": "Placering, hvor DanyWhere gemmer sine data"
       },
       "sourceCode": {
         "title": "Kildekode",
@@ -1680,7 +1685,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Højtydende tensor-bibliotek til maskinlæringsinferens på enheden",
-          "details": "Handys lokale tale-til-tekst funktionalitet er bygget på transcribe.cpp og ggml. Tak for det fantastiske arbejde af Georgi Gerganov og bidragyderne."
+          "details": "DanyWheres lokale tale-til-tekst funktionalitet er bygget på transcribe.cpp og ggml. Tak for det fantastiske arbejde af Georgi Gerganov og bidragyderne."
         }
       }
     },
@@ -1783,7 +1788,7 @@
     "portableUpdateBrowseButton": "Åbn GitHub Releases"
   },
   "whatsNew": {
-    "title": "Nyt i Handy v{{version}}"
+    "title": "Nyt i DanyWhere v{{version}}"
   },
   "common": {
     "playbackPosition": "Afspilningsposition",
@@ -1811,7 +1816,7 @@
     "microphoneSilentTitle": "Mikrofonen er tavs",
     "microphoneSilent": "Mikrofonen sendte kun stilhed. Tjek, at den ikke er slået fra, eller vælg en anden mikrofon under Indstillinger.",
     "recordingFailedTitle": "Kunne ikke starte optagelse",
-    "modelLoadFailed": "Handy kunne ikke indlæse denne model. Prøv igen, eller vælg en anden.",
+    "modelLoadFailed": "DanyWhere kunne ikke indlæse denne model. Prøv igen, eller vælg en anden.",
     "modelLoadFailedTitle": "Kunne ikke indlæse model",
     "noModelSelected": "Download eller vælg en model under Indstillinger > Modeller.",
     "noModelSelectedTitle": "Ingen model valgt",
@@ -1819,7 +1824,7 @@
     "pasteFailedTitle": "Kunne ikke indsætte tekst",
     "pasteFailed": "Teksten kunne ikke indsættes i det aktive program.",
     "pasteBlockedElevatedTitle": "Kan ikke indsætte i admin-apps",
-    "pasteBlockedElevated": "Det aktive program kører som administrator, så Handy kan ikke indsætte i det. Du kan kopiere transskriptionen fra Historik.",
+    "pasteBlockedElevated": "Det aktive program kører som administrator, så DanyWhere kan ikke indsætte i det. Du kan kopiere transskriptionen fra Historik.",
     "postProcessFailedTitle": "Indsat uden efterbehandling",
     "postProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev indsat, som den er.",
     "selectionReworkFailed": {
@@ -1890,11 +1895,11 @@
   },
   "appLanguage": {
     "title": "Applikationssprog",
-    "description": "Skift sproget for Handy-grænsefladen"
+    "description": "Skift sproget for DanyWhere-grænsefladen"
   },
   "theme": {
     "title": "Applikationstema",
-    "description": "Vælg om Handy skal følge dit systemtema eller forblive lyst eller mørkt",
+    "description": "Vælg om DanyWhere skal følge dit systemtema eller forblive lyst eller mørkt",
     "options": {
       "system": "System",
       "light": "Lys",

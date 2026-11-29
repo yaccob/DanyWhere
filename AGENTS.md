@@ -51,7 +51,7 @@ For detailed platform-specific build setup, see [BUILD.md](BUILD.md).
 
 ## Architecture Overview
 
-DanyWhere is a cross-platform desktop speech-to-text application built with Tauri 2.x (Rust backend + React/TypeScript frontend). It began as a fork of [Handy](https://github.com/cjpais/Handy) and is an independent project now; the crate, the `HANDY_*` variables and a few other internal names still carry Handy's name.
+DanyWhere is a cross-platform desktop speech-to-text application built with Tauri 2.x (Rust backend + React/TypeScript frontend). It began as a fork of [Handy](https://github.com/cjpais/Handy) and is an independent project now; the crate and a few other internal names still carry Handy's name.
 
 ### Backend Structure (src-tauri/src/)
 
@@ -197,7 +197,7 @@ bun test ProfileOverview           # files whose path contains the filter
 - `renderPage(ui, { settings, scope, acceptWrites })` (`src/test/render.tsx`) renders with settings in the store and as `get_app_settings` answers them; `scope` is `DEFAULTS_SCOPE` or `{ kind: "profile", id }`; `acceptWrites` lets `set_profile_value` change what the next refresh reads. `press(element)` and `pressKeys("ControlLeft", "KeyE")` click and type and let what they start finish inside `act`. `raisedNotices()` lists the toasts raised with `notify`.
 - `settingsWith({ defaults, profiles, app })` (`src/test/fixtures.ts`) builds layered settings: the defaults' values, each profile with its own fields (`own`) and entries (`ownEntries`). Use realistic ids (`profile_1795300000001`, `end_1795307930035`) so a leaked id shows.
 - `visibleText()`, `isVisible(element)` and `rawTextIn()` (`src/test/visible.ts`) read only what the markup shows (happy-dom applies no stylesheet, so `hidden`, `aria-hidden` and the `hidden` attribute count as hidden). `rawTextIn()` lists every readable text, tooltips and labels included, that holds an unfilled `{{placeholder}}`, a translation key or an internal id; expect it to be `[]`.
-- The texts are the real English locale with DanyWhere's branding (`src/test/i18n.ts`); `switchTestLanguage("de")` switches for one test.
+- The texts are the real English locale (`src/test/i18n.ts`); `switchTestLanguage("de")` switches for one test.
 
 **How `bindings.ts` is replaced:** `src/test/bindings-mock.ts` stands in for it (`mock.module` in the preload). Every command of the real `bindings.ts` exists, records its call and answers with a default by its return type (`{ status: "ok", data: [] }` for a list, `false`, `null`, …). In a test, `mockCommand("setProfileValue", async () => err("end-key-last"))` sets an answer, `callsOf("resetProfileEntry")` gives the arguments of each call, `emitEvent("noticesChanged", payload)` sends an event. Tauri plugins stay real; their IPC goes to Tauri's `mockIPC` (`src/test/tauri-mock.ts`: `mockIpc("plugin:dialog|open", …)`, `ipcCalls()`), and `setOsType("linux")` changes what `@tauri-apps/plugin-os` reports (macOS by default). A module that needs Vite's `import.meta.glob` gets a stand-in in the preload, as `src/i18n/index.ts` and the release notes do.
 
@@ -244,9 +244,10 @@ Access debug features: `Cmd+Shift+D` (macOS) or `Ctrl+Shift+D` (Windows/Linux)
 ## Platform Notes
 
 - **macOS**: Metal acceleration, accessibility permissions required for keyboard shortcuts
-- **Windows**: Vulkan acceleration, code signing. Implicit Vulkan layers (overlays, capture hooks) are disabled for the DanyWhere process via `VK_LOADER_LAYERS_DISABLE=~implicit~` set in `main.rs`; opt out with `HANDY_KEEP_VULKAN_IMPLICIT_LAYERS=1` or by setting `VK_LOADER_LAYERS_DISABLE` yourself
-- **Linux**: OpenBLAS + Vulkan, limited Wayland support, overlay uses GTK layer shell (disable with `HANDY_NO_GTK_LAYER_SHELL=1`)
-- **Nix/NixOS**: the Nix package sets `HANDY_DISABLE_UPDATER=1` to force-disable the self-updater at runtime without touching the persisted setting (self-update can't work against an immutable `/nix/store`)
+- **Windows**: Vulkan acceleration, code signing. Implicit Vulkan layers (overlays, capture hooks) are disabled for the DanyWhere process via `VK_LOADER_LAYERS_DISABLE=~implicit~` set in `main.rs`; opt out with `DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS=1` or by setting `VK_LOADER_LAYERS_DISABLE` yourself
+- **Linux**: OpenBLAS + Vulkan, limited Wayland support, overlay uses GTK layer shell (disable with `DANYWHERE_NO_GTK_LAYER_SHELL=1`)
+- **Nix/NixOS**: the Nix package sets `DANYWHERE_DISABLE_UPDATER=1` to force-disable the self-updater at runtime without touching the persisted setting (self-update can't work against an immutable `/nix/store`)
+- **Environment variables** are named `DANYWHERE_*`. Up to 0.6.2 they were `HANDY_*`; `utils::env_var_os` and `utils::env_flag_enabled` read the new name and fall back to the old one, and a test fails on code that reads a `HANDY_*` name directly
 
 ## Troubleshooting
 

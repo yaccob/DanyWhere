@@ -420,7 +420,7 @@ fn give_cues_when_ready(
         // animation on hardware that normally starts too fast to make it
         // visible.
         #[cfg(debug_assertions)]
-        if let Ok(delay_ms) = std::env::var("HANDY_DEBUG_MIC_READY_DELAY_MS")
+        if let Ok(delay_ms) = crate::utils::env_var("DANYWHERE_DEBUG_MIC_READY_DELAY_MS")
             .unwrap_or_default()
             .parse::<u64>()
         {

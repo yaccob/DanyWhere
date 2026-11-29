@@ -1,6 +1,6 @@
-// Product name of this distribution. DanyWhere is a fork of Handy
-// (https://github.com/cjpais/Handy); the upstream name and artwork are not
-// covered by the open-source license, so the fork shows its own name.
+// Product name of this distribution. DanyWhere began as a fork of Handy
+// (https://github.com/cjpais/Handy); Handy's name and artwork are not covered
+// by the open-source license, so DanyWhere shows its own name.
 export const BRAND_NAME = "DanyWhere";
 
 // Name of the upstream project, kept where text refers to the original

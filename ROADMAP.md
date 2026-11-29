@@ -104,6 +104,10 @@ Where: `PostProcessOutcome::Failed` (`src-tauri/src/actions.rs`) carries no reas
 
 **Decided (user, 2026-11-29, ~23:20):** ⌘C only where Accessibility and text markers deliver nothing, so the clipboard is touched only when there is no other way (other systems and applications may behave differently). Claude's proposals below are accepted: never replacing holds only when the selection goes along as context, and ends without context keep replacing as today. Reworking the selection with an instruction alone is built together with the rest, not as a later stage. Signal and WhatsApp are measured as well.
 
+**Decided (user, 2026-11-30):** whenever context goes along, the prompt explains what it is, and the context sits in tags of its own, as the dictation does in `<transcript>`: the selection in `<selected_text>`, earlier dictations in `<context>` as before. So the selection being reworked never stands in for the transcript.
+
+**Decided (user, 2026-11-30, ~00:25):** reworking keeps whatever form of address the models choose ("make this more polite" usually turns du into Sie). And a plausibility check before every paste of a post-processed answer comes with this feature: the free models answered with no text in about one of 25 requests ("x", "placeholder", the answer format as JSON); such an answer counts as a failed post-processing (a new reason, "implausible reply"), so the transcript goes in unchanged as with every failure, and a failed rework leaves the selection as it was.
+
 **Proposed (Claude, 2026-11-29; accepted the same day):** one rule for where the text goes: where the cursor is at the end, and after the selection when the start's selection is still selected there. Ends without context keep replacing a selection as today, so re-dictating a misheard word over its selection still corrects it. With only an instruction and nothing dictated, the selection is the text the instruction works on and the result replaces it, unless the cursor was moved: then the result goes there and the original stays (a translation under the original, say).
 
 ### Recording level: playback that can be heard, and an input level DanyWhere sets
@@ -724,7 +728,15 @@ Next steps:
 - **Builds:** the git dependencies `cjpais/hf-hub` (a branch) and `cjpais/tao` move to forks of DanyWhere's own; the legacy `blob.handy.computer` model entries go.
 - **Internal names, in part:** the log file, `HANDY_*` variables (old names still read), "DanyWhere" in the locale files instead of the substitution at load time.
 
-**Decided (user, 2026-11-29):** the contributions to Handy end (the fork `yaccob/Handy` is archived, the remote `contrib` is gone, nothing is offered to Handy any more); internal names are renamed only in part, as listed above, after the licence notices and the docs are merged; the licence notices and the docs are being built, each on a branch of its own (`feat/licence-notices`, `docs/independent-project`). The forks for the builds wait until the user has the explanation.
+**Decided (user, 2026-11-29):** the contributions to Handy end (the fork `yaccob/Handy` is archived, the remote `contrib` is gone, nothing is offered to Handy any more); internal names are renamed only in part, as listed above, after the licence notices and the docs are merged; the licence notices and the docs are being built, each on a branch of its own (`feat/licence-notices`, `docs/independent-project`). The forks for the builds wait until the user has the explanation. Later the same night the user chose the forks as well.
+
+**Built (2026-11-29/30):**
+
+- **Licence notices** in every package, released with 0.6.2 and checked in all twelve packages; About → Open-Source Licenses opens them.
+- **Docs and templates** send no one to Handy; the manual has chapters of its own on Secure Input and on setting up Linux (released with 0.6.2).
+- **Builds** fetch `hf-hub`, `tao`, `rdev` and `tauri-nspanel` from forks under `yaccob/`, each pinned to the commit it had, with a tag; the Nix CI no longer uses Handy's Cachix cache, and the Nix package starts `danywhere`; the legacy Whisper entries carry no download address any more.
+- **Internal names, in part:** `danywhere.log` (an old `handy.log` is renamed on the first start), `DANYWHERE_*` variables (the `HANDY_*` names still work), "DanyWhere" written into the locale files, the keyboard implementation options named by what they do, Handy's old release notes gone.
+- **Kept on purpose:** the crate name `handy`, the test builds' bundle ids, the resource and recording file names, CJ Pais' libraries on crates.io and npm.
 
 ## Distribution
 
