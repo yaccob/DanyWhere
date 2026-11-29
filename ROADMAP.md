@@ -732,7 +732,7 @@ Next steps:
 
 **Built (2026-11-29/30):**
 
-- **Licence notices** in every package, released with 0.6.2 and checked in all twelve packages; About → Open-Source Licenses opens them.
+- **Licence notices** in every package, released with 0.6.2 and checked in all twelve packages; About → Open-Source Licenses opens them. From 0.7.0 they also list the Ubuntu libraries the Linux AppImage bundles (with their copyright files and where their source is), the MSVC runtime and the Vulkan headers; open: whether DanyWhere hosts the LGPL and GPL source packages itself.
 - **Docs and templates** send no one to Handy; the manual has chapters of its own on Secure Input and on setting up Linux (released with 0.6.2).
 - **Builds** fetch `hf-hub`, `tao`, `rdev` and `tauri-nspanel` from forks under `yaccob/`, each pinned to the commit it had, with a tag; the Nix CI no longer uses Handy's Cachix cache, and the Nix package starts `danywhere`; the legacy Whisper entries carry no download address any more.
 - **Internal names, in part:** `danywhere.log` (an old `handy.log` is renamed on the first start), `DANYWHERE_*` variables (the `HANDY_*` names still work), "DanyWhere" written into the locale files, the keyboard implementation options named by what they do, Handy's old release notes gone.
