@@ -23,6 +23,9 @@ pub struct BundledInputMethod {
     pub file_name: String,
     /// `CFBundleExecutable`, the file in `Contents/MacOS`.
     pub executable: String,
+    /// The bundle id of the app it belongs to (DanyWhere itself), from its
+    /// Info.plist.
+    pub app_id: String,
 }
 
 /// `Contents/Helpers` of the app whose executable is `exe`
@@ -62,6 +65,7 @@ fn read_bundle(path: &Path) -> Option<(String, BundledInputMethod)> {
         version: text("CFBundleVersion").unwrap_or_default(),
         file_name: path.file_name()?.to_str()?.to_string(),
         executable: text("CFBundleExecutable")?,
+        app_id: owner.clone(),
     };
     Some((owner, bundle))
 }
@@ -212,6 +216,7 @@ mod tests {
                 version: "0.3.3".into(),
                 file_name: "DanyWhere Input.app".into(),
                 executable: "DanyWhereInput".into(),
+                app_id: APP.into(),
             }
         );
     }

@@ -446,10 +446,24 @@ impl InputMethod for AppInputMethod {
                     waiting.elapsed().as_millis()
                 );
                 let went_back = self.sources.reconnect_focused_field();
+                let own_field = || {
+                    self.link.active_client().as_deref()
+                        == self.bundled.as_ref().map(|bundled| bundled.app_id.as_str())
+                };
                 if self
                     .link
                     .wait_active(wait.saturating_sub(waiting.elapsed()))
+                    && own_field()
                 {
+                    // While DanyWhere held the activation, its own open
+                    // window reported its focused field; the text is for the
+                    // app in front (2026-11-29, four dictations landed in
+                    // NoAX's window instead of TextEdit).
+                    log::info!(
+                        "Input method: only DanyWhere's own window reported a text field during the activation round; not inserting there"
+                    );
+                    return Err(InsertFailure::NoClient);
+                } else if self.link.active_client().is_some() {
                     log::info!(
                         "Input method: {} reported its text field after the activation went round ({} ms)",
                         self.link
@@ -1004,6 +1018,44 @@ mod tests {
         s.im.begin();
         assert!(s.im.insert("Zweites Diktat").is_ok());
         assert_eq!(s.sources.reconnects(), 1);
+        s.im.end();
+    }
+
+    #[test]
+    fn danywhere_s_own_field_after_the_activation_went_round_gets_nothing() {
+        // The app in front gives no field (its input source cache lacks the
+        // source); while DanyWhere holds the activation for the round, its
+        // own open window reports a focused field. The text must not go
+        // there (2026-11-29, DanyWhere NoAX: four dictations landed in its
+        // own window instead of TextEdit).
+        let s = without_a_text_field();
+        s.link.state.lock().unwrap().no_client_without_field = false;
+        let link = s.link.clone();
+        s.sources.when_reconnected(move || {
+            link.state.lock().unwrap().active = Some(APP.into());
+        });
+        s.im.begin();
+        assert_eq!(
+            s.im.insert("Diktat für TextEdit"),
+            Err(InsertFailure::NoClient)
+        );
+        assert!(
+            !s.link.log().iter().any(|line| line.starts_with("insert")),
+            "nothing was sent: {:?}",
+            s.link.log()
+        );
+        s.im.end();
+    }
+
+    #[test]
+    fn danywhere_in_front_with_its_own_field_gets_the_text() {
+        // Dictating into DanyWhere's own window on purpose: its field had
+        // the input method before any round.
+        let s = ready();
+        s.link.state.lock().unwrap().active = Some(APP.into());
+        s.im.begin();
+        assert!(s.im.insert("Ein Prompt").is_ok());
+        assert_eq!(s.sources.reconnects(), 0);
         s.im.end();
     }
 
