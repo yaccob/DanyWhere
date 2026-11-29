@@ -1,8 +1,8 @@
-# Handy on Ubuntu 26.04 GNOME Wayland
+# DanyWhere on Ubuntu 26.04 GNOME Wayland
 
-Tested on Ubuntu 26.04.1 LTS, GNOME Wayland, Handy 0.9.8.
+Written for Ubuntu 26.04.1 LTS with GNOME on Wayland and tested there with Handy 0.9.8, the app DanyWhere began as; the steps below are adapted to DanyWhere but not tested with it yet. The manual's chapter [Setting up DanyWhere on Linux](https://yaccob.github.io/DanyWhere/troubleshooting/linux/) explains the background.
 
-The fix is to use `ydotool` for typing and `handy_keys` for shortcuts.
+The fix is to use `ydotool` for the paste keys and DanyWhere's **Handy Keys** keyboard implementation for shortcuts.
 
 _Note: Run commands one by one in terminal_
 
@@ -33,7 +33,7 @@ ps -o pid,lstart -p "$(systemctl show --property=MainPID --value user@$(id -u))"
 sudo systemctl restart user@$(id -u)
 ```
 
-A reboot also works. Restart Handy afterwards.
+A reboot also works. Restart DanyWhere afterwards.
 
 ## 2. Install and test ydotool
 
@@ -44,40 +44,38 @@ systemctl --user status ydotool --no-pager
 ydotool type "HELLO FROM YDOTOOL"
 ```
 
-The service should show `active (running)` and the test should type into the focused application.
+The service should show `active (running)` and the test should type into the focused application. DanyWhere then presses the paste keys with `ydotool` by itself; on GNOME it doesn't try `wtype`, which GNOME doesn't support.
 
-## 3. Configure Handy
+## 3. Configure DanyWhere
 
-Edit Handy's settings with:
+1. Open **Application Settings → Accessibility** and set **Keyboard Implementation** to **Handy Keys**.
+2. Only if you use the **Direct** paste method: open **Defaults → Advanced → Output** and set **Typing Tool** to `ydotool`.
 
-```bash
-sed -i 's/"typing_tool": "auto"/"typing_tool": "ydotool"/' ~/.local/share/com.pais.handy/settings_store.json
-sed -i 's/"keyboard_implementation": "tauri"/"keyboard_implementation": "handy_keys"/' ~/.local/share/com.pais.handy/settings_store.json
-```
-
-Restart Handy:
+Restart DanyWhere:
 
 ```bash
-pkill handy
-handy --start-hidden &
+pkill danywhere
+danywhere --start-hidden &
 ```
 
-Check the Handy log for:
+For the AppImage, run the AppImage file with `--start-hidden` instead of `danywhere`.
+
+Check DanyWhere's log (**Application Settings → Storage → Log Directory** shows where it is) for:
 
 ```text
 handy-keys manager thread started
 handy-keys shortcuts initialized
 ```
 
-Then use your existing Handy shortcut and test dictation.
+Then use your DanyWhere shortcut and test dictation.
 
-## 4. Hide the overlay
+## 4. Keep the overlay hidden
 
-On GNOME, the overlay is a regular window that can take the focus, so nothing is pasted. Set **Overlay** to **None**.
+On GNOME, the overlay is a regular window that can take the focus, so nothing is pasted. Keep **Defaults → Advanced → Output → Overlay** on **None**, the factory setting on Linux.
 
 ## 5. Install wl-clipboard
 
-Handy uses `wl-copy` on Wayland when it is installed:
+DanyWhere uses `wl-copy` on Wayland when it is installed:
 
 ```bash
 sudo apt install wl-clipboard
@@ -87,9 +85,9 @@ sudo apt install wl-clipboard
 
 `ydotool` sends physical keys, so the built-in paste methods fail on layouts such as bépo or Dvorak: Ctrl+V presses the QWERTY `V` key, and Shift+Insert breaks while a modifier of your shortcut is still held.
 
-Use an external script instead: it presses Ctrl and the key that types `v` on your layout, `KEY_U` (22) on bépo or `KEY_DOT` (52) on Dvorak (codes in `/usr/include/linux/input-event-codes.h`).
+Use an external script instead: it presses Ctrl and the key that types `v` on your layout, `KEY_U` (22) on bépo or `KEY_DOT` (52) on Dvorak (codes in `/usr/include/linux/input-event-codes.h`). DanyWhere passes the text to the script as its first argument.
 
-Create `~/.local/bin/handy-paste`, here for bépo:
+Create `~/.local/bin/danywhere-paste`, here for bépo:
 
 ```sh
 #!/bin/sh
@@ -99,7 +97,7 @@ ydotool key 29:1 22:1 22:0 29:0
 ```
 
 ```bash
-chmod +x ~/.local/bin/handy-paste
+chmod +x ~/.local/bin/danywhere-paste
 ```
 
-Set **Paste Method** to **External Script** with this path.
+Set **Defaults → Advanced → Output → Paste Method** to **External Script** with this path.

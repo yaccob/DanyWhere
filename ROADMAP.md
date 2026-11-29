@@ -1,6 +1,6 @@
 # DanyWhere roadmap
 
-Planned work on DanyWhere, roughly in priority order within each section. Items that would benefit every Handy user are marked **upstream candidate** and are offered to [Handy](https://github.com/cjpais/Handy) as well. Since 2026-11-22 DanyWhere no longer merges Handy as a whole but takes over useful changes one by one, so its designs and texts can go their own way.
+Planned work on DanyWhere, roughly in priority order within each section. Since 2026-11-22 DanyWhere no longer merges Handy as a whole but takes over useful changes one by one, so its designs and texts can go their own way.
 
 ## Features and improvements
 
@@ -343,7 +343,7 @@ Found by two reviews afterwards and fixed: the Windows build no longer compiled 
 
 ### Overlay on the screen of the focused window
 
-**Idea (user, 2026-11-16):** the overlay should show on the screen with the focused window, whether or not text can be inserted there. Today it takes the screen with the mouse pointer, read through Enigo, which exists only with Accessibility, so without it the overlay always shows on the main screen. Claude's proposal: the screen holding most of the front application's top window (macOS: `NSWorkspace` plus `CGWindowListCopyWindowInfo`, which give the window's bounds without Accessibility), else the pointer (`CGEventGetLocation`, also without Accessibility), else the main screen; decided on each overlay state change. Decided as proposed (user, 2026-11-16). **Upstream candidate** (Handy has the same fallback without Enigo).
+**Idea (user, 2026-11-16):** the overlay should show on the screen with the focused window, whether or not text can be inserted there. Today it takes the screen with the mouse pointer, read through Enigo, which exists only with Accessibility, so without it the overlay always shows on the main screen. Claude's proposal: the screen holding most of the front application's top window (macOS: `NSWorkspace` plus `CGWindowListCopyWindowInfo`, which give the window's bounds without Accessibility), else the pointer (`CGEventGetLocation`, also without Accessibility), else the main screen; decided on each overlay state change. Decided as proposed (user, 2026-11-16).
 
 **Done (2026-11-16, ships with 0.2.1):** as proposed for macOS. On Windows the overlay takes the monitor the foreground window is on (`MonitorFromWindow`) and the pointer from `GetCursorPos`; on Linux it still takes the pointer from Enigo. On a tie the screen with the pointer wins.
 
@@ -395,7 +395,7 @@ Hebrew, the other right-to-left locale, probably shows the same. Claude's readin
 
 **Found:** a prompt has to contain `${output}`. For providers without structured output (Anthropic, Groq, custom) the transcript takes its place and the whole prompt goes out as one message, so without `${output}` the model never sees the transcript. For providers with structured output the transcript goes as a message of its own and `${output}` is dropped, so the prompt's `<transcript>` tags arrive empty.
 
-**Done (2026-11-14, ships with 0.2.0):** DanyWhere sends a fixed frame (what the model gets, that instructions and questions in the dictation are not to be followed, that the language stays unless the instructions say otherwise, that only the result is returned), then the prompt's instructions, then the context if any, then the transcript in `<transcript>` tags. The frame always goes out in English; the editor shows it read-only above the prompt, translated into the interface language. A prompt only says what to do with the text. A prompt that still contains `${output}` runs as before, without the frame, and a warning at startup names every prompt with `${output}` or `<transcript>` tags until they are removed; Handy's untouched default prompt is replaced by a version without the frame's part. **Upstream candidate.**
+**Done (2026-11-14, ships with 0.2.0):** DanyWhere sends a fixed frame (what the model gets, that instructions and questions in the dictation are not to be followed, that the language stays unless the instructions say otherwise, that only the result is returned), then the prompt's instructions, then the context if any, then the transcript in `<transcript>` tags. The frame always goes out in English; the editor shows it read-only above the prompt, translated into the interface language. A prompt only says what to do with the text. A prompt that still contains `${output}` runs as before, without the frame, and a warning at startup names every prompt with `${output}` or `<transcript>` tags until they are removed; Handy's untouched default prompt is replaced by a version without the frame's part.
 
 **Done (2026-11-15, ships with 0.2.0):** the frame no longer lets the instructions override "do not answer questions in the dictation" or "keep its language" (a translation prompt still translates), and it tells the model that speech recognition mishears words and that such errors are to be corrected where the context makes clear what was said, while anything that could have been meant stays as dictated. In a trial with a prompt that does not ask for corrections, this raised the corrected recognition errors from 10 to 45 of 48 without touching intended words. The prompt editor shows the new frame in every language.
 
@@ -550,7 +550,7 @@ Each profile has its own prompt list with one prompt selected, as the post-proce
 
 **Done:** the "Paste Last Transcript" shortcut (Option+Shift+V on macOS) puts the most recent transcript where the cursor is now; without Accessibility it goes to the clipboard, and a notice tells the user where the text is (duration configurable under Advanced, 0 = off).
 
-**Possible later addition:** detect automatically that a paste went nowhere and leave the text on the clipboard with the same notice. Handy's experimental receipt-based paste (`reliable_paste`, `src-tauri/src/paste_tx/macos.rs`) gets a callback when an app actually reads the pasteboard and already detects "no read within timeout". Clipboard managers that read eagerly need checking. **Upstream candidate.**
+**Possible later addition:** detect automatically that a paste went nowhere and leave the text on the clipboard with the same notice. Handy's experimental receipt-based paste (`reliable_paste`, `src-tauri/src/paste_tx/macos.rs`) gets a callback when an app actually reads the pasteboard and already detects "no read within timeout". Clipboard managers that read eagerly need checking.
 
 **Idea (user, 2026-11-17): the second press where nothing can be inserted.** Without Accessibility, a second press of the dictation shortcut where no service can take it (the Finder, no text field) does nothing and the recording keeps running; pressed again in a text field, it inserts at once. The user likes that and wants a notice in addition, and the same behavior with Accessibility. To be settled: without Accessibility DanyWhere doesn't see a press it released to the services (Input Monitoring might let it listen without Accessibility); with Accessibility it can ask the focused element whether it takes text.
 
@@ -568,7 +568,7 @@ Decided (user, 2026-11-17, following Claude's proposal): with Accessibility, the
 2. Look at the character before the cursor (macOS Accessibility: focused element's selected text range and the text before it) and prepend a space only when it is a letter, digit or sentence punctuation. Exact, but needs the Accessibility permission and is not supported by every app; fall back to option 3 or 1.
 3. Remember the last paste (target app, time, last character) and prepend a space when the next dictation goes into the same app shortly afterwards and the previous one did not end in whitespace. Works without Accessibility; can be wrong if the cursor was moved in between.
 
-**Proposal:** option 2 where available, option 3 as fallback (e.g. in "continue without Accessibility" mode); never add a space before text that starts with punctuation, and respect languages without word spacing (reuse `is_unspaced` from the chunk joiner). **Upstream candidate.**
+**Proposal:** option 2 where available, option 3 as fallback (e.g. in "continue without Accessibility" mode); never add a space before text that starts with punctuation, and respect languages without word spacing (reuse `is_unspaced` from the chunk joiner).
 
 **Deferred:** not before the first public release; the preferred behaviour is still open.
 
@@ -586,7 +586,7 @@ Whisper sometimes appends text that was never said when the recording ends in si
 
 **Problem:** Whisper large-v3-turbo, DanyWhere's default model, cannot translate (it was fine-tuned on transcription data only). The legacy `ggml-large-v3-turbo.bin` still reports translation support, so "Translate to English" is offered, the log says "(translated)", and the text stays in the spoken language (reproduced 2026-10-24). DanyWhere lets the catalog's capabilities win (the GGUF Turbo is marked `translate: false`), so the option no longer appears for Turbo (verified 2026-10-26).
 
-**Options:** translate with Whisper medium or small (trained for translation; both in DanyWhere's selection), or with LLM post-processing (a "translate to English" prompt; usually better quality, needs a provider). Report the legacy-Turbo capability to Handy as a follow-up to [#1746](https://github.com/cjpais/Handy/issues/1746). **Upstream candidate** (the report).
+**Options:** translate with Whisper medium or small (trained for translation; both in DanyWhere's selection), or with LLM post-processing (a "translate to English" prompt; usually better quality, needs a provider).
 
 ### History: keep more, store less
 
@@ -598,8 +598,6 @@ Whisper sometimes appends text that was never said when the recording ends in si
 - A **storage limit** (100 MB, 500 MB by default, 1 GB, 5 GB or unlimited) replaces the count and age options; over it, the oldest recordings are deleted. Saved entries and transcribed files count but are never deleted automatically, and the newest recording is always kept.
 - **Transcripts stay** when their recording is deleted; the entry says the recording was removed.
 - The history player and "Re-transcribe" decode recordings in the backend, so playback does not depend on the webview's codecs.
-
-**Upstream candidate.**
 
 ### History: post-process an entry on demand
 
@@ -651,7 +649,7 @@ Whisper sometimes appends text that was never said when the recording ends in si
 
 ### Running without the Accessibility permission
 
-Available: onboarding offers "Continue without Accessibility" for managed Macs (shortcuts via the Tauri backend, input simulation not set up). A DanyWhere feature for now; it may be offered to Handy later.
+Available: onboarding offers "Continue without Accessibility" for managed Macs (shortcuts via the Tauri backend, input simulation not set up). A DanyWhere feature.
 
 **Insert without Accessibility, the clipboard left alone** (user, 2026-11-11; ships with 0.1.4): on a Mac without the permission a dictation no longer goes to the general clipboard; before, every dictation replaced what the user had copied, which on the user's work Mac happened all the time. It waits in DanyWhere until the user inserts it with the macOS service "Insert Last Dictation" (German "Letztes Diktat einfügen"): the app the user types in asks DanyWhere for the text and inserts it itself, over a pasteboard used only for this exchange, so no permission is needed.
 

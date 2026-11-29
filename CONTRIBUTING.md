@@ -1,17 +1,11 @@
 # Contributing to DanyWhere
 
-DanyWhere is a personal distribution of [Handy](https://github.com/cjpais/Handy), maintained by one person in their spare time. Bug reports and pull requests are welcome, but there is no promise of a quick answer or of a merge.
-
-## Where a change belongs
-
-- **Useful to every Handy user** (a bug that also occurs in Handy, a general improvement): contribute it to [Handy](https://github.com/cjpais/Handy) and follow Handy's own [contributing guide](https://github.com/cjpais/Handy/blob/main/CONTRIBUTING.md). DanyWhere picks such changes up when it merges Handy.
-- **Specific to DanyWhere** (its additions listed in the [README](README.md), its branding, releases and model mirror): contribute it here.
+DanyWhere is an independent project, maintained by one person in their spare time. It began as a fork of Handy (see [Origin and thanks](README.md#origin-and-thanks)) and has gone its own way since; bug reports, ideas and pull requests for DanyWhere belong in this repository. They are welcome, but there is no promise of a quick answer or of a merge.
 
 ## Reporting a bug
 
 1. Search the [existing issues](https://github.com/yaccob/DanyWhere/issues), including closed ones.
-2. Check whether the problem also occurs in Handy. If it does, report it to Handy instead.
-3. Open an issue with the bug report template. Include the DanyWhere version, your macOS version and Mac model, whether DanyWhere has the Accessibility permission, and the log (Settings → About shows the log directory). Remove private dictated text from logs before posting them.
+2. Open an issue with the bug report template. Include the DanyWhere version, your system (macOS with its Mac model, Windows or your Linux distribution and desktop), whether DanyWhere has the Accessibility permission on a Mac, and the log (**Application Settings → Storage → Log Directory** shows where it is). Remove private dictated text from logs before posting them.
 
 Ideas and questions are welcome as ordinary issues.
 
@@ -36,7 +30,7 @@ Build instructions are in [BUILD.md](BUILD.md); [AGENTS.md](AGENTS.md) gives an 
 
 ## Translations
 
-User-facing text comes from the locale files in `src/i18n/locales/`. Strings that DanyWhere shares with Handy are translated in Handy (see [CONTRIBUTING_TRANSLATIONS.md](CONTRIBUTING_TRANSLATIONS.md), Handy's guide); corrections to DanyWhere's own strings are welcome here.
+User-facing text comes from the locale files in `src/i18n/locales/`, and every one of them is maintained here. [CONTRIBUTING_TRANSLATIONS.md](CONTRIBUTING_TRANSLATIONS.md) explains how to correct a translation or add a language.
 
 ## License
 

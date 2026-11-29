@@ -74,7 +74,7 @@ DanyWhere comes for x64 and ARM64 as a `.deb`, an `.rpm` and an AppImage:
    chmod +x DanyWhere_0.6.1_amd64.AppImage && ./DanyWhere_0.6.1_amd64.AppImage
    ```
 
-2. Install the tool DanyWhere pastes with: `xdotool` on X11, `wtype` or `dotool` on Wayland. Without one, pasting may not work, especially on Wayland. Handy's [Linux notes](https://github.com/cjpais/Handy#linux-notes) have the details, for example for Ubuntu 26.04.
+2. Install the tool DanyWhere pastes with: `xdotool` on X11, `wtype` or `dotool` on Wayland. Without one, pasting may not work, especially on Wayland. The manual's chapter [Setting up DanyWhere on Linux](https://yaccob.github.io/DanyWhere/troubleshooting/linux/) says which tool fits your desktop and how to set up shortcuts on Wayland.
 3. Start DanyWhere and follow the setup: allow microphone access and pick a model.
 4. Start a dictation with Ctrl+Alt+Space, held while you speak or tapped to start and to stop. Linux has no instruction shortcut: to have a dictation post-processed, start and end it with `danywhere --toggle-post-process` (see [Command line](#command-line)), or set Post Processing to Always (Settings → Advanced → Transcription). On Wayland, global shortcuts usually have to be set up in the desktop environment: bind them to `danywhere --toggle-transcription` and `danywhere --toggle-post-process` (see [Command line](#command-line)).
 
@@ -82,7 +82,7 @@ On a Wayland desktop the AppImage runs as a Wayland app, like the deb and rpm, s
 
 ## Command line
 
-DanyWhere accepts the same flags as Handy:
+DanyWhere accepts these flags:
 
 ```bash
 danywhere --toggle-transcription  # start or stop recording
@@ -112,13 +112,13 @@ If DanyWhere cannot download a model, download the file yourself from the matchi
 
 ## More documentation
 
-The [manual](https://yaccob.github.io/DanyWhere/) explains how DanyWhere works. Handy's [README](https://github.com/cjpais/Handy#readme) explains how the app works, debug mode, known limitations (Bluetooth microphones, the fn key on third-party keyboards, Wayland) and troubleshooting. It applies to DanyWhere as well, except for installation, updates and where to report problems.
+The [manual](https://yaccob.github.io/DanyWhere/) explains how DanyWhere works. Its troubleshooting chapters cover [shortcuts that stop working on a Mac](https://yaccob.github.io/DanyWhere/troubleshooting/secure-input/) and [setting up DanyWhere on Linux](https://yaccob.github.io/DanyWhere/troubleshooting/linux/). Known limitations and further workarounds, such as for Bluetooth microphones, the fn key on other keyboards and Linux startup problems, are in [docs/troubleshooting](docs/troubleshooting/README.md).
 
 To build DanyWhere from source, follow [BUILD.md](BUILD.md).
 
 ## Contributing
 
-DanyWhere is a one-person side project. Bug reports are welcome in this repository's [issues](https://github.com/yaccob/DanyWhere/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Changes that help every Handy user belong in [Handy](https://github.com/cjpais/Handy).
+DanyWhere is a one-person side project. Bug reports are welcome in this repository's [issues](https://github.com/yaccob/DanyWhere/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## License
 
