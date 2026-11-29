@@ -1,166 +1,49 @@
-# Contributing Translations to Handy
+# Translating DanyWhere
 
-> **DanyWhere note:** this is Handy's translation guide, kept unchanged. Strings that DanyWhere shares with Handy are translated in [Handy](https://github.com/cjpais/Handy) and follow this guide there; corrections to DanyWhere's own strings are welcome in this repository (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+Thank you for helping translate DanyWhere. Every text of the app, in every language, is maintained in this repository; a correction or a new language is a pull request here (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-Thank you for helping translate Handy! This guide explains how to add or improve translations.
+This guide covers the app's interface. The [user manual](docs/manual/) has a guide of its own: [docs/manual/STYLE.md](docs/manual/STYLE.md).
 
-## Quick Start
-
-1. Fork the repository
-2. Check the [currently supported languages](#currently-supported-languages). For an existing language, edit its translation file; for a new language, copy the English translation file to a new language folder
-3. Translate the values (not the keys!)
-4. Submit a pull request
-
-## File Structure
-
-Translation files are located in:
+## Where the texts are
 
 ```
-src/i18n/locales/
-├── en/
-│   └── translation.json    # English (source)
-├── vi/
-│   └── translation.json    # Vietnamese
-├── fr/
-│   └── translation.json    # French
-└── [your-language]/
-    └── translation.json    # Your contribution!
+src/i18n/
+├── languages.ts             # the languages the app offers, with their names
+├── branding.ts              # puts the product name into the texts when they load
+└── locales/
+    ├── en/translation.json  # English, the source
+    ├── de/translation.json
+    └── …                    # one folder per language, named by its code
 ```
 
-## Adding a New Language
+The app offers every language that has a folder here and an entry in `src/i18n/languages.ts`. See [the locale folders](src/i18n/locales) for the current list.
 
-### Step 1: Create the Language Folder
+## Correcting a translation
 
-Create a new folder using the [ISO 639-1 language code](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes):
+1. Edit the value in `src/i18n/locales/<code>/translation.json`. Change only values, never keys.
+2. Run the checks below.
+3. Open a pull request that says what you changed and why, in a sentence or two.
+
+## Adding a language
+
+1. Create `src/i18n/locales/<code>/translation.json` with **every** key of the English file, all of them translated. Use the [ISO 639-1](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes) code, with a region only where the written language differs (`zh-TW`).
+2. Add the language to `LANGUAGE_METADATA` in `src/i18n/languages.ts`, with its English and native name; a right-to-left language also gets `direction: "rtl"`.
+3. Run the checks below, then start the app with `bun run tauri dev`, choose the language under **Application Settings → General**, and look through the pages.
+
+A language comes with all of the app's texts: a partly translated file fails the checks, because the app would show a mix of two languages.
+
+## The checks
 
 ```bash
-mkdir src/i18n/locales/[language-code]
+bun run check:translations      # every locale has exactly the English keys
+bun src/i18n/locales.test.ts    # every language has its folder and its entry, and keeps the placeholders
+bun src/i18n/plurals.test.ts    # every counted text has the plural forms its language needs
 ```
 
-Examples:
+## Rules for the texts
 
-- `de` for German
-- `es` for Spanish
-- `ja` for Japanese
-- `zh` for Chinese
-- `ko` for Korean
-- `pt` for Portuguese
-
-### Step 2: Copy the English File
-
-```bash
-cp src/i18n/locales/en/translation.json src/i18n/locales/[language-code]/translation.json
-```
-
-### Step 3: Translate the Values
-
-Open the file and translate only the **values** (right side), not the keys (left side):
-
-```json
-{
-  "sidebar": {
-    "general": "General",      // ← Translate this value
-    "advanced": "Advanced",    // ← Translate this value
-    ...
-  }
-}
-```
-
-**Important:**
-
-- Keep all keys exactly the same
-- Preserve any `{{variables}}` in the text (e.g., `{{error}}`, `{{model}}`)
-- Keep the JSON structure and formatting intact
-
-### Step 4: Register Your Language
-
-Edit `src/i18n/languages.ts` and add your language metadata:
-
-```typescript
-export const LANGUAGE_METADATA: Record<
-  string,
-  { name: string; nativeName: string }
-> = {
-  en: { name: "English", nativeName: "English" },
-  es: { name: "Spanish", nativeName: "Español" },
-  fr: { name: "French", nativeName: "Français" },
-  vi: { name: "Vietnamese", nativeName: "Tiếng Việt" },
-  de: { name: "German", nativeName: "Deutsch" }, // ← Add your language
-};
-```
-
-### Step 5: Test Your Translation
-
-1. Run the app: `bun run tauri dev`
-2. Go to Settings → General → App Language
-3. Select your language
-4. Verify all text displays correctly
-
-### Step 6: Submit a Pull Request
-
-1. Commit your changes
-2. Push to your fork
-3. Open a pull request with:
-   - Language name in the title (e.g., "Add German translation")
-   - Any notes about the translation
-
-## Improving Existing Translations
-
-Found a typo or better translation?
-
-1. Edit the relevant `translation.json` file
-2. Submit a PR with a brief description of the change
-
-## Translation Guidelines
-
-### Do:
-
-- Use natural, native-sounding language
-- Keep translations concise (UI space is limited)
-- Match the tone of the English text (friendly, clear)
-- Preserve technical terms when appropriate (e.g., "API", "GPU")
-
-### Don't:
-
-- Translate brand names (Handy, transcribe.cpp, ggml, OpenAI)
-- Change or remove `{{variables}}`
-- Modify JSON keys
-- Add extra spaces or formatting
-
-### Handling Variables
-
-Some strings contain variables like `{{error}}` or `{{model}}`. Keep these exactly as-is:
-
-```json
-// English
-"downloadModel": "Failed to download model: {{error}}"
-
-// French (correct)
-"downloadModel": "Échec du téléchargement du modèle : {{error}}"
-
-// French (incorrect - don't translate the variable!)
-"downloadModel": "Échec du téléchargement du modèle : {{erreur}}"
-```
-
-### Handling Plurals
-
-Some languages have complex plural rules. For now, use a general form that works for all cases. We may add proper plural support in the future.
-
-## Questions?
-
-- Open an issue on GitHub
-- Join the discussion in existing translation PRs
-
-## Currently Supported Languages
-
-See [language metadata](src/i18n/languages.ts) for the current language names and codes, and [locale folders](src/i18n/locales) for their translation files. The app discovers supported languages from these folders.
-
-[English](src/i18n/locales/en/translation.json) is the source language. Existing translations may still need corrections or updates.
-
-## Requested Languages
-
-We welcome additional languages that are not yet in the [locale folders](src/i18n/locales), as well as [improvements to existing translations](#improving-existing-translations).
-
----
-
-Thank you for making Handy accessible to more people around the world!
+- **Keep the placeholders** such as `{{error}}`, `{{model}}` or `{{count}}` exactly as they are, and markup such as `<guide>…</guide>`, so the app can fill them in.
+- **Plurals:** a counted text has a key per plural form, for example `…_one` and `…_other`. English carries all six forms (`_zero`, `_one`, `_two`, `_few`, `_many`, `_other`), so give every form your language needs by the [Unicode plural rules](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html): Polish, Russian and Ukrainian need `_few` and `_many`, Arabic all six, Slovenian `_two` and `_few`.
+- **The product name:** many texts still say "Handy", the name of the app DanyWhere began as. `src/i18n/branding.ts` replaces it with "DanyWhere" when the texts load, so leave it as it is in the files and write "Handy" where the English text has it; a few texts about the origin keep the name on purpose. Don't translate other names either (DanyWhere, Whisper, OpenRouter, ggml).
+- **Address the reader as the app already does in your language** (for example "du" in German, "vous" in French), and keep texts short: many sit in narrow places such as buttons, the tray menu or the recording overlay.
+- **Use your language's words for the keys**, as the other texts in your file do (German "Strg" and "Umschalt", French "Maj"); the macOS symbols (⌃ ⌥ ⇧ ⌘) stay as they are.

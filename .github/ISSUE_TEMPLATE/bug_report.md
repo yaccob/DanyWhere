@@ -8,7 +8,7 @@ assignees: ""
 
 ## Before You Submit
 
-Please search the [existing issues](https://github.com/yaccob/DanyWhere/issues), including closed ones. If the problem also occurs in [Handy](https://github.com/cjpais/Handy), please report it there instead.
+Please search the [existing issues](https://github.com/yaccob/DanyWhere/issues), including closed ones.
 
 ## Bug Description
 
@@ -20,11 +20,11 @@ What happened, and what did you expect to happen? Steps to reproduce help a lot.
 
 <!-- Settings → About -->
 
-**macOS Version and Mac Model:**
+**System:**
 
-<!-- e.g., macOS 15.6 on a MacBook Pro with M4 -->
+<!-- e.g., macOS 15.6 on a MacBook Pro with M4; Windows 11 on an x64 PC; Ubuntu 26.04 with GNOME on Wayland -->
 
-**Accessibility Permission:**
+**Accessibility Permission (macOS):**
 
 <!-- Granted, or "Continue without Accessibility" -->
 
@@ -32,10 +32,6 @@ What happened, and what did you expect to happen? Steps to reproduce help a lot.
 
 <!-- e.g., Whisper large-v3-turbo -->
 
-**Does it also happen in Handy?**
-
-<!-- Yes / No / Not tried -->
-
 ## Logs
 
-<!-- Attach the relevant part of the log. Settings → About shows the log directory. Remove private dictated text first. -->
+<!-- Attach the relevant part of the log. Application Settings → Storage → Log Directory shows where it is. Remove private dictated text first. -->

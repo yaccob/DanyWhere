@@ -1,0 +1,58 @@
+---
+title: Shortcuts stop working on a Mac
+description: Why macOS Secure Input can silence DanyWhere's shortcuts, how DanyWhere warns you, and how to switch Secure Input off again.
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Sometimes a shortcut that always worked does nothing: you press <kbd>⌃ Space</kbd>, and no recording starts. On a Mac the usual cause is Secure Input, a protection of macOS that another app has switched on. This page explains what it does, how DanyWhere tells you about it, and how to switch it off again.
+
+## What Secure Input does
+
+Secure Input keeps apps from reading what you type into another app. macOS switches it on while a password field has the focus, so that no other app can read your password. Some apps keep it on for longer:
+
+- **Terminal** and **iTerm2**, while **Secure Keyboard Entry** is ticked in their app menu;
+- password managers and apps with a sign-in window, often for as long as that window is open;
+- sometimes macOS itself, after the screen was locked or the Mac woke up: the login window then keeps Secure Input on by mistake.
+
+While Secure Input is on, DanyWhere still notices the modifier keys (⌃ Control, ⌥ Option, ⇧ Shift, ⌘ Command), but not the other keys you press with them. A shortcut such as <kbd>⌃ Space</kbd> then can't reach DanyWhere the usual way.
+
+## What DanyWhere does about it
+
+A password field that has the focus for a moment is normal, and DanyWhere leaves it alone. When Secure Input stays on for more than three seconds, DanyWhere listens for its shortcuts another way, through macOS's own system for shortcuts, which Secure Input doesn't block. Most shortcuts keep working, and you notice nothing. During a recording, <kbd>Esc</kbd> still cancels it.
+
+DanyWhere warns you only where that isn't enough:
+
+- a shortcut that tells the left and right modifier keys apart now reacts to both sides;
+- a shortcut with the fn (Globe) key doesn't react at all;
+- when you set a new shortcut, DanyWhere can't see the keys you press and refuses.
+
+Then a yellow bar at the top of the settings window says how many shortcuts are affected, for example **Terminal may be blocking 2 shortcuts**, or **macOS is temporarily blocking 2 shortcuts** when macOS doesn't tell which app holds Secure Input. The tray icon gets a warning badge, and the tray menu shows **⚠ Shortcuts blocked by Secure Input**. **How to fix** in the bar opens this page; its × hides the bar until the next time.
+
+As soon as Secure Input ends, DanyWhere notices it within a second: the bar and the badge go away, and every shortcut works as before. You don't need to restart DanyWhere.
+
+## Switch Secure Input off
+
+Go through these steps until the bar goes away:
+
+<Steps>
+
+1. Look at the bar. If it names an app, start with that app.
+
+2. Leave any password field: click into another field, or close the window that asks for a password, such as a sign-in dialog in the browser.
+
+3. In **Terminal**, open the **Terminal** menu and untick **Secure Keyboard Entry**. In **iTerm2**, open the **iTerm2** menu and do the same.
+
+4. Quit the app the bar names, or the password manager you used last.
+
+5. If the bar says **macOS is temporarily blocking …** or names **loginwindow**, lock the screen with <kbd>⌃⌘Q</kbd> and log in again. If that doesn't help, log out and back in, or restart the Mac.
+
+</Steps>
+
+:::note
+The app the bar names is a hint, not proof. macOS has no reliable way to tell which app holds Secure Input: sometimes it reports the app that started the real one, the login window, or an app that has already quit.
+:::
+
+Once Secure Input is off, you can set shortcuts again. How they work is explained in [Start, hold, instruction and end shortcuts](../../how-it-works/start-and-end-shortcuts/).

@@ -6,25 +6,32 @@ import {
   PORTABLE_RELEASES_URL,
 } from "./portableInstaller";
 
-const X64_SETUP =
-  "https://github.com/cjpais/Handy/releases/download/v0.9.5/Handy_0.9.5_x64-setup.exe";
-const ARM64_SETUP =
-  "https://github.com/cjpais/Handy/releases/download/v0.9.5/Handy_0.9.5_arm64-setup.exe";
+const RELEASE =
+  "https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.6.1";
+const X64_SETUP = `${RELEASE}/DanyWhere_0.6.1_x64-setup.exe`;
+const ARM64_SETUP = `${RELEASE}/DanyWhere_0.6.1_arm64-setup.exe`;
 
 // Trimmed copy of the real latest.json served from the updater endpoint.
 const manifest = {
-  version: "0.9.5",
+  version: "0.6.1",
   platforms: {
     "windows-x86_64-nsis": { url: X64_SETUP, signature: "…" },
     "windows-x86_64-msi": {
-      url: "https://github.com/cjpais/Handy/releases/download/v0.9.5/Handy_0.9.5_x64_en-US.msi",
+      url: `${RELEASE}/DanyWhere_0.6.1_x64_en-US.msi`,
     },
     "windows-aarch64-nsis": { url: ARM64_SETUP, signature: "…" },
     "darwin-aarch64": {
-      url: "https://github.com/cjpais/Handy/releases/download/v0.9.5/Handy_aarch64.app.tar.gz",
+      url: `${RELEASE}/DanyWhere_aarch64.app.tar.gz`,
     },
   },
 };
+
+// The fallback is DanyWhere's own releases page, never another project's:
+// a portable DanyWhere sent there would download a different app.
+assert.equal(
+  PORTABLE_RELEASES_URL,
+  "https://github.com/yaccob/DanyWhere/releases/latest",
+);
 
 // x64 Windows -> the x64 NSIS asset, pinned to the release tag
 assert.equal(

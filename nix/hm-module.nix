@@ -1,8 +1,8 @@
-# Home-manager module for Handy speech-to-text
+# Home-manager module for DanyWhere speech-to-text
 #
 # Provides a systemd user service for autostart.
-# Usage: imports = [ handy.homeManagerModules.default ];
-#        services.handy.enable = true;
+# Usage: imports = [ danywhere.homeManagerModules.default ];
+#        services.handy.enable = true;  # the option keeps its old name
 {
   config,
   lib,
@@ -14,19 +14,19 @@ let
 in
 {
   options.services.handy = {
-    enable = lib.mkEnableOption "Handy speech-to-text user service";
+    enable = lib.mkEnableOption "DanyWhere speech-to-text user service";
 
     package = lib.mkOption {
       type = lib.types.package;
-      defaultText = lib.literalExpression "handy.packages.\${system}.handy";
-      description = "The Handy package to use.";
+      defaultText = lib.literalExpression "danywhere.packages.\${system}.handy";
+      description = "The DanyWhere package to use.";
     };
   };
 
   config = lib.mkIf cfg.enable {
     systemd.user.services.handy = {
       Unit = {
-        Description = "Handy speech-to-text";
+        Description = "DanyWhere speech-to-text";
         After = [ "graphical-session.target" ];
         PartOf = [ "graphical-session.target" ];
       };

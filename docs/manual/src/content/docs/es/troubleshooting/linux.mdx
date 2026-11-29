@@ -1,0 +1,71 @@
+---
+title: "Configurar DanyWhere en Linux"
+description: "Qué necesita DanyWhere en Linux para insertar tu texto y oír sus atajos, en X11 y en Wayland."
+sidebar:
+  order: 2
+---
+
+En Linux, dos cosas dependen más de tu escritorio que de DanyWhere: cómo llega el texto a la app en primer plano y si DanyWhere oye sus atajos. Si un dictado aparece en el historial pero nunca llega adonde está el cursor, o <kbd>Ctrl+Alt+Espacio</kbd> no hace nada, esta página te ayuda. Recorre qué instalar y qué configurar en los dos tipos de sesión de escritorio que tiene Linux, X11 y Wayland.
+
+## Averigua qué sesión usas
+
+Abre una terminal y escribe `echo $XDG_SESSION_TYPE`. Responde `x11` o `wayland`. La mayoría de las distribuciones actuales arrancan Wayland de forma predeterminada, entre ellas Ubuntu y Fedora.
+
+## Insertar el texto
+
+DanyWhere pone el texto en el portapapeles y pulsa por ti las teclas de pegar. En Linux, el **Método de pegado** de fábrica es **Portapapeles (Shift+Insert)**: <kbd>Shift+Insert</kbd> pega tanto en las apps normales como en las terminales, porque DanyWhere pone el texto también allí de donde lo toman terminales como GNOME Terminal, kitty o Alacritty. Después, DanyWhere devuelve al portapapeles lo que había antes.
+
+Para pulsar las teclas, DanyWhere necesita un pequeño programa auxiliar. Instala el de tu sesión:
+
+| Sesión | Programa auxiliar | Instalación, por ejemplo en Ubuntu |
+|---|---|---|
+| X11 | `xdotool` | `sudo apt install xdotool` |
+| Wayland, la mayoría de los escritorios | `wtype`, o si no `dotool` | `sudo apt install wtype` |
+| Wayland con GNOME o KDE Plasma | `dotool` o `ydotool` | `sudo apt install ydotool` |
+
+`wtype` no funciona en GNOME ni en KDE Plasma, así que allí DanyWhere no lo intenta. `dotool` y `ydotool` pulsan las teclas a través de un teclado virtual, y para eso tu usuario tiene que estar en el grupo `input`: escribe `sudo usermod -aG input "$USER"` y luego cierra la sesión y vuelve a entrar. `ydotool` necesita además su servicio en segundo plano; en Ubuntu, `systemctl --user start ydotool` lo inicia.
+
+En Wayland, instala también `wl-clipboard` (`sudo apt install wl-clipboard`). DanyWhere lo usa entonces para poner el texto en el portapapeles, lo que allí es más fiable.
+
+:::caution
+`ydotool` pulsa las teclas por su posición en el teclado, no por la letra que llevan. Con una distribución como Dvorak o bépo, las teclas de pegar acaban entonces en la tecla equivocada. La [guía paso a paso para Ubuntu 26.04 con GNOME](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/ubuntu-26-04-gnome-wayland/README.md) del repositorio de DanyWhere muestra cómo evitarlo.
+:::
+
+## El overlay de grabación
+
+En Linux, la **Superposición** viene de fábrica en **Ninguna**. En algunos escritorios, el overlay se queda con el foco, y el texto va entonces al overlay en lugar de a tu app. Si lo activas en **Configuración básica › Avanzado › Salida › Superposición** y los textos dejan de llegar, vuelve a poner **Superposición** en **Ninguna**. Los sonidos de **Configuración básica › General › Sonido › Retroalimentación de audio** te siguen diciendo cuándo empieza y cuándo termina una grabación.
+
+## Atajos
+
+**En X11**, los atajos de DanyWhere funcionan desde el primer momento.
+
+**En Wayland**, el teclado es del escritorio, y una app no puede escuchar atajos en todo el escritorio. Los atajos propios de DanyWhere reaccionan entonces solo en algunas apps, o en ninguna. Hay dos salidas.
+
+### Deja que tu escritorio llame a DanyWhere
+
+En la configuración de tu escritorio, asigna una combinación de teclas a uno de los comandos de DanyWhere:
+
+- `danywhere --toggle-transcription` inicia un dictado y lo termina la vez siguiente;
+- `danywhere --toggle-post-process` hace lo mismo con posprocesamiento;
+- `danywhere --cancel` cancela el dictado en curso.
+
+Para el AppImage, escribe la ruta del archivo AppImage en lugar de `danywhere`. Cada pulsación inicia o termina un dictado; de esta forma no puedes mantener una tecla pulsada mientras hablas. Luego pon **Configuración de la aplicación › Accesibilidad › Implementación del teclado** en **None**, para que DanyWhere no escuche además sus propios atajos.
+
+Dónde asignar las teclas:
+
+- **GNOME:** **Configuración › Teclado › Ver y personalizar atajos › Atajo personalizado**, y luego añade un atajo con el comando.
+- **KDE Plasma:** **Preferencias del sistema › Teclado › Atajos de teclado**, **Añadir nuevo › Orden o guion**.
+- **Sway** e **i3:** una línea en el archivo de configuración, por ejemplo `bindsym $mod+o exec danywhere --toggle-transcription`.
+- **Hyprland:** una línea en `hyprland.conf`, por ejemplo `bind = $mainMod, O, exec, danywhere --toggle-transcription`.
+
+### Deja que DanyWhere lea el teclado por sí mismo
+
+Pon **Configuración de la aplicación › Accesibilidad › Implementación del teclado** en **Handy Keys**. DanyWhere lee entonces el teclado directamente, en Wayland igual que en X11, y puedes mantener una tecla pulsada mientras hablas. Para ello, tu usuario tiene que estar en el grupo `input`, como arriba, y DanyWhere ve cada tecla que pulsas, no solo sus atajos.
+
+## Cuando DanyWhere no arranca
+
+- **Un mensaje sobre `libgtk-layer-shell.so.0`:** instala la biblioteca, `libgtk-layer-shell0` en Debian y Ubuntu, `gtk-layer-shell` en Fedora y Arch Linux. Los paquetes deb y rpm la instalan junto con DanyWhere.
+- **La ventana del AppImage se comporta mal en Wayland:** arráncalo a través de Xwayland, con `HANDY_GDK_BACKEND=x11` delante de la ruta del AppImage.
+- **Se cierra justo después de arrancar, o la ventana se queda en blanco:** el repositorio de DanyWhere recoge más soluciones en sus [notas de solución de problemas](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md).
+
+Si nada de esto ayuda, cuéntanos tu distribución, tu escritorio y tu tipo de sesión en las [incidencias](https://github.com/yaccob/DanyWhere/issues) del repositorio. Cómo transcurre un dictado desde la primera pulsación de tecla hasta el texto insertado lo explica [Un dictado de principio a fin](../../how-it-works/dictation-from-start-to-end/).
