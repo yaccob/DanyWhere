@@ -72,6 +72,7 @@ mod profile_transfer;
 mod profiles;
 mod prompt_frame;
 mod prompt_library;
+mod reply_check;
 mod secure_input;
 // DanyWhere: the selected text as context for post-processing. Its reading,
 // the cursor and the flow come in packages of their own (sidecar note

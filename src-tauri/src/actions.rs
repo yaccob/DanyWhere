@@ -794,11 +794,25 @@ pub(crate) async fn process_transcription_with_settings(
             misheard,
         )
         .await;
+        // DanyWhere: nor is one that is no text at all (`reply_check`).
+        let material = crate::reply_check::Material {
+            transcript: &final_text,
+            spoken_instruction,
+            selection: None,
+        };
         let outcome = match report.outcome {
-            PostProcessOutcome::Done(text) => non_blank_post_processed_text(text).map_or_else(
-                || failed(settings, FailureReason::EmptyReply),
-                PostProcessOutcome::Done,
-            ),
+            PostProcessOutcome::Done(text) => match non_blank_post_processed_text(text) {
+                None => failed(settings, FailureReason::EmptyReply),
+                Some(text) => match crate::reply_check::check(&text, &material) {
+                    Ok(text) => PostProcessOutcome::Done(text),
+                    Err(why) => {
+                        warn!(
+                            "Post-processing answered with no text ({why:?}); keeping the transcript."
+                        );
+                        failed(settings, FailureReason::ImplausibleReply)
+                    }
+                },
+            },
             outcome => outcome,
         };
         if matches!(outcome, PostProcessOutcome::Done(_)) {
@@ -2266,6 +2280,59 @@ mod tests {
                 FailureReason::EmptyReply
             ))
         );
+    }
+
+    // DanyWhere (user, 2026-11-30): an answer that is no text
+    // (`reply_check`) fails the post-processing, as the free models gave it
+    // in the measurement of 2026-11-29.
+
+    #[test]
+    fn an_answer_that_is_no_text_keeps_the_transcript_and_says_why() {
+        let url = serve_once(r#"{"choices":[{"message":{"content":"naepsa"}}]}"#);
+        let settings = post_process_settings(&url);
+        let (processed, _) = process_with(
+            &settings,
+            "ja Donnerstag passt mir",
+            true,
+            Some(marker_block()),
+        );
+        assert_eq!(processed.final_text, "ja Donnerstag passt mir");
+        assert_eq!(processed.post_processed_text, None);
+        assert_eq!(processed.post_process_prompt, None);
+        assert_eq!(
+            processed.post_process_failure,
+            Some(PostProcessFailure::new(
+                &settings,
+                FailureReason::ImplausibleReply
+            ))
+        );
+        // The request was made: its context went out.
+        assert_eq!(processed.context_entry_ids, vec![1]);
+    }
+
+    #[test]
+    fn the_answer_format_as_text_is_unwrapped_before_it_goes_out() {
+        // In one message, and inside the structured answer's field.
+        for (settings, body) in [
+            (
+                post_process_settings as fn(&str) -> AppSettings,
+                r#"{"choices":[{"message":{"content":"{\"transcription\": \"Ja, Donnerstag passt mir.\"}"}}]}"#,
+            ),
+            (
+                structured_settings,
+                r#"{"choices":[{"message":{"content":"{\"transcription\": \"{\\\"transcription\\\": \\\"Ja, Donnerstag passt mir.\\\"}\"}"}}]}"#,
+            ),
+        ] {
+            let url = serve_once(body);
+            let (processed, _) =
+                process_with(&settings(&url), "ja Donnerstag passt mir", true, None);
+            assert_eq!(processed.post_process_failure, None, "{body}");
+            assert_eq!(processed.final_text, "Ja, Donnerstag passt mir.", "{body}");
+            assert_eq!(
+                processed.post_processed_text.as_deref(),
+                Some("Ja, Donnerstag passt mir.")
+            );
+        }
     }
 
     // DanyWhere: the spoken instruction (`prompt_frame`, qa note
