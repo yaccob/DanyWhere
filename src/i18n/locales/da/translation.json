@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Holdegenveje",
-      "description": "Hold nede for at optage. Når du slipper, afsluttes optagelsen på denne måde: hvad der tilføjes, og om tidligere dikteringer sendes med som kontekst.",
+      "description": "Hold nede for at optage. Når du slipper, afsluttes optagelsen på denne måde: hvad der tilføjes, og om tidligere dikteringer og den markerede tekst sendes med som kontekst.",
       "shortcutHint": "Når du holder denne tastekombination nede, optages der; når du slipper den, afsluttes optagelsen på denne måde.",
       "alsoStart": "Også en startgenvej: et kort tryk starter en optagelse, der kører videre.",
       "holdOnly": "Kun holdegenvej: et kort tryk gør ingenting.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Afslutningsgenveje",
-      "description": "Hvordan en optagelse slutter, og hvad der følger. Hver afslutningsgenvej har sin egen tastekombination, som kun er optaget under en optagelse, og bestemmer, hvad der tilføjes, og om tidligere dikteringer sendes med som kontekst. En afslutningsgenvej må have en start- eller holdegenvejs tastekombination: et kort tryk på den under en optagelse afslutter så på denne måde.",
+      "description": "Hvordan en optagelse slutter, og hvad der følger. Hver afslutningsgenvej har sin egen tastekombination, som kun er optaget under en optagelse, og bestemmer, hvad der tilføjes, og om tidligere dikteringer og den markerede tekst sendes med som kontekst. En afslutningsgenvej må have en start- eller holdegenvejs tastekombination: et kort tryk på den under en optagelse afslutter så på denne måde.",
       "name": "Navn",
       "shortcutHint": "Et tryk på denne tastekombination under en optagelse afslutter den på denne måde. Den er kun optaget under en optagelse.",
       "sameAsStart": "Samme tastekombination som en startgenvej: et nyt kort tryk under en optagelse afslutter på denne måde.",

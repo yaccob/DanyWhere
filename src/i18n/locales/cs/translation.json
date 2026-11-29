@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Zkratky pro podržení",
-      "description": "Podržením nahráváte. Uvolnění ukončí nahrávání tímto způsobem: co se připojí a zda se předchozí diktáty pošlou jako kontext.",
+      "description": "Podržením nahráváte. Uvolnění ukončí nahrávání tímto způsobem: co se připojí a zda se předchozí diktáty a označený text pošlou jako kontext.",
       "shortcutHint": "Podržení této kombinace kláves nahrává; její uvolnění ukončí nahrávání tímto způsobem.",
       "alsoStart": "Také spouštěcí zkratka: krátké klepnutí spustí nahrávání, které pokračuje.",
       "holdOnly": "Jen zkratka pro podržení: krátké klepnutí nic neudělá.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Ukončovací zkratky",
-      "description": "Jak nahrávání skončí a co následuje. Každá ukončovací zkratka má vlastní kombinaci kláves, obsazenou jen během nahrávání, a určuje, co se připojí a zda se předchozí diktáty pošlou jako kontext. Ukončovací zkratka smí mít kombinaci kláves spouštěcí zkratky nebo zkratky pro podržení: klepnutí na ni během nahrávání ho pak ukončí tímto způsobem.",
+      "description": "Jak nahrávání skončí a co následuje. Každá ukončovací zkratka má vlastní kombinaci kláves, obsazenou jen během nahrávání, a určuje, co se připojí a zda se předchozí diktáty a označený text pošlou jako kontext. Ukončovací zkratka smí mít kombinaci kláves spouštěcí zkratky nebo zkratky pro podržení: klepnutí na ni během nahrávání ho pak ukončí tímto způsobem.",
       "name": "Název",
       "shortcutHint": "Stisknutí této kombinace kláves během nahrávání ho ukončí tímto způsobem. Je obsazena jen během nahrávání.",
       "sameAsStart": "Stejná kombinace kláves jako spouštěcí zkratka: opětovné klepnutí na ni během nahrávání ho ukončí tímto způsobem.",

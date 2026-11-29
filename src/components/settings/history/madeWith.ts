@@ -87,6 +87,18 @@ export const madeWithOf = (
   };
 };
 
+/** The translation key that adds the selected text to a step's line
+ * (`{{step}}` the line so far): as context, or reworked by an instruction
+ * alone; null for a step without it. */
+export const selectionPhraseKey = (
+  selection: SelectionUse | null | undefined,
+): string | null =>
+  selection === "context"
+    ? "settings.history.madeWith.withSelection"
+    : selection === "rework"
+      ? "settings.history.madeWith.reworkedSelection"
+      : null;
+
 /** Whether any AI step of `version` ran with an instruction, spoken or
  * typed: its chip then shows a speech bubble (user, 2026-11-29). */
 export const ranWithInstruction = (version: HistoryVersion): boolean =>

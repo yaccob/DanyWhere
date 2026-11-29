@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Atajos de mantener",
-      "description": "Mantén pulsado para grabar. Al soltar, la grabación termina de esta manera: qué se añade y si los dictados anteriores se envían como contexto.",
+      "description": "Mantén pulsado para grabar. Al soltar, la grabación termina de esta manera: qué se añade y si los dictados anteriores y el texto seleccionado se envían como contexto.",
       "shortcutHint": "Mantener pulsada esta combinación graba; soltarla termina la grabación de esta manera.",
       "alsoStart": "También atajo de inicio: un toque breve inicia una grabación que sigue en marcha.",
       "holdOnly": "Solo atajo de mantener: un toque breve no hace nada.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Atajos de fin",
-      "description": "Cómo termina una grabación y qué sigue. Cada atajo de fin tiene su propia combinación de teclas, que solo se ocupa mientras se graba, e indica qué se añade y si los dictados anteriores se envían como contexto. Un atajo de fin puede tener la combinación de un atajo de inicio o de mantener: tocarla durante una grabación termina entonces de esta manera.",
+      "description": "Cómo termina una grabación y qué sigue. Cada atajo de fin tiene su propia combinación de teclas, que solo se ocupa mientras se graba, e indica qué se añade y si los dictados anteriores y el texto seleccionado se envían como contexto. Un atajo de fin puede tener la combinación de un atajo de inicio o de mantener: tocarla durante una grabación termina entonces de esta manera.",
       "name": "Nombre",
       "shortcutHint": "Pulsar esta combinación durante una grabación la termina de esta manera. Solo se ocupa mientras se graba.",
       "sameAsStart": "La misma combinación que un atajo de inicio: volver a tocarla durante una grabación la termina de esta manera.",

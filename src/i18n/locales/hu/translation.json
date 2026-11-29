@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Nyomva tartott billentyűk",
-      "description": "Nyomva tartva rögzít. Felengedéskor a felvétel az itt beállított módon ér véget: mit fűz hozzá, és elküldi-e a korábbi diktálásokat kontextusként.",
+      "description": "Nyomva tartva rögzít. Felengedéskor a felvétel az itt beállított módon ér véget: mit fűz hozzá, és elküldi-e a korábbi diktálásokat és a kijelölt szöveget kontextusként.",
       "shortcutHint": "Amíg nyomva tartja ezt a billentyűkombinációt, rögzít; felengedéskor a felvétel az itt beállított módon ér véget.",
       "alsoStart": "Indítóbillentyű is: rövid megnyomásra olyan felvétel indul, amely tovább fut.",
       "holdOnly": "Csak nyomva tartott billentyű: rövid megnyomásra nem történik semmi.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Záróbillentyűk",
-      "description": "Hogyan ér véget egy felvétel, és mi következik utána. Minden záróbillentyűnek saját billentyűkombinációja van, amely csak felvétel közben van lefoglalva, és meghatározza, mi kerül a szöveg végére, és hogy a korábbi diktálások kontextusként vele mennek-e. Egy záróbillentyűnek lehet egy indító- vagy nyomva tartott billentyűvel azonos kombinációja is: ha ezt felvétel közben röviden megnyomja, a felvétel így ér véget.",
+      "description": "Hogyan ér véget egy felvétel, és mi következik utána. Minden záróbillentyűnek saját billentyűkombinációja van, amely csak felvétel közben van lefoglalva, és meghatározza, mi kerül a szöveg végére, és hogy a korábbi diktálások és a kijelölt szöveg kontextusként vele mennek-e. Egy záróbillentyűnek lehet egy indító- vagy nyomva tartott billentyűvel azonos kombinációja is: ha ezt felvétel közben röviden megnyomja, a felvétel így ér véget.",
       "name": "Név",
       "shortcutHint": "Ha felvétel közben megnyomja ezt a billentyűkombinációt, a felvétel így ér véget. Csak felvétel közben van lefoglalva.",
       "sameAsStart": "Ugyanaz a billentyűkombináció, mint egy indítóbillentyűé: ha felvétel közben újra röviden megnyomja, a felvétel így ér véget.",

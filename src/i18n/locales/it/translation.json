@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Scorciatoie da tenere premute",
-      "description": "Tieni premuto per registrare. Il rilascio termina la registrazione in questo modo: cosa viene aggiunto e se le dettature precedenti vengono inviate come contesto.",
+      "description": "Tieni premuto per registrare. Il rilascio termina la registrazione in questo modo: cosa viene aggiunto e se le dettature precedenti e il testo selezionato vengono inviati come contesto.",
       "shortcutHint": "Tenere premuta questa combinazione registra; rilasciarla termina la registrazione in questo modo.",
       "alsoStart": "Anche scorciatoia di avvio: un tocco breve avvia una registrazione che continua.",
       "holdOnly": "Solo scorciatoia da tenere premuta: un tocco breve non fa nulla.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Scorciatoie di fine",
-      "description": "Come termina una registrazione e cosa segue. Ogni scorciatoia di fine ha una propria combinazione di tasti, occupata solo durante la registrazione, e stabilisce cosa viene aggiunto e se le dettature precedenti vengono inviate come contesto. Una scorciatoia di fine può avere la combinazione di una scorciatoia di avvio o da tenere premuta: toccarla durante una registrazione termina allora in questo modo.",
+      "description": "Come termina una registrazione e cosa segue. Ogni scorciatoia di fine ha una propria combinazione di tasti, occupata solo durante la registrazione, e stabilisce cosa viene aggiunto e se le dettature precedenti e il testo selezionato vengono inviati come contesto. Una scorciatoia di fine può avere la combinazione di una scorciatoia di avvio o da tenere premuta: toccarla durante una registrazione termina allora in questo modo.",
       "name": "Nome",
       "shortcutHint": "Premere questa combinazione durante una registrazione la termina in questo modo. È occupata solo durante la registrazione.",
       "sameAsStart": "Stessa combinazione di una scorciatoia di avvio: toccarla di nuovo durante una registrazione la termina in questo modo.",

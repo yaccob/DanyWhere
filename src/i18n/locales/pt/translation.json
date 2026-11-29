@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Atalhos de Segurar",
-      "description": "Segure para gravar. Soltar termina a gravação desta forma: o que é acrescentado e se os ditados anteriores são enviados como contexto.",
+      "description": "Segure para gravar. Soltar termina a gravação desta forma: o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto.",
       "shortcutHint": "Segurar esta combinação grava; soltá-la termina a gravação desta forma.",
       "alsoStart": "Também atalho de início: um toque breve inicia uma gravação que continua.",
       "holdOnly": "Só atalho de segurar: um toque breve não faz nada.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Atalhos de fim",
-      "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma.",
+      "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma.",
       "name": "Nome",
       "shortcutHint": "Pressionar esta combinação durante uma gravação termina-a desta forma. Só fica ocupada durante a gravação.",
       "sameAsStart": "A mesma combinação que um atalho de início: tocar nela de novo durante uma gravação termina-a desta forma.",

@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Haltetasten",
-      "description": "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate als Kontext mitgehen.",
+      "description": "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen.",
       "shortcutHint": "Gedrückt halten dieser Tastenkombination nimmt auf; das Loslassen beendet die Aufnahme so.",
       "alsoStart": "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
       "holdOnly": "Nur Haltetaste: kurzes Antippen tut nichts.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Endtasten",
-      "description": "Wie eine Aufnahme endet und was folgt. Jede Endtaste hat eine eigene Tastenkombination, die nur während einer Aufnahme belegt ist, und legt fest, was angehängt wird und ob frühere Diktate als Kontext mitgehen. Eine Endtaste darf die Tastenkombination einer Start- oder Haltetaste haben: Antippen dieser Tastenkombination während einer Aufnahme beendet dann so.",
+      "description": "Wie eine Aufnahme endet und was folgt. Jede Endtaste hat eine eigene Tastenkombination, die nur während einer Aufnahme belegt ist, und legt fest, was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen. Eine Endtaste darf die Tastenkombination einer Start- oder Haltetaste haben: Antippen dieser Tastenkombination während einer Aufnahme beendet dann so.",
       "name": "Name",
       "shortcutHint": "Diese Tastenkombination beendet eine laufende Aufnahme auf diese Weise. Sie ist nur während einer Aufnahme belegt.",
       "sameAsStart": "Dieselbe Tastenkombination wie eine Starttaste: Erneutes Antippen während einer Aufnahme beendet so.",

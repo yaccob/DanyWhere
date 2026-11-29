@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Dreceres de pulsació llarga",
-      "description": "Mantén premut per gravar. En deixar anar, la gravació acaba d'aquesta manera: què s'afegeix i si els dictats anteriors s'envien com a context.",
+      "description": "Mantén premut per gravar. En deixar anar, la gravació acaba d'aquesta manera: què s'afegeix i si els dictats anteriors i el text seleccionat s'envien com a context.",
       "shortcutHint": "Mantenir premuda aquesta combinació grava; deixar-la anar acaba la gravació d'aquesta manera.",
       "alsoStart": "També drecera d'inici: un toc breu inicia una gravació que continua.",
       "holdOnly": "Només drecera de pulsació llarga: un toc breu no fa res.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Dreceres de final",
-      "description": "Com acaba una gravació i què ve després. Cada drecera de final té una combinació de tecles pròpia, que només s'ocupa mentre es grava, i diu què s'afegeix i si els dictats anteriors s'envien com a context. Una drecera de final pot tenir la combinació d'una drecera d'inici o de pulsació llarga: llavors, tocar-la durant una gravació acaba d'aquesta manera.",
+      "description": "Com acaba una gravació i què ve després. Cada drecera de final té una combinació de tecles pròpia, que només s'ocupa mentre es grava, i diu què s'afegeix i si els dictats anteriors i el text seleccionat s'envien com a context. Una drecera de final pot tenir la combinació d'una drecera d'inici o de pulsació llarga: llavors, tocar-la durant una gravació acaba d'aquesta manera.",
       "name": "Nom",
       "shortcutHint": "Prémer aquesta combinació durant una gravació l'acaba d'aquesta manera. Només s'ocupa mentre es grava.",
       "sameAsStart": "La mateixa combinació que una drecera d'inici: tornar-la a tocar durant una gravació l'acaba d'aquesta manera.",

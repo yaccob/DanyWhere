@@ -9,7 +9,7 @@ import { ChevronDown, ChevronRight, WandSparkles } from "lucide-react";
 import { providerName } from "@/lib/displayNames";
 import { profileDisplayName } from "@/lib/utils/profiles";
 import { describeStep } from "./versions";
-import { madeWithOf, type MadeWithEntry } from "./madeWith";
+import { madeWithOf, selectionPhraseKey, type MadeWithEntry } from "./madeWith";
 
 const KEYS = "settings.history.madeWith";
 const STEP = "settings.history.versions.step";
@@ -48,12 +48,10 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
       : made.instruction.spoken
         ? t(`${STEP}.withSpokenInstruction`, { step: head })
         : t(`${KEYS}.withTypedInstruction`, { step: head });
-  const withSelection =
-    made.selection === "context"
-      ? t(`${KEYS}.withSelection`, { step: withInstruction })
-      : made.selection === "rework"
-        ? t(`${KEYS}.reworkedSelection`, { step: withInstruction })
-        : withInstruction;
+  const selectionKey = selectionPhraseKey(made.selection);
+  const withSelection = selectionKey
+    ? t(selectionKey, { step: withInstruction })
+    : withInstruction;
   const provider =
     made.provider === null
       ? null

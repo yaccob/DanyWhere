@@ -509,7 +509,7 @@
     },
     "holdKeys": {
       "title": "Skróty przytrzymywane",
-      "description": "Przytrzymaj, aby nagrywać. Puszczenie kończy nagranie w ten sposób: co zostanie dołączone i czy wcześniejsze dyktowania zostaną wysłane jako kontekst.",
+      "description": "Przytrzymaj, aby nagrywać. Puszczenie kończy nagranie w ten sposób: co zostanie dołączone i czy wcześniejsze dyktowania i zaznaczony tekst zostaną wysłane jako kontekst.",
       "shortcutHint": "Przytrzymanie tej kombinacji nagrywa; jej puszczenie kończy nagranie w ten sposób.",
       "alsoStart": "Także skrót rozpoczynający: krótkie dotknięcie rozpoczyna nagranie, które trwa dalej.",
       "holdOnly": "Tylko skrót przytrzymywany: krótkie dotknięcie nic nie robi.",
@@ -545,7 +545,7 @@
     },
     "endKeys": {
       "title": "Skróty kończące",
-      "description": "Jak kończy się nagranie i co dalej. Każdy skrót kończący ma własną kombinację klawiszy, zajętą tylko podczas nagrywania, i określa, co zostanie dołączone i czy wcześniejsze dyktowania zostaną wysłane jako kontekst. Skrót kończący może mieć kombinację klawiszy skrótu rozpoczynającego lub przytrzymywanego: dotknięcie jej podczas nagrywania kończy wtedy nagranie w ten sposób.",
+      "description": "Jak kończy się nagranie i co dalej. Każdy skrót kończący ma własną kombinację klawiszy, zajętą tylko podczas nagrywania, i określa, co zostanie dołączone i czy wcześniejsze dyktowania i zaznaczony tekst zostaną wysłane jako kontekst. Skrót kończący może mieć kombinację klawiszy skrótu rozpoczynającego lub przytrzymywanego: dotknięcie jej podczas nagrywania kończy wtedy nagranie w ten sposób.",
       "name": "Nazwa",
       "shortcutHint": "Naciśnięcie tej kombinacji podczas nagrywania kończy nagranie w ten sposób. Jest zajęta tylko podczas nagrywania.",
       "sameAsStart": "Ta sama kombinacja co skrót rozpoczynający: ponowne dotknięcie podczas nagrywania kończy nagranie w ten sposób.",
