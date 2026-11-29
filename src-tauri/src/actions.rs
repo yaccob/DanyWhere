@@ -116,11 +116,15 @@ fn build_system_prompt(prompt_template: &str) -> String {
 /// structured output. A prompt with `${output}` goes as before; any other
 /// gets the fixed frame, and the transcript comes in tags (`prompt_frame`).
 /// A spoken instruction ends the system prompt, after the context. Neither
-/// the transcript nor the context can fake a spoken instruction.
+/// the transcript nor the context can fake a spoken instruction. The
+/// selected text, if one goes along (`selected_text`), opens the user's
+/// message in its tags, before the transcript; a rework gets the rework's
+/// frame (`prompt_frame::frame_text`).
 fn structured_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
+    selection: Option<crate::prompt_frame::RequestSelection<'_>>,
     transcription: &str,
 ) -> (String, String) {
     use crate::prompt_frame;
@@ -134,13 +138,31 @@ fn structured_request(
                 )),
                 spoken_instruction,
             ),
-            prompt_frame::defuse_spoken_instruction(transcription),
+            transcript_with_selection(selection, transcription),
         );
     }
+    let frame = prompt_frame::frame_text(selection.is_some_and(|selection| selection.reworks));
     (
-        prompt_frame::framed_instructions(prompt, context, spoken_instruction),
-        prompt_frame::tagged_transcript(transcription),
+        prompt_frame::framed_instructions_in(&frame, prompt, context, spoken_instruction),
+        prompt_frame::selection_then_transcript(selection, transcription),
     )
+}
+
+/// DanyWhere: for a prompt with `${output}`, the transcript as material,
+/// after the selected text in its tags when one goes along.
+fn transcript_with_selection(
+    selection: Option<crate::prompt_frame::RequestSelection<'_>>,
+    transcription: &str,
+) -> String {
+    use crate::prompt_frame;
+    let transcription = prompt_frame::defuse_material(transcription);
+    match selection {
+        Some(selection) => format!(
+            "{}\n\n{transcription}",
+            prompt_frame::tagged_selection(selection.text)
+        ),
+        None => transcription,
+    }
 }
 
 /// DanyWhere: the one message for a provider without structured output. A
@@ -150,11 +172,14 @@ fn structured_request(
 /// taken for the placeholder. A spoken instruction is the last of the
 /// instructions: after the context, before the transcript in tags, or at
 /// the end of a prompt with `${output}`. Neither the transcript nor the
-/// context can fake a spoken instruction.
+/// context can fake a spoken instruction. The selected text, if one goes
+/// along, comes in its tags right before the transcript, also in place of
+/// `${output}`; a rework gets the rework's frame.
 fn single_message_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
+    selection: Option<crate::prompt_frame::RequestSelection<'_>>,
     transcription: &str,
 ) -> String {
     use crate::prompt_frame;
@@ -164,14 +189,20 @@ fn single_message_request(
             &crate::dictation_context::prompt_with_context(
                 &prompt.replace(
                     prompt_frame::OUTPUT_PLACEHOLDER,
-                    &prompt_frame::defuse_spoken_instruction(transcription),
+                    &transcript_with_selection(selection, transcription),
                 ),
                 context.as_deref(),
             ),
             spoken_instruction,
         );
     }
-    prompt_frame::framed_message(prompt, context, spoken_instruction, transcription)
+    prompt_frame::framed_message_with(
+        prompt,
+        context,
+        spoken_instruction,
+        selection,
+        transcription,
+    )
 }
 
 /// Returns `true` when a transcription has no meaningful content to
@@ -410,6 +441,16 @@ async fn post_process_outcome(
         "Starting LLM post-processing with provider '{}' (model: {})",
         provider.id, model
     );
+    // DanyWhere: the selected text that goes along, if any (`selected_text`).
+    let selection = context.and_then(|block| {
+        block
+            .selected_text
+            .as_deref()
+            .map(|text| crate::prompt_frame::RequestSelection {
+                text,
+                reworks: block.selection == Some(crate::selected_text::SelectionUse::Rework),
+            })
+    });
     // DanyWhere: which way the prompt goes (`prompt_frame`).
     if crate::prompt_frame::uses_output_placeholder(&prompt) {
         log::info!("Post-processing without the fixed frame: the prompt has ${{output}}");
@@ -455,6 +496,7 @@ async fn post_process_outcome(
             &prompt,
             context.map(|c| c.system.as_str()),
             spoken_instruction,
+            selection,
             transcription,
         );
 
@@ -601,6 +643,7 @@ async fn post_process_outcome(
         &prompt,
         context.map(|c| c.legacy.as_str()),
         spoken_instruction,
+        selection,
         transcription,
     );
     debug!("Processed prompt length: {} chars", processed_prompt.len());
@@ -678,7 +721,6 @@ pub struct ProcessedTranscription {
     pub context_entry_ids: Vec<i64>,
     /// DanyWhere: the selected text went along, and what for
     /// (`selected_text`); `None`: it didn't, or there was none.
-    #[allow(dead_code)] // read once the flow takes the selection along
     pub selection_sent: Option<crate::selected_text::SelectionUse>,
 }
 
@@ -755,6 +797,7 @@ pub(crate) async fn process_transcription_with_settings(
     let mut post_process_failure: Option<PostProcessFailure> = None;
     let mut post_process_effort_refused_by: Option<String> = None;
     let mut context_entry_ids: Vec<i64> = Vec::new();
+    let mut selection_sent: Option<crate::selected_text::SelectionUse> = None;
 
     if post_process {
         // DanyWhere: the active prompts' instructions and names
@@ -794,20 +837,39 @@ pub(crate) async fn process_transcription_with_settings(
             misheard,
         )
         .await;
+        // DanyWhere: nor is one that is no text at all (`reply_check`),
+        // judged by what it was given, the selection included.
+        let material = crate::reply_check::Material {
+            transcript: &final_text,
+            spoken_instruction,
+            selection: context_block
+                .as_ref()
+                .and_then(|block| block.selected_text.as_deref()),
+        };
         let outcome = match report.outcome {
-            PostProcessOutcome::Done(text) => non_blank_post_processed_text(text).map_or_else(
-                || failed(settings, FailureReason::EmptyReply),
-                PostProcessOutcome::Done,
-            ),
+            PostProcessOutcome::Done(text) => match non_blank_post_processed_text(text) {
+                None => failed(settings, FailureReason::EmptyReply),
+                Some(text) => match crate::reply_check::check(&text, &material) {
+                    Ok(text) => PostProcessOutcome::Done(text),
+                    Err(why) => {
+                        warn!(
+                            "Post-processing answered with no text ({why:?}); keeping the transcript."
+                        );
+                        failed(settings, FailureReason::ImplausibleReply)
+                    }
+                },
+            },
             outcome => outcome,
         };
         if matches!(outcome, PostProcessOutcome::Done(_)) {
             post_process_effort_refused_by = report.effort_refused_by;
         }
         // The request was made, so the context left the computer.
+        // DanyWhere: the selection with it (`selected_text`).
         if outcome != PostProcessOutcome::Skipped {
             if let Some(block) = &context_block {
                 context_entry_ids = block.entry_ids.clone();
+                selection_sent = block.selection;
             }
         }
         match outcome {
@@ -835,7 +897,7 @@ pub(crate) async fn process_transcription_with_settings(
                         .filter(|model| !model.trim().is_empty())
                         .cloned(),
                     instruction: spoken_instruction.map(str::to_string),
-                    selection: None,
+                    selection: selection_sent,
                 };
             }
         }
@@ -850,7 +912,7 @@ pub(crate) async fn process_transcription_with_settings(
         post_process_failure,
         post_process_effort_refused_by,
         context_entry_ids,
-        selection_sent: None,
+        selection_sent,
     }
 }
 
@@ -1230,6 +1292,7 @@ mod tests {
             legacy: "LEGACY-MARKER".to_string(),
             entry_ids: vec![1],
             selection: None,
+            selected_text: None,
         }
     }
 
@@ -2268,6 +2331,328 @@ mod tests {
         );
     }
 
+    // DanyWhere (user, 2026-11-30): an answer that is no text
+    // (`reply_check`) fails the post-processing, as the free models gave it
+    // in the measurement of 2026-11-29.
+
+    #[test]
+    fn an_answer_that_is_no_text_keeps_the_transcript_and_says_why() {
+        let url = serve_once(r#"{"choices":[{"message":{"content":"naepsa"}}]}"#);
+        let settings = post_process_settings(&url);
+        let (processed, _) = process_with(
+            &settings,
+            "ja Donnerstag passt mir",
+            true,
+            Some(marker_block()),
+        );
+        assert_eq!(processed.final_text, "ja Donnerstag passt mir");
+        assert_eq!(processed.post_processed_text, None);
+        assert_eq!(processed.post_process_prompt, None);
+        assert_eq!(
+            processed.post_process_failure,
+            Some(PostProcessFailure::new(
+                &settings,
+                FailureReason::ImplausibleReply
+            ))
+        );
+        // The request was made: its context went out.
+        assert_eq!(processed.context_entry_ids, vec![1]);
+    }
+
+    #[test]
+    fn the_answer_format_as_text_is_unwrapped_before_it_goes_out() {
+        // In one message, and inside the structured answer's field.
+        for (settings, body) in [
+            (
+                post_process_settings as fn(&str) -> AppSettings,
+                r#"{"choices":[{"message":{"content":"{\"transcription\": \"Ja, Donnerstag passt mir.\"}"}}]}"#,
+            ),
+            (
+                structured_settings,
+                r#"{"choices":[{"message":{"content":"{\"transcription\": \"{\\\"transcription\\\": \\\"Ja, Donnerstag passt mir.\\\"}\"}"}}]}"#,
+            ),
+        ] {
+            let url = serve_once(body);
+            let (processed, _) =
+                process_with(&settings(&url), "ja Donnerstag passt mir", true, None);
+            assert_eq!(processed.post_process_failure, None, "{body}");
+            assert_eq!(processed.final_text, "Ja, Donnerstag passt mir.", "{body}");
+            assert_eq!(
+                processed.post_processed_text.as_deref(),
+                Some("Ja, Donnerstag passt mir.")
+            );
+        }
+    }
+
+    // DanyWhere: the selected text (`selected_text`; sidecar note
+    // `qa/2026-11-29_2330_markierung-prompt-messung.md`, blocks A4 and B7),
+    // checked on the request that leaves the computer.
+
+    use crate::selected_text::SelectionUse;
+
+    const COFFEE: &str =
+        "Hättest du nächste Woche Zeit für einen Kaffee? Dienstag oder Donnerstag?";
+    const CURT: &str = "Die Unterlagen fehlen immer noch. Schick sie mir bis morgen, sonst kann ich den Antrag nicht abgeben.";
+    const YES_THURSDAY: &str =
+        r#"{"choices":[{"message":{"content":"Ja, Donnerstag passt mir."}}]}"#;
+
+    /// The context block of the selection `text` used as `used`, without
+    /// earlier dictations (`dictation_context`).
+    fn selection_block(used: SelectionUse, text: &str) -> crate::dictation_context::ContextBlock {
+        let explanation = crate::prompt_frame::selected_text_block(used).to_string();
+        crate::dictation_context::ContextBlock {
+            system: explanation.clone(),
+            legacy: explanation,
+            entry_ids: Vec::new(),
+            selection: Some(used),
+            selected_text: Some(text.to_string()),
+        }
+    }
+
+    #[test]
+    fn the_selected_text_goes_before_the_transcript_in_the_message() {
+        use crate::prompt_frame::{FRAME_EMPTY_DICTATION_RULE, SELECTED_TEXT_CONTEXT_TEXT};
+        let block = selection_block(SelectionUse::Context, COFFEE);
+        let tagged = format!(
+            "<selected_text>\n{COFFEE}\n</selected_text>\n\n<transcript>\nja Donnerstag passt mir\n</transcript>"
+        );
+        // With a system prompt: its explanation ends the system prompt, the
+        // selection opens the user's message.
+        let messages = sent_messages(
+            "Fix the grammar.",
+            true,
+            "ja Donnerstag passt mir",
+            Some(&block),
+        );
+        assert_eq!(messages.len(), 2);
+        assert!(
+            messages[0].1.ends_with(SELECTED_TEXT_CONTEXT_TEXT),
+            "{}",
+            messages[0].1
+        );
+        assert!(
+            messages[0].1.contains(FRAME_EMPTY_DICTATION_RULE),
+            "{}",
+            messages[0].1
+        );
+        assert!(!messages[0].1.contains(COFFEE), "{}", messages[0].1);
+        assert_eq!(messages[1], message("user", &tagged));
+        // In one message: the same, in this order.
+        let messages = sent_messages(
+            "Fix the grammar.",
+            false,
+            "ja Donnerstag passt mir",
+            Some(&block),
+        );
+        assert_eq!(messages.len(), 1);
+        let one = &messages[0].1;
+        assert_in_order(
+            one,
+            &[
+                "Instructions:\nFix the grammar.",
+                SELECTED_TEXT_CONTEXT_TEXT,
+                &tagged,
+            ],
+        );
+        assert!(one.ends_with(&tagged), "{one}");
+        assert_eq!(one.matches(COFFEE).count(), 1, "{one}");
+    }
+
+    #[test]
+    fn a_rework_lifts_the_empty_dictation_rule() {
+        use crate::prompt_frame::{
+            FRAME_EMPTY_DICTATION_RULE, REWORK_EMPTY_DICTATION_RULE, SELECTED_TEXT_REWORK_TEXT,
+        };
+        let block = selection_block(SelectionUse::Rework, CURT);
+        let tagged =
+            format!("<selected_text>\n{CURT}\n</selected_text>\n\n<transcript>\n\n</transcript>");
+        for structured in [true, false] {
+            let messages = sent_messages_with(
+                "Fix the grammar.",
+                structured,
+                "",
+                Some("mach das höflicher"),
+                Some(&block),
+            );
+            let system = &messages[0].1;
+            assert!(!system.contains(FRAME_EMPTY_DICTATION_RULE), "{system}");
+            assert!(system.contains(REWORK_EMPTY_DICTATION_RULE), "{system}");
+            assert_in_order(
+                system,
+                &[
+                    REWORK_EMPTY_DICTATION_RULE,
+                    "Instructions:\nFix the grammar.",
+                    SELECTED_TEXT_REWORK_TEXT,
+                    "<spoken_instruction>",
+                    "mach das höflicher",
+                    "</spoken_instruction>",
+                ],
+            );
+            if structured {
+                assert_eq!(messages[1], message("user", &tagged), "{messages:?}");
+            } else {
+                assert!(
+                    system.ends_with(&format!("</spoken_instruction>\n\n{tagged}")),
+                    "{system}"
+                );
+            }
+        }
+        // A spoken instruction without a selection, and a selection as
+        // context, keep the frame's rule.
+        for block in [None, Some(selection_block(SelectionUse::Context, COFFEE))] {
+            let messages = sent_messages_with(
+                "Fix the grammar.",
+                true,
+                "",
+                Some("mach das höflicher"),
+                block.as_ref(),
+            );
+            assert!(
+                messages[0].1.contains(FRAME_EMPTY_DICTATION_RULE),
+                "{messages:?}"
+            );
+            assert!(
+                !messages[0].1.contains(REWORK_EMPTY_DICTATION_RULE),
+                "{messages:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_prompt_with_output_gets_the_selection_right_before_its_transcript() {
+        let block = selection_block(SelectionUse::Context, COFFEE);
+        let selection = format!("<selected_text>\n{COFFEE}\n</selected_text>");
+        let messages = sent_messages(
+            "Clean: ${output}",
+            true,
+            "ja Donnerstag passt mir",
+            Some(&block),
+        );
+        assert_eq!(
+            messages[1],
+            message("user", &format!("{selection}\n\nja Donnerstag passt mir"))
+        );
+        let messages = sent_messages(
+            "Clean: ${output}",
+            false,
+            "ja Donnerstag passt mir",
+            Some(&block),
+        );
+        assert!(
+            messages[0]
+                .1
+                .starts_with(&format!("Clean: {selection}\n\nja Donnerstag passt mir")),
+            "{messages:?}"
+        );
+    }
+
+    #[test]
+    fn the_selection_counts_as_sent_once_the_request_was_made() {
+        let url = serve_once(YES_THURSDAY);
+        let settings = post_process_settings(&url);
+        let (processed, asked) = process_with(
+            &settings,
+            "ja Donnerstag passt mir",
+            true,
+            Some(selection_block(SelectionUse::Context, COFFEE)),
+        );
+        assert_eq!(processed.final_text, "Ja, Donnerstag passt mir.");
+        assert_eq!(asked.len(), 1);
+        assert_eq!(processed.selection_sent, Some(SelectionUse::Context));
+        assert_eq!(
+            processed.post_process_details.selection,
+            Some(SelectionUse::Context)
+        );
+        // A request that failed went out all the same; its step has no
+        // details, as there is no step.
+        let url = serve_once(r#"{"choices":[]}"#);
+        let (processed, _) = process_with(
+            &post_process_settings(&url),
+            "ja Donnerstag passt mir",
+            true,
+            Some(selection_block(SelectionUse::Context, COFFEE)),
+        );
+        assert!(processed.post_process_failure.is_some());
+        assert_eq!(processed.selection_sent, Some(SelectionUse::Context));
+        assert_eq!(processed.post_process_details.selection, None);
+        // Without a selection, none.
+        let url = serve_once(YES_THURSDAY);
+        let (processed, _) = process_with(
+            &post_process_settings(&url),
+            "ja Donnerstag passt mir",
+            true,
+            Some(marker_block()),
+        );
+        assert_eq!(processed.selection_sent, None);
+        assert_eq!(processed.post_process_details.selection, None);
+    }
+
+    #[test]
+    fn a_skipped_post_processing_sends_no_selection() {
+        let block = || Some(selection_block(SelectionUse::Context, COFFEE));
+        // Nothing heard, nothing spoken.
+        let (processed, asked) = process_with(&post_process_settings(NOWHERE), "  ", true, block());
+        assert!(asked.is_empty());
+        assert_eq!(processed.selection_sent, None);
+        // Not asked to post-process.
+        let (processed, asked) =
+            process_with(&post_process_settings(NOWHERE), "hallo", false, block());
+        assert!(asked.is_empty());
+        assert_eq!(processed.selection_sent, None);
+        // Not set up: nothing leaves the computer.
+        let mut not_set_up = post_process_settings(NOWHERE);
+        not_set_up.post_process_setup.finished = false;
+        not_set_up.post_process_api_keys.clear();
+        let (processed, asked) = process_with(&not_set_up, "hallo", true, block());
+        assert!(asked.is_empty(), "{asked:?}");
+        assert!(processed.post_process_failure.is_some());
+        assert_eq!(processed.selection_sent, None);
+    }
+
+    #[test]
+    fn a_rework_is_checked_against_its_selection() {
+        // Nemotron's "hallo" for "mach das höflicher": no text.
+        let url = serve_once(r#"{"choices":[{"message":{"content":"hallo"}}]}"#);
+        let settings = post_process_settings(&url);
+        let (processed, _) = process_with_instruction(
+            &settings,
+            "",
+            Some("mach das höflicher"),
+            true,
+            Some(selection_block(SelectionUse::Rework, CURT)),
+        );
+        assert_eq!(processed.final_text, "");
+        assert_eq!(processed.post_processed_text, None);
+        assert_eq!(
+            processed.post_process_failure,
+            Some(PostProcessFailure::new(
+                &settings,
+                FailureReason::ImplausibleReply
+            ))
+        );
+        assert_eq!(processed.selection_sent, Some(SelectionUse::Rework));
+        // The reworked text.
+        let url = serve_once(
+            r#"{"choices":[{"message":{"content":"Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?"}}]}"#,
+        );
+        let (processed, _) = process_with_instruction(
+            &post_process_settings(&url),
+            "",
+            Some("mach das höflicher"),
+            true,
+            Some(selection_block(SelectionUse::Rework, CURT)),
+        );
+        assert_eq!(processed.post_process_failure, None);
+        assert_eq!(
+            processed.final_text,
+            "Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?"
+        );
+        assert_eq!(
+            processed.post_process_details.selection,
+            Some(SelectionUse::Rework)
+        );
+    }
+
     // DanyWhere: the spoken instruction (`prompt_frame`, qa note
     // 2026-11-26_1720), checked on the request that leaves the computer.
 
@@ -2896,6 +3281,7 @@ mod tests {
                     legacy,
                     entry_ids: Vec::new(),
                     selection: None,
+                    selected_text: None,
                 }
             });
             let instruction = case["instruction"].as_str();

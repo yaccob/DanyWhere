@@ -247,6 +247,7 @@ impl VersionStep {
         self.provider = details.provider.clone();
         self.model = details.model.clone();
         self.instruction = details.instruction.clone();
+        self.selection = details.selection;
     }
 }
 
@@ -2341,6 +2342,38 @@ mod tests {
         assert_eq!(read[0].steps[0].prompt_name.as_deref(), Some("E-Mail"));
         assert!(read[0].steps[0].prompts.is_empty());
         assert_eq!(read[0].steps[0].profile, None);
+    }
+
+    // DanyWhere: the selected text an AI step ran with (`selected_text`).
+    #[test]
+    fn an_ai_step_with_the_selection_says_so_and_older_stacks_read_as_before() {
+        use crate::selected_text::SelectionUse;
+        let mut with = step(Ai, 5);
+        with.describe(&AiStepDetails {
+            selection: Some(SelectionUse::Rework),
+            ..details()
+        });
+        assert_eq!(with.selection, Some(SelectionUse::Rework));
+        let json = stored_json(&[
+            HistoryVersion::transcription(""),
+            HistoryVersion::made_of("Polite.", with.clone()),
+        ])
+        .unwrap();
+        assert!(json.contains("\"selection\":\"rework\""), "{json}");
+        assert_eq!(stored("", &json).versions()[1].steps, vec![with]);
+        // As context.
+        let mut context = step(Ai, 5);
+        context.describe(&AiStepDetails {
+            selection: Some(SelectionUse::Context),
+            ..details()
+        });
+        assert_eq!(context.selection, Some(SelectionUse::Context));
+        // Without one the column has no such key; older stacks read as none.
+        let plain = stored_json(&[HistoryVersion::made_of("Clean.", step(Ai, 5))]).unwrap();
+        assert!(!plain.contains("selection"), "{plain}");
+        let old =
+            r#"{"stack":[{"text":"Clean.","steps":[{"by":"ai","at":5,"prompt_name":"E-Mail"}]}]}"#;
+        assert_eq!(stored("raw", old).versions()[0].steps[0].selection, None);
     }
 
     #[test]
