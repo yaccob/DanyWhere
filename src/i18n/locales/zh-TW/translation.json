@@ -1422,6 +1422,17 @@
         "changeError": "無法移動或刪除。請再試一次。",
         "unchanged": "AI 傳回的文字與條目的結果相同，因此沒有加入新版本。"
       },
+      "madeWith": {
+        "label": "此版本的產生方式",
+        "profile": "設定檔「{{profile}}」",
+        "withTypedInstruction": "{{step}} + 你的指令",
+        "show": "顯示傳送的內容",
+        "hide": "隱藏傳送的內容",
+        "typedInstruction": "你的指令：",
+        "instruction": "指令：「{{text}}」",
+        "sent": "已傳送：",
+        "onlyName": "此版本只保留了提示詞的名稱。"
+      },
       "contextEntryJump": "在記錄中顯示以便更正",
       "dropTitle": "拖放到此處進行轉錄",
       "dropDescription": "它會出現在歷史記錄中。",
@@ -1429,7 +1440,18 @@
         "button": "用一個提示詞進行後處理",
         "title": "後處理使用",
         "active": "啟用",
-        "withoutSpokenInstruction": "不含語音指令"
+        "withoutSpokenInstruction": "不含語音指令",
+        "withInstruction": "附帶指令…"
+      },
+      "instructionField": {
+        "label": "本次後處理的指令",
+        "placeholder": "例如：把它翻譯成英文",
+        "hint": "會與設定檔中啟用的提示詞一起執行，就像聽寫時的語音指令。結果會作為新版本加入。",
+        "run": "後處理",
+        "cancel": "取消",
+        "dictate": "口述指令",
+        "stopDictating": "停止口述",
+        "dictateFailed": "無法口述指令。請重試或直接輸入。"
       },
       "retranscribeAgain": "重新轉錄，並像之前一樣再次進行後處理"
     },

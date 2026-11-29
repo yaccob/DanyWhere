@@ -72,19 +72,84 @@ pub struct VersionStep {
     /// For an AI step: the prompt's name, when known.
     pub prompt_name: Option<String>,
     /// DanyWhere: for a transcription step, the id of the speech model that
-    /// made it; `None` where it isn't known (before it was recorded). Left
-    /// out of the column when `None`, so stacks stored without it read the
-    /// same.
+    /// made it; for an AI step, the id of the language model it was sent to
+    /// (the provider's model as set up). `None` where it isn't known (before
+    /// it was recorded). Left out of the column when `None`, so stacks
+    /// stored without it read the same.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
     /// DanyWhere: for an AI step, whether it ran with the instruction
     /// spoken for the dictation (`HistoryEntry::spoken_instruction`); History
     /// names the step "… + spoken instruction". Left out of the column when
-    /// false.
+    /// false. An instruction typed in History leaves it false and is only in
+    /// [`Self::instruction`].
     // `default` last: specta reads the attributes in order, and only
     // `default` makes the field optional in `bindings.ts`, as it is.
     #[serde(skip_serializing_if = "is_false", default)]
     pub spoken_instruction: bool,
+    /// DanyWhere: for an AI step, every prompt it ran with, in order, with
+    /// its text as it was sent then, so History can show what made a
+    /// version after the prompt was changed or deleted (user, 2026-11-29).
+    /// Empty before it was recorded, and for a step with an instruction
+    /// alone; [`Self::prompt_name`] still names them.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub prompts: Vec<StepPrompt>,
+    /// DanyWhere: for an AI step, the profile it ran in, as it was named
+    /// then; `None` before it was recorded.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub profile: Option<StepProfile>,
+    /// DanyWhere: for an AI step, the id of the provider it was sent to;
+    /// `None` before it was recorded.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub provider: Option<String>,
+    /// DanyWhere: for an AI step, the instruction it ran with, as sent: the
+    /// one spoken for the dictation ([`Self::spoken_instruction`]) or one
+    /// typed in History; `None` without one, or before it was recorded.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub instruction: Option<String>,
+}
+
+/// DanyWhere: a prompt an AI step ran with, as it was then.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct StepPrompt {
+    pub name: String,
+    /// Its text, as it went into the request.
+    pub text: String,
+}
+
+/// DanyWhere: the profile an AI step ran in, as it was then.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct StepProfile {
+    pub id: String,
+    /// Its name then; empty for a profile without one (the defaults in a
+    /// store from before them, shown translated).
+    pub name: String,
+}
+
+/// DanyWhere: what made an AI step, beyond its prompt's name and its time
+/// (see the fields of [`VersionStep`] of the same names).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct AiStepDetails {
+    pub prompts: Vec<StepPrompt>,
+    pub profile: Option<StepProfile>,
+    pub provider: Option<String>,
+    pub model: Option<String>,
+    pub instruction: Option<String>,
+}
+
+impl AiStepDetails {
+    /// The details with the profile `id` of `profiles`, as it is named now.
+    pub(crate) fn in_profile(mut self, profiles: &[crate::profiles::Profile], id: &str) -> Self {
+        self.profile = Some(StepProfile {
+            id: id.to_string(),
+            name: profiles
+                .iter()
+                .find(|profile| profile.id == id)
+                .map(|profile| profile.name.clone())
+                .unwrap_or_default(),
+        });
+        self
+    }
 }
 
 /// For serde: a flag that is off is left out.
@@ -152,7 +217,29 @@ impl VersionStep {
             prompt_name: None,
             model: None,
             spoken_instruction: false,
+            prompts: Vec::new(),
+            profile: None,
+            provider: None,
+            instruction: None,
         }
+    }
+
+    /// DanyWhere: the AI step of `result`, made at `at`.
+    fn ai(at: Option<i64>, result: &PostProcessed) -> Self {
+        let mut step = Self::new(VersionAuthor::Ai, at);
+        step.prompt_name = result.prompt_name.clone();
+        step.spoken_instruction = result.spoken_instruction;
+        step.describe(&result.details);
+        step
+    }
+
+    /// DanyWhere: gives the step `details`.
+    fn describe(&mut self, details: &AiStepDetails) {
+        self.prompts = details.prompts.clone();
+        self.profile = details.profile.clone();
+        self.provider = details.provider.clone();
+        self.model = details.model.clone();
+        self.instruction = details.instruction.clone();
     }
 }
 
@@ -391,6 +478,18 @@ pub(crate) fn mark_spoken_instruction(versions: &mut [HistoryVersion]) {
         .filter(|step| step.by == VersionAuthor::Ai)
     {
         step.spoken_instruction = true;
+    }
+}
+
+/// DanyWhere: gives the ✨ steps of a new entry's `versions`, made by its
+/// own post-processing, the `details` of what made them.
+pub(crate) fn describe_ai_steps(versions: &mut [HistoryVersion], details: &AiStepDetails) {
+    for step in versions
+        .iter_mut()
+        .flat_map(|version| version.steps.iter_mut())
+        .filter(|step| step.by == VersionAuthor::Ai)
+    {
+        step.describe(details);
     }
 }
 
@@ -708,6 +807,9 @@ pub(crate) struct PostProcessed {
     /// step says so (History's wand, a redo for another application's
     /// profile).
     pub spoken_instruction: bool,
+    /// DanyWhere: what else made it, for its ✨ step: the prompts with
+    /// their texts, the profile, provider and model, the instruction.
+    pub details: AiStepDetails,
 }
 
 /// What storing a post-processing did.
@@ -732,13 +834,7 @@ pub(crate) fn store_post_processing_with_conn(
     at: i64,
 ) -> Result<StoredPostProcessing> {
     let entry = HistoryManager::entry_with_conn(conn, id)?;
-    let step = VersionStep {
-        by: VersionAuthor::Ai,
-        at: Some(at),
-        prompt_name: result.prompt_name,
-        model: None,
-        spoken_instruction: result.spoken_instruction,
-    };
+    let step = VersionStep::ai(Some(at), &result);
     let applied = apply_post_processing(&entry.versions, target, &result.text, step);
     let unchanged = applied.is_none();
     let versions = applied.unwrap_or_else(|| entry.versions.clone());
@@ -810,13 +906,8 @@ pub(crate) fn add_transcription_with_conn(
         ));
     }
     if let Some(post_processed) = &new.post_processed {
-        let step = VersionStep {
-            by: VersionAuthor::Ai,
-            at: Some(at),
-            prompt_name: post_processed.prompt_name.clone(),
-            model: None,
-            spoken_instruction: new.instruction_applied,
-        };
+        let mut step = VersionStep::ai(Some(at), post_processed);
+        step.spoken_instruction = new.instruction_applied;
         if let Some(applied) = apply_post_processing(
             &versions,
             PostProcessTarget::OnTop,
@@ -1009,6 +1100,10 @@ mod tests {
             prompt_name: None,
             model: None,
             spoken_instruction: false,
+            prompts: Vec::new(),
+            profile: None,
+            provider: None,
+            instruction: None,
         }
     }
 
@@ -1284,6 +1379,10 @@ mod tests {
                     prompt_name: Some("E-Mail".to_string()),
                     model: None,
                     spoken_instruction: false,
+                    prompts: Vec::new(),
+                    profile: None,
+                    provider: None,
+                    instruction: None,
                 },
             ),
         ])
@@ -2093,6 +2192,7 @@ mod tests {
                 prompt: Some("Fix the grammar".into()),
                 prompt_name: Some("Grammar".into()),
                 spoken_instruction: false,
+                ..Default::default()
             },
             77,
         )
@@ -2110,12 +2210,145 @@ mod tests {
                 prompt_name: Some("Grammar".into()),
                 model: None,
                 spoken_instruction: false,
+                prompts: Vec::new(),
+                profile: None,
+                provider: None,
+                instruction: None,
             }]
         );
         assert_eq!(e.post_processed_text.as_deref(), Some("Clean words."));
         assert_eq!(e.post_process_prompt.as_deref(), Some("Fix the grammar"));
         assert!(e.post_process_requested);
         assert_eq!(get(&conn, id).versions, e.versions);
+    }
+
+    /// What made a post-processing, as the request carried it.
+    fn details() -> AiStepDetails {
+        AiStepDetails {
+            prompts: vec![
+                StepPrompt {
+                    name: "Grammar".into(),
+                    text: "Fix the grammar.".into(),
+                },
+                StepPrompt {
+                    name: "Formal".into(),
+                    text: "Make it formal.".into(),
+                },
+            ],
+            profile: Some(StepProfile {
+                id: "profile_1795300000001".into(),
+                name: "Arbeit".into(),
+            }),
+            provider: Some("anthropic".into()),
+            model: Some("claude-sonnet-4-5".into()),
+            instruction: Some("translate it into English".into()),
+        }
+    }
+
+    // DanyWhere (user, 2026-11-29): a version keeps what made it, so History
+    // can show it after the prompt changed or went.
+    #[test]
+    fn a_post_processing_from_history_keeps_what_made_it() {
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+
+        let e = store_post_processing_with_conn(
+            &conn,
+            id,
+            OnTop,
+            PostProcessed {
+                text: "Clean words.".into(),
+                prompt_name: Some("Grammar + Formal".into()),
+                details: details(),
+                ..Default::default()
+            },
+            77,
+        )
+        .expect("store")
+        .entry;
+
+        let step = &e.versions[1].steps[0];
+        assert_eq!(step.prompt_name.as_deref(), Some("Grammar + Formal"));
+        assert_eq!(step.prompts, details().prompts);
+        assert_eq!(step.profile, details().profile);
+        assert_eq!(step.provider.as_deref(), Some("anthropic"));
+        assert_eq!(step.model.as_deref(), Some("claude-sonnet-4-5"));
+        assert_eq!(
+            step.instruction.as_deref(),
+            Some("translate it into English")
+        );
+        // Typed, not the entry's spoken one.
+        assert!(!step.spoken_instruction);
+        assert_eq!(get(&conn, id).versions, e.versions);
+    }
+
+    #[test]
+    fn transcribing_again_keeps_what_made_its_post_processing() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        let mut new = new_transcription("new words", Some("New words."));
+        if let Some(post_processed) = new.post_processed.as_mut() {
+            post_processed.details = details();
+        }
+
+        let e = add_transcription_with_conn(&conn, id, new, LATER).expect("transcribe again");
+
+        let top = e.versions.last().expect("a top version");
+        assert_eq!(top.steps[0].prompts, details().prompts);
+        assert_eq!(top.steps[0].profile, details().profile);
+        assert_eq!(top.steps[0].model.as_deref(), Some("claude-sonnet-4-5"));
+        // The transcription under it keeps its own model, none here.
+        let below = &e.versions[e.versions.len() - 2];
+        assert!(below.made_by(Transcription));
+        assert_eq!(below.steps[0].model, None);
+        assert!(below.steps[0].prompts.is_empty());
+        assert_eq!(get(&conn, id).versions, e.versions);
+    }
+
+    #[test]
+    fn a_step_keeps_what_made_it_in_the_column_and_reads_as_before_without() {
+        let mut with = step(Ai, 5);
+        with.describe(&details());
+        let json = stored_json(&[
+            HistoryVersion::transcription("raw"),
+            HistoryVersion::made_of("Clean.", with.clone()),
+        ])
+        .unwrap();
+        for key in ["prompts", "profile", "provider", "instruction", "model"] {
+            assert!(json.contains(&format!("\"{key}\":")), "{key} in {json}");
+        }
+        assert_eq!(stored("raw", &json).versions()[1].steps, vec![with]);
+        // Without them the column reads and writes as before.
+        let plain = stored_json(&[HistoryVersion::made_of("Clean.", step(Ai, 5))]).unwrap();
+        for key in ["prompts", "profile", "provider", "instruction", "model"] {
+            assert!(!plain.contains(key), "{key} in {plain}");
+        }
+        let old =
+            r#"{"stack":[{"text":"Clean.","steps":[{"by":"ai","at":5,"prompt_name":"E-Mail"}]}]}"#;
+        let read = stored("raw", old).versions();
+        assert_eq!(read[0].steps[0].prompt_name.as_deref(), Some("E-Mail"));
+        assert!(read[0].steps[0].prompts.is_empty());
+        assert_eq!(read[0].steps[0].profile, None);
+    }
+
+    #[test]
+    fn a_step_names_its_profile_as_it_is_named_then() {
+        let profiles = vec![crate::profiles::Profile::new(
+            "profile_1795300000001",
+            "Arbeit",
+            crate::profiles::ProfileValues::default(),
+        )];
+        let named = AiStepDetails::default().in_profile(&profiles, "profile_1795300000001");
+        assert_eq!(
+            named.profile,
+            Some(StepProfile {
+                id: "profile_1795300000001".into(),
+                name: "Arbeit".into(),
+            })
+        );
+        // A profile that is gone keeps its id, without a name.
+        let gone = AiStepDetails::default().in_profile(&profiles, "profile_1795300000009");
+        assert_eq!(gone.profile.map(|p| p.name), Some(String::new()));
     }
 
     #[test]
@@ -2192,6 +2425,7 @@ mod tests {
                 prompt: Some("Fix it again".into()),
                 prompt_name: Some("Again".into()),
                 spoken_instruction: false,
+                ..Default::default()
             }),
             post_process_requested: post_processed.is_some(),
             model: None,

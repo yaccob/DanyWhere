@@ -1422,6 +1422,17 @@
         "changeError": "Gagal memindahkan atau menghapus. Silakan coba lagi.",
         "unchanged": "AI mengembalikan teks yang sama dengan hasil entri, jadi tidak ada versi baru yang ditambahkan."
       },
+      "madeWith": {
+        "label": "Bagaimana versi ini dibuat",
+        "profile": "Profil “{{profile}}”",
+        "withTypedInstruction": "{{step}} + instruksi Anda",
+        "show": "Tampilkan yang dikirim",
+        "hide": "Sembunyikan yang dikirim",
+        "typedInstruction": "Instruksi Anda:",
+        "instruction": "Instruksi: “{{text}}”",
+        "sent": "Dikirim:",
+        "onlyName": "Untuk versi ini hanya nama prompt yang disimpan."
+      },
       "contextEntryJump": "Tampilkan di riwayat untuk mengoreksinya",
       "dropTitle": "Lepaskan untuk mentranskripsi",
       "dropDescription": "Akan muncul di Riwayat.",
@@ -1429,7 +1440,18 @@
         "button": "Pascaproses dengan satu prompt",
         "title": "Pascaproses dengan",
         "active": "aktif",
-        "withoutSpokenInstruction": "Tanpa instruksi lisan"
+        "withoutSpokenInstruction": "Tanpa instruksi lisan",
+        "withInstruction": "Dengan instruksi…"
+      },
+      "instructionField": {
+        "label": "Instruksi Anda untuk pascaproses ini",
+        "placeholder": "mis. Terjemahkan ke bahasa Inggris",
+        "hint": "Berjalan dengan prompt aktif profil, seperti instruksi lisan saat dikte. Hasilnya ditambahkan sebagai versi baru.",
+        "run": "Pascaproses",
+        "cancel": "Batal",
+        "dictate": "Diktekan instruksi",
+        "stopDictating": "Hentikan dikte",
+        "dictateFailed": "Instruksi tidak dapat didiktekan. Coba lagi atau ketik saja."
       },
       "retranscribeAgain": "Transkripsikan ulang dan pascaproses lagi, seperti sebelumnya"
     },

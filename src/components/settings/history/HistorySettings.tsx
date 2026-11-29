@@ -82,6 +82,8 @@ import { Highlighted, HistorySearchBar } from "./HistorySearchBar";
 // DanyWhere: the text in a box that scrolls and can be resized.
 import { HistoryTextBox } from "./HistoryTextBox";
 import { SpokenInstructionLine } from "./SpokenInstructionLine";
+import { MadeWithLine } from "./MadeWithLine";
+import { InstructionField } from "./InstructionField";
 // DanyWhere: the star's tooltip says it keeps the recording.
 import { keepRecordingTooltip } from "./keepRecording";
 // DanyWhere: the versions of an entry: what shows, the track, ✨.
@@ -204,6 +206,11 @@ export const HistorySettings: React.FC = () => {
     [settings?.post_process_prompts, settings?.post_process_prompt_order],
   );
   const promptMenuUsable = canRunChosenPrompt(settings);
+  // DanyWhere: for the names of the providers that made a version.
+  const providers = useMemo(
+    () => settings?.post_process_providers ?? [],
+    [settings?.post_process_providers],
+  );
   const jobs = useTranscriptionJobsStore((state) => state.jobs);
   const reads = useFileReadsStore((state) => state.reads);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
@@ -654,17 +661,26 @@ export const HistorySettings: React.FC = () => {
                 postProcess={postProcess}
                 // DanyWhere: with the profile's active prompts, or the one
                 // chosen in the wand's menu (`prompt_library`).
-                reprocess={(id, mode, version, promptIds, useInstruction) =>
+                reprocess={(
+                  id,
+                  mode,
+                  version,
+                  promptIds,
+                  useInstruction,
+                  instruction,
+                ) =>
                   commands.reprocessHistoryEntry(
                     id,
                     mode,
                     version,
                     promptIds,
                     useInstruction,
+                    instruction ?? null,
                   )
                 }
                 promptItems={promptItems}
                 promptMenuUsable={promptMenuUsable}
+                providers={providers}
                 cancelTranscription={commands.cancelHistoryEntryTranscription}
                 saveVersion={commands.saveHistoryVersion}
                 moveVersion={commands.moveHistoryVersion}
@@ -746,17 +762,21 @@ interface HistoryEntryProps {
   // DanyWhere: `version` is the version a post-processing starts from
   // (null: the top); `promptIds` the prompts to run instead of the active
   // ones (null), from the wand's menu; `useInstruction` false: without the
-  // entry's spoken instruction (the wand's menu).
+  // entry's spoken instruction (the wand's menu); `instruction` one typed
+  // for this post-processing, which runs instead of it.
   reprocess: (
     id: number,
     mode: ReprocessMode,
     version: number | null,
     promptIds: string[] | null,
     useInstruction: boolean,
+    instruction?: string | null,
   ) => Promise<void>;
   // DanyWhere (H6): the wand's menu.
   promptItems: PromptMenuItem[];
   promptMenuUsable: boolean;
+  // DanyWhere: the providers of the settings, for what made a version.
+  providers: { id: string; label: string }[];
   cancelTranscription: (id: number) => Promise<void>;
   // DanyWhere: the entry's versions (`history_versions`).
   saveVersion: (
@@ -793,6 +813,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   reprocess,
   promptItems,
   promptMenuUsable,
+  providers,
   cancelTranscription,
   saveVersion,
   moveVersion,
@@ -964,6 +985,16 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
     void reprocess(entry.id, "post_process", shown, null, false);
     show(null);
   };
+
+  // DanyWhere (user, 2026-11-29): the same with an instruction of one's
+  // own, typed or dictated in its field, instead of the spoken one.
+  const [instructing, setInstructing] = useState(false);
+  const closeInstruction = useCallback(() => setInstructing(false), []);
+  const runWithInstruction = (instruction: string) => {
+    setInstructing(false);
+    void reprocess(entry.id, "post_process", shown, null, true, instruction);
+    show(null);
+  };
   const hasSpokenInstruction =
     (entry.spoken_instruction ?? "").trim().length > 0;
 
@@ -1081,6 +1112,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
                   onRunWithoutInstruction={
                     hasSpokenInstruction ? runWithoutInstruction : undefined
                   }
+                  onRunWithInstruction={() => setInstructing(true)}
                 />
               )}
               {!entry.recording_removed && (
@@ -1198,6 +1230,13 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             </Button>
           </div>
         )}
+        {/* DanyWhere: an instruction of one's own for ✨. */}
+        {instructing && !retrying && editing === null && (
+          <InstructionField
+            onRun={runWithInstruction}
+            onCancel={closeInstruction}
+          />
+        )}
         {/* DanyWhere: the versions, when there is more than one. */}
         {hasTranscription && !retrying && editing === null && (
           <VersionTrack
@@ -1209,6 +1248,11 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             onDelete={deleteVersionAt}
             disabled={saving}
           />
+        )}
+        {/* DanyWhere: what made the version shown, when post-processing
+            made it (user, 2026-11-29). */}
+        {hasTranscription && !retrying && editing === null && (
+          <MadeWithLine entry={entry} shown={shown} providers={providers} />
         )}
         {/* DanyWhere: the instruction spoken for its post-processing, with
             its audio (F6). */}

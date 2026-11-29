@@ -1422,6 +1422,17 @@
         "changeError": "Verplaatsen of verwijderen is mislukt. Probeer het opnieuw.",
         "unchanged": "De AI gaf dezelfde tekst terug als het resultaat van het item, dus er is geen nieuwe versie bijgekomen."
       },
+      "madeWith": {
+        "label": "Hoe deze versie is ontstaan",
+        "profile": "Profiel ‘{{profile}}’",
+        "withTypedInstruction": "{{step}} + je instructie",
+        "show": "Tonen wat er is verstuurd",
+        "hide": "Verbergen wat er is verstuurd",
+        "typedInstruction": "Je instructie:",
+        "instruction": "Instructie: ‘{{text}}’",
+        "sent": "Verstuurd:",
+        "onlyName": "Van deze versie is alleen de naam van de prompt bewaard."
+      },
       "contextEntryJump": "In de geschiedenis tonen om te corrigeren",
       "dropTitle": "Loslaten om te transcriberen",
       "dropDescription": "Het verschijnt in de geschiedenis.",
@@ -1429,7 +1440,18 @@
         "button": "Nabewerken met één prompt",
         "title": "Nabewerken met",
         "active": "actief",
-        "withoutSpokenInstruction": "Zonder de gesproken instructie"
+        "withoutSpokenInstruction": "Zonder de gesproken instructie",
+        "withInstruction": "Met een instructie…"
+      },
+      "instructionField": {
+        "label": "Je instructie voor deze nabewerking",
+        "placeholder": "bijv. Vertaal het naar het Engels",
+        "hint": "Draait met de actieve prompts van het profiel, zoals een gesproken instructie bij een dictaat. Het resultaat komt erbij als nieuwe versie.",
+        "run": "Nabewerken",
+        "cancel": "Annuleren",
+        "dictate": "Instructie dicteren",
+        "stopDictating": "Dicteren stoppen",
+        "dictateFailed": "De instructie kon niet worden gedicteerd. Probeer het opnieuw of typ hem."
       },
       "retranscribeAgain": "Opnieuw transcriberen en opnieuw naverwerken, zoals eerder"
     },

@@ -182,16 +182,16 @@ fn hear_again(
     Ok(Some(HeardAgain { text, instruction }))
 }
 
-/// DanyWhere: the spoken instruction a job post-processes `entry` with: the
-/// one `heard` again from its audio, else the one the entry keeps; none for
+/// DanyWhere: the instruction a job of `work` post-processes `entry` with:
+/// one typed in History for this job (user, 2026-11-29); else the spoken
+/// one, `heard` again from its audio or the one the entry keeps; none for
 /// the wand's "Without the spoken instruction" (`use_instruction` false) or
 /// an entry without one.
-fn instruction_for(
-    entry: &HistoryEntry,
-    heard: Option<String>,
-    use_instruction: bool,
-) -> Option<String> {
-    if !use_instruction {
+fn instruction_for(entry: &HistoryEntry, heard: Option<String>, work: &Work) -> Option<String> {
+    if let Some(typed) = work.typed_instruction() {
+        return Some(typed.to_string());
+    }
+    if !work.use_instruction {
         return None;
     }
     heard.or_else(|| entry.spoken_instruction.clone())
@@ -267,6 +267,9 @@ struct Work {
     /// instruction, if it has one; false: the wand's "Without the spoken
     /// instruction".
     use_instruction: bool,
+    /// DanyWhere: an instruction typed in History for this job, which runs
+    /// instead of the entry's spoken one; `None` or blank: none.
+    instruction: Option<String>,
 }
 
 impl Work {
@@ -276,7 +279,13 @@ impl Work {
         version: None,
         prompt_ids: None,
         use_instruction: true,
+        instruction: None,
     };
+
+    /// The instruction typed for this job, trimmed, unless it is blank.
+    fn typed_instruction(&self) -> Option<&str> {
+        crate::prompt_frame::spoken_instruction_text(self.instruction.as_deref())
+    }
 }
 
 #[derive(Default)]
@@ -418,7 +427,7 @@ impl TranscriptionJobManager {
     /// any file. `version`: the version a post-processing starts from
     /// (`None`: the top); its result goes on top.
     pub fn reprocess(&self, entry_id: i64, mode: ReprocessMode, version: Option<u32>) {
-        self.reprocess_with_prompts(entry_id, mode, version, None, true);
+        self.reprocess_with_prompts(entry_id, mode, version, None, true, None);
     }
 
     /// DanyWhere: [`Self::reprocess`]; with `prompt_ids` its post-processing
@@ -426,6 +435,7 @@ impl TranscriptionJobManager {
     /// the profile's active ones (History's wand menu, `prompt_library`).
     /// `use_instruction`: with the entry's spoken instruction, if it has
     /// one; false for the wand's "Without the spoken instruction".
+    /// `instruction`: one typed in History, which runs instead of it.
     pub fn reprocess_with_prompts(
         &self,
         entry_id: i64,
@@ -433,6 +443,7 @@ impl TranscriptionJobManager {
         version: Option<u32>,
         prompt_ids: Option<Vec<String>>,
         use_instruction: bool,
+        instruction: Option<String>,
     ) {
         self.queue(
             entry_id,
@@ -441,8 +452,19 @@ impl TranscriptionJobManager {
                 version,
                 prompt_ids,
                 use_instruction,
+                instruction,
             }),
         );
+    }
+
+    /// DanyWhere: `details` in the profile a job runs in, the one in use
+    /// (`app_profiles::dictation_settings`, as the job's settings).
+    fn in_profile_in_use(
+        &self,
+        details: crate::history_versions::AiStepDetails,
+    ) -> crate::history_versions::AiStepDetails {
+        let (id, _) = crate::app_profiles::dictation_profile_and_values(&self.app);
+        details.in_profile(&crate::settings::get_settings(&self.app).profiles, &id)
     }
 
     /// Queues the entry's job, unless it already has one. `None` is a file,
@@ -591,12 +613,15 @@ impl TranscriptionJobManager {
         let entry = tauri::async_runtime::block_on(hm.get_entry_by_id(entry_id))?
             .ok_or_else(|| anyhow!("History entry {} not found", entry_id))?;
         let prompts = work.prompt_ids.as_deref();
+        // DanyWhere: an instruction typed in History runs instead of the
+        // entry's spoken one ([`instruction_for`]).
+        let typed = work.typed_instruction().is_some();
         // DanyWhere: the mode of the profile in use, which the job runs with
         // (`app_profiles::dictation_settings`): with "never" nothing goes to
         // a provider.
         let profile_mode = crate::app_profiles::dictation_settings(&self.app).post_process_mode;
         if !work.mode.transcribes() {
-            let instruction = instruction_for(&entry, None, work.use_instruction);
+            let instruction = instruction_for(&entry, None, &work);
             if !job_post_processes(
                 profile_mode,
                 work.mode,
@@ -607,14 +632,7 @@ impl TranscriptionJobManager {
                     "Post-processing is set to \"Never\" in the profile in use"
                 ));
             }
-            return self.post_process_again(
-                &hm,
-                &entry,
-                work.version,
-                cancelled,
-                prompts,
-                instruction.as_deref(),
-            );
+            return self.post_process_again(&hm, &entry, &work, cancelled, instruction.as_deref());
         }
 
         let tm = Arc::clone(&self.app.state::<Arc<TranscriptionManager>>());
@@ -651,7 +669,7 @@ impl TranscriptionJobManager {
         // DanyWhere: post-processed with the spoken instruction heard again
         // (else the one the entry keeps), as the dictation was.
         let heard_again = instruction.clone();
-        let instruction = instruction_for(&entry, instruction, work.use_instruction);
+        let instruction = instruction_for(&entry, instruction, &work);
         if nothing_to_work_on(&text, instruction.as_deref()) {
             return Err(anyhow!("Recording contains no speech"));
         }
@@ -710,14 +728,16 @@ impl TranscriptionJobManager {
                     text,
                     prompt: processed.post_process_prompt,
                     prompt_name: processed.post_process_prompt_name,
-                    spoken_instruction: instruction_applied,
+                    spoken_instruction: instruction_applied && !typed,
+                    details: self.in_profile_in_use(processed.post_process_details),
                 }),
                 // DanyWhere: the mark keeps what the job asked for, also
                 // where "never" kept it from post-processing.
                 post_process_requested: wanted,
                 model: model_id,
                 spoken_instruction: heard_again,
-                instruction_applied,
+                // DanyWhere: the entry's spoken one, not one typed.
+                instruction_applied: instruction_applied && !typed,
             },
         )?;
         if let Err(e) = hm.record_entry_context(
@@ -735,20 +755,22 @@ impl TranscriptionJobManager {
         })
     }
 
-    /// Post-processes version `version` of the entry (`None`: the top); the
-    /// result goes on top, every version stays (`history_versions`). Needs
+    /// Post-processes the version `work` names of the entry (`None`: the
+    /// top), with its prompts and `instruction`; the result goes on top,
+    /// every version stays (`history_versions`). Needs
     /// no recording and no model. When nothing new comes out, the entry
     /// keeps what it had.
     fn post_process_again(
         &self,
         hm: &HistoryManager,
         entry: &HistoryEntry,
-        version: Option<u32>,
+        work: &Work,
         cancelled: &AtomicBool,
-        prompts: Option<&[String]>,
         instruction: Option<&str>,
     ) -> Result<JobEnd> {
-        let (transcript, replacements) = post_process_input(entry, version)?;
+        let prompts = work.prompt_ids.as_deref();
+        let typed = work.typed_instruction().is_some();
+        let (transcript, replacements) = post_process_input(entry, work.version)?;
         if transcript.trim().is_empty() {
             return Err(anyhow!("The entry has no transcript to post-process"));
         }
@@ -791,9 +813,12 @@ impl TranscriptionJobManager {
                         text,
                         prompt: processed.post_process_prompt,
                         prompt_name: processed.post_process_prompt_name,
-                        // DanyWhere: the wand with the entry's instruction.
-                        spoken_instruction: instruction
-                            .is_some_and(|instruction| !instruction.trim().is_empty()),
+                        // DanyWhere: the wand with the entry's instruction,
+                        // not one typed in History.
+                        spoken_instruction: !typed
+                            && instruction
+                                .is_some_and(|instruction| !instruction.trim().is_empty()),
+                        details: self.in_profile_in_use(processed.post_process_details),
                     },
                 )?;
                 (None, stored.unchanged)
@@ -913,6 +938,7 @@ mod tests {
             version,
             prompt_ids: None,
             use_instruction: true,
+            instruction: None,
         })
     }
 
@@ -926,6 +952,7 @@ mod tests {
             version: Some(1),
             prompt_ids: Some(vec!["b".to_string(), "a".to_string()]),
             use_instruction: true,
+            instruction: None,
         };
         assert!(jobs.push(1, Some(chosen.clone())));
         assert!(jobs.push(2, work(PostProcess, None)));
@@ -1040,6 +1067,10 @@ mod tests {
             prompt_name: None,
             model: None,
             spoken_instruction: false,
+            prompts: Vec::new(),
+            profile: None,
+            provider: None,
+            instruction: None,
         });
         let edited = entry_with_hint(vec![edited]);
         assert!(post_process_input(&edited, None).unwrap().1.is_empty());
@@ -1216,6 +1247,22 @@ mod tests {
 
     // ---- Post-processing with the spoken instruction (strand Z1) ---------
 
+    /// A wand's job, with the entry's spoken instruction or without it.
+    fn wand(use_instruction: bool) -> Work {
+        Work {
+            use_instruction,
+            ..work(PostProcess, None).unwrap()
+        }
+    }
+
+    /// A wand's job with an instruction typed in History.
+    fn typed(instruction: &str) -> Work {
+        Work {
+            instruction: Some(instruction.to_string()),
+            ..wand(true)
+        }
+    }
+
     fn with_instruction(text: Option<&str>) -> HistoryEntry {
         let mut entry = test_entry(vec![HistoryVersion::transcription("words")]);
         entry.spoken_instruction = text.map(str::to_string);
@@ -1226,7 +1273,8 @@ mod tests {
     fn transcribing_again_post_processes_with_the_instruction_heard_again() {
         let entry = with_instruction(Some("translate it into Polsh"));
         assert_eq!(
-            instruction_for(&entry, Some("translate it into Polish".into()), true).as_deref(),
+            instruction_for(&entry, Some("translate it into Polish".into()), &wand(true))
+                .as_deref(),
             Some("translate it into Polish")
         );
     }
@@ -1235,7 +1283,7 @@ mod tests {
     fn an_instruction_whose_audio_is_gone_post_processes_with_its_text() {
         let entry = with_instruction(Some("make it formal"));
         assert_eq!(
-            instruction_for(&entry, None, true).as_deref(),
+            instruction_for(&entry, None, &wand(true)).as_deref(),
             Some("make it formal")
         );
     }
@@ -1243,9 +1291,60 @@ mod tests {
     #[test]
     fn the_wand_without_the_instruction_leaves_it_out() {
         let entry = with_instruction(Some("make it formal"));
-        assert_eq!(instruction_for(&entry, None, false), None);
-        assert_eq!(instruction_for(&entry, Some("again".into()), false), None);
-        assert_eq!(instruction_for(&with_instruction(None), None, true), None);
+        assert_eq!(instruction_for(&entry, None, &wand(false)), None);
+        assert_eq!(
+            instruction_for(&entry, Some("again".into()), &wand(false)),
+            None
+        );
+        assert_eq!(
+            instruction_for(&with_instruction(None), None, &wand(true)),
+            None
+        );
+    }
+
+    // DanyWhere (user, 2026-11-29): an instruction typed in History runs
+    // instead of the entry's spoken one, trimmed; a blank one is none.
+    #[test]
+    fn an_instruction_typed_in_history_runs_instead_of_the_spoken_one() {
+        let spoken = with_instruction(Some("make it formal"));
+        assert_eq!(
+            instruction_for(&spoken, None, &typed("  translate it into English ")).as_deref(),
+            Some("translate it into English")
+        );
+        assert_eq!(
+            instruction_for(&spoken, Some("heard again".into()), &typed("shorter")).as_deref(),
+            Some("shorter")
+        );
+        assert_eq!(
+            instruction_for(&with_instruction(None), None, &typed("shorter")).as_deref(),
+            Some("shorter")
+        );
+        // Also when the wand would leave the spoken one out.
+        let typed_without = Work {
+            use_instruction: false,
+            ..typed("shorter")
+        };
+        assert_eq!(
+            instruction_for(&spoken, None, &typed_without).as_deref(),
+            Some("shorter")
+        );
+        // A blank one is no instruction of its own.
+        assert_eq!(
+            instruction_for(&spoken, None, &typed("   ")).as_deref(),
+            Some("make it formal")
+        );
+    }
+
+    #[test]
+    fn a_job_keeps_the_instruction_typed_for_it() {
+        let mut jobs = Jobs::default();
+        assert!(jobs.push(1, Some(typed("translate it into English"))));
+        assert_eq!(
+            jobs.next().map(|(_, work)| work.instruction),
+            Some(Some("translate it into English".to_string()))
+        );
+        assert_eq!(typed(" \n ").typed_instruction(), None);
+        assert_eq!(typed(" shorter ").typed_instruction(), Some("shorter"));
     }
 
     #[test]

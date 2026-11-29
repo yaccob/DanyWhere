@@ -1422,6 +1422,17 @@
         "changeError": "Taşıma veya silme başarısız oldu. Lütfen tekrar deneyin.",
         "unchanged": "Yapay zekâ, kaydın sonucuyla aynı metni döndürdü; bu yüzden yeni sürüm eklenmedi."
       },
+      "madeWith": {
+        "label": "Bu sürüm nasıl oluştu",
+        "profile": "“{{profile}}” profili",
+        "withTypedInstruction": "{{step}} + sizin talimatınız",
+        "show": "Gönderileni göster",
+        "hide": "Gönderileni gizle",
+        "typedInstruction": "Talimatınız:",
+        "instruction": "Talimat: “{{text}}”",
+        "sent": "Gönderilen:",
+        "onlyName": "Bu sürüm için yalnızca istemin adı saklandı."
+      },
       "contextEntryJump": "Düzeltmek için geçmişte göster",
       "dropTitle": "Yazıya dökmek için bırakın",
       "dropDescription": "Geçmiş'te görünecek.",
@@ -1429,7 +1440,18 @@
         "button": "Tek bir istemle son işlem yap",
         "title": "Şununla son işlem",
         "active": "etkin",
-        "withoutSpokenInstruction": "Sesli talimat olmadan"
+        "withoutSpokenInstruction": "Sesli talimat olmadan",
+        "withInstruction": "Talimatla…"
+      },
+      "instructionField": {
+        "label": "Bu son işlem için talimatınız",
+        "placeholder": "ör. Bunu İngilizceye çevir",
+        "hint": "Profilin etkin istemleriyle çalışır, dikte sırasında sesli bir talimat gibi. Sonuç yeni bir sürüm olarak eklenir.",
+        "run": "Son işlem uygula",
+        "cancel": "İptal",
+        "dictate": "Talimatı dikte et",
+        "stopDictating": "Dikteyi durdur",
+        "dictateFailed": "Talimat dikte edilemedi. Yeniden deneyin veya yazın."
       },
       "retranscribeAgain": "Yeniden transkribe et ve önceki gibi yine son işlem uygula"
     },

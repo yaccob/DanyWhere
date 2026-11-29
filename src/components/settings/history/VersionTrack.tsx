@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronRight,
   Ellipsis,
+  MessageSquare,
   Pencil,
   WandSparkles,
 } from "lucide-react";
@@ -47,6 +48,7 @@ import {
   type ChipDrag,
   type VersionAction,
 } from "./versions";
+import { instructionOf, ranWithInstruction } from "./madeWith";
 
 const KEYS = "settings.history.versions";
 
@@ -59,7 +61,10 @@ const ACTION_LABEL: Record<VersionAction, string> = {
 };
 
 interface VersionTrackProps {
-  entry: Pick<HistoryEntry, "versions" | "timestamp">;
+  /** DanyWhere: `spoken_instruction` names the instruction of a step from
+   * before the step kept its text. */
+  entry: Pick<HistoryEntry, "versions" | "timestamp"> &
+    Partial<Pick<HistoryEntry, "spoken_instruction">>;
   /** The version the entry shows (`shownVersion`). */
   shown: number;
   /** The versions the search matches (`matchingVersions`). */
@@ -75,7 +80,9 @@ interface VersionTrackProps {
   disabled?: boolean;
 }
 
-/** What a chip shows: the word "Transcription", or ✨ and ✎ as icons. */
+/** What a chip shows: the word "Transcription", or ✨ and ✎ as icons;
+ * DanyWhere: a speech bubble after ✨ when an instruction went along (user,
+ * 2026-11-29). */
 const ChipMark: React.FC<{ version: HistoryVersion }> = ({ version }) => {
   const { t } = useTranslation();
   const mark = versionMark(version);
@@ -84,6 +91,9 @@ const ChipMark: React.FC<{ version: HistoryVersion }> = ({ version }) => {
     <span className="flex items-center gap-0.5">
       {(mark === "ai" || mark === "ai_user") && (
         <WandSparkles width={12} height={12} aria-hidden="true" />
+      )}
+      {ranWithInstruction(version) && (
+        <MessageSquare width={11} height={11} aria-hidden="true" />
       )}
       {(mark === "user" || mark === "ai_user") && (
         <Pencil width={12} height={12} aria-hidden="true" />
@@ -200,10 +210,14 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
           ? null
           : modelName(model, models, (m) => getTranslatedModelName(m, t)),
     });
-    // DanyWhere: "… + spoken instruction" (F6).
+    // DanyWhere: "… + spoken instruction" (F6), "… + your instruction"
+    // for one typed in History.
+    const instruction = step.by === "ai" ? instructionOf(step, entry) : null;
     const name = ranWithSpokenInstruction(step)
       ? t(`${KEYS}.step.withSpokenInstruction`, { step: made })
-      : made;
+      : instruction
+        ? t("settings.history.madeWith.withTypedInstruction", { step: made })
+        : made;
     const seconds = stepSeconds(entry, index, stepIndex);
     return seconds === null
       ? name
@@ -213,6 +227,22 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
         });
   };
 
+  // DanyWhere: the instruction's text after the step lines.
+  const instructionLines = (version: HistoryVersion) =>
+    distinctLines(
+      version.steps.flatMap((step) => {
+        const instruction =
+          step.by === "ai" ? instructionOf(step, entry) : null;
+        return instruction
+          ? [
+              t("settings.history.madeWith.instruction", {
+                text: instruction.text,
+              }),
+            ]
+          : [];
+      }),
+    );
+
   const chipTitle = (version: HistoryVersion, index: number) =>
     [
       ...distinctLines(
@@ -220,6 +250,7 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
           stepLine(step, index, stepIndex),
         ),
       ),
+      ...instructionLines(version),
       ...(matching.includes(index) ? [t(`${KEYS}.searchMatch`)] : []),
       ...(index === top ? [t(`${KEYS}.isResult`)] : []),
       index === shown ? t(`${KEYS}.shown`) : t(`${KEYS}.showVersion`),

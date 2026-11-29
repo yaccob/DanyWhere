@@ -662,6 +662,11 @@ pub struct ProcessedTranscription {
     /// DanyWhere: the name of that prompt, for History's versions
     /// (`history_versions`).
     pub post_process_prompt_name: Option<String>,
+    /// DanyWhere: what else made `post_processed_text`, for History's ✨
+    /// step: the prompts with their texts, the provider, its model and the
+    /// instruction, as sent; the profile is the caller's to add
+    /// (`AiStepDetails::in_profile`). Empty without a post-processed text.
+    pub post_process_details: crate::history_versions::AiStepDetails,
     /// `final_text` is the bare transcript because post-processing failed;
     /// DanyWhere: why, for the notice (`post_process_failure`).
     pub post_process_failure: Option<PostProcessFailure>,
@@ -742,6 +747,7 @@ pub(crate) async fn process_transcription_with_settings(
     let mut post_processed_text: Option<String> = None;
     let mut post_process_prompt: Option<String> = None;
     let mut post_process_prompt_name: Option<String> = None;
+    let mut post_process_details = crate::history_versions::AiStepDetails::default();
     let mut post_process_failure: Option<PostProcessFailure> = None;
     let mut post_process_effort_refused_by: Option<String> = None;
     let mut context_entry_ids: Vec<i64> = Vec::new();
@@ -750,11 +756,19 @@ pub(crate) async fn process_transcription_with_settings(
         // DanyWhere: the active prompts' instructions and names
         // (`prompt_library`), and earlier dictations from the same window,
         // if "Send Context" asked for them (the query then has a window).
-        let (instructions, prompt_names) = {
+        let (instructions, prompt_names, step_prompts) = {
             let prompts = crate::prompt_library::requested(settings);
             (
                 crate::prompt_library::request_instructions(&prompts),
                 crate::prompt_library::request_names(&prompts),
+                // DanyWhere: each with its text as sent, for History's step.
+                prompts
+                    .iter()
+                    .map(|prompt| crate::history_versions::StepPrompt {
+                        name: prompt.name.clone(),
+                        text: prompt.prompt.clone(),
+                    })
+                    .collect::<Vec<_>>(),
             )
         };
         // DanyWhere: nor before post-processing is set up, when nothing is
@@ -806,6 +820,18 @@ pub(crate) async fn process_transcription_with_settings(
                     spoken_instruction,
                 ));
                 post_process_prompt_name = prompt_names;
+                // DanyWhere: and what else made it (user, 2026-11-29).
+                let provider = settings.active_post_process_provider();
+                post_process_details = crate::history_versions::AiStepDetails {
+                    prompts: step_prompts,
+                    profile: None,
+                    provider: provider.map(|provider| provider.id.clone()),
+                    model: provider
+                        .and_then(|provider| settings.post_process_models.get(&provider.id))
+                        .filter(|model| !model.trim().is_empty())
+                        .cloned(),
+                    instruction: spoken_instruction.map(str::to_string),
+                };
             }
         }
     }
@@ -815,6 +841,7 @@ pub(crate) async fn process_transcription_with_settings(
         post_processed_text,
         post_process_prompt,
         post_process_prompt_name,
+        post_process_details,
         post_process_failure,
         post_process_effort_refused_by,
         context_entry_ids,
@@ -2584,6 +2611,57 @@ mod tests {
         // into it.
         assert_eq!(asked, vec![instructions]);
         assert_eq!(processed.context_entry_ids, vec![1]);
+    }
+
+    // DanyWhere (user, 2026-11-29): History's ✨ step keeps every prompt with
+    // its text as sent, the provider, its model and the instruction.
+    #[test]
+    fn history_gets_what_made_the_post_processing() {
+        let url = serve_once(POLISHED);
+        let settings = post_process_settings(&url);
+        let (processed, _) = process_with_instruction(
+            &settings,
+            "hello",
+            Some(" übersetze das ins Polnische "),
+            true,
+            None,
+        );
+        assert_eq!(processed.final_text, "polished");
+        let details = processed.post_process_details;
+        let expected: Vec<crate::history_versions::StepPrompt> =
+            crate::prompt_library::requested(&settings)
+                .iter()
+                .map(|prompt| crate::history_versions::StepPrompt {
+                    name: prompt.name.clone(),
+                    text: prompt.prompt.clone(),
+                })
+                .collect();
+        assert!(!expected.is_empty());
+        assert_eq!(details.prompts, expected);
+        assert_eq!(
+            details.provider.as_deref(),
+            Some(settings.post_process_provider_id.as_str())
+        );
+        assert_eq!(details.model.as_deref(), Some("model"));
+        assert_eq!(details.instruction.as_deref(), Some(SAID));
+        // The caller adds the profile.
+        assert_eq!(details.profile, None);
+    }
+
+    #[test]
+    fn without_a_post_processed_text_history_gets_nothing_of_it() {
+        let settings = post_process_settings(NOWHERE);
+        let (processed, _) = process_with_instruction(&settings, "hello", Some(SAID), true, None);
+        assert!(processed.post_process_failure.is_some());
+        assert_eq!(
+            processed.post_process_details,
+            crate::history_versions::AiStepDetails::default()
+        );
+        let (processed, _) = process_with_instruction(&settings, "hello", None, false, None);
+        assert_eq!(
+            processed.post_process_details,
+            crate::history_versions::AiStepDetails::default()
+        );
     }
 
     #[test]

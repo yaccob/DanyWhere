@@ -123,8 +123,10 @@ pub fn retry_history_entry_transcription(jobs: State<'_, Arc<TranscriptionJobMan
 /// prompts of the library, in that order; `None`: the profile's active ones
 /// (`prompt_library`). `use_spoken_instruction`: post-process with the
 /// entry's spoken instruction, if it has one; false for the wand's "Without
-/// the spoken instruction". Its progress and outcome arrive as
-/// `TranscriptionJob` events.
+/// the spoken instruction". `instruction`: one the user typed for this
+/// post-processing, which runs instead of the entry's spoken one, with the
+/// prompts as `prompt_ids` says; `None` or blank: none. Its progress and
+/// outcome arrive as `TranscriptionJob` events.
 #[tauri::command]
 #[specta::specta]
 pub fn reprocess_history_entry(
@@ -134,8 +136,16 @@ pub fn reprocess_history_entry(
     version: Option<u32>,
     prompt_ids: Option<Vec<String>>,
     use_spoken_instruction: bool,
+    instruction: Option<String>,
 ) {
-    jobs.reprocess_with_prompts(id, mode, version, prompt_ids, use_spoken_instruction);
+    jobs.reprocess_with_prompts(
+        id,
+        mode,
+        version,
+        prompt_ids,
+        use_spoken_instruction,
+        instruction,
+    );
 }
 
 /// Stops the entry's background transcription: a queued one is dropped, a

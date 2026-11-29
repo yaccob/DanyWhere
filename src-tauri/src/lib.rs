@@ -22,6 +22,7 @@ mod dictation_snapshot;
 mod dictation_start;
 mod end_keys;
 pub mod engine_supervisor;
+mod field_dictation;
 mod helpers;
 // DanyWhere: versions of History entries.
 mod dictation_context;
@@ -990,6 +991,9 @@ pub fn run(cli_args: CliArgs) {
             commands::history::delete_history_entry,
             commands::history::retry_history_entry_transcription,
             commands::history::reprocess_history_entry,
+            field_dictation::dictate_into_field,
+            field_dictation::stop_field_dictation,
+            field_dictation::release_field_dictation,
             // DanyWhere: versions of History entries.
             history_versions::save_history_version,
             history_versions::delete_history_version,
@@ -1020,6 +1024,7 @@ pub fn run(cli_args: CliArgs) {
         .events(collect_events![
             managers::history::HistoryUpdatePayload,
             managers::transcription_jobs::TranscriptionJob,
+            field_dictation::FieldDictation,
             managers::transcription::StreamTextEvent,
             managers::transcription::StreamPhaseEvent,
             transcription_coordinator::RecordingStateEvent,

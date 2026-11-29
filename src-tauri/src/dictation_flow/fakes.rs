@@ -89,6 +89,8 @@ pub struct Script {
     pub call_waiting: bool,
     /// The waiting service call takes the text.
     pub service_takes: bool,
+    /// History's instruction field waits for the text.
+    pub field_waiting: bool,
     /// The text goes on the clipboard, for this reason.
     pub clipboard_reason: Option<ClipboardReason>,
     /// What pasting gives.
@@ -165,6 +167,7 @@ impl Default for Script {
             copy_requested: false,
             call_waiting: false,
             service_takes: false,
+            field_waiting: false,
             clipboard_reason: None,
             paste: Ok(PasteOutcome::Pasted),
             hook: None,
@@ -238,6 +241,8 @@ pub enum Event {
         append_text: String,
     },
     ServiceInserted(String),
+    /// History's instruction field got the text, or heard that none came.
+    Field(Option<String>),
     /// "Copy Last Transcript", or an app that missed the shortcut, put the
     /// text on the clipboard.
     PutOnClipboard(String),
@@ -631,6 +636,14 @@ impl Deliver for FakePorts {
             self.record(Event::ServiceInserted(text.to_string()));
         }
         self.script().service_takes
+    }
+
+    fn field_waiting(&self) -> bool {
+        self.script().field_waiting
+    }
+
+    fn deliver_to_field(&self, text: Option<String>) {
+        self.record(Event::Field(text));
     }
 
     fn put_on_clipboard_if_requested(&self, _session: u64, text: &str) -> Option<ClipboardReason> {

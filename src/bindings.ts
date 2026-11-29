@@ -1665,11 +1665,40 @@ async retryHistoryEntryTranscription(id: number) : Promise<void> {
  * prompts of the library, in that order; `None`: the profile's active ones
  * (`prompt_library`). `use_spoken_instruction`: post-process with the
  * entry's spoken instruction, if it has one; false for the wand's "Without
- * the spoken instruction". Its progress and outcome arrive as
- * `TranscriptionJob` events.
+ * the spoken instruction". `instruction`: one the user typed for this
+ * post-processing, which runs instead of the entry's spoken one, with the
+ * prompts as `prompt_ids` says; `None` or blank: none. Its progress and
+ * outcome arrive as `TranscriptionJob` events.
  */
-async reprocessHistoryEntry(id: number, mode: ReprocessMode, version: number | null, promptIds: string[] | null, useSpokenInstruction: boolean) : Promise<void> {
-    await TAURI_INVOKE("reprocess_history_entry", { id, mode, version, promptIds, useSpokenInstruction });
+async reprocessHistoryEntry(id: number, mode: ReprocessMode, version: number | null, promptIds: string[] | null, useSpokenInstruction: boolean, instruction: string | null) : Promise<void> {
+    await TAURI_INVOKE("reprocess_history_entry", { id, mode, version, promptIds, useSpokenInstruction, instruction });
+},
+/**
+ * Starts a dictation whose text goes into the instruction field, with the
+ * profile in use, as `--toggle-transcription` starts one. Errors: `busy`
+ * while a dictation is under way; `not_started` when none started in
+ * time, and then the field doesn't wait, so no later dictation goes there.
+ */
+async dictateIntoField() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictate_into_field") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Ends the field's dictation, which then hands its text to the field. Does
+ * nothing when the field doesn't wait.
+ */
+async stopFieldDictation() : Promise<void> {
+    await TAURI_INVOKE("stop_field_dictation");
+},
+/**
+ * The field closed: a dictation that ends later goes its usual way.
+ */
+async releaseFieldDictation() : Promise<void> {
+    await TAURI_INVOKE("release_field_dictation");
 },
 /**
  * Saves the user's `text`, an edit of version `base` of the entry:
@@ -1932,6 +1961,7 @@ async openSoundFile() : Promise<Result<null, string>> {
 
 
 export const events = __makeEvents__<{
+fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
@@ -1941,6 +1971,7 @@ streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob
 }>({
+fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
@@ -2476,6 +2507,14 @@ word_replacements: WordReplacement[] }
  * `src/lib/postProcessFailure.ts` reads.
  */
 export type FailureDto = { reason: string; detail: string | null }
+/**
+ * What the field hears when its dictation ends.
+ */
+export type FieldDictation = { 
+/**
+ * The text as heard, trimmed; `None` when nothing came.
+ */
+text: string | null }
 /**
  * How a field of [`ProfileValues`] couples, for the interface.
  */
@@ -3506,6 +3545,23 @@ export type StartKey = {
  */
 id: string; shortcut: string }
 /**
+ * DanyWhere: the profile an AI step ran in, as it was then.
+ */
+export type StepProfile = { id: string; 
+/**
+ * Its name then; empty for a profile without one (the defaults in a
+ * store from before them, shown translated).
+ */
+name: string }
+/**
+ * DanyWhere: a prompt an AI step ran with, as it was then.
+ */
+export type StepPrompt = { name: string; 
+/**
+ * Its text, as it went into the request.
+ */
+text: string }
+/**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */
 export type StreamPhase = 
@@ -3676,18 +3732,44 @@ at: number | null;
 prompt_name: string | null; 
 /**
  * DanyWhere: for a transcription step, the id of the speech model that
- * made it; `None` where it isn't known (before it was recorded). Left
- * out of the column when `None`, so stacks stored without it read the
- * same.
+ * made it; for an AI step, the id of the language model it was sent to
+ * (the provider's model as set up). `None` where it isn't known (before
+ * it was recorded). Left out of the column when `None`, so stacks
+ * stored without it read the same.
  */
 model?: string | null; 
 /**
  * DanyWhere: for an AI step, whether it ran with the instruction
  * spoken for the dictation (`HistoryEntry::spoken_instruction`); History
  * names the step "… + spoken instruction". Left out of the column when
- * false.
+ * false. An instruction typed in History leaves it false and is only in
+ * [`Self::instruction`].
  */
-spoken_instruction?: boolean }
+spoken_instruction?: boolean; 
+/**
+ * DanyWhere: for an AI step, every prompt it ran with, in order, with
+ * its text as it was sent then, so History can show what made a
+ * version after the prompt was changed or deleted (user, 2026-11-29).
+ * Empty before it was recorded, and for a step with an instruction
+ * alone; [`Self::prompt_name`] still names them.
+ */
+prompts?: StepPrompt[]; 
+/**
+ * DanyWhere: for an AI step, the profile it ran in, as it was named
+ * then; `None` before it was recorded.
+ */
+profile?: StepProfile | null; 
+/**
+ * DanyWhere: for an AI step, the id of the provider it was sent to;
+ * `None` before it was recorded.
+ */
+provider?: string | null; 
+/**
+ * DanyWhere: for an AI step, the instruction it ran with, as sent: the
+ * one spoken for the dictation ([`Self::spoken_instruction`]) or one
+ * typed in History; `None` without one, or before it was recorded.
+ */
+instruction?: string | null }
 /**
  * What the settings show about window titles on this computer.
  */

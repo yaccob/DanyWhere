@@ -286,6 +286,12 @@ pub(crate) async fn finish_dictation<P: DictationPorts>(dictation: Dictation, po
             return;
         }
 
+        // DanyWhere: History's instruction field waits for this text.
+        if ports.field_waiting() {
+            finish_into_field(&ports, samples, &snapshot, input_silent, stop_time);
+            return;
+        }
+
         if samples.is_empty() {
             debug!("Recording produced no audio samples; skipping persistence");
             // Tear down any streaming worker so its channel doesn't leak
@@ -362,6 +368,52 @@ pub(crate) async fn finish_dictation<P: DictationPorts>(dictation: Dictation, po
         end_cancelled(&ports);
         if !ports.cancelled() {
             ports.complete(TranscriptionOutcome::Empty, 0, stop_time);
+        }
+    }
+}
+
+/// DanyWhere: ends a dictation History's instruction field waits for
+/// (`field_dictation`): its transcript goes there as heard, and nowhere
+/// else: no post-processing, no "Append" text, no paste, no History entry,
+/// and its recording isn't kept. Nothing heard, or a failed transcription,
+/// tells the field that nothing came.
+fn finish_into_field<P: DictationPorts>(
+    ports: &P,
+    samples: Vec<f32>,
+    snapshot: &DictationSnapshot,
+    input_silent: bool,
+    stop_time: Instant,
+) {
+    let sample_count = samples.len();
+    if samples.is_empty() {
+        ports.cancel_stream();
+        ports.deliver_to_field(None);
+        finish_without_text(ports, input_silent, 0, stop_time);
+        return;
+    }
+    let transcribed = ports.transcribe(samples, snapshot.transcribed_with_end_values);
+    ports.release_model();
+    if ports.cancelled() {
+        end_cancelled(ports);
+        return;
+    }
+    match transcribed {
+        Ok(transcription) if !transcription.text.trim().is_empty() => {
+            ports.deliver_to_field(Some(transcription.text.trim().to_string()));
+            ports.overlay(Overlay::Hide);
+            ports.tray(TrayIconState::Idle);
+            ports.complete(TranscriptionOutcome::Typed, sample_count, stop_time);
+        }
+        Ok(_) => {
+            ports.deliver_to_field(None);
+            finish_without_text(ports, input_silent, sample_count, stop_time);
+        }
+        Err(err) => {
+            warn!("The dictation into the instruction field failed: {err}");
+            ports.deliver_to_field(None);
+            ports.overlay(Overlay::Hide);
+            ports.tray(TrayIconState::Idle);
+            ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
         }
     }
 }
@@ -569,6 +621,12 @@ async fn finish_transcribed<P: DictationPorts>(
                     prompt: processed.post_process_prompt.clone(),
                     prompt_name: processed.post_process_prompt_name.clone(),
                     spoken_instruction: spoken_instruction.is_some(),
+                    // DanyWhere: and what else made it, in the profile
+                    // it ends with.
+                    details: processed
+                        .post_process_details
+                        .clone()
+                        .in_profile(&snapshot.settings.profiles, &snapshot.profile_id),
                 }
             }),
             crate::managers::history::TranscribedWith {
@@ -1689,6 +1747,121 @@ mod tests {
                 "the recording is kept next to History"
             );
         }
+    }
+
+    // ---- Into History's instruction field (user, 2026-11-29) -------------
+
+    /// Whether `events` hold anything a dictation does with its text beyond
+    /// handing it to the field.
+    fn went_elsewhere(events: &[Event]) -> Vec<Event> {
+        events
+            .iter()
+            .filter(|event| {
+                matches!(
+                    event,
+                    Event::PostProcess { .. }
+                        | Event::HistoryAdded(_)
+                        | Event::HistoryUpdated(_)
+                        | Event::Remember { .. }
+                        | Event::Hook(_)
+                        | Event::SpawnPaste
+                        | Event::Paste { .. }
+                        | Event::ServiceInserted(_)
+                        | Event::PutOnClipboard(_)
+                        | Event::LeftOnClipboard(_)
+                        | Event::InputMethod(_)
+                        | Event::PressKeys(_)
+                )
+            })
+            .cloned()
+            .collect()
+    }
+
+    #[test]
+    fn a_dictation_into_the_instruction_field_goes_there_as_heard() {
+        // An end that post-processes and appends: neither happens.
+        let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+        let settings = with_end(
+            post_process_settings(&url),
+            POST_PROCESS_ID,
+            " (sent)",
+            false,
+        );
+        let snapshot = snapshot_of(settings, None, post_processing());
+        let ports = FakePorts::new(Script {
+            field_waiting: true,
+            ..Script::default()
+        });
+        finish(&ports, snapshot);
+
+        let events = ports.take_events();
+        assert!(
+            events.contains(&Event::Field(Some("hello".to_string()))),
+            "{events:?}"
+        );
+        assert!(events.contains(&Event::Transcribe {
+            samples: SAMPLES,
+            load_end_model: false,
+        }));
+        assert_eq!(went_elsewhere(&events), Vec::<Event>::new());
+        assert!(
+            events.contains(&Event::Overlay(Overlay::Hide)),
+            "{events:?}"
+        );
+        assert!(ports.entries().is_empty(), "no History entry");
+        let kept = std::fs::read_dir(ports.history().recordings_dir())
+            .unwrap()
+            .count();
+        assert_eq!(kept, 0, "no recording kept");
+        assert!(requests.try_recv().is_err(), "nothing went to the provider");
+    }
+
+    #[test]
+    fn a_dictation_into_the_field_that_hears_nothing_tells_it_so() {
+        let ports = FakePorts::new(Script {
+            field_waiting: true,
+            transcription: Ok("   ".to_string()),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(get_default_settings()));
+        let events = ports.take_events();
+        assert!(events.contains(&Event::Field(None)), "{events:?}");
+        assert_eq!(went_elsewhere(&events), Vec::<Event>::new());
+
+        let failed = FakePorts::new(Script {
+            field_waiting: true,
+            transcription: Err("the model failed".to_string()),
+            ..Script::default()
+        });
+        finish(&failed, snapshot_with(get_default_settings()));
+        let events = failed.take_events();
+        assert!(events.contains(&Event::Field(None)), "{events:?}");
+        assert_eq!(went_elsewhere(&events), Vec::<Event>::new());
+        assert!(failed.entries().is_empty());
+
+        let silent = FakePorts::new(Script {
+            field_waiting: true,
+            recording: Some(Recording {
+                samples: Vec::new(),
+                input_silent: true,
+                speech: false,
+            }),
+            ..Script::default()
+        });
+        finish(&silent, snapshot_with(get_default_settings()));
+        assert!(silent.take_events().contains(&Event::Field(None)));
+    }
+
+    #[test]
+    fn without_a_waiting_field_a_dictation_never_goes_there() {
+        let ports = FakePorts::new(Script::default());
+        finish(&ports, snapshot_with(get_default_settings()));
+        let events = ports.take_events();
+        assert!(
+            !events.iter().any(|event| matches!(event, Event::Field(_))),
+            "{events:?}"
+        );
+        assert_eq!(ports.entries().len(), 1);
     }
 
     // ---- Post-processing ---------------------------------------------------

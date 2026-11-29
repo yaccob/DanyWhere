@@ -1422,6 +1422,17 @@
         "changeError": "Verschieben oder Löschen hat nicht geklappt. Bitte versuche es noch einmal.",
         "unchanged": "Die KI lieferte denselben Text wie das Ergebnis des Eintrags, darum kam keine neue Fassung dazu."
       },
+      "madeWith": {
+        "label": "Wie diese Fassung entstand",
+        "profile": "Profil „{{profile}}“",
+        "withTypedInstruction": "{{step}} + deine Anweisung",
+        "show": "Zeigen, was gesendet wurde",
+        "hide": "Ausblenden, was gesendet wurde",
+        "typedInstruction": "Deine Anweisung:",
+        "instruction": "Anweisung: „{{text}}“",
+        "sent": "Gesendet:",
+        "onlyName": "Von dieser Fassung ist nur der Name des Prompts bekannt."
+      },
       "contextEntryJump": "Im Verlauf zeigen, um es zu korrigieren",
       "dropTitle": "Zum Transkribieren ablegen",
       "dropDescription": "Es erscheint im Verlauf.",
@@ -1429,7 +1440,18 @@
         "button": "Mit einem Prompt nachbearbeiten",
         "title": "Nachbearbeiten mit",
         "active": "aktiv",
-        "withoutSpokenInstruction": "Ohne die gesprochene Anweisung"
+        "withoutSpokenInstruction": "Ohne die gesprochene Anweisung",
+        "withInstruction": "Mit Anweisung …"
+      },
+      "instructionField": {
+        "label": "Deine Anweisung für diese Nachbearbeitung",
+        "placeholder": "z. B. Übersetze das ins Englische",
+        "hint": "Läuft mit den aktiven Prompts des Profils, wie eine gesprochene Anweisung beim Diktat. Das Ergebnis kommt als neue Fassung dazu.",
+        "run": "Nachbearbeiten",
+        "cancel": "Abbrechen",
+        "dictate": "Anweisung diktieren",
+        "stopDictating": "Diktat beenden",
+        "dictateFailed": "Die Anweisung ließ sich nicht diktieren. Versuch es noch einmal oder tippe sie."
       },
       "retranscribeAgain": "Erneut transkribieren und wie zuvor nachbearbeiten"
     },

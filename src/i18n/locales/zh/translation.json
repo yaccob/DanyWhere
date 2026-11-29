@@ -1422,6 +1422,17 @@
         "changeError": "无法移动或删除。请重试。",
         "unchanged": "AI 返回的文本与条目的结果相同，因此没有添加新版本。"
       },
+      "madeWith": {
+        "label": "此版本的生成方式",
+        "profile": "配置文件“{{profile}}”",
+        "withTypedInstruction": "{{step}} + 你的指令",
+        "show": "显示发送的内容",
+        "hide": "隐藏发送的内容",
+        "typedInstruction": "你的指令：",
+        "instruction": "指令：“{{text}}”",
+        "sent": "已发送：",
+        "onlyName": "此版本只保留了提示词的名称。"
+      },
       "contextEntryJump": "在历史记录中显示以便更正",
       "dropTitle": "拖放到此处进行转录",
       "dropDescription": "它会出现在历史记录中。",
@@ -1429,7 +1440,18 @@
         "button": "用一个提示词进行后处理",
         "title": "后处理使用",
         "active": "启用",
-        "withoutSpokenInstruction": "不含语音指令"
+        "withoutSpokenInstruction": "不含语音指令",
+        "withInstruction": "附带指令…"
+      },
+      "instructionField": {
+        "label": "本次后处理的指令",
+        "placeholder": "例如：把它翻译成英文",
+        "hint": "与配置文件中启用的提示词一起运行，就像听写时的语音指令。结果作为新版本添加。",
+        "run": "后处理",
+        "cancel": "取消",
+        "dictate": "口述指令",
+        "stopDictating": "停止口述",
+        "dictateFailed": "无法口述指令。请重试或直接输入。"
       },
       "retranscribeAgain": "重新转录，并像之前一样再次进行后处理"
     },

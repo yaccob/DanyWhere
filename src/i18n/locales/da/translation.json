@@ -1422,6 +1422,17 @@
         "changeError": "Flytning eller sletning mislykkedes. Prøv igen.",
         "unchanged": "AI'en returnerede den samme tekst som postens resultat, så der blev ikke tilføjet en ny version."
       },
+      "madeWith": {
+        "label": "Sådan blev denne version til",
+        "profile": "Profil „{{profile}}“",
+        "withTypedInstruction": "{{step}} + din instruktion",
+        "show": "Vis, hvad der blev sendt",
+        "hide": "Skjul, hvad der blev sendt",
+        "typedInstruction": "Din instruktion:",
+        "instruction": "Instruktion: „{{text}}“",
+        "sent": "Sendt:",
+        "onlyName": "For denne version er kun promptens navn gemt."
+      },
       "contextEntryJump": "Vis i historikken for at rette",
       "dropTitle": "Slip for at transskribere",
       "dropDescription": "Den vises i historikken.",
@@ -1429,7 +1440,18 @@
         "button": "Efterbehandl med én prompt",
         "title": "Efterbehandl med",
         "active": "aktiv",
-        "withoutSpokenInstruction": "Uden den talte instruktion"
+        "withoutSpokenInstruction": "Uden den talte instruktion",
+        "withInstruction": "Med en instruktion …"
+      },
+      "instructionField": {
+        "label": "Din instruktion til denne efterbehandling",
+        "placeholder": "f.eks. Oversæt det til engelsk",
+        "hint": "Kører med profilens aktive prompts, ligesom en talt instruktion under en diktering. Resultatet tilføjes som en ny version.",
+        "run": "Efterbehandl",
+        "cancel": "Annuller",
+        "dictate": "Dikter instruktionen",
+        "stopDictating": "Stop diktering",
+        "dictateFailed": "Instruktionen kunne ikke dikteres. Prøv igen, eller skriv den."
       },
       "retranscribeAgain": "Transskribér igen og efterbehandl igen som før"
     },

@@ -1422,6 +1422,17 @@
         "changeError": "No s'ha pogut moure ni suprimir. Torneu-ho a provar.",
         "unchanged": "La IA ha retornat el mateix text que el resultat de l'entrada, així que no s'ha afegit cap versió nova."
       },
+      "madeWith": {
+        "label": "Com s'ha fet aquesta versió",
+        "profile": "Perfil «{{profile}}»",
+        "withTypedInstruction": "{{step}} + la vostra instrucció",
+        "show": "Mostra què s'ha enviat",
+        "hide": "Amaga què s'ha enviat",
+        "typedInstruction": "La vostra instrucció:",
+        "instruction": "Instrucció: «{{text}}»",
+        "sent": "Enviat:",
+        "onlyName": "D'aquesta versió només s'ha conservat el nom de la indicació."
+      },
       "contextEntryJump": "Mostra-ho a l'historial per corregir-ho",
       "dropTitle": "Deixa anar per transcriure",
       "dropDescription": "Apareixerà a l'historial.",
@@ -1429,7 +1440,18 @@
         "button": "Postprocessa amb una indicació",
         "title": "Postprocessa amb",
         "active": "activa",
-        "withoutSpokenInstruction": "Sense la instrucció parlada"
+        "withoutSpokenInstruction": "Sense la instrucció parlada",
+        "withInstruction": "Amb una instrucció…"
+      },
+      "instructionField": {
+        "label": "La vostra instrucció per a aquest postprocessament",
+        "placeholder": "p. ex. Tradueix-ho a l'anglès",
+        "hint": "S'executa amb les indicacions actives del perfil, com una instrucció parlada en un dictat. El resultat s'afegeix com a versió nova.",
+        "run": "Postprocessa",
+        "cancel": "Cancel·la",
+        "dictate": "Dicta la instrucció",
+        "stopDictating": "Atura el dictat",
+        "dictateFailed": "No s'ha pogut dictar la instrucció. Torneu-ho a provar o escriviu-la."
       },
       "retranscribeAgain": "Torneu a transcriure i a postprocessar, com abans"
     },

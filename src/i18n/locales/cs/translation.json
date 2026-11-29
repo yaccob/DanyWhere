@@ -1422,6 +1422,17 @@
         "changeError": "Přesunutí nebo smazání se nezdařilo. Zkuste to znovu.",
         "unchanged": "AI vrátila stejný text jako výsledek záznamu, proto se nepřidala žádná nová verze."
       },
+      "madeWith": {
+        "label": "Jak tato verze vznikla",
+        "profile": "Profil „{{profile}}“",
+        "withTypedInstruction": "{{step}} + váš pokyn",
+        "show": "Zobrazit, co bylo odesláno",
+        "hide": "Skrýt, co bylo odesláno",
+        "typedInstruction": "Váš pokyn:",
+        "instruction": "Pokyn: „{{text}}“",
+        "sent": "Odesláno:",
+        "onlyName": "U této verze se uchoval jen název pokynu."
+      },
       "contextEntryJump": "Zobrazit v historii a opravit",
       "dropTitle": "Pusťte pro přepis",
       "dropDescription": "Zobrazí se v historii.",
@@ -1429,7 +1440,18 @@
         "button": "Následně zpracovat jedním pokynem",
         "title": "Následně zpracovat pomocí",
         "active": "aktivní",
-        "withoutSpokenInstruction": "Bez mluveného pokynu"
+        "withoutSpokenInstruction": "Bez mluveného pokynu",
+        "withInstruction": "S pokynem…"
+      },
+      "instructionField": {
+        "label": "Váš pokyn pro toto následné zpracování",
+        "placeholder": "např. Přelož to do angličtiny",
+        "hint": "Spustí se s aktivními pokyny profilu, stejně jako mluvený pokyn při diktování. Výsledek se přidá jako nová verze.",
+        "run": "Následně zpracovat",
+        "cancel": "Zrušit",
+        "dictate": "Nadiktovat pokyn",
+        "stopDictating": "Ukončit diktování",
+        "dictateFailed": "Pokyn se nepodařilo nadiktovat. Zkuste to znovu nebo ho napište."
       },
       "retranscribeAgain": "Přepsat znovu a znovu zpracovat, jako předtím"
     },

@@ -116,3 +116,48 @@ describe("✨ for an entry with a spoken instruction", () => {
     ).not.toBeNull();
   });
 });
+
+// DanyWhere (user, 2026-11-29): an instruction of one's own, from the menu.
+describe("✨ with an instruction of one's own", () => {
+  const withItem = () =>
+    screen.queryByRole("menuitem", { name: "With an Instruction …" });
+
+  test("its menu opens the instruction field, first", async () => {
+    const ran: Ran = [];
+    render(button(ran, { onRunWithInstruction: () => ran.push("field") }));
+    await openMenu();
+    const items = screen.getAllByRole("menuitem");
+    expect(items[0]?.textContent).toBe("With an Instruction …");
+    await press(withItem()!);
+    expect(ran).toEqual(["field"]);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("it is there also without prompts to choose", async () => {
+    const ran: Ran = [];
+    render(
+      button(ran, {
+        prompts: [],
+        menuUsable: false,
+        onRunWithInstruction: () => ran.push("field"),
+      }),
+    );
+    await openMenu();
+    expect(withItem()).not.toBeNull();
+  });
+
+  test("not while post-processing can't run", async () => {
+    const ran: Ran = [];
+    render(
+      button(ran, {
+        availability: "off",
+        prompts: [],
+        menuUsable: false,
+        onRunWithInstruction: () => ran.push("field"),
+      }),
+    );
+    await openMenu();
+    expect(withItem()).toBeNull();
+  });
+});

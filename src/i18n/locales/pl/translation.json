@@ -1422,6 +1422,17 @@
         "changeError": "Nie udało się przenieść ani usunąć. Spróbuj ponownie.",
         "unchanged": "AI zwróciło ten sam tekst co wynik wpisu, więc nie dodano nowej wersji."
       },
+      "madeWith": {
+        "label": "Jak powstała ta wersja",
+        "profile": "Profil „{{profile}}”",
+        "withTypedInstruction": "{{step}} + twoja instrukcja",
+        "show": "Pokaż, co zostało wysłane",
+        "hide": "Ukryj, co zostało wysłane",
+        "typedInstruction": "Twoja instrukcja:",
+        "instruction": "Instrukcja: „{{text}}”",
+        "sent": "Wysłano:",
+        "onlyName": "Dla tej wersji zachowano tylko nazwę polecenia."
+      },
       "contextEntryJump": "Pokaż w historii, aby poprawić",
       "dropTitle": "Upuść, aby transkrybować",
       "dropDescription": "Pojawi się w historii.",
@@ -1429,7 +1440,18 @@
         "button": "Przetwórz jednym poleceniem",
         "title": "Przetwórz za pomocą",
         "active": "aktywne",
-        "withoutSpokenInstruction": "Bez instrukcji głosowej"
+        "withoutSpokenInstruction": "Bez instrukcji głosowej",
+        "withInstruction": "Z instrukcją…"
+      },
+      "instructionField": {
+        "label": "Twoja instrukcja do tego przetwarzania",
+        "placeholder": "np. Przetłumacz to na angielski",
+        "hint": "Działa z aktywnymi poleceniami profilu, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
+        "run": "Przetwórz",
+        "cancel": "Anuluj",
+        "dictate": "Podyktuj instrukcję",
+        "stopDictating": "Zakończ dyktowanie",
+        "dictateFailed": "Nie udało się podyktować instrukcji. Spróbuj ponownie albo ją wpisz."
       },
       "retranscribeAgain": "Transkrybuj ponownie i ponownie uruchom postproces, jak wcześniej"
     },
