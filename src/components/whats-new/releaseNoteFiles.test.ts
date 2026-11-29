@@ -1,7 +1,7 @@
 // Standalone assert check (no JS unit-test runner in this repo). Run with:
 //   bun src/components/whats-new/releaseNoteFiles.test.ts
 import assert from "node:assert";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { LANGUAGE_METADATA } from "../../i18n/languages";
 import {
   parseReleaseNotePath,
@@ -24,8 +24,8 @@ const check = (name: string, actual: unknown, expected: unknown) => {
 
 const dir = "../../content/release-notes";
 
-// Handy's release notes (named by Handy's version) are never shown as
-// DanyWhere news, whatever DanyWhere's own version is.
+// A note named only by a version, as Handy named its notes, is never shown
+// as DanyWhere news, whatever DanyWhere's own version is.
 check("Handy note", parseReleaseNotePath(`${dir}/0.9.7.md`), null);
 check("Handy-like name", parseReleaseNotePath(`${dir}/0.1.0.md`), null);
 check("README", parseReleaseNotePath(`${dir}/README.md`), null);
@@ -89,6 +89,31 @@ for (const file of bundled.filter((f) => f.language !== null)) {
   check(
     `danywhere-${file.version}.${file.language}.md names an app language`,
     file.language! in LANGUAGE_METADATA,
+    true,
+  );
+}
+
+// The folder holds DanyWhere's notes and nothing else: Handy's notes, which
+// the app never showed, are gone, and so are the images only they used.
+for (const name of readdirSync(new URL(`${dir}/`, import.meta.url))) {
+  check(
+    `${name} is DanyWhere's note or the README`,
+    name === "README.md" || parseReleaseNotePath(`${dir}/${name}`) !== null,
+    true,
+  );
+}
+const noteTexts = readdirSync(new URL(`${dir}/`, import.meta.url))
+  .filter((name) => parseReleaseNotePath(`${dir}/${name}`) !== null)
+  .map((name) =>
+    readFileSync(new URL(`${dir}/${name}`, import.meta.url), "utf8"),
+  )
+  .join("\n");
+const imagesDir = new URL("../../../public/release-notes/", import.meta.url);
+const imageFolders = existsSync(imagesDir) ? readdirSync(imagesDir) : [];
+for (const folder of imageFolders) {
+  check(
+    `public/release-notes/${folder} is used by one of DanyWhere's notes`,
+    noteTexts.includes(`/release-notes/${folder}/`),
     true,
   );
 }
