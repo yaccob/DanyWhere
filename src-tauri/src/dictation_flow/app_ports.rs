@@ -25,6 +25,7 @@ use crate::managers::transcription::{StreamWorkKind, Transcription, Transcriptio
 use crate::notices::{self, Notice, NoticeSource};
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
+use crate::selected_text::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use crate::settings::AppSettings;
 use crate::tray::{set_tray_state, TrayIconState};
 use crate::utils::{self, PasteOutcome};
@@ -231,6 +232,14 @@ impl Deliver for AppPorts {
             crate::window_capture::frontmost_app(),
         )
     }
+
+    fn cursor_at_end(&self, anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
+        crate::selected_text::cursor_at_end(anchor)
+    }
+
+    fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed {
+        crate::selected_text::collapse_to_end(&self.app, anchor)
+    }
 }
 
 impl Report for AppPorts {
@@ -344,6 +353,10 @@ impl Session for AppPorts {
 
     fn take_window(&self) -> Option<CapturedApp> {
         crate::window_capture::take_capture(self.session)
+    }
+
+    fn take_selection(&self) -> Option<SelectedText> {
+        crate::selected_text::take(self.session)
     }
 
     fn spawn_paste(

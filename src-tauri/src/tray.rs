@@ -1219,6 +1219,7 @@ mod tests {
             window_context: Default::default(),
             spoken_instruction: None,
             spoken_instruction_file: None,
+            selection: None,
         }
     }
 

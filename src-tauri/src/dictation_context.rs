@@ -209,6 +209,42 @@ pub struct ContextQuery {
     /// terms block (`word_list_check`, `prompt_frame`). Only a new
     /// dictation has them; a redo passes none.
     pub misheard: Vec<crate::audio_toolkit::WordListMatch>,
+    /// DanyWhere: the text selected when the dictation started, when it
+    /// goes along (`selected_text`); `None`: no selection.
+    pub selection: Option<PromptSelection>,
+}
+
+/// DanyWhere: a selection as a post-processing gets it (`selected_text`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PromptSelection {
+    /// At most `selected_text::CHAR_LIMIT` characters.
+    pub text: String,
+    /// Context for the dictation, or the text a spoken instruction reworks.
+    pub used: crate::selected_text::SelectionUse,
+    /// It was cut to fit the limit.
+    pub truncated: bool,
+}
+
+impl PromptSelection {
+    /// For a dictation that sends context, with the selection `text`
+    /// (`truncated` or not), its `transcript` and its `spoken_instruction`:
+    /// reworked when the instruction stands alone, context otherwise
+    /// (`selected_text::selection_use`).
+    #[allow(dead_code)] // called once the flow takes the selection along
+    pub fn for_run(
+        text: &str,
+        truncated: bool,
+        transcript: &str,
+        spoken_instruction: Option<&str>,
+    ) -> Self {
+        let used = crate::selected_text::selection_use(true, transcript, spoken_instruction)
+            .unwrap_or(crate::selected_text::SelectionUse::Context);
+        Self {
+            text: text.to_string(),
+            used,
+            truncated,
+        }
+    }
 }
 
 impl ContextQuery {
@@ -223,6 +259,7 @@ impl ContextQuery {
             before_id: i64::MAX,
             word_replacements,
             misheard: Vec::new(),
+            selection: None,
         }
     }
 
@@ -232,9 +269,28 @@ impl ContextQuery {
         Self { misheard, ..self }
     }
 
+    /// DanyWhere: this query with `selection` as the selected text that
+    /// goes along.
+    #[allow(dead_code)] // called once the flow takes the selection along
+    pub fn with_selection(self, selection: Option<PromptSelection>) -> Self {
+        Self { selection, ..self }
+    }
+
+    /// DanyWhere: this query without any context: neither earlier
+    /// dictations of its window nor a selection.
+    #[allow(dead_code)] // called once the flow takes the selection along
+    pub fn without_context(self) -> Self {
+        Self {
+            window: None,
+            selection: None,
+            ..self
+        }
+    }
+
     /// For processing `entry` again: its own window, and only the entries
     /// made before it. `word_replacements` are those of its transcription
-    /// (a new one when it is transcribed again).
+    /// (a new one when it is transcribed again). Its selection isn't set
+    /// here: the callers add it ([`Self::with_selection`]).
     pub fn for_entry(entry: &HistoryEntry, word_replacements: Vec<WordReplacement>) -> Self {
         Self {
             window: entry.window_context.window(),
@@ -242,6 +298,7 @@ impl ContextQuery {
             before_id: entry.id,
             word_replacements,
             misheard: Vec::new(),
+            selection: None,
         }
     }
 }
@@ -599,6 +656,9 @@ pub struct ContextBlock {
     pub legacy: String,
     /// The entries in it.
     pub entry_ids: Vec<i64>,
+    /// DanyWhere: the selection in it, and what it is for
+    /// (`selected_text`); `None` without one.
+    pub selection: Option<crate::selected_text::SelectionUse>,
 }
 
 /// Builds the context for a post-processing with `prompt`. `None` when the
@@ -654,6 +714,7 @@ pub fn context_from(
         system,
         legacy,
         entry_ids,
+        selection: None,
     })
 }
 
@@ -1180,6 +1241,7 @@ mod tests {
             before_id,
             word_replacements: Vec::new(),
             misheard: Vec::new(),
+            selection: None,
         }
     }
 

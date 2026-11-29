@@ -140,6 +140,12 @@ pub struct HistoryEntry {
     /// without one, or once the storage limit removed it with the recording.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spoken_instruction_file: Option<String>,
+    /// DanyWhere: the text selected when it was dictated, when it went
+    /// along to post-processing (`selected_text`); `None` without one. Like
+    /// the spoken instruction it belongs to the entry: never searched,
+    /// copied or pasted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<crate::selected_text::EntrySelection>,
 }
 
 /// DanyWhere: an instruction spoken for a dictation's post-processing, as
@@ -498,6 +504,7 @@ impl HistoryManager {
             window_context: crate::dictation_context::window_context_from_row(row)?,
             spoken_instruction: row.get("spoken_instruction")?,
             spoken_instruction_file: row.get("spoken_instruction_file")?,
+            selection: None,
         })
     }
 
@@ -600,6 +607,7 @@ impl HistoryManager {
             window_context: Default::default(),
             spoken_instruction,
             spoken_instruction_file: spoken_instruction_file.clone(),
+            selection: None,
         });
         let entry = match inserted {
             Ok(entry) => entry,
@@ -646,6 +654,7 @@ impl HistoryManager {
             window_context: Default::default(),
             spoken_instruction: None,
             spoken_instruction_file: None,
+            selection: None,
         })?;
 
         // The file counts toward the storage limit, so older dictations may
@@ -1871,6 +1880,7 @@ mod tests {
             window_context: Default::default(),
             spoken_instruction: None,
             spoken_instruction_file: None,
+            selection: None,
         }
     }
 
@@ -2403,6 +2413,7 @@ mod tests {
             provider: Some("openrouter".into()),
             model: Some("baidu/ernie-5.5-flash:free".into()),
             instruction: Some("auf Englisch".into()),
+            selection: None,
         };
 
         let saved = open

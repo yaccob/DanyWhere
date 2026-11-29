@@ -107,6 +107,11 @@ pub struct VersionStep {
     /// typed in History; `None` without one, or before it was recorded.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub instruction: Option<String>,
+    /// DanyWhere: for an AI step, the selected text it ran with, and what
+    /// for (`selected_text`); `None` without one, or before it was
+    /// recorded. Left out of the column when `None`.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub selection: Option<crate::selected_text::SelectionUse>,
 }
 
 /// DanyWhere: a prompt an AI step ran with, as it was then.
@@ -135,6 +140,7 @@ pub(crate) struct AiStepDetails {
     pub provider: Option<String>,
     pub model: Option<String>,
     pub instruction: Option<String>,
+    pub selection: Option<crate::selected_text::SelectionUse>,
 }
 
 impl AiStepDetails {
@@ -221,6 +227,7 @@ impl VersionStep {
             profile: None,
             provider: None,
             instruction: None,
+            selection: None,
         }
     }
 
@@ -1075,6 +1082,7 @@ pub(crate) fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
         window_context: Default::default(),
         spoken_instruction: None,
         spoken_instruction_file: None,
+        selection: None,
     }
 }
 
@@ -1104,6 +1112,7 @@ mod tests {
             profile: None,
             provider: None,
             instruction: None,
+            selection: None,
         }
     }
 
@@ -1383,6 +1392,7 @@ mod tests {
                     profile: None,
                     provider: None,
                     instruction: None,
+                    selection: None,
                 },
             ),
         ])
@@ -2214,6 +2224,7 @@ mod tests {
                 profile: None,
                 provider: None,
                 instruction: None,
+                selection: None,
             }]
         );
         assert_eq!(e.post_processed_text.as_deref(), Some("Clean words."));
@@ -2242,6 +2253,7 @@ mod tests {
             provider: Some("anthropic".into()),
             model: Some("claude-sonnet-4-5".into()),
             instruction: Some("translate it into English".into()),
+            selection: None,
         }
     }
 

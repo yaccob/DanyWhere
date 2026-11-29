@@ -1358,6 +1358,7 @@ mod tests {
                 profile: None,
                 provider: None,
                 instruction: None,
+                selection: None,
             },
             crate::history_versions::VersionStep {
                 by: VersionAuthor::User,
@@ -1369,6 +1370,7 @@ mod tests {
                 profile: None,
                 provider: None,
                 instruction: None,
+                selection: None,
             },
         ];
         assert!(!redoable(&[edited]));
