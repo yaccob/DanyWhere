@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Đã sao chép – cần khởi động lại",
     "appMissedShortcut": "{{app}} đã mở sẵn khi DanyWhere thiết lập phím tắt đọc chính tả, nên chỉ nhận ra phím tắt sau khi khởi động lại. Văn bản đang ở trong bảng nhớ tạm.",
+    "restartAppForInputMethodTitle": "Sẵn sàng – cần khởi động lại",
+    "restartAppForInputMethod": "{{app}} đã mở sẵn khi nguồn đầu vào của DanyWhere bắt đầu dùng được trong ứng dụng đó, nên chỉ nhận văn bản từ nguồn đầu vào sau khi khởi động lại. Hãy khởi động lại {{app}} một lần; lần này, Dán bản chép gần nhất sẽ chèn văn bản.",
     "outdatedPromptsTitle": "Cập nhật prompt",
     "outdatedPrompts": "Giờ đây DanyWhere gửi bản chép lời và phần giải thích về nó kèm theo mọi prompt. Hãy xóa ${output}, các thẻ <transcript> và mọi câu giải thích chúng khỏi các prompt sau: {{prompts}}. Cho đến lúc đó, prompt có ${output} vẫn được gửi như trước.",
     "outdatedPromptsAlone": "Khi một câu lệnh có ${output} đang bật, nó chạy một mình, và các câu lệnh đang bật khác của hồ sơ bị bỏ qua.",

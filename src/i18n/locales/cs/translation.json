@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Zkopírováno – nutný restart",
     "appMissedShortcut": "{{app}} už byla otevřená, když DanyWhere nastavil zkratku diktování, takže ji rozpozná až po restartu. Text je ve schránce.",
+    "restartAppForInputMethodTitle": "Připraveno – nutný restart",
+    "restartAppForInputMethod": "{{app}} už byla otevřená, když v ní začal být k dispozici vstupní zdroj DanyWhere, takže text z něj přijme až po restartu. Restartujte {{app}} jednou; tentokrát text vloží „Vložit poslední přepis“.",
     "outdatedPromptsTitle": "Upravte prompty",
     "outdatedPrompts": "DanyWhere teď s každým promptem posílá přepis a jeho vysvětlení. Odstraňte z těchto promptů ${output}, značky <transcript> a každou větu, která je vysvětluje: {{prompts}}. Do té doby se prompt s ${output} odesílá jako dřív.",
     "outdatedPromptsAlone": "Dokud je aktivní prompt s ${output}, běží sám a ostatní aktivní prompty profilu se vynechají.",

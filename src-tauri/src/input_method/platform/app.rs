@@ -3,14 +3,16 @@
 //! put together behind [`InputMethod`] (semantics in its doc comments and
 //! PROTOCOL.md).
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use super::install::Host;
 use super::link::{ImLink, InsertAnswer, LinkError};
 use super::paths::BundledInputMethod;
 use super::sources::InputSources;
+use crate::input_method::app_caches::{self, CacheState};
 use crate::input_method::{InputMethod, InputMethodStatus, InsertFailure, Inserted};
 
 /// How long an insertion waits for each step.
@@ -69,6 +71,19 @@ struct Holds {
     remembered: Option<Remembered>,
 }
 
+/// What this run did to the applications' input source caches
+/// (`app_caches`): an application whose cache lacks the DanyWhere source
+/// ignores the source until it restarts with a new cache.
+#[derive(Debug, Default)]
+struct AppCaches {
+    /// The caches that lack the source were removed, once per run, while it
+    /// is added.
+    renewed: bool,
+    /// When this run removed each application's cache, by bundle id: one
+    /// launched before then still ignores the source.
+    removed: HashMap<String, SystemTime>,
+}
+
 /// Why the DanyWhere source isn't selected.
 enum NotSelected {
     /// The current source can't be read (the main thread didn't answer in
@@ -87,6 +102,7 @@ pub struct AppInputMethod {
     host: Arc<dyn Host>,
     timeouts: Timeouts,
     holds: Mutex<Holds>,
+    app_caches: Mutex<AppCaches>,
 }
 
 impl AppInputMethod {
@@ -108,6 +124,7 @@ impl AppInputMethod {
             host,
             timeouts,
             holds: Mutex::new(Holds::default()),
+            app_caches: Mutex::new(AppCaches::default()),
         }
     }
 
@@ -132,6 +149,46 @@ impl AppInputMethod {
         self.holds
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// What this run did to the applications' input source caches, locked:
+    /// removing them and asking about one application run one at a time.
+    fn app_caches(&self) -> std::sync::MutexGuard<'_, AppCaches> {
+        self.app_caches
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Once per run, with the DanyWhere source `id` added: removes the input
+    /// source caches of the applications that lack it
+    /// (`app_caches::remove_stale`), so each builds a new one, with the
+    /// source, at its next start. At startup and at the first `begin` after
+    /// the user added the source.
+    fn renew_app_caches(&self, id: &str) {
+        let mut caches = self.app_caches();
+        if caches.renewed {
+            return;
+        }
+        caches.renewed = true;
+        let Some(root) = self.host.user_cache_dir() else {
+            log::warn!(
+                "Input method: no per-user cache folder; the apps keep their input source caches"
+            );
+            return;
+        };
+        let removed = app_caches::remove_stale(&root, id);
+        if removed.is_empty() {
+            log::info!("Input method: every app's input source cache knows its source");
+            return;
+        }
+        log::info!(
+            "Input method: removed the input source caches that lacked its source: {}",
+            removed.join(", ")
+        );
+        let now = SystemTime::now();
+        for bundle_id in removed {
+            caches.removed.insert(bundle_id, now);
+        }
     }
 
     /// Makes the DanyWhere source the current one. When another is current,
@@ -230,10 +287,12 @@ impl AppInputMethod {
     /// At startup: installs this input method with `install`
     /// (`input_method::install`) at once, asking macOS nothing, so whoever
     /// asks next gets it; then, on a thread of its own, updates an installed
-    /// copy that differs ([`Self::update_installed_copy`]) and undoes a
+    /// copy that differs ([`Self::update_installed_copy`]), undoes a
     /// selection left over after a crash ([`Self::leave_leftover_selection`],
     /// which leaves a selection alone that a dictation begun meanwhile
-    /// holds). The thread, for tests.
+    /// holds) and, with the source added, removes the applications' input
+    /// source caches that lack it ([`Self::renew_app_caches`]). The thread,
+    /// for tests.
     pub fn install_then_prepare(
         self: Arc<Self>,
         install: impl FnOnce(Arc<dyn InputMethod>),
@@ -248,6 +307,11 @@ impl AppInputMethod {
                     Err(e) => log::warn!("Input method: updating the installed copy failed: {e}"),
                 }
                 self.leave_leftover_selection();
+                if let Some(id) = self.id() {
+                    if self.added() {
+                        self.renew_app_caches(id);
+                    }
+                }
                 log::info!("Input method: ready ({:?})", self.status());
             });
         match spawned {
@@ -309,18 +373,24 @@ impl InputMethod for AppInputMethod {
     }
 
     fn begin(&self) {
-        // Counted whatever happens below: its `end` comes all the same.
-        let mut holds = self.holds();
-        holds.count += 1;
-        log::debug!("Input method: {} operation(s) hold its source", holds.count);
-        let Some(id) = self.id() else {
-            return;
+        let added = {
+            // Counted whatever happens below: its `end` comes all the same.
+            let mut holds = self.holds();
+            holds.count += 1;
+            log::debug!("Input method: {} operation(s) hold its source", holds.count);
+            match self.id() {
+                Some(id) if self.added() => {
+                    // Errors are logged; inserting tries again and falls back.
+                    let _ = self.select_ours(&mut holds, id);
+                    Some(id)
+                }
+                _ => None,
+            }
         };
-        if !self.added() {
-            return;
+        // The user may have added the source while DanyWhere runs.
+        if let Some(id) = added {
+            self.renew_app_caches(id);
         }
-        // Errors are logged; inserting tries again and falls back.
-        let _ = self.select_ours(&mut holds, id);
     }
 
     fn insert(&self, text: &str) -> Result<Inserted, InsertFailure> {
@@ -376,10 +446,24 @@ impl InputMethod for AppInputMethod {
                     waiting.elapsed().as_millis()
                 );
                 let went_back = self.sources.reconnect_focused_field();
+                let own_field = || {
+                    self.link.active_client().as_deref()
+                        == self.bundled.as_ref().map(|bundled| bundled.app_id.as_str())
+                };
                 if self
                     .link
                     .wait_active(wait.saturating_sub(waiting.elapsed()))
+                    && own_field()
                 {
+                    // While DanyWhere held the activation, its own open
+                    // window reported its focused field; the text is for the
+                    // app in front (2026-11-29, four dictations landed in
+                    // NoAX's window instead of TextEdit).
+                    log::info!(
+                        "Input method: only DanyWhere's own window reported a text field during the activation round; not inserting there"
+                    );
+                    return Err(InsertFailure::NoClient);
+                } else if self.link.active_client().is_some() {
                     log::info!(
                         "Input method: {} reported its text field after the activation went round ({} ms)",
                         self.link
@@ -479,16 +563,56 @@ impl InputMethod for AppInputMethod {
         self.host.forget_settings_cache();
         self.host.open_settings()
     }
+
+    fn restart_needed(&self, bundle_id: &str) -> bool {
+        let Some(id) = self.id() else {
+            return false;
+        };
+        if !self.added() {
+            return false;
+        }
+        let Some(root) = self.host.user_cache_dir() else {
+            return false;
+        };
+        let mut caches = self.app_caches();
+        if app_caches::state(&root, bundle_id, id) == CacheState::Lacks {
+            // Written before the source was added, and still there: gone
+            // now, so the restart builds a new one.
+            if !app_caches::remove_stale_of(&root, bundle_id, id) {
+                log::warn!("Input method: {bundle_id}'s input source cache lacks its source and wasn't removed");
+                return false;
+            }
+            log::info!(
+                "Input method: removed {bundle_id}'s input source cache, which lacked its source"
+            );
+            caches
+                .removed
+                .insert(bundle_id.to_string(), SystemTime::now());
+            return true;
+        }
+        let Some(removed_at) = caches.removed.get(bundle_id).copied() else {
+            return false;
+        };
+        match self.host.launched_at(bundle_id) {
+            Some(launched) if launched < removed_at => {
+                log::info!("Input method: {bundle_id} was launched before its input source cache was removed; it needs a restart");
+                true
+            }
+            _ => false,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::input_method::app_caches::testing::{has_app_cache, write_app_cache};
     use crate::input_method::platform::install::testing::FakeHost;
     use crate::input_method::platform::paths::testing::fake_bundle;
     use crate::input_method::platform::paths::{self, find_bundled};
     use crate::input_method::platform::sources::testing::FakeSources;
     use std::fs;
+    use std::time::SystemTime;
 
     const APP: &str = "com.yaccob.danywhere";
     const OURS: &str = "com.yaccob.danywhere.inputmethod.DanyWhere";
@@ -894,6 +1018,44 @@ mod tests {
         s.im.begin();
         assert!(s.im.insert("Zweites Diktat").is_ok());
         assert_eq!(s.sources.reconnects(), 1);
+        s.im.end();
+    }
+
+    #[test]
+    fn danywhere_s_own_field_after_the_activation_went_round_gets_nothing() {
+        // The app in front gives no field (its input source cache lacks the
+        // source); while DanyWhere holds the activation for the round, its
+        // own open window reports a focused field. The text must not go
+        // there (2026-11-29, DanyWhere NoAX: four dictations landed in its
+        // own window instead of TextEdit).
+        let s = without_a_text_field();
+        s.link.state.lock().unwrap().no_client_without_field = false;
+        let link = s.link.clone();
+        s.sources.when_reconnected(move || {
+            link.state.lock().unwrap().active = Some(APP.into());
+        });
+        s.im.begin();
+        assert_eq!(
+            s.im.insert("Diktat für TextEdit"),
+            Err(InsertFailure::NoClient)
+        );
+        assert!(
+            !s.link.log().iter().any(|line| line.starts_with("insert")),
+            "nothing was sent: {:?}",
+            s.link.log()
+        );
+        s.im.end();
+    }
+
+    #[test]
+    fn danywhere_in_front_with_its_own_field_gets_the_text() {
+        // Dictating into DanyWhere's own window on purpose: its field had
+        // the input method before any round.
+        let s = ready();
+        s.link.state.lock().unwrap().active = Some(APP.into());
+        s.im.begin();
+        assert!(s.im.insert("Ein Prompt").is_ok());
+        assert_eq!(s.sources.reconnects(), 0);
         s.im.end();
     }
 
@@ -1418,6 +1580,140 @@ mod tests {
         let installed_at_once = install_then_prepare(&s);
         assert!(installed_at_once.is_some());
         assert_eq!(s.sources.current(), "com.apple.keylayout.ABC");
+    }
+
+    // --- the applications' input source caches (2026-11-29) ---
+
+    const TEXTEDIT: &str = "com.apple.TextEdit";
+    const OUTLOOK: &str = "com.microsoft.Outlook";
+    const SAFARI: &str = "com.apple.Safari";
+
+    /// `s`'s host with a cache folder of its own, in which TextEdit's and
+    /// Outlook's caches lack DanyWhere's source and Safari's lists it.
+    fn with_caches(s: &Setup) -> tempfile::TempDir {
+        let caches = tempfile::tempdir().unwrap();
+        write_app_cache(caches.path(), TEXTEDIT, &[GERMAN]);
+        write_app_cache(caches.path(), OUTLOOK, &[GERMAN, FRENCH]);
+        write_app_cache(caches.path(), SAFARI, &[GERMAN, OURS]);
+        s.host.set_cache_dir(Some(caches.path().to_path_buf()));
+        caches
+    }
+
+    fn hours(n: u64) -> Duration {
+        Duration::from_secs(n * 3600)
+    }
+
+    #[test]
+    fn at_start_the_caches_that_lack_the_source_are_removed() {
+        let s = ready();
+        let caches = with_caches(&s);
+        install_then_prepare(&s);
+        assert!(!has_app_cache(caches.path(), TEXTEDIT));
+        assert!(!has_app_cache(caches.path(), OUTLOOK));
+        assert!(has_app_cache(caches.path(), SAFARI), "it knows the source");
+    }
+
+    #[test]
+    fn no_cache_is_removed_while_the_source_isnt_added() {
+        let s = setup(true, false, true);
+        let caches = with_caches(&s);
+        install_then_prepare(&s);
+        s.im.begin();
+        s.im.end();
+        assert!(has_app_cache(caches.path(), TEXTEDIT));
+        assert!(!s.im.restart_needed(TEXTEDIT));
+        assert!(has_app_cache(caches.path(), TEXTEDIT));
+    }
+
+    #[test]
+    fn the_first_begin_after_the_source_was_added_removes_the_caches_once() {
+        // The user adds the source while DanyWhere runs.
+        let s = setup(true, false, true);
+        let caches = with_caches(&s);
+        install_then_prepare(&s);
+        assert!(has_app_cache(caches.path(), TEXTEDIT));
+        s.sources.state.lock().unwrap().added.push(OURS.into());
+
+        s.im.begin();
+        s.im.end();
+        assert!(!has_app_cache(caches.path(), TEXTEDIT));
+        assert!(!has_app_cache(caches.path(), OUTLOOK));
+        assert!(has_app_cache(caches.path(), SAFARI));
+
+        // Once per run: a cache written since stays for the next start.
+        write_app_cache(caches.path(), OUTLOOK, &[GERMAN]);
+        s.im.begin();
+        s.im.end();
+        assert!(has_app_cache(caches.path(), OUTLOOK));
+    }
+
+    #[test]
+    fn an_app_launched_before_its_cache_was_removed_needs_a_restart() {
+        let s = ready();
+        let _caches = with_caches(&s);
+        s.host.launch(TEXTEDIT, SystemTime::now() - hours(2));
+        install_then_prepare(&s);
+        assert!(s.im.restart_needed(TEXTEDIT));
+        // Asked again before the restart: still.
+        assert!(s.im.restart_needed(TEXTEDIT));
+    }
+
+    #[test]
+    fn an_app_launched_after_its_cache_was_removed_needs_no_restart() {
+        let s = ready();
+        let caches = with_caches(&s);
+        s.host.launch(TEXTEDIT, SystemTime::now() - hours(2));
+        install_then_prepare(&s);
+        // The user restarted it: it built a new cache, with the source.
+        s.host.launch(TEXTEDIT, SystemTime::now() + hours(1));
+        write_app_cache(caches.path(), TEXTEDIT, &[GERMAN, OURS]);
+        assert!(!s.im.restart_needed(TEXTEDIT));
+        // Restarted, but without a cache yet: no restart either.
+        s.host.launch(OUTLOOK, SystemTime::now() + hours(1));
+        assert!(!s.im.restart_needed(OUTLOOK));
+    }
+
+    #[test]
+    fn an_app_whose_cache_lacks_the_source_now_needs_a_restart_and_loses_the_cache() {
+        // A cache written after the start's removal, by an app launched
+        // before the source was added and its cache built then.
+        let s = ready();
+        let caches = with_caches(&s);
+        assert!(s.im.restart_needed(OUTLOOK));
+        assert!(!has_app_cache(caches.path(), OUTLOOK));
+        assert!(
+            has_app_cache(caches.path(), TEXTEDIT),
+            "only the app asked about"
+        );
+        // Until it restarts, it still needs one.
+        s.host.launch(OUTLOOK, SystemTime::now() - hours(1));
+        assert!(s.im.restart_needed(OUTLOOK));
+    }
+
+    #[test]
+    fn an_app_whose_cache_knows_the_source_or_was_never_removed_needs_no_restart() {
+        let s = ready();
+        let caches = with_caches(&s);
+        s.host.launch(SAFARI, SystemTime::now() - hours(2));
+        s.host
+            .launch("com.apple.Terminal", SystemTime::now() - hours(2));
+        assert!(!s.im.restart_needed(SAFARI));
+        assert!(has_app_cache(caches.path(), SAFARI));
+        // No cache, and DanyWhere removed none of it: not the reason.
+        assert!(!s.im.restart_needed("com.apple.Terminal"));
+    }
+
+    #[test]
+    fn without_a_launch_date_or_a_cache_folder_no_restart_is_asked_for() {
+        let s = ready();
+        let caches = with_caches(&s);
+        install_then_prepare(&s);
+        // TextEdit's cache went at the start, but its launch is unknown.
+        assert!(!s.im.restart_needed(TEXTEDIT));
+
+        let s = ready();
+        assert!(!s.im.restart_needed(TEXTEDIT), "no cache folder");
+        assert!(has_app_cache(caches.path(), SAFARI));
     }
 
     #[test]

@@ -114,3 +114,41 @@ describe("a failed post-processing's notice", () => {
     expect(text).toContain("The entry has no transcript to post-process");
   });
 });
+
+// DanyWhere: an app that was open before DanyWhere's input source became
+// usable in it ignores the source until it restarts, so the dictation waits
+// (user, 2026-11-29). The notice names the app, which comes as the detail
+// (src-tauri/src/dictation_flow/mod.rs), and says how to insert the text.
+describe("the notice of an app that needs a restart for the input source", () => {
+  test("names the app and says what inserts the text", async () => {
+    await showToast(
+      notice("RestartAppForInputMethod", "dictation", "TextEdit"),
+    );
+
+    const text = visibleText();
+    expect(text).toContain("Ready – Restart the App");
+    expect(text).toContain(
+      "TextEdit was already open when DanyWhere's input source became usable in it, so it only takes text from the input source after a restart. Restart TextEdit once; this time, Paste Last Transcript inserts the text.",
+    );
+    // The name shows in the explanation only (twice), not again as the
+    // detail, wherever the notice shows.
+    const shown = text.split("Ready – Restart the App").length - 1;
+    expect(shown).toBeGreaterThan(0);
+    expect(text.split("TextEdit").length - 1).toBe(2 * shown);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(
+      notice("RestartAppForInputMethod", "dictation", "TextEdit"),
+    );
+
+    const text = visibleText();
+    expect(text).toContain("Bereit – App neu starten");
+    expect(text).toContain(
+      "TextEdit war schon offen, als die Eingabequelle von DanyWhere dort nutzbar wurde, und nimmt Text von ihr erst nach einem Neustart an. Starte TextEdit einmal neu; diesmal fügt „Letzte Transkription einfügen“ den Text ein.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});

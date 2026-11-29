@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Skopiowano – wymagany restart",
     "appMissedShortcut": "{{app}} była już otwarta, gdy DanyWhere ustawił skrót dyktowania, więc rozpozna go dopiero po ponownym uruchomieniu. Tekst jest w schowku.",
+    "restartAppForInputMethodTitle": "Gotowe – wymagany restart",
+    "restartAppForInputMethod": "{{app}} była już otwarta, gdy źródło wprowadzania DanyWhere stało się w niej dostępne, więc przyjmie z niego tekst dopiero po ponownym uruchomieniu. Uruchom {{app}} ponownie jeden raz; tym razem tekst wstawi „Wklej ostatnią transkrypcję”.",
     "outdatedPromptsTitle": "Zaktualizuj prompty",
     "outdatedPrompts": "DanyWhere wysyła teraz z każdym promptem transkrypcję i jej wyjaśnienie. Usuń z tych promptów ${output}, tagi <transcript> i każde zdanie, które je wyjaśnia: {{prompts}}. Do tego czasu prompt z ${output} jest wysyłany jak dotąd.",
     "outdatedPromptsAlone": "Dopóki aktywny jest prompt z ${output}, działa on sam, a pozostałe aktywne prompty profilu są pomijane.",

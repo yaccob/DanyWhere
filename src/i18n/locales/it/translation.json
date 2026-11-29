@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Copiato – riavvia l'app",
     "appMissedShortcut": "{{app}} era già aperta quando DanyWhere ha impostato la scorciatoia di dettatura, quindi la riconoscerà solo dopo un riavvio. Il testo è negli appunti.",
+    "restartAppForInputMethodTitle": "Pronto – riavvia l'app",
+    "restartAppForInputMethod": "{{app}} era già aperta quando la sorgente di input di DanyWhere è diventata disponibile al suo interno, quindi accetta il testo della sorgente di input solo dopo un riavvio. Riavvia {{app}} una volta; questa volta, «Incolla l'ultima trascrizione» inserisce il testo.",
     "outdatedPromptsTitle": "Aggiorna i prompt",
     "outdatedPrompts": "Ora DanyWhere invia con ogni prompt la trascrizione e una sua spiegazione. Rimuovi da questi prompt ${output}, i tag <transcript> e ogni frase che li spiega: {{prompts}}. Fino ad allora, un prompt con ${output} viene inviato come prima.",
     "outdatedPromptsAlone": "Finché è attivo un prompt con ${output}, viene eseguito da solo e gli altri prompt attivi del profilo restano esclusi.",

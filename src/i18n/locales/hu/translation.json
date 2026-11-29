@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Másolva – indítsa újra az appot",
     "appMissedShortcut": "A(z) {{app}} app már nyitva volt, amikor a DanyWhere beállította a diktálás billentyűparancsát, ezért csak újraindítás után ismeri. A szövege a vágólapon van.",
+    "restartAppForInputMethodTitle": "Kész – indítsa újra az appot",
+    "restartAppForInputMethod": "A(z) {{app}} app már nyitva volt, amikor a DanyWhere beviteli forrása használhatóvá vált benne, ezért csak újraindítás után fogad el szöveget a beviteli forrásból. Indítsa újra egyszer a(z) {{app}} appot; ezúttal az „Utolsó átirat beillesztése” szúrja be a szöveget.",
     "outdatedPromptsTitle": "Frissítse a promptokat",
     "outdatedPrompts": "A DanyWhere mostantól minden prompttal együtt elküldi az átiratot és a hozzá tartozó magyarázatot. Távolítsa el ezekből a promptokból a ${output} jelölőt, a <transcript> címkéket és minden mondatot, amely ezeket magyarázza: {{prompts}}. Addig a ${output} jelölőt tartalmazó prompt a korábbiak szerint megy ki.",
     "outdatedPromptsAlone": "Amíg egy ${output} jelölőt tartalmazó prompt aktív, egyedül fut, a profil többi aktív promptja pedig kimarad.",

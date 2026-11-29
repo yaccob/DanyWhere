@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Kopirano – znova zaženite aplikacijo",
     "appMissedShortcut": "Aplikacija {{app}} je bila odprta že pred nastavitvijo bližnjice za narekovanje, zato jo bo poznala šele po ponovnem zagonu. Vaše besedilo je v odložišču.",
+    "restartAppForInputMethodTitle": "Pripravljeno – znova zaženite",
+    "restartAppForInputMethod": "Aplikacija {{app}} je bila že odprta, ko je v njej postal na voljo vir vnosa aplikacije DanyWhere, zato bo besedilo iz vira vnosa sprejemala šele po ponovnem zagonu. Enkrat znova zaženite aplikacijo {{app}}; tokrat besedilo vstavi »Prilepi zadnji prepis«.",
     "outdatedPromptsTitle": "Pozive je treba posodobiti",
     "outdatedPrompts": "DanyWhere zdaj z vsakim pozivom pošlje tudi prepis in njegovo razlago. Iz teh pozivov odstranite ${output}, oznake <transcript> in vsak stavek, ki jih pojasnjuje: {{prompts}}. Do takrat se poziv z ${output} pošilja kot doslej.",
     "outdatedPromptsAlone": "Dokler je aktiven poziv z ${output}, se izvaja sam, drugi aktivni pozivi profila pa so izpuščeni.",

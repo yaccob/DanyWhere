@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "コピー済み – アプリを再起動",
     "appMissedShortcut": "DanyWhere が音声入力のショートカットを設定したとき {{app}} はすでに開いていたため、再起動するまでショートカットを認識しません。テキストはクリップボードにあります。",
+    "restartAppForInputMethodTitle": "準備完了 – アプリを再起動",
+    "restartAppForInputMethod": "DanyWhere の入力ソースが使えるようになったとき {{app}} はすでに開いていたため、再起動するまで入力ソースからのテキストを受け付けません。{{app}} を一度再起動してください。今回は「最後の文字起こしを貼り付け」でテキストを挿入できます。",
     "outdatedPromptsTitle": "プロンプトの更新が必要です",
     "outdatedPrompts": "DanyWhere は、すべてのプロンプトと一緒に文字起こしとその説明を送信するようになりました。次のプロンプトから ${output}、<transcript> タグ、およびそれらを説明する文を削除してください：{{prompts}}。それまでは、${output} を含むプロンプトは以前と同じように送信されます。",
     "outdatedPromptsAlone": "${output} を含むプロンプトが有効な間は、そのプロンプトが単独で実行され、プロファイルのほかの有効なプロンプトは使われません。",

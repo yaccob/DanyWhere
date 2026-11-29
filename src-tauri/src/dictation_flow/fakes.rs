@@ -114,6 +114,9 @@ pub struct Script {
     pub input_method_added: bool,
     /// What inserting through the input method gives while it is added.
     pub input_method_insert: Result<Inserted, InsertFailure>,
+    /// The application in front, by name, which DanyWhere's input method
+    /// can insert into only after it restarts once.
+    pub app_to_restart: Option<String>,
     /// DanyWhere: what cutting the recording for a spoken instruction gives
     /// (the text section); `None`: nothing to cut.
     pub split: Option<Recording>,
@@ -179,6 +182,7 @@ impl Default for Script {
             clipboard: Ok(()),
             input_method_added: false,
             input_method_insert: inserted(),
+            app_to_restart: None,
             split: None,
             text_language: None,
             hold_text_section: None,
@@ -275,6 +279,8 @@ pub struct Fake {
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
+    /// [`FakePorts::restart_asks`].
+    restart_asks: AtomicUsize,
     /// One message per finished dictation ([`FakePorts::wait_finished`]).
     finished: (
         Mutex<std::sync::mpsc::Sender<()>>,
@@ -313,6 +319,7 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
+            restart_asks: AtomicUsize::new(0),
             finished: {
                 let (tx, rx) = std::sync::mpsc::channel();
                 (Mutex::new(tx), Mutex::new(rx))
@@ -327,6 +334,13 @@ impl FakePorts {
     /// compare as a whole.
     pub fn texts_inserted(&self) -> usize {
         self.0.texts_inserted.load(Ordering::SeqCst)
+    }
+
+    /// How often the flow asked whether the application in front needs a
+    /// restart for the input method (`app_to_restart_for_input_method`);
+    /// kept apart from the events, which tests compare as a whole.
+    pub fn restart_asks(&self) -> usize {
+        self.0.restart_asks.load(Ordering::SeqCst)
     }
 
     /// Everything that happened so far, in order; and forgets it.
@@ -676,6 +690,11 @@ impl Deliver for FakePorts {
         } else {
             Err("Enigo state not initialized".to_string())
         }
+    }
+
+    fn app_to_restart_for_input_method(&self) -> Option<String> {
+        self.0.restart_asks.fetch_add(1, Ordering::SeqCst);
+        self.script().app_to_restart.clone()
     }
 }
 

@@ -14,6 +14,7 @@
 //! carry no input method, [`NotAvailable`] answers: never added, so rule 1
 //! never applies and everything stays as before.
 
+pub mod app_caches;
 #[cfg(target_os = "macos")]
 pub mod platform;
 
@@ -111,6 +112,27 @@ pub trait InputMethod: Send + Sync {
     /// Installs or updates the copy in `~/Library/Input Methods`, registers
     /// it and opens System Settings where the user adds the source.
     fn set_up(&self) -> Result<(), String>;
+
+    /// Whether the application `bundle_id` ignores the DanyWhere source
+    /// until it restarts (`app_caches`): its input source cache lacks the
+    /// source (removed now, so it builds a new one at its next start), or
+    /// DanyWhere removed its cache in this run after it was launched. Asked
+    /// when inserting into it failed for want of a link or a text field.
+    fn restart_needed(&self, bundle_id: &str) -> bool {
+        let _ = bundle_id;
+        false
+    }
+}
+
+/// The name of `front`, the application in front as `(bundle id, name)`
+/// (`window_capture::frontmost_app`), if `input_method` can insert into it
+/// only after it restarts once ([`InputMethod::restart_needed`]).
+pub fn app_to_restart(
+    input_method: &dyn InputMethod,
+    front: Option<(String, String)>,
+) -> Option<String> {
+    let (bundle_id, name) = front?;
+    input_method.restart_needed(&bundle_id).then_some(name)
 }
 
 /// The answer without an input method: never added.
@@ -189,6 +211,8 @@ pub mod testing {
         added: AtomicBool,
         insert: Mutex<Result<Inserted, InsertFailure>>,
         record: Box<dyn Fn(ImCall) + Send + Sync>,
+        /// The bundle ids [`InputMethod::restart_needed`] says yes to.
+        restart_needed: Mutex<Vec<String>>,
     }
 
     impl FakeInputMethod {
@@ -203,7 +227,15 @@ pub mod testing {
                 added: AtomicBool::new(added),
                 insert: Mutex::new(insert),
                 record: Box::new(record),
+                restart_needed: Mutex::new(Vec::new()),
             }
+        }
+
+        /// From now on the applications `bundle_ids` need a restart before
+        /// the input method can insert into them.
+        pub fn set_restart_needed(&self, bundle_ids: &[&str]) {
+            *self.restart_needed.lock().unwrap() =
+                bundle_ids.iter().map(|id| id.to_string()).collect();
         }
 
         /// From now on the source answers as `added` (e.g. `false` as when
@@ -257,5 +289,44 @@ pub mod testing {
         fn set_up(&self) -> Result<(), String> {
             Err("A fake input method sets nothing up".into())
         }
+
+        fn restart_needed(&self, bundle_id: &str) -> bool {
+            self.restart_needed
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|id| id == bundle_id)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testing::{inserted, FakeInputMethod};
+    use super::{app_to_restart, InputMethod, NotAvailable};
+
+    fn textedit() -> Option<(String, String)> {
+        Some(("com.apple.TextEdit".to_string(), "TextEdit".to_string()))
+    }
+
+    #[test]
+    fn the_app_in_front_is_named_when_it_needs_a_restart() {
+        let input_method = FakeInputMethod::new(true, inserted(), |_| {});
+        input_method.set_restart_needed(&["com.apple.TextEdit"]);
+        assert_eq!(
+            app_to_restart(&input_method, textedit()),
+            Some("TextEdit".to_string())
+        );
+    }
+
+    #[test]
+    fn no_app_is_named_when_none_is_in_front_or_it_needs_no_restart() {
+        let input_method = FakeInputMethod::new(true, inserted(), |_| {});
+        input_method.set_restart_needed(&["com.apple.Safari"]);
+        assert_eq!(app_to_restart(&input_method, textedit()), None);
+        assert_eq!(app_to_restart(&input_method, None), None);
+        // Without an input method nothing ever needs a restart.
+        assert!(!NotAvailable.restart_needed("com.apple.TextEdit"));
+        assert_eq!(app_to_restart(&NotAvailable, textedit()), None);
     }
 }

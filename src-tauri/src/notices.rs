@@ -73,6 +73,11 @@ pub enum NoticeCode {
     /// which "Paste Last Transcript" and "Copy Last Transcript" reach
     /// (`dictation_flow`). Detail: the raw error.
     InstructionTranscriptionFailed,
+    /// DanyWhere: the app in front was open before DanyWhere's input source
+    /// became usable in it (its input source cache lacked the source), so
+    /// the input method couldn't insert; the text waits for Paste Last
+    /// Transcript (`input_method::app_caches`). Detail: the app's name.
+    RestartAppForInputMethod,
 }
 
 impl NoticeCode {
@@ -94,7 +99,8 @@ impl NoticeCode {
             | Self::FilePostProcessFailed
             | Self::AppMissedShortcut
             | Self::OutdatedPrompts
-            | Self::PostProcessEffortRefused => NoticeLevel::Warning,
+            | Self::PostProcessEffortRefused
+            | Self::RestartAppForInputMethod => NoticeLevel::Warning,
         }
     }
 
@@ -118,6 +124,7 @@ impl NoticeCode {
             Self::OutdatedPrompts => &strings.outdated_prompts_title,
             Self::PostProcessEffortRefused => &strings.post_process_effort_refused_title,
             Self::InstructionTranscriptionFailed => &strings.instruction_transcription_failed_title,
+            Self::RestartAppForInputMethod => &strings.restart_app_for_input_method_title,
         }
     }
 }
@@ -305,6 +312,16 @@ mod tests {
 
     fn dictation(code: NoticeCode) -> Notice {
         Notice::new(code, NoticeSource::Dictation)
+    }
+
+    #[test]
+    fn an_app_to_restart_for_the_input_method_is_a_warning() {
+        // The text came: it waits for Paste Last Transcript instead of
+        // being inserted.
+        assert_eq!(
+            dictation(NoticeCode::RestartAppForInputMethod).level,
+            NoticeLevel::Warning
+        );
     }
 
     #[test]

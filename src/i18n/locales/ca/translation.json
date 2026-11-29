@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Copiat – reinicia l'app",
     "appMissedShortcut": "{{app}} ja estava obert quan DanyWhere va configurar la drecera de dictat, així que només la reconeixerà després de reiniciar-lo. El text és al porta-retalls.",
+    "restartAppForInputMethodTitle": "A punt – reinicia l'app",
+    "restartAppForInputMethod": "{{app}} ja estava obert quan la font d'entrada del DanyWhere s'hi va poder fer servir, així que només n'accepta text després de reiniciar-lo. Reinicia {{app}} un cop; aquesta vegada, «Enganxa l'última transcripció» insereix el text.",
     "outdatedPromptsTitle": "Actualitzeu les indicacions",
     "outdatedPrompts": "Ara DanyWhere envia amb cada indicació la transcripció i una explicació sobre ella. Elimineu d'aquestes indicacions ${output}, les etiquetes <transcript> i qualsevol frase que les expliqui: {{prompts}}. Fins aleshores, una indicació amb ${output} s'envia com abans.",
     "outdatedPromptsAlone": "Mentre una indicació amb ${output} és activa, s'executa sola i les altres indicacions actives del perfil queden fora.",
