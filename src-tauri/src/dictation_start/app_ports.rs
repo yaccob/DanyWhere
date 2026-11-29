@@ -120,6 +120,15 @@ impl StartSession for AppStart {
         crate::window_capture::prime_title_query(&self.app);
     }
 
+    fn read_selection(&self, settings: &AppSettings, sends: bool) {
+        crate::selected_text::begin_read(
+            &self.app,
+            settings,
+            crate::actions::current_recording_session(),
+            sends,
+        );
+    }
+
     fn register_cancel_shortcut(&self) {
         // Dynamically registered in a separate task to avoid deadlock.
         crate::shortcut::register_cancel_shortcut(&self.app);

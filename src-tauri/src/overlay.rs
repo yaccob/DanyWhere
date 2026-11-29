@@ -969,6 +969,29 @@ pub fn set_dictation_instruction(
     }
 }
 
+/// DanyWhere: the text selected when the dictation in progress started
+/// (`selected_text`), as the overlay shows it next to its speech bubble.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DictationSelection {
+    /// Its length in characters, before it was cut.
+    pub chars: usize,
+    /// It was cut to `selected_text::CHAR_LIMIT` characters.
+    pub truncated: bool,
+}
+
+/// DanyWhere: shows the selection read for the dictation in progress;
+/// `None` shows none. Reset at the start of every dictation
+/// (`send_context::begin_dictation`), sent once the selection is read.
+pub fn set_dictation_selection(app_handle: &AppHandle, selection: Option<DictationSelection>) {
+    if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
+        return;
+    }
+    if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
+        let _ = overlay_window.emit("overlay-dictation-selection", selection);
+    }
+}
+
 /// Shows `state` for `duration`, then hides the overlay unless something else
 /// has shown it in the meantime.
 fn show_timed_state(app_handle: &AppHandle, state: &'static str, duration: std::time::Duration) {

@@ -676,6 +676,10 @@ pub struct ProcessedTranscription {
     /// DanyWhere: the earlier entries sent along as context
     /// (`dictation_context`).
     pub context_entry_ids: Vec<i64>,
+    /// DanyWhere: the selected text went along, and what for
+    /// (`selected_text`); `None`: it didn't, or there was none.
+    #[allow(dead_code)] // read once the flow takes the selection along
+    pub selection_sent: Option<crate::selected_text::SelectionUse>,
 }
 
 /// DanyWhere: the transcription after post-processing with the settings of
@@ -831,6 +835,7 @@ pub(crate) async fn process_transcription_with_settings(
                         .filter(|model| !model.trim().is_empty())
                         .cloned(),
                     instruction: spoken_instruction.map(str::to_string),
+                    selection: None,
                 };
             }
         }
@@ -845,6 +850,7 @@ pub(crate) async fn process_transcription_with_settings(
         post_process_failure,
         post_process_effort_refused_by,
         context_entry_ids,
+        selection_sent: None,
     }
 }
 
@@ -1223,6 +1229,7 @@ mod tests {
             system: "SYSTEM-MARKER".to_string(),
             legacy: "LEGACY-MARKER".to_string(),
             entry_ids: vec![1],
+            selection: None,
         }
     }
 
@@ -2888,6 +2895,7 @@ mod tests {
                     system,
                     legacy,
                     entry_ids: Vec::new(),
+                    selection: None,
                 }
             });
             let instruction = case["instruction"].as_str();

@@ -1071,6 +1071,7 @@ mod tests {
             profile: None,
             provider: None,
             instruction: None,
+            selection: None,
         });
         let edited = entry_with_hint(vec![edited]);
         assert!(post_process_input(&edited, None).unwrap().1.is_empty());

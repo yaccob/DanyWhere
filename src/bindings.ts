@@ -2492,6 +2492,26 @@ append_text: string;
  */
 send_context: boolean }
 /**
+ * A selection as History keeps it with its entry, when it went along.
+ */
+export type EntrySelection = { 
+/**
+ * The text as sent, at most [`CHAR_LIMIT`] characters.
+ */
+text: string; 
+/**
+ * Its length in characters before it was cut.
+ */
+chars: number; truncated: boolean; 
+/**
+ * The application it was selected in.
+ */
+app_name: string | null; 
+/**
+ * When it left the computer (Unix seconds); `None` while it hasn't.
+ */
+sent_at: number | null }
+/**
  * What a History entry knows about its window and its context.
  */
 export type EntryWindowContext = { window_app_id: string | null; window_app_name: string | null; window_title: string | null; 
@@ -2604,7 +2624,14 @@ spoken_instruction?: string | null;
  * instruction's audio, for playing it and transcribing it again; `None`
  * without one, or once the storage limit removed it with the recording.
  */
-spoken_instruction_file?: string | null }
+spoken_instruction_file?: string | null; 
+/**
+ * DanyWhere: the text selected when it was dictated, when it went
+ * along to post-processing (`selected_text`); `None` without one. Like
+ * the spoken instruction it belongs to the entry: never searched,
+ * copied or pasted.
+ */
+selection?: EntrySelection | null }
 /**
  * What History is searched for. An empty field asks for nothing.
  */
@@ -3411,6 +3438,19 @@ uncovered_bindings: string[];
  */
 recorder_blocked: boolean }
 /**
+ * What a post-processing does with the selection.
+ */
+export type SelectionUse = 
+/**
+ * It goes along as context for the dictation.
+ */
+"context" | 
+/**
+ * It is the text to work on: the dictation is a spoken instruction
+ * alone, and the result replaces the selection.
+ */
+"rework"
+/**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */
 export type SetupAnswers = { texts_may_go: TextsMayGo | null; subscription: Subscription | null; next_step: NextStep | null }
@@ -3788,7 +3828,13 @@ provider?: string | null;
  * one spoken for the dictation ([`Self::spoken_instruction`]) or one
  * typed in History; `None` without one, or before it was recorded.
  */
-instruction?: string | null }
+instruction?: string | null; 
+/**
+ * DanyWhere: for an AI step, the selected text it ran with, and what
+ * for (`selected_text`); `None` without one, or before it was
+ * recorded. Left out of the column when `None`.
+ */
+selection?: SelectionUse | null }
 /**
  * What the settings show about window titles on this computer.
  */

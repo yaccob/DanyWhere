@@ -1,0 +1,715 @@
+//! DanyWhere: the text selected in the application in front when a
+//! dictation starts, as context for its post-processing, or as the text a
+//! spoken instruction alone reworks (user, 2026-11-29; ROADMAP
+//! "Post-processing: the selected text as context", sidecar notes
+//! `2026-11-29_2235_markierung-als-kontext` and
+//! `2026-11-29_2350_markierung-als-kontext-umsetzung`).
+//!
+//! A recording starts reading the selection on a thread of its own
+//! ([`begin_read`], only when [`wanted`]); its end takes what was read
+//! ([`take`]). The selection goes along only with "Send Context" and
+//! post-processing ([`selection_use`]), and is never replaced by a text
+//! it only went along with ([`before_insert`]). This module holds the types
+//! every part shares and the decisions without the app; the reading and the
+//! cursor are the platforms' (`reader`, `macos`, `linux`), History's columns
+//! are in `history`.
+
+mod reader;
+
+#[cfg(target_os = "macos")]
+mod macos;
+
+#[cfg(target_os = "linux")]
+mod linux;
+
+pub(crate) mod history;
+
+use std::any::Any;
+use std::fmt;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use tauri::AppHandle;
+
+use crate::settings::AppSettings;
+
+/// At most this many characters of a selection go along; a longer one is
+/// cut ([`SelectedText::truncated`]).
+pub const CHAR_LIMIT: usize = 8000;
+
+/// How long the end of a recording waits for a read still under way.
+pub const TAKE_LIMIT: Duration = Duration::from_millis(1000);
+
+/// Where a selection was read from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectionSource {
+    /// The focused element's `AXSelectedText` (macOS).
+    Accessibility,
+    /// The text markers of the element or of the web area above it (macOS:
+    /// Safari, Mail, Chromium).
+    TextMarkers,
+    /// A copy with ⌘C, the clipboard put back afterwards.
+    CopyKeys,
+    /// The primary selection (Linux).
+    Primary,
+}
+
+/// A range of text in UTF-16 code units, as `AXSelectedTextRange` has it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextRange {
+    pub location: usize,
+    pub length: usize,
+}
+
+/// What a platform keeps of the element a selection was read from, to find
+/// it again when the text goes in (macOS: the retained `AXUIElementRef` and
+/// its text markers). Opaque here: the platform puts a type of its own in
+/// ([`AnchorHandle::new`]) and takes it out again ([`AnchorHandle::get`]);
+/// that type releases what it holds when the last clone goes.
+#[derive(Clone)]
+pub(crate) struct AnchorHandle(Arc<dyn Any + Send + Sync>);
+
+impl AnchorHandle {
+    pub(crate) fn new<T: Any + Send + Sync>(handle: T) -> Self {
+        Self(Arc::new(handle))
+    }
+
+    /// The platform's handle, if it is a `T`.
+    pub(crate) fn get<T: Any>(&self) -> Option<&T> {
+        self.0.downcast_ref()
+    }
+}
+
+impl fmt::Debug for AnchorHandle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AnchorHandle(..)")
+    }
+}
+
+/// Where a selection was, to tell at the end whether it is still selected.
+#[derive(Debug, Clone)]
+pub struct SelectionAnchor {
+    /// The application's process.
+    pub pid: i32,
+    /// The selected range; `None` where the application gives none (Mail,
+    /// a copy with ⌘C, Linux).
+    pub range: Option<TextRange>,
+    /// The platform's handle on the element; `None` in tests.
+    pub(crate) handle: Option<AnchorHandle>,
+}
+
+/// A selection as read when a recording started.
+#[derive(Debug, Clone)]
+pub struct SelectedText {
+    /// At most [`CHAR_LIMIT`] characters, cut at a character boundary.
+    pub text: String,
+    /// Its length in characters before it was cut (the overlay's count).
+    pub chars: usize,
+    /// It was longer than [`CHAR_LIMIT`].
+    pub truncated: bool,
+    pub source: SelectionSource,
+    /// The application it was selected in.
+    pub app_id: String,
+    pub app_name: String,
+    pub anchor: Option<SelectionAnchor>,
+}
+
+impl SelectedText {
+    /// The selection `raw` read from `source` in application `app` (id,
+    /// name), cut to [`CHAR_LIMIT`] characters; `None` when it is blank.
+    pub fn new(
+        raw: &str,
+        source: SelectionSource,
+        app: (&str, &str),
+        anchor: Option<SelectionAnchor>,
+    ) -> Option<Self> {
+        if raw.trim().is_empty() {
+            return None;
+        }
+        let chars = raw.chars().count();
+        // Cut after CHAR_LIMIT characters, never inside one.
+        let text = match raw.char_indices().nth(CHAR_LIMIT) {
+            Some((cut, _)) => raw[..cut].to_string(),
+            None => raw.to_string(),
+        };
+        Some(Self {
+            text,
+            chars,
+            truncated: chars > CHAR_LIMIT,
+            source,
+            app_id: app.0.to_string(),
+            app_name: app.1.to_string(),
+            anchor,
+        })
+    }
+
+    /// A selection `text` in TextEdit, read through Accessibility, at
+    /// `range`.
+    #[cfg(test)]
+    pub fn for_test(text: &str, range: Option<TextRange>) -> Self {
+        Self::new(
+            text,
+            SelectionSource::Accessibility,
+            ("com.apple.TextEdit", "TextEdit"),
+            Some(SelectionAnchor {
+                pid: 4242,
+                range,
+                handle: None,
+            }),
+        )
+        .expect("a test selection has text")
+    }
+}
+
+/// What a post-processing does with the selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectionUse {
+    /// It goes along as context for the dictation.
+    Context,
+    /// It is the text to work on: the dictation is a spoken instruction
+    /// alone, and the result replaces the selection.
+    Rework,
+}
+
+/// What a dictation does with a selection read at its start: nothing
+/// without "Send Context" (`sends`); with it, the selection is reworked when
+/// `transcript` is blank and a `spoken_instruction` was heard, and goes
+/// along as context otherwise.
+pub fn selection_use(
+    sends: bool,
+    transcript: &str,
+    spoken_instruction: Option<&str>,
+) -> Option<SelectionUse> {
+    if !sends {
+        return None;
+    }
+    let instruction_alone = transcript.trim().is_empty()
+        && crate::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
+    Some(if instruction_alone {
+        SelectionUse::Rework
+    } else {
+        SelectionUse::Context
+    })
+}
+
+/// Where the cursor is when the text goes in, compared with the selection
+/// read at the start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CursorAtEnd {
+    /// The selection of the start is still selected.
+    SameSelection,
+    /// Another text is selected.
+    OtherSelection,
+    /// Nothing is selected: a caret.
+    Caret,
+    /// Can't be told.
+    #[default]
+    Unknown,
+}
+
+/// What happens to the cursor before the text goes in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BeforeInsert {
+    /// Nothing: the text goes where the cursor is, replacing a selection.
+    Nothing,
+    /// The selection collapses to its end, so the text goes after it.
+    CollapseToEnd,
+}
+
+/// Whether the selection collapses before the text goes in, for a
+/// selection `used` as it was (`None`: none went along), `truncated` or
+/// not, with the cursor `at_end`. A selection that went along as context is
+/// never replaced; a reworked one is, unless the model saw only part of it.
+pub fn before_insert(
+    used: Option<SelectionUse>,
+    truncated: bool,
+    at_end: CursorAtEnd,
+) -> BeforeInsert {
+    match used {
+        // As before the selection went along: the text replaces it.
+        None => BeforeInsert::Nothing,
+        Some(SelectionUse::Context) => match at_end {
+            CursorAtEnd::SameSelection | CursorAtEnd::OtherSelection => BeforeInsert::CollapseToEnd,
+            CursorAtEnd::Caret | CursorAtEnd::Unknown => BeforeInsert::Nothing,
+        },
+        // The result replaces the selection; where the cursor moved, it
+        // goes there and the original stays.
+        Some(SelectionUse::Rework) if !truncated => BeforeInsert::Nothing,
+        Some(SelectionUse::Rework) => BeforeInsert::CollapseToEnd,
+    }
+}
+
+/// How a selection was collapsed to its end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Collapsed {
+    /// `AXSelectedTextRange` set to the range's end.
+    #[default]
+    ByRange,
+    /// The text markers set to the range's end.
+    ByTextMarkers,
+    /// The → key.
+    ByArrowKey,
+    NotPossible,
+}
+
+/// What the text's insertion needs to know of the selection that went
+/// along.
+#[derive(Debug, Clone)]
+pub struct Placement {
+    pub used: SelectionUse,
+    pub truncated: bool,
+    pub anchor: Option<SelectionAnchor>,
+}
+
+/// Whether a recording with `settings` (the dictation's,
+/// `app_profiles::dictation_settings`) reads the selection at its start:
+/// some end, hold or instruction shortcut sends context, some dictation can
+/// post-process (`app_profiles::post_processing_reachable`), and DanyWhere
+/// may read other applications (`AccessibilityState::can_read_windows`).
+pub fn wanted(settings: &AppSettings) -> bool {
+    let some_end_sends_context = settings
+        .end_keys
+        .iter()
+        .chain(&settings.hold_keys)
+        .chain(&settings.instruction_keys)
+        .any(|end| end.send_context);
+    // macOS is asked last, and only when the rest says yes.
+    some_end_sends_context
+        && crate::app_profiles::post_processing_reachable(settings)
+        && crate::accessibility::state(settings).can_read_windows()
+}
+
+/// What the slot knows of a recording's read.
+#[derive(Debug)]
+enum Read {
+    /// Under way.
+    Reading,
+    /// Done: the selection, if there was one.
+    Done(Option<SelectedText>),
+    /// The end of the recording took it, or gave up waiting for it.
+    Taken,
+}
+
+/// One read per recording, handed from the reading thread to the end of the
+/// recording (`window_capture::CaptureSlot`). Once taken, or given up on, a
+/// read is no longer waited for ([`waiting`](Self::waiting)), so a late
+/// read sends no ⌘C and its result is dropped.
+pub struct SelectionSlot {
+    state: Mutex<Option<(u64, Read)>>,
+    ready: Condvar,
+}
+
+impl SelectionSlot {
+    pub const fn new() -> Self {
+        Self {
+            state: Mutex::new(None),
+            ready: Condvar::new(),
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<(u64, Read)>> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// A read for `session` has started; replaces any older one.
+    pub fn begin(&self, session: u64) {
+        *self.lock() = Some((session, Read::Reading));
+        self.ready.notify_all();
+    }
+
+    /// The read for `session` is done; ignored when a newer one began or it
+    /// was taken already.
+    pub fn finish(&self, session: u64, selection: Option<SelectedText>) {
+        let mut state = self.lock();
+        if let Some((current, read @ Read::Reading)) = state.as_mut() {
+            if *current == session {
+                *read = Read::Done(selection);
+                self.ready.notify_all();
+            }
+        }
+    }
+
+    /// The selection read for `session`, waiting up to `wait` for a read
+    /// still under way. `None` when there was none, it took too long, or it
+    /// was taken already. Either way the read is taken: no longer waited
+    /// for.
+    pub fn take(&self, session: u64, wait: Duration) -> Option<SelectedText> {
+        let deadline = Instant::now() + wait;
+        let mut state = self.lock();
+        loop {
+            match state.as_mut() {
+                Some((current, _)) if *current != session => return None,
+                None | Some((_, Read::Taken)) => return None,
+                Some((_, read @ Read::Done(_))) => {
+                    return match std::mem::replace(read, Read::Taken) {
+                        Read::Done(selection) => selection,
+                        _ => None,
+                    };
+                }
+                Some((_, read @ Read::Reading)) => {
+                    let now = Instant::now();
+                    if now >= deadline {
+                        *read = Read::Taken;
+                        return None;
+                    }
+                    state = self
+                        .ready
+                        .wait_timeout(state, deadline - now)
+                        .unwrap_or_else(|e| e.into_inner())
+                        .0;
+                }
+            }
+        }
+    }
+
+    /// Whether the read for `session` is still waited for: checked before
+    /// every ⌘C.
+    pub fn waiting(&self, session: u64) -> bool {
+        matches!(&*self.lock(), Some((current, Read::Reading)) if *current == session)
+    }
+
+    /// Forgets any read: Escape, or a start that failed.
+    pub fn discard(&self) {
+        *self.lock() = None;
+        self.ready.notify_all();
+    }
+}
+
+static SLOT: SelectionSlot = SelectionSlot::new();
+
+// The app's side. In the contract (WP-0) these read nothing and leave the
+// cursor alone; the platform package (WP-A) fills them in.
+
+/// Starts reading the selection for the recording `session` with its
+/// `settings`, unless it isn't [`wanted`]; `sends`: the end the recording is
+/// expected to take sends context (`StartPlan::sends_context`), so a copy
+/// with ⌘C may come at once.
+pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: bool) {
+    let _ = (app, settings, session, sends);
+}
+
+/// An instruction shortcut cut the recording `session`: a copy with ⌘C put
+/// off at the start comes now, while the same application is in front.
+pub fn cut_came(session: u64) {
+    let _ = session;
+}
+
+/// Forgets the read of the recording in progress: Escape, or a start that
+/// failed, so no late ⌘C comes.
+pub fn discard() {
+    SLOT.discard();
+}
+
+/// The selection read for the recording `session`, once read; waits up to
+/// [`TAKE_LIMIT`].
+pub fn take(session: u64) -> Option<SelectedText> {
+    SLOT.take(session, TAKE_LIMIT)
+}
+
+/// Where the cursor is now, compared with the selection at `anchor`.
+pub fn cursor_at_end(anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
+    let _ = anchor;
+    CursorAtEnd::Unknown
+}
+
+/// Collapses the selection at `anchor` to its end, so the text goes after
+/// it.
+pub fn collapse_to_end(app: &AppHandle, anchor: Option<&SelectionAnchor>) -> Collapsed {
+    let _ = (app, anchor);
+    Collapsed::NotPossible
+}
+
+/// A selection as History keeps it with its entry, when it went along.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct EntrySelection {
+    /// The text as sent, at most [`CHAR_LIMIT`] characters.
+    pub text: String,
+    /// Its length in characters before it was cut.
+    pub chars: u32,
+    pub truncated: bool,
+    /// The application it was selected in.
+    pub app_name: Option<String>,
+    /// When it left the computer (Unix seconds); `None` while it hasn't.
+    pub sent_at: Option<i64>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::accessibility::testing::with_system_trusted;
+    use crate::end_keys::EndKey;
+    use crate::settings::{get_default_settings, PostProcessMode};
+
+    fn read(raw: &str) -> Option<SelectedText> {
+        SelectedText::new(
+            raw,
+            SelectionSource::Accessibility,
+            ("com.apple.TextEdit", "TextEdit"),
+            None,
+        )
+    }
+
+    // --- SelectedText::new ---
+
+    #[test]
+    fn a_selection_longer_than_the_limit_is_cut_at_a_character_boundary_and_says_so() {
+        // Two bytes a character: a cut by bytes would split one.
+        let long = "ä".repeat(CHAR_LIMIT + 1);
+        let selection = read(&long).expect("a selection");
+        assert_eq!(selection.text.chars().count(), CHAR_LIMIT);
+        assert_eq!(selection.text, "ä".repeat(CHAR_LIMIT));
+        assert_eq!(selection.chars, CHAR_LIMIT + 1);
+        assert!(selection.truncated);
+        // Exactly the limit isn't cut.
+        let exact = read(&"ä".repeat(CHAR_LIMIT)).expect("a selection");
+        assert_eq!(exact.chars, CHAR_LIMIT);
+        assert!(!exact.truncated);
+        // A short one goes as it is, with its spaces.
+        let short = read(" Hallo Welt\n").expect("a selection");
+        assert_eq!(short.text, " Hallo Welt\n");
+        assert_eq!(short.chars, 12);
+        assert!(!short.truncated);
+    }
+
+    #[test]
+    fn a_blank_selection_is_none() {
+        for blank in ["", " ", "\n\t "] {
+            assert!(read(blank).is_none(), "{blank:?}");
+        }
+    }
+
+    // --- selection_use ---
+
+    #[test]
+    fn without_send_context_the_selection_takes_no_part() {
+        assert_eq!(selection_use(false, "a dictation", None), None);
+        assert_eq!(selection_use(false, "", Some("translate it")), None);
+        assert_eq!(selection_use(false, "", None), None);
+    }
+
+    #[test]
+    fn a_dictation_with_text_uses_the_selection_as_context() {
+        assert_eq!(
+            selection_use(true, "a dictation", None),
+            Some(SelectionUse::Context)
+        );
+        assert_eq!(
+            selection_use(true, "a dictation", Some("make it formal")),
+            Some(SelectionUse::Context)
+        );
+        // Without text and without an instruction there is nothing to
+        // rework.
+        assert_eq!(selection_use(true, "", None), Some(SelectionUse::Context));
+        assert_eq!(
+            selection_use(true, "", Some("  ")),
+            Some(SelectionUse::Context)
+        );
+    }
+
+    #[test]
+    fn an_instruction_alone_reworks_the_selection() {
+        assert_eq!(
+            selection_use(true, "", Some("translate it into Polish")),
+            Some(SelectionUse::Rework)
+        );
+        assert_eq!(
+            selection_use(true, " \n", Some("translate it into Polish")),
+            Some(SelectionUse::Rework)
+        );
+    }
+
+    // --- before_insert ---
+
+    const CURSORS: [CursorAtEnd; 4] = [
+        CursorAtEnd::SameSelection,
+        CursorAtEnd::OtherSelection,
+        CursorAtEnd::Caret,
+        CursorAtEnd::Unknown,
+    ];
+
+    #[test]
+    fn before_insert_never_replaces_a_selection_sent_as_context() {
+        for truncated in [false, true] {
+            for (at_end, expected) in [
+                (CursorAtEnd::SameSelection, BeforeInsert::CollapseToEnd),
+                (CursorAtEnd::OtherSelection, BeforeInsert::CollapseToEnd),
+                (CursorAtEnd::Caret, BeforeInsert::Nothing),
+                (CursorAtEnd::Unknown, BeforeInsert::Nothing),
+            ] {
+                assert_eq!(
+                    before_insert(Some(SelectionUse::Context), truncated, at_end),
+                    expected,
+                    "{at_end:?}, truncated {truncated}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_reworked_selection_is_replaced_unless_it_was_cut() {
+        for at_end in CURSORS {
+            assert_eq!(
+                before_insert(Some(SelectionUse::Rework), false, at_end),
+                BeforeInsert::Nothing,
+                "{at_end:?}"
+            );
+            // The model saw only part of it.
+            assert_eq!(
+                before_insert(Some(SelectionUse::Rework), true, at_end),
+                BeforeInsert::CollapseToEnd,
+                "{at_end:?}, cut"
+            );
+        }
+    }
+
+    #[test]
+    fn an_end_without_context_leaves_the_cursor_alone() {
+        for truncated in [false, true] {
+            for at_end in CURSORS {
+                assert_eq!(
+                    before_insert(None, truncated, at_end),
+                    BeforeInsert::Nothing,
+                    "{at_end:?}, truncated {truncated}"
+                );
+            }
+        }
+    }
+
+    // --- SelectionSlot ---
+
+    fn text_of(selection: Option<SelectedText>) -> Option<String> {
+        selection.map(|selection| selection.text)
+    }
+
+    #[test]
+    fn the_slot_hands_a_read_to_its_own_session_only() {
+        let slot = SelectionSlot::new();
+        slot.begin(1);
+        slot.begin(2);
+        // The older session's read comes late: it doesn't count.
+        slot.finish(1, read("old"));
+        assert!(!slot.waiting(1));
+        assert!(slot.waiting(2));
+        slot.finish(2, read("new"));
+        assert_eq!(text_of(slot.take(1, Duration::ZERO)), None);
+        assert_eq!(text_of(slot.take(2, Duration::ZERO)), Some("new".into()));
+        // Taken once.
+        assert_eq!(text_of(slot.take(2, Duration::ZERO)), None);
+    }
+
+    #[test]
+    fn taking_waits_for_a_read_under_way() {
+        let slot = Arc::new(SelectionSlot::new());
+        slot.begin(3);
+        let writer = Arc::clone(&slot);
+        let handle = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(50));
+            writer.finish(3, read("later"));
+        });
+        assert_eq!(
+            text_of(slot.take(3, Duration::from_secs(2))),
+            Some("later".into())
+        );
+        handle.join().unwrap();
+    }
+
+    #[test]
+    fn a_read_that_never_began_is_none_at_once() {
+        let slot = SelectionSlot::new();
+        let started = Instant::now();
+        assert!(slot.take(5, Duration::from_secs(5)).is_none());
+        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(!slot.waiting(5));
+    }
+
+    #[test]
+    fn a_taken_read_is_no_longer_waiting() {
+        // Given up on: the end didn't wait longer.
+        let slot = SelectionSlot::new();
+        slot.begin(4);
+        assert!(slot.waiting(4));
+        assert!(slot.take(4, Duration::ZERO).is_none());
+        assert!(!slot.waiting(4), "no ⌘C after the end gave up");
+        // Its late result is dropped.
+        slot.finish(4, read("too late"));
+        assert!(slot.take(4, Duration::ZERO).is_none());
+        // Taken: done.
+        slot.begin(6);
+        slot.finish(6, read("in time"));
+        assert!(!slot.waiting(6), "done is not waiting");
+        assert_eq!(
+            text_of(slot.take(6, Duration::ZERO)),
+            Some("in time".into())
+        );
+        assert!(!slot.waiting(6));
+        // Discarded.
+        slot.begin(7);
+        slot.discard();
+        assert!(!slot.waiting(7));
+        slot.finish(7, read("cancelled"));
+        assert!(slot.take(7, Duration::ZERO).is_none());
+    }
+
+    // --- wanted ---
+
+    fn end(id: &str, send_context: bool) -> EndKey {
+        EndKey {
+            id: id.to_string(),
+            name: String::new(),
+            shortcut: "f13".to_string(),
+            append_text: String::new(),
+            send_context,
+        }
+    }
+
+    /// Default settings that post-process with an instruction shortcut,
+    /// with Accessibility, where no end sends context.
+    fn without_context() -> AppSettings {
+        let mut settings = get_default_settings();
+        settings.post_process_mode = PostProcessMode::WithInstructionKey;
+        settings.accessibility_skipped = false;
+        settings.end_keys = vec![end("end", false)];
+        settings.hold_keys = vec![end("hold", false)];
+        settings.instruction_keys = vec![end("instruction", false)];
+        settings
+    }
+
+    #[test]
+    fn the_selection_is_read_only_with_accessibility_post_processing_and_an_end_that_sends_context()
+    {
+        with_system_trusted(true, || {
+            assert!(!wanted(&without_context()), "no end sends context");
+            // Any of the three lists' entries.
+            let lists: [fn(&mut AppSettings) -> &mut Vec<EndKey>; 3] = [
+                |settings| &mut settings.end_keys,
+                |settings| &mut settings.hold_keys,
+                |settings| &mut settings.instruction_keys,
+            ];
+            for (index, list) in lists.into_iter().enumerate() {
+                let mut settings = without_context();
+                list(&mut settings).push(end("talking", true));
+                assert!(wanted(&settings), "list {index}");
+            }
+            let mut sending = without_context();
+            sending.instruction_keys = vec![end("instruction", true)];
+            // Without post-processing.
+            let mut never = sending.clone();
+            never.post_process_mode = PostProcessMode::Never;
+            assert!(!wanted(&never), "never post-processes");
+            // Without Accessibility, as the user chose it.
+            let mut skipped = sending.clone();
+            skipped.accessibility_skipped = true;
+            assert!(!wanted(&skipped), "continued without Accessibility");
+        });
+        // macOS doesn't grant it.
+        with_system_trusted(false, || {
+            let mut sending = without_context();
+            sending.instruction_keys = vec![end("instruction", true)];
+            assert!(!wanted(&sending), "not trusted");
+        });
+    }
+}
