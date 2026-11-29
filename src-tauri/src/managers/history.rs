@@ -2134,10 +2134,10 @@ mod tests {
         let current = open.save("b.opus", "current");
         open.take_announced();
 
-        let window = crate::dictation_context::CapturedWindow {
+        let window = crate::dictation_context::CapturedApp {
             app_id: "com.apple.TextEdit".into(),
             app_name: "TextEdit".into(),
-            title: "Notes".into(),
+            title: Some("Notes".into()),
         };
         open.history
             .record_entry_context(current.id, Some(&window), &[], Some(&[earlier.id]))

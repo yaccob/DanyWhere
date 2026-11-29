@@ -213,14 +213,17 @@ const joinRanges = (ranges: [number, number][]): [number, number][] => {
 /** Where `matcher` matches in the window line under an entry ("App –
  * Title", `windowLabel`): as the backend matches the window, in the app, in
  * the title and in the whole line, so `^Inbox` marks the title and `^Mail$`
- * the app. Empty when the entry shows no window line. */
+ * the app; a line with only the app as a whole. Empty when the entry shows
+ * no window line. */
 export const windowLineRanges = (
   context: EntryWindowContext | null | undefined,
   matcher: TextMatcher | null,
 ): [number, number][] => {
   const label = windowLabel(context);
+  if (!matcher || !label) return [];
   const title = context?.window_title?.trim();
-  if (!matcher || !label || !title) return [];
+  // Only the app: its window had no title of its own.
+  if (!title) return joinRanges(matchRanges(label, matcher));
   const titleStart = label.length - title.length;
   const ranges: [number, number][] = matchRanges(title, matcher).map(
     ([start, end]) => [start + titleStart, end + titleStart],

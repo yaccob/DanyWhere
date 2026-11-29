@@ -924,11 +924,11 @@ fn a_failed_instruction_without_a_text_leaves_nothing_to_paste() {
 fn the_instruction_never_goes_along_as_context_of_a_later_dictation() {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED), ("200 OK", POLISHED)]);
     let window = Script {
-        window: Some(notes_window()),
+        window: Some(notes_window().into()),
         ..Script::default()
     };
     let ports = FakePorts::new(Script {
-        window: Some(notes_window()),
+        window: Some(notes_window().into()),
         ..script(tone(SAMPLES), tone(SAID), POLISH)
     });
     let slot = slot();

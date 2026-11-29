@@ -14,6 +14,7 @@ import { Highlighted } from "../history/HistorySearchBar";
 import {
   firstWords,
   windowFilterOf,
+  windowLabel,
   type WindowFilter,
 } from "./dictationContext";
 
@@ -24,17 +25,34 @@ const PREVIEW_WORDS = 8;
 export type ShowWindow = (filter: WindowFilter, focusId?: number) => void;
 
 /** The window an entry was dictated in, on a line of its own so a long
- * title stays readable; a click shows only that window's entries. Where the
- * search's window field (`highlight`) matches is highlighted. */
+ * title stays readable; a click shows only that window's entries. A window
+ * without a title of its own (Signal, WhatsApp) shows only its app and can't
+ * be clicked: context goes by the title, and without one DanyWhere can't
+ * tell the app's windows apart. Where the search's window field
+ * (`highlight`) matches is highlighted. */
 export const EntryWindowLine: React.FC<{
   entry: HistoryEntry;
   onShowWindow: ShowWindow;
   highlight?: TextMatcher | null;
 }> = ({ entry, onShowWindow, highlight = null }) => {
   const { t } = useTranslation();
-  const filter = windowFilterOf(entry.window_context);
-  if (!filter) return null;
+  const label = windowLabel(entry.window_context);
+  if (!label) return null;
   const ranges = windowLineRanges(entry.window_context, highlight);
+  const filter = windowFilterOf(entry.window_context);
+  if (!filter) {
+    return (
+      <span
+        title={label}
+        className="flex items-start gap-1 w-full text-start text-xs text-ink-3"
+      >
+        <AppWindow width={12} height={12} className="shrink-0 mt-0.5" />
+        <span className="line-clamp-2 break-words">
+          <Highlighted text={label} ranges={ranges} />
+        </span>
+      </span>
+    );
+  }
   return (
     <button
       type="button"

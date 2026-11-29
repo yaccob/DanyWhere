@@ -683,6 +683,15 @@ Next steps:
 
 - About page: "DanyWhere is based on Handy" with a link.
 
+### An independent project, no longer a fork of Handy
+
+**Idea (user, 2026-11-29; to be discussed):** DanyWhere keeps moving away from Handy, so it should become a project of its own rather than a fork. On GitHub it already is one (this repository was pushed, not forked). Legally nothing changes: Handy's code stays under MIT, so `LICENSE` keeps CJ Pais' copyright line and the history stays. What is left are the ties in builds, docs and names (sidecar note `qa/2026-11-29_2045_abkopplung-von-handy.md`):
+
+- **Licence notices in the packages (a gap today):** the app, the installers and the Linux packages ship neither `LICENSE` nor the notices of the dependencies (Rust crates, npm packages, llama.cpp); the MIT licence asks for them in every copy.
+- **Docs and templates** that send people to Handy: README, `BUILD.md`, `CONTRIBUTING.md`, issue and pull request templates, `CONTRIBUTING_TRANSLATIONS.md`, `AGENTS.md`, the Nix files, the "upstream candidate" marks here, the Secure Input link to handy.computer. The note on where DanyWhere came from stays.
+- **Builds:** the git dependencies `cjpais/hf-hub` (a branch) and `cjpais/tao` move to forks of DanyWhere's own; the legacy `blob.handy.computer` model entries go.
+- **Internal names, in part:** the log file, `HANDY_*` variables (old names still read), "DanyWhere" in the locale files instead of the substitution at load time.
+
 ## Distribution
 
 Done: macOS releases for Apple silicon, signed with a Developer ID and notarized, with signed updater artifacts and `latest.json` in this repository's releases. The repository and DanyWhere 0.1.0 are public (2026-11-05), after a trademark pre-check of the name; Homebrew installs it from the tap `yaccob/tap`.

@@ -18,7 +18,7 @@ use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
 use crate::append_text::AppendKey;
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::DictationEnd;
-use crate::dictation_context::{CapturedWindow, ContextQuery, WordReplacement};
+use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::input_method::testing::{inserted, FakeInputMethod, ImCall};
 use crate::input_method::{InputMethod, InsertFailure, Inserted};
@@ -82,7 +82,7 @@ pub struct Script {
     /// No newer dictation has started.
     pub owns_ui: bool,
     /// The window the dictation ends in.
-    pub window: Option<CapturedWindow>,
+    pub window: Option<CapturedApp>,
     /// "Copy Last Transcript" was pressed during the dictation.
     pub copy_requested: bool,
     /// A service call waits for the text.
@@ -738,7 +738,7 @@ impl Session for FakePorts {
         self.record(Event::BeginWindowCapture);
     }
 
-    fn take_window(&self) -> Option<CapturedWindow> {
+    fn take_window(&self) -> Option<CapturedApp> {
         self.script().window.clone()
     }
 
