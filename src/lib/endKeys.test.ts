@@ -282,13 +282,15 @@ cases.push([
       const text = tr("settings.endKeys.description");
       assert.ok(!/post-processed\b|nachbearbeitet wird/.test(text), text);
     }
+    // The text selected at the start goes along with the same switch
+    // (user, 2026-11-29).
     assert.equal(
       t("settings.endKeys.sendContextHint"),
-      "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
     );
     assert.equal(
       tDe("settings.endKeys.sendContextHint"),
-      "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "Frühere Diktate aus demselben Fenster und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
     );
   },
 ]);

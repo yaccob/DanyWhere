@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { platform } from "@tauri-apps/plugin-os";
 import type { NoticeCode } from "@/bindings";
 import {
+  dictationFailureExplanation,
   isPostProcessFailureDetail,
   postProcessFailureAction,
   postProcessFailureTitle,
@@ -72,8 +73,7 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   PostProcessFailed: {
     title: "errors.postProcessFailedTitle",
     titleFor: postProcessFailureTitle,
-    explanation: (t, detail) =>
-      withPostProcessFailureReason(t, t("errors.postProcessFailed"), detail),
+    explanation: dictationFailureExplanation,
     detailInExplanation: isPostProcessFailureDetail,
     action: postProcessAction,
   },
