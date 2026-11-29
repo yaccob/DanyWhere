@@ -41,6 +41,7 @@ mod languages;
 mod license_notices;
 mod llm_client;
 mod local_llm;
+mod log_file;
 // DanyWhere: the Responses API for ChatGPT's plan (`llm_client` sends the
 // provider format `Responses` there).
 mod llm_responses;
@@ -1055,6 +1056,9 @@ pub fn run(cli_args: CliArgs) {
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
         .plugin(tauri_plugin_dialog::init())
+        // DanyWhere: renames an old handy.log before the log plugin opens
+        // the file (`log_file`).
+        .plugin(log_file::adopt_legacy_log_plugin())
         .plugin(
             LogBuilder::new()
                 .level(log::LevelFilter::Trace) // Set to most verbose level globally
@@ -1079,11 +1083,11 @@ pub fn run(cli_args: CliArgs) {
                     Target::new(if let Some(data_dir) = portable::data_dir() {
                         TargetKind::Folder {
                             path: data_dir.join("logs"),
-                            file_name: Some("handy".into()),
+                            file_name: Some(log_file::LOG_FILE_NAME.into()),
                         }
                     } else {
                         TargetKind::LogDir {
-                            file_name: Some("handy".into()),
+                            file_name: Some(log_file::LOG_FILE_NAME.into()),
                         }
                     })
                     .filter(|metadata| {
@@ -1174,6 +1178,7 @@ pub fn run(cli_args: CliArgs) {
                 utils::gamescope_wsi_disabled_by_handy(),
             );
             system_languages::log_system_languages();
+            log_file::log_adoption();
 
             specta_builder.mount_events(app);
 
