@@ -6,7 +6,8 @@
 // profile in use, the active ones checked; choosing one post-processes the
 // version shown with that prompt alone, the result on top as well. For an
 // entry with a spoken instruction (strand Z1), a click runs with it, as the
-// dictation did, and the menu's first item runs without it.
+// dictation did, and the menu has an item that runs without it. Its first
+// item opens a field for an instruction of one's own (user, 2026-11-29).
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, WandSparkles } from "lucide-react";
@@ -35,6 +36,9 @@ interface PostProcessButtonProps {
    * prompt chosen by name apply again; this post-processes the current
    * version without it. Undefined: no instruction, no such item. */
   onRunWithoutInstruction?: () => void;
+  /** DanyWhere: opens the field for an instruction of one's own, which
+   * runs with the active prompts. Undefined: no such item. */
+  onRunWithInstruction?: () => void;
 }
 
 export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
@@ -45,16 +49,26 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
   menuUsable,
   disabled = false,
   onRunWithoutInstruction,
+  onRunWithInstruction,
 }) => {
   const { t } = useTranslation();
   const ready = availability === "ready";
   const usable = ready && !disabled;
   const withoutInstruction = ready ? onRunWithoutInstruction : undefined;
+  const withInstruction = ready ? onRunWithInstruction : undefined;
+  // The items before the prompts: with an instruction of one's own, then
+  // without the spoken one.
+  const leading = [
+    ...(withInstruction
+      ? [{ key: "withInstruction", run: withInstruction }]
+      : []),
+    ...(withoutInstruction
+      ? [{ key: "withoutSpokenInstruction", run: withoutInstruction }]
+      : []),
+  ];
   const menuEnabled =
-    !disabled &&
-    ((menuUsable && prompts.length > 0) || withoutInstruction !== undefined);
-  // The item without the instruction comes first, then the prompts.
-  const promptOffset = withoutInstruction ? 1 : 0;
+    !disabled && ((menuUsable && prompts.length > 0) || leading.length > 0);
+  const promptOffset = leading.length;
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -162,29 +176,28 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
           onKeyDown={onMenuKeyDown}
           className="absolute end-0 top-full mt-1 z-50 w-64 max-w-[80vw] bg-background border border-line rounded-lg shadow-lg p-1"
         >
-          {withoutInstruction && (
-            <>
-              <button
-                ref={(item) => {
-                  itemRefs.current[0] = item;
-                }}
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  close();
-                  withoutInstruction();
-                }}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-text hover:bg-wash focus:bg-wash focus:outline-none cursor-pointer"
-              >
-                <span className="size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate">
-                  {t("settings.history.promptMenu.withoutSpokenInstruction")}
-                </span>
-              </button>
-              {menuUsable && prompts.length > 0 && (
-                <div role="separator" className="my-1 border-t border-line" />
-              )}
-            </>
+          {leading.map((item, index) => (
+            <button
+              key={item.key}
+              ref={(element) => {
+                itemRefs.current[index] = element;
+              }}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close();
+                item.run();
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-text hover:bg-wash focus:bg-wash focus:outline-none cursor-pointer"
+            >
+              <span className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">
+                {t(`settings.history.promptMenu.${item.key}`)}
+              </span>
+            </button>
+          ))}
+          {leading.length > 0 && menuUsable && prompts.length > 0 && (
+            <div role="separator" className="my-1 border-t border-line" />
           )}
           {menuUsable && prompts.length > 0 && (
             <div className="px-2 py-1 text-xs text-ink-3">

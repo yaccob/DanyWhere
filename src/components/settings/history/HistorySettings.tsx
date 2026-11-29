@@ -83,6 +83,7 @@ import { Highlighted, HistorySearchBar } from "./HistorySearchBar";
 import { HistoryTextBox } from "./HistoryTextBox";
 import { SpokenInstructionLine } from "./SpokenInstructionLine";
 import { MadeWithLine } from "./MadeWithLine";
+import { InstructionField } from "./InstructionField";
 // DanyWhere: the star's tooltip says it keeps the recording.
 import { keepRecordingTooltip } from "./keepRecording";
 // DanyWhere: the versions of an entry: what shows, the track, ✨.
@@ -984,6 +985,16 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
     void reprocess(entry.id, "post_process", shown, null, false);
     show(null);
   };
+
+  // DanyWhere (user, 2026-11-29): the same with an instruction of one's
+  // own, typed or dictated in its field, instead of the spoken one.
+  const [instructing, setInstructing] = useState(false);
+  const closeInstruction = useCallback(() => setInstructing(false), []);
+  const runWithInstruction = (instruction: string) => {
+    setInstructing(false);
+    void reprocess(entry.id, "post_process", shown, null, true, instruction);
+    show(null);
+  };
   const hasSpokenInstruction =
     (entry.spoken_instruction ?? "").trim().length > 0;
 
@@ -1101,6 +1112,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
                   onRunWithoutInstruction={
                     hasSpokenInstruction ? runWithoutInstruction : undefined
                   }
+                  onRunWithInstruction={() => setInstructing(true)}
                 />
               )}
               {!entry.recording_removed && (
@@ -1217,6 +1229,13 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
               {t(`${VERSIONS}.cancel`)}
             </Button>
           </div>
+        )}
+        {/* DanyWhere: an instruction of one's own for ✨. */}
+        {instructing && !retrying && editing === null && (
+          <InstructionField
+            onRun={runWithInstruction}
+            onCancel={closeInstruction}
+          />
         )}
         {/* DanyWhere: the versions, when there is more than one. */}
         {hasTranscription && !retrying && editing === null && (

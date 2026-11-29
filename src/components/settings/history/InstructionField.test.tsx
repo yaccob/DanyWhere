@@ -1,0 +1,113 @@
+// DanyWhere: the field for an instruction of one's own when post-processing
+// a version in History (user, 2026-11-29): typed or dictated with its
+// microphone button, which starts an ordinary dictation whose text comes
+// back into the field (`field_dictation`), then run with the profile's
+// active prompts.
+import { describe, expect, test } from "bun:test";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
+import { InstructionField } from "./InstructionField";
+import { callsOf, emitEvent, err, mockCommand } from "@/test/bindings-mock";
+import { switchTestLanguage } from "@/test/i18n";
+import { press, pressKeys, raisedNotices } from "@/test/render";
+import { rawTextIn, visibleText } from "@/test/visible";
+
+const field = (runs: string[] = [], cancels: number[] = []) =>
+  render(
+    <InstructionField
+      onRun={(instruction) => runs.push(instruction)}
+      onCancel={() => cancels.push(1)}
+    />,
+  );
+
+const box = () =>
+  screen.getByRole("textbox", {
+    name: "Your instruction for this post-processing",
+  }) as HTMLTextAreaElement;
+const runButton = () => screen.getByRole("button", { name: "Post-Process" });
+const mic = () =>
+  screen.getByRole("button", {
+    name: /^(Dictate the instruction|Stop dictating)$/u,
+  });
+
+const type = (text: string) =>
+  act(() => {
+    fireEvent.change(box(), { target: { value: text } });
+  });
+
+describe("the instruction field", () => {
+  test("says what it does and runs only with an instruction", async () => {
+    const runs: string[] = [];
+    field(runs);
+    expect(box().getAttribute("placeholder")).toBe(
+      "e.g. Translate it into English",
+    );
+    expect(visibleText(document.body)).toContain(
+      "Runs with the profile's active prompts",
+    );
+    expect(runButton().hasAttribute("disabled")).toBe(true);
+    await type("  translate it into English ");
+    await press(runButton());
+    expect(runs).toEqual(["translate it into English"]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("⌘↩ runs it, Escape and Cancel close it", async () => {
+    const runs: string[] = [];
+    const cancels: number[] = [];
+    field(runs, cancels);
+    await type("shorter");
+    box().focus();
+    await act(async () => {
+      fireEvent.keyDown(box(), { key: "Enter", metaKey: true });
+    });
+    expect(runs).toEqual(["shorter"]);
+    await press(screen.getByRole("button", { name: "Cancel" }));
+    await pressKeys("Escape");
+    expect(cancels.length).toBe(2);
+  });
+
+  test("the microphone dictates into the field", async () => {
+    field();
+    await type("make it formal,");
+    await press(mic());
+    expect(callsOf("dictateIntoField").length).toBe(1);
+    expect(mic().getAttribute("aria-pressed")).toBe("true");
+    expect(mic().getAttribute("aria-label")).toBe("Stop dictating");
+    await press(mic());
+    expect(callsOf("stopFieldDictation").length).toBe(1);
+    await act(async () => {
+      emitEvent("fieldDictation", { text: "and translate it into English" });
+    });
+    expect(box().value).toBe("make it formal, and translate it into English");
+    expect(mic().getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("a dictation that brought nothing leaves the field as it was", async () => {
+    field();
+    await type("shorter");
+    await press(mic());
+    await act(async () => {
+      emitEvent("fieldDictation", { text: null });
+    });
+    expect(box().value).toBe("shorter");
+    expect(mic().getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("a dictation that can't start says so", async () => {
+    mockCommand("dictateIntoField", async () => err("busy"));
+    field();
+    await press(mic());
+    expect(mic().getAttribute("aria-pressed")).toBe("false");
+    expect(raisedNotices()).toEqual([
+      "The instruction couldn't be dictated. Please try again, or type it.",
+    ]);
+  });
+
+  test("speaks the user's language", async () => {
+    await switchTestLanguage("de");
+    field();
+    expect(visibleText(document.body)).toContain("Nachbearbeiten");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});
