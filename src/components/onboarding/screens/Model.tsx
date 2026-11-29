@@ -499,8 +499,14 @@ export const Model: React.FC<ModelProps> = ({
   const recommended = picks.some(
     (p) => p.role === "pick" && p.model.id === selectedId,
   );
+  // DanyWhere: one line, however long the label; the hint beside it wraps.
   const primary = (
-    <Button variant="primary" size="lg" onClick={() => onChoose(selectedId)}>
+    <Button
+      variant="primary"
+      size="lg"
+      className="shrink-0 whitespace-nowrap"
+      onClick={() => onChoose(selectedId)}
+    >
       {continuing
         ? t("onboarding.shell.continue")
         : t(
@@ -575,6 +581,10 @@ export const Model: React.FC<ModelProps> = ({
             {t("onboarding.model.showAll", { count: models.offered.length })}
             <Chevron />
           </button>
+          {/* DanyWhere: the choice here isn't final. */}
+          <p className="mt-[14px] mb-0 flex-none text-center text-small text-ink-3">
+            {t("onboarding.model.moreLater")}
+          </p>
         </ScreenMain>
       </OnboardingShell>
     );

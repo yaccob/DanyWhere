@@ -184,12 +184,13 @@
       },
       "model": "Model",
       "showAll": "Show all {{count}} models",
+      "moreLater": "You can add more models later in Settings.",
       "download": "Download {{size}}",
       "downloadRecommended": "Download recommended ({{size}})",
       "downloadInstead": "Download {{size}} instead",
       "pauses": "{{name}} pauses at {{percent}}%",
       "resumeLater": "Pick it again to pick up where it left off",
-      "hint": "Downloads while you go on with the setup. You can add more models later in Settings."
+      "hint": "Downloads in the background while you go on."
     },
     "demo": {
       "title": "Talk in any app, with one shortcut",

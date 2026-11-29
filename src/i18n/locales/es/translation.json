@@ -184,12 +184,13 @@
       },
       "model": "Modelo",
       "showAll": "Mostrar los {{count}} modelos",
+      "moreLater": "Puedes añadir más modelos más tarde en Configuración.",
       "download": "Descargar {{size}}",
       "downloadRecommended": "Descargar el recomendado ({{size}})",
       "downloadInstead": "Descargar {{size}} en su lugar",
       "pauses": "{{name}} se pausa en {{percent}} %",
       "resumeLater": "Elígelo de nuevo para continuar donde se quedó",
-      "hint": "Se descarga mientras sigues con la configuración. Puedes añadir más modelos más tarde en Configuración."
+      "hint": "Se descarga en segundo plano mientras sigues."
     },
     "demo": {
       "title": "Habla en cualquier app, con un solo atajo",

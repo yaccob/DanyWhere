@@ -184,12 +184,13 @@
       },
       "model": "Modell",
       "showAll": "Összes modell megjelenítése ({{count}})",
+      "moreLater": "Később a Beállításokban további modelleket is hozzáadhat.",
       "download": "Letöltés ({{size}})",
       "downloadRecommended": "Az ajánlott letöltése ({{size}})",
       "downloadInstead": "Letöltés helyette ({{size}})",
       "pauses": "{{name}} letöltése {{percent}}%-nál szünetel",
       "resumeLater": "Válassza ki újra, és ott folytatódik, ahol abbamaradt",
-      "hint": "Letöltődik, miközben folytatja a beállítást. Később a Beállításokban további modelleket is hozzáadhat."
+      "hint": "A háttérben töltődik le, miközben folytatja."
     },
     "demo": {
       "title": "Beszéljen bármelyik appban, egyetlen billentyűparanccsal",

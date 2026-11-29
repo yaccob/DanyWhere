@@ -184,12 +184,13 @@
       },
       "model": "Model",
       "showAll": "Pokaż wszystkie modele ({{count}})",
+      "moreLater": "Więcej modeli możesz dodać później w Ustawieniach.",
       "download": "Pobierz ({{size}})",
       "downloadRecommended": "Pobierz zalecany ({{size}})",
       "downloadInstead": "Pobierz zamiast tego ({{size}})",
       "pauses": "{{name}} zatrzymuje się na {{percent}}%",
       "resumeLater": "Wybierz go ponownie, aby wznowić od miejsca zatrzymania",
-      "hint": "Pobiera się, gdy kontynuujesz konfigurację. Więcej modeli możesz dodać później w Ustawieniach."
+      "hint": "Pobiera się w tle, gdy kontynuujesz."
     },
     "demo": {
       "title": "Mów w dowolnej aplikacji, jednym skrótem",

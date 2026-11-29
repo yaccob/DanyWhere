@@ -184,12 +184,13 @@
       },
       "model": "Modell",
       "showAll": "Visa alla {{count}} modeller",
+      "moreLater": "Du kan lägga till fler modeller senare under Inställningar.",
       "download": "Ladda ner {{size}}",
       "downloadRecommended": "Ladda ner den rekommenderade ({{size}})",
       "downloadInstead": "Ladda ner {{size}} i stället",
       "pauses": "{{name}} pausas vid {{percent}} %",
       "resumeLater": "Välj den igen för att fortsätta där den slutade",
-      "hint": "Laddas ner medan du fortsätter med installationen. Du kan lägga till fler modeller senare under Inställningar."
+      "hint": "Laddas ner i bakgrunden medan du fortsätter."
     },
     "demo": {
       "title": "Tala i vilken app som helst, med en enda genväg",

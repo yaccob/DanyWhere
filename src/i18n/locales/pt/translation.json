@@ -184,12 +184,13 @@
       },
       "model": "Modelo",
       "showAll": "Mostrar todos os {{count}} modelos",
+      "moreLater": "Você pode adicionar outros modelos depois em Configurações.",
       "download": "Baixar {{size}}",
       "downloadRecommended": "Baixar o recomendado ({{size}})",
       "downloadInstead": "Baixar {{size}} em vez disso",
       "pauses": "{{name}} pausa em {{percent}}%",
       "resumeLater": "Escolha-o de novo para continuar de onde parou",
-      "hint": "Baixa enquanto você continua a configuração. Você pode adicionar outros modelos depois em Configurações."
+      "hint": "Baixa em segundo plano enquanto você continua."
     },
     "demo": {
       "title": "Fale em qualquer app, com um único atalho",

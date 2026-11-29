@@ -184,12 +184,13 @@
       },
       "model": "Modello",
       "showAll": "Mostra tutti i {{count}} modelli",
+      "moreLater": "Puoi aggiungere altri modelli in seguito nelle Impostazioni.",
       "download": "Scarica {{size}}",
       "downloadRecommended": "Scarica il consigliato ({{size}})",
       "downloadInstead": "Scarica invece {{size}}",
       "pauses": "{{name}} si ferma al {{percent}}%",
       "resumeLater": "Sceglilo di nuovo per riprendere da dove si era fermato",
-      "hint": "Si scarica mentre prosegui con la configurazione. Puoi aggiungere altri modelli in seguito nelle Impostazioni."
+      "hint": "Si scarica in background mentre prosegui."
     },
     "demo": {
       "title": "Parla in qualsiasi app, con una sola scorciatoia",

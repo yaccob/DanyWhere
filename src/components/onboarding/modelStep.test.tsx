@@ -35,8 +35,8 @@ const parakeet = (extra: Partial<ModelInfo> = {}) =>
 const TITLE = "Download a speech model";
 const SUBTITLE =
   "DanyWhere needs a speech model to turn your speech into text, right on this computer. The best one for your languages is already selected.";
-const HINT =
-  "Downloads while you go on with the setup. You can add more models later in Settings.";
+const HINT = "Downloads in the background while you go on.";
+const MORE_LATER = "You can add more models later in Settings.";
 const DOWNLOAD_RECOMMENDED = /^Download recommended \(.+\)$/;
 
 interface Setup {
@@ -109,6 +109,7 @@ describe("onboarding › the speech model step asks for a download", () => {
     expect(text).toContain(TITLE);
     expect(text).toContain(SUBTITLE);
     expect(text).toContain(HINT);
+    expect(text).toContain(MORE_LATER);
     expect(button(DOWNLOAD_RECOMMENDED)).not.toBeNull();
     expect(callsOf("downloadModel")).toEqual([]);
   });

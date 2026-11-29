@@ -184,12 +184,13 @@
       },
       "model": "Model",
       "showAll": "Vis alle {{count}} modeller",
+      "moreLater": "Du kan tilføje flere modeller senere under Indstillinger.",
       "download": "Download {{size}}",
       "downloadRecommended": "Download den anbefalede ({{size}})",
       "downloadInstead": "Download {{size}} i stedet",
       "pauses": "{{name}} holder pause ved {{percent}} %",
       "resumeLater": "Vælg den igen for at fortsætte, hvor den slap",
-      "hint": "Downloader, mens du fortsætter opsætningen. Du kan tilføje flere modeller senere under Indstillinger."
+      "hint": "Downloader i baggrunden, mens du fortsætter."
     },
     "demo": {
       "title": "Tal i enhver app med én genvej",

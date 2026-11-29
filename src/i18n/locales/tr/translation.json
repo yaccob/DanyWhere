@@ -184,12 +184,13 @@
       },
       "model": "Model",
       "showAll": "{{count}} modelin tümünü göster",
+      "moreLater": "Daha sonra Ayarlar bölümünden başka modeller ekleyebilirsiniz.",
       "download": "{{size}} indir",
       "downloadRecommended": "Önerileni indir ({{size}})",
       "downloadInstead": "Bunun yerine {{size}} indir",
       "pauses": "{{name}} %{{percent}} noktasında duraklıyor",
       "resumeLater": "Tekrar seçtiğinizde kaldığı yerden devam eder",
-      "hint": "Kuruluma devam ederken iner. Daha sonra Ayarlar bölümünden başka modeller ekleyebilirsiniz."
+      "hint": "Siz devam ederken arka planda iner."
     },
     "demo": {
       "title": "Tek kısayolla her uygulamada konuşun",

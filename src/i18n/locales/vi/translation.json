@@ -184,12 +184,13 @@
       },
       "model": "Mô hình",
       "showAll": "Hiển thị cả {{count}} mô hình",
+      "moreLater": "Bạn có thể thêm mô hình khác sau trong Cài đặt.",
       "download": "Tải xuống {{size}}",
       "downloadRecommended": "Tải xuống mô hình đề xuất ({{size}})",
       "downloadInstead": "Tải xuống {{size}} thay thế",
       "pauses": "{{name}} tạm dừng ở {{percent}}%",
       "resumeLater": "Chọn lại để tiếp tục từ chỗ đã dừng",
-      "hint": "Tải xuống trong lúc bạn tiếp tục thiết lập. Bạn có thể thêm mô hình khác sau trong Cài đặt."
+      "hint": "Tải xuống ở chế độ nền trong lúc bạn tiếp tục."
     },
     "demo": {
       "title": "Nói trong mọi ứng dụng, chỉ với một phím tắt",

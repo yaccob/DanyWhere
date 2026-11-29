@@ -184,12 +184,13 @@
       },
       "model": "模型",
       "showAll": "显示全部 {{count}} 个模型",
+      "moreLater": "以后可以在设置中添加更多模型。",
       "download": "下载（{{size}}）",
       "downloadRecommended": "下载推荐模型（{{size}}）",
       "downloadInstead": "改为下载（{{size}}）",
       "pauses": "{{name}}将在 {{percent}}% 时暂停",
       "resumeLater": "再次选择它，即可从中断处继续",
-      "hint": "在您继续设置的同时下载。以后可以在设置中添加更多模型。"
+      "hint": "在您继续的同时于后台下载。"
     },
     "demo": {
       "title": "一个快捷键，在任何应用中开口就写",

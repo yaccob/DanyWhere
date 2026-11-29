@@ -184,12 +184,13 @@
       },
       "model": "Model",
       "showAll": "Zobrazit všech {{count}} modelů",
+      "moreLater": "Další modely můžete později přidat v Nastavení.",
       "download": "Stáhnout {{size}}",
       "downloadRecommended": "Stáhnout doporučený ({{size}})",
       "downloadInstead": "Stáhnout raději {{size}}",
       "pauses": "{{name}} se pozastaví na {{percent}} %",
       "resumeLater": "Vyberte jej znovu a stahování naváže tam, kde skončilo",
-      "hint": "Stahuje se, zatímco pokračujete v nastavení. Další modely můžete později přidat v Nastavení."
+      "hint": "Stahuje se na pozadí, zatímco pokračujete."
     },
     "demo": {
       "title": "Mluvte v jakékoli aplikaci jedinou zkratkou",

@@ -184,12 +184,13 @@
       },
       "model": "Model",
       "showAll": "Pokaži vse modele ({{count}})",
+      "moreLater": "Več modelov lahko pozneje dodate v nastavitvah.",
       "download": "Prenesi {{size}}",
       "downloadRecommended": "Prenesi priporočenega ({{size}})",
       "downloadInstead": "Raje prenesi {{size}}",
       "pauses": "Prenos modela {{name}} se ustavi pri {{percent}} %",
       "resumeLater": "Znova ga izberite in prenos se bo nadaljeval tam, kjer se je ustavil",
-      "hint": "Prenaša se, medtem ko nadaljujete z uvodno nastavitvijo. Več modelov lahko pozneje dodate v nastavitvah."
+      "hint": "Prenaša se v ozadju, medtem ko nadaljujete."
     },
     "demo": {
       "title": "Govorite v vsaki aplikaciji, z eno samo bližnjico",

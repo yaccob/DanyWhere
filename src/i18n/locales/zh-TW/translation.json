@@ -184,12 +184,13 @@
       },
       "model": "模型",
       "showAll": "顯示全部 {{count}} 個模型",
+      "moreLater": "之後可以在設定中新增更多模型。",
       "download": "下載 {{size}}",
       "downloadRecommended": "下載推薦模型（{{size}}）",
       "downloadInstead": "改為下載 {{size}}",
       "pauses": "{{name}} 會在 {{percent}}% 暫停",
       "resumeLater": "再次選擇它即可從中斷處繼續",
-      "hint": "會在您繼續設定的同時下載。之後可以在設定中新增更多模型。"
+      "hint": "會在您繼續的同時於背景下載。"
     },
     "demo": {
       "title": "一個快捷鍵，在任何應用程式中開口說話",
