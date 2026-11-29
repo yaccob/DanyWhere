@@ -764,8 +764,9 @@ fn look_now<P: SelectionPlatform>(
 /// Collapses the selection where the cursor is now to its end, so the text
 /// goes after it: by its range, else by its text markers, else by → (only
 /// for the selection of the start, in an editable element, never in a
-/// terminal). Uses the last [`look_with`] to tell whether that selection is
-/// still there, and looks itself when there was none.
+/// terminal; after ⌘C also for another selection the second copy found).
+/// Uses the last [`look_with`] to tell whether that selection is still
+/// there, and looks itself when there was none.
 pub(crate) fn collapse_with<P: SelectionPlatform>(
     platform: &P,
     anchor: Option<&SelectionAnchor>,
@@ -795,8 +796,11 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
     };
     if anchored.source == SelectionSource::CopyKeys {
         // Accessibility tells nothing there: → for the copied text still
-        // selected (decision 4).
-        return if same_selection
+        // selected (decision 4), and for another text the second ⌘C found
+        // selected, so a dictation sent with context never replaces a
+        // selection (decision 1; main session, 2026-11-30).
+        let selected = same_selection || last_look == CursorAtEnd::OtherSelection;
+        return if selected
             && front.pid == anchor.pid
             && !listed(TERMINALS, &front.id)
             && arrow(platform)
@@ -1819,11 +1823,6 @@ mod tests {
         fake.set_copying(None);
         assert_eq!(look(&fake, &selection), CursorAtEnd::Caret);
         assert_eq!(collapse(&fake, &selection), Collapsed::NotPossible);
-        // Another text is selected: left alone too, the arrow key is only
-        // for the selection of the start.
-        fake.set_copying(Some("let y = 2;"));
-        assert_eq!(look(&fake, &selection), CursorAtEnd::OtherSelection);
-        assert_eq!(collapse(&fake, &selection), Collapsed::NotPossible);
         assert_eq!(fake.count(&Ev::PressedArrow), 0);
         // Another app in front: nothing is copied there.
         let copies = fake.count(&Ev::PressedCopy);
@@ -1831,6 +1830,37 @@ mod tests {
         assert_eq!(look(&fake, &selection), CursorAtEnd::Unknown);
         assert_eq!(fake.count(&Ev::PressedCopy), copies);
         assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
+    }
+
+    #[test]
+    fn another_copied_selection_is_collapsed_by_the_arrow_key_too_but_never_in_a_terminal() {
+        // Decision 1: a dictation sent with context never replaces a
+        // selection, also one made during the recording.
+        let fake = vscode().copying(Some("let x = 1;"));
+        let selection = read(&fake).expect("a selection");
+        fake.set_copying(Some("let y = 2;"));
+        assert_eq!(look(&fake, &selection), CursorAtEnd::OtherSelection);
+        assert_eq!(collapse(&fake, &selection), Collapsed::ByArrowKey);
+        assert_eq!(fake.count(&Ev::PressedArrow), 1);
+        assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
+        // A terminal whose selection only ⌘C gave: never →.
+        let terminal = Fake::new()
+            .in_front("com.apple.Terminal", 51)
+            .focus(51, 1)
+            .node(
+                1,
+                Node {
+                    role: Some("AXTextArea"),
+                    ..Node::default()
+                },
+            )
+            .copying(Some("make: *** [all] Error 1"));
+        let selection = read(&terminal).expect("a copied selection");
+        assert_eq!(selection.source, SelectionSource::CopyKeys);
+        terminal.set_copying(Some("make: Nothing to be done"));
+        assert_eq!(look(&terminal, &selection), CursorAtEnd::OtherSelection);
+        assert_eq!(collapse(&terminal, &selection), Collapsed::NotPossible);
+        assert_eq!(terminal.count(&Ev::PressedArrow), 0);
     }
 
     #[test]
