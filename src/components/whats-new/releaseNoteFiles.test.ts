@@ -1,7 +1,7 @@
 // Standalone assert check (no JS unit-test runner in this repo). Run with:
 //   bun src/components/whats-new/releaseNoteFiles.test.ts
 import assert from "node:assert";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { LANGUAGE_METADATA } from "../../i18n/languages";
 import {
   parseReleaseNotePath,
@@ -90,6 +90,43 @@ for (const file of bundled.filter((f) => f.language !== null)) {
     `danywhere-${file.version}.${file.language}.md names an app language`,
     file.language! in LANGUAGE_METADATA,
     true,
+  );
+}
+
+// Every English note comes with a German one laid out alike: both start with
+// a section, and they have as many sections ("## ") and points ("- "), so a
+// point added to one isn't missing from the other.
+const layout = (name: string) => {
+  const lines = readFileSync(
+    new URL(`${dir}/${name}`, import.meta.url),
+    "utf8",
+  ).split("\n");
+  return {
+    startsWithSection: lines[0].startsWith("## "),
+    sections: lines.filter((line) => line.startsWith("## ")).length,
+    points: lines.filter((line) => line.startsWith("- ")).length,
+  };
+};
+const germanVersions = new Set(
+  bundled.filter((f) => f.language === "de").map((f) => f.version),
+);
+for (const version of englishVersions) {
+  check(
+    `danywhere-${version}.md has a German note`,
+    germanVersions.has(version),
+    true,
+  );
+  if (!germanVersions.has(version)) continue;
+  const english = layout(`danywhere-${version}.md`);
+  check(
+    `danywhere-${version}.md starts with a section`,
+    english.startsWithSection,
+    true,
+  );
+  check(
+    `danywhere-${version}.de.md is laid out as the English note`,
+    layout(`danywhere-${version}.de.md`),
+    english,
   );
 }
 
