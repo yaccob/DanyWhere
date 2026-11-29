@@ -1422,6 +1422,17 @@
         "changeError": "Impossible de déplacer ou de supprimer. Veuillez réessayer.",
         "unchanged": "L'IA a renvoyé le même texte que le résultat de l'entrée ; aucune nouvelle version n'a donc été ajoutée."
       },
+      "madeWith": {
+        "label": "Comment cette version a été faite",
+        "profile": "Profil « {{profile}} »",
+        "withTypedInstruction": "{{step}} + votre instruction",
+        "show": "Afficher ce qui a été envoyé",
+        "hide": "Masquer ce qui a été envoyé",
+        "typedInstruction": "Votre instruction :",
+        "instruction": "Instruction : « {{text}} »",
+        "sent": "Envoyé :",
+        "onlyName": "Pour cette version, seul le nom de l'instruction a été conservé."
+      },
       "contextEntryJump": "L'afficher dans l'historique pour la corriger",
       "dropTitle": "Déposez pour transcrire",
       "dropDescription": "Il apparaîtra dans l'historique.",
@@ -1429,7 +1440,18 @@
         "button": "Post-traiter avec une instruction",
         "title": "Post-traiter avec",
         "active": "active",
-        "withoutSpokenInstruction": "Sans l'instruction orale"
+        "withoutSpokenInstruction": "Sans l'instruction orale",
+        "withInstruction": "Avec une instruction…"
+      },
+      "instructionField": {
+        "label": "Votre instruction pour ce post-traitement",
+        "placeholder": "p. ex. Traduis-le en anglais",
+        "hint": "S'exécute avec les instructions actives du profil, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
+        "run": "Post-traiter",
+        "cancel": "Annuler",
+        "dictate": "Dicter l'instruction",
+        "stopDictating": "Arrêter la dictée",
+        "dictateFailed": "L'instruction n'a pas pu être dictée. Réessayez ou saisissez-la."
       },
       "retranscribeAgain": "Re-transcrire et post-traiter à nouveau, comme avant"
     },

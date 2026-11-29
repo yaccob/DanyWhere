@@ -1422,6 +1422,17 @@
         "changeError": "Moving or deleting didn't work. Please try again.",
         "unchanged": "The AI returned the same text as the entry's result, so no new version was added."
       },
+      "madeWith": {
+        "label": "How this version was made",
+        "profile": "Profile “{{profile}}”",
+        "withTypedInstruction": "{{step}} + your instruction",
+        "show": "Show what was sent",
+        "hide": "Hide what was sent",
+        "typedInstruction": "Your instruction:",
+        "instruction": "Instruction: “{{text}}”",
+        "sent": "Sent:",
+        "onlyName": "Only the prompt's name was kept for this version."
+      },
       "contextEntryJump": "Show it in the History to correct it",
       "dropTitle": "Drop to transcribe",
       "dropDescription": "It'll show up in History.",
@@ -1429,7 +1440,18 @@
         "button": "Post-process with one prompt",
         "title": "Post-process with",
         "active": "active",
-        "withoutSpokenInstruction": "Without the spoken instruction"
+        "withoutSpokenInstruction": "Without the spoken instruction",
+        "withInstruction": "With an Instruction …"
+      },
+      "instructionField": {
+        "label": "Your instruction for this post-processing",
+        "placeholder": "e.g. Translate it into English",
+        "hint": "Runs with the profile's active prompts, like a spoken instruction in a dictation. The result is added as a new version.",
+        "run": "Post-Process",
+        "cancel": "Cancel",
+        "dictate": "Dictate the instruction",
+        "stopDictating": "Stop dictating",
+        "dictateFailed": "The instruction couldn't be dictated. Please try again, or type it."
       },
       "retranscribeAgain": "Re-transcribe and post-process again, as before"
     },

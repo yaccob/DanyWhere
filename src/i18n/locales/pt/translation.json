@@ -1422,6 +1422,17 @@
         "changeError": "Falha ao mover ou excluir. Tente novamente.",
         "unchanged": "A IA devolveu o mesmo texto do resultado da entrada, por isso nenhuma versão nova foi adicionada."
       },
+      "madeWith": {
+        "label": "Como esta versão foi feita",
+        "profile": "Perfil “{{profile}}”",
+        "withTypedInstruction": "{{step}} + sua instrução",
+        "show": "Mostrar o que foi enviado",
+        "hide": "Ocultar o que foi enviado",
+        "typedInstruction": "Sua instrução:",
+        "instruction": "Instrução: “{{text}}”",
+        "sent": "Enviado:",
+        "onlyName": "Desta versão, só o nome do prompt foi salvo."
+      },
       "contextEntryJump": "Mostrar no histórico para corrigir",
       "dropTitle": "Solte para transcrever",
       "dropDescription": "Ele aparecerá no histórico.",
@@ -1429,7 +1440,18 @@
         "button": "Pós-processar com um prompt",
         "title": "Pós-processar com",
         "active": "ativo",
-        "withoutSpokenInstruction": "Sem a instrução falada"
+        "withoutSpokenInstruction": "Sem a instrução falada",
+        "withInstruction": "Com uma instrução…"
+      },
+      "instructionField": {
+        "label": "Sua instrução para este pós-processamento",
+        "placeholder": "por exemplo, Traduza para o inglês",
+        "hint": "Roda com os prompts ativos do perfil, como uma instrução falada em um ditado. O resultado é adicionado como nova versão.",
+        "run": "Pós-processar",
+        "cancel": "Cancelar",
+        "dictate": "Ditar a instrução",
+        "stopDictating": "Parar de ditar",
+        "dictateFailed": "Não foi possível ditar a instrução. Tente de novo ou digite-a."
       },
       "retranscribeAgain": "Re-transcrever e pós-processar de novo, como antes"
     },

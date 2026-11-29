@@ -1422,6 +1422,17 @@
         "changeError": "Không thể chuyển hoặc xóa. Vui lòng thử lại.",
         "unchanged": "AI trả về văn bản giống kết quả của mục, nên không có phiên bản mới nào được thêm."
       },
+      "madeWith": {
+        "label": "Phiên bản này được tạo ra như thế nào",
+        "profile": "Hồ sơ “{{profile}}”",
+        "withTypedInstruction": "{{step}} + hướng dẫn của bạn",
+        "show": "Hiện những gì đã gửi",
+        "hide": "Ẩn những gì đã gửi",
+        "typedInstruction": "Hướng dẫn của bạn:",
+        "instruction": "Hướng dẫn: “{{text}}”",
+        "sent": "Đã gửi:",
+        "onlyName": "Với phiên bản này, chỉ tên của prompt được lưu lại."
+      },
       "contextEntryJump": "Hiện trong lịch sử để sửa",
       "dropTitle": "Thả để chép lời",
       "dropDescription": "Nó sẽ xuất hiện trong Lịch sử.",
@@ -1429,7 +1440,18 @@
         "button": "Hậu xử lý bằng một prompt",
         "title": "Hậu xử lý bằng",
         "active": "đang bật",
-        "withoutSpokenInstruction": "Không có hướng dẫn bằng giọng nói"
+        "withoutSpokenInstruction": "Không có hướng dẫn bằng giọng nói",
+        "withInstruction": "Kèm hướng dẫn…"
+      },
+      "instructionField": {
+        "label": "Hướng dẫn của bạn cho lần hậu xử lý này",
+        "placeholder": "ví dụ: Dịch sang tiếng Anh",
+        "hint": "Chạy cùng các prompt đang bật của hồ sơ, giống như hướng dẫn bằng giọng nói khi đọc chính tả. Kết quả được thêm vào thành một phiên bản mới.",
+        "run": "Hậu xử lý",
+        "cancel": "Hủy",
+        "dictate": "Đọc hướng dẫn",
+        "stopDictating": "Dừng đọc",
+        "dictateFailed": "Không thể đọc hướng dẫn. Hãy thử lại hoặc gõ vào."
       },
       "retranscribeAgain": "Phiên âm lại và xử lý sau lần nữa như trước"
     },

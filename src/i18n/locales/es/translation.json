@@ -1422,6 +1422,17 @@
         "changeError": "No se pudo mover ni eliminar. Inténtalo de nuevo.",
         "unchanged": "La IA devolvió el mismo texto que el resultado de la entrada, así que no se añadió ninguna versión nueva."
       },
+      "madeWith": {
+        "label": "Cómo se hizo esta versión",
+        "profile": "Perfil «{{profile}}»",
+        "withTypedInstruction": "{{step}} + tu instrucción",
+        "show": "Mostrar lo que se envió",
+        "hide": "Ocultar lo que se envió",
+        "typedInstruction": "Tu instrucción:",
+        "instruction": "Instrucción: «{{text}}»",
+        "sent": "Enviado:",
+        "onlyName": "De esta versión solo se guardó el nombre de la instrucción."
+      },
       "contextEntryJump": "Mostrarlo en el historial para corregirlo",
       "dropTitle": "Suelta para transcribir",
       "dropDescription": "Aparecerá en el historial.",
@@ -1429,7 +1440,18 @@
         "button": "Posprocesar con una instrucción",
         "title": "Posprocesar con",
         "active": "activa",
-        "withoutSpokenInstruction": "Sin la instrucción hablada"
+        "withoutSpokenInstruction": "Sin la instrucción hablada",
+        "withInstruction": "Con una instrucción…"
+      },
+      "instructionField": {
+        "label": "Tu instrucción para este posprocesado",
+        "placeholder": "p. ej., Tradúcelo al inglés",
+        "hint": "Se ejecuta con las instrucciones activas del perfil, como una instrucción hablada en un dictado. El resultado se añade como versión nueva.",
+        "run": "Posprocesar",
+        "cancel": "Cancelar",
+        "dictate": "Dictar la instrucción",
+        "stopDictating": "Dejar de dictar",
+        "dictateFailed": "No se pudo dictar la instrucción. Inténtalo de nuevo o escríbela."
       },
       "retranscribeAgain": "Re-transcribir y post procesar de nuevo, como antes"
     },

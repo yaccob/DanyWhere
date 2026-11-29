@@ -1422,6 +1422,17 @@
         "changeError": "Az áthelyezés vagy a törlés nem sikerült. Próbálja újra.",
         "unchanged": "A mesterséges intelligencia ugyanazt a szöveget adta vissza, mint a bejegyzés eredménye, ezért nem lett új változat."
       },
+      "madeWith": {
+        "label": "Hogyan készült ez a változat",
+        "profile": "„{{profile}}” profil",
+        "withTypedInstruction": "{{step}} + az Ön utasítása",
+        "show": "Az elküldöttek megjelenítése",
+        "hide": "Az elküldöttek elrejtése",
+        "typedInstruction": "Az Ön utasítása:",
+        "instruction": "Utasítás: „{{text}}”",
+        "sent": "Elküldve:",
+        "onlyName": "Ennél a változatnál csak a prompt neve maradt meg."
+      },
       "contextEntryJump": "Megjelenítés az előzményekben a javításhoz",
       "dropTitle": "Engedje el az átíráshoz",
       "dropDescription": "Az előzmények között jelenik meg.",
@@ -1429,7 +1440,18 @@
         "button": "Utófeldolgozás egy prompttal",
         "title": "Utófeldolgozás ezzel:",
         "active": "aktív",
-        "withoutSpokenInstruction": "A szóbeli utasítás nélkül"
+        "withoutSpokenInstruction": "A szóbeli utasítás nélkül",
+        "withInstruction": "Utasítással…"
+      },
+      "instructionField": {
+        "label": "Az Ön utasítása ehhez az utófeldolgozáshoz",
+        "placeholder": "pl. Fordítsd le angolra",
+        "hint": "A profil aktív promptjaival fut, mint egy szóbeli utasítás diktáláskor. Az eredmény új változatként kerül mellé.",
+        "run": "Utófeldolgozás",
+        "cancel": "Mégsem",
+        "dictate": "Utasítás diktálása",
+        "stopDictating": "Diktálás befejezése",
+        "dictateFailed": "Az utasítást nem sikerült lediktálni. Próbálja újra, vagy gépelje be."
       },
       "retranscribeAgain": "Újraátírás és ismételt utófeldolgozás, mint korábban"
     },

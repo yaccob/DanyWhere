@@ -1422,6 +1422,17 @@
         "changeError": "Det gick inte att flytta eller ta bort. Försök igen.",
         "unchanged": "AI:n returnerade samma text som postens resultat, så ingen ny version lades till."
       },
+      "madeWith": {
+        "label": "Så här kom den här versionen till",
+        "profile": "Profil ”{{profile}}”",
+        "withTypedInstruction": "{{step}} + din instruktion",
+        "show": "Visa vad som skickades",
+        "hide": "Dölj vad som skickades",
+        "typedInstruction": "Din instruktion:",
+        "instruction": "Instruktion: ”{{text}}”",
+        "sent": "Skickat:",
+        "onlyName": "För den här versionen sparades bara promptens namn."
+      },
       "contextEntryJump": "Visa i historiken för att rätta",
       "dropTitle": "Släpp för att transkribera",
       "dropDescription": "Den visas i historiken.",
@@ -1429,7 +1440,18 @@
         "button": "Efterbearbeta med en prompt",
         "title": "Efterbearbeta med",
         "active": "aktiv",
-        "withoutSpokenInstruction": "Utan den talade instruktionen"
+        "withoutSpokenInstruction": "Utan den talade instruktionen",
+        "withInstruction": "Med en instruktion …"
+      },
+      "instructionField": {
+        "label": "Din instruktion för den här efterbearbetningen",
+        "placeholder": "t.ex. Översätt det till engelska",
+        "hint": "Körs med profilens aktiva promptar, som en talad instruktion vid en diktering. Resultatet läggs till som en ny version.",
+        "run": "Efterbearbeta",
+        "cancel": "Avbryt",
+        "dictate": "Diktera instruktionen",
+        "stopDictating": "Sluta diktera",
+        "dictateFailed": "Instruktionen kunde inte dikteras. Försök igen eller skriv den."
       },
       "retranscribeAgain": "Transkribera igen och efterbearbeta igen, som tidigare"
     },

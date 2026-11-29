@@ -1422,6 +1422,17 @@
         "changeError": "이동하거나 삭제하지 못했습니다. 다시 시도해 주세요.",
         "unchanged": "AI가 항목의 결과와 같은 텍스트를 돌려주어 새 버전이 추가되지 않았습니다."
       },
+      "madeWith": {
+        "label": "이 버전이 만들어진 방법",
+        "profile": "프로필 '{{profile}}'",
+        "withTypedInstruction": "{{step}} + 입력한 지시",
+        "show": "보낸 내용 보기",
+        "hide": "보낸 내용 숨기기",
+        "typedInstruction": "입력한 지시:",
+        "instruction": "지시: '{{text}}'",
+        "sent": "보낸 내용:",
+        "onlyName": "이 버전에는 프롬프트 이름만 남아 있습니다."
+      },
       "contextEntryJump": "수정하려면 히스토리에서 보기",
       "dropTitle": "놓아서 받아쓰기",
       "dropDescription": "기록에 표시됩니다.",
@@ -1429,7 +1440,18 @@
         "button": "프롬프트 하나로 후처리",
         "title": "후처리에 사용",
         "active": "활성",
-        "withoutSpokenInstruction": "음성 지시 없이"
+        "withoutSpokenInstruction": "음성 지시 없이",
+        "withInstruction": "지시와 함께…"
+      },
+      "instructionField": {
+        "label": "이번 후처리에 쓸 지시",
+        "placeholder": "예: 영어로 번역해 줘",
+        "hint": "받아쓰기의 음성 지시처럼 프로필의 활성 프롬프트와 함께 실행됩니다. 결과는 새 버전으로 추가됩니다.",
+        "run": "후처리",
+        "cancel": "취소",
+        "dictate": "지시 받아쓰기",
+        "stopDictating": "받아쓰기 중지",
+        "dictateFailed": "지시를 받아쓰지 못했습니다. 다시 시도하거나 직접 입력하세요."
       },
       "retranscribeAgain": "다시 전사하고 이전처럼 다시 후처리"
     },

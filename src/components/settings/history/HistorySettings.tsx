@@ -82,6 +82,7 @@ import { Highlighted, HistorySearchBar } from "./HistorySearchBar";
 // DanyWhere: the text in a box that scrolls and can be resized.
 import { HistoryTextBox } from "./HistoryTextBox";
 import { SpokenInstructionLine } from "./SpokenInstructionLine";
+import { MadeWithLine } from "./MadeWithLine";
 // DanyWhere: the star's tooltip says it keeps the recording.
 import { keepRecordingTooltip } from "./keepRecording";
 // DanyWhere: the versions of an entry: what shows, the track, ✨.
@@ -204,6 +205,11 @@ export const HistorySettings: React.FC = () => {
     [settings?.post_process_prompts, settings?.post_process_prompt_order],
   );
   const promptMenuUsable = canRunChosenPrompt(settings);
+  // DanyWhere: for the names of the providers that made a version.
+  const providers = useMemo(
+    () => settings?.post_process_providers ?? [],
+    [settings?.post_process_providers],
+  );
   const jobs = useTranscriptionJobsStore((state) => state.jobs);
   const reads = useFileReadsStore((state) => state.reads);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
@@ -673,6 +679,7 @@ export const HistorySettings: React.FC = () => {
                 }
                 promptItems={promptItems}
                 promptMenuUsable={promptMenuUsable}
+                providers={providers}
                 cancelTranscription={commands.cancelHistoryEntryTranscription}
                 saveVersion={commands.saveHistoryVersion}
                 moveVersion={commands.moveHistoryVersion}
@@ -767,6 +774,8 @@ interface HistoryEntryProps {
   // DanyWhere (H6): the wand's menu.
   promptItems: PromptMenuItem[];
   promptMenuUsable: boolean;
+  // DanyWhere: the providers of the settings, for what made a version.
+  providers: { id: string; label: string }[];
   cancelTranscription: (id: number) => Promise<void>;
   // DanyWhere: the entry's versions (`history_versions`).
   saveVersion: (
@@ -803,6 +812,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   reprocess,
   promptItems,
   promptMenuUsable,
+  providers,
   cancelTranscription,
   saveVersion,
   moveVersion,
@@ -1219,6 +1229,11 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             onDelete={deleteVersionAt}
             disabled={saving}
           />
+        )}
+        {/* DanyWhere: what made the version shown, when post-processing
+            made it (user, 2026-11-29). */}
+        {hasTranscription && !retrying && editing === null && (
+          <MadeWithLine entry={entry} shown={shown} providers={providers} />
         )}
         {/* DanyWhere: the instruction spoken for its post-processing, with
             its audio (F6). */}

@@ -1422,6 +1422,17 @@
         "changeError": "移動または削除できませんでした。もう一度お試しください。",
         "unchanged": "AI はエントリーの結果と同じテキストを返したため、新しいバージョンは追加されませんでした。"
       },
+      "madeWith": {
+        "label": "このバージョンの作成方法",
+        "profile": "プロファイル「{{profile}}」",
+        "withTypedInstruction": "{{step}} + 入力した指示",
+        "show": "送信した内容を表示",
+        "hide": "送信した内容を隠す",
+        "typedInstruction": "入力した指示：",
+        "instruction": "指示：「{{text}}」",
+        "sent": "送信内容：",
+        "onlyName": "このバージョンにはプロンプトの名前しか残っていません。"
+      },
       "contextEntryJump": "修正するために履歴で表示",
       "dropTitle": "ドロップして文字起こし",
       "dropDescription": "履歴に表示されます。",
@@ -1429,7 +1440,18 @@
         "button": "1つのプロンプトで後処理",
         "title": "後処理に使う",
         "active": "有効",
-        "withoutSpokenInstruction": "音声指示なし"
+        "withoutSpokenInstruction": "音声指示なし",
+        "withInstruction": "指示付きで…"
+      },
+      "instructionField": {
+        "label": "この後処理への指示",
+        "placeholder": "例：英語に翻訳して",
+        "hint": "音声入力中の音声指示と同じく、プロファイルの有効なプロンプトと一緒に実行されます。結果は新しいバージョンとして追加されます。",
+        "run": "後処理",
+        "cancel": "キャンセル",
+        "dictate": "指示を音声入力",
+        "stopDictating": "音声入力を停止",
+        "dictateFailed": "指示を音声入力できませんでした。もう一度試すか、入力してください。"
       },
       "retranscribeAgain": "再文字起こしし、前回と同じく後処理も行う"
     },

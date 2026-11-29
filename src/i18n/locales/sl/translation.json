@@ -1422,6 +1422,17 @@
         "changeError": "Premik ali brisanje ni uspelo. Poskusite znova.",
         "unchanged": "Umetna inteligenca je vrnila enako besedilo, kot je rezultat vnosa, zato nova različica ni bila dodana."
       },
+      "madeWith": {
+        "label": "Kako je nastala ta različica",
+        "profile": "Profil »{{profile}}«",
+        "withTypedInstruction": "{{step}} + vaše navodilo",
+        "show": "Prikaži, kaj je bilo poslano",
+        "hide": "Skrij, kaj je bilo poslano",
+        "typedInstruction": "Vaše navodilo:",
+        "instruction": "Navodilo: »{{text}}«",
+        "sent": "Poslano:",
+        "onlyName": "Pri tej različici se je ohranilo samo ime poziva."
+      },
       "contextEntryJump": "Pokaži v zgodovini, da ga popravite",
       "dropTitle": "Spustite za prepis",
       "dropDescription": "Prikaže se v zgodovini.",
@@ -1429,7 +1440,18 @@
         "button": "Naknadno obdelaj z enim pozivom",
         "title": "Naknadno obdelaj s pozivom",
         "active": "aktiven",
-        "withoutSpokenInstruction": "Brez izgovorjenega navodila"
+        "withoutSpokenInstruction": "Brez izgovorjenega navodila",
+        "withInstruction": "Z navodilom …"
+      },
+      "instructionField": {
+        "label": "Vaše navodilo za to naknadno obdelavo",
+        "placeholder": "npr. Prevedi to v angleščino",
+        "hint": "Izvede se z aktivnimi pozivi profila, kot izgovorjeno navodilo pri nareku. Rezultat se doda kot nova različica.",
+        "run": "Naknadno obdelaj",
+        "cancel": "Prekliči",
+        "dictate": "Narekujte navodilo",
+        "stopDictating": "Ustavi narekovanje",
+        "dictateFailed": "Navodila ni bilo mogoče narekovati. Poskusite znova ali ga vnesite."
       },
       "retranscribeAgain": "Znova prepiši in naknadno obdelaj kot prej"
     },

@@ -1422,6 +1422,17 @@
         "changeError": "Impossibile spostare o eliminare. Riprova.",
         "unchanged": "L'IA ha restituito lo stesso testo del risultato dell'elemento, quindi non è stata aggiunta alcuna nuova versione."
       },
+      "madeWith": {
+        "label": "Come è nata questa versione",
+        "profile": "Profilo «{{profile}}»",
+        "withTypedInstruction": "{{step}} + la tua istruzione",
+        "show": "Mostra cosa è stato inviato",
+        "hide": "Nascondi cosa è stato inviato",
+        "typedInstruction": "La tua istruzione:",
+        "instruction": "Istruzione: «{{text}}»",
+        "sent": "Inviato:",
+        "onlyName": "Di questa versione è stato conservato solo il nome dell'istruzione."
+      },
       "contextEntryJump": "Mostrala nella cronologia per correggerla",
       "dropTitle": "Rilascia per trascrivere",
       "dropDescription": "Comparirà nella cronologia.",
@@ -1429,7 +1440,18 @@
         "button": "Post-elabora con un'istruzione",
         "title": "Post-elabora con",
         "active": "attiva",
-        "withoutSpokenInstruction": "Senza l'istruzione vocale"
+        "withoutSpokenInstruction": "Senza l'istruzione vocale",
+        "withInstruction": "Con un'istruzione…"
+      },
+      "instructionField": {
+        "label": "La tua istruzione per questa post-elaborazione",
+        "placeholder": "ad es. Traducilo in inglese",
+        "hint": "Viene eseguita con le istruzioni attive del profilo, come un'istruzione vocale durante una dettatura. Il risultato viene aggiunto come nuova versione.",
+        "run": "Post-elabora",
+        "cancel": "Annulla",
+        "dictate": "Detta l'istruzione",
+        "stopDictating": "Interrompi la dettatura",
+        "dictateFailed": "Non è stato possibile dettare l'istruzione. Riprova o scrivila."
       },
       "retranscribeAgain": "Ri-trascrivere e post-elaborare di nuovo, come prima"
     },

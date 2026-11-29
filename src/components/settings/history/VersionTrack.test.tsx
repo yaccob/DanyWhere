@@ -67,6 +67,69 @@ describe("a version's chip", () => {
     expect(madeBy()[1]).toBe("Post-processed with “Dictation (DE/EN)”");
   });
 
+  // DanyWhere (user, 2026-11-29): a speech bubble marks a version made
+  // with an instruction, spoken or typed, and its tooltip shows the text.
+  const withInstruction = (
+    extra: Partial<VersionStep>,
+  ): Pick<HistoryEntry, "versions" | "timestamp"> => ({
+    timestamp: 1764180000,
+    versions: [
+      { text: "raw", steps: [step("transcription")] },
+      {
+        text: "Clean.",
+        steps: [step("ai", { prompt_name: "Grammar", ...extra })],
+      },
+    ],
+  });
+  const trackOf = (value: Pick<HistoryEntry, "versions" | "timestamp">) =>
+    render(
+      <VersionTrack
+        entry={value}
+        shown={0}
+        matching={[]}
+        onShow={() => {}}
+        onMove={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+  const chips = () =>
+    Array.from(document.querySelectorAll("button[aria-pressed]"));
+  const bubbles = () =>
+    chips().map(
+      (chip) => chip.querySelector("svg[class*='message-square']") !== null,
+    );
+
+  test("marks a version made with a typed instruction and shows it", () => {
+    trackOf(withInstruction({ instruction: "translate it into English" }));
+    expect(madeBy()[1]).toBe(
+      "Post-processed with “Grammar” + your instruction",
+    );
+    expect(chips()[1]?.getAttribute("title")).toContain(
+      "Instruction: “translate it into English”",
+    );
+    expect(bubbles()).toEqual([false, true]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("marks one made with the spoken instruction and shows it", () => {
+    trackOf(
+      withInstruction({
+        spoken_instruction: true,
+        instruction: "auf Polnisch",
+      }),
+    );
+    expect(chips()[1]?.getAttribute("title")).toContain(
+      "Instruction: “auf Polnisch”",
+    );
+    expect(bubbles()).toEqual([false, true]);
+  });
+
+  test("no bubble without an instruction", () => {
+    trackOf(withInstruction({}));
+    expect(bubbles()).toEqual([false, false]);
+    expect(chips()[1]?.getAttribute("title")).not.toContain("Instruction:");
+  });
+
   test("says it in German without raw keys", async () => {
     await switchTestLanguage("de");
     track(true);
