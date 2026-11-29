@@ -552,13 +552,15 @@ impl HistoryManager {
         };
         let (language, language_source) = split_language(made_with.language);
         let timestamp = Utc::now().timestamp();
-        let (post_processed_text, post_process_prompt, prompt_name) = match post_processed {
+        let (post_processed_text, post_process_prompt, prompt_name, details) = match post_processed
+        {
             Some(processed) => (
                 Some(processed.text),
                 processed.prompt,
                 processed.prompt_name,
+                processed.details,
             ),
-            None => (None, None, None),
+            None => (None, None, None, Default::default()),
         };
         // DanyWhere: as reading it back gives it (`history_versions`), with
         // the prompt's name on its ✨ step.
@@ -569,6 +571,8 @@ impl HistoryManager {
             made_with.model.as_deref(),
         );
         crate::history_versions::name_the_prompt(&mut versions, prompt_name.as_deref());
+        // DanyWhere: and what else made it (user, 2026-11-29).
+        crate::history_versions::describe_ai_steps(&mut versions, &details);
         // DanyWhere: its ✨ step ran with the instruction; one heard as
         // nothing went to no model.
         if spoken_instruction
@@ -2314,6 +2318,7 @@ mod tests {
                         prompt: Some("Fix it".into()),
                         prompt_name: Some("Dictation".into()),
                         spoken_instruction: false,
+                        ..Default::default()
                     }),
                     TranscribedWith::default(),
                     instruction,
@@ -2376,6 +2381,66 @@ mod tests {
                 "handy-5-instruction.opus".to_string(),
                 "handy-5.opus".to_string()
             ]
+        );
+    }
+
+    // DanyWhere (user, 2026-11-29): a dictation's ✨ version keeps what made
+    // it, in the column, as one made in History does.
+    #[test]
+    fn saving_a_post_processed_dictation_keeps_what_made_it() {
+        use crate::history_versions::{AiStepDetails, PostProcessed, StepProfile, StepPrompt};
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        open.recording("handy-8.opus", 1_000);
+        let details = AiStepDetails {
+            prompts: vec![StepPrompt {
+                name: "Diktat".into(),
+                text: "Bereinige das Diktat.".into(),
+            }],
+            profile: Some(StepProfile {
+                id: "default".into(),
+                name: "Standard".into(),
+            }),
+            provider: Some("openrouter".into()),
+            model: Some("baidu/ernie-5.5-flash:free".into()),
+            instruction: Some("auf Englisch".into()),
+        };
+
+        let saved = open
+            .history
+            .save_entry_with_instruction(
+                "handy-8.opus".into(),
+                "rohe Worte".into(),
+                true,
+                Some(PostProcessed {
+                    text: "Raw words.".into(),
+                    prompt: Some("Bereinige das Diktat.".into()),
+                    prompt_name: Some("Diktat".into()),
+                    spoken_instruction: true,
+                    details: details.clone(),
+                }),
+                TranscribedWith {
+                    language: None,
+                    model: Some("parakeet-tdt-0.6b-v3".into()),
+                },
+                Some(instruction("auf Englisch", 4_000)),
+            )
+            .expect("save entry");
+
+        let step = &saved.versions[1].steps[0];
+        assert_eq!(step.prompts, details.prompts);
+        assert_eq!(step.profile, details.profile);
+        assert_eq!(step.provider, details.provider);
+        assert_eq!(step.model, details.model);
+        assert_eq!(step.instruction.as_deref(), Some("auf Englisch"));
+        assert!(step.spoken_instruction);
+        // The transcription keeps its own model, and nothing of the AI's.
+        let transcribed = &saved.versions[0].steps[0];
+        assert_eq!(transcribed.model.as_deref(), Some("parakeet-tdt-0.6b-v3"));
+        assert!(transcribed.prompts.is_empty());
+        assert_eq!(transcribed.profile, None);
+        assert_eq!(
+            open.entry(saved.id).expect("stored").versions,
+            saved.versions
         );
     }
 

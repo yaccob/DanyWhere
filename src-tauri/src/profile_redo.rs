@@ -489,7 +489,14 @@ fn run(
             show(Working::PostProcessing);
             let transcription = transcript_text(entry);
             match crate::app_profiles::with_values_here(target.clone(), || {
-                post_process_again(app, entry, transcription, where_to, target_end.send_context)
+                post_process_again(
+                    app,
+                    entry,
+                    transcription,
+                    where_to,
+                    target_end.send_context,
+                    target_id,
+                )
             }) {
                 Ok(text) => {
                     remember(redone());
@@ -542,16 +549,18 @@ fn post_processing_after_transcribing_again(
     (post_process, post_process && target_end.send_context)
 }
 
-/// Post-processes `transcription` with this thread's profile values, with
-/// earlier dictations as context if `with_context` (the end shortcut's), and
-/// stores the result as `where_to` says. Errors with the reason when no text
-/// came out; a result that can't be stored fails for no known reason.
+/// Post-processes `transcription` with this thread's profile values, those
+/// of the profile `profile_id`, with earlier dictations as context if
+/// `with_context` (the end shortcut's), and stores the result as `where_to`
+/// says. Errors with the reason when no text came out; a result that can't
+/// be stored fails for no known reason.
 fn post_process_again(
     app: &AppHandle,
     entry: &HistoryEntry,
     transcription: &str,
     where_to: PostProcessTarget,
     with_context: bool,
+    profile_id: &str,
 ) -> Result<String, PostProcessFailure> {
     // The word list's hint goes along with the transcription it was made in.
     let mut query = crate::dictation_context::ContextQuery::for_entry(
@@ -586,6 +595,9 @@ fn post_process_again(
             prompt: processed.post_process_prompt,
             prompt_name: processed.post_process_prompt_name,
             spoken_instruction: instruction.is_some_and(|text| !text.trim().is_empty()),
+            details: processed
+                .post_process_details
+                .in_profile(&crate::settings::get_settings(app).profiles, profile_id),
         },
     )
     .map_err(|e| {
@@ -1342,6 +1354,10 @@ mod tests {
                 prompt_name: None,
                 model: None,
                 spoken_instruction: false,
+                prompts: Vec::new(),
+                profile: None,
+                provider: None,
+                instruction: None,
             },
             crate::history_versions::VersionStep {
                 by: VersionAuthor::User,
@@ -1349,6 +1365,10 @@ mod tests {
                 prompt_name: None,
                 model: None,
                 spoken_instruction: false,
+                prompts: Vec::new(),
+                profile: None,
+                provider: None,
+                instruction: None,
             },
         ];
         assert!(!redoable(&[edited]));

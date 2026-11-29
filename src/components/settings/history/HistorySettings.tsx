@@ -654,13 +654,21 @@ export const HistorySettings: React.FC = () => {
                 postProcess={postProcess}
                 // DanyWhere: with the profile's active prompts, or the one
                 // chosen in the wand's menu (`prompt_library`).
-                reprocess={(id, mode, version, promptIds, useInstruction) =>
+                reprocess={(
+                  id,
+                  mode,
+                  version,
+                  promptIds,
+                  useInstruction,
+                  instruction,
+                ) =>
                   commands.reprocessHistoryEntry(
                     id,
                     mode,
                     version,
                     promptIds,
                     useInstruction,
+                    instruction ?? null,
                   )
                 }
                 promptItems={promptItems}
@@ -746,13 +754,15 @@ interface HistoryEntryProps {
   // DanyWhere: `version` is the version a post-processing starts from
   // (null: the top); `promptIds` the prompts to run instead of the active
   // ones (null), from the wand's menu; `useInstruction` false: without the
-  // entry's spoken instruction (the wand's menu).
+  // entry's spoken instruction (the wand's menu); `instruction` one typed
+  // for this post-processing, which runs instead of it.
   reprocess: (
     id: number,
     mode: ReprocessMode,
     version: number | null,
     promptIds: string[] | null,
     useInstruction: boolean,
+    instruction?: string | null,
   ) => Promise<void>;
   // DanyWhere (H6): the wand's menu.
   promptItems: PromptMenuItem[];

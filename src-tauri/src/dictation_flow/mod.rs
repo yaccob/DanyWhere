@@ -568,6 +568,12 @@ async fn finish_transcribed<P: DictationPorts>(
                     prompt: processed.post_process_prompt.clone(),
                     prompt_name: processed.post_process_prompt_name.clone(),
                     spoken_instruction: spoken_instruction.is_some(),
+                    // DanyWhere: and what else made it, in the profile
+                    // it ends with.
+                    details: processed
+                        .post_process_details
+                        .clone()
+                        .in_profile(&snapshot.settings.profiles, &snapshot.profile_id),
                 }
             }),
             crate::managers::history::TranscribedWith {
