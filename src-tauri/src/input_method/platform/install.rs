@@ -7,8 +7,8 @@ use std::ffi::CString;
 use std::fs;
 use std::io;
 use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
-use std::time::{Duration, Instant};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime};
 
 /// The extended attribute Gatekeeper's quarantine uses.
 pub const QUARANTINE: &str = "com.apple.quarantine";
@@ -25,6 +25,18 @@ pub trait Host: Send + Sync {
     fn forget_settings_cache(&self) {}
     /// Opens System Settings at Keyboard, where the user adds the source.
     fn open_settings(&self) -> Result<(), String>;
+    /// The per-user cache folder, which holds every application's cache of
+    /// the input sources (`input_method::app_caches`).
+    fn user_cache_dir(&self) -> Option<PathBuf> {
+        None
+    }
+    /// When the application `bundle_id` was launched: the earliest launch
+    /// among its running instances. `None` when none runs or macOS doesn't
+    /// know (one launched without LaunchServices).
+    fn launched_at(&self, bundle_id: &str) -> Option<SystemTime> {
+        let _ = bundle_id;
+        None
+    }
 }
 
 /// The files of System Settings' own cache of input sources (its Keyboard
@@ -279,6 +291,27 @@ impl Host for MacHost {
         }
     }
 
+    fn user_cache_dir(&self) -> Option<PathBuf> {
+        super::paths::darwin_user_cache_dir()
+    }
+
+    fn launched_at(&self, bundle_id: &str) -> Option<SystemTime> {
+        use objc2_app_kit::NSRunningApplication;
+        use objc2_foundation::NSString;
+
+        NSRunningApplication::runningApplicationsWithBundleIdentifier(&NSString::from_str(
+            bundle_id,
+        ))
+        .iter()
+        .filter_map(|app| app.launchDate())
+        .filter_map(|date| {
+            let seconds = date.timeIntervalSince1970();
+            (seconds.is_finite() && seconds >= 0.0)
+                .then(|| SystemTime::UNIX_EPOCH + Duration::from_secs_f64(seconds))
+        })
+        .min()
+    }
+
     fn open_settings(&self) -> Result<(), String> {
         let version = objc2_foundation::NSProcessInfo::processInfo().operatingSystemVersion();
         let url = settings_url(version.majorVersion as u64);
@@ -298,18 +331,37 @@ impl Host for MacHost {
 #[cfg(test)]
 pub mod testing {
     use super::Host;
+    use std::collections::HashMap;
+    use std::path::PathBuf;
     use std::sync::Mutex;
+    use std::time::SystemTime;
 
     /// The system, played by the test: records terminations, openings and,
-    /// in order, what was done to System Settings.
+    /// in order, what was done to System Settings; has the cache folder and
+    /// the applications' launch dates the test gives it.
     #[derive(Default)]
     pub struct FakeHost {
         pub terminated: Mutex<Vec<String>>,
         pub settings_opened: Mutex<usize>,
         pub settings_steps: Mutex<Vec<&'static str>>,
+        pub cache_dir: Mutex<Option<PathBuf>>,
+        pub launched: Mutex<HashMap<String, SystemTime>>,
     }
 
     impl FakeHost {
+        /// From now on the per-user cache folder is `dir`.
+        pub fn set_cache_dir(&self, dir: Option<PathBuf>) {
+            *self.cache_dir.lock().unwrap() = dir;
+        }
+
+        /// From now on `bundle_id` runs, launched `at`.
+        pub fn launch(&self, bundle_id: &str, at: SystemTime) {
+            self.launched
+                .lock()
+                .unwrap()
+                .insert(bundle_id.to_string(), at);
+        }
+
         pub fn terminated(&self) -> Vec<String> {
             self.terminated.lock().unwrap().clone()
         }
@@ -341,6 +393,14 @@ pub mod testing {
             *self.settings_opened.lock().unwrap() += 1;
             self.settings_steps.lock().unwrap().push("open");
             Ok(())
+        }
+
+        fn user_cache_dir(&self) -> Option<PathBuf> {
+            self.cache_dir.lock().unwrap().clone()
+        }
+
+        fn launched_at(&self, bundle_id: &str) -> Option<SystemTime> {
+            self.launched.lock().unwrap().get(bundle_id).copied()
         }
     }
 

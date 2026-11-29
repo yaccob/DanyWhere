@@ -110,33 +110,85 @@ pub fn remove_stale(root: &Path, source_id: &str) -> Vec<String> {
         let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
             continue;
         };
-        let folder = entry.path();
-        match read_index(&folder) {
-            Some(index) if !lists(&index, source_id) => {}
-            _ => continue,
-        }
-        let mut gone = false;
-        for file in CACHE_FILES {
-            let path = folder.join(file);
-            let is_file = fs::symlink_metadata(&path)
-                .map(|meta| meta.file_type().is_file())
-                .unwrap_or(false);
-            if is_file {
-                match fs::remove_file(&path) {
-                    Ok(()) => gone |= file == INDEX_FILE,
-                    Err(e) => log::warn!(
-                        "Input source caches: couldn't remove {}: {e}",
-                        path.display()
-                    ),
-                }
-            }
-        }
-        if gone {
+        if remove_if_lacking(&entry.path(), source_id) {
             removed.push(name);
         }
     }
     removed.sort();
     removed
+}
+
+/// Removes under `root` the input source cache of the one application
+/// `bundle_id` if it lacks `source_id`, as [`remove_stale`] does for every
+/// application. Whether it removed it. Never follows a symbolic link.
+pub fn remove_stale_of(root: &Path, bundle_id: &str, source_id: &str) -> bool {
+    if !is_folder_name(bundle_id) {
+        return false;
+    }
+    let folder = root.join(bundle_id);
+    let is_folder = fs::symlink_metadata(&folder)
+        .map(|meta| meta.file_type().is_dir())
+        .unwrap_or(false);
+    is_folder && remove_if_lacking(&folder, source_id)
+}
+
+/// Removes the input source cache in `folder` (an application's folder
+/// under the cache folder) if its index can be read and lacks `source_id`:
+/// the two cache files, each only if it is a regular file. Whether the index
+/// went.
+fn remove_if_lacking(folder: &Path, source_id: &str) -> bool {
+    match read_index(folder) {
+        Some(index) if !lists(&index, source_id) => {}
+        _ => return false,
+    }
+    let mut gone = false;
+    for file in CACHE_FILES {
+        let path = folder.join(file);
+        let is_file = fs::symlink_metadata(&path)
+            .map(|meta| meta.file_type().is_file())
+            .unwrap_or(false);
+        if is_file {
+            match fs::remove_file(&path) {
+                Ok(()) => gone |= file == INDEX_FILE,
+                Err(e) => log::warn!(
+                    "Input source caches: couldn't remove {}: {e}",
+                    path.display()
+                ),
+            }
+        }
+    }
+    gone
+}
+
+/// Caches for tests of what uses this module.
+#[cfg(test)]
+pub mod testing {
+    use super::{CACHE_FILES, INDEX_FILE};
+    use std::fs;
+    use std::path::Path;
+
+    /// Writes under `root` an input source cache of `bundle_id` whose index
+    /// lists `sources` (among two of macOS's own).
+    pub fn write_app_cache(root: &Path, bundle_id: &str, sources: &[&str]) {
+        let folder = root.join(bundle_id);
+        fs::create_dir_all(&folder).expect("folder");
+        let mut index = b"\x00\x01kbdx\x00com.apple.keylayout.German\x00".to_vec();
+        for source in sources {
+            index.extend_from_slice(source.as_bytes());
+            index.push(0);
+        }
+        index.extend_from_slice(b"com.apple.PressAndHold\x00");
+        fs::write(folder.join(INDEX_FILE), index).expect("index");
+        fs::write(folder.join(CACHE_FILES[0]), b"\x00le").expect("le");
+    }
+
+    /// Whether `bundle_id` has an input source cache under `root` (either
+    /// of its files).
+    pub fn has_app_cache(root: &Path, bundle_id: &str) -> bool {
+        CACHE_FILES
+            .iter()
+            .any(|file| root.join(bundle_id).join(file).exists())
+    }
 }
 
 #[cfg(test)]
@@ -290,6 +342,56 @@ mod tests {
         )
         .expect("file link");
         assert!(remove_stale(root.path(), SOURCE).is_empty());
+        assert_eq!(has_cache(elsewhere.path(), "target"), (true, true));
+    }
+
+    #[test]
+    fn remove_stale_of_removes_only_that_app_s_cache_and_only_when_it_lacks_the_source() {
+        let root = root_with(&[
+            ("com.apple.Safari", Some(true)),
+            ("com.apple.TextEdit", Some(false)),
+            ("com.microsoft.Outlook", Some(false)),
+            ("com.apple.Terminal", None),
+        ]);
+        assert!(remove_stale_of(root.path(), "com.apple.TextEdit", SOURCE));
+        assert_eq!(has_cache(root.path(), "com.apple.TextEdit"), (false, false));
+        assert!(
+            root.path().join("com.apple.TextEdit").is_dir(),
+            "the folder stays"
+        );
+        assert_eq!(
+            has_cache(root.path(), "com.microsoft.Outlook"),
+            (true, true),
+            "another app's cache stays"
+        );
+        // Gone already; one that knows the source; one without a cache; one
+        // without a folder.
+        assert!(!remove_stale_of(root.path(), "com.apple.TextEdit", SOURCE));
+        assert!(!remove_stale_of(root.path(), "com.apple.Safari", SOURCE));
+        assert_eq!(has_cache(root.path(), "com.apple.Safari"), (true, true));
+        assert!(!remove_stale_of(root.path(), "com.apple.Terminal", SOURCE));
+        assert!(!remove_stale_of(root.path(), "com.example.Gone", SOURCE));
+    }
+
+    #[test]
+    fn remove_stale_of_takes_only_a_folder_directly_under_the_cache_folder() {
+        let root = root_with(&[]);
+        let elsewhere = root_with(&[("target", Some(false))]);
+        // The shared cache at the root lacks the source too.
+        write_cache(root.path(), false);
+        for name in ["", ".", "..", "target/..", "../target"] {
+            assert!(!remove_stale_of(root.path(), name, SOURCE), "{name:?}");
+        }
+        assert!(root.path().join(INDEX_FILE).exists());
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(
+                elsewhere.path().join("target"),
+                root.path().join("com.example.Linked"),
+            )
+            .expect("folder link");
+            assert!(!remove_stale_of(root.path(), "com.example.Linked", SOURCE));
+        }
         assert_eq!(has_cache(elsewhere.path(), "target"), (true, true));
     }
 
