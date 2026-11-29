@@ -728,7 +728,15 @@ Next steps:
 - **Builds:** the git dependencies `cjpais/hf-hub` (a branch) and `cjpais/tao` move to forks of DanyWhere's own; the legacy `blob.handy.computer` model entries go.
 - **Internal names, in part:** the log file, `HANDY_*` variables (old names still read), "DanyWhere" in the locale files instead of the substitution at load time.
 
-**Decided (user, 2026-11-29):** the contributions to Handy end (the fork `yaccob/Handy` is archived, the remote `contrib` is gone, nothing is offered to Handy any more); internal names are renamed only in part, as listed above, after the licence notices and the docs are merged; the licence notices and the docs are being built, each on a branch of its own (`feat/licence-notices`, `docs/independent-project`). The forks for the builds wait until the user has the explanation.
+**Decided (user, 2026-11-29):** the contributions to Handy end (the fork `yaccob/Handy` is archived, the remote `contrib` is gone, nothing is offered to Handy any more); internal names are renamed only in part, as listed above, after the licence notices and the docs are merged; the licence notices and the docs are being built, each on a branch of its own (`feat/licence-notices`, `docs/independent-project`). The forks for the builds wait until the user has the explanation. Later the same night the user chose the forks as well.
+
+**Built (2026-11-29/30):**
+
+- **Licence notices** in every package, released with 0.6.2 and checked in all twelve packages; About → Open-Source Licenses opens them.
+- **Docs and templates** send no one to Handy; the manual has chapters of its own on Secure Input and on setting up Linux (released with 0.6.2).
+- **Builds** fetch `hf-hub`, `tao`, `rdev` and `tauri-nspanel` from forks under `yaccob/`, each pinned to the commit it had, with a tag; the Nix CI no longer uses Handy's Cachix cache, and the Nix package starts `danywhere`; the legacy Whisper entries carry no download address any more.
+- **Internal names, in part:** `danywhere.log` (an old `handy.log` is renamed on the first start), `DANYWHERE_*` variables (the `HANDY_*` names still work), "DanyWhere" written into the locale files, the keyboard implementation options named by what they do, Handy's old release notes gone.
+- **Kept on purpose:** the crate name `handy`, the test builds' bundle ids, the resource and recording file names, CJ Pais' libraries on crates.io and npm.
 
 ## Distribution
 
