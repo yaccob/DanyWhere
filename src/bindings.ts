@@ -1676,7 +1676,8 @@ async reprocessHistoryEntry(id: number, mode: ReprocessMode, version: number | n
 /**
  * Starts a dictation whose text goes into the instruction field, with the
  * profile in use, as `--toggle-transcription` starts one. Errors: `busy`
- * while a dictation is under way.
+ * while a dictation is under way; `not_started` when none started in
+ * time, and then the field doesn't wait, so no later dictation goes there.
  */
 async dictateIntoField() : Promise<Result<null, string>> {
     try {
@@ -1692,6 +1693,12 @@ async dictateIntoField() : Promise<Result<null, string>> {
  */
 async stopFieldDictation() : Promise<void> {
     await TAURI_INVOKE("stop_field_dictation");
+},
+/**
+ * The field closed: a dictation that ends later goes its usual way.
+ */
+async releaseFieldDictation() : Promise<void> {
+    await TAURI_INVOKE("release_field_dictation");
 },
 /**
  * Saves the user's `text`, an edit of version `base` of the entry:

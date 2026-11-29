@@ -89,25 +89,75 @@ pub fn deliver(app: &AppHandle, text: Option<String>) {
     }
 }
 
+/// Whether `started` says yes within `timeout`, asked every `step`.
+pub fn wait_for_start(
+    started: impl Fn() -> bool,
+    timeout: std::time::Duration,
+    step: std::time::Duration,
+) -> bool {
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        if started() {
+            return true;
+        }
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(step);
+    }
+}
+
+/// The field closed: it no longer waits.
+pub fn release() {
+    WAITING.store(false, Ordering::Release);
+}
+
 /// A dictation ended without answering the field (cancelled, or it stopped
 /// before a recording): the field hears that nothing came.
 pub fn end_unanswered(app: &AppHandle) {
     deliver(app, None);
 }
 
+/// How long the field's dictation may take to start before the field gives
+/// its wait up.
+const START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+
 /// Starts a dictation whose text goes into the instruction field, with the
 /// profile in use, as `--toggle-transcription` starts one. Errors: `busy`
-/// while a dictation is under way.
+/// while a dictation is under way; `not_started` when none started in
+/// time, and then the field doesn't wait, so no later dictation goes there.
 #[tauri::command]
 #[specta::specta]
-pub fn dictate_into_field(app: AppHandle) -> Result<(), String> {
+pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
     may_start(crate::tray::dictation_in_progress(&app)).map_err(|e| e.code().to_string())?;
     if app.try_state::<TranscriptionCoordinator>().is_none() {
         return Err("not ready".to_string());
     }
     WAITING.store(true, Ordering::Release);
     crate::signal_handle::send_transcription_input(&app, false, "instruction field");
+    let probe = app.clone();
+    let started = tauri::async_runtime::spawn_blocking(move || {
+        wait_for_start(
+            || crate::tray::dictation_in_progress(&probe),
+            START_TIMEOUT,
+            std::time::Duration::from_millis(50),
+        )
+    })
+    .await
+    .unwrap_or(false);
+    if !started {
+        warn!("The dictation into the instruction field didn't start");
+        release();
+        return Err("not_started".to_string());
+    }
     Ok(())
+}
+
+/// The field closed: a dictation that ends later goes its usual way.
+#[tauri::command]
+#[specta::specta]
+pub fn release_field_dictation() {
+    release();
 }
 
 /// Ends the field's dictation, which then hands its text to the field. Does
@@ -129,6 +179,40 @@ mod tests {
         assert_eq!(may_start(false), Ok(()));
         assert_eq!(may_start(true), Err(StartRefused::Busy));
         assert_eq!(StartRefused::Busy.code(), "busy");
+    }
+
+    // A wait no dictation answers would swallow the user's next dictation
+    // into a field that may be gone: a start that never comes, or a field
+    // closed meanwhile, gives the wait up.
+    #[test]
+    fn a_start_that_never_comes_gives_up_in_time() {
+        let polls = std::cell::Cell::new(0);
+        let started = wait_for_start(
+            || {
+                polls.set(polls.get() + 1);
+                false
+            },
+            std::time::Duration::from_millis(30),
+            std::time::Duration::from_millis(5),
+        );
+        assert!(!started);
+        assert!(polls.get() >= 2, "asked more than once: {}", polls.get());
+        let soon = std::cell::Cell::new(0);
+        assert!(wait_for_start(
+            || {
+                soon.set(soon.get() + 1);
+                soon.get() >= 3
+            },
+            std::time::Duration::from_secs(5),
+            std::time::Duration::from_millis(1),
+        ));
+    }
+
+    #[test]
+    fn a_closed_field_gives_its_wait_up() {
+        WAITING.store(true, Ordering::Release);
+        release();
+        assert!(!waiting());
     }
 
     #[test]

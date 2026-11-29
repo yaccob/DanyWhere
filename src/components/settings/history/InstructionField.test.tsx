@@ -104,6 +104,16 @@ describe("the instruction field", () => {
     ]);
   });
 
+  // A wait no dictation answers would swallow the next dictation into a
+  // field that is gone.
+  test("closing the field gives its wait up", async () => {
+    const { unmount } = field();
+    await press(mic());
+    expect(callsOf("releaseFieldDictation").length).toBe(0);
+    unmount();
+    expect(callsOf("releaseFieldDictation").length).toBe(1);
+  });
+
   test("speaks the user's language", async () => {
     await switchTestLanguage("de");
     field();

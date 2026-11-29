@@ -993,6 +993,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history::reprocess_history_entry,
             field_dictation::dictate_into_field,
             field_dictation::stop_field_dictation,
+            field_dictation::release_field_dictation,
             // DanyWhere: versions of History entries.
             history_versions::save_history_version,
             history_versions::delete_history_version,

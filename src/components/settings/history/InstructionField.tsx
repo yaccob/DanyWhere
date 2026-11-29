@@ -59,6 +59,19 @@ export const InstructionField: React.FC<InstructionFieldProps> = ({
     };
   }, []);
 
+  // A field closed while it dictates gives its wait up: the dictation then
+  // goes its usual way instead of into a field that is gone.
+  const listeningRef = useRef(false);
+  useEffect(() => {
+    listeningRef.current = listening;
+  }, [listening]);
+  useEffect(
+    () => () => {
+      if (listeningRef.current) void commands.releaseFieldDictation();
+    },
+    [],
+  );
+
   // Escape closes the field, except while it dictates: there Escape ends
   // the dictation, as in every dictation.
   useEffect(() => {
