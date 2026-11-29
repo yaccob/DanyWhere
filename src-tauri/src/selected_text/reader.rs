@@ -19,6 +19,10 @@
 //!    recording is expected to take sends the selection, else when an
 //!    instruction shortcut cuts the recording (decision 2 of the plan).
 
+// Linux reads only the primary selection (`PrimaryMemory`) and Windows
+// nothing yet: there, most of this serves the tests alone.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -98,7 +102,7 @@ pub(crate) trait SelectionPlatform {
     /// The clipboard's change count.
     fn clipboard_count(&self) -> i64;
     /// Every item and type on the clipboard; `None` when it holds too much
-    /// to keep.
+    /// to keep, or a password manager's concealed copy.
     fn save_clipboard(&self) -> Option<Self::Saved>;
     /// Puts back what [`save_clipboard`](Self::save_clipboard) kept.
     fn restore_clipboard(&self, saved: Self::Saved);
@@ -600,7 +604,9 @@ fn copy_locked<P: SelectionPlatform>(
     still_wanted: &dyn Fn() -> bool,
 ) -> Copied {
     let Some(saved) = platform.save_clipboard() else {
-        log::debug!("Selection: the clipboard holds too much to put back; no ⌘C");
+        log::debug!(
+            "Selection: the clipboard can't be kept to put back (too much, or a password); no ⌘C"
+        );
         return Copied::NotDone;
     };
     if !still_wanted() {
@@ -677,9 +683,9 @@ pub(crate) fn copy_with<P: SelectionPlatform>(
     }
 }
 
-fn anchored<'a, P: SelectionPlatform>(
-    anchor: Option<&'a SelectionAnchor>,
-) -> Option<&'a Anchored<P::Element>> {
+fn anchored<P: SelectionPlatform>(
+    anchor: Option<&SelectionAnchor>,
+) -> Option<&Anchored<P::Element>> {
     anchor?.handle.as_ref()?.get::<Anchored<P::Element>>()
 }
 
@@ -758,7 +764,8 @@ fn look_now<P: SelectionPlatform>(
 /// Collapses the selection where the cursor is now to its end, so the text
 /// goes after it: by its range, else by its text markers, else by → (only
 /// for the selection of the start, in an editable element, never in a
-/// terminal).
+/// terminal). Uses the last [`look_with`] to tell whether that selection is
+/// still there, and looks itself when there was none.
 pub(crate) fn collapse_with<P: SelectionPlatform>(
     platform: &P,
     anchor: Option<&SelectionAnchor>,
@@ -767,8 +774,12 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
     let (Some(anchor), Some(anchored)) = (anchor, anchored::<P>(anchor)) else {
         return Collapsed::NotPossible;
     };
-    let last_look = *anchored.last_look.lock().unwrap_or_else(|e| e.into_inner());
-    let same_selection = last_look == Some(CursorAtEnd::SameSelection);
+    let looked = *anchored.last_look.lock().unwrap_or_else(|e| e.into_inner());
+    let last_look = match looked {
+        Some(look) => look,
+        None => look_with(platform, Some(anchor), own_pid),
+    };
+    let same_selection = last_look == CursorAtEnd::SameSelection;
     let Some(front) = platform.front_app() else {
         return Collapsed::NotPossible;
     };
@@ -1820,6 +1831,26 @@ mod tests {
         assert_eq!(look(&fake, &selection), CursorAtEnd::Unknown);
         assert_eq!(fake.count(&Ev::PressedCopy), copies);
         assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
+    }
+
+    #[test]
+    fn a_collapse_without_a_look_first_looks_itself() {
+        // A reworked selection that was cut collapses without anyone asking
+        // where the cursor is (`before_insert`); → still needs to know that
+        // the selection of the start is there.
+        let fake = vscode().copying(Some("let x = 1;"));
+        let selection = read(&fake).expect("a selection");
+        assert_eq!(collapse(&fake, &selection), Collapsed::ByArrowKey);
+        assert_eq!(fake.count(&Ev::PressedCopy), 2);
+        let field = Fake::new().in_front(TEXTEDIT, 10).focus(10, 1).node(
+            1,
+            Node {
+                range_settable: false,
+                ..selected("Zielwort")
+            },
+        );
+        let selection = read(&field).expect("a selection");
+        assert_eq!(collapse(&field, &selection), Collapsed::ByArrowKey);
     }
 
     // --- The copy put off for an instruction shortcut (decision 2) ---
