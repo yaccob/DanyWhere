@@ -224,6 +224,13 @@ impl Deliver for AppPorts {
     fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
         crate::clipboard::press_keys(&self.app, keys)
     }
+
+    fn app_to_restart_for_input_method(&self) -> Option<String> {
+        crate::input_method::app_to_restart(
+            &*self.input_method(),
+            crate::window_capture::frontmost_app(),
+        )
+    }
 }
 
 impl Report for AppPorts {

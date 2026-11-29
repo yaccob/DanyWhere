@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Disalin – Mulai Ulang Aplikasi",
     "appMissedShortcut": "{{app}} sudah terbuka saat DanyWhere menyiapkan pintasan dikte, jadi aplikasi itu baru mengenalinya setelah dimulai ulang. Teksnya ada di papan klip.",
+    "restartAppForInputMethodTitle": "Siap – Mulai Ulang Aplikasi",
+    "restartAppForInputMethod": "{{app}} sudah terbuka saat sumber input DanyWhere mulai dapat dipakai di dalamnya, jadi aplikasi itu baru menerima teks dari sumber input setelah dimulai ulang. Mulai ulang {{app}} sekali; kali ini, Tempel transkripsi terakhir menyisipkan teksnya.",
     "outdatedPromptsTitle": "Perbarui Prompt",
     "outdatedPrompts": "Kini DanyWhere mengirimkan transkripsi beserta penjelasannya bersama setiap prompt. Hapus ${output}, tag <transcript>, dan setiap kalimat yang menjelaskannya dari prompt berikut: {{prompts}}. Sampai saat itu, prompt dengan ${output} dikirim seperti sebelumnya.",
     "outdatedPromptsAlone": "Selama prompt dengan ${output} aktif, ia berjalan sendiri, dan prompt aktif lainnya di profil tidak diikutkan.",

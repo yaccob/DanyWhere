@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "복사됨 – 앱을 다시 시작하세요",
     "appMissedShortcut": "DanyWhere가 받아쓰기 단축키를 설정할 때 {{app}}이(가) 이미 열려 있어서, 다시 시작한 후에야 단축키를 인식합니다. 텍스트는 클립보드에 있습니다.",
+    "restartAppForInputMethodTitle": "준비됨 – 앱을 다시 시작하세요",
+    "restartAppForInputMethod": "DanyWhere 입력 소스를 사용할 수 있게 되었을 때 {{app}}이(가) 이미 열려 있어서, 다시 시작한 후에야 입력 소스에서 오는 텍스트를 받습니다. {{app}}을(를) 한 번 다시 시작하세요. 이번에는 '마지막 받아쓰기 붙여넣기'로 텍스트를 삽입할 수 있습니다.",
     "outdatedPromptsTitle": "프롬프트를 수정하세요",
     "outdatedPrompts": "이제 DanyWhere는 모든 프롬프트와 함께 변환된 텍스트와 그 설명을 보냅니다. 다음 프롬프트에서 ${output}, <transcript> 태그, 그리고 이를 설명하는 문장을 지우세요: {{prompts}}. 그때까지 ${output}이 들어 있는 프롬프트는 이전처럼 전송됩니다.",
     "outdatedPromptsAlone": "${output}이 들어 있는 프롬프트가 활성 상태인 동안에는 그 프롬프트만 실행되고, 프로필의 다른 활성 프롬프트는 제외됩니다.",

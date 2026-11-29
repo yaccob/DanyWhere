@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Copied – Restart the App",
     "appMissedShortcut": "{{app}} was already open when DanyWhere set up the dictation shortcut, so it only knows it after a restart. Your text is on the clipboard.",
+    "restartAppForInputMethodTitle": "Ready – Restart the App",
+    "restartAppForInputMethod": "{{app}} was already open when DanyWhere's input source became usable in it, so it only takes text from the input source after a restart. Restart {{app}} once; this time, Paste Last Transcript inserts the text.",
     "outdatedPromptsTitle": "Prompts Need Updating",
     "outdatedPrompts": "DanyWhere now sends the transcript and an explanation of it along with every prompt. Remove ${output}, the <transcript> tags and any sentence that explains them from these prompts: {{prompts}}. Until then, a prompt with ${output} is sent as before.",
     "outdatedPromptsAlone": "While a prompt with ${output} is active, it runs alone, and the profile's other active prompts are left out.",

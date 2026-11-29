@@ -26,7 +26,7 @@ use crate::audio_toolkit::WordListMatch;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
 use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
 use crate::dictation_snapshot::DictationSnapshot;
-use crate::input_method::InputMethod;
+use crate::input_method::{InputMethod, InsertFailure};
 use crate::managers::history::HistoryManager;
 use crate::managers::transcription::Transcription;
 use crate::notices::{Notice, NoticeCode, NoticeSource};
@@ -1028,9 +1028,12 @@ enum Delivered {
 /// `with_append` when `delivery::copies_dictation_to_clipboard` says so,
 /// else only in the History, waiting for the "Insert Last Dictation"
 /// service where it does. A failed insertion through the input method gets
-/// no notice, only a log line: the text went as it did before. The
-/// dictation holds DanyWhere's input source before inserting through it
-/// (`input_source`).
+/// no notice of its own, only a log line: the text went as it did before.
+/// Only when the input method found no link or no text field and the text
+/// then waits for the service, the application in front may be one that
+/// ignores DanyWhere's input source until it restarts: then its name comes
+/// back with the outcome, for the notice that says so. The dictation holds
+/// DanyWhere's input source before inserting through it (`input_source`).
 #[allow(clippy::too_many_arguments)]
 fn deliver_text<P: Deliver>(
     ports: &P,
@@ -1041,7 +1044,8 @@ fn deliver_text<P: Deliver>(
     values: Option<ProfileValues>,
     append_text: &str,
     with_append: &str,
-) -> Result<Delivered, String> {
+) -> (Result<Delivered, String>, Option<String>) {
+    let mut failed = None;
     if let Insertion::InputMethod {
         then_keys,
         then_copy,
@@ -1062,7 +1066,7 @@ fn deliver_text<P: Deliver>(
                         warn!("Inserted this dictation, but couldn't copy it: {err}");
                     }
                 }
-                return Ok(Delivered::ThroughInputMethod);
+                return (Ok(Delivered::ThroughInputMethod), None);
             }
             // Nothing more: a paste could put it in twice, and the "Append"
             // keys could send what isn't there.
@@ -1070,22 +1074,38 @@ fn deliver_text<P: Deliver>(
                 warn!(
                     "DanyWhere's input method didn't confirm this dictation ({failure:?}); not inserting it another way."
                 );
-                return Ok(Delivered::ThroughInputMethod);
+                return (Ok(Delivered::ThroughInputMethod), None);
             }
-            Err(failure) => log::info!(
-                "Couldn't insert this dictation through DanyWhere's input method ({failure:?}); it goes as without it."
-            ),
+            Err(failure) => {
+                log::info!(
+                    "Couldn't insert this dictation through DanyWhere's input method ({failure:?}); it goes as without it."
+                );
+                failed = Some(failure);
+            }
         }
     }
-    match crate::delivery::insertion(settings, context.without_input_method()) {
+    let insertion = crate::delivery::insertion(settings, context.without_input_method());
+    // DanyWhere: an application whose input source cache lacks DanyWhere's
+    // source neither links the input method up nor gives it a text field
+    // until it restarts (user, 2026-11-29; `input_method::app_caches`).
+    let app_to_restart = match failed {
+        Some(InsertFailure::NotConnected | InsertFailure::NoClient)
+            if insertion == Insertion::WaitForService =>
+        {
+            ports.app_to_restart_for_input_method()
+        }
+        _ => None,
+    };
+    let delivered = match insertion {
         Insertion::Paste => ports
             .paste(text, values, append_text)
             .map(Delivered::AsBefore),
         Insertion::LeaveOnClipboard => {
             log::info!("Not pasting this dictation: without Accessibility, or pasting is off.");
-            ports.leave_on_clipboard(with_append)?;
-            // Delivered as the settings say, as a paste with method "None".
-            Ok(Delivered::AsBefore(PasteOutcome::Pasted))
+            ports
+                .leave_on_clipboard(with_append)
+                // Delivered as the settings say, as a paste with method "None".
+                .map(|()| Delivered::AsBefore(PasteOutcome::Pasted))
         }
         Insertion::WaitForService
         | Insertion::HistoryOnly
@@ -1094,7 +1114,8 @@ fn deliver_text<P: Deliver>(
             log::info!("Not pasting this dictation: without Accessibility, or pasting is off.");
             Ok(Delivered::AsBefore(PasteOutcome::Pasted))
         }
-    }
+    };
+    (delivered, app_to_restart)
 }
 
 /// What the paste thread delivers ([`deliver_dictation`]).
@@ -1218,9 +1239,9 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // DanyWhere: "Copy Last Transcript"
     // during this dictation puts it on the
     // clipboard instead (below).
-    let pasted = if context.copy_requested {
+    let (pasted, app_to_restart) = if context.copy_requested {
         log::info!("Copy Last Transcript asked for this dictation; not pasting it.");
-        Ok(Delivered::AsBefore(PasteOutcome::Pasted))
+        (Ok(Delivered::AsBefore(PasteOutcome::Pasted)), None)
     } else {
         deliver_text(
             ports,
@@ -1297,6 +1318,26 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     } else {
         None
     };
+    // DanyWhere: a text that waits because the
+    // app in front ignores DanyWhere's input
+    // source until it restarts: the notice
+    // names the app instead of "Ready – ⌃⇧V to
+    // insert" (user, 2026-11-29). Not once a
+    // service call took it or it went on the
+    // clipboard; the dictation's own notice (a
+    // failed post-processing) stays.
+    let notice = notice.or_else(|| {
+        let waits = outcome == TranscriptionOutcome::Typed
+            && !inserted_by_service
+            && put_on_clipboard.is_none();
+        app_to_restart.filter(|_| waits).map(|app| {
+            Notice::new(
+                NoticeCode::RestartAppForInputMethod,
+                NoticeSource::Dictation,
+            )
+            .with_detail(app)
+        })
+    });
     // DanyWhere: one sound says the dictation
     // is done, post-processing included, also
     // when post-processing failed (or, with
@@ -3820,6 +3861,168 @@ mod tests {
                 "{failure:?}"
             );
         }
+    }
+
+    // ---- An app that ignores the input source until it restarts
+    // (user, 2026-11-29) ----
+
+    /// The notice for a dictation that waits because `app` ignores
+    /// DanyWhere's input source until it restarts.
+    fn restart_notice(app: &str) -> Notice {
+        Notice::new(
+            NoticeCode::RestartAppForInputMethod,
+            NoticeSource::Dictation,
+        )
+        .with_detail(app.to_string())
+    }
+
+    /// `script` in which inserting through the added input source gives
+    /// `insert`, and TextEdit, in front, ignores the source until it
+    /// restarts.
+    fn into_app_to_restart(insert: Result<Inserted, InsertFailure>) -> Script {
+        Script {
+            app_to_restart: Some("TextEdit".to_string()),
+            ..with_input_method(Script::default(), insert)
+        }
+    }
+
+    #[test]
+    fn a_text_that_waits_because_the_app_needs_a_restart_names_the_app() {
+        let access = Access::WithoutForService;
+        for failure in [InsertFailure::NoClient, InsertFailure::NotConnected] {
+            let ports = FakePorts::new(access.script(into_app_to_restart(Err(failure.clone()))));
+            finish(&ports, snapshot_with(pasting_with_keys(access, " (sent)")));
+            // It waits as before, but the notice says why and what to do
+            // instead of "Ready – ⌃⇧V to insert".
+            assert_eq!(
+                after(&ports.take_events(), &Event::SpawnPaste),
+                vec![
+                    Event::RedoLookedAt(1),
+                    im_insert("hello (sent)"),
+                    Event::ClearNotice,
+                    im(ImCall::End),
+                    Event::SoundAfterDictation(pasted_end()),
+                    Event::Raise(restart_notice("TextEdit")),
+                    Event::Tray(TrayIconState::Idle),
+                    Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
+                    Event::Finished,
+                ],
+                "{failure:?}"
+            );
+            assert_eq!(ports.restart_asks(), 1, "{failure:?}");
+        }
+    }
+
+    #[test]
+    fn other_failures_of_the_input_method_ask_about_no_restart() {
+        let access = Access::WithoutForService;
+        for failure in [
+            InsertFailure::NotSelected,
+            InsertFailure::Failed("error".to_string()),
+            InsertFailure::Unanswered,
+        ] {
+            let ports = FakePorts::new(access.script(into_app_to_restart(Err(failure.clone()))));
+            finish(&ports, snapshot_with(pasting_with_keys(access, " (sent)")));
+            let events = ports.take_events();
+            assert_eq!(ports.restart_asks(), 0, "{failure:?}");
+            assert!(
+                !events
+                    .iter()
+                    .any(|event| matches!(event, Event::Raise(_) | Event::RaiseWithoutOverlay(_))),
+                "{failure:?}: {events:?}"
+            );
+        }
+        // Nor an insertion that went through.
+        let ports = FakePorts::new(access.script(into_app_to_restart(inserted())));
+        finish(&ports, snapshot_with(pasting_with_keys(access, " (sent)")));
+        assert_eq!(ports.restart_asks(), 0);
+    }
+
+    #[test]
+    fn a_text_that_doesnt_wait_after_a_failed_insertion_gets_no_restart_notice() {
+        // With Accessibility it is pasted; without the service it goes on
+        // the clipboard. Either way the app in front isn't asked about.
+        for access in [Access::With, Access::WithoutOnClipboard] {
+            let run = |app_to_restart: Option<String>| {
+                let ports = FakePorts::new(access.script(Script {
+                    app_to_restart,
+                    ..into_app_to_restart(Err(InsertFailure::NoClient))
+                }));
+                finish(&ports, snapshot_with(pasting_with_keys(access, " (sent)")));
+                (ports.take_events(), ports.restart_asks())
+            };
+            let (without, _) = run(None);
+            let (with, asks) = run(Some("TextEdit".to_string()));
+            assert_eq!(with, without, "{access:?}");
+            assert_eq!(asks, 0, "{access:?}");
+        }
+    }
+
+    #[test]
+    fn a_service_call_that_takes_the_text_leaves_no_restart_notice() {
+        // ⌃⇧V pressed while the input method tried: the text is in.
+        let access = Access::WithoutForService;
+        let ports = FakePorts::new(access.script(Script {
+            service_takes: true,
+            ..into_app_to_restart(Err(InsertFailure::NoClient))
+        }));
+        finish(&ports, snapshot_with(pasting_with_keys(access, " (sent)")));
+        let events = ports.take_events();
+        assert!(
+            events.contains(&Event::ServiceInserted("hello (sent)".to_string())),
+            "{events:?}"
+        );
+        assert!(
+            events.contains(&Event::Overlay(Overlay::Hide)),
+            "{events:?}"
+        );
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::Raise(_) | Event::RaiseWithoutOverlay(_))),
+            "{events:?}"
+        );
+    }
+
+    #[test]
+    fn a_newer_session_gets_the_restart_notice_without_the_overlay() {
+        let access = Access::WithoutForService;
+        let ports = FakePorts::new(access.script(Script {
+            owns_ui: false,
+            ..into_app_to_restart(Err(InsertFailure::NoClient))
+        }));
+        finish(&ports, snapshot_with(pasting_with_keys(access, " (sent)")));
+        let events = ports.take_events();
+        assert!(
+            events.contains(&Event::RaiseWithoutOverlay(restart_notice("TextEdit"))),
+            "{events:?}"
+        );
+        assert!(
+            !events.iter().any(|event| matches!(event, Event::Raise(_))),
+            "{events:?}"
+        );
+    }
+
+    #[test]
+    fn a_post_processing_failure_keeps_its_notice_over_the_restart_notice() {
+        // The failure is what the user set up going wrong; the restart
+        // notice comes with the next dictation into that app.
+        let access = Access::WithoutForService;
+        let mut settings = post_process_settings(&no_server());
+        settings.paste_method = PasteMethod::CtrlV;
+        let snapshot = snapshot_of(access.settings(settings), None, post_processing());
+        let ports =
+            FakePorts::new(access.script(into_app_to_restart(Err(InsertFailure::NoClient))));
+        finish(&ports, snapshot);
+        let events = ports.take_events();
+        assert!(
+            events.contains(&Event::Raise(post_process_failed("unreachable"))),
+            "{events:?}"
+        );
+        assert!(
+            !events.contains(&Event::Raise(restart_notice("TextEdit"))),
+            "{events:?}"
+        );
     }
 
     #[test]

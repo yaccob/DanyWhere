@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Copié – redémarrez l'app",
     "appMissedShortcut": "{{app}} était déjà ouverte quand DanyWhere a configuré le raccourci de dictée ; elle ne le reconnaîtra qu'après un redémarrage. Le texte est dans le presse-papiers.",
+    "restartAppForInputMethodTitle": "Prêt – redémarrez l'app",
+    "restartAppForInputMethod": "{{app}} était déjà ouverte quand la méthode de saisie de DanyWhere y est devenue disponible ; elle n'accepte le texte de la méthode de saisie qu'après un redémarrage. Redémarrez {{app}} une fois ; cette fois-ci, « Coller la dernière transcription » insère le texte.",
     "outdatedPromptsTitle": "Mettez à jour les prompts",
     "outdatedPrompts": "DanyWhere envoie désormais avec chaque prompt la transcription et une explication de celle-ci. Supprimez de ces prompts ${output}, les balises <transcript> et toute phrase qui les explique : {{prompts}}. D'ici là, un prompt contenant ${output} est envoyé comme avant.",
     "outdatedPromptsAlone": "Tant qu'un prompt avec ${output} est actif, il s'exécute seul et les autres prompts actifs du profil sont laissés de côté.",

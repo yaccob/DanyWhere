@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "Kopiert – App neu starten",
     "appMissedShortcut": "{{app}} war schon offen, als DanyWhere die Tastenkombination fürs Diktieren eingerichtet hat, und kennt sie erst nach einem Neustart. Der Text liegt in der Zwischenablage.",
+    "restartAppForInputMethodTitle": "Bereit – App neu starten",
+    "restartAppForInputMethod": "{{app}} war schon offen, als die Eingabequelle von DanyWhere dort nutzbar wurde, und nimmt Text von ihr erst nach einem Neustart an. Starte {{app}} einmal neu; diesmal fügt „Letzte Transkription einfügen“ den Text ein.",
     "outdatedPromptsTitle": "Prompts anpassen",
     "outdatedPrompts": "DanyWhere schickt die Transkription und eine Erklärung dazu jetzt mit jedem Prompt mit. Entferne aus diesen Prompts ${output}, die <transcript>-Tags und jeden Satz, der sie erklärt: {{prompts}}. Bis dahin geht ein Prompt mit ${output} wie bisher hinaus.",
     "outdatedPromptsAlone": "Solange ein Prompt mit ${output} aktiv ist, läuft er allein, und die anderen aktiven Prompts des Profils bleiben unberücksichtigt.",

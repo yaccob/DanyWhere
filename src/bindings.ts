@@ -2943,7 +2943,14 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * which "Paste Last Transcript" and "Copy Last Transcript" reach
  * (`dictation_flow`). Detail: the raw error.
  */
-"InstructionTranscriptionFailed"
+"InstructionTranscriptionFailed" | 
+/**
+ * DanyWhere: the app in front was open before DanyWhere's input source
+ * became usable in it (its input source cache lacked the source), so
+ * the input method couldn't insert; the text waits for Paste Last
+ * Transcript (`input_method::app_caches`). Detail: the app's name.
+ */
+"RestartAppForInputMethod"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

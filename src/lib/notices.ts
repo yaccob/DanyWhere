@@ -111,6 +111,15 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       t("errors.appMissedShortcut", { app: detail ?? "" }),
     detailInExplanation: true,
   },
+  // DanyWhere: the detail is the app that ignores DanyWhere's input source
+  // until it restarts; the dictation waits for Paste Last Transcript
+  // (src-tauri/src/input_method/app_caches.rs).
+  RestartAppForInputMethod: {
+    title: "errors.restartAppForInputMethodTitle",
+    explanation: (t, detail) =>
+      t("errors.restartAppForInputMethod", { app: detail ?? "" }),
+    detailInExplanation: true,
+  },
   // DanyWhere: the detail names the prompts (src-tauri/src/prompt_frame.rs).
   OutdatedPrompts: {
     title: "errors.outdatedPromptsTitle",

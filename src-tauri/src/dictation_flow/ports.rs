@@ -183,6 +183,13 @@ pub trait Deliver {
     /// Sends `keys`, the "Append" value's key presses, after the text was
     /// inserted through the input method (`clipboard::press_keys`).
     fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String>;
+    /// DanyWhere: the name of the application in front if DanyWhere's input
+    /// method can insert into it only after it restarts once
+    /// (`input_method::app_to_restart`); removes that application's input
+    /// source cache if it lacks the source. Asked when inserting through the
+    /// input method found no link or no text field and the text then waits
+    /// for the "Insert Last Dictation" service.
+    fn app_to_restart_for_input_method(&self) -> Option<String>;
 }
 
 /// What the overlay shows.

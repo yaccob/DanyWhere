@@ -1848,6 +1848,8 @@
     },
     "appMissedShortcutTitle": "已複製 – 請重新啟動該 App",
     "appMissedShortcut": "DanyWhere 設定聽寫快捷鍵時 {{app}} 已經開著，因此要重新啟動後才能辨識該快捷鍵。文字已在剪貼簿中。",
+    "restartAppForInputMethodTitle": "就緒 – 請重新啟動該 App",
+    "restartAppForInputMethod": "DanyWhere 的輸入方式變為可用時 {{app}} 已經開著，因此要重新啟動後才會接收來自該輸入方式的文字。請將 {{app}} 重新啟動一次；這次可用「貼上最近的轉錄」插入文字。",
     "outdatedPromptsTitle": "請更新提示詞",
     "outdatedPrompts": "DanyWhere 現在會隨每個提示詞一起傳送轉錄及其說明。請從以下提示詞中刪除 ${output}、<transcript> 標籤以及解釋它們的每個句子：{{prompts}}。在此之前，包含 ${output} 的提示詞仍按原本的方式傳送。",
     "outdatedPromptsAlone": "當包含 ${output} 的提示詞為啟用狀態時，它會單獨執行，設定檔中其他已啟用的提示詞不會被使用。",
