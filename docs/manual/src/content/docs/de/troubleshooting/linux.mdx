@@ -1,0 +1,71 @@
+---
+title: "DanyWhere unter Linux einrichten"
+description: "Was DanyWhere unter Linux braucht, um deinen Text einzufügen und seine Tastenkombinationen zu hören, unter X11 und unter Wayland."
+sidebar:
+  order: 2
+---
+
+Unter Linux hängen zwei Dinge mehr von deinem Desktop ab als von DanyWhere: wie der Text in die App kommt, die vorn ist, und ob DanyWhere seine Tastenkombinationen hört. Landet ein Diktat im Verlauf, kommt aber nie dort an, wo der Cursor steht, oder tut <kbd>Strg+Alt+Leertaste</kbd> nichts, dann hilft dir diese Seite. Sie zeigt, was du installieren und einstellen musst, für die beiden Arten von Desktop-Sitzung, die Linux kennt: X11 und Wayland.
+
+## Finde heraus, welche Sitzung du nutzt
+
+Öffne ein Terminal und gib `echo $XDG_SESSION_TYPE` ein. Die Antwort ist `x11` oder `wayland`. Die meisten aktuellen Distributionen starten von sich aus Wayland, darunter Ubuntu und Fedora.
+
+## Den Text einfügen
+
+DanyWhere legt den Text in die Zwischenablage und drückt für dich die Tasten zum Einfügen. Unter Linux steht die **Einfügemethode** ab Werk auf **Zwischenablage (Umschalt+Einfg)**: <kbd>Umschalt+Einfg</kbd> fügt in gewöhnlichen Apps genauso ein wie in Terminals, denn DanyWhere legt den Text auch dort ab, woher Terminals wie GNOME Terminal, kitty oder Alacritty ihn einfügen. Danach legt DanyWhere zurück, was vorher in der Zwischenablage war.
+
+Um die Tasten zu drücken, braucht DanyWhere ein kleines Hilfsprogramm. Installiere das für deine Sitzung:
+
+| Sitzung                                 | Hilfsprogramm               | Installieren, etwa unter Ubuntu             |
+| --------------------------------------- | --------------------------- | ------------------------------------------- |
+| X11                                     | `xdotool`                   | `sudo apt install xdotool`                  |
+| Wayland, die meisten Desktops           | `wtype`, sonst `dotool`     | `sudo apt install wtype`                    |
+| Wayland mit GNOME oder KDE Plasma       | `dotool` oder `ydotool`     | `sudo apt install ydotool`                  |
+
+`wtype` funktioniert unter GNOME und KDE Plasma nicht, deshalb versucht DanyWhere es dort gar nicht. `dotool` und `ydotool` drücken die Tasten über eine virtuelle Tastatur; dafür muss dein Benutzer in der Gruppe `input` sein: Gib `sudo usermod -aG input "$USER"` ein, dann melde dich ab und wieder an. `ydotool` braucht außerdem seinen Hintergrunddienst; unter Ubuntu startet ihn `systemctl --user start ydotool`.
+
+Unter Wayland installierst du außerdem `wl-clipboard` (`sudo apt install wl-clipboard`). DanyWhere legt den Text dann damit in die Zwischenablage, was dort zuverlässiger ist.
+
+:::caution
+`ydotool` drückt Tasten nach ihrem Platz auf der Tastatur, nicht nach dem Buchstaben darauf. Mit einem Layout wie Dvorak oder bépo landen die Tasten zum Einfügen dann auf der falschen Taste. Die [Schritt-für-Schritt-Anleitung für Ubuntu 26.04 mit GNOME](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/ubuntu-26-04-gnome-wayland/README.md) im Repository von DanyWhere (auf Englisch) zeigt einen Weg drumherum.
+:::
+
+## Das Overlay der Aufnahme
+
+Unter Linux steht **Overlay** ab Werk auf **Keine**. Auf manchen Desktops nimmt das Overlay den Fokus an sich, und der Text geht dann ans Overlay statt an deine App. Schaltest du es unter **Grundeinstellungen › Erweitert › Ausgabe › Overlay** ein und kommen danach keine Texte mehr an, stell es wieder auf **Keine**. Die Töne von **Grundeinstellungen › Allgemein › Ton › Audio-Feedback** sagen dir weiterhin, wann eine Aufnahme beginnt und endet.
+
+## Tastenkombinationen
+
+**Unter X11** funktionieren die Tastenkombinationen von DanyWhere ohne Weiteres.
+
+**Unter Wayland** gehört die Tastatur dem Desktop, und eine App kann nicht auf dem ganzen Desktop auf Tastenkombinationen lauschen. Die eigenen Tastenkombinationen von DanyWhere reagieren dann nur in manchen Apps oder gar nicht. Es gibt zwei Auswege.
+
+### Lass deinen Desktop DanyWhere aufrufen
+
+Leg in den Einstellungen deines Desktops eine Tastenkombination auf einen der Befehle von DanyWhere:
+
+- `danywhere --toggle-transcription` startet ein Diktat und beendet es beim nächsten Mal;
+- `danywhere --toggle-post-process` tut dasselbe mit Nachbearbeitung;
+- `danywhere --cancel` bricht das laufende Diktat ab.
+
+Für das AppImage schreibst du statt `danywhere` den Pfad der AppImage-Datei. Jeder Druck startet oder beendet ein Diktat; eine Taste zu halten, während du sprichst, geht auf diesem Weg nicht. Stell dann **Applikationseinstellungen › Bedienungshilfen › Tastatur-Implementierung** auf **None**, damit DanyWhere nicht zusätzlich selbst auf seine Tastenkombinationen lauscht.
+
+Wo du die Tasten belegst:
+
+- **GNOME:** **Einstellungen › Tastatur › Tastenkombinationen anzeigen und anpassen › Eigene Tastenkombinationen**, dann füge eine Tastenkombination mit dem Befehl hinzu.
+- **KDE Plasma:** **Systemeinstellungen › Tastatur › Kurzbefehle**, dann **Neu hinzufügen › Befehl oder Skript**.
+- **Sway** und **i3:** eine Zeile in der Konfigurationsdatei, etwa `bindsym $mod+o exec danywhere --toggle-transcription`.
+- **Hyprland:** eine Zeile in `hyprland.conf`, etwa `bind = $mainMod, O, exec, danywhere --toggle-transcription`.
+
+### Lass DanyWhere die Tastatur selbst lesen
+
+Stell **Applikationseinstellungen › Bedienungshilfen › Tastatur-Implementierung** auf **Handy Keys**. DanyWhere liest die Tastatur dann direkt, unter Wayland wie unter X11, und du kannst eine Taste halten, während du sprichst. Dafür muss dein Benutzer in der Gruppe `input` sein, wie oben, und DanyWhere sieht so jede Taste, die du drückst, nicht nur seine Tastenkombinationen.
+
+## Wenn DanyWhere nicht startet
+
+- **Eine Meldung über `libgtk-layer-shell.so.0`:** Installiere die Bibliothek, `libgtk-layer-shell0` unter Debian und Ubuntu, `gtk-layer-shell` unter Fedora und Arch Linux. Die deb- und rpm-Pakete installieren sie zusammen mit DanyWhere.
+- **Das Fenster des AppImage macht unter Wayland Probleme:** Starte es stattdessen über Xwayland, mit `HANDY_GDK_BACKEND=x11` vor dem Pfad des AppImage.
+- **Es stürzt gleich nach dem Start ab, oder das Fenster bleibt leer:** Das Repository von DanyWhere nennt weitere Abhilfen in seinen [Hinweisen zur Fehlerbehebung](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md) (auf Englisch).
+
+Hilft nichts davon, nenn uns in den [Issues](https://github.com/yaccob/DanyWhere/issues) des Repositorys deine Distribution, deinen Desktop und deinen Sitzungstyp. Wie ein Diktat vom ersten Tastendruck bis zum eingefügten Text abläuft, erklärt [Ein Diktat von Anfang bis Ende](../../how-it-works/dictation-from-start-to-end/).

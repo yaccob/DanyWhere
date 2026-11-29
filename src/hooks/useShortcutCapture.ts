@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
 import { notify } from "@/stores/noticeStore";
 import { commands } from "@/bindings";
-import { SECURE_INPUT_HELP_URL } from "@/components/SecureInputWarning";
+import { useShowManualPage } from "@/hooks/useOpenManual";
 import { useSettings } from "@/hooks/useSettings";
+import { MANUAL_PAGES } from "@/lib/manual";
 import { RefusalShown } from "@/components/settings/profiles/scope/profileWriter";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import { storeKeyRefLabel } from "@/components/settings/end-keys/keyRefLabel";
@@ -61,6 +61,7 @@ export const useShortcutCapture = (
 ) => {
   const { t } = useTranslation();
   const { getSetting, updateBinding } = useSettings();
+  const showManualPage = useShowManualPage();
   const handyKeys =
     !inert && getSetting("keyboard_implementation") === "handy_keys";
   const [capturing, setCapturing] = useState(false);
@@ -133,7 +134,7 @@ export const useShortcutCapture = (
             title: t("secureInput.recorderBlocked"),
             action: {
               label: t("secureInput.learnMore"),
-              onClick: () => openUrl(SECURE_INPUT_HELP_URL),
+              onClick: () => showManualPage(MANUAL_PAGES.secureInput),
             },
           });
         } else {
@@ -153,7 +154,7 @@ export const useShortcutCapture = (
     setPartial("");
     setCapturing(true);
     return true;
-  }, [bindingId, handyKeys, inert, t]);
+  }, [bindingId, handyKeys, inert, showManualPage, t]);
 
   const cancel = useCallback(() => {
     if (capturing) finish();

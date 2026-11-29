@@ -1,0 +1,71 @@
+---
+title: Setting up DanyWhere on Linux
+description: What DanyWhere needs on Linux to insert your text and to hear its shortcuts, on X11 and on Wayland.
+sidebar:
+  order: 2
+---
+
+On Linux, two things depend on your desktop more than on DanyWhere: how the text gets into the app in front, and whether DanyWhere hears its shortcuts. If a dictation ends up in History but never arrives where the cursor is, or <kbd>Ctrl+Alt+Space</kbd> does nothing, this page helps. It goes through what to install and what to set, for the two kinds of desktop session Linux has, X11 and Wayland.
+
+## Find out which session you use
+
+Open a terminal and type `echo $XDG_SESSION_TYPE`. It answers `x11` or `wayland`. Most current distributions start Wayland by default, Ubuntu and Fedora among them.
+
+## Inserting the text
+
+DanyWhere puts the text on the clipboard and presses the paste keys for you. On Linux the factory **Paste Method** is **Clipboard (Shift+Insert)**: <kbd>Shift+Insert</kbd> pastes in ordinary apps and in terminals alike, because DanyWhere also puts the text where terminals such as GNOME Terminal, kitty or Alacritty paste it from. Afterwards DanyWhere puts back what was on the clipboard before.
+
+To press the keys, DanyWhere needs a small helper program. Install the one for your session:
+
+| Session                                 | Helper                      | Install, for example on Ubuntu              |
+| --------------------------------------- | --------------------------- | ------------------------------------------- |
+| X11                                     | `xdotool`                   | `sudo apt install xdotool`                  |
+| Wayland, most desktops                  | `wtype`, or else `dotool`   | `sudo apt install wtype`                    |
+| Wayland with GNOME or KDE Plasma        | `dotool` or `ydotool`       | `sudo apt install ydotool`                  |
+
+`wtype` doesn't work on GNOME and KDE Plasma, so DanyWhere doesn't try it there. `dotool` and `ydotool` press the keys through a virtual keyboard, which needs your user in the group `input`: type `sudo usermod -aG input "$USER"`, then log out and back in. `ydotool` also needs its background service; on Ubuntu, `systemctl --user start ydotool` starts it.
+
+On Wayland, also install `wl-clipboard` (`sudo apt install wl-clipboard`). DanyWhere then puts the text on the clipboard with it, which is more reliable there.
+
+:::caution
+`ydotool` presses keys by their place on the keyboard, not by the letter on them. With a layout such as Dvorak or bépo, the paste keys then land on the wrong key. The [step-by-step guide for Ubuntu 26.04 with GNOME](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/ubuntu-26-04-gnome-wayland/README.md) in DanyWhere's repository shows a way around it.
+:::
+
+## The recording overlay
+
+On Linux the factory **Overlay** is **None**. On some desktops the overlay takes the focus, and the text then goes to the overlay instead of your app. If you switch it on under **Defaults › Advanced › Output › Overlay** and texts stop arriving, set it back to **None**. The sounds of **Defaults › General › Sound › Audio Feedback** still tell you when a recording starts and ends.
+
+## Shortcuts
+
+**On X11**, DanyWhere's shortcuts work out of the box.
+
+**On Wayland**, the desktop owns the keyboard, and an app can't listen for shortcuts across the whole desktop. DanyWhere's own shortcuts then react only in some apps, or not at all. There are two ways out.
+
+### Let your desktop call DanyWhere
+
+Bind a key combination in your desktop's settings to one of DanyWhere's commands:
+
+- `danywhere --toggle-transcription` starts a dictation, and ends it the next time;
+- `danywhere --toggle-post-process` does the same with post-processing;
+- `danywhere --cancel` cancels the current dictation.
+
+For the AppImage, write the path of the AppImage file instead of `danywhere`. Each press starts or ends a dictation; holding a key while you speak isn't possible this way. Then set **Application Settings › Accessibility › Keyboard Implementation** to **None**, so DanyWhere doesn't listen for its own shortcuts as well.
+
+Where to bind the keys:
+
+- **GNOME:** **Settings › Keyboard › View and Customize Shortcuts › Custom Shortcuts**, then add a shortcut with the command.
+- **KDE Plasma:** **System Settings › Keyboard › Shortcuts**, **Add New › Command or Script**.
+- **Sway** and **i3:** a line in the configuration file, for example `bindsym $mod+o exec danywhere --toggle-transcription`.
+- **Hyprland:** a line in `hyprland.conf`, for example `bind = $mainMod, O, exec, danywhere --toggle-transcription`.
+
+### Let DanyWhere read the keyboard itself
+
+Set **Application Settings › Accessibility › Keyboard Implementation** to **Handy Keys**. DanyWhere then reads the keyboard directly, on Wayland as on X11, and holding a key while you speak works. This needs your user in the group `input`, as above, and it lets DanyWhere see every key you press, not only its shortcuts.
+
+## When DanyWhere doesn't start
+
+- **A message about `libgtk-layer-shell.so.0`:** install the library, `libgtk-layer-shell0` on Debian and Ubuntu, `gtk-layer-shell` on Fedora and Arch Linux. The deb and rpm packages install it along with DanyWhere.
+- **The AppImage's window misbehaves on Wayland:** start it through Xwayland instead, with `HANDY_GDK_BACKEND=x11` in front of the AppImage's path.
+- **It crashes right after the start, or the window stays blank:** DanyWhere's repository lists further workarounds in its [troubleshooting notes](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md).
+
+If none of this helps, tell us your distribution, desktop and session type in the repository's [issues](https://github.com/yaccob/DanyWhere/issues). How a dictation runs from the first key press to the inserted text is explained in [A dictation from start to end](../../how-it-works/dictation-from-start-to-end/).

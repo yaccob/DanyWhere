@@ -1,0 +1,71 @@
+---
+title: "Configurer DanyWhere sous Linux"
+description: "Ce dont DanyWhere a besoin sous Linux pour insérer votre texte et recevoir ses raccourcis, sous X11 comme sous Wayland."
+sidebar:
+  order: 2
+---
+
+Sous Linux, deux choses dépendent davantage de votre bureau que de DanyWhere : la façon dont le texte arrive dans l'app au premier plan, et le fait que DanyWhere reçoive ou non ses raccourcis. Si une dictée apparaît dans l'**Historique** mais n'arrive jamais là où se trouve le curseur, ou si <kbd>Ctrl+Alt+Espace</kbd> ne fait rien, cette page vous aide. Elle passe en revue ce qu'il faut installer et régler pour les deux types de session de bureau que connaît Linux, X11 et Wayland.
+
+## Savoir quelle session vous utilisez
+
+Ouvrez un terminal et tapez `echo $XDG_SESSION_TYPE`. La réponse est `x11` ou `wayland`. La plupart des distributions actuelles démarrent Wayland par défaut, Ubuntu et Fedora entre autres.
+
+## Insérer le texte
+
+DanyWhere place le texte dans le presse-papiers et appuie pour vous sur les touches de collage. Sous Linux, la **Méthode de collage** d'usine est **Presse-papiers (Shift+Insert)** : <kbd>Shift+Insert</kbd> colle aussi bien dans les apps ordinaires que dans les terminaux, car DanyWhere place aussi le texte là où des terminaux comme GNOME Terminal, kitty ou Alacritty vont le chercher. Ensuite, DanyWhere remet dans le presse-papiers ce qui s'y trouvait avant.
+
+Pour appuyer sur les touches, DanyWhere a besoin d'un petit programme d'aide. Installez celui qui convient à votre session :
+
+| Session                                 | Programme d'aide            | Installation, par exemple sous Ubuntu       |
+| --------------------------------------- | --------------------------- | ------------------------------------------- |
+| X11                                     | `xdotool`                   | `sudo apt install xdotool`                  |
+| Wayland, la plupart des bureaux         | `wtype`, sinon `dotool`     | `sudo apt install wtype`                    |
+| Wayland avec GNOME ou KDE Plasma        | `dotool` ou `ydotool`       | `sudo apt install ydotool`                  |
+
+`wtype` ne fonctionne pas sous GNOME et KDE Plasma, DanyWhere ne l'y essaie donc pas. `dotool` et `ydotool` appuient sur les touches au moyen d'un clavier virtuel, ce qui exige que votre utilisateur fasse partie du groupe `input` : tapez `sudo usermod -aG input "$USER"`, puis fermez votre session et rouvrez-la. `ydotool` a aussi besoin de son service d'arrière-plan ; sous Ubuntu, `systemctl --user start ydotool` le démarre.
+
+Sous Wayland, installez aussi `wl-clipboard` (`sudo apt install wl-clipboard`). DanyWhere s'en sert alors pour placer le texte dans le presse-papiers, ce qui y est plus fiable.
+
+:::caution
+`ydotool` appuie sur les touches selon leur place sur le clavier, et non selon la lettre qu'elles portent. Avec une disposition comme Dvorak ou bépo, les touches de collage tombent alors sur la mauvaise touche. Le [guide pas à pas pour Ubuntu 26.04 avec GNOME](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/ubuntu-26-04-gnome-wayland/README.md), en anglais, dans le dépôt de DanyWhere, montre comment contourner le problème.
+:::
+
+## L'overlay d'enregistrement
+
+Sous Linux, **Overlay** est réglé d'usine sur **Aucune**. Sur certains bureaux, l'overlay prend le focus, et le texte va alors à l'overlay au lieu d'aller à votre app. Si vous l'activez sous **Paramètres de base › Avancé › Sortie › Overlay** et que les textes n'arrivent plus, remettez-le sur **Aucune**. Les sons de **Paramètres de base › Général › Son › Signal sonore** vous indiquent toujours quand un enregistrement commence et quand il se termine.
+
+## Raccourcis
+
+**Sous X11**, les raccourcis de DanyWhere fonctionnent d'emblée.
+
+**Sous Wayland**, c'est le bureau qui détient le clavier, et une app ne peut pas écouter des raccourcis sur tout le bureau. Les raccourcis propres à DanyWhere ne réagissent alors que dans certaines apps, ou pas du tout. Il y a deux façons de s'en sortir.
+
+### Laisser votre bureau appeler DanyWhere
+
+Dans les réglages de votre bureau, associez une combinaison de touches à l'une des commandes de DanyWhere :
+
+- `danywhere --toggle-transcription` démarre une dictée, et la termine la fois suivante ;
+- `danywhere --toggle-post-process` fait de même, avec post-traitement ;
+- `danywhere --cancel` annule la dictée en cours.
+
+Pour l'AppImage, écrivez le chemin du fichier AppImage à la place de `danywhere`. Chaque appui démarre ou termine une dictée ; il n'est pas possible, de cette façon, de maintenir une touche pendant que vous parlez. Réglez ensuite **Paramètres de l'application › Accessibilité › Gestion du clavier** sur **None**, pour que DanyWhere n'écoute pas en plus ses propres raccourcis.
+
+Où associer les touches :
+
+- **GNOME :** **Paramètres › Clavier › Voir et personnaliser les raccourcis › Raccourcis personnalisés**, puis ajoutez un raccourci avec la commande.
+- **KDE Plasma :** **Configuration du système › Clavier › Raccourcis**, **Ajouter un nouveau › Commande ou script**.
+- **Sway** et **i3 :** une ligne dans le fichier de configuration, par exemple `bindsym $mod+o exec danywhere --toggle-transcription`.
+- **Hyprland :** une ligne dans `hyprland.conf`, par exemple `bind = $mainMod, O, exec, danywhere --toggle-transcription`.
+
+### Laisser DanyWhere lire le clavier lui-même
+
+Réglez **Paramètres de l'application › Accessibilité › Gestion du clavier** sur **Handy Keys**. DanyWhere lit alors le clavier directement, sous Wayland comme sous X11, et vous pouvez maintenir une touche pendant que vous parlez. Il faut pour cela que votre utilisateur fasse partie du groupe `input`, comme plus haut, et DanyWhere voit alors chaque touche que vous pressez, pas seulement ses raccourcis.
+
+## Quand DanyWhere ne démarre pas
+
+- **Un message à propos de `libgtk-layer-shell.so.0` :** installez la bibliothèque, `libgtk-layer-shell0` sous Debian et Ubuntu, `gtk-layer-shell` sous Fedora et Arch Linux. Les paquets deb et rpm l'installent avec DanyWhere.
+- **La fenêtre de l'AppImage se comporte mal sous Wayland :** démarrez-la plutôt via Xwayland, avec `HANDY_GDK_BACKEND=x11` devant le chemin de l'AppImage.
+- **DanyWhere plante juste après le démarrage, ou la fenêtre reste vide :** le dépôt de DanyWhere énumère d'autres solutions de contournement dans ses [notes de dépannage](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md), en anglais.
+
+Si rien de tout cela n'aide, indiquez-nous votre distribution, votre bureau et votre type de session dans les [issues](https://github.com/yaccob/DanyWhere/issues) du dépôt. [Une dictée du début à la fin](../../how-it-works/dictation-from-start-to-end/) explique comment se déroule une dictée, du premier appui sur une touche jusqu'au texte inséré.

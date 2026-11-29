@@ -24,7 +24,18 @@ export const MANUAL_PAGES = {
   startAndEndShortcuts: "how-it-works/start-and-end-shortcuts/",
   defaultsAndProfiles: "how-it-works/defaults-and-profiles/",
   postProcessingSetup: "how-it-works/post-processing/",
+  /** What to do when macOS Secure Input blocks shortcuts: the Secure Input
+   * bar's and the shortcut recorder's "How to fix". */
+  secureInput: "troubleshooting/secure-input/",
+  /** Inserting and shortcuts on Linux: the onboarding's "Linux setup
+   * guide". */
+  linuxSetup: "troubleshooting/linux/",
 } as const;
+
+/** Where the manual's website is (`bun run build:manual:web`, published
+ * with each release): the same pages under the same paths as the app's
+ * copy at `MANUAL_ROOT`. */
+const WEB_MANUAL_ROOT = "https://yaccob.github.io/DanyWhere/";
 
 /** The manual's language for an interface language such as `de-AT`; none
  * for English and every language the manual lacks. */
@@ -73,6 +84,17 @@ export const manualUrl = (
   const path = page ? pagePath(page) : null;
   return path === null ? home : `${home}${path}`;
 };
+
+/**
+ * The address of the same page on the manual's website, for where the app
+ * has no manual page to show it on (the onboarding): `manualUrl`'s page
+ * and language under the website's address.
+ */
+export const webManualUrl = (
+  appLanguage: string,
+  page?: string | null,
+): string =>
+  `${WEB_MANUAL_ROOT}${manualUrl(appLanguage, page).slice(MANUAL_ROOT.length)}`;
 
 /**
  * The pages to show for `manualUrl(appLanguage, page)`, in order, for when

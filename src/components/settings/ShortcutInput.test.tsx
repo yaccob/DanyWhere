@@ -7,8 +7,11 @@
 // since 2026-11-26 (start-keys/StartKeysSettings.test.tsx); the field is the
 // other shortcuts', here "Paste Last Transcript".
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import { OpenManualProvider } from "@/hooks/useOpenManual";
+import { MANUAL_PAGES } from "@/lib/manual";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
+import { useNoticeStore } from "@/stores/noticeStore";
 import { ShortcutInput } from "./ShortcutInput";
 import { callsOf, err, mockCommand } from "@/test/bindings-mock";
 import { binding, settingsWith } from "@/test/fixtures";
@@ -19,7 +22,7 @@ import {
   renderPage,
   typeKeys,
 } from "@/test/render";
-import { setOsType } from "@/test/tauri-mock";
+import { ipcCalls, setOsType } from "@/test/tauri-mock";
 
 const WORK = "profile_1795300000001";
 
@@ -132,5 +135,41 @@ describe("recording key by key, as without Accessibility", () => {
         }),
       ],
     ]);
+  });
+});
+
+// With Handy Keys, macOS Secure Input makes the backend refuse to record
+// (no key events would arrive). The notice's How to fix shows DanyWhere's
+// own manual chapter, never another project's documentation.
+describe("recording while macOS Secure Input blocks the keys", () => {
+  test("the notice's How to fix shows the manual's Secure Input chapter", async () => {
+    mockCommand("startHandyKeysRecording", async () =>
+      err("secure-input-active"),
+    );
+    const shown: (string | undefined)[] = [];
+    await renderPage(
+      <OpenManualProvider value={(page) => shown.push(page)}>
+        <ShortcutInput shortcutId={PASTE} />
+      </OpenManualProvider>,
+      {
+        settings: settingsWith({
+          app: { keyboard_implementation: "handy_keys" },
+        }),
+        scope: DEFAULTS_SCOPE,
+      },
+    );
+    await press(screen.getByText("⌃⇧V"));
+
+    expect(raisedNotices()).toEqual([
+      "Can't record shortcuts right now — macOS Secure Input is blocking key events. Resolve the Secure Input warning first.",
+    ]);
+    const [notice] = useNoticeStore.getState().local;
+    expect(notice.action?.label).toBe("How to fix");
+    await act(async () => notice.action?.onClick());
+
+    expect(shown).toEqual([MANUAL_PAGES.secureInput]);
+    expect(
+      ipcCalls().filter((call) => call.cmd === "plugin:opener|open_url"),
+    ).toEqual([]);
   });
 });

@@ -1,0 +1,58 @@
+---
+title: "Tastenkombinationen reagieren auf dem Mac nicht mehr"
+description: "Warum Secure Input von macOS die Tastenkombinationen von DanyWhere verstummen lassen kann, wie DanyWhere dich warnt und wie du Secure Input wieder ausschaltest."
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Manchmal tut eine Tastenkombination, die immer funktioniert hat, plötzlich nichts: Du drückst <kbd>⌃ Leertaste</kbd>, und keine Aufnahme beginnt. Auf dem Mac steckt meist Secure Input dahinter, ein Schutz von macOS, den eine andere App eingeschaltet hat. Diese Seite erklärt, was dieser Schutz tut, wie DanyWhere dich darauf hinweist und wie du ihn wieder ausschaltest.
+
+## Was Secure Input tut
+
+Secure Input hindert Apps daran mitzulesen, was du in eine andere App tippst. macOS schaltet Secure Input ein, solange ein Passwortfeld den Fokus hat, damit keine andere App dein Passwort lesen kann. Manche Apps lassen Secure Input länger eingeschaltet:
+
+- **Terminal** und **iTerm2**, solange in ihrem App-Menü **Sichere Tastatureingabe** angehakt ist (in iTerm2 heißt der Eintrag **Secure Keyboard Entry**);
+- Passwort-Manager und Apps mit einem Anmeldefenster, oft so lange, wie dieses Fenster offen ist;
+- manchmal macOS selbst, nachdem der Bildschirm gesperrt war oder der Mac aus dem Ruhezustand aufgewacht ist: Das Anmeldefenster lässt Secure Input dann versehentlich eingeschaltet.
+
+Solange Secure Input eingeschaltet ist, bemerkt DanyWhere zwar noch die Sondertasten (⌃ Control, ⌥ Option, ⇧ Shift, ⌘ Command), aber nicht die anderen Tasten, die du mit ihnen drückst. Eine Tastenkombination wie <kbd>⌃ Leertaste</kbd> erreicht DanyWhere dann nicht auf dem üblichen Weg.
+
+## Was DanyWhere dagegen tut
+
+Ein Passwortfeld, das kurz den Fokus hat, ist normal, und DanyWhere lässt es in Ruhe. Bleibt Secure Input länger als drei Sekunden eingeschaltet, lauscht DanyWhere auf anderem Weg auf seine Tastenkombinationen: über das eigene System von macOS für Tastenkombinationen, das Secure Input nicht blockiert. Die meisten Tastenkombinationen funktionieren weiter, und du merkst nichts davon. Während einer Aufnahme bricht <kbd>Esc</kbd> sie weiterhin ab.
+
+Nur wo das nicht reicht, warnt dich DanyWhere:
+
+- Eine Tastenkombination, die linke und rechte Sondertasten unterscheidet, reagiert jetzt auf beide Seiten.
+- Eine Tastenkombination mit der fn-Taste (Globustaste) reagiert gar nicht.
+- Legst du eine neue Tastenkombination fest, sieht DanyWhere die Tasten nicht, die du drückst, und nimmt sie nicht an.
+
+Dann sagt eine gelbe Leiste oben im Einstellungsfenster, wie viele Tastenkombinationen betroffen sind, etwa **Terminal blockiert möglicherweise 2 Tastenkürzel**, oder **macOS blockiert vorübergehend 2 Tastenkürzel**, wenn macOS nicht verrät, welche App Secure Input eingeschaltet hält. Das Tray-Symbol bekommt ein Warnzeichen, und das Tray-Menü zeigt **⚠ Tastenkürzel durch Secure Input blockiert**. **So behebst du das** in der Leiste öffnet diese Seite; ihr × blendet die Leiste bis zum nächsten Mal aus.
+
+Sobald Secure Input endet, merkt DanyWhere das innerhalb einer Sekunde: Leiste und Warnzeichen verschwinden, und jede Tastenkombination funktioniert wie vorher. Du musst DanyWhere nicht neu starten.
+
+## Secure Input ausschalten
+
+Geh diese Schritte durch, bis die Leiste verschwindet:
+
+<Steps>
+
+1. Sieh dir die Leiste an. Steht dort eine App, fang mit dieser App an.
+
+2. Verlass jedes Passwortfeld: Klick in ein anderes Feld, oder schließ das Fenster, das nach einem Passwort fragt, etwa einen Anmeldedialog im Browser.
+
+3. Öffne in **Terminal** das Menü **Terminal** und entferne das Häkchen bei **Sichere Tastatureingabe**. Öffne in **iTerm2** das Menü **iTerm2** und tu dasselbe bei **Secure Keyboard Entry**.
+
+4. Beende die App, die in der Leiste steht, oder den Passwort-Manager, den du zuletzt benutzt hast.
+
+5. Sagt die Leiste **macOS blockiert vorübergehend …** oder nennt sie **loginwindow**, dann sperr den Bildschirm mit <kbd>⌃⌘Q</kbd> und melde dich wieder an. Hilft das nicht, melde dich ab und wieder an, oder starte den Mac neu.
+
+</Steps>
+
+:::note
+Die App, die in der Leiste steht, ist ein Hinweis, kein Beweis. macOS kann nicht zuverlässig sagen, welche App Secure Input eingeschaltet hält: Manchmal meldet es statt der eigentlichen App diejenige, von der sie gestartet wurde, das Anmeldefenster oder eine App, die längst beendet ist.
+:::
+
+Ist Secure Input wieder aus, kannst du auch wieder Tastenkombinationen festlegen. Wie sie funktionieren, erklärt [Start-, Halte-, Anweisungs- und Endtasten](../../how-it-works/start-and-end-shortcuts/).

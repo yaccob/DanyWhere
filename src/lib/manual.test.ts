@@ -15,6 +15,7 @@ import {
   manualCandidates,
   manualLink,
   manualUrl,
+  webManualUrl,
 } from "./manual";
 
 // Every check runs, so a run reports how many fail, not just the first.
@@ -238,6 +239,47 @@ check("isExternal is true exactly for the links the browser opens", () => {
   assert.equal(isExternal("tauri://localhost/", MAC), false);
   assert.equal(isExternal("javascript:alert(1)", MAC), false);
   assert.equal(isExternal("http://localhost:1420/manual/", DEV), false);
+});
+
+// --- DanyWhere's own help, never another project's ------------------------
+check(
+  "Secure Input's How to fix and the Linux setup guide have chapters",
+  () => {
+    assert.equal(MANUAL_PAGES.secureInput, "troubleshooting/secure-input/");
+    assert.equal(MANUAL_PAGES.linuxSetup, "troubleshooting/linux/");
+  },
+);
+check("the website has the same pages under its own address", () => {
+  assert.equal(webManualUrl("en"), "https://yaccob.github.io/DanyWhere/");
+  assert.equal(
+    webManualUrl("en", MANUAL_PAGES.linuxSetup),
+    "https://yaccob.github.io/DanyWhere/troubleshooting/linux/",
+  );
+  assert.equal(
+    webManualUrl("de", MANUAL_PAGES.secureInput),
+    "https://yaccob.github.io/DanyWhere/de/troubleshooting/secure-input/",
+  );
+  assert.equal(
+    webManualUrl("fr-CA", MANUAL_PAGES.linuxSetup),
+    "https://yaccob.github.io/DanyWhere/fr/troubleshooting/linux/",
+  );
+});
+check(
+  "on the website, a language the manual lacks gets the English pages",
+  () =>
+    assert.equal(
+      webManualUrl("pt-BR", MANUAL_PAGES.linuxSetup),
+      "https://yaccob.github.io/DanyWhere/troubleshooting/linux/",
+    ),
+);
+check("no page the app links to is on another project's website", () => {
+  for (const page of Object.values(MANUAL_PAGES)) {
+    for (const language of ["en", "de", "es", "fr", "ja"]) {
+      const url = new URL(webManualUrl(language, page));
+      assert.equal(url.origin, "https://yaccob.github.io");
+      assert.ok(url.pathname.startsWith("/DanyWhere/"), url.href);
+    }
+  }
 });
 
 // --- The chapters the app links to exist, in every language -----------------

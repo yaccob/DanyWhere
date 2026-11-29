@@ -45,6 +45,7 @@ import {
 } from "@/lib/navigation";
 import { WhatsNewGate } from "./components/whats-new";
 import { useSettings } from "./hooks/useSettings";
+import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useSettingsStore } from "./stores/settingsStore";
 import { useNavigationRequest } from "./stores/navigationRequestStore";
 import { commands } from "@/bindings";
@@ -79,6 +80,12 @@ function App() {
   // DanyWhere: where the navigation is (lib/navigation.ts).
   const [location, setLocation] = useState<NavLocation>(START_LOCATION);
   const showHistory = useCallback(() => setLocation({ kind: "history" }), []);
+  // DanyWhere: the Secure Input bar's "How to fix" shows its chapter on the
+  // manual's page, as the "?" of a settings page does.
+  const showManual = useCallback(
+    (page?: string) => setLocation({ kind: "manual", page }),
+    [],
+  );
   const { settings, updateSetting } = useSettings();
   // A page or profile that went away (a profile switch hid Post Process,
   // debug mode ended, the profile was deleted) gives way to its area's first
@@ -378,7 +385,9 @@ function App() {
               <div
                 className={`flex flex-col items-center ${edgeToEdge(shown) ? "" : "p-4 gap-4"} ${fillsWindow(shown) ? "h-full" : ""}`}
               >
-                <SecureInputWarning />
+                <OpenManualProvider value={showManual}>
+                  <SecureInputWarning />
+                </OpenManualProvider>
                 <SettingsPage
                   location={shown}
                   onNavigate={setLocation}

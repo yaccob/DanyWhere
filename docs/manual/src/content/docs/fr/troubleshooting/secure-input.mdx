@@ -1,0 +1,58 @@
+---
+title: "Les raccourcis ne fonctionnent plus sur un Mac"
+description: "Pourquoi Secure Input de macOS peut rendre les raccourcis de DanyWhere muets, comment DanyWhere vous prévient et comment désactiver à nouveau Secure Input."
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Il arrive qu'un raccourci qui a toujours fonctionné ne fasse plus rien : vous appuyez sur <kbd>⌃ Espace</kbd>, et aucun enregistrement ne démarre. Sur un Mac, la cause habituelle est Secure Input, une protection de macOS qu'une autre app a activée. Cette page explique ce que fait Secure Input, comment DanyWhere vous le signale et comment le désactiver.
+
+## Ce que fait Secure Input
+
+Secure Input empêche les apps de lire ce que vous tapez dans une autre app. macOS l'active tant qu'un champ de mot de passe a le focus, pour qu'aucune autre app ne puisse lire votre mot de passe. Certaines apps le gardent actif plus longtemps :
+
+- **Terminal** et **iTerm2**, tant que **Saisie clavier sécurisée** est cochée dans le menu de l'app (iTerm2, qui n'existe pas en français, l'appelle **Secure Keyboard Entry**) ;
+- les gestionnaires de mots de passe et les apps qui ont une fenêtre de connexion, souvent tant que cette fenêtre est ouverte ;
+- parfois macOS lui-même, après le verrouillage de l'écran ou la sortie de veille du Mac : la fenêtre de connexion garde alors Secure Input actif par erreur.
+
+Tant que Secure Input est actif, DanyWhere remarque toujours les touches de modification (⌃ Contrôle, ⌥ Option, ⇧ Maj, ⌘ Commande), mais pas les autres touches que vous pressez avec elles. Un raccourci comme <kbd>⌃ Espace</kbd> ne parvient alors plus à DanyWhere par la voie habituelle.
+
+## Ce que fait DanyWhere
+
+Qu'un champ de mot de passe ait le focus un instant est normal, et DanyWhere ne s'en occupe pas. Quand Secure Input reste actif plus de trois secondes, DanyWhere écoute ses raccourcis autrement, par le système de raccourcis de macOS lui-même, que Secure Input ne bloque pas. La plupart des raccourcis continuent de fonctionner, et vous ne remarquez rien. Pendant un enregistrement, <kbd>Esc</kbd> l'annule toujours.
+
+DanyWhere ne vous prévient que là où cela ne suffit pas :
+
+- un raccourci qui distingue les touches de modification de gauche et de droite réagit désormais des deux côtés ;
+- un raccourci avec la touche fn (Globe) ne réagit plus du tout ;
+- quand vous définissez un nouveau raccourci, DanyWhere ne voit pas les touches que vous pressez et refuse.
+
+Un bandeau jaune, en haut de la fenêtre des réglages, indique alors combien de raccourcis sont concernés, par exemple **Terminal bloque peut-être 2 raccourcis**, ou **macOS bloque temporairement 2 raccourcis** quand macOS ne dit pas quelle app maintient Secure Input actif. L'icône de la barre système reçoit un badge d'avertissement, et le menu de la barre système affiche **⚠ Raccourcis bloqués par Secure Input**. **Comment résoudre ce problème**, dans le bandeau, ouvre cette page ; sa croix × masque le bandeau jusqu'à la prochaine fois.
+
+Dès que Secure Input prend fin, DanyWhere le remarque en moins d'une seconde : le bandeau et le badge disparaissent, et chaque raccourci fonctionne comme avant. Vous n'avez pas besoin de redémarrer DanyWhere.
+
+## Désactiver Secure Input
+
+Suivez ces étapes jusqu'à ce que le bandeau disparaisse :
+
+<Steps>
+
+1. Regardez le bandeau. S'il nomme une app, commencez par celle-ci.
+
+2. Quittez tout champ de mot de passe : cliquez dans un autre champ, ou fermez la fenêtre qui demande un mot de passe, comme une fenêtre de connexion dans le navigateur.
+
+3. Dans **Terminal**, ouvrez le menu **Terminal** et décochez **Saisie clavier sécurisée**. Dans **iTerm2**, ouvrez le menu **iTerm2** et décochez **Secure Keyboard Entry**.
+
+4. Quittez l'app que nomme le bandeau, ou le gestionnaire de mots de passe que vous avez utilisé en dernier.
+
+5. Si le bandeau dit **macOS bloque temporairement …** ou nomme **loginwindow**, verrouillez l'écran avec <kbd>⌃⌘Q</kbd> et reconnectez-vous. Si cela ne suffit pas, fermez votre session et rouvrez-la, ou redémarrez le Mac.
+
+</Steps>
+
+:::note
+L'app que nomme le bandeau est un indice, pas une preuve. macOS n'a aucun moyen fiable de dire quelle app maintient Secure Input actif : il indique parfois l'app qui a lancé la vraie, la fenêtre de connexion, ou une app qui a déjà été quittée.
+:::
+
+Une fois Secure Input désactivé, vous pouvez à nouveau définir des raccourcis. [Raccourcis de début, de maintien, d'instruction et de fin](../../how-it-works/start-and-end-shortcuts/) explique comment ils fonctionnent.

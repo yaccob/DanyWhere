@@ -1,24 +1,28 @@
 import React from "react";
 import { Trans } from "react-i18next";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink } from "lucide-react";
+import { useShowManualPage } from "@/hooks/useOpenManual";
+import { MANUAL_PAGES } from "@/lib/manual";
 import { TextLink } from "../ui/TextLink";
 
-const LINUX_SETUP_URL = "https://handy.computer/docs/linux";
-
-/** Linux footer hint linking the setup guide; shortcuts and pasting vary by desktop. */
+/** Linux footer hint linking the setup guide; shortcuts and pasting vary by
+ * desktop. DanyWhere: the guide is its own manual's Linux chapter, on the
+ * manual's website, since the onboarding has no manual page to show it on. */
 export const LinuxGuide: React.FC<{
   i18nKey: "onboarding.linux.tryIt" | "onboarding.linux.done";
 }> = ({ i18nKey }) => (
   <Trans i18nKey={i18nKey} components={{ guide: <GuideLink /> }} />
 );
 
-const GuideLink: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-  <TextLink
-    className="inline-flex items-center gap-[3px]"
-    onClick={() => openUrl(LINUX_SETUP_URL).catch(console.error)}
-  >
-    {children}
-    <ExternalLink className="size-[11px]" aria-hidden="true" />
-  </TextLink>
-);
+const GuideLink: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+  const showManualPage = useShowManualPage();
+  return (
+    <TextLink
+      className="inline-flex items-center gap-[3px]"
+      onClick={() => showManualPage(MANUAL_PAGES.linuxSetup)}
+    >
+      {children}
+      <ExternalLink className="size-[11px]" aria-hidden="true" />
+    </TextLink>
+  );
+};

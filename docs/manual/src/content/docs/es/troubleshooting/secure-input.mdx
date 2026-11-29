@@ -1,0 +1,58 @@
+---
+title: "Los atajos dejan de funcionar en un Mac"
+description: "Por qué Secure Input de macOS puede dejar mudos los atajos de DanyWhere, cómo te avisa DanyWhere y cómo volver a desactivar Secure Input."
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+A veces un atajo que siempre funcionó no hace nada: pulsas <kbd>⌃ Espacio</kbd> y no empieza ninguna grabación. En un Mac, la causa habitual es Secure Input, una protección de macOS que otra app ha activado. Esta página explica qué hace Secure Input, cómo te avisa DanyWhere y cómo volver a desactivarlo.
+
+## Qué hace Secure Input
+
+Secure Input impide que las apps lean lo que escribes en otra app. macOS lo activa mientras un campo de contraseña tiene el foco, para que ninguna otra app pueda leer tu contraseña. Algunas apps lo mantienen activado más tiempo:
+
+- **Terminal** e **iTerm2**, mientras esté marcado **Entrada de teclado segura** en el menú de la app (en iTerm2, **Secure Keyboard Entry**);
+- los gestores de contraseñas y las apps con una ventana de inicio de sesión, a menudo mientras esa ventana siga abierta;
+- a veces el propio macOS, después de bloquear la pantalla o cuando el Mac sale del reposo: la ventana de inicio de sesión deja entonces Secure Input activado por error.
+
+Mientras Secure Input está activado, DanyWhere sigue notando las teclas modificadoras (⌃ Control, ⌥ Opción, ⇧ Mayúsculas, ⌘ Comando), pero no las demás teclas que pulsas con ellas. Así, un atajo como <kbd>⌃ Espacio</kbd> no puede llegar a DanyWhere por la vía habitual.
+
+## Qué hace DanyWhere al respecto
+
+Que un campo de contraseña tenga el foco un momento es normal, y DanyWhere no hace nada. Cuando Secure Input sigue activado más de tres segundos, DanyWhere escucha sus atajos por otra vía: el sistema de atajos del propio macOS, que Secure Input no bloquea. La mayoría de los atajos siguen funcionando y no notas nada. Durante una grabación, <kbd>Esc</kbd> sigue cancelándola.
+
+DanyWhere solo te avisa donde eso no basta:
+
+- un atajo que distingue entre las teclas modificadoras izquierda y derecha reacciona ahora a las dos;
+- un atajo con la tecla fn (Globo) no reacciona en absoluto;
+- cuando configuras un atajo nuevo, DanyWhere no puede ver las teclas que pulsas y lo rechaza.
+
+Entonces, una barra amarilla arriba en la ventana de configuración dice cuántos atajos están afectados, por ejemplo **Terminal puede estar bloqueando 2 atajos**, o **macOS está bloqueando temporalmente 2 atajos** cuando macOS no dice qué app tiene activado Secure Input. El icono de la bandeja muestra un símbolo de advertencia, y el menú de la bandeja muestra **⚠ Atajos bloqueados por Secure Input**. **Cómo solucionarlo**, en la barra, abre esta página; su × oculta la barra hasta la próxima vez.
+
+En cuanto Secure Input termina, DanyWhere lo nota en menos de un segundo: la barra y el símbolo desaparecen, y todos los atajos funcionan como antes. No hace falta reiniciar DanyWhere.
+
+## Desactivar Secure Input
+
+Sigue estos pasos hasta que la barra desaparezca:
+
+<Steps>
+
+1. Mira la barra. Si nombra una app, empieza por esa app.
+
+2. Quita el foco de cualquier campo de contraseña: haz clic en otro campo o cierra la ventana que pide una contraseña, como un diálogo de inicio de sesión en el navegador.
+
+3. En **Terminal**, abre el menú **Terminal** y desmarca **Entrada de teclado segura**. En **iTerm2**, abre el menú **iTerm2** y desmarca **Secure Keyboard Entry**.
+
+4. Sal de la app que nombra la barra, o del gestor de contraseñas que usaste por última vez.
+
+5. Si la barra dice **macOS está bloqueando temporalmente …** o nombra **loginwindow**, bloquea la pantalla con <kbd>⌃⌘Q</kbd> y vuelve a iniciar sesión. Si eso no ayuda, cierra la sesión y vuelve a entrar, o reinicia el Mac.
+
+</Steps>
+
+:::note
+La app que nombra la barra es una pista, no una prueba. macOS no tiene una forma fiable de saber qué app tiene activado Secure Input: a veces indica la app que abrió la que de verdad lo tiene, la ventana de inicio de sesión o una app que ya se ha cerrado.
+:::
+
+Con Secure Input desactivado, puedes volver a configurar atajos. Cómo funcionan lo explica [Atajos de inicio, de mantener, de instrucción y de fin](../../how-it-works/start-and-end-shortcuts/).

@@ -82,6 +82,17 @@ export default defineConfig({
           },
           items: [{ autogenerate: { directory: "how-it-works" } }],
         },
+        // What to do when something doesn't work; the app links some of these
+        // pages (MANUAL_PAGES in src/lib/manual.ts).
+        {
+          label: "Troubleshooting",
+          translations: {
+            de: "Fehlerbehebung",
+            es: "Solución de problemas",
+            fr: "Dépannage",
+          },
+          items: [{ autogenerate: { directory: "troubleshooting" } }],
+        },
         // Origin, thanks and the repository; last, after every chapter.
         {
           label: "About DanyWhere",
