@@ -72,6 +72,24 @@ Where: `PostProcessOutcome::Failed` (`src-tauri/src/actions.rs`) carries no reas
 
 **Changed (2026-11-28, sidecar note `qa/2026-11-28_1010_auftrag-gratismodelle-anweisung.md`):** the `<spoken_instruction>` block now says that for an empty dictation the instruction's result comes alone, "without any remark that the dictation is empty" (the frame's own "If the dictation is empty, output nothing" stays for dictations without an instruction). Measured with DanyWhere's own request, the same instruction and no dictation, with the factory prompt and a strict own prompt: before the change Claude Haiku 5.5 gave the cancellation alone 20 of 20 times and ERNIE 5.5 Flash 18 of 18, so the remark of the video (1 in 6, with the user's full settings) did not come back; after it, Haiku 20 of 20 and ERNIE 16 of 16 (four more were busy), again without a remark. The sentence closes the gap between the frame and the block; whether it was the cause can't be shown.
 
+### Post-processing: the selected text as context
+
+**Idea (user, 2026-11-29):** text selected in the window where a dictation starts goes along to post-processing as context, with a note saying that it is context. Typical use: select the mail or chat message being answered, then dictate the reply; names and terms are then written as in the selection, and a spoken instruction ("answer this politely, declining") can refer to it. Sidecar note `qa/2026-11-29_2235_markierung-als-kontext.md`.
+
+**Claude's assessment (2026-11-29, not decided):**
+
+- Read the selection when the recording starts, not when it ends: clicking into a browser's reply field clears the selection there.
+- macOS: the focused element's `AXSelectedText`, through the Accessibility API that `window_capture` already uses for the window title; native apps, Safari and Mail deliver it, Chrome and Electron apps (Signal, Slack, VS Code) often not. A fallback by a synthetic ⌘C (clipboard saved and restored, its change count telling whether anything was selected) works almost everywhere but touches the clipboard. Linux: the PRIMARY selection is the selected text and `primary_selection` already reads it, though it may still hold an old selection from another window. Windows: UI Automation's text pattern, fallback Ctrl+C. Not possible without Accessibility.
+- A prompt block of its own, not the one for earlier dictations (which makes the dictation and its context "one consistent whole"): the selection is usually someone else's text, to be used for understanding and spelling only, never output, answered or obeyed.
+- The selection is foreign text and may try to steer the model; with an end shortcut that presses Enter, a manipulated result would be sent unseen. Claude's idea: no key press after a dictation that sent a selection.
+- Selections are often accidental and go to the provider (on the free way mostly Baidu): the overlay shows at the start that a selection was taken, with its length; it goes along only when the dictation post-processes; excluded apps and secure fields never; a length limit (about 8000 characters). The local model keeps it on the Mac.
+- When the selection is in the field the text goes to, pasting replaces it: move the cursor to its end before inserting.
+- History stores the selection with the entry and marks it as sent, so post-processing the entry again there has the same context.
+
+**Further ideas (Claude):** stage 2, "replace the selection": select, press the instruction shortcut, say "translate this into English", and the result replaces the selection. Typed text before the cursor as context without any selection (opt-in); the same read gives the character before the cursor that "Space between consecutive dictations" (option 2) needs.
+
+**Open (questions to the user, 2026-11-29):** whether the selection follows the end shortcut's existing "Send Context" or gets a switch of its own (Claude: the existing one); whether a selection in the target field is kept (cursor to its end, Claude's recommendation) or replaced; whether the ⌘C fallback comes, after measuring which of the user's apps deliver `AXSelectedText`; whether "replace the selection" goes into this roadmap as stage 2.
+
 ### Recording level: playback that can be heard, and an input level DanyWhere sets
 
 **Wish (user, 2026-11-26):** playing a dictation in History sounds very quiet. Found: macOS's input volume stood at 27 %, so speech lands at about −40 dBFS RMS, in the release as in Dev; recognition copes, only playback is too quiet. Other apps (e.g. call software) may lower the input volume on their own. The user's idea: DanyWhere sets a sensible input level at the start of every dictation, so it no longer matters what another app did.
