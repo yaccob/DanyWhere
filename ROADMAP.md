@@ -710,6 +710,8 @@ Next steps:
 - **Builds:** the git dependencies `cjpais/hf-hub` (a branch) and `cjpais/tao` move to forks of DanyWhere's own; the legacy `blob.handy.computer` model entries go.
 - **Internal names, in part:** the log file, `HANDY_*` variables (old names still read), "DanyWhere" in the locale files instead of the substitution at load time.
 
+**Decided (user, 2026-11-29):** the contributions to Handy end (the fork `yaccob/Handy` is archived, the remote `contrib` is gone, nothing is offered to Handy any more); internal names are renamed only in part, as listed above, after the licence notices and the docs are merged; the licence notices and the docs are being built, each on a branch of its own (`feat/licence-notices`, `docs/independent-project`). The forks for the builds wait until the user has the explanation.
+
 ## Distribution
 
 Done: macOS releases for Apple silicon, signed with a Developer ID and notarized, with signed updater artifacts and `latest.json` in this repository's releases. The repository and DanyWhere 0.1.0 are public (2026-11-05), after a trademark pre-check of the name; Homebrew installs it from the tap `yaccob/tap`.
