@@ -1163,13 +1163,27 @@
         },
         "openrouter": {
           "freeTitle": "הצעה: OpenRouter, בחינם",
-          "freeBody": "חשבון ב-OpenRouter, לחיצה אחת על „Authorize”, וזהו. עד 50 הכתבות ביום.",
+          "freeSummary": "חשבון ב-OpenRouter, ואז מאשרים גישה ל-DanyWhere, וזהו. עד 50 הכתבות ביום.",
           "creditTitle": "הצעה: OpenRouter עם יתרה",
-          "creditBody": "חשבון ב-OpenRouter, לחיצה אחת על „Authorize”, ואז טעינה חד־פעמית החל מ-5 דולר. DanyWhere בוחר מודל שלא משתמש בטקסטים שלך לאימון. 5 דולר מספיקים לאלפי הכתבות, ושום דבר לא מתחדש.",
-          "tipAccount": "כדאי להירשם עם Google או GitHub: כך אין צורך בסיסמה ובקוד במייל.",
-          "tipPayment": "חדשים ב-OpenRouter? מסך הפתיחה מבקש אמצעי תשלום. אפשר לבחור „I'll do this later”: המודלים החינמיים לא צריכים אותו. אחר כך חוזרים לכאן ולוחצים על „לפתוח את הדף שוב”.",
-          "tipPaymentCredit": "חדשים ב-OpenRouter? מסך הפתיחה מבקש אמצעי תשלום, שבכל מקרה נדרש לטעינת יתרה. אחר כך חוזרים לכאן ולוחצים על „לפתוח את הדף שוב”. כל עוד אין בחשבון יתרה, DanyWhere לא שולח דבר.",
-          "connect": "חיבור ל-OpenRouter"
+          "creditSummary": "חשבון ב-OpenRouter, אישור גישה ל-DanyWhere, ואז טעינה חד־פעמית החל מ-5 דולר. DanyWhere בוחר מודל שלא משתמש בטקסטים שלך לאימון. 5 דולר מספיקים לאלפי הכתבות, ושום דבר לא מתחדש.",
+          "untilCredit": "כל עוד אין בחשבון יתרה, DanyWhere לא שולח דבר.",
+          "connect": "חיבור ל-OpenRouter",
+          "haveAccount": "יש לך כבר חשבון ב-OpenRouter?",
+          "yesConnect": "כן, להתחבר",
+          "noCreate": "לא, ליצור חשבון",
+          "emailCode": "ייתכן ש-OpenRouter ישלח קודם קוד במייל כדי לאמת שזה בעל החשבון.",
+          "newAccount": {
+            "createTitle": "יצירת חשבון ב-OpenRouter",
+            "quickest": "הכי מהיר: להירשם עם חשבון שכבר קיים, למשל Google. כך אין צורך בסיסמה ובקוד במייל.",
+            "paymentFree": "המודלים החינמיים לא צריכים אמצעי תשלום. אם OpenRouter מבקש אמצעי תשלום, אפשר לדלג על השלב הזה.",
+            "paymentCredit": "לטעינת יתרה נדרש אמצעי תשלום. אפשר להוסיף אותו בזמן ההרשמה או מאוחר יותר.",
+            "keyNotNeeded": "אם OpenRouter מציג מפתח API, אין צורך להעתיק אותו: DanyWhere מקבל מפתח משלו.",
+            "comeBack": "כשהחשבון מוכן, חוזרים לכאן.",
+            "allowTitle": "מתן גישה ל-DanyWhere",
+            "allowBody": "OpenRouter שואל אם DanyWhere רשאי להשתמש בחשבון שלך. מאשרים, ו-DanyWhere מתחבר מעצמו.",
+            "continue": "המשך",
+            "stepDone": "הושלם"
+          }
         },
         "chatgpt": {
           "title": "הצעה: המנוי שלך ל-ChatGPT",

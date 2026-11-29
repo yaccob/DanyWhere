@@ -1163,13 +1163,27 @@
         },
         "openrouter": {
           "freeTitle": "Gợi ý: OpenRouter, miễn phí",
-          "freeBody": "Một tài khoản OpenRouter, một lần nhấp vào “Authorize”, xong. Tối đa 50 lần đọc chính tả mỗi ngày.",
+          "freeSummary": "Một tài khoản OpenRouter, rồi cho phép DanyWhere truy cập, xong. Tối đa 50 lần đọc chính tả mỗi ngày.",
           "creditTitle": "Gợi ý: OpenRouter, nạp tiền trước",
-          "creditBody": "Một tài khoản OpenRouter, một lần nhấp vào “Authorize”, rồi nạp tiền một lần từ $5. DanyWhere chọn một mô hình không dùng văn bản của bạn để huấn luyện. $5 đủ cho hàng nghìn lần đọc chính tả và không có gì tự gia hạn.",
-          "tipAccount": "Đăng ký bằng Google hoặc GitHub: bạn không cần mật khẩu và mã gửi qua email.",
-          "tipPayment": "Mới dùng OpenRouter? Trang chào mừng sẽ hỏi phương thức thanh toán. Bạn có thể chọn “I'll do this later”: các mô hình miễn phí không cần. Sau đó quay lại đây và nhấn “Mở lại trang”.",
-          "tipPaymentCredit": "Mới dùng OpenRouter? Trang chào mừng sẽ hỏi phương thức thanh toán, thứ dù sao bạn cũng cần để nạp tiền. Sau đó quay lại đây và nhấn “Mở lại trang”. Khi tài khoản chưa có số dư, DanyWhere không gửi gì.",
-          "connect": "Kết nối OpenRouter"
+          "creditSummary": "Một tài khoản OpenRouter, cho phép DanyWhere truy cập, rồi nạp tiền một lần từ $5. DanyWhere chọn một mô hình không dùng văn bản của bạn để huấn luyện. $5 đủ cho hàng nghìn lần đọc chính tả và không có gì tự gia hạn.",
+          "untilCredit": "Khi tài khoản chưa có số dư, DanyWhere không gửi gì.",
+          "connect": "Kết nối OpenRouter",
+          "haveAccount": "Bạn đã có tài khoản OpenRouter chưa?",
+          "yesConnect": "Có, kết nối",
+          "noCreate": "Chưa, tạo tài khoản",
+          "emailCode": "OpenRouter có thể gửi trước cho bạn một mã qua email để xác nhận đó đúng là bạn.",
+          "newAccount": {
+            "createTitle": "Tạo tài khoản OpenRouter của bạn",
+            "quickest": "Nhanh nhất: đăng ký bằng một tài khoản bạn đã có, chẳng hạn Google. Như vậy bạn không cần mật khẩu và mã gửi qua email.",
+            "paymentFree": "Các mô hình miễn phí không cần phương thức thanh toán. Nếu OpenRouter hỏi, bạn có thể bỏ qua bước đó.",
+            "paymentCredit": "Để nạp tiền, bạn cần một phương thức thanh toán. Bạn có thể thêm khi đăng ký hoặc thêm sau.",
+            "keyNotNeeded": "Nếu OpenRouter hiển thị khóa API, bạn không cần sao chép: DanyWhere nhận khóa riêng.",
+            "comeBack": "Khi tài khoản đã sẵn sàng, hãy quay lại đây.",
+            "allowTitle": "Cho phép DanyWhere",
+            "allowBody": "OpenRouter hỏi DanyWhere có được dùng tài khoản của bạn không. Hãy cho phép, rồi DanyWhere sẽ tự kết nối.",
+            "continue": "Tiếp tục",
+            "stepDone": "xong"
+          }
         },
         "chatgpt": {
           "title": "Gợi ý: gói đăng ký ChatGPT của bạn",

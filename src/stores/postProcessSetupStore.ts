@@ -48,6 +48,13 @@ export interface SignInState {
    * failed: `error` says why. */
   phase: "starting" | "waiting" | "failed";
   error: string | null;
+  /** OpenRouter for someone without an account yet ("No, create one"):
+   * the card shows the two steps, kept for "Try again" (sidecar qa
+   * 2026-11-29_2005_auftrag-openrouter-registrierung). */
+  newAccount: boolean;
+  /** With `newAccount`: creating the account at OpenRouter, or allowing
+   * DanyWhere once the user is back or pressed "Continue". */
+  step: "account" | "allow";
 }
 
 /** A sign-in in progress: starting or waiting for the browser. A failed one
@@ -116,8 +123,12 @@ interface PostProcessSetupState {
   startSignIn: (
     provider: SignInProvider,
     intent?: SignInIntent | null,
+    newAccount?: boolean,
   ) => Promise<void>;
   reopenSignIn: () => Promise<void>;
+  /** DanyWhere's window is back after the browser had the focus: a new
+   * account's sign-in goes on to allowing DanyWhere. */
+  signInCameBack: () => void;
   cancelSignIn: () => Promise<void>;
   /** A way is set up: keeps it as finished, reloads, tries the sample. */
   finishWay: () => Promise<void>;
@@ -236,8 +247,18 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       void save(before.answers ?? EMPTY, before.finished, false);
     },
 
-    startSignIn: async (provider, intent = null) => {
-      set({ signIn: { provider, intent, phase: "starting", error: null } });
+    startSignIn: async (provider, intent = null, newAccount = false) => {
+      const step = "account" as const;
+      set({
+        signIn: {
+          provider,
+          intent,
+          phase: "starting",
+          error: null,
+          newAccount,
+          step,
+        },
+      });
       const started = await commands
         .startPostProcessSignIn(provider, callbackPage(), intent)
         .catch((error: unknown) => ({
@@ -250,18 +271,33 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       set({
         signIn:
           started.status === "ok"
-            ? { provider, intent, phase: "waiting", error: null }
-            : { provider, intent, phase: "failed", error: started.error },
+            ? { ...now, phase: "waiting", error: null }
+            : { ...now, phase: "failed", error: started.error },
       });
     },
 
     reopenSignIn: async () => {
+      const signIn = get().signIn;
+      if (signIn?.newAccount && signIn.step === "account") {
+        set({ signIn: { ...signIn, step: "allow" } });
+      }
       const reopened = await commands.reopenPostProcessSignIn();
       if (reopened.status === "error") {
         notify({
           title: i18n.t(`${TEXTS}.errors.reopen`),
           detail: reopened.error,
         });
+      }
+    },
+
+    signInCameBack: () => {
+      const signIn = get().signIn;
+      if (
+        signIn?.newAccount &&
+        signIn.phase === "waiting" &&
+        signIn.step === "account"
+      ) {
+        set({ signIn: { ...signIn, step: "allow" } });
       }
     },
 

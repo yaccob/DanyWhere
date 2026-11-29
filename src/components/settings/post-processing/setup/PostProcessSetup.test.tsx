@@ -46,7 +46,9 @@ const NOT_KEPT =
 const NOWHERE = /^Nowhere\./;
 const NONE = /^None of these/;
 
-const CONNECT_OPENROUTER = "Connect OpenRouter";
+// OpenRouter's card asks first whether there is an account; "Yes" is the
+// sign-in as before (the "No" path: OpenRouterSignUp.test.tsx).
+const CONNECT_OPENROUTER = "Yes, connect";
 const CONTINUE_CHATGPT = "Continue with ChatGPT";
 const SAMPLE_TEXT =
   "um so I'll send you that tomorrow comma okay question mark";
@@ -110,11 +112,11 @@ describe("post-processing setup: the questions", () => {
     expect(after).not.toContain(Q3);
     expect(after).toContain("Suggestion: OpenRouter, free");
     expect(after).toContain(
-      "An account with OpenRouter, one click on “Authorize”, done. Up to 50 dictations a day.",
+      "An account with OpenRouter, then allow DanyWhere access, done. Up to 50 dictations a day.",
     );
-    // What the trial found: Google or GitHub, and the welcome's payment step.
-    expect(after).toContain("Sign up with Google or GitHub");
-    expect(after).toContain("“I'll do this later”");
+    // The hints for a new account come with "No, create one".
+    expect(after).toContain("Do you already have an account at OpenRouter?");
+    expect(after).not.toContain("“I'll do this later”");
     expect(lastAnswers()).toEqual({
       answers: {
         texts_may_go: "free_services",
@@ -318,8 +320,8 @@ describe("post-processing setup: signing in through the browser", () => {
     const text = visibleText();
     expect(text).toContain("Waiting for the browser …");
     expect(text).toContain("Open the page again");
-    // The tips stay while it waits: a new user signs up first.
-    expect(text).toContain("Sign up with Google or GitHub");
+    // An account is there: no hints for creating one.
+    expect(text).not.toContain("Create your account at OpenRouter");
     await press(button("Open the page again")!);
     expect(callsOf("reopenPostProcessSignIn")).toEqual([[]]);
 
@@ -1043,7 +1045,8 @@ describe("post-processing setup in German", () => {
     );
     await press(radio(/^Keines davon/));
     expect(visibleText()).toContain("Vorschlag: OpenRouter, gratis");
-    expect(button("Mit OpenRouter verbinden")).not.toBeNull();
+    expect(button("Ja, verbinden")).not.toBeNull();
+    expect(button("Nein, anlegen")).not.toBeNull();
     await press(radio(/^ChatGPT/));
     expect(button("Mit ChatGPT fortfahren")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);

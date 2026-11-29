@@ -28,7 +28,7 @@ const button = (name: string) => screen.queryByRole("button", { name });
 /** The setup's answers that lead to `provider`'s sign-in, and its button. */
 const WAYS: Record<SignInProvider, { subscription: RegExp; label: string }> = {
   chatgpt: { subscription: /^ChatGPT/, label: "Continue with ChatGPT" },
-  openrouter: { subscription: NONE, label: "Connect OpenRouter" },
+  openrouter: { subscription: NONE, label: "Yes, connect" },
 };
 
 /** Starts `provider`'s sign-in and lets the backend end it with `error`. */
@@ -164,7 +164,7 @@ describe("post-processing setup: why a sign-in failed", () => {
 
     expect(failureLine()).toBeNull();
     expect(rawTextIn()).toEqual([]);
-    expect(button("Connect OpenRouter")).not.toBeNull();
+    expect(button("Yes, connect")).not.toBeNull();
     expect(visibleText()).not.toContain("Waiting for the browser");
   });
 });

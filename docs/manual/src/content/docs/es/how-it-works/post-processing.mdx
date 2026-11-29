@@ -34,11 +34,11 @@ Las preguntas aparecen una tras otra, y la sugerencia de debajo cambia con tus r
 - **Gratis con Groq, con una clave para copiar**
 - **En este ordenador (más lento, desde 16 GB de memoria)**, en gris en un equipo con menos, con el motivo.
 
-El camino rápido son dos respuestas y un botón: **También a servicios gratuitos**, **Ninguna de estas**, **Conectar OpenRouter**.
+El camino rápido son dos respuestas y un botón: **También a servicios gratuitos**, **Ninguna de estas**, y luego **Sí, conectar**, o **No, crear una** si no tienes cuenta en OpenRouter.
 
 <Screenshot
   name="post-processing-questions"
-  alt="El grupo Mejorar tus textos en la página Post proceso. La pregunta 1 está respondida con También a servicios gratuitos y la pregunta 2 con Ninguna de estas. Debajo, la sugerencia OpenRouter, gratis, con dos consejos para registrarse y el botón Conectar OpenRouter. Abajo, Sé cómo funciona: con Todos los proveedores … y Más tarde."
+  alt="El grupo Mejorar tus textos en la página Post proceso. La pregunta 1 está respondida con También a servicios gratuitos y la pregunta 2 con Ninguna de estas. Debajo, la sugerencia OpenRouter, gratis, con la pregunta ¿Ya tienes una cuenta en OpenRouter? y los botones Sí, conectar y No, crear una. Abajo, Sé cómo funciona: con Todos los proveedores … y Más tarde."
   caption="El camino rápido: dos respuestas y la sugerencia debajo."
 />
 
@@ -58,17 +58,20 @@ Si elegiste la segunda respuesta y ChatGPT, la configuración añade: **OpenAI n
 
 ## Conectar OpenRouter
 
+Debajo de la sugerencia, DanyWhere pregunta: **¿Ya tienes una cuenta en OpenRouter?**
+
+**Sí, conectar** abre la página de OpenRouter en tu navegador, y DanyWhere muestra **Esperando al navegador …**. Permite allí el acceso a DanyWhere; es posible que OpenRouter primero te envíe un código por correo para confirmar que eres tú. El navegador dice que puedes cerrar la ventana, y DanyWhere muestra la tarjeta **Conectado a OpenRouter**. Si la página no se abrió, **Abrir la página de nuevo** la abre otra vez.
+
+**No, crear una** abre la misma página, que lleva al registro en OpenRouter, y DanyWhere muestra dos pasos:
+
 <Steps>
 
-1. Haz clic en **Conectar OpenRouter**. Tu navegador abre la página de OpenRouter, y DanyWhere muestra **Esperando al navegador …**.
-2. ¿Eres nuevo en OpenRouter? Regístrate con Google o GitHub: así te ahorras una contraseña y un código por correo.
-3. La bienvenida de OpenRouter pide un método de pago. Para los modelos gratuitos, elige **I'll do this later**: no lo necesitan. Para el camino con saldo, añádelo: para recargar lo necesitas de todos modos.
-4. De vuelta en DanyWhere, haz clic en **Abrir la página de nuevo**. Ahora OpenRouter pregunta si DanyWhere puede tener acceso.
-5. Haz clic en **Authorize**. El navegador dice que puedes cerrar la ventana, y DanyWhere muestra la tarjeta **Conectado a OpenRouter**.
+1. **Crea tu cuenta en OpenRouter.** Lo más rápido es una cuenta que ya tengas, como Google: así te ahorras una contraseña y un código por correo. Los modelos gratuitos no necesitan método de pago; si OpenRouter te pide uno, puedes saltarte ese paso. Para el camino con saldo, añádelo: para recargar lo necesitas de todos modos. Si OpenRouter te muestra una clave API, no hace falta que la copies: DanyWhere obtiene la suya propia.
+2. **Permite el acceso a DanyWhere.** Cuando tu cuenta esté lista, vuelve a DanyWhere: la tarjeta ya habrá pasado a este paso. Haz clic en **Continuar**. OpenRouter te pregunta si DanyWhere puede usar tu cuenta; permítelo y DanyWhere se conectará solo. Es posible que OpenRouter primero te envíe un código por correo para confirmar que eres tú.
 
 </Steps>
 
-Si ya tienes una cuenta, los pasos 2 a 4 no hacen falta. DanyWhere recibe una clave propia, con un límite de gasto de 10 dólares, que la tarjeta muestra. **Cancelar** deja de esperar; a los 30 minutos el inicio de sesión caduca, y **Intentar de nuevo** vuelve a empezar.
+Las páginas de OpenRouter pueden verse distintas de lo que se describe aquí; lo que cuenta es que al final permitas el acceso a DanyWhere. DanyWhere recibe una clave propia, con un límite de gasto de 10 dólares, que la tarjeta muestra. **Cancelar** deja de esperar; a los 30 minutos el inicio de sesión caduca, y **Intentar de nuevo** vuelve a empezar.
 
 Con saldo, la tarjeta dice **Aún no hay saldo: DanyWhere no envía nada hasta que recargues.** Hasta entonces, ningún texto sale de tu equipo, ni siquiera hacia un modelo gratuito: elegiste un servicio que no los guarda. Haz clic en **Recargar**, paga una vez en OpenRouter y vuelve a **Ya he recargado**. Desde entonces, DanyWhere usa un modelo que no usa tus textos para entrenar. 5 dólares dan para miles de dictados, y nada se renueva.
 
