@@ -174,6 +174,21 @@ Where: `PostProcessOutcome::Failed` (`src-tauri/src/actions.rs`) carries no reas
 
 **Decided (user, 2026-11-19, with the defaults above):** the page Storage of the application settings lists the downloaded speech models with their size and a delete, so that space can be freed in one place. Not built with the defaults; it becomes a task of its own (Claude's recommendation, accepted by the user, 2026-11-22). Until then models are deleted on the page Models, as before.
 
+### Languages: both sides of a sensitive pair, or neither
+
+**Decided (user, 2026-11-29):** where two languages stand for countries, peoples or cultures in conflict, DanyWhere offers both or neither: in the interface, the videos and the manual alike. Before a language is added anywhere, look at its sensitive partners and add them in the same step, or leave both out. Variants of one language are named by their script or region without political weight (`简体中文` and `繁體中文`, not "China" and "Taiwan"), and the language selection shows no flags.
+
+**Checked (Claude, 2026-11-29):** both sides are in place for Russian and Ukrainian, Arabic and Hebrew, Simplified and Traditional Chinese, and (in the interface) Japanese and Korean. One side only, most sensitive first; what to add is Claude's proposal, not decided:
+
+- Interface: Hindi without Urdu (India and Pakistan). Urdu runs right to left, which the interface already supports.
+- Interface and videos: Hebrew without Persian (Israel and Iran).
+- Interface: Turkish without Greek (Cyprus) and without Armenian; Armenian only together with Azerbaijani.
+- Interface and the beginners' video: Hungarian without Romanian and Slovak; Czech without Slovak.
+- Videos: Japanese and Chinese without Korean, which the interface has.
+- Smaller: Bulgarian without Macedonian; Russian without Georgian and the Baltic languages; "Português" is Brazilian throughout, which "Português (Brasil)" would say.
+
+Missing on both sides, which is fine until one of them comes: Serbian, Croatian and Bosnian; Armenian and Azerbaijani. Every new interface language needs every later text too (`check:translations` fails otherwise), so additions are chosen one by one rather than all at once.
+
 ### Tray: language names in the interface language
 
 **Found (Claude, 2026-11-22; a task of its own, accepted by the user):** the tray's "Language (German)" and the language names in its submenu stay English whatever the interface language, because Rust takes them from `isolang` (`languages::language_name`); only the word "Language" is translated. Claude's proposal: `build.rs` generates a table of interface language × language code from CLDR data, generated once by a script with `Intl.DisplayNames`, like the tray's other translations; it works the same on every platform, unlike asking each system for the names.
