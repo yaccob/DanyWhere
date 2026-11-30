@@ -14,6 +14,17 @@ start
 note right: $noteProfile
 :$recording;
 note right: $noteEnds
+' An instruction shortcut is taken only during a recording and only while
+' the profile's mode isn't "never" (instruction_keys::taken); it cuts the
+' recording without a gap, and what is said after it is the instruction
+' (dictation_flow/instruction.rs). Tapped, an end shortcut ends the
+' recording; held, letting go ends it; letting go of a held hold shortcut
+' ends it too.
+if ($qInstruction) then ($yes)
+  :$instruction;
+  note right: $noteInstruction
+else ($no)
+endif
 ' Escape is the cancel shortcut, registered only while recording and
 ' never on Linux (shortcut/mod.rs, reconcile_cancel_shortcut). The
 ' overlay's ✕ (RecordingOverlay.tsx, cancelOperation) and the tray's
