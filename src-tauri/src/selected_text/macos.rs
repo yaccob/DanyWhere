@@ -630,6 +630,10 @@ impl SelectionPlatform for MacPlatform {
             .map(|text| text.to_string())
     }
 
+    fn copy_fallback(&self) -> bool {
+        super::reader::COPY_FALLBACK_ENABLED
+    }
+
     fn press_copy(&self) -> bool {
         let key = *self.copy_key.get_or_init(resolve_copy_key);
         post_key(key, FLAG_COMMAND)
@@ -704,6 +708,12 @@ mod tests {
     fn release(cf: CFTypeRef) {
         // SAFETY: balances the test's own reference.
         unsafe { CFRelease(cf) }
+    }
+
+    #[test]
+    fn the_copy_fallback_is_off_for_this_release() {
+        // 0.7.0: no ⌘C to read a selection, at the start or the end.
+        assert!(!MacPlatform::new().copy_fallback());
     }
 
     #[test]

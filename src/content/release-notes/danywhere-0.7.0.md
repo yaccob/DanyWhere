@@ -6,7 +6,7 @@ Select text before you dictate, and post-processing uses it as context. Select t
 - The text goes after the selection instead of replacing it, or where you clicked if you moved the cursor meanwhile. An end shortcut without **Send Context** replaces a selection as before.
 - To rework a text, select it, start the recording and tap ⇥ right away without dictating anything, then say what should happen to it, such as “translate this into English”. The result replaces the selection.
 - **History** keeps the selection with the entry, under **Selected text**, and post-processing the entry again sends it again.
-- For now it works only on macOS, with Accessibility. Where an app doesn't share its selection through Accessibility, such as VS Code, DanyWhere copies it with ⌘C and puts your clipboard back. Password fields and the apps under **Excluded Apps** are never read.
+- For now it works only on macOS, with Accessibility. Apps that don't share their selection through Accessibility, such as VS Code, don't send it yet. Password fields and the apps under **Excluded Apps** are never read.
 
 ## Also new
 

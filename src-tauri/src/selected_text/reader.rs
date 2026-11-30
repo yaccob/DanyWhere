@@ -12,7 +12,8 @@
 //!    application is asked once for its accessibility tree, then again.
 //! 3. `AXSelectedText`; empty: the text markers of the element, else of the
 //!    web area above it (Safari pages, Mail).
-//! 4. Only when none of these answers: a copy with ⌘C, the clipboard saved
+//! 4. Only when none of these answers, and only while
+//!    [`COPY_FALLBACK_ENABLED`] is on (off in 0.7.0): a copy with ⌘C, the clipboard saved
 //!    and put back. VS Code goes there at once (Monaco gives Accessibility
 //!    nothing), iTerm2 never (it copies a selection when it is made, so ⌘C
 //!    changes nothing). The copy comes at the start only when the end the
@@ -35,6 +36,15 @@ use super::{
     TextRange,
 };
 use crate::settings::AppSettings;
+
+/// Whether DanyWhere copies a selection with ⌘C at all: as the last way to
+/// read it at the start, and to look at it again at the end. Off for 0.7.0
+/// (coordinator, 2026-11-30, after the Dev check: in VS Code the second ⌘C
+/// at the end copied nothing, so the selection counted as gone and nothing
+/// was inserted). With it off, an application that gives its selection
+/// neither through Accessibility nor its text markers, such as VS Code,
+/// sends none, as without the feature; the code stays for a later release.
+pub(crate) const COPY_FALLBACK_ENABLED: bool = false;
 
 /// How long the look at the cursor when the text goes in (its ⌘C) and its
 /// → wait for the modifiers to go up: held, ⌘C would arrive as e.g. ⌃⌘C,
@@ -120,6 +130,8 @@ pub(crate) trait SelectionPlatform {
     fn restore_clipboard(&self, saved: Self::Saved);
     /// The clipboard's plain text.
     fn clipboard_text(&self) -> Option<String>;
+    /// Whether the copy with ⌘C may be used ([`COPY_FALLBACK_ENABLED`]).
+    fn copy_fallback(&self) -> bool;
     /// Presses ⌘C (the key that types "c" with ⌘ in the current layout).
     fn press_copy(&self) -> bool;
     /// Presses →.
@@ -633,6 +645,13 @@ pub(crate) fn read_selection<P: SelectionPlatform>(
             }
         }
     }
+    if !platform.copy_fallback() {
+        log::debug!(
+            "Selection: {} tells nothing through Accessibility; no ⌘C in this release",
+            front.id
+        );
+        return None;
+    }
     if listed(NO_COPY_APPS, &front.id) {
         log::debug!("Selection: {} tells nothing and gets no ⌘C", front.id);
         return None;
@@ -816,6 +835,9 @@ pub(crate) fn copy_with<P: SelectionPlatform>(
     plan: &CopyPlan,
     still_wanted: &dyn Fn() -> bool,
 ) -> Option<SelectedText> {
+    if !platform.copy_fallback() {
+        return None;
+    }
     if platform.front_app().map(|app| app.pid) != Some(plan.app.pid) {
         log::debug!("Selection: {} is no longer in front; no ⌘C", plan.app.id);
         return None;
@@ -890,8 +912,9 @@ fn look_now<P: SelectionPlatform>(
     }
     if anchored.source == SelectionSource::CopyKeys {
         // Decision 4: a second ⌘C tells whether the copied text is still
-        // selected; only in the application it was copied in.
-        if front.pid != anchor.pid || listed(NO_COPY_APPS, &front.id) {
+        // selected; only in the application it was copied in, and only
+        // while the copy with ⌘C is on.
+        if !platform.copy_fallback() || front.pid != anchor.pid || listed(NO_COPY_APPS, &front.id) {
             return CursorAtEnd::Unknown;
         }
         return match copy_text(platform, &front, &|| true, ModifierWait::Briefly) {
@@ -1116,6 +1139,8 @@ mod tests {
         user_copies_meanwhile: RefCell<Option<String>>,
         /// ⌘C came while `modifiers_held` would still have said yes.
         copied_while_held: Cell<bool>,
+        /// The copy with ⌘C may be used; off by default, as in the release.
+        copy_fallback: Cell<bool>,
         events: RefCell<Vec<Ev>>,
     }
 
@@ -1135,6 +1160,7 @@ mod tests {
                 copy_gives: RefCell::new(None),
                 user_copies_meanwhile: RefCell::new(None),
                 copied_while_held: Cell::new(false),
+                copy_fallback: Cell::new(false),
                 events: RefCell::new(Vec::new()),
             }
         }
@@ -1161,6 +1187,12 @@ mod tests {
 
         fn copying(self, text: Option<&str>) -> Self {
             self.set_copying(text);
+            self
+        }
+
+        /// With the copy with ⌘C ([`COPY_FALLBACK_ENABLED`] on).
+        fn with_copy_fallback(self) -> Self {
+            self.copy_fallback.set(true);
             self
         }
 
@@ -1358,6 +1390,10 @@ mod tests {
             text
         }
 
+        fn copy_fallback(&self) -> bool {
+            self.copy_fallback.get()
+        }
+
         fn press_copy(&self) -> bool {
             self.record(Ev::PressedCopy);
             if self.held_checks.get() > 0 {
@@ -1404,17 +1440,22 @@ mod tests {
             .node(1, selected(text))
     }
 
-    /// VS Code: Accessibility says nothing is selected, whatever is.
+    /// VS Code: Accessibility says nothing is selected, whatever is. With
+    /// the copy with ⌘C, which only reads it there.
     fn vscode() -> Fake {
-        Fake::new().in_front(VSCODE, 30).focus(30, 1).node(
-            1,
-            Node {
-                role: Some("AXTextArea"),
-                selected_text: Some(String::new()),
-                range: Some(range(0, 0)),
-                ..Node::default()
-            },
-        )
+        Fake::new()
+            .with_copy_fallback()
+            .in_front(VSCODE, 30)
+            .focus(30, 1)
+            .node(
+                1,
+                Node {
+                    role: Some("AXTextArea"),
+                    selected_text: Some(String::new()),
+                    range: Some(range(0, 0)),
+                    ..Node::default()
+                },
+            )
     }
 
     fn read_in(
@@ -1637,6 +1678,7 @@ mod tests {
         assert!(!caret.pressed_copy());
         // Neither answers: the copy keys.
         let silent = Fake::new()
+            .with_copy_fallback()
             .in_front("com.example.notes", 13)
             .focus(13, 1)
             .node(
@@ -1652,6 +1694,7 @@ mod tests {
         assert_eq!(selection.source, SelectionSource::CopyKeys);
         // No element at all, even after asking for the tree: the copy keys.
         let without = Fake::new()
+            .with_copy_fallback()
             .in_front("com.example.notes", 14)
             .copying(Some("copied"));
         assert_eq!(read(&without).map(|s| s.text), Some("copied".into()));
@@ -2163,6 +2206,7 @@ mod tests {
         assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
         // A terminal whose selection only ⌘C gave: never →.
         let terminal = Fake::new()
+            .with_copy_fallback()
             .in_front("com.apple.Terminal", 51)
             .focus(51, 1)
             .node(
@@ -2199,6 +2243,67 @@ mod tests {
         );
         let selection = read(&field).expect("a selection");
         assert_eq!(collapse(&field, &selection), Collapsed::ByArrowKey);
+    }
+
+    // --- Without the copy with ⌘C (0.7.0) ---
+
+    #[test]
+    fn without_the_copy_fallback_no_copy_keys_come_at_the_start() {
+        // VS Code, an app that tells nothing, and one without an element.
+        let without = |fake: Fake| {
+            fake.copy_fallback.set(false);
+            fake
+        };
+        for fake in [
+            without(vscode().copying(Some("selected"))),
+            Fake::new()
+                .in_front("com.example.notes", 13)
+                .focus(13, 1)
+                .node(
+                    1,
+                    Node {
+                        role: Some("AXGroup"),
+                        ..Node::default()
+                    },
+                )
+                .copying(Some("copied")),
+            Fake::new()
+                .in_front("com.example.notes", 14)
+                .copying(Some("copied")),
+        ] {
+            assert!(read(&fake).is_none(), "{:?}", fake.events());
+            assert!(!fake.pressed_copy());
+            assert_eq!(fake.count(&Ev::SavedClipboard), 0);
+            assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
+        }
+        // Nothing is put off for an instruction shortcut either.
+        let fake = without(vscode().copying(Some("selected")));
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 7, false).is_none());
+        assert!(memory.cut_came(7).is_none(), "nothing put off");
+        // A plan from before copies nothing.
+        let plan = CopyPlan {
+            app: fake.front_app().expect("VS Code"),
+        };
+        assert!(copy_with(&fake, &plan, &|| true).is_none());
+        assert!(!fake.pressed_copy());
+        // Accessibility still reads.
+        assert_eq!(
+            read(&textedit_with("Zielwort")).map(|s| s.text),
+            Some("Zielwort".into())
+        );
+    }
+
+    #[test]
+    fn without_the_copy_fallback_the_end_copies_nothing_again() {
+        let fake = vscode().copying(Some("let x = 1;"));
+        let selection = read(&fake).expect("a copied selection");
+        assert_eq!(fake.count(&Ev::PressedCopy), 1);
+        fake.copy_fallback.set(false);
+        assert_eq!(look(&fake, &selection), CursorAtEnd::Unknown);
+        assert_eq!(collapse(&fake, &selection), Collapsed::NotPossible);
+        assert_eq!(fake.count(&Ev::PressedCopy), 1, "{:?}", fake.events());
+        assert_eq!(fake.count(&Ev::PressedArrow), 0);
     }
 
     // --- Chrome in Dev, 2026-11-30 ---
