@@ -1,0 +1,81 @@
+---
+title: "Sprachmodelle und Wortlisten"
+description: "Das Sprachmodell wählen, das deine Sprachen am besten versteht, deine Sprachen einrichten und DanyWhere die Namen und Begriffe beibringen, die stimmen sollen."
+sidebar:
+  order: 6
+---
+
+Jedes Diktat beginnt damit, dass ein Sprachmodell deine Stimme in Text verwandelt. Es entscheidet, wie viele Wörter richtig herauskommen, wie lange du wartest und welche Sprachen DanyWhere versteht. Wortlisten ergänzen, was kein Modell von sich aus kennt: die Namen deiner Kolleginnen und Kollegen, deines Produkts, deiner Werkzeuge. Dieses Kapitel hilft dir, ein Modell zu wählen, deine Sprachen einzurichten und Wortlisten zu führen.
+
+## Sechs Sprachmodelle, alle auf deinem Computer
+
+Die Spracherkennung läuft auf deinem eigenen Computer. Die Aufnahme verlässt ihn nicht, und zum Transkribieren brauchst du keine Internetverbindung. DanyWhere bietet sechs Sprachmodelle an, ausgewählt, weil sie zum Diktieren auf einem Laptop schnell genug sind:
+
+| Sprachmodell | Sprachen | Größe | Gut zu wissen |
+| --- | --- | --- | --- |
+| **Parakeet Ultra** | 25 europäische, darunter Russisch und Ukrainisch | 706 MB | Wenige Fehler, und schnell. Unterscheidet deine Sprachen selbst. |
+| **Whisper Large v3 Turbo** | rund 100 | 845 MB | Chinesisch, Japanisch, Arabisch und viele mehr. Nutzt deine Wortlisten. Das langsamste der sechs. |
+| **Canary 1B v2** | dieselben 25 | 1,1 GB | Wenige Fehler. Übersetzt ins Englische. |
+| **Parakeet Unified English 0.6B** | Englisch | 697 MB | Zeigt deine Worte, während du sprichst. |
+| **Whisper Small** | rund 100 | 257 MB | Ein kleiner Download. Übersetzt ins Englische und nutzt deine Wortlisten, macht aber mehr Fehler. |
+| **Canary 180M Flash** | Englisch, Deutsch, Spanisch, Französisch | 208 MB | Das kleinste und schnellste, auch auf älteren Computern. Übersetzt ins Englische. |
+
+Auf der Seite **Modelle** markieren Symbole neben dem Namen eines Modells **Live-Vorschau**, **Übersetzt** und **Wortlisten**. Für jede deiner Sprachen sagt ein Buchstabe von A bis F, wie viele Wörter das Modell in Testaufnahmen falsch hatte, und Balken zeigen sein Tempo, gemessen auf einem Test-Laptop. **So werden Modelle bewertet** erklärt beides.
+
+## Das erste Modell, gewählt bei der Einrichtung
+
+Die Einrichtung fragt zuerst nach den Sprachen, in denen du diktierst. Danach schlägt **Sprachmodell herunterladen** bis zu drei Modelle für sie vor, gestützt auf Messungen: **Empfohlen**, die beste Balance aus Tempo und Genauigkeit, schon ausgewählt, und, wo es sie gibt, **Schneller** und **Genauer**. **Alle 6 Modelle anzeigen** öffnet die ganze Liste. Heruntergeladen wird erst, wenn du auf den Knopf klickst; er nennt, was er holt, zum Beispiel **Empfohlenes herunterladen (706 MB)**.
+
+Der Download läuft, während du die Berechtigungen erteilst. Dann prüft DanyWhere die Datei gegen eine Prüfsumme, die es vorher kennt (**Download wird geprüft…**); eine Datei, die nicht passt, wird gelöscht und nie verwendet. Bricht ein Download ab, macht **Download wiederholen** dort weiter, wo er aufgehört hat.
+
+## Modelle hinzufügen, wechseln und löschen
+
+Später findest du alle Modelle unter **Grundeinstellungen › Modelle**: die heruntergeladenen unter **Auf diesem Computer**, das verwendete zuerst und markiert; die anderen unter **Für deine Sprachen** oder unter **Eine Sprache fehlt**, wenn sie nicht alle deine Sprachen verstehen.
+
+- Zum Wechseln klickst du auf ein heruntergeladenes Modell. Die Zeile zeigt **Wird geladen…**, bis es bereit ist.
+- Zum Hinzufügen klickst du auf ein Modell, das du noch nicht hast (**Herunterladen und verwenden**). Es lädt herunter und übernimmt dann.
+- Zum Löschen zeigst du auf seine Zeile und klickst rechts auf den Papierkorb. DanyWhere fragt vorher und sagt, wie viel Platz frei wird. Löschst du das verwendete, wird nichts transkribiert, bis du ein anderes wählst.
+
+Das Tray-Menü listet deine heruntergeladenen Modelle unter **Modell**, zum schnellen Wechseln.
+
+Ein Profil kann sein eigenes Modell haben: Wähl zum Beispiel **Parakeet Unified English 0.6B** unter **Profileinstellungen › Chat › Modelle**, und du siehst deine englischen Chatnachrichten entstehen, während du sprichst. Wie Profile funktionieren, zeigt [Grundeinstellungen und Profile](../defaults-and-profiles/).
+
+## Deine Sprachen
+
+Die Sprachen, die du bei der Einrichtung gewählt hast, stehen unter **Grundeinstellungen › Allgemein › Sprachen › Bevorzugte Sprachen**; **Sprachen ändern** auf der Seite **Modelle** bringt dich dorthin. Nach ihnen werden Modelle empfohlen und bewertet.
+
+Darunter steht eine Gruppe, die nach deinem Modell heißt, etwa **Parakeet Ultra-Einstellungen**, mit **Sprache**. Auf **Automatisch**, der Werkseinstellung, findet DanyWhere bei jedem Diktat heraus, welche Sprache du sprichst. **Parakeet Ultra** und die Whisper-Modelle unterscheiden Sprachen selbst. Die Canary-Modelle können das nicht; für sie lädt DanyWhere einen kleinen Spracherkenner mit herunter, der zwischen deinen Sprachen wählt. Sprichst du immer dieselbe Sprache, kann es die Genauigkeit verbessern, sie statt **Automatisch** zu wählen. Dieselbe Wahl bietet das Tray-Menü unter **Sprache**.
+
+Kann das Modell übersetzen, hat dieselbe Gruppe **Ins Englische übersetzen**, ab Werk aus. Von den sechs können das **Canary 1B v2**, **Canary 180M Flash** und **Whisper Small**: Du sprichst Deutsch und bekommst englischen Text, übersetzt auf deinem Computer.
+
+:::tip[In andere Sprachen]
+Für jede andere Sprache tippst du eine Anweisungstaste an und sagst „übersetze das ins Polnische“. Wie das geht, zeigt [Die gesprochene Anweisung](../spoken-instruction/).
+:::
+
+**Füllwörter entfernen** unter **Grundeinstellungen › Erweitert › Transkription** ist ab Werk eingeschaltet und nimmt Verzögerungslaute wie „äh“, „ähm“ und „hmm“ aus dem Text.
+
+Sprichst du Mandarin oder Kantonesisch, erscheint unter **Sprachen** die Einstellung **Chinesische Schrift**: **Wie transkribiert**, **Vereinfacht**, **Traditionell (Taiwan)** oder **Traditionell (Hongkong)**. Die Einrichtung fragt, welche Schriftzeichen du willst, sobald du Chinesisch wählst.
+
+## Wortlisten
+
+Bei Namen und Fachbegriffen liegen Sprachmodelle am häufigsten daneben: Aus „DanyWhere“ wird „Danny wer“, aus „Kubernetes“ „Kuba Netties“. Eine Wortliste sagt DanyWhere, wie du sie schreibst. Du findest die Listen unter **Grundeinstellungen › Erweitert › Wortlisten**:
+
+- **Wortliste** enthält die Wörter für jedes Diktat in jedem Profil. Tipp ein Wort ein und klick auf **Hinzufügen**.
+- **Zusätzliche Wörter**, nur in einem Profil, enthält Wörter, die nur dieses Profil hinzufügt, etwa die Befehle, die du ins Terminal diktierst.
+- **Zusätzliche Listen** sind benannte Listen, von denen du jeweils eine einschaltest, zum Beispiel eine je Projekt. Klick auf **Neue Liste**, gib ihr einen Namen, klick auf **Liste anlegen** und trag ihre Wörter ein.
+
+Sobald du eine Liste hast, sagt **Aktive zusätzliche Liste**, welche eingeschaltet ist; **Keine** schaltet sie alle aus. Dasselbe bietet das Tray-Menü unter **Wortliste**, und die Tastenkombination **Wortliste wechseln** geht sie der Reihe nach durch: <kbd>⌃⇧L</kbd> (Control, Umschalt, L) auf dem Mac, <kbd>Alt+Umschalt+L</kbd> unter Windows und Linux. Nach der letzten Liste ist keine mehr an, und das Overlay zeigt kurz, zu welcher Liste du gewechselt hast.
+
+Das Modell bekommt zuerst die aktive zusätzliche Liste, dann die zusätzlichen Wörter, dann die Wortliste. Whisper hat nur für eine begrenzte Zahl von Wörtern Platz; bei langen Listen gewinnt also die, die du für das aktuelle Thema eingeschaltet hast.
+
+### Welche Modelle sie nutzen
+
+Nur die Whisper-Modelle nutzen die Wortlisten schon beim Erkennen der Sprache. Eine Zeile unter der Überschrift **Wortlisten** sagt, was das verwendete Modell mit ihnen macht, und bietet bei jedem anderen Modell **Zu Whisper Large v3 Turbo wechseln** an, das spürbar langsamer transkribiert.
+
+Bei jedem Modell bekommt die Nachbearbeitung deine Wortlisten als bekannte Begriffe, und das KI-Modell schreibt einen falsch erkannten Namen so, wie er auf der Liste steht. Wie du eines anbindest, zeigt [Nachbearbeitung einrichten](../post-processing/).
+
+Ohne Nachbearbeitung haben Parakeet und Canary noch einen Weg: **Namen mit dem LLM prüfen, auch ohne Nachbearbeitung**, ab Werk aus. Enthält ein Diktat ein Wort, das einem Eintrag deiner Listen ähnelt, schickt DanyWhere den Text des Diktats und diese Wörter an den Anbieter deiner Nachbearbeitung, und der sagt, ob du den Begriff von der Liste gemeint hast. Ersetzt wird nur, was er bestätigt; ein Diktat ohne so ein Wort schickt nichts. Die Prüfung braucht einen Anbieter mit einem Modell, nicht Apple Intelligence, und läuft nicht, solange **Nachbearbeitung** auf **Nie** steht.
+
+## Weiter
+
+Am meisten bewirken Wortlisten zusammen mit der Nachbearbeitung. [Nachbearbeitung einrichten](../post-processing/) zeigt, wie dir ein paar Fragen ein KI-Modell finden und es verbinden.

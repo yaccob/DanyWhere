@@ -4,9 +4,9 @@
 ' src/i18n/locales/en/translation.json. The texts go into an HTML label:
 ' write & as &amp; and < as &lt;, and break a line with $br.
 !include graphviz.iuml
-' The columns: the post-processing choice, the end shortcuts, the rest.
+' The columns: the post-processing choice, the hold shortcuts, the rest.
 !$hPost = "Post Processing"
-!$hEnd = "End Shortcuts"
+!$hHold = "Hold Shortcuts"
 !$hRest = "All the rest"
 ' The rows.
 !$chat = "Chat"
@@ -18,16 +18,14 @@
 !$tDefault = "Default"
 !$tOwnValue = "Own value"
 !$tOwn = "own"
-!$tAdded = "own, new"
-!$tOff = "off"
-' Values: the post-processing choice, and end shortcuts a new Mac
-' installation brings, plus one of the profile's own.
+' Values: the post-processing choice, and the hold shortcuts a new Mac
+' installation brings, unnamed, so they show "{{shortcut}} held"
+' (settings.endKeys.held); the profile Chat has its own version of the
+' first, which appends Enter (screenshots/example-data.ts).
 !$on = "With Instruction" + $br + "Shortcut"
 !$off = "Never"
-!$space = "Space"
-!$enter = "Send Enter"
-!$paragraph = "Paragraph"
-!$reply = "Reply"
+!$holdSpace = "⌃ Space held"
+!$holdShiftSpace = "⌃⇧ Space held"
 !$restList = "Speech Model," + $br + "Microphone," + $br + "Paste Method, …"
 !$caption = "A profile builds on the Defaults: its own values count, everything" + $br + "else comes from the Defaults. Profiles take nothing from each other."
 ' Outside the layers.

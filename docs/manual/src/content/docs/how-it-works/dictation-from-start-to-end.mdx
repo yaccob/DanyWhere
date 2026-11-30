@@ -13,75 +13,69 @@ You press a key combination, say what you want to write, and end the recording. 
 <Diagram
   name="dictation-flow"
   caption="A dictation from start to end"
-  alt="The way of a dictation. A start or hold shortcut starts the recording. It ends when you let go of a hold shortcut, tap an end shortcut, or tap a start shortcut again; Esc cancels it. The speech model transcribes the recording. If you pressed an instruction shortcut, or Post Processing is set to Always, a language model post-processes the text with the active prompts and your spoken instruction and, with Send Context, with earlier dictations from the same window. The end's Append text follows, the text is inserted, and a key press such as Enter can follow. The dictation is saved in the History, and the done sound plays."
+  alt="The way of a dictation. A start or hold shortcut starts the recording. During it, an instruction shortcut switches to the instruction, unless Post Processing is set to Never; what you say after it tells post-processing what to do. The recording ends when you let go of a held key, tap an end shortcut, or tap a start shortcut again. The Cancel Shortcut (Esc), the ✕ on the overlay or Cancel in the tray cancel it instead: a low sound plays, and nothing is kept. The speech model transcribes the recording. If you gave an instruction, or Post Processing is set to Always, a language model post-processes the text with the active prompts and your spoken instruction. With Send Context, earlier dictations from the same window go along, and on a Mac with Accessibility the text you had selected; if you spoke only an instruction, the model reworks that selection and the result replaces it. If post-processing fails or isn't set up yet, the transcript goes on as it is and a notice says why; a failed rework inserts nothing. The dictation is saved in the History. On a Mac without Accessibility, the text goes in through DanyWhere's input method once you've added its input source; without it, the text waits until you insert it. Otherwise it is pasted where the cursor is, or typed in through the input method if you've added it, followed by the Append text and possibly a key press such as Enter; a selection that went along as context is never replaced. With Paste Method set to None, the text goes to the clipboard or stays in the History. Last, the done sound plays."
 />
 
 ## Start the recording
 
-Press a start shortcut: <kbd>⌃ Space</kbd> on a Mac, <kbd>Ctrl+Space</kbd> on Windows, <kbd>Ctrl+Alt+Space</kbd> on Linux. DanyWhere starts listening at once. On a Mac and on Windows, a small overlay at the bottom of the screen shows that it's recording, and if you've switched on **Audio Feedback**, a short sound tells you too.
+Press a start shortcut: <kbd>⌃ Space</kbd> on a Mac, <kbd>Ctrl+Space</kbd> on Windows, <kbd>Ctrl+Alt+Space</kbd> on Linux. DanyWhere starts listening at once, and a short sound tells you so. Tap the combination and talk for as long as you like, or hold it while you speak and let go when you're done.
 
-You can use the combination in two ways: hold it while you speak and let go when you're done, or tap it and talk for as long as you like. That's because a new installation has it twice, under **Start Shortcuts** and under **Hold Shortcuts**.
+On a Mac and on Windows, a small overlay at the bottom of the screen shows the microphone's level and a ✕ that cancels. It names the profile, if one applies; a speech bubble means the dictation sends context, and a number gives the length of the text you had selected. With a speech model that transcribes as you speak, your words appear in it right away.
 
 ## End it the way you want the text
 
-How you end the recording decides what follows the text. There are three ways:
-
-- **Let go** of a hold shortcut you were holding. The recording ends the way that hold shortcut says.
-- **Tap an end shortcut.** Each one says what comes after the text and whether earlier dictations and the selected text go along as context. On a Mac, for example, <kbd>↩</kbd> ends the recording and presses Enter after the text, which sends a chat message; <kbd>⌥↩</kbd> starts a new paragraph instead.
-- **Tap the start shortcut again.** This ends the recording when an end shortcut has the same combination. On a Mac, <kbd>⌃ Space</kbd> again puts a space after the text, ready for the next sentence.
+How you end the recording decides what follows the text. Let go of a hold shortcut, tap an end shortcut, or tap the start shortcut again: each one says what comes after the text and whether context goes along. On a Mac, for example, <kbd>↩</kbd> ends the recording and presses Enter after the text, which sends a chat message. <kbd>⌥↩</kbd> starts a new paragraph instead, and <kbd>⌃ Space</kbd> again puts a space after the text, ready for the next sentence.
 
 Before you end, an instruction shortcut lets you say what a language model should do with the text: tap <kbd>⇥</kbd> on a Mac, say “translate this into Polish”, and end as always. [The spoken instruction](../spoken-instruction/) shows how.
 
-For an app where inserting doesn't work, end with **Copy Last Transcript** instead: <kbd>⌃⇧C</kbd> on a Mac, <kbd>Alt+Shift+C</kbd> on Windows and Linux. It ends the recording like tapping the start shortcut again, but puts the text on the clipboard instead of inserting it.
+For an app where inserting doesn't work, end with **Copy Last Transcript**: <kbd>⌃⇧C</kbd> on a Mac, <kbd>Alt+Shift+C</kbd> on Windows and Linux. It puts the text on the clipboard instead of inserting it.
 
-Changed your mind? <kbd>Esc</kbd> cancels the recording on a Mac and on Windows. Nothing is transcribed, inserted or kept.
-
-End shortcuts are the heart of DanyWhere, and [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/) covers them all.
+Changed your mind? Click the ✕ on the overlay, or **Cancel** in the tray's menu; both also stop a transcription or post-processing under way. While the recording runs, the **Cancel Shortcut** does the same: <kbd>Esc</kbd> on a Mac and on Windows; you'll find it at the end of **End Shortcuts** under **Defaults › General**. Linux has none. A low sound plays, and nothing is inserted or kept.
 
 ## Which profile applies
 
-The settings that shape a dictation are chosen when the recording ends. If **Choose Profile by Application** is on and a profile lists the app in front at that moment, that profile applies. Otherwise the one chosen under **In Use** at the top of the sidebar applies: the **Defaults** or a profile. A profile follows the defaults wherever it has no **Own value**, so it only holds what should differ, such as another speech model for your terminal. Because the choice is made at the end, you can start a dictation anywhere and switch to the app the text belongs in before you end it. [Defaults and profiles](../defaults-and-profiles/) shows how profiles work.
+The settings that shape a dictation are chosen when the recording ends: the profile of the app in front, if **Choose Profile by Application** is on and a profile lists that app, else the **Defaults** or the profile chosen under **In Use** at the top of the sidebar. So you can start a dictation anywhere and switch to the app the text belongs in before you end it. [Defaults and profiles](../defaults-and-profiles/) shows how profiles work.
 
 ## Transcription
 
-As soon as the recording ends, the speech model turns it into text. This happens on your computer; the recording doesn't leave it. The overlay shows **Transcribing...**.
+As soon as the recording ends, the speech model turns it into text, on your computer: the recording doesn't leave it. The overlay shows **Transcribing...**, or **Loading model...** while the model is still loading.
 
-Names and technical terms come out right more often when they're on a word list. Whisper models use the lists while they recognize speech, and with every model, post-processing gets them as known terms.
+Names and technical terms come out right more often when they're on a word list. Some speech models, such as Whisper, use the lists while they recognize speech, and post-processing always gets them as known terms. [Speech models and word lists](../speech-models-and-word-lists/) says which models take them.
 
 ## Post-processing
 
-If you pressed an instruction shortcut during the recording, or the profile post-processes every dictation, a language model works on the text before it arrives. It gets the prompts marked **Active** on the page **Post Process**, in their order, and your spoken instruction last. DanyWhere puts a frame around them that tells the model it has a transcript to work on, not a question to answer, and that the text keeps its language, unless your instruction asks for something else. The overlay shows **Processing...**.
+If you pressed an instruction shortcut during the recording, or the profile post-processes every dictation, a language model works on the text before it arrives. It gets the prompts marked **Active** on the page **Post Process**, in their order, and your spoken instruction last. DanyWhere tells it that it has a transcript to work on, not a question to answer, and that the text keeps its language unless your instruction asks otherwise. The overlay shows **Processing...**.
 
-Which of the two applies is set by **Post Processing**, under **Defaults › Advanced** or in the profile: **Never**, **With Instruction Shortcut** (the factory setting), or **Always**, for every dictation. Whether the text goes to a provider in the cloud or to a model on your own computer depends on the provider you choose on the page **Post Process**, and the page says which. [Setting up post-processing](../post-processing/) shows how a few questions find one for you.
+**Post Processing**, under **Defaults › Advanced** or in the profile, decides which of the two applies: **Never**, **With Instruction Shortcut** (the factory setting) or **Always**. With **Never**, instruction shortcuts aren't taken, and their keys do what they always do. Until a provider is set up on the page **Post Process**, an instruction shortcut still switches to the instruction, but the text arrives as you said it, and the notice **Post-Processing Not Set Up** offers to set it up. [Setting up post-processing](../post-processing/) shows how a few questions find a provider for you.
 
-With **Send Context**, earlier dictations from the same window go along, so the model knows what you've been writing about: by default up to five from the last hour. The History marks every entry that went out this way.
+With **Send Context**, earlier dictations from the same window go along, so the model knows what you've been writing about: by default up to five from the last hour. On Linux, DanyWhere doesn't know which window a dictation went to, so none go along there. On a Mac with **Accessibility**, the text you had selected when you started goes along too. It's never replaced: your text goes after it, or waits on the clipboard where that isn't possible. Only if you speak nothing but an instruction does the model rework the selection, and the result takes its place.
 
-The text you had selected when you started goes along with the same switch, and the overlay shows its length as soon as the recording starts. [Setting up post-processing](../post-processing/) explains when it's read and where the text then goes.
-
-If post-processing fails, say because the provider can't be reached, you still get your words. DanyWhere inserts the transcript as it is, and a notice, **Pasted Without Post-Processing**, tells you why.
+If post-processing fails, say because the provider can't be reached or its answer isn't a text, you still get your words. DanyWhere inserts the transcript as it is, and a notice, **Pasted Without Post-Processing**, tells you why. A failed rework inserts nothing and leaves the selection as it was, with the notice **Selected Text Not Reworked**.
 
 ## Append
 
-Next, the end's **Append** comes after the text: a space, a line break or any text you like, and if you want, a key press such as Enter. The text is appended however the dictation arrives. The key press only follows when DanyWhere pastes the text itself. That's how one end shortcut continues your sentence and another sends a chat message right away.
+Next, the end's **Append** comes after the text: a space, a line break or any text you like, and if you want, a key press such as Enter. The text is appended however the dictation arrives. The key press only follows when DanyWhere inserts the text itself, and on a Mac only with Accessibility. That's how one end shortcut continues your sentence and another sends a chat message right away.
 
 ## Insert
 
 Now the text goes where your cursor is.
 
+DanyWhere pastes it, puts back what was on the clipboard before, and then sends the key press from **Append**, if there is one.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-With the **Accessibility** permission, DanyWhere puts the text on the clipboard, presses <kbd>⌘V</kbd> for you and then puts back what was on the clipboard before. The key press from **Append** follows, if there is one.
+With the **Accessibility** permission, DanyWhere pastes with <kbd>⌘V</kbd>. If you've added its input source, starting from **Application Settings › Accessibility › Insert Without the Clipboard**, it types the text in through that instead and leaves the clipboard alone.
 
 </TabItem>
 <TabItem label="Windows">
 
-DanyWhere puts the text on the clipboard, presses <kbd>Ctrl+V</kbd> for you and then puts back what was on the clipboard before. The key press from **Append** follows, if there is one. **Paste Method** under **Defaults › Advanced** offers other ways, such as typing the text directly.
+DanyWhere pastes with <kbd>Ctrl+V</kbd>. **Paste Method** under **Defaults › Advanced** offers other ways, such as typing the text directly.
 
 </TabItem>
 <TabItem label="Linux">
 
-DanyWhere pastes with <kbd>Shift+Insert</kbd>, which works in terminals as well as in other apps, and then puts back what was on the clipboard before. The key press from **Append** follows, if there is one. **Paste Method** under **Defaults › Advanced** offers other ways, including a script of your own.
+DanyWhere pastes with <kbd>Shift+Insert</kbd>, which works in terminals as well as in other apps. **Paste Method** under **Defaults › Advanced** offers other ways, including a script of your own.
 
 </TabItem>
 </Tabs>
@@ -91,16 +85,16 @@ If no text field had the focus, nothing is lost. Put the cursor where the text b
 :::
 
 :::caution[On a Mac without Accessibility]
-Where the Accessibility permission is blocked, as on many company Macs, DanyWhere can't paste with <kbd>⌘V</kbd>. It inserts the text through its own input method instead, once you add its input source, starting from **Application Settings › Accessibility › Insert Without the Clipboard**. Without that input source, the text waits in DanyWhere until you insert it with **Paste Last Transcript** (<kbd>⌃⇧V</kbd>) where it belongs; **Copy Last Transcript** (<kbd>⌃⇧C</kbd>) puts it on the clipboard instead. Key presses from **Append** aren't sent either way.
+Where the Accessibility permission is blocked, as on many company Macs, DanyWhere can't paste with <kbd>⌘V</kbd> or press keys, so **Append** sends no key press. Once you add its input source, starting from **Application Settings › Accessibility › Insert Without the Clipboard**, every end inserts the text through it; an app that was already open needs a restart first, as the notice **Ready – Restart the App** says. Without the input source, tapping the start shortcut again inserts the text where macOS services work, with **Dictation Shortcut Also Inserts** on, as it is out of the box. After any other end, the text waits for **Paste Last Transcript** (<kbd>⌃⇧V</kbd>).
 :::
 
 ## History
 
-Every dictation lands in the **History**: the recording, the transcription, the spoken instruction if there was one, and, if it was post-processed, the polished text as a second version on top. DanyWhere saves it before inserting, so nothing is lost when pasting goes wrong. You can edit an entry or post-process it again later; each change adds a new version on top and keeps the ones below.
+Every dictation lands in the **History** before it's inserted, so nothing is lost when pasting goes wrong: the recording, the transcription, the spoken instruction and the selected text, if there were any, and a post-processed text as a second version on top, which names the prompts, provider and model behind it. You can edit an entry or post-process it again, also **With an Instruction …**. [History](../history/) shows how.
 
 ## The done sound
 
-Out of the box, four sounds mark the way, each higher than the one before: one when the recording starts, one when an instruction shortcut switches to the spoken instruction, one when the recording stops, and the highest once everything is done, post-processing included. When a language model takes a few seconds and you've looked elsewhere, that last sound tells you the text is ready. Cancelling with <kbd>Esc</kbd> plays a sound lower than all of them. You'll find **Audio Feedback**, which turns them all off, and **Sound When Done**, which turns off just the last sound, under **Defaults › General**.
+Out of the box, four rising sounds mark the way: the recording starts, an instruction shortcut switches to the instruction, the recording stops, and, highest, everything is done, post-processing included. A cancel sounds lower than all of them. Under **Defaults › General**, **Audio Feedback** turns them all off, and **Sound When Done** just the last one, except for a text that still waits for you to paste or insert it.
 
 ## Next
 

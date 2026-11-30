@@ -1,13 +1,13 @@
 ---
 title: "Los atajos dejan de funcionar en un Mac"
-description: "Por qué Secure Input de macOS puede dejar mudos los atajos de DanyWhere, cómo te avisa DanyWhere y cómo volver a desactivar Secure Input."
+description: "Por qué Secure Input de macOS puede dejar mudos los atajos de DanyWhere, qué sigue funcionando, cómo te avisa DanyWhere y cómo volver a desactivar Secure Input."
 sidebar:
   order: 1
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-A veces un atajo que siempre funcionó no hace nada: pulsas <kbd>⌃ Espacio</kbd> y no empieza ninguna grabación. En un Mac, la causa habitual es Secure Input, una protección de macOS que otra app ha activado. Esta página explica qué hace Secure Input, cómo te avisa DanyWhere y cómo volver a desactivarlo.
+A veces un atajo que siempre funcionó no hace nada: terminas un dictado en la terminal con <kbd>↩</kbd> y, en lugar de tu texto, la terminal ejecuta la línea mientras DanyWhere sigue grabando. En un Mac, la causa habitual es Secure Input, una protección de macOS que otra app ha activado. Esta página explica qué hace Secure Input, qué sigue funcionando, cómo te avisa DanyWhere y cómo volver a desactivarlo.
 
 ## Qué hace Secure Input
 
@@ -21,21 +21,23 @@ Mientras Secure Input está activado, DanyWhere sigue notando las teclas modific
 
 ## Qué hace DanyWhere al respecto
 
-Que un campo de contraseña tenga el foco un momento es normal, y DanyWhere no hace nada. Cuando Secure Input sigue activado más de tres segundos, DanyWhere escucha sus atajos por otra vía: el sistema de atajos del propio macOS, que Secure Input no bloquea. La mayoría de los atajos siguen funcionando y no notas nada. Durante una grabación, <kbd>Esc</kbd> sigue cancelándola.
+Que un campo de contraseña tenga el foco un momento es normal, y DanyWhere no hace nada. Cuando Secure Input sigue activado más de tres segundos, DanyWhere escucha sus atajos por otra vía: el sistema de atajos del propio macOS, que Secure Input no bloquea. Los atajos de inicio y de mantener y los demás atajos, como **Pegar la última transcripción**, siguen funcionando y no notas nada. Durante una grabación, <kbd>Esc</kbd> sigue cancelándola.
 
-DanyWhere solo te avisa donde eso no basta:
+Los atajos de fin y de instrucción con combinación propia no pasan por esta vía. Durante una grabación, <kbd>↩</kbd>, <kbd>⌥↩</kbd> o <kbd>⇥</kbd> van entonces a la app en primer plano: la terminal ejecuta la línea o completa una palabra. Termina el dictado con un atajo de inicio o de mantener: vuelve a tocar <kbd>⌃ Espacio</kbd>, o suelta el atajo de mantener. Con los atajos de fábrica no puedes dar una instrucción hablada mientras tanto. Mientras Secure Input está activado, DanyWhere tampoco lee el texto seleccionado, así que el posprocesamiento no lo recibe.
+
+Con los atajos de inicio, de mantener y los demás, DanyWhere te avisa donde su otra vía no basta:
 
 - un atajo que distingue entre las teclas modificadoras izquierda y derecha reacciona ahora a las dos;
 - un atajo con la tecla fn (Globo) no reacciona en absoluto;
 - cuando configuras un atajo nuevo, DanyWhere no puede ver las teclas que pulsas y lo rechaza.
 
-Entonces, una barra amarilla arriba en la ventana de configuración dice cuántos atajos están afectados, por ejemplo **Terminal puede estar bloqueando 2 atajos**, o **macOS está bloqueando temporalmente 2 atajos** cuando macOS no dice qué app tiene activado Secure Input. El icono de la bandeja muestra un símbolo de advertencia, y el menú de la bandeja muestra **⚠ Atajos bloqueados por Secure Input**. **Cómo solucionarlo**, en la barra, abre esta página; su × oculta la barra hasta la próxima vez.
+Entonces, una barra amarilla arriba en la ventana de configuración dice cuántos atajos están afectados, por ejemplo **Terminal puede estar bloqueando 2 atajos**, o **macOS está bloqueando temporalmente 2 atajos** cuando macOS no dice qué app tiene activado Secure Input. La barra no cuenta los atajos de fin ni los de instrucción. El icono de la bandeja muestra un símbolo de advertencia, y el menú de la bandeja muestra **⚠ Atajos bloqueados por Secure Input**. **Cómo solucionarlo**, en la barra, abre esta página; su × oculta la barra hasta la próxima vez.
 
 En cuanto Secure Input termina, DanyWhere lo nota en menos de un segundo: la barra y el símbolo desaparecen, y todos los atajos funcionan como antes. No hace falta reiniciar DanyWhere.
 
 ## Desactivar Secure Input
 
-Sigue estos pasos hasta que la barra desaparezca:
+Sigue estos pasos hasta que la barra desaparezca o <kbd>↩</kbd> vuelva a terminar tus dictados:
 
 <Steps>
 
@@ -51,8 +53,14 @@ Sigue estos pasos hasta que la barra desaparezca:
 
 </Steps>
 
+Con Secure Input desactivado, puedes volver a configurar atajos.
+
 :::note
 La app que nombra la barra es una pista, no una prueba. macOS no tiene una forma fiable de saber qué app tiene activado Secure Input: a veces indica la app que abrió la que de verdad lo tiene, la ventana de inicio de sesión o una app que ya se ha cerrado.
 :::
 
-Con Secure Input desactivado, puedes volver a configurar atajos. Cómo funcionan lo explica [Atajos de inicio, de mantener, de instrucción y de fin](../../how-it-works/start-and-end-shortcuts/).
+## Un atajo con fn nunca reacciona
+
+Los atajos con la tecla fn (Globo) solo funcionan con teclados de Apple: el integrado del Mac o un teclado externo de Apple. Los demás teclados gestionan su tecla Fn por su cuenta y no envían nada al Mac, así que DanyWhere nunca la ve, con o sin Secure Input. Si cambias de teclado a menudo, elige un atajo formado por ⌃, ⌥, ⇧, ⌘ y una tecla normal.
+
+Cómo funcionan los atajos y cómo configurar los tuyos lo explica [Atajos de inicio, de mantener, de instrucción y de fin](../../how-it-works/start-and-end-shortcuts/).

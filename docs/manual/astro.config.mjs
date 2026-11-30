@@ -73,6 +73,16 @@ export default defineConfig({
           },
           slug: "features",
         },
+        // Installing and the setup on each system; for readers who start here.
+        {
+          label: "Getting started",
+          translations: {
+            de: "Erste Schritte",
+            es: "Primeros pasos",
+            fr: "Premiers pas",
+          },
+          slug: "getting-started",
+        },
         {
           label: "How DanyWhere works",
           translations: {

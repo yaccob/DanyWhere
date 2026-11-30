@@ -1,52 +1,76 @@
 ' How a recording ends: the structure. The texts come from
 ' how-a-recording-ends.<lang>.puml, which includes this file after
 ' style.iuml. Facts checked against the code; see the comments for where.
+' What the reader does is drawn apart from what DanyWhere does (style.iuml):
+' a key press or click <<input>>, speaking <<continuous>>.
 
 start
 ' "Copy Last Transcript" during a recording: coordinator.finish_recording
 ' ends it as its start shortcut would (EndChoice::Start), and the text
 ' goes on the clipboard (dictation_key_inserts.rs, copy_last_transcript).
 ' Linux: no combination taken only while recording, so no end shortcut's
-' own one, no instruction shortcuts and no cancel shortcut
-' (shortcut/profile_sync.rs; instruction_keys::taken;
-' shortcut/mod.rs, reconcile_cancel_shortcut).
+' own one, an instruction shortcut only on a start or hold shortcut's
+' combination, and no cancel shortcut (shortcut/profile_sync.rs;
+' instruction_keys.rs, module docs; shortcut/mod.rs,
+' reconcile_cancel_shortcut).
 :$runs;
 note left: $noteCopy
 note right: $noteLinux
+:$speak; <<continuous>>
 ' transcription_coordinator.rs, CoordinatorState::on_input: the roles of
-' a press resolved from the lists of the profile that applies now.
+' a press resolved from the lists of the profile that applies now. Each
+' case starts with the reader's key press, so the cases need no labels,
+' except where a condition holds that the step doesn't show.
 switch ($qWhat)
-case ($aEndKey)
-  ' Registered only while recording (end_keys.rs, resolve).
+case ()
+  ' Registered only while recording (end_keys.rs, resolve); the recording
+  ' ends with that end shortcut (EndChoice::Key).
+  :$tapEnd; <<input>>
   :$endKey;
-case ($aStartAgain)
+case ()
   ' A start or hold shortcut's press during a recording is a press of the
   ' end with its combination, else nothing (EndChoice::Key via keys_end).
+  :$tapStart; <<input>>
   :$startAgain;
-case ($aReleased)
+case ()
   ' The release after the threshold ends with the hold shortcut's values
   ' (EndChoice::Held); a short press of a hold-only shortcut discards the
   ' recording (Effect::Discard).
+  :$release; <<input>>
   :$held;
   note right: $noteShort
 case ($aInstruction)
-  ' The stage "Recording: instruction" (dictation_flow::instruction):
-  ' tapped, an end shortcut sends; held, the release sends with the
-  ' instruction shortcut's values (instruction_keys::instruction_end).
-  :$instruction;
-  if ($qInstrHow) then ($aTapped)
-    :$instrTapped;
-  else ($aHeld)
+  ' Taken only while the profile that applies now may post-process, not
+  ' "never" (instruction_keys::taken_now). The stage "Recording:
+  ' instruction" (dictation_flow::instruction): tapped, an end shortcut
+  ' sends (EndChoice::Key); held, the release sends with the instruction
+  ' shortcut's values (instruction_keys::instruction_end,
+  ' EndChoice::Instruction).
+  :$pressInstruction; <<input>>
+  :$instruction; <<continuous>>
+  ' A switch rather than an if: its labels sit beside the arrows instead of
+  ' touching the diamond's tips.
+  switch ($qInstrHow)
+  case ($aTapped)
+    :$tapEnd; <<input>>
+    :$endKey;
+  case ($aHeld)
+    :$releaseInstruction; <<input>>
     :$instrHeld;
-  endif
-case ($aCancel)
+  endswitch
+case ()
+  ' The cancel shortcut (Escape), the overlay's ✕ or the tray's "Cancel"
+  ' (utils::cancel_current_operation).
+  :$cancel; <<input>>
   :$cancelled; <<stop>>
   stop
 endswitch
 ' Post-processed when an instruction shortcut was pressed or the profile's
 ' mode is "always" (settings::PostProcessMode::post_processes; with
 ' "never" no instruction shortcut is taken); context only then and when
-' the end's "Send Context" is on (dictation_snapshot.rs, build).
+' the end's "Send Context" is on (dictation_snapshot.rs, build): earlier
+' dictations of the same window, and on macOS with Accessibility the
+' selection read at the start (selected_text::wanted).
 if ($qPost) then ($yes)
   :$post;
   if ($qContext) then ($yes)
@@ -56,7 +80,8 @@ if ($qPost) then ($yes)
 else ($no)
   :$notPost; <<quiet>>
 endif
-' The text of "Append" goes with every delivery; its key press only
-' after a paste (append_text.rs; clipboard.rs).
+' The text of "Append" goes with every delivery; its key press only when
+' DanyWhere inserts the text itself, with Accessibility on macOS
+' (append_text.rs; clipboard.rs; delivery.rs).
 :$append;
 stop

@@ -1,0 +1,79 @@
+---
+title: "Verlauf"
+description: "Jedes Diktat wiederfinden, sehen, wie jede Fassung entstand, und sie korrigieren, nachbearbeiten oder noch einmal transkribieren lassen."
+sidebar:
+  order: 7
+---
+
+Jedes Diktat landet im **Verlauf**, auch wenn beim Einfügen etwas schiefging. Dort findest du den Text von heute Morgen wieder, siehst, welcher Prompt ihn geformt hat, korrigierst einen falsch verstandenen Namen oder lässt ihn ins Englische übersetzen. Nichts geht dabei verloren: Jede Änderung kommt als neue Fassung obendrauf. Dieses Kapitel zeigt, was ein Eintrag festhält und was du damit tun kannst.
+
+## Was ein Eintrag festhält
+
+Öffne **Verlauf** in der Seitenleiste. Der neueste Eintrag steht oben, und jeder zeigt:
+
+- **Das Datum.** Zeig mit der Maus darauf, und du siehst das Sprachmodell: **Transkribiert mit …**.
+- **Die App und das Fenster,** in die du diktiert hast, etwa Mail und den Betreff deiner E-Mail. Ein Klick auf diese Zeile zeigt nur die Diktate aus diesem Fenster; **Alle anzeigen** holt den Rest zurück.
+- **Den Text** und **die Aufnahme,** mit einem Player.
+- **Gesprochene Anweisung:** mit ihrem eigenen Ton, wenn du eine Anweisungstaste benutzt hast ([Die gesprochene Anweisung](../spoken-instruction/)).
+- **Markierter Text in …**, wenn deine Markierung als Kontext mitging, mit **Gesendet am …** oder **Noch nicht gesendet**.
+- **Frühere Diktate als Kontext:**, wenn frühere Diktate aus demselben Fenster mitgingen; ein Klick listet sie auf. **Als Kontext gesendet** markiert einen Eintrag, der mit einem späteren Diktat mitging.
+
+App und Fenster kennt DanyWhere auf dem Mac und unter Windows, unter Linux noch nicht. Apps, deren Fenster nur ihren eigenen Namen tragen, etwa Signal und WhatsApp, zeigen nur die App, und diese Zeile lässt sich nicht anklicken. Apps unter **Ausgenommene Apps** in **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**, ab Werk die gängigen Passwortmanager, zeigen gar keine. Auf einem Mac ohne Bedienungshilfen nennen nur die Apps ihren Fenstertitel, die du dort unter **Fenstertitel** erlaubst.
+
+## Fassungen, eine über der anderen
+
+Ein Eintrag ist ein Stapel von Fassungen. Unten liegt die Transkription. Oben liegt das Ergebnis des Eintrags: das, was **Letzte Transkription einfügen** einfügt und was spätere Diktate als Kontext bekommen. Nachbearbeiten, deine Korrektur als neue Fassung speichern und erneut transkribieren legen je eine Fassung obendrauf. Ein nachbearbeitetes Diktat beginnt mit zweien.
+
+Hat ein Eintrag mehr als eine Fassung, steht unter dem Text eine Zeile wie **2 Fassungen**. Klick darauf, und du siehst ein Kästchen pro Fassung, von unten nach oben: **Transkription**, ein Zauberstab für eine Nachbearbeitung, ein Stift für deine Korrekturen, eine Sprechblase für eine Anweisung. Zeig mit der Maus auf ein Kästchen, und du siehst, wer die Fassung wann und wie gemacht hat. Ein Klick zeigt diese Fassung: Sie ist dann die aktuelle Fassung, mit der Kopierknopf, Zauberstab und Bearbeiten arbeiten.
+
+**Ganz nach oben** macht eine tiefere Fassung zum Ergebnis des Eintrags. Das Menü neben den Kästchen schiebt die aktuelle Fassung nach oben oder unten oder löscht sie mit **Aktuelle Fassung löschen**, und du kannst ein Kästchen an eine andere Stelle ziehen. Nichts fragt vorher nach, und jede Fassung kann weg, auch die Transkription, solange eine übrig bleibt.
+
+## Den Text korrigieren
+
+Klick in den Text, um die Fassung zu bearbeiten, die du siehst. **Speichern** ändert diese Fassung selbst und steht nur bei der obersten zur Wahl. **Als neue Fassung speichern** behält sie und legt deinen Text obendrauf. Der hervorgehobene Knopf ist der, den <kbd>⌘↩</kbd> auf dem Mac auslöst, <kbd>Ctrl+Enter</kbd> unter Windows und Linux: **Speichern**, wenn oben schon deine eigene Korrektur liegt, damit sich kleine Korrekturen nicht stapeln, sonst **Als neue Fassung speichern**, damit der Text des Modells bleibt. <kbd>Esc</kbd> oder **Abbrechen** lässt den Text, wie er war.
+
+## Der Zauberstab: noch einmal nachbearbeiten
+
+Der Zauberstab schickt die Fassung, die du siehst, an das KI-Modell, mit den Prompts, die im Profil unter **In Verwendung** als **Aktiv** markiert sind, und mit der gesprochenen Anweisung des Diktats, falls es eine hatte. Das Ergebnis kommt obendrauf. Bringt das Modell denselben Text zurück, kommt keine Fassung dazu, und eine Meldung sagt das. Ist der Zauberstab grau, sagt sein Tooltip, warum: **Nachbearbeitung** steht auf **Nie**, oder es sind noch kein Anbieter, kein Modell oder kein Prompt gewählt.
+
+Der Pfeil neben dem Zauberstab öffnet ein Menü:
+
+- **Mit Anweisung …** öffnet ein Feld für eine eigene Anweisung. Tipp sie ein, oder klick auf das Mikrofon und sag sie; dieses Diktat landet im Feld und nirgends sonst. **Nachbearbeiten** lässt sie mit den aktiven Prompts laufen, wie eine gesprochene Anweisung.
+- **Ohne die gesprochene Anweisung** lässt die Anweisung weg, die du gesprochen hast. Das steht nur dort zur Wahl, wo es eine gab.
+- Unter **Nachbearbeiten mit** steht jeder Prompt, die aktiven mit Haken. Wählst du einen, läuft nur dieser Prompt.
+
+Angenommen, eine Kollegin braucht deine deutsche Antwort auf Englisch: Wähl **Mit Anweisung …**, sag „übersetze das ins Englische“ und klick auf **Nachbearbeiten**. Der deutsche Text bleibt darunter.
+
+## Wie eine Fassung entstand
+
+Unter einer nachbearbeiteten Fassung nennt eine Zeile mit Zauberstab ihre Prompts, die Anweisung, den markierten Text, falls er mitging, das Profil, den Anbieter und das Modell, zum Beispiel **Nachbearbeitet mit „E-Mail“ + gesprochene Anweisung · Profil „Arbeit“ · OpenRouter**, dann das Modell. **Zeigen, was gesendet wurde** öffnet den Text jedes Prompts, wie er hinausging, und die Anweisung. Bei einer Fassung aus der Zeit, bevor DanyWhere das festhielt, steht dort **Von dieser Fassung ist nur der Name des Prompts bekannt.**
+
+## Erneut transkribieren
+
+Der runde Pfeil, **Erneut transkribieren**, lässt das jetzt gewählte Sprachmodell noch einmal über die Aufnahme laufen und legt die neue Transkription obendrauf, etwa nachdem du zu einem besseren Modell gewechselt hast. Ein nachbearbeiteter Eintrag wird wieder nachbearbeitet, und seine gesprochene Anweisung wird ebenfalls neu gehört. Um einen Eintrag nachzubearbeiten, bei dem das nicht geschah, klickst du bei gedrückter Taste <kbd>⇧</kbd> auf dem Mac, <kbd>Umschalt</kbd> unter Windows und Linux. Solange es läuft, bricht das X es ab.
+
+## Eine Datei transkribieren
+
+**Datei transkribieren** oben im Verlauf nimmt Audio- und Videodateien, etwa eine Sprachnachricht oder eine aufgezeichnete Besprechung. Du kannst Dateien auch irgendwo auf das Fenster von DanyWhere ziehen. Jede wird ein Eintrag, mit dem Dateinamen an der Stelle des Fensters, und im Hintergrund transkribiert, während deine Diktate Vorrang haben. Dateien werden nicht von selbst nachbearbeitet; nimm dafür den Zauberstab.
+
+## Suchen
+
+**Verlauf durchsuchen** über der Liste durchsucht jede Fassung jedes Eintrags und die gesprochenen Anweisungen. Die Knöpfe daneben grenzen die Suche ein: **Groß-/Kleinschreibung beachten**, **Nur ganze Wörter** und **Reguläre Ausdrücke (beide Felder)**. Das zweite Feld, **App, Fenstertitel oder Datei**, behält die Einträge aus passenden Apps und Fenstern oder aus Dateien mit passendem Namen. Treffer sind hervorgehoben, und ein Eintrag zeigt die Fassung, die passt.
+
+## Speicher und der Stern
+
+Aufnahmen werden komprimiert gespeichert. **Speicherplatz für Aufnahmen** unter **Applikationseinstellungen › Speicher** begrenzt ihren Platz: 500 MB bei einer neuen Installation, Platz für etwa 54 Stunden Diktat. Darüber hinaus werden die ältesten Aufnahmen gelöscht; ihre Einträge und Texte bleiben, markiert mit **Aufnahme gelöscht, um im Speicherlimit zu bleiben**.
+
+Der Stern, **Aufnahme dauerhaft behalten**, behält eine Aufnahme für immer, und Aufnahmen transkribierter Dateien werden nie automatisch gelöscht. Der Papierkorb löscht einen Eintrag samt Aufnahme sofort, ohne nachzufragen.
+
+## Die letzte Transkription, noch einmal
+
+**Letzte Transkription einfügen** fügt das Ergebnis deines letzten Diktats dort ein, wo der Cursor steht: <kbd>⌃⇧V</kbd> auf dem Mac, <kbd>Alt+Umschalt+V</kbd> unter Windows und Linux. **Letzte Transkription kopieren** legt es in die Zwischenablage: <kbd>⌃⇧C</kbd> oder <kbd>Alt+Umschalt+C</kbd>. In einer App mit eigenem Profil macht DanyWhere den Text womöglich so neu, wie dieses Profil es will; wann, erklärt [Grundeinstellungen und Profile](../defaults-and-profiles/).
+
+:::tip[Erst korrigieren, dann einfügen]
+Einen Namen falsch verstanden? Korrigier dein letztes Diktat im Verlauf und drück dann **Letzte Transkription einfügen**. Deine Korrektur liegt oben, also kommt sie an.
+:::
+
+## Weiter
+
+Der Zauberstab braucht eine eingerichtete Nachbearbeitung. [Nachbearbeitung einrichten](../post-processing/) findet dir mit ein paar Fragen ein KI-Modell.

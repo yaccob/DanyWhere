@@ -1,13 +1,13 @@
 ---
 title: "Les raccourcis ne fonctionnent plus sur un Mac"
-description: "Pourquoi Secure Input de macOS peut rendre les raccourcis de DanyWhere muets, comment DanyWhere vous prévient et comment désactiver à nouveau Secure Input."
+description: "Pourquoi Secure Input de macOS peut rendre les raccourcis de DanyWhere muets, ce qui fonctionne encore, comment DanyWhere vous prévient et comment désactiver à nouveau Secure Input."
 sidebar:
   order: 1
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-Il arrive qu'un raccourci qui a toujours fonctionné ne fasse plus rien : vous appuyez sur <kbd>⌃ Espace</kbd>, et aucun enregistrement ne démarre. Sur un Mac, la cause habituelle est Secure Input, une protection de macOS qu'une autre app a activée. Cette page explique ce que fait Secure Input, comment DanyWhere vous le signale et comment le désactiver.
+Il arrive qu'un raccourci qui a toujours fonctionné ne fasse plus rien : vous terminez une dictée dans le terminal avec <kbd>↩</kbd>, et au lieu de votre texte, le terminal exécute la ligne pendant que DanyWhere continue d'enregistrer. Sur un Mac, la cause habituelle est Secure Input, une protection de macOS qu'une autre app a activée. Cette page explique ce que fait Secure Input, ce qui fonctionne encore, comment DanyWhere vous le signale et comment le désactiver.
 
 ## Ce que fait Secure Input
 
@@ -21,21 +21,23 @@ Tant que Secure Input est actif, DanyWhere remarque toujours les touches de modi
 
 ## Ce que fait DanyWhere
 
-Qu'un champ de mot de passe ait le focus un instant est normal, et DanyWhere ne s'en occupe pas. Quand Secure Input reste actif plus de trois secondes, DanyWhere écoute ses raccourcis autrement, par le système de raccourcis de macOS lui-même, que Secure Input ne bloque pas. La plupart des raccourcis continuent de fonctionner, et vous ne remarquez rien. Pendant un enregistrement, <kbd>Esc</kbd> l'annule toujours.
+Qu'un champ de mot de passe ait le focus un instant est normal, et DanyWhere ne s'en occupe pas. Quand Secure Input reste actif plus de trois secondes, DanyWhere écoute ses raccourcis autrement, par le système de raccourcis de macOS lui-même, que Secure Input ne bloque pas. Les raccourcis de début et de maintien et les autres raccourcis, comme **Coller la dernière transcription**, continuent de fonctionner, et vous ne remarquez rien. Pendant un enregistrement, <kbd>Esc</kbd> l'annule toujours.
 
-DanyWhere ne vous prévient que là où cela ne suffit pas :
+Les raccourcis de fin et d'instruction qui ont leur propre combinaison ne passent pas par cette voie. Pendant un enregistrement, <kbd>↩</kbd>, <kbd>⌥↩</kbd> ou <kbd>⇥</kbd> vont alors à l'app au premier plan : le terminal exécute la ligne ou complète un mot. Terminez plutôt la dictée avec un raccourci de début ou de maintien : appuyez de nouveau brièvement sur <kbd>⌃ Espace</kbd>, ou relâchez le raccourci de maintien. Avec les raccourcis d'usine, vous ne pouvez pas donner d'instruction orale pendant ce temps. Tant que Secure Input est actif, DanyWhere ne lit pas non plus le texte sélectionné, si bien que le post-traitement ne le reçoit pas.
+
+Pour les raccourcis de début, de maintien et les autres, DanyWhere ne vous prévient que là où son autre voie ne suffit pas :
 
 - un raccourci qui distingue les touches de modification de gauche et de droite réagit désormais des deux côtés ;
 - un raccourci avec la touche fn (Globe) ne réagit plus du tout ;
 - quand vous définissez un nouveau raccourci, DanyWhere ne voit pas les touches que vous pressez et refuse.
 
-Un bandeau jaune, en haut de la fenêtre des réglages, indique alors combien de raccourcis sont concernés, par exemple **Terminal bloque peut-être 2 raccourcis**, ou **macOS bloque temporairement 2 raccourcis** quand macOS ne dit pas quelle app maintient Secure Input actif. L'icône de la barre système reçoit un badge d'avertissement, et le menu de la barre système affiche **⚠ Raccourcis bloqués par Secure Input**. **Comment résoudre ce problème**, dans le bandeau, ouvre cette page ; sa croix × masque le bandeau jusqu'à la prochaine fois.
+Un bandeau jaune, en haut de la fenêtre des réglages, indique alors combien de raccourcis sont concernés, par exemple **Terminal bloque peut-être 2 raccourcis**, ou **macOS bloque temporairement 2 raccourcis** quand macOS ne dit pas quelle app maintient Secure Input actif. Le bandeau ne compte ni les raccourcis de fin ni ceux d'instruction. L'icône de la barre système reçoit un badge d'avertissement, et le menu de la barre système affiche **⚠ Raccourcis bloqués par Secure Input**. **Comment résoudre ce problème**, dans le bandeau, ouvre cette page ; sa croix × masque le bandeau jusqu'à la prochaine fois.
 
 Dès que Secure Input prend fin, DanyWhere le remarque en moins d'une seconde : le bandeau et le badge disparaissent, et chaque raccourci fonctionne comme avant. Vous n'avez pas besoin de redémarrer DanyWhere.
 
 ## Désactiver Secure Input
 
-Suivez ces étapes jusqu'à ce que le bandeau disparaisse :
+Suivez ces étapes jusqu'à ce que le bandeau disparaisse ou que <kbd>↩</kbd> termine de nouveau vos dictées :
 
 <Steps>
 
@@ -51,8 +53,14 @@ Suivez ces étapes jusqu'à ce que le bandeau disparaisse :
 
 </Steps>
 
+Une fois Secure Input désactivé, vous pouvez à nouveau définir des raccourcis.
+
 :::note
 L'app que nomme le bandeau est un indice, pas une preuve. macOS n'a aucun moyen fiable de dire quelle app maintient Secure Input actif : il indique parfois l'app qui a lancé la vraie, la fenêtre de connexion, ou une app qui a déjà été quittée.
 :::
 
-Une fois Secure Input désactivé, vous pouvez à nouveau définir des raccourcis. [Raccourcis de début, de maintien, d'instruction et de fin](../../how-it-works/start-and-end-shortcuts/) explique comment ils fonctionnent.
+## Un raccourci avec fn ne réagit jamais
+
+Les raccourcis avec la touche fn (Globe) ne fonctionnent qu'avec les claviers Apple : celui intégré au Mac ou un clavier externe d'Apple. Les autres claviers gèrent leur touche Fn eux-mêmes et n'envoient rien au Mac, si bien que DanyWhere ne la voit jamais, avec ou sans Secure Input. Si vous passez d'un clavier à l'autre, choisissez un raccourci composé de ⌃, ⌥, ⇧, ⌘ et d'une touche ordinaire.
+
+[Raccourcis de début, de maintien, d'instruction et de fin](../../how-it-works/start-and-end-shortcuts/) explique comment fonctionnent les raccourcis et comment définir les vôtres.

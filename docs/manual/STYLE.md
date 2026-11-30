@@ -85,6 +85,7 @@ On a Mac, every hold, instruction and end shortcut of a new installation has **S
 ## Components: when to use which
 
 - **Diagram** (`<Diagram name="…" alt="…" />`) where the reader has to see a way with branches (what happens in which order, and where it forks) or a structure, such as the profiles lying on top of the Defaults. Usually one per chapter, near the top, so the text can walk along it; a second only where the chapter explains two separate things that each need a picture, as **Defaults and profiles** does with the layers and with which profile applies. The `alt` text describes the whole picture in sentences, so the chapter works without it.
+  - In a flow, what the reader does is a step of its own in its own shape, so it stands out from what DanyWhere does: a key press or a click `<<input>>`, speaking `<<continuous>>` with the microphone (`<&microphone{scale=1.6}>`), a key DanyWhere presses itself `<<output>>`. Their colours are in `diagrams/style.iuml` and work in both themes. Let branches meet in PlantUML's own diamonds, and write side-by-side cases as a `switch`, not as an `elseif` chain.
 - **Screenshot** (`<Screenshot name="…" alt="…" />`) where the reader has to find something on a page. Not to decorate. Screenshots are generated, so never describe details that depend on the reader's own data.
 - **Asides:**
   - `:::note` for something worth knowing that doesn't change what the reader does (a factory setting only applies to new installations).

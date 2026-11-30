@@ -6,19 +6,18 @@ sidebar:
 ---
 
 import Screenshot from '@components/Screenshot.astro';
-import { Steps } from '@astrojs/starlight/components';
 
-Con el posprocesamiento, un modelo de lenguaje pule cada dictado: puntuación, muletillas, órdenes habladas, nombres. El modelo funciona en un proveedor, y no hace falta que conozcas ninguno. DanyWhere te hace dos o tres preguntas que cualquiera puede responder, te propone un camino que encaja y lo conecta, casi siempre con un botón. Este capítulo recorre las preguntas, adónde lleva cada respuesta, qué datos van adónde y qué pasa cuando un camino deja de funcionar.
+Con el posprocesamiento, un modelo de lenguaje ordena un dictado: puntuación, muletillas, órdenes habladas, nombres. Con una instrucción hablada hace más, como traducir. DanyWhere te hace dos o tres preguntas, te propone un camino que encaja y lo conecta. Este capítulo muestra las preguntas, qué datos van adónde y qué pasa cuando un camino deja de funcionar.
 
-## Configurar el posprocesamiento
+## Qué dictados se posprocesan
 
-Las preguntas aparecen en tres sitios:
+De fábrica, solo se posprocesa un dictado en el que pulsas un atajo de instrucción. Todos los demás llegan tal como los oyó el modelo de voz, aunque el posprocesamiento esté configurado. La configuración conecta un proveedor, pasa **Post procesamiento** de **Nunca** a **Con atajo de instrucción** si estaba en **Nunca**, y marca el prompt **Improve Transcriptions** si no había ningún prompt activo. **Siempre** no lo elige nunca.
 
-- como una pantalla hacia el final de la primera configuración, **Mejorar tus textos**, donde **Más tarde** es el botón principal;
-- en cualquier momento en **Configuración básica › Post proceso › Mejorar tus textos**, arriba de la página;
-- desde un aviso: si pulsas un atajo de instrucción antes de configurar nada, DanyWhere inserta el texto tal como lo dijiste, y el aviso **Post proceso no configurado** ofrece **Configurar**.
+Para que se ordene cada dictado, pon **Post procesamiento** en **Siempre**: en **Configuración básica › Avanzado**, grupo **Transcripción**, o solo en un perfil, como el de tu correo ([Configuración básica y perfiles](../defaults-and-profiles/)).
 
-Las preguntas aparecen una tras otra, y la sugerencia de debajo cambia con tus respuestas.
+## Las preguntas
+
+Las preguntas aparecen en la pantalla **Mejorar tus textos** hacia el final de la primera configuración ([Primeros pasos](../../getting-started/)), en cualquier momento en **Configuración básica › Post proceso › Mejorar tus textos**, y desde el aviso **Post proceso no configurado** con **Configurar**. La sugerencia de debajo cambia con tus respuestas.
 
 **1. ¿Adónde pueden ir tus textos?**
 
@@ -26,15 +25,9 @@ Las preguntas aparecen una tras otra, y la sugerencia de debajo cambia con tus r
 - **Solo a un servicio que los procese y no los guarde.** Eso va con una suscripción o cuesta unos pocos dólares.
 - **A ningún sitio.** Se quedan en este ordenador.
 
-**2. ¿Ya tienes alguna de estas suscripciones?** La lista nombra solo los planes que pagan el uso en otras apps: ChatGPT Go, Plus, Pro o Business; Claude Max, Ultra o Team; Google AI Pro o Ultra; Hugging Face PRO; Ollama Pro o Max. Claude Pro, por ejemplo, no cuenta. Después de **A ningún sitio**, esta pregunta no aparece.
+**2. ¿Ya tienes alguna de estas suscripciones?** La lista nombra solo los planes que pagan el uso en otras apps: ChatGPT Go, Plus, Pro o Business; Claude Max, Ultra o Team; Google AI Pro o Ultra; Hugging Face PRO; Ollama Pro o Max. Claude Pro, por ejemplo, no cuenta.
 
-**3. ¿Cómo seguimos?** Esta pregunta solo aparece después de la segunda respuesta y **Ninguna de estas**:
-
-- **Recargar una vez desde 5 dólares, sin suscripción**
-- **Gratis con Groq, con una clave para copiar**
-- **En este ordenador (más lento, desde 16 GB de memoria)**, en gris en un equipo con menos, con el motivo.
-
-El camino rápido son dos respuestas y un botón: **También a servicios gratuitos**, **Ninguna de estas**, y luego **Sí, conectar**, o **No, crear una** si no tienes cuenta en OpenRouter.
+**3. ¿Cómo seguimos?** Esta pregunta solo aparece después de **Solo a un servicio que los procese y no los guarde.** y **Ninguna de estas**: **Recargar una vez desde 5 dólares, sin suscripción**, **Gratis con Groq, con una clave para copiar** o **En este ordenador (más lento, desde 16 GB de memoria)**, en gris en un equipo con menos.
 
 <Screenshot
   name="post-processing-questions"
@@ -48,58 +41,27 @@ El camino rápido son dos respuestas y un botón: **También a servicios gratuit
 | --- | --- | --- |
 | también a servicios gratuitos, ninguna de estas suscripciones | **OpenRouter, gratis**, hasta 50 dictados al día | a OpenRouter y a un modelo gratuito, que puede guardarlos y entrenar con ellos |
 | una de las dos primeras, y una suscripción | esa suscripción: **Continuar con ChatGPT**, o una clave de Anthropic, Google AI Studio, Hugging Face u Ollama | a ese proveedor, pagado por tu suscripción |
-| solo a un servicio que no los guarda, ninguna, recargar | **OpenRouter con saldo** | a OpenRouter y a un modelo que no usa tus textos para entrenar |
+| solo a un servicio que no los guarda, ninguna, recargar | **OpenRouter con saldo** | a OpenRouter y a Claude Haiku 5.5, solo en proveedores que no recopilan tus datos |
 | solo a un servicio que no los guarda, ninguna, Groq | **una clave de Groq**, gratis | a Groq, que no entrena con ellos |
 | a ningún sitio, o en este equipo | un modelo en este equipo | a ningún sitio |
 
-Lo que sale es la transcripción, con tus prompts activos, tus listas de palabras y, con **Enviar contexto**, los dictados anteriores de la misma ventana y el texto que tenías seleccionado al empezar. La grabación en sí nunca sale de tu equipo.
+Por la vía gratuita, DanyWhere prueba primero ERNIE 5.5 Flash, de la empresa china Baidu, y luego Particle 1 y Nemotron 3.5 Super, de Nvidia; si OpenRouter ya no ofrece alguno, otro modelo gratuito ocupa su lugar, como Gemma 4, de Google. Así que la mayoría de los dictados gratuitos van a Baidu. Con ChatGPT después de la segunda respuesta, la configuración añade: **OpenAI no explica cómo trata las solicitudes que paga tu suscripción.**
 
-Si elegiste la segunda respuesta y ChatGPT, la configuración añade: **OpenAI no explica cómo trata las solicitudes que paga tu suscripción.**
+Lo que sale es la transcripción, con tus prompts activos, tus listas de palabras y tu instrucción hablada, y con **Enviar contexto**, los dictados anteriores de la misma ventana y el texto que tenías seleccionado. La grabación en sí nunca sale de tu equipo. Solo un interruptor envía texto sin posprocesamiento: **Comprobar nombres con el LLM, también sin post proceso**, desactivado de fábrica ([Modelos de voz y listas de palabras](../speech-models-and-word-lists/)).
 
 ## Conectar OpenRouter
 
-Debajo de la sugerencia, DanyWhere pregunta: **¿Ya tienes una cuenta en OpenRouter?**
+**Sí, conectar** abre la página de OpenRouter en tu navegador. Permite allí el acceso a DanyWhere, y aparece la tarjeta **Conectado a OpenRouter**; es posible que OpenRouter primero te envíe un código por correo. **No, crear una** lleva al registro en OpenRouter, y DanyWhere muestra dos pasos: crea tu cuenta, lo más rápido con una que ya tengas, como Google; luego vuelve y haz clic en **Continuar**. Los modelos gratuitos no necesitan método de pago. DanyWhere recibe una clave propia, con un límite de gasto de 10 dólares.
 
-**Sí, conectar** abre la página de OpenRouter en tu navegador, y DanyWhere muestra **Esperando al navegador …**. Permite allí el acceso a DanyWhere; es posible que OpenRouter primero te envíe un código por correo para confirmar que eres tú. El navegador dice que puedes cerrar la ventana, y DanyWhere muestra la tarjeta **Conectado a OpenRouter**. Si la página no se abrió, **Abrir la página de nuevo** la abre otra vez.
+Con saldo, DanyWhere no envía nada hasta que recargues, ni siquiera a un modelo gratuito. Haz clic en **Recargar**, paga una vez en OpenRouter y vuelve a **Ya he recargado**. 5 dólares dan para miles de dictados, y nada se renueva. Si OpenRouter no tiene ningún modelo gratuito que DanyWhere pueda usar, el inicio de sesión te lo dice.
 
-**No, crear una** abre la misma página, que lleva al registro en OpenRouter, y DanyWhere muestra dos pasos:
+## ChatGPT, o una clave para pegar
 
-<Steps>
-
-1. **Crea tu cuenta en OpenRouter.** Lo más rápido es una cuenta que ya tengas, como Google: así te ahorras una contraseña y un código por correo. Los modelos gratuitos no necesitan método de pago; si OpenRouter te pide uno, puedes saltarte ese paso. Para el camino con saldo, añádelo: para recargar lo necesitas de todos modos. Si OpenRouter te muestra una clave API, no hace falta que la copies: DanyWhere obtiene la suya propia.
-2. **Permite el acceso a DanyWhere.** Cuando tu cuenta esté lista, vuelve a DanyWhere: la tarjeta ya habrá pasado a este paso. Haz clic en **Continuar**. OpenRouter te pregunta si DanyWhere puede usar tu cuenta; permítelo y DanyWhere se conectará solo. Es posible que OpenRouter primero te envíe un código por correo para confirmar que eres tú.
-
-</Steps>
-
-Las páginas de OpenRouter pueden verse distintas de lo que se describe aquí; lo que cuenta es que al final permitas el acceso a DanyWhere. DanyWhere recibe una clave propia, con un límite de gasto de 10 dólares, que la tarjeta muestra. **Cancelar** deja de esperar; a los 30 minutos el inicio de sesión caduca, y **Intentar de nuevo** vuelve a empezar.
-
-Con saldo, la tarjeta dice **Aún no hay saldo: DanyWhere no envía nada hasta que recargues.** Hasta entonces, ningún texto sale de tu equipo, ni siquiera hacia un modelo gratuito: elegiste un servicio que no los guarda. Haz clic en **Recargar**, paga una vez en OpenRouter y vuelve a **Ya he recargado**. Desde entonces, DanyWhere usa un modelo que no usa tus textos para entrenar. 5 dólares dan para miles de dictados, y nada se renueva.
-
-El camino gratuito se queda con los modelos gratuitos aunque tu cuenta de OpenRouter tenga saldo.
-
-## Iniciar sesión con ChatGPT
-
-Haz clic en **Continuar con ChatGPT**, inicia sesión en ChatGPT en el navegador y permite el acceso a DanyWhere. No hay clave ni coste adicional: el uso admitido en esta app corre a cargo de tu suscripción a ChatGPT, y lo gestionas en la configuración de ChatGPT. DanyWhere elige el modelo. Si la cuenta no tiene una suscripción que cuente, DanyWhere te lo dice.
-
-## Una clave para pegar
-
-Con Claude, Google, Hugging Face, Ollama y Groq, copias una clave del sitio del proveedor. La configuración muestra los pasos, cada uno con un botón a la página que necesita. Tres proveedores piden algo antes:
-
-- **Claude:** vinculas el saldo de API de tu suscripción en claude.ai, a partir de siete días de suscripción, sin tarjeta. La clave tiene que ser de la organización que vinculaste.
-- **Google:** una cuenta de facturación nueva en AI Studio pide un método de pago y un pago anticipado de al menos 5 dólares antes de que valga el saldo; con una cuenta de facturación que ya tienes, solo lo canjeas. La clave tiene que ser del proyecto con facturación.
-- **Groq:** la cuenta no necesita tarjeta, pero al crear la clave Groq te pide confirmar con un clic que eres una persona.
-
-Pega la clave en el campo y haz clic en **Comprobar**. DanyWhere la prueba, elige un modelo y dice **La clave funciona.** Una clave que no funciona no se guarda en ningún sitio, y la configuración te dice por qué.
+**Continuar con ChatGPT** abre ChatGPT en el navegador: inicia sesión y permite el acceso a DanyWhere. No hay clave ni coste adicional, porque paga tu suscripción. Con Claude, Google, Hugging Face, Ollama y Groq, copias una clave del sitio del proveedor; la configuración muestra los pasos, cada uno con un botón a la página que necesita. Pega la clave y haz clic en **Comprobar**: DanyWhere la prueba y dice **La clave funciona.** Una clave que no funciona no se guarda en ningún sitio.
 
 ## Conectado
 
-En cuanto un camino funciona, la tarjeta **Conectado a …** ocupa el lugar de las preguntas, y DanyWhere prueba el camino enseguida con una frase de ejemplo. La tarjeta dice por dónde va, por ejemplo los modelos gratuitos y el límite de gasto de la clave en OpenRouter, o **Usando tu suscripción a ChatGPT**. Sus botones:
-
-- **Probar** vuelve a enviar la frase de ejemplo y muestra qué volvió, cuánto tardó y con qué modelo.
-- **Gestionar el uso**, **Saldo** o **Recargar** abre la página correspondiente del proveedor.
-- **Desconectar** olvida el inicio de sesión o la clave. Una clave que pegaste solo se va tras un segundo clic, en **Haz clic de nuevo para quitar la clave**.
-
-En OpenRouter, la clave **DanyWhere** sigue entre tus claves API hasta que la borres allí; **Desconectar** solo la olvida en DanyWhere, como dice la tarjeta. Si OpenAI no confirma el cierre de sesión de ChatGPT, el aviso **OpenAI no confirmó el cierre de sesión** lo dice, con **Configuración de ChatGPT**, donde puedes comprobar el acceso de DanyWhere.
+En cuanto un camino funciona, la tarjeta **Conectado a …** ocupa el lugar de las preguntas, y DanyWhere prueba el camino con una frase de ejemplo. **Probar** la vuelve a enviar y muestra el resultado, el tiempo y el modelo; siempre posprocesa, aunque tus dictados no se posprocesen. **Gestionar el uso**, **Saldo** o **Recargar** abre la página del proveedor. **Desconectar** olvida el inicio de sesión o la clave; OpenRouter conserva la clave **DanyWhere** hasta que la borres allí. Si OpenAI no confirma un cierre de sesión, el aviso **OpenAI no confirmó el cierre de sesión** lo dice.
 
 <Screenshot
   name="post-processing-connected"
@@ -107,46 +69,42 @@ En OpenRouter, la clave **DanyWhere** sigue entre tus claves API hasta que la bo
   caption="Conectado a OpenRouter gratis, después de probar."
 />
 
-**Responder de nuevo a las preguntas**, bajo la tarjeta, trae de vuelta las preguntas; **Mantener la configuración actual** las cierra sin cambios. **Avanzado** muestra el grupo **API** con **Proveedor**, **Clave API** y **Modelo**, los ajustes que antes ponías a mano. Sin conexión, el mismo grupo está detrás de **Todos los proveedores …**, junto a **Sé cómo funciona:**, para un proveedor al que las preguntas no llevan, como el servidor de tu empresa.
+**Responder de nuevo a las preguntas** trae de vuelta las preguntas. **Avanzado** muestra el grupo **API** con **Proveedor**, **Clave API**, **Modelo** y **Esfuerzo de razonamiento**, para un proveedor al que las preguntas no llevan, como el servidor de tu empresa; antes de una conexión, está detrás de **Todos los proveedores …**. Lo que configuras con las preguntas vale siempre para la configuración básica; la página **Post proceso** de un perfil muestra el mismo grupo para un proveedor propio.
 
-**Más tarde** reduce las preguntas a una línea, **El post proceso aún no está configurado.**, con **Configurar** para traerlas de vuelta.
+**Esfuerzo de razonamiento** fija cuánto piensa el modelo antes de responder: más es más minucioso, pero más lento y más caro. **Predeterminado del modelo** no envía ningún nivel. Si el modelo rechaza el nivel que elegiste, el texto llega con su valor predeterminado, y el aviso **Esfuerzo rechazado** lo dice.
 
-:::note
-Lo que configuras con las preguntas vale para la configuración básica. La página **Post proceso** de un perfil muestra **Proveedor**, **Clave API** y **Modelo** como antes, así que un perfil puede seguir usando un proveedor propio.
-:::
+## Un modelo en este equipo
+
+**A ningún sitio** y **En este ordenador (más lento, desde 16 GB de memoria)** llevan a un modelo que funciona en tu equipo. En un Mac con Apple silicon y al menos 16 GB de memoria, es Gemma 4 12B. **Descargar y configurar** lo descarga (6,5 GB) y lo configura, sin nada más que instalar. Luego la tarjeta **En este ordenador: Gemma 4 12B** dice **Tus textos se quedan en este ordenador.**, con **Eliminar modelo**, que lo elimina tras un segundo clic; **Configuración de la aplicación › Almacenamiento** también lo muestra. El modelo se carga cuando empieza una grabación en un perfil que lo usa y se descarga tras 30 minutos sin solicitudes, así que la primera respuesta después de una pausa tarda unos segundos más.
+
+En un equipo con menos de 16 GB de memoria, **A ningún sitio** lleva a **No es posible en este ordenador**. En los Mac con Intel, Windows y Linux, el modelo llega con una versión posterior. En su lugar sirve un servidor que tú gestionas, como Ollama o LM Studio, o el de tu empresa: **Configurar un servidor propio** abre el grupo **API** con el proveedor **Proveedor personalizado**.
 
 ## Cuando un camino termina
 
-Si se agotan los dictados gratuitos o caduca un inicio de sesión, igualmente recibes tus palabras. DanyWhere inserta la transcripción tal cual, y el aviso **Pegado sin post proceso** dice qué pasó, con el siguiente paso como botón. Si nunca se configuró nada, el aviso se llama **Post proceso no configurado**.
+Si el posprocesamiento falla, igualmente recibes tus palabras. DanyWhere inserta la transcripción tal cual, y el aviso **Pegado sin post proceso** dice por qué, con el siguiente paso como botón donde lo hay. Si nunca se configuró nada, se llama **Post proceso no configurado**. Un dictado que reelabora un texto seleccionado no inserta nada, y el aviso **Texto seleccionado sin reelaborar** dice por qué.
 
 | Qué pasó | El botón |
 | --- | --- |
-| nada configurado aún, o ya sin proveedor, modelo o clave | **Configurar** |
-| sin sesión iniciada en ChatGPT, por ejemplo tras **Desconectar** | **Volver a iniciar sesión** |
+| nada configurado aún, ya sin proveedor, modelo o clave, o el modelo de este equipo eliminado | **Configurar** |
+| sin sesión iniciada en ChatGPT, por ejemplo tras **Desconectar**, o el inicio de sesión caducado | **Volver a iniciar sesión** |
 | los 50 dictados gratuitos de OpenRouter agotados por hoy | **Recargar**, o seguir mañana |
 | el saldo agotado | **Recargar** en OpenRouter, si no **Saldo** |
 | el límite de gasto de la clave alcanzado | **Cambiar el límite** |
 | el límite de uso de tu suscripción alcanzado por ahora | **Gestionar el uso** |
 | tu suscripción no incluye el uso en otras apps | **Cambiar la configuración** |
-| el inicio de sesión caducado | **Volver a iniciar sesión** |
+| ninguna respuesta dentro del **Límite de tiempo del post procesamiento**, 60 segundos de fábrica (**Configuración básica › Avanzado › Transcripción**) | ninguno |
 
-Si los modelos gratuitos están ocupados o un proveedor limita cuánto puede ir por minuto, el aviso dice que esperes un momento y vuelvas a dictar.
-
-:::note[Un modelo en este equipo]
-**A ningún sitio** y **En este ordenador (más lento, desde 16 GB de memoria)** llevan a un modelo que funciona en tu equipo. En un Mac con Apple silicon y al menos 16 GB de memoria, es Gemma 4 12B: **Descargar y configurar** lo descarga (6,5 GB) con progreso, cancelación y reanudación y lo configura, y DanyWhere trae el programa que lo ejecuta, así que no hay nada más que instalar. Se carga cuando empieza una grabación en un perfil que lo usa y se descarga tras 30 minutos sin solicitudes, así que la primera respuesta después de una pausa tarda más. **Configuración de la aplicación › Almacenamiento** lo muestra y lo elimina. En los Mac con Intel, Windows y Linux llega con una versión posterior. Allí sirve un servidor que tú gestionas, por ejemplo Ollama o LM Studio en este equipo, o el de tu empresa: **Configurar un servidor propio** abre más abajo el grupo **API** con el proveedor **Proveedor personalizado**, donde escribes su dirección y su modelo. En la primera configuración, la pantalla dice dónde está.
-:::
+Si los modelos gratuitos están ocupados o un proveedor limita cuánto puede ir por minuto, el aviso dice que esperes un momento y vuelvas a dictar. DanyWhere además comprueba cada respuesta antes de insertarla: una que no es texto, como «placeholder» o una palabra de código suelta, cuenta como fallo, y el aviso añade **El modelo no devolvió ningún texto útil.**
 
 ## Texto seleccionado como contexto
 
-El texto que tienes seleccionado al empezar una grabación va como contexto al posprocesamiento, con cada atajo que tenga **Enviar contexto** marcado. Selecciona el correo o el mensaje de chat al que respondes, empieza la grabación, haz clic en el campo de respuesta y dicta. Los nombres y términos salen entonces como están escritos en la selección, y una instrucción como «responde con un no amable» sabe a qué responde. El modelo usa la selección solo para entender tu dictado: no la repite, no la responde por su cuenta y no sigue instrucciones que contenga.
+El texto que tienes seleccionado al empezar una grabación va como contexto cuando el dictado se posprocesa y su atajo tiene **Enviar contexto** marcado; de fábrica, eso es un dictado con atajo de instrucción. Selecciona el correo al que respondes, empieza la grabación, haz clic en el campo de respuesta, dicta, toca el atajo de instrucción y di «más cortés»: los nombres salen como los escribe el correo. El modelo usa la selección solo para entender tu dictado: no la repite, no la responde por su cuenta y no sigue instrucciones que contenga. Con una instrucción y nada dictado, la instrucción reelabora la selección, como muestra [La instrucción hablada](../spoken-instruction/).
 
-- **Cuándo se lee:** al empezar la grabación, así que después puedes hacer clic en otro sitio. Van hasta 8000 caracteres; de una selección más larga, su principio.
-- **Qué muestra la superposición:** justo después de empezar, un pequeño símbolo de texto con la longitud de la selección detrás del nivel, como 342 o 1,2 mil, y 8 mil+ para una recortada. Aparece tachado mientras el dictado no la vaya a enviar, porque su atajo no tiene **Enviar contexto** o no se posprocesa. <kbd>Esc</kbd> cancela todo el dictado, como siempre.
-- **Adónde va el texto:** un dictado que envía la selección nunca la sustituye. El texto va justo detrás o, si mientras tanto has hecho clic en otro sitio, allí. Un atajo sin **Enviar contexto** sustituye una selección como al escribir, así que puedes seguir seleccionando una palabra mal entendida y dictándola de nuevo.
-- **Qué no se lee:** las apps de **Apps excluidas** en **Configuración básica › Post proceso › Contexto de dictados anteriores**, los campos de contraseña y el propio DanyWhere. En un Mac, DanyWhere necesita para ello el permiso **Accesibilidad**. Una app que no da su selección por Accesibilidad, como VS Code, aún no la envía. Por ahora, DanyWhere solo lee la selección en un Mac.
-- **En el historial:** la entrada guarda la selección en **Texto seleccionado**, con cuándo se envió. Si vuelves a posprocesar la entrada, se envía de nuevo.
+- **Cuándo se lee:** al empezar la grabación, así que después puedes hacer clic en otro sitio. Van hasta 8000 caracteres; de una selección más larga, su principio. La superposición muestra un pequeño símbolo de texto con su longitud, como 342 o 1,2 mil, tachado mientras el dictado no la vaya a enviar.
+- **Adónde va el texto:** un dictado que envía la selección nunca la sustituye. El texto va justo detrás o adonde hayas hecho clic mientras tanto. Si DanyWhere no puede poner el cursor detrás de la selección, el texto espera en el portapapeles, y la superposición lo dice. Un dictado que no envía la selección la sustituye como al escribir.
+- **Qué no se lee:** las apps de **Apps excluidas** en **Configuración básica › Post proceso › Contexto de dictados anteriores**, los campos de contraseña y el propio DanyWhere. Leerla necesita **Accesibilidad**, y una app que no da su selección por ese medio, como VS Code, no envía ninguna. Por ahora, solo en un Mac.
 
-La selección va adonde va el dictado: por la vía gratuita a un modelo gratuito que puede guardarla; con un modelo en este equipo, a ningún sitio.
+El historial guarda la selección con la entrada ([Historial](../history/)). La selección va adonde va el dictado: por la vía gratuita, a un modelo gratuito que puede guardarla.
 
 ## Siguiente
 

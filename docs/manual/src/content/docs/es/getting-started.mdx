@@ -1,0 +1,136 @@
+---
+title: "Primeros pasos"
+description: "Instala DanyWhere en tu Mac, en Windows o en Linux, recorre su configuración inicial y dicta tu primera frase."
+---
+
+import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
+
+Este capítulo te lleva desde la descarga hasta tu primer dictado. Una vez instalado DanyWhere, su configuración inicial te pregunta por tus idiomas, descarga un modelo de voz, pide los permisos que DanyWhere necesita y te deja probarlo al momento. Después, DanyWhere espera en la barra de menús o en la bandeja a que pulses su combinación de teclas, en cualquier app.
+
+## Descargar e instalar
+
+Los enlaces de abajo llevan siempre a la versión más reciente de DanyWhere; las anteriores están en la [página de versiones](https://github.com/yaccob/DanyWhere/releases).
+
+<Tabs syncKey="os">
+<TabItem label="macOS">
+
+Necesitas macOS 11 (Big Sur) o posterior, en un Mac con Apple silicon o con procesador Intel. **Acerca de este Mac**, en el menú Apple, te dice cuál tiene el tuyo.
+
+<Steps>
+
+1. Descarga DanyWhere para [Apple silicon](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-mac-apple-silicon.dmg) o para [Intel](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-mac-intel.dmg).
+2. Abre el archivo descargado y arrastra DanyWhere a Aplicaciones.
+3. Abre DanyWhere desde Aplicaciones.
+
+</Steps>
+
+Con [Homebrew](https://brew.sh), `brew install --cask yaccob/tap/danywhere` hace los dos primeros pasos. En un Mac Intel antiguo, un modelo de voz más pequeño funciona mejor.
+
+</TabItem>
+<TabItem label="Windows">
+
+Necesitas Windows 10 u 11, en un PC normal (x64) o en uno con procesador ARM (ARM64).
+
+<Steps>
+
+1. Descarga el instalador para [x64](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-windows-x64-setup.exe) o para [ARM64](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-windows-arm64-setup.exe).
+2. Ejecútalo. DanyWhere aún no está firmado con un certificado de Windows, así que SmartScreen avisa **Windows protegió su PC**. Haz clic en **Más información** y luego en **Ejecutar de todas formas**.
+3. En el instalador, que solo está en inglés, elige **Normal Installation (recommended)**.
+4. Abre DanyWhere desde el menú Inicio.
+
+</Steps>
+
+**Portable Installation** guarda DanyWhere con su configuración, sus modelos y su historial en una sola carpeta, pero no puede actualizarse solo. Con el Control inteligente de aplicaciones activado, Windows 11 bloquea DanyWhere sin ofrecer **Ejecutar de todas formas**.
+
+</TabItem>
+<TabItem label="Linux">
+
+DanyWhere viene en tres paquetes, cada uno para x64 y ARM64:
+
+| Paquete                                   | x64                                                                                                                        | ARM64                                                                                                                          |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| deb, para Debian y Ubuntu 22.04 o posterior | [DanyWhere-linux-x64.deb](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-linux-x64.deb)           | [DanyWhere-linux-arm64.deb](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-linux-arm64.deb)           |
+| rpm, para Fedora y openSUSE               | [DanyWhere-linux-x64.rpm](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-linux-x64.rpm)           | [DanyWhere-linux-arm64.rpm](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-linux-arm64.rpm)           |
+| AppImage, para cualquier distribución     | [DanyWhere-linux-x64.AppImage](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-linux-x64.AppImage) | [DanyWhere-linux-arm64.AppImage](https://github.com/yaccob/DanyWhere/releases/download/current/DanyWhere-linux-arm64.AppImage) |
+
+Instálalo en una terminal, en la carpeta donde lo descargaste. Para x64:
+
+```bash
+sudo apt install ./DanyWhere-linux-x64.deb   # deb
+sudo dnf install ./DanyWhere-linux-x64.rpm   # rpm (openSUSE: sudo zypper install)
+chmod +x DanyWhere-linux-x64.AppImage && ./DanyWhere-linux-x64.AppImage
+```
+
+Para insertar texto, DanyWhere necesita un pequeño programa auxiliar, y en Wayland sus combinaciones de teclas necesitan algo de configuración. [Configurar DanyWhere en Linux](../troubleshooting/linux/) muestra lo que encaja con tu escritorio.
+
+</TabItem>
+</Tabs>
+
+## La configuración inicial
+
+La primera vez que se inicia, DanyWhere abre su configuración inicial. Los pasos que no se aplican a tu ordenador se omiten, y si sales a mitad, la configuración sigue donde la dejaste.
+
+<Steps>
+
+1. Elige los idiomas en los que vas a dictar. DanyWhere te propone los de tu sistema; para otros, escribe su nombre. **Menús en Español**, arriba, cambia el idioma del propio DanyWhere.
+2. Elige un modelo de voz en **Descarga un modelo de voz**. El marcado como **Recomendado** es el que mejor encaja con tus idiomas y ya está seleccionado; **Más rápido** y **Más preciso** son las alternativas. Haz clic en **Descargar el recomendado**: la descarga sigue en segundo plano mientras continúas. [Modelos de voz y listas de palabras](../how-it-works/speech-models-and-word-lists/) te ayuda a elegir más adelante.
+3. Permite lo que DanyWhere necesita para oírte e insertar texto; la siguiente sección lo describe.
+4. Mira la breve demostración. **Tu atajo es** muestra la combinación de teclas, y **Cambiar** le asigna otras teclas. **Pruébalo tú** funciona en cuanto el modelo de voz se ha descargado.
+5. Haz la prueba. En **¡Pruébalo!**, DanyWhere, desde la esquina, te dice qué hacer: mantén pulsada la combinación de teclas mientras hablas, luego tócala una vez, habla y vuelve a tocarla. Tus palabras aparecen en la nota. **Omitir** sigue adelante sin probarlo.
+6. Configura el posprocesamiento en **Mejorar tus textos**, o haz clic en **Más tarde**. Un modelo de lenguaje trabaja entonces en un dictado en el que pulsas un atajo de instrucción; pon **Post procesamiento** en **Siempre** y pulirá cada dictado: puntuación, muletillas, nombres. Dos preguntas cortas encuentran uno para ti; [Configurar el posprocesamiento](../how-it-works/post-processing/) las explica. Después de **Más tarde**, te esperan en **Configuración básica › Post proceso**.
+7. En **Todo listo**, haz clic en **Listo**. El resumen muestra tus idiomas, el modelo de voz y la combinación de teclas, y un clic cambia cada uno. **Iniciar DanyWhere al iniciar sesión** está activado, salvo que lo desactives.
+
+</Steps>
+
+:::tip[¿Tu red bloquea la descarga?]
+Algunas redes de empresa bloquean los modelos de voz. El repositorio de DanyWhere explica (en inglés) cómo [descargar uno a mano](https://github.com/yaccob/DanyWhere#networks-that-block-model-downloads) y ponerlo en su sitio.
+:::
+
+## Permisos
+
+<Tabs syncKey="os">
+<TabItem label="macOS">
+
+**Dos permisos y listo** los pide uno detrás de otro:
+
+- **Micrófono**, para que DanyWhere te oiga. Tu grabación se convierte en texto en tu ordenador y nunca se sube. Haz clic en **Permitir** y confirma en el diálogo que muestra macOS.
+- **Accesibilidad**, para que la combinación de teclas funcione en todas las apps y DanyWhere pueda poner el texto donde está tu cursor. Haz clic en **Permitir**, activa DanyWhere en Ajustes del Sistema y vuelve.
+
+Cuando los dos digan **Permitido**, haz clic en **Continuar**. Si después la combinación de teclas no responde, usa **Reinicia DanyWhere**.
+
+Donde tu organización bloquea Accesibilidad, como en muchos Mac de empresa, haz clic en **Continuar sin accesibilidad**. Si entonces vuelves a pulsar el atajo de inicio, un servicio de macOS inserta el dictado (**El atajo de dictado también inserta**); tras otros atajos de fin, espera hasta que lo insertes con **Pegar la última transcripción** (<kbd>⌃⇧V</kbd>). Las combinaciones de teclas no pueden usar la tecla fn. La pantalla siguiente, **Insertar directamente**, ayuda: **Añadir en Ajustes del Sistema** añade la fuente de entrada propia de DanyWhere, y los atajos de fin insertan entonces un dictado directamente en el campo de texto. [Un dictado de principio a fin](../how-it-works/dictation-from-start-to-end/) explica las dos maneras de insertar.
+
+</TabItem>
+<TabItem label="Windows">
+
+Windows solo necesita el micrófono, y la configuración inicial lo pide solo si Windows no deja que las apps usen el micrófono. En ese caso aparece **Un permiso y listo**: haz clic en **Permitir**, activa el acceso al micrófono en Configuración de Windows y vuelve. Cuando la fila diga **Permitido**, haz clic en **Continuar**.
+
+</TabItem>
+<TabItem label="Linux">
+
+Linux no pide permisos, así que la configuración inicial omite este paso. Si tus palabras no llegan mientras lo pruebas, **Guía de configuración para Linux**, abajo, lleva a [Configurar DanyWhere en Linux](../troubleshooting/linux/).
+
+</TabItem>
+</Tabs>
+
+## Tu primer dictado
+
+Haz clic en un campo de texto, en cualquier app. Mantén pulsado <kbd>⌃ Espacio</kbd> (Control y Espacio) en un Mac, <kbd>Ctrl+Espacio</kbd> en Windows o <kbd>Ctrl+Alt+Espacio</kbd> en Linux, di una frase y suelta. O toca la combinación, habla todo lo que quieras y vuelve a tocarla. Un momento después, el texto está donde está tu cursor; en un Mac lo sigue un espacio, listo para la siguiente frase. <kbd>Esc</kbd> cancela una grabación en Mac y en Windows.
+
+En un Mac, <kbd>↩</kbd> (Retorno) termina una grabación y envía un mensaje de chat, mientras que <kbd>⌥↩</kbd> (Opción y Retorno) empieza un párrafo nuevo; [Atajos de inicio, de mantener, de instrucción y de fin](../how-it-works/start-and-end-shortcuts/) los muestra todos. Con el posprocesamiento configurado, un atajo de instrucción te deja decir qué debe pasar con el texto: <kbd>⇥</kbd> (Tab) en un Mac, <kbd>Tab</kbd> en Windows, <kbd>Ctrl+Alt+Mayús+Espacio</kbd> en Linux. [La instrucción hablada](../how-it-works/spoken-instruction/) muestra cómo.
+
+:::tip[¿El texto no llegó a ningún sitio?]
+Si ningún campo de texto tenía el foco, no se pierde nada. Pon el cursor donde va el texto y pulsa **Pegar la última transcripción**: <kbd>⌃⇧V</kbd> en un Mac, <kbd>Alt+Mayús+V</kbd> en Windows y Linux.
+:::
+
+## Actualizaciones
+
+DanyWhere busca una versión nueva cada vez que se inicia. Si la hay, el pie de su ventana dice **Actualización disponible**: haz clic, y DanyWhere descarga la actualización, la instala y se reinicia. **Buscar actualizaciones...** en el menú de la bandeja busca al momento.
+
+Con el paquete deb o rpm, Linux te pide antes tu contraseña. Una instalación portátil en Windows muestra en su lugar **Actualización manual necesaria** y ofrece el instalador; instálalo en la misma carpeta, y tu configuración, tus modelos y tu historial se conservan.
+
+Tras una actualización, **Nuevo en DanyWhere v…** te cuenta qué ha cambiado: en alemán si los menús de DanyWhere están en alemán, y si no, en inglés. En **Configuración de la aplicación › Actualizaciones**, **Buscar actualizaciones** y **Mostrar novedades** desactivan ambas cosas.
+
+## Siguiente
+
+[Un dictado de principio a fin](../how-it-works/dictation-from-start-to-end/) acompaña un dictado desde la combinación de teclas hasta el texto insertado y muestra dónde puedes dirigir cada paso.

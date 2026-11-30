@@ -6,8 +6,15 @@
 !include theme.iuml
 
 skinparam shadowing false
-' A plain line, not a diamond, where an if's branches meet again.
-skinparam ConditionEndStyle hline
+' Where an if's branches meet again, PlantUML's own diamond: every arrow
+' ends in it. ("ConditionEndStyle hline" drew a bare line there, and with
+' the branches that run along the edge, arrows ended on lines in the open.)
+'
+' What the reader does stands out from what DanyWhere does, through the
+' style classes .input, .continuous and .output below:
+'   :Press the start shortcut; <<input>>     a key press or a click
+'   :<&microphone{scale=1.6}> You speak; <<continuous>> speaking
+'   :DanyWhere presses Enter; <<output>>     a key DanyWhere presses
 
 <style>
 document {
@@ -61,6 +68,26 @@ activityDiagram {
   .stop {
     BackgroundColor $stopFill
     LineColor $stopLine
+  }
+  .input {
+    BackgroundColor $keyFill
+    LineColor $keyLine
+    LineThickness 2
+    FontColor $keyInk
+    FontStyle bold
+  }
+  .continuous {
+    BackgroundColor $speakFill
+    LineColor $speakLine
+    LineThickness 2
+    FontColor $speakLine
+    FontStyle bold
+  }
+  .output {
+    BackgroundColor $stepFill
+    LineColor $sentLine
+    LineThickness 2
+    FontColor $ink
   }
 }
 </style>

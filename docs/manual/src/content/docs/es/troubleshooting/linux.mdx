@@ -1,11 +1,11 @@
 ---
 title: "Configurar DanyWhere en Linux"
-description: "Qué necesita DanyWhere en Linux para insertar tu texto y oír sus atajos, en X11 y en Wayland."
+description: "Qué necesita DanyWhere en Linux para insertar tu texto y oír sus atajos, en X11 y en Wayland, y qué funciona distinto allí."
 sidebar:
   order: 2
 ---
 
-En Linux, dos cosas dependen más de tu escritorio que de DanyWhere: cómo llega el texto a la app en primer plano y si DanyWhere oye sus atajos. Si un dictado aparece en el historial pero nunca llega adonde está el cursor, o <kbd>Ctrl+Alt+Espacio</kbd> no hace nada, esta página te ayuda. Recorre qué instalar y qué configurar en los dos tipos de sesión de escritorio que tiene Linux, X11 y Wayland.
+En Linux, dos cosas dependen más de tu escritorio que de DanyWhere: cómo llega el texto a la app en primer plano y si DanyWhere oye sus atajos. Si un dictado aparece en el historial pero nunca llega adonde está el cursor, o <kbd>Ctrl+Alt+Espacio</kbd> no hace nada, esta página te ayuda. Recorre qué instalar y qué configurar en los dos tipos de sesión de escritorio que tiene Linux, X11 y Wayland, y enumera lo que DanyWhere todavía no puede hacer en Linux. Cómo instalar DanyWhere y completar su configuración inicial se explica [en una página propia](../../getting-started/).
 
 ## Averigua qué sesión usas
 
@@ -15,20 +15,22 @@ Abre una terminal y escribe `echo $XDG_SESSION_TYPE`. Responde `x11` o `wayland`
 
 DanyWhere pone el texto en el portapapeles y pulsa por ti las teclas de pegar. En Linux, el **Método de pegado** de fábrica es **Portapapeles (Shift+Insert)**: <kbd>Shift+Insert</kbd> pega tanto en las apps normales como en las terminales, porque DanyWhere pone el texto también allí de donde lo toman terminales como GNOME Terminal, kitty o Alacritty. Después, DanyWhere devuelve al portapapeles lo que había antes.
 
-Para pulsar las teclas, DanyWhere necesita un pequeño programa auxiliar. Instala el de tu sesión:
+En X11, DanyWhere pulsa las teclas por sí mismo, y usa `xdotool` en su lugar cuando está instalado. En Wayland necesita un pequeño programa auxiliar. Instala el de tu sesión:
 
 | Sesión | Programa auxiliar | Instalación, por ejemplo en Ubuntu |
 |---|---|---|
-| X11 | `xdotool` | `sudo apt install xdotool` |
+| X11 | `xdotool` (opcional) | `sudo apt install xdotool` |
 | Wayland, la mayoría de los escritorios | `wtype`, o si no `dotool` | `sudo apt install wtype` |
 | Wayland con GNOME o KDE Plasma | `dotool` o `ydotool` | `sudo apt install ydotool` |
 
-`wtype` no funciona en GNOME ni en KDE Plasma, así que allí DanyWhere no lo intenta. `dotool` y `ydotool` pulsan las teclas a través de un teclado virtual, y para eso tu usuario tiene que estar en el grupo `input`: escribe `sudo usermod -aG input "$USER"` y luego cierra la sesión y vuelve a entrar. `ydotool` necesita además su servicio en segundo plano; en Ubuntu, `systemctl --user start ydotool` lo inicia.
+`wtype` no funciona en GNOME ni en KDE Plasma, así que allí DanyWhere no lo intenta. `dotool` y `ydotool` pulsan las teclas a través de un teclado virtual, y para eso tu usuario tiene que estar en el grupo `input`: escribe `sudo usermod -aG input "$USER"` y luego reinicia el equipo. Cerrar la sesión y volver a entrar suele bastar, pero no con el inicio de sesión automático. `ydotool` necesita además su servicio en segundo plano; en Ubuntu, `systemctl --user start ydotool` lo inicia.
 
 En Wayland, instala también `wl-clipboard` (`sudo apt install wl-clipboard`). DanyWhere lo usa entonces para poner el texto en el portapapeles, lo que allí es más fiable.
 
+Si el historial tiene el texto correcto pero la app recibe lo que habías copiado antes, la app leyó el portapapeles cuando DanyWhere ya había devuelto tu contenido anterior. Las [notas de solución de problemas](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md) del repositorio de DanyWhere muestran qué ayuda.
+
 :::caution
-`ydotool` pulsa las teclas por su posición en el teclado, no por la letra que llevan. Con una distribución como Dvorak o bépo, las teclas de pegar acaban entonces en la tecla equivocada. La [guía paso a paso para Ubuntu 26.04 con GNOME](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/ubuntu-26-04-gnome-wayland/README.md) del repositorio de DanyWhere muestra cómo evitarlo.
+`ydotool` pulsa las teclas por su posición en el teclado, no por la letra que llevan. Con una distribución como Dvorak o bépo, los métodos de pegado **Portapapeles (Ctrl+V)** y **Portapapeles (Ctrl+Shift+V)** pulsan entonces la tecla equivocada; el de fábrica, **Portapapeles (Shift+Insert)**, no depende de la distribución. La [guía paso a paso para Ubuntu 26.04 con GNOME](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/ubuntu-26-04-gnome-wayland/README.md) del repositorio de DanyWhere muestra cómo evitarlo. Se probó con una versión anterior, así que algunos detalles pueden variar.
 :::
 
 ## El overlay de grabación
@@ -45,11 +47,11 @@ En Linux, la **Superposición** viene de fábrica en **Ninguna**. En algunos esc
 
 En la configuración de tu escritorio, asigna una combinación de teclas a uno de los comandos de DanyWhere:
 
-- `danywhere --toggle-transcription` inicia un dictado y lo termina la vez siguiente;
-- `danywhere --toggle-post-process` hace lo mismo con posprocesamiento;
+- `danywhere --toggle-transcription` inicia un dictado y lo termina la vez siguiente, como si tocaras el atajo de inicio;
+- `danywhere --toggle-post-process` hace lo mismo, pero posprocesa el dictado con los prompts activos, salvo que **Post procesamiento** esté en **Nunca**;
 - `danywhere --cancel` cancela el dictado en curso.
 
-Para el AppImage, escribe la ruta del archivo AppImage en lugar de `danywhere`. Cada pulsación inicia o termina un dictado; de esta forma no puedes mantener una tecla pulsada mientras hablas. Luego pon **Configuración de la aplicación › Accesibilidad › Implementación del teclado** en **None**, para que DanyWhere no escuche además sus propios atajos.
+Para el AppImage, escribe la ruta del archivo AppImage en lugar de `danywhere`. Cada pulsación inicia o termina un dictado; de esta forma no puedes mantener una tecla pulsada mientras hablas. Luego pon **Configuración de la aplicación › Accesibilidad › Implementación del teclado** en **Ninguna**, para que DanyWhere no escuche además sus propios atajos. Entonces no reacciona ningún atajo de DanyWhere, ni siquiera **Pegar la última transcripción**, y la línea de comandos solo conoce los tres comandos de arriba. **Copiar la última transcripción** sigue en el menú de la bandeja.
 
 Dónde asignar las teclas:
 
@@ -62,10 +64,20 @@ Dónde asignar las teclas:
 
 Pon **Configuración de la aplicación › Accesibilidad › Implementación del teclado** en **Leer el teclado directamente**. Los atajos funcionan entonces en Wayland igual que en X11, y puedes mantener una tecla pulsada mientras hablas. Para ello, tu usuario tiene que estar en el grupo `input`, como arriba, y DanyWhere ve cada tecla que pulsas, no solo sus atajos.
 
+Si DanyWhere no puede leer el teclado, por ejemplo porque tu usuario aún no está en el grupo `input`, vuelve a **Atajos del sistema** y se queda ahí. Si eso pasa al arrancar DanyWhere, no te lo dice. Así que, si los atajos vuelven a reaccionar solo en algunas apps, mira el ajuste y vuelve a elegir **Leer el teclado directamente** en cuanto tu usuario esté en el grupo.
+
+## Lo que funciona distinto en Linux
+
+Algunas cosas que DanyWhere hace en un Mac o en Windows todavía no existen en Linux:
+
+- **Cancelar con una tecla.** Linux no tiene **Atajo de cancelar**, así que <kbd>Esc</kbd> no cancela una grabación. Elige en su lugar **Cancelar** en el menú de la bandeja, o ejecuta `danywhere --cancel`.
+- **Atajos de fin con combinación propia.** DanyWhere no puede ocupar una combinación solo durante una grabación, así que un atajo de fin como Return no reacciona. Una grabación termina cuando vuelves a tocar el atajo de inicio <kbd>Ctrl+Alt+Espacio</kbd> o sueltas un atajo de mantener. Para una instrucción hablada, pulsa <kbd>Ctrl+Alt+Mayús+Espacio</kbd> durante la grabación, el atajo de instrucción de una instalación nueva; uno propio necesita la combinación de un atajo de inicio o de mantener. [Atajos de inicio, de mantener, de instrucción y de fin](../../how-it-works/start-and-end-shortcuts/) los explica.
+- **Todo lo que necesita saber qué app está en primer plano.** DanyWhere todavía no sabe qué app está en primer plano. Por eso no [elige un perfil según la aplicación](../../how-it-works/defaults-and-profiles/), no envía al [posprocesamiento](../../how-it-works/post-processing/) contexto de dictados anteriores, no lee el texto seleccionado y no muestra títulos de ventana en el [Historial](../../how-it-works/history/).
+
 ## Cuando DanyWhere no arranca
 
 - **Un mensaje sobre `libgtk-layer-shell.so.0`:** instala la biblioteca, `libgtk-layer-shell0` en Debian y Ubuntu, `gtk-layer-shell` en Fedora y Arch Linux. Los paquetes deb y rpm la instalan junto con DanyWhere.
 - **La ventana del AppImage se comporta mal en Wayland:** arráncalo a través de Xwayland, con `DANYWHERE_GDK_BACKEND=x11` delante de la ruta del AppImage.
 - **Se cierra justo después de arrancar, o la ventana se queda en blanco:** el repositorio de DanyWhere recoge más soluciones en sus [notas de solución de problemas](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md).
 
-Si nada de esto ayuda, cuéntanos tu distribución, tu escritorio y tu tipo de sesión en las [incidencias](https://github.com/yaccob/DanyWhere/issues) del repositorio. Cómo transcurre un dictado desde la primera pulsación de tecla hasta el texto insertado lo explica [Un dictado de principio a fin](../../how-it-works/dictation-from-start-to-end/).
+Si nada de esto ayuda, cuéntanos tu versión de DanyWhere, tu distribución, tu escritorio y tu tipo de sesión en las [incidencias](https://github.com/yaccob/DanyWhere/issues) del repositorio, y añade la parte del registro de DanyWhere donde aparece el problema. **Configuración de la aplicación › Almacenamiento › Directorio de registros** muestra la carpeta en la que está, y **Abrir** la abre; el registro es el archivo `danywhere.log`. Antes, quita el texto dictado que no quieras compartir. Cómo transcurre un dictado desde la primera pulsación de tecla hasta el texto insertado lo explica [Un dictado de principio a fin](../../how-it-works/dictation-from-start-to-end/).
