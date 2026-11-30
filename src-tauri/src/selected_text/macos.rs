@@ -129,6 +129,7 @@ extern "C" {
 #[allow(non_upper_case_globals)]
 extern "C" {
     static kCFBooleanTrue: CFTypeRef;
+    static kCFBooleanFalse: CFTypeRef;
     static kCFTypeArrayCallBacks: CFArrayCallBacks;
     fn CFRetain(cf: CFTypeRef) -> CFTypeRef;
     fn CFRelease(cf: CFTypeRef);
@@ -438,6 +439,17 @@ impl SelectionPlatform for MacPlatform {
         app.set("AXManualAccessibility", yes);
         if enhanced {
             app.set("AXEnhancedUserInterface", yes);
+        }
+    }
+
+    fn reset_enhanced(&self, pid: i32) {
+        let Some(app) = AxElement::application(pid) else {
+            return;
+        };
+        // SAFETY: kCFBooleanFalse is a constant CFBoolean.
+        let no = unsafe { kCFBooleanFalse };
+        if !app.set("AXEnhancedUserInterface", no) {
+            log::debug!("Selection: process {pid} kept AXEnhancedUserInterface on");
         }
     }
 

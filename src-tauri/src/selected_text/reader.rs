@@ -82,6 +82,9 @@ pub(crate) trait SelectionPlatform {
     /// (`AXManualAccessibility`; `enhanced`: also `AXEnhancedUserInterface`,
     /// which Chromium browsers need).
     fn ask_for_tree(&self, pid: i32, enhanced: bool);
+    /// Sets `AXEnhancedUserInterface` of the application `pid` back to
+    /// false.
+    fn reset_enhanced(&self, pid: i32);
     fn role(&self, element: &Self::Element) -> Option<String>;
     fn subrole(&self, element: &Self::Element) -> Option<String>;
     fn parent(&self, element: &Self::Element) -> Option<Self::Element>;
@@ -157,10 +160,13 @@ pub(crate) struct Anchored<E> {
 }
 
 /// What the reads remember between recordings: which applications were
-/// asked for their tree (once each), and a copy put off for an instruction
-/// shortcut.
+/// asked for their tree (once each), the Chromium browsers whose
+/// `AXEnhancedUserInterface` is on for a recording, and a copy put off for
+/// an instruction shortcut.
 pub(crate) struct Memory {
     asked_for_tree: Mutex<Vec<i32>>,
+    /// The recording that uses the flag, and the browser's process.
+    enhanced: Mutex<Vec<(u64, i32)>>,
     put_off: Mutex<Option<(u64, PutOff)>>,
 }
 
@@ -177,8 +183,56 @@ impl Memory {
     pub const fn new() -> Self {
         Self {
             asked_for_tree: Mutex::new(Vec::new()),
+            enhanced: Mutex::new(Vec::new()),
             put_off: Mutex::new(None),
         }
+    }
+
+    fn enhanced_state(&self) -> std::sync::MutexGuard<'_, Vec<(u64, i32)>> {
+        self.enhanced.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The recording `session` switched `AXEnhancedUserInterface` on in the
+    /// browser `pid`.
+    fn note_enhanced(&self, session: u64, pid: i32) {
+        let mut enhanced = self.enhanced_state();
+        enhanced.retain(|(_, noted)| *noted != pid);
+        enhanced.push((session, pid));
+    }
+
+    /// The recording `session` reads the browser `pid`, whose flag an older
+    /// recording switched on: it is this one's to switch off now.
+    fn claim_enhanced(&self, session: u64, pid: i32) {
+        for (owner, noted) in self.enhanced_state().iter_mut() {
+            if *noted == pid {
+                *owner = session;
+            }
+        }
+    }
+
+    /// Whether `AXEnhancedUserInterface` is on for the recording `session`
+    /// (`None`: for any).
+    pub fn has_enhanced(&self, session: Option<u64>) -> bool {
+        self.enhanced_state()
+            .iter()
+            .any(|(owner, _)| session.is_none_or(|session| *owner == session))
+    }
+
+    /// The browsers whose flag is on for the recording `session` (`None`:
+    /// for any), forgotten here; each is asked for its tree again next time.
+    fn take_enhanced(&self, session: Option<u64>) -> Vec<i32> {
+        let mut enhanced = self.enhanced_state();
+        let (taken, kept): (Vec<_>, Vec<_>) = enhanced
+            .drain(..)
+            .partition(|(owner, _)| session.is_none_or(|session| *owner == session));
+        *enhanced = kept;
+        drop(enhanced);
+        let pids: Vec<i32> = taken.into_iter().map(|(_, pid)| pid).collect();
+        self.asked_for_tree
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|pid| !pids.contains(pid));
+        pids
     }
 
     fn put_off_state(&self) -> std::sync::MutexGuard<'_, Option<(u64, PutOff)>> {
@@ -479,13 +533,17 @@ fn anchor_for<E: Clone + Send + Sync + 'static>(
 }
 
 /// The focused element of `front`; without one, the application is asked
-/// for its tree (once per process) and then asked again.
+/// for its tree (once per process) and then asked again. A Chromium
+/// browser's `AXEnhancedUserInterface` is the recording `session`'s to
+/// switch off when it is done ([`restore_with`]).
 fn focused<P: SelectionPlatform>(
     platform: &P,
     front: &FrontApp,
     memory: &Memory,
+    session: u64,
 ) -> Option<P::Element> {
     if let Some(element) = platform.focused_element(front.pid) {
+        memory.claim_enhanced(session, front.pid);
         return Some(element);
     }
     if !memory.ask_once(front.pid) {
@@ -498,6 +556,9 @@ fn focused<P: SelectionPlatform>(
         if enhanced { " (enhanced)" } else { "" }
     );
     platform.ask_for_tree(front.pid, enhanced);
+    if enhanced {
+        memory.note_enhanced(session, front.pid);
+    }
     for _ in 0..TREE_TRIES {
         platform.pause(TREE_PAUSE);
         if let Some(element) = platform.focused_element(front.pid) {
@@ -529,7 +590,7 @@ pub(crate) fn read_selection<P: SelectionPlatform>(
         return None;
     }
     if !listed(COPY_FIRST_APPS, &front.id) {
-        if let Some(element) = focused(platform, &front, memory) {
+        if let Some(element) = focused(platform, &front, memory, session) {
             if is_secure(platform, &element) {
                 log::debug!("Selection: a password field has the focus; not read");
                 return None;
@@ -586,6 +647,22 @@ enum ModifierWait {
     /// Up to [`MODIFIER_WAIT`]: the look at the cursor and → when the text
     /// goes in, which mustn't hold the text up for long.
     Briefly,
+}
+
+/// The recording `session` is done (`None`: any, at Escape): the Chromium
+/// browsers whose `AXEnhancedUserInterface` DanyWhere switched on for it
+/// get it back off, since it slows window managers and animations down and
+/// keeps the browser's tree alive (review of 2026-11-30). Electron apps keep
+/// `AXManualAccessibility`.
+pub(crate) fn restore_with<P: SelectionPlatform>(
+    platform: &P,
+    memory: &Memory,
+    session: Option<u64>,
+) {
+    for pid in memory.take_enhanced(session) {
+        log::debug!("Selection: AXEnhancedUserInterface of process {pid} back off");
+        platform.reset_enhanced(pid);
+    }
 }
 
 /// Waits as `wait` says until every modifier key is up; whether they are.
@@ -952,6 +1029,7 @@ mod tests {
     enum Ev {
         Focused(i32),
         AskedForTree { pid: i32, enhanced: bool },
+        ResetEnhanced(i32),
         ReadSelectedText(u32),
         ReadMarkers(u32),
         SavedClipboard,
@@ -1096,6 +1174,10 @@ mod tests {
             if let Some(id) = self.focus_after_asking.borrow_mut().remove(&pid) {
                 self.set_focus(pid, id);
             }
+        }
+
+        fn reset_enhanced(&self, pid: i32) {
+            self.record(Ev::ResetEnhanced(pid));
         }
 
         fn role(&self, element: &El) -> Option<String> {
@@ -2046,6 +2128,77 @@ mod tests {
         );
         let selection = read(&field).expect("a selection");
         assert_eq!(collapse(&field, &selection), Collapsed::ByArrowKey);
+    }
+
+    // --- A browser's enhanced flag back off (review of 2026-11-30) ---
+
+    fn chrome_asked_for_its_tree() -> Fake {
+        Fake::new()
+            .in_front(CHROME, 20)
+            .focus_after_asking(20, 1)
+            .node(1, selected("Zielwort"))
+    }
+
+    #[test]
+    fn a_chromium_browser_gets_its_enhanced_flag_back_once_the_dictation_is_done() {
+        let fake = chrome_asked_for_its_tree();
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 1, true).is_some());
+        assert!(memory.has_enhanced(Some(1)));
+        restore_with(&fake, &memory, Some(1));
+        assert_eq!(fake.count(&Ev::ResetEnhanced(20)), 1, "{:?}", fake.events());
+        assert!(!memory.has_enhanced(None));
+        // Once.
+        restore_with(&fake, &memory, Some(1));
+        assert_eq!(fake.count(&Ev::ResetEnhanced(20)), 1);
+        // Its tree may go with it: the next dictation asks again.
+        fake.focus.borrow_mut().clear();
+        fake.focus_after_asking.borrow_mut().insert(20, 1);
+        assert!(read_in(&fake, &memory, 2, true).is_some());
+        let enhanced = Ev::AskedForTree {
+            pid: 20,
+            enhanced: true,
+        };
+        assert_eq!(fake.count(&enhanced), 2, "{:?}", fake.events());
+    }
+
+    #[test]
+    fn an_electron_app_keeps_its_manual_flag() {
+        let fake = Fake::new()
+            .in_front(SIGNAL, 21)
+            .focus_after_asking(21, 1)
+            .node(1, selected("Hallo"));
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 3, true).is_some());
+        assert!(!memory.has_enhanced(None));
+        restore_with(&fake, &memory, Some(3));
+        restore_with(&fake, &memory, None);
+        assert_eq!(fake.count(&Ev::ResetEnhanced(21)), 0);
+        // Asked once, as before.
+        fake.focus.borrow_mut().clear();
+        let _ = read_in(&fake, &memory, 4, true);
+        let asked = fake
+            .events()
+            .iter()
+            .filter(|e| matches!(e, Ev::AskedForTree { .. }))
+            .count();
+        assert_eq!(asked, 1);
+    }
+
+    #[test]
+    fn a_newer_dictation_in_the_same_browser_takes_its_flag_over() {
+        // The older dictation's text goes in while the newer one reads the
+        // browser: switched off only when the newer one is done.
+        let fake = chrome_asked_for_its_tree();
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 5, true).is_some());
+        assert!(read_in(&fake, &memory, 6, true).is_some());
+        restore_with(&fake, &memory, Some(5));
+        assert_eq!(fake.count(&Ev::ResetEnhanced(20)), 0);
+        assert!(memory.has_enhanced(Some(6)));
+        // Escape: every one goes back off.
+        restore_with(&fake, &memory, None);
+        assert_eq!(fake.count(&Ev::ResetEnhanced(20)), 1);
     }
 
     // --- The copy put off for an instruction shortcut (decision 2) ---

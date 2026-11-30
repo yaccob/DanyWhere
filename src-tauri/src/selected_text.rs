@@ -560,7 +560,10 @@ pub fn cut_came(session: u64) {
 pub fn discard() {
     SLOT.discard();
     #[cfg(target_os = "macos")]
-    MEMORY.discard();
+    {
+        MEMORY.discard();
+        restore_apps(None);
+    }
 }
 
 /// The recording `session` is done with its selection
@@ -570,7 +573,26 @@ pub fn discard() {
 pub fn done_with(session: u64) {
     SLOT.discard_session(session);
     #[cfg(target_os = "macos")]
-    MEMORY.discard_session(session);
+    {
+        MEMORY.discard_session(session);
+        restore_apps(Some(session));
+    }
+}
+
+/// macOS: the Chromium browsers whose `AXEnhancedUserInterface` DanyWhere
+/// switched on for the recording `session` (`None`: any) get it back off
+/// (`reader::restore_with`), on a thread of its own: an AX call may wait
+/// for its app.
+#[cfg(target_os = "macos")]
+fn restore_apps(session: Option<u64>) {
+    if !MEMORY.has_enhanced(session) {
+        return;
+    }
+    std::thread::Builder::new()
+        .name("selection-restore".into())
+        .spawn(move || reader::restore_with(&macos::MacPlatform::new(), &MEMORY, session))
+        .map_err(|e| log::warn!("Could not switch the browser's accessibility flag back off: {e}"))
+        .ok();
 }
 
 /// The selection read for the recording `session`, once read; waits up to
