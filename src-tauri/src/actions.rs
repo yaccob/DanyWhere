@@ -2611,8 +2611,9 @@ mod tests {
 
     #[test]
     fn a_rework_is_checked_against_its_selection() {
-        // Nemotron's "hallo" for "mach das höflicher": no text.
-        let url = serve_once(r#"{"choices":[{"message":{"content":"hallo"}}]}"#);
+        // Nemotron's "..." for "mach das höflicher" (B5): no text, as the
+        // selection has words to make one from.
+        let url = serve_once(r#"{"choices":[{"message":{"content":"..."}}]}"#);
         let settings = post_process_settings(&url);
         let (processed, _) = process_with_instruction(
             &settings,

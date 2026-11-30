@@ -554,11 +554,11 @@ fn a_reworked_selection_that_was_cut_is_never_replaced() {
 
 #[test]
 fn a_rework_whose_answer_is_no_text_inserts_nothing_and_leaves_the_selection() {
-    // Nemotron's "hallo" for "mach das höflicher" (measurement, B4).
+    // ERNIE's "placeholder" for a rework (measurement, B3 korrigieren).
     let (ports, events, _) = rework(
         CURT,
         CursorAtEnd::SameSelection,
-        r#"{"choices":[{"message":{"content":"hallo"}}]}"#,
+        r#"{"choices":[{"message":{"content":"placeholder"}}]}"#,
         Access::With,
     );
     assert_eq!(

@@ -28,12 +28,15 @@
 //!    material doesn't have it.
 //! 3. **No text** ([`Implausible::NoText`]): no letter or digit, for
 //!    material of at least [`SOURCE_WORDS`] words.
-//! 4. **A lone machine token** ([`Implausible::LoneToken`]): one ASCII token
-//!    of letters (with digits, `_`, `-` or `.`), all lower case and without a
-//!    sentence's end, for material of at least [`SOURCE_WORDS`] words; or one
+//! 4. **A lone machine token** ([`Implausible::LoneToken`]), only without a
+//!    spoken instruction: one ASCII token of letters (with `_` or `-`), all
+//!    lower case, for material of at least [`SOURCE_WORDS`] words; or one
 //!    joined with `_` for any material; and not every part of it is a word of
-//!    the material. A capital letter or a final `.`, `!` or `?` makes it an
-//!    answer ("Sommerfest.", "Danke!").
+//!    the material. A capital letter makes it an answer ("Sommerfest"), and so
+//!    does a `.`, `/`, `:`, `@` or digit anywhere in it ("Danke.",
+//!    `config.toml`, `ipv6`). With an instruction, what it asks for may be a
+//!    lone word or an identifier the material doesn't have (`num_users`;
+//!    review of 2026-11-30), so a rework's lone word goes in.
 //! 5. **An echo of DanyWhere's own instructions** ([`Implausible::PromptEcho`]):
 //!    two to six words that stand in the frame or one of its blocks
 //!    ("nothing was dictated", "the dictation is empty") and not in the
@@ -41,7 +44,8 @@
 //!
 //! "The material" a length counts is the dictation, or the selection when
 //! nothing was dictated; a spoken instruction alone has none, so only rules
-//! 1, 2 and 5 apply to what it asks for.
+//! 1, 2 and 5 apply to what it asks for, and a rework (an instruction with
+//! the selection) is checked by rules 1, 2, 3 and 5.
 
 /// Material shorter than this, in words, makes a one-word answer, or one
 /// without letters, plausible ("Vielen Dank" → "Danke!", "Punkt" → ".").
@@ -96,7 +100,7 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
     if !reply.chars().any(char::is_alphanumeric) && given.source_words >= SOURCE_WORDS {
         return Err(Implausible::NoText);
     }
-    if is_lone_machine_token(reply.trim(), &given) {
+    if !given.instructed && is_lone_machine_token(reply.trim(), &given) {
         return Err(Implausible::LoneToken);
     }
     let words = normal.split(' ').filter(|word| !word.is_empty()).count();
@@ -181,7 +185,9 @@ fn is_placeholder(reply: &str, normal: &str) -> bool {
 }
 
 /// Rule 4: one ASCII token that reads as a program's, not as an answer, with
-/// a part the material doesn't have.
+/// a part the material doesn't have. Never one with a `.`, `/`, `:`, `@` or
+/// a digit: a file name, a path, an address or a version is an answer
+/// (`config.toml`; review of 2026-11-30).
 fn is_lone_machine_token(token: &str, given: &Given) -> bool {
     const MAX_CHARS: usize = 40;
     if token.is_empty()
@@ -189,9 +195,12 @@ fn is_lone_machine_token(token: &str, given: &Given) -> bool {
         || token.chars().any(char::is_whitespace)
         || !token.is_ascii()
         || !token.chars().any(|c| c.is_ascii_alphabetic())
+        || token
+            .chars()
+            .any(|c| c.is_ascii_digit() || matches!(c, '.' | '/' | ':' | '@'))
         || !token
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+            .all(|c| c.is_ascii_alphabetic() || matches!(c, '_' | '-'))
     {
         return false;
     }
@@ -227,6 +236,9 @@ struct Given {
     /// The words of the dictation, or of the selection when nothing was
     /// dictated: what an answer is made from.
     source_words: usize,
+    /// A spoken instruction came: what it asks for may be a lone word or an
+    /// identifier the material doesn't have, so rule 4 stays out.
+    instructed: bool,
 }
 
 impl Given {
@@ -252,6 +264,8 @@ impl Given {
                 .split(' ')
                 .filter(|word| !word.is_empty())
                 .count(),
+            instructed: crate::prompt_frame::spoken_instruction_text(material.spoken_instruction)
+                .is_some(),
         }
     }
 
@@ -340,36 +354,87 @@ mod tests {
 
     #[test]
     fn a_lone_lower_case_word_the_material_doesnt_have_is_no_text() {
-        // ERNIE, B5 kuerzen; A4 bezug (the Werks-Prompt's re-measurement).
-        assert_eq!(
-            rejected("run", rework(PARAGRAPH, "kürz das auf zwei Sätze")),
-            Implausible::LoneToken
-        );
+        // ERNIE, A4 bezug (the Werks-Prompt's re-measurement).
         assert_eq!(
             rejected("naepsa", dictated("ja Donnerstag passt mir", Some(COFFEE))),
             Implausible::LoneToken
         );
-        // Particle, B4 uebersetzen; Nemotron, B4 hoeflicher.
+        // ERNIE's "run" (B5 kuerzen) and Particle's "empty" (B4
+        // uebersetzen), had they come for a dictation without an instruction.
         assert_eq!(
-            rejected("empty", rework(PARAGRAPH, "übersetz das ins Englische")),
+            rejected("run", dictated(WITH_ERRORS, None)),
             Implausible::LoneToken
         );
         assert_eq!(
-            rejected("hallo", rework(CURT, "mach das höflicher")),
+            rejected("empty", dictated("ja Donnerstag passt mir", Some(COFFEE))),
             Implausible::LoneToken
         );
         // ERNIE, B2 kuerzen: an identifier none of whose words was given.
         assert_eq!(
-            rejected(
-                "translate_chinese_to_english",
-                rework(PARAGRAPH, "kürz das auf zwei Sätze")
-            ),
+            rejected("translate_chinese_to_english", dictated(PARAGRAPH, None)),
             Implausible::LoneToken
         );
         assert_eq!(
             rejected("translate_chinese_to_english", dictated("ok", None)),
             Implausible::LoneToken
         );
+    }
+
+    #[test]
+    fn with_a_spoken_instruction_a_lone_token_is_an_answer() {
+        // The review of 2026-11-30: what the instruction asks for may be one
+        // word or an identifier the material doesn't have (decision 4 of
+        // the night); rule 4 stays out, the other rules apply.
+        passes(
+            "num_users",
+            Material {
+                transcript: "die Anzahl der Benutzer",
+                spoken_instruction: Some("mach daraus einen Variablennamen in snake case"),
+                selection: None,
+            },
+        );
+        // The measured lone words of reworks go in now.
+        passes("run", rework(PARAGRAPH, "kürz das auf zwei Sätze"));
+        passes("hallo", rework(CURT, "mach das höflicher"));
+        passes(
+            "translate_chinese_to_english",
+            rework(PARAGRAPH, "kürz das auf zwei Sätze"),
+        );
+        // A blank instruction is none.
+        assert_eq!(
+            rejected(
+                "num_users",
+                Material {
+                    transcript: "die Anzahl der Benutzer",
+                    spoken_instruction: Some("  "),
+                    selection: None,
+                },
+            ),
+            Implausible::LoneToken
+        );
+        // A placeholder stays a placeholder.
+        assert_eq!(
+            rejected("placeholder", rework(CURT, "mach das höflicher")),
+            Implausible::Placeholder
+        );
+    }
+
+    #[test]
+    fn a_token_with_a_dot_slash_colon_at_or_digit_is_an_answer() {
+        // The review of 2026-11-30: a file name is no program's junk.
+        passes(
+            "config.toml",
+            dictated("wie heißt die Konfigurationsdatei von Cargo", None),
+        );
+        for reply in [
+            "ipv6",
+            "src/main.rs",
+            "localhost:8080",
+            "ortrun@example.org",
+            "v2",
+        ] {
+            passes(reply, dictated(INVOICE_REPLY, Some(INVOICE)));
+        }
     }
 
     #[test]
