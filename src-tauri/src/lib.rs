@@ -576,6 +576,17 @@ mod headless_guard_tests {
     }
 }
 
+#[cfg(test)]
+mod package_metadata_tests {
+    /// The Linux .deb takes its `Maintainer` field from the crate's authors,
+    /// so whoever is named there gets the questions about DanyWhere's
+    /// packages; Handy's developers must not.
+    #[test]
+    fn the_packages_name_only_danywheres_maintainer() {
+        assert_eq!(env!("CARGO_PKG_AUTHORS"), "yaccob");
+    }
+}
+
 /// Headless one-shot transcription for the `--transcribe-file` / `--list-devices`
 /// path. Drives the same `TranscriptionManager::transcribe` the app uses; no
 /// mic, no VAD, no download. Returns a process exit code (0 ok, 1 runtime

@@ -2,7 +2,7 @@
 name = "handy"
 version = "0.7.0"
 description = "DanyWhere"
-authors = ["cjpais", "yaccob"]
+authors = ["yaccob"]
 edition = "2021"
 license = "MIT"
 default-run = "handy"
