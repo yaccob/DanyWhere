@@ -249,6 +249,33 @@ fn post_process_again_query(
     )
 }
 
+/// DanyWhere: what History's wand keeps once it post-processed `entry`:
+/// the earlier entries that went along as context (`context_entry_ids`),
+/// when it was dictated with context, and that its selection left the
+/// computer (`selection_sent`), as "Transcribe Again" and the redos keep it.
+fn record_what_went_along(
+    hm: &HistoryManager,
+    entry: &HistoryEntry,
+    context_entry_ids: &[i64],
+    selection_sent: bool,
+) {
+    if entry.window_context.context_requested {
+        if let Err(e) = hm.record_entry_context(
+            entry.id,
+            None,
+            &entry.window_context.word_replacements,
+            Some(context_entry_ids),
+        ) {
+            warn!("Failed to store the entry's context: {}", e);
+        }
+    }
+    if selection_sent {
+        if let Err(e) = hm.mark_selection_sent(entry.id) {
+            warn!("Failed to mark the entry's selection as sent: {}", e);
+        }
+    }
+}
+
 /// DanyWhere: whether History's wand has nothing to work on in
 /// `transcript` of `entry`: none, unless a spoken `instruction` reworks the
 /// entry's selection.
@@ -820,7 +847,6 @@ impl TranscriptionJobManager {
         }
         // DanyWhere: the entries made before it in the same window go along
         // as context when it was dictated with context, and its selection.
-        let with_context = entry.window_context.context_requested;
         let context_query = post_process_again_query(entry, transcript, replacements, instruction);
         let processed = tauri::async_runtime::block_on(process_transcription_output_with(
             &self.app,
@@ -833,16 +859,12 @@ impl TranscriptionJobManager {
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
         }
-        if with_context {
-            if let Err(e) = hm.record_entry_context(
-                entry.id,
-                None,
-                &entry.window_context.word_replacements,
-                Some(&processed.context_entry_ids),
-            ) {
-                warn!("Failed to store the entry's context: {}", e);
-            }
-        }
+        record_what_went_along(
+            hm,
+            entry,
+            &processed.context_entry_ids,
+            processed.selection_sent.is_some(),
+        );
         // The result goes onto the stack as it is now.
         let (post_process_failure, unchanged) = match processed.post_processed_text {
             Some(text) => {
@@ -1103,6 +1125,71 @@ mod tests {
             query.selection.map(|selection| selection.used),
             Some(crate::selected_text::SelectionUse::Context)
         );
+    }
+
+    /// A History in a folder of its own, with one entry dictated with
+    /// context and a selection not sent yet.
+    fn history_with_unsent_selection() -> (tempfile::TempDir, HistoryManager, i64) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let hm = HistoryManager::open(
+            dir.path(),
+            Arc::new(|_: crate::managers::history::HistoryUpdatePayload| {}),
+            Arc::new(|| crate::settings::RecordingStorageLimit::Unlimited),
+        )
+        .expect("open history");
+        let entry = hm
+            .save_entry(
+                "a.opus".to_string(),
+                "ja Donnerstag passt mir".to_string(),
+                true,
+                None,
+                Default::default(),
+            )
+            .expect("save");
+        hm.record_entry_context(entry.id, None, &[], Some(&[]))
+            .expect("context");
+        hm.record_entry_selection(
+            entry.id,
+            &crate::selected_text::EntrySelection {
+                text: "Hättest du Donnerstag Zeit?".to_string(),
+                chars: 27,
+                truncated: false,
+                app_name: Some("Mail".to_string()),
+                sent_at: None,
+            },
+        )
+        .expect("selection");
+        (dir, hm, entry.id)
+    }
+
+    fn entry_in(hm: &HistoryManager, id: i64) -> HistoryEntry {
+        tauri::async_runtime::block_on(hm.get_entry_by_id(id))
+            .expect("read")
+            .expect("the entry")
+    }
+
+    #[test]
+    fn post_processing_again_marks_the_selection_sent_once_it_went_along() {
+        // The review of 2026-11-30: the wand sent it, but History kept it
+        // as not sent, unlike "Transcribe Again" and the redos.
+        let (_dir, hm, id) = history_with_unsent_selection();
+        let entry = entry_in(&hm, id);
+        assert!(entry.window_context.context_requested);
+        let before = chrono::Utc::now().timestamp();
+        record_what_went_along(&hm, &entry, &[], true);
+        let sent_at = entry_in(&hm, id)
+            .selection
+            .and_then(|selection| selection.sent_at)
+            .expect("marked sent");
+        assert!(sent_at >= before, "{sent_at}");
+    }
+
+    #[test]
+    fn post_processing_again_that_sent_no_selection_leaves_it_unsent() {
+        let (_dir, hm, id) = history_with_unsent_selection();
+        record_what_went_along(&hm, &entry_in(&hm, id), &[], false);
+        let selection = entry_in(&hm, id).selection.expect("the selection");
+        assert_eq!(selection.sent_at, None);
     }
 
     #[test]
