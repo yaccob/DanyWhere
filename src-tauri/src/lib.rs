@@ -75,11 +75,7 @@ mod prompt_frame;
 mod prompt_library;
 mod reply_check;
 mod secure_input;
-// DanyWhere: the selected text as context for post-processing. Its reading,
-// the cursor and the flow come in packages of their own (sidecar note
-// `2026-11-29_2350_markierung-als-kontext-umsetzung`); until then most of it
-// serves only the tests.
-#[allow(dead_code)]
+// DanyWhere: the selected text as context for post-processing.
 mod selected_text;
 mod send_context;
 mod setting_classes;

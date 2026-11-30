@@ -323,9 +323,11 @@ impl Default for Memory {
 
 /// Linux: the primary selection is taken only when it changed since the
 /// last dictation; it can hold a highlight made long ago, in another
-/// window.
+/// window. Here, without `cfg`, so every system's tests run it.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub(crate) struct PrimaryMemory(Mutex<Option<u64>>);
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 impl PrimaryMemory {
     pub const fn new() -> Self {
         Self(Mutex::new(None))

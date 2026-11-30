@@ -110,8 +110,11 @@ pub struct SelectedText {
     pub chars: usize,
     /// It was longer than [`CHAR_LIMIT`].
     pub truncated: bool,
+    // Read where selections are read (the read's log, the reader).
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub source: SelectionSource,
     /// The application it was selected in.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub app_id: String,
     pub app_name: String,
     pub anchor: Option<SelectionAnchor>,
@@ -389,7 +392,8 @@ impl SelectionSlot {
     }
 
     /// The read `id` is done; ignored when a newer one began or it was
-    /// taken already.
+    /// taken already. Only where selections are read.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub fn finish(&self, id: ReadId, selection: Option<SelectedText>) {
         let mut state = self.lock();
         if let Some((current, read @ Read::Reading)) = state.current.as_mut() {
@@ -433,12 +437,15 @@ impl SelectionSlot {
         }
     }
 
-    /// Whether a read for `session` is still waited for (the overlay).
+    /// Whether a read for `session` is still waited for.
+    #[cfg(test)]
     pub fn waiting(&self, session: u64) -> bool {
         matches!(&self.lock().current, Some((current, Read::Reading)) if current.session == session)
     }
 
-    /// Whether the read `id` is still waited for: checked before every ⌘C.
+    /// Whether the read `id` is still waited for: checked before every ⌘C,
+    /// and before the overlay shows it. Only where selections are read.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub fn waiting_for(&self, id: ReadId) -> bool {
         matches!(&self.lock().current, Some((current, Read::Reading)) if *current == id)
     }
