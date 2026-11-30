@@ -17,7 +17,10 @@
 //!    nothing), iTerm2 never (it copies a selection when it is made, so ⌘C
 //!    changes nothing). The copy comes at the start only when the end the
 //!    recording is expected to take sends the selection, else when an
-//!    instruction shortcut cuts the recording (decision 2 of the plan).
+//!    instruction shortcut cuts the recording (decision 2 of the plan). It
+//!    never comes while a modifier key is held, and waits for them to go up
+//!    as long as the recording waits for the read (a hold shortcut's stay
+//!    down the whole recording; review of 2026-11-30).
 
 // Only macOS reads selections for now (`super::wanted`); Linux's primary
 // selection (`PrimaryMemory`) is switched off, Windows reads nothing yet:
@@ -28,13 +31,15 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use super::{
-    Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, SelectionSlot, SelectionSource,
+    Collapsed, CursorAtEnd, ReadId, SelectedText, SelectionAnchor, SelectionSlot, SelectionSource,
     TextRange,
 };
 use crate::settings::AppSettings;
 
-/// How long a copy with ⌘C waits for the modifiers of the shortcut that
-/// started the recording to go up: held, ⌘C would arrive as e.g. ⌃⌘C.
+/// How long the look at the cursor when the text goes in (its ⌘C) and its
+/// → wait for the modifiers to go up: held, ⌘C would arrive as e.g. ⌃⌘C,
+/// → as ⇧→. A read's copy waits as long as the recording waits for it
+/// ([`ModifierWait::WhileWanted`]).
 pub(crate) const MODIFIER_WAIT: Duration = Duration::from_millis(400);
 /// How often the waits below look again.
 pub(crate) const POLL: Duration = Duration::from_millis(20);
@@ -343,12 +348,20 @@ fn text_hash(text: &str) -> u64 {
 /// Whether a recording with `settings` reads the selection on this system
 /// (`super::wanted`: macOS only for now): begins its read in `slot` for
 /// `session` if so.
-pub(crate) fn begins(slot: &SelectionSlot, settings: &AppSettings, session: u64) -> bool {
-    if !super::wanted(settings) {
-        return false;
-    }
-    slot.begin(session);
-    true
+pub(crate) fn begins(slot: &SelectionSlot, settings: &AppSettings, session: u64) -> Option<ReadId> {
+    super::wanted(settings).then(|| slot.begin(session))
+}
+
+/// An instruction shortcut cut the recording `session`: the copy put off
+/// for it ([`Memory::cut_came`]), as a new read of `slot` that the start's
+/// read, should it end late, can't end; `None` when nothing was put off.
+pub(crate) fn copy_after_cut(
+    slot: &SelectionSlot,
+    memory: &Memory,
+    session: u64,
+) -> Option<(ReadId, CopyPlan)> {
+    let plan = memory.cut_came(session)?;
+    Some((slot.begin(session), plan))
 }
 
 /// A selection an element has, or why it has none.
@@ -551,16 +564,53 @@ pub(crate) fn read_selection<P: SelectionPlatform>(
     copy_with(platform, &plan, rules.still_wanted)
 }
 
-/// Waits up to [`MODIFIER_WAIT`] for every modifier key to be up.
-fn modifiers_up<P: SelectionPlatform>(platform: &P) -> bool {
-    let polls = (MODIFIER_WAIT.as_millis() / POLL.as_millis()) as usize;
-    for _ in 0..polls {
-        if !platform.modifiers_held() {
-            return true;
+/// How a copy with ⌘C, or →, waits for the modifier keys to go up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ModifierWait {
+    /// As long as the recording waits for the read (`still_wanted`): a hold
+    /// shortcut keeps its modifiers down the whole recording, an instruction
+    /// shortcut for a moment (review of 2026-11-30, decision 3 of the night).
+    WhileWanted,
+    /// Up to [`MODIFIER_WAIT`]: the look at the cursor and → when the text
+    /// goes in, which mustn't hold the text up for long.
+    Briefly,
+}
+
+/// Waits as `wait` says until every modifier key is up; whether they are.
+/// Never true while one is held, so no ⌘C or → ever comes with one.
+fn modifiers_up<P: SelectionPlatform>(
+    platform: &P,
+    wait: ModifierWait,
+    still_wanted: &dyn Fn() -> bool,
+) -> bool {
+    match wait {
+        ModifierWait::WhileWanted => {
+            let mut logged = false;
+            loop {
+                if !platform.modifiers_held() {
+                    return true;
+                }
+                if !still_wanted() {
+                    return false;
+                }
+                if !logged {
+                    log::debug!("Selection: a modifier key is held; ⌘C waits until it's up");
+                    logged = true;
+                }
+                platform.pause(POLL);
+            }
         }
-        platform.pause(POLL);
+        ModifierWait::Briefly => {
+            let polls = (MODIFIER_WAIT.as_millis() / POLL.as_millis()) as usize;
+            for _ in 0..polls {
+                if !platform.modifiers_held() {
+                    return true;
+                }
+                platform.pause(POLL);
+            }
+            !platform.modifiers_held()
+        }
     }
-    !platform.modifiers_held()
 }
 
 /// What a copy with ⌘C found.
@@ -573,14 +623,16 @@ enum Copied {
     NotDone,
 }
 
-/// Copies with ⌘C in `front`, the clipboard saved before and put back after,
-/// unless the user changed it meanwhile.
+/// Copies with ⌘C in `front`, once the modifiers are up as `wait` says, the
+/// clipboard saved before and put back after, unless the user changed it
+/// meanwhile.
 fn copy_text<P: SelectionPlatform>(
     platform: &P,
     front: &FrontApp,
     still_wanted: &dyn Fn() -> bool,
+    wait: ModifierWait,
 ) -> Copied {
-    if !modifiers_up(platform) {
+    if !modifiers_up(platform, wait, still_wanted) {
         log::info!(
             "Selection: a modifier key is still held; no ⌘C in {}",
             front.id
@@ -614,6 +666,11 @@ fn copy_locked<P: SelectionPlatform>(
     }
     // Another app may have come to the front meanwhile.
     if platform.front_app().map(|app| app.pid) != Some(front.pid) {
+        return Copied::NotDone;
+    }
+    // One may have gone down again since the wait: never ⌘C with one.
+    if platform.modifiers_held() {
+        log::info!("Selection: a modifier key went down again; no ⌘C");
         return Copied::NotDone;
     }
     let before = platform.clipboard_count();
@@ -659,7 +716,7 @@ pub(crate) fn copy_with<P: SelectionPlatform>(
         log::debug!("Selection: {} is no longer in front; no ⌘C", plan.app.id);
         return None;
     }
-    match copy_text::<P>(platform, &plan.app, still_wanted) {
+    match copy_text::<P>(platform, &plan.app, still_wanted, ModifierWait::WhileWanted) {
         Copied::Text(text) => {
             let anchor = anchor_for::<P::Element>(
                 plan.app.pid,
@@ -720,7 +777,7 @@ fn look_now<P: SelectionPlatform>(
         if front.pid != anchor.pid || listed(NO_COPY_APPS, &front.id) {
             return CursorAtEnd::Unknown;
         }
-        return match copy_text(platform, &front, &|| true) {
+        return match copy_text(platform, &front, &|| true, ModifierWait::Briefly) {
             Copied::Text(text) if text_hash(&text) == anchored.text_hash => {
                 CursorAtEnd::SameSelection
             }
@@ -787,7 +844,7 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
         return Collapsed::NotPossible;
     }
     let arrow = |platform: &P| {
-        if !modifiers_up(platform) {
+        if !modifiers_up(platform, ModifierWait::Briefly, &|| true) {
             log::info!("Selection: a modifier key is still held; no →");
             return false;
         }
@@ -912,6 +969,8 @@ mod tests {
         copy_gives: RefCell<Option<String>>,
         /// The user copies this right after DanyWhere read its copy.
         user_copies_meanwhile: RefCell<Option<String>>,
+        /// ⌘C came while `modifiers_held` would still have said yes.
+        copied_while_held: Cell<bool>,
         events: RefCell<Vec<Ev>>,
     }
 
@@ -928,6 +987,7 @@ mod tests {
                 clipboard: RefCell::new((100, Some(USERS_CLIPBOARD.to_string()))),
                 copy_gives: RefCell::new(None),
                 user_copies_meanwhile: RefCell::new(None),
+                copied_while_held: Cell::new(false),
                 events: RefCell::new(Vec::new()),
             }
         }
@@ -1135,6 +1195,9 @@ mod tests {
 
         fn press_copy(&self) -> bool {
             self.record(Ev::PressedCopy);
+            if self.held_checks.get() > 0 {
+                self.copied_while_held.set(true);
+            }
             if let Some(text) = self.copy_gives.borrow().clone() {
                 let mut clipboard = self.clipboard.borrow_mut();
                 clipboard.0 += 1;
@@ -1486,15 +1549,106 @@ mod tests {
         assert!(waited >= 5, "{events:?}");
     }
 
+    /// A read in VS Code for recording 1 with `rules`' `still_wanted`.
+    fn read_while(fake: &Fake, still_wanted: &dyn Fn() -> bool) -> Option<SelectedText> {
+        let memory = Memory::new();
+        memory.begin(1);
+        read_selection(
+            fake,
+            &ReadRules {
+                own_pid: OWN,
+                excluded: &[],
+                copy_at_start: true,
+                still_wanted,
+            },
+            &memory,
+            1,
+        )
+    }
+
     #[test]
-    fn held_modifiers_skip_the_copy_keys() {
-        // A hold shortcut: its modifiers stay down the whole recording.
+    fn a_hold_shortcut_copies_once_its_keys_are_up() {
+        // The review of 2026-11-30: a hold shortcut's modifiers stay down
+        // the whole recording, far longer than the 400 ms the copy used to
+        // wait (decision 3 of the night: wait while the recording waits).
+        let fake = vscode().copying(Some("selected"));
+        fake.held_checks.set(200);
+        assert_eq!(
+            read_while(&fake, &|| true).map(|s| s.text),
+            Some("selected".into())
+        );
+        assert!(fake.pressed_copy());
+        assert!(!fake.copied_while_held.get(), "never with a modifier down");
+        assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
+    }
+
+    #[test]
+    fn held_modifiers_wait_as_long_as_the_recording_waits_and_never_copy() {
+        // Held until the end of the recording took the read, or gave up.
         let fake = vscode().copying(Some("selected"));
         fake.held_checks.set(usize::MAX);
-        assert!(read(&fake).is_none());
+        let asked = Cell::new(0usize);
+        let wanted = || {
+            asked.set(asked.get() + 1);
+            asked.get() < 300
+        };
+        assert!(read_while(&fake, &wanted).is_none());
+        assert!(
+            asked.get() >= 300,
+            "it waited for the recording: {}",
+            asked.get()
+        );
         assert!(!fake.pressed_copy());
         assert_eq!(fake.count(&Ev::SavedClipboard), 0);
         assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
+    }
+
+    #[test]
+    fn the_copy_at_the_instruction_key_waits_for_its_modifiers() {
+        let fake = vscode().copying(Some("selected"));
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 7, false).is_none());
+        let plan = memory.cut_came(7).expect("the copy put off");
+        // The instruction shortcut's modifiers, held a while.
+        fake.held_checks.set(100);
+        let selection = copy_with(&fake, &plan, &|| true).expect("a selection");
+        assert_eq!(selection.text, "selected");
+        assert!(!fake.copied_while_held.get());
+        // A read no longer waited for gives up and copies nothing.
+        let later = vscode().copying(Some("selected"));
+        later.held_checks.set(usize::MAX);
+        assert!(copy_with(&later, &plan, &|| false).is_none());
+        assert!(!later.pressed_copy());
+    }
+
+    #[test]
+    fn a_start_read_that_ends_late_leaves_the_copy_at_the_instruction_key_alone() {
+        // The review of 2026-11-30: the start's read put the copy off, the
+        // instruction key began it as a read of its own, and only then did
+        // the start's read hand in its nothing.
+        let fake = vscode().copying(Some("selected"));
+        let slot = SelectionSlot::new();
+        let memory = Memory::new();
+        let start = slot.begin(5);
+        memory.begin(5);
+        let rules = ReadRules {
+            own_pid: OWN,
+            excluded: &[],
+            copy_at_start: false,
+            still_wanted: &|| slot.waiting_for(start),
+        };
+        assert!(read_selection(&fake, &rules, &memory, 5).is_none());
+        let (copy, plan) = copy_after_cut(&slot, &memory, 5).expect("the copy put off");
+        slot.finish(start, None);
+        let selection = copy_with(&fake, &plan, &|| slot.waiting_for(copy));
+        assert!(fake.pressed_copy(), "{:?}", fake.events());
+        slot.finish(copy, selection);
+        assert_eq!(
+            slot.take(5, Duration::ZERO).map(|s| s.text),
+            Some("selected".into())
+        );
+        // Nothing put off: no read begins.
+        assert!(copy_after_cut(&slot, &memory, 5).is_none());
     }
 
     #[test]
@@ -1592,11 +1746,11 @@ mod tests {
         settings.instruction_keys = vec![end("instruction", true)];
         let slot = SelectionSlot::new();
         // macOS doesn't grant it.
-        with_system_trusted(false, || assert!(!begins(&slot, &settings, 1)));
+        with_system_trusted(false, || assert!(begins(&slot, &settings, 1).is_none()));
         assert!(!slot.waiting(1));
         // The user went on without it.
         settings.accessibility_skipped = true;
-        with_system_trusted(true, || assert!(!begins(&slot, &settings, 2)));
+        with_system_trusted(true, || assert!(begins(&slot, &settings, 2).is_none()));
         assert!(!slot.waiting(2));
     }
 
