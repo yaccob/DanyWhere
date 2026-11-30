@@ -18,8 +18,8 @@
 !$release = "Letting go\nsends it off"
 !$transcribeInstruction = "The speech model transcribes the instruction"
 !$post = "Post-processing: the profile's active\nprompts, then the instruction"
-!$noteEmpty = "Nothing said after the key:\nthe prompts alone. No text\nbefore it: the instruction alone."
-!$deliver = "The end's “Append”, inserted,\nsaved in “History” with the instruction"
+!$noteEmpty = "Nothing said after the key:\nthe prompts alone. No text\nbefore it: the instruction alone,\nor on the selected text."
+!$deliver = "The end's “Append”, inserted\n(a reworked selection is usually replaced),\nsaved in “History” with the instruction"
 !include style.iuml
 !include spoken-instruction.iuml
 @enduml

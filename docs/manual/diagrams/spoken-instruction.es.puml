@@ -18,8 +18,8 @@
 !$release = "Al soltarlo\nse envía"
 !$transcribeInstruction = "El modelo de voz transcribe la instrucción"
 !$post = "Posprocesamiento: los prompts activos\ndel perfil y luego la instrucción"
-!$noteEmpty = "Nada dicho tras el atajo:\nsolo los prompts. Sin texto\nantes: solo la instrucción."
-!$deliver = "«Añadir al final» del final, se inserta\ny se guarda en el «Historial»\ncon la instrucción"
+!$noteEmpty = "Nada dicho tras el atajo:\nsolo los prompts. Sin texto\nantes: solo la instrucción,\no sobre el texto seleccionado."
+!$deliver = "«Añadir al final» del final, se inserta\n(una selección reelaborada suele sustituirse)\ny se guarda en el «Historial»\ncon la instrucción"
 !include style.iuml
 !include spoken-instruction.iuml
 @enduml

@@ -19,8 +19,8 @@
 !$release = "Le relâcher\nl'envoie"
 !$transcribeInstruction = "Le modèle vocal transcrit l'instruction"
 !$post = "Post-traitement : les prompts actifs\ndu profil, puis l'instruction"
-!$noteEmpty = "Rien dit après le raccourci :\nles prompts seuls. Pas de texte\navant : l'instruction seule."
-!$deliver = "« Ajouter à la fin » de la fin, inséré,\nenregistré dans l'« Historique »\navec l'instruction"
+!$noteEmpty = "Rien dit après le raccourci :\nles prompts seuls. Pas de texte\navant : l'instruction seule,\nou sur le texte sélectionné."
+!$deliver = "« Ajouter à la fin » de la fin, inséré\n(une sélection retravaillée est le plus\nsouvent remplacée), enregistré dans\nl'« Historique » avec l'instruction"
 !include style.iuml
 !include spoken-instruction.iuml
 @enduml

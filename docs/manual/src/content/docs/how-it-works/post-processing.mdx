@@ -6,19 +6,18 @@ sidebar:
 ---
 
 import Screenshot from '@components/Screenshot.astro';
-import { Steps } from '@astrojs/starlight/components';
 
-Post-processing lets a language model smooth every dictation: punctuation, filler words, spoken commands, names. The model runs at a provider, and you don't need to know any of them. DanyWhere asks you two or three questions anyone can answer, suggests a way that fits, and connects it, mostly with one button. This chapter goes through the questions, what each answer leads to, which data goes where, and what happens when a way stops working.
+Post-processing lets a language model tidy up a dictation: punctuation, filler words, spoken commands, names. With a spoken instruction, it does more, such as translating. DanyWhere asks you two or three questions, suggests a way that fits, and connects it. This chapter shows the questions, which data goes where, and what happens when a way stops working.
 
-## Set up post-processing
+## Which dictations are post-processed
 
-The questions come in three places:
+Out of the box, only a dictation in which you press an instruction shortcut is post-processed. Every other one arrives as the speech model heard it, even once post-processing is set up. The setup connects a provider, turns **Post Processing** from **Never** to **With Instruction Shortcut** if it was at **Never**, and ticks the prompt **Improve Transcriptions** if no prompt was active. It never chooses **Always**.
 
-- as a screen near the end of the first setup, **Improve your texts**, where **Later** is the main button;
-- at any time under **Defaults › Post Process › Improve Your Texts**, at the top of the page;
-- from a notice: if you press an instruction shortcut before anything is set up, DanyWhere inserts the text as you said it, and the notice **Post-Processing Not Set Up** offers **Set up**.
+To have every dictation tidied up, set **Post Processing** to **Always**: under **Defaults › Advanced** in the group **Transcription**, or only in a profile, such as the one for your email ([Defaults and profiles](../defaults-and-profiles/)).
 
-The questions come one after the other, and the suggestion under them changes with your answers.
+## The questions
+
+The questions come on the screen **Improve your texts** near the end of the first setup ([Getting started](../../getting-started/)), at any time under **Defaults › Post Process › Improve Your Texts**, and from the notice **Post-Processing Not Set Up** with **Set up**. The suggestion under them changes with your answers.
 
 **1. Where may your texts go?**
 
@@ -26,15 +25,9 @@ The questions come one after the other, and the suggestion under them changes wi
 - **Only to a service that processes them and doesn't keep them.** That runs through a subscription or costs a few dollars.
 - **Nowhere.** They stay on this computer.
 
-**2. Do you already have one of these subscriptions?** The list names only the plans that pay for use in other apps: ChatGPT Go, Plus, Pro, or Business; Claude Max, Ultra, or Team; Google AI Pro or Ultra; Hugging Face PRO; Ollama Pro or Max. Claude Pro, for example, doesn't count. After **Nowhere**, this question doesn't come.
+**2. Do you already have one of these subscriptions?** It lists only the plans that pay for use in other apps: ChatGPT Go, Plus, Pro, or Business; Claude Max, Ultra, or Team; Google AI Pro or Ultra; Hugging Face PRO; Ollama Pro or Max. Claude Pro, for example, doesn't count.
 
-**3. How should it go on?** This question comes only after the second answer and **None of these**:
-
-- **Top up once from $5, without a subscription**
-- **Free with Groq, with a key to copy**
-- **On this computer (slower, from 16 GB of memory)**, greyed out on a computer with less, with the reason.
-
-The quick way is two answers and a button: **Also to free services**, **None of these**, then **Yes, connect**, or **No, create one** without an OpenRouter account.
+**3. How should it go on?** This comes only after **Only to a service that processes them and doesn't keep them.** and **None of these**: **Top up once from $5, without a subscription**, **Free with Groq, with a key to copy**, or **On this computer (slower, from 16 GB of memory)**, greyed out on a computer with less.
 
 <Screenshot
   name="post-processing-questions"
@@ -48,58 +41,27 @@ The quick way is two answers and a button: **Also to free services**, **None of 
 | --- | --- | --- |
 | Also to free services, none of these subscriptions | **OpenRouter, free**, up to 50 dictations a day | to OpenRouter and a free model, which may keep them and train with them |
 | either of the first two, and a subscription | that subscription: **Continue with ChatGPT**, or a key from Anthropic, Google AI Studio, Hugging Face or Ollama | to that provider, paid by your plan |
-| only to a service that doesn't keep them, none, top up | **OpenRouter with credit** | to OpenRouter and a model that doesn't use your texts for training |
+| only to a service that doesn't keep them, none, top up | **OpenRouter with credit** | to OpenRouter and Claude Haiku 5.5, only at providers that don't collect your data |
 | only to a service that doesn't keep them, none, Groq | **a key from Groq**, free | to Groq, which doesn't train with them |
 | nowhere, or on this computer | a model on this computer | nowhere |
 
-Whatever goes out is the transcription, with your active prompts, your word lists, and with **Send Context**, earlier dictations from the same window and the text you had selected when you started. The recording itself never leaves your computer.
+On the free way, DanyWhere tries ERNIE 5.5 Flash from the Chinese company Baidu first, then Particle 1 and Nvidia's Nemotron 3.5 Super; where OpenRouter no longer offers one, another free model takes its place, such as Google's Gemma 4. So most free dictations go to Baidu. With ChatGPT after the second answer, the setup adds: **OpenAI doesn't describe how it treats requests that your plan pays for.**
 
-If you chose the second answer and ChatGPT, the setup adds: **OpenAI doesn't describe how it treats requests that your plan pays for.**
+What goes out is the transcription, with your active prompts, your word lists and your spoken instruction, and with **Send Context**, earlier dictations from the same window and the text you had selected. The recording itself never leaves your computer. Only one switch sends text without post-processing: **Check Names with the LLM, Also Without Post-Processing**, off out of the box ([Speech models and word lists](../speech-models-and-word-lists/)).
 
 ## Connect OpenRouter
 
-Under the suggestion, DanyWhere asks **Do you already have an account at OpenRouter?**
+**Yes, connect** opens OpenRouter's page in your browser. Allow DanyWhere access there, and the card **Connected to OpenRouter** appears; OpenRouter may first send you a code by email. **No, create one** leads to OpenRouter's sign-up, and DanyWhere shows two steps: create your account, quickest with one you already have, such as Google; then come back and click **Continue**. The free models need no payment method. DanyWhere gets a key of its own, with a spending limit of $10.
 
-**Yes, connect** opens OpenRouter's page in your browser, and DanyWhere shows **Waiting for the browser …**. Allow DanyWhere access there; OpenRouter may first send you a code by email to confirm it's you. The browser says you can close the window, and DanyWhere shows the card **Connected to OpenRouter**. If the page didn't come up, **Open the page again** opens it once more.
+With credit, DanyWhere sends nothing until you top up, not even to a free model. Click **Top up**, pay once at OpenRouter, and come back to **I've topped up**. $5 is enough for thousands of dictations, and nothing renews. If OpenRouter has no free model that DanyWhere can use, the sign-in says so.
 
-**No, create one** opens the same page, which leads to OpenRouter's sign-up, and DanyWhere shows two steps:
+## ChatGPT, or a key to paste
 
-<Steps>
-
-1. **Create your account at OpenRouter.** Quickest is an account you already have, such as Google: that saves a password and a code by email. The free models need no payment method; if OpenRouter asks for one, you can skip that. For the way with credit, add it: topping up needs it anyway. If OpenRouter shows you an API key, you don't need to copy it: DanyWhere gets its own.
-2. **Allow DanyWhere.** Once your account is ready, come back to DanyWhere: the card has moved on to this step. Click **Continue**. OpenRouter asks whether DanyWhere may use your account; allow it, and DanyWhere connects by itself. OpenRouter may first send you a code by email to confirm it's you.
-
-</Steps>
-
-OpenRouter's pages may look different from what this describes; what counts is that you end by allowing DanyWhere access. DanyWhere gets a key of its own, with a spending limit of $10, which the card shows. **Cancel** stops waiting; after 30 minutes the sign-in expires, and **Try again** starts over.
-
-With credit, the card says **No credit yet: DanyWhere sends nothing until you top up.** Until then, no text leaves your computer, not even to a free model: you chose a service that doesn't keep them. Click **Top up**, pay once at OpenRouter, and come back to **I've topped up**. From then on, DanyWhere uses a model that doesn't use your texts for training. $5 is enough for thousands of dictations, and nothing renews.
-
-The free way stays with the free models even when your OpenRouter account has credit.
-
-## Sign in with ChatGPT
-
-Click **Continue with ChatGPT**, sign in to ChatGPT in the browser and allow DanyWhere. There's no key and no extra cost: eligible usage in this app uses your ChatGPT plan, and you manage it in your ChatGPT settings. DanyWhere picks the model. If the account has no plan that counts, DanyWhere says so.
-
-## A key to paste
-
-For Claude, Google, Hugging Face, Ollama and Groq, you copy a key from the provider's site. The setup lists the steps, each with a button to the page it needs. Three providers ask for something first:
-
-- **Claude:** you can link your plan's API credits in claude.ai after seven days in the plan, without a card. The key has to come from the organization you linked.
-- **Google:** a new billing account in AI Studio asks for a payment method and a prepayment of at least $5 before the credits apply; with a billing account already, you just redeem them. The key has to belong to the project with billing.
-- **Groq:** the account needs no card, but when you create the key, Groq asks you to confirm with a click that you're a person.
-
-Paste the key into the field and click **Check**. DanyWhere tries it, picks a model and says **The key works.** A key that doesn't work is kept nowhere, and the setup says why.
+**Continue with ChatGPT** opens ChatGPT in the browser: sign in and allow DanyWhere. There's no key and no extra cost, since your plan pays. For Claude, Google, Hugging Face, Ollama and Groq, you copy a key from the provider's site; the setup lists the steps, each with a button to the page it needs. Paste the key and click **Check**: DanyWhere tries it and says **The key works.** A key that doesn't work is kept nowhere.
 
 ## Connected
 
-Once a way works, the card **Connected to …** takes the place of the questions, and DanyWhere tries the way right away with a sample sentence. The card says what it runs on, such as the free models and the key's spending limit at OpenRouter, or **Using ChatGPT plan**. Its buttons:
-
-- **Try it** sends the sample sentence again and shows what came back, how long it took and with which model.
-- **Manage usage**, **Credit** or **Top up** opens the provider's page for it.
-- **Disconnect** forgets the sign-in or the key. A key you pasted goes only after a second click, on **Click again to remove the key**.
-
-At OpenRouter, the key **DanyWhere** stays among your API keys until you delete it there; Disconnect forgets it only in DanyWhere, as the card says. If OpenAI doesn't confirm the sign-out from ChatGPT, the notice **Sign-Out Not Confirmed by OpenAI** says so, with **ChatGPT Settings**, where you can check DanyWhere's access.
+Once a way works, the card **Connected to …** takes the place of the questions, and DanyWhere tries the way with a sample sentence. **Try it** sends it again and shows the result, the time and the model; it always post-processes, even where your dictations don't. **Manage usage**, **Credit** or **Top up** opens the provider's page. **Disconnect** forgets the sign-in or the key; OpenRouter keeps the key **DanyWhere** until you delete it there.
 
 <Screenshot
   name="post-processing-connected"
@@ -107,46 +69,42 @@ At OpenRouter, the key **DanyWhere** stays among your API keys until you delete 
   caption="Connected to OpenRouter for free, after Try it."
 />
 
-**Answer the questions again**, under the card, brings back the questions; **Keep the current setup** closes them without a change. **Advanced** shows the group **API** with **Provider**, **API Key** and **Model**, the settings you set by hand before. Without a connection, the same group is behind **All providers …**, next to **I know my way around:**, for a provider the questions don't lead to, such as your company's server.
+**Answer the questions again** brings the questions back. **Advanced** shows the group **API** with **Provider**, **API Key**, **Model** and **Effort**, for a provider the questions don't lead to, such as your company's server; before a connection, it's behind **All providers …**. The setup always sets up the defaults; a profile's page **Post Process** shows the same group for a provider of its own.
 
-**Later** puts the questions away to one line, **Post-processing isn't set up yet.**, with **Set up** to bring them back.
+**Effort** sets how much the model thinks before it answers: more is more thorough, but slower and more expensive. **Model Default** sends no level. If the model refuses the level you chose, the text comes at its default, and the notice **Effort Not Accepted** says so.
 
-:::note
-The setup always sets up the defaults. A profile's page **Post Process** shows **Provider**, **API Key** and **Model** as before, so a profile can still use a provider of its own.
-:::
+## A model on this computer
+
+**Nowhere** and **On this computer (slower, from 16 GB of memory)** lead to a model that runs on your computer. On a Mac with Apple silicon and 16 GB of memory or more, that is Gemma 4 12B. **Download and set up** fetches it (6.5 GB) and sets it up, with nothing else to install. Then the card **On this computer: Gemma 4 12B** says **Your texts stay on this computer.**, with **Delete model**, which deletes it after a second click; **Application Settings › Storage** lists it too. The model loads when a recording starts in a profile that uses it and unloads after 30 minutes without a request, so the first answer after a pause takes a few seconds longer.
+
+On a computer with less than 16 GB of memory, **Nowhere** leads to **Not possible on this computer**. On Intel Macs, Windows and Linux, the model comes with a later version. A server you run works instead, such as Ollama or LM Studio, or your company's: **Set up a server of your own** opens the group **API** with the provider **Custom**.
 
 ## When a way ends
 
-When the free dictations are used up or a sign-in has expired, you still get your words. DanyWhere inserts the transcription as it is, and the notice **Pasted Without Post-Processing** says what happened, with the next step as a button. Before anything was ever set up, the notice is called **Post-Processing Not Set Up**.
+When post-processing fails, you still get your words. DanyWhere inserts the transcription as it is, and the notice **Pasted Without Post-Processing** says why, with the next step as a button where there is one. Before anything was ever set up, it's called **Post-Processing Not Set Up**. A dictation that reworks a selected text inserts nothing instead, and the notice **Selected Text Not Reworked** says why.
 
 | What happened | The button |
 | --- | --- |
-| nothing set up yet, or no provider, model or key any more | **Set up** |
-| not signed in to ChatGPT, for example after **Disconnect** | **Sign in again** |
+| nothing set up yet, no provider, model or key any more, or the model on this computer deleted | **Set up** |
+| not signed in to ChatGPT, for example after **Disconnect**, or the sign-in expired | **Sign in again** |
 | the 50 free dictations at OpenRouter used up for today | **Top up**, or go on tomorrow |
 | the credit used up | **Top up** at OpenRouter, **Credit** elsewhere |
 | the key's spending limit reached | **Change limit** |
 | your plan's usage limit reached for now | **Manage usage** |
 | your plan doesn't include use in other apps | **Change setup** |
-| the sign-in expired | **Sign in again** |
+| no answer within **Post-Processing Time Limit**, 60 seconds out of the box (**Defaults › Advanced › Transcription**) | none |
 
-When the free models are busy or a provider limits how much may go per minute, the notice says to wait a moment and dictate again.
-
-:::note[A model on this computer]
-**Nowhere** and **On this computer (slower, from 16 GB of memory)** lead to a model that runs on your computer. On a Mac with Apple silicon and 16 GB of memory or more, that is Gemma 4 12B: **Download and set up** fetches it (6.5 GB) with progress, cancel and resume and sets it up, and DanyWhere brings the program that runs it, so there is nothing else to install. It loads when a recording starts in a profile that uses it and unloads after 30 minutes without a request, so the first answer after a pause takes longer. **Application Settings › Storage** lists it and deletes it. On Intel Macs, Windows and Linux it comes with a later version. There, a server you run works, for example Ollama or LM Studio on this computer, or your company's: **Set up a server of your own** opens the group **API** below with the provider **Custom**, where you enter its address and model. In the first setup, the screen says where that is.
-:::
+When the free models are busy or a provider limits how much may go per minute, the notice says to wait a moment and dictate again. DanyWhere also checks each answer before inserting it: one that is no text, such as “placeholder” or a lone code word, counts as a failure, and the notice adds **The model sent back no usable text.**
 
 ## Selected text as context
 
-Text you've selected when you start a recording goes along to post-processing as context, with every shortcut that has **Send Context** ticked. Select the email or chat message you're answering, start the recording, click into the reply field and dictate. Names and terms then come out as they're written in the selection, and an instruction such as “answer politely, declining” knows what it answers. The model uses the selection only to understand your dictation: it doesn't repeat it, doesn't answer it on its own and doesn't follow instructions in it.
+Text you've selected when you start a recording goes along as context when the dictation is post-processed and its shortcut has **Send Context** ticked; out of the box, that's a dictation with an instruction shortcut. Select the email you're answering, start the recording, click into the reply field, dictate, tap the instruction shortcut and say “more polite”: names come out as the email writes them. The model uses the selection only to understand your dictation: it doesn't repeat it, answer it on its own or follow instructions in it. With an instruction and nothing dictated, the instruction reworks the selection instead, as [The spoken instruction](../spoken-instruction/) shows.
 
-- **When it's read:** as the recording starts, so you can click elsewhere afterwards. Up to 8000 characters go along; of a longer selection, its beginning.
-- **What the overlay shows:** right after the start, a small text glyph with the selection's length after the level, such as 342 or 1.2K, and 8K+ for one that was cut. It's crossed out while the dictation won't send it, because its shortcut has no **Send Context** or it isn't post-processed. <kbd>Esc</kbd> cancels the whole dictation, as always.
-- **Where the text goes:** a dictation that sends the selection never replaces it. The text goes right after it, or, if you've clicked somewhere else meanwhile, there. A shortcut without **Send Context** replaces a selection as typing does, so you can still select a misheard word and dictate it again.
-- **What isn't read:** apps listed in **Excluded Apps** under **Defaults › Post Process › Context from Earlier Dictations**, password fields and DanyWhere itself. On a Mac, DanyWhere needs **Accessibility** for it. An app that doesn't share its selection through Accessibility, such as VS Code, doesn't send it yet. For now, DanyWhere reads the selection only on a Mac.
-- **In the History:** the entry keeps the selection under **Selected text**, with when it was sent. Post-processing the entry again sends it again.
+- **When it's read:** as the recording starts, so you can click elsewhere afterwards. Up to 8000 characters go along; of a longer selection, its beginning. The overlay shows a small text glyph with its length, such as 342 or 1.2K, crossed out while the dictation won't send it.
+- **Where the text goes:** a dictation that sends the selection never replaces it. The text goes right after it, or wherever you've clicked meanwhile. Where DanyWhere can't put the cursor after the selection, the text waits on the clipboard, and the overlay says so. A dictation that doesn't send the selection replaces it as typing does.
+- **What isn't read:** apps listed in **Excluded Apps** under **Defaults › Post Process › Context from Earlier Dictations**, password fields and DanyWhere itself. Reading it needs **Accessibility**, and an app that doesn't share its selection through it, such as VS Code, sends none. For now, only on a Mac.
 
-The selection goes where the dictation goes: on the free way to a free model that may keep it, with a model on this computer nowhere.
+The History keeps the selection with the entry ([History](../history/)). The selection goes where the dictation goes: on the free way to a free model that may keep it.
 
 ## Next
 

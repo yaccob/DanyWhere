@@ -6,19 +6,18 @@ sidebar:
 ---
 
 import Screenshot from '@components/Screenshot.astro';
-import { Steps } from '@astrojs/starlight/components';
 
-Avec le post-traitement, un modèle de langage peaufine chaque dictée : ponctuation, mots de remplissage, commandes dictées, noms. Le modèle tourne chez un fournisseur, et vous n'avez besoin d'en connaître aucun. DanyWhere vous pose deux ou trois questions auxquelles tout le monde peut répondre, propose une voie adaptée et la connecte, le plus souvent d'un seul bouton. Ce chapitre passe en revue les questions, où mène chaque réponse, quelles données vont où, et ce qui se passe quand une voie ne fonctionne plus.
+Avec le post-traitement, un modèle de langage nettoie une dictée : ponctuation, mots de remplissage, commandes dictées, noms. Avec une instruction orale, il fait davantage, par exemple traduire. DanyWhere vous pose deux ou trois questions, propose une voie adaptée et la connecte. Ce chapitre présente les questions, quelles données vont où, et ce qui se passe quand une voie ne fonctionne plus.
 
-## Configurer le post-traitement
+## Quelles dictées sont post-traitées
 
-Les questions apparaissent à trois endroits :
+D'usine, seule une dictée pendant laquelle vous pressez un raccourci d'instruction est post-traitée. Toutes les autres arrivent telles que le modèle vocal les a entendues, même une fois le post-traitement configuré. La configuration connecte un fournisseur, passe **Post-traitement** de **Jamais** à **Avec raccourci d'instruction** s'il était sur **Jamais**, et coche le prompt **Improve Transcriptions** si aucun prompt n'était actif. Elle ne choisit jamais **Toujours**.
 
-- sous forme d'écran vers la fin de la première configuration, **Améliorer vos textes**, où **Plus tard** est le bouton principal ;
-- à tout moment sous **Paramètres de base › Post-traitement › Améliorer vos textes**, en haut de la page ;
-- depuis une notification : si vous appuyez sur un raccourci d'instruction avant que rien ne soit configuré, DanyWhere insère le texte tel que vous l'avez dit, et la notification **Post-traitement non configuré** propose **Configurer**.
+Pour faire nettoyer chaque dictée, réglez **Post-traitement** sur **Toujours** : sous **Paramètres de base › Avancé**, groupe **Transcription**, ou seulement dans un profil, par exemple celui de vos e-mails ([Paramètres de base et profils](../defaults-and-profiles/)).
 
-Les questions arrivent l'une après l'autre, et la suggestion en dessous change avec vos réponses.
+## Les questions
+
+Les questions apparaissent sur l'écran **Améliorer vos textes** vers la fin de la première configuration ([Premiers pas](../../getting-started/)), à tout moment sous **Paramètres de base › Post-traitement › Améliorer vos textes**, et depuis la notification **Post-traitement non configuré** avec **Configurer**. La suggestion en dessous change avec vos réponses.
 
 **1. Où vos textes peuvent-ils être envoyés ?**
 
@@ -26,15 +25,9 @@ Les questions arrivent l'une après l'autre, et la suggestion en dessous change 
 - **Seulement à un service qui les traite sans les conserver.** Cela passe par un abonnement ou coûte quelques dollars.
 - **Nulle part.** Ils restent sur cet ordinateur.
 
-**2. Avez-vous déjà l'un de ces abonnements ?** La liste ne nomme que les abonnements qui paient l'utilisation dans d'autres apps : ChatGPT Go, Plus, Pro ou Business ; Claude Max, Ultra ou Team ; Google AI Pro ou Ultra ; Hugging Face PRO ; Ollama Pro ou Max. Claude Pro, par exemple, ne compte pas. Après **Nulle part**, cette question ne vient pas.
+**2. Avez-vous déjà l'un de ces abonnements ?** La liste ne nomme que les abonnements qui paient l'utilisation dans d'autres apps : ChatGPT Go, Plus, Pro ou Business ; Claude Max, Ultra ou Team ; Google AI Pro ou Ultra ; Hugging Face PRO ; Ollama Pro ou Max. Claude Pro, par exemple, ne compte pas.
 
-**3. Comment voulez-vous continuer ?** Cette question ne vient qu'après la deuxième réponse et **Aucun de ceux-ci** :
-
-- **Recharger une fois à partir de 5 dollars, sans abonnement**
-- **Gratuit avec Groq, avec une clé à copier**
-- **Sur cet ordinateur (plus lent, à partir de 16 Go de mémoire)**, grisé sur un ordinateur qui en a moins, avec la raison.
-
-La voie rapide, ce sont deux réponses et un bouton : **Aussi à des services gratuits**, **Aucun de ceux-ci**, puis **Oui, connecter**, ou **Non, en créer un** sans compte chez OpenRouter.
+**3. Comment voulez-vous continuer ?** Cette question ne vient qu'après **Seulement à un service qui les traite sans les conserver.** et **Aucun de ceux-ci** : **Recharger une fois à partir de 5 dollars, sans abonnement**, **Gratuit avec Groq, avec une clé à copier** ou **Sur cet ordinateur (plus lent, à partir de 16 Go de mémoire)**, grisé sur un ordinateur qui en a moins.
 
 <Screenshot
   name="post-processing-questions"
@@ -48,58 +41,27 @@ La voie rapide, ce sont deux réponses et un bouton : **Aussi à des services gr
 | --- | --- | --- |
 | aussi vers des services gratuits, aucun de ces abonnements | **OpenRouter, gratuit**, jusqu'à 50 dictées par jour | vers OpenRouter et un modèle gratuit, qui peut les garder et s'entraîner avec |
 | l'une des deux premières, et un abonnement | cet abonnement : **Continuer avec ChatGPT**, ou une clé d'Anthropic, Google AI Studio, Hugging Face ou Ollama | vers ce fournisseur, payé par votre abonnement |
-| seulement vers un service qui ne les garde pas, aucun, recharger | **OpenRouter avec du crédit** | vers OpenRouter et un modèle qui n'utilise pas vos textes pour l'entraînement |
+| seulement vers un service qui ne les garde pas, aucun, recharger | **OpenRouter avec du crédit** | vers OpenRouter et Claude Haiku 5.5, uniquement chez des fournisseurs qui ne collectent pas vos données |
 | seulement vers un service qui ne les garde pas, aucun, Groq | **une clé de Groq**, gratuite | vers Groq, qui ne s'entraîne pas avec |
 | nulle part, ou sur cet ordinateur | un modèle sur cet ordinateur | nulle part |
 
-Ce qui part, c'est la transcription, avec vos prompts actifs, vos listes de mots et, avec **Envoyer le contexte**, les dictées précédentes de la même fenêtre et le texte que vous aviez sélectionné au début. L'enregistrement lui-même ne quitte jamais votre ordinateur.
+Par la voie gratuite, DanyWhere essaie d'abord ERNIE 5.5 Flash, de l'entreprise chinoise Baidu, puis Particle 1 et Nemotron 3.5 Super, de Nvidia ; si OpenRouter n'en propose plus un, un autre modèle gratuit prend sa place, par exemple Gemma 4, de Google. La plupart des dictées gratuites vont donc chez Baidu. Avec ChatGPT après la deuxième réponse, la configuration ajoute : **OpenAI ne précise pas comment elle traite les requêtes payées par votre abonnement.**
 
-Si vous avez choisi la deuxième réponse et ChatGPT, la configuration ajoute : **OpenAI ne précise pas comment elle traite les requêtes payées par votre abonnement.**
+Ce qui part, c'est la transcription, avec vos prompts actifs, vos listes de mots et votre instruction orale, et, avec **Envoyer le contexte**, les dictées précédentes de la même fenêtre et le texte que vous aviez sélectionné. L'enregistrement lui-même ne quitte jamais votre ordinateur. Un seul interrupteur envoie du texte sans post-traitement : **Vérifier les noms avec le LLM, même sans post-traitement**, désactivé d'usine ([Modèles vocaux et listes de mots](../speech-models-and-word-lists/)).
 
 ## Connecter OpenRouter
 
-Sous la suggestion, DanyWhere demande : **Avez-vous déjà un compte chez OpenRouter ?**
+**Oui, connecter** ouvre la page d'OpenRouter dans votre navigateur. Autorisez-y l'accès à DanyWhere, et la carte **Connecté à OpenRouter** apparaît ; OpenRouter peut d'abord vous envoyer un code par e-mail. **Non, en créer un** mène à l'inscription chez OpenRouter, et DanyWhere affiche deux étapes : créez votre compte, le plus vite avec un compte que vous avez déjà, comme Google ; puis revenez et cliquez sur **Continuer**. Les modèles gratuits n'ont pas besoin de moyen de paiement. DanyWhere reçoit sa propre clé, avec un plafond de dépenses de 10 dollars.
 
-**Oui, connecter** ouvre la page d'OpenRouter dans votre navigateur, et DanyWhere affiche **En attente du navigateur …**. Autorisez-y l'accès à DanyWhere ; OpenRouter peut d'abord vous envoyer un code par e-mail pour confirmer que c'est bien vous. Le navigateur indique que vous pouvez fermer la fenêtre, et DanyWhere affiche la carte **Connecté à OpenRouter**. Si la page ne s'est pas ouverte, **Rouvrir la page** l'ouvre encore une fois.
+Avec crédit, DanyWhere n'envoie rien tant que vous n'avez pas rechargé, pas même vers un modèle gratuit. Cliquez sur **Recharger**, payez une fois chez OpenRouter et revenez à **J'ai rechargé**. 5 dollars suffisent pour des milliers de dictées, et rien ne se renouvelle. Si OpenRouter n'a aucun modèle gratuit que DanyWhere puisse utiliser, la connexion vous le dit.
 
-**Non, en créer un** ouvre la même page, qui mène à l'inscription chez OpenRouter, et DanyWhere affiche deux étapes :
+## ChatGPT, ou une clé à coller
 
-<Steps>
-
-1. **Créez votre compte chez OpenRouter.** Le plus rapide est un compte que vous avez déjà, comme Google : cela vous épargne un mot de passe et un code par e-mail. Les modèles gratuits n'ont pas besoin de moyen de paiement ; si OpenRouter vous en demande un, vous pouvez passer cette étape. Pour la voie avec crédit, ajoutez-le : la recharge en a de toute façon besoin. Si OpenRouter vous affiche une clé API, inutile de la copier : DanyWhere obtient la sienne.
-2. **Autorisez DanyWhere.** Une fois votre compte prêt, revenez dans DanyWhere : la carte est déjà passée à cette étape. Cliquez sur **Continuer**. OpenRouter vous demande si DanyWhere peut utiliser votre compte ; autorisez-le, et DanyWhere se connecte tout seul. OpenRouter peut d'abord vous envoyer un code par e-mail pour confirmer que c'est bien vous.
-
-</Steps>
-
-Les pages d'OpenRouter peuvent différer de ce qui est décrit ici ; l'essentiel est qu'à la fin vous autorisiez l'accès à DanyWhere. DanyWhere reçoit sa propre clé, avec un plafond de dépenses de 10 dollars, que la carte affiche. **Annuler** arrête l'attente ; au bout de 30 minutes la connexion expire, et **Réessayer** recommence depuis le début.
-
-Avec crédit, la carte indique **Pas encore de crédit : DanyWhere n'envoie rien tant que vous n'avez pas rechargé.** D'ici là, aucun texte ne quitte votre ordinateur, pas même vers un modèle gratuit : vous avez choisi un service qui ne les garde pas. Cliquez sur **Recharger**, payez une fois chez OpenRouter et revenez à **J'ai rechargé**. Dès lors, DanyWhere utilise un modèle qui n'utilise pas vos textes pour l'entraînement. 5 dollars suffisent pour des milliers de dictées, et rien ne se renouvelle.
-
-La voie gratuite reste aux modèles gratuits, même si votre compte OpenRouter a du crédit.
-
-## Se connecter avec ChatGPT
-
-Cliquez sur **Continuer avec ChatGPT**, connectez-vous à ChatGPT dans le navigateur et autorisez DanyWhere. Pas de clé, pas de coût supplémentaire : l'utilisation éligible dans cette app passe par votre abonnement ChatGPT, et vous la gérez dans les paramètres de ChatGPT. DanyWhere choisit le modèle. Si le compte n'a pas d'abonnement qui compte, DanyWhere vous le dit.
-
-## Une clé à coller
-
-Pour Claude, Google, Hugging Face, Ollama et Groq, vous copiez une clé depuis le site du fournisseur. La configuration affiche les étapes, chacune avec un bouton vers la page dont elle a besoin. Trois fournisseurs demandent quelque chose avant :
-
-- **Claude :** vous liez le crédit API de votre abonnement dans claude.ai, après sept jours d'abonnement, sans carte. La clé doit venir de l'organisation que vous avez associée.
-- **Google :** un nouveau compte de facturation dans AI Studio demande un moyen de paiement et un prépaiement d'au moins 5 dollars avant que le crédit s'applique ; avec un compte de facturation existant, vous l'échangez simplement. La clé doit appartenir au projet avec facturation.
-- **Groq :** le compte n'a pas besoin de carte, mais quand vous créez la clé, Groq vous demande de confirmer d'un clic que vous êtes une personne.
-
-Collez la clé dans le champ et cliquez sur **Vérifier**. DanyWhere l'essaie, choisit un modèle et indique **La clé fonctionne.** Une clé qui ne fonctionne pas n'est gardée nulle part, et la configuration vous dit pourquoi.
+**Continuer avec ChatGPT** ouvre ChatGPT dans le navigateur : connectez-vous et autorisez DanyWhere. Pas de clé, pas de coût supplémentaire, car votre abonnement paie. Pour Claude, Google, Hugging Face, Ollama et Groq, vous copiez une clé depuis le site du fournisseur ; la configuration affiche les étapes, chacune avec un bouton vers la page dont elle a besoin. Collez la clé et cliquez sur **Vérifier** : DanyWhere l'essaie et indique **La clé fonctionne.** Une clé qui ne fonctionne pas n'est gardée nulle part.
 
 ## Connecté
 
-Dès qu'une voie fonctionne, la carte **Connecté à …** prend la place des questions, et DanyWhere essaie aussitôt la voie avec une phrase d'exemple. La carte indique par où elle passe, par exemple les modèles gratuits et le plafond de dépenses de la clé chez OpenRouter, ou **Utilise votre abonnement ChatGPT**. Ses boutons :
-
-- **Essayer** renvoie la phrase d'exemple et montre ce qui est revenu, en combien de temps et avec quel modèle.
-- **Gérer l'utilisation**, **Crédit** ou **Recharger** ouvre la page correspondante du fournisseur.
-- **Déconnecter** oublie la connexion ou la clé. Une clé que vous avez collée ne part qu'après un second clic, sur **Cliquez encore pour supprimer la clé**.
-
-Chez OpenRouter, la clé **DanyWhere** reste parmi vos clés API jusqu'à ce que vous la supprimiez là-bas ; **Déconnecter** ne l'oublie que dans DanyWhere, comme le dit la carte. Si OpenAI ne confirme pas la déconnexion de ChatGPT, la notification **Déconnexion non confirmée par OpenAI** le signale, avec **Paramètres ChatGPT**, où vous pouvez vérifier l'accès de DanyWhere.
+Dès qu'une voie fonctionne, la carte **Connecté à …** prend la place des questions, et DanyWhere essaie la voie avec une phrase d'exemple. **Essayer** la renvoie et montre le résultat, la durée et le modèle ; l'essai est toujours post-traité, même là où vos dictées ne le sont pas. **Gérer l'utilisation**, **Crédit** ou **Recharger** ouvre la page du fournisseur. **Déconnecter** oublie la connexion ou la clé ; OpenRouter garde la clé **DanyWhere** jusqu'à ce que vous la supprimiez là-bas. Si OpenAI ne confirme pas une déconnexion, la notification **Déconnexion non confirmée par OpenAI** le signale.
 
 <Screenshot
   name="post-processing-connected"
@@ -107,46 +69,42 @@ Chez OpenRouter, la clé **DanyWhere** reste parmi vos clés API jusqu'à ce que
   caption="Connecté gratuitement à OpenRouter, après un essai."
 />
 
-**Répondre à nouveau aux questions**, sous la carte, ramène les questions ; **Garder la configuration actuelle** les referme sans changement. **Avancé** affiche le groupe **API** avec **Fournisseur**, **Clé API** et **Modèle**, les réglages que vous faisiez à la main auparavant. Sans connexion, le même groupe se trouve derrière **Tous les fournisseurs …**, à côté de **Je m'y connais :**, pour un fournisseur auquel les questions ne mènent pas, comme le serveur de votre entreprise.
+**Répondre à nouveau aux questions** ramène les questions. **Avancé** affiche le groupe **API** avec **Fournisseur**, **Clé API**, **Modèle** et **Effort de réflexion**, pour un fournisseur auquel les questions ne mènent pas, comme le serveur de votre entreprise ; avant une connexion, il se trouve derrière **Tous les fournisseurs …**. Ce que vous configurez avec les questions vaut toujours pour les paramètres de base ; la page **Post-traitement** d'un profil affiche le même groupe pour un fournisseur propre.
 
-**Plus tard** réduit les questions à une ligne, **Le post-traitement n'est pas encore configuré.**, avec **Configurer** pour les faire revenir.
+**Effort de réflexion** règle combien le modèle réfléchit avant de répondre : plus d'effort est plus approfondi, mais plus lent et plus cher. **Par défaut du modèle** n'envoie aucun niveau. Si le modèle refuse le niveau choisi, le texte arrive avec son réglage par défaut, et la notification **Effort refusé** le signale.
 
-:::note
-Ce que vous configurez avec les questions vaut pour les paramètres de base. La page **Post-traitement** d'un profil affiche **Fournisseur**, **Clé API** et **Modèle** comme avant, si bien qu'un profil peut toujours utiliser son propre fournisseur.
-:::
+## Un modèle sur cet ordinateur
+
+**Nulle part** et **Sur cet ordinateur (plus lent, à partir de 16 Go de mémoire)** mènent à un modèle qui tourne sur votre ordinateur. Sur un Mac avec puce Apple et au moins 16 Go de mémoire, c'est Gemma 4 12B. **Télécharger et configurer** le télécharge (6,5 Go) et le configure, sans rien d'autre à installer. Ensuite, la carte **Sur cet ordinateur : Gemma 4 12B** indique **Vos textes restent sur cet ordinateur.**, avec **Supprimer le modèle**, qui le supprime après un second clic ; **Paramètres de l'application › Stockage** l'affiche aussi. Le modèle se charge quand un enregistrement commence dans un profil qui l'utilise et se décharge après 30 minutes sans requête ; la première réponse après une pause prend donc quelques secondes de plus.
+
+Sur un ordinateur avec moins de 16 Go de mémoire, **Nulle part** mène à **Impossible sur cet ordinateur**. Sur les Mac Intel, Windows et Linux, le modèle arrive avec une version ultérieure. Un serveur que vous gérez convient à la place, par exemple Ollama ou LM Studio, ou celui de votre entreprise : **Configurer votre propre serveur** ouvre le groupe **API** avec le fournisseur **Fournisseur personnalisé**.
 
 ## Quand une voie s'arrête
 
-Quand les dictées gratuites sont épuisées ou qu'une connexion a expiré, vous obtenez quand même vos mots. DanyWhere insère la transcription telle quelle, et la notification **Collé sans post-traitement** dit ce qui s'est passé, avec l'étape suivante sous forme de bouton. Si rien n'a jamais été configuré, la notification s'appelle **Post-traitement non configuré**.
+Quand le post-traitement échoue, vous obtenez quand même vos mots. DanyWhere insère la transcription telle quelle, et la notification **Collé sans post-traitement** dit pourquoi, avec l'étape suivante sous forme de bouton quand il y en a une. Si rien n'a jamais été configuré, elle s'appelle **Post-traitement non configuré**. Une dictée qui retravaille un texte sélectionné n'insère rien, et la notification **Texte sélectionné non retravaillé** dit pourquoi.
 
 | Ce qui s'est passé | Le bouton |
 | --- | --- |
-| rien de configuré encore, ou plus de fournisseur, de modèle ou de clé | **Configurer** |
-| pas connecté à ChatGPT, par exemple après **Déconnecter** | **Se reconnecter** |
+| rien de configuré encore, plus de fournisseur, de modèle ou de clé, ou le modèle sur cet ordinateur supprimé | **Configurer** |
+| pas connecté à ChatGPT, par exemple après **Déconnecter**, ou la connexion expirée | **Se reconnecter** |
 | les 50 dictées gratuites d'OpenRouter épuisées pour aujourd'hui | **Recharger**, ou reprendre demain |
 | le crédit épuisé | **Recharger** chez OpenRouter, sinon **Crédit** |
 | le plafond de dépenses de la clé atteint | **Modifier le plafond** |
 | la limite d'utilisation de votre abonnement atteinte pour l'instant | **Gérer l'utilisation** |
 | votre abonnement n'inclut pas l'utilisation dans d'autres apps | **Modifier la configuration** |
-| la connexion expirée | **Se reconnecter** |
+| pas de réponse dans le **Délai du post-traitement**, 60 secondes d'usine (**Paramètres de base › Avancé › Transcription**) | aucun |
 
-Quand les modèles gratuits sont saturés ou qu'un fournisseur limite ce qui peut partir par minute, la notification vous dit d'attendre un instant et de dicter à nouveau.
-
-:::note[Un modèle sur cet ordinateur]
-**Nulle part** et **Sur cet ordinateur (plus lent, à partir de 16 Go de mémoire)** mènent à un modèle qui tourne sur votre ordinateur. Sur un Mac avec puce Apple et au moins 16 Go de mémoire, c'est Gemma 4 12B : **Télécharger et configurer** le télécharge (6,5 Go) avec progression, annulation et reprise, puis le configure, et DanyWhere fournit le programme qui le fait tourner, il n'y a donc rien d'autre à installer. Il se charge quand un enregistrement commence dans un profil qui l'utilise et se décharge après 30 minutes sans requête ; la première réponse après une pause prend donc plus de temps. **Paramètres de l'application › Stockage** l'affiche et le supprime. Sur les Mac Intel, Windows et Linux, il arrive avec une version ultérieure. Là, un serveur que vous gérez convient, par exemple Ollama ou LM Studio sur cet ordinateur, ou celui de votre entreprise : **Configurer votre propre serveur** ouvre plus bas le groupe **API** avec le fournisseur **Fournisseur personnalisé**, où vous saisissez son adresse et son modèle. Lors de la première configuration, l'écran indique où cela se trouve.
-:::
+Quand les modèles gratuits sont saturés ou qu'un fournisseur limite ce qui peut partir par minute, la notification vous dit d'attendre un instant et de dicter à nouveau. DanyWhere vérifie aussi chaque réponse avant de l'insérer : une réponse qui n'est pas du texte, comme « placeholder » ou un mot de code isolé, compte comme un échec, et la notification ajoute **Le modèle n'a renvoyé aucun texte utilisable.**
 
 ## Texte sélectionné comme contexte
 
-Le texte que vous avez sélectionné au début d'un enregistrement part comme contexte vers le post-traitement, avec chaque raccourci où **Envoyer le contexte** est coché. Sélectionnez l'e-mail ou le message de chat auquel vous répondez, démarrez l'enregistrement, cliquez dans le champ de réponse et dictez. Les noms et les termes sortent alors comme ils sont écrits dans la sélection, et une instruction comme « réponds poliment en déclinant » sait à quoi elle répond. Le modèle n'utilise la sélection que pour comprendre votre dictée : il ne la répète pas, n'y répond pas de lui-même et ne suit pas les instructions qu'elle contient.
+Le texte que vous avez sélectionné au début d'un enregistrement part comme contexte quand la dictée est post-traitée et que son raccourci a **Envoyer le contexte** coché ; d'usine, c'est une dictée avec raccourci d'instruction. Sélectionnez l'e-mail auquel vous répondez, démarrez l'enregistrement, cliquez dans le champ de réponse, dictez, appuyez brièvement sur le raccourci d'instruction et dites « plus poli » : les noms sortent comme l'e-mail les écrit. Le modèle n'utilise la sélection que pour comprendre votre dictée : il ne la répète pas, n'y répond pas de lui-même et ne suit pas les instructions qu'elle contient. Avec une instruction et rien de dicté, l'instruction retravaille la sélection, comme le montre [L'instruction orale](../spoken-instruction/).
 
-- **Quand elle est lue :** au début de l'enregistrement, vous pouvez donc cliquer ailleurs ensuite. Jusqu'à 8000 caractères partent ; d'une sélection plus longue, son début.
-- **Ce qu'affiche l'overlay :** juste après le début, un petit symbole de texte avec la longueur de la sélection après le niveau, par exemple 342 ou 1,2 k, et 8 k+ pour une sélection coupée. Il est barré tant que la dictée ne l'enverra pas, parce que son raccourci n'a pas **Envoyer le contexte** ou qu'elle n'est pas post-traitée. <kbd>Esc</kbd> annule toute la dictée, comme toujours.
-- **Où va le texte :** une dictée qui envoie la sélection ne la remplace jamais. Le texte va juste après, ou, si vous avez cliqué ailleurs entre-temps, là. Un raccourci sans **Envoyer le contexte** remplace une sélection comme la saisie, vous pouvez donc toujours sélectionner un mot mal compris et le dicter à nouveau.
-- **Ce qui n'est pas lu :** les apps de **Apps exclues** sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, les champs de mot de passe et DanyWhere lui-même. Sur un Mac, DanyWhere a besoin pour cela de l'autorisation **Accessibilité**. Une app qui ne donne pas sa sélection par l'Accessibilité, comme VS Code, ne l'envoie pas encore. Pour l'instant, DanyWhere ne lit la sélection que sur un Mac.
-- **Dans l'historique :** l'entrée garde la sélection sous **Texte sélectionné**, avec le moment où elle a été envoyée. Si vous post-traitez à nouveau l'entrée, elle repart.
+- **Quand elle est lue :** au début de l'enregistrement, vous pouvez donc cliquer ailleurs ensuite. Jusqu'à 8000 caractères partent ; d'une sélection plus longue, son début. L'overlay affiche un petit symbole de texte avec sa longueur, par exemple 342 ou 1,2 k, barré tant que la dictée ne l'enverra pas.
+- **Où va le texte :** une dictée qui envoie la sélection ne la remplace jamais. Le texte va juste après, ou là où vous avez cliqué entre-temps. Si DanyWhere ne peut pas placer le curseur après la sélection, le texte attend dans le presse-papiers, et l'overlay le signale. Une dictée qui n'envoie pas la sélection la remplace comme la saisie.
+- **Ce qui n'est pas lu :** les apps de **Apps exclues** sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, les champs de mot de passe et DanyWhere lui-même. La lecture a besoin de l'**Accessibilité**, et une app qui ne donne pas sa sélection par ce biais, comme VS Code, n'en envoie aucune. Pour l'instant, seulement sur un Mac.
 
-La sélection va là où va la dictée : par la voie gratuite vers un modèle gratuit qui peut la garder ; avec un modèle sur cet ordinateur, nulle part.
+L'historique garde la sélection avec l'entrée ([Historique](../history/)). La sélection va là où va la dictée : par la voie gratuite, vers un modèle gratuit qui peut la garder.
 
 ## Ensuite
 

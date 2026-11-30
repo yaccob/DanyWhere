@@ -3,7 +3,7 @@ title: "Lo que hace DanyWhere"
 description: "Todo lo que hace DanyWhere de un vistazo, desde terminar cada dictado como lo necesitas hasta un historial que conserva cada versión."
 ---
 
-Esta página resume lo que hace DanyWhere. Donde un capítulo explica una parte a fondo, la sección enlaza con él.
+Esta página resume lo que hace DanyWhere. Donde un capítulo explica una parte a fondo, la sección enlaza con él. Para instalar DanyWhere y configurarlo, empieza por [Primeros pasos](../getting-started/).
 
 ## Terminar un dictado
 
@@ -22,7 +22,7 @@ Esta página resume lo que hace DanyWhere. Donde un capítulo explica una parte 
 - **Tocar o mantener.** Toca el atajo de instrucción y termina con cualquier atajo de fin, o mantenlo mientras hablas y suéltalo.
 - **Sin esperas.** El texto se transcribe mientras todavía dices la instrucción.
 - **Una instrucción sin texto** escribe algo desde cero, como una respuesta amable.
-- **Reelaborar un texto seleccionado.** Selecciona un texto y di solo una instrucción, como «tradúcelo al inglés»: el resultado sustituye la selección. Por ahora, solo en un Mac.
+- **Reelaborar un texto seleccionado.** Selecciona un texto y di solo una instrucción, como «tradúcelo al inglés»: el resultado sustituye la selección. Por ahora, solo en un Mac con Accesibilidad y solo en las apps que comparten su selección a través de ella; VS Code todavía no lo hace.
 - **El texto sigue siendo texto.** Solo lo que dices después de la tecla cuenta como instrucción, y los dictados posteriores reciben el resultado como contexto, nunca la instrucción.
 - **Guardada en el historial** con su audio: **Re-transcribir** vuelve a escuchar las dos partes, y la varita mágica trabaja con o sin la instrucción.
 
@@ -40,23 +40,30 @@ Esta página resume lo que hace DanyWhere. Donde un capítulo explica una parte 
 
 ## Posprocesamiento
 
-- **Se configura con dos o tres preguntas.** ¿Adónde pueden ir tus textos, y tienes ya una suscripción que incluye el uso en otras apps? Con tus respuestas, DanyWhere propone un camino, como los modelos gratuitos de OpenRouter o tu suscripción a ChatGPT, y lo conecta, casi siempre con un botón. Una frase de ejemplo muestra enseguida lo que el modelo hace con un dictado.
+- **Se configura con dos o tres preguntas.** ¿Adónde pueden ir tus textos, y tienes ya una suscripción que incluye el uso en otras apps? Con tus respuestas, DanyWhere propone un camino, como los modelos gratuitos de OpenRouter o tu suscripción a ChatGPT, y lo conecta, casi siempre con un botón. Si no tienes cuenta en OpenRouter, responde **No, crear una**, y DanyWhere te guía en dos pasos por el registro. Una frase de ejemplo muestra enseguida lo que el modelo hace con un dictado.
 - **Nunca, con atajo de instrucción o siempre.** Cada perfil dice cuándo se posprocesan sus dictados: nunca, así nada sale de tu equipo; solo tras un atajo de instrucción, como en una instalación nueva; o siempre.
 - **Un modelo de lenguaje trabaja tu texto en lugar de contestarlo.** El propio DanyWhere le dice al modelo que recibe una transcripción que trabajar, no una pregunta, y que el idioma se mantiene. También le pide que corrija las palabras mal entendidas cuando el contexto deja claro qué se dijo. Tu prompt solo dice qué hacer con el texto. **Esfuerzo de razonamiento**, junto al modelo, define cuánto piensa el modelo.
 - **Varios prompts de una vez.** Los prompts forman una sola biblioteca para todos los perfiles. Cada perfil activa los que usa y los ordena. Van al modelo en una sola petición y se aplican uno tras otro.
 - **Tus listas de palabras como términos conocidos.** El posprocesamiento recibe las listas de palabras vigentes, así que escribe un nombre mal entendido tal como está en la lista, con cualquier modelo de voz.
-- **Dictados anteriores como contexto.** Con **Enviar contexto**, un atajo de fin, de mantener o de instrucción envía también tus dictados anteriores de la misma ventana, para que el modelo sepa de qué va la conversación.
-- **El texto seleccionado como contexto.** El texto que tienes seleccionado al empezar una grabación también va con **Enviar contexto**: selecciona el mensaje al que respondes y dicta la respuesta. La superposición muestra su longitud, tachada mientras no vaya, y el texto va detrás de la selección en lugar de sustituirla. Por ahora solo funciona en un Mac, donde necesita Accesibilidad.
-- **En este equipo o en la nube, y ves dónde.** Junto al proveedor, la configuración indica si el posprocesamiento se queda en este equipo o va a la nube. Con un modelo que se sirve en este equipo, por ejemplo con Ollama o LM Studio, DanyWhere lo carga en cuanto empiezas a hablar, para que su arranque en frío no alargue la espera.
+- **Dictados anteriores como contexto.** Con **Enviar contexto**, un atajo de fin, de mantener o de instrucción envía también tus dictados anteriores de la misma ventana, para que el modelo sepa de qué va la conversación. Funciona en macOS y Windows, no en Linux ni en las apps cuyas ventanas solo llevan el nombre de la app, como Signal y WhatsApp.
+- **El texto seleccionado como contexto.** El texto que tienes seleccionado al empezar una grabación también va con **Enviar contexto**: selecciona el mensaje al que respondes y dicta la respuesta. La superposición muestra su longitud, tachada mientras no vaya, y el texto va detrás de la selección en lugar de sustituirla. Por ahora solo funciona en un Mac con Accesibilidad y solo en las apps que comparten su selección a través de ella; VS Code todavía no lo hace. Los campos de contraseña y las **Apps excluidas** nunca se leen.
+- **Un modelo de lenguaje en este equipo.** En un Mac con Apple silicon y al menos 16 GB de memoria, la configuración ofrece Gemma 4 12B. **Descargar y configurar** lo descarga una vez, y DanyWhere lo ejecuta por sí mismo, así que tus textos nunca salen del equipo. Libera la memoria tras 30 minutos sin peticiones, y **Configuración de la aplicación › Almacenamiento** lo elimina.
+- **En este equipo o en la nube, y ves dónde.** Junto al proveedor, la configuración indica si el posprocesamiento se queda en este equipo o va a la nube. Con un modelo en este equipo, el propio de DanyWhere o uno que sirven Ollama o LM Studio, DanyWhere lo carga en cuanto empiezas a hablar, para que su arranque en frío no alargue la espera.
+- **Avisos que dicen por qué.** Si el posprocesamiento no termina, tu dictado entra tal como se transcribió, un texto seleccionado se queda como estaba, y un aviso como **Pegado sin post proceso** indica el motivo, por ejemplo un saldo agotado o una sesión caducada. Una respuesta que no es texto, como un simple marcador de posición, también cuenta como fallida, así que nunca ocupa el lugar de tu dictado ni de un texto seleccionado.
 
 [Configurar el posprocesamiento](../how-it-works/post-processing/) recorre las preguntas.
 
 ## Historial
 
 - **Cada cambio se guarda como una versión.** Cada entrada es una pila de versiones con su resultado arriba. El posprocesamiento, tus propias ediciones y una nueva transcripción añaden una versión encima y no borran nada. Además, puedes mover y eliminar versiones.
-- **Editar y posprocesar más tarde.** Haz clic en el texto para editarlo. La varita mágica posprocesa la versión que ves, con los prompts del perfil o con un solo prompt cualquiera, también mucho después del dictado. Cada entrada nombra el modelo de voz que la transcribió.
-- **Busca en todo el historial,** con todas las versiones, distinguiendo mayúsculas y minúsculas, solo palabras completas o con expresiones regulares, y filtra por app, título de ventana o nombre de archivo.
+- **Editar y posprocesar más tarde.** Haz clic en el texto para editarlo. La varita mágica posprocesa la versión que ves, con los prompts del perfil o con un solo prompt cualquiera, también mucho después del dictado. En su menú, **Con una instrucción…** añade a los prompts del perfil una instrucción propia, escrita o dictada. Cada entrada nombra el modelo de voz que la transcribió.
+- **Cómo se hizo esta versión.** Bajo una versión posprocesada, una línea nombra sus prompts, la instrucción y el texto seleccionado con los que se hizo, además del perfil, el proveedor y el modelo. **Mostrar lo que se envió** muestra los propios textos.
+- **El texto seleccionado se queda con su dictado.** Si una selección se envió como contexto, la entrada la guarda, y la varita mágica y **Re-transcribir** la vuelven a enviar.
+- **Transcribir un archivo.** Elige **Transcribir archivo** en el historial o suelta un archivo de audio o de vídeo sobre la ventana de DanyWhere. Su transcripción aparece en el historial.
+- **Busca en todo el historial,** con todas las versiones, distinguiendo mayúsculas y minúsculas, solo palabras completas o con expresiones regulares, y filtra por app y título de ventana (en macOS y Windows) o por nombre de archivo.
 - **Un historial largo que ocupa poco.** Las grabaciones se guardan comprimidas, unas 12 veces más pequeñas que el audio sin comprimir. Un límite de almacenamiento, de fábrica 500 MB o unas 54 horas de dictado, decide cuántas grabaciones se conservan. Cuando se van las grabaciones antiguas, sus transcripciones se quedan, y una estrella conserva una grabación para siempre.
+
+[El historial](../how-it-works/history/) explica las entradas, las versiones y la varita mágica.
 
 ## Insertar y copiar
 
@@ -67,22 +74,30 @@ Esta página resume lo que hace DanyWhere. Donde un capítulo explica una parte 
 ## Sin Accesibilidad en un Mac
 
 - **DanyWhere funciona donde este permiso está bloqueado,** como en muchos Mac de empresa. Elige **Continuar sin accesibilidad** durante la configuración inicial. Con la fuente de entrada de DanyWhere añadida, los atajos de fin insertan el texto al momento. Sin ella, un dictado espera en DanyWhere hasta que lo insertes con <kbd>⌃⇧V</kbd>.
+- **Un reinicio para las apps que ya estaban abiertas.** Una app que ya estaba abierta antes de que la fuente de entrada de DanyWhere pudiera llegar a ella solo acepta texto de esa fuente tras reiniciarse. DanyWhere lo indica con **Listo – reinicia la app** y nombra la app; esta vez, <kbd>⌃⇧V</kbd> inserta el texto.
 - **Sin el permiso, DanyWhere no puede pulsar teclas.** Una instalación nueva omite los dos atajos de fin que pulsan una tecla, y tú mismo pulsas Intro.
-- **Títulos de ventana de las propias apps.** DanyWhere pregunta el título de su ventana en primer plano a cada app que puede dárselo, como los navegadores, Terminal, Mail, Notas, TextEdit y Microsoft Office, en cuanto se lo permites para esa app. El contexto de los dictados anteriores y el filtro por ventana del historial necesitan el título.
+- **Títulos de ventana de las propias apps.** DanyWhere pregunta el título de su ventana en primer plano a cada app que puede dárselo, como los navegadores, Terminal, Mail, Notas, TextEdit y Microsoft Office. macOS te pregunta una vez por cada app si DanyWhere puede hacerlo, justo después de tu primer dictado en ella. El contexto de los dictados anteriores y el filtro por ventana del historial necesitan el título.
 - **Los atajos con la tecla fn** no están disponibles sin el permiso.
 
 ## Modelos de voz y listas de palabras
 
-- **Reconocimiento de voz en tu propio equipo,** con una pequeña selección de modelos lo bastante rápidos para dictar en un portátil: Parakeet Ultra (25 idiomas europeos), Whisper large-v3-turbo (100 idiomas), Canary 1B v2 (traduce al inglés), Parakeet unified EN 0.6B (inglés, con vista previa en vivo), Whisper small y Canary 180M flash.
+- **Reconocimiento de voz en tu propio equipo,** con una pequeña selección de modelos lo bastante rápidos para dictar en un portátil: Parakeet Ultra (25 idiomas europeos), Whisper Large v3 Turbo (100 idiomas), Canary 1B v2 (traduce al inglés), Parakeet Unified English 0.6B (inglés, con vista previa en vivo), Whisper Small y Canary 180M Flash.
 - **Un modelo para tus idiomas desde el principio.** La configuración inicial recomienda uno para los idiomas que hablas y lo deja seleccionado; un clic lo descarga mientras concedes los permisos. Cada archivo se comprueba con su suma de verificación.
 - **Listas de palabras por tema.** La **Lista de palabras** de la configuración básica se aplica en todos los perfiles, y un perfil puede añadir sus propias **Palabras adicionales**. De las listas adicionales con nombre, por ejemplo una por proyecto, activas una cada vez en la configuración, en la bandeja o con <kbd>⌃⇧L</kbd> (<kbd>Alt+Mayús+L</kbd> en Windows y Linux). Los modelos Whisper usan las listas de palabras mientras reconocen el habla.
 - **Nombres comprobados por el modelo de lenguaje.** Canary y Parakeet no usan las listas de palabras por sí mismos. Con **Comprobar nombres con el LLM, también sin post proceso**, DanyWhere pregunta a tu proveedor de posprocesamiento si una palabra que se parece a una entrada de la lista se refiere a ella, y solo sustituye lo que el proveedor confirma.
+- **Fuera las muletillas.** **Eliminar muletillas**, activado en una instalación nueva, quita de la transcripción titubeos como «ehm» y «hmm».
+
+[Modelos de voz y listas de palabras](../how-it-works/speech-models-and-word-lists/) explica los modelos, sus idiomas y las listas de palabras.
 
 ## Más
 
-- **Un sonido cuando todo está listo,** posprocesamiento incluido, para que sepas cuándo volver a mirar. Los cuatro sonidos son cada vez más agudos: al empezar, al pasar a la instrucción, al parar y cuando todo está listo.
+- **Un sonido para cada paso,** activado en una instalación nueva. Cuatro sonidos son cada vez más agudos: al empezar, al pasar a la instrucción, al parar y cuando todo está listo, posprocesamiento incluido, para que sepas cuándo volver a mirar. Cancelar suena más grave que todos ellos.
+- **Cancelar un dictado** con <kbd>Esc</kbd> en un Mac y en Windows, con ✕ en el overlay o con **Cancelar** en la bandeja.
 - **Combinaciones de teclas tal como las escribe tu sistema,** <kbd>⌃⇧ Espacio</kbd> en un Mac y <kbd>Ctrl+Mayús+Espacio</kbd> en Windows. En una combinación con una tecla principal, las teclas modificadoras izquierda y derecha cuentan igual.
+- **La interfaz en 28 idiomas,** el árabe y el hebreo de derecha a izquierda.
 - **Las novedades tras una actualización,** en inglés o en alemán.
 - **Este manual,** en la app, en **Manual**, y en la web, en inglés, alemán, español y francés.
+- **Avisos de licencia** de DanyWhere y del software que incluye, en **Acerca de › Licencias de código abierto**, con **Ver licencias**.
+- **Ayuda cuando algo no funciona.** [Los atajos dejan de funcionar en un Mac](../troubleshooting/secure-input/) explica Secure Input, que puede silenciar los atajos, y cómo te avisa DanyWhere. [Configurar DanyWhere en Linux](../troubleshooting/linux/) prepara Linux para DanyWhere.
 
 Debajo de todo esto está lo básico del dictado: atajos globales que mantienes pulsados o tocas, detección de actividad de voz, la elección del micrófono y la inserción en cualquier app en los tres sistemas. Para ver cómo pasa un dictado por todo ello, lee [Un dictado de principio a fin](../how-it-works/dictation-from-start-to-end/).

@@ -1,0 +1,81 @@
+---
+title: Speech models and word lists
+description: Choose the speech model that hears your languages best, set up your languages, and teach DanyWhere the names and terms it should get right.
+sidebar:
+  order: 6
+---
+
+Every dictation starts with a speech model turning your voice into text. It decides how many words come out right, how long you wait, and which languages DanyWhere understands. Word lists add what no model knows by itself: the names of your colleagues, your product, your tools. This chapter helps you choose a model, set up your languages and keep word lists.
+
+## Six speech models, all on your computer
+
+Speech recognition runs on your own computer. The recording doesn't leave it, and transcribing needs no internet connection. DanyWhere offers six speech models, chosen to be fast enough for dictation on a laptop:
+
+| Speech model | Languages | Size | Good to know |
+| --- | --- | --- | --- |
+| **Parakeet Ultra** | 25 European, Russian and Ukrainian among them | 706 MB | Few mistakes, and fast. Tells your languages apart by itself. |
+| **Whisper Large v3 Turbo** | about 100 | 845 MB | Chinese, Japanese, Arabic and many more. Uses your word lists. The slowest of the six. |
+| **Canary 1B v2** | the same 25 | 1.1 GB | Few mistakes. Translates into English. |
+| **Parakeet Unified English 0.6B** | English | 697 MB | Shows your words while you talk. |
+| **Whisper Small** | about 100 | 257 MB | A small download. Translates into English and uses your word lists, but makes more mistakes. |
+| **Canary 180M Flash** | English, German, Spanish, French | 208 MB | The smallest and fastest, also on older computers. Translates into English. |
+
+On the page **Models**, icons next to a model's name mark **Live preview**, **Translates** and **Word lists**. For each of your languages, a letter from A to F says how many words the model got wrong in test recordings, and bars show its speed, measured on a test laptop. **How models are graded** explains both.
+
+## The first model, chosen during setup
+
+The setup asks for the languages you dictate in first. Then **Download a speech model** suggests up to three models for them, based on measurements: **Recommended**, the best balance of speed and accuracy, already selected, and where they exist, **Faster** and **More accurate**. **Show all 6 models** opens the full list. Nothing downloads until you click the button, which names what it fetches, for example **Download recommended (706 MB)**.
+
+It downloads while you grant the permissions. Then DanyWhere checks the file against a checksum it knows in advance (**Checking the download…**); a file that doesn't match is deleted, never used. If a download breaks off, **Retry download** picks up where it stopped.
+
+## Add, switch and delete models
+
+Later, you find every model under **Defaults › Models**: the ones you've downloaded under **On this computer**, the one in use first and marked; the others under **For your languages**, or under **Missing a language** when they don't hear all of yours.
+
+- To switch, click a downloaded model. The row shows **Loading…** until it's ready.
+- To add one, click a model you haven't downloaded (**Download and use**). It downloads and then takes over.
+- To delete one, point at its row and click the bin on the right. DanyWhere asks first and says how much space it frees. Delete the one in use, and nothing is transcribed until you pick another.
+
+The tray menu lists your downloaded models under **Model**, for a quick switch.
+
+A profile can have its own model: choose **Parakeet Unified English 0.6B** under **Profile Settings › Chat › Models**, for example, to watch your English chat messages appear while you speak. [Defaults and profiles](../defaults-and-profiles/) shows how profiles work.
+
+## Your languages
+
+The languages you picked during setup are under **Defaults › General › Languages › Preferred Languages**, which **Change languages** on the page **Models** opens. Models are recommended and graded by them.
+
+Below them, a group named after your model, such as **Parakeet Ultra Settings**, holds **Language**. On **Auto**, the factory setting, DanyWhere finds out which language you speak in each dictation. **Parakeet Ultra** and the Whisper models tell languages apart by themselves. The Canary models can't, so DanyWhere downloads a small language detector along with them, which chooses among your languages. If you always speak the same language, choosing it instead of Auto can improve accuracy. The tray menu offers the same choice under **Language**.
+
+If the model can translate, the same group has **Translate to English**, off out of the box. Of the six, **Canary 1B v2**, **Canary 180M Flash** and **Whisper Small** can: you speak German and get English text, translated on your computer.
+
+:::tip[Into other languages]
+For any other language, tap an instruction shortcut and say “translate this into Polish”. [The spoken instruction](../spoken-instruction/) shows how.
+:::
+
+**Remove Filler Words**, under **Defaults › Advanced › Transcription**, is on out of the box and takes hesitations such as “uh”, “um” and “hmm” out of the text.
+
+If you speak Mandarin or Cantonese, **Chinese Script** appears under **Languages**: **As Transcribed**, **Simplified**, **Traditional (Taiwan)** or **Traditional (Hong Kong)**. The setup asks which characters you want as soon as you pick Chinese.
+
+## Word lists
+
+Names and technical terms are where speech models go wrong most: “DanyWhere” comes out as “Danny where”, “Kubernetes” as “Cooper Netties”. A word list tells DanyWhere how you write them. You find the lists under **Defaults › Advanced › Word Lists**:
+
+- **Word List** holds the words for every dictation in every profile. Type a word and click **Add**.
+- **Additional Words**, inside a profile only, holds words just that profile adds, such as the commands you dictate into your terminal.
+- **Additional Lists** are named lists you switch on one at a time, say one per project. Click **New List**, name it, click **Create List** and add its words.
+
+Once you have a list, **Active Additional List** says which one is on; **None** switches them off. The tray menu offers the same under **Word List**, and the shortcut **Switch Word List** steps through them: <kbd>⌃⇧L</kbd> (Control, Shift, L) on a Mac, <kbd>Alt+Shift+L</kbd> on Windows and Linux. After the last list, none is on, and the overlay shows for a moment which list you switched to.
+
+The model gets the active additional list first, then the additional words, then the word list. Whisper has room for only so many words, so with long lists, the one you switched on for the topic at hand wins.
+
+### Which models use them
+
+Only the Whisper models use the word lists while they recognize speech. A line under the heading **Word Lists** says what the model in use does with them, and for any other model offers **Switch to Whisper Large v3 Turbo**, which transcribes noticeably slower.
+
+With every model, post-processing gets your word lists as known terms, so the language model writes a misheard name the way it's listed. [Setting up post-processing](../post-processing/) shows how to connect one.
+
+Without post-processing, Parakeet and Canary have one more way: **Check Names with the LLM, Also Without Post-Processing**, off out of the box. When a dictation has a word that resembles an entry on your lists, DanyWhere sends the dictation's text and those words to your post-processing provider, which says whether you meant the listed term. Only what it confirms is replaced; a dictation without such a word sends nothing. The check needs a provider with a model, other than Apple Intelligence, and doesn't run while **Post Processing** is set to **Never**.
+
+## Next
+
+Word lists do the most together with post-processing. [Setting up post-processing](../post-processing/) shows how a few questions find a language model for you and connect it.

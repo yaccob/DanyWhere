@@ -1,0 +1,79 @@
+---
+title: History
+description: Find every dictation again, see how each version came about, and correct it, post-process it or transcribe it once more.
+sidebar:
+  order: 7
+---
+
+Every dictation lands in the **History**, even when inserting it went wrong. There you find this morning's text again, see which prompt shaped it, correct a misheard name or have it turned into English. Nothing is thrown away: each change becomes a new version on top. This chapter shows what an entry keeps and what you can do with it.
+
+## What an entry keeps
+
+Open **History** in the sidebar. The newest entry is at the top, and each one shows:
+
+- **The date.** Point at it to see the speech model: **Transcribed with …**.
+- **The app and the window** you dictated into, such as Mail and your email's subject. A click on this line shows only the dictations from that window; **Show all** brings back the rest.
+- **The text** and **the recording,** with a player.
+- **Spoken instruction:** with its own audio, if you used an instruction shortcut ([The spoken instruction](../spoken-instruction/)).
+- **Selected text in …** if your selection went along as context, with **Sent on …** or **Not sent yet**.
+- **Earlier dictations as context:** if earlier dictations from the same window went along; a click lists them. **Sent as context** marks an entry that went along with a later one.
+
+Apps and windows are known on a Mac and on Windows, not yet on Linux. Apps whose windows carry only their name, such as Signal and WhatsApp, show just the app, and that line can't be clicked. Apps under **Excluded Apps** in **Defaults › Post Process › Context from Earlier Dictations**, out of the box the common password managers, show none. On a Mac without Accessibility, only the apps you allow under **Window Titles** there give their window's title.
+
+## Versions, one on top of the other
+
+An entry is a stack of versions. At the bottom is the transcription. At the top is the entry's result: what **Paste Last Transcript** inserts and what later dictations get as context. Post-processing, saving your edit as a new version and transcribing again each put a version on top. A post-processed dictation starts with two.
+
+With more than one version, a line such as **2 versions** appears under the text. Click it to see a chip per version, from bottom to top: **Transcription**, a wand for post-processing, a pencil for your edits, a speech bubble for an instruction. Point at a chip to see who made it, when and how. Click one to show that version: it's then the current version, the one the copy button, the wand and editing work on.
+
+**Move to the Top** makes a lower version the entry's result. The menu next to the chips moves the current version up or down or deletes it, **Delete the Current Version**, and you can drag a chip elsewhere. Nothing asks first, and any version can go, the transcription too, as long as one is left.
+
+## Correct the text
+
+Click into the text to edit the version you see. **Save** changes that version itself and is offered only for the top one. **Save as New Version** keeps it and puts your text on top. The highlighted button is what <kbd>⌘↩</kbd> does on a Mac, <kbd>Ctrl+Enter</kbd> on Windows and Linux: **Save** when the top is already your own edit, so small fixes don't pile up, otherwise **Save as New Version**, so the model's text stays. <kbd>Esc</kbd> or **Cancel** leaves the text as it was.
+
+## The wand: post-process once more
+
+The wand sends the version you see to the language model, with the prompts marked **Active** in the profile under **In Use** and the dictation's spoken instruction, if it had one. The result goes on top; an unchanged text adds none, and a notice says so. A grey wand says why in its tooltip: **Post Processing** is set to **Never**, or no provider, model or prompt is chosen yet.
+
+The arrow next to the wand opens a menu:
+
+- **With an Instruction …** opens a field for an instruction of your own. Type it, or click the microphone and say it; that dictation goes into the field and nowhere else. **Post-Process** runs it with the active prompts, as a spoken instruction would.
+- **Without the spoken instruction** leaves out the instruction you spoke. It's offered only where there was one.
+- Under **Post-process with**, every prompt is listed, the active ones ticked. Choosing one runs that prompt alone.
+
+Say a colleague needs your German reply in English: choose **With an Instruction …**, say “translate it into English” and click **Post-Process**. The German text stays below.
+
+## How a version was made
+
+Under a post-processed version, a line with a wand names its prompts, the instruction, the selected text if it went along, the profile, the provider and the model, for example **Post-processed with “Email” + spoken instruction · Profile “Work” · OpenRouter**, then the model. **Show what was sent** opens each prompt's text as it went out, and the instruction. For a version from before DanyWhere kept these details, it says **Only the prompt's name was kept for this version.**
+
+## Transcribe again
+
+The round arrow, **Re-transcribe**, runs the speech model selected now over the recording again and puts the new transcription on top, say after you switch to a better model. A post-processed entry is post-processed again, its spoken instruction heard again too. To post-process one that wasn't, click with <kbd>⇧</kbd> held on a Mac, <kbd>Shift</kbd> on Windows and Linux. The X cancels while it runs.
+
+## Transcribe a file
+
+**Transcribe File** at the top of the History takes audio and video files, such as a voice message or a recorded meeting. You can also drop files anywhere on DanyWhere's window. Each becomes an entry with the file's name in place of a window, transcribed in the background while your dictations go first. Files aren't post-processed on their own; use the wand.
+
+## Search
+
+**Search History** above the list searches every version of every entry and the spoken instructions. Its buttons narrow it down: **Match case**, **Match whole words only** and **Regular expressions (both fields)**. The second field, **App, window title or file**, keeps the entries from matching apps and windows or files with a matching name. Matches are highlighted, and an entry shows the version that matches.
+
+## Storage and the star
+
+Recordings are stored compressed. **Storage for Recordings** under **Application Settings › Storage** limits their space: 500 MB on a new installation, room for about 54 hours of dictation. Beyond it, the oldest recordings are deleted; their entries and texts stay, marked **Recording deleted to stay within the storage limit**.
+
+The star, **Keep recording permanently**, keeps a recording for good, and recordings of transcribed files are never deleted automatically. The bin deletes an entry with its recording at once, without asking.
+
+## The last transcript, once more
+
+**Paste Last Transcript** inserts the result of your latest dictation where the cursor is: <kbd>⌃⇧V</kbd> on a Mac, <kbd>Alt+Shift+V</kbd> on Windows and Linux. **Copy Last Transcript** puts it on the clipboard: <kbd>⌃⇧C</kbd>, or <kbd>Alt+Shift+C</kbd>. In an app with a profile of its own, the text may be redone that profile's way; [Defaults and profiles](../defaults-and-profiles/) explains when.
+
+:::tip[Correct, then paste]
+Misheard a name? Correct your last dictation in the History, then press **Paste Last Transcript**. Your edit is on top, so that's what arrives.
+:::
+
+## Next
+
+The wand needs post-processing that's set up. [Setting up post-processing](../post-processing/) finds a language model for you in a few questions.

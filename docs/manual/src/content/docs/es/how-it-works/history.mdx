@@ -1,0 +1,79 @@
+---
+title: "Historial"
+description: "Encuentra de nuevo cualquier dictado, mira cómo se hizo cada versión, y corrígela, posprocésala o vuelve a transcribirla."
+sidebar:
+  order: 7
+---
+
+Cada dictado llega al **Historial**, aunque algo haya fallado al insertarlo. Ahí vuelves a encontrar el texto de esta mañana, ves qué prompt le dio forma, corriges un nombre mal entendido o lo haces traducir al inglés. No se tira nada: cada cambio se convierte en una versión nueva encima. Este capítulo muestra qué guarda una entrada y qué puedes hacer con ella.
+
+## Qué guarda una entrada
+
+Abre **Historial** en la barra lateral. La entrada más reciente está arriba, y cada una muestra:
+
+- **La fecha.** Pasa el puntero por encima para ver el modelo de voz: **Transcrito con …**.
+- **La app y la ventana** en la que dictaste, por ejemplo Mail y el asunto de tu correo. Un clic en esta línea muestra solo los dictados de esa ventana; **Mostrar todo** trae de vuelta el resto.
+- **El texto** y **la grabación,** con un reproductor.
+- **Instrucción hablada:** con su propio audio, si usaste un atajo de instrucción ([La instrucción hablada](../spoken-instruction/)).
+- **Texto seleccionado en …** si tu selección fue como contexto, con **Enviado el …** o **Aún no enviado**.
+- **Dictados anteriores como contexto:** si con él fueron dictados anteriores de la misma ventana; un clic los muestra. **Enviado como contexto** marca una entrada que fue junto con un dictado posterior.
+
+La app y la ventana se conocen en Mac y en Windows, todavía no en Linux. Las apps cuyas ventanas llevan solo su propio nombre, como Signal y WhatsApp, muestran solo la app, y esa línea no se puede pulsar. Las apps de **Apps excluidas** en **Configuración básica › Post proceso › Contexto de dictados anteriores**, de fábrica los gestores de contraseñas habituales, no muestran ninguna. En un Mac sin Accesibilidad, solo dan el título de su ventana las apps que permitas allí en **Títulos de ventana**.
+
+## Versiones, una encima de otra
+
+Una entrada es una pila de versiones. Abajo está la transcripción. Arriba está el resultado de la entrada: lo que inserta **Pegar la última transcripción** y lo que reciben como contexto los dictados posteriores. Posprocesar, guardar tu corrección como versión nueva y volver a transcribir ponen cada uno una versión encima. Un dictado posprocesado empieza con dos.
+
+Cuando una entrada tiene más de una versión, aparece bajo el texto una línea como **2 versiones**. Haz clic en ella y verás una etiqueta por versión, de abajo arriba: **Transcripción**, una varita para un posprocesamiento, un lápiz para tus correcciones, un bocadillo para una instrucción. Pasa el puntero por una etiqueta para ver quién hizo la versión, cuándo y cómo. Un clic muestra esa versión: entonces es la versión actual, con la que trabajan el botón de copiar, la varita y la edición.
+
+**Mover arriba del todo** convierte una versión más baja en el resultado de la entrada. El menú junto a las etiquetas sube o baja la versión actual o la elimina con **Eliminar la versión actual**, y puedes arrastrar una etiqueta a otro sitio. No se pregunta nada antes, y cualquier versión puede irse, también la transcripción, mientras quede una.
+
+## Corregir el texto
+
+Haz clic en el texto para editar la versión que ves. **Guardar** cambia esa misma versión y solo se ofrece para la de arriba. **Guardar como versión nueva** la conserva y pone tu texto encima. El botón resaltado es el que activa <kbd>⌘↩</kbd> en un Mac, <kbd>Ctrl+Enter</kbd> en Windows y Linux: **Guardar** si arriba ya está tu propia corrección, para que las correcciones pequeñas no se acumulen, y si no, **Guardar como versión nueva**, para que el texto del modelo se conserve. <kbd>Esc</kbd> o **Cancelar** deja el texto como estaba.
+
+## La varita: posprocesar otra vez
+
+La varita envía la versión que ves al modelo de lenguaje, con los prompts marcados como **Activo** en el perfil de **En uso** y con la instrucción hablada del dictado, si la tuvo. El resultado se pone encima. Si el modelo devuelve el mismo texto, no se añade ninguna versión, y un aviso lo dice. Si la varita está gris, su descripción emergente dice por qué: **Post procesamiento** está en **Nunca**, o aún no hay proveedor, modelo o prompt elegido.
+
+La flecha junto a la varita abre un menú:
+
+- **Con una instrucción…** abre un campo para una instrucción tuya. Escríbela, o haz clic en el micrófono y dila; ese dictado va al campo y a ningún otro sitio. **Posprocesar** la ejecuta con los prompts activos, como una instrucción hablada.
+- **Sin la instrucción hablada** deja fuera la instrucción que dijiste. Solo se ofrece donde la hubo.
+- Bajo **Posprocesar con** aparece cada prompt, los activos marcados. Si eliges uno, se ejecuta solo ese prompt.
+
+Supón que una compañera necesita en inglés tu respuesta en español: elige **Con una instrucción…**, di «tradúcelo al inglés» y haz clic en **Posprocesar**. El texto en español se queda debajo.
+
+## Cómo se hizo una versión
+
+Bajo una versión posprocesada, una línea con una varita nombra sus prompts, la instrucción, el texto seleccionado si fue con ella, el perfil, el proveedor y el modelo, por ejemplo **Post procesado con «Email» + instrucción hablada · Perfil «Trabajo» · OpenRouter**, y luego el modelo. **Mostrar lo que se envió** abre el texto de cada prompt tal como salió, y la instrucción. En una versión de antes de que DanyWhere guardara estos datos, dice **De esta versión solo se guardó el nombre de la instrucción.**
+
+## Volver a transcribir
+
+La flecha circular, **Re-transcribir**, pasa otra vez el modelo de voz elegido ahora por la grabación y pone la nueva transcripción encima, por ejemplo después de cambiar a un modelo mejor. Una entrada posprocesada se vuelve a posprocesar, y su instrucción hablada también se vuelve a escuchar. Para posprocesar una que no lo fue, haz clic con <kbd>⇧</kbd> pulsada en un Mac, <kbd>Mayús</kbd> en Windows y Linux. Mientras se ejecuta, la X lo cancela.
+
+## Transcribir un archivo
+
+**Transcribir archivo**, arriba en el historial, acepta archivos de audio y vídeo, como un mensaje de voz o una reunión grabada. También puedes soltar archivos en cualquier parte de la ventana de DanyWhere. Cada uno se convierte en una entrada, con el nombre del archivo en lugar de una ventana, y se transcribe en segundo plano mientras tus dictados van primero. Los archivos no se posprocesan solos; usa la varita.
+
+## Buscar
+
+**Buscar en el historial**, encima de la lista, busca en cada versión de cada entrada y en las instrucciones habladas. Sus botones acotan la búsqueda: **Distinguir mayúsculas y minúsculas**, **Solo palabras completas** y **Expresiones regulares (ambos campos)**. El segundo campo, **Aplicación, título de ventana o archivo**, deja las entradas de apps y ventanas que coinciden, o de archivos con un nombre que coincide. Las coincidencias se resaltan, y una entrada muestra la versión que coincide.
+
+## Espacio y la estrella
+
+Las grabaciones se guardan comprimidas. **Espacio para grabaciones**, en **Configuración de la aplicación › Almacenamiento**, limita su espacio: 500 MB en una instalación nueva, sitio para unas 54 horas de dictado. Por encima, se eliminan las grabaciones más antiguas; sus entradas y textos se quedan, marcados con **Grabación eliminada para no superar el límite de espacio**.
+
+La estrella, **Conservar la grabación de forma permanente**, guarda una grabación para siempre, y las grabaciones de archivos transcritos nunca se eliminan automáticamente. La papelera elimina una entrada con su grabación al instante, sin preguntar.
+
+## La última transcripción, otra vez
+
+**Pegar la última transcripción** inserta el resultado de tu último dictado donde está el cursor: <kbd>⌃⇧V</kbd> en un Mac, <kbd>Alt+Mayús+V</kbd> en Windows y Linux. **Copiar la última transcripción** lo pone en el portapapeles: <kbd>⌃⇧C</kbd>, o <kbd>Alt+Mayús+C</kbd>. En una app con perfil propio, el texto puede rehacerse como quiere ese perfil; [Configuración básica y perfiles](../defaults-and-profiles/) explica cuándo.
+
+:::tip[Primero corregir, luego pegar]
+¿Un nombre mal entendido? Corrige tu último dictado en el historial y pulsa **Pegar la última transcripción**. Tu corrección está arriba, así que es lo que llega.
+:::
+
+## Siguiente
+
+La varita necesita un posprocesamiento configurado. [Configurar el posprocesamiento](../post-processing/) te encuentra un modelo de lenguaje con unas pocas preguntas.

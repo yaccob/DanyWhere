@@ -6,9 +6,9 @@
 ' The defaults are named as the sidebar's area names them ("Configuración
 ' básica", sidebar.areas.defaults), where their pages are.
 !include graphviz.iuml
-' The columns: the post-processing choice, the end shortcuts, the rest.
+' The columns: the post-processing choice, the hold shortcuts, the rest.
 !$hPost = "Post procesamiento"
-!$hEnd = "Atajos de fin"
+!$hHold = "Atajos de mantener"
 !$hRest = "Todo lo demás"
 ' The rows.
 !$chat = "Chat"
@@ -20,16 +20,14 @@
 !$tDefault = "Valor básico"
 !$tOwnValue = "Valor propio"
 !$tOwn = "propio"
-!$tAdded = "propio, nuevo"
-!$tOff = "desactivado"
-' Values: the post-processing choice, and end shortcuts a new Mac
-' installation brings, plus one of the profile's own.
+' Values: the post-processing choice, and the hold shortcuts a new Mac
+' installation brings, unnamed, so they show "{{shortcut}} mantenido"
+' (settings.endKeys.held, keyNames.space); the profile Chat has its own
+' version of the first, which appends Enter (screenshots/example-data.ts).
 !$on = "Con atajo de" + $br + "instrucción"
 !$off = "Nunca"
-!$space = "Espacio"
-!$enter = "Enviar Enter"
-!$paragraph = "Párrafo"
-!$reply = "Responder"
+!$holdSpace = "⌃ Espacio mantenido"
+!$holdShiftSpace = "⌃⇧ Espacio mantenido"
 !$restList = "Modelo de voz," + $br + "Micrófono," + $br + "Método de pegado, …"
 !$caption = "Un perfil se basa en la configuración básica: valen sus valores propios," + $br + "todo lo demás viene de la configuración básica. Un perfil no toma nada" + $br + "de otro."
 ' Outside the layers.

@@ -13,75 +13,69 @@ Pulsas una combinación de teclas, dices lo que quieres escribir y terminas la g
 <Diagram
   name="dictation-flow"
   caption="Un dictado de principio a fin"
-  alt="El camino de un dictado. Un atajo de inicio o de mantener inicia la grabación. Termina cuando sueltas un atajo de mantener, tocas un atajo de fin o vuelves a tocar un atajo de inicio; Esc la cancela. El modelo de voz transcribe la grabación. Si pulsaste un atajo de instrucción o Post procesamiento está en Siempre, un modelo de lenguaje posprocesa el texto con los prompts activos y tu instrucción hablada y, con «Enviar contexto», con dictados anteriores de la misma ventana. Luego viene el texto de «Añadir al final», el texto se inserta y puede seguir una pulsación de tecla como Intro. El dictado se guarda en el historial y suena el sonido final."
+  alt="El camino de un dictado. Un atajo de inicio o de mantener inicia la grabación. Termina cuando sueltas un atajo de mantener, tocas un atajo de fin o vuelves a tocar un atajo de inicio. El Atajo de cancelar (Esc), la ✕ del overlay o Cancelar en la bandeja la cancelan en su lugar: suena un tono grave y no se guarda nada. El modelo de voz transcribe la grabación. Si pulsaste un atajo de instrucción o Post procesamiento está en Siempre, un modelo de lenguaje posprocesa el texto con los prompts activos y tu instrucción hablada. Con «Enviar contexto» van también los dictados anteriores de la misma ventana y, en un Mac con Accesibilidad, el texto que tenías seleccionado; si solo dijiste una instrucción, el modelo reelabora esa selección y el resultado la sustituye. Si el posprocesamiento falla o aún no está configurado, la transcripción sigue tal cual y un aviso dice por qué; una reelaboración fallida no inserta nada. El dictado se guarda en el historial. En un Mac sin Accesibilidad, el texto entra por el método de entrada de DanyWhere una vez que añades su fuente de entrada; sin ella, el texto espera hasta que lo insertes. Si no, se pega donde está el cursor, o se escribe a través del método de entrada si lo has añadido, seguido del texto de «Añadir al final» y quizá de una pulsación de tecla como Intro; una selección enviada como contexto nunca se sustituye. Con Método de pegado en Ninguno, el texto va al portapapeles o se queda en el historial. Al final suena el sonido final."
 />
 
 ## Inicia la grabación
 
-Pulsa un atajo de inicio: <kbd>⌃ Espacio</kbd> en un Mac, <kbd>Ctrl+Espacio</kbd> en Windows, <kbd>Ctrl+Alt+Espacio</kbd> en Linux. DanyWhere empieza a escuchar al instante. En Mac y en Windows, un pequeño overlay en la parte inferior de la pantalla muestra que está grabando y, si has activado la **Retroalimentación de audio**, también te lo dice un sonido breve.
+Pulsa un atajo de inicio: <kbd>⌃ Espacio</kbd> en un Mac, <kbd>Ctrl+Espacio</kbd> en Windows, <kbd>Ctrl+Alt+Espacio</kbd> en Linux. DanyWhere empieza a escuchar al instante, y un sonido breve te lo dice. Toca la combinación y habla todo lo que quieras, o mantenla pulsada mientras hablas y suéltala cuando termines.
 
-Puedes usar la combinación de dos maneras: mantenla pulsada mientras hablas y suéltala cuando termines, o tócala y habla todo lo que quieras. Es así porque una instalación nueva la tiene dos veces, en **Atajos de inicio** y en **Atajos de mantener**.
+En Mac y en Windows, un pequeño overlay en la parte inferior de la pantalla muestra el nivel del micrófono y una ✕ que cancela. Nombra el perfil, si se aplica uno; un bocadillo indica que el dictado envía contexto, y un número da la longitud del texto que tenías seleccionado. Con un modelo de voz que transcribe mientras hablas, tus palabras aparecen en él al momento.
 
 ## Termina como quieras el texto
 
-La forma en que terminas la grabación decide qué va detrás del texto. Hay tres maneras:
-
-- **Suelta** un atajo de mantener que tenías pulsado. La grabación termina como dice ese atajo de mantener.
-- **Toca un atajo de fin.** Cada uno indica qué va detrás del texto y si los dictados anteriores y el texto seleccionado se envían como contexto. En un Mac, por ejemplo, <kbd>↩</kbd> termina la grabación y pulsa Intro después del texto, lo que envía un mensaje de chat; <kbd>⌥↩</kbd> empieza en su lugar un párrafo nuevo.
-- **Vuelve a tocar el atajo de inicio.** Esto termina la grabación si un atajo de fin tiene la misma combinación. En un Mac, tocar otra vez <kbd>⌃ Espacio</kbd> pone un espacio detrás del texto, listo para la siguiente frase.
+La forma en que terminas la grabación decide qué va detrás del texto. Suelta un atajo de mantener, toca un atajo de fin o vuelve a tocar el atajo de inicio: cada uno indica qué va detrás del texto y si se envía contexto. En un Mac, por ejemplo, <kbd>↩</kbd> termina la grabación y pulsa Intro después del texto, lo que envía un mensaje de chat. <kbd>⌥↩</kbd> empieza en su lugar un párrafo nuevo, y tocar otra vez <kbd>⌃ Espacio</kbd> pone un espacio detrás del texto, listo para la siguiente frase.
 
 Antes de terminar, un atajo de instrucción te deja decir qué debe hacer un modelo de lenguaje con el texto: en un Mac, toca <kbd>⇥</kbd>, di «tradúcelo al polaco» y termina como siempre. [La instrucción hablada](../spoken-instruction/) muestra cómo.
 
-Para una app en la que no se puede insertar, termina con **Copiar la última transcripción**: <kbd>⌃⇧C</kbd> en un Mac, <kbd>Alt+Mayús+C</kbd> en Windows y Linux. Termina la grabación como si volvieras a tocar el atajo de inicio, pero pone el texto en el portapapeles en lugar de insertarlo.
+Para una app en la que no se puede insertar, termina con **Copiar la última transcripción**: <kbd>⌃⇧C</kbd> en un Mac, <kbd>Alt+Mayús+C</kbd> en Windows y Linux. Pone el texto en el portapapeles en lugar de insertarlo.
 
-¿Has cambiado de idea? <kbd>Esc</kbd> cancela la grabación en Mac y en Windows. No se transcribe, inserta ni guarda nada.
-
-Los atajos de fin son el corazón de DanyWhere, y [Atajos de inicio, de mantener, de instrucción y de fin](../start-and-end-shortcuts/) los presenta todos.
+¿Has cambiado de idea? Haz clic en la ✕ del overlay o en **Cancelar** en el menú de la bandeja; ambas detienen también una transcripción o un posprocesamiento en curso. Mientras se graba, el **Atajo de cancelar** hace lo mismo: <kbd>Esc</kbd> en Mac y en Windows; lo encontrarás al final de **Atajos de fin**, en **Configuración básica › General**. Linux no tiene ninguno. Suena un tono grave, y no se inserta ni se guarda nada.
 
 ## Qué perfil se aplica
 
-Los ajustes que dan forma a un dictado se eligen cuando termina la grabación. Si **Elegir perfil según la aplicación** está activado y un perfil incluye la app que está en primer plano en ese momento, se aplica ese perfil. Si no, se aplica lo elegido en **En uso**, arriba en la barra lateral: la **Configuración básica** o un perfil. Un perfil sigue la configuración básica en todo ajuste que no tenga **Valor propio**, así que solo guarda lo que debe ser distinto, por ejemplo otro modelo de voz para tu terminal. Como la elección se hace al final, puedes empezar un dictado en cualquier sitio y cambiar a la app donde va el texto antes de terminarlo. [Configuración básica y perfiles](../defaults-and-profiles/) explica cómo funcionan los perfiles.
+Los ajustes que dan forma a un dictado se eligen cuando termina la grabación: el perfil de la app en primer plano, si **Elegir perfil según la aplicación** está activado y un perfil incluye esa app; si no, la **Configuración básica** o el perfil elegido en **En uso**, arriba en la barra lateral. Así puedes empezar un dictado en cualquier sitio y cambiar a la app donde va el texto antes de terminarlo. [Configuración básica y perfiles](../defaults-and-profiles/) explica cómo funcionan los perfiles.
 
 ## Transcripción
 
-En cuanto termina la grabación, el modelo de voz la convierte en texto. Esto ocurre en tu equipo; la grabación no sale de él. El overlay muestra **Transcribiendo...**.
+En cuanto termina la grabación, el modelo de voz la convierte en texto, en tu equipo: la grabación no sale de él. El overlay muestra **Transcribiendo...**, o **Cargando modelo...** mientras el modelo aún se carga.
 
-Los nombres y los términos técnicos salen bien más a menudo si están en una lista de palabras. Los modelos Whisper usan las listas mientras reconocen el habla y, con cualquier modelo, el posprocesamiento las recibe como términos conocidos.
+Los nombres y los términos técnicos salen bien más a menudo si están en una lista de palabras. Algunos modelos de voz, como Whisper, usan las listas mientras reconocen el habla, y el posprocesamiento siempre las recibe como términos conocidos. [Modelos de voz y listas de palabras](../speech-models-and-word-lists/) dice qué modelos las admiten.
 
 ## Posprocesamiento
 
-Si pulsaste un atajo de instrucción durante la grabación, o el perfil posprocesa cada dictado, un modelo de lenguaje trabaja el texto antes de que llegue. Recibe los prompts marcados como **Activo** en la página **Post proceso**, en su orden, y al final tu instrucción hablada. DanyWhere los envuelve en un marco que le dice al modelo que tiene una transcripción que trabajar, no una pregunta que responder, y que el texto conserva su idioma, salvo que tu instrucción pida otra cosa. El overlay muestra **Procesando...**.
+Si pulsaste un atajo de instrucción durante la grabación, o el perfil posprocesa cada dictado, un modelo de lenguaje trabaja el texto antes de que llegue. Recibe los prompts marcados como **Activo** en la página **Post proceso**, en su orden, y al final tu instrucción hablada. DanyWhere le dice que tiene una transcripción que trabajar, no una pregunta que responder, y que el texto conserva su idioma salvo que tu instrucción pida otra cosa. El overlay muestra **Procesando...**.
 
-Cuál de los dos casos vale lo decide el ajuste **Post procesamiento**, en **Configuración básica › Avanzado** o en el perfil: **Nunca**, **Con atajo de instrucción** (el ajuste de fábrica) o **Siempre**, para cada dictado. Que el texto vaya a un proveedor en la nube o a un modelo en tu propio equipo depende del proveedor que elijas en la página **Post proceso**, y la página te dice cuál de los dos. [Configurar el posprocesamiento](../post-processing/) muestra cómo unas pocas preguntas encuentran uno para ti.
+Cuál de los dos casos vale lo decide **Post procesamiento**, en **Configuración básica › Avanzado** o en el perfil: **Nunca**, **Con atajo de instrucción** (el ajuste de fábrica) o **Siempre**. Con **Nunca**, los atajos de instrucción no se ocupan y sus teclas hacen lo de siempre. Mientras no haya nada configurado en la página **Post proceso**, un atajo de instrucción sigue cambiando a la instrucción, pero el texto llega tal como lo dijiste, y el aviso **Post proceso no configurado** ofrece configurarlo. [Configurar el posprocesamiento](../post-processing/) muestra cómo unas pocas preguntas encuentran un proveedor para ti.
 
-Con **Enviar contexto**, los dictados anteriores de la misma ventana se envían también, para que el modelo sepa de qué estás hablando: de fábrica, hasta cinco de la última hora. El historial marca cada entrada que salió así.
+Con **Enviar contexto**, los dictados anteriores de la misma ventana se envían también, para que el modelo sepa de qué estás hablando: de fábrica, hasta cinco de la última hora. En Linux, DanyWhere no sabe a qué ventana fue un dictado, así que allí no se envía ninguno. En un Mac con **Accesibilidad**, también va el texto que tenías seleccionado al empezar. Nunca se sustituye: tu texto va detrás o, donde eso no es posible, espera en el portapapeles. Solo si no dices más que una instrucción, el modelo reelabora la selección y el resultado ocupa su lugar.
 
-El texto que tenías seleccionado al empezar va con el mismo interruptor, y la superposición muestra su longitud en cuanto empieza la grabación. [Configurar el posprocesamiento](../post-processing/) explica cuándo se lee y adónde va entonces el texto.
-
-Si el posprocesamiento falla, por ejemplo porque no se puede contactar con el proveedor, igualmente recibes tus palabras. DanyWhere inserta la transcripción tal cual, y un aviso, **Pegado sin post proceso**, te dice por qué.
+Si el posprocesamiento falla, por ejemplo porque no se puede contactar con el proveedor o su respuesta no es un texto, igualmente recibes tus palabras. DanyWhere inserta la transcripción tal cual, y un aviso, **Pegado sin post proceso**, te dice por qué. Una reelaboración fallida no inserta nada y deja la selección como estaba, con el aviso **Texto seleccionado sin reelaborar**.
 
 ## Añadir al final
 
-Después, detrás del texto va lo que el final tenga en **Añadir al final**: un espacio, un salto de línea o cualquier texto y, si quieres, una pulsación de tecla como Intro. El texto se añade llegue como llegue el dictado. La pulsación de tecla solo sigue cuando DanyWhere pega el texto por sí mismo. Así, un atajo de fin continúa tu frase y otro envía un mensaje de chat al momento.
+Después, detrás del texto va lo que el final tenga en **Añadir al final**: un espacio, un salto de línea o cualquier texto y, si quieres, una pulsación de tecla como Intro. El texto se añade llegue como llegue el dictado. La pulsación de tecla solo sigue cuando DanyWhere inserta el texto por sí mismo, y en un Mac solo con Accesibilidad. Así, un atajo de fin continúa tu frase y otro envía un mensaje de chat al momento.
 
 ## Insertar
 
 Ahora el texto va donde está el cursor.
 
+DanyWhere lo pega, devuelve al portapapeles lo que había antes y luego envía la pulsación de tecla de **Añadir al final**, si la hay.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-Con el permiso de **Accesibilidad**, DanyWhere pone el texto en el portapapeles, pulsa <kbd>⌘V</kbd> por ti y luego devuelve al portapapeles lo que había antes. Después sigue la pulsación de tecla de **Añadir al final**, si la hay.
+Con el permiso de **Accesibilidad**, DanyWhere pega con <kbd>⌘V</kbd>. Si has añadido su fuente de entrada, partiendo de **Configuración de la aplicación › Accesibilidad › Insertar sin el portapapeles**, escribe el texto a través de ella en su lugar y no toca el portapapeles.
 
 </TabItem>
 <TabItem label="Windows">
 
-DanyWhere pone el texto en el portapapeles, pulsa <kbd>Ctrl+V</kbd> por ti y luego devuelve al portapapeles lo que había antes. Después sigue la pulsación de tecla de **Añadir al final**, si la hay. El **Método de pegado**, en **Configuración básica › Avanzado**, ofrece otras formas, como escribir el texto directamente.
+DanyWhere pega con <kbd>Ctrl+V</kbd>. El **Método de pegado**, en **Configuración básica › Avanzado**, ofrece otras formas, como escribir el texto directamente.
 
 </TabItem>
 <TabItem label="Linux">
 
-DanyWhere pega con <kbd>Shift+Insert</kbd>, que funciona tanto en terminales como en otras apps, y luego devuelve al portapapeles lo que había antes. Después sigue la pulsación de tecla de **Añadir al final**, si la hay. El **Método de pegado**, en **Configuración básica › Avanzado**, ofrece otras formas, incluido un script propio.
+DanyWhere pega con <kbd>Shift+Insert</kbd>, que funciona tanto en terminales como en otras apps. El **Método de pegado**, en **Configuración básica › Avanzado**, ofrece otras formas, incluido un script propio.
 
 </TabItem>
 </Tabs>
@@ -91,16 +85,16 @@ Si ningún campo de texto tenía el foco, no se pierde nada. Pon el cursor donde
 :::
 
 :::caution[En un Mac sin Accesibilidad]
-Donde el permiso de Accesibilidad está bloqueado, como en muchos Mac de empresa, DanyWhere no puede pegar con <kbd>⌘V</kbd>. En su lugar, inserta el texto a través de su propio método de entrada, una vez que añadas su fuente de entrada, partiendo de **Configuración de la aplicación › Accesibilidad › Insertar sin el portapapeles**. Sin esa fuente de entrada, el texto espera en DanyWhere hasta que lo insertes con **Pegar la última transcripción** (<kbd>⌃⇧V</kbd>) donde corresponda; **Copiar la última transcripción** (<kbd>⌃⇧C</kbd>) lo pone en el portapapeles. Las pulsaciones de tecla de **Añadir al final** no se envían en ningún caso.
+Donde el permiso de Accesibilidad está bloqueado, como en muchos Mac de empresa, DanyWhere no puede pegar con <kbd>⌘V</kbd> ni pulsar teclas, así que **Añadir al final** no envía ninguna pulsación. Una vez que añades su fuente de entrada, partiendo de **Configuración de la aplicación › Accesibilidad › Insertar sin el portapapeles**, cada final inserta el texto a través de ella; una app que ya estaba abierta necesita antes un reinicio, como dice el aviso **Listo – reinicia la app**. Sin la fuente de entrada, volver a tocar el atajo de inicio inserta el texto donde funcionan los servicios de macOS, mientras **El atajo de dictado también inserta** esté activado, como viene de fábrica. Tras cualquier otro final, el texto espera a **Pegar la última transcripción** (<kbd>⌃⇧V</kbd>).
 :::
 
 ## Historial
 
-Cada dictado llega al **Historial**: la grabación, la transcripción, la instrucción hablada si la hubo y, si se posprocesó, el texto pulido como segunda versión encima. DanyWhere lo guarda antes de insertarlo, así que no se pierde nada si algo falla al pegar. Puedes editar una entrada o volver a posprocesarla más tarde; cada cambio añade una versión nueva encima y conserva las de abajo.
+Cada dictado llega al **Historial** antes de insertarse, así que no se pierde nada si algo falla al pegar: la grabación, la transcripción, la instrucción hablada y el texto seleccionado, si los hubo, y un texto posprocesado como segunda versión encima, que nombra los prompts, el proveedor y el modelo que lo hicieron. Puedes editar una entrada o volver a posprocesarla, también **Con una instrucción…**. [Historial](../history/) muestra cómo.
 
 ## El sonido final
 
-De fábrica, cuatro sonidos marcan el camino, cada uno más agudo que el anterior: uno cuando empieza la grabación, otro cuando un atajo de instrucción cambia a la instrucción hablada, otro cuando termina la grabación y el más agudo cuando todo está listo, posprocesamiento incluido. Cuando un modelo de lenguaje tarda unos segundos y has mirado a otro sitio, ese último sonido te dice que el texto está listo. Si cancelas con <kbd>Esc</kbd>, suena un sonido más grave que todos los demás. Encontrarás **Retroalimentación de audio**, que los apaga todos, y **Sonido al terminar**, que apaga solo el último sonido, en **Configuración básica › General**.
+De fábrica, cuatro sonidos marcan el camino, cada uno más agudo que el anterior: empieza la grabación, un atajo de instrucción cambia a la instrucción, termina la grabación y, el más agudo, todo está listo, posprocesamiento incluido. Una cancelación suena más grave que todos. En **Configuración básica › General**, **Retroalimentación de audio** los apaga todos, y **Sonido al terminar** solo el último, salvo para un texto que aún espera a que lo pegues o insertes.
 
 ## Siguiente
 

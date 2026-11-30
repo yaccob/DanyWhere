@@ -13,14 +13,16 @@ No todas las apps quieren tus palabras de la misma manera. En una terminal quier
 
 ## La configuración básica lo tiene todo; un perfil, solo lo que cambia
 
-En **Configuración básica**, en la barra lateral, encuentras todos los ajustes que dan forma a un dictado, en las páginas **General**, **Modelos**, **Post proceso** y **Avanzado**. Una instalación nueva dicta solo con la configuración básica; un perfil te hace falta cuando algo deba ser distinto.
+En **Configuración básica**, en la barra lateral, encuentras los ajustes que dan forma a un dictado, en las páginas **General**, **Modelos**, **Post proceso** y **Avanzado**. **Post proceso** solo aparece mientras **Post procesamiento** no esté en **Nunca**. Una instalación nueva dicta solo con la configuración básica; un perfil te hace falta cuando algo deba ser distinto.
 
 Un perfil se coloca encima de la configuración básica. Sus páginas son iguales que las de ella, pero solo guarda sus valores propios, y en todo lo demás se transparenta el valor básico. Si cambias un valor básico, todos los perfiles que no tienen ahí un valor propio lo siguen al instante. Si cambias un valor dentro de un perfil, solo cambia ese perfil.
+
+Un perfil puede diferir en casi todos los ajustes de estas páginas. En resumen: en **General**, los atajos, los idiomas que hablas, el micrófono y los sonidos; en **Modelos**, el [modelo de voz](../speech-models-and-word-lists/); en **Post proceso**, el proveedor con su modelo y su clave, los prompts que se ejecutan y el contexto de dictados anteriores; en **Avanzado**, entre otros, **Post procesamiento**, el overlay, la forma en que el texto llega a la app y las listas de palabras.
 
 <Diagram
   name="defaults-and-profiles"
   caption="La configuración básica y los perfiles encima"
-  alt="Capas. Abajo, la configuración básica tiene un valor para cada ajuste. Un perfil encima solo guarda sus valores propios; en todos los demás ajustes se transparenta el valor de la configuración básica. Las listas, como las listas de palabras y los atajos de fin, difieren entrada por entrada: un perfil puede tener su propia versión de una entrada, añadir una o desactivar una entrada de la configuración básica. La configuración de la aplicación, como el idioma de la interfaz, no forma parte de las capas y es igual para todos los perfiles."
+  alt="Capas. En el centro, la configuración básica tiene un valor para cada ajuste: Con atajo de instrucción en Post procesamiento, los dos atajos de mantener ⌃ Espacio mantenido y ⌃⇧ Espacio mantenido, y todo lo demás, como el modelo de voz, el micrófono y el método de pegado. Encima, el perfil Chat solo guarda su propia versión del atajo de mantener ⌃ Espacio mantenido; su otro atajo de mantener y todos los demás ajustes siguen la configuración básica. Debajo, el perfil Terminal solo guarda Nunca en Post procesamiento. Un perfil no toma nada de otro. La configuración de la aplicación, como el idioma de la interfaz, no forma parte de las capas y es igual para cada dictado."
 />
 
 ## Los valores propios de un perfil
@@ -58,13 +60,13 @@ Las páginas de **Configuración básica** siempre muestran y cambian la configu
 
 ## Listas, entrada por entrada
 
-Algunos ajustes son listas: los atajos de inicio, de mantener, de instrucción y de fin y los demás atajos, las listas de palabras de **Listas adicionales** y los proveedores de posprocesamiento con sus modelos. Un perfil difiere de una lista así entrada por entrada: cambia una entrada, añade una o desactiva una entrada de la configuración básica. La línea de estado marca cada una como **propio** o **desactivado**, con su propio botón para restablecerla. Todas las demás entradas siguen la configuración básica, también las que añadas allí más tarde. En un Mac, un perfil para tus chats podría enviar así con <kbd>↩</kbd>: solo cambia **Párrafo**, para que ese atajo de fin pulse Enter en lugar de empezar un párrafo nuevo.
+Algunos ajustes son listas: los atajos de inicio, de mantener, de instrucción y de fin y los demás atajos, las listas de palabras de **Listas adicionales** y los proveedores de posprocesamiento con sus modelos. Un perfil difiere de una lista así entrada por entrada: cambia una entrada, añade una o desactiva una entrada de la configuración básica. La línea de estado marca cada una como **propio** o **desactivado**, con su propio botón para restablecerla. Todas las demás entradas siguen la configuración básica, también las que añadas allí más tarde. En un Mac, un perfil para tus chats puede enviar así cada mensaje en cuanto sueltas <kbd>⌃ Espacio</kbd>: solo cambia el atajo de mantener **⌃ Espacio mantenido**, para que añada Enter al final en lugar de un espacio.
 
 Las palabras y los prompts funcionan un poco distinto. La **Lista de palabras** de la configuración básica se aplica en todos los perfiles. Un perfil puede sustituirla entera, pero lo normal es que le anteponga **Palabras adicionales**, que solo usa él. Los prompts son de todos los perfiles; cuáles tienen marcada la casilla **Activo**, y en qué orden, es cosa del perfil.
 
 ## Qué perfil usa un dictado
 
-Lo que usan los dictados se elige arriba en la barra lateral, en el recuadro **En uso**, o en el menú de la bandeja, en **Perfil**: la configuración básica, que la lista llama **Ajustes básicos**, o uno de tus perfiles. Eso solo decide con qué trabajan tus dictados, no qué ajustes editas.
+Lo que usan los dictados se elige arriba en la barra lateral, en el recuadro **En uso**, o en el menú de la bandeja, en **Perfil**: la configuración básica, que la lista llama **Ajustes básicos**, o uno de tus perfiles. Eso solo decide con qué trabajan tus dictados, no qué ajustes editas. Mientras no tengas ningún perfil, el recuadro solo muestra la configuración básica y el menú de la bandeja no tiene **Perfil**. Durante una grabación, DanyWhere no cambia de perfil, y el menú de la bandeja no lo ofrece.
 
 Los perfiles rinden más cuando DanyWhere los elige por ti. Da a un perfil las apps para las que está pensado y deja activado **Elegir perfil según la aplicación**, como viene de fábrica. Un dictado en una de esas apps usa entonces ese perfil; en cualquier otro sitio se aplica lo que muestra **En uso**.
 
@@ -74,11 +76,11 @@ Los perfiles rinden más cuando DanyWhere los elige por ti. Da a un perfil las a
   alt="Cómo encuentra DanyWhere el valor de un ajuste para un dictado. Cuando termina la grabación: si Elegir perfil según la aplicación está activado y la app en primer plano tiene un perfil, se aplica ese perfil. Si no, se aplica lo que muestra En uso: la configuración básica o un perfil. Después, para cada ajuste: si el perfil tiene un valor propio, se aplica ese valor; si no, el valor básico."
 />
 
-Decide la app que está en primer plano **cuando termina la grabación**, porque ahí va el texto. Puedes empezar un dictado en cualquier sitio y pasar a tu chat antes de terminarlo. Si más tarde insertas el texto en otra app con **Pegar la última transcripción**, DanyWhere rehace lo que el perfil de esa app hace distinto: vuelve a transcribir con otro modelo de voz, vuelve a posprocesar o solo añade otra cosa al final. **Copiar la última transcripción** mantiene el perfil del dictado, y un dictado que hayas editado en el **Historial** conserva tu texto.
+Decide la app que está en primer plano **cuando termina la grabación**, porque ahí va el texto. Puedes empezar un dictado en cualquier sitio y pasar a tu chat antes de terminarlo. Si más tarde insertas el texto en otra app con **Pegar la última transcripción** mientras **Elegir perfil según la aplicación** está activado, DanyWhere rehace lo que el perfil de esa app hace distinto: con otro modelo de voz, otros idiomas, listas de palabras o muletillas vuelve a transcribir; con otro posprocesamiento vuelve a posprocesar; si solo cambia lo que se añade al final, añade eso. **Copiar la última transcripción** mantiene el perfil del dictado, y un dictado que hayas cambiado en el [Historial](../history/) conserva tu texto.
 
 Mientras se aplica un perfil, el overlay lo nombra durante el dictado; con la configuración básica no muestra ningún nombre.
 
-Para desactivar un rato la elección según la aplicación, sin quitarle a ningún perfil sus apps, usa el interruptor de **Configuración de perfiles**, **Según la aplicación** en **En uso**, el menú de la bandeja o el atajo **Elegir perfil según la aplicación**: <kbd>⌃⇧A</kbd> en un Mac, <kbd>Alt+Mayús+A</kbd> en Windows. El overlay muestra entonces un momento si la elección está activada o no, y qué perfil tendría un dictado aquí. Mientras está desactivada, se aplica en todas partes el perfil de **En uso**, y el icono de la bandeja muestra un candado.
+Para desactivar un rato la elección según la aplicación, sin quitarle a ningún perfil sus apps, usa el interruptor de **Configuración de perfiles**. En cuanto un perfil tiene apps, **Según la aplicación** en **En uso**, el menú de la bandeja y el atajo **Elegir perfil según la aplicación** hacen lo mismo: <kbd>⌃⇧A</kbd> en un Mac, <kbd>Alt+Mayús+A</kbd> en Windows. El overlay muestra entonces un momento si la elección está activada o no, y qué perfil tendría un dictado aquí. Mientras está desactivada, se aplica en todas partes el perfil de **En uso**, y el icono de la bandeja muestra un candado.
 
 Un cambio desde la bandeja o con un atajo, como pasar a la siguiente lista de palabras, va adonde viene el valor: al perfil en uso si tiene ahí un valor propio; si no, a la configuración básica.
 
@@ -104,9 +106,9 @@ En Linux, DanyWhere todavía no sabe qué app está en primer plano, así que la
 
 ## Lo que es igual para todos los perfiles
 
-Algunos ajustes tienen que ver con DanyWhere y no con un dictado. Están en **Configuración de la aplicación** y no cambian sea cual sea el perfil: el inicio con el equipo, el icono de la bandeja, el idioma y el aspecto de la interfaz, las actualizaciones, el almacenamiento y la página **Accesibilidad**. El **Historial** también es común: reúne los dictados de todos los perfiles.
+Algunos ajustes tienen que ver con DanyWhere y no con un dictado concreto. Están en **Configuración de la aplicación** y no cambian sea cual sea el perfil: en **General**, el inicio con el equipo, el icono de la bandeja y el idioma y el aspecto de la interfaz; en **Actualizaciones**, las actualizaciones; en **Almacenamiento**, cuánto espacio pueden ocupar las grabaciones y cuándo se descarga el modelo de voz; en **Accesibilidad**, cómo lee DanyWhere el teclado y, en un Mac, la inserción sin el portapapeles. Las dos últimas páginas también influyen en tus dictados, pero igual en todos los perfiles. El **Historial** también es común: reúne los dictados de todos los perfiles.
 
-## Nuevo, duplicar, eliminar, compartir
+## Nuevo, duplicar, renombrar, eliminar, compartir
 
 **Configuración de perfiles** abre la vista general: una fila para la configuración básica y una para cada perfil, con las apps en las que se usa, y debajo **Elegir perfil según la aplicación**.
 
@@ -117,11 +119,13 @@ Algunos ajustes tienen que ver con DanyWhere y no con un dictado. Están en **Co
 />
 
 - **Perfil nuevo** crea un perfil que sigue la configuración básica en todo.
-- **Duplicar** copia un perfil con sus valores propios. Una copia de la configuración básica la sigue en todo. La copia no se pone en uso; elígela en **En uso** o con **Usar**.
-- **Eliminar** borra los ajustes de un perfil y sus listas de palabras propias; los prompts se quedan. Puedes eliminar todos los perfiles; la configuración básica siempre se queda.
-- **Exportar** guarda un perfil en un archivo: cada valor con el que dicta, sus prompts activos, sus listas de palabras y sus apps. **Importar perfil** convierte ese archivo en un perfil nuevo, que sigue tu configuración básica allí donde sus valores coinciden con ella. Una app que ya tiene otro perfil se queda donde está.
+- **Duplicar** copia un perfil con sus valores propios, pero sin sus apps. Una copia de la configuración básica la sigue en todo. La copia no se pone en uso; elígela en **En uso** o con **Usar**.
+- **Renombrar** da otro nombre a un perfil. La configuración básica conserva el suyo.
+- **Eliminar** borra los ajustes de un perfil y sus listas de palabras propias; los prompts se quedan. Si es el perfil en uso, antes se pone en uso la configuración básica. Puedes eliminar todos los perfiles; la configuración básica siempre se queda.
+- **Exportar** guarda un perfil en un archivo: cada valor con el que dicta, sus prompts activos, sus listas de palabras y sus apps. La fila de la configuración básica también tiene **Exportar**; al importarlo, su archivo se convierte en un perfil.
+- **Importar perfil** convierte ese archivo en un perfil nuevo, que sigue tu configuración básica allí donde sus valores coinciden con ella. No se pone en uso, y si su nombre ya está ocupado, recibe un número, por ejemplo Chat (2). Sus prompts se suman a los tuyos: uno con el mismo nombre y el mismo texto que uno de los tuyos se reutiliza, cualquier otro se añade, y ninguno de los tuyos se sobrescribe. Una app que ya tiene otro perfil se queda donde está.
 
-Si el proveedor de posprocesamiento del perfil tiene una clave API, la exportación pide una **Contraseña** y cifra la clave con ella. Para importar la clave hace falta la misma contraseña. Sin ella, **Importar sin la clave** trae todo lo demás, y el perfil usa la clave que ya esté guardada en ese equipo, si la hay.
+Si el perfil puede posprocesar, es decir, si **Post procesamiento** no está en **Nunca**, y su proveedor tiene una clave API, la exportación pide una **Contraseña** y cifra la clave con ella. Para importar la clave hace falta la misma contraseña. Sin ella, **Importar sin la clave** trae todo lo demás, y el perfil usa la clave que ya esté guardada en ese equipo, si la hay.
 
 ## Receta: un perfil para tu terminal
 

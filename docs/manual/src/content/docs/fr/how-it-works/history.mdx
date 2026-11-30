@@ -1,0 +1,79 @@
+---
+title: "Historique"
+description: "Retrouvez chaque dictée, voyez comment chaque version a été faite, et corrigez-la, post-traitez-la ou transcrivez-la de nouveau."
+sidebar:
+  order: 7
+---
+
+Chaque dictée arrive dans l'**Historique**, même quand son insertion a échoué. Vous y retrouvez le texte de ce matin, voyez quel prompt l'a façonné, corrigez un nom mal compris ou le faites traduire en anglais. Rien n'est jeté : chaque changement devient une nouvelle version au-dessus. Ce chapitre montre ce que garde une entrée et ce que vous pouvez en faire.
+
+## Ce que garde une entrée
+
+Ouvrez **Historique** dans la barre latérale. L'entrée la plus récente est en haut, et chacune affiche :
+
+- **La date.** Survolez-la pour voir le modèle vocal : **Transcrit avec …**.
+- **L'app et la fenêtre** dans lesquelles vous avez dicté, par exemple Mail et l'objet de votre e-mail. Un clic sur cette ligne n'affiche que les dictées de cette fenêtre ; **Tout afficher** ramène le reste.
+- **Le texte** et **l'enregistrement,** avec un lecteur.
+- **Instruction orale :** avec son propre audio, si vous avez utilisé un raccourci d'instruction ([L'instruction orale](../spoken-instruction/)).
+- **Texte sélectionné dans …** si votre sélection est partie comme contexte, avec **Envoyé le …** ou **Pas encore envoyé**.
+- **Dictées précédentes comme contexte :** si des dictées précédentes de la même fenêtre sont parties avec elle ; un clic les affiche. **Envoyée comme contexte** marque une entrée partie avec une dictée ultérieure.
+
+L'app et la fenêtre sont connues sur Mac et sous Windows, pas encore sous Linux. Les apps dont les fenêtres ne portent que leur propre nom, comme Signal et WhatsApp, n'affichent que l'app, et cette ligne n'est pas cliquable. Les apps listées sous **Apps exclues** dans **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, par défaut les gestionnaires de mots de passe courants, n'en affichent aucune. Sur un Mac sans Accessibilité, seules les apps que vous y autorisez sous **Titres de fenêtre** donnent le titre de leur fenêtre.
+
+## Des versions empilées
+
+Une entrée est une pile de versions. En bas se trouve la transcription. En haut se trouve le résultat de l'entrée : ce que **Coller la dernière transcription** insère et ce que les dictées ultérieures reçoivent comme contexte. Le post-traitement, l'enregistrement de votre correction comme nouvelle version et une nouvelle transcription ajoutent chacun une version au-dessus. Une dictée post-traitée commence avec deux.
+
+Dès qu'une entrée a plus d'une version, une ligne comme **2 versions** apparaît sous le texte. Cliquez dessus pour voir une pastille par version, de bas en haut : **Transcription**, une baguette pour un post-traitement, un crayon pour vos corrections, une bulle pour une instruction. Survolez une pastille pour voir qui a fait la version, quand et comment. Un clic affiche cette version : elle devient la version actuelle, celle sur laquelle travaillent le bouton de copie, la baguette et la modification.
+
+**Placer tout en haut** fait d'une version plus basse le résultat de l'entrée. Le menu à côté des pastilles monte ou descend la version actuelle, ou la supprime avec **Supprimer la version actuelle**, et vous pouvez faire glisser une pastille ailleurs. Rien ne demande de confirmation, et n'importe quelle version peut partir, la transcription aussi, tant qu'il en reste une.
+
+## Corriger le texte
+
+Cliquez dans le texte pour modifier la version que vous voyez. **Enregistrer** modifie cette version elle-même et n'est proposé que pour celle du haut. **Enregistrer comme nouvelle version** la garde et place votre texte au-dessus. Le bouton mis en évidence est celui que déclenche <kbd>⌘↩</kbd> sur un Mac, <kbd>Ctrl+Enter</kbd> sous Windows et Linux : **Enregistrer** quand le haut est déjà votre propre correction, pour que les petites corrections ne s'empilent pas, sinon **Enregistrer comme nouvelle version**, pour que le texte du modèle reste. <kbd>Esc</kbd> ou **Annuler** laisse le texte tel qu'il était.
+
+## La baguette : post-traiter encore une fois
+
+La baguette envoie la version que vous voyez au modèle de langage, avec les prompts marqués **Actif** dans le profil sous **En cours d'utilisation** et avec l'instruction orale de la dictée, s'il y en a eu une. Le résultat se place au-dessus. Si le modèle renvoie le même texte, aucune version n'est ajoutée, et un message le dit. Quand la baguette est grisée, son info-bulle dit pourquoi : **Post-traitement** est réglé sur **Jamais**, ou aucun fournisseur, modèle ou prompt n'est encore choisi.
+
+La flèche à côté de la baguette ouvre un menu :
+
+- **Avec une instruction…** ouvre un champ pour une instruction à vous. Tapez-la, ou cliquez sur le micro et dites-la ; cette dictée va dans le champ et nulle part ailleurs. **Post-traiter** l'exécute avec les prompts actifs, comme une instruction orale.
+- **Sans l'instruction orale** laisse de côté l'instruction que vous avez dite. Ce choix n'apparaît que là où il y en a eu une.
+- Sous **Post-traiter avec** figure chaque prompt, les actifs cochés. Si vous en choisissez un, seul ce prompt s'exécute.
+
+Imaginons qu'une collègue ait besoin en anglais de votre réponse en français : choisissez **Avec une instruction…**, dites « traduis-le en anglais » et cliquez sur **Post-traiter**. Le texte français reste en dessous.
+
+## Comment une version a été faite
+
+Sous une version post-traitée, une ligne avec une baguette nomme ses prompts, l'instruction, le texte sélectionné s'il est parti avec, le profil, le fournisseur et le modèle, par exemple **Post-traité avec « E-mail » + instruction orale · Profil « Travail » · OpenRouter**, puis le modèle. **Afficher ce qui a été envoyé** ouvre le texte de chaque prompt tel qu'il est parti, et l'instruction. Pour une version antérieure à l'époque où DanyWhere gardait ces détails, il est écrit **Pour cette version, seul le nom de l'instruction a été conservé.**
+
+## Transcrire de nouveau
+
+La flèche circulaire, **Re-transcrire**, repasse l'enregistrement dans le modèle vocal choisi maintenant et place la nouvelle transcription au-dessus, par exemple après être passé à un meilleur modèle. Une entrée post-traitée est post-traitée de nouveau, et son instruction orale est elle aussi réentendue. Pour post-traiter une entrée qui ne l'était pas, cliquez en maintenant <kbd>⇧</kbd> sur un Mac, <kbd>Maj</kbd> sous Windows et Linux. Pendant l'opération, le X l'annule.
+
+## Transcrire un fichier
+
+**Transcrire un fichier**, en haut de l'historique, accepte des fichiers audio et vidéo, comme un message vocal ou une réunion enregistrée. Vous pouvez aussi déposer des fichiers n'importe où sur la fenêtre de DanyWhere. Chacun devient une entrée, avec le nom du fichier à la place d'une fenêtre, et se transcrit en arrière-plan, vos dictées passant en premier. Les fichiers ne sont pas post-traités d'eux-mêmes ; utilisez la baguette.
+
+## Rechercher
+
+**Rechercher dans l'historique**, au-dessus de la liste, cherche dans chaque version de chaque entrée et dans les instructions orales. Ses boutons affinent la recherche : **Respecter la casse**, **Mots entiers uniquement** et **Expressions régulières (les deux champs)**. Le second champ, **Application, titre de fenêtre ou fichier**, garde les entrées des apps et fenêtres qui correspondent, ou des fichiers dont le nom correspond. Les correspondances sont surlignées, et une entrée affiche la version qui correspond.
+
+## L'espace et l'étoile
+
+Les enregistrements sont stockés compressés. **Espace pour les enregistrements**, sous **Paramètres de l'application › Stockage**, limite leur place : 500 Mo sur une nouvelle installation, de quoi garder environ 54 heures de dictée. Au-delà, les enregistrements les plus anciens sont supprimés ; leurs entrées et leurs textes restent, avec la mention **Enregistrement supprimé pour respecter la limite d'espace**.
+
+L'étoile, **Conserver l'enregistrement définitivement**, garde un enregistrement pour de bon, et les enregistrements de fichiers transcrits ne sont jamais supprimés automatiquement. La corbeille supprime une entrée avec son enregistrement tout de suite, sans rien demander.
+
+## La dernière transcription, encore une fois
+
+**Coller la dernière transcription** insère le résultat de votre dernière dictée là où se trouve le curseur : <kbd>⌃⇧V</kbd> sur un Mac, <kbd>Alt+Maj+V</kbd> sous Windows et Linux. **Copier la dernière transcription** le place dans le presse-papiers : <kbd>⌃⇧C</kbd>, ou <kbd>Alt+Maj+C</kbd>. Dans une app qui a son propre profil, le texte peut être refait comme ce profil le veut ; [Paramètres de base et profils](../defaults-and-profiles/) explique quand.
+
+:::tip[Corriger, puis coller]
+Un nom mal compris ? Corrigez votre dernière dictée dans l'historique, puis appuyez sur **Coller la dernière transcription**. Votre correction est en haut, c'est donc elle qui arrive.
+:::
+
+## Ensuite
+
+La baguette a besoin d'un post-traitement configuré. [Configurer le post-traitement](../post-processing/) vous trouve un modèle de langage en quelques questions.

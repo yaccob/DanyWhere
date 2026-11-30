@@ -13,14 +13,16 @@ Not every app wants your words the same way. In a terminal you want exactly what
 
 ## The Defaults hold everything, a profile only what differs
 
-Under **Defaults** in the sidebar you find every setting that shapes a dictation, on the pages **General**, **Models**, **Post Process** and **Advanced**. A new installation dictates with the Defaults alone; you need a profile only once something should be different.
+Under **Defaults** in the sidebar you find the settings that shape a dictation, on the pages **General**, **Models**, **Post Process** and **Advanced**. **Post Process** shows only while **Post Processing** isn't set to **Never**. A new installation dictates with the Defaults alone; you need a profile only once something should be different.
 
 A profile lies on top of the Defaults. Its pages look exactly like theirs, but it holds only its own values, and everywhere else the default shows through. Change a default, and every profile without its own value there follows at once. Change a value inside a profile, and only that profile changes.
+
+A profile can differ in almost every setting on these pages. In short: on **General** the shortcuts, the languages you speak, the microphone and the sounds; on **Models** the [speech model](../speech-models-and-word-lists/); on **Post Process** the provider with its model and key, which prompts run, and the context from earlier dictations; on **Advanced**, among others, **Post Processing**, the overlay, how the text gets into the app, and the word lists.
 
 <Diagram
   name="defaults-and-profiles"
   caption="The Defaults and the profiles on top of them"
-  alt="Layers. At the bottom, the Defaults hold a value for every setting. A profile on top of them holds only its own values; for every other setting, the value of the Defaults shows through. Lists such as word lists and end shortcuts differ entry by entry: a profile can have its own version of an entry, add an entry, or switch an entry of the Defaults off. Application settings, such as the interface language, are not part of the layers and are the same for every profile."
+  alt="Layers. In the middle, the Defaults hold a value for every setting: With Instruction Shortcut for Post Processing, the two hold shortcuts ⌃ Space held and ⌃⇧ Space held, and everything else, such as the speech model, the microphone and the paste method. Above them, the profile Chat holds only its own version of the hold shortcut ⌃ Space held; its other hold shortcut and every other setting follow the Defaults. Below them, the profile Terminal holds only Never for Post Processing. Profiles take nothing from each other. Application settings, such as the interface language, are not part of the layers and are the same for every dictation."
 />
 
 ## A profile's own values
@@ -58,13 +60,13 @@ The pages under **Defaults** always show and change the Defaults, whichever prof
 
 ## Lists, entry by entry
 
-Some settings are lists: the start, hold, instruction and end shortcuts and the other shortcuts, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. The state line marks each of them **own** or **off**, with a reset of its own. All other entries keep following the Defaults, including entries you add there later. On a Mac, a profile for your chats could send with <kbd>↩</kbd> this way: it changes only **Paragraph**, so that it presses Enter instead of starting a new paragraph.
+Some settings are lists: the start, hold, instruction and end shortcuts and the other shortcuts, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. The state line marks each of them **own** or **off**, with a reset of its own. All other entries keep following the Defaults, including entries you add there later. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd> this way: it changes only the hold shortcut **⌃ Space held**, so that it appends Enter instead of a space.
 
 Words and prompts work a little differently. The **Word List** of the Defaults applies in every profile; a profile can replace it as a whole, but usually it adds **Additional Words** in front of it, which only it uses. The prompts belong to all profiles, and which of them are **Active**, in what order, belongs to the profile.
 
 ## Which profile a dictation uses
 
-What dictations use is chosen in the box **In Use** at the top of the sidebar, or under **Profile** in the tray menu: the **Defaults** or one of your profiles. This decides only what your dictations use, not which settings you edit.
+What dictations use is chosen in the box **In Use** at the top of the sidebar, or under **Profile** in the tray menu: the **Defaults** or one of your profiles. This decides only what your dictations use, not which settings you edit. As long as you have no profile, the box shows only the Defaults and the tray menu has no **Profile**. While a recording runs, DanyWhere doesn't switch the profile, and the tray menu doesn't offer it.
 
 Profiles do the most when DanyWhere chooses them for you. Give a profile the apps it's meant for, and leave **Choose Profile by Application** on, as it is out of the box. A dictation into one of those apps then uses that profile; everywhere else, what **In Use** shows applies.
 
@@ -74,11 +76,11 @@ Profiles do the most when DanyWhere chooses them for you. Give a profile the app
   alt="How DanyWhere finds the value of a setting for a dictation. When the recording ends: if Choose Profile by Application is on and the app in front has a profile, that profile applies. Otherwise what In Use shows applies: the Defaults or a profile. Then, for each setting: if the profile has its own value, that value applies; otherwise the default does."
 />
 
-The app in front **when the recording ends** decides, since that's where the text goes. You can start a dictation anywhere and switch to your chat before you end it. If you later insert the text into another app with **Paste Last Transcript**, DanyWhere redoes what that app's profile does differently: it transcribes again with another speech model, post-processes again, or only appends something else. **Copy Last Transcript** keeps the dictation's profile, and a dictation you've edited in the **History** keeps your text.
+The app in front **when the recording ends** decides, since that's where the text goes. You can start a dictation anywhere and switch to your chat before you end it. If you later insert the text into another app with **Paste Last Transcript** while **Choose Profile by Application** is on, DanyWhere redoes what that app's profile does differently: with another speech model, other languages, word lists or filler words it transcribes again; with other post-processing it post-processes again; if only what is appended differs, it appends that instead. **Copy Last Transcript** keeps the dictation's profile, and a dictation you've changed in the [History](../history/) keeps your text.
 
 While a profile applies, the overlay names it during the dictation; with the Defaults, it shows no name.
 
-To switch choosing by application off for a while, without taking any app away from its profile, use the switch on **Profile Settings**, **By application** under **In Use**, the tray menu, or the shortcut **Choose Profile by Application**: <kbd>⌃⇧A</kbd> on a Mac, <kbd>Alt+Shift+A</kbd> on Windows. The overlay then briefly shows whether choosing is on or off, and which profile a dictation here would get. While it's off, the profile under **In Use** applies everywhere, and the tray icon shows a padlock.
+To switch choosing by application off for a while, without taking any app away from its profile, use the switch on **Profile Settings**. Once a profile has apps, **By application** under **In Use**, the tray menu and the shortcut **Choose Profile by Application** do the same: <kbd>⌃⇧A</kbd> on a Mac, <kbd>Alt+Shift+A</kbd> on Windows. The overlay then briefly shows whether choosing is on or off, and which profile a dictation here would get. While it's off, the profile under **In Use** applies everywhere, and the tray icon shows a padlock.
 
 A change from the tray or a shortcut, such as switching to the next word list, goes where the value comes from: into the profile in use if it has its own value there, otherwise into the Defaults.
 
@@ -104,9 +106,9 @@ On Linux, DanyWhere can't tell yet which app is in front, so apps you give a pro
 
 ## What is the same for every profile
 
-Some settings concern DanyWhere itself rather than a dictation. They're under **Application Settings** and stay the same whatever profile applies: starting with your computer, the tray icon, the language and look of the interface, updates, storage, and the page **Accessibility**. The **History** is shared too: it keeps the dictations of all profiles together.
+Some settings concern DanyWhere itself rather than a single dictation. They're under **Application Settings** and stay the same whatever profile applies: on **General** starting with your computer, the tray icon, and the language and look of the interface; on **Updates** the updates; on **Storage** how much space the recordings may take and when the speech model is unloaded; on **Accessibility** how DanyWhere reads the keyboard and, on a Mac, inserting without the clipboard. The last two pages touch your dictations too, but the same way in every profile. The **History** is shared as well: it keeps the dictations of all profiles together.
 
-## New, duplicate, delete, share
+## New, duplicate, rename, delete, share
 
 **Profile Settings** opens the overview: a row for the Defaults and one for each profile, with the apps each profile is used in, and **Choose Profile by Application** underneath.
 
@@ -117,11 +119,13 @@ Some settings concern DanyWhere itself rather than a dictation. They're under **
 />
 
 - **New Profile** makes a profile that follows the Defaults in everything.
-- **Duplicate** copies a profile with its own values. A copy of the Defaults follows them in everything. The copy isn't put in use; choose it under **In Use** or with **Use**.
-- **Delete** deletes a profile's settings and its own word lists; the prompts stay. You can delete every profile; the Defaults always stay.
-- **Export** saves a profile to a file: every value it dictates with, its active prompts, its word lists and its apps. **Import Profile** turns such a file into a new profile, which follows your Defaults wherever its values equal them. An app that another profile already has stays there.
+- **Duplicate** copies a profile with its own values, but not its apps. A copy of the Defaults follows them in everything. The copy isn't put in use; choose it under **In Use** or with **Use**.
+- **Rename** gives a profile another name. The Defaults keep theirs.
+- **Delete** deletes a profile's settings and its own word lists; the prompts stay. If it's the profile in use, the Defaults are put in use first. You can delete every profile; the Defaults always stay.
+- **Export** saves a profile to a file: every value it dictates with, its active prompts, its word lists and its apps. The row of the Defaults has **Export** too; imported, their file becomes a profile.
+- **Import Profile** turns such a file into a new profile, which follows your Defaults wherever its values equal them. It isn't put in use, and if its name is taken, it gets a number, such as Chat (2). Its prompts join yours: one with the same name and text as one of yours is reused, any other is added, and none of yours is overwritten. An app that another profile already has stays there.
 
-If the profile's post-processing provider has an API key, the export asks for a **Password** and encrypts the key with it. Importing the key needs the same password. Without it, **Import Without Key** brings in everything else, and the profile uses the key already entered on that computer, if there is one.
+If the profile may post-process, so **Post Processing** isn't **Never**, and its provider has an API key, the export asks for a **Password** and encrypts the key with it. Importing the key needs the same password. Without it, **Import Without Key** brings in everything else, and the profile uses the key already entered on that computer, if there is one.
 
 ## Recipe: a profile for your terminal
 

@@ -3,7 +3,7 @@ title: "Ce que fait DanyWhere"
 description: "Tout ce que fait DanyWhere en un coup d'œil, de la fin de chaque dictée à votre façon jusqu'à un historique qui garde chaque version."
 ---
 
-Cette page résume ce que fait DanyWhere. Quand un chapitre explique une partie en détail, la section renvoie vers lui.
+Cette page résume ce que fait DanyWhere. Quand un chapitre explique une partie en détail, la section renvoie vers lui. Pour installer DanyWhere et le configurer, commencez par [Premiers pas](../getting-started/).
 
 ## Terminer une dictée
 
@@ -22,7 +22,7 @@ Cette page résume ce que fait DanyWhere. Quand un chapitre explique une partie 
 - **Appui bref ou maintien.** Appuyez brièvement sur le raccourci d'instruction et terminez avec n'importe quel raccourci de fin, ou maintenez-le pendant que vous parlez et relâchez-le.
 - **Sans attendre.** Le texte est transcrit pendant que vous dites encore l'instruction.
 - **Une instruction sans texte** écrit quelque chose de zéro, par exemple une réponse polie.
-- **Retravailler un texte sélectionné.** Sélectionnez un texte et dites seulement une instruction, par exemple « traduis-le en anglais » : le résultat remplace la sélection. Pour l'instant, uniquement sur un Mac.
+- **Retravailler un texte sélectionné.** Sélectionnez un texte et dites seulement une instruction, par exemple « traduis-le en anglais » : le résultat remplace la sélection. Pour l'instant, uniquement sur un Mac avec l'Accessibilité, et seulement dans les apps qui partagent leur sélection par ce biais ; VS Code ne le fait pas encore.
 - **Le texte reste du texte.** Seul ce que vous dites après la touche compte comme instruction, et les dictées suivantes reçoivent le résultat comme contexte, jamais l'instruction.
 - **Gardée dans l'historique** avec son audio : **Re-transcrire** réécoute les deux parties, et la baguette magique travaille avec ou sans l'instruction.
 
@@ -40,23 +40,30 @@ Cette page résume ce que fait DanyWhere. Quand un chapitre explique une partie 
 
 ## Post-traitement
 
-- **Une configuration en deux ou trois questions.** Où vos textes peuvent-ils aller, et avez-vous déjà un abonnement qui inclut l'utilisation dans d'autres apps ? À partir de vos réponses, DanyWhere propose une voie, comme les modèles gratuits d'OpenRouter ou votre abonnement ChatGPT, et la connecte, le plus souvent d'un seul bouton. Une phrase d'exemple montre aussitôt ce que le modèle fait d'une dictée.
+- **Une configuration en deux ou trois questions.** Où vos textes peuvent-ils aller, et avez-vous déjà un abonnement qui inclut l'utilisation dans d'autres apps ? À partir de vos réponses, DanyWhere propose une voie, comme les modèles gratuits d'OpenRouter ou votre abonnement ChatGPT, et la connecte, le plus souvent d'un seul bouton. Sans compte OpenRouter, répondez **Non, en créer un**, et DanyWhere vous guide en deux étapes pour l'inscription. Une phrase d'exemple montre aussitôt ce que le modèle fait d'une dictée.
 - **Jamais, avec raccourci d'instruction, ou toujours.** Chaque profil indique quand ses dictées sont post-traitées : jamais, pour que rien ne quitte votre ordinateur ; seulement après un raccourci d'instruction, comme dans une nouvelle installation ; ou à chaque fois.
 - **Un modèle de langage travaille sur votre texte au lieu d'y répondre.** DanyWhere indique lui-même au modèle qu'il reçoit une transcription à traiter, pas une question, que la langue reste la même et qu'il doit corriger les mots mal entendus quand le contexte montre clairement ce qui a été dit. Votre prompt dit seulement quoi faire du texte. **Effort de réflexion**, à côté du modèle, règle combien le modèle réfléchit avant de répondre.
 - **Plusieurs prompts d'un coup.** Les prompts forment une seule bibliothèque pour tous les profils. Chaque profil active ceux qu'il utilise et les met dans l'ordre. Ils partent vers le modèle en une seule requête et s'appliquent l'un après l'autre.
 - **Vos listes de mots comme termes connus.** Le post-traitement reçoit les listes de mots en vigueur. Il écrit donc un nom mal entendu tel qu'il figure sur la liste, avec tous les modèles vocaux.
-- **Les dictées précédentes comme contexte.** Avec **Envoyer le contexte**, un raccourci de fin, de maintien ou d'instruction envoie aussi vos dictées précédentes de la même fenêtre, pour que le modèle sache de quoi parle la conversation.
-- **Le texte sélectionné comme contexte.** Le texte que vous avez sélectionné au début d'un enregistrement part aussi avec **Envoyer le contexte** : sélectionnez le message auquel vous répondez et dictez la réponse. L'overlay affiche sa longueur, barrée tant qu'il ne part pas, et le texte va après la sélection au lieu de la remplacer. Pour l'instant, cela ne fonctionne que sur un Mac, où il faut l'Accessibilité.
-- **Sur cet ordinateur ou dans le cloud, et vous savez lequel des deux.** À côté du fournisseur, les réglages indiquent si le post-traitement reste sur cet ordinateur ou part dans le cloud. Avec un modèle servi sur cet ordinateur, par exemple par Ollama ou LM Studio, DanyWhere le charge dès que vous commencez à parler, pour que son démarrage à froid ne rallonge pas l'attente.
+- **Les dictées précédentes comme contexte.** Avec **Envoyer le contexte**, un raccourci de fin, de maintien ou d'instruction envoie aussi vos dictées précédentes de la même fenêtre, pour que le modèle sache de quoi parle la conversation. Cela fonctionne sur macOS et Windows, pas sous Linux, ni dans les apps dont les fenêtres ne portent que le nom de l'app, comme Signal et WhatsApp.
+- **Le texte sélectionné comme contexte.** Le texte que vous avez sélectionné au début d'un enregistrement part aussi avec **Envoyer le contexte** : sélectionnez le message auquel vous répondez et dictez la réponse. L'overlay affiche sa longueur, barrée tant qu'il ne part pas, et le texte va après la sélection au lieu de la remplacer. Pour l'instant, cela ne fonctionne que sur un Mac avec l'Accessibilité, et seulement dans les apps qui partagent leur sélection par ce biais ; VS Code ne le fait pas encore. Les champs de mot de passe et les **Apps exclues** ne sont jamais lus.
+- **Un modèle de langage sur cet ordinateur.** Sur un Mac avec Apple silicon et au moins 16 Go de mémoire, la configuration propose Gemma 4 12B. **Télécharger et configurer** le télécharge une fois, et DanyWhere le fait tourner lui-même : vos textes ne quittent jamais l'ordinateur. Il libère la mémoire après 30 minutes sans requête, et **Paramètres de l'application › Stockage** le supprime.
+- **Sur cet ordinateur ou dans le cloud, et vous savez lequel des deux.** À côté du fournisseur, les réglages indiquent si le post-traitement reste sur cet ordinateur ou part dans le cloud. Avec un modèle sur cet ordinateur, celui de DanyWhere ou un modèle servi par Ollama ou LM Studio, DanyWhere le charge dès que vous commencez à parler, pour que son démarrage à froid ne rallonge pas l'attente.
+- **Des notifications qui disent pourquoi.** Quand le post-traitement n'aboutit pas, votre dictée est insérée telle que transcrite, un texte sélectionné reste tel quel, et une notification comme **Collé sans post-traitement** en donne la raison, par exemple un crédit épuisé ou une connexion expirée. Une réponse qui n'est pas du texte, comme un simple espace réservé, compte aussi comme un échec : elle ne prend donc jamais la place de votre dictée ni d'un texte sélectionné.
 
 [Configurer le post-traitement](../how-it-works/post-processing/) passe les questions en revue.
 
 ## Historique
 
 - **Chaque modification gardée comme version.** Chaque entrée est une pile de versions, le résultat en haut. Le post-traitement, vos propres modifications et une nouvelle transcription ajoutent une version au-dessus sans rien supprimer, et vous pouvez déplacer et supprimer des versions.
-- **Modifier et post-traiter plus tard.** Cliquez dans le texte pour le modifier. La baguette magique post-traite la version affichée, avec les prompts du profil ou avec un seul prompt de votre choix, même longtemps après la dictée. Chaque entrée nomme le modèle vocal qui l'a transcrite.
-- **Cherchez dans tout l'historique,** toutes les versions comprises, avec respect de la casse, mots entiers et expressions régulières, et filtrez par app, titre de fenêtre ou nom de fichier.
+- **Modifier et post-traiter plus tard.** Cliquez dans le texte pour le modifier. La baguette magique post-traite la version affichée, avec les prompts du profil ou avec un seul prompt de votre choix, même longtemps après la dictée. Dans son menu, **Avec une instruction…** ajoute aux prompts du profil une instruction à vous, tapée ou dictée. Chaque entrée nomme le modèle vocal qui l'a transcrite.
+- **Comment cette version a été faite.** Sous une version post-traitée, une ligne nomme ses prompts, l'instruction et le texte sélectionné avec lesquels elle a été faite, ainsi que le profil, le fournisseur et le modèle. **Afficher ce qui a été envoyé** montre les textes eux-mêmes.
+- **Le texte sélectionné reste avec sa dictée.** Si une sélection est partie comme contexte, l'entrée la garde, et la baguette magique et **Re-transcrire** la renvoient.
+- **Transcrire un fichier.** Choisissez **Transcrire un fichier** dans l'historique, ou déposez un fichier audio ou vidéo sur la fenêtre de DanyWhere. Sa transcription arrive dans l'historique.
+- **Cherchez dans tout l'historique,** toutes les versions comprises, avec respect de la casse, mots entiers et expressions régulières, et filtrez par app et titre de fenêtre (sur macOS et Windows) ou par nom de fichier.
 - **Un long historique qui reste léger.** Les enregistrements sont stockés compressés, environ 12 fois plus petits que de l'audio non compressé. Une limite de stockage, 500 Mo par défaut, soit environ 54 heures de dictée, décide du nombre d'enregistrements conservés. Quand d'anciens enregistrements disparaissent, leurs transcriptions restent, et une étoile garde un enregistrement pour de bon.
+
+[L'historique](../how-it-works/history/) explique les entrées, les versions et la baguette magique.
 
 ## Insérer et copier
 
@@ -67,22 +74,30 @@ Cette page résume ce que fait DanyWhere. Quand un chapitre explique une partie 
 ## Sur un Mac sans Accessibilité
 
 - **DanyWhere fonctionne là où cette autorisation est bloquée,** comme sur beaucoup de Mac gérés par une entreprise. Choisissez **Continuer sans l'accessibilité** pendant la configuration. Une fois la méthode de saisie de DanyWhere ajoutée, les raccourcis de fin insèrent le texte aussitôt. Sans elle, une dictée attend dans DanyWhere jusqu'à ce que vous l'insériez avec <kbd>⌃⇧V</kbd>.
+- **Un redémarrage pour les apps déjà ouvertes.** Une app déjà ouverte avant que la méthode de saisie de DanyWhere puisse l'atteindre n'accepte son texte qu'après un redémarrage. DanyWhere le signale avec **Prêt – redémarrez l'app** et nomme l'app ; cette fois, <kbd>⌃⇧V</kbd> insère le texte.
 - **Sans l'autorisation, DanyWhere ne peut pas appuyer sur des touches.** Une nouvelle installation laisse de côté les deux raccourcis de fin qui appuient sur une touche, et vous appuyez vous-même sur Entrée.
-- **Les titres de fenêtre, fournis par les apps elles-mêmes.** DanyWhere demande le titre de sa fenêtre au premier plan à chaque app qui sait le donner, comme les navigateurs, Terminal, Mail, Notes, TextEdit et Microsoft Office, une fois que vous l'avez autorisé pour cette app. Le contexte des dictées précédentes et le filtre par fenêtre de l'historique ont besoin de ce titre.
+- **Les titres de fenêtre, fournis par les apps elles-mêmes.** DanyWhere demande le titre de sa fenêtre au premier plan à chaque app qui sait le donner, comme les navigateurs, Terminal, Mail, Notes, TextEdit et Microsoft Office. macOS vous demande une fois pour chaque app si DanyWhere en a le droit, juste après votre première dictée dans cette app. Le contexte des dictées précédentes et le filtre par fenêtre de l'historique ont besoin de ce titre.
 - **Les raccourcis avec la touche fn** ne sont pas disponibles sans l'autorisation.
 
 ## Modèles vocaux et listes de mots
 
-- **La reconnaissance vocale sur votre propre ordinateur,** avec une petite sélection de modèles assez rapides pour dicter sur un ordinateur portable : Parakeet Ultra (25 langues européennes), Whisper large-v3-turbo (100 langues), Canary 1B v2 (traduit vers l'anglais), Parakeet unified EN 0.6B (anglais, avec un aperçu en direct), Whisper small et Canary 180M flash.
-- **Un modèle pour vos langues dès le départ.** La configuration en recommande un pour les langues que vous parlez et le présélectionne ; un clic le télécharge pendant que vous accordez les autorisations. Chaque fichier est vérifié avec sa somme de contrôle.
+- **La reconnaissance vocale sur votre propre ordinateur,** avec une petite sélection de modèles assez rapides pour dicter sur un ordinateur portable : Parakeet Ultra (25 langues européennes), Whisper Large v3 Turbo (100 langues), Canary 1B v2 (traduit vers l'anglais), Parakeet Unified English 0.6B (anglais, avec un aperçu en direct), Whisper Small et Canary 180M Flash.
+- **Un modèle pour vos langues dès le départ.** La configuration en recommande un pour les langues que vous parlez et le présélectionne ; un clic le télécharge pendant que vous accordez les autorisations. Chaque fichier est vérifié avec sa somme de contrôle.
 - **Des listes de mots par sujet.** La **Liste de mots** des paramètres de base s'applique dans chaque profil, et un profil peut y ajouter ses propres **Mots supplémentaires**. Les listes supplémentaires nommées, par exemple une par projet, s'activent une à la fois dans les réglages, dans la barre système ou avec <kbd>⌃⇧L</kbd> (<kbd>Alt+Maj+L</kbd> sous Windows et Linux). Les modèles Whisper utilisent les listes de mots pendant la reconnaissance de la parole.
 - **Les noms vérifiés par le modèle de langage.** Canary et Parakeet n'utilisent pas eux-mêmes les listes de mots. Avec **Vérifier les noms avec le LLM, même sans post-traitement**, DanyWhere demande à votre fournisseur de post-traitement si un mot qui ressemble à une entrée de la liste désigne bien cette entrée, et ne remplace que ce que le fournisseur confirme.
+- **Sans mots de remplissage.** **Supprimer les mots de remplissage**, activé dans une nouvelle installation, retire de la transcription les hésitations comme « euh ».
+
+[Modèles vocaux et listes de mots](../how-it-works/speech-models-and-word-lists/) explique les modèles, leurs langues et les listes de mots.
 
 ## Et aussi
 
-- **Un son quand tout est terminé,** post-traitement compris, pour que vous sachiez quand revenir à votre texte. Les quatre sons sont de plus en plus aigus : au début, au passage à l'instruction, à l'arrêt, puis quand tout est fini.
+- **Un son pour chaque étape,** activé dans une nouvelle installation. Quatre sons de plus en plus aigus marquent le début, le passage à l'instruction, l'arrêt et le moment où tout est fini, post-traitement compris, pour que vous sachiez quand revenir à votre texte. Une annulation sonne plus grave que tous les autres.
+- **Annuler une dictée** avec <kbd>Esc</kbd> sur un Mac et sous Windows, avec ✕ sur l'overlay ou avec **Annuler** dans la barre système.
 - **Les combinaisons de touches telles que votre système les écrit,** <kbd>⌃⇧ Espace</kbd> sur un Mac et <kbd>Ctrl+Maj+Espace</kbd> sous Windows. Dans une combinaison avec une touche principale, les touches de modification de gauche et de droite comptent de la même façon.
+- **L'interface en 28 langues,** l'arabe et l'hébreu de droite à gauche.
 - **Les nouveautés après une mise à jour,** en anglais ou en allemand.
 - **Ce manuel,** dans l'app sous **Manuel** et sur le web, en anglais, en allemand, en espagnol et en français.
+- **Les mentions de licence** de DanyWhere et des logiciels qu'il inclut, sous **À propos › Licences open source**, avec **Voir les licences**.
+- **De l'aide quand quelque chose ne fonctionne pas.** [Les raccourcis ne fonctionnent plus sur un Mac](../troubleshooting/secure-input/) explique Secure Input, qui peut rendre les raccourcis muets, et comment DanyWhere vous prévient. [Configurer DanyWhere sous Linux](../troubleshooting/linux/) prépare Linux pour DanyWhere.
 
 Tout cela repose sur les bases de la dictée : des raccourcis globaux que vous maintenez ou sur lesquels vous appuyez brièvement, la détection d'activité vocale, le choix du microphone et l'insertion dans n'importe quelle app sur les trois systèmes. Pour voir comment une dictée passe par chacune d'elles, lisez [Une dictée du début à la fin](../how-it-works/dictation-from-start-to-end/).

@@ -13,14 +13,16 @@ Toutes les apps ne veulent pas vos mots de la même façon. Dans un terminal, vo
 
 ## Les paramètres de base contiennent tout, un profil seulement ce qui change
 
-Sous **Paramètres de base**, dans la barre latérale, vous trouvez tous les réglages qui façonnent une dictée, sur les pages **Général**, **Modèles**, **Post-traitement** et **Avancé**. Une nouvelle installation dicte avec les seuls paramètres de base ; un profil ne devient utile que lorsque quelque chose doit être différent.
+Sous **Paramètres de base**, dans la barre latérale, vous trouvez les réglages qui façonnent une dictée, sur les pages **Général**, **Modèles**, **Post-traitement** et **Avancé**. La page **Post-traitement** n'apparaît que tant que le réglage **Post-traitement** n'est pas sur **Jamais**. Une nouvelle installation dicte avec les seuls paramètres de base ; un profil ne devient utile que lorsque quelque chose doit être différent.
 
 Un profil se pose par-dessus les paramètres de base. Ses pages ressemblent exactement aux leurs, mais il ne retient que ses valeurs propres, et partout ailleurs la valeur de base transparaît. Modifiez une valeur de base, et chaque profil qui n'a pas de valeur propre à cet endroit la suit aussitôt. Modifiez une valeur dans un profil, et seul ce profil change.
+
+Un profil peut différer pour presque chaque réglage de ces pages. En bref : sur **Général**, les raccourcis, les langues que vous parlez, le microphone et les sons ; sur **Modèles**, le [modèle vocal](../speech-models-and-word-lists/) ; sur **Post-traitement**, le fournisseur avec son modèle et sa clé, les prompts qui s'exécutent et le contexte des dictées précédentes ; sur **Avancé**, entre autres, **Post-traitement**, l'overlay, la façon dont le texte arrive dans l'app et les listes de mots.
 
 <Diagram
   name="defaults-and-profiles"
   caption="Les paramètres de base et les profils par-dessus"
-  alt="Des couches. En bas, les paramètres de base ont une valeur pour chaque réglage. Un profil par-dessus ne retient que ses valeurs propres ; pour tous les autres réglages, la valeur des paramètres de base transparaît. Les listes, comme les listes de mots et les raccourcis de fin, diffèrent entrée par entrée : un profil peut avoir sa propre version d'une entrée, en ajouter une ou désactiver une entrée des paramètres de base. Les paramètres de l'application, comme la langue de l'interface, ne font partie d'aucune couche et sont les mêmes pour tous les profils."
+  alt="Des couches. Au milieu, les paramètres de base ont une valeur pour chaque réglage : Avec raccourci d'instruction pour Post-traitement, les deux raccourcis de maintien ⌃ Espace maintenu et ⌃⇧ Espace maintenu, et tout le reste, comme le modèle vocal, le microphone et la méthode de collage. Au-dessus, le profil Chat ne retient que sa propre version du raccourci de maintien ⌃ Espace maintenu ; son autre raccourci de maintien et tous les autres réglages suivent les paramètres de base. En dessous, le profil Terminal ne retient que Jamais pour Post-traitement. Un profil ne reprend rien d'un autre. Les paramètres de l'application, comme la langue de l'interface, ne font partie d'aucune couche et sont les mêmes pour chaque dictée."
 />
 
 ## Les valeurs propres d'un profil
@@ -58,13 +60,13 @@ Les pages des **Paramètres de base** montrent et modifient toujours les paramè
 
 ## Les listes, entrée par entrée
 
-Certains réglages sont des listes : les raccourcis de début, de maintien, d'instruction et de fin et les autres raccourcis, les listes de mots sous **Listes supplémentaires**, et les fournisseurs de post-traitement avec leurs modèles. Un profil diffère d'une telle liste entrée par entrée : il modifie une entrée, en ajoute une ou désactive une entrée des paramètres de base. La ligne d'état marque chacune **propre** ou **désactivée**, avec son propre bouton pour la réinitialiser. Toutes les autres entrées continuent de suivre les paramètres de base, y compris celles que vous y ajoutez plus tard. Sur un Mac, un profil pour vos chats pourrait envoyer ainsi avec <kbd>↩</kbd> : il ne modifie que **Paragraphe**, pour que ce raccourci de fin appuie sur Entrée au lieu de commencer un nouveau paragraphe.
+Certains réglages sont des listes : les raccourcis de début, de maintien, d'instruction et de fin et les autres raccourcis, les listes de mots sous **Listes supplémentaires**, et les fournisseurs de post-traitement avec leurs modèles. Un profil diffère d'une telle liste entrée par entrée : il modifie une entrée, en ajoute une ou désactive une entrée des paramètres de base. La ligne d'état marque chacune **propre** ou **désactivée**, avec son propre bouton pour la réinitialiser. Toutes les autres entrées continuent de suivre les paramètres de base, y compris celles que vous y ajoutez plus tard. Sur un Mac, un profil pour vos chats peut ainsi envoyer chaque message dès que vous relâchez <kbd>⌃ Espace</kbd> : il ne modifie que le raccourci de maintien **⌃ Espace maintenu**, pour qu'il ajoute Entrée à la fin au lieu d'une espace.
 
 Les mots et les prompts fonctionnent un peu différemment. La **Liste de mots** des paramètres de base s'applique dans chaque profil. Un profil peut la remplacer entièrement, mais le plus souvent il place devant elle des **Mots supplémentaires**, qu'il est seul à utiliser. Les prompts appartiennent à tous les profils ; lesquels ont la case **Actif** cochée, et dans quel ordre, relève du profil.
 
 ## Quel profil une dictée utilise
 
-Ce qu'utilisent les dictées se choisit en haut de la barre latérale, dans l'encadré **En cours d'utilisation**, ou dans le menu de la barre système, sous **Profil** : les paramètres de base, que la liste appelle **Réglages de base**, ou l'un de vos profils. Ce choix décide seulement de ce qu'utilisent vos dictées, pas des réglages que vous modifiez.
+Ce qu'utilisent les dictées se choisit en haut de la barre latérale, dans l'encadré **En cours d'utilisation**, ou dans le menu de la barre système, sous **Profil** : les paramètres de base, que la liste appelle **Réglages de base**, ou l'un de vos profils. Ce choix décide seulement de ce qu'utilisent vos dictées, pas des réglages que vous modifiez. Tant que vous n'avez aucun profil, l'encadré ne montre que les paramètres de base et le menu de la barre système n'a pas de **Profil**. Pendant un enregistrement, DanyWhere ne change pas de profil, et le menu de la barre système ne le propose pas.
 
 Les profils donnent le plus quand DanyWhere les choisit pour vous. Donnez à un profil les apps pour lesquelles il est fait, et laissez **Choisir le profil selon l'application** activé, comme il l'est d'usine. Une dictée dans l'une de ces apps utilise alors ce profil ; partout ailleurs, c'est ce qu'affiche **En cours d'utilisation** qui s'applique.
 
@@ -74,11 +76,11 @@ Les profils donnent le plus quand DanyWhere les choisit pour vous. Donnez à un 
   alt="Comment DanyWhere trouve la valeur d'un réglage pour une dictée. À la fin de l'enregistrement : si Choisir le profil selon l'application est activé et que l'app au premier plan a un profil, ce profil s'applique. Sinon, c'est ce qu'affiche En cours d'utilisation qui s'applique : les paramètres de base ou un profil. Ensuite, pour chaque réglage : si le profil a une valeur propre, c'est elle qui s'applique ; sinon, la valeur de base."
 />
 
-C'est l'app au premier plan **à la fin de l'enregistrement** qui décide, car c'est là que va le texte. Vous pouvez donc commencer une dictée n'importe où et passer à votre chat avant de la terminer. Si vous insérez plus tard le texte dans une autre app avec **Coller la dernière transcription**, DanyWhere refait ce que le profil de cette app fait autrement : il transcrit de nouveau avec un autre modèle vocal, post-traite de nouveau, ou ajoute seulement autre chose à la fin. **Copier la dernière transcription** garde le profil de la dictée, et une dictée que vous avez modifiée dans l'**Historique** garde votre texte.
+C'est l'app au premier plan **à la fin de l'enregistrement** qui décide, car c'est là que va le texte. Vous pouvez donc commencer une dictée n'importe où et passer à votre chat avant de la terminer. Si vous insérez plus tard le texte dans une autre app avec **Coller la dernière transcription** pendant que **Choisir le profil selon l'application** est activé, DanyWhere refait ce que le profil de cette app fait autrement : avec un autre modèle vocal, d'autres langues, listes de mots ou mots de remplissage, il transcrit de nouveau ; avec un autre post-traitement, il post-traite de nouveau ; si seul ce qui est ajouté à la fin diffère, il ajoute cela. **Copier la dernière transcription** garde le profil de la dictée, et une dictée que vous avez modifiée dans l'[Historique](../history/) garde votre texte.
 
 Tant qu'un profil s'applique, l'overlay le nomme pendant la dictée ; avec les paramètres de base, il n'affiche aucun nom.
 
-Pour désactiver un moment le choix selon l'application, sans retirer leurs apps aux profils, utilisez l'interrupteur des **Paramètres des profils**, **Selon l'application** sous **En cours d'utilisation**, le menu de la barre système ou le raccourci **Choisir le profil selon l'application** : <kbd>⌃⇧A</kbd> sur un Mac, <kbd>Alt+Maj+A</kbd> sous Windows. L'overlay montre alors brièvement si le choix est activé ou non, et quel profil une dictée recevrait ici. Tant qu'il est désactivé, le profil sous **En cours d'utilisation** s'applique partout, et l'icône de la barre système affiche un cadenas.
+Pour désactiver un moment le choix selon l'application, sans retirer leurs apps aux profils, utilisez l'interrupteur des **Paramètres des profils**. Dès qu'un profil a des apps, **Selon l'application** sous **En cours d'utilisation**, le menu de la barre système et le raccourci **Choisir le profil selon l'application** font de même : <kbd>⌃⇧A</kbd> sur un Mac, <kbd>Alt+Maj+A</kbd> sous Windows. L'overlay montre alors brièvement si le choix est activé ou non, et quel profil une dictée recevrait ici. Tant qu'il est désactivé, le profil sous **En cours d'utilisation** s'applique partout, et l'icône de la barre système affiche un cadenas.
 
 Une modification faite depuis la barre système ou avec un raccourci, comme passer à la liste de mots suivante, va là d'où vient la valeur : dans le profil en cours d'utilisation s'il y a une valeur propre, sinon dans les paramètres de base.
 
@@ -104,9 +106,9 @@ Sous Linux, DanyWhere ne sait pas encore quelle app est au premier plan, si bien
 
 ## Ce qui est pareil pour tous les profils
 
-Certains réglages concernent DanyWhere lui-même et non une dictée. Ils se trouvent sous **Paramètres de l'application** et restent les mêmes quel que soit le profil : le lancement avec l'ordinateur, l'icône de la barre système, la langue et l'apparence de l'interface, les mises à jour, le stockage et la page **Accessibilité**. L'**Historique** est commun lui aussi : il réunit les dictées de tous les profils.
+Certains réglages concernent DanyWhere lui-même et non une dictée en particulier. Ils se trouvent sous **Paramètres de l'application** et restent les mêmes quel que soit le profil : sur **Général**, le lancement avec l'ordinateur, l'icône de la barre système, ainsi que la langue et l'apparence de l'interface ; sur **Mises à jour**, les mises à jour ; sur **Stockage**, la place que peuvent prendre les enregistrements et le moment où le modèle vocal est déchargé ; sur **Accessibilité**, la façon dont DanyWhere lit le clavier et, sur un Mac, l'insertion sans le presse-papiers. Ces deux dernières pages agissent aussi sur vos dictées, mais de la même façon dans chaque profil. L'**Historique** est commun lui aussi : il réunit les dictées de tous les profils.
 
-## Créer, dupliquer, supprimer, partager
+## Créer, dupliquer, renommer, supprimer, partager
 
 **Paramètres des profils** ouvre la vue d'ensemble : une ligne pour les paramètres de base et une pour chaque profil, avec les apps dans lesquelles il sert, et en dessous **Choisir le profil selon l'application**.
 
@@ -117,11 +119,13 @@ Certains réglages concernent DanyWhere lui-même et non une dictée. Ils se tro
 />
 
 - **Nouveau profil** crée un profil qui suit les paramètres de base en tout.
-- **Dupliquer** copie un profil avec ses valeurs propres. Une copie des paramètres de base les suit en tout. La copie n'est pas mise en service ; choisissez-la sous **En cours d'utilisation** ou avec **Utiliser**.
-- **Supprimer** efface les réglages d'un profil et ses propres listes de mots ; les prompts restent. Vous pouvez supprimer tous les profils ; les paramètres de base restent toujours.
-- **Exporter** enregistre un profil dans un fichier : chaque valeur avec laquelle il dicte, ses prompts actifs, ses listes de mots et ses apps. **Importer un profil** fait d'un tel fichier un nouveau profil, qui suit vos paramètres de base partout où ses valeurs leur sont égales. Une app qu'un autre profil a déjà reste où elle est.
+- **Dupliquer** copie un profil avec ses valeurs propres, mais sans ses apps. Une copie des paramètres de base les suit en tout. La copie n'est pas mise en service ; choisissez-la sous **En cours d'utilisation** ou avec **Utiliser**.
+- **Renommer** donne un autre nom à un profil. Les paramètres de base gardent le leur.
+- **Supprimer** efface les réglages d'un profil et ses propres listes de mots ; les prompts restent. Si c'est le profil en cours d'utilisation, les paramètres de base sont d'abord mis en service. Vous pouvez supprimer tous les profils ; les paramètres de base restent toujours.
+- **Exporter** enregistre un profil dans un fichier : chaque valeur avec laquelle il dicte, ses prompts actifs, ses listes de mots et ses apps. La ligne des paramètres de base a aussi **Exporter** ; une fois importé, leur fichier devient un profil.
+- **Importer un profil** fait d'un tel fichier un nouveau profil, qui suit vos paramètres de base partout où ses valeurs leur sont égales. Il n'est pas mis en service, et si son nom est déjà pris, il reçoit un numéro, par exemple Chat (2). Ses prompts rejoignent les vôtres : un prompt qui a le même nom et le même texte que l'un des vôtres est réutilisé, tout autre est ajouté, et aucun des vôtres n'est écrasé. Une app qu'un autre profil a déjà reste où elle est.
 
-Si le fournisseur de post-traitement du profil a une clé API, l'export demande un **Mot de passe** et chiffre la clé avec. Pour importer la clé, il faut le même mot de passe. Sans lui, **Importer sans la clé** importe tout le reste, et le profil utilise la clé déjà saisie sur cet ordinateur, s'il y en a une.
+Si le profil peut post-traiter, c'est-à-dire si **Post-traitement** n'est pas sur **Jamais**, et que son fournisseur a une clé API, l'export demande un **Mot de passe** et chiffre la clé avec. Pour importer la clé, il faut le même mot de passe. Sans lui, **Importer sans la clé** importe tout le reste, et le profil utilise la clé déjà saisie sur cet ordinateur, s'il y en a une.
 
 ## Recette : un profil pour votre terminal
 

@@ -13,75 +13,69 @@ Du drückst eine Tastenkombination, sagst, was du schreiben willst, und beendest
 <Diagram
   name="dictation-flow"
   caption="Ein Diktat von Anfang bis Ende"
-  alt="Der Weg eines Diktats. Eine Start- oder Haltetaste startet die Aufnahme. Sie endet, wenn du eine Haltetaste loslässt, eine Endtaste antippst oder eine Starttaste erneut antippst; Esc bricht sie ab. Das Sprachmodell transkribiert die Aufnahme. Hast du eine Anweisungstaste gedrückt oder steht Nachbearbeitung auf Immer, bearbeitet ein KI-Modell den Text mit den aktiven Prompts und deiner gesprochenen Anweisung nach, mit „Kontext senden“ auch mit früheren Diktaten aus demselben Fenster. Danach kommt der Text aus „Anhängen“, der Text wird eingefügt, und ein Tastendruck wie Enter kann folgen. Das Diktat wird im Verlauf gespeichert, und der Ton für „fertig“ erklingt."
+  alt="Der Weg eines Diktats. Eine Start- oder Haltetaste startet die Aufnahme. Sie endet, wenn du eine Haltetaste loslässt, eine Endtaste antippst oder eine Starttaste erneut antippst. Das Abbrechen-Tastenkürzel (Esc), das ✕ im Overlay oder Abbrechen im Tray brechen sie stattdessen ab: Ein tiefer Ton erklingt, und nichts wird behalten. Das Sprachmodell transkribiert die Aufnahme. Hast du eine Anweisungstaste gedrückt oder steht Nachbearbeitung auf Immer, bearbeitet ein KI-Modell den Text mit den aktiven Prompts und deiner gesprochenen Anweisung nach. Mit „Kontext senden“ gehen frühere Diktate aus demselben Fenster mit, auf einem Mac mit Bedienungshilfen auch der Text, den du markiert hattest; hast du nur eine Anweisung gesprochen, überarbeitet das Modell diese Markierung, und das Ergebnis ersetzt sie. Schlägt die Nachbearbeitung fehl oder ist sie noch nicht eingerichtet, geht die Transkription unverändert weiter, und eine Meldung sagt, warum; eine fehlgeschlagene Überarbeitung fügt nichts ein. Das Diktat wird im Verlauf gespeichert. Auf einem Mac ohne Bedienungshilfen kommt der Text über die Eingabemethode von DanyWhere hinein, sobald du deren Eingabequelle hinzugefügt hast; ohne sie wartet er, bis du ihn einfügst. Sonst wird er eingefügt, wo der Cursor steht, oder über die Eingabemethode getippt, wenn du sie hinzugefügt hast, gefolgt vom Text aus „Anhängen“ und vielleicht einem Tastendruck wie Enter; eine Markierung, die als Kontext mitging, wird nie ersetzt. Steht die Einfügemethode auf Keine, kommt der Text in die Zwischenablage oder bleibt nur im Verlauf. Zuletzt erklingt der Ton für „fertig“."
 />
 
 ## Die Aufnahme starten
 
-Drück eine Starttaste: <kbd>⌃ Leertaste</kbd> auf dem Mac, <kbd>Strg+Leertaste</kbd> unter Windows, <kbd>Strg+Alt+Leertaste</kbd> unter Linux. DanyWhere hört sofort zu. Auf dem Mac und unter Windows zeigt ein kleines Overlay unten am Bildschirm, dass es aufnimmt, und wenn du **Audio-Feedback** eingeschaltet hast, sagt dir das auch ein kurzer Ton.
+Drück eine Starttaste: <kbd>⌃ Leertaste</kbd> auf dem Mac, <kbd>Strg+Leertaste</kbd> unter Windows, <kbd>Strg+Alt+Leertaste</kbd> unter Linux. DanyWhere hört sofort zu, und ein kurzer Ton sagt es dir. Tipp die Tastenkombination an und sprich, so lange du willst, oder halt sie, während du sprichst, und lass los, wenn du fertig bist.
 
-Du kannst die Tastenkombination auf zwei Arten benutzen: Halte sie gedrückt, während du sprichst, und lass los, wenn du fertig bist. Oder tipp sie kurz an und sprich, so lange du willst. Das geht, weil eine neue Installation sie zweimal hat, unter **Starttasten** und unter **Haltetasten**.
+Auf dem Mac und unter Windows zeigt ein kleines Overlay unten am Bildschirm den Pegel des Mikrofons und ein ✕, das abbricht. Es nennt das Profil, wenn eines gilt; eine Sprechblase heißt, dass das Diktat Kontext mitschickt, und eine Zahl gibt die Länge des Texts an, den du markiert hattest. Mit einem Sprachmodell, das schon beim Sprechen transkribiert, erscheinen deine Worte sofort darin.
 
 ## So beenden, wie du den Text haben willst
 
-Wie du die Aufnahme beendest, entscheidet, was nach dem Text kommt. Dafür gibt es drei Wege:
-
-- **Loslassen**, wenn du eine Haltetaste gehalten hast. Die Aufnahme endet so, wie diese Haltetaste es sagt.
-- **Eine Endtaste antippen.** Jede legt fest, was nach dem Text kommt und ob frühere Diktate und der markierte Text als Kontext mitgehen. Auf dem Mac beendet zum Beispiel <kbd>↩</kbd> die Aufnahme und drückt nach dem Text Enter, was eine Chatnachricht abschickt; <kbd>⌥↩</kbd> beginnt stattdessen einen neuen Absatz.
-- **Die Starttaste erneut antippen.** Das beendet die Aufnahme, wenn eine Endtaste dieselbe Tastenkombination hat. Auf dem Mac setzt erneutes Antippen von <kbd>⌃ Leertaste</kbd> ein Leerzeichen hinter den Text, bereit für den nächsten Satz.
+Wie du die Aufnahme beendest, entscheidet, was nach dem Text kommt. Lass eine Haltetaste los, tipp eine Endtaste an oder tipp die Starttaste erneut an: Jede legt fest, was nach dem Text kommt und ob Kontext mitgeht. Auf dem Mac beendet zum Beispiel <kbd>↩</kbd> die Aufnahme und drückt nach dem Text Enter, was eine Chatnachricht abschickt. <kbd>⌥↩</kbd> beginnt stattdessen einen neuen Absatz, und erneutes Antippen von <kbd>⌃ Leertaste</kbd> setzt ein Leerzeichen dahinter, bereit für den nächsten Satz.
 
 Vor dem Ende kannst du mit einer Anweisungstaste sagen, was ein KI-Modell mit dem Text tun soll: Tipp auf dem Mac <kbd>⇥</kbd> an, sag „übersetze das ins Polnische“ und beende wie immer. Wie das geht, zeigt [Die gesprochene Anweisung](../spoken-instruction/).
 
-Für eine App, in die sich nichts einfügen lässt, beendest du stattdessen mit **Letzte Transkription kopieren**: <kbd>⌃⇧C</kbd> auf dem Mac, <kbd>Alt+Umschalt+C</kbd> unter Windows und Linux. Das beendet die Aufnahme wie erneutes Antippen der Starttaste, legt den Text aber in die Zwischenablage, statt ihn einzufügen.
+Für eine App, in die sich nichts einfügen lässt, beendest du mit **Letzte Transkription kopieren**: <kbd>⌃⇧C</kbd> auf dem Mac, <kbd>Alt+Umschalt+C</kbd> unter Windows und Linux. Das legt den Text in die Zwischenablage, statt ihn einzufügen.
 
-Doch anders überlegt? <kbd>Esc</kbd> bricht die Aufnahme auf dem Mac und unter Windows ab. Dann wird nichts transkribiert, eingefügt oder aufbewahrt.
-
-Die Endtasten sind das Herzstück von DanyWhere; alle stehen in [Start-, Halte-, Anweisungs- und Endtasten](../start-and-end-shortcuts/).
+Doch anders überlegt? Klick auf das ✕ im Overlay oder auf **Abbrechen** im Menü des Trays; beide halten auch eine laufende Transkription oder Nachbearbeitung an. Solange die Aufnahme läuft, tut das **Abbrechen-Tastenkürzel** dasselbe: <kbd>Esc</kbd> auf dem Mac und unter Windows; du findest es am Ende der **Endtasten** unter **Grundeinstellungen › Allgemein**. Linux hat keines. Ein tiefer Ton erklingt, und nichts wird eingefügt oder behalten.
 
 ## Welches Profil gilt
 
-Die Einstellungen, die ein Diktat prägen, werden gewählt, wenn die Aufnahme endet. Ist **Profil nach Anwendung wählen** eingeschaltet und führt ein Profil die App, die in diesem Moment vorn ist, dann gilt dieses Profil. Sonst gilt, was oben in der Seitenleiste unter **In Verwendung** gewählt ist: die **Grundeinstellungen** oder ein Profil. Ein Profil folgt den Grundeinstellungen überall, wo bei einer Einstellung nicht **eigener Wert** steht. Es hält also nur fest, was anders sein soll, etwa ein anderes Sprachmodell für dein Terminal. Weil erst am Ende gewählt wird, kannst du ein Diktat irgendwo beginnen und vor dem Beenden in die App wechseln, in die der Text gehört. Wie Profile funktionieren, zeigt [Grundeinstellungen und Profile](../defaults-and-profiles/).
+Die Einstellungen, die ein Diktat prägen, werden gewählt, wenn die Aufnahme endet: das Profil der App, die vorn ist, wenn **Profil nach Anwendung wählen** eingeschaltet ist und ein Profil diese App führt, sonst die **Grundeinstellungen** oder das Profil, das oben in der Seitenleiste unter **In Verwendung** gewählt ist. So kannst du ein Diktat irgendwo beginnen und vor dem Beenden in die App wechseln, in die der Text gehört. Wie Profile funktionieren, zeigt [Grundeinstellungen und Profile](../defaults-and-profiles/).
 
 ## Transkription
 
-Sobald die Aufnahme endet, macht das Sprachmodell Text daraus. Das geschieht auf deinem Computer; die Aufnahme verlässt ihn nicht. Das Overlay zeigt **Transkribiere...**.
+Sobald die Aufnahme endet, macht das Sprachmodell Text daraus, auf deinem Computer: Die Aufnahme verlässt ihn nicht. Das Overlay zeigt **Transkribiere...**, oder **Modell wird geladen...**, solange das Modell noch lädt.
 
-Namen und Fachbegriffe kommen öfter richtig heraus, wenn sie auf einer Wortliste stehen. Whisper-Modelle nutzen die Listen schon beim Erkennen der Sprache, und bei jedem Modell bekommt die Nachbearbeitung sie als bekannte Begriffe.
+Namen und Fachbegriffe kommen öfter richtig heraus, wenn sie auf einer Wortliste stehen. Manche Sprachmodelle, etwa Whisper, nutzen die Listen schon beim Erkennen der Sprache, und die Nachbearbeitung bekommt sie immer als bekannte Begriffe. Welche Modelle sie nehmen, steht in [Sprachmodelle und Wortlisten](../speech-models-and-word-lists/).
 
 ## Nachbearbeitung
 
-Hast du während der Aufnahme eine Anweisungstaste gedrückt oder bearbeitet das Profil jedes Diktat nach, überarbeitet ein KI-Modell den Text, bevor er ankommt. Es bekommt die Prompts, die auf der Seite **Nachbearbeitung** als **Aktiv** markiert sind, in ihrer Reihenfolge, und zuletzt deine gesprochene Anweisung. DanyWhere setzt einen Rahmen darum, der dem Modell sagt, dass es eine Transkription bearbeiten und keine Frage beantworten soll und dass der Text in seiner Sprache bleibt, außer deine Anweisung verlangt etwas anderes. Das Overlay zeigt **Verarbeite...**.
+Hast du während der Aufnahme eine Anweisungstaste gedrückt oder bearbeitet das Profil jedes Diktat nach, überarbeitet ein KI-Modell den Text, bevor er ankommt. Es bekommt die Prompts, die auf der Seite **Nachbearbeitung** als **Aktiv** markiert sind, in ihrer Reihenfolge, und zuletzt deine gesprochene Anweisung. DanyWhere sagt ihm, dass es eine Transkription bearbeiten und keine Frage beantworten soll und dass der Text in seiner Sprache bleibt, außer deine Anweisung verlangt etwas anderes. Das Overlay zeigt **Verarbeite...**.
 
-Welcher der beiden Fälle gilt, legt die Einstellung **Nachbearbeitung** fest, unter **Grundeinstellungen › Erweitert** oder im Profil: **Nie**, **Mit Anweisungstaste** (die Werkseinstellung) oder **Immer**, für jedes Diktat. Ob der Text an einen Anbieter in der Cloud geht oder an ein Modell auf deinem eigenen Computer, hängt vom Anbieter ab, den du auf der Seite **Nachbearbeitung** wählst, und die Seite sagt dir, welches von beiden. [Nachbearbeitung einrichten](../post-processing/) zeigt, wie dir ein paar Fragen einen passenden finden.
+Welcher der beiden Fälle gilt, legt **Nachbearbeitung** fest, unter **Grundeinstellungen › Erweitert** oder im Profil: **Nie**, **Mit Anweisungstaste** (die Werkseinstellung) oder **Immer**. Bei **Nie** sind die Anweisungstasten nicht belegt, und ihre Tasten tun, was sie immer tun. Solange auf der Seite **Nachbearbeitung** noch nichts eingerichtet ist, schaltet eine Anweisungstaste zwar zur Anweisung, aber der Text kommt so an, wie du ihn gesagt hast, und die Meldung **Nachbearbeitung nicht eingerichtet** bietet an, sie einzurichten. Wie dir ein paar Fragen einen passenden Anbieter finden, zeigt [Nachbearbeitung einrichten](../post-processing/).
 
-Mit **Kontext senden** gehen frühere Diktate aus demselben Fenster mit, damit das Modell weiß, worum es gerade geht: ab Werk bis zu fünf aus der letzten Stunde. Der Verlauf markiert jeden Eintrag, der so hinausging.
+Mit **Kontext senden** gehen frühere Diktate aus demselben Fenster mit, damit das Modell weiß, worum es gerade geht: ab Werk bis zu fünf aus der letzten Stunde. Unter Linux weiß DanyWhere nicht, in welches Fenster ein Diktat ging, deshalb geht dort keines mit. Auf einem Mac mit **Bedienungshilfen** geht auch der Text mit, den du beim Start markiert hattest. Er wird nie ersetzt: Dein Text kommt dahinter oder wartet, wo das nicht geht, in der Zwischenablage. Nur wenn du nichts als eine Anweisung sprichst, überarbeitet das Modell die Markierung, und das Ergebnis tritt an ihre Stelle.
 
-Auch der Text, den du beim Start markiert hattest, geht mit demselben Schalter mit, und das Overlay zeigt seine Länge, sobald die Aufnahme läuft. [Nachbearbeitung einrichten](../post-processing/) erklärt, wann er gelesen wird und wohin der Text dann kommt.
-
-Schlägt die Nachbearbeitung fehl, etwa weil der Anbieter nicht erreichbar ist, bekommst du trotzdem deine Worte. DanyWhere fügt die Transkription unverändert ein, und eine Meldung, **Ohne Nachbearbeitung eingefügt**, sagt dir, warum.
+Schlägt die Nachbearbeitung fehl, etwa weil der Anbieter nicht erreichbar ist oder seine Antwort kein Text ist, bekommst du trotzdem deine Worte. DanyWhere fügt die Transkription unverändert ein, und eine Meldung, **Ohne Nachbearbeitung eingefügt**, sagt dir, warum. Eine fehlgeschlagene Überarbeitung fügt nichts ein und lässt die Markierung, wie sie war, mit der Meldung **Markierung nicht überarbeitet**.
 
 ## Anhängen
 
-Dann kommt hinter den Text, was beim Ende unter **Anhängen** steht: ein Leerzeichen, ein Zeilenumbruch oder ein beliebiger Text, und auf Wunsch ein Tastendruck wie Enter. Der Text wird angehängt, egal wie das Diktat ankommt. Der Tastendruck folgt nur, wenn DanyWhere den Text selbst einfügt. So setzt eine Endtaste deinen Satz fort, und eine andere schickt eine Chatnachricht gleich ab.
+Dann kommt hinter den Text, was beim Ende unter **Anhängen** steht: ein Leerzeichen, ein Zeilenumbruch oder ein beliebiger Text, und auf Wunsch ein Tastendruck wie Enter. Der Text wird angehängt, egal wie das Diktat ankommt. Der Tastendruck folgt nur, wenn DanyWhere den Text selbst einfügt, auf dem Mac nur mit Bedienungshilfen. So setzt eine Endtaste deinen Satz fort, und eine andere schickt eine Chatnachricht gleich ab.
 
 ## Einfügen
 
 Jetzt kommt der Text dorthin, wo dein Cursor steht.
 
+DanyWhere fügt ihn ein, legt zurück, was vorher in der Zwischenablage war, und sendet dann den Tastendruck aus **Anhängen**, falls es einen gibt.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-Mit der Berechtigung **Bedienungshilfen** legt DanyWhere den Text in die Zwischenablage, drückt für dich <kbd>⌘V</kbd> und legt danach zurück, was vorher in der Zwischenablage war. Dann folgt der Tastendruck aus **Anhängen**, falls es einen gibt.
+Mit der Berechtigung **Bedienungshilfen** fügt DanyWhere mit <kbd>⌘V</kbd> ein. Hast du seine Eingabequelle hinzugefügt, ausgehend von **Applikationseinstellungen › Bedienungshilfen › Ohne Zwischenablage einfügen**, tippt es den Text stattdessen darüber ein und lässt die Zwischenablage in Ruhe.
 
 </TabItem>
 <TabItem label="Windows">
 
-DanyWhere legt den Text in die Zwischenablage, drückt für dich <kbd>Strg+V</kbd> und legt danach zurück, was vorher in der Zwischenablage war. Dann folgt der Tastendruck aus **Anhängen**, falls es einen gibt. Die **Einfügemethode** unter **Grundeinstellungen › Erweitert** bietet andere Wege, etwa den Text direkt zu tippen.
+DanyWhere fügt mit <kbd>Strg+V</kbd> ein. Die **Einfügemethode** unter **Grundeinstellungen › Erweitert** bietet andere Wege, etwa den Text direkt zu tippen.
 
 </TabItem>
 <TabItem label="Linux">
 
-DanyWhere fügt mit <kbd>Umschalt+Einfg</kbd> ein, was im Terminal genauso klappt wie in anderen Apps, und legt danach zurück, was vorher in der Zwischenablage war. Dann folgt der Tastendruck aus **Anhängen**, falls es einen gibt. Die **Einfügemethode** unter **Grundeinstellungen › Erweitert** bietet andere Wege, auch ein eigenes Skript.
+DanyWhere fügt mit <kbd>Umschalt+Einfg</kbd> ein, was im Terminal genauso klappt wie in anderen Apps. Die **Einfügemethode** unter **Grundeinstellungen › Erweitert** bietet andere Wege, auch ein eigenes Skript.
 
 </TabItem>
 </Tabs>
@@ -91,16 +85,16 @@ Wenn kein Textfeld den Fokus hatte, ist nichts verloren. Setz den Cursor dorthin
 :::
 
 :::caution[Auf einem Mac ohne Bedienungshilfen]
-Wo die Berechtigung Bedienungshilfen gesperrt ist, wie auf vielen Firmen-Macs, kann DanyWhere nicht mit <kbd>⌘V</kbd> einfügen. Stattdessen fügt es den Text über seine eigene Eingabemethode ein, sobald du deren Eingabequelle hinzugefügt hast; der Weg dorthin beginnt unter **Applikationseinstellungen › Bedienungshilfen › Ohne Zwischenablage einfügen**. Ohne diese Eingabequelle wartet der Text in DanyWhere, bis du ihn dort, wo er hingehört, mit **Letzte Transkription einfügen** (<kbd>⌃⇧V</kbd>) einfügst; **Letzte Transkription kopieren** (<kbd>⌃⇧C</kbd>) legt ihn dagegen in die Zwischenablage. Tastendrücke aus **Anhängen** werden in beiden Fällen nicht gesendet.
+Wo die Berechtigung Bedienungshilfen gesperrt ist, wie auf vielen Firmen-Macs, kann DanyWhere weder mit <kbd>⌘V</kbd> einfügen noch Tasten drücken, also sendet **Anhängen** keinen Tastendruck. Sobald du seine Eingabequelle hinzufügst, ausgehend von **Applikationseinstellungen › Bedienungshilfen › Ohne Zwischenablage einfügen**, fügt jedes Ende den Text darüber ein; eine App, die schon offen war, braucht vorher einen Neustart, wie die Meldung **Bereit – App neu starten** sagt. Ohne die Eingabequelle fügt erneutes Antippen der Starttaste den Text dort ein, wo macOS-Dienste funktionieren, solange **Tastenkombination fügt beim erneuten Antippen ein** eingeschaltet ist, wie ab Werk. Nach jedem anderen Ende wartet der Text auf **Letzte Transkription einfügen** (<kbd>⌃⇧V</kbd>).
 :::
 
 ## Verlauf
 
-Jedes Diktat landet im **Verlauf**: die Aufnahme, die Transkription, die gesprochene Anweisung, wenn es eine gab, und, wenn nachbearbeitet wurde, der überarbeitete Text als zweite Fassung darüber. DanyWhere speichert das Diktat, bevor es einfügt; geht beim Einfügen etwas schief, ist also nichts verloren. Du kannst einen Eintrag später bearbeiten oder noch einmal nachbearbeiten lassen. Jede Änderung kommt als neue Fassung obendrauf, und die darunter bleiben.
+Jedes Diktat landet im **Verlauf**, bevor es eingefügt wird; geht beim Einfügen etwas schief, ist also nichts verloren: die Aufnahme, die Transkription, die gesprochene Anweisung und der markierte Text, wenn es sie gab, und ein nachbearbeiteter Text als zweite Fassung darüber, die die Prompts, den Anbieter und das Modell dahinter nennt. Du kannst einen Eintrag bearbeiten oder noch einmal nachbearbeiten lassen, auch **Mit Anweisung …**. Wie das geht, zeigt [Verlauf](../history/).
 
 ## Der Ton für „fertig“
 
-Ab Werk begleiten dich vier Töne, jeder höher als der vorige: einer, wenn die Aufnahme beginnt, einer, wenn eine Anweisungstaste zur gesprochenen Anweisung umschaltet, einer, wenn die Aufnahme endet, und der höchste, wenn alles fertig ist, Nachbearbeitung eingeschlossen. Braucht ein KI-Modell ein paar Sekunden und du schaust inzwischen woanders hin, sagt dir dieser letzte Ton, dass der Text bereit ist. Brichst du mit <kbd>Esc</kbd> ab, klingt ein Ton, tiefer als alle anderen. **Audio-Feedback**, das alle Töne abschaltet, und den Schalter **Ton, wenn alles fertig ist**, der nur den letzten Ton abschaltet, findest du unter **Grundeinstellungen › Allgemein**.
+Ab Werk begleiten dich vier Töne, jeder höher als der vorige: Die Aufnahme beginnt, eine Anweisungstaste schaltet zur Anweisung, die Aufnahme endet, und, am höchsten, alles ist fertig, Nachbearbeitung eingeschlossen. Ein Abbruch klingt tiefer als alle. Unter **Grundeinstellungen › Allgemein** schaltet **Audio-Feedback** alle Töne ab und **Ton, wenn alles fertig ist** nur den letzten, außer bei einem Text, der noch darauf wartet, dass du ihn einfügst.
 
 ## Weiter
 

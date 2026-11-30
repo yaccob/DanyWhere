@@ -13,75 +13,69 @@ Vous appuyez sur une combinaison de touches, vous dites ce que vous voulez écri
 <Diagram
   name="dictation-flow"
   caption="Une dictée du début à la fin"
-  alt="Le chemin d'une dictée. Un raccourci de début ou de maintien démarre l'enregistrement. Il se termine quand vous relâchez un raccourci de maintien, appuyez brièvement sur un raccourci de fin ou appuyez à nouveau brièvement sur un raccourci de début ; Esc l'annule. Le modèle vocal transcrit l'enregistrement. Si vous avez pressé un raccourci d'instruction ou si Post-traitement est sur Toujours, un modèle de langage post-traite le texte avec les prompts actifs et votre instruction orale et, avec « Envoyer le contexte », avec des dictées précédentes de la même fenêtre. Vient ensuite le texte réglé sous « Ajouter à la fin », le texte est inséré, et une touche comme Entrée peut suivre. La dictée est enregistrée dans l'historique, et le son de fin retentit."
+  alt="Le chemin d'une dictée. Un raccourci de début ou de maintien démarre l'enregistrement. Il se termine quand vous relâchez un raccourci de maintien, appuyez brièvement sur un raccourci de fin ou appuyez à nouveau brièvement sur un raccourci de début. Le Raccourci d'Annulation (Esc), la croix ✕ sur l'overlay ou Annuler dans la barre système l'annulent à la place : un son grave retentit, et rien n'est gardé. Le modèle vocal transcrit l'enregistrement. Si vous avez pressé un raccourci d'instruction ou si Post-traitement est sur Toujours, un modèle de langage post-traite le texte avec les prompts actifs et votre instruction orale. Avec « Envoyer le contexte », les dictées précédentes de la même fenêtre partent aussi et, sur un Mac avec Accessibilité, le texte que vous aviez sélectionné ; si vous n'avez dit qu'une instruction, le modèle retravaille cette sélection et le résultat la remplace. Si le post-traitement échoue ou n'est pas encore configuré, la transcription continue telle quelle et une notification dit pourquoi ; un retravail qui échoue n'insère rien. La dictée est enregistrée dans l'historique. Sur un Mac sans Accessibilité, le texte entre par la méthode de saisie de DanyWhere dès que vous avez ajouté sa source de saisie ; sans elle, le texte attend que vous l'insériez. Sinon, il est collé là où se trouve le curseur, ou tapé par la méthode de saisie si vous l'avez ajoutée, suivi du texte de « Ajouter à la fin » et peut-être d'une touche comme Entrée ; une sélection envoyée comme contexte n'est jamais remplacée. Avec Méthode de collage sur Aucun, le texte va dans le presse-papiers ou reste seulement dans l'historique. Enfin, le son de fin retentit."
 />
 
 ## Démarrer l'enregistrement
 
-Appuyez sur un raccourci de début : <kbd>⌃ Espace</kbd> sur un Mac, <kbd>Ctrl+Espace</kbd> sous Windows, <kbd>Ctrl+Alt+Espace</kbd> sous Linux. DanyWhere commence à écouter aussitôt. Sur Mac et sous Windows, un petit overlay en bas de l'écran indique qu'il enregistre et, si vous avez activé le **Signal sonore**, un bref son vous le dit aussi.
+Appuyez sur un raccourci de début : <kbd>⌃ Espace</kbd> sur un Mac, <kbd>Ctrl+Espace</kbd> sous Windows, <kbd>Ctrl+Alt+Espace</kbd> sous Linux. DanyWhere commence à écouter aussitôt, et un bref son vous le dit. Appuyez brièvement sur la combinaison et parlez aussi longtemps que vous voulez, ou maintenez-la pendant que vous parlez et relâchez-la quand vous avez fini.
 
-Vous pouvez utiliser la combinaison de deux façons : maintenez-la pendant que vous parlez et relâchez-la quand vous avez fini, ou appuyez brièvement et parlez aussi longtemps que vous voulez. C'est possible parce qu'une nouvelle installation l'a deux fois, sous **Raccourcis de début** et sous **Raccourcis de maintien**.
+Sur Mac et sous Windows, un petit overlay en bas de l'écran montre le niveau du micro et une croix ✕ qui annule. Il nomme le profil, si un profil s'applique ; une bulle indique que la dictée envoie du contexte, et un nombre donne la longueur du texte que vous aviez sélectionné. Avec un modèle vocal qui transcrit pendant que vous parlez, vos mots y apparaissent aussitôt.
 
 ## Terminer selon ce que vous voulez du texte
 
-La façon dont vous terminez l'enregistrement décide de ce qui suit le texte. Il y en a trois :
-
-- **Relâchez** un raccourci de maintien que vous mainteniez. L'enregistrement se termine comme ce raccourci de maintien l'indique.
-- **Appuyez brièvement sur un raccourci de fin.** Chacun indique ce qui suit le texte et si les dictées précédentes et le texte sélectionné sont envoyés comme contexte. Sur un Mac, par exemple, <kbd>↩</kbd> termine l'enregistrement et appuie sur Entrée après le texte, ce qui envoie un message de chat ; <kbd>⌥↩</kbd> commence à la place un nouveau paragraphe.
-- **Appuyez à nouveau brièvement sur le raccourci de début.** Cela termine l'enregistrement si un raccourci de fin a la même combinaison. Sur un Mac, un nouvel appui bref sur <kbd>⌃ Espace</kbd> place une espace après le texte, prête pour la phrase suivante.
+La façon dont vous terminez l'enregistrement décide de ce qui suit le texte. Relâchez un raccourci de maintien, appuyez brièvement sur un raccourci de fin ou à nouveau sur le raccourci de début : chacun indique ce qui suit le texte et si du contexte part avec. Sur un Mac, par exemple, <kbd>↩</kbd> termine l'enregistrement et appuie sur Entrée après le texte, ce qui envoie un message de chat. <kbd>⌥↩</kbd> commence à la place un nouveau paragraphe, et un nouvel appui bref sur <kbd>⌃ Espace</kbd> place une espace après le texte, prête pour la phrase suivante.
 
 Avant de terminer, un raccourci d'instruction vous permet de dire à un modèle de langage quoi faire du texte : sur un Mac, appuyez brièvement sur <kbd>⇥</kbd>, dites « traduis ceci en polonais » et terminez comme d'habitude. [L'instruction orale](../spoken-instruction/) montre comment.
 
-Pour une app où l'insertion ne fonctionne pas, terminez plutôt avec **Copier la dernière transcription** : <kbd>⌃⇧C</kbd> sur un Mac, <kbd>Alt+Maj+C</kbd> sous Windows et Linux. Cela termine l'enregistrement comme un nouvel appui bref sur le raccourci de début, mais place le texte dans le presse-papiers au lieu de l'insérer.
+Pour une app où l'insertion ne fonctionne pas, terminez avec **Copier la dernière transcription** : <kbd>⌃⇧C</kbd> sur un Mac, <kbd>Alt+Maj+C</kbd> sous Windows et Linux. Le texte va alors dans le presse-papiers au lieu d'être inséré.
 
-Vous avez changé d'avis ? <kbd>Esc</kbd> annule l'enregistrement sur Mac et sous Windows. Rien n'est transcrit, inséré ni conservé.
-
-Les raccourcis de fin sont au cœur de DanyWhere, et [Raccourcis de début, de maintien, d'instruction et de fin](../start-and-end-shortcuts/) les présente tous.
+Vous avez changé d'avis ? Cliquez sur la croix ✕ de l'overlay, ou sur **Annuler** dans le menu de la barre système ; les deux arrêtent aussi une transcription ou un post-traitement en cours. Pendant l'enregistrement, le **Raccourci d'Annulation** fait de même : <kbd>Esc</kbd> sur Mac et sous Windows ; vous le trouverez à la fin de **Raccourcis de fin**, sous **Paramètres de base › Général**. Linux n'en a pas. Un son grave retentit, et rien n'est inséré ni gardé.
 
 ## Quel profil s'applique
 
-Les réglages qui façonnent une dictée sont choisis à la fin de l'enregistrement. Si **Choisir le profil selon l'application** est activé et qu'un profil inclut l'app au premier plan à ce moment-là, c'est ce profil qui s'applique. Sinon, c'est ce qui est choisi sous **En cours d'utilisation**, en haut de la barre latérale : les **Paramètres de base** ou un profil. Un profil suit les paramètres de base partout où un réglage n'a pas de **Valeur propre** ; il ne contient donc que ce qui doit être différent, par exemple un autre modèle vocal pour votre terminal. Comme le choix se fait à la fin, vous pouvez commencer une dictée n'importe où et passer à l'app où va le texte avant de la terminer. [Paramètres de base et profils](../defaults-and-profiles/) montre comment fonctionnent les profils.
+Les réglages qui façonnent une dictée sont choisis à la fin de l'enregistrement : le profil de l'app au premier plan, si **Choisir le profil selon l'application** est activé et qu'un profil inclut cette app, sinon les **Paramètres de base** ou le profil choisi sous **En cours d'utilisation**, en haut de la barre latérale. Vous pouvez donc commencer une dictée n'importe où et passer à l'app où va le texte avant de la terminer. [Paramètres de base et profils](../defaults-and-profiles/) montre comment fonctionnent les profils.
 
 ## Transcription
 
-Dès que l'enregistrement se termine, le modèle vocal le transforme en texte. Cela se passe sur votre ordinateur ; l'enregistrement n'en sort pas. L'overlay affiche **Transcription...**.
+Dès que l'enregistrement se termine, le modèle vocal le transforme en texte, sur votre ordinateur : l'enregistrement n'en sort pas. L'overlay affiche **Transcription...**, ou **Chargement du modèle...** tant que le modèle se charge.
 
-Les noms et les termes techniques sortent plus souvent correctement quand ils figurent sur une liste de mots. Les modèles Whisper utilisent les listes pendant la reconnaissance de la parole et, avec tous les modèles, le post-traitement les reçoit comme termes connus.
+Les noms et les termes techniques sortent plus souvent correctement quand ils figurent sur une liste de mots. Certains modèles vocaux, comme Whisper, utilisent les listes pendant la reconnaissance de la parole, et le post-traitement les reçoit toujours comme termes connus. [Modèles vocaux et listes de mots](../speech-models-and-word-lists/) indique quels modèles les prennent.
 
 ## Post-traitement
 
-Si vous avez pressé un raccourci d'instruction pendant l'enregistrement, ou si le profil post-traite chaque dictée, un modèle de langage retravaille le texte avant qu'il n'arrive. Il reçoit les prompts marqués **Actif** sur la page **Post-traitement**, dans leur ordre, et en dernier votre instruction orale. DanyWhere les place dans un cadre qui indique au modèle qu'il a une transcription à traiter, pas une question à laquelle répondre, et que le texte garde sa langue, sauf si votre instruction demande autre chose. L'overlay affiche **Traitement...**.
+Si vous avez pressé un raccourci d'instruction pendant l'enregistrement, ou si le profil post-traite chaque dictée, un modèle de langage retravaille le texte avant qu'il n'arrive. Il reçoit les prompts marqués **Actif** sur la page **Post-traitement**, dans leur ordre, et en dernier votre instruction orale. DanyWhere lui indique qu'il a une transcription à traiter, pas une question à laquelle répondre, et que le texte garde sa langue sauf si votre instruction demande autre chose. L'overlay affiche **Traitement...**.
 
-Lequel des deux cas s'applique, c'est le réglage **Post-traitement** qui le décide, sous **Paramètres de base › Avancé** ou dans le profil : **Jamais**, **Avec raccourci d'instruction** (le réglage d'usine) ou **Toujours**, pour chaque dictée. Que le texte parte chez un fournisseur dans le cloud ou vers un modèle sur votre propre ordinateur dépend du fournisseur choisi sur la page **Post-traitement**, et la page vous indique lequel des deux. [Configurer le post-traitement](../post-processing/) montre comment quelques questions en trouvent un pour vous.
+Lequel des deux cas s'applique, c'est **Post-traitement** qui le décide, sous **Paramètres de base › Avancé** ou dans le profil : **Jamais**, **Avec raccourci d'instruction** (le réglage d'usine) ou **Toujours**. Avec **Jamais**, les raccourcis d'instruction ne sont pas pris, et leurs touches font ce qu'elles font toujours. Tant que rien n'est configuré sur la page **Post-traitement**, un raccourci d'instruction passe bien à l'instruction, mais le texte arrive tel que vous l'avez dit, et la notification **Post-traitement non configuré** propose de le configurer. [Configurer le post-traitement](../post-processing/) montre comment quelques questions vous trouvent un fournisseur.
 
-Avec **Envoyer le contexte**, les dictées précédentes de la même fenêtre sont envoyées aussi, pour que le modèle sache de quoi il est question : par défaut, jusqu'à cinq de la dernière heure. L'historique marque chaque entrée envoyée ainsi.
+Avec **Envoyer le contexte**, les dictées précédentes de la même fenêtre sont envoyées aussi, pour que le modèle sache de quoi il est question : par défaut, jusqu'à cinq de la dernière heure. Sous Linux, DanyWhere ne sait pas vers quelle fenêtre une dictée est partie, donc aucune n'y est envoyée. Sur un Mac avec **Accessibilité**, le texte que vous aviez sélectionné au début part aussi. Il n'est jamais remplacé : votre texte va après lui ou, là où ce n'est pas possible, attend dans le presse-papiers. Ce n'est que si vous ne dites rien d'autre qu'une instruction que le modèle retravaille la sélection, et le résultat prend sa place.
 
-Le texte que vous aviez sélectionné au début part avec le même interrupteur, et l'overlay affiche sa longueur dès que l'enregistrement commence. [Configurer le post-traitement](../post-processing/) explique quand il est lu et où va alors le texte.
-
-Si le post-traitement échoue, par exemple parce que le fournisseur est injoignable, vous obtenez quand même vos mots. DanyWhere insère la transcription telle quelle, et une notification, **Collé sans post-traitement**, vous dit pourquoi.
+Si le post-traitement échoue, par exemple parce que le fournisseur est injoignable ou que sa réponse n'est pas un texte, vous obtenez quand même vos mots. DanyWhere insère la transcription telle quelle, et une notification, **Collé sans post-traitement**, vous dit pourquoi. Un retravail qui échoue n'insère rien et laisse la sélection telle quelle, avec la notification **Texte sélectionné non retravaillé**.
 
 ## Ajouter à la fin
 
-Vient ensuite, après le texte, ce que la fin indique sous **Ajouter à la fin** : une espace, un saut de ligne ou n'importe quel texte, et si vous le souhaitez une touche comme Entrée. Le texte est ajouté quelle que soit la façon dont la dictée arrive. La touche ne suit que lorsque DanyWhere colle le texte lui-même. C'est ainsi qu'un raccourci de fin poursuit votre phrase et qu'un autre envoie aussitôt un message de chat.
+Vient ensuite, après le texte, ce que la fin indique sous **Ajouter à la fin** : une espace, un saut de ligne ou n'importe quel texte, et si vous le souhaitez une touche comme Entrée. Le texte est ajouté quelle que soit la façon dont la dictée arrive. La touche ne suit que lorsque DanyWhere insère le texte lui-même, et sur un Mac seulement avec Accessibilité. C'est ainsi qu'un raccourci de fin poursuit votre phrase et qu'un autre envoie aussitôt un message de chat.
 
 ## Insérer
 
 Le texte va maintenant là où se trouve votre curseur.
 
+DanyWhere le colle, remet dans le presse-papiers ce qui s'y trouvait avant, puis envoie la touche choisie sous **Ajouter à la fin**, s'il y en a une.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-Avec l'autorisation **Accessibilité**, DanyWhere place le texte dans le presse-papiers, appuie sur <kbd>⌘V</kbd> pour vous, puis remet dans le presse-papiers ce qui s'y trouvait avant. La touche choisie sous **Ajouter à la fin** suit, s'il y en a une.
+Avec l'autorisation **Accessibilité**, DanyWhere colle avec <kbd>⌘V</kbd>. Si vous avez ajouté sa source de saisie, en partant de **Paramètres de l'application › Accessibilité › Insérer sans le presse-papiers**, il tape plutôt le texte par celle-ci et laisse le presse-papiers tranquille.
 
 </TabItem>
 <TabItem label="Windows">
 
-DanyWhere place le texte dans le presse-papiers, appuie sur <kbd>Ctrl+V</kbd> pour vous, puis remet dans le presse-papiers ce qui s'y trouvait avant. La touche choisie sous **Ajouter à la fin** suit, s'il y en a une. La **Méthode de collage**, sous **Paramètres de base › Avancé**, propose d'autres façons, comme taper le texte directement.
+DanyWhere colle avec <kbd>Ctrl+V</kbd>. La **Méthode de collage**, sous **Paramètres de base › Avancé**, propose d'autres façons, comme taper le texte directement.
 
 </TabItem>
 <TabItem label="Linux">
 
-DanyWhere colle avec <kbd>Shift+Insert</kbd>, qui fonctionne dans les terminaux comme dans les autres apps, puis remet dans le presse-papiers ce qui s'y trouvait avant. La touche choisie sous **Ajouter à la fin** suit, s'il y en a une. La **Méthode de collage**, sous **Paramètres de base › Avancé**, propose d'autres façons, dont un script à vous.
+DanyWhere colle avec <kbd>Shift+Insert</kbd>, qui fonctionne dans les terminaux comme dans les autres apps. La **Méthode de collage**, sous **Paramètres de base › Avancé**, propose d'autres façons, dont un script à vous.
 
 </TabItem>
 </Tabs>
@@ -91,16 +85,16 @@ Si aucun champ de texte n'avait le focus, rien n'est perdu. Placez le curseur l�
 :::
 
 :::caution[Sur un Mac sans Accessibilité]
-Là où l'autorisation Accessibilité est bloquée, comme sur beaucoup de Mac d'entreprise, DanyWhere ne peut pas coller avec <kbd>⌘V</kbd>. Il insère alors le texte grâce à sa propre méthode de saisie, dès que vous l'avez ajoutée. Pour l'ajouter, commencez sous **Paramètres de l'application › Accessibilité › Insérer sans le presse-papiers**. Sans cette méthode de saisie, le texte attend dans DanyWhere jusqu'à ce que vous l'insériez à l'endroit voulu avec **Coller la dernière transcription** (<kbd>⌃⇧V</kbd>) ; **Copier la dernière transcription** (<kbd>⌃⇧C</kbd>) le place plutôt dans le presse-papiers. Dans les deux cas, les touches choisies sous **Ajouter à la fin** ne sont pas envoyées.
+Là où l'autorisation Accessibilité est bloquée, comme sur beaucoup de Mac d'entreprise, DanyWhere ne peut ni coller avec <kbd>⌘V</kbd> ni appuyer sur des touches ; **Ajouter à la fin** n'envoie donc aucune touche. Dès que vous ajoutez sa source de saisie, en partant de **Paramètres de l'application › Accessibilité › Insérer sans le presse-papiers**, chaque fin insère le texte par celle-ci ; une app déjà ouverte doit d'abord être redémarrée, comme le dit la notification **Prêt – redémarrez l'app**. Sans la source de saisie, un nouvel appui bref sur le raccourci de début insère le texte là où les services macOS fonctionnent, tant que **Le raccourci de dictée insère aussi** est activé, comme par défaut. Après toute autre fin, le texte attend **Coller la dernière transcription** (<kbd>⌃⇧V</kbd>).
 :::
 
 ## Historique
 
-Chaque dictée arrive dans l'**Historique** : l'enregistrement, la transcription, l'instruction orale s'il y en a eu une et, si elle a été post-traitée, le texte retravaillé comme deuxième version au-dessus. DanyWhere l'enregistre avant de l'insérer, donc rien n'est perdu si le collage échoue. Vous pouvez modifier une entrée ou la post-traiter à nouveau plus tard ; chaque changement ajoute une nouvelle version au-dessus et garde celles d'en dessous.
+Chaque dictée arrive dans l'**Historique** avant d'être insérée, donc rien n'est perdu si le collage échoue : l'enregistrement, la transcription, l'instruction orale et le texte sélectionné, s'il y en a eu, et un texte post-traité comme deuxième version au-dessus, qui nomme les prompts, le fournisseur et le modèle qui l'ont produit. Vous pouvez modifier une entrée ou la post-traiter à nouveau, y compris **Avec une instruction…**. [Historique](../history/) montre comment.
 
 ## Le son de fin
 
-Par défaut, quatre sons jalonnent le chemin, chacun plus aigu que le précédent : un au début de l'enregistrement, un quand un raccourci d'instruction passe à l'instruction orale, un à la fin de l'enregistrement, et le plus aigu quand tout est terminé, post-traitement compris. Quand un modèle de langage met quelques secondes et que vous regardez ailleurs, ce dernier son vous dit que le texte est prêt. Si vous annulez avec <kbd>Esc</kbd>, un son plus grave que tous les autres retentit. Vous trouverez **Signal sonore**, qui les coupe tous, et **Son à la fin**, qui coupe seulement le dernier son, sous **Paramètres de base › Général**.
+Par défaut, quatre sons jalonnent le chemin, chacun plus aigu que le précédent : l'enregistrement commence, un raccourci d'instruction passe à l'instruction, l'enregistrement s'arrête et, le plus aigu, tout est terminé, post-traitement compris. Une annulation sonne plus grave que tous. Sous **Paramètres de base › Général**, **Signal sonore** les coupe tous, et **Son à la fin** seulement le dernier, sauf pour un texte qui attend encore que vous le colliez ou l'insériez.
 
 ## Ensuite
 

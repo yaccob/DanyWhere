@@ -17,7 +17,7 @@ A veces un dictado necesita algo más que ordenarlo: una respuesta en polaco, un
 
 1. Inicia una grabación como siempre, por ejemplo tocando <kbd>⌃ Espacio</kbd>, y di tu texto.
 
-2. Toca el atajo de instrucción: <kbd>⇥</kbd> (Tab) en un Mac, <kbd>Tab</kbd> en Windows, <kbd>Ctrl+Alt+Mayús+Espacio</kbd> en Linux. La superposición muestra **Instrucción** y, si has activado la **Retroalimentación de audio**, también te lo dice un sonido breve. Lo que digas a partir de ahora es la instrucción.
+2. Toca el atajo de instrucción: <kbd>⇥</kbd> (Tab) en un Mac, <kbd>Tab</kbd> en Windows, <kbd>Ctrl+Alt+Mayús+Espacio</kbd> en Linux. La superposición muestra **Instrucción** y, con la **Retroalimentación de audio** activada, como viene de fábrica, también te lo dice un sonido breve. Lo que digas a partir de ahora es la instrucción.
 
 3. Di qué debe pasar con el texto, por ejemplo «tradúcelo al polaco».
 
@@ -30,7 +30,7 @@ O mantén pulsado el atajo de instrucción mientras dices la instrucción, y su�
 <Diagram
   name="spoken-instruction"
   caption="Un dictado con instrucción hablada"
-  alt="El camino de un dictado con instrucción hablada. Un atajo de inicio inicia la grabación, y dices el texto. Un atajo de instrucción cambia a la instrucción. A partir de ahí pasan dos cosas a la vez: el modelo de voz transcribe el texto, y tú dices la instrucción. Si se toca, un atajo de fin envía luego el dictado; si se mantiene, lo envía al soltarlo. Esc lo cancela todo. El modelo de voz transcribe la instrucción, y el posprocesamiento recibe los prompts activos del perfil y la instrucción. Después sigue el Añadir al final del final, y el texto se inserta."
+  alt="El camino de un dictado con instrucción hablada. Un atajo de inicio inicia la grabación, y dices el texto. Un atajo de instrucción cambia a la instrucción. A partir de ahí pasan dos cosas a la vez: el modelo de voz transcribe el texto, y tú dices la instrucción. Si se toca, un atajo de fin envía luego el dictado; si se mantiene, lo envía al soltarlo. Esc lo cancela todo. El modelo de voz transcribe la instrucción, y el posprocesamiento recibe los prompts activos del perfil y la instrucción. Si no se dijo nada tras el atajo, trabajan solo los prompts; si no hay texto antes, la instrucción trabaja sola o sobre el texto seleccionado. Después sigue el Añadir al final del final, y el texto se inserta; una selección reelaborada suele sustituirse."
 />
 
 DanyWhere no espera a la instrucción para transcribir el texto. Empieza en el momento en que cambias, así que el texto suele estar listo cuando terminas de decir qué hacer. <kbd>Esc</kbd> cancela el dictado entero en cualquier momento, texto e instrucción. Si vuelves a pulsar un atajo de instrucción mientras dices la instrucción, no pasa nada y no suena ningún sonido.
@@ -46,15 +46,19 @@ La instrucción puede pedir todo lo que le pedirías a una persona con tu texto:
 
 Se suma a los prompts activos en el perfil. Estos siguen ordenando el texto, y donde dicen otra cosa, gana la instrucción. Así consigues lo que el posprocesamiento nunca hace por sí solo: cambiar de idioma o responder una pregunta.
 
-También puedes dar una instrucción sin ningún texto. Toca el atajo de instrucción justo después de empezar y di, por ejemplo, «un no amable para la reunión de mañana a las dos». El modelo escribe entonces el texto solo a partir de la instrucción.
+También puedes dar una instrucción sin ningún texto. Sin nada seleccionado, toca el atajo de instrucción justo después de empezar y di, por ejemplo, «un no amable para la reunión de mañana a las dos». El modelo escribe entonces el texto solo a partir de la instrucción. Con un texto seleccionado, la instrucción trabaja sobre ese texto.
 
 ## Reelaborar un texto seleccionado
 
-Selecciona un texto, empieza una grabación y toca enseguida el atajo de instrucción, sin dictar nada. Di entonces qué debe pasar con la selección, como «tradúcelo al inglés» o «como lista». La selección es entonces el texto con el que trabaja la instrucción, y el resultado la sustituye.
+Selecciona un texto, empieza una grabación y toca enseguida el atajo de instrucción, sin dictar nada. Di entonces qué debe pasar con la selección, como «tradúcelo al inglés» o «como lista». La selección es entonces el texto con el que trabaja la instrucción, y el resultado la sustituye. Si haces clic en otro sitio antes de terminar, el resultado va allí y el original se queda: por ejemplo, una traducción debajo del original.
 
-Si haces clic en otro sitio antes de terminar, el resultado va allí y el original se queda: por ejemplo, una traducción debajo del original. Una selección de más de 8000 caracteres nunca se sustituye, porque el modelo solo vio su principio; el resultado va detrás. Si el posprocesamiento falla, no se inserta nada, la selección queda como estaba y el aviso **Texto seleccionado sin reelaborar** dice por qué.
+El modelo ve como mucho los primeros 8000 caracteres de una selección. Con una más larga, DanyWhere pone el resultado detrás de la selección donde la app le deja llevar el cursor allí; donde no, el resultado sustituye toda la selección. Si el posprocesamiento falla, no se inserta nada, la selección queda como estaba y el aviso **Texto seleccionado sin reelaborar** dice por qué.
 
-Para ello, el atajo que termina el dictado necesita **Enviar contexto**; una instalación nueva lo tiene marcado en todos. Sin él, la selección se queda fuera y el modelo escribe solo a partir de la instrucción. Si dictas texto antes de la instrucción, la selección va como contexto, como describe [Configurar el posprocesamiento](../post-processing/). Por ahora, DanyWhere solo lee la selección en un Mac.
+Para ello hacen falta, en un Mac, **Accesibilidad**, una app que dé su selección por ese medio y **Enviar contexto** en el atajo que termina el dictado; una instalación nueva lo tiene marcado en todos. Cuando la selección se ha leído, la superposición muestra un pequeño símbolo de texto con su longitud. Si dictas texto antes de la instrucción, la selección va como contexto, como describe [Configurar el posprocesamiento](../post-processing/). Por ahora, DanyWhere solo lee la selección en un Mac.
+
+:::caution
+En una app que no da su selección, como VS Code, o sin **Enviar contexto**, el modelo no ve ninguna selección. Escribe entonces solo a partir de la instrucción, y su respuesta sustituye la selección como al escribir.
+:::
 
 ## Lo que la instrucción no hace
 
@@ -64,9 +68,9 @@ La instrucción vale para este único dictado. Los dictados posteriores con **En
 
 ## Siempre posprocesado
 
-Un dictado con atajo de instrucción siempre se posprocesa, con cualquier atajo de fin con el que lo termines. Si no dices nada después del atajo de instrucción, solo los prompts activos del perfil trabajan el texto: una forma rápida de ordenar un único dictado.
+Un dictado con atajo de instrucción siempre se posprocesa, con cualquier atajo de fin con el que lo termines, salvo que el perfil en el que termina esté en **Nunca**. Si no dices nada después del atajo de instrucción, solo los prompts activos del perfil trabajan el texto: una forma rápida de ordenar un único dictado.
 
-Si la transcripción de la instrucción falla, DanyWhere prefiere no insertar nada antes que el texto sin ella. Un aviso lo dice, y el dictado espera en el historial con sus dos partes.
+Si el posprocesamiento falla, el texto dictado llega tal como se oyó, sin la instrucción, y el aviso **Pegado sin post proceso** dice por qué. Si la transcripción de la instrucción falla, DanyWhere prefiere no insertar nada antes que el texto sin ella. Lo dice el aviso **Instrucción fallida – texto listo**: el texto anterior a la instrucción es tu última transcripción, así que **Pegar la última transcripción** lo inserta y **Copiar la última transcripción** lo pone en el portapapeles. El dictado espera en el historial con sus dos partes.
 
 ## Qué muestra la superposición
 
@@ -100,11 +104,13 @@ Un atajo de instrucción no puede tener la combinación de un atajo de fin. Sí 
 
 ## En el historial
 
-El historial guarda la instrucción con el dictado. Bajo el texto, **Instrucción hablada:** muestra lo que se entendió, con un botón para reproducir su audio, o **no se entendió nada**. La versión posprocesada dice **Post procesado + instrucción hablada**. Si reelaboró una selección, sigue **texto seleccionado reelaborado**, y **Texto seleccionado** bajo la entrada muestra lo que tenías seleccionado.
+El historial guarda la instrucción con el dictado. Bajo el texto, **Instrucción hablada:** muestra lo que se entendió, con un botón para reproducir su audio, o **no se entendió nada**. Un bocadillo marca cada versión hecha con una instrucción. La línea bajo la entrada dice cómo se hizo la versión mostrada, por ejemplo **Post procesado con «Improve Transcriptions» + instrucción hablada**, con el perfil, el proveedor y el modelo; tras una selección reelaborada, añade **texto seleccionado reelaborado**. **Mostrar lo que se envió** muestra los prompts tal como fueron al modelo, y la instrucción.
 
 - **Re-transcribir** vuelve a escuchar el texto y la instrucción, y posprocesa con la instrucción tal como se entiende ahora. Es la salida cuando la instrucción se entendió mal.
-- La varita mágica vuelve a posprocesar con la instrucción. Su menú también ofrece **Sin la instrucción hablada**.
+- La varita mágica vuelve a posprocesar con la instrucción. Su menú también ofrece **Sin la instrucción hablada** y **Con una instrucción…** para una instrucción nueva: escríbela o díctala con el botón de micrófono del campo. Se ejecuta con los prompts activos del perfil, y el resultado se añade como versión nueva.
 - Cuando insertas el texto en otra app con **Pegar la última transcripción**, y DanyWhere rehace lo que el perfil de esa app hace distinto, la instrucción va con él.
+
+Lo demás que muestra una entrada lo describe el capítulo [Historial](../history/).
 
 :::note[Linux]
 En Linux, DanyWhere no puede ocupar una combinación solo mientras se graba. Por eso un atajo de instrucción solo funciona allí con la combinación de un atajo de inicio o de mantener, de fábrica <kbd>Ctrl+Alt+Mayús+Espacio</kbd>, el segundo atajo de mantener: sin grabación graba mientras lo mantienes, durante una grabación cambia a la instrucción. La configuración rechaza allí cualquier otra combinación.

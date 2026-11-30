@@ -22,7 +22,7 @@ Unter **Grundeinstellungen › Allgemein** folgen vier Listen aufeinander:
 
 Eine Starttaste ist nur eine Tastenkombination. Halte-, Anweisungs- und Endtasten haben dieselben Teile, weiter unten beschrieben: einen Namen, eine Tastenkombination, **Anhängen** und **Kontext senden**.
 
-Start- und Haltetasten belegt DanyWhere die ganze Zeit. Anweisungs- und Endtasten belegt es nur, solange eine Aufnahme läuft, so wie <kbd>Esc</kbd>. Deshalb kann <kbd>↩</kbd> ein Diktat beenden und <kbd>⇥</kbd> zur Anweisung schalten, ohne dir sonst in die Quere zu kommen: Den Rest der Zeit tun die Tasten, was sie immer tun.
+Start- und Haltetasten belegt DanyWhere die ganze Zeit. Anweisungs- und Endtasten belegt es nur, solange eine Aufnahme läuft, so wie <kbd>Esc</kbd>, und die Anweisungstasten nur, solange **Nachbearbeitung** nicht auf **Nie** steht. Deshalb kann <kbd>↩</kbd> ein Diktat beenden und <kbd>⇥</kbd> zur Anweisung schalten, ohne dir sonst in die Quere zu kommen: Den Rest der Zeit tun die Tasten, was sie immer tun.
 
 ## Was eine Tastenkombination tut
 
@@ -33,33 +33,27 @@ Was eine Tastenkombination tut, folgt aus den Listen, in denen sie steht. Diesel
 | eine Starttaste | Antippen startet eine Aufnahme, die weiterläuft. | Sie beendet die Aufnahme wie die Endtaste mit derselben Tastenkombination und tut nichts, wenn es keine solche gibt. |
 | eine Haltetaste | Halten nimmt auf; das Loslassen beendet die Aufnahme mit den Werten dieses Eintrags. Kurzes Antippen tut nichts. | Wie bei einer Starttaste. |
 | eine Start- und eine Haltetaste | Kurzes Antippen startet eine Aufnahme, die weiterläuft; Halten nimmt auf, bis du loslässt. | Wie bei einer Starttaste. |
-| eine Anweisungstaste | Nichts: Die Taste geht an die App. | Sie schaltet zur Anweisung. |
+| eine Anweisungstaste | Nichts: Die Taste geht an die App. | Sie schaltet zur Anweisung, außer **Nachbearbeitung** steht auf **Nie**. |
 | eine Endtaste | Nichts: Die Taste geht an die App. | Sie beendet die Aufnahme mit den Werten dieses Eintrags. |
 
 Eine Anweisungstaste darf die Tastenkombination einer Start- oder Haltetaste haben: Ohne Aufnahme startet die Taste eine, während einer Aufnahme schaltet sie zur Anweisung. Die Tastenkombination einer Endtaste darf sie nicht haben, denn beide sind nur während einer Aufnahme belegt.
 
+DanyWhere unterscheidet Antippen und Halten daran, wie lange du die Tasten drückst. Tippst du eine Haltetaste, die nicht auch Starttaste ist, nur kurz an, verwirft DanyWhere die Aufnahme; eine versehentlich gedrückte Taste bleibt so folgenlos. Die Liste sagt das unter einem solchen Eintrag: **Nur Haltetaste: kurzes Antippen tut nichts.** Auch Anweisungstasten kennen beide Arten. Tippst du eine an, schickt eine Endtaste das Diktat ab; hältst du sie, während du die Anweisung sprichst, schickt das Loslassen es ab.
+
 <Diagram
   name="how-a-recording-ends"
   caption="Wie eine Aufnahme endet"
-  alt="Die Wege, auf denen eine Aufnahme endet. Eine Endtaste, angetippt, beendet sie mit ihren eigenen Werten. Eine Start- oder Haltetaste, angetippt, beendet sie wie die Endtaste mit derselben Tastenkombination, falls es eine gibt. Das Loslassen einer Haltetaste beendet sie mit den Werten dieser Haltetaste. Eine Anweisungstaste schaltet zur Anweisung: angetippt beendet danach eine Endtaste die Aufnahme, gehalten beendet sie das Loslassen mit den Werten der Anweisungstaste. Esc bricht sie ab. Danach wird der Text nachbearbeitet, wenn eine Anweisungstaste gedrückt wurde oder Nachbearbeitung auf Immer steht, mit früheren Diktaten als Kontext, wenn das Ende sie will, und es folgt, was Anhängen sagt."
+  alt="Die Wege, auf denen eine Aufnahme endet. Eine Endtaste, angetippt, beendet sie mit ihren eigenen Werten. Eine Start- oder Haltetaste, angetippt, beendet sie wie die Endtaste mit derselben Tastenkombination, falls es eine gibt. Das Loslassen einer Haltetaste beendet sie mit den Werten dieser Haltetaste. Eine Anweisungstaste schaltet zur Anweisung, außer Nachbearbeitung steht auf Nie: angetippt beendet danach eine Endtaste die Aufnahme, gehalten beendet sie das Loslassen mit den Werten der Anweisungstaste. Das Abbrechen-Tastenkürzel (Esc), das ✕ im Overlay oder Abbrechen im Tray brechen sie ab. Danach wird der Text nachbearbeitet, wenn eine Anweisungstaste gedrückt wurde oder Nachbearbeitung auf Immer steht, mit früheren Diktaten und, auf einem Mac mit Bedienungshilfen, dem markierten Text als Kontext, wenn das Ende sie will, und es folgt, was Anhängen sagt. Unter Linux gilt die eigene Tastenkombination einer Endtaste nicht, eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste, und Esc bricht nicht ab."
 />
-
-## Antippen, halten oder beides
-
-DanyWhere unterscheidet Antippen und Halten daran, wie lange du die Tasten drückst. Eine Tastenkombination, die Start- und Haltetaste ist, kann beides. Auf dem Mac tippst du <kbd>⌃ Leertaste</kbd> an, sprichst, so lange du willst, und tippst sie wieder an; oder du hältst sie, während du sprichst, und lässt los, wenn du fertig bist.
-
-Tippst du eine Haltetaste, die nicht auch Starttaste ist, nur kurz an, verwirft DanyWhere die Aufnahme: Nichts wird transkribiert, eingefügt oder behalten. Eine versehentlich gedrückte Taste bleibt so folgenlos. Die Listen sagen unter jedem Eintrag, was er tut: **Auch Haltetaste** unter einer Starttaste, und unter einer Haltetaste **Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.** oder **Nur Haltetaste: kurzes Antippen tut nichts.**
-
-Auch Anweisungstasten kennen beide Arten. Tippst du eine an, schickt eine Endtaste das Diktat ab. Hältst du sie, während du die Anweisung sprichst, schickt das Loslassen es ab.
 
 ## Woraus Halte-, Anweisungs- und Endtasten bestehen
 
 Jeder Eintrag hat diese Teile:
 
-- **Name:** So zeigt die Liste den Eintrag an. Eine Endtaste ohne eigenen Namen zeigt ihre Tastenkombination. Eine Halte- oder Anweisungstaste zeigt ihre Tastenkombination mit „gehalten“, etwa **⌃ Leertaste gehalten**, denn ihre Werte sagen, was beim Loslassen geschieht.
+- **Name:** So zeigt die Liste den Eintrag an. Eine End- oder Anweisungstaste ohne eigenen Namen zeigt ihre Tastenkombination, etwa **⇥**. Eine Haltetaste zeigt ihre Tastenkombination mit „gehalten“, etwa **⌃ Leertaste gehalten**, denn ihre Werte sagen, was beim Loslassen geschieht.
 - **Die Tastenkombination.** Jeder Eintrag braucht eine.
-- **Anhängen:** was nach dem Text kommt. Im Textfeld ist `\s` ein Leerzeichen, `\n` ein Zeilenumbruch und `\t` ein Tabulator; alles andere wird angehängt, wie es dasteht. Daneben kannst du einen Tastendruck wählen, etwa Enter, der gesendet wird, nachdem der Text eingefügt ist. Eine Zeile darunter sagt in Worten, was angehängt wird.
-- **Kontext senden:** Frühere Diktate aus demselben Fenster gehen mit, dazu der Text, den du beim Start der Aufnahme markiert hattest, damit das Modell weiß, worum es gerade geht. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Ein Diktat, das die Markierung mitschickt, setzt seinen Text dahinter, statt sie zu ersetzen.
+- **Anhängen:** was nach dem Text kommt. Im Textfeld ist `\s` ein Leerzeichen, `\n` ein Zeilenumbruch und `\t` ein Tabulator; alles andere wird angehängt, wie es dasteht. Daneben kannst du einen Tastendruck wählen, etwa Enter, der gesendet wird, nachdem der Text drin ist. Eine Zeile darunter sagt in Worten, was angehängt wird.
+- **Kontext senden:** Frühere Diktate aus demselben Fenster gehen mit, damit das Modell weiß, worum es gerade geht, und auf einem Mac mit Bedienungshilfen der Text, den du beim Start der Aufnahme markiert hattest. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Eine Markierung, die mitgeht, wird nie ersetzt: Der Text kommt dahinter oder wartet in der Zwischenablage. Nur ein Diktat, das aus nichts als einer Anweisung besteht, überarbeitet die Markierung und ersetzt sie.
 
 Ob ein Diktat nachbearbeitet wird, entscheidet nicht der Eintrag. Das entscheidet **Nachbearbeitung** unter **Grundeinstellungen › Erweitert**, ab Werk auf **Mit Anweisungstaste**: Dann wird ein Diktat nachbearbeitet, wenn du während der Aufnahme eine Anweisungstaste drückst. [Die gesprochene Anweisung](../spoken-instruction/) zeigt alle drei Möglichkeiten.
 
@@ -89,27 +83,29 @@ Auf dem Mac startet und hält dieselbe Tastenkombination, und die Endtasten folg
 
 Bei allen ist **Kontext senden** angehakt, sodass ein nachbearbeitetes Diktat sieht, was du vorher im selben Fenster geschrieben und was du markiert hast.
 
-Im Alltag: Für einen längeren Text tippst du <kbd>⌃ Leertaste</kbd> zum Starten an und noch einmal zum Beenden; jedes Stück bekommt sein Leerzeichen und ist bereit für das nächste. Oder du hältst sie, während du sprichst. In einer E-Mail beendest du mit <kbd>⌥↩</kbd>, und der nächste Absatz steht bereit. Im Chat schickt <kbd>↩</kbd> die Nachricht ab, als hättest du sie getippt; tippst du vorher <kbd>⇥</kbd> an und sagst „etwas freundlicher“, wird sie zuerst überarbeitet.
+Im Alltag: Für einen längeren Text tippst du <kbd>⌃ Leertaste</kbd> zum Starten an und noch einmal zum Beenden, und jedes Stück bekommt sein Leerzeichen, bereit für das nächste. In einer E-Mail beendest du mit <kbd>⌥↩</kbd>, und der nächste Absatz steht bereit.
 
 </TabItem>
 <TabItem label="Windows">
 
 Windows beginnt mit <kbd>Strg+Leertaste</kbd> als Start- und Haltetaste, <kbd>Strg+Umschalt+Leertaste</kbd> als zweiter Haltetaste und <kbd>Tab</kbd> als Anweisungstaste. Zwei Endtasten haben die Tastenkombinationen der beiden Haltetasten. Keine davon hängt etwas an. Du tippst also zum Beenden <kbd>Strg+Leertaste</kbd> erneut an, oder du hältst sie und lässt los.
 
-Für alles andere legst du eigene Endtasten an, wie weiter unten beschrieben.
+Nur bei der Anweisungstaste ist **Kontext senden** angehakt: Ein Diktat, das du mit <kbd>Tab</kbd> überarbeiten lässt, sieht frühere Diktate aus demselben Fenster. Den markierten Text schickt Windows nicht mit. Für alles andere legst du eigene Endtasten an, wie weiter unten beschrieben.
 
 </TabItem>
 <TabItem label="Linux">
 
 Linux beginnt mit <kbd>Strg+Alt+Leertaste</kbd> als Start- und Haltetaste und <kbd>Strg+Alt+Umschalt+Leertaste</kbd> als zweiter Haltetaste, die zugleich die Anweisungstaste ist. Eine Endtaste hat die Tastenkombination der Starttaste. Keine davon hängt etwas an.
 
-Du tippst also <kbd>Strg+Alt+Leertaste</kbd> zum Starten an und zum Beenden erneut, oder du hältst sie und lässt los. Während einer Aufnahme schaltet <kbd>Strg+Alt+Umschalt+Leertaste</kbd> zur gesprochenen Anweisung: Halt sie, während du sprichst, und lass los, oder tipp sie an und beende mit <kbd>Strg+Alt+Leertaste</kbd>. Mehr dazu unter „Grenzen“ am Ende dieses Kapitels.
+Du tippst also <kbd>Strg+Alt+Leertaste</kbd> zum Starten an und zum Beenden erneut, oder du hältst sie und lässt los. Während einer Aufnahme schaltet <kbd>Strg+Alt+Umschalt+Leertaste</kbd> zur gesprochenen Anweisung: Halt sie, während du sprichst, und lass los, oder tipp sie an und beende mit <kbd>Strg+Alt+Leertaste</kbd>.
+
+Bei keiner ist **Kontext senden** angehakt, und unter Linux ändert das Häkchen nichts: DanyWhere weiß dort nicht, in welches Fenster ein Diktat ging, und schickt den markierten Text nicht mit. Mehr dazu auch unter „Grenzen“ am Ende dieses Kapitels.
 
 </TabItem>
 </Tabs>
 
 :::note
-Das sind die Werkseinstellungen einer neuen Installation. Hast du DanyWhere schon vorher benutzt, behält ein Update deine eigenen Endtasten; die zwölf Endtasten, mit denen ein Mac bisher begann, werden zu den sechs oben, und unter Linux entfällt die Endtaste auf <kbd>Strg+Alt+Umschalt+Leertaste</kbd>, sofern du sie nicht geändert hast. Die Namen werden einmal geschrieben, in der Sprache deines Systems beim ersten Start, und du kannst sie umbenennen, wie du magst.
+Das sind die Werkseinstellungen einer neuen Installation. Hast du DanyWhere schon vorher benutzt, behält ein Update deine eigenen Endtasten; die zwölf Endtasten, mit denen ein Mac bisher begann, werden zu den sechs oben, und unter Linux entfällt die Endtaste auf <kbd>Strg+Alt+Umschalt+Leertaste</kbd>, sofern du sie nicht geändert hast. Die Namen werden einmal geschrieben, in der Sprache, die DanyWhere in diesem Moment zeigt, und du kannst sie umbenennen, wie du magst.
 :::
 
 ## Eine Taste hinzufügen oder ändern
@@ -124,7 +120,9 @@ Alle vier Listen findest du unter **Grundeinstellungen › Allgemein**.
 
 Jede Liste hat ihren Knopf: **Starttaste hinzufügen**, **Haltetaste hinzufügen**, **Anweisungstaste hinzufügen** und **Endtaste hinzufügen**. Klick darauf und drück die gewünschte Tastenkombination; dann stellst du ein, was der Eintrag tut. Um eine Tastenkombination zu ändern, klick darauf und drück die neue. Das Papierkorb-Symbol daneben löscht einen Eintrag. Eine Start- oder Haltetaste bleibt immer, damit sich eine Aufnahme immer starten lässt, und eine Endtaste, damit sie sich immer beenden lässt. Anweisungstasten dürfen ganz fehlen.
 
-Ein Profil kann von den Grundeinstellungen abweichen. Ändere auf der Seite **Allgemein** des Profils einen Eintrag einer der vier Listen, füge einen hinzu oder lösche einen, und nur dieser Eintrag gehört dann dem Profil allein. Alle anderen folgen weiter den Grundeinstellungen, auch deinen späteren Änderungen dort. Wie das bei jeder Einstellung funktioniert, zeigt [Grundeinstellungen und Profile](../defaults-and-profiles/).
+Die letzte Zeile der **Endtasten** ist das **Abbrechen-Tastenkürzel**, ab Werk <kbd>Esc</kbd>: Während einer Aufnahme bricht es sie ab, und nichts wird eingefügt oder behalten. Linux hat keines.
+
+Ein Profil kann von den Grundeinstellungen abweichen. Ändere auf der Seite **Allgemein** des Profils einen Eintrag einer der vier Listen, füge einen hinzu oder lösche einen, und nur dieser Eintrag gehört dann dem Profil allein; alle anderen folgen weiter den Grundeinstellungen. Wie das bei jeder Einstellung funktioniert, zeigt [Grundeinstellungen und Profile](../defaults-and-profiles/).
 
 ## Rezept: eine Chatnachricht gleich abschicken
 
@@ -138,11 +136,11 @@ Im Chat willst du meist deine Nachricht sagen und sie abgeschickt haben, ohne zu
 
 3. Lass unter **Anhängen** das Textfeld leer und wähl als Tastendruck **Eingabe** (<kbd>↩</kbd> auf dem Mac).
 
-4. Hak **Kontext senden** an, wenn eine überarbeitete Nachricht sehen soll, was vorher gesagt wurde und was du markiert hast.
+4. Hak **Kontext senden** an, wenn eine überarbeitete Nachricht sehen soll, was vorher gesagt wurde.
 
 5. Gib ihr einen Namen, den du wiedererkennst, etwa `Senden`.
 
-6. Probier es aus: Beginne in einem Chat ein Diktat, sprich deine Nachricht und beende mit der neuen Tastenkombination. Der Text erscheint und wird abgeschickt. Soll er vorher überarbeitet werden, tipp vor dem Beenden die Anweisungstaste an und sag, was geschehen soll, oder gar nichts.
+6. Probier es aus: Diktiere in einem Chat deine Nachricht und beende mit der neuen Tastenkombination. Der Text erscheint und wird abgeschickt. Soll er vorher überarbeitet werden, tipp vor dem Beenden die Anweisungstaste an.
 
 </Steps>
 
@@ -156,7 +154,7 @@ Auf dem Mac bringt eine neue Installation das schon mit: <kbd>↩</kbd> schickt 
 Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Es belegt deshalb keine eigene Tastenkombination einer Endtaste, und eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste. Eine Aufnahme endet dort, wenn du eine Haltetaste loslässt oder eine Starttaste erneut antippst, deren Tastenkombination eine Endtaste hat; die letzte solche Endtaste lassen die Einstellungen nicht entfernen. Für das Rezept oben gibst du den Druck auf Enter deshalb einer Endtaste mit der Tastenkombination einer Starttaste oder einer Haltetaste.
 :::
 
-**Auf einem Mac ohne Bedienungshilfen** kann DanyWhere keine Tasten drücken. Fährst du ohne die Berechtigung fort, lässt eine neue Installation die zwei Endtasten weg, die Enter oder Shift-Enter senden, sodass <kbd>↩</kbd> dort nichts beendet; <kbd>⌥↩</kbd> und <kbd>⌥⇧↩</kbd> beenden weiterhin mit einem Absatz oder einer Zeile. Ein unter **Anhängen** gewählter Tastendruck wird nicht gesendet.
+**Auf einem Mac ohne Bedienungshilfen** kann DanyWhere keine Tasten drücken, also wird ein unter **Anhängen** gewählter Tastendruck nicht gesendet. Fährst du ohne die Berechtigung fort, während deine Endtasten noch die der Werkseinstellung sind, entfallen die zwei, die Enter oder Shift-Enter senden, sodass <kbd>↩</kbd> dort nichts beendet; <kbd>⌥↩</kbd> und <kbd>⌥⇧↩</kbd> beenden weiterhin mit einem Absatz oder einer Zeile.
 
 **macOS selbst nutzt <kbd>⌃ Leertaste</kbd>**, um zwischen Eingabequellen zu wechseln, sobald du mehr als eine hast. Wechselst du so dein Tastaturlayout, schalte diesen Kurzbefehl in den Systemeinstellungen unter Tastatur › Tastaturkurzbefehle › Eingabequellen aus, oder gib DanyWhere andere Tastenkombinationen.
 

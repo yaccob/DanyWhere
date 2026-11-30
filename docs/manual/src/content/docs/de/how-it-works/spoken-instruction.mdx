@@ -17,7 +17,7 @@ Manchmal braucht ein Diktat mehr als ein Aufräumen: eine Antwort auf Polnisch, 
 
 1. Starte eine Aufnahme wie immer, zum Beispiel mit einem Antippen von <kbd>⌃ Leertaste</kbd>, und sprich deinen Text.
 
-2. Tipp die Anweisungstaste an: <kbd>⇥</kbd> (Tab) auf dem Mac, <kbd>Tab</kbd> unter Windows, <kbd>Strg+Alt+Umschalt+Leertaste</kbd> unter Linux. Das Overlay zeigt **Anweisung**, und wenn du **Audio-Feedback** eingeschaltet hast, sagt dir das auch ein kurzer Ton. Was du ab jetzt sagst, ist die Anweisung.
+2. Tipp die Anweisungstaste an: <kbd>⇥</kbd> (Tab) auf dem Mac, <kbd>Tab</kbd> unter Windows, <kbd>Strg+Alt+Umschalt+Leertaste</kbd> unter Linux. Das Overlay zeigt **Anweisung**, und mit **Audio-Feedback**, das ab Werk eingeschaltet ist, sagt dir das auch ein kurzer Ton. Was du ab jetzt sagst, ist die Anweisung.
 
 3. Sag, was mit dem Text geschehen soll, etwa „übersetze das ins Polnische“.
 
@@ -30,7 +30,7 @@ Oder halte die Anweisungstaste, während du die Anweisung sagst, und lass los. S
 <Diagram
   name="spoken-instruction"
   caption="Ein Diktat mit gesprochener Anweisung"
-  alt="Der Weg eines Diktats mit gesprochener Anweisung. Eine Starttaste startet die Aufnahme, und du sprichst den Text. Eine Anweisungstaste schaltet zur Anweisung. Ab dann geschieht zweierlei nebeneinander: Das Sprachmodell transkribiert den Text, und du sprichst die Anweisung. Angetippt schickt danach eine Endtaste das Diktat ab, gehalten das Loslassen der Anweisungstaste. Esc bricht alles ab. Das Sprachmodell transkribiert die Anweisung, und die Nachbearbeitung bekommt die aktiven Prompts des Profils und die Anweisung. Dann folgt das Anhängen des Endes, und der Text wird eingefügt."
+  alt="Der Weg eines Diktats mit gesprochener Anweisung. Eine Starttaste startet die Aufnahme, und du sprichst den Text. Eine Anweisungstaste schaltet zur Anweisung. Ab dann geschieht zweierlei nebeneinander: Das Sprachmodell transkribiert den Text, und du sprichst die Anweisung. Angetippt schickt danach eine Endtaste das Diktat ab, gehalten das Loslassen der Anweisungstaste. Esc bricht alles ab. Das Sprachmodell transkribiert die Anweisung, und die Nachbearbeitung bekommt die aktiven Prompts des Profils und die Anweisung. Ist nach der Taste nichts gesagt, arbeiten die Prompts allein; steht vor ihr kein Text, arbeitet die Anweisung allein oder an der Markierung. Dann folgt das Anhängen des Endes, und der Text wird eingefügt; eine überarbeitete Markierung wird meist ersetzt."
 />
 
 DanyWhere wartet mit dem Text nicht auf die Anweisung. Es transkribiert ihn ab dem Moment, in dem du umschaltest, sodass er oft schon fertig ist, wenn du die Anweisung gesagt hast. <kbd>Esc</kbd> bricht das ganze Diktat jederzeit ab, Text und Anweisung. Drückst du eine Anweisungstaste noch einmal, während du die Anweisung sprichst, geschieht nichts, und du hörst keinen Ton.
@@ -46,15 +46,19 @@ Die Anweisung kann alles verlangen, worum du einen Menschen bei deinem Text bitt
 
 Sie kommt zu den Prompts hinzu, die im Profil aktiv sind. Die räumen den Text weiter auf, und wo sie etwas anderes sagen, gewinnt die Anweisung. So bekommst du, was die Nachbearbeitung von sich aus nie tut: eine andere Sprache oder eine Antwort auf eine Frage.
 
-Eine Anweisung geht auch ganz ohne Text. Tipp die Anweisungstaste gleich nach dem Start an und sag zum Beispiel „eine höfliche Absage für das Treffen morgen um zwei“. Das Modell schreibt den Text dann allein aus der Anweisung.
+Eine Anweisung geht auch ganz ohne Text. Ist nichts markiert, tipp die Anweisungstaste gleich nach dem Start an und sag zum Beispiel „eine höfliche Absage für das Treffen morgen um zwei“. Das Modell schreibt den Text dann allein aus der Anweisung. Ist ein Text markiert, arbeitet die Anweisung stattdessen an ihm.
 
 ## Markierten Text überarbeiten
 
-Markiere einen Text, starte eine Aufnahme und tipp gleich die Anweisungstaste an, ohne etwas zu diktieren. Sag dann, was mit der Markierung geschehen soll, etwa „übersetz das ins Englische“ oder „als Liste“. Die Markierung ist dann der Text, an dem die Anweisung arbeitet, und das Ergebnis ersetzt sie.
+Markiere einen Text, starte eine Aufnahme und tipp gleich die Anweisungstaste an, ohne etwas zu diktieren. Sag dann, was mit der Markierung geschehen soll, etwa „übersetz das ins Englische“ oder „als Liste“. Die Markierung ist dann der Text, an dem die Anweisung arbeitet, und das Ergebnis ersetzt sie. Klickst du vor dem Beenden woandershin, kommt das Ergebnis dorthin, und das Original bleibt: etwa eine Übersetzung unter dem Original.
 
-Klickst du vor dem Beenden woandershin, kommt das Ergebnis dorthin, und das Original bleibt: etwa eine Übersetzung unter dem Original. Eine Markierung mit mehr als 8000 Zeichen wird nie ersetzt, weil das Modell nur ihren Anfang gesehen hat; das Ergebnis kommt dahinter. Scheitert die Nachbearbeitung, wird nichts eingefügt, die Markierung bleibt, wie sie war, und die Meldung **Markierung nicht überarbeitet** sagt, warum.
+Das Modell sieht höchstens die ersten 8000 Zeichen einer Markierung. Bei einer längeren setzt DanyWhere das Ergebnis hinter die Markierung, wo die App den Cursor dorthin setzen lässt; wo nicht, ersetzt das Ergebnis die ganze Markierung. Scheitert die Nachbearbeitung, wird nichts eingefügt, die Markierung bleibt, wie sie war, und die Meldung **Markierung nicht überarbeitet** sagt, warum.
 
-Dafür braucht die Taste, die das Diktat beendet, **Kontext senden**; eine neue Installation hat es bei allen angehakt. Ohne bleibt die Markierung außen vor, und das Modell schreibt allein aus der Anweisung. Hast du vor der Anweisung Text diktiert, geht die Markierung als Kontext mit, wie [Nachbearbeitung einrichten](../post-processing/) beschreibt. Vorerst liest DanyWhere die Markierung nur auf einem Mac.
+Dafür braucht es auf dem Mac **Bedienungshilfen**, eine App, die ihre Markierung darüber herausgibt, und **Kontext senden** bei der Taste, die das Diktat beendet; eine neue Installation hat es bei allen angehakt. Ist die Markierung gelesen, zeigt das Overlay ein kleines Textsymbol mit ihrer Länge. Hast du vor der Anweisung Text diktiert, geht die Markierung stattdessen als Kontext mit, wie [Nachbearbeitung einrichten](../post-processing/) beschreibt. Vorerst liest DanyWhere die Markierung nur auf einem Mac.
+
+:::caution
+In einer App, die ihre Markierung nicht herausgibt, etwa VS Code, oder ohne **Kontext senden** sieht das Modell keine Markierung. Es schreibt dann allein aus der Anweisung, und seine Antwort ersetzt die Markierung wie beim Tippen.
+:::
 
 ## Was die Anweisung nicht tut
 
@@ -64,9 +68,9 @@ Die Anweisung gilt für dieses eine Diktat. Spätere Diktate mit **Kontext sende
 
 ## Immer nachbearbeitet
 
-Ein Diktat mit Anweisungstaste wird immer nachbearbeitet, egal mit welcher Endtaste du es beendest. Sagst du nach der Anweisungstaste nichts, bearbeiten es allein die aktiven Prompts des Profils: ein schneller Weg, ein einzelnes Diktat aufräumen zu lassen.
+Ein Diktat mit Anweisungstaste wird immer nachbearbeitet, egal mit welcher Endtaste du es beendest, außer das Profil, in dem es endet, steht auf **Nie**. Sagst du nach der Anweisungstaste nichts, bearbeiten es allein die aktiven Prompts des Profils: ein schneller Weg, ein einzelnes Diktat aufräumen zu lassen.
 
-Schlägt die Transkription der Anweisung fehl, fügt DanyWhere lieber nichts ein als den Text ohne sie. Eine Meldung sagt es, und das Diktat wartet mit beiden Teilen im Verlauf.
+Scheitert die Nachbearbeitung, kommt der diktierte Text so an, wie er gehört wurde, ohne die Anweisung, und die Meldung **Ohne Nachbearbeitung eingefügt** sagt, warum. Schlägt die Transkription der Anweisung fehl, fügt DanyWhere lieber nichts ein als den Text ohne sie. Das sagt die Meldung **Anweisung gescheitert – Text bereit**: Der Text vor der Anweisung ist deine letzte Transkription, also fügt **Letzte Transkription einfügen** ihn ein, und **Letzte Transkription kopieren** legt ihn in die Zwischenablage. Das Diktat wartet mit beiden Teilen im Verlauf.
 
 ## Was das Overlay zeigt
 
@@ -100,11 +104,13 @@ Die Tastenkombination einer Endtaste darf eine Anweisungstaste nicht haben. Die 
 
 ## Im Verlauf
 
-Der Verlauf behält die Anweisung beim Diktat. Unter dem Text zeigt **Gesprochene Anweisung:**, was verstanden wurde, mit einem Knopf zum Abspielen ihres Tons, oder **nichts verstanden**. Die nachbearbeitete Fassung heißt **Nachbearbeitet + gesprochene Anweisung**. Hat sie eine Markierung überarbeitet, folgt **markierter Text überarbeitet**, und **Markierter Text** unter dem Eintrag zeigt, was du markiert hattest.
+Der Verlauf behält die Anweisung beim Diktat. Unter dem Text zeigt **Gesprochene Anweisung:**, was verstanden wurde, mit einem Knopf zum Abspielen ihres Tons, oder **nichts verstanden**. Eine Sprechblase markiert jede Fassung, die mit einer Anweisung entstand. Die Zeile unter dem Eintrag sagt, wie die gezeigte Fassung entstand, etwa **Nachbearbeitet mit „Improve Transcriptions“ + gesprochene Anweisung**, mit Profil, Anbieter und Modell; nach einer überarbeiteten Markierung folgt **markierter Text überarbeitet**. **Zeigen, was gesendet wurde** zeigt die Prompts, wie sie an das Modell gingen, und die Anweisung.
 
 - **Erneut transkribieren** hört Text und Anweisung neu und bearbeitet mit der Anweisung nach, wie sie jetzt verstanden wird. Das ist der Ausweg, wenn die Anweisung falsch verstanden wurde.
-- Der Zauberstab bearbeitet erneut mit der Anweisung nach. Sein Menü bietet auch **Ohne die gesprochene Anweisung**.
+- Der Zauberstab bearbeitet erneut mit der Anweisung nach. Sein Menü bietet auch **Ohne die gesprochene Anweisung** und **Mit Anweisung …** für eine neue Anweisung: Tipp sie ein oder diktiere sie mit dem Mikrofonknopf des Felds. Sie läuft mit den aktiven Prompts des Profils, und das Ergebnis kommt als neue Fassung dazu.
 - Fügst du den Text mit **Letzte Transkription einfügen** in eine andere App ein und DanyWhere macht neu, was deren Profil anders macht, geht die Anweisung mit.
+
+Was ein Eintrag sonst noch zeigt, beschreibt das Kapitel [Verlauf](../history/).
 
 :::note[Linux]
 Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Eine Anweisungstaste wirkt dort deshalb nur mit der Tastenkombination einer Start- oder Haltetaste, ab Werk <kbd>Strg+Alt+Umschalt+Leertaste</kbd>, die zweite Haltetaste: Ohne Aufnahme nimmt sie auf, solange du sie hältst, während einer Aufnahme schaltet sie zur Anweisung. Eine andere Tastenkombination lehnen die Einstellungen dort ab.

@@ -1,0 +1,81 @@
+---
+title: "Modelos de voz y listas de palabras"
+description: "Elige el modelo de voz que mejor entiende tus idiomas, configura los idiomas que hablas y enseña a DanyWhere los nombres y términos que debe escribir bien."
+sidebar:
+  order: 6
+---
+
+Cada dictado empieza con un modelo de voz que convierte tu voz en texto. De él depende cuántas palabras salen bien, cuánto esperas y qué idiomas entiende DanyWhere. Las listas de palabras añaden lo que ningún modelo sabe por sí solo: los nombres de tus compañeros, de tu producto, de tus herramientas. Este capítulo te ayuda a elegir un modelo, configurar tus idiomas y llevar tus listas de palabras.
+
+## Seis modelos de voz, todos en tu ordenador
+
+El reconocimiento de voz se hace en tu propio ordenador. La grabación no sale de él, y para transcribir no necesitas conexión a internet. DanyWhere ofrece seis modelos de voz, elegidos porque son lo bastante rápidos para dictar en un portátil:
+
+| Modelo de voz | Idiomas | Tamaño | Conviene saber |
+| --- | --- | --- | --- |
+| **Parakeet Ultra** | 25 europeos, entre ellos ruso y ucraniano | 706 MB | Pocos errores, y rápido. Distingue tus idiomas por sí solo. |
+| **Whisper Large v3 Turbo** | unos 100 | 845 MB | Chino, japonés, árabe y muchos más. Usa tus listas de palabras. El más lento de los seis. |
+| **Canary 1B v2** | los mismos 25 | 1,1 GB | Pocos errores. Traduce al inglés. |
+| **Parakeet Unified English 0.6B** | inglés | 697 MB | Muestra tus palabras mientras hablas. |
+| **Whisper Small** | unos 100 | 257 MB | Una descarga pequeña. Traduce al inglés y usa tus listas de palabras, pero comete más errores. |
+| **Canary 180M Flash** | inglés, alemán, español, francés | 208 MB | El más pequeño y el más rápido, también en ordenadores antiguos. Traduce al inglés. |
+
+En la página **Modelos**, unos iconos junto al nombre de cada modelo marcan **Vista previa en vivo**, **Traduce** y **Listas de palabras**. Para cada uno de tus idiomas, una letra de la A a la F indica cuántas palabras erró el modelo en grabaciones de prueba, y unas barras muestran su velocidad, medida en un portátil de prueba. **Cómo se califican los modelos** explica ambas cosas.
+
+## El primer modelo, elegido durante la configuración inicial
+
+La configuración inicial te pregunta primero en qué idiomas dictas. Después, **Descarga un modelo de voz** te propone hasta tres modelos para ellos, a partir de mediciones: **Recomendado**, el mejor equilibrio entre velocidad y precisión, ya seleccionado, y, donde los hay, **Más rápido** y **Más preciso**. **Mostrar los 6 modelos** abre la lista completa. No se descarga nada hasta que haces clic en el botón, que dice lo que va a descargar, por ejemplo **Descargar el recomendado (706 MB)**.
+
+El modelo se descarga mientras concedes los permisos. Luego DanyWhere comprueba el archivo con una suma de verificación que conoce de antemano (**Comprobando la descarga…**); un archivo que no coincide se borra y nunca se usa. Si una descarga se interrumpe, **Reintentar descarga** continúa donde se detuvo.
+
+## Añadir, cambiar y eliminar modelos
+
+Más adelante encuentras todos los modelos en **Configuración básica › Modelos**: los que has descargado, en **En este equipo**, con el que está en uso primero y marcado; los demás, en **Para tus idiomas**, o en **Falta un idioma** si no entienden todos los tuyos.
+
+- Para cambiar, haz clic en un modelo descargado. La fila muestra **Cargando…** hasta que está listo.
+- Para añadir uno, haz clic en un modelo que aún no tienes (**Descargar y usar**). Se descarga y luego pasa a usarse.
+- Para eliminar uno, pasa el puntero por su fila y haz clic en la papelera de la derecha. DanyWhere te pregunta antes y dice cuánto espacio libera. Si eliminas el que está en uso, no se transcribe nada hasta que elijas otro.
+
+El menú de la bandeja muestra tus modelos descargados en **Modelo**, para cambiar rápido.
+
+Un perfil puede tener su propio modelo: elige, por ejemplo, **Parakeet Unified English 0.6B** en **Configuración de perfiles › Chat › Modelos** y verás aparecer tus mensajes de chat en inglés mientras hablas. [Configuración básica y perfiles](../defaults-and-profiles/) muestra cómo funcionan los perfiles.
+
+## Tus idiomas
+
+Los idiomas que elegiste en la configuración inicial están en **Configuración básica › General › Idiomas › Idiomas preferidos**; **Cambiar idiomas**, en la página **Modelos**, te lleva allí. Según ellos se recomiendan y califican los modelos.
+
+Debajo hay un grupo con el nombre de tu modelo, por ejemplo **Configuración de Parakeet Ultra**, con **Idioma**. En **Automático**, la configuración de fábrica, DanyWhere averigua en cada dictado qué idioma hablas. **Parakeet Ultra** y los modelos Whisper distinguen los idiomas por sí solos. Los modelos Canary no pueden; para ellos, DanyWhere descarga junto con el modelo un pequeño detector de idioma que elige entre tus idiomas. Si siempre hablas el mismo idioma, elegirlo en lugar de **Automático** puede mejorar la precisión. El menú de la bandeja ofrece la misma elección en **Idioma**.
+
+Si el modelo puede traducir, el mismo grupo tiene **Traducir al inglés**, desactivado de fábrica. De los seis, pueden hacerlo **Canary 1B v2**, **Canary 180M Flash** y **Whisper Small**: hablas en español y recibes texto en inglés, traducido en tu ordenador.
+
+:::tip[A otros idiomas]
+Para cualquier otro idioma, toca un atajo de instrucción y di «tradúcelo al polaco». [La instrucción hablada](../spoken-instruction/) muestra cómo.
+:::
+
+**Eliminar muletillas**, en **Configuración básica › Avanzado › Transcripción**, está activado de fábrica y quita del texto titubeos como «ehm» y «hmm».
+
+Si hablas mandarín o cantonés, aparece en **Idiomas** el ajuste **Escritura china**: **Tal como se transcribió**, **Simplificado**, **Tradicional (Taiwán)** o **Tradicional (Hong Kong)**. La configuración inicial te pregunta qué caracteres quieres en cuanto eliges chino.
+
+## Listas de palabras
+
+En los nombres y los términos técnicos es donde más se equivocan los modelos de voz: «DanyWhere» sale como «Dani güer», «Kubernetes» como «cuber netes». Una lista de palabras le dice a DanyWhere cómo los escribes. Encuentras las listas en **Configuración básica › Avanzado › Listas de palabras**:
+
+- **Lista de palabras** contiene las palabras para cada dictado en cada perfil. Escribe una palabra y haz clic en **Agregar**.
+- **Palabras adicionales**, solo dentro de un perfil, contiene las palabras que añade únicamente ese perfil, como los comandos que dictas en la terminal.
+- **Listas adicionales** son listas con nombre que activas de una en una, por ejemplo una por proyecto. Haz clic en **Nueva lista**, ponle un nombre, haz clic en **Crear lista** y añade sus palabras.
+
+En cuanto tienes una lista, **Lista adicional activa** indica cuál está activada; **Ninguna** las desactiva todas. El menú de la bandeja ofrece lo mismo en **Lista de palabras**, y el atajo **Cambiar lista de palabras** las recorre una tras otra: <kbd>⌃⇧L</kbd> (Control, Mayúsculas, L) en un Mac, <kbd>Alt+Mayús+L</kbd> en Windows y Linux. Después de la última, no queda ninguna activada, y el overlay muestra un momento a qué lista has cambiado.
+
+El modelo recibe primero la lista adicional activa, luego las palabras adicionales y después la lista de palabras. Whisper solo tiene sitio para un número limitado de palabras, así que, con listas largas, gana la que activaste para el tema del momento.
+
+### Qué modelos las usan
+
+Solo los modelos Whisper usan las listas de palabras mientras reconocen el habla. Una línea bajo el título **Listas de palabras** dice qué hace con ellas el modelo en uso y, con cualquier otro modelo, ofrece **Cambiar a Whisper Large v3 Turbo**, que transcribe notablemente más lento.
+
+Con cualquier modelo, el posprocesamiento recibe tus listas de palabras como términos conocidos, así que el modelo de lenguaje escribe un nombre mal entendido tal como está en la lista. [Configurar el posprocesamiento](../post-processing/) muestra cómo conectar uno.
+
+Sin posprocesamiento, Parakeet y Canary tienen una vía más: **Comprobar nombres con el LLM, también sin post proceso**, desactivado de fábrica. Si un dictado contiene una palabra que se parece a una entrada de tus listas, DanyWhere envía el texto del dictado y esas palabras al proveedor de tu posprocesamiento, que dice si te referías al término de la lista. Solo se sustituye lo que confirma; un dictado sin una palabra así no envía nada. La comprobación necesita un proveedor con un modelo, que no sea Apple Intelligence, y no se ejecuta mientras **Post procesamiento** esté en **Nunca**.
+
+## Siguiente
+
+Las listas de palabras rinden más junto con el posprocesamiento. [Configurar el posprocesamiento](../post-processing/) muestra cómo unas pocas preguntas te encuentran un modelo de lenguaje y lo conectan.

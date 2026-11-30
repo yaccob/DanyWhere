@@ -15,8 +15,12 @@ note right: $noteProfile
 :$recording;
 note right: $noteEnds
 ' Escape is the cancel shortcut, registered only while recording and
-' never on Linux (shortcut/mod.rs, reconcile_cancel_shortcut); a cancel
-' discards the recording (utils::cancel_current_operation).
+' never on Linux (shortcut/mod.rs, reconcile_cancel_shortcut). The
+' overlay's ✕ (RecordingOverlay.tsx, cancelOperation) and the tray's
+' "Cancel" (tray.rs, shown while recording or transcribing) call the same
+' cancel, which also stops a transcription or post-processing under way;
+' it plays the cancel sound and saves nothing
+' (utils::cancel_current_operation; dictation_flow, end_cancelled).
 if ($qEnd) then ($aEnds)
   :$stopped;
 else ($aCancel)
@@ -24,36 +28,62 @@ else ($aCancel)
   stop
 endif
 ' Word lists go to the model as vocabulary only where it takes one
-' (managers/transcription.rs, vocabulary_for_model).
+' (managers/transcription.rs, vocabulary_for_model;
+' model_capabilities::vocabulary_by_architecture).
 :$transcribe;
 note right: $noteWords
-' post_process = an instruction shortcut pressed, or the profile's mode
-' "always" (settings::PostProcessMode); context only with post-processing
-' (dictation_snapshot.rs, build).
+' post_process = an instruction shortcut pressed (taken only while the
+' profile's mode isn't "never", instruction_keys::taken), or the profile's
+' mode "always" (settings::PostProcessMode); context only with
+' post-processing (dictation_snapshot.rs, build).
 if ($qPost) then ($yes)
+  ' Earlier dictations of the same window (none on Linux, which tells no
+  ' window titles: window_capture.rs). The selection read at the start
+  ' only on macOS with Accessibility (selected_text::wanted); reworked
+  ' when only an instruction was spoken (selected_text::selection_use).
   if ($qContext) then ($yes)
     :$context;
+    note right: $noteSelection
   else ($no)
   endif
   ' The active prompts in one request, the spoken instruction after them,
   ' the word lists as known terms (actions.rs,
-  ' process_transcription_with_settings; prompt_frame.rs).
+  ' process_transcription_with_settings; prompt_frame.rs). Not set up:
+  ' the transcript as heard, the notice "not set up"
+  ' (post_process_setup::missing_reason). An answer that is no text
+  ' counts as failed (reply_check.rs). A failed rework inserts nothing
+  ' (dictation_flow/mod.rs, "rework of the selected text failed").
   :$edit;
   note right: $noteFailed
 else ($no)
 endif
 ' Saved before the text goes anywhere (dictation_flow/mod.rs).
 :$history;
-' delivery.rs, dictation_target: without Accessibility on macOS the
-' service; else the paste method; else clipboard or History only.
+' delivery.rs, insertion: on macOS without Accessibility through the
+' input method once its source is added, else the text waits for the
+' "Insert Last Dictation" service (dictation_key_inserts.rs: the start
+' shortcut tapped again inserts it); an app open before the source became
+' usable gets the notice RestartAppForInputMethod. With Accessibility the
+' input method replaces the paste keys once its source is added; "None"
+' leaves the text on the clipboard or only in History.
 if ($qWaits) then ($yes)
-  :$waits;
+  if ($qInputMethod) then ($yes)
+    :$typed;
+    note right: $noteRestart
+  else ($no)
+    :$waits;
+  endif
 elseif ($qNone) then ($yes)
   :$clipboard;
 else ($no)
+  ' A selection sent as context is never replaced: the text goes after
+  ' it, or waits on the clipboard (selected_text::before_insert,
+  ' may_insert).
   :$pasted;
-  ' The key press of "Append" is sent only after a paste
-  ' (clipboard.rs, append_keys).
+  note right: $noteSelectionStays
+  ' The key press of "Append" is sent only when DanyWhere inserts the text
+  ' itself, with Accessibility on macOS (clipboard.rs, append_keys;
+  ' delivery.rs, Insertion::InputMethod then_keys).
   if ($qKey) then ($yes)
     :$key;
   else ($no)

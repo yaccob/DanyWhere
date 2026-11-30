@@ -22,44 +22,38 @@ Sous **Paramètres de base › Général**, quatre listes se suivent :
 
 Un raccourci de début n'est qu'une combinaison de touches. Les raccourcis de maintien, d'instruction et de fin ont les mêmes éléments, décrits plus bas : un nom, une combinaison de touches, **Ajouter à la fin** et **Envoyer le contexte**.
 
-DanyWhere prend les raccourcis de début et de maintien en permanence. Les raccourcis d'instruction et de fin, il ne les prend que pendant un enregistrement, comme pour <kbd>Esc</kbd>. C'est pourquoi <kbd>↩</kbd> peut terminer une dictée et <kbd>⇥</kbd> passer à l'instruction sans vous gêner : le reste du temps, les touches font ce qu'elles font toujours.
+DanyWhere prend les raccourcis de début et de maintien en permanence. Les raccourcis d'instruction et de fin, il ne les prend que pendant un enregistrement, comme pour <kbd>Esc</kbd>, et les raccourcis d'instruction seulement tant que **Post-traitement** n'est pas sur **Jamais**. C'est pourquoi <kbd>↩</kbd> peut terminer une dictée et <kbd>⇥</kbd> passer à l'instruction sans vous gêner : le reste du temps, les touches font ce qu'elles font toujours.
 
 ## Ce que fait une combinaison
 
-Ce que fait une combinaison de touches découle des listes où elle figure. La même combinaison peut figurer dans plusieurs listes ; dans une même liste, deux entrées ne peuvent pas la partager.
+Ce que fait une combinaison de touches découle des listes où elle figure. La même combinaison peut figurer dans plusieurs listes ; dans une même liste, deux entrées ne peuvent pas la partager.
 
 | La combinaison est … | Sans enregistrement | Pendant un enregistrement |
 |---|---|---|
 | un raccourci de début | Un appui bref démarre un enregistrement qui continue. | Elle termine l'enregistrement comme le raccourci de fin de même combinaison, et ne fait rien s'il n'y en a aucun. |
-| un raccourci de maintien | La maintenir enregistre ; le relâchement termine l'enregistrement avec les valeurs de cette entrée. Un appui bref ne fait rien. | Comme pour un raccourci de début. |
-| un raccourci de début et de maintien | Un appui bref démarre un enregistrement qui continue ; la maintenir enregistre jusqu'à ce que vous relâchiez. | Comme pour un raccourci de début. |
-| un raccourci d'instruction | Rien : la touche va à l'app. | Elle passe à l'instruction. |
+| un raccourci de maintien | La maintenir enregistre ; le relâchement termine l'enregistrement avec les valeurs de cette entrée. Un appui bref ne fait rien. | Comme pour un raccourci de début. |
+| un raccourci de début et de maintien | Un appui bref démarre un enregistrement qui continue ; la maintenir enregistre jusqu'à ce que vous relâchiez. | Comme pour un raccourci de début. |
+| un raccourci d'instruction | Rien : la touche va à l'app. | Elle passe à l'instruction, sauf si **Post-traitement** est sur **Jamais**. |
 | un raccourci de fin | Rien : la touche va à l'app. | Elle termine l'enregistrement avec les valeurs de cette entrée. |
 
-Un raccourci d'instruction peut avoir la combinaison d'un raccourci de début ou de maintien : sans enregistrement, la touche en démarre un ; pendant un enregistrement, elle passe à l'instruction. Il ne peut pas avoir celle d'un raccourci de fin, car tous deux ne sont pris que pendant un enregistrement.
+Un raccourci d'instruction peut avoir la combinaison d'un raccourci de début ou de maintien : sans enregistrement, la touche en démarre un ; pendant un enregistrement, elle passe à l'instruction. Il ne peut pas avoir celle d'un raccourci de fin, car tous deux ne sont pris que pendant un enregistrement.
+
+DanyWhere distingue un appui bref d'un maintien à la durée pendant laquelle vous appuyez sur les touches. Un appui bref sur un raccourci de maintien qui n'est pas aussi raccourci de début abandonne l'enregistrement, si bien qu'une touche pressée par erreur reste sans effet ; la liste l'indique sous une telle entrée : **Raccourci de maintien uniquement : un appui bref ne fait rien.** Les raccourcis d'instruction connaissent aussi les deux façons. Après un appui bref, un raccourci de fin envoie la dictée ; si vous le maintenez pendant que vous dites l'instruction, son relâchement l'envoie.
 
 <Diagram
   name="how-a-recording-ends"
   caption="Comment se termine un enregistrement"
-  alt="Les façons dont un enregistrement se termine. Un appui bref sur un raccourci de fin le termine avec ses propres valeurs. Un appui bref sur un raccourci de début ou de maintien le termine comme le raccourci de fin de même combinaison, s'il existe. Relâcher un raccourci de maintien le termine avec les valeurs de ce raccourci. Un raccourci d'instruction passe à l'instruction : après un appui bref, un raccourci de fin termine l'enregistrement ; maintenu, son relâchement le termine avec les valeurs du raccourci d'instruction. Esc l'annule. Ensuite, le texte est post-traité si un raccourci d'instruction a été pressé ou si Post-traitement est sur Toujours, avec les dictées précédentes comme contexte si la fin le demande, et ce qu'indique Ajouter à la fin suit."
+  alt="Les façons dont un enregistrement se termine. Un appui bref sur un raccourci de fin le termine avec ses propres valeurs. Un appui bref sur un raccourci de début ou de maintien le termine comme le raccourci de fin de même combinaison, s'il existe. Relâcher un raccourci de maintien le termine avec les valeurs de ce raccourci. Un raccourci d'instruction, sauf si Post-traitement est sur Jamais, passe à l'instruction : après un appui bref, un raccourci de fin termine l'enregistrement ; maintenu, son relâchement le termine avec les valeurs du raccourci d'instruction. Le Raccourci d'Annulation (Esc), la croix ✕ sur l'overlay ou Annuler dans la barre système l'annulent. Ensuite, le texte est post-traité si un raccourci d'instruction a été pressé ou si Post-traitement est sur Toujours, avec les dictées précédentes et, sur un Mac avec Accessibilité, le texte sélectionné comme contexte si la fin le demande, et ce qu'indique Ajouter à la fin suit. Sous Linux, la combinaison propre d'un raccourci de fin n'est pas prise, un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien, et Esc n'annule pas."
 />
-
-## Appui bref, maintien, ou les deux
-
-DanyWhere distingue un appui bref d'un maintien à la durée pendant laquelle vous appuyez sur les touches. Une combinaison qui est à la fois raccourci de début et de maintien fait les deux. Sur un Mac, appuyez brièvement sur <kbd>⌃ Espace</kbd>, parlez aussi longtemps que vous voulez, puis appuyez à nouveau ; ou maintenez-la pendant que vous parlez et relâchez-la quand vous avez fini.
-
-Un appui bref sur un raccourci de maintien qui n'est pas aussi raccourci de début abandonne l'enregistrement : rien n'est transcrit, inséré ni gardé. Une touche pressée par erreur reste ainsi sans effet. Les listes indiquent sous chaque entrée ce qu'elle fait : **Aussi raccourci de maintien** sous un raccourci de début, et sous un raccourci de maintien **Aussi raccourci de début : un appui bref démarre un enregistrement qui continue.** ou **Raccourci de maintien uniquement : un appui bref ne fait rien.**
-
-Les raccourcis d'instruction connaissent aussi les deux façons. Après un appui bref, un raccourci de fin envoie la dictée. Si vous le maintenez pendant que vous dites l'instruction, son relâchement l'envoie.
 
 ## Ce qui compose les raccourcis de maintien, d'instruction et de fin
 
 Chaque entrée comporte ces éléments :
 
-- **Nom** : ce que la liste affiche. Un raccourci de fin sans nom propre affiche sa combinaison de touches. Un raccourci de maintien ou d'instruction affiche sa combinaison suivie de « maintenu », par exemple **⌃ Espace maintenu**, car ses valeurs disent ce qui se passe au relâchement.
+- **Nom** : ce que la liste affiche. Un raccourci de fin ou d'instruction sans nom propre affiche sa combinaison de touches, par exemple **⇥**. Un raccourci de maintien affiche sa combinaison suivie de « maintenu », par exemple **⌃ Espace maintenu**, car ses valeurs disent ce qui se passe au relâchement.
 - **La combinaison de touches.** Chaque entrée en a besoin d'une.
-- **Ajouter à la fin** : ce qui suit le texte. Dans le champ de texte, `\s` est une espace, `\n` un saut de ligne et `\t` une tabulation ; tout le reste est ajouté tel qu'écrit. À côté, vous pouvez choisir une touche, comme Entrée, envoyée après le collage du texte. Une ligne en dessous dit en mots ce qui sera ajouté.
-- **Envoyer le contexte** : les dictées précédentes de la même fenêtre sont envoyées aussi, avec le texte que vous aviez sélectionné au début de l'enregistrement, pour que le modèle sache de quoi il est question. Cela ne compte que si la dictée est post-traitée. Une dictée qui envoie la sélection met son texte après elle au lieu de la remplacer.
+- **Ajouter à la fin** : ce qui suit le texte. Dans le champ de texte, `\s` est une espace, `\n` un saut de ligne et `\t` une tabulation ; tout le reste est ajouté tel qu'écrit. À côté, vous pouvez choisir une touche, comme Entrée, envoyée une fois le texte inséré. Une ligne en dessous dit en mots ce qui sera ajouté.
+- **Envoyer le contexte** : les dictées précédentes de la même fenêtre sont envoyées aussi, pour que le modèle sache de quoi il est question, et, sur un Mac avec Accessibilité, le texte que vous aviez sélectionné au début de l'enregistrement. Cela ne compte que si la dictée est post-traitée. Une sélection envoyée n'est jamais remplacée : le texte va après elle ou attend dans le presse-papiers. Seule une dictée qui n'est rien d'autre qu'une instruction retravaille la sélection et la remplace.
 
 Ce n'est pas l'entrée qui décide si une dictée est post-traitée. C'est **Post-traitement** sous **Paramètres de base › Avancé**, réglé d'usine sur **Avec raccourci d'instruction** : une dictée est alors post-traitée quand vous pressez un raccourci d'instruction pendant l'enregistrement. [L'instruction orale](../spoken-instruction/) présente les trois choix.
 
@@ -89,27 +83,29 @@ Sur un Mac, la même combinaison démarre et maintient, et les raccourcis de fin
 
 Tous ont **Envoyer le contexte** coché, si bien qu'une dictée post-traitée voit ce que vous avez écrit avant dans la même fenêtre et ce que vous aviez sélectionné.
 
-En pratique : pour un long texte, appuyez brièvement sur <kbd>⌃ Espace</kbd> pour commencer et à nouveau pour terminer ; chaque morceau reçoit son espace, prêt pour le suivant. Ou maintenez-la pendant que vous parlez. Dans un e-mail, terminez avec <kbd>⌥↩</kbd> et le paragraphe suivant est prêt. Dans un chat, <kbd>↩</kbd> envoie le message, comme si vous l'aviez tapé ; appuyez avant brièvement sur <kbd>⇥</kbd> et dites « un peu plus aimable », et le message est d'abord peaufiné.
+En pratique : pour un long texte, appuyez brièvement sur <kbd>⌃ Espace</kbd> pour commencer et à nouveau pour terminer, et chaque morceau reçoit son espace, prêt pour le suivant. Dans un e-mail, terminez avec <kbd>⌥↩</kbd>, et le paragraphe suivant est prêt.
 
 </TabItem>
 <TabItem label="Windows">
 
 Windows commence avec <kbd>Ctrl+Espace</kbd> comme raccourci de début et de maintien, <kbd>Ctrl+Maj+Espace</kbd> comme deuxième raccourci de maintien et <kbd>Tab</kbd> comme raccourci d'instruction. Deux raccourcis de fin ont les combinaisons des deux raccourcis de maintien. Aucun n'ajoute rien. Pour terminer, vous appuyez donc à nouveau brièvement sur <kbd>Ctrl+Espace</kbd>, ou vous la maintenez et la relâchez.
 
-Pour tout le reste, ajoutez vos propres raccourcis de fin, comme expliqué plus bas.
+Seul le raccourci d'instruction a **Envoyer le contexte** coché : une dictée que vous faites peaufiner avec <kbd>Tab</kbd> voit les dictées précédentes de la même fenêtre. Windows n'envoie pas le texte sélectionné. Pour tout le reste, ajoutez vos propres raccourcis de fin, comme expliqué plus bas.
 
 </TabItem>
 <TabItem label="Linux">
 
 Linux commence avec <kbd>Ctrl+Alt+Espace</kbd> comme raccourci de début et de maintien et <kbd>Ctrl+Alt+Maj+Espace</kbd> comme deuxième raccourci de maintien, qui est aussi le raccourci d'instruction. Un raccourci de fin a la combinaison du raccourci de début. Aucun n'ajoute rien.
 
-Vous appuyez donc brièvement sur <kbd>Ctrl+Alt+Espace</kbd> pour commencer et à nouveau pour terminer, ou vous la maintenez et la relâchez. Pendant un enregistrement, <kbd>Ctrl+Alt+Maj+Espace</kbd> passe à l'instruction parlée : maintenez-la pendant que vous parlez et relâchez-la, ou appuyez brièvement dessus et terminez avec <kbd>Ctrl+Alt+Espace</kbd>. Voyez les limites à la fin de ce chapitre.
+Vous appuyez donc brièvement sur <kbd>Ctrl+Alt+Espace</kbd> pour commencer et à nouveau pour terminer, ou vous la maintenez et la relâchez. Pendant un enregistrement, <kbd>Ctrl+Alt+Maj+Espace</kbd> passe à l'instruction orale : maintenez-la pendant que vous parlez et relâchez-la, ou appuyez brièvement dessus et terminez avec <kbd>Ctrl+Alt+Espace</kbd>.
+
+Aucun n'a **Envoyer le contexte** coché, et sous Linux cocher la case ne change rien : DanyWhere n'y sait pas vers quelle fenêtre une dictée est partie et n'envoie pas le texte sélectionné. Voyez aussi les limites à la fin de ce chapitre.
 
 </TabItem>
 </Tabs>
 
 :::note
-Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez déjà DanyWhere, une mise à jour garde vos propres raccourcis de fin ; les douze avec lesquels un Mac commençait deviennent les six ci-dessus, et sous Linux le raccourci de fin sur <kbd>Ctrl+Alt+Maj+Espace</kbd> disparaît, sauf si vous l'avez modifié. Les noms sont écrits une seule fois, dans la langue de votre système au premier démarrage, et vous pouvez les renommer comme vous voulez.
+Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez déjà DanyWhere, une mise à jour garde vos propres raccourcis de fin ; les douze avec lesquels un Mac commençait deviennent les six ci-dessus, et sous Linux le raccourci de fin sur <kbd>Ctrl+Alt+Maj+Espace</kbd> disparaît, sauf si vous l'avez modifié. Les noms sont écrits une seule fois, dans la langue que DanyWhere affiche à ce moment, et vous pouvez les renommer comme vous voulez.
 :::
 
 ## Ajouter ou modifier un raccourci
@@ -122,9 +118,11 @@ Vous trouverez les quatre listes sous **Paramètres de base › Général**.
   caption="Les raccourcis de fin sous Paramètres de base › Général."
 />
 
-Chaque liste a son bouton : **Ajouter un raccourci de début**, **Ajouter un raccourci de maintien**, **Ajouter un raccourci d'instruction** et **Ajouter un raccourci de fin**. Cliquez dessus et appuyez sur la combinaison voulue ; réglez ensuite ce que fait l'entrée. Pour changer une combinaison, cliquez dessus et appuyez sur la nouvelle. L'icône de corbeille, à côté, supprime une entrée. Il reste toujours un raccourci de début ou de maintien, pour qu'un enregistrement puisse toujours être démarré, et un raccourci de fin, pour qu'il puisse toujours être terminé. Les raccourcis d'instruction peuvent manquer entièrement.
+Chaque liste a son bouton : **Ajouter un raccourci de début**, **Ajouter un raccourci de maintien**, **Ajouter un raccourci d'instruction** et **Ajouter un raccourci de fin**. Cliquez dessus et appuyez sur la combinaison voulue ; réglez ensuite ce que fait l'entrée. Pour changer une combinaison, cliquez dessus et appuyez sur la nouvelle. L'icône de corbeille, à côté, supprime une entrée. Il reste toujours un raccourci de début ou de maintien, pour qu'un enregistrement puisse toujours être démarré, et un raccourci de fin, pour qu'il puisse toujours être terminé. Les raccourcis d'instruction peuvent manquer entièrement.
 
-Un profil peut différer des paramètres de base. Sur la page **Général** du profil, modifiez une entrée de l'une des quatre listes, ajoutez-en une ou supprimez-en une : seule cette entrée devient propre au profil. Toutes les autres continuent de suivre les paramètres de base, y compris les modifications que vous y ferez plus tard. [Paramètres de base et profils](../defaults-and-profiles/) montre comment cela fonctionne pour chaque réglage.
+La dernière ligne de **Raccourcis de fin** est le **Raccourci d'Annulation**, <kbd>Esc</kbd> par défaut : pendant un enregistrement, il l'annule, et rien n'est inséré ni gardé. Linux n'en a pas.
+
+Un profil peut différer des paramètres de base. Sur la page **Général** du profil, modifiez, ajoutez ou supprimez une entrée de l'une des quatre listes : seule cette entrée devient propre au profil, et toutes les autres continuent de suivre les paramètres de base. [Paramètres de base et profils](../defaults-and-profiles/) montre comment cela fonctionne pour chaque réglage.
 
 ## Recette : envoyer un message de chat aussitôt
 
@@ -138,11 +136,11 @@ Dans un chat, vous voulez en général dire votre message et qu'il parte, sans t
 
 3. Sous **Ajouter à la fin**, laissez le champ de texte vide et choisissez **Entrée** comme touche (<kbd>↩</kbd> sur un Mac).
 
-4. Cochez **Envoyer le contexte** si un message peaufiné doit voir ce qui a été dit avant et ce que vous aviez sélectionné.
+4. Cochez **Envoyer le contexte** si un message peaufiné doit voir ce qui a été dit avant.
 
 5. Donnez-lui un nom que vous reconnaîtrez, par exemple `Envoyer`.
 
-6. Essayez : dans un chat, commencez une dictée, dites votre message et terminez avec la nouvelle combinaison. Le texte apparaît et part. Pour qu'il soit d'abord peaufiné, appuyez brièvement sur le raccourci d'instruction avant de terminer, et dites quoi faire, ou rien du tout.
+6. Essayez : dans un chat, dictez votre message et terminez avec la nouvelle combinaison. Le texte apparaît et part. Pour qu'il soit d'abord peaufiné, appuyez brièvement sur le raccourci d'instruction avant de terminer.
 
 </Steps>
 
@@ -153,10 +151,10 @@ Sur un Mac, une nouvelle installation le propose déjà : <kbd>↩</kbd> envoie
 ## Limites
 
 :::caution[Linux]
-Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement. Il ne prend donc la combinaison propre d'aucun raccourci de fin, et un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien. Un enregistrement s'y termine quand vous relâchez un raccourci de maintien, ou quand vous appuyez à nouveau brièvement sur un raccourci de début dont un raccourci de fin a la combinaison ; les réglages ne vous laissent pas supprimer le dernier raccourci de fin de ce genre. Pour la recette ci-dessus, confiez donc l'appui sur Entrée à un raccourci de fin qui a la combinaison d'un raccourci de début, ou à un raccourci de maintien.
+Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement. Il ne prend donc la combinaison propre d'aucun raccourci de fin, et un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien. Un enregistrement s'y termine quand vous relâchez un raccourci de maintien, ou quand vous appuyez à nouveau brièvement sur un raccourci de début dont un raccourci de fin a la combinaison ; les réglages ne vous laissent pas supprimer le dernier raccourci de fin de ce genre. Pour la recette ci-dessus, confiez donc l'appui sur Entrée à un raccourci de fin qui a la combinaison d'un raccourci de début, ou à un raccourci de maintien.
 :::
 
-**Sur un Mac sans Accessibilité**, DanyWhere ne peut pas appuyer sur des touches. Si vous continuez sans l'autorisation, une nouvelle installation laisse de côté les deux raccourcis de fin qui envoient Entrée ou Maj+Entrée, si bien que <kbd>↩</kbd> n'y termine rien ; <kbd>⌥↩</kbd> et <kbd>⌥⇧↩</kbd> terminent toujours par un paragraphe ou une ligne. La touche choisie sous **Ajouter à la fin** n'est pas envoyée.
+**Sur un Mac sans Accessibilité**, DanyWhere ne peut pas appuyer sur des touches, donc la touche choisie sous **Ajouter à la fin** n'est pas envoyée. Si vous continuez sans l'autorisation alors que vos raccourcis de fin sont encore ceux d'usine, les deux qui envoient Entrée ou Maj+Entrée disparaissent, si bien que <kbd>↩</kbd> n'y termine rien ; <kbd>⌥↩</kbd> et <kbd>⌥⇧↩</kbd> terminent toujours par un paragraphe ou une ligne.
 
 **macOS utilise lui-même <kbd>⌃ Espace</kbd>** pour changer de source de saisie dès que vous en avez plus d'une. Si vous changez ainsi de disposition de clavier, désactivez ce raccourci dans Réglages Système, sous Clavier › Raccourcis clavier › Sources de saisie, ou donnez d'autres combinaisons à DanyWhere.
 

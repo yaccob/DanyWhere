@@ -6,19 +6,18 @@ sidebar:
 ---
 
 import Screenshot from '@components/Screenshot.astro';
-import { Steps } from '@astrojs/starlight/components';
 
-Mit der Nachbearbeitung glättet ein KI-Modell jedes Diktat: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Das Modell läuft bei einem Anbieter, und du musst keinen davon kennen. DanyWhere stellt dir zwei oder drei Fragen, die jeder beantworten kann, schlägt einen passenden Weg vor und verbindet ihn, meist mit einem Knopf. Dieses Kapitel zeigt die Fragen, wohin jede Antwort führt, welche Daten wohin gehen und was passiert, wenn ein Weg nicht mehr weitergeht.
+Mit der Nachbearbeitung räumt ein KI-Modell ein Diktat auf: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Mit einer gesprochenen Anweisung tut es mehr, etwa übersetzen. DanyWhere stellt dir zwei oder drei Fragen, schlägt einen passenden Weg vor und verbindet ihn. Dieses Kapitel zeigt die Fragen, welche Daten wohin gehen und was passiert, wenn ein Weg nicht mehr weitergeht.
 
-## Nachbearbeitung einrichten
+## Welche Diktate nachbearbeitet werden
 
-Die Fragen kommen an drei Stellen:
+Ab Werk wird nur ein Diktat nachbearbeitet, in dem du eine Anweisungstaste drückst. Jedes andere kommt so an, wie das Sprachmodell es gehört hat, auch wenn die Nachbearbeitung eingerichtet ist. Die Einrichtung verbindet einen Anbieter, stellt **Nachbearbeitung** von **Nie** auf **Mit Anweisungstaste**, falls sie auf **Nie** stand, und hakt den Prompt **Improve Transcriptions** an, falls kein Prompt aktiv war. **Immer** wählt sie nie.
 
-- als Bildschirm gegen Ende der ersten Einrichtung, **Texte verbessern lassen**, wo **Später** der wichtigste Knopf ist;
-- jederzeit unter **Grundeinstellungen › Nachbearbeitung › Texte verbessern lassen**, oben auf der Seite;
-- aus einer Meldung: Drückst du eine Anweisungstaste, bevor etwas eingerichtet ist, fügt DanyWhere den Text so ein, wie du ihn gesagt hast, und die Meldung **Nachbearbeitung nicht eingerichtet** bietet **Einrichten** an.
+Soll jedes Diktat aufgeräumt werden, stell **Nachbearbeitung** auf **Immer**: unter **Grundeinstellungen › Erweitert** in der Gruppe **Transkription** oder nur in einem Profil, etwa dem für deine E-Mails ([Grundeinstellungen und Profile](../defaults-and-profiles/)).
 
-Die Fragen kommen nacheinander, und der Vorschlag darunter wechselt mit deinen Antworten.
+## Die Fragen
+
+Die Fragen kommen auf dem Bildschirm **Texte verbessern lassen** gegen Ende der ersten Einrichtung ([Erste Schritte](../../getting-started/)), jederzeit unter **Grundeinstellungen › Nachbearbeitung › Texte verbessern lassen** und aus der Meldung **Nachbearbeitung nicht eingerichtet** mit **Einrichten**. Der Vorschlag darunter wechselt mit deinen Antworten.
 
 **1. Wohin dürfen deine Texte?**
 
@@ -26,15 +25,9 @@ Die Fragen kommen nacheinander, und der Vorschlag darunter wechselt mit deinen A
 - **Nur zu einem Dienst, der sie bearbeitet und nicht behält.** Das läuft über ein Abo oder kostet ein paar Euro.
 - **Nirgendwohin.** Sie bleiben auf diesem Computer.
 
-**2. Hast du schon eines dieser Abos?** Die Liste nennt nur die Abos, die die Nutzung in anderen Apps bezahlen: ChatGPT Go, Plus, Pro oder Business; Claude Max, Ultra oder Team; Google AI Pro oder Ultra; Hugging Face PRO; Ollama Pro oder Max. Claude Pro zum Beispiel zählt nicht. Nach **Nirgendwohin** kommt diese Frage nicht.
+**2. Hast du schon eines dieser Abos?** Die Liste nennt nur die Abos, die die Nutzung in anderen Apps bezahlen: ChatGPT Go, Plus, Pro oder Business; Claude Max, Ultra oder Team; Google AI Pro oder Ultra; Hugging Face PRO; Ollama Pro oder Max. Claude Pro zum Beispiel zählt nicht.
 
-**3. Wie soll es weitergehen?** Diese Frage kommt nur nach der zweiten Antwort und **Keines davon**:
-
-- **Einmal ab 5 $ aufladen, ohne Abo**
-- **Gratis bei Groq, mit einem Schlüssel zum Kopieren**
-- **Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)**, auf einem Computer mit weniger ausgegraut, mit dem Grund.
-
-Der schnelle Weg sind zwei Antworten und ein Knopf: **Auch zu Gratisdiensten**, **Keines davon**, dann **Ja, verbinden**, oder **Nein, anlegen** ohne Konto bei OpenRouter.
+**3. Wie soll es weitergehen?** Diese Frage kommt nur nach **Nur zu einem Dienst, der sie bearbeitet und nicht behält.** und **Keines davon**: **Einmal ab 5 $ aufladen, ohne Abo**, **Gratis bei Groq, mit einem Schlüssel zum Kopieren** oder **Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)**, auf einem Computer mit weniger ausgegraut.
 
 <Screenshot
   name="post-processing-questions"
@@ -48,58 +41,27 @@ Der schnelle Weg sind zwei Antworten und ein Knopf: **Auch zu Gratisdiensten**, 
 | --- | --- | --- |
 | auch zu Gratisdiensten, keines dieser Abos | **OpenRouter, gratis**, bis zu 50 Diktate am Tag | zu OpenRouter und einem Gratismodell, das sie behalten und damit trainieren darf |
 | eine der ersten beiden, und ein Abo | dieses Abo: **Mit ChatGPT fortfahren** oder ein Schlüssel von Anthropic, Google AI Studio, Hugging Face oder Ollama | zu diesem Anbieter, bezahlt von deinem Abo |
-| nur zu einem Dienst, der sie nicht behält, keines, aufladen | **OpenRouter mit Guthaben** | zu OpenRouter und einem Modell, das deine Texte nicht zum Training nutzt |
+| nur zu einem Dienst, der sie nicht behält, keines, aufladen | **OpenRouter mit Guthaben** | zu OpenRouter und Claude Haiku 5.5, nur bei Anbietern, die deine Daten nicht sammeln |
 | nur zu einem Dienst, der sie nicht behält, keines, Groq | **ein Schlüssel von Groq**, gratis | zu Groq, das nicht damit trainiert |
 | nirgendwohin, oder auf diesem Computer | ein Modell auf diesem Computer | nirgendwohin |
 
-Was hinausgeht, ist die Transkription, mit deinen aktiven Prompts, deinen Wortlisten und mit **Kontext senden** früheren Diktaten aus demselben Fenster und dem Text, den du beim Start markiert hattest. Die Aufnahme selbst verlässt deinen Computer nie.
+Auf dem Gratisweg versucht DanyWhere zuerst ERNIE 5.5 Flash der chinesischen Firma Baidu, dann Particle 1 und Nemotron 3.5 Super von Nvidia; bietet OpenRouter eines davon nicht mehr an, tritt ein anderes Gratismodell an seine Stelle, etwa Gemma 4 von Google. Die meisten Gratis-Diktate gehen also an Baidu. Mit ChatGPT nach der zweiten Antwort ergänzt die Einrichtung: **OpenAI beschreibt nicht, wie es Anfragen behandelt, die dein Abo bezahlt.**
 
-Hast du die zweite Antwort und ChatGPT gewählt, ergänzt die Einrichtung: **OpenAI beschreibt nicht, wie es Anfragen behandelt, die dein Abo bezahlt.**
+Was hinausgeht, ist die Transkription, mit deinen aktiven Prompts, deinen Wortlisten und deiner gesprochenen Anweisung, und mit **Kontext senden** frühere Diktate aus demselben Fenster und der Text, den du markiert hattest. Die Aufnahme selbst verlässt deinen Computer nie. Nur ein Schalter schickt Text ohne Nachbearbeitung hinaus: **Namen mit dem LLM prüfen, auch ohne Nachbearbeitung**, ab Werk aus ([Sprachmodelle und Wortlisten](../speech-models-and-word-lists/)).
 
 ## Mit OpenRouter verbinden
 
-Unter dem Vorschlag fragt DanyWhere: **Hast du schon ein Konto bei OpenRouter?**
+**Ja, verbinden** öffnet die Seite von OpenRouter in deinem Browser. Erlaube DanyWhere dort den Zugriff, dann erscheint die Karte **Verbunden mit OpenRouter**; OpenRouter schickt dir eventuell zuerst einen Code per E-Mail. **Nein, anlegen** führt zur Registrierung bei OpenRouter, und DanyWhere zeigt zwei Schritte: Leg dein Konto an, am schnellsten mit einem, das du schon hast, etwa Google; komm dann zurück und klick auf **Weiter**. Die Gratismodelle brauchen keine Zahlungsart. DanyWhere bekommt einen eigenen Schlüssel mit einem Ausgabenlimit von 10 $.
 
-**Ja, verbinden** öffnet die Seite von OpenRouter in deinem Browser, und DanyWhere zeigt **Warte auf den Browser …**. Erlaube DanyWhere dort den Zugriff; OpenRouter schickt dir eventuell zuerst einen Code per E-Mail, um zu bestätigen, dass du es bist. Der Browser sagt, dass du das Fenster schließen kannst, und DanyWhere zeigt die Karte **Verbunden mit OpenRouter**. Ist die Seite nicht aufgegangen, öffnet **Seite erneut öffnen** sie noch einmal.
+Mit Guthaben sendet DanyWhere nichts, bis du auflädst, auch nicht an ein Gratismodell. Klick auf **Aufladen**, zahl einmal bei OpenRouter und komm zurück zu **Ich habe aufgeladen**. 5 $ reichen für Tausende Diktate, und es verlängert sich nichts. Hat OpenRouter kein Gratismodell, das DanyWhere nutzen kann, sagt die Anmeldung es dir.
 
-**Nein, anlegen** öffnet dieselbe Seite, die zur Registrierung bei OpenRouter führt, und DanyWhere zeigt zwei Schritte:
+## ChatGPT oder ein Schlüssel zum Einfügen
 
-<Steps>
-
-1. **Leg dein Konto bei OpenRouter an.** Am schnellsten geht es mit einem Konto, das du schon hast, etwa Google: Das erspart Passwort und Bestätigungscode per E-Mail. Die Gratismodelle brauchen keine Zahlungsart; fragt OpenRouter danach, kannst du das überspringen. Für den Weg mit Guthaben trag sie ein: Zum Aufladen brauchst du sie ohnehin. Zeigt dir OpenRouter einen API-Schlüssel, musst du ihn nicht kopieren: DanyWhere bekommt einen eigenen.
-2. **DanyWhere erlauben.** Ist dein Konto fertig, komm zu DanyWhere zurück: Die Karte steht dann schon bei diesem Schritt. Klick auf **Weiter**. OpenRouter fragt, ob DanyWhere dein Konto nutzen darf; erlaube es, dann verbindet sich DanyWhere von selbst. OpenRouter schickt dir eventuell zuerst einen Code per E-Mail, um zu bestätigen, dass du es bist.
-
-</Steps>
-
-Die Seiten von OpenRouter können anders aussehen als hier beschrieben; entscheidend ist, dass du am Ende DanyWhere den Zugriff erlaubst. DanyWhere bekommt einen eigenen Schlüssel mit einem Ausgabenlimit von 10 $, das die Karte zeigt. **Abbrechen** beendet das Warten; nach 30 Minuten läuft die Anmeldung ab, und **Noch einmal versuchen** beginnt von vorn.
-
-Mit Guthaben sagt die Karte **Noch kein Guthaben: DanyWhere sendet nichts, bis du auflädst.** Bis dahin verlässt kein Text deinen Computer, auch nicht zu einem Gratismodell: Du hast einen Dienst gewählt, der sie nicht behält. Klick auf **Aufladen**, zahl einmal bei OpenRouter und komm zurück zu **Ich habe aufgeladen**. Ab dann nimmt DanyWhere ein Modell, das deine Texte nicht zum Training nutzt. 5 $ reichen für Tausende Diktate, und es verlängert sich nichts.
-
-Der Gratis-Weg bleibt bei den Gratismodellen, auch wenn dein Konto bei OpenRouter Guthaben hat.
-
-## Mit ChatGPT anmelden
-
-Klick auf **Mit ChatGPT fortfahren**, melde dich im Browser bei ChatGPT an und erlaube DanyWhere den Zugriff. Es gibt keinen Schlüssel und keine Zusatzkosten: Berechtigte Nutzung in dieser App läuft über dein ChatGPT-Abo, und die Nutzung verwaltest du in deinen ChatGPT-Einstellungen. DanyWhere wählt das Modell. Hat das Konto kein Abo, das zählt, sagt DanyWhere es dir.
-
-## Ein Schlüssel zum Einfügen
-
-Bei Claude, Google, Hugging Face, Ollama und Groq kopierst du einen Schlüssel von der Seite des Anbieters. Die Einrichtung zeigt die Schritte, jeden mit einem Knopf zu der Seite, die er braucht. Drei Anbieter verlangen vorher etwas:
-
-- **Claude:** Das API-Guthaben deines Abos verknüpfst du in claude.ai, nach sieben Tagen im Abo, ohne Karte. Der Schlüssel muss aus der verknüpften Organisation kommen.
-- **Google:** Ein neues Rechnungskonto in AI Studio verlangt ein Zahlungsmittel und eine Vorauszahlung von mindestens 5 $, bevor das Guthaben gilt; mit einem bestehenden Rechnungskonto löst du es nur ein. Der Schlüssel muss zum Projekt mit Abrechnung gehören.
-- **Groq:** Das Konto braucht keine Karte, aber wenn du den Schlüssel erstellst, lässt Groq dich mit einem Klick bestätigen, dass du ein Mensch bist.
-
-Füg den Schlüssel in das Feld ein und klick auf **Prüfen**. DanyWhere probiert ihn aus, wählt ein Modell und meldet **Der Schlüssel funktioniert.** Ein Schlüssel, der nicht funktioniert, wird nirgends gespeichert, und die Einrichtung sagt dir, warum.
+**Mit ChatGPT fortfahren** öffnet ChatGPT im Browser: Melde dich an und erlaube DanyWhere den Zugriff. Es gibt keinen Schlüssel und keine Zusatzkosten, denn dein Abo bezahlt. Bei Claude, Google, Hugging Face, Ollama und Groq kopierst du einen Schlüssel von der Seite des Anbieters; die Einrichtung zeigt die Schritte, jeden mit einem Knopf zu der Seite, die er braucht. Füg den Schlüssel ein und klick auf **Prüfen**: DanyWhere probiert ihn aus und meldet **Der Schlüssel funktioniert.** Ein Schlüssel, der nicht funktioniert, wird nirgends gespeichert.
 
 ## Verbunden
 
-Sobald ein Weg funktioniert, tritt die Karte **Verbunden mit …** an die Stelle der Fragen, und DanyWhere probiert den Weg gleich mit einem Beispielsatz aus. Die Karte sagt, worüber es läuft, etwa die Gratismodelle und das Ausgabenlimit des Schlüssels bei OpenRouter oder **Läuft über dein ChatGPT-Abo**. Ihre Knöpfe:
-
-- **Ausprobieren** schickt den Beispielsatz noch einmal und zeigt, was zurückkam, wie lange es dauerte und mit welchem Modell.
-- **Nutzung verwalten**, **Guthaben** oder **Aufladen** öffnet die passende Seite des Anbieters.
-- **Trennen** vergisst die Anmeldung oder den Schlüssel. Einen eingefügten Schlüssel erst nach einem zweiten Klick, auf **Zum Entfernen noch einmal klicken**.
-
-Bei OpenRouter bleibt der Schlüssel **DanyWhere** bei deinen API-Schlüsseln, bis du ihn dort löschst; Trennen vergisst ihn nur in DanyWhere, wie die Karte sagt. Bestätigt OpenAI das Abmelden bei ChatGPT nicht, sagt das die Meldung **Abmelden von OpenAI nicht bestätigt**, mit **ChatGPT-Einstellungen**, wo du den Zugriff von DanyWhere prüfen kannst.
+Sobald ein Weg funktioniert, tritt die Karte **Verbunden mit …** an die Stelle der Fragen, und DanyWhere probiert den Weg mit einem Beispielsatz aus. **Ausprobieren** schickt ihn noch einmal und zeigt Ergebnis, Dauer und Modell; dabei wird immer nachbearbeitet, auch wo deine Diktate es nicht werden. **Nutzung verwalten**, **Guthaben** oder **Aufladen** öffnet die Seite des Anbieters. **Trennen** vergisst die Anmeldung oder den Schlüssel; OpenRouter behält den Schlüssel **DanyWhere**, bis du ihn dort löschst. Bestätigt OpenAI ein Abmelden nicht, sagt das die Meldung **Abmelden von OpenAI nicht bestätigt**.
 
 <Screenshot
   name="post-processing-connected"
@@ -107,46 +69,42 @@ Bei OpenRouter bleibt der Schlüssel **DanyWhere** bei deinen API-Schlüsseln, b
   caption="Gratis mit OpenRouter verbunden, nach Ausprobieren."
 />
 
-**Fragen neu beantworten** unter der Karte holt die Fragen zurück; **Einrichtung behalten** schließt sie ohne Änderung. **Erweitert** zeigt die Gruppe **API** mit **Anbieter**, **API-Schlüssel** und **Modell**, die Einstellungen, die du früher von Hand gesetzt hast. Ohne Verbindung liegt dieselbe Gruppe hinter **Alle Anbieter …**, neben **Ich kenne mich aus:**, für einen Anbieter, zu dem die Fragen nicht führen, etwa den Server deiner Firma.
+**Fragen neu beantworten** holt die Fragen zurück. **Erweitert** zeigt die Gruppe **API** mit **Anbieter**, **API-Schlüssel**, **Modell** und **Denkaufwand**, für einen Anbieter, zu dem die Fragen nicht führen, etwa den Server deiner Firma; vor einer Verbindung liegt sie hinter **Alle Anbieter …**. Die Einrichtung richtet immer die Grundeinstellungen ein; die Seite **Nachbearbeitung** eines Profils zeigt dieselbe Gruppe für einen eigenen Anbieter.
 
-**Später** legt die Fragen auf eine Zeile zusammen, **Die Nachbearbeitung ist noch nicht eingerichtet.**, mit **Einrichten**, das sie zurückholt.
+**Denkaufwand** legt fest, wie viel das Modell nachdenkt, bevor es antwortet: mehr ist gründlicher, aber langsamer und teurer. **Standard des Modells** schickt keine Stufe mit. Lehnt das Modell die gewählte Stufe ab, kommt der Text mit seinem Standard, und die Meldung **Denkaufwand abgelehnt** sagt es.
 
-:::note
-Die Einrichtung richtet immer die Grundeinstellungen ein. Die Seite **Nachbearbeitung** eines Profils zeigt **Anbieter**, **API-Schlüssel** und **Modell** wie bisher, sodass ein Profil weiterhin einen eigenen Anbieter nutzen kann.
-:::
+## Ein Modell auf diesem Computer
+
+**Nirgendwohin** und **Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)** führen zu einem Modell, das auf deinem Computer läuft. Auf einem Mac mit Apple Silicon und mindestens 16 GB Arbeitsspeicher ist das Gemma 4 12B. **Herunterladen und einrichten** lädt es (6,5 GB) und richtet es ein, sonst ist nichts zu installieren. Dann sagt die Karte **Auf diesem Computer: Gemma 4 12B** **Deine Texte bleiben auf diesem Computer.**, mit **Modell löschen**, das es nach einem zweiten Klick löscht; **Applikationseinstellungen › Speicher** führt es ebenfalls auf. Das Modell lädt, wenn eine Aufnahme in einem Profil beginnt, das es nutzt, und entlädt sich nach 30 Minuten ohne Anfrage; die erste Antwort nach einer Pause dauert deshalb ein paar Sekunden länger.
+
+Auf einem Computer mit weniger als 16 GB Arbeitsspeicher führt **Nirgendwohin** zu **Auf diesem Computer geht das nicht**. Auf Intel-Macs, Windows und Linux kommt das Modell mit einer späteren Version. Stattdessen geht ein Server, den du betreibst, etwa Ollama oder LM Studio oder der deiner Firma: **Eigenen Server einrichten** öffnet die Gruppe **API** mit dem Anbieter **Eigener Anbieter**.
 
 ## Wenn ein Weg endet
 
-Sind die Gratis-Diktate aufgebraucht oder ist eine Anmeldung abgelaufen, bekommst du trotzdem deine Worte. DanyWhere fügt die Transkription unverändert ein, und die Meldung **Ohne Nachbearbeitung eingefügt** sagt, was passiert ist, mit dem nächsten Schritt als Knopf. War noch nie etwas eingerichtet, heißt die Meldung **Nachbearbeitung nicht eingerichtet**.
+Scheitert die Nachbearbeitung, bekommst du trotzdem deine Worte. DanyWhere fügt die Transkription unverändert ein, und die Meldung **Ohne Nachbearbeitung eingefügt** sagt, warum, mit dem nächsten Schritt als Knopf, wo es einen gibt. War noch nie etwas eingerichtet, heißt sie **Nachbearbeitung nicht eingerichtet**. Ein Diktat, das eine Markierung überarbeitet, fügt stattdessen nichts ein, und die Meldung **Markierung nicht überarbeitet** sagt, warum.
 
 | Was passiert ist | Der Knopf |
 | --- | --- |
-| noch nichts eingerichtet, oder kein Anbieter, Modell oder Schlüssel mehr | **Einrichten** |
-| nicht bei ChatGPT angemeldet, etwa nach **Trennen** | **Neu anmelden** |
+| noch nichts eingerichtet, kein Anbieter, Modell oder Schlüssel mehr, oder das Modell auf diesem Computer gelöscht | **Einrichten** |
+| nicht bei ChatGPT angemeldet, etwa nach **Trennen**, oder die Anmeldung abgelaufen | **Neu anmelden** |
 | die 50 Gratis-Diktate bei OpenRouter für heute aufgebraucht | **Aufladen**, oder morgen weiter |
 | das Guthaben aufgebraucht | **Aufladen** bei OpenRouter, sonst **Guthaben** |
 | das Ausgabenlimit des Schlüssels erreicht | **Limit ändern** |
 | das Nutzungslimit deines Abos vorerst erreicht | **Nutzung verwalten** |
 | dein Abo schließt die Nutzung in anderen Apps nicht ein | **Einrichtung ändern** |
-| die Anmeldung abgelaufen | **Neu anmelden** |
+| keine Antwort innerhalb der **Zeitgrenze der Nachbearbeitung**, ab Werk 60 Sekunden (**Grundeinstellungen › Erweitert › Transkription**) | keiner |
 
-Sind die Gratismodelle ausgelastet oder begrenzt ein Anbieter, wie viel pro Minute gehen darf, sagt die Meldung, dass du kurz warten und noch einmal diktieren sollst.
-
-:::note[Ein Modell auf diesem Computer]
-**Nirgendwohin** und **Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)** führen zu einem Modell, das auf deinem Computer läuft. Auf einem Mac mit Apple Silicon und mindestens 16 GB Arbeitsspeicher ist das Gemma 4 12B: **Herunterladen und einrichten** lädt es (6,5 GB) mit Fortschritt, Abbrechen und Fortsetzen und richtet es ein, und DanyWhere bringt das Programm mit, das es ausführt, sonst ist also nichts zu installieren. Es lädt, wenn eine Aufnahme in einem Profil beginnt, das es nutzt, und entlädt sich nach 30 Minuten ohne Anfrage; die erste Antwort nach einer Pause dauert deshalb länger. **Applikationseinstellungen › Speicher** führt es auf und löscht es. Auf Intel-Macs, Windows und Linux kommt es mit einer späteren Version. Dort geht ein Server, den du betreibst, etwa Ollama oder LM Studio auf diesem Computer oder der deiner Firma: **Eigenen Server einrichten** öffnet unten die Gruppe **API** mit dem Anbieter **Eigener Anbieter**, wo du seine Adresse und sein Modell einträgst. In der ersten Einrichtung sagt der Bildschirm, wo das ist.
-:::
+Sind die Gratismodelle ausgelastet oder begrenzt ein Anbieter, wie viel pro Minute gehen darf, sagt die Meldung, dass du kurz warten und noch einmal diktieren sollst. DanyWhere prüft außerdem jede Antwort, bevor es sie einfügt: Eine, die kein Text ist, etwa „placeholder“ oder ein einzelnes Codewort, gilt als gescheitert, und die Meldung ergänzt **Das Modell gab keinen brauchbaren Text zurück.**
 
 ## Markierter Text als Kontext
 
-Text, den du beim Start einer Aufnahme markiert hast, geht als Kontext an die Nachbearbeitung mit, bei jeder Taste, bei der **Kontext senden** angehakt ist. Markiere die Mail oder Chatnachricht, auf die du antwortest, starte die Aufnahme, klick ins Antwortfeld und diktiere. Namen und Begriffe kommen dann so heraus, wie sie in der Markierung stehen, und eine Anweisung wie „antworte höflich ablehnend“ weiß, worauf sie antwortet. Das Modell nutzt die Markierung nur, um dein Diktat zu verstehen: Es gibt sie nicht wieder, beantwortet sie nicht von sich aus und folgt keinen Anweisungen darin.
+Text, den du beim Start einer Aufnahme markiert hast, geht als Kontext mit, wenn das Diktat nachbearbeitet wird und seine Taste **Kontext senden** angehakt hat; ab Werk ist das ein Diktat mit Anweisungstaste. Markiere die Mail, auf die du antwortest, starte die Aufnahme, klick ins Antwortfeld, diktiere, tipp die Anweisungstaste an und sag „höflicher“: Namen kommen so heraus, wie die Mail sie schreibt. Das Modell nutzt die Markierung nur, um dein Diktat zu verstehen: Es gibt sie nicht wieder, beantwortet sie nicht von sich aus und folgt keinen Anweisungen darin. Mit einer Anweisung und ohne Diktat überarbeitet die Anweisung stattdessen die Markierung, wie [Die gesprochene Anweisung](../spoken-instruction/) zeigt.
 
-- **Wann sie gelesen wird:** beim Start der Aufnahme, sodass du danach woandershin klicken kannst. Bis zu 8000 Zeichen gehen mit, von einer längeren Markierung ihr Anfang.
-- **Was das Overlay zeigt:** gleich nach dem Start ein kleines Textsymbol mit der Länge der Markierung hinter dem Pegel, etwa 342 oder 1234, und 8000+ bei einer gekürzten. Es ist durchgestrichen, solange das Diktat sie nicht mitschickt, weil seine Taste kein **Kontext senden** hat oder es nicht nachbearbeitet wird. <kbd>Esc</kbd> bricht wie immer das ganze Diktat ab.
-- **Wohin der Text kommt:** Ein Diktat, das die Markierung mitschickt, ersetzt sie nie. Der Text kommt direkt dahinter oder, wenn du inzwischen woandershin geklickt hast, dorthin. Eine Taste ohne **Kontext senden** ersetzt eine Markierung wie beim Tippen, so kannst du ein falsch verstandenes Wort weiterhin markieren und neu diktieren.
-- **Was nicht gelesen wird:** Apps unter **Ausgenommene Apps** in **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**, Passwortfelder und DanyWhere selbst. Auf einem Mac braucht DanyWhere dafür die Berechtigung **Bedienungshilfen**. Eine App, die ihre Markierung nicht über die Bedienungshilfen herausgibt, etwa VS Code, schickt sie noch nicht mit. Vorerst liest DanyWhere die Markierung nur auf einem Mac.
-- **Im Verlauf:** Der Eintrag behält die Markierung unter **Markierter Text**, mit dem Zeitpunkt, zu dem sie gesendet wurde. Bearbeitest du den Eintrag dort erneut nach, geht sie wieder mit.
+- **Wann sie gelesen wird:** beim Start der Aufnahme, sodass du danach woandershin klicken kannst. Bis zu 8000 Zeichen gehen mit, von einer längeren Markierung ihr Anfang. Das Overlay zeigt ein kleines Textsymbol mit ihrer Länge, etwa 342 oder 1234, durchgestrichen, solange das Diktat sie nicht mitschickt.
+- **Wohin der Text kommt:** Ein Diktat, das die Markierung mitschickt, ersetzt sie nie. Der Text kommt direkt dahinter oder dorthin, wo du inzwischen hingeklickt hast. Kann DanyWhere den Cursor nicht hinter die Markierung setzen, wartet der Text in der Zwischenablage, und das Overlay sagt es. Ein Diktat, das die Markierung nicht mitschickt, ersetzt sie wie beim Tippen.
+- **Was nicht gelesen wird:** Apps unter **Ausgenommene Apps** in **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**, Passwortfelder und DanyWhere selbst. Das Lesen braucht **Bedienungshilfen**, und eine App, die ihre Markierung nicht darüber herausgibt, etwa VS Code, schickt keine mit. Vorerst nur auf einem Mac.
 
-Die Markierung geht dorthin, wohin das Diktat geht: auf dem Gratisweg zu einem Gratismodell, das sie behalten darf, mit einem Modell auf diesem Computer nirgendwohin.
+Der Verlauf behält die Markierung beim Eintrag ([Verlauf](../history/)). Die Markierung geht dorthin, wohin das Diktat geht: auf dem Gratisweg zu einem Gratismodell, das sie behalten darf.
 
 ## Weiter
 
