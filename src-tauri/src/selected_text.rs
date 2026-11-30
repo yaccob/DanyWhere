@@ -243,6 +243,32 @@ pub fn before_insert(
     }
 }
 
+/// Whether the text may go in where the cursor is now, for a selection
+/// `used` as it was, with the cursor `at_end`, in the application the
+/// selection was read in or not (`same_app`), once collapsing gave
+/// `collapsed` (`None`: none was tried). With context, the user's selection
+/// is never replaced in its application (coordinator, 2026-11-30): unless
+/// nothing is selected there or the selection was collapsed, the text waits
+/// on the clipboard. Another application in front, and a rework, as before.
+pub fn may_insert(
+    used: SelectionUse,
+    at_end: CursorAtEnd,
+    same_app: bool,
+    collapsed: Option<Collapsed>,
+) -> bool {
+    match used {
+        SelectionUse::Rework => true,
+        SelectionUse::Context if !same_app => true,
+        SelectionUse::Context => match at_end {
+            CursorAtEnd::Caret => true,
+            CursorAtEnd::SameSelection | CursorAtEnd::OtherSelection => {
+                collapsed.is_some_and(|collapsed| collapsed != Collapsed::NotPossible)
+            }
+            CursorAtEnd::Unknown => false,
+        },
+    }
+}
+
 /// How a selection was collapsed to its end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Collapsed {
@@ -645,6 +671,20 @@ pub fn collapse_to_end(app: &AppHandle, anchor: Option<&SelectionAnchor>) -> Col
     }
 }
 
+/// Whether the application the selection at `anchor` was read in is in
+/// front now; `false` without an anchor, and off macOS.
+pub fn read_app_in_front(anchor: Option<&SelectionAnchor>) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        reader::same_app_with(&macos::MacPlatform::new(), anchor)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = anchor;
+        false
+    }
+}
+
 /// A selection as History keeps it with its entry, when it went along.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct EntrySelection {
@@ -797,6 +837,44 @@ mod tests {
                     BeforeInsert::Nothing,
                     "{at_end:?}, truncated {truncated}"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn with_context_the_selection_is_never_replaced_in_its_application() {
+        use CursorAtEnd::*;
+        use SelectionUse::*;
+        let collapsed = [
+            Collapsed::ByRange,
+            Collapsed::ByTextMarkers,
+            Collapsed::ByArrowKey,
+        ];
+        // In its application: only once collapsed, or with nothing selected.
+        for done in collapsed {
+            assert!(may_insert(Context, SameSelection, true, Some(done)));
+            assert!(may_insert(Context, OtherSelection, true, Some(done)));
+        }
+        for at_end in [SameSelection, OtherSelection] {
+            assert!(
+                !may_insert(Context, at_end, true, Some(Collapsed::NotPossible)),
+                "{at_end:?}"
+            );
+        }
+        assert!(!may_insert(Context, Unknown, true, None), "can't be told");
+        assert!(may_insert(Context, Caret, true, None));
+        // Another application in front: as before.
+        for at_end in CURSORS {
+            assert!(may_insert(Context, at_end, false, None), "{at_end:?}");
+            assert!(
+                may_insert(Context, at_end, false, Some(Collapsed::NotPossible)),
+                "{at_end:?}"
+            );
+        }
+        // A rework replaces on purpose.
+        for at_end in CURSORS {
+            for done in [None, Some(Collapsed::NotPossible)] {
+                assert!(may_insert(Rework, at_end, true, done), "{at_end:?}");
             }
         }
     }

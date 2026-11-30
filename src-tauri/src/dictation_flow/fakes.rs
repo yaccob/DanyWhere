@@ -137,6 +137,8 @@ pub struct Script {
     pub cursor_at_end: CursorAtEnd,
     /// What collapsing the selection to its end gives.
     pub collapsed: Collapsed,
+    /// The application the selection was read in is in front at the end.
+    pub selection_app_in_front: bool,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -200,6 +202,7 @@ impl Default for Script {
             selection: None,
             cursor_at_end: CursorAtEnd::default(),
             collapsed: Collapsed::default(),
+            selection_app_in_front: true,
         }
     }
 }
@@ -732,6 +735,10 @@ impl Deliver for FakePorts {
         let collapsed = self.script().collapsed;
         self.record(Event::SelectionCollapsed(collapsed));
         collapsed
+    }
+
+    fn selection_app_in_front(&self, _anchor: Option<&SelectionAnchor>) -> bool {
+        self.script().selection_app_in_front
     }
 }
 

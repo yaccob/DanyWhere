@@ -38,9 +38,9 @@ use crate::settings::AppSettings;
 
 /// How long the look at the cursor when the text goes in (its ⌘C) and its
 /// → wait for the modifiers to go up: held, ⌘C would arrive as e.g. ⌃⌘C,
-/// → as ⇧→. A read's copy waits as long as the recording waits for it
-/// ([`ModifierWait::WhileWanted`]).
-pub(crate) const MODIFIER_WAIT: Duration = Duration::from_millis(400);
+/// → as ⇧→ (Dev, 2026-11-30: 400 ms weren't enough). A read's copy waits as
+/// long as the recording waits for it ([`ModifierWait::WhileWanted`]).
+pub(crate) const MODIFIER_WAIT: Duration = Duration::from_millis(1000);
 /// How often the waits below look again.
 pub(crate) const POLL: Duration = Duration::from_millis(20);
 /// How long a copy waits for the clipboard to change.
@@ -50,9 +50,12 @@ pub(crate) const COPY_WAIT: Duration = Duration::from_millis(500);
 pub(crate) const COPY_SETTLE: Duration = Duration::from_millis(40);
 /// How long a copy waits for a paste under way (`clipboard::paste_lock`).
 pub(crate) const PASTE_LOCK_WAIT: Duration = Duration::from_millis(200);
-/// After asking an application for its accessibility tree, how often and
-/// how long apart its focused element is asked for again.
-pub(crate) const TREE_TRIES: usize = 4;
+/// After asking an application for its accessibility tree, how long its
+/// focused element is waited for, while the recording waits for the read,
+/// and how long apart it is asked for again: Chrome needed 1.5 to 2 s after
+/// `AXEnhancedUserInterface` in the measurement, and the 400 ms before sent
+/// it to ⌘C in Dev (2026-11-30). The read is off the start's path.
+pub(crate) const TREE_WAIT: Duration = Duration::from_millis(2000);
 pub(crate) const TREE_PAUSE: Duration = Duration::from_millis(100);
 
 /// The application in front.
@@ -541,6 +544,7 @@ fn focused<P: SelectionPlatform>(
     front: &FrontApp,
     memory: &Memory,
     session: u64,
+    still_wanted: &dyn Fn() -> bool,
 ) -> Option<P::Element> {
     if let Some(element) = platform.focused_element(front.pid) {
         memory.claim_enhanced(session, front.pid);
@@ -559,12 +563,21 @@ fn focused<P: SelectionPlatform>(
     if enhanced {
         memory.note_enhanced(session, front.pid);
     }
-    for _ in 0..TREE_TRIES {
+    let polls = (TREE_WAIT.as_millis() / TREE_PAUSE.as_millis()) as usize;
+    for _ in 0..polls {
+        if !still_wanted() {
+            log::debug!(
+                "Selection: the recording no longer waits for {}'s tree",
+                front.id
+            );
+            return None;
+        }
         platform.pause(TREE_PAUSE);
         if let Some(element) = platform.focused_element(front.pid) {
             return Some(element);
         }
     }
+    log::debug!("Selection: {} gave no focused element in time", front.id);
     None
 }
 
@@ -590,7 +603,7 @@ pub(crate) fn read_selection<P: SelectionPlatform>(
         return None;
     }
     if !listed(COPY_FIRST_APPS, &front.id) {
-        if let Some(element) = focused(platform, &front, memory, session) {
+        if let Some(element) = focused(platform, &front, memory, session, rules.still_wanted) {
             if is_secure(platform, &element) {
                 log::debug!("Selection: a password field has the focus; not read");
                 return None;
@@ -828,6 +841,19 @@ pub(crate) fn copy_with<P: SelectionPlatform>(
     }
 }
 
+/// Whether the application the selection at `anchor` was read in is in
+/// front now; `false` without an anchor.
+pub(crate) fn same_app_with<P: SelectionPlatform>(
+    platform: &P,
+    anchor: Option<&SelectionAnchor>,
+) -> bool {
+    anchor.is_some_and(|anchor| {
+        platform
+            .front_app()
+            .is_some_and(|front| front.pid == anchor.pid)
+    })
+}
+
 fn anchored<P: SelectionPlatform>(
     anchor: Option<&SelectionAnchor>,
 ) -> Option<&Anchored<P::Element>> {
@@ -918,7 +944,7 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
     own_pid: i32,
 ) -> Collapsed {
     let (Some(anchor), Some(anchored)) = (anchor, anchored::<P>(anchor)) else {
-        return Collapsed::NotPossible;
+        return not_possible("the selection left no anchor");
     };
     let looked = *anchored.last_look.lock().unwrap_or_else(|e| e.into_inner());
     let last_look = match looked {
@@ -927,10 +953,10 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
     };
     let same_selection = last_look == CursorAtEnd::SameSelection;
     let Some(front) = platform.front_app() else {
-        return Collapsed::NotPossible;
+        return not_possible("no application is in front");
     };
     if front.pid == own_pid || platform.secure_input() {
-        return Collapsed::NotPossible;
+        return not_possible("DanyWhere or Secure Input is in front");
     }
     let arrow = |platform: &P| {
         if !modifiers_up(platform, ModifierWait::Briefly, &|| true) {
@@ -945,21 +971,26 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
         // selected, so a dictation sent with context never replaces a
         // selection (decision 1; main session, 2026-11-30).
         let selected = same_selection || last_look == CursorAtEnd::OtherSelection;
-        return if selected
-            && front.pid == anchor.pid
-            && !listed(TERMINALS, &front.id)
-            && arrow(platform)
-        {
+        if !selected {
+            return not_possible(&format!("the second ⌘C found no selection ({last_look:?})"));
+        }
+        if front.pid != anchor.pid {
+            return not_possible("another application is in front");
+        }
+        if listed(TERMINALS, &front.id) {
+            return not_possible("→ never goes to a terminal");
+        }
+        return if arrow(platform) {
             Collapsed::ByArrowKey
         } else {
-            Collapsed::NotPossible
+            not_possible("→ couldn't be pressed: a modifier key stayed held")
         };
     }
     let Some(element) = platform.focused_element(front.pid) else {
-        return Collapsed::NotPossible;
+        return not_possible("the application gives no focused element");
     };
     if is_secure(platform, &element) {
-        return Collapsed::NotPossible;
+        return not_possible("a password field has the focus");
     }
     if let Some(range) = platform.selected_range(&element).filter(|r| r.length > 0) {
         let end = TextRange {
@@ -980,13 +1011,31 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
         }
         break;
     }
-    if same_selection
-        && platform.is_editable(&element)
-        && !listed(TERMINALS, &front.id)
-        && arrow(platform)
-    {
-        return Collapsed::ByArrowKey;
+    if !same_selection {
+        return not_possible(&format!(
+            "neither its range nor its text markers could be set, and → is only for the start's selection ({last_look:?})"
+        ));
     }
+    if !platform.is_editable(&element) {
+        return not_possible(
+            "neither its range nor its text markers could be set, and the element isn't editable",
+        );
+    }
+    if listed(TERMINALS, &front.id) {
+        return not_possible("→ never goes to a terminal");
+    }
+    if arrow(platform) {
+        Collapsed::ByArrowKey
+    } else {
+        not_possible("→ couldn't be pressed: a modifier key stayed held")
+    }
+}
+
+/// [`Collapsed::NotPossible`], with why in the log (WARN, for the Dev
+/// check: the text then replaces the selection, or waits on the clipboard
+/// where it went along as context).
+fn not_possible(why: &str) -> Collapsed {
+    log::warn!("Selection: can't collapse it to its end: {why}");
     Collapsed::NotPossible
 }
 
@@ -1050,6 +1099,10 @@ mod tests {
         /// Focused elements that show only once the app is asked for its
         /// tree.
         focus_after_asking: RefCell<HashMap<i32, u32>>,
+        /// After asking for the tree, the focused element shows only after
+        /// this many more `focused_element` calls (0: at once).
+        focus_delay: Cell<usize>,
+        pending_focus: RefCell<Option<(i32, u32)>>,
         /// `modifiers_held` says yes this many more times (`usize::MAX`:
         /// always).
         held_checks: Cell<usize>,
@@ -1072,6 +1125,8 @@ mod tests {
                 nodes: RefCell::new(HashMap::new()),
                 focus: RefCell::new(HashMap::new()),
                 focus_after_asking: RefCell::new(HashMap::new()),
+                focus_delay: Cell::new(0),
+                pending_focus: RefCell::new(None),
                 held_checks: Cell::new(0),
                 paste_busy: Cell::new(false),
                 clipboard: RefCell::new((100, Some(USERS_CLIPBOARD.to_string()))),
@@ -1166,13 +1221,27 @@ mod tests {
 
         fn focused_element(&self, pid: i32) -> Option<El> {
             self.record(Ev::Focused(pid));
+            let pending = *self.pending_focus.borrow();
+            if let Some((waiting, id)) = pending.filter(|(waiting, _)| *waiting == pid) {
+                match self.focus_delay.get() {
+                    0 => {
+                        self.set_focus(waiting, id);
+                        *self.pending_focus.borrow_mut() = None;
+                    }
+                    left => self.focus_delay.set(left - 1),
+                }
+            }
             self.focus.borrow().get(&pid).map(|id| El(*id))
         }
 
         fn ask_for_tree(&self, pid: i32, enhanced: bool) {
             self.record(Ev::AskedForTree { pid, enhanced });
             if let Some(id) = self.focus_after_asking.borrow_mut().remove(&pid) {
-                self.set_focus(pid, id);
+                if self.focus_delay.get() == 0 {
+                    self.set_focus(pid, id);
+                } else {
+                    *self.pending_focus.borrow_mut() = Some((pid, id));
+                }
             }
         }
 
@@ -2128,6 +2197,60 @@ mod tests {
         );
         let selection = read(&field).expect("a selection");
         assert_eq!(collapse(&field, &selection), Collapsed::ByArrowKey);
+    }
+
+    // --- Chrome in Dev, 2026-11-30 ---
+
+    #[test]
+    fn a_chromium_browser_gets_two_seconds_to_build_its_tree_before_the_copy_keys() {
+        // Dev's log: asked for its tree, then ⌘C 522 ms later; the
+        // measurement needed 1.5 to 2 s after AXEnhancedUserInterface.
+        let fake = chrome_asked_for_its_tree().copying(Some("copied"));
+        fake.focus_delay.set(15);
+        let selection = read(&fake).expect("a selection");
+        assert_eq!(selection.text, "Zielwort");
+        assert_eq!(selection.source, SelectionSource::Accessibility);
+        assert!(!fake.pressed_copy(), "{:?}", fake.events());
+    }
+
+    #[test]
+    fn the_wait_for_a_browsers_tree_ends_when_the_recording_no_longer_waits() {
+        let fake = chrome_asked_for_its_tree().copying(Some("copied"));
+        fake.focus_delay.set(usize::MAX);
+        let asked = Cell::new(0usize);
+        let wanted = || {
+            asked.set(asked.get() + 1);
+            asked.get() < 3
+        };
+        assert!(read_while(&fake, &wanted).is_none());
+        assert!(!fake.pressed_copy(), "{:?}", fake.events());
+        assert!(fake.count(&Ev::Paused) <= 3, "{:?}", fake.events());
+    }
+
+    #[test]
+    fn the_arrow_waits_up_to_a_second_for_a_modifier_to_go_up() {
+        // Dev's log: "a modifier key is still held; no →" at the end.
+        let fake = Fake::new().in_front(TEXTEDIT, 10).focus(10, 1).node(
+            1,
+            Node {
+                range_settable: false,
+                ..selected("Zielwort")
+            },
+        );
+        let selection = read(&fake).expect("a selection");
+        assert_eq!(look(&fake, &selection), CursorAtEnd::SameSelection);
+        fake.held_checks.set(30);
+        assert_eq!(collapse(&fake, &selection), Collapsed::ByArrowKey);
+    }
+
+    #[test]
+    fn the_app_of_the_selection_is_told_by_its_process() {
+        let fake = textedit_with("Zielwort");
+        let selection = read(&fake).expect("a selection");
+        assert!(same_app_with(&fake, selection.anchor.as_ref()));
+        fake.set_front(SAFARI, 12);
+        assert!(!same_app_with(&fake, selection.anchor.as_ref()));
+        assert!(!same_app_with(&fake, None));
     }
 
     // --- A browser's enhanced flag back off (review of 2026-11-30) ---

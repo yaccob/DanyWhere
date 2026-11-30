@@ -332,9 +332,14 @@ fn the_text_goes_after_the_start_selection_still_selected() {
 
 #[test]
 fn a_moved_cursor_gets_the_text_where_it_is() {
-    for at_end in [CursorAtEnd::Caret, CursorAtEnd::Unknown] {
+    // Nothing selected in the selection's application, or another
+    // application in front where the cursor can't be told.
+    for (at_end, same_app) in [(CursorAtEnd::Caret, true), (CursorAtEnd::Unknown, false)] {
         let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
-        let ports = FakePorts::new(answering(at_end));
+        let ports = FakePorts::new(Script {
+            selection_app_in_front: same_app,
+            ..answering(at_end)
+        });
         let snapshot = ended(settings_at(&url, true));
         let values = snapshot.values.clone();
         finish(&ports, snapshot);
@@ -391,6 +396,89 @@ fn a_text_that_waits_for_the_service_moves_no_cursor() {
             "{access:?}"
         );
     }
+}
+
+// ---- Never over the selection that went along (coordinator, 2026-11-30) ----
+
+#[test]
+fn a_selection_that_may_still_be_selected_and_cant_be_collapsed_stays() {
+    let kept = crate::append_text::text_to_paste(ANSWER.to_string(), " (sent)");
+    for (at_end, collapsed) in [
+        (CursorAtEnd::SameSelection, Collapsed::NotPossible),
+        (CursorAtEnd::OtherSelection, Collapsed::NotPossible),
+        // Can't be told in its application: not tried, kept.
+        (CursorAtEnd::Unknown, Collapsed::ByRange),
+    ] {
+        let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+        let ports = FakePorts::new(Script {
+            collapsed,
+            ..answering(at_end)
+        });
+        finish(&ports, ended(settings_at(&url, true)));
+        let events = ports.take_events();
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::Paste { .. } | Event::PressKeys(_))),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(
+            events.contains(&Event::LeftOnClipboard(kept.clone())),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(
+            events.contains(&Event::Overlay(Overlay::OnClipboard(
+                ClipboardReason::SelectionKept
+            ))),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(events.contains(&Event::SelectionDiscarded));
+        assert!(events.contains(&Event::Complete(TranscriptionOutcome::Typed, SAMPLES)));
+    }
+}
+
+#[test]
+fn another_application_in_front_gets_the_text_as_before() {
+    for (at_end, collapsed) in [
+        (CursorAtEnd::Unknown, Collapsed::ByRange),
+        (CursorAtEnd::OtherSelection, Collapsed::NotPossible),
+    ] {
+        let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+        let ports = FakePorts::new(Script {
+            collapsed,
+            selection_app_in_front: false,
+            ..answering(at_end)
+        });
+        let snapshot = ended(settings_at(&url, true));
+        let values = snapshot.values.clone();
+        finish(&ports, snapshot);
+        let events = ports.take_events();
+        assert!(
+            events.contains(&paste(ANSWER, &values, " (sent)")),
+            "{at_end:?}: {events:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_reworked_selection_that_cant_be_collapsed_is_replaced_as_before() {
+    let long = "Wort ".repeat(CHAR_LIMIT / 5 + 1);
+    let ports = FakePorts::new(Script {
+        collapsed: Collapsed::NotPossible,
+        ..reworking(&long, POLITER, CursorAtEnd::SameSelection)
+    });
+    let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&url, true)));
+    let events = ports.take_events();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { text, .. } if text == POLITE)),
+        "{events:#?}"
+    );
 }
 
 // ---- History -----------------------------------------------------------------

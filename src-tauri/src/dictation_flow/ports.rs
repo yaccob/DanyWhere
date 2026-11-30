@@ -198,6 +198,9 @@ pub trait Deliver {
     /// DanyWhere: collapses the selection at `anchor` to its end, so the
     /// text goes after it (`selected_text::collapse_to_end`).
     fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed;
+    /// DanyWhere: whether the application the selection at `anchor` was
+    /// read in is in front now (`selected_text::read_app_in_front`).
+    fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool;
 }
 
 /// What the overlay shows.

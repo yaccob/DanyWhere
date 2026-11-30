@@ -240,6 +240,10 @@ impl Deliver for AppPorts {
     fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed {
         crate::selected_text::collapse_to_end(&self.app, anchor)
     }
+
+    fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool {
+        crate::selected_text::read_app_in_front(anchor)
+    }
 }
 
 impl Report for AppPorts {

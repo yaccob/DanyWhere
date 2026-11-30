@@ -34,7 +34,7 @@ use crate::post_process_failure::PostProcessFailure;
 use crate::profile_redo::{ForInsert, Working};
 use crate::profiles::ProfileValues;
 use crate::selected_text::{
-    BeforeInsert, CursorAtEnd, EntrySelection, Placement, SelectedText, SelectionUse,
+    BeforeInsert, Collapsed, CursorAtEnd, EntrySelection, Placement, SelectedText, SelectionUse,
 };
 use crate::settings::AppSettings;
 use crate::tray::TrayIconState;
@@ -1088,6 +1088,9 @@ enum Delivered {
     ThroughInputMethod,
     /// As before the input method: pasted, or left where the settings say.
     AsBefore(PasteOutcome),
+    /// DanyWhere: left on the clipboard, so the selection that went along
+    /// as context stays (`selected_text::may_insert`).
+    KeptForSelection,
 }
 
 /// DanyWhere: the one point where a dictation's text goes where
@@ -1128,8 +1131,15 @@ fn deliver_text<P: Deliver>(
     let mut failed = None;
     let insertion = crate::delivery::insertion(settings, context);
     if let Some(placement) = placement {
-        if matches!(insertion, Insertion::InputMethod { .. } | Insertion::Paste) {
-            place_before_insert(ports, placement);
+        if matches!(insertion, Insertion::InputMethod { .. } | Insertion::Paste)
+            && !place_before_insert(ports, placement)
+        {
+            return (
+                ports
+                    .leave_on_clipboard(with_append)
+                    .map(|()| Delivered::KeptForSelection),
+                None,
+            );
         }
     }
     if let Insertion::InputMethod {
@@ -1208,22 +1218,51 @@ fn deliver_text<P: Deliver>(
 /// along (`selected_text::before_insert`): after a selection sent as context,
 /// never over it; a reworked one is replaced, unless it was cut. Only a
 /// selection sent as context asks where the cursor is: a cut rework is
-/// collapsed without asking, since collapsing looks by itself.
-fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) {
+/// collapsed without asking, since collapsing looks by itself. Whether the
+/// text may go in now (`selected_text::may_insert`): a selection sent as
+/// context that may still be selected in its application and couldn't be
+/// collapsed is never replaced (coordinator, 2026-11-30).
+fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) -> bool {
+    let anchor = placement.anchor.as_ref();
     let at_end = match placement.used {
-        SelectionUse::Context => ports.cursor_at_end(placement.anchor.as_ref()),
+        SelectionUse::Context => ports.cursor_at_end(anchor),
         SelectionUse::Rework => CursorAtEnd::Unknown,
     };
-    match crate::selected_text::before_insert(Some(placement.used), placement.truncated, at_end) {
-        BeforeInsert::Nothing => log::info!(
-            "The text goes where the cursor is (selection {:?}, cursor {at_end:?}).",
-            placement.used
-        ),
-        BeforeInsert::CollapseToEnd => {
-            let collapsed = ports.collapse_selection(placement.anchor.as_ref());
-            log::info!("The selection was collapsed to its end ({collapsed:?}) before the text.");
+    let collapsed = match crate::selected_text::before_insert(
+        Some(placement.used),
+        placement.truncated,
+        at_end,
+    ) {
+        BeforeInsert::Nothing => {
+            log::info!(
+                "The text goes where the cursor is (selection {:?}, cursor {at_end:?}).",
+                placement.used
+            );
+            None
         }
+        BeforeInsert::CollapseToEnd => {
+            let collapsed = ports.collapse_selection(anchor);
+            if collapsed == Collapsed::NotPossible {
+                log::warn!(
+                        "The selection couldn't be collapsed to its end (selection {:?}, cursor {at_end:?}).",
+                        placement.used
+                    );
+            } else {
+                log::info!(
+                    "The selection was collapsed to its end ({collapsed:?}) before the text."
+                );
+            }
+            Some(collapsed)
+        }
+    };
+    let same_app = placement.used == SelectionUse::Context && ports.selection_app_in_front(anchor);
+    let may = crate::selected_text::may_insert(placement.used, at_end, same_app, collapsed);
+    if !may {
+        log::warn!(
+            "The selection that went along as context may still be selected in its application (cursor {at_end:?}, collapsed {collapsed:?}); the text waits on the clipboard instead of replacing it."
+        );
     }
+    may
 }
 
 /// What the paste thread delivers ([`deliver_dictation`]).
@@ -1397,8 +1436,13 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // DanyWhere: the text is in, the cursor placed: done with the selection.
     ports.discard_selection();
     let inserted_by_input_method = pasted == Ok(Delivered::ThroughInputMethod);
+    let kept_for_selection = pasted == Ok(Delivered::KeptForSelection);
     let (outcome, notice) = match pasted {
-        Ok(Delivered::ThroughInputMethod | Delivered::AsBefore(PasteOutcome::Pasted)) => {
+        Ok(
+            Delivered::ThroughInputMethod
+            | Delivered::AsBefore(PasteOutcome::Pasted)
+            | Delivered::KeptForSelection,
+        ) => {
             debug!("Text pasted successfully in {:?}", paste_time.elapsed());
             // Leave a newer session's notice alone.
             if owns_ui() {
@@ -1435,6 +1479,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // text would arrive twice.
     let inserted_by_service = outcome == TranscriptionOutcome::Typed
         && !inserted_by_input_method
+        && !kept_for_selection
         && ports.deliver_to_waiting_call(&service_text);
     // DanyWhere: the text is where it goes;
     // the dictation's hold on the input
@@ -1452,7 +1497,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // dictation never replaces the clipboard.
     // "Copy Last Transcript" decided before
     // inserting: its text was not inserted.
-    let put_on_clipboard = if outcome == TranscriptionOutcome::Typed
+    let put_on_clipboard = if kept_for_selection {
+        // DanyWhere: it is there already, kept from the selection.
+        Some(crate::dictation_key_inserts::ClipboardReason::SelectionKept)
+    } else if outcome == TranscriptionOutcome::Typed
         && !inserted_by_service
         && !inserted_by_input_method
     {

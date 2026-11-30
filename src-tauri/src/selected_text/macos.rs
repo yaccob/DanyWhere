@@ -62,9 +62,11 @@ const SOURCE_HID_SYSTEM: i32 = 1;
 const HID_EVENT_TAP: u32 = 0;
 /// `kCGEventFlagMaskCommand`.
 const FLAG_COMMAND: u64 = 0x0010_0000;
-/// ⇧, ⌃, ⌥, ⌘ and fn (`kCGEventFlagMaskShift` … `kCGEventFlagMaskSecondaryFn`);
-/// not Caps Lock, which may stay on.
-const HELD_MODIFIERS: u64 = 0x0002_0000 | 0x0004_0000 | 0x0008_0000 | 0x0010_0000 | 0x0080_0000;
+/// The modifier keys, left and right (`kVK_RightCommand`, `kVK_Command`,
+/// `kVK_Shift`, `kVK_Option`, `kVK_Control`, `kVK_RightShift`,
+/// `kVK_RightOption`, `kVK_RightControl`, `kVK_Function`); not Caps Lock,
+/// which may stay on.
+const MODIFIER_KEYS: [u16; 9] = [54, 55, 56, 58, 59, 60, 61, 62, 63];
 /// `kVK_RightArrow`: the same key in every layout.
 const RIGHT_ARROW: u16 = 124;
 /// `kVK_ANSI_C`, when the layout's key can't be resolved.
@@ -119,7 +121,7 @@ extern "C" {
 #[link(name = "CoreGraphics", kind = "framework")]
 extern "C" {
     fn CGEventSourceCreate(state: i32) -> CFTypeRef;
-    fn CGEventSourceFlagsState(state: i32) -> u64;
+    fn CGEventSourceKeyState(state: i32, key: u16) -> bool;
     fn CGEventCreateKeyboardEvent(source: CFTypeRef, key: u16, key_down: bool) -> CFTypeRef;
     fn CGEventSetFlags(event: CFTypeRef, flags: u64);
     fn CGEventPost(tap: u32, event: CFTypeRef);
@@ -535,8 +537,14 @@ impl SelectionPlatform for MacPlatform {
     }
 
     fn modifiers_held(&self) -> bool {
-        // SAFETY: a plain query of the keys held.
-        unsafe { CGEventSourceFlagsState(SOURCE_HID_SYSTEM) & HELD_MODIFIERS != 0 }
+        // The modifier keys physically held, one by one, not the state's
+        // flags: those also carry what posted events said, such as the ⌘ of
+        // DanyWhere's own ⌘C or a scripted key, and Dev saw "a modifier key
+        // is still held" seconds after ⌥↩ (2026-11-30).
+        MODIFIER_KEYS.iter().any(|&key| {
+            // SAFETY: a plain query of a key's state.
+            unsafe { CGEventSourceKeyState(SOURCE_HID_SYSTEM, key) }
+        })
     }
 
     fn with_paste_lock(&self, run: &mut dyn FnMut()) -> bool {
