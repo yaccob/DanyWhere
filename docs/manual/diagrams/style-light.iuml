@@ -13,3 +13,14 @@
 !$stopFill = "#fdecec"
 !$stopLine = "#dc2626"
 !$dot = "#1e3a44"
+
+' The reader's own actions in the diagrams: a key press or click (input
+' shape, <<input>>), speaking (<<continuous>>, the shape between two angle
+' brackets), and a key DanyWhere presses itself (output shape, <<output>>).
+!$keyFill = "#1e3a44"
+!$keyLine = "#1e3a44"
+!$keyInk = "#ffffff"
+!$speakFill = "#fdf0d0"
+!$speakLine = "#a16207"
+!$speakInk = "#0f0f0f"
+!$sentLine = "#1e3a44"

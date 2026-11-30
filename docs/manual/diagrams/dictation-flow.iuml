@@ -1,8 +1,11 @@
 ' A dictation from start to end: the structure. The texts come from
 ' dictation-flow.<lang>.puml, which includes this file after style.iuml.
 ' Facts checked against the code; see the comments for where.
+' What the reader does has a shape of its own (style.iuml): a key press or
+' click <<input>>, speaking <<continuous>>, a key DanyWhere presses itself
+' <<output>>.
 
-' An elseif chain stacks its questions, so the diagram stays narrow.
+' An if's questions stack, so the diagram stays narrow.
 !pragma useVerticalIf on
 
 start
@@ -10,10 +13,11 @@ start
 ' taken
 ' (shortcut/profile_sync.rs); the profile is chosen again when the
 ' recording ends (app_profiles::settle_dictation).
-:$press;
+:$press; <<input>>
 note right: $noteProfile
 :$recording;
 note right: $noteEnds
+:$speak; <<continuous>>
 ' An instruction shortcut is taken only during a recording and only while
 ' the profile's mode isn't "never" (instruction_keys::taken); it cuts the
 ' recording without a gap, and what is said after it is the instruction
@@ -21,8 +25,9 @@ note right: $noteEnds
 ' recording; held, letting go ends it; letting go of a held hold shortcut
 ' ends it too.
 if ($qInstruction) then ($yes)
-  :$instruction;
+  :$kInstruction; <<input>>
   note right: $noteInstruction
+  :$speakInstruction; <<continuous>>
 else ($no)
 endif
 ' Escape is the cancel shortcut, registered only while recording and
@@ -33,8 +38,10 @@ endif
 ' it plays the cancel sound and saves nothing
 ' (utils::cancel_current_operation; dictation_flow, end_cancelled).
 if ($qEnd) then ($aEnds)
+  :$kEnd; <<input>>
   :$stopped;
 else ($aCancel)
+  :$kCancel; <<input>>
   :$cancelled; <<stop>>
   stop
 endif
@@ -74,32 +81,32 @@ endif
 ' input method once its source is added, else the text waits for the
 ' "Insert Last Dictation" service (dictation_key_inserts.rs: the start
 ' shortcut tapped again inserts it); an app open before the source became
-' usable gets the notice RestartAppForInputMethod. With Accessibility the
-' input method replaces the paste keys once its source is added; "None"
-' leaves the text on the clipboard or only in History.
-if ($qWaits) then ($yes)
+' usable gets the notice RestartAppForInputMethod (the chapter's text says
+' so). With Accessibility the input method replaces the paste keys once
+' its source is added; "None" leaves the text on the clipboard or only in
+' History. The three ways side by side, meeting in one diamond.
+switch ($qWhere)
+case ($cNoAx)
   if ($qInputMethod) then ($yes)
     :$typed;
-    note right: $noteRestart
   else ($no)
     :$waits;
   endif
-elseif ($qNone) then ($yes)
+case ($cNone)
   :$clipboard;
-else ($no)
+case ($cPaste)
   ' A selection sent as context is never replaced: the text goes after
   ' it, or waits on the clipboard (selected_text::before_insert,
-  ' may_insert).
+  ' may_insert); the chapter's text says so.
   :$pasted;
-  note right: $noteSelectionStays
   ' The key press of "Append" is sent only when DanyWhere inserts the text
   ' itself, with Accessibility on macOS (clipboard.rs, append_keys;
   ' delivery.rs, Insertion::InputMethod then_keys).
   if ($qKey) then ($yes)
-    :$key;
+    :$key; <<output>>
   else ($no)
   endif
-endif
+endswitch
 ' delivery.rs, sound_after_dictation.
 :$done;
 stop

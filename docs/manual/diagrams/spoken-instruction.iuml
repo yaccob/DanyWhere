@@ -1,16 +1,20 @@
 ' A dictation with a spoken instruction: the structure. The texts come from
 ' spoken-instruction.<lang>.puml, which includes this file after
 ' style.iuml. Facts checked against the code; see the comments for where.
+' What the reader does is drawn apart from what DanyWhere does (style.iuml):
+' a key press <<input>>, speaking <<continuous>>.
 
 start
-:$start;
-:$text;
+:$start; <<input>>
+:$running;
+:$text; <<continuous>>
 ' The instruction shortcut cuts the recording without a gap
 ' (AudioRecordingManager::split_recording), plays the instruction sound
 ' with Audio Feedback on, and switches the coordinator to
 ' "Recording: instruction" (dictation_flow::instruction::begin_instruction).
 ' Esc discards both sections (cancel_current_operation).
-:$switch;
+:$switch; <<input>>
+:$shown;
 note right: $noteCancel
 fork
   ' The text is transcribed on a blocking thread from the cut on
@@ -18,14 +22,17 @@ fork
   ' overlay (overlay::DictationInstruction, text_ready).
   :$transcribeText;
 fork again
-  :$speak;
+  :$speak; <<continuous>>
   ' Tapped: an end shortcut sends; held: the release sends with the
   ' instruction shortcut's values (instruction_keys::instruction_end).
-  if ($qHow) then ($aTapped)
-    :$endKey;
-  else ($aHeld)
-    :$release;
-  endif
+  ' A switch rather than an if: its labels sit beside the arrows instead of
+  ' touching the diamond's tips.
+  switch ($qHow)
+  case ($aTapped)
+    :$endKey; <<input>>
+  case ($aHeld)
+    :$release; <<input>>
+  endswitch
 end fork
 ' The instruction section is transcribed only if the VAD heard speech in
 ' it (heard_speech); finish_split waits for the text first.

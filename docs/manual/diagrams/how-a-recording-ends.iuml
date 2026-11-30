@@ -1,6 +1,8 @@
 ' How a recording ends: the structure. The texts come from
 ' how-a-recording-ends.<lang>.puml, which includes this file after
 ' style.iuml. Facts checked against the code; see the comments for where.
+' What the reader does is drawn apart from what DanyWhere does (style.iuml):
+' a key press or click <<input>>, speaking <<continuous>>.
 
 start
 ' "Copy Last Transcript" during a recording: coordinator.finish_recording
@@ -14,37 +16,52 @@ start
 :$runs;
 note left: $noteCopy
 note right: $noteLinux
+:$speak; <<continuous>>
 ' transcription_coordinator.rs, CoordinatorState::on_input: the roles of
-' a press resolved from the lists of the profile that applies now.
+' a press resolved from the lists of the profile that applies now. Each
+' case starts with the reader's key press, so the cases need no labels,
+' except where a condition holds that the step doesn't show.
 switch ($qWhat)
-case ($aEndKey)
-  ' Registered only while recording (end_keys.rs, resolve).
+case ()
+  ' Registered only while recording (end_keys.rs, resolve); the recording
+  ' ends with that end shortcut (EndChoice::Key).
+  :$tapEnd; <<input>>
   :$endKey;
-case ($aStartAgain)
+case ()
   ' A start or hold shortcut's press during a recording is a press of the
   ' end with its combination, else nothing (EndChoice::Key via keys_end).
+  :$tapStart; <<input>>
   :$startAgain;
-case ($aReleased)
+case ()
   ' The release after the threshold ends with the hold shortcut's values
   ' (EndChoice::Held); a short press of a hold-only shortcut discards the
   ' recording (Effect::Discard).
+  :$release; <<input>>
   :$held;
   note right: $noteShort
 case ($aInstruction)
   ' Taken only while the profile that applies now may post-process, not
   ' "never" (instruction_keys::taken_now). The stage "Recording:
   ' instruction" (dictation_flow::instruction): tapped, an end shortcut
-  ' sends; held, the release sends with the instruction shortcut's values
-  ' (instruction_keys::instruction_end).
-  :$instruction;
-  if ($qInstrHow) then ($aTapped)
-    :$instrTapped;
-  else ($aHeld)
+  ' sends (EndChoice::Key); held, the release sends with the instruction
+  ' shortcut's values (instruction_keys::instruction_end,
+  ' EndChoice::Instruction).
+  :$pressInstruction; <<input>>
+  :$instruction; <<continuous>>
+  ' A switch rather than an if: its labels sit beside the arrows instead of
+  ' touching the diamond's tips.
+  switch ($qInstrHow)
+  case ($aTapped)
+    :$tapEnd; <<input>>
+    :$endKey;
+  case ($aHeld)
+    :$releaseInstruction; <<input>>
     :$instrHeld;
-  endif
-case ($aCancel)
+  endswitch
+case ()
   ' The cancel shortcut (Escape), the overlay's ✕ or the tray's "Cancel"
   ' (utils::cancel_current_operation).
+  :$cancel; <<input>>
   :$cancelled; <<stop>>
   stop
 endswitch
