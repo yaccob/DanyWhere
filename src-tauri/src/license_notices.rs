@@ -3,8 +3,10 @@
 //! `resources/licenses/` holds `LICENSE`, a copy of the repository's own, and
 //! `THIRD-PARTY-NOTICES.txt`: the copyright notices and license texts of
 //! everything the program includes. That is the Rust crates linked into it,
-//! the npm packages of the interface and of the bundled manual, and native
-//! parts such as llama.cpp's `llama-server`. `scripts/licenses.ts` writes both
+//! the npm packages of the interface and of the bundled manual, native parts
+//! such as llama.cpp's `llama-server` and the MSVC runtime, and the Ubuntu
+//! libraries that only the Linux AppImage carries
+//! (`licenses/appimage-libraries.json`). `scripts/licenses.ts` writes both
 //! files and `licenses/components.json`, the list of what the notices cover.
 //! The tests below fail when the notices no longer match the program, so the
 //! CI needs no license tool of its own.
@@ -270,6 +272,232 @@ mod tests {
             );
         }
         assert!(configs >= 2, "found only {configs} bundle configurations");
+    }
+
+    /// The system libraries the Linux AppImage bundles, assigned to their
+    /// Ubuntu packages (`licenses/appimage-libraries.json`, written from a
+    /// release's AppImages by the assignment script its `$comment` names).
+    fn appimage() -> Value {
+        json(&repo().join("licenses/appimage-libraries.json"))
+    }
+
+    fn appimage_packages() -> Vec<Value> {
+        appimage()["packages"]
+            .as_array()
+            .expect("packages in licenses/appimage-libraries.json")
+            .clone()
+    }
+
+    fn text_of(value: &Value) -> &str {
+        value.as_str().unwrap_or_default()
+    }
+
+    /// A text as `scripts/licenses.ts` writes it into the notices: without
+    /// carriage returns, trailing spaces and blank lines at either end.
+    fn normalized(text: &str) -> String {
+        text.replace("\r\n", "\n")
+            .replace('\r', "\n")
+            .lines()
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n")
+            .trim_matches('\n')
+            .to_string()
+    }
+
+    fn notices_text() -> String {
+        String::from_utf8_lossy(&read_or_empty(
+            &repo().join("src-tauri").join(NOTICES_RESOURCE),
+        ))
+        .into_owned()
+    }
+
+    /// Each package the AppImage carries a file of has a line with its
+    /// version and license, and each of those files is named.
+    #[test]
+    fn the_notices_name_every_package_the_appimage_bundles() {
+        let notices = notices_text();
+        let mut missing = Vec::new();
+        for package in appimage_packages() {
+            let line = format!(
+                "{} {}  ({})",
+                text_of(&package["package"]),
+                text_of(&package["version"]),
+                text_of(&package["license"])
+            );
+            if !notices.lines().any(|l| l.starts_with(&line)) {
+                missing.push(line);
+                continue;
+            }
+            for files in package["files"].as_object().expect("files").values() {
+                for file in files.as_array().expect("a list of files") {
+                    if !notices.contains(text_of(file)) {
+                        missing.push(format!("{} ({line})", text_of(file)));
+                    }
+                }
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "{} AppImage packages or files are missing from the license notices (run `bun scripts/licenses.ts`): {}",
+            missing.len(),
+            missing.join(", ")
+        );
+    }
+
+    /// `licenses/components.json` lists the packages and other components of
+    /// the AppImage that the data file names: a renewed data file fails until
+    /// the notices are written again.
+    #[test]
+    fn the_notices_were_written_from_the_current_appimage_list() {
+        let data = appimage();
+        let mut wanted = BTreeSet::new();
+        for package in appimage_packages() {
+            wanted.insert(format!(
+                "{} {}",
+                text_of(&package["package"]),
+                text_of(&package["version"])
+            ));
+        }
+        for component in data["components"].as_array().expect("components") {
+            wanted.insert(format!(
+                "{} {}",
+                text_of(&component["name"]),
+                text_of(&component["version"])
+            ));
+        }
+        let listed: BTreeSet<String> = manifest()["appimage"]
+            .as_array()
+            .map(|list| {
+                list.iter()
+                    .map(|c| format!("{} {}", text_of(&c["name"]), text_of(&c["version"])))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let missing: Vec<&String> = wanted.difference(&listed).collect();
+        let stale: Vec<&String> = listed.difference(&wanted).collect();
+        assert!(
+            missing.is_empty() && stale.is_empty(),
+            "licenses/components.json doesn't match licenses/appimage-libraries.json (run `bun scripts/licenses.ts`): {} missing ({}), {} no longer in the AppImage ({})",
+            missing.len(),
+            missing.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", "),
+            stale.len(),
+            stale.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+        );
+    }
+
+    /// Every copyright file and license text the data file names is in
+    /// `licenses/appimage/` and, as it is there, in the notices.
+    #[test]
+    fn the_notices_hold_every_appimage_copyright_file_and_license_text() {
+        let data = appimage();
+        let notices = normalized(&notices_text());
+        let texts = repo().join("licenses/appimage");
+        let mut wanted = BTreeSet::new();
+        for package in appimage_packages() {
+            if let Some(copyright) = package["copyright"].as_str() {
+                wanted.insert(copyright.to_string());
+            }
+            for name in package["commonLicenses"]
+                .as_array()
+                .expect("commonLicenses")
+            {
+                wanted.insert(format!("common-licenses/{}", text_of(name)));
+            }
+        }
+        for component in data["components"].as_array().expect("components") {
+            for file in component["files"].as_array().expect("files") {
+                wanted.insert(text_of(file).to_string());
+            }
+        }
+        assert!(!wanted.is_empty(), "the data file names no texts");
+        let mut problems = Vec::new();
+        for file in &wanted {
+            match std::fs::read(texts.join(file)) {
+                Err(_) => problems.push(format!("licenses/appimage/{file} is missing")),
+                Ok(bytes) => {
+                    if !notices.contains(&normalized(&String::from_utf8_lossy(&bytes))) {
+                        problems.push(format!("licenses/appimage/{file} isn't in the notices"));
+                    }
+                }
+            }
+        }
+        assert!(
+            problems.is_empty(),
+            "{} of {} AppImage texts are missing (run `bun scripts/licenses.ts`): {}",
+            problems.len(),
+            wanted.len(),
+            problems.join(", ")
+        );
+    }
+
+    /// The LGPL and GPL ask where the libraries' source code is.
+    #[test]
+    fn the_notices_say_where_the_appimage_libraries_source_code_is() {
+        let notices = notices_text();
+        let distribution = text_of(&appimage()["distribution"]).to_string();
+        for needle in [
+            "LINUX APPIMAGE: BUNDLED SYSTEM LIBRARIES",
+            distribution.as_str(),
+            "https://launchpad.net/ubuntu/+source/",
+            "apt-get source",
+            "--appimage-extract",
+        ] {
+            assert!(
+                !needle.is_empty() && notices.contains(needle),
+                "the notices don't say {needle:?} (run `bun scripts/licenses.ts`)"
+            );
+        }
+    }
+
+    /// Each native part `licenses/config.json` names (llama-server, the VAD
+    /// model, the MSVC runtime, the Vulkan headers ...) has its line.
+    #[test]
+    fn the_notices_name_every_native_part() {
+        let notices = notices_text();
+        let config = json(&repo().join("licenses/config.json"));
+        let missing: Vec<String> = config["native"]
+            .as_array()
+            .expect("native")
+            .iter()
+            .map(|n| {
+                format!(
+                    "{} {}  ({})",
+                    text_of(&n["name"]),
+                    text_of(&n["version"]),
+                    text_of(&n["license"])
+                )
+            })
+            .filter(|line| !notices.lines().any(|l| l.starts_with(line.as_str())))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "{} native parts are missing from the license notices (run `bun scripts/licenses.ts`): {}",
+            missing.len(),
+            missing.join(", ")
+        );
+    }
+
+    /// The data file was written for the build the CI does now: its runners,
+    /// the media framework, the pinned WebKitGTK, the excluded libraries.
+    /// When one of these changes, the AppImage bundles other libraries, and
+    /// the data file has to be written again from a new AppImage.
+    #[test]
+    fn the_appimage_list_still_fits_the_build() {
+        let mut problems = Vec::new();
+        for pin in appimage()["pinnedBy"].as_array().expect("pinnedBy") {
+            let file = text_of(&pin["file"]);
+            let contains = text_of(&pin["contains"]);
+            let text = std::fs::read_to_string(repo().join(file)).unwrap_or_default();
+            if contains.is_empty() || !text.contains(contains) {
+                problems.push(format!("{file} no longer contains {contains:?}"));
+            }
+        }
+        assert!(
+            problems.is_empty(),
+            "licenses/appimage-libraries.json no longer fits the build; assign the libraries of a new AppImage again: {}",
+            problems.join(", ")
+        );
     }
 
     /// MIT and the other licenses need no consent: no installer may show a
