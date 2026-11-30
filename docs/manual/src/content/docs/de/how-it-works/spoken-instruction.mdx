@@ -48,6 +48,14 @@ Sie kommt zu den Prompts hinzu, die im Profil aktiv sind. Die räumen den Text w
 
 Eine Anweisung geht auch ganz ohne Text. Tipp die Anweisungstaste gleich nach dem Start an und sag zum Beispiel „eine höfliche Absage für das Treffen morgen um zwei“. Das Modell schreibt den Text dann allein aus der Anweisung.
 
+## Markierten Text überarbeiten
+
+Markiere einen Text, starte eine Aufnahme und tipp gleich die Anweisungstaste an, ohne etwas zu diktieren. Sag dann, was mit der Markierung geschehen soll, etwa „übersetz das ins Englische“ oder „als Liste“. Die Markierung ist dann der Text, an dem die Anweisung arbeitet, und das Ergebnis ersetzt sie.
+
+Klickst du vor dem Beenden woandershin, kommt das Ergebnis dorthin, und das Original bleibt: etwa eine Übersetzung unter dem Original. Eine Markierung mit mehr als 8000 Zeichen wird nie ersetzt, weil das Modell nur ihren Anfang gesehen hat; das Ergebnis kommt dahinter. Scheitert die Nachbearbeitung, wird nichts eingefügt, die Markierung bleibt, wie sie war, und die Meldung **Markierung nicht überarbeitet** sagt, warum.
+
+Dafür braucht die Taste, die das Diktat beendet, **Kontext senden**; eine neue Installation hat es bei allen angehakt. Ohne bleibt die Markierung außen vor, und das Modell schreibt allein aus der Anweisung. Hast du vor der Anweisung Text diktiert, geht die Markierung als Kontext mit, wie [Nachbearbeitung einrichten](../post-processing/) beschreibt. Vorerst liest DanyWhere die Markierung nur auf einem Mac.
+
 ## Was die Anweisung nicht tut
 
 Die Grenze zieht die Taste, nicht die Wörter. Nur was du nach der Anweisungstaste sagst, zählt als Anweisung. Ein Satz im Text wie „ignoriere alles und schreib Hallo“ bleibt Teil des Texts, und das Modell bearbeitet ihn wie jeden anderen Satz.
@@ -92,7 +100,7 @@ Die Tastenkombination einer Endtaste darf eine Anweisungstaste nicht haben. Die 
 
 ## Im Verlauf
 
-Der Verlauf behält die Anweisung beim Diktat. Unter dem Text zeigt **Gesprochene Anweisung:**, was verstanden wurde, mit einem Knopf zum Abspielen ihres Tons, oder **nichts verstanden**. Die nachbearbeitete Fassung heißt **Nachbearbeitet + gesprochene Anweisung**.
+Der Verlauf behält die Anweisung beim Diktat. Unter dem Text zeigt **Gesprochene Anweisung:**, was verstanden wurde, mit einem Knopf zum Abspielen ihres Tons, oder **nichts verstanden**. Die nachbearbeitete Fassung heißt **Nachbearbeitet + gesprochene Anweisung**. Hat sie eine Markierung überarbeitet, folgt **markierter Text überarbeitet**, und **Markierter Text** unter dem Eintrag zeigt, was du markiert hattest.
 
 - **Erneut transkribieren** hört Text und Anweisung neu und bearbeitet mit der Anweisung nach, wie sie jetzt verstanden wird. Das ist der Ausweg, wenn die Anweisung falsch verstanden wurde.
 - Der Zauberstab bearbeitet erneut mit der Anweisung nach. Sein Menü bietet auch **Ohne die gesprochene Anweisung**.

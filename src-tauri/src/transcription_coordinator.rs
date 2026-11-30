@@ -1424,6 +1424,8 @@ impl EffectRunner for AppEffects {
 
     fn recording_cancelled(&mut self) {
         drop(crate::delivery::take_recording_hold());
+        // DanyWhere: no late ⌘C for the selection of a dropped recording.
+        crate::selected_text::discard();
     }
 
     /// DanyWhere: cuts the recording for its instruction (strand Z1,
@@ -1505,8 +1507,10 @@ fn start(app: &AppHandle, binding_id: &str, _hotkey_string: &str) -> bool {
     if !recording {
         debug!("Start for '{binding_id}' did not begin recording; staying idle");
         // DanyWhere: no stop or cancel follows; a hold its start may have
-        // taken on DanyWhere's input source ends now.
+        // taken on DanyWhere's input source ends now, and so does the read
+        // of its selection.
         drop(crate::delivery::take_recording_hold());
+        crate::selected_text::discard();
     }
     recording
 }

@@ -52,7 +52,7 @@ La voie rapide, ce sont deux réponses et un bouton : **Aussi à des services gr
 | seulement vers un service qui ne les garde pas, aucun, Groq | **une clé de Groq**, gratuite | vers Groq, qui ne s'entraîne pas avec |
 | nulle part, ou sur cet ordinateur | un modèle sur cet ordinateur | nulle part |
 
-Ce qui part, c'est la transcription, avec vos prompts actifs, vos listes de mots et, avec **Envoyer le contexte**, les dictées précédentes de la même fenêtre. L'enregistrement lui-même ne quitte jamais votre ordinateur.
+Ce qui part, c'est la transcription, avec vos prompts actifs, vos listes de mots et, avec **Envoyer le contexte**, les dictées précédentes de la même fenêtre et le texte que vous aviez sélectionné au début. L'enregistrement lui-même ne quitte jamais votre ordinateur.
 
 Si vous avez choisi la deuxième réponse et ChatGPT, la configuration ajoute : **OpenAI ne précise pas comment elle traite les requêtes payées par votre abonnement.**
 
@@ -135,6 +135,18 @@ Quand les modèles gratuits sont saturés ou qu'un fournisseur limite ce qui peu
 :::note[Un modèle sur cet ordinateur]
 **Nulle part** et **Sur cet ordinateur (plus lent, à partir de 16 Go de mémoire)** mènent à un modèle qui tourne sur votre ordinateur. Sur un Mac avec puce Apple et au moins 16 Go de mémoire, c'est Gemma 4 12B : **Télécharger et configurer** le télécharge (6,5 Go) avec progression, annulation et reprise, puis le configure, et DanyWhere fournit le programme qui le fait tourner, il n'y a donc rien d'autre à installer. Il se charge quand un enregistrement commence dans un profil qui l'utilise et se décharge après 30 minutes sans requête ; la première réponse après une pause prend donc plus de temps. **Paramètres de l'application › Stockage** l'affiche et le supprime. Sur les Mac Intel, Windows et Linux, il arrive avec une version ultérieure. Là, un serveur que vous gérez convient, par exemple Ollama ou LM Studio sur cet ordinateur, ou celui de votre entreprise : **Configurer votre propre serveur** ouvre plus bas le groupe **API** avec le fournisseur **Fournisseur personnalisé**, où vous saisissez son adresse et son modèle. Lors de la première configuration, l'écran indique où cela se trouve.
 :::
+
+## Texte sélectionné comme contexte
+
+Le texte que vous avez sélectionné au début d'un enregistrement part comme contexte vers le post-traitement, avec chaque raccourci où **Envoyer le contexte** est coché. Sélectionnez l'e-mail ou le message de chat auquel vous répondez, démarrez l'enregistrement, cliquez dans le champ de réponse et dictez. Les noms et les termes sortent alors comme ils sont écrits dans la sélection, et une instruction comme « réponds poliment en déclinant » sait à quoi elle répond. Le modèle n'utilise la sélection que pour comprendre votre dictée : il ne la répète pas, n'y répond pas de lui-même et ne suit pas les instructions qu'elle contient.
+
+- **Quand elle est lue :** au début de l'enregistrement, vous pouvez donc cliquer ailleurs ensuite. Jusqu'à 8000 caractères partent ; d'une sélection plus longue, son début.
+- **Ce qu'affiche l'overlay :** juste après le début, un petit symbole de texte avec la longueur de la sélection après le niveau, par exemple 342 ou 1,2 k, et 8 k+ pour une sélection coupée. Il est barré tant que la dictée ne l'enverra pas, parce que son raccourci n'a pas **Envoyer le contexte** ou qu'elle n'est pas post-traitée. <kbd>Esc</kbd> annule toute la dictée, comme toujours.
+- **Où va le texte :** une dictée qui envoie la sélection ne la remplace jamais. Le texte va juste après, ou, si vous avez cliqué ailleurs entre-temps, là. Un raccourci sans **Envoyer le contexte** remplace une sélection comme la saisie, vous pouvez donc toujours sélectionner un mot mal compris et le dicter à nouveau.
+- **Ce qui n'est pas lu :** les apps de **Apps exclues** sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, les champs de mot de passe et DanyWhere lui-même. Sur un Mac, DanyWhere a besoin pour cela de l'autorisation **Accessibilité**. Une app qui ne donne pas sa sélection par l'Accessibilité, comme VS Code, ne l'envoie pas encore. Pour l'instant, DanyWhere ne lit la sélection que sur un Mac.
+- **Dans l'historique :** l'entrée garde la sélection sous **Texte sélectionné**, avec le moment où elle a été envoyée. Si vous post-traitez à nouveau l'entrée, elle repart.
+
+La sélection va là où va la dictée : par la voie gratuite vers un modèle gratuit qui peut la garder ; avec un modèle sur cet ordinateur, nulle part.
 
 ## Ensuite
 

@@ -189,6 +189,10 @@ pub enum ClipboardReason {
     /// The app in front didn't know the dictation shortcut
     /// ([`SecondPress::KeepAndCopy`]).
     AppMissedShortcut { app: String },
+    /// DanyWhere: the selection that went along as context may still be
+    /// selected in the application in front and couldn't be collapsed, so
+    /// the text didn't replace it (`selected_text::may_insert`).
+    SelectionKept,
 }
 
 /// The text of the dictation recorded in this session
@@ -539,7 +543,9 @@ pub fn put_on_clipboard_if_requested(
 /// that names it, since restarting it is what helps.
 pub fn show_on_clipboard_notice(app: &AppHandle, reason: &ClipboardReason) {
     match reason {
-        ClipboardReason::CopyLast => {
+        // DanyWhere: a text kept from replacing the selection shows the same
+        // "On the clipboard" notice.
+        ClipboardReason::CopyLast | ClipboardReason::SelectionKept => {
             // The dictation's profile's notice (the paste thread keeps its
             // values).
             let settings = crate::app_profiles::dictation_settings(app);

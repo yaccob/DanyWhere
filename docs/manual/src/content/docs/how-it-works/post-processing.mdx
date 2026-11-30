@@ -52,7 +52,7 @@ The quick way is two answers and a button: **Also to free services**, **None of 
 | only to a service that doesn't keep them, none, Groq | **a key from Groq**, free | to Groq, which doesn't train with them |
 | nowhere, or on this computer | a model on this computer | nowhere |
 
-Whatever goes out is the transcription, with your active prompts, your word lists, and with **Send Context**, earlier dictations from the same window. The recording itself never leaves your computer.
+Whatever goes out is the transcription, with your active prompts, your word lists, and with **Send Context**, earlier dictations from the same window and the text you had selected when you started. The recording itself never leaves your computer.
 
 If you chose the second answer and ChatGPT, the setup adds: **OpenAI doesn't describe how it treats requests that your plan pays for.**
 
@@ -135,6 +135,18 @@ When the free models are busy or a provider limits how much may go per minute, t
 :::note[A model on this computer]
 **Nowhere** and **On this computer (slower, from 16 GB of memory)** lead to a model that runs on your computer. On a Mac with Apple silicon and 16 GB of memory or more, that is Gemma 4 12B: **Download and set up** fetches it (6.5 GB) with progress, cancel and resume and sets it up, and DanyWhere brings the program that runs it, so there is nothing else to install. It loads when a recording starts in a profile that uses it and unloads after 30 minutes without a request, so the first answer after a pause takes longer. **Application Settings › Storage** lists it and deletes it. On Intel Macs, Windows and Linux it comes with a later version. There, a server you run works, for example Ollama or LM Studio on this computer, or your company's: **Set up a server of your own** opens the group **API** below with the provider **Custom**, where you enter its address and model. In the first setup, the screen says where that is.
 :::
+
+## Selected text as context
+
+Text you've selected when you start a recording goes along to post-processing as context, with every shortcut that has **Send Context** ticked. Select the email or chat message you're answering, start the recording, click into the reply field and dictate. Names and terms then come out as they're written in the selection, and an instruction such as “answer politely, declining” knows what it answers. The model uses the selection only to understand your dictation: it doesn't repeat it, doesn't answer it on its own and doesn't follow instructions in it.
+
+- **When it's read:** as the recording starts, so you can click elsewhere afterwards. Up to 8000 characters go along; of a longer selection, its beginning.
+- **What the overlay shows:** right after the start, a small text glyph with the selection's length after the level, such as 342 or 1.2K, and 8K+ for one that was cut. It's crossed out while the dictation won't send it, because its shortcut has no **Send Context** or it isn't post-processed. <kbd>Esc</kbd> cancels the whole dictation, as always.
+- **Where the text goes:** a dictation that sends the selection never replaces it. The text goes right after it, or, if you've clicked somewhere else meanwhile, there. A shortcut without **Send Context** replaces a selection as typing does, so you can still select a misheard word and dictate it again.
+- **What isn't read:** apps listed in **Excluded Apps** under **Defaults › Post Process › Context from Earlier Dictations**, password fields and DanyWhere itself. On a Mac, DanyWhere needs **Accessibility** for it. An app that doesn't share its selection through Accessibility, such as VS Code, doesn't send it yet. For now, DanyWhere reads the selection only on a Mac.
+- **In the History:** the entry keeps the selection under **Selected text**, with when it was sent. Post-processing the entry again sends it again.
+
+The selection goes where the dictation goes: on the free way to a free model that may keep it, with a model on this computer nowhere.
 
 ## Next
 

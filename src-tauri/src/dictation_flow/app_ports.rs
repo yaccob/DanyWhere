@@ -25,6 +25,7 @@ use crate::managers::transcription::{StreamWorkKind, Transcription, Transcriptio
 use crate::notices::{self, Notice, NoticeSource};
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
+use crate::selected_text::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use crate::settings::AppSettings;
 use crate::tray::{set_tray_state, TrayIconState};
 use crate::utils::{self, PasteOutcome};
@@ -231,6 +232,18 @@ impl Deliver for AppPorts {
             crate::window_capture::frontmost_app(),
         )
     }
+
+    fn cursor_at_end(&self, anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
+        crate::selected_text::cursor_at_end(anchor)
+    }
+
+    fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed {
+        crate::selected_text::collapse_to_end(&self.app, anchor)
+    }
+
+    fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool {
+        crate::selected_text::read_app_in_front(anchor)
+    }
 }
 
 impl Report for AppPorts {
@@ -344,6 +357,24 @@ impl Session for AppPorts {
 
     fn take_window(&self) -> Option<CapturedApp> {
         crate::window_capture::take_capture(self.session)
+    }
+
+    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
+        let session = self.session;
+        async move {
+            // It waits up to `selected_text::TAKE_LIMIT`: not on a worker of
+            // the async runtime.
+            tauri::async_runtime::spawn_blocking(move || crate::selected_text::take(session))
+                .await
+                .unwrap_or_else(|e| {
+                    log::warn!("Taking the dictation's selection failed: {e}");
+                    None
+                })
+        }
+    }
+
+    fn discard_selection(&self) {
+        crate::selected_text::done_with(self.session);
     }
 
     fn spawn_paste(

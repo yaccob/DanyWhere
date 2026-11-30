@@ -407,8 +407,8 @@ const TEXTS: Array<[string, string, string]> = [
   ["settings.holdKeys.title", "Hold Shortcuts", "Haltetasten"],
   [
     "settings.holdKeys.description",
-    "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations go along as context.",
-    "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate als Kontext mitgehen.",
+    "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations and the selected text go along as context.",
+    "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen.",
   ],
   ["settings.holdKeys.add", "Add Hold Shortcut", "Haltetaste hinzufügen"],
   [

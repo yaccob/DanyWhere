@@ -2,11 +2,19 @@
 // (`dictation_context.rs`): the window an entry was dictated in (the
 // criterion context is chosen by, so the user sees what to correct), the
 // entries that went along as its context, and whether it went out as context
-// itself.
-import React, { useState } from "react";
+// itself; and the text selected when it was dictated, when that went along
+// (`selected_text`).
+import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppWindow, ChevronDown, ChevronRight, Send, X } from "lucide-react";
-import { commands, type HistoryEntry } from "@/bindings";
+import {
+  AppWindow,
+  ChevronDown,
+  ChevronRight,
+  Send,
+  TextSelect,
+  X,
+} from "lucide-react";
+import { commands, type EntrySelection, type HistoryEntry } from "@/bindings";
 import { formatDateTime } from "@/utils/dateFormat";
 import { entryText } from "../history/versions";
 import { windowLineRanges, type TextMatcher } from "../history/historySearch";
@@ -68,8 +76,65 @@ export const EntryWindowLine: React.FC<{
   );
 };
 
+/** The text selected when the entry was dictated: with its app and when it
+ * was sent, its text to open (user, 2026-11-29). */
+const EntrySelectionInfo: React.FC<{ selection: EntrySelection }> = ({
+  selection,
+}) => {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const textId = useId();
+  const keys = "settings.history.selection";
+  const app = selection.app_name?.trim() ? selection.app_name : null;
+  return (
+    <div className="flex flex-col gap-1 w-full">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls={open ? textId : undefined}
+          className="flex items-center gap-1 font-medium hover:text-logo-primary cursor-pointer"
+        >
+          {open ? (
+            <ChevronDown width={12} height={12} aria-hidden="true" />
+          ) : (
+            <ChevronRight
+              width={12}
+              height={12}
+              aria-hidden="true"
+              className="rtl:rotate-180"
+            />
+          )}
+          <TextSelect width={12} height={12} aria-hidden="true" />
+          {app ? t(`${keys}.inApp`, { app }) : t(`${keys}.title`)}
+        </button>
+        {selection.sent_at !== null ? (
+          <span className="flex items-center gap-1">
+            <Send width={12} height={12} aria-hidden="true" />
+            {t(`${keys}.sent`, {
+              date: formatDateTime(String(selection.sent_at), i18n.language),
+            })}
+          </span>
+        ) : (
+          <span>{t(`${keys}.notSent`)}</span>
+        )}
+      </div>
+      {open && (
+        <div id={textId} className="flex flex-col gap-1 ps-4">
+          <p className="whitespace-pre-wrap break-words max-h-48 overflow-y-auto rounded-md bg-wash px-2 py-1 text-ink-2">
+            {selection.text}
+          </p>
+          {selection.truncated && <p className="italic">{t(`${keys}.cut`)}</p>}
+        </div>
+      )}
+    </div>
+  );
+};
+
 /** Under the text: the entries that went along as context (to open and
- * jump to), and whether this entry went out as context of a later one. */
+ * jump to), whether this entry went out as context of a later one, and the
+ * text selected when it was dictated. */
 export const EntryContextInfo: React.FC<{
   entry: HistoryEntry;
   onShowWindow: ShowWindow;
@@ -83,7 +148,8 @@ export const EntryContextInfo: React.FC<{
   const ids = context?.context_entry_ids ?? [];
   const requested = context?.context_requested ?? false;
   const sentAt = context?.sent_as_context_at ?? null;
-  if (!requested && sentAt === null) return null;
+  const selection = entry.selection ?? null;
+  if (!requested && sentAt === null && selection === null) return null;
 
   const toggle = async () => {
     const next = !open;
@@ -103,37 +169,39 @@ export const EntryContextInfo: React.FC<{
 
   return (
     <div className="flex flex-col gap-1 w-full text-xs text-ink-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        {requested &&
-          (ids.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => void toggle()}
-              aria-expanded={open}
-              className="flex items-center gap-1 font-medium hover:text-logo-primary cursor-pointer"
+      {(requested || sentAt !== null) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {requested &&
+            (ids.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => void toggle()}
+                aria-expanded={open}
+                className="flex items-center gap-1 font-medium hover:text-logo-primary cursor-pointer"
+              >
+                {open ? (
+                  <ChevronDown width={12} height={12} />
+                ) : (
+                  <ChevronRight width={12} height={12} />
+                )}
+                {t("settings.history.contextUsed", { count: ids.length })}
+              </button>
+            ) : (
+              <span>{t("settings.history.contextUsed", { count: 0 })}</span>
+            ))}
+          {sentAt !== null && (
+            <span
+              className="flex items-center gap-1"
+              title={t("settings.history.contextSentTooltip", {
+                date: formatDateTime(String(sentAt), i18n.language),
+              })}
             >
-              {open ? (
-                <ChevronDown width={12} height={12} />
-              ) : (
-                <ChevronRight width={12} height={12} />
-              )}
-              {t("settings.history.contextUsed", { count: ids.length })}
-            </button>
-          ) : (
-            <span>{t("settings.history.contextUsed", { count: 0 })}</span>
-          ))}
-        {sentAt !== null && (
-          <span
-            className="flex items-center gap-1"
-            title={t("settings.history.contextSentTooltip", {
-              date: formatDateTime(String(sentAt), i18n.language),
-            })}
-          >
-            <Send width={12} height={12} />
-            {t("settings.history.contextSent")}
-          </span>
-        )}
-      </div>
+              <Send width={12} height={12} />
+              {t("settings.history.contextSent")}
+            </span>
+          )}
+        </div>
+      )}
       {open && (
         <ul className="flex flex-col gap-1 ps-4">
           {contextEntries === null ? (
@@ -162,6 +230,7 @@ export const EntryContextInfo: React.FC<{
           )}
         </ul>
       )}
+      {selection && <EntrySelectionInfo selection={selection} />}
     </div>
   );
 };

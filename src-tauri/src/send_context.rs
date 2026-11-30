@@ -51,9 +51,10 @@ pub fn retired_service_status_key(bundle_id: &str, insert_title: &str) -> Option
 
 /// A recording starts: its pill shows the speech bubble while the end it
 /// would take now (its start shortcut's default end) sends context
-/// (`sends`).
+/// (`sends`), and no selection until one is read for it (`selected_text`).
 pub fn begin_dictation(app: &tauri::AppHandle, sends: bool) {
     crate::overlay::set_dictation_context(app, sends);
+    crate::overlay::set_dictation_selection(app, None);
 }
 
 /// The recording ends: whether it sends context (`sends`, decided by the

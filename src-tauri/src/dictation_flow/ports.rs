@@ -23,6 +23,7 @@ use crate::managers::transcription::Transcription;
 use crate::notices::Notice;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
+use crate::selected_text::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use crate::settings::AppSettings;
 use crate::tray::TrayIconState;
 use crate::utils::PasteOutcome;
@@ -190,6 +191,16 @@ pub trait Deliver {
     /// input method found no link or no text field and the text then waits
     /// for the "Insert Last Dictation" service.
     fn app_to_restart_for_input_method(&self) -> Option<String>;
+    /// DanyWhere: where the cursor is now, compared with the selection read
+    /// when the dictation started at `anchor` (`selected_text::cursor_at_end`).
+    /// Asked only when that selection went along.
+    fn cursor_at_end(&self, anchor: Option<&SelectionAnchor>) -> CursorAtEnd;
+    /// DanyWhere: collapses the selection at `anchor` to its end, so the
+    /// text goes after it (`selected_text::collapse_to_end`).
+    fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed;
+    /// DanyWhere: whether the application the selection at `anchor` was
+    /// read in is in front now (`selected_text::read_app_in_front`).
+    fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool;
 }
 
 /// What the overlay shows.
@@ -264,6 +275,17 @@ pub trait Session {
     fn begin_window_capture(&self, settings: &AppSettings);
     /// That window, once captured.
     fn take_window(&self) -> Option<CapturedApp>;
+    /// DanyWhere: the text selected when the recording started, once read
+    /// (`selected_text::take`, which waits up to a second for a read under
+    /// way: off the async runtime's workers); `None` when there was none, or
+    /// no read.
+    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send;
+    /// DanyWhere: the dictation is done with its selection
+    /// (`selected_text::done_with`): a read nobody took is no longer waited
+    /// for, so no ⌘C comes after the dictation ended. Every end calls it: as
+    /// soon as it knows that nothing takes the selection, or once the text
+    /// went in.
+    fn discard_selection(&self);
     /// Runs `run` off the async runtime, on a thread of its own that keeps
     /// the dictation's profile `values` (`app_profiles::keep_values_here`).
     fn spawn_paste(

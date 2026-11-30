@@ -11,7 +11,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import i18next from "i18next";
 import type { Translate } from "./displayNames";
 import {
+  dictationFailureExplanation,
   isPostProcessFailureDetail,
+  postProcessFailureTitle,
   withPostProcessFailureReason,
 } from "./postProcessFailure";
 
@@ -128,6 +130,13 @@ const REASONS: [string, Record<string, unknown>, string][] = [
     "a cut-off answer",
     { reason: "truncated", ...OPENAI },
     "The answer was cut off at the model's output limit.",
+  ],
+  [
+    // A placeholder such as "x" or "translate_chinese_to_english", or the
+    // answer format itself (user, 2026-11-30).
+    "an answer that is no text",
+    { reason: "implausible-reply", ...OPENAI },
+    "The model sent back no usable text.",
   ],
   [
     "a provider not available here",
@@ -253,6 +262,95 @@ check("German: a provider that can't be reached", () =>
     "BASE Der Anbieter „Eigener Anbieter“ ist nicht erreichbar.",
   ),
 );
+
+check("German: an answer that is no text", () =>
+  assert.equal(
+    withPostProcessFailureReason(
+      de,
+      "BASE",
+      detail({ reason: "implausible-reply", ...OPENAI }),
+    ),
+    "BASE Das Modell gab keinen brauchbaren Text zurück.",
+  ),
+);
+
+// ---- reworking a selected text (user, 2026-11-30) ---------------------------
+// With only an instruction, the selection is the text worked on; when that
+// fails nothing is inserted and the selection stays, so the notice says so
+// instead of "pasted as is". The backend marks the detail with `rework`.
+check("a dictation's failure still says the transcript was pasted", () =>
+  assert.equal(
+    dictationFailureExplanation(
+      en,
+      detail({ reason: "unreachable", ...OPENAI }),
+    ),
+    "Post Process didn't finish, so the transcript was pasted as is. OpenAI couldn't be reached.",
+  ),
+);
+check("a failed rework says the selection stayed, with its reason", () =>
+  assert.equal(
+    dictationFailureExplanation(
+      en,
+      detail({ reason: "unreachable", ...OPENAI, rework: true }),
+    ),
+    "Post Process didn't finish, so the selected text stayed as it was. OpenAI couldn't be reached.",
+  ),
+);
+check("German: a failed rework", () =>
+  assert.equal(
+    dictationFailureExplanation(
+      de,
+      detail({ reason: "implausible-reply", ...OPENAI, rework: true }),
+    ),
+    "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert. Das Modell gab keinen brauchbaren Text zurück.",
+  ),
+);
+// A rework whose failure has no known reason: the backend sends only
+// `{"rework": true}` (a failure without a reason has no detail otherwise).
+// It is still a rework's notice, and the detail is never shown as raw text.
+check("a failed rework without a known reason", () => {
+  const onlyRework = detail({ rework: true });
+  assert.equal(
+    dictationFailureExplanation(en, onlyRework),
+    "Post Process didn't finish, so the selected text stayed as it was.",
+  );
+  assert.equal(
+    postProcessFailureTitle(onlyRework),
+    "errors.selectionReworkFailed.title",
+  );
+  assert.equal(isPostProcessFailureDetail(onlyRework), true);
+});
+check("a failed rework's title says the selection wasn't reworked", () => {
+  const title = postProcessFailureTitle(
+    detail({ reason: "truncated", ...OPENAI, rework: true }),
+  );
+  assert.equal(title, "errors.selectionReworkFailed.title");
+  assert.equal(en(title!), "Selected Text Not Reworked");
+  assert.equal(de(title!), "Markierung nicht überarbeitet");
+  assert.equal(
+    postProcessFailureTitle(detail({ reason: "truncated", ...OPENAI })),
+    null,
+  );
+  // Before the setup was finished, that is what the title says.
+  assert.equal(
+    postProcessFailureTitle(detail({ reason: "not-set-up", rework: true })),
+    "errors.postProcessFailure.notSetUpTitle",
+  );
+});
+check("every locale has the rework's title and explanation", () => {
+  const missing: string[] = [];
+  for (const code of locales) {
+    const t = tFor(code);
+    for (const key of [
+      "errors.selectionReworkFailed.title",
+      "errors.selectionReworkFailed.explanation",
+    ]) {
+      const text = t(key);
+      if (text === key || text.trim() === "") missing.push(`${code}: ${key}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
 
 // ---- what can't be read leaves the explanation as it was --------------------
 check("without a detail the explanation stays as it was", () => {

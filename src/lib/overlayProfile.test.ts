@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import {
   OVERLAY_WINDOW,
   PILL,
+  SELECTION_LIMIT,
   contextGlyph,
   instructionPill,
   labelPill,
@@ -12,6 +13,8 @@ import {
   profileNoticeLayout,
   recordingLayout,
   recordingPill,
+  selectionCount,
+  selectionGlyph,
   workingLayout,
   workingPill,
 } from "./overlayProfile";
@@ -38,6 +41,17 @@ const cssVar = (name: string) => {
   );
   const match = source.match(new RegExp(`${name}: ([0-9]+)px;`));
   return match ? Number(match[1]) : NaN;
+};
+
+/** The declarations of the rule for exactly `selector`; "" if it has none. */
+const cssRule = (selector: string) => {
+  const source = readFileSync(
+    new URL("../overlay/RecordingOverlay.css", import.meta.url),
+    "utf8",
+  );
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = source.match(new RegExp(`\\n${escaped} \\{([^}]*)\\}`));
+  return match ? match[1] : "";
 };
 
 const cases: Array<[string, () => void]> = [
@@ -322,6 +336,166 @@ const cases: Array<[string, () => void]> = [
       assert.strictEqual(PILL.rest, cssVar("--ov-rest-w"));
       assert.strictEqual(PILL.live, cssVar("--ov-pill-w"));
       assert.strictEqual(PILL.work, cssVar("--ov-work-w"));
+    },
+  ],
+  // DanyWhere: the text selected when the recording started (2026-11-29,
+  // sidecar qa/2026-11-29_2235_markierung-als-kontext.md): the overlay shows
+  // that one was taken, with its length, and whether it goes along.
+  [
+    "a selection shows its glyph while it goes along, crossed out while it doesn't, none without one",
+    () => {
+      const taken = { chars: 342, truncated: false };
+      assert.strictEqual(selectionGlyph(taken, true), "selection");
+      assert.strictEqual(selectionGlyph(taken, false), "selection-off");
+      assert.strictEqual(selectionGlyph(null, true), null);
+      assert.strictEqual(selectionGlyph(null, false), null);
+    },
+  ],
+  [
+    "the count is the selection's length in the language's short form",
+    () => {
+      assert.strictEqual(selectionCount(342, false, "en"), "342");
+      assert.strictEqual(selectionCount(1234, false, "en"), "1.2K");
+      assert.strictEqual(selectionCount(1234, false, "de"), "1234");
+      assert.strictEqual(selectionCount(8000, false, "en"), "8K");
+    },
+  ],
+  [
+    "a cut selection counts as the limit and more",
+    () => {
+      assert.strictEqual(SELECTION_LIMIT, 8000);
+      assert.strictEqual(selectionCount(25_000, true, "en"), "8K+");
+      assert.strictEqual(selectionCount(8001, true, "de"), "8000+");
+    },
+  ],
+  [
+    "the selection widens a pill by its glyph and count",
+    () => {
+      const named = { named: true, glyph: true, context: false };
+      const taken = { ...named, selection: 30 };
+      // 14px glyph and 6px after it, 3px before the 30px count.
+      assert.strictEqual(
+        recordingPill(60, taken).width - recordingPill(60, named).width,
+        53,
+      );
+      assert.strictEqual(
+        workingPill(LABEL, 60, taken).width -
+          workingPill(LABEL, 60, named).width,
+        53,
+      );
+      assert.strictEqual(
+        recordingPill(60, taken, true).width -
+          recordingPill(60, named, true).width,
+        53,
+      );
+      assert.strictEqual(
+        instructionPill(60, 20, taken, true).width -
+          instructionPill(60, 20, named, true).width,
+        53,
+      );
+      assert.strictEqual(recordingPill(60, taken).count, true);
+    },
+  ],
+  [
+    "the instruction pill with a profile has room for the selection's glyph, not its count",
+    () => {
+      const named = { named: true, glyph: true, context: false };
+      const taken = { ...named, selection: 30 };
+      const layout = instructionPill(60, 20, taken);
+      assert.strictEqual(layout.count, false);
+      assert.strictEqual(
+        layout.width - instructionPill(60, 20, named).width,
+        20,
+      );
+      // Without a profile's name the count fits.
+      const unnamed = { named: false, glyph: false, context: true };
+      assert.strictEqual(
+        instructionPill(60, 0, { ...unnamed, selection: 30 }).count,
+        true,
+      );
+    },
+  ],
+  [
+    "with a single profile and no context the selection alone follows the separator",
+    () => {
+      const alone = { named: false, glyph: false, context: false };
+      const taken = { ...alone, selection: 30 };
+      // 20 row padding, 44 sides, 16 label padding, the label, 8 separator,
+      // 53 selection.
+      assert.strictEqual(workingPill(150, 0, taken).width, 291);
+      // 20 row padding, 44 sides, 68 waveform, 8 separator, 53 selection.
+      assert.strictEqual(recordingPill(0, taken).width, 193);
+      assert.strictEqual(recordingPill(0, taken, true).width, PILL.live + 61);
+      // The instruction pill gets a segment for the selection alone.
+      assert.strictEqual(
+        instructionPill(60, 0, taken).width -
+          instructionPill(60, 0, alone).width,
+        61,
+      );
+    },
+  ],
+  [
+    "the recording pill always has room for the count",
+    () => {
+      for (let name = 0; name <= 600; name += 25) {
+        for (const count of [0, 20, 45, 60]) {
+          for (const context of [true, false]) {
+            const s = { named: true, glyph: true, context, selection: count };
+            assert.strictEqual(recordingPill(name, s).count, true);
+            assert.strictEqual(recordingPill(name, s, true).count, true);
+          }
+        }
+      }
+    },
+  ],
+  [
+    "the count gives way before it would leave the name less than 40px",
+    () => {
+      const all = { named: true, glyph: true, context: true };
+      const roomy = workingPill(LABEL, 200, { ...all, selection: 30 });
+      assert.strictEqual(roomy.count, true);
+      assert.strictEqual(roomy.nameMax, 44);
+      // A long working label: with the count, the name would get 2px.
+      const tight = workingPill(140, 200, { ...all, selection: 40 });
+      assert.strictEqual(tight.count, false);
+      assert.strictEqual(tight.nameMax, 25);
+      assert.strictEqual(tight.width, OVERLAY_WINDOW.session - 2);
+      // A pill without a selection has no count to show.
+      assert.ok(!workingPill(LABEL, 60, all).count);
+    },
+  ],
+  [
+    "no pill with the selection gets wider than its window",
+    () => {
+      for (let name = 0; name <= 600; name += 25) {
+        for (const count of [0, 20, 45, 60]) {
+          for (const [named, glyph, context] of [
+            [true, true, true],
+            [true, false, false],
+            [false, false, true],
+            [false, false, false],
+          ]) {
+            const s = { named, glyph, context, selection: count };
+            const session = OVERLAY_WINDOW.session;
+            assert.ok(fits(recordingPill(name, s).width, session));
+            assert.ok(fits(workingPill(LABEL, name, s).width, session));
+            assert.ok(fits(instructionPill(60, name, s).width, session));
+            const live = OVERLAY_WINDOW.live;
+            assert.ok(fits(recordingPill(name, s, true).width, live));
+            assert.ok(fits(instructionPill(60, name, s, true).width, live));
+            assert.ok(fits(workingPill(LABEL, name, s, true).width, 394));
+          }
+        }
+      }
+    },
+  ],
+  [
+    "the selection's sizes are RecordingOverlay.css's",
+    () => {
+      assert.match(cssRule(".ssel"), /margin-right: 6px;/);
+      assert.match(cssRule(".ssel-glyph"), /width: 14px;/);
+      assert.match(cssRule(".ssel-count"), /margin-left: 3px;/);
+      assert.match(cssRule(".ssel-count"), /font-size: 12px;/);
     },
   ],
 ];

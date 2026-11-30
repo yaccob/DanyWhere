@@ -28,6 +28,7 @@ use crate::managers::transcription::Transcription;
 use crate::notices::Notice;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
+use crate::selected_text::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, SelectionUse};
 use crate::settings::{AppSettings, RecordingStorageLimit};
 use crate::tray::TrayIconState;
 use crate::utils::PasteOutcome;
@@ -128,6 +129,16 @@ pub struct Script {
     pub instruction: Result<String, String>,
     /// The language the instruction was transcribed in.
     pub instruction_language: Option<LanguageDecision>,
+    /// DanyWhere: the text selected when the recording started, as read
+    /// (`selected_text`); `None`: nothing was selected, or nothing read.
+    pub selection: Option<SelectedText>,
+    /// Where the cursor is when the text goes in, compared with that
+    /// selection.
+    pub cursor_at_end: CursorAtEnd,
+    /// What collapsing the selection to its end gives.
+    pub collapsed: Collapsed,
+    /// The application the selection was read in is in front at the end.
+    pub selection_app_in_front: bool,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -188,6 +199,10 @@ impl Default for Script {
             hold_text_section: None,
             instruction: Ok("translate it into Polish".to_string()),
             instruction_language: None,
+            selection: None,
+            cursor_at_end: CursorAtEnd::default(),
+            collapsed: Collapsed::default(),
+            selection_app_in_front: true,
         }
     }
 }
@@ -227,6 +242,9 @@ pub enum Event {
         post_process: bool,
         with_window: bool,
     },
+    /// DanyWhere: that request goes with the selected text, for this use
+    /// (recorded only when it has one).
+    SelectionSent(SelectionUse),
     /// History told the frontend about a new entry.
     HistoryAdded(i64),
     /// History told the frontend about a changed entry.
@@ -257,6 +275,14 @@ pub enum Event {
     /// The "Append" value's key presses after an insertion through the
     /// input method.
     PressKeys(Vec<AppendKey>),
+    /// DanyWhere: the flow asked where the cursor is, compared with the
+    /// selection that went along.
+    CursorLookedAt,
+    /// The selection was collapsed to its end, the way given.
+    SelectionCollapsed(Collapsed),
+    /// The dictation was done with its selection (`discard_selection`;
+    /// recorded only when the script has one).
+    SelectionDiscarded,
     Tray(TrayIconState),
     Overlay(Overlay),
     StopSound,
@@ -518,6 +544,9 @@ impl PostProcess for FakePorts {
             post_process,
             with_window: context.window.is_some(),
         });
+        if let Some(selection) = &context.selection {
+            self.record(Event::SelectionSent(selection.used));
+        }
         let pend = self.cancel_if(CancelAt::PostProcessing);
         async move {
             if pend {
@@ -696,6 +725,21 @@ impl Deliver for FakePorts {
         self.0.restart_asks.fetch_add(1, Ordering::SeqCst);
         self.script().app_to_restart.clone()
     }
+
+    fn cursor_at_end(&self, _anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
+        self.record(Event::CursorLookedAt);
+        self.script().cursor_at_end
+    }
+
+    fn collapse_selection(&self, _anchor: Option<&SelectionAnchor>) -> Collapsed {
+        let collapsed = self.script().collapsed;
+        self.record(Event::SelectionCollapsed(collapsed));
+        collapsed
+    }
+
+    fn selection_app_in_front(&self, _anchor: Option<&SelectionAnchor>) -> bool {
+        self.script().selection_app_in_front
+    }
 }
 
 impl Report for FakePorts {
@@ -759,6 +803,16 @@ impl Session for FakePorts {
 
     fn take_window(&self) -> Option<CapturedApp> {
         self.script().window.clone()
+    }
+
+    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
+        std::future::ready(self.script().selection.clone())
+    }
+
+    fn discard_selection(&self) {
+        if self.script().selection.is_some() {
+            self.record(Event::SelectionDiscarded);
+        }
     }
 
     /// Runs `run` on a thread of its own and waits for it, so the paste's

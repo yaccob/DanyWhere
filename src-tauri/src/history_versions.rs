@@ -107,6 +107,11 @@ pub struct VersionStep {
     /// typed in History; `None` without one, or before it was recorded.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub instruction: Option<String>,
+    /// DanyWhere: for an AI step, the selected text it ran with, and what
+    /// for (`selected_text`); `None` without one, or before it was
+    /// recorded. Left out of the column when `None`.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub selection: Option<crate::selected_text::SelectionUse>,
 }
 
 /// DanyWhere: a prompt an AI step ran with, as it was then.
@@ -135,6 +140,7 @@ pub(crate) struct AiStepDetails {
     pub provider: Option<String>,
     pub model: Option<String>,
     pub instruction: Option<String>,
+    pub selection: Option<crate::selected_text::SelectionUse>,
 }
 
 impl AiStepDetails {
@@ -221,6 +227,7 @@ impl VersionStep {
             profile: None,
             provider: None,
             instruction: None,
+            selection: None,
         }
     }
 
@@ -240,6 +247,7 @@ impl VersionStep {
         self.provider = details.provider.clone();
         self.model = details.model.clone();
         self.instruction = details.instruction.clone();
+        self.selection = details.selection;
     }
 }
 
@@ -1075,6 +1083,7 @@ pub(crate) fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
         window_context: Default::default(),
         spoken_instruction: None,
         spoken_instruction_file: None,
+        selection: None,
     }
 }
 
@@ -1104,6 +1113,7 @@ mod tests {
             profile: None,
             provider: None,
             instruction: None,
+            selection: None,
         }
     }
 
@@ -1383,6 +1393,7 @@ mod tests {
                     profile: None,
                     provider: None,
                     instruction: None,
+                    selection: None,
                 },
             ),
         ])
@@ -2214,6 +2225,7 @@ mod tests {
                 profile: None,
                 provider: None,
                 instruction: None,
+                selection: None,
             }]
         );
         assert_eq!(e.post_processed_text.as_deref(), Some("Clean words."));
@@ -2242,6 +2254,7 @@ mod tests {
             provider: Some("anthropic".into()),
             model: Some("claude-sonnet-4-5".into()),
             instruction: Some("translate it into English".into()),
+            selection: None,
         }
     }
 
@@ -2329,6 +2342,38 @@ mod tests {
         assert_eq!(read[0].steps[0].prompt_name.as_deref(), Some("E-Mail"));
         assert!(read[0].steps[0].prompts.is_empty());
         assert_eq!(read[0].steps[0].profile, None);
+    }
+
+    // DanyWhere: the selected text an AI step ran with (`selected_text`).
+    #[test]
+    fn an_ai_step_with_the_selection_says_so_and_older_stacks_read_as_before() {
+        use crate::selected_text::SelectionUse;
+        let mut with = step(Ai, 5);
+        with.describe(&AiStepDetails {
+            selection: Some(SelectionUse::Rework),
+            ..details()
+        });
+        assert_eq!(with.selection, Some(SelectionUse::Rework));
+        let json = stored_json(&[
+            HistoryVersion::transcription(""),
+            HistoryVersion::made_of("Polite.", with.clone()),
+        ])
+        .unwrap();
+        assert!(json.contains("\"selection\":\"rework\""), "{json}");
+        assert_eq!(stored("", &json).versions()[1].steps, vec![with]);
+        // As context.
+        let mut context = step(Ai, 5);
+        context.describe(&AiStepDetails {
+            selection: Some(SelectionUse::Context),
+            ..details()
+        });
+        assert_eq!(context.selection, Some(SelectionUse::Context));
+        // Without one the column has no such key; older stacks read as none.
+        let plain = stored_json(&[HistoryVersion::made_of("Clean.", step(Ai, 5))]).unwrap();
+        assert!(!plain.contains("selection"), "{plain}");
+        let old =
+            r#"{"stack":[{"text":"Clean.","steps":[{"by":"ai","at":5,"prompt_name":"E-Mail"}]}]}"#;
+        assert_eq!(stored("raw", old).versions()[0].steps[0].selection, None);
     }
 
     #[test]

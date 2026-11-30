@@ -59,7 +59,7 @@ Each entry has these parts:
 - **Name:** how the list shows it. An end shortcut without a name of its own shows its key combination. A hold or instruction shortcut shows its combination with “held”, such as **⌃ Space held**, since its values say what happens when you let go.
 - **The key combination.** Every entry needs one.
 - **Append:** what comes after the text. In the text field, `\s` is a space, `\n` a line break and `\t` a tab; anything else is appended as written. Next to it, you can choose a key press such as Enter, which is sent after the text has been pasted. A line underneath says in words what will be appended.
-- **Send Context:** earlier dictations from the same window go along, so the model knows what you've been writing about. This only counts when the dictation is post-processed.
+- **Send Context:** earlier dictations from the same window go along, and the text you had selected when the recording started, so the model knows what you've been writing about. This only counts when the dictation is post-processed. A dictation that sends the selection puts its text after it instead of replacing it.
 
 Whether a dictation is post-processed is not up to the entry. It's up to **Post Processing** under **Defaults › Advanced**, set to **With Instruction Shortcut** out of the box: then a dictation is post-processed when you press an instruction shortcut during it. [The spoken instruction](../spoken-instruction/) shows all three choices.
 
@@ -87,7 +87,7 @@ On a Mac, one combination starts and holds, and the end shortcuts follow one rul
 | | <kbd>↩</kbd> | **Send Enter** | a press of Enter |
 | | <kbd>⇧↩</kbd> | **Send Shift+Enter** | a press of Shift+Enter |
 
-All of them have **Send Context** ticked, so a post-processed dictation sees what you wrote before in the same window.
+All of them have **Send Context** ticked, so a post-processed dictation sees what you wrote before in the same window and what you had selected.
 
 In practice: for a longer text, tap <kbd>⌃ Space</kbd> to start and again to end; each piece gets its space, ready for the next. Or hold it while you speak. In an email, end with <kbd>⌥↩</kbd> and the next paragraph is ready. In a chat, <kbd>↩</kbd> sends the message, as it would if you had typed it; tap <kbd>⇥</kbd> before it and say “a bit friendlier”, and the message is polished first.
 
@@ -138,7 +138,7 @@ In a chat, you usually want to say your message and have it sent, without reachi
 
 3. Under **Append**, leave the text field empty and choose **Enter** as the key press (<kbd>↩</kbd> on a Mac).
 
-4. Tick **Send Context** if a polished message should see what was said before.
+4. Tick **Send Context** if a polished message should see what was said before and what you had selected.
 
 5. Give it a name you'll recognize, such as `Send`.
 

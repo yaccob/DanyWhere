@@ -14,19 +14,22 @@ interface Failure {
   seconds?: unknown;
   status?: unknown;
   error?: unknown;
+  /** The dictation reworked a selected text: with only an instruction, the
+   * selection was the text worked on; nothing was inserted and the
+   * selection stayed as it was (user, 2026-11-30). */
+  rework?: unknown;
 }
 
 const parse = (detail?: string | null): Failure | null => {
   if (!detail) return null;
   try {
     const value: unknown = JSON.parse(detail);
-    if (
-      typeof value === "object" &&
-      value !== null &&
-      !Array.isArray(value) &&
-      typeof (value as { reason?: unknown }).reason === "string"
-    ) {
-      return value as Failure;
+    if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+      const fields = value as { reason?: unknown; rework?: unknown };
+      if (typeof fields.reason === "string") return value as Failure;
+      // A failed rework whose reason isn't known comes as `{"rework": true}`
+      // alone: still a rework, with no reason sentence.
+      if (fields.rework === true) return { ...fields, reason: "" };
     }
   } catch {
     // A raw error, not a reason.
@@ -82,6 +85,10 @@ const reasonSentence = (t: Translate, failure: Failure): string | null => {
       return withProvider("emptyReply");
     case "truncated":
       return t(`${KEY}.truncated`);
+    // DanyWhere: an answer that is clearly no text, such as a placeholder
+    // or the answer format itself (user, 2026-11-30).
+    case "implausible-reply":
+      return t(`${KEY}.implausibleReply`);
     case "unavailable":
       return withProvider("unavailable");
     // DanyWhere: where a way of the setup ends (qa 2026-11-26_2250, 4.3).
@@ -130,13 +137,36 @@ export const withPostProcessFailureReason = (
   return reason === null ? base : `${base} ${reason}`;
 };
 
+const reworks = (failure: Failure | null) => failure?.rework === true;
+
+/** The explanation of a dictation's failed post-processing, with its
+ * reason: the transcript was pasted as is, or, for a dictation that
+ * reworked a selected text, the selection stayed as it was. */
+export const dictationFailureExplanation = (
+  t: Translate,
+  detail?: string | null,
+): string =>
+  withPostProcessFailureReason(
+    t,
+    t(
+      reworks(parse(detail))
+        ? "errors.selectionReworkFailed.explanation"
+        : "errors.postProcessFailed",
+    ),
+    detail,
+  );
+
 /** The title a failure's notice has instead of its code's, if any: before
  * the setup was ever finished, "Post-Processing Not Set Up" (qa
- * 2026-11-26_2250, D, M7). A translation key. */
+ * 2026-11-26_2250, D, M7); for a dictation that reworked a selected text,
+ * "Selected Text Not Reworked". A translation key. */
 export const postProcessFailureTitle = (
   detail?: string | null,
-): string | null =>
-  parse(detail)?.reason === "not-set-up" ? `${KEY}.notSetUpTitle` : null;
+): string | null => {
+  const failure = parse(detail);
+  if (failure?.reason === "not-set-up") return `${KEY}.notSetUpTitle`;
+  return reworks(failure) ? "errors.selectionReworkFailed.title" : null;
+};
 
 /** Whether `detail` is a failure's reason, which the explanation shows, so
  * it isn't shown again as it is. A reason this app doesn't know isn't shown

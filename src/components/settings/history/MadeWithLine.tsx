@@ -1,7 +1,7 @@
 // DanyWhere: under an entry's text in History, what made the version shown
 // when post-processing made it (user, 2026-11-29): in one line its prompts,
-// profile, provider and model; on request the texts as they were sent and
-// the instruction. A version from before these were recorded shows what it
+// the instruction and the selected text it ran with, profile, provider and
+// model; on request the texts as they were sent and the instruction. A version from before these were recorded shows what it
 // kept.
 import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import { ChevronDown, ChevronRight, WandSparkles } from "lucide-react";
 import { providerName } from "@/lib/displayNames";
 import { profileDisplayName } from "@/lib/utils/profiles";
 import { describeStep } from "./versions";
-import { madeWithOf, type MadeWithEntry } from "./madeWith";
+import { madeWithOf, selectionPhraseKey, type MadeWithEntry } from "./madeWith";
 
 const KEYS = "settings.history.madeWith";
 const STEP = "settings.history.versions.step";
@@ -48,6 +48,10 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
       : made.instruction.spoken
         ? t(`${STEP}.withSpokenInstruction`, { step: head })
         : t(`${KEYS}.withTypedInstruction`, { step: head });
+  const selectionKey = selectionPhraseKey(made.selection);
+  const withSelection = selectionKey
+    ? t(selectionKey, { step: withInstruction })
+    : withInstruction;
   const provider =
     made.provider === null
       ? null
@@ -56,7 +60,7 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
           return known ? providerName(known, t) : made.provider;
         })();
   const parts = [
-    withInstruction,
+    withSelection,
     ...(made.profile
       ? [
           t(`${KEYS}.profile`, {

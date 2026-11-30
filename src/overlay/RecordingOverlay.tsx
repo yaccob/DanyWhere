@@ -13,6 +13,7 @@ import type {
 import { ContextGlyphIcon } from "@/components/icons/ContextGlyphIcon";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import { ProfileGlyphIcon } from "@/components/icons/ProfileGlyphIcon";
+import { SelectionGlyphIcon } from "@/components/icons/SelectionGlyphIcon";
 import i18n, { syncLanguageFromSettings } from "@/i18n";
 import { noticeDisplay, noticeTitle as titleOfNotice } from "@/lib/notices";
 import {
@@ -21,11 +22,15 @@ import {
   profileGlyph,
   profileNoticeLayout,
   recordingPill,
+  selectionCount,
+  selectionGlyph,
   workingPill,
 } from "@/lib/overlayProfile";
 import type {
   DictationSegment,
+  DictationSelection,
   OverlayProfile,
+  PillLayout,
   ProfileGlyph,
 } from "@/lib/overlayProfile";
 import type { ModelStateEvent } from "@/lib/types/events";
@@ -132,6 +137,13 @@ const RecordingOverlay: React.FC = () => {
     sends: boolean;
   } | null>(null);
   const [dictationContext, setDictationContext] = useState(false);
+  // DanyWhere: the text selected when this recording started
+  // (`selected_text.rs`), shown with its length after the bubble, crossed
+  // out while the dictation doesn't send context; null: none was taken.
+  const [dictationSelection, setDictationSelection] =
+    useState<DictationSelection | null>(null);
+  const [selectionCountWidth, setSelectionCountWidth] = useState(0);
+  const selectionProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: the dictation records a spoken instruction now; null: its
   // text, as before (`dictation_flow/instruction.rs`).
   const [instruction, setInstruction] = useState<DictationInstruction | null>(
@@ -190,6 +202,12 @@ const RecordingOverlay: React.FC = () => {
         "overlay-dictation-context",
         (event) => setDictationContext(event.payload),
       );
+
+      const unlistenDictationSelection =
+        await listen<DictationSelection | null>(
+          "overlay-dictation-selection",
+          (event) => setDictationSelection(event.payload),
+        );
 
       const unlistenInstruction = await listen<DictationInstruction | null>(
         "overlay-dictation-instruction",
@@ -315,6 +333,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenDictationProfile();
         unlistenContext();
         unlistenDictationContext();
+        unlistenDictationSelection();
         unlistenInstruction();
         unlistenInsertKeys();
         unlistenShow();
@@ -392,10 +411,25 @@ const RecordingOverlay: React.FC = () => {
         ? noticeContext?.name
         : dictationProfile?.name;
   // A dictation's pill shows a segment after its waveform or label for its
-  // profile (from two profiles on) or the bubble of Send Context.
+  // profile (from two profiles on), the bubble of Send Context, or the text
+  // selected at the start; the selection goes along exactly when the
+  // dictation sends context.
   const dictationContextGlyph = contextGlyph(dictationContext, "dictation");
+  const dictationSelectionGlyph = selectionGlyph(
+    dictationSelection,
+    dictationContext,
+  );
+  const selectionText = dictationSelection
+    ? selectionCount(
+        dictationSelection.chars,
+        dictationSelection.truncated,
+        i18n.language,
+      )
+    : "";
   const segmentShown =
-    dictationProfile !== null || dictationContextGlyph !== null;
+    dictationProfile !== null ||
+    dictationContextGlyph !== null ||
+    dictationSelectionGlyph !== null;
 
   // Like the notice: a pill that shows a profile gets a measured width.
   useLayoutEffect(() => {
@@ -405,7 +439,10 @@ const RecordingOverlay: React.FC = () => {
     const label = labelProbeRef.current;
     if (label)
       setWorkLabelWidth(Math.ceil(label.getBoundingClientRect().width));
-  }, [probedName, segmentShown, workLabel, isVisible, state]);
+    const count = selectionProbeRef.current;
+    if (count)
+      setSelectionCountWidth(Math.ceil(count.getBoundingClientRect().width));
+  }, [probedName, segmentShown, workLabel, selectionText, isVisible, state]);
 
   // DanyWhere: the instruction's label, measured for the pill's width.
   const instructionLabel = t("overlay.instruction");
@@ -476,11 +513,13 @@ const RecordingOverlay: React.FC = () => {
     named: dictationProfile !== null,
     glyph: dictationGlyph !== null,
     context: dictationContextGlyph !== null,
+    selection: dictationSelectionGlyph !== null ? selectionCountWidth : null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
-  // the bubble while it sends context, after the waveform or the working
-  // label; `nameMax` cuts a long name.
-  const profileSegment = (nameMax: number) =>
+  // the bubble while it sends context, then the selected text's glyph and
+  // length, after the waveform or the working label; the layout's `nameMax`
+  // cuts a long name, and its `count` says whether the length fits.
+  const profileSegment = ({ nameMax, count }: PillLayout) =>
     segmentShown && (
       <span className="sprofile">
         <span className="ssep" />
@@ -492,6 +531,28 @@ const RecordingOverlay: React.FC = () => {
         )}
         {dictationContextGlyph && (
           <ContextGlyphIcon glyph={dictationContextGlyph} className="sctx" />
+        )}
+        {dictationSelectionGlyph && (
+          <span
+            className={`ssel ${dictationSelectionGlyph === "selection-off" ? "off" : ""}`}
+            role="img"
+            aria-label={t(
+              dictationSelectionGlyph === "selection"
+                ? "overlay.selectionGoesAlong"
+                : "overlay.selectionStays",
+              { length: selectionText },
+            )}
+          >
+            <SelectionGlyphIcon
+              glyph={dictationSelectionGlyph}
+              className="ssel-glyph"
+            />
+            {count && (
+              <span className="ssel-count" aria-hidden="true">
+                {selectionText}
+              </span>
+            )}
+          </span>
         )}
       </span>
     );
@@ -512,6 +573,11 @@ const RecordingOverlay: React.FC = () => {
       <span ref={labelProbeRef} className="sprobe" aria-hidden="true">
         {workLabel}
       </span>
+      {dictationSelection && (
+        <span ref={selectionProbeRef} className="sprobe" aria-hidden="true">
+          {selectionText}
+        </span>
+      )}
     </>
   );
 
@@ -521,7 +587,7 @@ const RecordingOverlay: React.FC = () => {
   const listeningRow = (
     showTimer: boolean,
     showCancel: boolean,
-    nameMax: number,
+    layout: PillLayout,
   ) => (
     <div className="sbase">
       <div className="sbase-l">
@@ -530,7 +596,7 @@ const RecordingOverlay: React.FC = () => {
       {segmentShown ? (
         <div className="scenter">
           {waveform}
-          {profileSegment(nameMax)}
+          {profileSegment(layout)}
         </div>
       ) : (
         waveform
@@ -550,7 +616,7 @@ const RecordingOverlay: React.FC = () => {
   const instructionRow = (
     showTimer: boolean,
     textReady: boolean,
-    nameMax: number,
+    layout: PillLayout,
   ) => (
     <div className="sbase sinstr">
       <div className="sbase-l">
@@ -568,7 +634,7 @@ const RecordingOverlay: React.FC = () => {
         </svg>
         <span className="sinstr-label">{instructionLabel}</span>
         {waveform}
-        {profileSegment(nameMax)}
+        {profileSegment(layout)}
         <svg
           className={`sready ${textReady ? "on" : ""}`}
           viewBox="0 0 16 16"
@@ -596,7 +662,11 @@ const RecordingOverlay: React.FC = () => {
   // spinner (left) | label (center) | cancel (right) — same 3-zone grid as the
   // listening row, so the label is centered. DanyWhere: from two profiles on,
   // the dictation's profile follows the label.
-  const workingRow = (label: string, showCancel: boolean, nameMax: number) => (
+  const workingRow = (
+    label: string,
+    showCancel: boolean,
+    layout: PillLayout,
+  ) => (
     <div className="sbase">
       <div className="sbase-l">
         <span className="sspinner" />
@@ -604,7 +674,7 @@ const RecordingOverlay: React.FC = () => {
       {segmentShown ? (
         <div className="scenter">
           <span className="swork-label">{label}</span>
-          {profileSegment(nameMax)}
+          {profileSegment(layout)}
         </div>
       ) : (
         <span className="swork-label">{label}</span>
@@ -732,14 +802,10 @@ const RecordingOverlay: React.FC = () => {
           {liveNotice
             ? noticeRow
             : working
-              ? workingRow(workLabel, true, liveLayout.nameMax)
+              ? workingRow(workLabel, true, liveLayout)
               : instruction
-                ? instructionRow(
-                    open,
-                    instruction.textReady,
-                    liveLayout.nameMax,
-                  )
-                : listeningRow(open, true, liveLayout.nameMax)}
+                ? instructionRow(open, instruction.textReady, liveLayout)
+                : listeningRow(open, true, liveLayout)}
         </div>
       </div>
     );
@@ -856,14 +922,10 @@ const RecordingOverlay: React.FC = () => {
         {shownNotice
           ? noticeRow
           : working
-            ? workingRow(workLabel, true, compactLayout.nameMax)
+            ? workingRow(workLabel, true, compactLayout)
             : instruction
-              ? instructionRow(
-                  false,
-                  instruction.textReady,
-                  compactLayout.nameMax,
-                )
-              : listeningRow(false, true, compactLayout.nameMax)}
+              ? instructionRow(false, instruction.textReady, compactLayout)
+              : listeningRow(false, true, compactLayout)}
       </div>
     </div>
   );

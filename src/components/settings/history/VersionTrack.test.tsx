@@ -67,6 +67,38 @@ describe("a version's chip", () => {
     expect(madeBy()[1]).toBe("Post-processed with “Dictation (DE/EN)”");
   });
 
+  // DanyWhere: the text selected when the dictation started (user,
+  // 2026-11-29), as context or as the text an instruction alone reworked.
+  const trackWithSelection = (selection: "context" | "rework") => {
+    const made = entry(true);
+    made.versions[1].steps[0].selection = selection;
+    render(
+      <VersionTrack
+        entry={made}
+        shown={0}
+        matching={[]}
+        onShow={() => {}}
+        onMove={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+  };
+
+  test("names a post-processing with the selected text as context", () => {
+    trackWithSelection("context");
+    expect(madeBy()[1]).toBe(
+      "Post-processed with “Dictation (DE/EN)” + spoken instruction + selected text",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("names one that reworked the selected text", () => {
+    trackWithSelection("rework");
+    expect(madeBy()[1]).toBe(
+      "Post-processed with “Dictation (DE/EN)” + spoken instruction, selected text reworked",
+    );
+  });
+
   // DanyWhere (user, 2026-11-29): a speech bubble marks a version made
   // with an instruction, spoken or typed, and its tooltip shows the text.
   const withInstruction = (

@@ -1,0 +1,891 @@
+//! DanyWhere: a dictation with the selected text, as a whole (sidecar note
+//! `qa/2026-11-29_2350_markierung-als-kontext-umsetzung.md`): the text
+//! selected when the recording started goes along to post-processing as
+//! context, or a spoken instruction alone reworks it; History keeps it; the
+//! text goes after it, or replaces it when it was reworked. Fakes as in the
+//! other flow tests, real History and real post-processing against a local
+//! server.
+
+use super::*;
+use crate::dictation_flow::instruction::{begin, sends_context_at_the_cut, Cut, InstructionSlot};
+use crate::prompt_frame::{
+    frame_text, FRAME_EMPTY_DICTATION_RULE, REWORK_EMPTY_DICTATION_RULE,
+    SELECTED_TEXT_CONTEXT_TEXT, SELECTED_TEXT_REWORK_TEXT,
+};
+use crate::selected_text::{
+    Collapsed, CursorAtEnd, EntrySelection, SelectedText, SelectionUse, TextRange, CHAR_LIMIT,
+};
+
+const LONG: Duration = Duration::from_secs(10);
+
+/// What was selected in TextEdit when the recording started: the message
+/// the dictation answers.
+const COFFEE: &str = "Hallo! Hättest du nächste Woche Zeit für einen Kaffee? Ich könnte Dienstag oder Donnerstag am Nachmittag. Liebe Grüße, Ortrun";
+
+/// What is dictated in answer.
+const DICTATED: &str = "ja Donnerstag passt mir";
+
+/// A text a spoken instruction alone reworks, and the instruction.
+const CURT: &str = "Die Unterlagen fehlen immer noch. Schick sie mir bis morgen, sonst kann ich den Antrag nicht abgeben.";
+const POLITER: &str = "mach das höflicher";
+
+/// The provider's answers.
+const ANSWER: &str = "Ja, Donnerstag passt mir.";
+const ANSWERED: &str = r#"{"choices":[{"message":{"content":"Ja, Donnerstag passt mir."}}]}"#;
+const POLITE: &str =
+    "Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?";
+const REWORKED: &str = r#"{"choices":[{"message":{"content":"Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?"}}]}"#;
+
+/// The instruction key the tests press.
+const KEY: &str = "instruction_1795300000001";
+
+/// Half a second of a spoken instruction.
+const SAID: usize = 8_000;
+
+/// `text` selected in TextEdit, all of it, read through Accessibility.
+fn selected(text: &str) -> SelectedText {
+    SelectedText::for_test(
+        text,
+        Some(TextRange {
+            location: 0,
+            length: text.encode_utf16().count(),
+        }),
+    )
+}
+
+/// A dictation of [`DICTATED`] with [`COFFEE`] selected at its start, the
+/// cursor `at_end` when its text goes in.
+fn answering(at_end: CursorAtEnd) -> Script {
+    Script {
+        transcription: Ok(DICTATED.to_string()),
+        selection: Some(selected(COFFEE)),
+        cursor_at_end: at_end,
+        ..Script::default()
+    }
+}
+
+/// Settings that post-process at `url`, whose post-processing end appends
+/// " (sent)" and sends context if `send_context`.
+fn settings_at(url: &str, send_context: bool) -> AppSettings {
+    with_end(
+        post_process_settings(url),
+        POST_PROCESS_ID,
+        " (sent)",
+        send_context,
+    )
+}
+
+/// Ended with the post-processing end of [`settings_at`].
+fn ended(settings: AppSettings) -> DictationSnapshot {
+    let snapshot = snapshot_of(settings, None, post_processing());
+    assert!(snapshot.post_process);
+    snapshot
+}
+
+/// The flow's steps with the selection: what went along, what the cursor
+/// did, and what was inserted.
+fn selection_steps(events: &[Event]) -> Vec<Event> {
+    events
+        .iter()
+        .filter(|event| {
+            matches!(
+                event,
+                Event::SelectionSent(_)
+                    | Event::CursorLookedAt
+                    | Event::SelectionCollapsed(_)
+                    | Event::Paste { .. }
+                    | Event::LeftOnClipboard(_)
+            )
+        })
+        .cloned()
+        .collect()
+}
+
+/// The one message a request carried (the tests' provider takes no system
+/// prompt).
+fn sent(request: &serde_json::Value) -> String {
+    let messages = request["messages"].as_array().expect("messages");
+    assert_eq!(messages.len(), 1, "{request}");
+    messages[0]["content"].as_str().unwrap().to_string()
+}
+
+/// `text` selected and sent along at `sent_at`, as History keeps it.
+fn kept(text: &str, sent_at: Option<i64>) -> EntrySelection {
+    EntrySelection {
+        text: text.to_string(),
+        chars: text.chars().count() as u32,
+        truncated: false,
+        app_name: Some("TextEdit".to_string()),
+        sent_at,
+    }
+}
+
+/// The notice of a rework that failed for `reason`: nothing was inserted.
+fn rework_failed(reason: &str) -> Notice {
+    notice(NoticeCode::PostProcessFailed).with_detail(
+        serde_json::json!({
+            "reason": reason,
+            "providerId": "openai",
+            "provider": "OpenAI",
+            "model": "model",
+            "rework": true,
+        })
+        .to_string(),
+    )
+}
+
+// ---- The spoken instruction, as `instruction_flow.rs` drives it ------------
+
+fn slot() -> &'static InstructionSlot {
+    Box::leak(Box::new(InstructionSlot::new()))
+}
+
+fn tone(len: usize) -> Recording {
+    Recording {
+        samples: vec![0.1; len],
+        input_silent: false,
+        speech: len > 0,
+    }
+}
+
+/// Nothing dictated before the instruction key, then `heard` spoken, with
+/// `selection` selected at the start.
+fn reworking(selection: &str, heard: &str, at_end: CursorAtEnd) -> Script {
+    Script {
+        split: Some(tone(0)),
+        recording: Some(tone(SAID)),
+        instruction: Ok(heard.to_string()),
+        selection: Some(selected(selection)),
+        cursor_at_end: at_end,
+        ..Script::default()
+    }
+}
+
+/// The instruction key during the recording of session 1; `sends_context`:
+/// the dictation would send context if it ended now.
+fn press(ports: &FakePorts, slot: &'static InstructionSlot, sends_context: bool) {
+    assert!(begin(
+        ports,
+        slot,
+        Cut {
+            session: 1,
+            binding_id: START,
+            key_id: KEY,
+            values: None,
+            use_streaming_overlay: false,
+            sends_context,
+        },
+    ));
+    assert!(ports.wait_for(
+        &Event::Overlay(Overlay::Instruction {
+            text_ready: true,
+            heard: None,
+        }),
+        LONG
+    ));
+}
+
+/// Ends the dictation cut for an instruction, as `stop_transcription` does.
+fn end(ports: &FakePorts, slot: &'static InstructionSlot, snapshot: DictationSnapshot) {
+    let pending = slot
+        .take(snapshot.session, START)
+        .expect("the cut waits for the end");
+    let snapshot = snapshot.with_spoken_instruction(pending.use_streaming_overlay());
+    let held = crate::delivery::begin_input_source(&snapshot.settings, &ports.input_method());
+    stopped(&snapshot, ports);
+    tauri::async_runtime::block_on(finish_dictation(
+        Dictation {
+            snapshot,
+            binding_id: START.to_string(),
+            stop_time: Instant::now(),
+            input_source: held,
+            instruction: Some(pending.into_part()),
+        },
+        ports.clone(),
+    ));
+}
+
+/// A rework of `selection` with [`POLITER`], answered with `answer`, ended
+/// with the post-processing end of [`settings_at`] in `access`; the ports,
+/// their events from the end on, and the request.
+fn rework(
+    selection: &str,
+    at_end: CursorAtEnd,
+    answer: &'static str,
+    access: Access,
+) -> (FakePorts, Vec<Event>, Option<serde_json::Value>) {
+    let (url, requests) = llm_server(vec![("200 OK", answer)]);
+    let ports = FakePorts::new(access.script(reworking(selection, POLITER, at_end)));
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(
+        &ports,
+        slot,
+        ended(access.settings(settings_at(&url, true))),
+    );
+    (
+        ports.clone(),
+        ports.take_events(),
+        requests.recv_timeout(LONG).ok(),
+    )
+}
+
+// ---- As context ------------------------------------------------------------
+
+#[test]
+fn a_selection_with_send_context_goes_to_post_processing_as_context() {
+    let (url, requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::Caret));
+    let snapshot = ended(settings_at(&url, true));
+    assert!(snapshot.with_context);
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+
+    let events = ports.take_events();
+    assert_eq!(
+        after(
+            &events,
+            &Event::PostProcess {
+                post_process: true,
+                with_window: false,
+            }
+        )[0],
+        Event::SelectionSent(SelectionUse::Context)
+    );
+    // The request: the selection's explanation where the context goes, the
+    // selection in its tags before the transcript, the frame's rule kept.
+    let message = sent(&requests.recv_timeout(LONG).unwrap());
+    assert!(message.contains(SELECTED_TEXT_CONTEXT_TEXT), "{message}");
+    assert!(message.contains(FRAME_EMPTY_DICTATION_RULE), "{message}");
+    assert!(
+        message.ends_with(&format!(
+            "<selected_text>\n{COFFEE}\n</selected_text>\n\n<transcript>\n{DICTATED}\n</transcript>"
+        )),
+        "{message}"
+    );
+    // The answer goes in with the end's "Append" text.
+    assert_eq!(
+        selection_steps(&events),
+        [
+            Event::SelectionSent(SelectionUse::Context),
+            Event::CursorLookedAt,
+            paste(ANSWER, &values, " (sent)"),
+        ]
+    );
+}
+
+#[test]
+fn without_send_context_the_selection_stays_home_and_history_keeps_none() {
+    let (url, requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::SameSelection));
+    let snapshot = ended(settings_at(&url, false));
+    assert!(!snapshot.with_context);
+    finish(&ports, snapshot);
+
+    let events = ports.take_events();
+    assert!(!events.contains(&Event::SelectionSent(SelectionUse::Context)));
+    let message = sent(&requests.recv_timeout(LONG).unwrap());
+    assert!(!message.contains("Ortrun"), "{message}");
+    assert!(!message.contains("<selected_text>"), "{message}");
+    assert_eq!(ports.entries()[0].selection, None);
+}
+
+#[test]
+fn without_post_processing_the_selection_never_goes_along() {
+    // The end would send context, but the dictation doesn't post-process.
+    let snapshot = snapshot_with(with_end(get_default_settings(), PLAIN, "", true));
+    assert!(!snapshot.post_process);
+    assert!(!snapshot.with_context);
+    let ports = FakePorts::new(Script {
+        selection: Some(selected(COFFEE)),
+        cursor_at_end: CursorAtEnd::SameSelection,
+        ..Script::default()
+    });
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+
+    let events = ports.take_events();
+    assert_eq!(selection_steps(&events), [paste("hello", &values, "")]);
+    assert_eq!(ports.entries()[0].selection, None);
+}
+
+#[test]
+fn the_text_goes_after_the_start_selection_still_selected() {
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::SameSelection));
+    let snapshot = ended(settings_at(&url, true));
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+
+    // Collapsed to its end right before the paste, once.
+    assert_eq!(
+        after(&ports.take_events(), &Event::SpawnPaste)[..4],
+        [
+            Event::RedoLookedAt(1),
+            Event::CursorLookedAt,
+            Event::SelectionCollapsed(Collapsed::ByRange),
+            paste(ANSWER, &values, " (sent)"),
+        ]
+    );
+}
+
+#[test]
+fn a_moved_cursor_gets_the_text_where_it_is() {
+    // Nothing selected in the selection's application, or another
+    // application in front where the cursor can't be told.
+    for (at_end, same_app) in [(CursorAtEnd::Caret, true), (CursorAtEnd::Unknown, false)] {
+        let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+        let ports = FakePorts::new(Script {
+            selection_app_in_front: same_app,
+            ..answering(at_end)
+        });
+        let snapshot = ended(settings_at(&url, true));
+        let values = snapshot.values.clone();
+        finish(&ports, snapshot);
+        assert_eq!(
+            after(&ports.take_events(), &Event::SpawnPaste)[..3],
+            [
+                Event::RedoLookedAt(1),
+                Event::CursorLookedAt,
+                paste(ANSWER, &values, " (sent)"),
+            ],
+            "{at_end:?}"
+        );
+    }
+    // Another text selected meanwhile: after it too, never replaced.
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::OtherSelection));
+    finish(&ports, ended(settings_at(&url, true)));
+    assert!(ports
+        .take_events()
+        .contains(&Event::SelectionCollapsed(Collapsed::ByRange)));
+}
+
+#[test]
+fn an_end_without_context_replaces_a_selection_as_before() {
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::SameSelection));
+    let snapshot = ended(settings_at(&url, false));
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+
+    // Not a look at the cursor: the paste replaces the selection, as it did.
+    assert_eq!(
+        after(&ports.take_events(), &Event::SpawnPaste)[..2],
+        [Event::RedoLookedAt(1), paste(ANSWER, &values, " (sent)")]
+    );
+}
+
+#[test]
+fn a_text_that_waits_for_the_service_moves_no_cursor() {
+    for access in [Access::WithoutForService, Access::WithoutOnClipboard] {
+        let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+        let ports = FakePorts::new(access.script(answering(CursorAtEnd::SameSelection)));
+        finish(&ports, ended(access.settings(settings_at(&url, true))));
+        let events = ports.take_events();
+        assert!(
+            events.contains(&Event::SelectionSent(SelectionUse::Context)),
+            "{access:?}"
+        );
+        assert!(!events.contains(&Event::CursorLookedAt), "{access:?}");
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::SelectionCollapsed(_))),
+            "{access:?}"
+        );
+    }
+}
+
+// ---- Never over the selection that went along (coordinator, 2026-11-30) ----
+
+#[test]
+fn a_selection_that_may_still_be_selected_and_cant_be_collapsed_stays() {
+    let kept = crate::append_text::text_to_paste(ANSWER.to_string(), " (sent)");
+    for (at_end, collapsed) in [
+        (CursorAtEnd::SameSelection, Collapsed::NotPossible),
+        (CursorAtEnd::OtherSelection, Collapsed::NotPossible),
+        // Can't be told in its application: not tried, kept.
+        (CursorAtEnd::Unknown, Collapsed::ByRange),
+    ] {
+        let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+        let ports = FakePorts::new(Script {
+            collapsed,
+            ..answering(at_end)
+        });
+        finish(&ports, ended(settings_at(&url, true)));
+        let events = ports.take_events();
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::Paste { .. } | Event::PressKeys(_))),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(
+            events.contains(&Event::LeftOnClipboard(kept.clone())),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(
+            events.contains(&Event::Overlay(Overlay::OnClipboard(
+                ClipboardReason::SelectionKept
+            ))),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(events.contains(&Event::SelectionDiscarded));
+        assert!(events.contains(&Event::Complete(TranscriptionOutcome::Typed, SAMPLES)));
+    }
+}
+
+#[test]
+fn another_application_in_front_gets_the_text_as_before() {
+    for (at_end, collapsed) in [
+        (CursorAtEnd::Unknown, Collapsed::ByRange),
+        (CursorAtEnd::OtherSelection, Collapsed::NotPossible),
+    ] {
+        let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+        let ports = FakePorts::new(Script {
+            collapsed,
+            selection_app_in_front: false,
+            ..answering(at_end)
+        });
+        let snapshot = ended(settings_at(&url, true));
+        let values = snapshot.values.clone();
+        finish(&ports, snapshot);
+        let events = ports.take_events();
+        assert!(
+            events.contains(&paste(ANSWER, &values, " (sent)")),
+            "{at_end:?}: {events:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_reworked_selection_that_cant_be_collapsed_is_replaced_as_before() {
+    let long = "Wort ".repeat(CHAR_LIMIT / 5 + 1);
+    let ports = FakePorts::new(Script {
+        collapsed: Collapsed::NotPossible,
+        ..reworking(&long, POLITER, CursorAtEnd::SameSelection)
+    });
+    let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&url, true)));
+    let events = ports.take_events();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { text, .. } if text == POLITE)),
+        "{events:#?}"
+    );
+}
+
+// ---- History -----------------------------------------------------------------
+
+#[test]
+fn history_keeps_the_selection_and_marks_it_sent() {
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::Caret));
+    let before = chrono::Utc::now().timestamp();
+    finish(&ports, ended(settings_at(&url, true)));
+
+    let entry = &ports.entries()[0];
+    let selection = entry
+        .selection
+        .clone()
+        .expect("the selection that went along");
+    let sent_at = selection.sent_at.expect("sent");
+    assert!(sent_at >= before && sent_at <= chrono::Utc::now().timestamp());
+    assert_eq!(selection, kept(COFFEE, Some(sent_at)));
+    // Its ✨ step says it ran with the selection as context.
+    let steps: Vec<_> = entry
+        .versions
+        .iter()
+        .flat_map(|version| &version.steps)
+        .filter(|step| step.by == crate::history_versions::VersionAuthor::Ai)
+        .map(|step| step.selection)
+        .collect();
+    assert_eq!(steps, [Some(SelectionUse::Context)]);
+    // The frontend heard of it.
+    assert!(ports.take_events().contains(&Event::HistoryUpdated(1)));
+}
+
+#[test]
+fn a_failed_post_processing_keeps_the_selection_unsent() {
+    // Not set up: nothing leaves the computer.
+    let (url, requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let mut settings = settings_at(&url, true);
+    settings.post_process_setup.finished = false;
+    settings.post_process_api_keys.clear();
+    let ports = FakePorts::new(answering(CursorAtEnd::SameSelection));
+    let snapshot = ended(settings);
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+
+    let events = ports.take_events();
+    assert!(requests.recv_timeout(Duration::from_millis(300)).is_err());
+    // The transcript goes in as heard, after the selection.
+    assert_eq!(
+        selection_steps(&events)[1..],
+        [
+            Event::CursorLookedAt,
+            Event::SelectionCollapsed(Collapsed::ByRange),
+            paste(DICTATED, &values, " (sent)"),
+        ]
+    );
+    assert_eq!(ports.entries()[0].selection, Some(kept(COFFEE, None)));
+}
+
+// ---- Plausibility --------------------------------------------------------
+
+#[test]
+fn an_answer_that_is_no_text_goes_in_as_heard_and_says_why() {
+    // ERNIE's "naepsa" for "ja Donnerstag passt mir" (measurement, A4).
+    let (url, _requests) = llm_server(vec![(
+        "200 OK",
+        r#"{"choices":[{"message":{"content":"naepsa"}}]}"#,
+    )]);
+    let ports = FakePorts::new(answering(CursorAtEnd::Caret));
+    let snapshot = ended(settings_at(&url, true));
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+
+    let events = ports.take_events();
+    assert!(
+        events.contains(&paste(DICTATED, &values, " (sent)")),
+        "{events:#?}"
+    );
+    assert!(
+        events.contains(&Event::Raise(post_process_failed("implausible-reply"))),
+        "{events:#?}"
+    );
+    let entry = &ports.entries()[0];
+    assert_eq!(entry.post_processed_text, None);
+    assert_eq!(entry.transcription_text, DICTATED);
+}
+
+// ---- Reworked --------------------------------------------------------------
+
+#[test]
+fn an_instruction_alone_reworks_the_selection_and_the_result_replaces_it() {
+    let (ports, events, request) = rework(CURT, CursorAtEnd::SameSelection, REWORKED, Access::With);
+
+    // The request: the rework's frame and block, the selection in its tags
+    // before an empty transcript.
+    let message = sent(&request.expect("a request"));
+    assert!(message.starts_with(&frame_text(true)), "{message}");
+    assert!(message.contains(REWORK_EMPTY_DICTATION_RULE), "{message}");
+    assert!(!message.contains(FRAME_EMPTY_DICTATION_RULE), "{message}");
+    assert!(message.contains(SELECTED_TEXT_REWORK_TEXT), "{message}");
+    assert!(
+        message.ends_with(&format!(
+            "</spoken_instruction>\n\n<selected_text>\n{CURT}\n</selected_text>\n\n<transcript>\n\n</transcript>"
+        )),
+        "{message}"
+    );
+    // The result replaces the selection: no look at the cursor, no collapse.
+    assert_eq!(ports.entries().len(), 1);
+    let steps = selection_steps(&events);
+    assert_eq!(steps.len(), 2, "{steps:?}");
+    assert_eq!(steps[0], Event::SelectionSent(SelectionUse::Rework));
+    assert!(
+        matches!(&steps[1], Event::Paste { text, .. } if text == POLITE),
+        "{steps:?}"
+    );
+    // History: nothing dictated, the result, the selection sent.
+    let entry = &ports.entries()[0];
+    assert_eq!(entry.transcription_text, "");
+    assert_eq!(entry.post_processed_text.as_deref(), Some(POLITE));
+    assert_eq!(entry.spoken_instruction.as_deref(), Some(POLITER));
+    let selection = entry.selection.clone().expect("the reworked selection");
+    assert_eq!(selection, kept(CURT, selection.sent_at));
+    assert!(selection.sent_at.is_some());
+}
+
+#[test]
+fn a_rework_appends_no_text() {
+    // The end appends " (sent)"; the result replaces the selection exactly.
+    let (ports, events, _) = rework(CURT, CursorAtEnd::SameSelection, REWORKED, Access::With);
+    assert_eq!(ports.entries()[0].id, 1);
+    assert!(
+        events.iter().any(|event| matches!(
+            event,
+            Event::Paste { text, append_text, .. } if text == POLITE && append_text.is_empty()
+        )),
+        "{events:#?}"
+    );
+    // Also where it goes on the clipboard.
+    let (_, events, _) = rework(
+        CURT,
+        CursorAtEnd::SameSelection,
+        REWORKED,
+        Access::WithoutOnClipboard,
+    );
+    assert!(
+        events.contains(&Event::LeftOnClipboard(POLITE.to_string())),
+        "{events:#?}"
+    );
+}
+
+#[test]
+fn a_reworked_selection_that_was_cut_is_never_replaced() {
+    let long = "Wort ".repeat(CHAR_LIMIT / 5 + 1);
+    let (_, events, _) = rework(&long, CursorAtEnd::SameSelection, REWORKED, Access::With);
+    // Collapsed without asking first: collapsing looks by itself.
+    assert!(
+        events.contains(&Event::SelectionCollapsed(Collapsed::ByRange)),
+        "{events:#?}"
+    );
+    assert!(!events.contains(&Event::CursorLookedAt), "{events:#?}");
+}
+
+#[test]
+fn a_rework_whose_answer_is_no_text_inserts_nothing_and_leaves_the_selection() {
+    // ERNIE's "placeholder" for a rework (measurement, B3 korrigieren).
+    let (ports, events, _) = rework(
+        CURT,
+        CursorAtEnd::SameSelection,
+        r#"{"choices":[{"message":{"content":"placeholder"}}]}"#,
+        Access::With,
+    );
+    assert_eq!(
+        selection_steps(&events),
+        [Event::SelectionSent(SelectionUse::Rework)]
+    );
+    assert!(!events.contains(&Event::SpawnPaste), "{events:#?}");
+    assert_eq!(
+        events[events.len() - 4..],
+        [
+            Event::Raise(rework_failed("implausible-reply")),
+            Event::Tray(TrayIconState::Idle),
+            Event::Complete(TranscriptionOutcome::Failed, SAID),
+            Event::Finished,
+        ]
+    );
+    // History keeps the dictation, with its selection, sent.
+    let entry = &ports.entries()[0];
+    assert_eq!(entry.post_processed_text, None);
+    assert!(entry.selection.as_ref().and_then(|s| s.sent_at).is_some());
+}
+
+#[test]
+fn a_rework_redone_for_another_applications_profile_that_fails_inserts_nothing() {
+    // The review of 2026-11-30: the redo for the profile of the application
+    // in front skipped the guard of a failed rework, so its empty text
+    // replaced the selection.
+    let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
+    let settings = settings_at(&url, true);
+    let snapshot = ended(settings.clone());
+    let failure = crate::post_process_failure::PostProcessFailure::new(
+        &settings,
+        crate::post_process_failure::FailureReason::Unreachable,
+    );
+    let ports = FakePorts::new(Script {
+        redo: Some(redo_into_other(&snapshot.values, Some(""), Some(failure))),
+        ..reworking(CURT, POLITER, CursorAtEnd::SameSelection)
+    });
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, snapshot);
+    let events = ports.take_events();
+    assert!(events.contains(&Event::RedoLookedAt(1)), "{events:#?}");
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { .. } | Event::LeftOnClipboard(_))),
+        "{events:#?}"
+    );
+    assert!(
+        events.contains(&Event::Raise(rework_failed("unreachable"))),
+        "{events:#?}"
+    );
+    assert!(
+        events.contains(&Event::Complete(TranscriptionOutcome::Failed, SAID)),
+        "{events:#?}"
+    );
+    assert!(events.contains(&Event::SelectionDiscarded), "{events:#?}");
+}
+
+#[test]
+fn a_failed_rework_inserts_nothing_and_says_the_selection_stays() {
+    let ports = FakePorts::new(reworking(CURT, POLITER, CursorAtEnd::SameSelection));
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&no_server(), true)));
+    let events = ports.take_events();
+    assert!(!events.contains(&Event::SpawnPaste), "{events:#?}");
+    assert!(
+        events.contains(&Event::Raise(rework_failed("unreachable"))),
+        "{events:#?}"
+    );
+}
+
+// ---- Done with the selection -------------------------------------------------
+//
+// The review of 2026-11-30: a read nobody takes stayed waited for, so a late
+// ⌘C could still come after the dictation ended. Every end that takes no
+// selection is done with it at once; the others once the text is in.
+
+/// Where the flow was done with the selection among `events`.
+fn discarded(events: &[Event]) -> Vec<usize> {
+    events
+        .iter()
+        .enumerate()
+        .filter(|(_, event)| **event == Event::SelectionDiscarded)
+        .map(|(at, _)| at)
+        .collect()
+}
+
+#[test]
+fn an_end_that_takes_no_selection_is_done_with_it_at_once() {
+    let silence = Recording {
+        samples: Vec::new(),
+        input_silent: false,
+        speech: false,
+    };
+    for (case, script) in [
+        (
+            "nothing recorded",
+            Script {
+                recording: Some(silence),
+                ..Script::default()
+            },
+        ),
+        (
+            "no recording",
+            Script {
+                recording: None,
+                ..Script::default()
+            },
+        ),
+        (
+            "Escape",
+            Script {
+                cancel_at: Some(CancelAt::Recording),
+                ..Script::default()
+            },
+        ),
+        (
+            "History's instruction field",
+            Script {
+                field_waiting: true,
+                ..Script::default()
+            },
+        ),
+        (
+            "the transcription failed",
+            Script {
+                transcription: Err("the model failed".to_string()),
+                ..Script::default()
+            },
+        ),
+    ] {
+        let ports = FakePorts::new(Script {
+            selection: Some(selected(COFFEE)),
+            ..script
+        });
+        finish(&ports, snapshot_with(get_default_settings()));
+        let events = ports.take_events();
+        let done = discarded(&events);
+        assert!(!done.is_empty(), "{case}: {events:#?}");
+        // Before anything is transcribed, where nothing could take it.
+        if case != "the transcription failed" {
+            assert!(
+                !events[..done[0]]
+                    .iter()
+                    .any(|event| matches!(event, Event::Transcribe { .. })),
+                "{case}: {events:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_instruction_with_nothing_heard_is_done_with_the_selection() {
+    let ports = FakePorts::new(Script {
+        recording: Some(tone(0)),
+        ..reworking(CURT, POLITER, CursorAtEnd::SameSelection)
+    });
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&no_server(), true)));
+    let events = ports.take_events();
+    assert!(!discarded(&events).is_empty(), "{events:#?}");
+}
+
+#[test]
+fn a_dictation_is_done_with_its_selection_once_its_text_is_in() {
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::SameSelection));
+    let snapshot = ended(settings_at(&url, true));
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    let pasted = events
+        .iter()
+        .position(|event| *event == paste(ANSWER, &values, " (sent)"))
+        .expect("pasted");
+    assert_eq!(discarded(&events), [pasted + 1], "{events:#?}");
+}
+
+#[test]
+fn a_failed_rework_is_done_with_the_selection() {
+    let ports = FakePorts::new(reworking(CURT, POLITER, CursorAtEnd::SameSelection));
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&no_server(), true)));
+    let events = ports.take_events();
+    let raised = events
+        .iter()
+        .position(|event| *event == Event::Raise(rework_failed("unreachable")))
+        .expect("the rework's notice");
+    assert_eq!(discarded(&events), [raised - 1], "{events:#?}");
+}
+
+// ---- The overlay -----------------------------------------------------------
+
+#[test]
+fn the_overlay_shows_at_the_cut_whether_the_selection_goes_along() {
+    for sends in [true, false] {
+        let ports = FakePorts::new(reworking(CURT, POLITER, CursorAtEnd::Unknown));
+        press(&ports, slot(), sends);
+        assert_eq!(
+            ports.take_events()[..4],
+            [
+                Event::SplitRecording,
+                Event::InstructionSound,
+                Event::Overlay(Overlay::Instruction {
+                    text_ready: false,
+                    heard: None,
+                }),
+                Event::SendsContext(sends),
+            ],
+            "{sends}"
+        );
+    }
+    // What the app's cut decides: the instruction key's "Send Context",
+    // unless the profile never post-processes.
+    let mut values = ProfileValues::from_settings(&post_process_settings(""));
+    values.instruction_keys = vec![EndKey {
+        id: KEY.to_string(),
+        name: String::new(),
+        shortcut: "tab".to_string(),
+        append_text: String::new(),
+        send_context: true,
+    }];
+    assert!(sends_context_at_the_cut(&values, KEY));
+    assert!(!sends_context_at_the_cut(
+        &values,
+        "instruction_1795300000009"
+    ));
+    let mut never = values.clone();
+    never.post_process_mode = crate::settings::PostProcessMode::Never;
+    assert!(!sends_context_at_the_cut(&never, KEY));
+    values.instruction_keys[0].send_context = false;
+    assert!(!sends_context_at_the_cut(&values, KEY));
+}

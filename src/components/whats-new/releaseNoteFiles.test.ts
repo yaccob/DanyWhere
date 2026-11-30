@@ -93,6 +93,43 @@ for (const file of bundled.filter((f) => f.language !== null)) {
   );
 }
 
+// Every English note comes with a German one laid out alike: both start with
+// a section, and they have as many sections ("## ") and points ("- "), so a
+// point added to one isn't missing from the other.
+const layout = (name: string) => {
+  const lines = readFileSync(
+    new URL(`${dir}/${name}`, import.meta.url),
+    "utf8",
+  ).split("\n");
+  return {
+    startsWithSection: lines[0].startsWith("## "),
+    sections: lines.filter((line) => line.startsWith("## ")).length,
+    points: lines.filter((line) => line.startsWith("- ")).length,
+  };
+};
+const germanVersions = new Set(
+  bundled.filter((f) => f.language === "de").map((f) => f.version),
+);
+for (const version of englishVersions) {
+  check(
+    `danywhere-${version}.md has a German note`,
+    germanVersions.has(version),
+    true,
+  );
+  if (!germanVersions.has(version)) continue;
+  const english = layout(`danywhere-${version}.md`);
+  check(
+    `danywhere-${version}.md starts with a section`,
+    english.startsWithSection,
+    true,
+  );
+  check(
+    `danywhere-${version}.de.md is laid out as the English note`,
+    layout(`danywhere-${version}.de.md`),
+    english,
+  );
+}
+
 // The folder holds DanyWhere's notes and nothing else: Handy's notes, which
 // the app never showed, are gone, and so are the images only they used.
 for (const name of readdirSync(new URL(`${dir}/`, import.meta.url))) {

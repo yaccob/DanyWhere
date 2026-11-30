@@ -229,6 +229,66 @@ fn nothing_to_work_on(text: &str, instruction: Option<&str>) -> bool {
     text.trim().is_empty() && instruction.is_none_or(|instruction| instruction.trim().is_empty())
 }
 
+/// DanyWhere: the query History's wand post-processes `transcript` of
+/// `entry` with: its window and its selection (`selected_text`) when it was
+/// dictated with context, as the dictation sent them; the selection
+/// reworked again when `transcript` is empty and a spoken `instruction`
+/// comes (`selected_text::history::redo_query`).
+fn post_process_again_query(
+    entry: &HistoryEntry,
+    transcript: &str,
+    replacements: Vec<crate::dictation_context::WordReplacement>,
+    instruction: Option<&str>,
+) -> crate::dictation_context::ContextQuery {
+    crate::selected_text::history::redo_query(
+        entry,
+        replacements,
+        entry.window_context.context_requested,
+        transcript,
+        instruction,
+    )
+}
+
+/// DanyWhere: what History's wand keeps once it post-processed `entry`:
+/// the earlier entries that went along as context (`context_entry_ids`),
+/// when it was dictated with context, and that its selection left the
+/// computer (`selection_sent`), as "Transcribe Again" and the redos keep it.
+fn record_what_went_along(
+    hm: &HistoryManager,
+    entry: &HistoryEntry,
+    context_entry_ids: &[i64],
+    selection_sent: bool,
+) {
+    if entry.window_context.context_requested {
+        if let Err(e) = hm.record_entry_context(
+            entry.id,
+            None,
+            &entry.window_context.word_replacements,
+            Some(context_entry_ids),
+        ) {
+            warn!("Failed to store the entry's context: {}", e);
+        }
+    }
+    if selection_sent {
+        if let Err(e) = hm.mark_selection_sent(entry.id) {
+            warn!("Failed to mark the entry's selection as sent: {}", e);
+        }
+    }
+}
+
+/// DanyWhere: whether History's wand has nothing to work on in
+/// `transcript` of `entry`: none, unless a spoken `instruction` reworks the
+/// entry's selection.
+fn nothing_to_post_process(
+    entry: &HistoryEntry,
+    transcript: &str,
+    instruction: Option<&str>,
+) -> bool {
+    transcript.trim().is_empty()
+        && !(entry.selection.is_some()
+            && crate::prompt_frame::spoken_instruction_text(instruction).is_some())
+}
+
 /// DanyWhere: the samples of the entry's spoken instruction, when its audio
 /// is there and has any; else `None`, and the instruction keeps its text.
 fn instruction_samples(entry: &HistoryEntry, recordings_dir: &Path) -> Option<Vec<f32>> {
@@ -692,13 +752,16 @@ impl TranscriptionJobManager {
             self.emit(entry.id, TranscriptionJobStatus::PostProcessing);
         }
         // DanyWhere: the entries made before it in the same window go along
-        // as context when it was dictated with context (`dictation_context`).
+        // as context when it was dictated with context (`dictation_context`),
+        // and the selection it was dictated with (`selected_text`).
         let with_context = post_process && entry.window_context.context_requested;
-        let mut context_query =
-            crate::dictation_context::ContextQuery::for_entry(&entry, word_replacements.clone());
-        if !with_context {
-            context_query.window = None;
-        }
+        let context_query = crate::selected_text::history::redo_query(
+            &entry,
+            word_replacements.clone(),
+            with_context,
+            &text,
+            instruction.as_deref(),
+        );
         let processed = tauri::async_runtime::block_on(process_transcription_output_with(
             &self.app,
             &text,
@@ -717,6 +780,7 @@ impl TranscriptionJobManager {
         }
         let post_process_failure = processed.post_process_failure.clone();
         let context_entry_ids = processed.context_entry_ids.clone();
+        let selection_sent = processed.selection_sent.is_some();
         // DanyWhere: the new transcription goes on top; the versions there
         // stay (`history_versions`).
         hm.add_transcription(
@@ -748,6 +812,11 @@ impl TranscriptionJobManager {
         ) {
             warn!("Failed to store the entry's context: {}", e);
         }
+        if selection_sent {
+            if let Err(e) = hm.mark_selection_sent(entry.id) {
+                warn!("Failed to mark the entry's selection as sent: {}", e);
+            }
+        }
         Ok(JobEnd::Finished {
             post_process_failure,
             transcribed: true,
@@ -771,17 +840,14 @@ impl TranscriptionJobManager {
         let prompts = work.prompt_ids.as_deref();
         let typed = work.typed_instruction().is_some();
         let (transcript, replacements) = post_process_input(entry, work.version)?;
-        if transcript.trim().is_empty() {
+        // DanyWhere: an entry that reworked its selection has no transcript,
+        // and reworks it again with a spoken instruction.
+        if nothing_to_post_process(entry, transcript, instruction) {
             return Err(anyhow!("The entry has no transcript to post-process"));
         }
         // DanyWhere: the entries made before it in the same window go along
-        // as context when it was dictated with context.
-        let with_context = entry.window_context.context_requested;
-        let mut context_query =
-            crate::dictation_context::ContextQuery::for_entry(entry, replacements);
-        if !with_context {
-            context_query.window = None;
-        }
+        // as context when it was dictated with context, and its selection.
+        let context_query = post_process_again_query(entry, transcript, replacements, instruction);
         let processed = tauri::async_runtime::block_on(process_transcription_output_with(
             &self.app,
             transcript,
@@ -793,16 +859,12 @@ impl TranscriptionJobManager {
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
         }
-        if with_context {
-            if let Err(e) = hm.record_entry_context(
-                entry.id,
-                None,
-                &entry.window_context.word_replacements,
-                Some(&processed.context_entry_ids),
-            ) {
-                warn!("Failed to store the entry's context: {}", e);
-            }
-        }
+        record_what_went_along(
+            hm,
+            entry,
+            &processed.context_entry_ids,
+            processed.selection_sent.is_some(),
+        );
         // The result goes onto the stack as it is now.
         let (post_process_failure, unchanged) = match processed.post_processed_text {
             Some(text) => {
@@ -1023,6 +1085,149 @@ mod tests {
         entry
     }
 
+    // DanyWhere: the selected text an entry was dictated with
+    // (`selected_text`), sent again by History's wand.
+
+    /// An entry dictated from `transcript` with context (`context`) and a
+    /// selection.
+    fn selected_entry(transcript: &str, context: bool) -> HistoryEntry {
+        let mut entry = test_entry(vec![HistoryVersion::transcribed(transcript, None)]);
+        entry.window_context.window_app_id = Some("com.apple.mail".to_string());
+        entry.window_context.window_app_name = Some("Mail".to_string());
+        entry.window_context.window_title = Some("Kaffee".to_string());
+        entry.window_context.context_requested = context;
+        entry.selection = Some(crate::selected_text::EntrySelection {
+            text: "Hättest du Donnerstag Zeit?".to_string(),
+            chars: 27,
+            truncated: false,
+            app_name: Some("Mail".to_string()),
+            sent_at: Some(5),
+        });
+        entry
+    }
+
+    #[test]
+    fn post_processing_again_sends_the_stored_selection_when_it_went_along() {
+        let entry = selected_entry("ja Donnerstag passt mir", true);
+        let query = post_process_again_query(&entry, "ja Donnerstag passt mir", Vec::new(), None);
+        assert!(query.window.is_some());
+        let selection = query.selection.expect("the selection");
+        assert_eq!(selection.text, "Hättest du Donnerstag Zeit?");
+        assert_eq!(selection.used, crate::selected_text::SelectionUse::Context);
+        // With an instruction typed in History, still as context.
+        let query = post_process_again_query(
+            &entry,
+            "ja Donnerstag passt mir",
+            Vec::new(),
+            Some("auf Englisch"),
+        );
+        assert_eq!(
+            query.selection.map(|selection| selection.used),
+            Some(crate::selected_text::SelectionUse::Context)
+        );
+    }
+
+    /// A History in a folder of its own, with one entry dictated with
+    /// context and a selection not sent yet.
+    fn history_with_unsent_selection() -> (tempfile::TempDir, HistoryManager, i64) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let hm = HistoryManager::open(
+            dir.path(),
+            Arc::new(|_: crate::managers::history::HistoryUpdatePayload| {}),
+            Arc::new(|| crate::settings::RecordingStorageLimit::Unlimited),
+        )
+        .expect("open history");
+        let entry = hm
+            .save_entry(
+                "a.opus".to_string(),
+                "ja Donnerstag passt mir".to_string(),
+                true,
+                None,
+                Default::default(),
+            )
+            .expect("save");
+        hm.record_entry_context(entry.id, None, &[], Some(&[]))
+            .expect("context");
+        hm.record_entry_selection(
+            entry.id,
+            &crate::selected_text::EntrySelection {
+                text: "Hättest du Donnerstag Zeit?".to_string(),
+                chars: 27,
+                truncated: false,
+                app_name: Some("Mail".to_string()),
+                sent_at: None,
+            },
+        )
+        .expect("selection");
+        (dir, hm, entry.id)
+    }
+
+    fn entry_in(hm: &HistoryManager, id: i64) -> HistoryEntry {
+        tauri::async_runtime::block_on(hm.get_entry_by_id(id))
+            .expect("read")
+            .expect("the entry")
+    }
+
+    #[test]
+    fn post_processing_again_marks_the_selection_sent_once_it_went_along() {
+        // The review of 2026-11-30: the wand sent it, but History kept it
+        // as not sent, unlike "Transcribe Again" and the redos.
+        let (_dir, hm, id) = history_with_unsent_selection();
+        let entry = entry_in(&hm, id);
+        assert!(entry.window_context.context_requested);
+        let before = chrono::Utc::now().timestamp();
+        record_what_went_along(&hm, &entry, &[], true);
+        let sent_at = entry_in(&hm, id)
+            .selection
+            .and_then(|selection| selection.sent_at)
+            .expect("marked sent");
+        assert!(sent_at >= before, "{sent_at}");
+    }
+
+    #[test]
+    fn post_processing_again_that_sent_no_selection_leaves_it_unsent() {
+        let (_dir, hm, id) = history_with_unsent_selection();
+        record_what_went_along(&hm, &entry_in(&hm, id), &[], false);
+        let selection = entry_in(&hm, id).selection.expect("the selection");
+        assert_eq!(selection.sent_at, None);
+    }
+
+    #[test]
+    fn post_processing_again_without_context_sends_no_selection() {
+        let entry = selected_entry("ja Donnerstag passt mir", false);
+        let query = post_process_again_query(&entry, "ja Donnerstag passt mir", Vec::new(), None);
+        assert_eq!(query.window, None);
+        assert_eq!(query.selection, None);
+    }
+
+    #[test]
+    fn a_reworked_entry_reworks_its_selection_again() {
+        let entry = selected_entry("", true);
+        // With a spoken instruction there is work to do: the selection.
+        assert!(!nothing_to_post_process(
+            &entry,
+            "",
+            Some("mach das höflicher")
+        ));
+        let query = post_process_again_query(&entry, "", Vec::new(), Some("mach das höflicher"));
+        assert_eq!(
+            query.selection.map(|selection| selection.used),
+            Some(crate::selected_text::SelectionUse::Rework)
+        );
+        // Without one, or without a selection, nothing.
+        assert!(nothing_to_post_process(&entry, "  ", None));
+        assert!(nothing_to_post_process(&entry, "", Some("  ")));
+        let mut plain = entry.clone();
+        plain.selection = None;
+        assert!(nothing_to_post_process(
+            &plain,
+            "",
+            Some("mach das höflicher")
+        ));
+        // A transcript always has work.
+        assert!(!nothing_to_post_process(&plain, "hallo", None));
+    }
+
     #[test]
     fn post_processing_starts_from_the_version_chosen_or_the_top() {
         let processed = entry_with_hint(vec![
@@ -1071,6 +1276,7 @@ mod tests {
             profile: None,
             provider: None,
             instruction: None,
+            selection: None,
         });
         let edited = entry_with_hint(vec![edited]);
         assert!(post_process_input(&edited, None).unwrap().1.is_empty());

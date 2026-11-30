@@ -209,6 +209,41 @@ pub struct ContextQuery {
     /// terms block (`word_list_check`, `prompt_frame`). Only a new
     /// dictation has them; a redo passes none.
     pub misheard: Vec<crate::audio_toolkit::WordListMatch>,
+    /// DanyWhere: the text selected when the dictation started, when it
+    /// goes along (`selected_text`); `None`: no selection.
+    pub selection: Option<PromptSelection>,
+}
+
+/// DanyWhere: a selection as a post-processing gets it (`selected_text`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PromptSelection {
+    /// At most `selected_text::CHAR_LIMIT` characters.
+    pub text: String,
+    /// Context for the dictation, or the text a spoken instruction reworks.
+    pub used: crate::selected_text::SelectionUse,
+    /// It was cut to fit the limit.
+    pub truncated: bool,
+}
+
+impl PromptSelection {
+    /// For a dictation that sends context, with the selection `text`
+    /// (`truncated` or not), its `transcript` and its `spoken_instruction`:
+    /// reworked when the instruction stands alone, context otherwise
+    /// (`selected_text::selection_use`).
+    pub fn for_run(
+        text: &str,
+        truncated: bool,
+        transcript: &str,
+        spoken_instruction: Option<&str>,
+    ) -> Self {
+        let used = crate::selected_text::selection_use(true, transcript, spoken_instruction)
+            .unwrap_or(crate::selected_text::SelectionUse::Context);
+        Self {
+            text: text.to_string(),
+            used,
+            truncated,
+        }
+    }
 }
 
 impl ContextQuery {
@@ -223,6 +258,7 @@ impl ContextQuery {
             before_id: i64::MAX,
             word_replacements,
             misheard: Vec::new(),
+            selection: None,
         }
     }
 
@@ -232,9 +268,26 @@ impl ContextQuery {
         Self { misheard, ..self }
     }
 
+    /// DanyWhere: this query with `selection` as the selected text that
+    /// goes along.
+    pub fn with_selection(self, selection: Option<PromptSelection>) -> Self {
+        Self { selection, ..self }
+    }
+
+    /// DanyWhere: this query without any context: neither earlier
+    /// dictations of its window nor a selection.
+    pub fn without_context(self) -> Self {
+        Self {
+            window: None,
+            selection: None,
+            ..self
+        }
+    }
+
     /// For processing `entry` again: its own window, and only the entries
     /// made before it. `word_replacements` are those of its transcription
-    /// (a new one when it is transcribed again).
+    /// (a new one when it is transcribed again). Its selection isn't set
+    /// here: the callers add it ([`Self::with_selection`]).
     pub fn for_entry(entry: &HistoryEntry, word_replacements: Vec<WordReplacement>) -> Self {
         Self {
             window: entry.window_context.window(),
@@ -242,6 +295,7 @@ impl ContextQuery {
             before_id: entry.id,
             word_replacements,
             misheard: Vec::new(),
+            selection: None,
         }
     }
 }
@@ -599,25 +653,51 @@ pub struct ContextBlock {
     pub legacy: String,
     /// The entries in it.
     pub entry_ids: Vec<i64>,
+    /// DanyWhere: the selection in it, and what it is for
+    /// (`selected_text`); `None` without one.
+    pub selection: Option<crate::selected_text::SelectionUse>,
+    /// DanyWhere: that selection's text, which goes in its tags into the
+    /// message, before the transcript (`prompt_frame::tagged_selection`);
+    /// `system` and `legacy` end with its explanation.
+    pub selected_text: Option<String>,
 }
 
 /// Builds the context for a post-processing with `prompt`. `None` when the
 /// query has no window (no context asked for, or none captured) or no earlier
-/// entry matches.
+/// entry matches. DanyWhere: and no selection goes along
+/// ([`with_selection`]).
 pub fn context_for(
     app: &AppHandle,
     settings: &AppSettings,
     prompt: &str,
     query: &ContextQuery,
 ) -> Option<ContextBlock> {
-    query.window.as_ref()?;
-    let history = app.try_state::<Arc<HistoryManager>>()?;
-    context_from(&history, settings, prompt, query)
+    with_selection(
+        || {
+            query.window.as_ref()?;
+            let history = app.try_state::<Arc<HistoryManager>>()?;
+            earlier_dictations(&history, settings, prompt, query)
+        },
+        query,
+    )
 }
 
 /// [`context_for`] from `history` itself, without the app (the end of a
 /// dictation, `dictation_flow`).
 pub fn context_from(
+    history: &HistoryManager,
+    settings: &AppSettings,
+    prompt: &str,
+    query: &ContextQuery,
+) -> Option<ContextBlock> {
+    with_selection(
+        || earlier_dictations(history, settings, prompt, query),
+        query,
+    )
+}
+
+/// The block of the earlier dictations from the query's window, if any.
+fn earlier_dictations(
     history: &HistoryManager,
     settings: &AppSettings,
     prompt: &str,
@@ -654,6 +734,52 @@ pub fn context_from(
         system,
         legacy,
         entry_ids,
+        selection: None,
+        selected_text: None,
+    })
+}
+
+/// DanyWhere: the context block of `query`: the earlier dictations
+/// `earlier` gives, and after them the explanation of the query's selection
+/// (`prompt_frame::selected_text_block`), whose text goes into the message
+/// ([`ContextBlock::selected_text`]). The user's principle (2026-11-30):
+/// every context is explained and in tags of its own. A rework asks for no
+/// earlier dictations (Claude's decision, 2026-11-30, to confirm): their
+/// block asks for "the cleaned dictation from the <transcript> tags", which
+/// a rework hasn't, and B7 was measured without it.
+fn with_selection(
+    earlier: impl FnOnce() -> Option<ContextBlock>,
+    query: &ContextQuery,
+) -> Option<ContextBlock> {
+    let Some(selection) = &query.selection else {
+        return earlier();
+    };
+    let earlier = if selection.used == crate::selected_text::SelectionUse::Rework {
+        None
+    } else {
+        earlier()
+    };
+    let explanation = crate::prompt_frame::selected_text_block(selection.used);
+    let (system, legacy, entry_ids) = match earlier {
+        Some(block) => (
+            format!("{}\n\n{explanation}", block.system.trim_end()),
+            format!("{}\n\n{explanation}", block.legacy.trim_end()),
+            block.entry_ids,
+        ),
+        None => (explanation.to_string(), explanation.to_string(), Vec::new()),
+    };
+    log::info!(
+        "Post-processing with the selected text ({} characters{}) as {:?}",
+        selection.text.chars().count(),
+        if selection.truncated { ", cut" } else { "" },
+        selection.used
+    );
+    Some(ContextBlock {
+        system,
+        legacy,
+        entry_ids,
+        selection: Some(selection.used),
+        selected_text: Some(selection.text.clone()),
     })
 }
 
@@ -1180,6 +1306,7 @@ mod tests {
             before_id,
             word_replacements: Vec::new(),
             misheard: Vec::new(),
+            selection: None,
         }
     }
 
@@ -1443,6 +1570,113 @@ mod tests {
             .collect();
         assert_eq!(ids, vec![a, b]);
         assert!(entries_by_ids(&conn, &[]).expect("query").is_empty());
+    }
+
+    // DanyWhere: the selected text (`selected_text`). Its explanation goes
+    // where the context block goes, after the earlier dictations; its text
+    // into the message (`prompt_frame::tagged_selection`).
+
+    /// The block of earlier dictations a test stands in for.
+    fn earlier_block() -> ContextBlock {
+        ContextBlock {
+            system: "EARLIER-SYSTEM".to_string(),
+            legacy: "EARLIER-LEGACY".to_string(),
+            entry_ids: vec![7, 8],
+            selection: None,
+            selected_text: None,
+        }
+    }
+
+    fn selecting(
+        window: Option<CapturedWindow>,
+        used: crate::selected_text::SelectionUse,
+    ) -> ContextQuery {
+        ContextQuery {
+            selection: Some(PromptSelection {
+                text: "Hättest du Donnerstag Zeit?".to_string(),
+                used,
+                truncated: false,
+            }),
+            ..query(window, 1_000, i64::MAX)
+        }
+    }
+
+    #[test]
+    fn the_selection_block_follows_the_earlier_dictations_block() {
+        use crate::prompt_frame::SELECTED_TEXT_CONTEXT_TEXT;
+        let selected = selecting(
+            Some(window("Notes", "Notes.txt")),
+            crate::selected_text::SelectionUse::Context,
+        );
+        let block = with_selection(|| Some(earlier_block()), &selected).expect("a block");
+        assert_eq!(
+            block.system,
+            format!("EARLIER-SYSTEM\n\n{SELECTED_TEXT_CONTEXT_TEXT}")
+        );
+        assert_eq!(
+            block.legacy,
+            format!("EARLIER-LEGACY\n\n{SELECTED_TEXT_CONTEXT_TEXT}")
+        );
+        assert_eq!(block.entry_ids, vec![7, 8]);
+        assert_eq!(
+            block.selection,
+            Some(crate::selected_text::SelectionUse::Context)
+        );
+        assert_eq!(
+            block.selected_text.as_deref(),
+            Some("Hättest du Donnerstag Zeit?")
+        );
+        // Without a selection, the earlier dictations as before.
+        assert_eq!(
+            with_selection(
+                || Some(earlier_block()),
+                &query(Some(window("Notes", "Notes.txt")), 1_000, i64::MAX)
+            ),
+            Some(earlier_block())
+        );
+    }
+
+    #[test]
+    fn a_selection_goes_along_without_a_window() {
+        let selected = selecting(None, crate::selected_text::SelectionUse::Context);
+        let block = with_selection(|| None, &selected).expect("a block for the selection alone");
+        assert_eq!(
+            block.system,
+            crate::prompt_frame::SELECTED_TEXT_CONTEXT_TEXT
+        );
+        assert_eq!(
+            block.legacy,
+            crate::prompt_frame::SELECTED_TEXT_CONTEXT_TEXT
+        );
+        assert!(block.entry_ids.is_empty());
+        assert_eq!(
+            block.selected_text.as_deref(),
+            Some("Hättest du Donnerstag Zeit?")
+        );
+        // Neither: no block.
+        assert_eq!(with_selection(|| None, &query(None, 1_000, i64::MAX)), None);
+    }
+
+    /// Claude's decision (2026-11-30, to confirm): the earlier dictations'
+    /// block asks for "the cleaned dictation from the <transcript> tags",
+    /// which a rework hasn't; B7 was measured without it.
+    #[test]
+    fn a_rework_sends_no_earlier_dictations() {
+        let selected = selecting(
+            Some(window("Notes", "Notes.txt")),
+            crate::selected_text::SelectionUse::Rework,
+        );
+        let block = with_selection(
+            || panic!("a rework doesn't look for earlier dictations"),
+            &selected,
+        )
+        .expect("a block");
+        assert_eq!(block.system, crate::prompt_frame::SELECTED_TEXT_REWORK_TEXT);
+        assert!(block.entry_ids.is_empty());
+        assert_eq!(
+            block.selection,
+            Some(crate::selected_text::SelectionUse::Rework)
+        );
     }
 
     #[test]

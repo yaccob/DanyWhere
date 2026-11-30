@@ -183,7 +183,7 @@ describe("End Shortcuts under the defaults", () => {
       [true, false],
     ]);
     expect(context[0].closest("label")?.getAttribute("title")).toBe(
-      "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
     );
 
     await press(context[0]);
@@ -388,7 +388,7 @@ describe("End Shortcuts and the post-processing mode", () => {
     await renderEnds([PLAIN]);
 
     expect(visibleText()).toContain(
-      "says what is appended and whether earlier dictations go along as context",
+      "says what is appended and whether earlier dictations and the selected text go along as context",
     );
     expect(visibleText()).not.toContain("whether the text is post-processed");
   });

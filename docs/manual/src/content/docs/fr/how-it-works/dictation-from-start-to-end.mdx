@@ -27,7 +27,7 @@ Vous pouvez utiliser la combinaison de deux façons : maintenez-la pendant que 
 La façon dont vous terminez l'enregistrement décide de ce qui suit le texte. Il y en a trois :
 
 - **Relâchez** un raccourci de maintien que vous mainteniez. L'enregistrement se termine comme ce raccourci de maintien l'indique.
-- **Appuyez brièvement sur un raccourci de fin.** Chacun indique ce qui suit le texte et si les dictées précédentes sont envoyées comme contexte. Sur un Mac, par exemple, <kbd>↩</kbd> termine l'enregistrement et appuie sur Entrée après le texte, ce qui envoie un message de chat ; <kbd>⌥↩</kbd> commence à la place un nouveau paragraphe.
+- **Appuyez brièvement sur un raccourci de fin.** Chacun indique ce qui suit le texte et si les dictées précédentes et le texte sélectionné sont envoyés comme contexte. Sur un Mac, par exemple, <kbd>↩</kbd> termine l'enregistrement et appuie sur Entrée après le texte, ce qui envoie un message de chat ; <kbd>⌥↩</kbd> commence à la place un nouveau paragraphe.
 - **Appuyez à nouveau brièvement sur le raccourci de début.** Cela termine l'enregistrement si un raccourci de fin a la même combinaison. Sur un Mac, un nouvel appui bref sur <kbd>⌃ Espace</kbd> place une espace après le texte, prête pour la phrase suivante.
 
 Avant de terminer, un raccourci d'instruction vous permet de dire à un modèle de langage quoi faire du texte : sur un Mac, appuyez brièvement sur <kbd>⇥</kbd>, dites « traduis ceci en polonais » et terminez comme d'habitude. [L'instruction orale](../spoken-instruction/) montre comment.
@@ -55,6 +55,8 @@ Si vous avez pressé un raccourci d'instruction pendant l'enregistrement, ou si 
 Lequel des deux cas s'applique, c'est le réglage **Post-traitement** qui le décide, sous **Paramètres de base › Avancé** ou dans le profil : **Jamais**, **Avec raccourci d'instruction** (le réglage d'usine) ou **Toujours**, pour chaque dictée. Que le texte parte chez un fournisseur dans le cloud ou vers un modèle sur votre propre ordinateur dépend du fournisseur choisi sur la page **Post-traitement**, et la page vous indique lequel des deux. [Configurer le post-traitement](../post-processing/) montre comment quelques questions en trouvent un pour vous.
 
 Avec **Envoyer le contexte**, les dictées précédentes de la même fenêtre sont envoyées aussi, pour que le modèle sache de quoi il est question : par défaut, jusqu'à cinq de la dernière heure. L'historique marque chaque entrée envoyée ainsi.
+
+Le texte que vous aviez sélectionné au début part avec le même interrupteur, et l'overlay affiche sa longueur dès que l'enregistrement commence. [Configurer le post-traitement](../post-processing/) explique quand il est lu et où va alors le texte.
 
 Si le post-traitement échoue, par exemple parce que le fournisseur est injoignable, vous obtenez quand même vos mots. DanyWhere insère la transcription telle quelle, et une notification, **Collé sans post-traitement**, vous dit pourquoi.
 

@@ -224,6 +224,11 @@ pub trait StartSession {
     /// Asks the app in front for its window title ahead, so its answer
     /// comes in time when the recording ends (`window_capture`).
     fn prime_title_query(&self);
+    /// Starts reading the text selected in the app in front, in the
+    /// background, when the dictation's `settings` want it
+    /// (`selected_text::begin_read`); `sends`: the end it is expected to
+    /// take sends context.
+    fn read_selection(&self, settings: &AppSettings, sends: bool);
     /// Registers the cancel shortcut while the recording runs.
     fn register_cancel_shortcut(&self);
     /// Warms up a local post-processing model, if the dictation needs one.
@@ -313,6 +318,13 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     }
     let plan_elapsed = plan_started.elapsed();
 
+    // DanyWhere: the text selected in the app in front is read in the
+    // background (`selected_text`) before anything of DanyWhere shows; the
+    // plan says whether the expected end sends it along.
+    let selection_started = Instant::now();
+    ports.session.read_selection(&settings, plan.sends_context);
+    let selection_elapsed = selection_started.elapsed();
+
     // DanyWhere: from two profiles on, the overlay names the dictation's
     // profile with the glyph of choosing it by application, and shows a
     // speech bubble while the end it is expected to take sends context.
@@ -323,10 +335,11 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // Everything above runs before capture can begin, so each span here is
     // added keypress->capture latency.
     debug!(
-        "start-path pre-recording steps: model_kickoff={:?} tray={:?} settings+stream_plan={:?} overlay={:?}",
+        "start-path pre-recording steps: model_kickoff={:?} tray={:?} settings+stream_plan={:?} selection_read={:?} overlay={:?}",
         kickoff_elapsed,
         tray_elapsed,
         plan_elapsed,
+        selection_elapsed,
         overlay_started.elapsed()
     );
     debug!(
@@ -703,6 +716,7 @@ mod tests {
         StreamCancelled,
         SessionBegun,
         TitleQueryPrimed,
+        SelectionRead { sends: bool },
         CancelShortcutRegistered,
         WarmUp { post_process: bool },
         Tray(TrayIconState),
@@ -779,6 +793,9 @@ mod tests {
         }
         fn prime_title_query(&self) {
             note(&self.log, Did::TitleQueryPrimed);
+        }
+        fn read_selection(&self, _settings: &AppSettings, sends: bool) {
+            note(&self.log, Did::SelectionRead { sends });
         }
         fn register_cancel_shortcut(&self) {
             note(&self.log, Did::CancelShortcutRegistered);
@@ -908,6 +925,7 @@ mod tests {
                 Did::LoadAsked,
                 Did::SessionBegun,
                 Did::Tray(TrayIconState::Recording),
+                Did::SelectionRead { sends: false },
                 Did::PillProfile,
                 Did::ContextBubble(false),
                 Did::Overlay(StartOverlay::Recording),
@@ -938,7 +956,7 @@ mod tests {
         assert!(!bench.rm.is_recording());
 
         let log = bench.log();
-        let (start, taken_back) = log.split_at(7);
+        let (start, taken_back) = log.split_at(8);
         assert_eq!(start.last(), Some(&Did::Overlay(StartOverlay::Recording)));
         assert!(
             matches!(
@@ -1003,13 +1021,14 @@ mod tests {
         let outcome = bench.start(HOLD_NO_SPACE);
         assert!(matches!(outcome, StartOutcome::Recording(_)));
         assert_eq!(
-            bench.log()[..9],
+            bench.log()[..10],
             [
                 Did::ProfileBegun,
                 Did::LoadAsked,
                 Did::SessionBegun,
                 Did::Tray(TrayIconState::Recording),
                 Did::StreamStarted,
+                Did::SelectionRead { sends: false },
                 Did::PillProfile,
                 Did::ContextBubble(false),
                 Did::Overlay(StartOverlay::Streaming),
@@ -1019,6 +1038,75 @@ mod tests {
         // A profile that always post-processes: its model warms up.
         assert!(bench.log().contains(&Did::WarmUp { post_process: true }));
         fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE);
+    }
+
+    // DanyWhere: the selected text as context (sidecar note
+    // `2026-11-29_2350_markierung-als-kontext-umsetzung`): its read starts
+    // once the plan says whether the expected end sends context, before
+    // anything shows, and never without a model.
+
+    #[test]
+    fn a_recording_reads_the_selection_after_its_plan_and_before_the_overlay() {
+        for (sends, mode) in [
+            (false, crate::settings::PostProcessMode::WithInstructionKey),
+            (true, crate::settings::PostProcessMode::Always),
+        ] {
+            let mut bench = Bench::new(fake_microphone::mic());
+            bench.app.streams = true;
+            bench.app.settings.post_process_mode = mode;
+            for end in bench
+                .app
+                .settings
+                .end_keys
+                .iter_mut()
+                .chain(bench.app.settings.hold_keys.iter_mut())
+            {
+                end.send_context = true;
+            }
+            let outcome = bench.start(START);
+            assert!(matches!(outcome, StartOutcome::Recording(_)));
+            let log = bench.log();
+            let at = |wanted: &Did| log.iter().position(|did| did == wanted);
+            let read = at(&Did::SelectionRead { sends });
+            assert!(read.is_some(), "{mode:?}: read once: {log:?}");
+            assert_eq!(
+                log.iter()
+                    .filter(|did| matches!(did, Did::SelectionRead { .. }))
+                    .count(),
+                1,
+                "{mode:?}: {log:?}"
+            );
+            // After the plan (its worker started), before the pills and the
+            // overlay.
+            assert!(at(&Did::StreamStarted).is_some(), "{mode:?}: {log:?}");
+            assert!(read > at(&Did::StreamStarted), "{mode:?}: {log:?}");
+            assert!(read < at(&Did::PillProfile), "{mode:?}: {log:?}");
+            assert!(
+                read < at(&Did::Overlay(StartOverlay::Recording)),
+                "{mode:?}: {log:?}"
+            );
+            fake_microphone::stop(&bench.rm, &bench.mic, START);
+        }
+    }
+
+    #[test]
+    fn a_start_without_a_model_reads_no_selection() {
+        let mut bench = Bench::new(fake_microphone::mic());
+        bench.app.settings.selected_model = String::new();
+        bench.app.loaded = None;
+        assert!(matches!(bench.start(START), StartOutcome::NoModel));
+        // A model whose files are gone.
+        let mut gone = Bench::new(fake_microphone::mic());
+        gone.app.loaded = None;
+        gone.app.files = Err("gone".to_string());
+        assert!(matches!(gone.start(START), StartOutcome::NoModel));
+        for log in [bench.log(), gone.log()] {
+            assert!(
+                !log.iter()
+                    .any(|did| matches!(did, Did::SelectionRead { .. })),
+                "{log:?}"
+            );
+        }
     }
 
     // DanyWhere's input method (user's decision, 2026-11-23): a recording
@@ -1052,6 +1140,7 @@ mod tests {
                     Did::LoadAsked,
                     Did::SessionBegun,
                     Did::Tray(TrayIconState::Recording),
+                    Did::SelectionRead { sends: false },
                     Did::PillProfile,
                     Did::ContextBubble(false),
                     Did::Overlay(StartOverlay::Recording),
