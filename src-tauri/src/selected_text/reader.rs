@@ -19,8 +19,9 @@
 //!    recording is expected to take sends the selection, else when an
 //!    instruction shortcut cuts the recording (decision 2 of the plan).
 
-// Linux reads only the primary selection (`PrimaryMemory`) and Windows
-// nothing yet: there, most of this serves the tests alone.
+// Only macOS reads selections for now (`super::wanted`); Linux's primary
+// selection (`PrimaryMemory`) is switched off, Windows reads nothing yet:
+// there, most of this serves the tests alone.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 use std::sync::Mutex;
@@ -339,13 +340,11 @@ fn text_hash(text: &str) -> u64 {
     hasher.finish()
 }
 
-/// Whether this system reads selections (macOS, Linux).
-const READS_HERE: bool = cfg!(any(target_os = "macos", target_os = "linux"));
-
-/// Whether a recording with `settings` reads the selection on this system:
-/// begins its read in `slot` for `session` if so.
+/// Whether a recording with `settings` reads the selection on this system
+/// (`super::wanted`: macOS only for now): begins its read in `slot` for
+/// `session` if so.
 pub(crate) fn begins(slot: &SelectionSlot, settings: &AppSettings, session: u64) -> bool {
-    if !READS_HERE || !super::wanted(settings) {
+    if !super::wanted(settings) {
         return false;
     }
     slot.begin(session);

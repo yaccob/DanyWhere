@@ -270,7 +270,19 @@ pub struct Placement {
 /// some end, hold or instruction shortcut sends context, some dictation can
 /// post-process (`app_profiles::post_processing_reachable`), and DanyWhere
 /// may read other applications (`AccessibilityState::can_read_windows`).
+/// For now only on macOS: Linux's primary selection would go out without
+/// the checks for excluded applications and password fields macOS has (it
+/// tells no application in front), so it is switched off there for 0.7.0
+/// and its code stays (review of 2026-11-30); Windows reads nothing yet.
 pub fn wanted(settings: &AppSettings) -> bool {
+    wanted_on(std::env::consts::OS, settings)
+}
+
+/// [`wanted`] on the system `os` (`std::env::consts::OS`).
+fn wanted_on(os: &str, settings: &AppSettings) -> bool {
+    if os != "macos" {
+        return false;
+    }
     let some_end_sends_context = settings
         .end_keys
         .iter()
@@ -809,11 +821,16 @@ mod tests {
         settings
     }
 
+    /// On a Mac.
+    fn on_mac(settings: &AppSettings) -> bool {
+        wanted_on("macos", settings)
+    }
+
     #[test]
     fn the_selection_is_read_only_with_accessibility_post_processing_and_an_end_that_sends_context()
     {
         with_system_trusted(true, || {
-            assert!(!wanted(&without_context()), "no end sends context");
+            assert!(!on_mac(&without_context()), "no end sends context");
             // Any of the three lists' entries.
             let lists: [fn(&mut AppSettings) -> &mut Vec<EndKey>; 3] = [
                 |settings| &mut settings.end_keys,
@@ -823,24 +840,42 @@ mod tests {
             for (index, list) in lists.into_iter().enumerate() {
                 let mut settings = without_context();
                 list(&mut settings).push(end("talking", true));
-                assert!(wanted(&settings), "list {index}");
+                assert!(on_mac(&settings), "list {index}");
             }
             let mut sending = without_context();
             sending.instruction_keys = vec![end("instruction", true)];
             // Without post-processing.
             let mut never = sending.clone();
             never.post_process_mode = PostProcessMode::Never;
-            assert!(!wanted(&never), "never post-processes");
+            assert!(!on_mac(&never), "never post-processes");
             // Without Accessibility, as the user chose it.
             let mut skipped = sending.clone();
             skipped.accessibility_skipped = true;
-            assert!(!wanted(&skipped), "continued without Accessibility");
+            assert!(!on_mac(&skipped), "continued without Accessibility");
         });
         // macOS doesn't grant it.
         with_system_trusted(false, || {
             let mut sending = without_context();
             sending.instruction_keys = vec![end("instruction", true)];
-            assert!(!wanted(&sending), "not trusted");
+            assert!(!on_mac(&sending), "not trusted");
+        });
+    }
+
+    #[test]
+    fn the_selection_is_read_on_macos_only_for_now() {
+        // The review of 2026-11-30: Linux's primary selection would go out
+        // without the checks for excluded apps and password fields that
+        // macOS has; switched off for this release (decision 7 of the
+        // night), its code stays.
+        with_system_trusted(true, || {
+            let mut sending = without_context();
+            sending.instruction_keys = vec![end("instruction", true)];
+            assert!(on_mac(&sending));
+            for os in ["linux", "windows", "freebsd"] {
+                assert!(!wanted_on(os, &sending), "{os}");
+            }
+            // This system: as its name says.
+            assert_eq!(wanted(&sending), cfg!(target_os = "macos"));
         });
     }
 }
