@@ -186,6 +186,74 @@
         "file": "src-tauri/Cargo.lock",
         "contains": "name = \"webview2-com-sys\"\nversion = \"0.38.2\""
       }
+    },
+    {
+      "name": "Vulkan headers (Vulkan-Headers, Vulkan-Hpp; in ggml-vulkan)",
+      "version": "1.4.309 (Windows x64), 1.3.290 (Linux x64), 1.4.335 (Linux arm64), from the CI's Vulkan SDKs",
+      "license": "Apache-2.0 (vulkan.hpp: Apache-2.0 OR MIT)",
+      "where": "Windows x64 and Linux: compiled into ggml-vulkan (ggml-vulkan.dll, libggml-vulkan.so), the speech recognition's GPU backend, which includes vulkan_core.h and vulkan.hpp",
+      "source": "https://github.com/KhronosGroup/Vulkan-Headers",
+      "files": [
+        "vulkan/headers-copyright",
+        "vulkan/Vulkan-Headers-LICENSE",
+        "vulkan/Apache-2.0"
+      ],
+      "pinnedBy": [
+        {
+          "file": ".github/workflows/build.yml",
+          "contains": "version: 1.4.309.0"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "contains": "lunarg-vulkan-1.3.290-noble.list"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "contains": "lunarg-vulkan-1.3.290-jammy.list"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "contains": "vulkan_version: 1.4.335.0"
+        }
+      ]
+    },
+    {
+      "name": "SPIR-V headers (SPIRV-Headers; in ggml-vulkan)",
+      "version": "1.4.309 (Windows x64), 1.3.290 (Linux x64), 1.4.335 (Linux arm64), from the CI's Vulkan SDKs",
+      "license": "MIT-Khronos-old",
+      "where": "Windows x64 and Linux: ggml-vulkan includes spirv.hpp",
+      "source": "https://github.com/KhronosGroup/SPIRV-Headers",
+      "files": ["vulkan/SPIRV-Headers-LICENSE"],
+      "pinnedBy": [
+        {
+          "file": ".github/workflows/build.yml",
+          "contains": "version: 1.4.309.0"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "contains": "lunarg-vulkan-1.3.290-noble.list"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "contains": "lunarg-vulkan-1.3.290-jammy.list"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "contains": "vulkan_version: 1.4.335.0"
+        }
+      ]
+    },
+    {
+      "name": "Microsoft Visual C++ Runtime",
+      "version": "14.52 (14.52.37029.0 in DanyWhere 0.6.1; the CI's Visual Studio 2026)",
+      "license": "Microsoft Software License Terms for Visual Studio, Distributable Code; not open source",
+      "where": "Windows: msvcp140*.dll, vcruntime140*.dll and (x64) vcomp140.dll next to the program",
+      "source": "Microsoft, no source code; https://learn.microsoft.com/visualstudio/releases/2026/redistribution",
+      "files": ["msvc/NOTICE"],
+      "pinnedBy": {
+        "file": "src-tauri/build.rs",
+        "contains": "lower.starts_with(\"vcruntime140\")"
+      }
     }
   ]
 }

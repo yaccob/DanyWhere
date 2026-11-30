@@ -24,9 +24,16 @@
  *   plus `appAlso` and `manualAlso` from licenses/config.json. `--check` runs
  *   the Vite build again and compares the manual's list with its lockfile.
  * - native parts (`native` in licenses/config.json; llama-server, the VAD
- *   model, the CJK font, the WebView2 loader), with texts in licenses/native/.
- *   `--check` checks each one's `pinnedBy`, so that a new llama.cpp or model
- *   fails until its entry is updated.
+ *   model, the CJK font, the WebView2 loader, the MSVC runtime, the Vulkan
+ *   headers), with texts in licenses/native/. `--check` checks each one's
+ *   `pinnedBy`, so that a new llama.cpp or model fails until its entry is
+ *   updated.
+ * - the Linux AppImage's system libraries (licenses/appimage-libraries.json:
+ *   each Ubuntu package with the files of it that linuxdeploy bundles, plus
+ *   the AppImage runtime and linuxdeploy's own files), with the packages'
+ *   copyright files and the texts they cite in licenses/appimage/. That file
+ *   comes from a release's AppImages (see its `$comment`); `--check` checks
+ *   its `pinnedBy` and that the notices hold all of it.
  */
 import { createHash } from "node:crypto";
 import {
@@ -48,6 +55,8 @@ const CONFIG = join(ROOT, "licenses/config.json");
 const ABOUT_CONFIG = join(ROOT, "licenses/about.toml");
 const MANIFEST = join(ROOT, "licenses/components.json");
 const NATIVE_TEXTS = join(ROOT, "licenses/native");
+const APPIMAGE = join(ROOT, "licenses/appimage-libraries.json");
+const APPIMAGE_TEXTS = join(ROOT, "licenses/appimage");
 const SHIPPED = join(SRC_TAURI, "resources/licenses");
 const SHIPPED_LICENSE = join(SHIPPED, "LICENSE");
 const NOTICES = join(SHIPPED, "THIRD-PARTY-NOTICES.txt");
@@ -66,13 +75,55 @@ interface Manifest {
   app: Component[];
   manual: Component[];
   native: Component[];
+  appimage: Component[];
+}
+
+interface Pin {
+  file: string;
+  contains?: string;
+  sha256?: string;
 }
 
 interface NativeEntry extends Component {
   where: string;
   source: string;
   files: string[];
-  pinnedBy: { file: string; contains?: string; sha256?: string };
+  /** One pin or several (the Vulkan headers come from three SDKs). */
+  pinnedBy: Pin | Pin[];
+}
+
+/** An Ubuntu package the AppImage carries files of. */
+interface AppImagePackage {
+  package: string;
+  version: string;
+  source: string;
+  sourceVersion: string;
+  architectures: string[];
+  /** Every license its copyright file names, "Files: *" first, joined. */
+  license: string;
+  licenses: string[];
+  /** Relative to licenses/appimage/. */
+  copyright: string | null;
+  commonLicenses: string[];
+  files: Record<string, string[]>;
+}
+
+/** Something else in the AppImage: its runtime, linuxdeploy's AppRun. */
+interface AppImageComponent extends Component {
+  where: string;
+  source: string;
+  /** Relative to licenses/appimage/. */
+  files: string[];
+}
+
+interface AppImageData {
+  release: string;
+  appimages: Record<string, string>;
+  distribution: string;
+  pinnedBy: Pin[];
+  packages: AppImagePackage[];
+  components: AppImageComponent[];
+  unassigned: { file: string; architectures: string[]; reason: string }[];
 }
 
 interface Config {
@@ -511,28 +562,192 @@ function nativeEntries(cfg: Config): Entry[] {
 /** Problems of a native entry's pin: its source changed, so its version or
  * texts may be outdated. */
 function pinProblems(n: NativeEntry): string[] {
-  const path = join(ROOT, n.pinnedBy.file);
-  if (!existsSync(path)) return [`${n.name}: ${n.pinnedBy.file} is missing`];
-  const problems: string[] = [];
-  if (
-    n.pinnedBy.contains !== undefined &&
-    !readFileSync(path, "utf8").includes(n.pinnedBy.contains)
-  ) {
-    problems.push(
-      `${n.name}: ${n.pinnedBy.file} no longer contains ${JSON.stringify(n.pinnedBy.contains)}; update the entry in licenses/config.json and its texts`,
+  const problems = [n.pinnedBy]
+    .flat()
+    .flatMap((pin) =>
+      pinBroken(
+        pin,
+        n.name,
+        "update the entry in licenses/config.json and its texts",
+      ),
     );
-  }
-  if (
-    n.pinnedBy.sha256 !== undefined &&
-    sha256(readFileSync(path)) !== n.pinnedBy.sha256
-  ) {
-    problems.push(
-      `${n.name}: ${n.pinnedBy.file} changed; update the entry in licenses/config.json and its texts`,
-    );
-  }
   for (const file of n.files) {
     if (!existsSync(join(NATIVE_TEXTS, file))) {
       problems.push(`${n.name}: licenses/native/${file} is missing`);
+    }
+  }
+  return problems;
+}
+
+/** What is wrong with a pin: its file is gone or changed. */
+function pinBroken(pin: Pin, what: string, fix: string): string[] {
+  const path = join(ROOT, pin.file);
+  if (!existsSync(path)) return [`${what}: ${pin.file} is missing`];
+  const problems: string[] = [];
+  if (
+    pin.contains !== undefined &&
+    !readFileSync(path, "utf8").includes(pin.contains)
+  ) {
+    problems.push(
+      `${what}: ${pin.file} no longer contains ${JSON.stringify(pin.contains)}; ${fix}`,
+    );
+  }
+  if (pin.sha256 !== undefined && sha256(readFileSync(path)) !== pin.sha256) {
+    problems.push(`${what}: ${pin.file} changed; ${fix}`);
+  }
+  return problems;
+}
+
+// ------------------------------------------------------------ Linux AppImage
+
+const appImageData = (): AppImageData => readJson<AppImageData>(APPIMAGE);
+
+/** Text files the AppImage's data file names, relative to licenses/appimage/. */
+function appImageTexts(data: AppImageData): string[] {
+  const files = new Set<string>();
+  for (const p of data.packages) {
+    if (p.copyright) files.add(p.copyright);
+    for (const name of p.commonLicenses) files.add(`common-licenses/${name}`);
+  }
+  for (const c of data.components) for (const f of c.files) files.add(f);
+  return [...files].sort();
+}
+
+const appImageText = (file: string): string =>
+  readFileSync(join(APPIMAGE_TEXTS, file), "utf8");
+
+/** `lead` and comma-separated items in lines of at most `width` characters;
+ * the first item stays next to `lead`, and no item is ever split. */
+function wrapList(lead: string, items: string[], width = 76): string[] {
+  const lines: string[] = [];
+  let line = lead;
+  let onLine = 0;
+  items.forEach((item, i) => {
+    const piece = item + (i < items.length - 1 ? "," : "");
+    if (onLine > 0 && line.length + 1 + piece.length > width) {
+      lines.push(line);
+      line = `  ${piece}`;
+      onLine = 1;
+    } else {
+      line = line.length > 0 ? `${line} ${piece}` : piece;
+      onLine += 1;
+    }
+  });
+  if (line.trim()) lines.push(line);
+  return lines;
+}
+
+/** "amd64, arm64: a, b" when both hold the same files, else one list each. */
+function appImageFileLines(files: Record<string, string[]>): string[] {
+  const archs = Object.keys(files).sort();
+  const same =
+    archs.length > 1 &&
+    archs.every(
+      (a) => JSON.stringify(files[a]) === JSON.stringify(files[archs[0]]),
+    );
+  if (same) return wrapList(`Files (${archs.join(", ")}):`, files[archs[0]]);
+  return archs.flatMap((a) => wrapList(`Files (${a}):`, files[a]));
+}
+
+function appImageEntries(data: AppImageData): Entry[] {
+  const packages = data.packages.map((p): Entry => {
+    const source =
+      p.sourceVersion === p.version
+        ? `Source package ${p.source}.`
+        : `Source package ${p.source} ${p.sourceVersion}.`;
+    const lines = [
+      `${p.architectures.join(", ")}. ${source}`,
+      ...appImageFileLines(p.files),
+    ];
+    const texts: string[] = [];
+    if (p.copyright) {
+      texts.push(
+        `Ubuntu's copyright file of ${p.package} ${p.version} (usr/share/doc/${p.package}/copyright)\n\n${appImageText(p.copyright)}`,
+      );
+    }
+    for (const name of p.commonLicenses) {
+      texts.push(
+        `${name} (as /usr/share/common-licenses/${name} on Ubuntu)\n\n${appImageText(`common-licenses/${name}`)}`,
+      );
+    }
+    return {
+      name: p.package,
+      version: p.version,
+      license: p.license,
+      detail: lines.join("\n"),
+      texts,
+      further: [],
+    };
+  });
+  const components = data.components.map(
+    (c): Entry => ({
+      name: c.name,
+      version: c.version,
+      license: c.license,
+      detail: `${c.where}. Source: ${c.source}`,
+      texts: c.files.map((file) => `${c.license}\n\n${appImageText(file)}`),
+      further: [],
+    }),
+  );
+  return [...packages, ...components];
+}
+
+/** What the notices say about the AppImage's libraries before listing them,
+ * with where their source code is. */
+function appImageIntro(data: AppImageData): string[] {
+  const archs = Object.keys(data.appimages).sort().join(" and ");
+  return [
+    `Only the Linux AppImage (${archs}) carries these. linuxdeploy copied them`,
+    `from the build machine, ${data.distribution}, into the AppImage, with`,
+    "what they need to run; the macOS, Windows, deb and rpm packages use the",
+    "system's own libraries instead. This list was made from the AppImages of",
+    `DanyWhere ${data.release}; a later AppImage may hold newer Ubuntu updates of the`,
+    "same packages until the list is made again.",
+    "",
+    "Each entry names an Ubuntu package with its version, its files in the",
+    "AppImage and the licenses its copyright file names, the one for all files",
+    '("Files: *") first. Which part of the package each license covers, the',
+    "copyright file says: each one is among the license texts below, with the",
+    "texts it cites from /usr/share/common-licenses, and the AppImage also holds",
+    "it at usr/share/doc/<package>/copyright.",
+    "",
+    "Source code: these libraries are Ubuntu's builds, unchanged except that",
+    "linuxdeploy set their run path and may have removed debugging symbols.",
+    "Their complete source code, as Ubuntu built them, is the source package",
+    "named with each one, at the version named there. Its files (.dsc,",
+    ".orig.tar.* and .debian.tar.*) are listed at",
+    "  https://launchpad.net/ubuntu/+source/<source package>/<version>",
+    "and on Ubuntu,",
+    "  apt-get source <source package>=<version>",
+    "fetches them.",
+    "",
+    "Using a changed library: extract the AppImage",
+    "  ./DanyWhere_<version>_<architecture>.AppImage --appimage-extract",
+    "replace the library in squashfs-root/usr/lib/ with an interface-compatible",
+    "build of your own, and start squashfs-root/AppRun.",
+    "",
+  ];
+}
+
+/** Problems of the AppImage's data file: broken pins, missing texts, and
+ * (given the notices) texts and packages the notices lack. */
+function appImageProblems(data: AppImageData, notices?: string): string[] {
+  const problems = data.pinnedBy.flatMap((pin) =>
+    pinBroken(
+      pin,
+      "licenses/appimage-libraries.json",
+      "assign the libraries of a new AppImage again",
+    ),
+  );
+  for (const file of appImageTexts(data)) {
+    const path = join(APPIMAGE_TEXTS, file);
+    if (!existsSync(path)) {
+      problems.push(`licenses/appimage/${file} is missing`);
+    } else if (
+      notices !== undefined &&
+      !notices.includes(normalize(readFileSync(path, "utf8")))
+    ) {
+      problems.push(`licenses/appimage/${file} isn't in the notices`);
     }
   }
   return problems;
@@ -543,10 +758,13 @@ function pinProblems(n: NativeEntry): string[] {
 const RULE = "-".repeat(80);
 const DOUBLE = "=".repeat(80);
 
-function render(
-  license: string,
-  sections: { title: string; entries: Entry[] }[],
-): string {
+interface Section {
+  title: string;
+  intro?: string[];
+  entries: Entry[];
+}
+
+function render(license: string, sections: Section[]): string {
   // Each distinct license text once, numbered in order of first use.
   const texts = new Map<string, Text>();
   const refs = new Map<Entry, string[]>();
@@ -587,7 +805,8 @@ function render(
     "",
     "Where a component offers a choice of licenses, the texts below are those of",
     "the license DanyWhere uses it under, or all license files the component",
-    "ships.",
+    "ships. The Linux AppImage also carries system libraries of Ubuntu; their",
+    "section says where their source code is.",
     "",
     "Source code: DanyWhere's is at https://github.com/yaccob/DanyWhere, and its",
     "Cargo.lock and bun.lock name every component's exact source. The Rust crates",
@@ -606,11 +825,16 @@ function render(
 
   sections.forEach((section, i) => {
     out.push(DOUBLE, `${i + 1}. ${section.title.toUpperCase()}`, DOUBLE, "");
+    if (section.intro) out.push(...section.intro);
     for (const entry of section.entries) {
+      const ids = refs.get(entry)!;
       out.push(
-        `${entry.name} ${entry.version}  (${entry.license})  [${refs.get(entry)!.join(", ")}]`,
+        `${entry.name} ${entry.version}  (${entry.license})` +
+          (ids.length > 0 ? `  [${ids.join(", ")}]` : ""),
       );
-      if (entry.detail) out.push(`    ${entry.detail}`);
+      for (const line of entry.detail?.split("\n") ?? []) {
+        out.push(`    ${line}`);
+      }
     }
     out.push("");
   });
@@ -684,12 +908,22 @@ async function write(): Promise<void> {
   const native = nativeEntries(cfg);
   const pins = cfg.native.flatMap(pinProblems);
   if (pins.length > 0) throw new Error(pins.join("\n"));
+  console.log("[licenses] the Linux AppImage's system libraries");
+  const appData = appImageData();
+  const appProblems = appImageProblems(appData);
+  if (appProblems.length > 0) throw new Error(appProblems.join("\n"));
+  const appimage = appImageEntries(appData);
 
   const notices = render(license, [
     { title: "Rust crates linked into the program", entries: crates },
     { title: "JavaScript packages in the interface", entries: app },
     { title: "JavaScript packages in the bundled manual", entries: manual },
     { title: "Other components", entries: native },
+    {
+      title: "Linux AppImage: bundled system libraries",
+      intro: appImageIntro(appData),
+      entries: appimage,
+    },
   ]);
   mkdirSync(SHIPPED, { recursive: true });
   writeFileSync(SHIPPED_LICENSE, license);
@@ -702,11 +936,12 @@ async function write(): Promise<void> {
     app: app.map(component),
     manual: manual.map(component),
     native: native.map(component),
+    appimage: appimage.map(component),
   };
   writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
   prettier([MANIFEST]);
   console.log(
-    `[licenses] ${crates.length} crates, ${app.length} + ${manual.length} npm packages, ${native.length} native parts; ${(notices.length / 1024).toFixed(0)} KiB in ${relative(ROOT, NOTICES)}`,
+    `[licenses] ${crates.length} crates, ${app.length} + ${manual.length} npm packages, ${native.length} native parts, ${appimage.length} AppImage packages and parts; ${(notices.length / 1024).toFixed(0)} KiB in ${relative(ROOT, NOTICES)}`,
   );
 }
 
@@ -815,6 +1050,24 @@ async function check(): Promise<string[]> {
     ),
   );
   for (const n of cfg.native) problems.push(...pinProblems(n));
+
+  const appData = appImageData();
+  problems.push(
+    ...compare("packages and parts of the AppImage", manifest.appimage ?? [], [
+      ...appData.packages.map((p) => ({
+        name: p.package,
+        version: p.version,
+        license: p.license,
+      })),
+      ...appData.components,
+    ]),
+  );
+  problems.push(
+    ...appImageProblems(
+      appData,
+      existsSync(NOTICES) ? normalize(readFileSync(NOTICES, "utf8")) : "",
+    ),
+  );
   return problems;
 }
 

@@ -1,0 +1,5202 @@
+{
+  "$comment": "Input of scripts/licenses.ts: the files that linuxdeploy bundles into the Linux AppImage, with the Ubuntu package each comes from (matched by ELF build id or SHA-256 against every version in the archive), plus the AppImage runtime and linuxdeploy's own files. Texts in licenses/appimage/. Written from a release's AppImages by the DanyWhere sidecar's qa/skripte/2026-11-29_2335_appimage-bibliotheken_zuordnen.sh and _eintragen.py; make it again when pinnedBy no longer holds or for a release whose libraries changed. Files of DanyWhere's own (usr/bin/danywhere, libtranscribe, libggml*) are covered by the Rust crates' section.",
+  "release": "0.6.1",
+  "appimages": {
+    "arm64": "DanyWhere_0.6.1_aarch64.AppImage",
+    "amd64": "DanyWhere_0.6.1_amd64.AppImage"
+  },
+  "distribution": "Ubuntu 24.04 LTS (noble)",
+  "pinnedBy": [
+    {
+      "file": ".github/workflows/release.yml",
+      "contains": "platform: \"ubuntu-24.04\" # Build AppImage and RPM on 24.04"
+    },
+    {
+      "file": ".github/workflows/release.yml",
+      "contains": "platform: \"ubuntu-24.04-arm\""
+    },
+    {
+      "file": "src-tauri/tauri.conf.json",
+      "contains": "\"bundleMediaFramework\": true"
+    },
+    {
+      "file": ".github/workflows/build.yml",
+      "contains": "libwebkit2gtk-4.1-0=2.44.0-2"
+    },
+    {
+      "file": ".github/workflows/build.yml",
+      "contains": "'libvulkan.so*;libwayland-client.so*'"
+    }
+  ],
+  "packages": [
+    {
+      "package": "gir1.2-atk-1.0",
+      "version": "2.52.0-1build1",
+      "source": "at-spi2-core",
+      "sourceVersion": "2.52.0-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain",
+      "licenses": [
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "AFL-2.1 or GPL-2+",
+        "GPL-2",
+        "public-domain"
+      ],
+      "copyright": "copyright/gir1.2-atk-1.0_2.52.0-1build1",
+      "commonLicenses": ["GPL-2", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/Atk-1.0.typelib"],
+        "arm64": ["usr/lib/girepository-1.0/Atk-1.0.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-atspi-2.0",
+      "version": "2.52.0-1build1",
+      "source": "at-spi2-core",
+      "sourceVersion": "2.52.0-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain",
+      "licenses": [
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "AFL-2.1 or GPL-2+",
+        "GPL-2",
+        "public-domain"
+      ],
+      "copyright": "copyright/gir1.2-atspi-2.0_2.52.0-1build1",
+      "commonLicenses": ["GPL-2", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/Atspi-2.0.typelib"],
+        "arm64": ["usr/lib/girepository-1.0/Atspi-2.0.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-dbusmenu-glib-0.4",
+      "version": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "source": "libdbusmenu",
+      "sourceVersion": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-3, LGPL-2.1 or LGPL-3",
+      "licenses": ["GPL-3", "LGPL-2.1 or LGPL-3"],
+      "copyright": "copyright/gir1.2-dbusmenu-glib-0.4_18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "commonLicenses": ["GPL-3", "LGPL-2.1", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/Dbusmenu-0.4.typelib"],
+        "arm64": ["usr/lib/girepository-1.0/Dbusmenu-0.4.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-freedesktop",
+      "version": "1.80.1-1",
+      "source": "gobject-introspection",
+      "sourceVersion": "1.80.1-1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+, LGPL-2+, LGPL-2 or MPL-1.1, LGPL-2.1+, BSD-2-clause, FSFAP and FSFULLR, Expat and GPL-2+, LGPL-2+ and LGPL-2.1+ and FSFULLR and CC0-1.0, AFL-2.0 or LGPL-2.1+, Unicode-DFS-2016, Expat, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, GPL with Autoconf exception",
+      "licenses": [
+        "GPL-2+",
+        "LGPL-2+",
+        "LGPL-2 or MPL-1.1",
+        "LGPL-2.1+",
+        "BSD-2-clause",
+        "FSFAP and FSFULLR",
+        "Expat and GPL-2+",
+        "LGPL-2+ and LGPL-2.1+ and FSFULLR and CC0-1.0",
+        "AFL-2.0 or LGPL-2.1+",
+        "Unicode-DFS-2016",
+        "Expat",
+        "LGPL-3+",
+        "Apache-2.0 with LLVM exception",
+        "LGPL-2.1+ and Kuchling-PD and Plumb-PD",
+        "bzip2-1.0.6",
+        "CC-BY-SA-3.0",
+        "GPL with Autoconf exception"
+      ],
+      "copyright": "copyright/gir1.2-freedesktop_1.80.1-1",
+      "commonLicenses": [
+        "Apache-2.0",
+        "CC0-1.0",
+        "GPL-2",
+        "LGPL-2",
+        "LGPL-2.1",
+        "LGPL-3",
+        "MPL-1.1"
+      ],
+      "files": {
+        "amd64": [
+          "usr/lib/girepository-1.0/DBus-1.0.typelib",
+          "usr/lib/girepository-1.0/DBusGLib-1.0.typelib",
+          "usr/lib/girepository-1.0/GL-1.0.typelib",
+          "usr/lib/girepository-1.0/Vulkan-1.0.typelib",
+          "usr/lib/girepository-1.0/cairo-1.0.typelib",
+          "usr/lib/girepository-1.0/fontconfig-2.0.typelib",
+          "usr/lib/girepository-1.0/freetype2-2.0.typelib",
+          "usr/lib/girepository-1.0/libxml2-2.0.typelib",
+          "usr/lib/girepository-1.0/xfixes-4.0.typelib",
+          "usr/lib/girepository-1.0/xft-2.0.typelib",
+          "usr/lib/girepository-1.0/xlib-2.0.typelib",
+          "usr/lib/girepository-1.0/xrandr-1.3.typelib"
+        ],
+        "arm64": [
+          "usr/lib/girepository-1.0/DBus-1.0.typelib",
+          "usr/lib/girepository-1.0/DBusGLib-1.0.typelib",
+          "usr/lib/girepository-1.0/GL-1.0.typelib",
+          "usr/lib/girepository-1.0/Vulkan-1.0.typelib",
+          "usr/lib/girepository-1.0/cairo-1.0.typelib",
+          "usr/lib/girepository-1.0/fontconfig-2.0.typelib",
+          "usr/lib/girepository-1.0/freetype2-2.0.typelib",
+          "usr/lib/girepository-1.0/libxml2-2.0.typelib",
+          "usr/lib/girepository-1.0/xfixes-4.0.typelib",
+          "usr/lib/girepository-1.0/xft-2.0.typelib",
+          "usr/lib/girepository-1.0/xlib-2.0.typelib",
+          "usr/lib/girepository-1.0/xrandr-1.3.typelib"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-gdkpixbuf-2.0",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "source": "gdk-pixbuf",
+      "sourceVersion": "2.42.10+dfsg-3ubuntu3.3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+ and CC0-1.0, GPL-2+",
+      "licenses": ["LGPL-2+ and LGPL-2.1+ and CC0-1.0", "GPL-2+"],
+      "copyright": "copyright/gir1.2-gdkpixbuf-2.0_2.42.10+dfsg-3ubuntu3.3",
+      "commonLicenses": ["CC0-1.0", "GPL-2", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/girepository-1.0/GdkPixbuf-2.0.typelib",
+          "usr/lib/girepository-1.0/GdkPixdata-2.0.typelib"
+        ],
+        "arm64": [
+          "usr/lib/girepository-1.0/GdkPixbuf-2.0.typelib",
+          "usr/lib/girepository-1.0/GdkPixdata-2.0.typelib"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-girepository-2.0",
+      "version": "1.80.1-1",
+      "source": "gobject-introspection",
+      "sourceVersion": "1.80.1-1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+, LGPL-2+, LGPL-2 or MPL-1.1, LGPL-2.1+, BSD-2-clause, FSFAP and FSFULLR, Expat and GPL-2+, LGPL-2+ and LGPL-2.1+ and FSFULLR and CC0-1.0, AFL-2.0 or LGPL-2.1+, Unicode-DFS-2016, Expat, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, GPL with Autoconf exception",
+      "licenses": [
+        "GPL-2+",
+        "LGPL-2+",
+        "LGPL-2 or MPL-1.1",
+        "LGPL-2.1+",
+        "BSD-2-clause",
+        "FSFAP and FSFULLR",
+        "Expat and GPL-2+",
+        "LGPL-2+ and LGPL-2.1+ and FSFULLR and CC0-1.0",
+        "AFL-2.0 or LGPL-2.1+",
+        "Unicode-DFS-2016",
+        "Expat",
+        "LGPL-3+",
+        "Apache-2.0 with LLVM exception",
+        "LGPL-2.1+ and Kuchling-PD and Plumb-PD",
+        "bzip2-1.0.6",
+        "CC-BY-SA-3.0",
+        "GPL with Autoconf exception"
+      ],
+      "copyright": "copyright/gir1.2-girepository-2.0_1.80.1-1",
+      "commonLicenses": [
+        "Apache-2.0",
+        "CC0-1.0",
+        "GPL-2",
+        "LGPL-2",
+        "LGPL-2.1",
+        "LGPL-3",
+        "MPL-1.1"
+      ],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/GIRepository-2.0.typelib"],
+        "arm64": ["usr/lib/girepository-1.0/GIRepository-2.0.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-glib-2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "source": "glib2.0",
+      "sourceVersion": "2.80.0-6ubuntu3.10",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, old-glib-tests, AFL-2.0 or LGPL-2.1+, Janik-permissive, LGPL-2+, FSFULLR, Iconv-PD, CC0-1.0, CC0-1.0 or Mingw-PD, Janik-permissive and old-glib-tests, Unicode-DFS-2016, Expat, GPL-2+, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, cmph",
+      "licenses": [
+        "LGPL-2.1+",
+        "old-glib-tests",
+        "AFL-2.0 or LGPL-2.1+",
+        "Janik-permissive",
+        "LGPL-2+",
+        "FSFULLR",
+        "Iconv-PD",
+        "CC0-1.0",
+        "CC0-1.0 or Mingw-PD",
+        "Janik-permissive and old-glib-tests",
+        "Unicode-DFS-2016",
+        "Expat",
+        "GPL-2+",
+        "LGPL-3+",
+        "Apache-2.0 with LLVM exception",
+        "LGPL-2.1+ and Kuchling-PD and Plumb-PD",
+        "bzip2-1.0.6",
+        "CC-BY-SA-3.0",
+        "cmph"
+      ],
+      "copyright": "copyright/gir1.2-glib-2.0_2.80.0-6ubuntu3.10",
+      "commonLicenses": [
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "Apache-2.0",
+        "CC0-1.0",
+        "GPL-2",
+        "LGPL-3"
+      ],
+      "files": {
+        "amd64": [
+          "usr/lib/girepository-1.0/GLib-2.0.typelib",
+          "usr/lib/girepository-1.0/GLibUnix-2.0.typelib",
+          "usr/lib/girepository-1.0/GModule-2.0.typelib",
+          "usr/lib/girepository-1.0/GObject-2.0.typelib",
+          "usr/lib/girepository-1.0/Gio-2.0.typelib",
+          "usr/lib/girepository-1.0/GioUnix-2.0.typelib"
+        ],
+        "arm64": [
+          "usr/lib/girepository-1.0/GLib-2.0.typelib",
+          "usr/lib/girepository-1.0/GLibUnix-2.0.typelib",
+          "usr/lib/girepository-1.0/GModule-2.0.typelib",
+          "usr/lib/girepository-1.0/GObject-2.0.typelib",
+          "usr/lib/girepository-1.0/Gio-2.0.typelib",
+          "usr/lib/girepository-1.0/GioUnix-2.0.typelib"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-gtk-3.0",
+      "version": "3.24.41-4ubuntu1.3",
+      "source": "gtk+3.0",
+      "sourceVersion": "3.24.41-4ubuntu1.3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+ and Expat, GPL-3+, LGPL-2+, CC-BY-SA-4.0, unencumbered, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive",
+      "licenses": [
+        "LGPL-2+ and LGPL-2.1+ and Expat",
+        "GPL-3+",
+        "LGPL-2+",
+        "CC-BY-SA-4.0",
+        "unencumbered",
+        "other",
+        "SWL",
+        "LGPL-2+ or SWL",
+        "X11R5-permissive",
+        "Expat",
+        "Apache-2.0",
+        "LGPL-2+ and ZPL-2.1",
+        "check-gdk-cairo-permissive"
+      ],
+      "copyright": "copyright/gir1.2-gtk-3.0_3.24.41-4ubuntu1.3",
+      "commonLicenses": ["Apache-2.0", "GPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/girepository-1.0/Gdk-3.0.typelib",
+          "usr/lib/girepository-1.0/GdkX11-3.0.typelib",
+          "usr/lib/girepository-1.0/Gtk-3.0.typelib"
+        ],
+        "arm64": [
+          "usr/lib/girepository-1.0/Gdk-3.0.typelib",
+          "usr/lib/girepository-1.0/GdkX11-3.0.typelib",
+          "usr/lib/girepository-1.0/Gtk-3.0.typelib"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-gtklayershell-0.1",
+      "version": "0.8.2-1build2",
+      "source": "gtk-layer-shell",
+      "sourceVersion": "0.8.2-1build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat, LGPL-3+, MIT~OldStyleWithLegalDisclaimer",
+      "licenses": ["Expat", "LGPL-3+", "MIT~OldStyleWithLegalDisclaimer"],
+      "copyright": "copyright/gir1.2-gtklayershell-0.1_0.8.2-1build2",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/GtkLayerShell-0.1.typelib"],
+        "arm64": ["usr/lib/girepository-1.0/GtkLayerShell-0.1.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-harfbuzz-0.0",
+      "version": "8.3.0-2build2",
+      "source": "harfbuzz",
+      "sourceVersion": "8.3.0-2build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT, Unicode, ISC, Apache-2.0, OFL-1.1, Monotype, CC0-1.0, GPL-3+, GPL-2+ with Font exception, UFL-1.0, FSFULLR, GPL-2+ with AutoConf exception, GPL-3+ with AutoConf exception, FSFAP, LGPL-2.1+, GPL-2+ with LibTool exception, Expat, FSFUL",
+      "licenses": [
+        "MIT",
+        "Unicode",
+        "ISC",
+        "Apache-2.0",
+        "OFL-1.1",
+        "Monotype",
+        "CC0-1.0",
+        "GPL-3+",
+        "GPL-2+ with Font exception",
+        "UFL-1.0",
+        "FSFULLR",
+        "GPL-2+ with AutoConf exception",
+        "GPL-3+ with AutoConf exception",
+        "FSFAP",
+        "LGPL-2.1+",
+        "GPL-2+ with LibTool exception",
+        "Expat",
+        "FSFUL"
+      ],
+      "copyright": "copyright/gir1.2-harfbuzz-0.0_8.3.0-2build2",
+      "commonLicenses": ["Apache-2.0", "CC0-1.0", "GPL-2", "GPL-3", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/HarfBuzz-0.0.typelib"],
+        "arm64": ["usr/lib/girepository-1.0/HarfBuzz-0.0.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-javascriptcoregtk-4.1",
+      "version": "2.44.0-2",
+      "source": "webkit2gtk",
+      "sourceVersion": "2.44.0-2",
+      "architectures": ["amd64"],
+      "suite": {
+        "amd64": "noble"
+      },
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, LGPL-2.1+, MPL-2.0",
+      "licenses": [
+        "BSD-2-clause",
+        "AFL-2.0 or LGPL-2+",
+        "Apache-2.0",
+        "BSD-2-clause or BSL-1.0",
+        "BSD-2-clause or Expat",
+        "LGPL-2.1+ or MPL-1.1",
+        "BSD-3-clause-adam-barth",
+        "BSD-3-clause-apple",
+        "BSD-3-clause-canon",
+        "BSD-3-clause-code-aurora",
+        "BSD-3-clause-copyright-holder",
+        "BSD-3-clause-ericsson",
+        "BSD-3-clause-google",
+        "BSD-3-clause-jochen-kalmbach",
+        "BSD-3-clause-microsoft",
+        "BSD-3-clause-motorola",
+        "BSD-3-clause-opera",
+        "BSL-1.0",
+        "Expat",
+        "GPL-2+ or LGPL-2.1+ or MPL-1.1",
+        "BSD-4-clause-valgrind",
+        "GPL-2+ with Bison exception",
+        "GPL-3+",
+        "GPL-3+ with Bison exception",
+        "ISC",
+        "LGPL-2",
+        "LGPL-2+",
+        "LGPL-2+ or MPL-1.1",
+        "LGPL-2.1",
+        "LGPL-2.1+",
+        "MPL-2.0"
+      ],
+      "copyright": "copyright/gir1.2-javascriptcoregtk-4.1_2.44.0-2",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "MPL-2.0"
+      ],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/JavaScriptCore-4.1.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-javascriptcoregtk-4.1",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "source": "webkit2gtk",
+      "sourceVersion": "2.52.6-0ubuntu0.24.04.2",
+      "architectures": ["arm64"],
+      "suite": {
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0",
+      "licenses": [
+        "BSD-2-clause",
+        "AFL-2.0 or LGPL-2+",
+        "Apache-2.0",
+        "BSD-2-Clause-Patent",
+        "BSD-2-clause or BSL-1.0",
+        "BSD-2-clause or Expat",
+        "LGPL-2.1+ or MPL-1.1",
+        "BSD-3-clause-adam-barth",
+        "BSD-3-clause-apple",
+        "BSD-3-clause-canon",
+        "BSD-3-clause-code-aurora",
+        "BSD-3-clause-copyright-holder",
+        "BSD-3-clause-ericsson",
+        "BSD-3-clause-google",
+        "BSD-3-clause-jochen-kalmbach",
+        "BSD-3-clause-microsoft",
+        "BSD-3-clause-motorola",
+        "BSD-3-clause-opera",
+        "BSL-1.0",
+        "Expat",
+        "GPL-2+ or LGPL-2.1+ or MPL-1.1",
+        "BSD-4-clause-valgrind",
+        "GPL-2+ with Bison exception",
+        "GPL-3+",
+        "GPL-3+ with Bison exception",
+        "ISC",
+        "LGPL-2",
+        "LGPL-2.1+",
+        "LGPL-2+",
+        "LGPL-2+ or MPL-1.1",
+        "LGPL-2.1",
+        "MPL-2.0"
+      ],
+      "copyright": "copyright/gir1.2-javascriptcoregtk-4.1_2.52.6-0ubuntu0.24.04.2",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "MPL-2.0"
+      ],
+      "files": {
+        "arm64": ["usr/lib/girepository-1.0/JavaScriptCore-4.1.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-pango-1.0",
+      "version": "1.52.1+ds-1build1",
+      "source": "pango1.0",
+      "sourceVersion": "1.52.1+ds-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, Apache-2 and Bitstream-Vera and OFL-1.1",
+      "licenses": [
+        "LGPL-2+ and LGPL-2.1+",
+        "Example",
+        "LGPL-2+",
+        "LGPL-2+ and TCL",
+        "Unicode",
+        "LGPL-2+ and ICU",
+        "Chromium-BSD-style",
+        "Apache-2 and Bitstream-Vera and OFL-1.1"
+      ],
+      "copyright": "copyright/gir1.2-pango-1.0_1.52.1+ds-1build1",
+      "commonLicenses": ["Apache-2.0", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/girepository-1.0/Pango-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoCairo-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoFT2-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoFc-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoOT-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoXft-1.0.typelib"
+        ],
+        "arm64": [
+          "usr/lib/girepository-1.0/Pango-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoCairo-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoFT2-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoFc-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoOT-1.0.typelib",
+          "usr/lib/girepository-1.0/PangoXft-1.0.typelib"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-rsvg-2.0",
+      "version": "2.58.0+dfsg-1ubuntu0.1",
+      "source": "librsvg",
+      "sourceVersion": "2.58.0+dfsg-1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-zero-waive-1.0-us, OFL-1.1",
+      "licenses": [
+        "LGPL-2+",
+        "FSFAP",
+        "BSD-3-clause",
+        "Expat",
+        "Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib",
+        "CC-zero-waive-1.0-us",
+        "OFL-1.1"
+      ],
+      "copyright": "copyright/gir1.2-rsvg-2.0_2.58.0+dfsg-1ubuntu0.1",
+      "commonLicenses": ["LGPL-2", "Apache-2.0", "MPL-2.0"],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/Rsvg-2.0.typelib"],
+        "arm64": ["usr/lib/girepository-1.0/Rsvg-2.0.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-soup-3.0",
+      "version": "3.4.4-5ubuntu0.11",
+      "source": "libsoup3",
+      "sourceVersion": "3.4.4-5ubuntu0.11",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat",
+      "licenses": ["LGPL-2+", "LGPL-2.1+", "MPL-2.0 or RSA-Other", "Expat"],
+      "copyright": "copyright/gir1.2-soup-3.0_3.4.4-5ubuntu0.11",
+      "commonLicenses": ["LGPL-2.1", "MPL-2.0"],
+      "files": {
+        "amd64": ["usr/lib/girepository-1.0/Soup-3.0.typelib"],
+        "arm64": ["usr/lib/girepository-1.0/Soup-3.0.typelib"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-webkit2-4.1",
+      "version": "2.44.0-2",
+      "source": "webkit2gtk",
+      "sourceVersion": "2.44.0-2",
+      "architectures": ["amd64"],
+      "suite": {
+        "amd64": "noble"
+      },
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, LGPL-2.1+, MPL-2.0",
+      "licenses": [
+        "BSD-2-clause",
+        "AFL-2.0 or LGPL-2+",
+        "Apache-2.0",
+        "BSD-2-clause or BSL-1.0",
+        "BSD-2-clause or Expat",
+        "LGPL-2.1+ or MPL-1.1",
+        "BSD-3-clause-adam-barth",
+        "BSD-3-clause-apple",
+        "BSD-3-clause-canon",
+        "BSD-3-clause-code-aurora",
+        "BSD-3-clause-copyright-holder",
+        "BSD-3-clause-ericsson",
+        "BSD-3-clause-google",
+        "BSD-3-clause-jochen-kalmbach",
+        "BSD-3-clause-microsoft",
+        "BSD-3-clause-motorola",
+        "BSD-3-clause-opera",
+        "BSL-1.0",
+        "Expat",
+        "GPL-2+ or LGPL-2.1+ or MPL-1.1",
+        "BSD-4-clause-valgrind",
+        "GPL-2+ with Bison exception",
+        "GPL-3+",
+        "GPL-3+ with Bison exception",
+        "ISC",
+        "LGPL-2",
+        "LGPL-2+",
+        "LGPL-2+ or MPL-1.1",
+        "LGPL-2.1",
+        "LGPL-2.1+",
+        "MPL-2.0"
+      ],
+      "copyright": "copyright/gir1.2-webkit2-4.1_2.44.0-2",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "MPL-2.0"
+      ],
+      "files": {
+        "amd64": [
+          "usr/lib/girepository-1.0/WebKit2-4.1.typelib",
+          "usr/lib/girepository-1.0/WebKit2WebExtension-4.1.typelib"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gir1.2-webkit2-4.1",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "source": "webkit2gtk",
+      "sourceVersion": "2.52.6-0ubuntu0.24.04.2",
+      "architectures": ["arm64"],
+      "suite": {
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0",
+      "licenses": [
+        "BSD-2-clause",
+        "AFL-2.0 or LGPL-2+",
+        "Apache-2.0",
+        "BSD-2-Clause-Patent",
+        "BSD-2-clause or BSL-1.0",
+        "BSD-2-clause or Expat",
+        "LGPL-2.1+ or MPL-1.1",
+        "BSD-3-clause-adam-barth",
+        "BSD-3-clause-apple",
+        "BSD-3-clause-canon",
+        "BSD-3-clause-code-aurora",
+        "BSD-3-clause-copyright-holder",
+        "BSD-3-clause-ericsson",
+        "BSD-3-clause-google",
+        "BSD-3-clause-jochen-kalmbach",
+        "BSD-3-clause-microsoft",
+        "BSD-3-clause-motorola",
+        "BSD-3-clause-opera",
+        "BSL-1.0",
+        "Expat",
+        "GPL-2+ or LGPL-2.1+ or MPL-1.1",
+        "BSD-4-clause-valgrind",
+        "GPL-2+ with Bison exception",
+        "GPL-3+",
+        "GPL-3+ with Bison exception",
+        "ISC",
+        "LGPL-2",
+        "LGPL-2.1+",
+        "LGPL-2+",
+        "LGPL-2+ or MPL-1.1",
+        "LGPL-2.1",
+        "MPL-2.0"
+      ],
+      "copyright": "copyright/gir1.2-webkit2-4.1_2.52.6-0ubuntu0.24.04.2",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "MPL-2.0"
+      ],
+      "files": {
+        "arm64": [
+          "usr/lib/girepository-1.0/WebKit2-4.1.typelib",
+          "usr/lib/girepository-1.0/WebKit2WebExtension-4.1.typelib"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "glib-networking",
+      "version": "2.80.0-1build1",
+      "source": "glib-networking",
+      "sourceVersion": "2.80.0-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+",
+      "licenses": ["LGPL-2+ and LGPL-2.1+"],
+      "copyright": "copyright/glib-networking_2.80.0-1build1",
+      "commonLicenses": ["LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/x86_64-linux-gnu/gio/modules/libgiognutls.so"],
+        "arm64": ["usr/lib/aarch64-linux-gnu/gio/modules/libgiognutls.so"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "gsettings-desktop-schemas",
+      "version": "46.1-0ubuntu1",
+      "source": "gsettings-desktop-schemas",
+      "sourceVersion": "46.1-0ubuntu1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+",
+      "licenses": ["LGPL-2.1+"],
+      "copyright": "copyright/gsettings-desktop-schemas_46.1-0ubuntu1",
+      "commonLicenses": ["LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/share/glib-2.0/schemas/10_gsettings-desktop-schemas.gschema.override",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.applications.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.interface.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.keyboard.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.magnifier.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.mouse.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.app-folders.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.background.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.calendar.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.datetime.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.default-applications.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.enums.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.input-sources.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.lockdown.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.media-handling.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.notifications.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.peripherals.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.privacy.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.screensaver.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.search-providers.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.session.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.sound.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.thumbnail-cache.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.thumbnailers.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.wm.keybindings.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.wm.preferences.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.system.locale.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.system.location.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"
+        ],
+        "arm64": [
+          "usr/share/glib-2.0/schemas/10_gsettings-desktop-schemas.gschema.override",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.applications.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.interface.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.keyboard.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.magnifier.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.a11y.mouse.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.app-folders.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.background.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.calendar.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.datetime.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.default-applications.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.enums.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.input-sources.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.lockdown.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.media-handling.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.notifications.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.peripherals.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.privacy.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.screensaver.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.search-providers.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.session.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.sound.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.thumbnail-cache.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.thumbnailers.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.wm.keybindings.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.desktop.wm.preferences.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.system.locale.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.system.location.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gnome.system.proxy.gschema.xml"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "gstreamer1.0-gl",
+      "version": "1.24.2-1ubuntu0.7",
+      "source": "gst-plugins-base1.0",
+      "sourceVersion": "1.24.2-1ubuntu0.7",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
+      "licenses": [
+        "LGPL-2+",
+        "BSD (2 clause)",
+        "MIT/X11 (BSD like) LGPL-2+",
+        "BSD (3 clause)",
+        "GPL-2+"
+      ],
+      "copyright": "copyright/gstreamer1.0-gl_1.24.2-1ubuntu0.7",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/gstreamer-1.0/libgstopengl.so"],
+        "arm64": ["usr/lib/gstreamer-1.0/libgstopengl.so"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "gstreamer1.0-plugins-base",
+      "version": "1.24.2-1ubuntu0.7",
+      "source": "gst-plugins-base1.0",
+      "sourceVersion": "1.24.2-1ubuntu0.7",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
+      "licenses": [
+        "LGPL-2+",
+        "BSD (2 clause)",
+        "MIT/X11 (BSD like) LGPL-2+",
+        "BSD (3 clause)",
+        "GPL-2+"
+      ],
+      "copyright": "copyright/gstreamer1.0-plugins-base_1.24.2-1ubuntu0.7",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": [
+          "usr/lib/gstreamer-1.0/libgstadder.so",
+          "usr/lib/gstreamer-1.0/libgstapp.so",
+          "usr/lib/gstreamer-1.0/libgstaudioconvert.so",
+          "usr/lib/gstreamer-1.0/libgstaudiomixer.so",
+          "usr/lib/gstreamer-1.0/libgstaudiorate.so",
+          "usr/lib/gstreamer-1.0/libgstaudioresample.so",
+          "usr/lib/gstreamer-1.0/libgstaudiotestsrc.so",
+          "usr/lib/gstreamer-1.0/libgstbasedebug.so",
+          "usr/lib/gstreamer-1.0/libgstcdparanoia.so",
+          "usr/lib/gstreamer-1.0/libgstcompositor.so",
+          "usr/lib/gstreamer-1.0/libgstdsd.so",
+          "usr/lib/gstreamer-1.0/libgstencoding.so",
+          "usr/lib/gstreamer-1.0/libgstgio.so",
+          "usr/lib/gstreamer-1.0/libgstlibvisual.so",
+          "usr/lib/gstreamer-1.0/libgstogg.so",
+          "usr/lib/gstreamer-1.0/libgstopus.so",
+          "usr/lib/gstreamer-1.0/libgstoverlaycomposition.so",
+          "usr/lib/gstreamer-1.0/libgstpbtypes.so",
+          "usr/lib/gstreamer-1.0/libgstplayback.so",
+          "usr/lib/gstreamer-1.0/libgstrawparse.so",
+          "usr/lib/gstreamer-1.0/libgstsubparse.so",
+          "usr/lib/gstreamer-1.0/libgsttcp.so",
+          "usr/lib/gstreamer-1.0/libgsttheora.so",
+          "usr/lib/gstreamer-1.0/libgsttypefindfunctions.so",
+          "usr/lib/gstreamer-1.0/libgstvideoconvertscale.so",
+          "usr/lib/gstreamer-1.0/libgstvideorate.so",
+          "usr/lib/gstreamer-1.0/libgstvideotestsrc.so",
+          "usr/lib/gstreamer-1.0/libgstvolume.so",
+          "usr/lib/gstreamer-1.0/libgstvorbis.so"
+        ],
+        "arm64": [
+          "usr/lib/gstreamer-1.0/libgstadder.so",
+          "usr/lib/gstreamer-1.0/libgstapp.so",
+          "usr/lib/gstreamer-1.0/libgstaudioconvert.so",
+          "usr/lib/gstreamer-1.0/libgstaudiomixer.so",
+          "usr/lib/gstreamer-1.0/libgstaudiorate.so",
+          "usr/lib/gstreamer-1.0/libgstaudioresample.so",
+          "usr/lib/gstreamer-1.0/libgstaudiotestsrc.so",
+          "usr/lib/gstreamer-1.0/libgstbasedebug.so",
+          "usr/lib/gstreamer-1.0/libgstcdparanoia.so",
+          "usr/lib/gstreamer-1.0/libgstcompositor.so",
+          "usr/lib/gstreamer-1.0/libgstdsd.so",
+          "usr/lib/gstreamer-1.0/libgstencoding.so",
+          "usr/lib/gstreamer-1.0/libgstgio.so",
+          "usr/lib/gstreamer-1.0/libgstlibvisual.so",
+          "usr/lib/gstreamer-1.0/libgstogg.so",
+          "usr/lib/gstreamer-1.0/libgstopus.so",
+          "usr/lib/gstreamer-1.0/libgstoverlaycomposition.so",
+          "usr/lib/gstreamer-1.0/libgstpbtypes.so",
+          "usr/lib/gstreamer-1.0/libgstplayback.so",
+          "usr/lib/gstreamer-1.0/libgstrawparse.so",
+          "usr/lib/gstreamer-1.0/libgstsubparse.so",
+          "usr/lib/gstreamer-1.0/libgsttcp.so",
+          "usr/lib/gstreamer-1.0/libgsttheora.so",
+          "usr/lib/gstreamer-1.0/libgsttypefindfunctions.so",
+          "usr/lib/gstreamer-1.0/libgstvideoconvertscale.so",
+          "usr/lib/gstreamer-1.0/libgstvideorate.so",
+          "usr/lib/gstreamer-1.0/libgstvideotestsrc.so",
+          "usr/lib/gstreamer-1.0/libgstvolume.so",
+          "usr/lib/gstreamer-1.0/libgstvorbis.so"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "gstreamer1.0-plugins-good",
+      "version": "1.24.2-1ubuntu1.8",
+      "source": "gst-plugins-good1.0",
+      "sourceVersion": "1.24.2-1ubuntu1.8",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, MIT/X11 (BSD like) LGPL-2+, GPL-2+, LGPL, LGPL-2, BSD (3 clause), BSD",
+      "licenses": [
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "MIT/X11 (BSD like) LGPL-2+",
+        "GPL-2+",
+        "LGPL",
+        "LGPL-2",
+        "BSD (3 clause)",
+        "BSD"
+      ],
+      "copyright": "copyright/gstreamer1.0-plugins-good_1.24.2-1ubuntu1.8",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": [
+          "usr/lib/gstreamer-1.0/libgst1394.so",
+          "usr/lib/gstreamer-1.0/libgstaasink.so",
+          "usr/lib/gstreamer-1.0/libgstadaptivedemux2.so",
+          "usr/lib/gstreamer-1.0/libgstalaw.so",
+          "usr/lib/gstreamer-1.0/libgstalpha.so",
+          "usr/lib/gstreamer-1.0/libgstalphacolor.so",
+          "usr/lib/gstreamer-1.0/libgstapetag.so",
+          "usr/lib/gstreamer-1.0/libgstaudiofx.so",
+          "usr/lib/gstreamer-1.0/libgstaudioparsers.so",
+          "usr/lib/gstreamer-1.0/libgstauparse.so",
+          "usr/lib/gstreamer-1.0/libgstautodetect.so",
+          "usr/lib/gstreamer-1.0/libgstavi.so",
+          "usr/lib/gstreamer-1.0/libgstcacasink.so",
+          "usr/lib/gstreamer-1.0/libgstcairo.so",
+          "usr/lib/gstreamer-1.0/libgstcamerabin.so",
+          "usr/lib/gstreamer-1.0/libgstcutter.so",
+          "usr/lib/gstreamer-1.0/libgstdebug.so",
+          "usr/lib/gstreamer-1.0/libgstdeinterlace.so",
+          "usr/lib/gstreamer-1.0/libgstdtmf.so",
+          "usr/lib/gstreamer-1.0/libgstdv.so",
+          "usr/lib/gstreamer-1.0/libgsteffectv.so",
+          "usr/lib/gstreamer-1.0/libgstequalizer.so",
+          "usr/lib/gstreamer-1.0/libgstflac.so",
+          "usr/lib/gstreamer-1.0/libgstflv.so",
+          "usr/lib/gstreamer-1.0/libgstflxdec.so",
+          "usr/lib/gstreamer-1.0/libgstgdkpixbuf.so",
+          "usr/lib/gstreamer-1.0/libgstgoom.so",
+          "usr/lib/gstreamer-1.0/libgstgoom2k1.so",
+          "usr/lib/gstreamer-1.0/libgsticydemux.so",
+          "usr/lib/gstreamer-1.0/libgstid3demux.so",
+          "usr/lib/gstreamer-1.0/libgstimagefreeze.so",
+          "usr/lib/gstreamer-1.0/libgstinterleave.so",
+          "usr/lib/gstreamer-1.0/libgstisomp4.so",
+          "usr/lib/gstreamer-1.0/libgstjack.so",
+          "usr/lib/gstreamer-1.0/libgstjpeg.so",
+          "usr/lib/gstreamer-1.0/libgstjpegformat.so",
+          "usr/lib/gstreamer-1.0/libgstlame.so",
+          "usr/lib/gstreamer-1.0/libgstlevel.so",
+          "usr/lib/gstreamer-1.0/libgstmatroska.so",
+          "usr/lib/gstreamer-1.0/libgstmonoscope.so",
+          "usr/lib/gstreamer-1.0/libgstmpg123.so",
+          "usr/lib/gstreamer-1.0/libgstmulaw.so",
+          "usr/lib/gstreamer-1.0/libgstmultifile.so",
+          "usr/lib/gstreamer-1.0/libgstmultipart.so",
+          "usr/lib/gstreamer-1.0/libgstnavigationtest.so",
+          "usr/lib/gstreamer-1.0/libgstoss4.so",
+          "usr/lib/gstreamer-1.0/libgstossaudio.so",
+          "usr/lib/gstreamer-1.0/libgstpng.so",
+          "usr/lib/gstreamer-1.0/libgstpulseaudio.so",
+          "usr/lib/gstreamer-1.0/libgstreplaygain.so",
+          "usr/lib/gstreamer-1.0/libgstrtp.so",
+          "usr/lib/gstreamer-1.0/libgstrtpmanager.so",
+          "usr/lib/gstreamer-1.0/libgstrtsp.so",
+          "usr/lib/gstreamer-1.0/libgstshapewipe.so",
+          "usr/lib/gstreamer-1.0/libgstshout2.so",
+          "usr/lib/gstreamer-1.0/libgstsmpte.so",
+          "usr/lib/gstreamer-1.0/libgstsoup.so",
+          "usr/lib/gstreamer-1.0/libgstspectrum.so",
+          "usr/lib/gstreamer-1.0/libgstspeex.so",
+          "usr/lib/gstreamer-1.0/libgsttaglib.so",
+          "usr/lib/gstreamer-1.0/libgsttwolame.so",
+          "usr/lib/gstreamer-1.0/libgstudp.so",
+          "usr/lib/gstreamer-1.0/libgstvideo4linux2.so",
+          "usr/lib/gstreamer-1.0/libgstvideobox.so",
+          "usr/lib/gstreamer-1.0/libgstvideocrop.so",
+          "usr/lib/gstreamer-1.0/libgstvideofilter.so",
+          "usr/lib/gstreamer-1.0/libgstvideomixer.so",
+          "usr/lib/gstreamer-1.0/libgstvpx.so",
+          "usr/lib/gstreamer-1.0/libgstwavenc.so",
+          "usr/lib/gstreamer-1.0/libgstwavpack.so",
+          "usr/lib/gstreamer-1.0/libgstwavparse.so",
+          "usr/lib/gstreamer-1.0/libgstximagesrc.so",
+          "usr/lib/gstreamer-1.0/libgstxingmux.so",
+          "usr/lib/gstreamer-1.0/libgsty4menc.so"
+        ],
+        "arm64": [
+          "usr/lib/gstreamer-1.0/libgst1394.so",
+          "usr/lib/gstreamer-1.0/libgstaasink.so",
+          "usr/lib/gstreamer-1.0/libgstadaptivedemux2.so",
+          "usr/lib/gstreamer-1.0/libgstalaw.so",
+          "usr/lib/gstreamer-1.0/libgstalpha.so",
+          "usr/lib/gstreamer-1.0/libgstalphacolor.so",
+          "usr/lib/gstreamer-1.0/libgstapetag.so",
+          "usr/lib/gstreamer-1.0/libgstaudiofx.so",
+          "usr/lib/gstreamer-1.0/libgstaudioparsers.so",
+          "usr/lib/gstreamer-1.0/libgstauparse.so",
+          "usr/lib/gstreamer-1.0/libgstautodetect.so",
+          "usr/lib/gstreamer-1.0/libgstavi.so",
+          "usr/lib/gstreamer-1.0/libgstcacasink.so",
+          "usr/lib/gstreamer-1.0/libgstcairo.so",
+          "usr/lib/gstreamer-1.0/libgstcamerabin.so",
+          "usr/lib/gstreamer-1.0/libgstcutter.so",
+          "usr/lib/gstreamer-1.0/libgstdebug.so",
+          "usr/lib/gstreamer-1.0/libgstdeinterlace.so",
+          "usr/lib/gstreamer-1.0/libgstdtmf.so",
+          "usr/lib/gstreamer-1.0/libgstdv.so",
+          "usr/lib/gstreamer-1.0/libgsteffectv.so",
+          "usr/lib/gstreamer-1.0/libgstequalizer.so",
+          "usr/lib/gstreamer-1.0/libgstflac.so",
+          "usr/lib/gstreamer-1.0/libgstflv.so",
+          "usr/lib/gstreamer-1.0/libgstflxdec.so",
+          "usr/lib/gstreamer-1.0/libgstgdkpixbuf.so",
+          "usr/lib/gstreamer-1.0/libgstgoom.so",
+          "usr/lib/gstreamer-1.0/libgstgoom2k1.so",
+          "usr/lib/gstreamer-1.0/libgsticydemux.so",
+          "usr/lib/gstreamer-1.0/libgstid3demux.so",
+          "usr/lib/gstreamer-1.0/libgstimagefreeze.so",
+          "usr/lib/gstreamer-1.0/libgstinterleave.so",
+          "usr/lib/gstreamer-1.0/libgstisomp4.so",
+          "usr/lib/gstreamer-1.0/libgstjack.so",
+          "usr/lib/gstreamer-1.0/libgstjpeg.so",
+          "usr/lib/gstreamer-1.0/libgstjpegformat.so",
+          "usr/lib/gstreamer-1.0/libgstlame.so",
+          "usr/lib/gstreamer-1.0/libgstlevel.so",
+          "usr/lib/gstreamer-1.0/libgstmatroska.so",
+          "usr/lib/gstreamer-1.0/libgstmonoscope.so",
+          "usr/lib/gstreamer-1.0/libgstmpg123.so",
+          "usr/lib/gstreamer-1.0/libgstmulaw.so",
+          "usr/lib/gstreamer-1.0/libgstmultifile.so",
+          "usr/lib/gstreamer-1.0/libgstmultipart.so",
+          "usr/lib/gstreamer-1.0/libgstnavigationtest.so",
+          "usr/lib/gstreamer-1.0/libgstoss4.so",
+          "usr/lib/gstreamer-1.0/libgstossaudio.so",
+          "usr/lib/gstreamer-1.0/libgstpng.so",
+          "usr/lib/gstreamer-1.0/libgstpulseaudio.so",
+          "usr/lib/gstreamer-1.0/libgstreplaygain.so",
+          "usr/lib/gstreamer-1.0/libgstrtp.so",
+          "usr/lib/gstreamer-1.0/libgstrtpmanager.so",
+          "usr/lib/gstreamer-1.0/libgstrtsp.so",
+          "usr/lib/gstreamer-1.0/libgstshapewipe.so",
+          "usr/lib/gstreamer-1.0/libgstshout2.so",
+          "usr/lib/gstreamer-1.0/libgstsmpte.so",
+          "usr/lib/gstreamer-1.0/libgstsoup.so",
+          "usr/lib/gstreamer-1.0/libgstspectrum.so",
+          "usr/lib/gstreamer-1.0/libgstspeex.so",
+          "usr/lib/gstreamer-1.0/libgsttaglib.so",
+          "usr/lib/gstreamer-1.0/libgsttwolame.so",
+          "usr/lib/gstreamer-1.0/libgstudp.so",
+          "usr/lib/gstreamer-1.0/libgstvideo4linux2.so",
+          "usr/lib/gstreamer-1.0/libgstvideobox.so",
+          "usr/lib/gstreamer-1.0/libgstvideocrop.so",
+          "usr/lib/gstreamer-1.0/libgstvideofilter.so",
+          "usr/lib/gstreamer-1.0/libgstvideomixer.so",
+          "usr/lib/gstreamer-1.0/libgstvpx.so",
+          "usr/lib/gstreamer-1.0/libgstwavenc.so",
+          "usr/lib/gstreamer-1.0/libgstwavpack.so",
+          "usr/lib/gstreamer-1.0/libgstwavparse.so",
+          "usr/lib/gstreamer-1.0/libgstximagesrc.so",
+          "usr/lib/gstreamer-1.0/libgstxingmux.so",
+          "usr/lib/gstreamer-1.0/libgsty4menc.so"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "gstreamer1.0-x",
+      "version": "1.24.2-1ubuntu0.7",
+      "source": "gst-plugins-base1.0",
+      "sourceVersion": "1.24.2-1ubuntu0.7",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
+      "licenses": [
+        "LGPL-2+",
+        "BSD (2 clause)",
+        "MIT/X11 (BSD like) LGPL-2+",
+        "BSD (3 clause)",
+        "GPL-2+"
+      ],
+      "copyright": "copyright/gstreamer1.0-x_1.24.2-1ubuntu0.7",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": [
+          "usr/lib/gstreamer-1.0/libgstpango.so",
+          "usr/lib/gstreamer-1.0/libgstximagesink.so",
+          "usr/lib/gstreamer-1.0/libgstxvimagesink.so"
+        ],
+        "arm64": [
+          "usr/lib/gstreamer-1.0/libgstpango.so",
+          "usr/lib/gstreamer-1.0/libgstximagesink.so",
+          "usr/lib/gstreamer-1.0/libgstxvimagesink.so"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libaa1",
+      "version": "1.4p5-51.1",
+      "source": "aalib",
+      "sourceVersion": "1.4p5-51.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.0+, Custom, Abstyles",
+      "licenses": ["LGPL-2.0+", "Custom", "Abstyles"],
+      "copyright": "copyright/libaa1_1.4p5-51.1",
+      "commonLicenses": ["LGPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libaa.so.1"],
+        "arm64": ["usr/lib/libaa.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libapparmor1",
+      "version": "4.0.1really4.0.1-0ubuntu0.24.04.9",
+      "source": "apparmor",
+      "sourceVersion": "4.0.1really4.0.1-0ubuntu0.24.04.9",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "GPL-2+, BSD-3-clause or GPL-2+, LGPL-2.1+, GPL-2",
+      "licenses": ["GPL-2+", "BSD-3-clause or GPL-2+", "LGPL-2.1+", "GPL-2"],
+      "copyright": "copyright/libapparmor1_4.0.1really4.0.1-0ubuntu0.24.04.9",
+      "commonLicenses": ["GPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libapparmor.so.1"],
+        "arm64": ["usr/lib/libapparmor.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libappindicator3-1",
+      "version": "12.10.1+20.10.20200706.1-0ubuntu5",
+      "source": "libappindicator",
+      "sourceVersion": "12.10.1+20.10.20200706.1-0ubuntu5",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL v3, LGPL v2.1",
+      "licenses": ["GPL v3", "LGPL v2.1"],
+      "copyright": "copyright/libappindicator3-1_12.10.1+20.10.20200706.1-0ubuntu5",
+      "commonLicenses": ["GPL-3", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libappindicator3.so.1"],
+        "arm64": ["usr/lib/libappindicator3.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libasyncns0",
+      "version": "0.8-6build4",
+      "source": "libasyncns",
+      "sourceVersion": "0.8-6build4",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+",
+      "licenses": ["LGPL-2.1+"],
+      "copyright": "copyright/libasyncns0_0.8-6build4",
+      "commonLicenses": ["LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libasyncns.so.0"],
+        "arm64": ["usr/lib/libasyncns.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libatk-bridge2.0-0t64",
+      "version": "2.52.0-1build1",
+      "source": "at-spi2-core",
+      "sourceVersion": "2.52.0-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain",
+      "licenses": [
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "AFL-2.1 or GPL-2+",
+        "GPL-2",
+        "public-domain"
+      ],
+      "copyright": "copyright/libatk-bridge2.0-0t64_2.52.0-1build1",
+      "commonLicenses": ["GPL-2", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libatk-bridge-2.0.so.0"],
+        "arm64": ["usr/lib/libatk-bridge-2.0.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libatk1.0-0t64",
+      "version": "2.52.0-1build1",
+      "source": "at-spi2-core",
+      "sourceVersion": "2.52.0-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain",
+      "licenses": [
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "AFL-2.1 or GPL-2+",
+        "GPL-2",
+        "public-domain"
+      ],
+      "copyright": "copyright/libatk1.0-0t64_2.52.0-1build1",
+      "commonLicenses": ["GPL-2", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libatk-1.0.so.0"],
+        "arm64": ["usr/lib/libatk-1.0.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libatomic1",
+      "version": "14.2.0-4ubuntu2~24.04.1",
+      "source": "gcc-14",
+      "sourceVersion": "14.2.0-4ubuntu2~24.04.1",
+      "architectures": ["amd64"],
+      "suite": {
+        "amd64": "noble-updates"
+      },
+      "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat",
+      "licenses": [
+        "GPL-3+ with GCC-exception-3.1",
+        "LGPL-2.1+",
+        "BSD",
+        "Expat"
+      ],
+      "copyright": "copyright/libatomic1_14.2.0-4ubuntu2~24.04.1",
+      "commonLicenses": ["Artistic", "GFDL-1.2", "GPL-3", "LGPL-2.1", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libatomic.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libatspi2.0-0t64",
+      "version": "2.52.0-1build1",
+      "source": "at-spi2-core",
+      "sourceVersion": "2.52.0-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, AFL-2.1 or GPL-2+, GPL-2, public-domain",
+      "licenses": [
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "AFL-2.1 or GPL-2+",
+        "GPL-2",
+        "public-domain"
+      ],
+      "copyright": "copyright/libatspi2.0-0t64_2.52.0-1build1",
+      "commonLicenses": ["GPL-2", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libatspi.so.0"],
+        "arm64": ["usr/lib/libatspi.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libavahi-client3",
+      "version": "0.8-13ubuntu6.2",
+      "source": "avahi",
+      "sourceVersion": "0.8-13ubuntu6.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, GPL-2",
+      "licenses": ["LGPL-2+", "GPL-2"],
+      "copyright": "copyright/libavahi-client3_0.8-13ubuntu6.2",
+      "commonLicenses": ["GPL-2", "GPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libavahi-client.so.3"],
+        "arm64": ["usr/lib/libavahi-client.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libavahi-common3",
+      "version": "0.8-13ubuntu6.2",
+      "source": "avahi",
+      "sourceVersion": "0.8-13ubuntu6.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, GPL-2",
+      "licenses": ["LGPL-2+", "GPL-2"],
+      "copyright": "copyright/libavahi-common3_0.8-13ubuntu6.2",
+      "commonLicenses": ["GPL-2", "GPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libavahi-common.so.3"],
+        "arm64": ["usr/lib/libavahi-common.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libavc1394-0",
+      "version": "0.5.4-5build3",
+      "source": "libavc1394",
+      "sourceVersion": "0.5.4-5build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+, GPL-2+",
+      "licenses": ["LGPL-2.1+", "GPL-2+"],
+      "copyright": "copyright/libavc1394-0_0.5.4-5build3",
+      "commonLicenses": ["LGPL-2.1", "GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libavc1394.so.0", "usr/lib/librom1394.so.0"],
+        "arm64": ["usr/lib/libavc1394.so.0", "usr/lib/librom1394.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libblkid1",
+      "version": "2.39.3-9ubuntu6.6",
+      "source": "util-linux",
+      "sourceVersion": "2.39.3-9ubuntu6.6",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "GPL-2+, GPL-2, GPL-3+, public-domain, BSD-4-clause, MIT, BSD-3-clause, BSLA, LGPL-2+, LGPL-2.1+, LGPL, LGPL-3+",
+      "licenses": [
+        "GPL-2+",
+        "GPL-2",
+        "GPL-3+",
+        "public-domain",
+        "BSD-4-clause",
+        "MIT",
+        "BSD-3-clause",
+        "BSLA",
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "LGPL",
+        "LGPL-3+"
+      ],
+      "copyright": "copyright/libblkid1_2.39.3-9ubuntu6.6",
+      "commonLicenses": ["GPL-2", "GPL-3", "LGPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libblkid.so.1"],
+        "arm64": ["usr/lib/libblkid.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libbrotli1",
+      "version": "1.1.0-2ubuntu0.1",
+      "source": "brotli",
+      "sourceVersion": "1.1.0-2ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT",
+      "licenses": ["MIT"],
+      "copyright": "copyright/libbrotli1_1.1.0-2ubuntu0.1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libbrotlicommon.so.1", "usr/lib/libbrotlidec.so.1"],
+        "arm64": ["usr/lib/libbrotlicommon.so.1", "usr/lib/libbrotlidec.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libbsd0",
+      "version": "0.12.1-1build1.1",
+      "source": "libbsd",
+      "sourceVersion": "0.12.1-1build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-clause, BSD-3-clause-Regents, BSD-3-clause-Regents and BSD-2-clause-NetBSD, BSD-3-clause-author, BSD-3-clause-John-Birrell, BSD-5-clause-Peter-Wemm, BSD-2-clause-NetBSD, BSD-2-clause, BSD-2-clause-verbatim, BSD-2-clause-author, ISC, ISC-Original, Expat, public-domain, Beerware",
+      "licenses": [
+        "BSD-3-clause",
+        "BSD-3-clause-Regents",
+        "BSD-3-clause-Regents and BSD-2-clause-NetBSD",
+        "BSD-3-clause-author",
+        "BSD-3-clause-John-Birrell",
+        "BSD-5-clause-Peter-Wemm",
+        "BSD-2-clause-NetBSD",
+        "BSD-2-clause",
+        "BSD-2-clause-verbatim",
+        "BSD-2-clause-author",
+        "ISC",
+        "ISC-Original",
+        "Expat",
+        "public-domain",
+        "Beerware"
+      ],
+      "copyright": "copyright/libbsd0_0.12.1-1build1.1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libbsd.so.0"],
+        "arm64": ["usr/lib/libbsd.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libbz2-1.0",
+      "version": "1.0.8-5.1ubuntu0.1",
+      "source": "bzip2",
+      "sourceVersion": "1.0.8-5.1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-variant, GPL-2",
+      "licenses": ["BSD-variant", "GPL-2"],
+      "copyright": "copyright/libbz2-1.0_1.0.8-5.1ubuntu0.1",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libbz2.so.1.0"],
+        "arm64": ["usr/lib/libbz2.so.1.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libcaca0",
+      "version": "0.99.beta20-4ubuntu0.2",
+      "source": "libcaca",
+      "sourceVersion": "0.99.beta20-4ubuntu0.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "WTFPL-2, ISC, LGPL-2+, GPL-2+, GPL",
+      "licenses": ["WTFPL-2", "ISC", "LGPL-2+", "GPL-2+", "GPL"],
+      "copyright": "copyright/libcaca0_0.99.beta20-4ubuntu0.2",
+      "commonLicenses": ["GPL-1", "GPL-2", "LGPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libcaca.so.0"],
+        "arm64": ["usr/lib/libcaca.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libcairo-gobject2",
+      "version": "1.18.0-3build1",
+      "source": "cairo",
+      "sourceVersion": "1.18.0-3build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1 or MPL-1.1, MIT/X11",
+      "licenses": ["LGPL-2.1 or MPL-1.1", "MIT/X11"],
+      "copyright": "copyright/libcairo-gobject2_1.18.0-3build1",
+      "commonLicenses": ["LGPL-2.1", "MPL-1.1"],
+      "files": {
+        "amd64": ["usr/lib/libcairo-gobject.so.2"],
+        "arm64": ["usr/lib/libcairo-gobject.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libcairo2",
+      "version": "1.18.0-3build1",
+      "source": "cairo",
+      "sourceVersion": "1.18.0-3build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1 or MPL-1.1, MIT/X11",
+      "licenses": ["LGPL-2.1 or MPL-1.1", "MIT/X11"],
+      "copyright": "copyright/libcairo2_1.18.0-3build1",
+      "commonLicenses": ["LGPL-2.1", "MPL-1.1"],
+      "files": {
+        "amd64": ["usr/lib/libcairo.so.2"],
+        "arm64": ["usr/lib/libcairo.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libcap2",
+      "version": "1:2.66-5ubuntu2.4",
+      "source": "libcap2",
+      "sourceVersion": "1:2.66-5ubuntu2.4",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-clause or GPL-2, BSD-3-clause or GPL-2+",
+      "licenses": ["BSD-3-clause or GPL-2", "BSD-3-clause or GPL-2+"],
+      "copyright": "copyright/libcap2_1_2.66-5ubuntu2.4",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libcap.so.2"],
+        "arm64": ["usr/lib/libcap.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libcdparanoia0",
+      "version": "3.10.2+debian-14build3",
+      "source": "cdparanoia",
+      "sourceVersion": "3.10.2+debian-14build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+, LGPL-2.1+",
+      "licenses": ["GPL-2+", "LGPL-2.1+"],
+      "copyright": "copyright/libcdparanoia0_3.10.2+debian-14build3",
+      "commonLicenses": ["GPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/libcdda_interface.so.0",
+          "usr/lib/libcdda_paranoia.so.0"
+        ],
+        "arm64": [
+          "usr/lib/libcdda_interface.so.0",
+          "usr/lib/libcdda_paranoia.so.0"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libcolord2",
+      "version": "1.4.7-1build2",
+      "source": "colord",
+      "sourceVersion": "1.4.7-1build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+, LGPL-2.1+, GFDL-NIV, CC0-1.0, CC0-1.0 and NPES",
+      "licenses": [
+        "GPL-2+",
+        "LGPL-2.1+",
+        "GFDL-NIV",
+        "CC0-1.0",
+        "CC0-1.0 and NPES"
+      ],
+      "copyright": "copyright/libcolord2_1.4.7-1build2",
+      "commonLicenses": ["GPL-2", "CC0-1.0"],
+      "files": {
+        "amd64": ["usr/lib/libcolord.so.2"],
+        "arm64": ["usr/lib/libcolord.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libcups2t64",
+      "version": "2.4.7-1.2ubuntu7.14",
+      "source": "cups",
+      "sourceVersion": "2.4.7-1.2ubuntu7.14",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "Apache-2.0-with-GPL2-LGPL2-Exception, FSFUL, Zlib, Apache-2.0, Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause",
+      "licenses": [
+        "Apache-2.0-with-GPL2-LGPL2-Exception",
+        "FSFUL",
+        "Zlib",
+        "Apache-2.0",
+        "Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause"
+      ],
+      "copyright": "copyright/libcups2t64_2.4.7-1.2ubuntu7.14",
+      "commonLicenses": ["Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libcups.so.2"],
+        "arm64": ["usr/lib/libcups.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libdatrie1",
+      "version": "0.2.13-3build1",
+      "source": "libdatrie",
+      "sourceVersion": "0.2.13-3build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+, GPL-2+",
+      "licenses": ["LGPL-2.1+", "GPL-2+"],
+      "copyright": "copyright/libdatrie1_0.2.13-3build1",
+      "commonLicenses": ["LGPL-2.1", "GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libdatrie.so.1"],
+        "arm64": ["usr/lib/libdatrie.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libdbus-1-3",
+      "version": "1.14.10-4ubuntu4.1",
+      "source": "dbus",
+      "sourceVersion": "1.14.10-4ubuntu4.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish, GPL-2+, BSD-3-clause and BSD-3-clause-generic, autoconf-archive-permissive, FSF-unlimited-permission, LGPL-2.1+, g10-permissive",
+      "licenses": [
+        "GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish",
+        "GPL-2+",
+        "BSD-3-clause and BSD-3-clause-generic",
+        "autoconf-archive-permissive",
+        "FSF-unlimited-permission",
+        "LGPL-2.1+",
+        "g10-permissive"
+      ],
+      "copyright": "copyright/libdbus-1-3_1.14.10-4ubuntu4.1",
+      "commonLicenses": ["GPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libdbus-1.so.3"],
+        "arm64": ["usr/lib/libdbus-1.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libdbusmenu-glib4",
+      "version": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "source": "libdbusmenu",
+      "sourceVersion": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-3, LGPL-2.1 or LGPL-3",
+      "licenses": ["GPL-3", "LGPL-2.1 or LGPL-3"],
+      "copyright": "copyright/libdbusmenu-glib4_18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "commonLicenses": ["GPL-3", "LGPL-2.1", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libdbusmenu-glib.so.4"],
+        "arm64": ["usr/lib/libdbusmenu-glib.so.4"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libdbusmenu-gtk3-4",
+      "version": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "source": "libdbusmenu",
+      "sourceVersion": "18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-3, LGPL-2.1 or LGPL-3",
+      "licenses": ["GPL-3", "LGPL-2.1 or LGPL-3"],
+      "copyright": "copyright/libdbusmenu-gtk3-4_18.10.20180917~bzr492+repack1-3.1ubuntu5",
+      "commonLicenses": ["GPL-3", "LGPL-2.1", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libdbusmenu-gtk3.so.4"],
+        "arm64": ["usr/lib/libdbusmenu-gtk3.so.4"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libdeflate0",
+      "version": "1.19-1build1.1",
+      "source": "libdeflate",
+      "sourceVersion": "1.19-1build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "Expat",
+      "licenses": ["Expat"],
+      "copyright": "copyright/libdeflate0_1.19-1build1.1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libdeflate.so.0"],
+        "arm64": ["usr/lib/libdeflate.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libdv4t64",
+      "version": "1.0.0-17.1build1",
+      "source": "libdv",
+      "sourceVersion": "1.0.0-17.1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+, GPL-2+",
+      "licenses": ["LGPL-2.1+", "GPL-2+"],
+      "copyright": "copyright/libdv4t64_1.0.0-17.1build1",
+      "commonLicenses": ["LGPL-2.1", "GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libdv.so.4"],
+        "arm64": ["usr/lib/libdv.so.4"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libdw1t64",
+      "version": "0.190-1.1ubuntu0.1",
+      "source": "elfutils",
+      "sourceVersion": "0.190-1.1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "GPL-3+, LGPL-3+ or GPL-2+, BSD-2-clause, GFDL-NIV-1.3, LGPL-2.1+, GPL-3+ with Bison exception",
+      "licenses": [
+        "GPL-3+",
+        "LGPL-3+ or GPL-2+",
+        "BSD-2-clause",
+        "GFDL-NIV-1.3",
+        "LGPL-2.1+",
+        "GPL-3+ with Bison exception"
+      ],
+      "copyright": "copyright/libdw1t64_0.190-1.1ubuntu0.1",
+      "commonLicenses": ["GPL-2", "LGPL-3", "GFDL-1.3", "LGPL-2.1", "GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libdw.so.1"],
+        "arm64": ["usr/lib/libdw.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libelf1t64",
+      "version": "0.190-1.1ubuntu0.1",
+      "source": "elfutils",
+      "sourceVersion": "0.190-1.1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "GPL-3+, LGPL-3+ or GPL-2+, BSD-2-clause, GFDL-NIV-1.3, LGPL-2.1+, GPL-3+ with Bison exception",
+      "licenses": [
+        "GPL-3+",
+        "LGPL-3+ or GPL-2+",
+        "BSD-2-clause",
+        "GFDL-NIV-1.3",
+        "LGPL-2.1+",
+        "GPL-3+ with Bison exception"
+      ],
+      "copyright": "copyright/libelf1t64_0.190-1.1ubuntu0.1",
+      "commonLicenses": ["GPL-2", "LGPL-3", "GFDL-1.3", "LGPL-2.1", "GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libelf.so.1"],
+        "arm64": ["usr/lib/libelf.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libenchant-2-2",
+      "version": "2.3.3-2build2",
+      "source": "enchant-2",
+      "sourceVersion": "2.3.3-2build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+, Expat, LGPL-2.0+, LGPL-3.0+, GPL-3.0+, FSFAP, GPL-2.0+",
+      "licenses": [
+        "LGPL-2.1+",
+        "Expat",
+        "LGPL-2.0+",
+        "LGPL-3.0+",
+        "GPL-3.0+",
+        "FSFAP",
+        "GPL-2.0+"
+      ],
+      "copyright": "copyright/libenchant-2-2_2.3.3-2build2",
+      "commonLicenses": ["LGPL-2", "LGPL-3", "GPL-3", "GPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libenchant-2.so.2"],
+        "arm64": ["usr/lib/libenchant-2.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libepoxy0",
+      "version": "1.5.10-1build1",
+      "source": "libepoxy",
+      "sourceVersion": "1.5.10-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat",
+      "licenses": ["Expat"],
+      "copyright": "copyright/libepoxy0_1.5.10-1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libepoxy.so.0"],
+        "arm64": ["usr/lib/libepoxy.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libevdev2",
+      "version": "1.13.1+dfsg-1build1",
+      "source": "libevdev",
+      "sourceVersion": "1.13.1+dfsg-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT, Apache-2.0, BSD-3, GPL-2, GPL-2+",
+      "licenses": ["MIT", "Apache-2.0", "BSD-3", "GPL-2", "GPL-2+"],
+      "copyright": "copyright/libevdev2_1.13.1+dfsg-1build1",
+      "commonLicenses": ["GPL-2", "Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libevdev.so.2"],
+        "arm64": ["usr/lib/libevdev.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libffi8",
+      "version": "3.4.6-1build1",
+      "source": "libffi",
+      "sourceVersion": "3.4.6-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat, X11, GPL-2+, GPL-3+, MPL-1.1 or GPL-2+ or LGPL-2.1+, public-domain, GPL",
+      "licenses": [
+        "Expat",
+        "X11",
+        "GPL-2+",
+        "GPL-3+",
+        "MPL-1.1 or GPL-2+ or LGPL-2.1+",
+        "public-domain",
+        "GPL"
+      ],
+      "copyright": "copyright/libffi8_3.4.6-1build1",
+      "commonLicenses": ["GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libffi.so.8"],
+        "arm64": ["usr/lib/libffi.so.8"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libflac12t64",
+      "version": "1.4.3+ds-2.1ubuntu2",
+      "source": "flac",
+      "sourceVersion": "1.4.3+ds-2.1ubuntu2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+ or LGPL-2.1+, GFDL-1.1+, GPL-2+, BSD-3-clause, LGPL-2.1+, LGPL-2+, Public-domain, ISC",
+      "licenses": [
+        "GPL-2+ or LGPL-2.1+",
+        "GFDL-1.1+",
+        "GPL-2+",
+        "BSD-3-clause",
+        "LGPL-2.1+",
+        "LGPL-2+",
+        "Public-domain",
+        "ISC"
+      ],
+      "copyright": "copyright/libflac12t64_1.4.3+ds-2.1ubuntu2",
+      "commonLicenses": ["GFDL-1.2", "LGPL-2", "GPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libFLAC.so.12"],
+        "arm64": ["usr/lib/libFLAC.so.12"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgcrypt20",
+      "version": "1.10.3-2ubuntu0.2",
+      "source": "libgcrypt20",
+      "sourceVersion": "1.10.3-2ubuntu0.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, GPL-2+, BSD, public-domain",
+      "licenses": ["LGPL-2.1+", "GPL-2+", "BSD", "public-domain"],
+      "copyright": "copyright/libgcrypt20_1.10.3-2ubuntu0.2",
+      "commonLicenses": ["GPL-2", "LGPL-2.1", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libgcrypt.so.20"],
+        "arm64": ["usr/lib/libgcrypt.so.20"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgdk-pixbuf-2.0-0",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "source": "gdk-pixbuf",
+      "sourceVersion": "2.42.10+dfsg-3ubuntu3.3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+ and CC0-1.0, GPL-2+",
+      "licenses": ["LGPL-2+ and LGPL-2.1+ and CC0-1.0", "GPL-2+"],
+      "copyright": "copyright/libgdk-pixbuf-2.0-0_2.42.10+dfsg-3ubuntu3.3",
+      "commonLicenses": ["CC0-1.0", "GPL-2", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-ani.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-bmp.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-gif.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-icns.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-ico.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-pnm.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-qtif.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-tga.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-tiff.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-xbm.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-xpm.so",
+          "usr/lib/libgdk_pixbuf-2.0.so",
+          "usr/lib/libgdk_pixbuf-2.0.so.0",
+          "usr/lib/libgdk_pixbuf-2.0.so.0.4200.10"
+        ],
+        "arm64": [
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-ani.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-bmp.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-gif.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-icns.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-ico.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-pnm.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-qtif.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-tga.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-tiff.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-xbm.so",
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-xpm.so",
+          "usr/lib/libgdk_pixbuf-2.0.so",
+          "usr/lib/libgdk_pixbuf-2.0.so.0",
+          "usr/lib/libgdk_pixbuf-2.0.so.0.4200.10"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgfortran5",
+      "version": "14.2.0-4ubuntu2~24.04.1",
+      "source": "gcc-14",
+      "sourceVersion": "14.2.0-4ubuntu2~24.04.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat",
+      "licenses": [
+        "GPL-3+ with GCC-exception-3.1",
+        "LGPL-2.1+",
+        "BSD",
+        "Expat"
+      ],
+      "copyright": "copyright/libgfortran5_14.2.0-4ubuntu2~24.04.1",
+      "commonLicenses": ["Artistic", "GFDL-1.2", "GPL-3", "LGPL-2.1", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libgfortran.so.5"],
+        "arm64": ["usr/lib/libgfortran.so.5"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libglib2.0-0t64",
+      "version": "2.80.0-6ubuntu3.10",
+      "source": "glib2.0",
+      "sourceVersion": "2.80.0-6ubuntu3.10",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, old-glib-tests, AFL-2.0 or LGPL-2.1+, Janik-permissive, LGPL-2+, FSFULLR, Iconv-PD, CC0-1.0, CC0-1.0 or Mingw-PD, Janik-permissive and old-glib-tests, Unicode-DFS-2016, Expat, GPL-2+, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, cmph",
+      "licenses": [
+        "LGPL-2.1+",
+        "old-glib-tests",
+        "AFL-2.0 or LGPL-2.1+",
+        "Janik-permissive",
+        "LGPL-2+",
+        "FSFULLR",
+        "Iconv-PD",
+        "CC0-1.0",
+        "CC0-1.0 or Mingw-PD",
+        "Janik-permissive and old-glib-tests",
+        "Unicode-DFS-2016",
+        "Expat",
+        "GPL-2+",
+        "LGPL-3+",
+        "Apache-2.0 with LLVM exception",
+        "LGPL-2.1+ and Kuchling-PD and Plumb-PD",
+        "bzip2-1.0.6",
+        "CC-BY-SA-3.0",
+        "cmph"
+      ],
+      "copyright": "copyright/libglib2.0-0t64_2.80.0-6ubuntu3.10",
+      "commonLicenses": [
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "Apache-2.0",
+        "CC0-1.0",
+        "GPL-2",
+        "LGPL-3"
+      ],
+      "files": {
+        "amd64": [
+          "usr/lib/libgio-2.0.so",
+          "usr/lib/libgio-2.0.so.0",
+          "usr/lib/libgio-2.0.so.0.8000.0",
+          "usr/lib/libglib-2.0.so.0",
+          "usr/lib/libgmodule-2.0.so.0",
+          "usr/lib/libgobject-2.0.so",
+          "usr/lib/libgobject-2.0.so.0",
+          "usr/lib/libgobject-2.0.so.0.8000.0"
+        ],
+        "arm64": [
+          "usr/lib/libgio-2.0.so",
+          "usr/lib/libgio-2.0.so.0",
+          "usr/lib/libgio-2.0.so.0.8000.0",
+          "usr/lib/libglib-2.0.so.0",
+          "usr/lib/libgmodule-2.0.so.0",
+          "usr/lib/libgobject-2.0.so",
+          "usr/lib/libgobject-2.0.so.0",
+          "usr/lib/libgobject-2.0.so.0.8000.0"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libglib2.0-dev",
+      "version": "2.80.0-6ubuntu3.10",
+      "source": "glib2.0",
+      "sourceVersion": "2.80.0-6ubuntu3.10",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, old-glib-tests, AFL-2.0 or LGPL-2.1+, Janik-permissive, LGPL-2+, FSFULLR, Iconv-PD, CC0-1.0, CC0-1.0 or Mingw-PD, Janik-permissive and old-glib-tests, Unicode-DFS-2016, Expat, GPL-2+, LGPL-3+, Apache-2.0 with LLVM exception, LGPL-2.1+ and Kuchling-PD and Plumb-PD, bzip2-1.0.6, CC-BY-SA-3.0, cmph",
+      "licenses": [
+        "LGPL-2.1+",
+        "old-glib-tests",
+        "AFL-2.0 or LGPL-2.1+",
+        "Janik-permissive",
+        "LGPL-2+",
+        "FSFULLR",
+        "Iconv-PD",
+        "CC0-1.0",
+        "CC0-1.0 or Mingw-PD",
+        "Janik-permissive and old-glib-tests",
+        "Unicode-DFS-2016",
+        "Expat",
+        "GPL-2+",
+        "LGPL-3+",
+        "Apache-2.0 with LLVM exception",
+        "LGPL-2.1+ and Kuchling-PD and Plumb-PD",
+        "bzip2-1.0.6",
+        "CC-BY-SA-3.0",
+        "cmph"
+      ],
+      "copyright": "copyright/libglib2.0-dev_2.80.0-6ubuntu3.10",
+      "commonLicenses": [
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "Apache-2.0",
+        "CC0-1.0",
+        "GPL-2",
+        "LGPL-3"
+      ],
+      "files": {
+        "amd64": ["usr/share/glib-2.0/schemas/gschema.dtd"],
+        "arm64": ["usr/share/glib-2.0/schemas/gschema.dtd"]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "source": "gnutls28",
+      "sourceVersion": "3.8.3-1.1ubuntu3.6",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, LGPL-3+, GPL-3+, GPL-2+, Expat, Apache-2.0",
+      "licenses": [
+        "LGPL-2.1+",
+        "LGPL-3+",
+        "GPL-3+",
+        "GPL-2+",
+        "Expat",
+        "Apache-2.0"
+      ],
+      "copyright": "copyright/libgnutls30t64_3.8.3-1.1ubuntu3.6",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GFDL-1.3",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2.1",
+        "LGPL-3"
+      ],
+      "files": {
+        "amd64": ["usr/lib/libgnutls.so.30"],
+        "arm64": ["usr/lib/libgnutls.so.30"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgpm2",
+      "version": "1.20.7-11",
+      "source": "gpm",
+      "sourceVersion": "1.20.7-11",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2.0+, GPL-3.0+",
+      "licenses": ["GPL-2.0+", "GPL-3.0+"],
+      "copyright": "copyright/libgpm2_1.20.7-11",
+      "commonLicenses": ["GPL-2", "GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libgpm.so.2"],
+        "arm64": ["usr/lib/libgpm.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgraphene-1.0-0",
+      "version": "1.10.8-3build2",
+      "source": "graphene",
+      "sourceVersion": "1.10.8-3build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat",
+      "licenses": ["Expat"],
+      "copyright": "copyright/libgraphene-1.0-0_1.10.8-3build2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libgraphene-1.0.so.0"],
+        "arm64": ["usr/lib/libgraphene-1.0.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgraphite2-3",
+      "version": "1.3.14-2ubuntu0.24.04.1",
+      "source": "graphite2",
+      "sourceVersion": "1.3.14-2ubuntu0.24.04.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+ or MPL-1.1 or GPL-2+, LGPL-2.1+, public-domain, Artistic or GPL-1+, LGPL-2.1+ or GPL-2+ or MPL-1.1, custom-sil-open-font-license",
+      "licenses": [
+        "LGPL-2.1+ or MPL-1.1 or GPL-2+",
+        "LGPL-2.1+",
+        "public-domain",
+        "Artistic or GPL-1+",
+        "LGPL-2.1+ or GPL-2+ or MPL-1.1",
+        "custom-sil-open-font-license"
+      ],
+      "copyright": "copyright/libgraphite2-3_1.3.14-2ubuntu0.24.04.1",
+      "commonLicenses": ["Artistic", "GPL-1", "GPL-2", "MPL-1.1", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libgraphite2.so.3"],
+        "arm64": ["usr/lib/libgraphite2.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "source": "krb5",
+      "sourceVersion": "1.20.1-6ubuntu2.10",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11, BSD, GPL-2+",
+      "licenses": ["MIT/X11", "BSD", "GPL-2+"],
+      "copyright": "copyright/libgssapi-krb5-2_1.20.1-6ubuntu2.10",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libgssapi_krb5.so.2"],
+        "arm64": ["usr/lib/libgssapi_krb5.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgstreamer-gl1.0-0",
+      "version": "1.24.2-1ubuntu0.7",
+      "source": "gst-plugins-base1.0",
+      "sourceVersion": "1.24.2-1ubuntu0.7",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
+      "licenses": [
+        "LGPL-2+",
+        "BSD (2 clause)",
+        "MIT/X11 (BSD like) LGPL-2+",
+        "BSD (3 clause)",
+        "GPL-2+"
+      ],
+      "copyright": "copyright/libgstreamer-gl1.0-0_1.24.2-1ubuntu0.7",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libgstgl-1.0.so.0"],
+        "arm64": ["usr/lib/libgstgl-1.0.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgstreamer-plugins-base1.0-0",
+      "version": "1.24.2-1ubuntu0.7",
+      "source": "gst-plugins-base1.0",
+      "sourceVersion": "1.24.2-1ubuntu0.7",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, BSD (2 clause), MIT/X11 (BSD like) LGPL-2+, BSD (3 clause), GPL-2+",
+      "licenses": [
+        "LGPL-2+",
+        "BSD (2 clause)",
+        "MIT/X11 (BSD like) LGPL-2+",
+        "BSD (3 clause)",
+        "GPL-2+"
+      ],
+      "copyright": "copyright/libgstreamer-plugins-base1.0-0_1.24.2-1ubuntu0.7",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": [
+          "usr/lib/libgstallocators-1.0.so.0",
+          "usr/lib/libgstapp-1.0.so.0",
+          "usr/lib/libgstaudio-1.0.so.0",
+          "usr/lib/libgstfft-1.0.so.0",
+          "usr/lib/libgstpbutils-1.0.so.0",
+          "usr/lib/libgstriff-1.0.so.0",
+          "usr/lib/libgstrtp-1.0.so.0",
+          "usr/lib/libgstrtsp-1.0.so.0",
+          "usr/lib/libgstsdp-1.0.so.0",
+          "usr/lib/libgsttag-1.0.so.0",
+          "usr/lib/libgstvideo-1.0.so.0"
+        ],
+        "arm64": [
+          "usr/lib/libgstallocators-1.0.so.0",
+          "usr/lib/libgstapp-1.0.so.0",
+          "usr/lib/libgstaudio-1.0.so.0",
+          "usr/lib/libgstfft-1.0.so.0",
+          "usr/lib/libgstpbutils-1.0.so.0",
+          "usr/lib/libgstriff-1.0.so.0",
+          "usr/lib/libgstrtp-1.0.so.0",
+          "usr/lib/libgstrtsp-1.0.so.0",
+          "usr/lib/libgstsdp-1.0.so.0",
+          "usr/lib/libgsttag-1.0.so.0",
+          "usr/lib/libgstvideo-1.0.so.0"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgstreamer-plugins-good1.0-0",
+      "version": "1.24.2-1ubuntu1.8",
+      "source": "gst-plugins-good1.0",
+      "sourceVersion": "1.24.2-1ubuntu1.8",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, MIT/X11 (BSD like) LGPL-2+, GPL-2+, LGPL, LGPL-2, BSD (3 clause), BSD",
+      "licenses": [
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "MIT/X11 (BSD like) LGPL-2+",
+        "GPL-2+",
+        "LGPL",
+        "LGPL-2",
+        "BSD (3 clause)",
+        "BSD"
+      ],
+      "copyright": "copyright/libgstreamer-plugins-good1.0-0_1.24.2-1ubuntu1.8",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": [
+          "usr/lib/libgstbasecamerabinsrc-1.0.so.0",
+          "usr/lib/libgstphotography-1.0.so.0"
+        ],
+        "arm64": [
+          "usr/lib/libgstbasecamerabinsrc-1.0.so.0",
+          "usr/lib/libgstphotography-1.0.so.0"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgstreamer1.0-0",
+      "version": "1.24.2-1ubuntu0.2",
+      "source": "gstreamer1.0",
+      "sourceVersion": "1.24.2-1ubuntu0.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, GPL-2+, GPL-3+",
+      "licenses": ["LGPL-2+", "LGPL-2.1+", "GPL-2+", "GPL-3+"],
+      "copyright": "copyright/libgstreamer1.0-0_1.24.2-1ubuntu0.2",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": [
+          "usr/lib/gstreamer-1.0/libgstcoreelements.so",
+          "usr/lib/gstreamer-1.0/libgstcoretracers.so",
+          "usr/lib/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner",
+          "usr/lib/gstreamer1.0/gstreamer-1.0/gst-ptp-helper",
+          "usr/lib/libgstbase-1.0.so.0",
+          "usr/lib/libgstcontroller-1.0.so.0",
+          "usr/lib/libgstnet-1.0.so.0",
+          "usr/lib/libgstreamer-1.0.so.0"
+        ],
+        "arm64": [
+          "usr/lib/gstreamer-1.0/libgstcoreelements.so",
+          "usr/lib/gstreamer-1.0/libgstcoretracers.so",
+          "usr/lib/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner",
+          "usr/lib/gstreamer1.0/gstreamer-1.0/gst-ptp-helper",
+          "usr/lib/libgstbase-1.0.so.0",
+          "usr/lib/libgstcontroller-1.0.so.0",
+          "usr/lib/libgstnet-1.0.so.0",
+          "usr/lib/libgstreamer-1.0.so.0"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgtk-3-0t64",
+      "version": "3.24.41-4ubuntu1.3",
+      "source": "gtk+3.0",
+      "sourceVersion": "3.24.41-4ubuntu1.3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+ and Expat, GPL-3+, LGPL-2+, CC-BY-SA-4.0, unencumbered, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive",
+      "licenses": [
+        "LGPL-2+ and LGPL-2.1+ and Expat",
+        "GPL-3+",
+        "LGPL-2+",
+        "CC-BY-SA-4.0",
+        "unencumbered",
+        "other",
+        "SWL",
+        "LGPL-2+ or SWL",
+        "X11R5-permissive",
+        "Expat",
+        "Apache-2.0",
+        "LGPL-2+ and ZPL-2.1",
+        "check-gdk-cairo-permissive"
+      ],
+      "copyright": "copyright/libgtk-3-0t64_3.24.41-4ubuntu1.3",
+      "commonLicenses": ["Apache-2.0", "GPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-am-et.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-broadway.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-cedilla.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-cyrillic-translit.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-inuktitut.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-ipa.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-multipress.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-thai.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-ti-er.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-ti-et.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-viqr.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-wayland.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-xim.so",
+          "usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-cups.so",
+          "usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-file.so",
+          "usr/lib/libgdk-3.so.0",
+          "usr/lib/libgtk-3.so.0"
+        ],
+        "arm64": [
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-am-et.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-broadway.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-cedilla.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-cyrillic-translit.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-inuktitut.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-ipa.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-multipress.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-thai.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-ti-er.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-ti-et.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-viqr.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-wayland.so",
+          "usr/lib/gtk-3.0/3.0.0/immodules/im-xim.so",
+          "usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-cups.so",
+          "usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-file.so",
+          "usr/lib/libgdk-3.so.0",
+          "usr/lib/libgtk-3.so.0"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgtk-3-common",
+      "version": "3.24.41-4ubuntu1.3",
+      "source": "gtk+3.0",
+      "sourceVersion": "3.24.41-4ubuntu1.3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+ and Expat, GPL-3+, LGPL-2+, CC-BY-SA-4.0, unencumbered, other, SWL, LGPL-2+ or SWL, X11R5-permissive, Expat, Apache-2.0, LGPL-2+ and ZPL-2.1, check-gdk-cairo-permissive",
+      "licenses": [
+        "LGPL-2+ and LGPL-2.1+ and Expat",
+        "GPL-3+",
+        "LGPL-2+",
+        "CC-BY-SA-4.0",
+        "unencumbered",
+        "other",
+        "SWL",
+        "LGPL-2+ or SWL",
+        "X11R5-permissive",
+        "Expat",
+        "Apache-2.0",
+        "LGPL-2+ and ZPL-2.1",
+        "check-gdk-cairo-permissive"
+      ],
+      "copyright": "copyright/libgtk-3-common_3.24.41-4ubuntu1.3",
+      "commonLicenses": ["Apache-2.0", "GPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/share/glib-2.0/schemas/org.gtk.Settings.ColorChooser.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gtk.Settings.Debug.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gtk.Settings.EmojiChooser.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gtk.Settings.FileChooser.gschema.xml"
+        ],
+        "arm64": [
+          "usr/share/glib-2.0/schemas/org.gtk.Settings.ColorChooser.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gtk.Settings.Debug.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gtk.Settings.EmojiChooser.gschema.xml",
+          "usr/share/glib-2.0/schemas/org.gtk.Settings.FileChooser.gschema.xml"
+        ]
+      },
+      "verifiedBy": ["sha256"]
+    },
+    {
+      "package": "libgtk-layer-shell0",
+      "version": "0.8.2-1build2",
+      "source": "gtk-layer-shell",
+      "sourceVersion": "0.8.2-1build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat, LGPL-3+, MIT~OldStyleWithLegalDisclaimer",
+      "licenses": ["Expat", "LGPL-3+", "MIT~OldStyleWithLegalDisclaimer"],
+      "copyright": "copyright/libgtk-layer-shell0_0.8.2-1build2",
+      "commonLicenses": ["LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libgtk-layer-shell.so.0"],
+        "arm64": ["usr/lib/libgtk-layer-shell.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libgudev-1.0-0",
+      "version": "1:238-5ubuntu1",
+      "source": "libgudev",
+      "sourceVersion": "238-5ubuntu1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+",
+      "licenses": ["LGPL-2+"],
+      "copyright": "copyright/libgudev-1.0-0_1_238-5ubuntu1",
+      "commonLicenses": ["LGPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libgudev-1.0.so.0"],
+        "arm64": ["usr/lib/libgudev-1.0.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libharfbuzz-icu0",
+      "version": "8.3.0-2build2",
+      "source": "harfbuzz",
+      "sourceVersion": "8.3.0-2build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT, Unicode, ISC, Apache-2.0, OFL-1.1, Monotype, CC0-1.0, GPL-3+, GPL-2+ with Font exception, UFL-1.0, FSFULLR, GPL-2+ with AutoConf exception, GPL-3+ with AutoConf exception, FSFAP, LGPL-2.1+, GPL-2+ with LibTool exception, Expat, FSFUL",
+      "licenses": [
+        "MIT",
+        "Unicode",
+        "ISC",
+        "Apache-2.0",
+        "OFL-1.1",
+        "Monotype",
+        "CC0-1.0",
+        "GPL-3+",
+        "GPL-2+ with Font exception",
+        "UFL-1.0",
+        "FSFULLR",
+        "GPL-2+ with AutoConf exception",
+        "GPL-3+ with AutoConf exception",
+        "FSFAP",
+        "LGPL-2.1+",
+        "GPL-2+ with LibTool exception",
+        "Expat",
+        "FSFUL"
+      ],
+      "copyright": "copyright/libharfbuzz-icu0_8.3.0-2build2",
+      "commonLicenses": ["Apache-2.0", "CC0-1.0", "GPL-2", "GPL-3", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libharfbuzz-icu.so.0"],
+        "arm64": ["usr/lib/libharfbuzz-icu.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libhogweed6t64",
+      "version": "3.9.1-2.2build1.1",
+      "source": "nettle",
+      "sourceVersion": "3.9.1-2.2build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-3+ or GPL-2+, LGPL-2+, Expat, GPL-2+, GPL-3+ with Autoconf exception, public-domain, GPL-2, GAP",
+      "licenses": [
+        "LGPL-3+ or GPL-2+",
+        "LGPL-2+",
+        "Expat",
+        "GPL-2+",
+        "GPL-3+ with Autoconf exception",
+        "public-domain",
+        "GPL-2",
+        "GAP"
+      ],
+      "copyright": "copyright/libhogweed6t64_3.9.1-2.2build1.1",
+      "commonLicenses": ["LGPL-2", "GPL-2", "LGPL-3", "GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libhogweed.so.6"],
+        "arm64": ["usr/lib/libhogweed.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libhyphen0",
+      "version": "2.8.8-7build3",
+      "source": "hyphen",
+      "sourceVersion": "2.8.8-7build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+ or LGPL-2.1+ or MPL-1.1+, GPL-2+",
+      "licenses": ["GPL-2+ or LGPL-2.1+ or MPL-1.1+", "GPL-2+"],
+      "copyright": "copyright/libhyphen0_2.8.8-7build3",
+      "commonLicenses": ["GPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libhyphen.so.0"],
+        "arm64": ["usr/lib/libhyphen.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libicu74",
+      "version": "74.2-1ubuntu3.1",
+      "source": "icu",
+      "sourceVersion": "74.2-1ubuntu3.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT, GPL-3",
+      "licenses": ["MIT", "GPL-3"],
+      "copyright": "copyright/libicu74_74.2-1ubuntu3.1",
+      "commonLicenses": ["GPL-3"],
+      "files": {
+        "amd64": [
+          "usr/lib/libicudata.so.74",
+          "usr/lib/libicui18n.so.74",
+          "usr/lib/libicuuc.so.74"
+        ],
+        "arm64": [
+          "usr/lib/libicudata.so.74",
+          "usr/lib/libicui18n.so.74",
+          "usr/lib/libicuuc.so.74"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libidn2-0",
+      "version": "2.3.7-2build1.1",
+      "source": "libidn2",
+      "sourceVersion": "2.3.7-2build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "GPL-3+, LGPL-3+ or GPL-2+, Unicode",
+      "licenses": ["GPL-3+", "LGPL-3+ or GPL-2+", "Unicode"],
+      "copyright": "copyright/libidn2-0_2.3.7-2build1.1",
+      "commonLicenses": ["GPL-3", "GPL-2", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libidn2.so.0"],
+        "arm64": ["usr/lib/libidn2.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libiec61883-0",
+      "version": "1.2.0-6build1",
+      "source": "libiec61883",
+      "sourceVersion": "1.2.0-6build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+",
+      "licenses": ["LGPL-2.1+"],
+      "copyright": "copyright/libiec61883-0_1.2.0-6build1",
+      "commonLicenses": ["LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libiec61883.so.0"],
+        "arm64": ["usr/lib/libiec61883.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libjavascriptcoregtk-4.1-0",
+      "version": "2.44.0-2",
+      "source": "webkit2gtk",
+      "sourceVersion": "2.44.0-2",
+      "architectures": ["amd64"],
+      "suite": {
+        "amd64": "noble"
+      },
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, LGPL-2.1+, MPL-2.0",
+      "licenses": [
+        "BSD-2-clause",
+        "AFL-2.0 or LGPL-2+",
+        "Apache-2.0",
+        "BSD-2-clause or BSL-1.0",
+        "BSD-2-clause or Expat",
+        "LGPL-2.1+ or MPL-1.1",
+        "BSD-3-clause-adam-barth",
+        "BSD-3-clause-apple",
+        "BSD-3-clause-canon",
+        "BSD-3-clause-code-aurora",
+        "BSD-3-clause-copyright-holder",
+        "BSD-3-clause-ericsson",
+        "BSD-3-clause-google",
+        "BSD-3-clause-jochen-kalmbach",
+        "BSD-3-clause-microsoft",
+        "BSD-3-clause-motorola",
+        "BSD-3-clause-opera",
+        "BSL-1.0",
+        "Expat",
+        "GPL-2+ or LGPL-2.1+ or MPL-1.1",
+        "BSD-4-clause-valgrind",
+        "GPL-2+ with Bison exception",
+        "GPL-3+",
+        "GPL-3+ with Bison exception",
+        "ISC",
+        "LGPL-2",
+        "LGPL-2+",
+        "LGPL-2+ or MPL-1.1",
+        "LGPL-2.1",
+        "LGPL-2.1+",
+        "MPL-2.0"
+      ],
+      "copyright": "copyright/libjavascriptcoregtk-4.1-0_2.44.0-2",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "MPL-2.0"
+      ],
+      "files": {
+        "amd64": ["usr/lib/libjavascriptcoregtk-4.1.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libjavascriptcoregtk-4.1-0",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "source": "webkit2gtk",
+      "sourceVersion": "2.52.6-0ubuntu0.24.04.2",
+      "architectures": ["arm64"],
+      "suite": {
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0",
+      "licenses": [
+        "BSD-2-clause",
+        "AFL-2.0 or LGPL-2+",
+        "Apache-2.0",
+        "BSD-2-Clause-Patent",
+        "BSD-2-clause or BSL-1.0",
+        "BSD-2-clause or Expat",
+        "LGPL-2.1+ or MPL-1.1",
+        "BSD-3-clause-adam-barth",
+        "BSD-3-clause-apple",
+        "BSD-3-clause-canon",
+        "BSD-3-clause-code-aurora",
+        "BSD-3-clause-copyright-holder",
+        "BSD-3-clause-ericsson",
+        "BSD-3-clause-google",
+        "BSD-3-clause-jochen-kalmbach",
+        "BSD-3-clause-microsoft",
+        "BSD-3-clause-motorola",
+        "BSD-3-clause-opera",
+        "BSL-1.0",
+        "Expat",
+        "GPL-2+ or LGPL-2.1+ or MPL-1.1",
+        "BSD-4-clause-valgrind",
+        "GPL-2+ with Bison exception",
+        "GPL-3+",
+        "GPL-3+ with Bison exception",
+        "ISC",
+        "LGPL-2",
+        "LGPL-2.1+",
+        "LGPL-2+",
+        "LGPL-2+ or MPL-1.1",
+        "LGPL-2.1",
+        "MPL-2.0"
+      ],
+      "copyright": "copyright/libjavascriptcoregtk-4.1-0_2.52.6-0ubuntu0.24.04.2",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "MPL-2.0"
+      ],
+      "files": {
+        "arm64": ["usr/lib/libjavascriptcoregtk-4.1.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libjbig0",
+      "version": "2.1-6.1ubuntu2",
+      "source": "jbigkit",
+      "sourceVersion": "2.1-6.1ubuntu2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+",
+      "licenses": ["GPL-2+"],
+      "copyright": "copyright/libjbig0_2.1-6.1ubuntu2",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libjbig.so.0"],
+        "arm64": ["usr/lib/libjbig.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libjpeg-turbo8",
+      "version": "2.1.5-2ubuntu2",
+      "source": "libjpeg-turbo",
+      "sourceVersion": "2.1.5-2ubuntu2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-BY-LC-NE, Zlib, BSD-3-clause, Expat, NTP, zlib",
+      "licenses": [
+        "BSD-BY-LC-NE",
+        "Zlib",
+        "BSD-3-clause",
+        "Expat",
+        "NTP",
+        "zlib"
+      ],
+      "copyright": "copyright/libjpeg-turbo8_2.1.5-2ubuntu2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libjpeg.so.8"],
+        "arm64": ["usr/lib/libjpeg.so.8"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "source": "krb5",
+      "sourceVersion": "1.20.1-6ubuntu2.10",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11, BSD, GPL-2+",
+      "licenses": ["MIT/X11", "BSD", "GPL-2+"],
+      "copyright": "copyright/libk5crypto3_1.20.1-6ubuntu2.10",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libk5crypto.so.3"],
+        "arm64": ["usr/lib/libk5crypto.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libkeyutils1",
+      "version": "1.6.3-3build1",
+      "source": "keyutils",
+      "sourceVersion": "1.6.3-3build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+, LGPL-2+",
+      "licenses": ["GPL-2+", "LGPL-2+"],
+      "copyright": "copyright/libkeyutils1_1.6.3-3build1",
+      "commonLicenses": ["GPL-2", "LGPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libkeyutils.so.1"],
+        "arm64": ["usr/lib/libkeyutils.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "source": "krb5",
+      "sourceVersion": "1.20.1-6ubuntu2.10",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11, BSD, GPL-2+",
+      "licenses": ["MIT/X11", "BSD", "GPL-2+"],
+      "copyright": "copyright/libkrb5-3_1.20.1-6ubuntu2.10",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libkrb5.so.3"],
+        "arm64": ["usr/lib/libkrb5.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "source": "krb5",
+      "sourceVersion": "1.20.1-6ubuntu2.10",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11, BSD, GPL-2+",
+      "licenses": ["MIT/X11", "BSD", "GPL-2+"],
+      "copyright": "copyright/libkrb5support0_1.20.1-6ubuntu2.10",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libkrb5support.so.0"],
+        "arm64": ["usr/lib/libkrb5support.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "liblcms2-2",
+      "version": "2.14-2ubuntu0.1",
+      "source": "lcms2",
+      "sourceVersion": "2.14-2ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT, GPL-3, IJG, GPL-2+",
+      "licenses": ["MIT", "GPL-3", "IJG", "GPL-2+"],
+      "copyright": "copyright/liblcms2-2_2.14-2ubuntu0.1",
+      "commonLicenses": ["GPL-3", "GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/liblcms2.so.2"],
+        "arm64": ["usr/lib/liblcms2.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "liblerc4",
+      "version": "4.0.0+ds-4ubuntu2",
+      "source": "lerc",
+      "sourceVersion": "4.0.0+ds-4ubuntu2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Apache-2.0",
+      "licenses": ["Apache-2.0"],
+      "copyright": "copyright/liblerc4_4.0.0+ds-4ubuntu2",
+      "commonLicenses": ["Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libLerc.so.4"],
+        "arm64": ["usr/lib/libLerc.so.4"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "liblz4-1",
+      "version": "1.9.4-1build1.1",
+      "source": "lz4",
+      "sourceVersion": "1.9.4-1build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-2-clause, GPL-2+, GPL-2+ or BSD-2-clause",
+      "licenses": ["BSD-2-clause", "GPL-2+", "GPL-2+ or BSD-2-clause"],
+      "copyright": "copyright/liblz4-1_1.9.4-1build1.1",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/liblz4.so.1"],
+        "arm64": ["usr/lib/liblz4.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "liblzma5",
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "source": "xz-utils",
+      "sourceVersion": "5.6.1+really5.4.5-1ubuntu0.4",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "PD, probably-PD, GPL-2+, LGPL-2.1+, permissive-fsf, Autoconf, GPL-2, none, permissive-nowarranty, config-h, noderivs, PD-debian",
+      "licenses": [
+        "PD",
+        "probably-PD",
+        "GPL-2+",
+        "LGPL-2.1+",
+        "permissive-fsf",
+        "Autoconf",
+        "GPL-2",
+        "none",
+        "permissive-nowarranty",
+        "config-h",
+        "noderivs",
+        "PD-debian"
+      ],
+      "copyright": "copyright/liblzma5_5.6.1+really5.4.5-1ubuntu0.4",
+      "commonLicenses": ["GPL-2", "LGPL-2", "LGPL-2.1", "GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/liblzma.so.5"],
+        "arm64": ["usr/lib/liblzma.so.5"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libmanette-0.2-0",
+      "version": "0.2.7-1build2",
+      "source": "libmanette",
+      "sourceVersion": "0.2.7-1build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+",
+      "licenses": ["LGPL-2.1+"],
+      "copyright": "copyright/libmanette-0.2-0_0.2.7-1build2",
+      "commonLicenses": ["LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libmanette-0.2.so.0"],
+        "arm64": ["usr/lib/libmanette-0.2.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libmd0",
+      "version": "1.1.0-2build1.1",
+      "source": "libmd",
+      "sourceVersion": "1.1.0-2build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-clause, BSD-3-clause-Aaron-D-Gifford, BSD-2-clause, BSD-2-clause-NetBSD, ISC, Beerware, public-domain-md4, public-domain-md5, public-domain-sha1",
+      "licenses": [
+        "BSD-3-clause",
+        "BSD-3-clause-Aaron-D-Gifford",
+        "BSD-2-clause",
+        "BSD-2-clause-NetBSD",
+        "ISC",
+        "Beerware",
+        "public-domain-md4",
+        "public-domain-md5",
+        "public-domain-sha1"
+      ],
+      "copyright": "copyright/libmd0_1.1.0-2build1.1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libmd.so.0"],
+        "arm64": ["usr/lib/libmd.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libmount1",
+      "version": "2.39.3-9ubuntu6.6",
+      "source": "util-linux",
+      "sourceVersion": "2.39.3-9ubuntu6.6",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "GPL-2+, GPL-2, GPL-3+, public-domain, BSD-4-clause, MIT, BSD-3-clause, BSLA, LGPL-2+, LGPL-2.1+, LGPL, LGPL-3+",
+      "licenses": [
+        "GPL-2+",
+        "GPL-2",
+        "GPL-3+",
+        "public-domain",
+        "BSD-4-clause",
+        "MIT",
+        "BSD-3-clause",
+        "BSLA",
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "LGPL",
+        "LGPL-3+"
+      ],
+      "copyright": "copyright/libmount1_2.39.3-9ubuntu6.6",
+      "commonLicenses": ["GPL-2", "GPL-3", "LGPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libmount.so.1"],
+        "arm64": ["usr/lib/libmount.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libmp3lame0",
+      "version": "3.100-6build1",
+      "source": "lame",
+      "sourceVersion": "3.100-6build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, zlib/libpng, BSD-3-clause, GPL-1+",
+      "licenses": [
+        "LGPL-2+",
+        "LGPL-2.1+",
+        "zlib/libpng",
+        "BSD-3-clause",
+        "GPL-1+"
+      ],
+      "copyright": "copyright/libmp3lame0_3.100-6build1",
+      "commonLicenses": ["GPL-1", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libmp3lame.so.0"],
+        "arm64": ["usr/lib/libmp3lame.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libmpg123-0t64",
+      "version": "1.32.5-1ubuntu1.1",
+      "source": "mpg123",
+      "sourceVersion": "1.32.5-1ubuntu1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1",
+      "licenses": ["LGPL-2.1"],
+      "copyright": "copyright/libmpg123-0t64_1.32.5-1ubuntu1.1",
+      "commonLicenses": ["LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libmpg123.so.0"],
+        "arm64": ["usr/lib/libmpg123.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libncurses6",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "source": "ncurses",
+      "sourceVersion": "6.4+20240113-1ubuntu2.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11, X11, BSD-3-clause",
+      "licenses": ["MIT/X11", "X11", "BSD-3-clause"],
+      "copyright": "copyright/libncurses6_6.4+20240113-1ubuntu2.2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libncurses.so.6"],
+        "arm64": ["usr/lib/libncurses.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libncursesw6",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "source": "ncurses",
+      "sourceVersion": "6.4+20240113-1ubuntu2.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11, X11, BSD-3-clause",
+      "licenses": ["MIT/X11", "X11", "BSD-3-clause"],
+      "copyright": "copyright/libncursesw6_6.4+20240113-1ubuntu2.2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libncursesw.so.6"],
+        "arm64": ["usr/lib/libncursesw.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libnettle8t64",
+      "version": "3.9.1-2.2build1.1",
+      "source": "nettle",
+      "sourceVersion": "3.9.1-2.2build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-3+ or GPL-2+, LGPL-2+, Expat, GPL-2+, GPL-3+ with Autoconf exception, public-domain, GPL-2, GAP",
+      "licenses": [
+        "LGPL-3+ or GPL-2+",
+        "LGPL-2+",
+        "Expat",
+        "GPL-2+",
+        "GPL-3+ with Autoconf exception",
+        "public-domain",
+        "GPL-2",
+        "GAP"
+      ],
+      "copyright": "copyright/libnettle8t64_3.9.1-2.2build1.1",
+      "commonLicenses": ["LGPL-2", "GPL-2", "LGPL-3", "GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libnettle.so.8"],
+        "arm64": ["usr/lib/libnettle.so.8"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libnghttp2-14",
+      "version": "1.59.0-1ubuntu0.4",
+      "source": "nghttp2",
+      "sourceVersion": "1.59.0-1ubuntu0.4",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "Expat, all-permissive, GPL-3+ with autoconf exception, MIT, BSD-2-clause",
+      "licenses": [
+        "Expat",
+        "all-permissive",
+        "GPL-3+ with autoconf exception",
+        "MIT",
+        "BSD-2-clause"
+      ],
+      "copyright": "copyright/libnghttp2-14_1.59.0-1ubuntu0.4",
+      "commonLicenses": ["GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libnghttp2.so.14"],
+        "arm64": ["usr/lib/libnghttp2.so.14"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libogg0",
+      "version": "1.3.5-3build1",
+      "source": "libogg",
+      "sourceVersion": "1.3.5-3build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-clause, rfc3533-license, rfc5334-license",
+      "licenses": ["BSD-3-clause", "rfc3533-license", "rfc5334-license"],
+      "copyright": "copyright/libogg0_1.3.5-3build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libogg.so.0"],
+        "arm64": ["usr/lib/libogg.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libopenblas0-pthread",
+      "version": "0.3.26+ds-1ubuntu0.1",
+      "source": "openblas",
+      "sourceVersion": "0.3.26+ds-1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-clause, BSD-2-clause-texas, public-domain, Apache-2.0, BSD-2-clause",
+      "licenses": [
+        "BSD-3-clause",
+        "BSD-2-clause-texas",
+        "public-domain",
+        "Apache-2.0",
+        "BSD-2-clause"
+      ],
+      "copyright": "copyright/libopenblas0-pthread_0.3.26+ds-1ubuntu0.1",
+      "commonLicenses": ["Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libopenblas.so.0"],
+        "arm64": ["usr/lib/libopenblas.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libopus0",
+      "version": "1.4-1build1",
+      "source": "opus",
+      "sourceVersion": "1.4-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-clause, BSD-2-clause",
+      "licenses": ["BSD-3-clause", "BSD-2-clause"],
+      "copyright": "copyright/libopus0_1.4-1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libopus.so.0"],
+        "arm64": ["usr/lib/libopus.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "liborc-0.4-0t64",
+      "version": "1:0.4.38-1ubuntu0.1",
+      "source": "orc",
+      "sourceVersion": "1:0.4.38-1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-2-clause, BSD-3-clause",
+      "licenses": ["BSD-2-clause", "BSD-3-clause"],
+      "copyright": "copyright/liborc-0.4-0t64_1_0.4.38-1ubuntu0.1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/liborc-0.4.so.0"],
+        "arm64": ["usr/lib/liborc-0.4.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libp11-kit0",
+      "version": "0.25.3-4ubuntu2.2",
+      "source": "p11-kit",
+      "sourceVersion": "0.25.3-4ubuntu2.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-clause, FSFULLR, GPL-2+ with Autoconf-data exception, GPL-3+ with Autoconf-data exception, X11, ISC, customFSFULLRWD, Apache-2.0, LGPL-2.1+, customFSFUL, FSFAP",
+      "licenses": [
+        "BSD-3-clause",
+        "FSFULLR",
+        "GPL-2+ with Autoconf-data exception",
+        "GPL-3+ with Autoconf-data exception",
+        "X11",
+        "ISC",
+        "customFSFULLRWD",
+        "Apache-2.0",
+        "LGPL-2.1+",
+        "customFSFUL",
+        "FSFAP"
+      ],
+      "copyright": "copyright/libp11-kit0_0.25.3-4ubuntu2.2",
+      "commonLicenses": ["Apache-2.0", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libp11-kit.so.0"],
+        "arm64": ["usr/lib/libp11-kit.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libpango-1.0-0",
+      "version": "1.52.1+ds-1build1",
+      "source": "pango1.0",
+      "sourceVersion": "1.52.1+ds-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, Apache-2 and Bitstream-Vera and OFL-1.1",
+      "licenses": [
+        "LGPL-2+ and LGPL-2.1+",
+        "Example",
+        "LGPL-2+",
+        "LGPL-2+ and TCL",
+        "Unicode",
+        "LGPL-2+ and ICU",
+        "Chromium-BSD-style",
+        "Apache-2 and Bitstream-Vera and OFL-1.1"
+      ],
+      "copyright": "copyright/libpango-1.0-0_1.52.1+ds-1build1",
+      "commonLicenses": ["Apache-2.0", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/libpango-1.0.so",
+          "usr/lib/libpango-1.0.so.0",
+          "usr/lib/libpango-1.0.so.0.5200.1"
+        ],
+        "arm64": [
+          "usr/lib/libpango-1.0.so",
+          "usr/lib/libpango-1.0.so.0",
+          "usr/lib/libpango-1.0.so.0.5200.1"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libpangocairo-1.0-0",
+      "version": "1.52.1+ds-1build1",
+      "source": "pango1.0",
+      "sourceVersion": "1.52.1+ds-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, Apache-2 and Bitstream-Vera and OFL-1.1",
+      "licenses": [
+        "LGPL-2+ and LGPL-2.1+",
+        "Example",
+        "LGPL-2+",
+        "LGPL-2+ and TCL",
+        "Unicode",
+        "LGPL-2+ and ICU",
+        "Chromium-BSD-style",
+        "Apache-2 and Bitstream-Vera and OFL-1.1"
+      ],
+      "copyright": "copyright/libpangocairo-1.0-0_1.52.1+ds-1build1",
+      "commonLicenses": ["Apache-2.0", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/libpangocairo-1.0.so",
+          "usr/lib/libpangocairo-1.0.so.0",
+          "usr/lib/libpangocairo-1.0.so.0.5200.1"
+        ],
+        "arm64": [
+          "usr/lib/libpangocairo-1.0.so",
+          "usr/lib/libpangocairo-1.0.so.0",
+          "usr/lib/libpangocairo-1.0.so.0.5200.1"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libpangoft2-1.0-0",
+      "version": "1.52.1+ds-1build1",
+      "source": "pango1.0",
+      "sourceVersion": "1.52.1+ds-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, Apache-2 and Bitstream-Vera and OFL-1.1",
+      "licenses": [
+        "LGPL-2+ and LGPL-2.1+",
+        "Example",
+        "LGPL-2+",
+        "LGPL-2+ and TCL",
+        "Unicode",
+        "LGPL-2+ and ICU",
+        "Chromium-BSD-style",
+        "Apache-2 and Bitstream-Vera and OFL-1.1"
+      ],
+      "copyright": "copyright/libpangoft2-1.0-0_1.52.1+ds-1build1",
+      "commonLicenses": ["Apache-2.0", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": [
+          "usr/lib/libpangoft2-1.0.so",
+          "usr/lib/libpangoft2-1.0.so.0",
+          "usr/lib/libpangoft2-1.0.so.0.5200.1"
+        ],
+        "arm64": [
+          "usr/lib/libpangoft2-1.0.so",
+          "usr/lib/libpangoft2-1.0.so.0",
+          "usr/lib/libpangoft2-1.0.so.0.5200.1"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libpcre2-8-0",
+      "version": "10.42-4ubuntu2.2",
+      "source": "pcre2",
+      "sourceVersion": "10.42-4ubuntu2.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-clause-Cambridge with BINARY LIBRARY-LIKE PACKAGES exception, BSD-3-clause, X11, BSD-2-clause, public-domain",
+      "licenses": [
+        "BSD-3-clause-Cambridge with BINARY LIBRARY-LIKE PACKAGES exception",
+        "BSD-3-clause",
+        "X11",
+        "BSD-2-clause",
+        "public-domain"
+      ],
+      "copyright": "copyright/libpcre2-8-0_10.42-4ubuntu2.2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libpcre2-8.so.0"],
+        "arm64": ["usr/lib/libpcre2-8.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libpixman-1-0",
+      "version": "0.42.2-1build1",
+      "source": "pixman",
+      "sourceVersion": "0.42.2-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat",
+      "licenses": ["Expat"],
+      "copyright": "copyright/libpixman-1-0_0.42.2-1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libpixman-1.so.0"],
+        "arm64": ["usr/lib/libpixman-1.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libpng16-16t64",
+      "version": "1.6.43-5ubuntu0.7",
+      "source": "libpng1.6",
+      "sourceVersion": "1.6.43-5ubuntu0.7",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "libpng, expat, GPL-2+ or BSD-like-with-advertising-clause, libpng OR Apache-2.0 OR BSD-3-clause, Apache-2.0, GPL-2+",
+      "licenses": [
+        "libpng",
+        "expat",
+        "GPL-2+ or BSD-like-with-advertising-clause",
+        "libpng OR Apache-2.0 OR BSD-3-clause",
+        "Apache-2.0",
+        "GPL-2+"
+      ],
+      "copyright": "copyright/libpng16-16t64_1.6.43-5ubuntu0.7",
+      "commonLicenses": ["GPL-2", "Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libpng16.so.16"],
+        "arm64": ["usr/lib/libpng16.so.16"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libpsl5t64",
+      "version": "0.21.2-1.1build1",
+      "source": "libpsl",
+      "sourceVersion": "0.21.2-1.1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT, gnulib, Chromium",
+      "licenses": ["MIT", "gnulib", "Chromium"],
+      "copyright": "copyright/libpsl5t64_0.21.2-1.1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libpsl.so.5"],
+        "arm64": ["usr/lib/libpsl.so.5"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libpulse0",
+      "version": "1:16.1+dfsg1-2ubuntu10.1",
+      "source": "pulseaudio",
+      "sourceVersion": "1:16.1+dfsg1-2ubuntu10.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, other, GPL-2+, LGPL-2+",
+      "licenses": ["LGPL-2.1+", "other", "GPL-2+", "LGPL-2+"],
+      "copyright": "copyright/libpulse0_1_16.1+dfsg1-2ubuntu10.1",
+      "commonLicenses": ["LGPL-2.1", "LGPL-2", "GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libpulse.so.0", "usr/lib/libpulsecommon-16.1.so"],
+        "arm64": ["usr/lib/libpulse.so.0", "usr/lib/libpulsecommon-16.1.so"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libraw1394-11",
+      "version": "2.1.2-2build3",
+      "source": "libraw1394",
+      "sourceVersion": "2.1.2-2build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+, GPL-2",
+      "licenses": ["LGPL-2.1+", "GPL-2"],
+      "copyright": "copyright/libraw1394-11_2.1.2-2build3",
+      "commonLicenses": ["GPL-2", "GPL-3", "LGPL-2.1", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libraw1394.so.11"],
+        "arm64": ["usr/lib/libraw1394.so.11"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "librsvg2-2",
+      "version": "2.58.0+dfsg-1ubuntu0.1",
+      "source": "librsvg",
+      "sourceVersion": "2.58.0+dfsg-1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-zero-waive-1.0-us, OFL-1.1",
+      "licenses": [
+        "LGPL-2+",
+        "FSFAP",
+        "BSD-3-clause",
+        "Expat",
+        "Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib",
+        "CC-zero-waive-1.0-us",
+        "OFL-1.1"
+      ],
+      "copyright": "copyright/librsvg2-2_2.58.0+dfsg-1ubuntu0.1",
+      "commonLicenses": ["LGPL-2", "Apache-2.0", "MPL-2.0"],
+      "files": {
+        "amd64": [
+          "usr/lib/librsvg-2.so",
+          "usr/lib/librsvg-2.so.2",
+          "usr/lib/librsvg-2.so.2.50.0"
+        ],
+        "arm64": [
+          "usr/lib/librsvg-2.so",
+          "usr/lib/librsvg-2.so.2",
+          "usr/lib/librsvg-2.so.2.50.0"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "librsvg2-common",
+      "version": "2.58.0+dfsg-1ubuntu0.1",
+      "source": "librsvg",
+      "sourceVersion": "2.58.0+dfsg-1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-zero-waive-1.0-us, OFL-1.1",
+      "licenses": [
+        "LGPL-2+",
+        "FSFAP",
+        "BSD-3-clause",
+        "Expat",
+        "Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib",
+        "CC-zero-waive-1.0-us",
+        "OFL-1.1"
+      ],
+      "copyright": "copyright/librsvg2-common_2.58.0+dfsg-1ubuntu0.1",
+      "commonLicenses": ["LGPL-2", "Apache-2.0", "MPL-2.0"],
+      "files": {
+        "amd64": [
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so"
+        ],
+        "arm64": [
+          "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libseccomp2",
+      "version": "2.5.5-1ubuntu3.1",
+      "source": "libseccomp",
+      "sourceVersion": "2.5.5-1ubuntu3.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1",
+      "licenses": ["LGPL-2.1"],
+      "copyright": "copyright/libseccomp2_2.5.5-1ubuntu3.1",
+      "commonLicenses": ["LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libseccomp.so.2"],
+        "arm64": ["usr/lib/libseccomp.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libsecret-1-0",
+      "version": "0.21.4-1build3",
+      "source": "libsecret",
+      "sourceVersion": "0.21.4-1build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+, BSD-3-clause, GPL-2+, Apache-2.0",
+      "licenses": ["LGPL-2.1+", "BSD-3-clause", "GPL-2+", "Apache-2.0"],
+      "copyright": "copyright/libsecret-1-0_0.21.4-1build3",
+      "commonLicenses": ["LGPL-2.1", "Apache-2.0", "GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libsecret-1.so.0"],
+        "arm64": ["usr/lib/libsecret-1.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libselinux1",
+      "version": "3.5-2ubuntu2.1",
+      "source": "libselinux",
+      "sourceVersion": "3.5-2ubuntu2.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "public-domain, GPL-2",
+      "licenses": ["public-domain", "GPL-2"],
+      "copyright": "copyright/libselinux1_3.5-2ubuntu2.1",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libselinux.so.1"],
+        "arm64": ["usr/lib/libselinux.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libsharpyuv0",
+      "version": "1.3.2-0.4build3",
+      "source": "libwebp",
+      "sourceVersion": "1.3.2-0.4build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-Clause, Apache-2.0",
+      "licenses": ["BSD-3-Clause", "Apache-2.0"],
+      "copyright": "copyright/libsharpyuv0_1.3.2-0.4build3",
+      "commonLicenses": ["Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libsharpyuv.so.0"],
+        "arm64": ["usr/lib/libsharpyuv.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libshout3",
+      "version": "2.4.6-1build2",
+      "source": "libshout",
+      "sourceVersion": "2.4.6-1build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+, FSFULLR~Makefile.in, FSFULLR and GPL-2+ with Libtool exception, GPL-2+ with Autoconf exception, GPL-3+~file with Autoconf exception, NTP~Rushing, FSFUL, FSFULLR, X11, GPL-3+",
+      "licenses": [
+        "LGPL-2+",
+        "FSFULLR~Makefile.in",
+        "FSFULLR and GPL-2+ with Libtool exception",
+        "GPL-2+ with Autoconf exception",
+        "GPL-3+~file with Autoconf exception",
+        "NTP~Rushing",
+        "FSFUL",
+        "FSFULLR",
+        "X11",
+        "GPL-3+"
+      ],
+      "copyright": "copyright/libshout3_2.4.6-1build2",
+      "commonLicenses": ["LGPL-2", "GPL-2", "GPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libshout.so.3"],
+        "arm64": ["usr/lib/libshout.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libslang2",
+      "version": "2.3.3-3build2",
+      "source": "slang2",
+      "sourceVersion": "2.3.3-3build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2+",
+      "licenses": ["GPL-2+"],
+      "copyright": "copyright/libslang2_2.3.3-3build2",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libslang.so.2"],
+        "arm64": ["usr/lib/libslang.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libsndfile1",
+      "version": "1.2.2-1ubuntu5.24.04.1",
+      "source": "libsndfile",
+      "sourceVersion": "1.2.2-1ubuntu5.24.04.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, gsm, Apache-2.0, sun, GPL-2+, LGPL-2+, BSD-3-clause, BSD-3-clause and LGPL-2.1+, BSD-2-clause, FSFAP, GPL-3+, NTP",
+      "licenses": [
+        "LGPL-2.1+",
+        "gsm",
+        "Apache-2.0",
+        "sun",
+        "GPL-2+",
+        "LGPL-2+",
+        "BSD-3-clause",
+        "BSD-3-clause and LGPL-2.1+",
+        "BSD-2-clause",
+        "FSFAP",
+        "GPL-3+",
+        "NTP"
+      ],
+      "copyright": "copyright/libsndfile1_1.2.2-1ubuntu5.24.04.1",
+      "commonLicenses": ["LGPL-2.1", "LGPL-2", "GPL-2", "GPL-3", "Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libsndfile.so.1"],
+        "arm64": ["usr/lib/libsndfile.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libsoup-3.0-0",
+      "version": "3.4.4-5ubuntu0.11",
+      "source": "libsoup3",
+      "sourceVersion": "3.4.4-5ubuntu0.11",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat",
+      "licenses": ["LGPL-2+", "LGPL-2.1+", "MPL-2.0 or RSA-Other", "Expat"],
+      "copyright": "copyright/libsoup-3.0-0_3.4.4-5ubuntu0.11",
+      "commonLicenses": ["LGPL-2.1", "MPL-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libsoup-3.0.so.0"],
+        "arm64": ["usr/lib/libsoup-3.0.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libspeex1",
+      "version": "1.2.1-2ubuntu2.24.04.2",
+      "source": "speex",
+      "sourceVersion": "1.2.1-2ubuntu2.24.04.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-Clause, GFDL-1.1-or-later, BSD-3-Clause and custom-1, LGPL-2.0-or-later",
+      "licenses": [
+        "BSD-3-Clause",
+        "GFDL-1.1-or-later",
+        "BSD-3-Clause and custom-1",
+        "LGPL-2.0-or-later"
+      ],
+      "copyright": "copyright/libspeex1_1.2.1-2ubuntu2.24.04.2",
+      "commonLicenses": ["LGPL-2", "GFDL-1.2"],
+      "files": {
+        "amd64": ["usr/lib/libspeex.so.1"],
+        "arm64": ["usr/lib/libspeex.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libsqlite3-0",
+      "version": "3.45.1-1ubuntu2.9",
+      "source": "sqlite3",
+      "sourceVersion": "3.45.1-1ubuntu2.9",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "public-domain, GPL-2+",
+      "licenses": ["public-domain", "GPL-2+"],
+      "copyright": "copyright/libsqlite3-0_3.45.1-1ubuntu2.9",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libsqlite3.so.0"],
+        "arm64": ["usr/lib/libsqlite3.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "source": "openssl",
+      "sourceVersion": "3.0.13-0ubuntu3.16",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "Apache-2.0, Artistic or GPL-1+",
+      "licenses": ["Apache-2.0", "Artistic or GPL-1+"],
+      "copyright": "copyright/libssl3t64_3.0.13-0ubuntu3.16",
+      "commonLicenses": ["Apache-2.0", "Artistic", "GPL-1"],
+      "files": {
+        "amd64": ["usr/lib/libcrypto.so.3", "usr/lib/libssl.so.3"],
+        "arm64": ["usr/lib/libcrypto.so.3", "usr/lib/libssl.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libsystemd0",
+      "version": "255.4-1ubuntu8.19",
+      "source": "systemd",
+      "sourceVersion": "255.4-1ubuntu8.19",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, CC0-1.0, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+",
+      "licenses": [
+        "LGPL-2.1+",
+        "CC0-1.0",
+        "GPL-2 with Linux-syscall-note exception",
+        "Expat",
+        "public-domain",
+        "GPL-2+"
+      ],
+      "copyright": "copyright/libsystemd0_255.4-1ubuntu8.19",
+      "commonLicenses": ["GPL-2", "LGPL-2.1", "CC0-1.0"],
+      "files": {
+        "amd64": ["usr/lib/libsystemd.so.0"],
+        "arm64": ["usr/lib/libsystemd.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libtag1v5-vanilla",
+      "version": "1.13.1-1build1",
+      "source": "taglib",
+      "sourceVersion": "1.13.1-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1 or MPL-1.1, BSL-1.0, LGPL-2.1, BSD-2-clause",
+      "licenses": [
+        "LGPL-2.1 or MPL-1.1",
+        "BSL-1.0",
+        "LGPL-2.1",
+        "BSD-2-clause"
+      ],
+      "copyright": "copyright/libtag1v5-vanilla_1.13.1-1build1",
+      "commonLicenses": ["LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libtag.so.1"],
+        "arm64": ["usr/lib/libtag.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libtasn1-6",
+      "version": "4.19.0-3ubuntu0.24.04.2",
+      "source": "libtasn1-6",
+      "sourceVersion": "4.19.0-3ubuntu0.24.04.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, GPL-3+",
+      "licenses": ["LGPL-2.1+", "GPL-3+"],
+      "copyright": "copyright/libtasn1-6_4.19.0-3ubuntu0.24.04.2",
+      "commonLicenses": ["GFDL-1.3", "GPL-3", "LGPL-2.1", "LGPL-3"],
+      "files": {
+        "amd64": ["usr/lib/libtasn1.so.6"],
+        "arm64": ["usr/lib/libtasn1.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libthai0",
+      "version": "0.1.29-2build1",
+      "source": "libthai",
+      "sourceVersion": "0.1.29-2build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+, GPL-2+",
+      "licenses": ["LGPL-2.1+", "GPL-2+"],
+      "copyright": "copyright/libthai0_0.1.29-2build1",
+      "commonLicenses": ["LGPL-2.1", "GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libthai.so.0"],
+        "arm64": ["usr/lib/libthai.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libtheora0",
+      "version": "1.1.1+dfsg.1-16.1build3",
+      "source": "libtheora",
+      "sourceVersion": "1.1.1+dfsg.1-16.1build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-Clause",
+      "licenses": ["BSD-3-Clause"],
+      "copyright": "copyright/libtheora0_1.1.1+dfsg.1-16.1build3",
+      "commonLicenses": [],
+      "files": {
+        "amd64": [
+          "usr/lib/libtheora.so.0",
+          "usr/lib/libtheoradec.so.1",
+          "usr/lib/libtheoraenc.so.1"
+        ],
+        "arm64": [
+          "usr/lib/libtheora.so.0",
+          "usr/lib/libtheoradec.so.1",
+          "usr/lib/libtheoraenc.so.1"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libtiff6",
+      "version": "4.5.1+git230720-4ubuntu2.6",
+      "source": "tiff",
+      "sourceVersion": "4.5.1+git230720-4ubuntu2.6",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "Hylafax",
+      "licenses": ["Hylafax"],
+      "copyright": "copyright/libtiff6_4.5.1+git230720-4ubuntu2.6",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libtiff.so.6"],
+        "arm64": ["usr/lib/libtiff.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libtinfo6",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "source": "ncurses",
+      "sourceVersion": "6.4+20240113-1ubuntu2.2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11, X11, BSD-3-clause",
+      "licenses": ["MIT/X11", "X11", "BSD-3-clause"],
+      "copyright": "copyright/libtinfo6_6.4+20240113-1ubuntu2.2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libtinfo.so.6"],
+        "arm64": ["usr/lib/libtinfo.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libtwolame0",
+      "version": "0.4.0-2build3",
+      "source": "twolame",
+      "sourceVersion": "0.4.0-2build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2+",
+      "licenses": ["LGPL-2+"],
+      "copyright": "copyright/libtwolame0_0.4.0-2build3",
+      "commonLicenses": ["LGPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libtwolame.so.0"],
+        "arm64": ["usr/lib/libtwolame.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libudev1",
+      "version": "255.4-1ubuntu8.19",
+      "source": "systemd",
+      "sourceVersion": "255.4-1ubuntu8.19",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-2.1+, CC0-1.0, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+",
+      "licenses": [
+        "LGPL-2.1+",
+        "CC0-1.0",
+        "GPL-2 with Linux-syscall-note exception",
+        "Expat",
+        "public-domain",
+        "GPL-2+"
+      ],
+      "copyright": "copyright/libudev1_255.4-1ubuntu8.19",
+      "commonLicenses": ["GPL-2", "LGPL-2.1", "CC0-1.0"],
+      "files": {
+        "amd64": ["usr/lib/libudev.so.1"],
+        "arm64": ["usr/lib/libudev.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libunistring5",
+      "version": "1.1-2build1.1",
+      "source": "libunistring",
+      "sourceVersion": "1.1-2build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "LGPL-3+ or GPL-2+, FreeSoftware, GPL-3+ or GFDL-NIV-1.2+, GPL-3+, GPL-2+, GPL-2+ with distribution exception, GPL-2+ with distribution exception, Expat and GPL-2+, X11",
+      "licenses": [
+        "LGPL-3+ or GPL-2+",
+        "FreeSoftware",
+        "GPL-3+ or GFDL-NIV-1.2+",
+        "GPL-3+",
+        "GPL-2+",
+        "GPL-2+ with distribution exception",
+        "GPL-2+ with distribution exception, Expat and GPL-2+",
+        "X11"
+      ],
+      "copyright": "copyright/libunistring5_1.1-2build1.1",
+      "commonLicenses": ["LGPL-3", "GPL-3", "GPL-2", "GFDL-1.2"],
+      "files": {
+        "amd64": ["usr/lib/libunistring.so.5"],
+        "arm64": ["usr/lib/libunistring.so.5"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libunwind8",
+      "version": "1.6.2-3build1.1",
+      "source": "libunwind",
+      "sourceVersion": "1.6.2-3build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "Expat, GPL-2+",
+      "licenses": ["Expat", "GPL-2+"],
+      "copyright": "copyright/libunwind8_1.6.2-3build1.1",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libunwind.so.8"],
+        "arm64": ["usr/lib/libunwind.so.8"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libv4l-0t64",
+      "version": "1.26.1-4build3",
+      "source": "v4l-utils",
+      "sourceVersion": "1.26.1-4build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2, LGPL-2.1+, BSD-3-clause or GPL-2+, GPL-2+, FSFULLR, LGPL, GPL-3+, BSD-3-clause or GPL-2, LGPL-2.1, BSD-2-clause, jpeg-group, LGPL-2+, BSD-3-clause, Expat, BSD-3-clause or LGPL-2.1, HPND-sell-variant",
+      "licenses": [
+        "GPL-2",
+        "LGPL-2.1+",
+        "BSD-3-clause or GPL-2+",
+        "GPL-2+",
+        "FSFULLR",
+        "LGPL",
+        "GPL-3+",
+        "BSD-3-clause or GPL-2",
+        "LGPL-2.1",
+        "BSD-2-clause",
+        "jpeg-group",
+        "LGPL-2+",
+        "BSD-3-clause",
+        "Expat",
+        "BSD-3-clause or LGPL-2.1",
+        "HPND-sell-variant"
+      ],
+      "copyright": "copyright/libv4l-0t64_1.26.1-4build3",
+      "commonLicenses": ["GPL-2", "GPL-3", "LGPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libv4l2.so.0"],
+        "arm64": ["usr/lib/libv4l2.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libv4lconvert0t64",
+      "version": "1.26.1-4build3",
+      "source": "v4l-utils",
+      "sourceVersion": "1.26.1-4build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "GPL-2, LGPL-2.1+, BSD-3-clause or GPL-2+, GPL-2+, FSFULLR, LGPL, GPL-3+, BSD-3-clause or GPL-2, LGPL-2.1, BSD-2-clause, jpeg-group, LGPL-2+, BSD-3-clause, Expat, BSD-3-clause or LGPL-2.1, HPND-sell-variant",
+      "licenses": [
+        "GPL-2",
+        "LGPL-2.1+",
+        "BSD-3-clause or GPL-2+",
+        "GPL-2+",
+        "FSFULLR",
+        "LGPL",
+        "GPL-3+",
+        "BSD-3-clause or GPL-2",
+        "LGPL-2.1",
+        "BSD-2-clause",
+        "jpeg-group",
+        "LGPL-2+",
+        "BSD-3-clause",
+        "Expat",
+        "BSD-3-clause or LGPL-2.1",
+        "HPND-sell-variant"
+      ],
+      "copyright": "copyright/libv4lconvert0t64_1.26.1-4build3",
+      "commonLicenses": ["GPL-2", "GPL-3", "LGPL-3", "LGPL-2", "LGPL-2.1"],
+      "files": {
+        "amd64": ["usr/lib/libv4lconvert.so.0"],
+        "arm64": ["usr/lib/libv4lconvert.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libvisual-0.4-0",
+      "version": "0.4.2-2build1",
+      "source": "libvisual",
+      "sourceVersion": "0.4.2-2build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "LGPL-2.1+, LGPL-2+, GPL-2+",
+      "licenses": ["LGPL-2.1+", "LGPL-2+", "GPL-2+"],
+      "copyright": "copyright/libvisual-0.4-0_0.4.2-2build1",
+      "commonLicenses": ["LGPL-2.1", "GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libvisual-0.4.so.0"],
+        "arm64": ["usr/lib/libvisual-0.4.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libvorbis0a",
+      "version": "1.3.7-1build3",
+      "source": "libvorbis",
+      "sourceVersion": "1.3.7-1build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-Clause, RFC-special",
+      "licenses": ["BSD-3-Clause", "RFC-special"],
+      "copyright": "copyright/libvorbis0a_1.3.7-1build3",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libvorbis.so.0"],
+        "arm64": ["usr/lib/libvorbis.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libvorbisenc2",
+      "version": "1.3.7-1build3",
+      "source": "libvorbis",
+      "sourceVersion": "1.3.7-1build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-Clause, RFC-special",
+      "licenses": ["BSD-3-Clause", "RFC-special"],
+      "copyright": "copyright/libvorbisenc2_1.3.7-1build3",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libvorbisenc.so.2"],
+        "arm64": ["usr/lib/libvorbisenc.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libvpx9",
+      "version": "1.14.0-1ubuntu2.3",
+      "source": "libvpx",
+      "sourceVersion": "1.14.0-1ubuntu2.3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-Clause, public-domain, ISC",
+      "licenses": ["BSD-3-Clause", "public-domain", "ISC"],
+      "copyright": "copyright/libvpx9_1.14.0-1ubuntu2.3",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libvpx.so.9"],
+        "arm64": ["usr/lib/libvpx.so.9"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwavpack1",
+      "version": "5.6.0-1build1",
+      "source": "wavpack",
+      "sourceVersion": "5.6.0-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-clause, BSD-2-clause, public-domain",
+      "licenses": ["BSD-3-clause", "BSD-2-clause", "public-domain"],
+      "copyright": "copyright/libwavpack1_5.6.0-1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libwavpack.so.1"],
+        "arm64": ["usr/lib/libwavpack.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwayland-cursor0",
+      "version": "1.22.0-2.1build1",
+      "source": "wayland",
+      "sourceVersion": "1.22.0-2.1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat, X11",
+      "licenses": ["Expat", "X11"],
+      "copyright": "copyright/libwayland-cursor0_1.22.0-2.1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libwayland-cursor.so.0"],
+        "arm64": ["usr/lib/libwayland-cursor.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwayland-egl1",
+      "version": "1.22.0-2.1build1",
+      "source": "wayland",
+      "sourceVersion": "1.22.0-2.1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat, X11",
+      "licenses": ["Expat", "X11"],
+      "copyright": "copyright/libwayland-egl1_1.22.0-2.1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libwayland-egl.so.1"],
+        "arm64": ["usr/lib/libwayland-egl.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwayland-server0",
+      "version": "1.22.0-2.1build1",
+      "source": "wayland",
+      "sourceVersion": "1.22.0-2.1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat, X11",
+      "licenses": ["Expat", "X11"],
+      "copyright": "copyright/libwayland-server0_1.22.0-2.1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libwayland-server.so.0"],
+        "arm64": ["usr/lib/libwayland-server.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwebkit2gtk-4.1-0",
+      "version": "2.44.0-2",
+      "source": "webkit2gtk",
+      "sourceVersion": "2.44.0-2",
+      "architectures": ["amd64"],
+      "suite": {
+        "amd64": "noble"
+      },
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, LGPL-2.1+, MPL-2.0",
+      "licenses": [
+        "BSD-2-clause",
+        "AFL-2.0 or LGPL-2+",
+        "Apache-2.0",
+        "BSD-2-clause or BSL-1.0",
+        "BSD-2-clause or Expat",
+        "LGPL-2.1+ or MPL-1.1",
+        "BSD-3-clause-adam-barth",
+        "BSD-3-clause-apple",
+        "BSD-3-clause-canon",
+        "BSD-3-clause-code-aurora",
+        "BSD-3-clause-copyright-holder",
+        "BSD-3-clause-ericsson",
+        "BSD-3-clause-google",
+        "BSD-3-clause-jochen-kalmbach",
+        "BSD-3-clause-microsoft",
+        "BSD-3-clause-motorola",
+        "BSD-3-clause-opera",
+        "BSL-1.0",
+        "Expat",
+        "GPL-2+ or LGPL-2.1+ or MPL-1.1",
+        "BSD-4-clause-valgrind",
+        "GPL-2+ with Bison exception",
+        "GPL-3+",
+        "GPL-3+ with Bison exception",
+        "ISC",
+        "LGPL-2",
+        "LGPL-2+",
+        "LGPL-2+ or MPL-1.1",
+        "LGPL-2.1",
+        "LGPL-2.1+",
+        "MPL-2.0"
+      ],
+      "copyright": "copyright/libwebkit2gtk-4.1-0_2.44.0-2",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "MPL-2.0"
+      ],
+      "files": {
+        "amd64": [
+          "usr/lib/libwebkit2gtk-4.1.so.0",
+          "usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess",
+          "usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess",
+          "usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwebkit2gtk-4.1-0",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "source": "webkit2gtk",
+      "sourceVersion": "2.52.6-0ubuntu0.24.04.2",
+      "architectures": ["arm64"],
+      "suite": {
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0",
+      "licenses": [
+        "BSD-2-clause",
+        "AFL-2.0 or LGPL-2+",
+        "Apache-2.0",
+        "BSD-2-Clause-Patent",
+        "BSD-2-clause or BSL-1.0",
+        "BSD-2-clause or Expat",
+        "LGPL-2.1+ or MPL-1.1",
+        "BSD-3-clause-adam-barth",
+        "BSD-3-clause-apple",
+        "BSD-3-clause-canon",
+        "BSD-3-clause-code-aurora",
+        "BSD-3-clause-copyright-holder",
+        "BSD-3-clause-ericsson",
+        "BSD-3-clause-google",
+        "BSD-3-clause-jochen-kalmbach",
+        "BSD-3-clause-microsoft",
+        "BSD-3-clause-motorola",
+        "BSD-3-clause-opera",
+        "BSL-1.0",
+        "Expat",
+        "GPL-2+ or LGPL-2.1+ or MPL-1.1",
+        "BSD-4-clause-valgrind",
+        "GPL-2+ with Bison exception",
+        "GPL-3+",
+        "GPL-3+ with Bison exception",
+        "ISC",
+        "LGPL-2",
+        "LGPL-2.1+",
+        "LGPL-2+",
+        "LGPL-2+ or MPL-1.1",
+        "LGPL-2.1",
+        "MPL-2.0"
+      ],
+      "copyright": "copyright/libwebkit2gtk-4.1-0_2.52.6-0ubuntu0.24.04.2",
+      "commonLicenses": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-3",
+        "LGPL-2",
+        "LGPL-2.1",
+        "MPL-1.1",
+        "MPL-2.0"
+      ],
+      "files": {
+        "arm64": [
+          "usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess",
+          "usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess",
+          "usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so",
+          "usr/lib/libwebkit2gtk-4.1.so.0"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwebp7",
+      "version": "1.3.2-0.4build3",
+      "source": "libwebp",
+      "sourceVersion": "1.3.2-0.4build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-Clause, Apache-2.0",
+      "licenses": ["BSD-3-Clause", "Apache-2.0"],
+      "copyright": "copyright/libwebp7_1.3.2-0.4build3",
+      "commonLicenses": ["Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libwebp.so.7"],
+        "arm64": ["usr/lib/libwebp.so.7"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwebpdemux2",
+      "version": "1.3.2-0.4build3",
+      "source": "libwebp",
+      "sourceVersion": "1.3.2-0.4build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "BSD-3-Clause, Apache-2.0",
+      "licenses": ["BSD-3-Clause", "Apache-2.0"],
+      "copyright": "copyright/libwebpdemux2_1.3.2-0.4build3",
+      "commonLicenses": ["Apache-2.0"],
+      "files": {
+        "amd64": ["usr/lib/libwebpdemux.so.2"],
+        "arm64": ["usr/lib/libwebpdemux.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwebpmux3",
+      "version": "1.3.2-0.4build3",
+      "source": "libwebp",
+      "sourceVersion": "1.3.2-0.4build3",
+      "architectures": ["arm64"],
+      "suite": {
+        "arm64": "noble"
+      },
+      "license": "BSD-3-Clause, Apache-2.0",
+      "licenses": ["BSD-3-Clause", "Apache-2.0"],
+      "copyright": "copyright/libwebpmux3_1.3.2-0.4build3",
+      "commonLicenses": ["Apache-2.0"],
+      "files": {
+        "arm64": ["usr/lib/libwebpmux.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libwoff1",
+      "version": "1.0.2-2build1",
+      "source": "woff2",
+      "sourceVersion": "1.0.2-2build1",
+      "architectures": ["amd64"],
+      "suite": {
+        "amd64": "noble"
+      },
+      "license": "Expat",
+      "licenses": ["Expat"],
+      "copyright": "copyright/libwoff1_1.0.2-2build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": [
+          "usr/lib/libwoff2common.so.1.0.2",
+          "usr/lib/libwoff2dec.so.1.0.2"
+        ]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxau6",
+      "version": "1:1.0.9-1build6",
+      "source": "libxau",
+      "sourceVersion": "1:1.0.9-1build6",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxau6_1_1.0.9-1build6",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXau.so.6"],
+        "arm64": ["usr/lib/libXau.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxcb-render0",
+      "version": "1.15-1ubuntu2",
+      "source": "libxcb",
+      "sourceVersion": "1.15-1ubuntu2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxcb-render0_1.15-1ubuntu2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libxcb-render.so.0"],
+        "arm64": ["usr/lib/libxcb-render.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxcb-shm0",
+      "version": "1.15-1ubuntu2",
+      "source": "libxcb",
+      "sourceVersion": "1.15-1ubuntu2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxcb-shm0_1.15-1ubuntu2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libxcb-shm.so.0"],
+        "arm64": ["usr/lib/libxcb-shm.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxcomposite1",
+      "version": "1:0.4.5-1build3",
+      "source": "libxcomposite",
+      "sourceVersion": "1:0.4.5-1build3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxcomposite1_1_0.4.5-1build3",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXcomposite.so.1"],
+        "arm64": ["usr/lib/libXcomposite.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxcursor1",
+      "version": "1:1.2.1-1build1",
+      "source": "libxcursor",
+      "sourceVersion": "1:1.2.1-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxcursor1_1_1.2.1-1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXcursor.so.1"],
+        "arm64": ["usr/lib/libXcursor.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxdamage1",
+      "version": "1:1.1.6-1build1",
+      "source": "libxdamage",
+      "sourceVersion": "1:1.1.6-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxdamage1_1_1.1.6-1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXdamage.so.1"],
+        "arm64": ["usr/lib/libXdamage.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxdmcp6",
+      "version": "1:1.1.3-0ubuntu6",
+      "source": "libxdmcp",
+      "sourceVersion": "1:1.1.3-0ubuntu6",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxdmcp6_1_1.1.3-0ubuntu6",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXdmcp.so.6"],
+        "arm64": ["usr/lib/libXdmcp.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxext6",
+      "version": "2:1.3.4-1build2",
+      "source": "libxext",
+      "sourceVersion": "2:1.3.4-1build2",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxext6_2_1.3.4-1build2",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXext.so.6"],
+        "arm64": ["usr/lib/libXext.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxfixes3",
+      "version": "1:6.0.0-2build1",
+      "source": "libxfixes",
+      "sourceVersion": "1:6.0.0-2build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxfixes3_1_6.0.0-2build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXfixes.so.3"],
+        "arm64": ["usr/lib/libXfixes.so.3"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxi6",
+      "version": "2:1.8.1-1ubuntu0.1",
+      "source": "libxi",
+      "sourceVersion": "2:1.8.1-1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxi6_2_1.8.1-1ubuntu0.1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXi.so.6"],
+        "arm64": ["usr/lib/libXi.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxinerama1",
+      "version": "2:1.1.4-3build1",
+      "source": "libxinerama",
+      "sourceVersion": "2:1.1.4-3build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxinerama1_2_1.1.4-3build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXinerama.so.1"],
+        "arm64": ["usr/lib/libXinerama.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxkbcommon0",
+      "version": "1.6.0-1build1",
+      "source": "libxkbcommon",
+      "sourceVersion": "1.6.0-1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxkbcommon0_1.6.0-1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libxkbcommon.so.0"],
+        "arm64": ["usr/lib/libxkbcommon.so.0"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxml2",
+      "version": "2.9.14+dfsg-1.3ubuntu3.10",
+      "source": "libxml2",
+      "sourceVersion": "2.9.14+dfsg-1.3ubuntu3.10",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT-1, ISC",
+      "licenses": ["MIT-1", "ISC"],
+      "copyright": "copyright/libxml2_2.9.14+dfsg-1.3ubuntu3.10",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libxml2.so.2"],
+        "arm64": ["usr/lib/libxml2.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxrandr2",
+      "version": "2:1.5.2-2build1",
+      "source": "libxrandr",
+      "sourceVersion": "2:1.5.2-2build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxrandr2_2_1.5.2-2build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXrandr.so.2"],
+        "arm64": ["usr/lib/libXrandr.so.2"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxrender1",
+      "version": "1:0.9.10-1.1ubuntu0.1",
+      "source": "libxrender",
+      "sourceVersion": "1:0.9.10-1.1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxrender1_1_0.9.10-1.1ubuntu0.1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXrender.so.1"],
+        "arm64": ["usr/lib/libXrender.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxslt1.1",
+      "version": "1.1.39-0exp1ubuntu0.24.04.3",
+      "source": "libxslt",
+      "sourceVersion": "1.1.39-0exp1ubuntu0.24.04.3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxslt1.1_1.1.39-0exp1ubuntu0.24.04.3",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libxslt.so.1"],
+        "arm64": ["usr/lib/libxslt.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxtst6",
+      "version": "2:1.2.3-1.1ubuntu0.1",
+      "source": "libxtst",
+      "sourceVersion": "2:1.2.3-1.1ubuntu0.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxtst6_2_1.2.3-1.1ubuntu0.1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXtst.so.6"],
+        "arm64": ["usr/lib/libXtst.so.6"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libxv1",
+      "version": "2:1.0.11-1.1build1",
+      "source": "libxv",
+      "sourceVersion": "2:1.0.11-1.1build1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "MIT/X11",
+      "licenses": ["MIT/X11"],
+      "copyright": "copyright/libxv1_2_1.0.11-1.1build1",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/lib/libXv.so.1"],
+        "arm64": ["usr/lib/libXv.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "libzstd1",
+      "version": "1.5.5+dfsg2-2build1.1",
+      "source": "libzstd",
+      "sourceVersion": "1.5.5+dfsg2-2build1.1",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble-updates",
+        "arm64": "noble-updates"
+      },
+      "license": "BSD-3-clause or GPL-2, zlib, Expat",
+      "licenses": ["BSD-3-clause or GPL-2", "zlib", "Expat"],
+      "copyright": "copyright/libzstd1_1.5.5+dfsg2-2build1.1",
+      "commonLicenses": ["GPL-2"],
+      "files": {
+        "amd64": ["usr/lib/libzstd.so.1"],
+        "arm64": ["usr/lib/libzstd.so.1"]
+      },
+      "verifiedBy": ["build-id"]
+    },
+    {
+      "package": "xdg-utils",
+      "version": "1.1.3-4.1ubuntu3",
+      "source": "xdg-utils",
+      "sourceVersion": "1.1.3-4.1ubuntu3",
+      "architectures": ["amd64", "arm64"],
+      "suite": {
+        "amd64": "noble",
+        "arm64": "noble"
+      },
+      "license": "Expat",
+      "licenses": ["Expat"],
+      "copyright": "copyright/xdg-utils_1.1.3-4.1ubuntu3",
+      "commonLicenses": [],
+      "files": {
+        "amd64": ["usr/bin/xdg-open"],
+        "arm64": ["usr/bin/xdg-open"]
+      },
+      "verifiedBy": ["sha256"]
+    }
+  ],
+  "components": [
+    {
+      "name": "AppImage runtime (type2-runtime)",
+      "version": "commit fedfad5",
+      "license": "MIT",
+      "where": "Linux AppImage: the program at the start of the .AppImage file, which mounts the image and starts AppRun",
+      "source": "https://github.com/AppImage/type2-runtime/tree/fedfad51acc2860b2916a1eef32ba4a500ff31ef",
+      "files": ["runtime/type2-runtime-LICENSE"]
+    },
+    {
+      "name": "libfuse (in the AppImage runtime)",
+      "version": "3.15.0, with type2-runtime's patch of lib/mount.c",
+      "license": "LGPL-2.1",
+      "where": "Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it",
+      "source": "https://github.com/libfuse/libfuse/tree/fuse-3.15.0 and https://github.com/AppImage/type2-runtime/blob/fedfad51acc2860b2916a1eef32ba4a500ff31ef/patches/libfuse/mount.c.diff",
+      "files": [
+        "runtime/libfuse-3.15.0-LICENSE",
+        "runtime/libfuse-3.15.0-LGPL2.txt"
+      ]
+    },
+    {
+      "name": "squashfuse (in the AppImage runtime)",
+      "version": "0.5.2",
+      "license": "BSD-2-Clause",
+      "where": "Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it",
+      "source": "https://github.com/vasi/squashfuse/tree/0.5.2",
+      "files": ["runtime/squashfuse-0.5.2-LICENSE"]
+    },
+    {
+      "name": "Zstandard (in the AppImage runtime)",
+      "version": "1.5.6",
+      "license": "BSD-3-Clause",
+      "where": "Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it",
+      "source": "https://github.com/facebook/zstd/tree/v1.5.6, as Alpine Linux 3.21 builds it",
+      "files": ["runtime/zstd-1.5.6-LICENSE"]
+    },
+    {
+      "name": "zlib (in the AppImage runtime)",
+      "version": "1.3.2",
+      "license": "Zlib",
+      "where": "Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it",
+      "source": "https://github.com/madler/zlib/tree/v1.3.2, as Alpine Linux 3.21 builds it",
+      "files": ["runtime/zlib-1.3.2-LICENSE"]
+    },
+    {
+      "name": "mimalloc (in the AppImage runtime)",
+      "version": "as in Alpine Linux 3.21",
+      "license": "MIT",
+      "where": "Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it",
+      "source": "https://github.com/microsoft/mimalloc",
+      "files": ["runtime/mimalloc-2.1.7-LICENSE"]
+    },
+    {
+      "name": "musl libc (in the AppImage runtime)",
+      "version": "as in Alpine Linux 3.21",
+      "license": "MIT",
+      "where": "Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it",
+      "source": "https://musl.libc.org/",
+      "files": ["runtime/musl-1.2.5-COPYRIGHT"]
+    },
+    {
+      "name": "AppRun of AppImageKit (via linuxdeploy)",
+      "version": "as linuxdeploy ships it",
+      "license": "MIT",
+      "where": "Linux AppImage: AppRun.wrapped, which AppRun starts and which starts usr/bin/danywhere",
+      "source": "https://github.com/AppImage/AppImageKit/blob/master/src/AppRun.c",
+      "files": ["runtime/AppImageKit-LICENSE"]
+    },
+    {
+      "name": "linuxdeploy and linuxdeploy-plugin-gtk",
+      "version": "as the CI downloads them (continuous, master)",
+      "license": "MIT",
+      "where": "Linux AppImage: AppRun and apprun-hooks/linuxdeploy-plugin-gtk.sh, which they write; linuxdeploy-plugin-gstreamer, which writes apprun-hooks/linuxdeploy-plugin-gstreamer.sh, states no license",
+      "source": "https://github.com/linuxdeploy/linuxdeploy and https://github.com/tauri-apps/linuxdeploy-plugin-gtk",
+      "files": [
+        "runtime/linuxdeploy-LICENSE.txt",
+        "runtime/linuxdeploy-plugin-gtk-LICENSE.txt"
+      ]
+    }
+  ],
+  "unassigned": [],
+  "madeByTools": [
+    "AppRun",
+    "AppRun.wrapped",
+    "apprun-hooks/linuxdeploy-plugin-gstreamer.sh",
+    "apprun-hooks/linuxdeploy-plugin-gtk.sh",
+    "usr/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache",
+    "usr/lib/gtk-3.0/3.0.0/immodules.cache",
+    "usr/share/glib-2.0/schemas/gschemas.compiled"
+  ]
+}
