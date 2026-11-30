@@ -422,6 +422,19 @@ impl SelectionSlot {
         self.lock().current = None;
         self.ready.notify_all();
     }
+
+    /// Forgets the read of `session`, if the slot holds it: no longer
+    /// waited for, so no late ⌘C comes, and its result is dropped. A newer
+    /// recording's read stays.
+    pub fn discard_session(&self, session: u64) {
+        let mut state = self.lock();
+        if let Some((current, read)) = state.current.as_mut() {
+            if current.session == session {
+                *read = Read::Taken;
+                self.ready.notify_all();
+            }
+        }
+    }
 }
 
 static SLOT: SelectionSlot = SelectionSlot::new();
@@ -548,6 +561,16 @@ pub fn discard() {
     SLOT.discard();
     #[cfg(target_os = "macos")]
     MEMORY.discard();
+}
+
+/// The recording `session` is done with its selection
+/// (`dictation_flow::ports::Session::discard_selection`): a read nobody took
+/// is no longer waited for, so no late ⌘C comes, and a copy put off for an
+/// instruction shortcut is forgotten. A newer recording's read stays.
+pub fn done_with(session: u64) {
+    SLOT.discard_session(session);
+    #[cfg(target_os = "macos")]
+    MEMORY.discard_session(session);
 }
 
 /// The selection read for the recording `session`, once read; waits up to
@@ -831,6 +854,32 @@ mod tests {
         assert!(!slot.waiting(7));
         slot.finish(seven, read("cancelled"));
         assert!(slot.take(7, Duration::ZERO).is_none());
+    }
+
+    #[test]
+    fn a_recording_done_with_its_selection_leaves_no_read_waiting() {
+        // The review of 2026-11-30: a read nobody took stayed waited for,
+        // so its ⌘C could still come after the dictation ended.
+        let slot = SelectionSlot::new();
+        let read_one = slot.begin(1);
+        slot.discard_session(1);
+        assert!(!slot.waiting(1));
+        assert!(!slot.waiting_for(read_one), "no ⌘C any more");
+        slot.finish(read_one, read("too late"));
+        assert!(slot.take(1, Duration::ZERO).is_none(), "its result dropped");
+        // Done after a newer recording began: that one's read stays.
+        let _old = slot.begin(2);
+        let newer = slot.begin(3);
+        slot.discard_session(2);
+        assert!(slot.waiting_for(newer));
+        slot.finish(newer, read("newer"));
+        assert_eq!(text_of(slot.take(3, Duration::ZERO)), Some("newer".into()));
+        // Done after the take: nothing changes.
+        let taken = slot.begin(4);
+        slot.finish(taken, read("taken"));
+        assert_eq!(text_of(slot.take(4, Duration::ZERO)), Some("taken".into()));
+        slot.discard_session(4);
+        assert!(slot.take(4, Duration::ZERO).is_none());
     }
 
     #[test]

@@ -277,6 +277,9 @@ pub enum Event {
     CursorLookedAt,
     /// The selection was collapsed to its end, the way given.
     SelectionCollapsed(Collapsed),
+    /// The dictation was done with its selection (`discard_selection`;
+    /// recorded only when the script has one).
+    SelectionDiscarded,
     Tray(TrayIconState),
     Overlay(Overlay),
     StopSound,
@@ -795,8 +798,14 @@ impl Session for FakePorts {
         self.script().window.clone()
     }
 
-    fn take_selection(&self) -> Option<SelectedText> {
-        self.script().selection.clone()
+    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
+        std::future::ready(self.script().selection.clone())
+    }
+
+    fn discard_selection(&self) {
+        if self.script().selection.is_some() {
+            self.record(Event::SelectionDiscarded);
+        }
     }
 
     /// Runs `run` on a thread of its own and waits for it, so the paste's

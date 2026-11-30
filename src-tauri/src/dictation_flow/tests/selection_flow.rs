@@ -596,6 +596,130 @@ fn a_failed_rework_inserts_nothing_and_says_the_selection_stays() {
     );
 }
 
+// ---- Done with the selection -------------------------------------------------
+//
+// The review of 2026-11-30: a read nobody takes stayed waited for, so a late
+// ⌘C could still come after the dictation ended. Every end that takes no
+// selection is done with it at once; the others once the text is in.
+
+/// Where the flow was done with the selection among `events`.
+fn discarded(events: &[Event]) -> Vec<usize> {
+    events
+        .iter()
+        .enumerate()
+        .filter(|(_, event)| **event == Event::SelectionDiscarded)
+        .map(|(at, _)| at)
+        .collect()
+}
+
+#[test]
+fn an_end_that_takes_no_selection_is_done_with_it_at_once() {
+    let silence = Recording {
+        samples: Vec::new(),
+        input_silent: false,
+        speech: false,
+    };
+    for (case, script) in [
+        (
+            "nothing recorded",
+            Script {
+                recording: Some(silence),
+                ..Script::default()
+            },
+        ),
+        (
+            "no recording",
+            Script {
+                recording: None,
+                ..Script::default()
+            },
+        ),
+        (
+            "Escape",
+            Script {
+                cancel_at: Some(CancelAt::Recording),
+                ..Script::default()
+            },
+        ),
+        (
+            "History's instruction field",
+            Script {
+                field_waiting: true,
+                ..Script::default()
+            },
+        ),
+        (
+            "the transcription failed",
+            Script {
+                transcription: Err("the model failed".to_string()),
+                ..Script::default()
+            },
+        ),
+    ] {
+        let ports = FakePorts::new(Script {
+            selection: Some(selected(COFFEE)),
+            ..script
+        });
+        finish(&ports, snapshot_with(get_default_settings()));
+        let events = ports.take_events();
+        let done = discarded(&events);
+        assert!(!done.is_empty(), "{case}: {events:#?}");
+        // Before anything is transcribed, where nothing could take it.
+        if case != "the transcription failed" {
+            assert!(
+                !events[..done[0]]
+                    .iter()
+                    .any(|event| matches!(event, Event::Transcribe { .. })),
+                "{case}: {events:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_instruction_with_nothing_heard_is_done_with_the_selection() {
+    let ports = FakePorts::new(Script {
+        recording: Some(tone(0)),
+        ..reworking(CURT, POLITER, CursorAtEnd::SameSelection)
+    });
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&no_server(), true)));
+    let events = ports.take_events();
+    assert!(!discarded(&events).is_empty(), "{events:#?}");
+}
+
+#[test]
+fn a_dictation_is_done_with_its_selection_once_its_text_is_in() {
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::SameSelection));
+    let snapshot = ended(settings_at(&url, true));
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    let pasted = events
+        .iter()
+        .position(|event| *event == paste(ANSWER, &values, " (sent)"))
+        .expect("pasted");
+    assert_eq!(discarded(&events), [pasted + 1], "{events:#?}");
+}
+
+#[test]
+fn a_failed_rework_is_done_with_the_selection() {
+    let ports = FakePorts::new(reworking(CURT, POLITER, CursorAtEnd::SameSelection));
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&no_server(), true)));
+    let events = ports.take_events();
+    let raised = events
+        .iter()
+        .position(|event| *event == Event::Raise(rework_failed("unreachable")))
+        .expect("the rework's notice");
+    assert_eq!(discarded(&events), [raised - 1], "{events:#?}");
+}
+
 // ---- The overlay -----------------------------------------------------------
 
 #[test]

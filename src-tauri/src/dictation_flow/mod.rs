@@ -141,8 +141,10 @@ impl DictationInputSource {
     }
 }
 
-/// A cancelled dictation leaves nothing on screen.
-fn end_cancelled<P: Report>(ports: &P) {
+/// A cancelled dictation leaves nothing on screen, and is done with its
+/// selection.
+fn end_cancelled<P: Report + Session>(ports: &P) {
+    ports.discard_selection();
     ports.overlay(Overlay::Hide);
     ports.tray(TrayIconState::Idle);
 }
@@ -158,13 +160,15 @@ fn empty_outcome(input_silent: bool) -> TranscriptionOutcome {
 
 /// Ends a dictation that has nothing to type. A microphone that sent only
 /// digital silence (muted, or the wrong default device) gets a notice, so it
-/// doesn't look like the model missed the speech (#1899).
-fn finish_without_text<P: Report>(
+/// doesn't look like the model missed the speech (#1899). DanyWhere: it is
+/// done with its selection.
+fn finish_without_text<P: Report + Session>(
     ports: &P,
     input_silent: bool,
     sample_count: usize,
     stop_time: Instant,
 ) {
+    ports.discard_selection();
     if input_silent {
         warn!("The microphone sent only digital silence; nothing was transcribed");
         ports.raise(Notice::new(
@@ -379,7 +383,7 @@ pub(crate) async fn finish_dictation<P: DictationPorts>(dictation: Dictation, po
 /// (`field_dictation`): its transcript goes there as heard, and nowhere
 /// else: no post-processing, no "Append" text, no paste, no History entry,
 /// and its recording isn't kept. Nothing heard, or a failed transcription,
-/// tells the field that nothing came.
+/// tells the field that nothing came. Nothing takes its selection.
 fn finish_into_field<P: DictationPorts>(
     ports: &P,
     samples: Vec<f32>,
@@ -387,6 +391,7 @@ fn finish_into_field<P: DictationPorts>(
     input_silent: bool,
     stop_time: Instant,
 ) {
+    ports.discard_selection();
     let sample_count = samples.len();
     if samples.is_empty() {
         ports.cancel_stream();
@@ -572,7 +577,10 @@ async fn finish_transcribed<P: DictationPorts>(
     // DanyWhere: the text selected when it started (`selected_text`), only
     // with "Send Context"; taken either way, so a read still under way
     // sends no ⌘C any more. Reworked when only an instruction was spoken.
-    let selection = ports.take_selection().filter(|_| snapshot.with_context);
+    let selection = ports
+        .take_selection()
+        .await
+        .filter(|_| snapshot.with_context);
     let prompt_selection = selection.as_ref().map(|selection| {
         PromptSelection::for_run(
             &selection.text,
@@ -690,6 +698,7 @@ async fn finish_transcribed<P: DictationPorts>(
                 "The rework of the selected text failed ({:?}); nothing is inserted.",
                 failure.reason
             );
+            ports.discard_selection();
             ports.raise(
                 failure.rework_notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation),
             );
@@ -748,6 +757,7 @@ async fn finish_transcribed<P: DictationPorts>(
             Box::new(move || deliver_dictation(&paste_ports, delivery)),
         ) {
             error!("Failed to start the paste thread: {:?}", e);
+            ports.discard_selection();
             ports.overlay(Overlay::Hide);
             ports.tray(TrayIconState::Idle);
             ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
@@ -795,6 +805,8 @@ fn fail_transcription<P: DictationPorts>(
     failure: TranscriptionFailure,
     err: anyhow::Error,
 ) {
+    // DanyWhere: nothing takes its selection.
+    ports.discard_selection();
     if ports.cancelled() {
         debug!("Transcription operation cancelled after transcription error");
         end_cancelled(ports);
@@ -1366,6 +1378,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             selection.as_ref(),
         )
     };
+    // DanyWhere: the text is in, the cursor placed: done with the selection.
+    ports.discard_selection();
     let inserted_by_input_method = pasted == Ok(Delivered::ThroughInputMethod);
     let (outcome, notice) = match pasted {
         Ok(Delivered::ThroughInputMethod | Delivered::AsBefore(PasteOutcome::Pasted)) => {

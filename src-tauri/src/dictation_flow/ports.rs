@@ -273,8 +273,16 @@ pub trait Session {
     /// That window, once captured.
     fn take_window(&self) -> Option<CapturedApp>;
     /// DanyWhere: the text selected when the recording started, once read
-    /// (`selected_text::take`); `None` when there was none, or no read.
-    fn take_selection(&self) -> Option<SelectedText>;
+    /// (`selected_text::take`, which waits up to a second for a read under
+    /// way: off the async runtime's workers); `None` when there was none, or
+    /// no read.
+    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send;
+    /// DanyWhere: the dictation is done with its selection
+    /// (`selected_text::done_with`): a read nobody took is no longer waited
+    /// for, so no ⌘C comes after the dictation ended. Every end calls it: as
+    /// soon as it knows that nothing takes the selection, or once the text
+    /// went in.
+    fn discard_selection(&self);
     /// Runs `run` off the async runtime, on a thread of its own that keeps
     /// the dictation's profile `values` (`app_profiles::keep_values_here`).
     fn spawn_paste(

@@ -219,6 +219,18 @@ impl Memory {
         *self.put_off_state() = None;
     }
 
+    /// The recording `session` is done: its put-off copy no longer comes;
+    /// a newer recording's stays.
+    pub fn discard_session(&self, session: u64) {
+        let mut state = self.put_off_state();
+        if state
+            .as_ref()
+            .is_some_and(|(current, _)| *current == session)
+        {
+            *state = None;
+        }
+    }
+
     /// The read of `session` needs a copy, but the end it expects doesn't
     /// send the selection: `plan` back when an instruction shortcut cut the
     /// recording already (the copy comes now), else it waits.
@@ -2067,6 +2079,20 @@ mod tests {
         let selection = read_selection(&fake, &rules, &memory, 8).expect("a selection");
         assert_eq!(selection.text, "selected");
         assert!(fake.pressed_copy());
+    }
+
+    #[test]
+    fn a_recording_done_with_its_selection_gets_no_put_off_copy() {
+        let fake = vscode().copying(Some("selected"));
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 13, false).is_none());
+        memory.discard_session(13);
+        assert!(memory.cut_came(13).is_none(), "the copy is forgotten");
+        // Another recording's copy stays.
+        assert!(read_in(&fake, &memory, 14, false).is_none());
+        memory.discard_session(13);
+        assert!(memory.cut_came(14).is_some());
+        assert!(!fake.pressed_copy());
     }
 
     #[test]
