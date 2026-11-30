@@ -1330,17 +1330,33 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 effort_refused_by,
             ),
         };
+    let reworks = selection
+        .as_ref()
+        .is_some_and(|selection| selection.used == SelectionUse::Rework);
+    // DanyWhere: a rework redone for the profile of the application in
+    // front that failed inserts nothing either, as one that failed before
+    // (`finish_transcribed`): the selection stays (review of 2026-11-30).
+    if let Some(failure) = post_process_failure.as_ref().filter(|_| reworks) {
+        log::info!(
+            "The rework of the selected text, redone for the application in front, failed ({:?}); nothing is inserted.",
+            failure.reason
+        );
+        ports.discard_selection();
+        drop(input_source);
+        let notice = failure.rework_notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
+        if owns_ui() {
+            ports.raise(notice);
+            ports.tray(TrayIconState::Idle);
+        } else {
+            ports.raise_without_overlay(notice);
+        }
+        ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
+        return;
+    }
     // DanyWhere: a reworked selection is replaced by the result exactly,
     // without the end's "Append" text (decision 3 of the sidecar note
     // `2026-11-29_2350_markierung-als-kontext-umsetzung`).
-    let append_text = if selection
-        .as_ref()
-        .is_some_and(|selection| selection.used == SelectionUse::Rework)
-    {
-        String::new()
-    } else {
-        append_text
-    };
+    let append_text = if reworks { String::new() } else { append_text };
     // DanyWhere: the "Insert Last Dictation"
     // service may be waiting for this text.
     let text_for_service = final_text.clone();

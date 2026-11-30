@@ -582,6 +582,45 @@ fn a_rework_whose_answer_is_no_text_inserts_nothing_and_leaves_the_selection() {
 }
 
 #[test]
+fn a_rework_redone_for_another_applications_profile_that_fails_inserts_nothing() {
+    // The review of 2026-11-30: the redo for the profile of the application
+    // in front skipped the guard of a failed rework, so its empty text
+    // replaced the selection.
+    let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
+    let settings = settings_at(&url, true);
+    let snapshot = ended(settings.clone());
+    let failure = crate::post_process_failure::PostProcessFailure::new(
+        &settings,
+        crate::post_process_failure::FailureReason::Unreachable,
+    );
+    let ports = FakePorts::new(Script {
+        redo: Some(redo_into_other(&snapshot.values, Some(""), Some(failure))),
+        ..reworking(CURT, POLITER, CursorAtEnd::SameSelection)
+    });
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, snapshot);
+    let events = ports.take_events();
+    assert!(events.contains(&Event::RedoLookedAt(1)), "{events:#?}");
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { .. } | Event::LeftOnClipboard(_))),
+        "{events:#?}"
+    );
+    assert!(
+        events.contains(&Event::Raise(rework_failed("unreachable"))),
+        "{events:#?}"
+    );
+    assert!(
+        events.contains(&Event::Complete(TranscriptionOutcome::Failed, SAID)),
+        "{events:#?}"
+    );
+    assert!(events.contains(&Event::SelectionDiscarded), "{events:#?}");
+}
+
+#[test]
 fn a_failed_rework_inserts_nothing_and_says_the_selection_stays() {
     let ports = FakePorts::new(reworking(CURT, POLITER, CursorAtEnd::SameSelection));
     let slot = slot();
