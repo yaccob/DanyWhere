@@ -332,9 +332,14 @@ fn the_text_goes_after_the_start_selection_still_selected() {
 
 #[test]
 fn a_moved_cursor_gets_the_text_where_it_is() {
-    for at_end in [CursorAtEnd::Caret, CursorAtEnd::Unknown] {
+    // Nothing selected in the selection's application, or another
+    // application in front where the cursor can't be told.
+    for (at_end, same_app) in [(CursorAtEnd::Caret, true), (CursorAtEnd::Unknown, false)] {
         let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
-        let ports = FakePorts::new(answering(at_end));
+        let ports = FakePorts::new(Script {
+            selection_app_in_front: same_app,
+            ..answering(at_end)
+        });
         let snapshot = ended(settings_at(&url, true));
         let values = snapshot.values.clone();
         finish(&ports, snapshot);
@@ -391,6 +396,89 @@ fn a_text_that_waits_for_the_service_moves_no_cursor() {
             "{access:?}"
         );
     }
+}
+
+// ---- Never over the selection that went along (coordinator, 2026-11-30) ----
+
+#[test]
+fn a_selection_that_may_still_be_selected_and_cant_be_collapsed_stays() {
+    let kept = crate::append_text::text_to_paste(ANSWER.to_string(), " (sent)");
+    for (at_end, collapsed) in [
+        (CursorAtEnd::SameSelection, Collapsed::NotPossible),
+        (CursorAtEnd::OtherSelection, Collapsed::NotPossible),
+        // Can't be told in its application: not tried, kept.
+        (CursorAtEnd::Unknown, Collapsed::ByRange),
+    ] {
+        let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+        let ports = FakePorts::new(Script {
+            collapsed,
+            ..answering(at_end)
+        });
+        finish(&ports, ended(settings_at(&url, true)));
+        let events = ports.take_events();
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::Paste { .. } | Event::PressKeys(_))),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(
+            events.contains(&Event::LeftOnClipboard(kept.clone())),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(
+            events.contains(&Event::Overlay(Overlay::OnClipboard(
+                ClipboardReason::SelectionKept
+            ))),
+            "{at_end:?}: {events:#?}"
+        );
+        assert!(events.contains(&Event::SelectionDiscarded));
+        assert!(events.contains(&Event::Complete(TranscriptionOutcome::Typed, SAMPLES)));
+    }
+}
+
+#[test]
+fn another_application_in_front_gets_the_text_as_before() {
+    for (at_end, collapsed) in [
+        (CursorAtEnd::Unknown, Collapsed::ByRange),
+        (CursorAtEnd::OtherSelection, Collapsed::NotPossible),
+    ] {
+        let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+        let ports = FakePorts::new(Script {
+            collapsed,
+            selection_app_in_front: false,
+            ..answering(at_end)
+        });
+        let snapshot = ended(settings_at(&url, true));
+        let values = snapshot.values.clone();
+        finish(&ports, snapshot);
+        let events = ports.take_events();
+        assert!(
+            events.contains(&paste(ANSWER, &values, " (sent)")),
+            "{at_end:?}: {events:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_reworked_selection_that_cant_be_collapsed_is_replaced_as_before() {
+    let long = "Wort ".repeat(CHAR_LIMIT / 5 + 1);
+    let ports = FakePorts::new(Script {
+        collapsed: Collapsed::NotPossible,
+        ..reworking(&long, POLITER, CursorAtEnd::SameSelection)
+    });
+    let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&url, true)));
+    let events = ports.take_events();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { text, .. } if text == POLITE)),
+        "{events:#?}"
+    );
 }
 
 // ---- History -----------------------------------------------------------------
@@ -554,11 +642,11 @@ fn a_reworked_selection_that_was_cut_is_never_replaced() {
 
 #[test]
 fn a_rework_whose_answer_is_no_text_inserts_nothing_and_leaves_the_selection() {
-    // Nemotron's "hallo" for "mach das höflicher" (measurement, B4).
+    // ERNIE's "placeholder" for a rework (measurement, B3 korrigieren).
     let (ports, events, _) = rework(
         CURT,
         CursorAtEnd::SameSelection,
-        r#"{"choices":[{"message":{"content":"hallo"}}]}"#,
+        r#"{"choices":[{"message":{"content":"placeholder"}}]}"#,
         Access::With,
     );
     assert_eq!(
@@ -582,6 +670,45 @@ fn a_rework_whose_answer_is_no_text_inserts_nothing_and_leaves_the_selection() {
 }
 
 #[test]
+fn a_rework_redone_for_another_applications_profile_that_fails_inserts_nothing() {
+    // The review of 2026-11-30: the redo for the profile of the application
+    // in front skipped the guard of a failed rework, so its empty text
+    // replaced the selection.
+    let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
+    let settings = settings_at(&url, true);
+    let snapshot = ended(settings.clone());
+    let failure = crate::post_process_failure::PostProcessFailure::new(
+        &settings,
+        crate::post_process_failure::FailureReason::Unreachable,
+    );
+    let ports = FakePorts::new(Script {
+        redo: Some(redo_into_other(&snapshot.values, Some(""), Some(failure))),
+        ..reworking(CURT, POLITER, CursorAtEnd::SameSelection)
+    });
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, snapshot);
+    let events = ports.take_events();
+    assert!(events.contains(&Event::RedoLookedAt(1)), "{events:#?}");
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { .. } | Event::LeftOnClipboard(_))),
+        "{events:#?}"
+    );
+    assert!(
+        events.contains(&Event::Raise(rework_failed("unreachable"))),
+        "{events:#?}"
+    );
+    assert!(
+        events.contains(&Event::Complete(TranscriptionOutcome::Failed, SAID)),
+        "{events:#?}"
+    );
+    assert!(events.contains(&Event::SelectionDiscarded), "{events:#?}");
+}
+
+#[test]
 fn a_failed_rework_inserts_nothing_and_says_the_selection_stays() {
     let ports = FakePorts::new(reworking(CURT, POLITER, CursorAtEnd::SameSelection));
     let slot = slot();
@@ -594,6 +721,130 @@ fn a_failed_rework_inserts_nothing_and_says_the_selection_stays() {
         events.contains(&Event::Raise(rework_failed("unreachable"))),
         "{events:#?}"
     );
+}
+
+// ---- Done with the selection -------------------------------------------------
+//
+// The review of 2026-11-30: a read nobody takes stayed waited for, so a late
+// ⌘C could still come after the dictation ended. Every end that takes no
+// selection is done with it at once; the others once the text is in.
+
+/// Where the flow was done with the selection among `events`.
+fn discarded(events: &[Event]) -> Vec<usize> {
+    events
+        .iter()
+        .enumerate()
+        .filter(|(_, event)| **event == Event::SelectionDiscarded)
+        .map(|(at, _)| at)
+        .collect()
+}
+
+#[test]
+fn an_end_that_takes_no_selection_is_done_with_it_at_once() {
+    let silence = Recording {
+        samples: Vec::new(),
+        input_silent: false,
+        speech: false,
+    };
+    for (case, script) in [
+        (
+            "nothing recorded",
+            Script {
+                recording: Some(silence),
+                ..Script::default()
+            },
+        ),
+        (
+            "no recording",
+            Script {
+                recording: None,
+                ..Script::default()
+            },
+        ),
+        (
+            "Escape",
+            Script {
+                cancel_at: Some(CancelAt::Recording),
+                ..Script::default()
+            },
+        ),
+        (
+            "History's instruction field",
+            Script {
+                field_waiting: true,
+                ..Script::default()
+            },
+        ),
+        (
+            "the transcription failed",
+            Script {
+                transcription: Err("the model failed".to_string()),
+                ..Script::default()
+            },
+        ),
+    ] {
+        let ports = FakePorts::new(Script {
+            selection: Some(selected(COFFEE)),
+            ..script
+        });
+        finish(&ports, snapshot_with(get_default_settings()));
+        let events = ports.take_events();
+        let done = discarded(&events);
+        assert!(!done.is_empty(), "{case}: {events:#?}");
+        // Before anything is transcribed, where nothing could take it.
+        if case != "the transcription failed" {
+            assert!(
+                !events[..done[0]]
+                    .iter()
+                    .any(|event| matches!(event, Event::Transcribe { .. })),
+                "{case}: {events:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_instruction_with_nothing_heard_is_done_with_the_selection() {
+    let ports = FakePorts::new(Script {
+        recording: Some(tone(0)),
+        ..reworking(CURT, POLITER, CursorAtEnd::SameSelection)
+    });
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&no_server(), true)));
+    let events = ports.take_events();
+    assert!(!discarded(&events).is_empty(), "{events:#?}");
+}
+
+#[test]
+fn a_dictation_is_done_with_its_selection_once_its_text_is_in() {
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(answering(CursorAtEnd::SameSelection));
+    let snapshot = ended(settings_at(&url, true));
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    let pasted = events
+        .iter()
+        .position(|event| *event == paste(ANSWER, &values, " (sent)"))
+        .expect("pasted");
+    assert_eq!(discarded(&events), [pasted + 1], "{events:#?}");
+}
+
+#[test]
+fn a_failed_rework_is_done_with_the_selection() {
+    let ports = FakePorts::new(reworking(CURT, POLITER, CursorAtEnd::SameSelection));
+    let slot = slot();
+    press(&ports, slot, true);
+    ports.take_events();
+    end(&ports, slot, ended(settings_at(&no_server(), true)));
+    let events = ports.take_events();
+    let raised = events
+        .iter()
+        .position(|event| *event == Event::Raise(rework_failed("unreachable")))
+        .expect("the rework's notice");
+    assert_eq!(discarded(&events), [raised - 1], "{events:#?}");
 }
 
 // ---- The overlay -----------------------------------------------------------

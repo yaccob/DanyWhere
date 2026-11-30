@@ -1,6 +1,8 @@
 //! DanyWhere: the selection on Linux, from the primary selection (the
 //! platform package, WP-A). The cursor isn't moved on Linux yet ("Später für
-//! Linux" in the plan): `cursor_at_end` is `Unknown` there.
+//! Linux" in the plan): `cursor_at_end` is `Unknown` there. Switched off for
+//! now (`super::wanted`, review of 2026-11-30): the primary selection would
+//! go out without the checks for excluded applications and password fields.
 
 use super::reader::PrimaryMemory;
 use super::{SelectedText, SelectionSource};

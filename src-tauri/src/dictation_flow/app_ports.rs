@@ -240,6 +240,10 @@ impl Deliver for AppPorts {
     fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed {
         crate::selected_text::collapse_to_end(&self.app, anchor)
     }
+
+    fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool {
+        crate::selected_text::read_app_in_front(anchor)
+    }
 }
 
 impl Report for AppPorts {
@@ -355,8 +359,22 @@ impl Session for AppPorts {
         crate::window_capture::take_capture(self.session)
     }
 
-    fn take_selection(&self) -> Option<SelectedText> {
-        crate::selected_text::take(self.session)
+    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
+        let session = self.session;
+        async move {
+            // It waits up to `selected_text::TAKE_LIMIT`: not on a worker of
+            // the async runtime.
+            tauri::async_runtime::spawn_blocking(move || crate::selected_text::take(session))
+                .await
+                .unwrap_or_else(|e| {
+                    log::warn!("Taking the dictation's selection failed: {e}");
+                    None
+                })
+        }
+    }
+
+    fn discard_selection(&self) {
+        crate::selected_text::done_with(self.session);
     }
 
     fn spawn_paste(

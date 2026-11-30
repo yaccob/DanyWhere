@@ -14,6 +14,7 @@
 
 use std::cell::OnceCell;
 use std::ffi::c_void;
+use std::ptr::NonNull;
 use std::sync::{mpsc, OnceLock, TryLockError};
 use std::time::{Duration, Instant};
 
@@ -61,9 +62,11 @@ const SOURCE_HID_SYSTEM: i32 = 1;
 const HID_EVENT_TAP: u32 = 0;
 /// `kCGEventFlagMaskCommand`.
 const FLAG_COMMAND: u64 = 0x0010_0000;
-/// ⇧, ⌃, ⌥, ⌘ and fn (`kCGEventFlagMaskShift` … `kCGEventFlagMaskSecondaryFn`);
-/// not Caps Lock, which may stay on.
-const HELD_MODIFIERS: u64 = 0x0002_0000 | 0x0004_0000 | 0x0008_0000 | 0x0010_0000 | 0x0080_0000;
+/// The modifier keys, left and right (`kVK_RightCommand`, `kVK_Command`,
+/// `kVK_Shift`, `kVK_Option`, `kVK_Control`, `kVK_RightShift`,
+/// `kVK_RightOption`, `kVK_RightControl`, `kVK_Function`); not Caps Lock,
+/// which may stay on.
+const MODIFIER_KEYS: [u16; 9] = [54, 55, 56, 58, 59, 60, 61, 62, 63];
 /// `kVK_RightArrow`: the same key in every layout.
 const RIGHT_ARROW: u16 = 124;
 /// `kVK_ANSI_C`, when the layout's key can't be resolved.
@@ -118,7 +121,7 @@ extern "C" {
 #[link(name = "CoreGraphics", kind = "framework")]
 extern "C" {
     fn CGEventSourceCreate(state: i32) -> CFTypeRef;
-    fn CGEventSourceFlagsState(state: i32) -> u64;
+    fn CGEventSourceKeyState(state: i32, key: u16) -> bool;
     fn CGEventCreateKeyboardEvent(source: CFTypeRef, key: u16, key_down: bool) -> CFTypeRef;
     fn CGEventSetFlags(event: CFTypeRef, flags: u64);
     fn CGEventPost(tap: u32, event: CFTypeRef);
@@ -128,6 +131,7 @@ extern "C" {
 #[allow(non_upper_case_globals)]
 extern "C" {
     static kCFBooleanTrue: CFTypeRef;
+    static kCFBooleanFalse: CFTypeRef;
     static kCFTypeArrayCallBacks: CFArrayCallBacks;
     fn CFRetain(cf: CFTypeRef) -> CFTypeRef;
     fn CFRelease(cf: CFTypeRef);
@@ -156,20 +160,40 @@ pub(super) fn app() -> Option<AppHandle> {
     APP.get().cloned()
 }
 
-/// A CF object this side owns (+1), released when it goes.
-struct Cf(CFTypeRef);
+/// A CF object this side owns (+1), released once when it goes; every CF
+/// object of this module is held in one. It can't hold NULL: a Create or
+/// Copy call that gave nothing gives no `Cf` at all, so nothing here ever
+/// releases NULL. (Dev stopped with "CFRelease() called with NULL" on
+/// 2026-11-30 after an attribute TextEdit's text area doesn't have: the
+/// former `then_some(Self(value))` built a `Cf` for NULL and dropped it, as
+/// `input_method::platform::cf` once did, 2026-11-24.)
+struct Cf(NonNull<c_void>);
 
 impl Cf {
-    /// Takes over `value`'s +1 reference; `None` for null.
+    /// Takes over `value`'s +1 reference; `None` for NULL, which owns
+    /// nothing.
     fn owned(value: CFTypeRef) -> Option<Self> {
-        (!value.is_null()).then_some(Self(value))
+        NonNull::new(value.cast_mut()).map(Self)
+    }
+
+    /// The reference, for a CF call; it stays this one's.
+    fn get(&self) -> CFTypeRef {
+        self.0.as_ptr().cast_const()
+    }
+}
+
+impl Clone for Cf {
+    fn clone(&self) -> Self {
+        // SAFETY: a live CF object; the reference taken is the clone's.
+        unsafe { CFRetain(self.get()) };
+        Self(self.0)
     }
 }
 
 impl Drop for Cf {
     fn drop(&mut self) {
-        // SAFETY: `self.0` is a non-null CF object this side owns.
-        unsafe { CFRelease(self.0) }
+        // SAFETY: a non-null CF object this side owns (+1).
+        unsafe { CFRelease(self.get()) }
     }
 }
 
@@ -183,51 +207,44 @@ fn cf_name(name: &NSString) -> CFTypeRef {
     (name as *const NSString).cast()
 }
 
-/// An element of an app's accessibility tree, retained while it lives.
-pub(super) struct AxElement(AXUIElementRef);
+/// An element of an app's accessibility tree, retained while it lives
+/// (a [`Cf`]: a clone retains, each drop releases once).
+#[derive(Clone)]
+pub(super) struct AxElement(Cf);
 
 // SAFETY: an AXUIElementRef is an immutable CF object; every AX call on it
 // is a message to its app and may come from any thread. It is retained for
-// as long as this lives (Clone retains, Drop releases).
+// as long as this lives.
 unsafe impl Send for AxElement {}
 unsafe impl Sync for AxElement {}
 
-impl Clone for AxElement {
-    fn clone(&self) -> Self {
-        // SAFETY: `self.0` is a valid, retained AXUIElementRef.
-        unsafe { CFRetain(self.0) };
-        Self(self.0)
-    }
-}
-
-impl Drop for AxElement {
-    fn drop(&mut self) {
-        // SAFETY: balances the reference this element owns.
-        unsafe { CFRelease(self.0) }
-    }
-}
-
 impl AxElement {
+    /// The element's reference, for the AX calls; it stays this element's.
+    fn raw(&self) -> AXUIElementRef {
+        self.0.get()
+    }
+
     /// The application element of process `pid`.
     fn application(pid: i32) -> Option<Self> {
         // SAFETY: AXUIElementCreateApplication returns a +1 reference or null.
-        let element = unsafe { AXUIElementCreateApplication(pid) };
-        Self::adopt(element)
+        Self::adopt(unsafe { AXUIElementCreateApplication(pid) })
     }
 
     /// Takes over `value` (+1) if it is an AXUIElement, with the short
-    /// messaging timeout; releases it otherwise.
+    /// messaging timeout; releases it otherwise; NULL gives nothing.
     fn adopt(value: CFTypeRef) -> Option<Self> {
-        let value = Cf::owned(value)?;
+        Self::from_owned(Cf::owned(value)?)
+    }
+
+    /// `value` as an element if it is an AXUIElement; released otherwise.
+    fn from_owned(value: Cf) -> Option<Self> {
         // SAFETY: `value` is a live CF object.
-        if unsafe { CFGetTypeID(value.0) != AXUIElementGetTypeID() } {
+        if unsafe { CFGetTypeID(value.get()) != AXUIElementGetTypeID() } {
             return None;
         }
-        let element = value.0;
-        std::mem::forget(value);
-        // SAFETY: `element` is a live AXUIElementRef this side owns.
-        unsafe { AXUIElementSetMessagingTimeout(element, MESSAGING_TIMEOUT) };
-        Some(Self(element))
+        // SAFETY: a live AXUIElementRef this side owns.
+        unsafe { AXUIElementSetMessagingTimeout(value.get(), MESSAGING_TIMEOUT) };
+        Some(Self(value))
     }
 
     fn copy(&self, attribute: &str) -> Option<Cf> {
@@ -236,9 +253,8 @@ impl AxElement {
         // SAFETY: a valid element and attribute name; on success the value is
         // ours (+1), released by `Cf`.
         let error =
-            unsafe { AXUIElementCopyAttributeValue(self.0, cf_name(&attribute), &mut value) };
-        let value = Cf::owned(value);
-        (error == AX_SUCCESS).then_some(value).flatten()
+            unsafe { AXUIElementCopyAttributeValue(self.raw(), cf_name(&attribute), &mut value) };
+        owned_result(error, value)
     }
 
     fn copy_with(&self, attribute: &str, parameter: CFTypeRef) -> Option<Cf> {
@@ -247,28 +263,30 @@ impl AxElement {
         // SAFETY: as in `copy`; `parameter` is a live CF object of the caller.
         let error = unsafe {
             AXUIElementCopyParameterizedAttributeValue(
-                self.0,
+                self.raw(),
                 cf_name(&attribute),
                 parameter,
                 &mut value,
             )
         };
-        let value = Cf::owned(value);
-        (error == AX_SUCCESS).then_some(value).flatten()
+        owned_result(error, value)
     }
 
     fn set(&self, attribute: &str, value: CFTypeRef) -> bool {
         let attribute = name(attribute);
         // SAFETY: a valid element, attribute name and value.
-        unsafe { AXUIElementSetAttributeValue(self.0, cf_name(&attribute), value) == AX_SUCCESS }
+        unsafe {
+            AXUIElementSetAttributeValue(self.raw(), cf_name(&attribute), value) == AX_SUCCESS
+        }
     }
 
     fn settable(&self, attribute: &str) -> bool {
         let attribute = name(attribute);
         let mut settable = 0u8;
         // SAFETY: a valid element and attribute name; `settable` is ours.
-        let error =
-            unsafe { AXUIElementIsAttributeSettable(self.0, cf_name(&attribute), &mut settable) };
+        let error = unsafe {
+            AXUIElementIsAttributeSettable(self.raw(), cf_name(&attribute), &mut settable)
+        };
         error == AX_SUCCESS && settable != 0
     }
 
@@ -277,10 +295,7 @@ impl AxElement {
     }
 
     fn element(&self, attribute: &str) -> Option<AxElement> {
-        let value = self.copy(attribute)?;
-        let raw = value.0;
-        std::mem::forget(value);
-        Self::adopt(raw)
+        Self::from_owned(self.copy(attribute)?)
     }
 
     fn range(&self) -> Option<TextRange> {
@@ -288,14 +303,26 @@ impl AxElement {
     }
 }
 
+/// What an AX Copy call left in its out value, as this side's: the value
+/// when the call succeeded, else nothing; a value left despite an error is
+/// released, and NULL owns nothing either way.
+fn owned_result(error: i32, value: CFTypeRef) -> Option<Cf> {
+    let value = Cf::owned(value);
+    if error == AX_SUCCESS {
+        value
+    } else {
+        None
+    }
+}
+
 fn string_of(value: &Cf) -> Option<String> {
     // SAFETY: `value` is a live CF object; a CFString is an NSString that
     // lives at least as long as `value`.
     unsafe {
-        if CFGetTypeID(value.0) != CFStringGetTypeID() {
+        if CFGetTypeID(value.get()) != CFStringGetTypeID() {
             return None;
         }
-        Some((*(value.0 as *const NSString)).to_string())
+        Some((*(value.get() as *const NSString)).to_string())
     }
 }
 
@@ -304,10 +331,10 @@ fn range_of(value: &Cf) -> Option<TextRange> {
     // SAFETY: `value` is a live CF object, checked to be a CFRange AXValue
     // before it is read into `range`.
     let read = unsafe {
-        CFGetTypeID(value.0) == AXValueGetTypeID()
-            && AXValueGetType(value.0) == AX_VALUE_CF_RANGE
+        CFGetTypeID(value.get()) == AXValueGetTypeID()
+            && AXValueGetType(value.get()) == AX_VALUE_CF_RANGE
             && AXValueGetValue(
-                value.0,
+                value.get(),
                 AX_VALUE_CF_RANGE,
                 (&mut range as *mut CFRange).cast(),
             ) != 0
@@ -323,22 +350,19 @@ fn range_of(value: &Cf) -> Option<TextRange> {
 
 /// Posts `key` down and up with exactly `flags`, as the probe did.
 fn post_key(key: u16, flags: u64) -> bool {
-    // SAFETY: the source and events are created here and released below.
+    // SAFETY: the source and events are created here (+1 or NULL) and held
+    // by `Cf`, which releases them; a NULL source is allowed.
     unsafe {
-        let source = CGEventSourceCreate(SOURCE_COMBINED_SESSION);
+        let owned_source = Cf::owned(CGEventSourceCreate(SOURCE_COMBINED_SESSION));
+        let source = owned_source.as_ref().map_or(std::ptr::null(), Cf::get);
         let mut posted = true;
         for down in [true, false] {
-            let event = CGEventCreateKeyboardEvent(source, key, down);
-            if event.is_null() {
+            let Some(event) = Cf::owned(CGEventCreateKeyboardEvent(source, key, down)) else {
                 posted = false;
                 continue;
-            }
-            CGEventSetFlags(event, flags);
-            CGEventPost(HID_EVENT_TAP, event);
-            CFRelease(event);
-        }
-        if !source.is_null() {
-            CFRelease(source);
+            };
+            CGEventSetFlags(event.get(), flags);
+            CGEventPost(HID_EVENT_TAP, event.get());
         }
         posted
     }
@@ -420,6 +444,17 @@ impl SelectionPlatform for MacPlatform {
         }
     }
 
+    fn reset_enhanced(&self, pid: i32) {
+        let Some(app) = AxElement::application(pid) else {
+            return;
+        };
+        // SAFETY: kCFBooleanFalse is a constant CFBoolean.
+        let no = unsafe { kCFBooleanFalse };
+        if !app.set("AXEnhancedUserInterface", no) {
+            log::debug!("Selection: process {pid} kept AXEnhancedUserInterface on");
+        }
+    }
+
     fn role(&self, element: &AxElement) -> Option<String> {
         element.string("AXRole")
     }
@@ -438,7 +473,7 @@ impl SelectionPlatform for MacPlatform {
 
     fn marker_text(&self, element: &AxElement) -> Option<String> {
         let range = self.markers(element)?;
-        string_of(&element.copy_with("AXStringForTextMarkerRange", range.0)?)
+        string_of(&element.copy_with("AXStringForTextMarkerRange", range.get())?)
     }
 
     fn selected_range(&self, element: &AxElement) -> Option<TextRange> {
@@ -447,7 +482,7 @@ impl SelectionPlatform for MacPlatform {
 
     fn same_element(&self, a: &AxElement, b: &AxElement) -> bool {
         // SAFETY: two live AXUIElementRefs.
-        unsafe { CFEqual(a.0, b.0) != 0 }
+        unsafe { CFEqual(a.raw(), b.raw()) != 0 }
     }
 
     fn is_editable(&self, element: &AxElement) -> bool {
@@ -470,17 +505,17 @@ impl SelectionPlatform for MacPlatform {
         }) else {
             return false;
         };
-        element.set("AXSelectedTextRange", value.0)
+        element.set("AXSelectedTextRange", value.get())
     }
 
     fn collapse_markers(&self, element: &AxElement) -> bool {
         let Some(range) = self.markers(element) else {
             return false;
         };
-        let Some(end) = element.copy_with("AXEndTextMarkerForTextMarkerRange", range.0) else {
+        let Some(end) = element.copy_with("AXEndTextMarkerForTextMarkerRange", range.get()) else {
             return false;
         };
-        let markers = [end.0, end.0];
+        let markers = [end.get(), end.get()];
         // SAFETY: the array retains both markers (kCFTypeArrayCallBacks) and
         // is ours (+1).
         let Some(pair) = Cf::owned(unsafe {
@@ -493,16 +528,23 @@ impl SelectionPlatform for MacPlatform {
         }) else {
             return false;
         };
-        let Some(collapsed) = element.copy_with("AXTextMarkerRangeForUnorderedTextMarkers", pair.0)
+        let Some(collapsed) =
+            element.copy_with("AXTextMarkerRangeForUnorderedTextMarkers", pair.get())
         else {
             return false;
         };
-        element.set("AXSelectedTextMarkerRange", collapsed.0)
+        element.set("AXSelectedTextMarkerRange", collapsed.get())
     }
 
     fn modifiers_held(&self) -> bool {
-        // SAFETY: a plain query of the keys held.
-        unsafe { CGEventSourceFlagsState(SOURCE_HID_SYSTEM) & HELD_MODIFIERS != 0 }
+        // The modifier keys physically held, one by one, not the state's
+        // flags: those also carry what posted events said, such as the ⌘ of
+        // DanyWhere's own ⌘C or a scripted key, and Dev saw "a modifier key
+        // is still held" seconds after ⌥↩ (2026-11-30).
+        MODIFIER_KEYS.iter().any(|&key| {
+            // SAFETY: a plain query of a key's state.
+            unsafe { CGEventSourceKeyState(SOURCE_HID_SYSTEM, key) }
+        })
     }
 
     fn with_paste_lock(&self, run: &mut dyn FnMut()) -> bool {
@@ -599,5 +641,119 @@ impl SelectionPlatform for MacPlatform {
 
     fn pause(&self, duration: Duration) {
         std::thread::sleep(duration);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! The ownership of CF objects, without Accessibility: no app is asked
+    //! anything, the objects are CFStrings made here and an application
+    //! element of DanyWhere's own process (creating one asks nothing).
+
+    use super::*;
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        fn CFGetRetainCount(cf: CFTypeRef) -> isize;
+        fn CFStringCreateWithBytes(
+            allocator: CFTypeRef,
+            bytes: *const u8,
+            length: isize,
+            encoding: u32,
+            external: u8,
+        ) -> CFTypeRef;
+    }
+
+    /// `kCFStringEncodingUTF8`.
+    const UTF8: u32 = 0x0800_0100;
+    /// `kAXErrorNoValue`: the element has no such attribute (TextEdit's text
+    /// area and `AXSubrole`).
+    const AX_NO_VALUE: i32 = -25212;
+    /// `kAXErrorFailure`.
+    const AX_FAILURE: i32 = -25200;
+
+    /// A CFString on the heap (long, so not a tagged pointer), owned by the
+    /// test: its retain count is 1.
+    fn heap_string() -> CFTypeRef {
+        let text = "DanyWhere prüft, wem dieser Text gehört, und gibt ihn einmal frei.";
+        // SAFETY: the bytes are valid for their length and copied.
+        let string = unsafe {
+            CFStringCreateWithBytes(
+                std::ptr::null(),
+                text.as_ptr(),
+                text.len() as isize,
+                UTF8,
+                0,
+            )
+        };
+        assert!(!string.is_null());
+        string
+    }
+
+    fn count(cf: CFTypeRef) -> isize {
+        // SAFETY: a live CF object.
+        unsafe { CFGetRetainCount(cf) }
+    }
+
+    /// `cf` with one more reference, for an owner to take over.
+    fn one_more(cf: CFTypeRef) -> CFTypeRef {
+        // SAFETY: a live CF object.
+        unsafe { CFRetain(cf) }
+    }
+
+    fn release(cf: CFTypeRef) {
+        // SAFETY: balances the test's own reference.
+        unsafe { CFRelease(cf) }
+    }
+
+    #[test]
+    fn taking_null_owns_nothing_and_releases_nothing() {
+        // Dev, 2026-11-30 01:10: "CFRelease() called with NULL" on the
+        // read's thread, after an attribute TextEdit doesn't have.
+        assert!(Cf::owned(std::ptr::null()).is_none());
+    }
+
+    #[test]
+    fn a_copy_that_left_nothing_releases_nothing() {
+        for error in [AX_NO_VALUE, AX_FAILURE, AX_SUCCESS] {
+            assert!(owned_result(error, std::ptr::null()).is_none(), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_copy_that_failed_but_left_a_value_releases_it_once() {
+        let string = heap_string();
+        let taken = owned_result(AX_FAILURE, one_more(string));
+        assert!(taken.is_none());
+        assert_eq!(count(string), 1, "released once");
+        release(string);
+    }
+
+    #[test]
+    fn a_copied_value_is_owned_and_released_once_on_drop() {
+        let string = heap_string();
+        let owned = owned_result(AX_SUCCESS, one_more(string)).expect("owned");
+        assert_eq!(count(string), 2, "taken over, not retained again");
+        drop(owned);
+        assert_eq!(count(string), 1, "released once");
+        release(string);
+    }
+
+    #[test]
+    fn what_isnt_an_element_is_released_once_and_an_element_is_kept() {
+        // Not an AXUIElement: given back released.
+        let string = heap_string();
+        assert!(AxElement::adopt(one_more(string)).is_none());
+        assert_eq!(count(string), 1);
+        release(string);
+        // NULL: nothing.
+        assert!(AxElement::adopt(std::ptr::null()).is_none());
+        // An application element: kept, a clone retains, each releases once.
+        let element = AxElement::application(std::process::id() as i32).expect("an element");
+        let before = count(element.raw());
+        let clone = element.clone();
+        assert_eq!(count(element.raw()), before + 1);
+        drop(clone);
+        assert_eq!(count(element.raw()), before);
     }
 }

@@ -137,6 +137,8 @@ pub struct Script {
     pub cursor_at_end: CursorAtEnd,
     /// What collapsing the selection to its end gives.
     pub collapsed: Collapsed,
+    /// The application the selection was read in is in front at the end.
+    pub selection_app_in_front: bool,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -200,6 +202,7 @@ impl Default for Script {
             selection: None,
             cursor_at_end: CursorAtEnd::default(),
             collapsed: Collapsed::default(),
+            selection_app_in_front: true,
         }
     }
 }
@@ -277,6 +280,9 @@ pub enum Event {
     CursorLookedAt,
     /// The selection was collapsed to its end, the way given.
     SelectionCollapsed(Collapsed),
+    /// The dictation was done with its selection (`discard_selection`;
+    /// recorded only when the script has one).
+    SelectionDiscarded,
     Tray(TrayIconState),
     Overlay(Overlay),
     StopSound,
@@ -730,6 +736,10 @@ impl Deliver for FakePorts {
         self.record(Event::SelectionCollapsed(collapsed));
         collapsed
     }
+
+    fn selection_app_in_front(&self, _anchor: Option<&SelectionAnchor>) -> bool {
+        self.script().selection_app_in_front
+    }
 }
 
 impl Report for FakePorts {
@@ -795,8 +805,14 @@ impl Session for FakePorts {
         self.script().window.clone()
     }
 
-    fn take_selection(&self) -> Option<SelectedText> {
-        self.script().selection.clone()
+    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
+        std::future::ready(self.script().selection.clone())
+    }
+
+    fn discard_selection(&self) {
+        if self.script().selection.is_some() {
+            self.record(Event::SelectionDiscarded);
+        }
     }
 
     /// Runs `run` on a thread of its own and waits for it, so the paste's

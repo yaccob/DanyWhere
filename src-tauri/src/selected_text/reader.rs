@@ -17,24 +17,30 @@
 //!    nothing), iTerm2 never (it copies a selection when it is made, so ⌘C
 //!    changes nothing). The copy comes at the start only when the end the
 //!    recording is expected to take sends the selection, else when an
-//!    instruction shortcut cuts the recording (decision 2 of the plan).
+//!    instruction shortcut cuts the recording (decision 2 of the plan). It
+//!    never comes while a modifier key is held, and waits for them to go up
+//!    as long as the recording waits for the read (a hold shortcut's stay
+//!    down the whole recording; review of 2026-11-30).
 
-// Linux reads only the primary selection (`PrimaryMemory`) and Windows
-// nothing yet: there, most of this serves the tests alone.
+// Only macOS reads selections for now (`super::wanted`); Linux's primary
+// selection (`PrimaryMemory`) is switched off, Windows reads nothing yet:
+// there, most of this serves the tests alone.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 use std::sync::Mutex;
 use std::time::Duration;
 
 use super::{
-    Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, SelectionSlot, SelectionSource,
+    Collapsed, CursorAtEnd, ReadId, SelectedText, SelectionAnchor, SelectionSlot, SelectionSource,
     TextRange,
 };
 use crate::settings::AppSettings;
 
-/// How long a copy with ⌘C waits for the modifiers of the shortcut that
-/// started the recording to go up: held, ⌘C would arrive as e.g. ⌃⌘C.
-pub(crate) const MODIFIER_WAIT: Duration = Duration::from_millis(400);
+/// How long the look at the cursor when the text goes in (its ⌘C) and its
+/// → wait for the modifiers to go up: held, ⌘C would arrive as e.g. ⌃⌘C,
+/// → as ⇧→ (Dev, 2026-11-30: 400 ms weren't enough). A read's copy waits as
+/// long as the recording waits for it ([`ModifierWait::WhileWanted`]).
+pub(crate) const MODIFIER_WAIT: Duration = Duration::from_millis(1000);
 /// How often the waits below look again.
 pub(crate) const POLL: Duration = Duration::from_millis(20);
 /// How long a copy waits for the clipboard to change.
@@ -44,9 +50,12 @@ pub(crate) const COPY_WAIT: Duration = Duration::from_millis(500);
 pub(crate) const COPY_SETTLE: Duration = Duration::from_millis(40);
 /// How long a copy waits for a paste under way (`clipboard::paste_lock`).
 pub(crate) const PASTE_LOCK_WAIT: Duration = Duration::from_millis(200);
-/// After asking an application for its accessibility tree, how often and
-/// how long apart its focused element is asked for again.
-pub(crate) const TREE_TRIES: usize = 4;
+/// After asking an application for its accessibility tree, how long its
+/// focused element is waited for, while the recording waits for the read,
+/// and how long apart it is asked for again: Chrome needed 1.5 to 2 s after
+/// `AXEnhancedUserInterface` in the measurement, and the 400 ms before sent
+/// it to ⌘C in Dev (2026-11-30). The read is off the start's path.
+pub(crate) const TREE_WAIT: Duration = Duration::from_millis(2000);
 pub(crate) const TREE_PAUSE: Duration = Duration::from_millis(100);
 
 /// The application in front.
@@ -76,6 +85,9 @@ pub(crate) trait SelectionPlatform {
     /// (`AXManualAccessibility`; `enhanced`: also `AXEnhancedUserInterface`,
     /// which Chromium browsers need).
     fn ask_for_tree(&self, pid: i32, enhanced: bool);
+    /// Sets `AXEnhancedUserInterface` of the application `pid` back to
+    /// false.
+    fn reset_enhanced(&self, pid: i32);
     fn role(&self, element: &Self::Element) -> Option<String>;
     fn subrole(&self, element: &Self::Element) -> Option<String>;
     fn parent(&self, element: &Self::Element) -> Option<Self::Element>;
@@ -151,10 +163,13 @@ pub(crate) struct Anchored<E> {
 }
 
 /// What the reads remember between recordings: which applications were
-/// asked for their tree (once each), and a copy put off for an instruction
-/// shortcut.
+/// asked for their tree (once each), the Chromium browsers whose
+/// `AXEnhancedUserInterface` is on for a recording, and a copy put off for
+/// an instruction shortcut.
 pub(crate) struct Memory {
     asked_for_tree: Mutex<Vec<i32>>,
+    /// The recording that uses the flag, and the browser's process.
+    enhanced: Mutex<Vec<(u64, i32)>>,
     put_off: Mutex<Option<(u64, PutOff)>>,
 }
 
@@ -171,8 +186,56 @@ impl Memory {
     pub const fn new() -> Self {
         Self {
             asked_for_tree: Mutex::new(Vec::new()),
+            enhanced: Mutex::new(Vec::new()),
             put_off: Mutex::new(None),
         }
+    }
+
+    fn enhanced_state(&self) -> std::sync::MutexGuard<'_, Vec<(u64, i32)>> {
+        self.enhanced.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The recording `session` switched `AXEnhancedUserInterface` on in the
+    /// browser `pid`.
+    fn note_enhanced(&self, session: u64, pid: i32) {
+        let mut enhanced = self.enhanced_state();
+        enhanced.retain(|(_, noted)| *noted != pid);
+        enhanced.push((session, pid));
+    }
+
+    /// The recording `session` reads the browser `pid`, whose flag an older
+    /// recording switched on: it is this one's to switch off now.
+    fn claim_enhanced(&self, session: u64, pid: i32) {
+        for (owner, noted) in self.enhanced_state().iter_mut() {
+            if *noted == pid {
+                *owner = session;
+            }
+        }
+    }
+
+    /// Whether `AXEnhancedUserInterface` is on for the recording `session`
+    /// (`None`: for any).
+    pub fn has_enhanced(&self, session: Option<u64>) -> bool {
+        self.enhanced_state()
+            .iter()
+            .any(|(owner, _)| session.is_none_or(|session| *owner == session))
+    }
+
+    /// The browsers whose flag is on for the recording `session` (`None`:
+    /// for any), forgotten here; each is asked for its tree again next time.
+    fn take_enhanced(&self, session: Option<u64>) -> Vec<i32> {
+        let mut enhanced = self.enhanced_state();
+        let (taken, kept): (Vec<_>, Vec<_>) = enhanced
+            .drain(..)
+            .partition(|(owner, _)| session.is_none_or(|session| *owner == session));
+        *enhanced = kept;
+        drop(enhanced);
+        let pids: Vec<i32> = taken.into_iter().map(|(_, pid)| pid).collect();
+        self.asked_for_tree
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|pid| !pids.contains(pid));
+        pids
     }
 
     fn put_off_state(&self) -> std::sync::MutexGuard<'_, Option<(u64, PutOff)>> {
@@ -213,6 +276,18 @@ impl Memory {
         *self.put_off_state() = None;
     }
 
+    /// The recording `session` is done: its put-off copy no longer comes;
+    /// a newer recording's stays.
+    pub fn discard_session(&self, session: u64) {
+        let mut state = self.put_off_state();
+        if state
+            .as_ref()
+            .is_some_and(|(current, _)| *current == session)
+        {
+            *state = None;
+        }
+    }
+
     /// The read of `session` needs a copy, but the end it expects doesn't
     /// send the selection: `plan` back when an instruction shortcut cut the
     /// recording already (the copy comes now), else it waits.
@@ -248,9 +323,11 @@ impl Default for Memory {
 
 /// Linux: the primary selection is taken only when it changed since the
 /// last dictation; it can hold a highlight made long ago, in another
-/// window.
+/// window. Here, without `cfg`, so every system's tests run it.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub(crate) struct PrimaryMemory(Mutex<Option<u64>>);
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 impl PrimaryMemory {
     pub const fn new() -> Self {
         Self(Mutex::new(None))
@@ -339,17 +416,23 @@ fn text_hash(text: &str) -> u64 {
     hasher.finish()
 }
 
-/// Whether this system reads selections (macOS, Linux).
-const READS_HERE: bool = cfg!(any(target_os = "macos", target_os = "linux"));
+/// Whether a recording with `settings` reads the selection on this system
+/// (`super::wanted`: macOS only for now): begins its read in `slot` for
+/// `session` if so.
+pub(crate) fn begins(slot: &SelectionSlot, settings: &AppSettings, session: u64) -> Option<ReadId> {
+    super::wanted(settings).then(|| slot.begin(session))
+}
 
-/// Whether a recording with `settings` reads the selection on this system:
-/// begins its read in `slot` for `session` if so.
-pub(crate) fn begins(slot: &SelectionSlot, settings: &AppSettings, session: u64) -> bool {
-    if !READS_HERE || !super::wanted(settings) {
-        return false;
-    }
-    slot.begin(session);
-    true
+/// An instruction shortcut cut the recording `session`: the copy put off
+/// for it ([`Memory::cut_came`]), as a new read of `slot` that the start's
+/// read, should it end late, can't end; `None` when nothing was put off.
+pub(crate) fn copy_after_cut(
+    slot: &SelectionSlot,
+    memory: &Memory,
+    session: u64,
+) -> Option<(ReadId, CopyPlan)> {
+    let plan = memory.cut_came(session)?;
+    Some((slot.begin(session), plan))
 }
 
 /// A selection an element has, or why it has none.
@@ -455,13 +538,18 @@ fn anchor_for<E: Clone + Send + Sync + 'static>(
 }
 
 /// The focused element of `front`; without one, the application is asked
-/// for its tree (once per process) and then asked again.
+/// for its tree (once per process) and then asked again. A Chromium
+/// browser's `AXEnhancedUserInterface` is the recording `session`'s to
+/// switch off when it is done ([`restore_with`]).
 fn focused<P: SelectionPlatform>(
     platform: &P,
     front: &FrontApp,
     memory: &Memory,
+    session: u64,
+    still_wanted: &dyn Fn() -> bool,
 ) -> Option<P::Element> {
     if let Some(element) = platform.focused_element(front.pid) {
+        memory.claim_enhanced(session, front.pid);
         return Some(element);
     }
     if !memory.ask_once(front.pid) {
@@ -474,12 +562,24 @@ fn focused<P: SelectionPlatform>(
         if enhanced { " (enhanced)" } else { "" }
     );
     platform.ask_for_tree(front.pid, enhanced);
-    for _ in 0..TREE_TRIES {
+    if enhanced {
+        memory.note_enhanced(session, front.pid);
+    }
+    let polls = (TREE_WAIT.as_millis() / TREE_PAUSE.as_millis()) as usize;
+    for _ in 0..polls {
+        if !still_wanted() {
+            log::debug!(
+                "Selection: the recording no longer waits for {}'s tree",
+                front.id
+            );
+            return None;
+        }
         platform.pause(TREE_PAUSE);
         if let Some(element) = platform.focused_element(front.pid) {
             return Some(element);
         }
     }
+    log::debug!("Selection: {} gave no focused element in time", front.id);
     None
 }
 
@@ -505,7 +605,7 @@ pub(crate) fn read_selection<P: SelectionPlatform>(
         return None;
     }
     if !listed(COPY_FIRST_APPS, &front.id) {
-        if let Some(element) = focused(platform, &front, memory) {
+        if let Some(element) = focused(platform, &front, memory, session, rules.still_wanted) {
             if is_secure(platform, &element) {
                 log::debug!("Selection: a password field has the focus; not read");
                 return None;
@@ -552,16 +652,69 @@ pub(crate) fn read_selection<P: SelectionPlatform>(
     copy_with(platform, &plan, rules.still_wanted)
 }
 
-/// Waits up to [`MODIFIER_WAIT`] for every modifier key to be up.
-fn modifiers_up<P: SelectionPlatform>(platform: &P) -> bool {
-    let polls = (MODIFIER_WAIT.as_millis() / POLL.as_millis()) as usize;
-    for _ in 0..polls {
-        if !platform.modifiers_held() {
-            return true;
-        }
-        platform.pause(POLL);
+/// How a copy with ⌘C, or →, waits for the modifier keys to go up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ModifierWait {
+    /// As long as the recording waits for the read (`still_wanted`): a hold
+    /// shortcut keeps its modifiers down the whole recording, an instruction
+    /// shortcut for a moment (review of 2026-11-30, decision 3 of the night).
+    WhileWanted,
+    /// Up to [`MODIFIER_WAIT`]: the look at the cursor and → when the text
+    /// goes in, which mustn't hold the text up for long.
+    Briefly,
+}
+
+/// The recording `session` is done (`None`: any, at Escape): the Chromium
+/// browsers whose `AXEnhancedUserInterface` DanyWhere switched on for it
+/// get it back off, since it slows window managers and animations down and
+/// keeps the browser's tree alive (review of 2026-11-30). Electron apps keep
+/// `AXManualAccessibility`.
+pub(crate) fn restore_with<P: SelectionPlatform>(
+    platform: &P,
+    memory: &Memory,
+    session: Option<u64>,
+) {
+    for pid in memory.take_enhanced(session) {
+        log::debug!("Selection: AXEnhancedUserInterface of process {pid} back off");
+        platform.reset_enhanced(pid);
     }
-    !platform.modifiers_held()
+}
+
+/// Waits as `wait` says until every modifier key is up; whether they are.
+/// Never true while one is held, so no ⌘C or → ever comes with one.
+fn modifiers_up<P: SelectionPlatform>(
+    platform: &P,
+    wait: ModifierWait,
+    still_wanted: &dyn Fn() -> bool,
+) -> bool {
+    match wait {
+        ModifierWait::WhileWanted => {
+            let mut logged = false;
+            loop {
+                if !platform.modifiers_held() {
+                    return true;
+                }
+                if !still_wanted() {
+                    return false;
+                }
+                if !logged {
+                    log::debug!("Selection: a modifier key is held; ⌘C waits until it's up");
+                    logged = true;
+                }
+                platform.pause(POLL);
+            }
+        }
+        ModifierWait::Briefly => {
+            let polls = (MODIFIER_WAIT.as_millis() / POLL.as_millis()) as usize;
+            for _ in 0..polls {
+                if !platform.modifiers_held() {
+                    return true;
+                }
+                platform.pause(POLL);
+            }
+            !platform.modifiers_held()
+        }
+    }
 }
 
 /// What a copy with ⌘C found.
@@ -574,14 +727,16 @@ enum Copied {
     NotDone,
 }
 
-/// Copies with ⌘C in `front`, the clipboard saved before and put back after,
-/// unless the user changed it meanwhile.
+/// Copies with ⌘C in `front`, once the modifiers are up as `wait` says, the
+/// clipboard saved before and put back after, unless the user changed it
+/// meanwhile.
 fn copy_text<P: SelectionPlatform>(
     platform: &P,
     front: &FrontApp,
     still_wanted: &dyn Fn() -> bool,
+    wait: ModifierWait,
 ) -> Copied {
-    if !modifiers_up(platform) {
+    if !modifiers_up(platform, wait, still_wanted) {
         log::info!(
             "Selection: a modifier key is still held; no ⌘C in {}",
             front.id
@@ -615,6 +770,11 @@ fn copy_locked<P: SelectionPlatform>(
     }
     // Another app may have come to the front meanwhile.
     if platform.front_app().map(|app| app.pid) != Some(front.pid) {
+        return Copied::NotDone;
+    }
+    // One may have gone down again since the wait: never ⌘C with one.
+    if platform.modifiers_held() {
+        log::info!("Selection: a modifier key went down again; no ⌘C");
         return Copied::NotDone;
     }
     let before = platform.clipboard_count();
@@ -660,7 +820,7 @@ pub(crate) fn copy_with<P: SelectionPlatform>(
         log::debug!("Selection: {} is no longer in front; no ⌘C", plan.app.id);
         return None;
     }
-    match copy_text::<P>(platform, &plan.app, still_wanted) {
+    match copy_text::<P>(platform, &plan.app, still_wanted, ModifierWait::WhileWanted) {
         Copied::Text(text) => {
             let anchor = anchor_for::<P::Element>(
                 plan.app.pid,
@@ -681,6 +841,19 @@ pub(crate) fn copy_with<P: SelectionPlatform>(
         }
         Copied::Nothing | Copied::NotDone => None,
     }
+}
+
+/// Whether the application the selection at `anchor` was read in is in
+/// front now; `false` without an anchor.
+pub(crate) fn same_app_with<P: SelectionPlatform>(
+    platform: &P,
+    anchor: Option<&SelectionAnchor>,
+) -> bool {
+    anchor.is_some_and(|anchor| {
+        platform
+            .front_app()
+            .is_some_and(|front| front.pid == anchor.pid)
+    })
 }
 
 fn anchored<P: SelectionPlatform>(
@@ -721,7 +894,7 @@ fn look_now<P: SelectionPlatform>(
         if front.pid != anchor.pid || listed(NO_COPY_APPS, &front.id) {
             return CursorAtEnd::Unknown;
         }
-        return match copy_text(platform, &front, &|| true) {
+        return match copy_text(platform, &front, &|| true, ModifierWait::Briefly) {
             Copied::Text(text) if text_hash(&text) == anchored.text_hash => {
                 CursorAtEnd::SameSelection
             }
@@ -773,7 +946,7 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
     own_pid: i32,
 ) -> Collapsed {
     let (Some(anchor), Some(anchored)) = (anchor, anchored::<P>(anchor)) else {
-        return Collapsed::NotPossible;
+        return not_possible("the selection left no anchor");
     };
     let looked = *anchored.last_look.lock().unwrap_or_else(|e| e.into_inner());
     let last_look = match looked {
@@ -782,13 +955,13 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
     };
     let same_selection = last_look == CursorAtEnd::SameSelection;
     let Some(front) = platform.front_app() else {
-        return Collapsed::NotPossible;
+        return not_possible("no application is in front");
     };
     if front.pid == own_pid || platform.secure_input() {
-        return Collapsed::NotPossible;
+        return not_possible("DanyWhere or Secure Input is in front");
     }
     let arrow = |platform: &P| {
-        if !modifiers_up(platform) {
+        if !modifiers_up(platform, ModifierWait::Briefly, &|| true) {
             log::info!("Selection: a modifier key is still held; no →");
             return false;
         }
@@ -800,21 +973,26 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
         // selected, so a dictation sent with context never replaces a
         // selection (decision 1; main session, 2026-11-30).
         let selected = same_selection || last_look == CursorAtEnd::OtherSelection;
-        return if selected
-            && front.pid == anchor.pid
-            && !listed(TERMINALS, &front.id)
-            && arrow(platform)
-        {
+        if !selected {
+            return not_possible(&format!("the second ⌘C found no selection ({last_look:?})"));
+        }
+        if front.pid != anchor.pid {
+            return not_possible("another application is in front");
+        }
+        if listed(TERMINALS, &front.id) {
+            return not_possible("→ never goes to a terminal");
+        }
+        return if arrow(platform) {
             Collapsed::ByArrowKey
         } else {
-            Collapsed::NotPossible
+            not_possible("→ couldn't be pressed: a modifier key stayed held")
         };
     }
     let Some(element) = platform.focused_element(front.pid) else {
-        return Collapsed::NotPossible;
+        return not_possible("the application gives no focused element");
     };
     if is_secure(platform, &element) {
-        return Collapsed::NotPossible;
+        return not_possible("a password field has the focus");
     }
     if let Some(range) = platform.selected_range(&element).filter(|r| r.length > 0) {
         let end = TextRange {
@@ -835,13 +1013,31 @@ pub(crate) fn collapse_with<P: SelectionPlatform>(
         }
         break;
     }
-    if same_selection
-        && platform.is_editable(&element)
-        && !listed(TERMINALS, &front.id)
-        && arrow(platform)
-    {
-        return Collapsed::ByArrowKey;
+    if !same_selection {
+        return not_possible(&format!(
+            "neither its range nor its text markers could be set, and → is only for the start's selection ({last_look:?})"
+        ));
     }
+    if !platform.is_editable(&element) {
+        return not_possible(
+            "neither its range nor its text markers could be set, and the element isn't editable",
+        );
+    }
+    if listed(TERMINALS, &front.id) {
+        return not_possible("→ never goes to a terminal");
+    }
+    if arrow(platform) {
+        Collapsed::ByArrowKey
+    } else {
+        not_possible("→ couldn't be pressed: a modifier key stayed held")
+    }
+}
+
+/// [`Collapsed::NotPossible`], with why in the log (WARN, for the Dev
+/// check: the text then replaces the selection, or waits on the clipboard
+/// where it went along as context).
+fn not_possible(why: &str) -> Collapsed {
+    log::warn!("Selection: can't collapse it to its end: {why}");
     Collapsed::NotPossible
 }
 
@@ -884,6 +1080,7 @@ mod tests {
     enum Ev {
         Focused(i32),
         AskedForTree { pid: i32, enhanced: bool },
+        ResetEnhanced(i32),
         ReadSelectedText(u32),
         ReadMarkers(u32),
         SavedClipboard,
@@ -904,6 +1101,10 @@ mod tests {
         /// Focused elements that show only once the app is asked for its
         /// tree.
         focus_after_asking: RefCell<HashMap<i32, u32>>,
+        /// After asking for the tree, the focused element shows only after
+        /// this many more `focused_element` calls (0: at once).
+        focus_delay: Cell<usize>,
+        pending_focus: RefCell<Option<(i32, u32)>>,
         /// `modifiers_held` says yes this many more times (`usize::MAX`:
         /// always).
         held_checks: Cell<usize>,
@@ -913,6 +1114,8 @@ mod tests {
         copy_gives: RefCell<Option<String>>,
         /// The user copies this right after DanyWhere read its copy.
         user_copies_meanwhile: RefCell<Option<String>>,
+        /// ⌘C came while `modifiers_held` would still have said yes.
+        copied_while_held: Cell<bool>,
         events: RefCell<Vec<Ev>>,
     }
 
@@ -924,11 +1127,14 @@ mod tests {
                 nodes: RefCell::new(HashMap::new()),
                 focus: RefCell::new(HashMap::new()),
                 focus_after_asking: RefCell::new(HashMap::new()),
+                focus_delay: Cell::new(0),
+                pending_focus: RefCell::new(None),
                 held_checks: Cell::new(0),
                 paste_busy: Cell::new(false),
                 clipboard: RefCell::new((100, Some(USERS_CLIPBOARD.to_string()))),
                 copy_gives: RefCell::new(None),
                 user_copies_meanwhile: RefCell::new(None),
+                copied_while_held: Cell::new(false),
                 events: RefCell::new(Vec::new()),
             }
         }
@@ -1017,14 +1223,32 @@ mod tests {
 
         fn focused_element(&self, pid: i32) -> Option<El> {
             self.record(Ev::Focused(pid));
+            let pending = *self.pending_focus.borrow();
+            if let Some((waiting, id)) = pending.filter(|(waiting, _)| *waiting == pid) {
+                match self.focus_delay.get() {
+                    0 => {
+                        self.set_focus(waiting, id);
+                        *self.pending_focus.borrow_mut() = None;
+                    }
+                    left => self.focus_delay.set(left - 1),
+                }
+            }
             self.focus.borrow().get(&pid).map(|id| El(*id))
         }
 
         fn ask_for_tree(&self, pid: i32, enhanced: bool) {
             self.record(Ev::AskedForTree { pid, enhanced });
             if let Some(id) = self.focus_after_asking.borrow_mut().remove(&pid) {
-                self.set_focus(pid, id);
+                if self.focus_delay.get() == 0 {
+                    self.set_focus(pid, id);
+                } else {
+                    *self.pending_focus.borrow_mut() = Some((pid, id));
+                }
             }
+        }
+
+        fn reset_enhanced(&self, pid: i32) {
+            self.record(Ev::ResetEnhanced(pid));
         }
 
         fn role(&self, element: &El) -> Option<String> {
@@ -1136,6 +1360,9 @@ mod tests {
 
         fn press_copy(&self) -> bool {
             self.record(Ev::PressedCopy);
+            if self.held_checks.get() > 0 {
+                self.copied_while_held.set(true);
+            }
             if let Some(text) = self.copy_gives.borrow().clone() {
                 let mut clipboard = self.clipboard.borrow_mut();
                 clipboard.0 += 1;
@@ -1487,15 +1714,106 @@ mod tests {
         assert!(waited >= 5, "{events:?}");
     }
 
+    /// A read in VS Code for recording 1 with `rules`' `still_wanted`.
+    fn read_while(fake: &Fake, still_wanted: &dyn Fn() -> bool) -> Option<SelectedText> {
+        let memory = Memory::new();
+        memory.begin(1);
+        read_selection(
+            fake,
+            &ReadRules {
+                own_pid: OWN,
+                excluded: &[],
+                copy_at_start: true,
+                still_wanted,
+            },
+            &memory,
+            1,
+        )
+    }
+
     #[test]
-    fn held_modifiers_skip_the_copy_keys() {
-        // A hold shortcut: its modifiers stay down the whole recording.
+    fn a_hold_shortcut_copies_once_its_keys_are_up() {
+        // The review of 2026-11-30: a hold shortcut's modifiers stay down
+        // the whole recording, far longer than the 400 ms the copy used to
+        // wait (decision 3 of the night: wait while the recording waits).
+        let fake = vscode().copying(Some("selected"));
+        fake.held_checks.set(200);
+        assert_eq!(
+            read_while(&fake, &|| true).map(|s| s.text),
+            Some("selected".into())
+        );
+        assert!(fake.pressed_copy());
+        assert!(!fake.copied_while_held.get(), "never with a modifier down");
+        assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
+    }
+
+    #[test]
+    fn held_modifiers_wait_as_long_as_the_recording_waits_and_never_copy() {
+        // Held until the end of the recording took the read, or gave up.
         let fake = vscode().copying(Some("selected"));
         fake.held_checks.set(usize::MAX);
-        assert!(read(&fake).is_none());
+        let asked = Cell::new(0usize);
+        let wanted = || {
+            asked.set(asked.get() + 1);
+            asked.get() < 300
+        };
+        assert!(read_while(&fake, &wanted).is_none());
+        assert!(
+            asked.get() >= 300,
+            "it waited for the recording: {}",
+            asked.get()
+        );
         assert!(!fake.pressed_copy());
         assert_eq!(fake.count(&Ev::SavedClipboard), 0);
         assert_eq!(fake.clipboard_now(), Some(USERS_CLIPBOARD.to_string()));
+    }
+
+    #[test]
+    fn the_copy_at_the_instruction_key_waits_for_its_modifiers() {
+        let fake = vscode().copying(Some("selected"));
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 7, false).is_none());
+        let plan = memory.cut_came(7).expect("the copy put off");
+        // The instruction shortcut's modifiers, held a while.
+        fake.held_checks.set(100);
+        let selection = copy_with(&fake, &plan, &|| true).expect("a selection");
+        assert_eq!(selection.text, "selected");
+        assert!(!fake.copied_while_held.get());
+        // A read no longer waited for gives up and copies nothing.
+        let later = vscode().copying(Some("selected"));
+        later.held_checks.set(usize::MAX);
+        assert!(copy_with(&later, &plan, &|| false).is_none());
+        assert!(!later.pressed_copy());
+    }
+
+    #[test]
+    fn a_start_read_that_ends_late_leaves_the_copy_at_the_instruction_key_alone() {
+        // The review of 2026-11-30: the start's read put the copy off, the
+        // instruction key began it as a read of its own, and only then did
+        // the start's read hand in its nothing.
+        let fake = vscode().copying(Some("selected"));
+        let slot = SelectionSlot::new();
+        let memory = Memory::new();
+        let start = slot.begin(5);
+        memory.begin(5);
+        let rules = ReadRules {
+            own_pid: OWN,
+            excluded: &[],
+            copy_at_start: false,
+            still_wanted: &|| slot.waiting_for(start),
+        };
+        assert!(read_selection(&fake, &rules, &memory, 5).is_none());
+        let (copy, plan) = copy_after_cut(&slot, &memory, 5).expect("the copy put off");
+        slot.finish(start, None);
+        let selection = copy_with(&fake, &plan, &|| slot.waiting_for(copy));
+        assert!(fake.pressed_copy(), "{:?}", fake.events());
+        slot.finish(copy, selection);
+        assert_eq!(
+            slot.take(5, Duration::ZERO).map(|s| s.text),
+            Some("selected".into())
+        );
+        // Nothing put off: no read begins.
+        assert!(copy_after_cut(&slot, &memory, 5).is_none());
     }
 
     #[test]
@@ -1593,11 +1911,11 @@ mod tests {
         settings.instruction_keys = vec![end("instruction", true)];
         let slot = SelectionSlot::new();
         // macOS doesn't grant it.
-        with_system_trusted(false, || assert!(!begins(&slot, &settings, 1)));
+        with_system_trusted(false, || assert!(begins(&slot, &settings, 1).is_none()));
         assert!(!slot.waiting(1));
         // The user went on without it.
         settings.accessibility_skipped = true;
-        with_system_trusted(true, || assert!(!begins(&slot, &settings, 2)));
+        with_system_trusted(true, || assert!(begins(&slot, &settings, 2).is_none()));
         assert!(!slot.waiting(2));
     }
 
@@ -1883,6 +2201,131 @@ mod tests {
         assert_eq!(collapse(&field, &selection), Collapsed::ByArrowKey);
     }
 
+    // --- Chrome in Dev, 2026-11-30 ---
+
+    #[test]
+    fn a_chromium_browser_gets_two_seconds_to_build_its_tree_before_the_copy_keys() {
+        // Dev's log: asked for its tree, then ⌘C 522 ms later; the
+        // measurement needed 1.5 to 2 s after AXEnhancedUserInterface.
+        let fake = chrome_asked_for_its_tree().copying(Some("copied"));
+        fake.focus_delay.set(15);
+        let selection = read(&fake).expect("a selection");
+        assert_eq!(selection.text, "Zielwort");
+        assert_eq!(selection.source, SelectionSource::Accessibility);
+        assert!(!fake.pressed_copy(), "{:?}", fake.events());
+    }
+
+    #[test]
+    fn the_wait_for_a_browsers_tree_ends_when_the_recording_no_longer_waits() {
+        let fake = chrome_asked_for_its_tree().copying(Some("copied"));
+        fake.focus_delay.set(usize::MAX);
+        let asked = Cell::new(0usize);
+        let wanted = || {
+            asked.set(asked.get() + 1);
+            asked.get() < 3
+        };
+        assert!(read_while(&fake, &wanted).is_none());
+        assert!(!fake.pressed_copy(), "{:?}", fake.events());
+        assert!(fake.count(&Ev::Paused) <= 3, "{:?}", fake.events());
+    }
+
+    #[test]
+    fn the_arrow_waits_up_to_a_second_for_a_modifier_to_go_up() {
+        // Dev's log: "a modifier key is still held; no →" at the end.
+        let fake = Fake::new().in_front(TEXTEDIT, 10).focus(10, 1).node(
+            1,
+            Node {
+                range_settable: false,
+                ..selected("Zielwort")
+            },
+        );
+        let selection = read(&fake).expect("a selection");
+        assert_eq!(look(&fake, &selection), CursorAtEnd::SameSelection);
+        fake.held_checks.set(30);
+        assert_eq!(collapse(&fake, &selection), Collapsed::ByArrowKey);
+    }
+
+    #[test]
+    fn the_app_of_the_selection_is_told_by_its_process() {
+        let fake = textedit_with("Zielwort");
+        let selection = read(&fake).expect("a selection");
+        assert!(same_app_with(&fake, selection.anchor.as_ref()));
+        fake.set_front(SAFARI, 12);
+        assert!(!same_app_with(&fake, selection.anchor.as_ref()));
+        assert!(!same_app_with(&fake, None));
+    }
+
+    // --- A browser's enhanced flag back off (review of 2026-11-30) ---
+
+    fn chrome_asked_for_its_tree() -> Fake {
+        Fake::new()
+            .in_front(CHROME, 20)
+            .focus_after_asking(20, 1)
+            .node(1, selected("Zielwort"))
+    }
+
+    #[test]
+    fn a_chromium_browser_gets_its_enhanced_flag_back_once_the_dictation_is_done() {
+        let fake = chrome_asked_for_its_tree();
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 1, true).is_some());
+        assert!(memory.has_enhanced(Some(1)));
+        restore_with(&fake, &memory, Some(1));
+        assert_eq!(fake.count(&Ev::ResetEnhanced(20)), 1, "{:?}", fake.events());
+        assert!(!memory.has_enhanced(None));
+        // Once.
+        restore_with(&fake, &memory, Some(1));
+        assert_eq!(fake.count(&Ev::ResetEnhanced(20)), 1);
+        // Its tree may go with it: the next dictation asks again.
+        fake.focus.borrow_mut().clear();
+        fake.focus_after_asking.borrow_mut().insert(20, 1);
+        assert!(read_in(&fake, &memory, 2, true).is_some());
+        let enhanced = Ev::AskedForTree {
+            pid: 20,
+            enhanced: true,
+        };
+        assert_eq!(fake.count(&enhanced), 2, "{:?}", fake.events());
+    }
+
+    #[test]
+    fn an_electron_app_keeps_its_manual_flag() {
+        let fake = Fake::new()
+            .in_front(SIGNAL, 21)
+            .focus_after_asking(21, 1)
+            .node(1, selected("Hallo"));
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 3, true).is_some());
+        assert!(!memory.has_enhanced(None));
+        restore_with(&fake, &memory, Some(3));
+        restore_with(&fake, &memory, None);
+        assert_eq!(fake.count(&Ev::ResetEnhanced(21)), 0);
+        // Asked once, as before.
+        fake.focus.borrow_mut().clear();
+        let _ = read_in(&fake, &memory, 4, true);
+        let asked = fake
+            .events()
+            .iter()
+            .filter(|e| matches!(e, Ev::AskedForTree { .. }))
+            .count();
+        assert_eq!(asked, 1);
+    }
+
+    #[test]
+    fn a_newer_dictation_in_the_same_browser_takes_its_flag_over() {
+        // The older dictation's text goes in while the newer one reads the
+        // browser: switched off only when the newer one is done.
+        let fake = chrome_asked_for_its_tree();
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 5, true).is_some());
+        assert!(read_in(&fake, &memory, 6, true).is_some());
+        restore_with(&fake, &memory, Some(5));
+        assert_eq!(fake.count(&Ev::ResetEnhanced(20)), 0);
+        assert!(memory.has_enhanced(Some(6)));
+        // Escape: every one goes back off.
+        restore_with(&fake, &memory, None);
+        assert_eq!(fake.count(&Ev::ResetEnhanced(20)), 1);
+    }
+
     // --- The copy put off for an instruction shortcut (decision 2) ---
 
     #[test]
@@ -1914,6 +2357,20 @@ mod tests {
         let selection = read_selection(&fake, &rules, &memory, 8).expect("a selection");
         assert_eq!(selection.text, "selected");
         assert!(fake.pressed_copy());
+    }
+
+    #[test]
+    fn a_recording_done_with_its_selection_gets_no_put_off_copy() {
+        let fake = vscode().copying(Some("selected"));
+        let memory = Memory::new();
+        assert!(read_in(&fake, &memory, 13, false).is_none());
+        memory.discard_session(13);
+        assert!(memory.cut_came(13).is_none(), "the copy is forgotten");
+        // Another recording's copy stays.
+        assert!(read_in(&fake, &memory, 14, false).is_none());
+        memory.discard_session(13);
+        assert!(memory.cut_came(14).is_some());
+        assert!(!fake.pressed_copy());
     }
 
     #[test]

@@ -110,8 +110,11 @@ pub struct SelectedText {
     pub chars: usize,
     /// It was longer than [`CHAR_LIMIT`].
     pub truncated: bool,
+    // Read where selections are read (the read's log, the reader).
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub source: SelectionSource,
     /// The application it was selected in.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub app_id: String,
     pub app_name: String,
     pub anchor: Option<SelectionAnchor>,
@@ -243,6 +246,32 @@ pub fn before_insert(
     }
 }
 
+/// Whether the text may go in where the cursor is now, for a selection
+/// `used` as it was, with the cursor `at_end`, in the application the
+/// selection was read in or not (`same_app`), once collapsing gave
+/// `collapsed` (`None`: none was tried). With context, the user's selection
+/// is never replaced in its application (coordinator, 2026-11-30): unless
+/// nothing is selected there or the selection was collapsed, the text waits
+/// on the clipboard. Another application in front, and a rework, as before.
+pub fn may_insert(
+    used: SelectionUse,
+    at_end: CursorAtEnd,
+    same_app: bool,
+    collapsed: Option<Collapsed>,
+) -> bool {
+    match used {
+        SelectionUse::Rework => true,
+        SelectionUse::Context if !same_app => true,
+        SelectionUse::Context => match at_end {
+            CursorAtEnd::Caret => true,
+            CursorAtEnd::SameSelection | CursorAtEnd::OtherSelection => {
+                collapsed.is_some_and(|collapsed| collapsed != Collapsed::NotPossible)
+            }
+            CursorAtEnd::Unknown => false,
+        },
+    }
+}
+
 /// How a selection was collapsed to its end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Collapsed {
@@ -270,7 +299,19 @@ pub struct Placement {
 /// some end, hold or instruction shortcut sends context, some dictation can
 /// post-process (`app_profiles::post_processing_reachable`), and DanyWhere
 /// may read other applications (`AccessibilityState::can_read_windows`).
+/// For now only on macOS: Linux's primary selection would go out without
+/// the checks for excluded applications and password fields macOS has (it
+/// tells no application in front), so it is switched off there for 0.7.0
+/// and its code stays (review of 2026-11-30); Windows reads nothing yet.
 pub fn wanted(settings: &AppSettings) -> bool {
+    wanted_on(std::env::consts::OS, settings)
+}
+
+/// [`wanted`] on the system `os` (`std::env::consts::OS`).
+fn wanted_on(os: &str, settings: &AppSettings) -> bool {
+    if os != "macos" {
+        return false;
+    }
     let some_end_sends_context = settings
         .end_keys
         .iter()
@@ -294,39 +335,69 @@ enum Read {
     Taken,
 }
 
+/// One read of a recording's selection: its `session`, and the read's
+/// number, since a recording may read twice (at its start, and the copy
+/// put off for an instruction shortcut, [`cut_came`]): an older read that
+/// ends late can't end the newer one (review of 2026-11-30).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReadId {
+    pub session: u64,
+    read: u64,
+}
+
+/// The slot's state: how many reads began, and the newest one.
+#[derive(Debug)]
+struct SlotState {
+    reads: u64,
+    current: Option<(ReadId, Read)>,
+}
+
 /// One read per recording, handed from the reading thread to the end of the
 /// recording (`window_capture::CaptureSlot`). Once taken, or given up on, a
 /// read is no longer waited for ([`waiting`](Self::waiting)), so a late
-/// read sends no ⌘C and its result is dropped.
+/// read sends no ⌘C and its result is dropped. A newer read of the same
+/// recording replaces an older one ([`ReadId`]).
 pub struct SelectionSlot {
-    state: Mutex<Option<(u64, Read)>>,
+    state: Mutex<SlotState>,
     ready: Condvar,
 }
 
 impl SelectionSlot {
     pub const fn new() -> Self {
         Self {
-            state: Mutex::new(None),
+            state: Mutex::new(SlotState {
+                reads: 0,
+                current: None,
+            }),
             ready: Condvar::new(),
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Option<(u64, Read)>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, SlotState> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// A read for `session` has started; replaces any older one.
-    pub fn begin(&self, session: u64) {
-        *self.lock() = Some((session, Read::Reading));
+    /// A read for `session` has started; replaces any older one, of this
+    /// recording too.
+    pub fn begin(&self, session: u64) -> ReadId {
+        let mut state = self.lock();
+        state.reads += 1;
+        let id = ReadId {
+            session,
+            read: state.reads,
+        };
+        state.current = Some((id, Read::Reading));
         self.ready.notify_all();
+        id
     }
 
-    /// The read for `session` is done; ignored when a newer one began or it
-    /// was taken already.
-    pub fn finish(&self, session: u64, selection: Option<SelectedText>) {
+    /// The read `id` is done; ignored when a newer one began or it was
+    /// taken already. Only where selections are read.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
+    pub fn finish(&self, id: ReadId, selection: Option<SelectedText>) {
         let mut state = self.lock();
-        if let Some((current, read @ Read::Reading)) = state.as_mut() {
-            if *current == session {
+        if let Some((current, read @ Read::Reading)) = state.current.as_mut() {
+            if *current == id {
                 *read = Read::Done(selection);
                 self.ready.notify_all();
             }
@@ -341,8 +412,8 @@ impl SelectionSlot {
         let deadline = Instant::now() + wait;
         let mut state = self.lock();
         loop {
-            match state.as_mut() {
-                Some((current, _)) if *current != session => return None,
+            match state.current.as_mut() {
+                Some((current, _)) if current.session != session => return None,
                 None | Some((_, Read::Taken)) => return None,
                 Some((_, read @ Read::Done(_))) => {
                     return match std::mem::replace(read, Read::Taken) {
@@ -366,16 +437,36 @@ impl SelectionSlot {
         }
     }
 
-    /// Whether the read for `session` is still waited for: checked before
-    /// every ⌘C.
+    /// Whether a read for `session` is still waited for.
+    #[cfg(test)]
     pub fn waiting(&self, session: u64) -> bool {
-        matches!(&*self.lock(), Some((current, Read::Reading)) if *current == session)
+        matches!(&self.lock().current, Some((current, Read::Reading)) if current.session == session)
+    }
+
+    /// Whether the read `id` is still waited for: checked before every ⌘C,
+    /// and before the overlay shows it. Only where selections are read.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
+    pub fn waiting_for(&self, id: ReadId) -> bool {
+        matches!(&self.lock().current, Some((current, Read::Reading)) if *current == id)
     }
 
     /// Forgets any read: Escape, or a start that failed.
     pub fn discard(&self) {
-        *self.lock() = None;
+        self.lock().current = None;
         self.ready.notify_all();
+    }
+
+    /// Forgets the read of `session`, if the slot holds it: no longer
+    /// waited for, so no late ⌘C comes, and its result is dropped. A newer
+    /// recording's read stays.
+    pub fn discard_session(&self, session: u64) {
+        let mut state = self.lock();
+        if let Some((current, read)) = state.current.as_mut() {
+            if current.session == session {
+                *read = Read::Taken;
+                self.ready.notify_all();
+            }
+        }
     }
 }
 
@@ -394,20 +485,20 @@ static MEMORY: reader::Memory = reader::Memory::new();
 /// expected to take sends context (`StartPlan::sends_context`), so a copy
 /// with ⌘C may come at once.
 pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: bool) {
-    if !reader::begins(&SLOT, settings, session) {
+    let Some(id) = reader::begins(&SLOT, settings, session) else {
         return;
-    }
+    };
     #[cfg(target_os = "macos")]
     {
         macos::remember_app(app);
         MEMORY.begin(session);
         let excluded = settings.dictation_context.excluded_apps.clone();
-        spawn_read(app, session, move || {
+        spawn_read(app, id, move || {
             let rules = reader::ReadRules {
                 own_pid: std::process::id() as i32,
                 excluded: &excluded,
                 copy_at_start: sends,
-                still_wanted: &|| SLOT.waiting(session),
+                still_wanted: &|| SLOT.waiting_for(id),
             };
             reader::read_selection(&macos::MacPlatform::new(), &rules, &MEMORY, session)
         });
@@ -415,19 +506,19 @@ pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: 
     #[cfg(target_os = "linux")]
     {
         let _ = sends;
-        spawn_read(app, session, linux::read);
+        spawn_read(app, id, linux::read);
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-    let _ = (app, sends);
+    let _ = (app, sends, id);
 }
 
 /// Runs `read` on a thread of its own and hands its selection to the end of
-/// the recording `session`, and to the overlay while the recording still
-/// waits for it.
+/// the recording as the read `id`, and to the overlay while the recording
+/// still waits for it.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn spawn_read(
     app: &AppHandle,
-    session: u64,
+    id: ReadId,
     read: impl FnOnce() -> Option<SelectedText> + Send + 'static,
 ) {
     let app = app.clone();
@@ -450,46 +541,47 @@ fn spawn_read(
                     None => "none".to_string(),
                 }
             );
-            deliver(&app, session, selection);
+            deliver(&app, id, selection);
         })
         .map_err(|e| {
             log::warn!("Could not start the selection read: {e}");
-            SLOT.finish(session, None);
+            SLOT.finish(id, None);
         })
         .ok();
 }
 
-/// Hands `selection` to the recording `session`; the overlay shows it while
-/// that recording is in progress and still waits for it.
+/// Hands `selection` to its recording as the read `id`; the overlay shows
+/// it while that recording is in progress and still waits for this read.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-fn deliver(app: &AppHandle, session: u64, selection: Option<SelectedText>) {
+fn deliver(app: &AppHandle, id: ReadId, selection: Option<SelectedText>) {
     let shown = selection
         .as_ref()
         .map(|s| crate::overlay::DictationSelection {
             chars: s.chars,
             truncated: s.truncated,
         });
-    let waited_for = SLOT.waiting(session);
-    SLOT.finish(session, selection);
-    if waited_for && shown.is_some() && crate::actions::current_recording_session() == session {
+    let waited_for = SLOT.waiting_for(id);
+    SLOT.finish(id, selection);
+    if waited_for && shown.is_some() && crate::actions::current_recording_session() == id.session {
         crate::overlay::set_dictation_selection(app, shown);
     }
 }
 
 /// An instruction shortcut cut the recording `session`: a copy with ⌘C put
-/// off at the start comes now, while the same application is in front.
+/// off at the start comes now, while the same application is in front, as
+/// a read of its own that the start's read, should it end late, can't end
+/// (`reader::copy_after_cut`).
 pub fn cut_came(session: u64) {
     #[cfg(target_os = "macos")]
     {
-        let Some(plan) = MEMORY.cut_came(session) else {
-            return;
-        };
         let Some(app) = macos::app() else {
             return;
         };
-        SLOT.begin(session);
-        spawn_read(&app, session, move || {
-            reader::copy_with(&macos::MacPlatform::new(), &plan, &|| SLOT.waiting(session))
+        let Some((id, plan)) = reader::copy_after_cut(&SLOT, &MEMORY, session) else {
+            return;
+        };
+        spawn_read(&app, id, move || {
+            reader::copy_with(&macos::MacPlatform::new(), &plan, &|| SLOT.waiting_for(id))
         });
     }
     #[cfg(not(target_os = "macos"))]
@@ -501,7 +593,39 @@ pub fn cut_came(session: u64) {
 pub fn discard() {
     SLOT.discard();
     #[cfg(target_os = "macos")]
-    MEMORY.discard();
+    {
+        MEMORY.discard();
+        restore_apps(None);
+    }
+}
+
+/// The recording `session` is done with its selection
+/// (`dictation_flow::ports::Session::discard_selection`): a read nobody took
+/// is no longer waited for, so no late ⌘C comes, and a copy put off for an
+/// instruction shortcut is forgotten. A newer recording's read stays.
+pub fn done_with(session: u64) {
+    SLOT.discard_session(session);
+    #[cfg(target_os = "macos")]
+    {
+        MEMORY.discard_session(session);
+        restore_apps(Some(session));
+    }
+}
+
+/// macOS: the Chromium browsers whose `AXEnhancedUserInterface` DanyWhere
+/// switched on for the recording `session` (`None`: any) get it back off
+/// (`reader::restore_with`), on a thread of its own: an AX call may wait
+/// for its app.
+#[cfg(target_os = "macos")]
+fn restore_apps(session: Option<u64>) {
+    if !MEMORY.has_enhanced(session) {
+        return;
+    }
+    std::thread::Builder::new()
+        .name("selection-restore".into())
+        .spawn(move || reader::restore_with(&macos::MacPlatform::new(), &MEMORY, session))
+        .map_err(|e| log::warn!("Could not switch the browser's accessibility flag back off: {e}"))
+        .ok();
 }
 
 /// The selection read for the recording `session`, once read; waits up to
@@ -551,6 +675,20 @@ pub fn collapse_to_end(app: &AppHandle, anchor: Option<&SelectionAnchor>) -> Col
     {
         let _ = (app, anchor);
         Collapsed::NotPossible
+    }
+}
+
+/// Whether the application the selection at `anchor` was read in is in
+/// front now; `false` without an anchor, and off macOS.
+pub fn read_app_in_front(anchor: Option<&SelectionAnchor>) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        reader::same_app_with(&macos::MacPlatform::new(), anchor)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = anchor;
+        false
     }
 }
 
@@ -710,6 +848,44 @@ mod tests {
         }
     }
 
+    #[test]
+    fn with_context_the_selection_is_never_replaced_in_its_application() {
+        use CursorAtEnd::*;
+        use SelectionUse::*;
+        let collapsed = [
+            Collapsed::ByRange,
+            Collapsed::ByTextMarkers,
+            Collapsed::ByArrowKey,
+        ];
+        // In its application: only once collapsed, or with nothing selected.
+        for done in collapsed {
+            assert!(may_insert(Context, SameSelection, true, Some(done)));
+            assert!(may_insert(Context, OtherSelection, true, Some(done)));
+        }
+        for at_end in [SameSelection, OtherSelection] {
+            assert!(
+                !may_insert(Context, at_end, true, Some(Collapsed::NotPossible)),
+                "{at_end:?}"
+            );
+        }
+        assert!(!may_insert(Context, Unknown, true, None), "can't be told");
+        assert!(may_insert(Context, Caret, true, None));
+        // Another application in front: as before.
+        for at_end in CURSORS {
+            assert!(may_insert(Context, at_end, false, None), "{at_end:?}");
+            assert!(
+                may_insert(Context, at_end, false, Some(Collapsed::NotPossible)),
+                "{at_end:?}"
+            );
+        }
+        // A rework replaces on purpose.
+        for at_end in CURSORS {
+            for done in [None, Some(Collapsed::NotPossible)] {
+                assert!(may_insert(Rework, at_end, true, done), "{at_end:?}");
+            }
+        }
+    }
+
     // --- SelectionSlot ---
 
     fn text_of(selection: Option<SelectedText>) -> Option<String> {
@@ -719,13 +895,13 @@ mod tests {
     #[test]
     fn the_slot_hands_a_read_to_its_own_session_only() {
         let slot = SelectionSlot::new();
-        slot.begin(1);
-        slot.begin(2);
+        let one = slot.begin(1);
+        let two = slot.begin(2);
         // The older session's read comes late: it doesn't count.
-        slot.finish(1, read("old"));
+        slot.finish(one, read("old"));
         assert!(!slot.waiting(1));
         assert!(slot.waiting(2));
-        slot.finish(2, read("new"));
+        slot.finish(two, read("new"));
         assert_eq!(text_of(slot.take(1, Duration::ZERO)), None);
         assert_eq!(text_of(slot.take(2, Duration::ZERO)), Some("new".into()));
         // Taken once.
@@ -735,11 +911,11 @@ mod tests {
     #[test]
     fn taking_waits_for_a_read_under_way() {
         let slot = Arc::new(SelectionSlot::new());
-        slot.begin(3);
+        let id = slot.begin(3);
         let writer = Arc::clone(&slot);
         let handle = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(50));
-            writer.finish(3, read("later"));
+            writer.finish(id, read("later"));
         });
         assert_eq!(
             text_of(slot.take(3, Duration::from_secs(2))),
@@ -761,16 +937,18 @@ mod tests {
     fn a_taken_read_is_no_longer_waiting() {
         // Given up on: the end didn't wait longer.
         let slot = SelectionSlot::new();
-        slot.begin(4);
+        let four = slot.begin(4);
         assert!(slot.waiting(4));
+        assert!(slot.waiting_for(four));
         assert!(slot.take(4, Duration::ZERO).is_none());
         assert!(!slot.waiting(4), "no ⌘C after the end gave up");
+        assert!(!slot.waiting_for(four));
         // Its late result is dropped.
-        slot.finish(4, read("too late"));
+        slot.finish(four, read("too late"));
         assert!(slot.take(4, Duration::ZERO).is_none());
         // Taken: done.
-        slot.begin(6);
-        slot.finish(6, read("in time"));
+        let six = slot.begin(6);
+        slot.finish(six, read("in time"));
         assert!(!slot.waiting(6), "done is not waiting");
         assert_eq!(
             text_of(slot.take(6, Duration::ZERO)),
@@ -778,11 +956,59 @@ mod tests {
         );
         assert!(!slot.waiting(6));
         // Discarded.
-        slot.begin(7);
+        let seven = slot.begin(7);
         slot.discard();
         assert!(!slot.waiting(7));
-        slot.finish(7, read("cancelled"));
+        slot.finish(seven, read("cancelled"));
         assert!(slot.take(7, Duration::ZERO).is_none());
+    }
+
+    #[test]
+    fn a_recording_done_with_its_selection_leaves_no_read_waiting() {
+        // The review of 2026-11-30: a read nobody took stayed waited for,
+        // so its ⌘C could still come after the dictation ended.
+        let slot = SelectionSlot::new();
+        let read_one = slot.begin(1);
+        slot.discard_session(1);
+        assert!(!slot.waiting(1));
+        assert!(!slot.waiting_for(read_one), "no ⌘C any more");
+        slot.finish(read_one, read("too late"));
+        assert!(slot.take(1, Duration::ZERO).is_none(), "its result dropped");
+        // Done after a newer recording began: that one's read stays.
+        let _old = slot.begin(2);
+        let newer = slot.begin(3);
+        slot.discard_session(2);
+        assert!(slot.waiting_for(newer));
+        slot.finish(newer, read("newer"));
+        assert_eq!(text_of(slot.take(3, Duration::ZERO)), Some("newer".into()));
+        // Done after the take: nothing changes.
+        let taken = slot.begin(4);
+        slot.finish(taken, read("taken"));
+        assert_eq!(text_of(slot.take(4, Duration::ZERO)), Some("taken".into()));
+        slot.discard_session(4);
+        assert!(slot.take(4, Duration::ZERO).is_none());
+    }
+
+    #[test]
+    fn a_newer_read_of_the_same_recording_is_not_ended_by_the_older_one() {
+        // The review of 2026-11-30: the start's read hands in its nothing
+        // after the instruction key began the copy put off for it.
+        let slot = SelectionSlot::new();
+        let start = slot.begin(8);
+        let copy = slot.begin(8);
+        assert_ne!(start, copy);
+        slot.finish(start, None);
+        assert!(slot.waiting(8), "the copy is still waited for");
+        assert!(slot.waiting_for(copy));
+        assert!(!slot.waiting_for(start), "the start's read is done with");
+        slot.finish(copy, read("copied"));
+        assert_eq!(text_of(slot.take(8, Duration::ZERO)), Some("copied".into()));
+        // Also when the start's read found something, late: the copy wins.
+        let start = slot.begin(9);
+        let copy = slot.begin(9);
+        slot.finish(start, read("stale"));
+        slot.finish(copy, read("copied"));
+        assert_eq!(text_of(slot.take(9, Duration::ZERO)), Some("copied".into()));
     }
 
     // --- wanted ---
@@ -809,11 +1035,16 @@ mod tests {
         settings
     }
 
+    /// On a Mac.
+    fn on_mac(settings: &AppSettings) -> bool {
+        wanted_on("macos", settings)
+    }
+
     #[test]
     fn the_selection_is_read_only_with_accessibility_post_processing_and_an_end_that_sends_context()
     {
         with_system_trusted(true, || {
-            assert!(!wanted(&without_context()), "no end sends context");
+            assert!(!on_mac(&without_context()), "no end sends context");
             // Any of the three lists' entries.
             let lists: [fn(&mut AppSettings) -> &mut Vec<EndKey>; 3] = [
                 |settings| &mut settings.end_keys,
@@ -823,24 +1054,42 @@ mod tests {
             for (index, list) in lists.into_iter().enumerate() {
                 let mut settings = without_context();
                 list(&mut settings).push(end("talking", true));
-                assert!(wanted(&settings), "list {index}");
+                assert!(on_mac(&settings), "list {index}");
             }
             let mut sending = without_context();
             sending.instruction_keys = vec![end("instruction", true)];
             // Without post-processing.
             let mut never = sending.clone();
             never.post_process_mode = PostProcessMode::Never;
-            assert!(!wanted(&never), "never post-processes");
+            assert!(!on_mac(&never), "never post-processes");
             // Without Accessibility, as the user chose it.
             let mut skipped = sending.clone();
             skipped.accessibility_skipped = true;
-            assert!(!wanted(&skipped), "continued without Accessibility");
+            assert!(!on_mac(&skipped), "continued without Accessibility");
         });
         // macOS doesn't grant it.
         with_system_trusted(false, || {
             let mut sending = without_context();
             sending.instruction_keys = vec![end("instruction", true)];
-            assert!(!wanted(&sending), "not trusted");
+            assert!(!on_mac(&sending), "not trusted");
+        });
+    }
+
+    #[test]
+    fn the_selection_is_read_on_macos_only_for_now() {
+        // The review of 2026-11-30: Linux's primary selection would go out
+        // without the checks for excluded apps and password fields that
+        // macOS has; switched off for this release (decision 7 of the
+        // night), its code stays.
+        with_system_trusted(true, || {
+            let mut sending = without_context();
+            sending.instruction_keys = vec![end("instruction", true)];
+            assert!(on_mac(&sending));
+            for os in ["linux", "windows", "freebsd"] {
+                assert!(!wanted_on(os, &sending), "{os}");
+            }
+            // This system: as its name says.
+            assert_eq!(wanted(&sending), cfg!(target_os = "macos"));
         });
     }
 }
