@@ -25,12 +25,16 @@ argon2 = { workspace = true }
 base64 = { workspace = true }
 chacha20poly1305 = { workspace = true }
 getrandom = { workspace = true }
+# `languages`: ISO 639 names of the transcription languages.
+isolang = { workspace = true }
 log = { workspace = true }
 natural = { workspace = true }
 once_cell = { workspace = true }
 regex = { workspace = true }
 serde = { workspace = true }
 serde-saphyr = { workspace = true }
+# `catalog`: the bundled catalog.json.
+serde_json = { workspace = true }
 # The derive for the types the app exports to bindings.ts; specta alone needs
 # no Tauri.
 specta = { workspace = true, features = ["derive"] }
@@ -38,6 +42,8 @@ strsim = { workspace = true }
 # `runtime`: the process's one async runtime; `transcription_hook`: the
 # post-transcription hook runs as a child process.
 tokio = { workspace = true, features = ["process", "rt-multi-thread", "io-util", "time"] }
+# `model_selection`: the bundled model_selection.toml.
+toml = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]

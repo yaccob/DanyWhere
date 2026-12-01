@@ -1,1 +1,1 @@
-src-tauri/src/catalog/catalog.json -text
+src-tauri/crates/danywhere-core/src/catalog/catalog.json -text

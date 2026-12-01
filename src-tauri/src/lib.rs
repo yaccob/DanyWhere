@@ -7,7 +7,6 @@ mod apple_intelligence;
 mod audio_feedback;
 pub mod audio_toolkit;
 mod autostart;
-mod catalog;
 mod chinese_script;
 pub mod cli;
 mod clipboard;
@@ -39,7 +38,6 @@ mod instruction_keys;
 mod key_sides;
 mod language_detection;
 mod language_guess;
-mod languages;
 mod license_notices;
 mod llm_client;
 mod local_llm;
@@ -50,7 +48,6 @@ mod llm_responses;
 mod llm_timeouts;
 mod managers;
 mod memory;
-mod model_selection;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod notices;
@@ -106,8 +103,8 @@ mod word_lists;
 // danywhere_core directly.
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
-    app_paths, language_decision, model_spec, profile_export, runtime, sound_queue,
-    transcription_hook, variant,
+    app_paths, catalog, language_decision, languages, model_spec, profile_export, runtime,
+    sound_queue, transcription_hook, variant,
 };
 
 pub use cli::CliArgs;
