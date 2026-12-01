@@ -167,7 +167,7 @@ pub fn change_binding(
         return Err("Binding cannot be empty".to_string());
     }
 
-    let mut settings = settings::get_settings(&app);
+    let settings = settings::get_settings(&app);
 
     // Get the binding to modify, or create it from defaults if it doesn't exist
     let binding_to_modify = match settings.bindings.get(&id) {
@@ -201,8 +201,10 @@ pub fn change_binding(
     if id == "cancel" {
         if let Some(mut b) = settings.bindings.get(&id).cloned() {
             b.current_binding = binding;
-            settings.bindings.insert(id.clone(), b.clone());
-            settings::write_settings(&app, settings);
+            settings::update_settings(&app, |settings| {
+                settings.bindings.insert(id.clone(), b.clone());
+                Ok(())
+            })?;
             crate::secure_input::reconcile_fallback(&app);
             return Ok(BindingResponse {
                 success: true,
@@ -236,10 +238,13 @@ pub fn change_binding(
     // Create an updated binding
     let mut updated_binding = binding_to_modify.clone();
     updated_binding.current_binding = binding;
-    let previous = settings
-        .bindings
-        .insert(id.clone(), updated_binding.clone());
-    settings::write_settings(&app, settings.clone());
+    let (before, settings) = settings::update_settings(&app, |settings| {
+        settings
+            .bindings
+            .insert(id.clone(), updated_binding.clone());
+        Ok(())
+    })?;
+    let previous = before.bindings.get(&id).cloned();
 
     // DanyWhere: the shortcuts follow the profile that applies now
     // (`profile_sync`), which unregisters the old keys and registers the new
@@ -249,11 +254,13 @@ pub fn change_binding(
     if let Some((_, e)) = failures.iter().find(|(failed, _)| *failed == id) {
         let error_msg = format!("Failed to register shortcut: {}", e);
         error!("change_binding error: {}", error_msg);
-        match previous {
-            Some(old) => settings.bindings.insert(id.clone(), old),
-            None => settings.bindings.remove(&id),
-        };
-        settings::write_settings(&app, settings);
+        settings::update_settings(&app, |settings| {
+            match previous {
+                Some(old) => settings.bindings.insert(id.clone(), old),
+                None => settings.bindings.remove(&id),
+            };
+            Ok(())
+        })?;
         profile_sync::sync_now(&app);
         return Ok(BindingResponse {
             success: false,
@@ -446,52 +453,55 @@ pub fn apply_no_accessibility_mode(settings: &mut settings::AppSettings) -> Vec<
 #[tauri::command]
 #[specta::specta]
 pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.hold_threshold_ms = ms;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.hold_threshold_ms = ms;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_audio_feedback_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.audio_feedback = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.audio_feedback = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_audio_feedback_volume_setting(app: AppHandle, volume: f32) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.audio_feedback_volume = volume;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.audio_feedback_volume = volume;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_sound_theme_setting(app: AppHandle, theme: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let parsed = match theme.as_str() {
-        "marimba" => SoundTheme::Marimba,
-        "pop" => SoundTheme::Pop,
-        "custom" => SoundTheme::Custom,
-        other => {
-            warn!("Invalid sound theme '{}', defaulting to marimba", other);
-            SoundTheme::Marimba
-        }
-    };
-    settings.sound_theme = parsed;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        let parsed = match theme.as_str() {
+            "marimba" => SoundTheme::Marimba,
+            "pop" => SoundTheme::Pop,
+            "custom" => SoundTheme::Custom,
+            other => {
+                warn!("Invalid sound theme '{}', defaulting to marimba", other);
+                SoundTheme::Marimba
+            }
+        };
+        settings.sound_theme = parsed;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_theme_setting(app: AppHandle, theme: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
     let parsed = match theme.as_str() {
         "system" => Theme::System,
         "light" => Theme::Light,
@@ -501,8 +511,10 @@ pub fn change_theme_setting(app: AppHandle, theme: String) -> Result<(), String>
             Theme::System
         }
     };
-    settings.theme = parsed;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.theme = parsed;
+        Ok(())
+    })?;
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     apply_window_theme(&app, parsed);
     // Notify other webviews (the recording overlay) so they re-apply the palette
@@ -537,18 +549,20 @@ pub fn apply_window_theme(app: &AppHandle, theme: Theme) {
 #[tauri::command]
 #[specta::specta]
 pub fn change_translate_to_english_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.translate_to_english = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.translate_to_english = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_selected_language_setting(app: AppHandle, language: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.selected_language = language.clone();
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.selected_language = language.clone();
+        Ok(())
+    })?;
     tray::update_tray_menu(&app);
 
     // The tray can change it too; keep the settings window in sync.
@@ -568,9 +582,10 @@ pub fn change_spoken_languages_setting(
     app: AppHandle,
     languages: Vec<String>,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.spoken_languages = languages;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.spoken_languages = languages;
+        Ok(())
+    })?;
     tray::update_tray_menu(&app);
     Ok(())
 }
@@ -578,19 +593,20 @@ pub fn change_spoken_languages_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn change_overlay_position_setting(app: AppHandle, position: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let parsed = match position.as_str() {
-        // "none" is retired (visibility is overlay_style now); fold legacy callers
-        // onto Bottom rather than warn.
-        "none" | "bottom" => OverlayPosition::Bottom,
-        "top" => OverlayPosition::Top,
-        other => {
-            warn!("Invalid overlay position '{}', defaulting to bottom", other);
-            OverlayPosition::Bottom
-        }
-    };
-    settings.overlay_position = parsed;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        let parsed = match position.as_str() {
+            // "none" is retired (visibility is overlay_style now); fold legacy callers
+            // onto Bottom rather than warn.
+            "none" | "bottom" => OverlayPosition::Bottom,
+            "top" => OverlayPosition::Top,
+            other => {
+                warn!("Invalid overlay position '{}', defaulting to bottom", other);
+                OverlayPosition::Bottom
+            }
+        };
+        settings.overlay_position = parsed;
+        Ok(())
+    })?;
 
     // Whether the overlay shows at all is owned by overlay_style now; position
     // only ever toggles Top/Bottom, so the enabled cache is untouched here.
@@ -603,7 +619,6 @@ pub fn change_overlay_position_setting(app: AppHandle, position: String) -> Resu
 #[tauri::command]
 #[specta::specta]
 pub fn change_overlay_style_setting(app: AppHandle, style: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
     let parsed = match style.as_str() {
         "none" => OverlayStyle::None,
         "minimal" => OverlayStyle::Minimal,
@@ -613,8 +628,10 @@ pub fn change_overlay_style_setting(app: AppHandle, style: String) -> Result<(),
             OverlayStyle::Minimal
         }
     };
-    settings.overlay_style = parsed;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.overlay_style = parsed;
+        Ok(())
+    })?;
 
     // Keep the cached overlay-enabled flag in sync so emit_levels stops (or
     // resumes) emitting on the next audio callback.
@@ -629,9 +646,10 @@ pub fn change_overlay_style_setting(app: AppHandle, style: String) -> Result<(),
 #[tauri::command]
 #[specta::specta]
 pub fn change_debug_mode_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.debug_mode = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.debug_mode = enabled;
+        Ok(())
+    })?;
 
     // Keep webview log streaming in sync: the live log viewer only exists in
     // debug mode, so logs are forwarded to the frontend only while it is on.
@@ -652,9 +670,10 @@ pub fn change_debug_mode_setting(app: AppHandle, enabled: bool) -> Result<(), St
 #[tauri::command]
 #[specta::specta]
 pub fn change_start_hidden_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.start_hidden = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.start_hidden = enabled;
+        Ok(())
+    })?;
 
     // Notify frontend
     let _ = app.emit(
@@ -671,9 +690,10 @@ pub fn change_start_hidden_setting(app: AppHandle, enabled: bool) -> Result<(), 
 #[tauri::command]
 #[specta::specta]
 pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.autostart_enabled = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.autostart_enabled = enabled;
+        Ok(())
+    })?;
 
     // Apply the autostart setting immediately
     crate::autostart::apply_autostart(&app, enabled);
@@ -699,9 +719,10 @@ pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(),
         );
     }
 
-    let mut settings = settings::get_settings(&app);
-    settings.update_checks_enabled = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.update_checks_enabled = enabled;
+        Ok(())
+    })?;
 
     let _ = app.emit(
         "settings-changed",
@@ -720,9 +741,10 @@ pub fn change_show_whats_new_on_update_setting(
     app: AppHandle,
     enabled: bool,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.show_whats_new_on_update = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.show_whats_new_on_update = enabled;
+        Ok(())
+    })?;
 
     let _ = app.emit(
         "settings-changed",
@@ -742,9 +764,10 @@ pub fn change_whats_new_last_seen_version_setting(
     version: String,
 ) -> Result<(), String> {
     let version = version.trim().to_string();
-    let mut settings = settings::get_settings(&app);
-    settings.whats_new_last_seen_version = version.clone();
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.whats_new_last_seen_version = version.clone();
+        Ok(())
+    })?;
 
     let _ = app.emit(
         "settings-changed",
@@ -760,9 +783,10 @@ pub fn change_whats_new_last_seen_version_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.custom_words = words;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.custom_words = words;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -772,9 +796,10 @@ pub fn change_language_detection_setting(
     app: AppHandle,
     mode: LanguageDetectionMode,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.language_detection = mode;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.language_detection = mode;
+        Ok(())
+    })?;
     tray::update_tray_menu(&app);
     Ok(())
 }
@@ -783,66 +808,72 @@ pub fn change_language_detection_setting(
 #[specta::specta]
 pub fn change_language_detection_window_setting(app: AppHandle, secs: u32) -> Result<(), String> {
     let (min, max) = settings::LANGUAGE_DETECTION_WINDOW_SECS.into_inner();
-    let mut settings = settings::get_settings(&app);
-    settings.language_detection_window_secs = secs.clamp(min, max);
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.language_detection_window_secs = secs.clamp(min, max);
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_extra_recording_buffer_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.extra_recording_buffer_ms = ms;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.extra_recording_buffer_ms = ms;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_paste_delay_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.paste_delay_ms = ms;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.paste_delay_ms = ms;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_paste_delay_after_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.paste_delay_after_ms = ms;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.paste_delay_after_ms = ms;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_reliable_paste_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.reliable_paste = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.reliable_paste = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_paste_method_setting(app: AppHandle, method: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let parsed = match method.as_str() {
-        "ctrl_v" => PasteMethod::CtrlV,
-        "direct" => PasteMethod::Direct,
-        "none" => PasteMethod::None,
-        "shift_insert" => PasteMethod::ShiftInsert,
-        "ctrl_shift_v" => PasteMethod::CtrlShiftV,
-        "external_script" => PasteMethod::ExternalScript,
-        other => {
-            warn!("Invalid paste method '{}', defaulting to ctrl_v", other);
-            PasteMethod::CtrlV
-        }
-    };
-    settings.paste_method = parsed;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        let parsed = match method.as_str() {
+            "ctrl_v" => PasteMethod::CtrlV,
+            "direct" => PasteMethod::Direct,
+            "none" => PasteMethod::None,
+            "shift_insert" => PasteMethod::ShiftInsert,
+            "ctrl_shift_v" => PasteMethod::CtrlShiftV,
+            "external_script" => PasteMethod::ExternalScript,
+            other => {
+                warn!("Invalid paste method '{}', defaulting to ctrl_v", other);
+                PasteMethod::CtrlV
+            }
+        };
+        settings.paste_method = parsed;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -862,21 +893,22 @@ pub fn get_available_typing_tools() -> Vec<String> {
 #[tauri::command]
 #[specta::specta]
 pub fn change_typing_tool_setting(app: AppHandle, tool: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let parsed = match tool.as_str() {
-        "auto" => TypingTool::Auto,
-        "wtype" => TypingTool::Wtype,
-        "kwtype" => TypingTool::Kwtype,
-        "dotool" => TypingTool::Dotool,
-        "ydotool" => TypingTool::Ydotool,
-        "xdotool" => TypingTool::Xdotool,
-        other => {
-            warn!("Invalid typing tool '{}', defaulting to auto", other);
-            TypingTool::Auto
-        }
-    };
-    settings.typing_tool = parsed;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        let parsed = match tool.as_str() {
+            "auto" => TypingTool::Auto,
+            "wtype" => TypingTool::Wtype,
+            "kwtype" => TypingTool::Kwtype,
+            "dotool" => TypingTool::Dotool,
+            "ydotool" => TypingTool::Ydotool,
+            "xdotool" => TypingTool::Xdotool,
+            other => {
+                warn!("Invalid typing tool '{}', defaulting to auto", other);
+                TypingTool::Auto
+            }
+        };
+        settings.typing_tool = parsed;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -886,56 +918,60 @@ pub fn change_external_script_path_setting(
     app: AppHandle,
     path: Option<String>,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.external_script_path = path;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.external_script_path = path;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_clipboard_handling_setting(app: AppHandle, handling: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let parsed = match handling.as_str() {
-        "dont_modify" => ClipboardHandling::DontModify,
-        "copy_to_clipboard" => ClipboardHandling::CopyToClipboard,
-        other => {
-            warn!(
-                "Invalid clipboard handling '{}', defaulting to dont_modify",
-                other
-            );
-            ClipboardHandling::DontModify
-        }
-    };
-    settings.clipboard_handling = parsed;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        let parsed = match handling.as_str() {
+            "dont_modify" => ClipboardHandling::DontModify,
+            "copy_to_clipboard" => ClipboardHandling::CopyToClipboard,
+            other => {
+                warn!(
+                    "Invalid clipboard handling '{}', defaulting to dont_modify",
+                    other
+                );
+                ClipboardHandling::DontModify
+            }
+        };
+        settings.clipboard_handling = parsed;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_auto_submit_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.auto_submit = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.auto_submit = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_auto_submit_key_setting(app: AppHandle, key: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let parsed = match key.as_str() {
-        "enter" => AutoSubmitKey::Enter,
-        "ctrl_enter" => AutoSubmitKey::CtrlEnter,
-        "cmd_enter" => AutoSubmitKey::CmdEnter,
-        other => {
-            warn!("Invalid auto submit key '{}', defaulting to enter", other);
-            AutoSubmitKey::Enter
-        }
-    };
-    settings.auto_submit_key = parsed;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        let parsed = match key.as_str() {
+            "enter" => AutoSubmitKey::Enter,
+            "ctrl_enter" => AutoSubmitKey::CtrlEnter,
+            "cmd_enter" => AutoSubmitKey::CmdEnter,
+            other => {
+                warn!("Invalid auto submit key '{}', defaulting to enter", other);
+                AutoSubmitKey::Enter
+            }
+        };
+        settings.auto_submit_key = parsed;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -954,9 +990,10 @@ pub fn sync_post_process_shortcuts(app: &AppHandle, settings: &settings::AppSett
 #[tauri::command]
 #[specta::specta]
 pub fn change_experimental_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.experimental_enabled = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.experimental_enabled = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -967,25 +1004,26 @@ pub fn change_post_process_base_url_setting(
     provider_id: String,
     base_url: String,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let label = settings
-        .post_process_provider(&provider_id)
-        .map(|provider| provider.label.clone())
-        .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
+    settings::update_settings(&app, |settings| {
+        let label = settings
+            .post_process_provider(&provider_id)
+            .map(|provider| provider.label.clone())
+            .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
 
-    let provider = settings
-        .post_process_provider_mut(&provider_id)
-        .expect("Provider looked up above must exist");
+        let provider = settings
+            .post_process_provider_mut(&provider_id)
+            .expect("Provider looked up above must exist");
 
-    if provider.id != "custom" {
-        return Err(format!(
-            "Provider '{}' does not allow editing the base URL",
-            label
-        ));
-    }
+        if provider.id != "custom" {
+            return Err(format!(
+                "Provider '{}' does not allow editing the base URL",
+                label
+            ));
+        }
 
-    provider.base_url = base_url;
-    settings::write_settings(&app, settings);
+        provider.base_url = base_url;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -996,20 +1034,21 @@ pub fn change_post_process_api_format_setting(
     provider_id: String,
     api_format: settings::PostProcessApiFormat,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let provider = settings
-        .post_process_provider_mut(&provider_id)
-        .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
+    settings::update_settings(&app, |settings| {
+        let provider = settings
+            .post_process_provider_mut(&provider_id)
+            .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
 
-    if provider.id != "custom" {
-        return Err(format!(
-            "Provider '{}' does not allow changing the API format",
-            provider.label
-        ));
-    }
+        if provider.id != "custom" {
+            return Err(format!(
+                "Provider '{}' does not allow changing the API format",
+                provider.label
+            ));
+        }
 
-    provider.api_format = api_format;
-    settings::write_settings(&app, settings);
+        provider.api_format = api_format;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -1035,10 +1074,11 @@ pub fn change_post_process_api_key_setting(
     provider_id: String,
     api_key: String,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    validate_provider_exists(&settings, &provider_id)?;
-    settings.post_process_api_keys.insert(provider_id, api_key);
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        validate_provider_exists(settings, &provider_id)?;
+        settings.post_process_api_keys.insert(provider_id, api_key);
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -1049,24 +1089,26 @@ pub fn change_post_process_model_setting(
     provider_id: String,
     model: String,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    validate_provider_exists(&settings, &provider_id)?;
-    settings
-        .post_process_models
-        .insert(provider_id.clone(), model);
-    // DanyWhere: an effort the new model doesn't take shows "Model Default".
-    crate::post_process_effort::drop_if_unsupported(&mut settings, &provider_id);
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        validate_provider_exists(settings, &provider_id)?;
+        settings
+            .post_process_models
+            .insert(provider_id.clone(), model);
+        // DanyWhere: an effort the new model doesn't take shows "Model Default".
+        crate::post_process_effort::drop_if_unsupported(settings, &provider_id);
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn set_post_process_provider(app: AppHandle, provider_id: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    validate_provider_exists(&settings, &provider_id)?;
-    settings.post_process_provider_id = provider_id;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        validate_provider_exists(settings, &provider_id)?;
+        settings.post_process_provider_id = provider_id;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -1077,17 +1119,17 @@ pub fn add_post_process_prompt(
     name: String,
     prompt: String,
 ) -> Result<LLMPrompt, String> {
-    let mut settings = settings::get_settings(&app);
-
     // DanyWhere: into the library all profiles share (`prompt_library`):
     // under a name no other prompt has, at the end, active in no profile.
-    let new_prompt = crate::prompt_library::add(
-        &mut settings,
-        &name,
-        &prompt,
-        chrono::Utc::now().timestamp_millis(),
-    )?;
-    settings::write_settings(&app, settings);
+    let added_at = chrono::Utc::now().timestamp_millis();
+    let mut new_prompt = None;
+    settings::update_settings(&app, |settings| {
+        new_prompt = Some(crate::prompt_library::add(
+            settings, &name, &prompt, added_at,
+        )?);
+        Ok(())
+    })?;
+    let new_prompt = new_prompt.expect("an added prompt");
     // DanyWhere: the warning about prompts with old parts.
     crate::prompt_frame::prompts_changed(&app);
 
@@ -1102,12 +1144,12 @@ pub fn update_post_process_prompt(
     name: String,
     prompt: String,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-
-    // DanyWhere: in every profile (`prompt_library`); a name another prompt
-    // has is refused.
-    crate::prompt_library::update(&mut settings, &id, &name, &prompt)?;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        // DanyWhere: in every profile (`prompt_library`); a name another prompt
+        // has is refused.
+        crate::prompt_library::update(settings, &id, &name, &prompt)?;
+        Ok(())
+    })?;
     // DanyWhere: the warning about prompts with old parts.
     crate::prompt_frame::prompts_changed(&app);
     Ok(())
@@ -1116,13 +1158,13 @@ pub fn update_post_process_prompt(
 #[tauri::command]
 #[specta::specta]
 pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-
-    // DanyWhere: out of the library and every profile's order
-    // (`prompt_library`); never the last prompt. The window names the
-    // profiles that have it active before it asks for this.
-    crate::prompt_library::delete(&mut settings, &id)?;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        // DanyWhere: out of the library and every profile's order
+        // (`prompt_library`); never the last prompt. The window names the
+        // profiles that have it active before it asks for this.
+        crate::prompt_library::delete(settings, &id)?;
+        Ok(())
+    })?;
     // DanyWhere: the warning about prompts with old parts.
     crate::prompt_frame::prompts_changed(&app);
     Ok(())
@@ -1188,12 +1230,12 @@ fn model_list_needs_api_key(provider_id: &str) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn set_post_process_selected_prompt(app: AppHandle, id: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-
-    // DanyWhere: the prompt becomes the active profile's only active one
-    // (`prompt_library`).
-    crate::prompt_library::select_only(&mut settings, &id)?;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        // DanyWhere: the prompt becomes the active profile's only active one
+        // (`prompt_library`).
+        crate::prompt_library::select_only(settings, &id)?;
+        Ok(())
+    })?;
     crate::prompt_frame::prompts_changed(&app);
     Ok(())
 }
@@ -1201,45 +1243,50 @@ pub fn set_post_process_selected_prompt(app: AppHandle, id: String) -> Result<()
 #[tauri::command]
 #[specta::specta]
 pub fn change_mute_while_recording_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.mute_while_recording = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.mute_while_recording = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_append_trailing_space_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.append_trailing_space = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.append_trailing_space = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_lazy_stream_close_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.lazy_stream_close = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.lazy_stream_close = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_vad_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.vad_enabled = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.vad_enabled = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.long_form_chunking = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.long_form_chunking = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -1262,9 +1309,10 @@ pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> 
         .map_err(|e| format!("audio task join failed: {e}"))?
         .map_err(|e| format!("Failed to update VAD backend: {e}"))?;
 
-    let mut current_settings = settings::get_settings(&app);
-    current_settings.vad_backend = backend;
-    settings::write_settings(&app, current_settings);
+    settings::update_settings(&app, |current_settings| {
+        current_settings.vad_backend = backend;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -1274,9 +1322,10 @@ pub fn change_filler_word_removal_enabled_setting(
     app: AppHandle,
     enabled: bool,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.filler_word_removal_enabled = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.filler_word_removal_enabled = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -1284,27 +1333,30 @@ pub fn change_filler_word_removal_enabled_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn change_word_list_llm_check_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.word_list_llm_check = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.word_list_llm_check = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_chinese_script_setting(app: AppHandle, script: ChineseScript) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.chinese_script = script;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.chinese_script = script;
+        Ok(())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_app_language_setting(app: AppHandle, language: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.app_language = language.clone();
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.app_language = language.clone();
+        Ok(())
+    })?;
 
     // Refresh the tray menu with the new language
     tray::update_tray_menu(&app);
@@ -1315,9 +1367,10 @@ pub fn change_app_language_setting(app: AppHandle, language: String) -> Result<(
 #[tauri::command]
 #[specta::specta]
 pub fn change_show_tray_icon_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.show_tray_icon = enabled;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.show_tray_icon = enabled;
+        Ok(())
+    })?;
 
     // Apply change immediately
     tray::set_tray_visibility(&app, enabled);
@@ -1327,11 +1380,18 @@ pub fn change_show_tray_icon_setting(app: AppHandle, enabled: bool) -> Result<()
 
 /// Save accelerator settings and make the next model use reload with them.
 /// The currently running transcription, if any, keeps its existing engine.
-fn save_accelerator_and_reload_next_use(app: &AppHandle, s: settings::AppSettings) {
-    settings::write_settings(app, s);
+fn save_accelerator_and_reload_next_use(
+    app: &AppHandle,
+    change: impl FnOnce(&mut settings::AppSettings),
+) -> Result<(), String> {
+    settings::update_settings(app, |s| {
+        change(s);
+        Ok(())
+    })?;
 
     let tm = app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
     tm.reload_model_on_next_use();
+    Ok(())
 }
 
 #[tauri::command]
@@ -1340,9 +1400,7 @@ pub fn change_transcribe_accelerator_setting(
     app: AppHandle,
     accelerator: settings::TranscribeAcceleratorSetting,
 ) -> Result<(), String> {
-    let mut s = settings::get_settings(&app);
-    s.transcribe_accelerator = accelerator;
-    save_accelerator_and_reload_next_use(&app, s);
+    save_accelerator_and_reload_next_use(&app, |s| s.transcribe_accelerator = accelerator)?;
     app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
         .retry_transcribe_gpu("the transcribe.cpp accelerator setting changed");
     Ok(())
@@ -1351,9 +1409,7 @@ pub fn change_transcribe_accelerator_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> Result<(), String> {
-    let mut s = settings::get_settings(&app);
-    s.transcribe_gpu_device = device;
-    save_accelerator_and_reload_next_use(&app, s);
+    save_accelerator_and_reload_next_use(&app, |s| s.transcribe_gpu_device = device)?;
     app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
         .retry_transcribe_gpu("the transcribe.cpp GPU device setting changed");
     Ok(())

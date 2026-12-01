@@ -10,7 +10,7 @@ use crate::dictation_microphone::MicrophoneChoice;
 use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
-use crate::settings::{get_settings, write_settings, AppSettings, VadBackend};
+use crate::settings::{get_settings, update_settings, AppSettings, VadBackend};
 use crate::utils;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
@@ -548,13 +548,17 @@ pub struct AudioHost {
 /// fallback. Re-read first so recovery cannot clear a microphone the user
 /// selected concurrently while the stream was being rebuilt.
 fn forget_microphone(app: &tauri::AppHandle, unavailable_name: &str) {
-    let mut settings = get_settings(app);
-    if settings.selected_microphone.as_deref() != Some(unavailable_name) {
+    let forgot = update_settings(app, |settings| {
+        if settings.selected_microphone.as_deref() != Some(unavailable_name) {
+            // Chosen anew meanwhile: nothing to write.
+            return Err("another microphone".to_string());
+        }
+        settings.selected_microphone = None;
+        Ok(())
+    });
+    if forgot.is_err() {
         return;
     }
-
-    settings.selected_microphone = None;
-    write_settings(app, settings);
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({

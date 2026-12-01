@@ -693,14 +693,15 @@ pub fn reset_invalid_keys(settings: &mut AppSettings, valid: impl Fn(&str) -> bo
 #[tauri::command]
 #[specta::specta]
 pub fn change_start_keys_setting(app: AppHandle, start_keys: Vec<StartKey>) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    let before = ProfileValues::from_settings(&settings);
-    let mut after = before.clone();
-    after.start_keys = start_keys;
-    check_start_keys(&after, settings.keyboard_implementation)?;
-    still_starts(&before, &after, cfg!(target_os = "linux"))?;
-    settings.start_keys = after.start_keys;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        let before = ProfileValues::from_settings(settings);
+        let mut after = before.clone();
+        after.start_keys = start_keys;
+        check_start_keys(&after, settings.keyboard_implementation)?;
+        still_starts(&before, &after, cfg!(target_os = "linux"))?;
+        settings.start_keys = after.start_keys;
+        Ok(())
+    })?;
     announce(&app, "start_keys");
     Ok(())
 }
@@ -709,14 +710,15 @@ pub fn change_start_keys_setting(app: AppHandle, start_keys: Vec<StartKey>) -> R
 #[tauri::command]
 #[specta::specta]
 pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    let before = ProfileValues::from_settings(&settings);
-    let mut after = before.clone();
-    after.hold_keys = hold_keys;
-    check_hold_keys(&mut after, settings.keyboard_implementation)?;
-    still_starts(&before, &after, cfg!(target_os = "linux"))?;
-    settings.hold_keys = after.hold_keys;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        let before = ProfileValues::from_settings(settings);
+        let mut after = before.clone();
+        after.hold_keys = hold_keys;
+        check_hold_keys(&mut after, settings.keyboard_implementation)?;
+        still_starts(&before, &after, cfg!(target_os = "linux"))?;
+        settings.hold_keys = after.hold_keys;
+        Ok(())
+    })?;
     announce(&app, "hold_keys");
     Ok(())
 }

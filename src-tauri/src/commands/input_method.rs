@@ -35,9 +35,10 @@ pub async fn set_up_input_method() -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub fn set_input_method_guide_seen(app: AppHandle, seen: bool) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.input_method_guide_seen = seen;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.input_method_guide_seen = seen;
+        Ok(())
+    })?;
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({

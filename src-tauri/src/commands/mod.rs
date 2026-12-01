@@ -6,7 +6,7 @@ pub mod models;
 pub mod transcription;
 
 use crate::settings::{
-    get_settings, update_checks_forced_disabled, write_settings, AppSettings, LogLevel,
+    get_settings, update_checks_forced_disabled, update_settings, AppSettings, LogLevel,
 };
 use crate::utils::cancel_current_operation;
 use tauri::{AppHandle, Manager};
@@ -71,9 +71,10 @@ pub fn set_log_level(app: AppHandle, level: LogLevel) -> Result<(), String> {
         std::sync::atomic::Ordering::Relaxed,
     );
 
-    let mut settings = get_settings(&app);
-    settings.log_level = level;
-    write_settings(&app, settings);
+    update_settings(&app, |settings| {
+        settings.log_level = level;
+        Ok(())
+    })?;
 
     Ok(())
 }
@@ -184,9 +185,11 @@ pub fn initialize_enigo(app: AppHandle) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn skip_accessibility_permission(app: AppHandle) -> Vec<String> {
-    let mut settings = crate::settings::get_settings(&app);
-    let reset_bindings = crate::shortcut::apply_no_accessibility_mode(&mut settings);
-    crate::settings::write_settings(&app, settings);
+    let mut reset_bindings = Vec::new();
+    let _ = crate::settings::update_settings(&app, |settings| {
+        reset_bindings = crate::shortcut::apply_no_accessibility_mode(settings);
+        Ok(())
+    });
     // DanyWhere: the dictation now waits for "Insert Last Dictation", whose
     // shortcut is the one of "Paste Last Transcript", and the dictation
     // shortcut's second press inserts it.
@@ -229,9 +232,10 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn complete_onboarding(app: AppHandle) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.onboarding_completed = true;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.onboarding_completed = true;
+        Ok(())
+    })?;
     Ok(())
 }
 

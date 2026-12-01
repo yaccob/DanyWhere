@@ -1196,7 +1196,7 @@ mod macos {
     pub fn sync_dictation_service_shortcuts(app: &AppHandle) {
         sync_insert_service_shortcut(app);
         clear_retired_context_service(app);
-        let mut settings = crate::settings::get_settings(app);
+        let settings = crate::settings::get_settings(app);
         let enabled = dictation_services_take_shortcuts(&settings);
         let mut wrote_shortcut = false;
         let mut has_shortcuts = false;
@@ -1237,8 +1237,10 @@ mod macos {
         );
         if written_at != settings.dictation_service_shortcuts_written_at {
             info!("The services got their shortcuts at {written_at:?} (Unix time); apps launched before know them after a restart.");
-            settings.dictation_service_shortcuts_written_at = written_at;
-            crate::settings::write_settings(app, settings);
+            let _ = crate::settings::update_settings(app, |settings| {
+                settings.dictation_service_shortcuts_written_at = written_at;
+                Ok(())
+            });
         }
     }
 
@@ -1325,7 +1327,7 @@ mod macos {
     }
 
     fn ensure_default_shortcut(app: &AppHandle) {
-        let mut settings = crate::settings::get_settings(app);
+        let settings = crate::settings::get_settings(app);
         if !default_shortcut_due(&settings) {
             return;
         }
@@ -1342,8 +1344,10 @@ mod macos {
         } else {
             info!("Insert Last Dictation: keeping the shortcut found in the services settings.");
         }
-        settings.insert_service_shortcut_set = true;
-        crate::settings::write_settings(app, settings);
+        let _ = crate::settings::update_settings(app, |settings| {
+            settings.insert_service_shortcut_set = true;
+            Ok(())
+        });
     }
 
     /// Writes the entry the way System Settings → Keyboard → Keyboard

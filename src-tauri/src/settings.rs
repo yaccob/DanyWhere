@@ -2005,11 +2005,7 @@ pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {
     settings.update_checks_enabled && !update_checks_forced_disabled()
 }
 
-pub fn write_settings(app: &AppHandle, settings: AppSettings) {
-    store(&StoreFile(app), settings);
-}
-
-/// Writes `settings` to `file`. DanyWhere: a change of the flat values goes
+/// Writes `settings` to `file`; only [`update`] calls it, under the lock. DanyWhere: a change of the flat values goes
 /// where its value comes from: the defaults or the profile in use
 /// (`profile_layers`).
 fn store(file: &dyn SettingsFile, mut settings: AppSettings) {

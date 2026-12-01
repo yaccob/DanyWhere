@@ -665,9 +665,10 @@ pub fn change_post_process_prompt_order_setting(
     app: AppHandle,
     order: Vec<PromptOrderEntry>,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    set_order(&mut settings, order);
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        set_order(settings, order);
+        Ok(())
+    })?;
     // A prompt with ${output} may now leave others out, or no longer.
     prompt_frame::prompts_changed(&app);
     Ok(())

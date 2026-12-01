@@ -84,9 +84,10 @@ pub async fn update_recording_storage_limit(
     history_manager: State<'_, Arc<HistoryManager>>,
     limit: RecordingStorageLimit,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.recording_storage_limit = limit;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.recording_storage_limit = limit;
+        Ok(())
+    })?;
 
     history_manager
         .cleanup_old_entries()
@@ -179,9 +180,10 @@ pub async fn update_history_limit(
     history_manager: State<'_, Arc<HistoryManager>>,
     limit: usize,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.history_limit = limit;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.history_limit = limit;
+        Ok(())
+    })?;
 
     history_manager
         .cleanup_old_entries()
@@ -208,9 +210,10 @@ pub async fn update_recording_retention_period(
         _ => return Err(format!("Invalid retention period: {}", period)),
     };
 
-    let mut settings = crate::settings::get_settings(&app);
-    settings.recording_retention_period = retention_period;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.recording_retention_period = retention_period;
+        Ok(())
+    })?;
 
     history_manager
         .cleanup_old_entries()

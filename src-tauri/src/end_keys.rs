@@ -1209,15 +1209,16 @@ pub fn check_end_keys(
 #[tauri::command]
 #[specta::specta]
 pub fn change_end_keys_setting(app: AppHandle, end_keys: Vec<EndKey>) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let before = ProfileValues::from_settings(&settings);
-    let mut after = before.clone();
-    after.end_keys = end_keys;
-    check_end_keys(&mut after, settings.keyboard_implementation)?;
-    still_ends(&before, &after)?;
-    crate::start_keys::still_starts(&before, &after, cfg!(target_os = "linux"))?;
-    settings.end_keys = after.end_keys;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        let before = ProfileValues::from_settings(settings);
+        let mut after = before.clone();
+        after.end_keys = end_keys;
+        check_end_keys(&mut after, settings.keyboard_implementation)?;
+        still_ends(&before, &after)?;
+        crate::start_keys::still_starts(&before, &after, cfg!(target_os = "linux"))?;
+        settings.end_keys = after.end_keys;
+        Ok(())
+    })?;
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({ "setting": "end_keys" }),

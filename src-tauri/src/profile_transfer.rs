@@ -591,25 +591,30 @@ pub async fn import_profile(
         let text = read_file(&path)?;
         // The slow part first, so the settings are read and written in one go.
         let (mut profile, key) = read_import(&text, password.as_deref().map(String::as_str))?;
-        let mut settings = settings::get_settings(&app);
-        prepare_import_values(&text, &mut profile.values, &settings);
-        let default_name = profiles::default_profile_name(&settings);
         let now = chrono::Utc::now().timestamp_millis();
-        let result = apply_import(
-            &mut settings,
-            profile,
-            key,
-            key_conflict,
-            &default_name,
-            now,
-        );
+        let mut result = None;
+        // Nothing is written when no profile came in.
+        let _ = settings::update_settings(&app, |settings| {
+            prepare_import_values(&text, &mut profile.values, settings);
+            let default_name = profiles::default_profile_name(settings);
+            let imported = apply_import(settings, profile, key, key_conflict, &default_name, now);
+            let landed = imported.profile.is_some();
+            result = Some(imported);
+            if landed {
+                Ok(())
+            } else {
+                Err("no profile imported".to_string())
+            }
+        });
+        let result = result.ok_or_else(|| {
+            TransferError::with_detail(TransferErrorCode::Internal, "settings change refused")
+        })?;
         if let Some(profile) = &result.profile {
             log::info!(
                 "Imported profile {} from {path} (key: {:?})",
                 profile.id,
                 result.key
             );
-            settings::write_settings(&app, settings);
             let _ = app.emit(
                 "settings-changed",
                 serde_json::json!({ "setting": "profiles" }),

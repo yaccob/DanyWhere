@@ -583,9 +583,10 @@ pub fn change_dictation_service_when_idle_setting(
     app: AppHandle,
     choice: crate::settings::DictationServiceWhenIdle,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.dictation_service_when_idle = choice;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.dictation_service_when_idle = choice;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -594,9 +595,10 @@ pub fn change_dictation_service_when_idle_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn change_dictation_key_inserts_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.dictation_key_inserts = enabled;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.dictation_key_inserts = enabled;
+        Ok(())
+    })?;
     crate::insert_service::sync_dictation_service_shortcuts(&app);
     Ok(())
 }

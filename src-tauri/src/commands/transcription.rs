@@ -1,7 +1,7 @@
 use crate::language_detection::LanguageStatus;
 use crate::managers::model::ModelManager;
 use crate::managers::transcription::TranscriptionManager;
-use crate::settings::{get_settings, write_settings, ModelUnloadTimeout};
+use crate::settings::{get_settings, update_settings, ModelUnloadTimeout};
 use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;
@@ -16,9 +16,10 @@ pub struct ModelLoadStatus {
 #[tauri::command]
 #[specta::specta]
 pub fn set_model_unload_timeout(app: AppHandle, timeout: ModelUnloadTimeout) {
-    let mut settings = get_settings(&app);
-    settings.model_unload_timeout = timeout;
-    write_settings(&app, settings);
+    let _ = update_settings(&app, |settings| {
+        settings.model_unload_timeout = timeout;
+        Ok(())
+    });
 }
 
 /// The language transcription on `model_id` will use, for the picker.
