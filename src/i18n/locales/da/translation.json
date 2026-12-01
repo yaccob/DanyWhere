@@ -1273,11 +1273,7 @@
           "connectedTitle": "På denne computer: {{name}}",
           "connectedBody": "Dine tekster bliver på denne computer.",
           "deleteModel": "Slet model",
-          "deleteModelConfirm": "Klik igen for at slette modellen ({{size}})",
-          "engineTitle": "Motor",
-          "engineLlamaServer": "llama.cpp (standard)",
-          "engineSharplight": "Sharplight (eksperimentel)",
-          "engineHint": "Begge kører den samme model. Sharplight er nyt og bliver stadig afprøvet."
+          "deleteModelConfirm": "Klik igen for at slette modellen ({{size}})"
         },
         "signIn": {
           "waiting": "Venter på browseren …",

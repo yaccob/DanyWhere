@@ -108,7 +108,7 @@ internal static class Server
 
     /// <summary>
     /// The server's defaults plus an answer limit for requests that set none (DanyWhere sets none for its local model): 2048 tokens,
-    /// as `-n 2048` gives llama-server, DanyWhere's other local engine.
+    /// so that a model that runs away stops long before the request's time limit.
     /// </summary>
     private sealed class RequestDefaults : IModelEndpointResolver
     {

@@ -640,12 +640,6 @@ pub struct AppSettings {
     /// a fixed 15 s).
     #[serde(default = "crate::llm_timeouts::default_model_list_timeout_secs")]
     pub model_list_timeout_secs: u64,
-    /// DanyWhere: the engine that runs the local post-processing model, as
-    /// the user chose it on a Mac with Apple silicon (`local_llm::engine`);
-    /// `None`: the platform's default (llama-server there, Sharplight on
-    /// Windows and Linux).
-    #[serde(default)]
-    pub local_model_engine: Option<crate::local_llm::engine::LocalEngine>,
     #[serde(default)]
     pub mute_while_recording: bool,
     #[serde(default)]
@@ -1034,7 +1028,7 @@ pub(crate) fn default_post_process_providers() -> Vec<PostProcessProvider> {
     // DanyWhere: its own model on this computer (`local_llm`), wherever an
     // engine runs it (`local_llm::engine::offered_here`): Macs with Apple
     // silicon, Windows and Linux; not Intel Macs.
-    if !crate::local_llm::engine::offered_here().is_empty() {
+    if crate::local_llm::engine::offered_here() {
         providers.push(PostProcessProvider {
             id: crate::local_llm::PROVIDER_ID.to_string(),
             label: "DanyWhere (local)".to_string(),
@@ -1440,7 +1434,6 @@ pub fn get_default_settings() -> AppSettings {
         ),
         post_process_timeout_secs: crate::llm_timeouts::default_post_process_timeout_secs(),
         model_list_timeout_secs: crate::llm_timeouts::default_model_list_timeout_secs(),
-        local_model_engine: None,
         mute_while_recording: false,
         append_trailing_space: false,
         app_language,
@@ -3329,7 +3322,7 @@ mod tests {
         let local = default_post_process_providers()
             .into_iter()
             .find(|provider| provider.id == crate::local_llm::PROVIDER_ID);
-        if crate::local_llm::engine::offered_here().is_empty() {
+        if !crate::local_llm::engine::offered_here() {
             assert!(local.is_none());
             return;
         }

@@ -1,15 +1,17 @@
-//! DanyWhere: the server process that runs the local model, llama-server or
-//! the Sharplight helper ([`LocalEngine`]).
+//! DanyWhere: the server process that runs the local model, the Sharplight
+//! helper `danywhere-llm-host` ([`super::engine`]).
 //!
 //! DanyWhere starts it when a request first needs it, on `127.0.0.1` with a
 //! free port and a key of its own for each start, waits until it answers
 //! its health path, and keeps it for every request after that. It stops it
-//! when another model or engine is wanted and when DanyWhere quits. The
-//! server itself unloads the model after [`IDLE_UNLOAD`] without requests
-//! and loads it again with the next one; the warm-up at the start of a
-//! recording (`model_warmup`) makes that fall into the speaking time.
+//! when another model or helper is wanted and when DanyWhere quits; the
+//! helper also ends by itself when its standard input closes, so it never
+//! outlives a DanyWhere that crashed. The server itself unloads the model
+//! after [`IDLE_UNLOAD`] without requests and loads it again with the next
+//! one; the warm-up at the start of a recording (`model_warmup`) makes that
+//! fall into the speaking time.
 
-use super::engine::LocalEngine;
+use super::engine::{HEALTH_PATH, SHARPLIGHT_HOST};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -17,10 +19,6 @@ use std::time::Duration;
 /// Context for frame, prompts, context block, dictation and answer: the
 /// user's own prompt is about 1300 tokens, a full context block about 1300.
 pub const CONTEXT_TOKENS: u32 = 8192;
-
-/// The longest answer: a local model can run away and write until the
-/// request times out (Ministral 3 14B did, three times in 24 requests).
-pub const MAX_ANSWER_TOKENS: u32 = 2048;
 
 /// The server unloads the model after this long without a request.
 pub const IDLE_UNLOAD: Duration = Duration::from_secs(30 * 60);
@@ -41,7 +39,6 @@ pub const SHARPLIGHT_HOME_VAR: &str = "SHARPLIGHT_HOME";
 /// How to start one server.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchSpec {
-    pub engine: LocalEngine,
     pub binary: PathBuf,
     pub model: PathBuf,
     pub port: u16,
@@ -64,46 +61,13 @@ impl std::fmt::Debug for Endpoint {
     }
 }
 
-/// The server's arguments for `spec`, by its engine.
+/// The helper's arguments for `spec` (its contract, sidecar note
+/// `2026-12-01_0914_sharplight-einbinden`): only this computer can reach it,
+/// with a key; the context, two slots, the KV cache in 8 bits; it unloads
+/// the model after [`IDLE_UNLOAD`] and ends when its standard input closes.
+/// It limits an answer to 2048 tokens by itself: a local model can run away
+/// and write until the request times out.
 pub fn arguments(spec: &LaunchSpec) -> Vec<String> {
-    match spec.engine {
-        LocalEngine::LlamaServer => llama_server_arguments(spec),
-        LocalEngine::Sharplight => sharplight_arguments(spec),
-    }
-}
-
-/// llama-server's arguments for `spec`: only this computer can reach it,
-/// one slot (so the one prompt stays in its cache), the context, flash
-/// attention, the KV cache in 8 bits, no reasoning, no web UI, no network.
-fn llama_server_arguments(spec: &LaunchSpec) -> Vec<String> {
-    let mut args: Vec<String> = vec!["-m".into(), spec.model.to_string_lossy().into_owned()];
-    for (flag, value) in [
-        ("--host", "127.0.0.1".to_string()),
-        ("--port", spec.port.to_string()),
-        ("--api-key", spec.api_key.clone()),
-        ("-c", CONTEXT_TOKENS.to_string()),
-        ("-np", "1".to_string()),
-        ("-fa", "on".to_string()),
-        ("-ctk", "q8_0".to_string()),
-        ("-ctv", "q8_0".to_string()),
-        ("--reasoning", "off".to_string()),
-        ("-n", MAX_ANSWER_TOKENS.to_string()),
-        ("--sleep-idle-seconds", IDLE_UNLOAD.as_secs().to_string()),
-    ] {
-        args.push(flag.to_string());
-        args.push(value);
-    }
-    args.push("--no-webui".to_string());
-    args.push("--offline".to_string());
-    args
-}
-
-/// The Sharplight helper's arguments for `spec` (the helper's contract,
-/// sidecar note `2026-12-01_0914_sharplight-einbinden`): only this computer
-/// can reach it, with a key; the context, two slots, the KV cache in
-/// 8 bits; it unloads the model after [`IDLE_UNLOAD`] and ends when its
-/// standard input closes.
-fn sharplight_arguments(spec: &LaunchSpec) -> Vec<String> {
     let mut args = Vec::new();
     for (flag, value) in [
         ("--model", spec.model.to_string_lossy().into_owned()),
@@ -122,13 +86,10 @@ fn sharplight_arguments(spec: &LaunchSpec) -> Vec<String> {
     args
 }
 
-/// The variables the server of `engine` is started with: Sharplight gets
-/// its own storage `sharplight_home` ([`SHARPLIGHT_HOME_VAR`]).
-pub fn environment(engine: LocalEngine, sharplight_home: &Path) -> Vec<(&'static str, PathBuf)> {
-    match engine {
-        LocalEngine::LlamaServer => Vec::new(),
-        LocalEngine::Sharplight => vec![(SHARPLIGHT_HOME_VAR, sharplight_home.to_path_buf())],
-    }
+/// The variables the helper is started with: its own storage
+/// `sharplight_home` ([`SHARPLIGHT_HOME_VAR`]).
+pub fn environment(sharplight_home: &Path) -> Vec<(&'static str, PathBuf)> {
+    vec![(SHARPLIGHT_HOME_VAR, sharplight_home.to_path_buf())]
 }
 
 /// A port on `127.0.0.1` that is free now.
@@ -144,18 +105,17 @@ fn new_api_key() -> Result<String, String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// How often `/health` is asked while the model loads.
+/// How often the health path is asked while the model loads.
 const HEALTH_POLL: Duration = Duration::from_millis(200);
 
-/// Waits until the server at `port` answers `path` with 200; 503 means
-/// it is still loading. Fails when `process` ends or `timeout` passes.
+/// Waits until the server at `port` answers [`HEALTH_PATH`] with 200.
+/// Fails when `process` ends or `timeout` passes.
 async fn wait_healthy(
     port: u16,
-    path: &str,
     process: &mut dyn Process,
     timeout: Duration,
 ) -> Result<(), String> {
-    let url = format!("http://127.0.0.1:{port}{path}");
+    let url = format!("http://127.0.0.1:{port}{HEALTH_PATH}");
     let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(2))
@@ -194,8 +154,8 @@ pub trait Launcher: Send + Sync {
     fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>>;
 }
 
-/// Starts the real server of a launch's engine, its output into
-/// `<log_dir>/<helper>.log` (the last start only).
+/// Starts the real helper, its output into `<log_dir>/danywhere-llm-host.log`
+/// (the last start only).
 pub struct ProcessLauncher {
     pub log_dir: PathBuf,
     /// Sharplight's own storage ([`SHARPLIGHT_HOME_VAR`]).
@@ -203,38 +163,34 @@ pub struct ProcessLauncher {
 }
 
 impl ProcessLauncher {
-    /// The log of `engine`'s server.
-    pub fn log_file(&self, engine: LocalEngine) -> PathBuf {
-        self.log_dir.join(format!("{}.log", engine.helper_name()))
+    /// The helper's log.
+    pub fn log_file(&self) -> PathBuf {
+        self.log_dir.join(format!("{SHARPLIGHT_HOST}.log"))
     }
 
-    /// Holds the process id of `engine`'s server while it runs, so a
-    /// DanyWhere that crashed can end it at the next start ([`end_stale`]).
-    pub fn pid_file(&self, engine: LocalEngine) -> PathBuf {
-        self.log_dir.join(format!("{}.pid", engine.helper_name()))
+    /// Holds the helper's process id while it runs, so a DanyWhere that
+    /// crashed can end it at the next start ([`end_stale`]).
+    pub fn pid_file(&self) -> PathBuf {
+        self.log_dir.join(format!("{SHARPLIGHT_HOST}.pid"))
     }
 }
 
 impl Launcher for ProcessLauncher {
     fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
         std::fs::create_dir_all(&self.log_dir)?;
-        let log = std::fs::File::create(self.log_file(spec.engine))?;
+        let log = std::fs::File::create(self.log_file())?;
         let mut command = std::process::Command::new(&spec.binary);
         command
             .args(arguments(spec))
             .stdout(log.try_clone()?)
             .stderr(log);
-        for (name, value) in environment(spec.engine, &self.sharplight_home) {
+        for (name, value) in environment(&self.sharplight_home) {
             std::fs::create_dir_all(&value)?;
             command.env(name, value);
         }
-        // Sharplight ends when its input closes: the pipe stays open as
+        // The helper ends when its input closes: the pipe stays open as
         // long as the child is held, and closes with DanyWhere.
-        command.stdin(if spec.engine.ends_with_stdin() {
-            std::process::Stdio::piped()
-        } else {
-            std::process::Stdio::null()
-        });
+        command.stdin(std::process::Stdio::piped());
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -243,7 +199,7 @@ impl Launcher for ProcessLauncher {
             command.creation_flags(CREATE_NO_WINDOW);
         }
         let child = command.spawn()?;
-        let pid_file = self.pid_file(spec.engine);
+        let pid_file = self.pid_file();
         let _ = std::fs::write(&pid_file, child.id().to_string());
         Ok(Box::new(ChildProcess { child, pid_file }))
     }
@@ -274,30 +230,25 @@ impl Drop for ChildProcess {
     }
 }
 
-/// Whether `name`, a process's name as `ps -o comm=` gives it, is a server
-/// of one of the engines: macOS gives the executable's path, Linux its
-/// file name cut to 15 bytes.
-pub fn is_engine_process(name: &str) -> bool {
+/// Whether `name`, a process's name as `ps -o comm=` gives it, is the
+/// helper: macOS gives the executable's path, Linux its file name cut to
+/// 15 bytes.
+pub fn is_helper_process(name: &str) -> bool {
     /// Linux's limit on a process's name (`TASK_COMM_LEN` - 1).
     const LINUX_NAME_BYTES: usize = 15;
     let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
     let file = file.strip_suffix(".exe").unwrap_or(file);
-    [LocalEngine::LlamaServer, LocalEngine::Sharplight]
-        .iter()
-        .any(|engine| {
-            let helper = engine.helper_name();
-            file == helper
-                // A cut name is a bare one: Linux gives no path.
-                || (name == file
-                    && file.len() == LINUX_NAME_BYTES
-                    && helper.len() > LINUX_NAME_BYTES
-                    && helper.starts_with(file))
-        })
+    file == SHARPLIGHT_HOST
+        // A cut name is a bare one: Linux gives no path.
+        || (name == file
+            && file.len() == LINUX_NAME_BYTES
+            && SHARPLIGHT_HOST.len() > LINUX_NAME_BYTES
+            && SHARPLIGHT_HOST.starts_with(file))
 }
 
-/// Ends a server that a DanyWhere before this one started and left
-/// running (it crashed or was killed): the process in `pid_file`, if it is
-/// still a server of an engine ([`is_engine_process`]).
+/// Ends a helper that a DanyWhere before this one started and left running
+/// (it was killed before the helper saw its input close): the process in
+/// `pid_file`, if it is still the helper ([`is_helper_process`]).
 pub fn end_stale(pid_file: &Path) {
     let Ok(text) = std::fs::read_to_string(pid_file) else {
         return;
@@ -313,7 +264,7 @@ pub fn end_stale(pid_file: &Path) {
             .output()
             .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
             .unwrap_or_default();
-        if is_engine_process(&name) {
+        if is_helper_process(&name) {
             log::info!("Ending the local model's server {pid} left from before");
             // SAFETY: kill(2) with a process id read from our own file; it
             // only sends a signal.
@@ -322,31 +273,27 @@ pub fn end_stale(pid_file: &Path) {
             }
         }
     }
-    // Elsewhere (Windows) the Sharplight helper ends with its input; a
-    // llama-server never runs there.
+    // Elsewhere (Windows) the helper ends with its input.
     #[cfg(not(unix))]
     let _ = pid;
 }
 
-/// Starts a server of `engine` and waits until it answers its health path;
-/// stops it when it doesn't within `health_timeout`.
+/// Starts the helper `binary` with `model` and waits until it answers its
+/// health path; stops it when it doesn't within `health_timeout`.
 async fn start(
     launcher: &dyn Launcher,
-    engine: LocalEngine,
     binary: &Path,
     model: &Path,
     health_timeout: Duration,
 ) -> Result<Running, String> {
     let spec = LaunchSpec {
-        engine,
         binary: binary.to_path_buf(),
         model: model.to_path_buf(),
         port: free_port().map_err(|error| format!("No free port: {error}"))?,
         api_key: new_api_key()?,
     };
     log::info!(
-        "Starting the local model's server ({:?}) on port {} with {}",
-        engine,
+        "Starting the local model's server on port {} with {}",
         spec.port,
         model.display()
     );
@@ -354,14 +301,7 @@ async fn start(
     let mut process = launcher
         .launch(&spec)
         .map_err(|error| format!("The local model's server did not start: {error}"))?;
-    if let Err(error) = wait_healthy(
-        spec.port,
-        engine.health_path(),
-        process.as_mut(),
-        health_timeout,
-    )
-    .await
-    {
+    if let Err(error) = wait_healthy(spec.port, process.as_mut(), health_timeout).await {
         process.stop();
         return Err(error);
     }
@@ -375,7 +315,6 @@ async fn start(
             base_url: format!("http://127.0.0.1:{}/v1", spec.port),
             api_key: spec.api_key,
         },
-        engine,
         binary: binary.to_path_buf(),
         model: model.to_path_buf(),
     })
@@ -384,7 +323,6 @@ async fn start(
 struct Running {
     process: Box<dyn Process>,
     endpoint: Endpoint,
-    engine: LocalEngine,
     binary: PathBuf,
     model: PathBuf,
 }
@@ -405,28 +343,19 @@ impl LocalServer {
         }
     }
 
-    /// The endpoint of a server of `engine` running `model` with `binary`:
-    /// the running one, or a new one once it answers its health path. A
-    /// server that has ended or runs another model or engine is replaced.
+    /// The endpoint of the helper `binary` running `model`: the running one,
+    /// or a new one once it answers its health path. A server that has ended
+    /// or runs another model or helper is replaced.
     ///
     /// A start runs as a task of its own: when the request that started it
     /// gives up (cancelled, or the warm-up's limit), the server goes on
     /// loading, and the next request finds it. The post-processing time
     /// limit doesn't count the start (`llm_timeouts::within_limit_once_ready`);
     /// the start is bounded by `health_timeout`.
-    pub async fn ensure(
-        &self,
-        engine: LocalEngine,
-        binary: &Path,
-        model: &Path,
-    ) -> Result<Endpoint, String> {
+    pub async fn ensure(&self, binary: &Path, model: &Path) -> Result<Endpoint, String> {
         let mut running = self.running.clone().lock_owned().await;
         if let Some(current) = running.as_mut() {
-            if current.engine == engine
-                && current.binary == binary
-                && current.model == model
-                && current.process.is_running()
-            {
+            if current.binary == binary && current.model == model && current.process.is_running() {
                 return Ok(current.endpoint.clone());
             }
         }
@@ -437,7 +366,7 @@ impl LocalServer {
         let health_timeout = self.health_timeout;
         let (binary, model) = (binary.to_path_buf(), model.to_path_buf());
         tokio::spawn(async move {
-            let started = start(launcher.as_ref(), engine, &binary, &model, health_timeout).await?;
+            let started = start(launcher.as_ref(), &binary, &model, health_timeout).await?;
             let endpoint = started.endpoint.clone();
             *running = Some(started);
             Ok(endpoint)
@@ -472,13 +401,6 @@ impl LocalServer {
         }
     }
 
-    /// The engine of the running server, if one runs.
-    pub async fn running_engine(&self) -> Option<LocalEngine> {
-        let mut running = self.running.lock().await;
-        let running = running.as_mut()?;
-        running.process.is_running().then_some(running.engine)
-    }
-
     #[cfg(test)]
     async fn endpoint_and_model(&self) -> Option<(Endpoint, PathBuf)> {
         self.running
@@ -502,7 +424,7 @@ pub(crate) mod testing {
     /// How the stand-in behaves after a launch.
     #[derive(Clone, Copy)]
     pub(crate) enum Behaviour {
-        /// `/health` answers 503 this many times, then 200.
+        /// The health path answers 503 this many times, then 200.
         LoadsAfter(usize),
         /// The process ends before it answers.
         Exits,
@@ -608,10 +530,12 @@ mod tests {
     use super::*;
     use std::sync::atomic::Ordering;
 
+    const HOST: &str =
+        "/Applications/DanyWhere.app/Contents/Helpers/danywhere-llm-host/danywhere-llm-host";
+
     fn spec() -> LaunchSpec {
         LaunchSpec {
-            engine: LocalEngine::LlamaServer,
-            binary: PathBuf::from("/Applications/DanyWhere.app/Contents/Helpers/llama-server"),
+            binary: PathBuf::from(HOST),
             model: PathBuf::from("/Users/a/Library/Application Support/x/models/llm/m.gguf"),
             port: 54321,
             api_key: "k3y".to_string(),
@@ -628,40 +552,41 @@ mod tests {
     #[test]
     fn the_server_listens_only_on_this_computer_with_a_key() {
         let args = arguments(&spec());
-        assert_eq!(value_after(&args, "--host"), Some("127.0.0.1"));
-        assert_eq!(value_after(&args, "--port"), Some("54321"));
+        assert_eq!(
+            value_after(&args, "--listen"),
+            Some("http://127.0.0.1:54321")
+        );
         assert_eq!(value_after(&args, "--api-key"), Some("k3y"));
-        assert!(args.iter().any(|arg| arg == "--offline"));
-        assert!(args.iter().any(|arg| arg == "--no-webui"));
         assert!(!args.iter().any(|arg| arg.contains("0.0.0.0")));
     }
 
     #[test]
-    fn the_server_runs_the_model_as_measured() {
+    fn the_server_runs_the_model_as_the_helper_s_contract_says() {
         let args = arguments(&spec());
         assert_eq!(
-            value_after(&args, "-m"),
+            value_after(&args, "--model"),
             Some("/Users/a/Library/Application Support/x/models/llm/m.gguf")
         );
-        assert_eq!(value_after(&args, "-c"), Some("8192"));
-        assert_eq!(value_after(&args, "-np"), Some("1"));
-        assert_eq!(value_after(&args, "-fa"), Some("on"));
-        assert_eq!(value_after(&args, "-ctk"), Some("q8_0"));
-        assert_eq!(value_after(&args, "-ctv"), Some("q8_0"));
-        assert_eq!(value_after(&args, "--reasoning"), Some("off"));
-        assert_eq!(value_after(&args, "-n"), Some("2048"));
-        assert_eq!(value_after(&args, "--sleep-idle-seconds"), Some("1800"));
+        assert_eq!(value_after(&args, "--ctx"), Some("8192"));
+        assert_eq!(value_after(&args, "--slots"), Some("2"));
+        assert_eq!(value_after(&args, "--kv-tokens"), Some("8192"));
+        assert_eq!(value_after(&args, "--kv-type"), Some("q8_0"));
+        assert_eq!(value_after(&args, "--idle-timeout"), Some("1800"));
+        assert_eq!(args.last().map(String::as_str), Some("--exit-on-stdin-eof"));
+    }
+
+    #[test]
+    fn the_helper_gets_storage_of_its_own() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        assert_eq!(
+            environment(home),
+            vec![("SHARPLIGHT_HOME", home.to_path_buf())]
+        );
     }
 
     fn server(launcher: FakeLauncher, timeout: Duration) -> LocalServer {
         LocalServer::new(Box::new(launcher), timeout)
     }
-
-    const BINARY: &str = "/Applications/DanyWhere.app/Contents/Helpers/llama-server";
-    const LLAMA: LocalEngine = LocalEngine::LlamaServer;
-    const SHARPLIGHT: LocalEngine = LocalEngine::Sharplight;
-    const HOST: &str =
-        "/Applications/DanyWhere.app/Contents/Helpers/danywhere-llm-host/danywhere-llm-host";
 
     #[tokio::test]
     async fn a_started_server_is_used_again() {
@@ -669,14 +594,8 @@ mod tests {
         let launches = launcher.launches.clone();
         let server = server(launcher, Duration::from_secs(10));
         let model = Path::new("/m/a.gguf");
-        let first = server
-            .ensure(LLAMA, Path::new(BINARY), model)
-            .await
-            .unwrap();
-        let second = server
-            .ensure(LLAMA, Path::new(BINARY), model)
-            .await
-            .unwrap();
+        let first = server.ensure(Path::new(HOST), model).await.unwrap();
+        let second = server.ensure(Path::new(HOST), model).await.unwrap();
         assert_eq!(first, second);
         assert_eq!(launches.load(Ordering::SeqCst), 1);
         assert!(first.base_url.starts_with("http://127.0.0.1:"));
@@ -689,9 +608,7 @@ mod tests {
     async fn the_start_waits_while_the_model_loads() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(3));
         let server = server(launcher, Duration::from_secs(10));
-        let endpoint = server
-            .ensure(LLAMA, Path::new(BINARY), Path::new("/m/a.gguf"))
-            .await;
+        let endpoint = server.ensure(Path::new(HOST), Path::new("/m/a.gguf")).await;
         assert!(endpoint.is_ok(), "{endpoint:?}");
     }
 
@@ -701,7 +618,7 @@ mod tests {
         let specs = launcher.specs.clone();
         let server = server(launcher, Duration::from_secs(10));
         let endpoint = server
-            .ensure(LLAMA, Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap();
         let spec = specs.lock().unwrap()[0].clone();
@@ -710,7 +627,7 @@ mod tests {
             format!("http://127.0.0.1:{}/v1", spec.port)
         );
         assert_eq!(endpoint.api_key, spec.api_key);
-        assert_eq!(spec.binary, PathBuf::from(BINARY));
+        assert_eq!(spec.binary, PathBuf::from(HOST));
         assert_eq!(spec.model, PathBuf::from("/m/a.gguf"));
     }
 
@@ -721,15 +638,9 @@ mod tests {
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
         let model = Path::new("/m/a.gguf");
-        let first = server
-            .ensure(LLAMA, Path::new(BINARY), model)
-            .await
-            .unwrap();
+        let first = server.ensure(Path::new(HOST), model).await.unwrap();
         alive.lock().unwrap()[0].store(false, Ordering::SeqCst);
-        let second = server
-            .ensure(LLAMA, Path::new(BINARY), model)
-            .await
-            .unwrap();
+        let second = server.ensure(Path::new(HOST), model).await.unwrap();
         assert_eq!(launches.load(Ordering::SeqCst), 2);
         assert_ne!(first.api_key, second.api_key);
     }
@@ -741,11 +652,11 @@ mod tests {
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
         server
-            .ensure(LLAMA, Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap();
         server
-            .ensure(LLAMA, Path::new(BINARY), Path::new("/m/b.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/b.gguf"))
             .await
             .unwrap();
         assert_eq!(launches.load(Ordering::SeqCst), 2);
@@ -757,11 +668,35 @@ mod tests {
         assert_eq!(model, PathBuf::from("/m/b.gguf"));
     }
 
+    // A helper that turns up while the app runs (Dev's DANYWHERE_LLM_HOST,
+    // or a download) replaces the running one.
+    #[tokio::test]
+    async fn another_helper_replaces_the_running_server() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let launches = launcher.launches.clone();
+        let alive = launcher.alive.clone();
+        let specs = launcher.specs.clone();
+        let server = server(launcher, Duration::from_secs(10));
+        let model = Path::new("/m/a.gguf");
+        let other = Path::new("/tmp/host/danywhere-llm-host");
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        server.ensure(other, model).await.unwrap();
+        assert_eq!(launches.load(Ordering::SeqCst), 2);
+        assert!(
+            !alive.lock().unwrap()[0].load(Ordering::SeqCst),
+            "the first helper was stopped"
+        );
+        assert_eq!(specs.lock().unwrap()[1].binary, other);
+        // The same helper and model again: the running one.
+        server.ensure(other, model).await.unwrap();
+        assert_eq!(launches.load(Ordering::SeqCst), 2);
+    }
+
     #[tokio::test]
     async fn a_server_that_ends_while_loading_is_an_error() {
         let server = server(FakeLauncher::new(Behaviour::Exits), Duration::from_secs(10));
         let error = server
-            .ensure(LLAMA, Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap_err();
         assert!(error.contains("ended"), "{error}");
@@ -775,7 +710,7 @@ mod tests {
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_millis(600));
         let error = server
-            .ensure(LLAMA, Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap_err();
         assert!(error.contains("did not answer"), "{error}");
@@ -783,118 +718,30 @@ mod tests {
         assert!(server.endpoint_and_model().await.is_none());
     }
 
-    fn sharplight_spec() -> LaunchSpec {
-        LaunchSpec {
-            engine: SHARPLIGHT,
-            binary: PathBuf::from(HOST),
-            ..spec()
-        }
-    }
-
-    #[test]
-    fn sharplight_is_started_as_the_helper_s_contract_says() {
-        let args = arguments(&sharplight_spec());
-        assert_eq!(
-            value_after(&args, "--model"),
-            Some("/Users/a/Library/Application Support/x/models/llm/m.gguf")
-        );
-        assert_eq!(
-            value_after(&args, "--listen"),
-            Some("http://127.0.0.1:54321")
-        );
-        assert_eq!(value_after(&args, "--api-key"), Some("k3y"));
-        assert_eq!(value_after(&args, "--ctx"), Some("8192"));
-        assert_eq!(value_after(&args, "--slots"), Some("2"));
-        assert_eq!(value_after(&args, "--kv-tokens"), Some("8192"));
-        assert_eq!(value_after(&args, "--kv-type"), Some("q8_0"));
-        assert_eq!(value_after(&args, "--idle-timeout"), Some("1800"));
-        assert_eq!(args.last().map(String::as_str), Some("--exit-on-stdin-eof"));
-        // None of llama-server's flags.
-        for flag in ["-m", "-np", "--host", "--port", "--offline", "-c"] {
-            assert!(!args.iter().any(|arg| arg == flag), "{flag}");
-        }
-        assert!(!args.iter().any(|arg| arg.contains("0.0.0.0")));
-    }
-
-    #[test]
-    fn only_sharplight_gets_storage_of_its_own() {
-        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
-        assert_eq!(
-            environment(SHARPLIGHT, home),
-            vec![("SHARPLIGHT_HOME", home.to_path_buf())]
-        );
-        assert!(environment(LLAMA, home).is_empty());
-    }
-
     #[tokio::test]
-    async fn each_engine_is_ready_on_its_own_health_path() {
+    async fn the_server_is_ready_once_its_live_health_path_answers() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(1));
         let paths = launcher.paths.clone();
-        let specs = launcher.specs.clone();
         let server = server(launcher, Duration::from_secs(10));
         server
-            .ensure(SHARPLIGHT, Path::new(HOST), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap();
-        assert_eq!(specs.lock().unwrap()[0].engine, SHARPLIGHT);
-        assert_eq!(specs.lock().unwrap()[0].binary, PathBuf::from(HOST));
         let asked = paths.lock().unwrap().clone();
-        assert!(!asked.is_empty());
+        assert!(asked.len() >= 2, "{asked:?}");
         assert!(asked.iter().all(|path| path == "/health/live"), "{asked:?}");
-        server.stop().await;
-
-        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(1));
-        let paths = launcher.paths.clone();
-        let server = self::server(launcher, Duration::from_secs(10));
-        server
-            .ensure(LLAMA, Path::new(BINARY), Path::new("/m/a.gguf"))
-            .await
-            .unwrap();
-        let asked = paths.lock().unwrap().clone();
-        assert!(asked.iter().all(|path| path == "/health"), "{asked:?}");
-    }
-
-    #[tokio::test]
-    async fn another_engine_replaces_the_running_server() {
-        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
-        let launches = launcher.launches.clone();
-        let alive = launcher.alive.clone();
-        let server = server(launcher, Duration::from_secs(10));
-        let model = Path::new("/m/a.gguf");
-        server
-            .ensure(LLAMA, Path::new(BINARY), model)
-            .await
-            .unwrap();
-        assert_eq!(server.running_engine().await, Some(LLAMA));
-        server
-            .ensure(SHARPLIGHT, Path::new(HOST), model)
-            .await
-            .unwrap();
-        assert_eq!(launches.load(Ordering::SeqCst), 2);
-        assert!(
-            !alive.lock().unwrap()[0].load(Ordering::SeqCst),
-            "llama-server was stopped"
-        );
-        assert_eq!(server.running_engine().await, Some(SHARPLIGHT));
-        // The same engine and model again: the running one.
-        server
-            .ensure(SHARPLIGHT, Path::new(HOST), model)
-            .await
-            .unwrap();
-        assert_eq!(launches.load(Ordering::SeqCst), 2);
     }
 
     #[test]
-    fn a_stale_server_of_either_engine_is_recognised() {
+    fn a_stale_helper_is_recognised() {
         for name in [
-            "/Applications/DanyWhere.app/Contents/Helpers/llama-server",
             "/Applications/DanyWhere.app/Contents/Helpers/danywhere-llm-host/danywhere-llm-host",
             "danywhere-llm-host",
+            "C:\\Program Files\\DanyWhere\\danywhere-llm-host\\danywhere-llm-host.exe",
             // Linux cuts a process's name to 15 bytes.
             "danywhere-llm-h",
-            "llama-server",
         ] {
-            assert!(is_engine_process(name), "{name}");
+            assert!(is_helper_process(name), "{name}");
         }
         for name in [
             "",
@@ -902,9 +749,20 @@ mod tests {
             "/Applications/DanyWhere.app/Contents/MacOS/danywhere",
             "danywhere",
             "/usr/bin/danywhere-llm-h",
-            "llama-server-other",
+            "danywhere-llm-host-other",
         ] {
-            assert!(!is_engine_process(name), "{name}");
+            assert!(!is_helper_process(name), "{name}");
+        }
+    }
+
+    // Phase 1 of removing llama-server (user, 2026-12-01 evening).
+    #[test]
+    fn a_llama_server_is_no_server_of_danywhere_s() {
+        for name in [
+            "llama-server",
+            "/Applications/DanyWhere.app/Contents/Helpers/llama-server",
+        ] {
+            assert!(!is_helper_process(name), "{name}");
         }
     }
 
@@ -939,15 +797,23 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn the_sharplight_helper_keeps_its_input_open_and_gets_its_storage() {
+    fn the_helper_keeps_its_input_open_and_gets_its_storage() {
         let dir = tempfile::tempdir().unwrap();
         let launcher = ProcessLauncher {
             log_dir: dir.path().join("logs"),
             sharplight_home: dir.path().join("sharplight"),
         };
+        assert_eq!(
+            launcher.log_file(),
+            dir.path().join("logs/danywhere-llm-host.log")
+        );
+        assert_eq!(
+            launcher.pid_file(),
+            dir.path().join("logs/danywhere-llm-host.pid")
+        );
         let spec = LaunchSpec {
             binary: reading_helper(dir.path()),
-            ..sharplight_spec()
+            ..spec()
         };
         let mut process = launcher.launch(&spec).unwrap();
         let seen = dir.path().join("seen");
@@ -958,39 +824,11 @@ mod tests {
         let lines: Vec<&str> = lines.lines().collect();
         assert_eq!(lines[0], dir.path().join("sharplight").to_string_lossy());
         assert!(lines.contains(&"--exit-on-stdin-eof"), "{lines:?}");
-        assert!(launcher.pid_file(SHARPLIGHT).exists());
-        assert!(launcher.log_file(SHARPLIGHT).exists());
+        assert!(launcher.pid_file().exists());
+        assert!(launcher.log_file().exists());
         process.stop();
         assert!(!process.is_running());
-        assert!(!launcher.pid_file(SHARPLIGHT).exists());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn llama_server_gets_no_input_and_its_own_files() {
-        let dir = tempfile::tempdir().unwrap();
-        let launcher = ProcessLauncher {
-            log_dir: dir.path().join("logs"),
-            sharplight_home: dir.path().join("sharplight"),
-        };
-        assert_eq!(
-            launcher.log_file(LLAMA),
-            dir.path().join("logs/llama-server.log")
-        );
-        assert_eq!(
-            launcher.pid_file(SHARPLIGHT),
-            dir.path().join("logs/danywhere-llm-host.pid")
-        );
-        let spec = LaunchSpec {
-            binary: reading_helper(dir.path()),
-            ..self::spec()
-        };
-        let mut process = launcher.launch(&spec).unwrap();
-        assert!(
-            wait_until(|| !process.is_running()),
-            "with no input the stand-in ends at once"
-        );
-        assert!(!dir.path().join("sharplight").exists());
+        assert!(!launcher.pid_file().exists());
     }
 
     // A first Sharplight load takes 23-43 s, and a request may give up
@@ -1006,17 +844,14 @@ mod tests {
         let model = Path::new("/m/a.gguf");
         let gave_up = tokio::time::timeout(
             Duration::from_millis(100),
-            server.ensure(SHARPLIGHT, Path::new(HOST), model),
+            server.ensure(Path::new(HOST), model),
         )
         .await;
         assert!(gave_up.is_err(), "the request gave up while it loaded");
-        let endpoint = server
-            .ensure(SHARPLIGHT, Path::new(HOST), model)
-            .await
-            .unwrap();
+        let endpoint = server.ensure(Path::new(HOST), model).await.unwrap();
         assert_eq!(launches.load(Ordering::SeqCst), 1, "the same start");
         assert!(alive.lock().unwrap()[0].load(Ordering::SeqCst));
-        assert_eq!(server.running_engine().await, Some(SHARPLIGHT));
+        assert!(server.is_running().await);
         assert!(endpoint.base_url.starts_with("http://127.0.0.1:"));
     }
 
@@ -1026,7 +861,7 @@ mod tests {
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
         server
-            .ensure(LLAMA, Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap();
         server.stop().await;

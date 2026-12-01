@@ -1273,11 +1273,7 @@
           "connectedTitle": "במחשב הזה: {{name}}",
           "connectedBody": "הטקסטים שלך נשארים במחשב הזה.",
           "deleteModel": "מחיקת המודל",
-          "deleteModelConfirm": "יש ללחוץ שוב כדי למחוק את המודל ({{size}})",
-          "engineTitle": "מנוע",
-          "engineLlamaServer": "llama.cpp (ברירת מחדל)",
-          "engineSharplight": "Sharplight (ניסיוני)",
-          "engineHint": "שניהם מריצים את אותו מודל. Sharplight חדש ועדיין בבדיקה."
+          "deleteModelConfirm": "יש ללחוץ שוב כדי למחוק את המודל ({{size}})"
         },
         "signIn": {
           "waiting": "ממתין לדפדפן …",

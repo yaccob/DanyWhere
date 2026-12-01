@@ -1273,11 +1273,7 @@
           "connectedTitle": "在此电脑上：{{name}}",
           "connectedBody": "你的文字会留在此电脑上。",
           "deleteModel": "删除模型",
-          "deleteModelConfirm": "再点一次即可删除模型（{{size}}）",
-          "engineTitle": "引擎",
-          "engineLlamaServer": "llama.cpp（默认）",
-          "engineSharplight": "Sharplight（实验性）",
-          "engineHint": "两者运行的是同一个模型。Sharplight 是新引擎，仍在试用中。"
+          "deleteModelConfirm": "再点一次即可删除模型（{{size}}）"
         },
         "signIn": {
           "waiting": "正在等待浏览器 …",

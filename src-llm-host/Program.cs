@@ -1,5 +1,5 @@
 // danywhere-llm-host: runs one local GGUF chat model with Sharplight (https://github.com/infernitytech/sharplight) and serves
-// DanyWhere's post-processing requests over the OpenAI API, as llama-server does on Apple silicon. DanyWhere starts it per model
+// DanyWhere's post-processing requests over the OpenAI API. DanyWhere starts it per model
 // (src-tauri/src/local_llm), with a fresh port and API key; the command line is in HostArguments.Usage.
 
 using System.Reflection;

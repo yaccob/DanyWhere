@@ -1273,11 +1273,7 @@
           "connectedTitle": "Ezen a számítógépen: {{name}}",
           "connectedBody": "A szövegei ezen a számítógépen maradnak.",
           "deleteModel": "Modell törlése",
-          "deleteModelConfirm": "Kattintson újra a modell törléséhez ({{size}})",
-          "engineTitle": "Motor",
-          "engineLlamaServer": "llama.cpp (alapértelmezett)",
-          "engineSharplight": "Sharplight (kísérleti)",
-          "engineHint": "Mindkettő ugyanazt a modellt futtatja. A Sharplight új, és még tesztelés alatt áll."
+          "deleteModelConfirm": "Kattintson újra a modell törléséhez ({{size}})"
         },
         "signIn": {
           "waiting": "Várakozás a böngészőre …",

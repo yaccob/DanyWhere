@@ -1273,11 +1273,7 @@
           "connectedTitle": "Bu bilgisayarda: {{name}}",
           "connectedBody": "Metinleriniz bu bilgisayarda kalır.",
           "deleteModel": "Modeli sil",
-          "deleteModelConfirm": "Modeli ({{size}}) silmek için yeniden tıklayın",
-          "engineTitle": "Motor",
-          "engineLlamaServer": "llama.cpp (varsayılan)",
-          "engineSharplight": "Sharplight (deneysel)",
-          "engineHint": "İkisi de aynı modeli çalıştırır. Sharplight yeni ve hâlâ deneniyor."
+          "deleteModelConfirm": "Modeli ({{size}}) silmek için yeniden tıklayın"
         },
         "signIn": {
           "waiting": "Tarayıcı bekleniyor …",

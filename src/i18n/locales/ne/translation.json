@@ -1273,11 +1273,7 @@
           "connectedTitle": "यही कम्प्युटरमा: {{name}}",
           "connectedBody": "तपाईंका टेक्स्टहरू यही कम्प्युटरमा रहन्छन्।",
           "deleteModel": "मोडेल मेटाउनुहोस्",
-          "deleteModelConfirm": "मोडेल ({{size}}) मेटाउन फेरि क्लिक गर्नुहोस्",
-          "engineTitle": "इन्जिन",
-          "engineLlamaServer": "llama.cpp (पूर्वनिर्धारित)",
-          "engineSharplight": "Sharplight (प्रयोगात्मक)",
-          "engineHint": "दुवैले एउटै मोडेल चलाउँछन्। Sharplight नयाँ हो र अझै परीक्षण भइरहेको छ।"
+          "deleteModelConfirm": "मोडेल ({{size}}) मेटाउन फेरि क्लिक गर्नुहोस्"
         },
         "signIn": {
           "waiting": "ब्राउजरको प्रतीक्षा गर्दै …",

@@ -4,7 +4,6 @@
 //! memory size alone doesn't tell: a PC with 16 GB and a 4 GB graphics card
 //! runs most of a 12B model on its CPU.
 
-use super::engine::LocalEngine;
 use super::server::{self, CONTEXT_TOKENS};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -86,7 +85,7 @@ impl FitPlanner for ProcessFitPlanner {
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped());
-        for (name, value) in server::environment(LocalEngine::Sharplight, &self.sharplight_home) {
+        for (name, value) in server::environment(&self.sharplight_home) {
             let _ = std::fs::create_dir_all(&value);
             command.env(name, value);
         }

@@ -1384,20 +1384,6 @@ async deleteLocalModel() : Promise<Result<null, string>> {
 }
 },
 /**
- * Chooses the engine that runs the local model (offered on this platform
- * with its helper in this build) and stores the choice. A server of the
- * other engine stops now, so its memory is free at once; the next request
- * starts the chosen one.
- */
-async setLocalModelEngine(engine: LocalEngine) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_local_model_engine", { engine }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Download the language detector on its own. Progress, completion,
  * cancellation and failure use the model download events under
  * `LANGUAGE_DETECTOR_ID`.
@@ -2157,14 +2143,7 @@ post_process_timeout_secs?: number;
  * DanyWhere: time limit for a provider's model list, in seconds (Handy:
  * a fixed 15 s).
  */
-model_list_timeout_secs?: number; 
-/**
- * DanyWhere: the engine that runs the local post-processing model, as
- * the user chose it on a Mac with Apple silicon (`local_llm::engine`);
- * `None`: the platform's default (llama-server there, Sharplight on
- * Windows and Linux).
- */
-local_model_engine?: LocalEngine | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+model_list_timeout_secs?: number; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -2883,18 +2862,6 @@ export type LanguageStatus =
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
 /**
- * A program that runs the local model behind an OpenAI API on this computer.
- */
-export type LocalEngine = 
-/**
- * llama.cpp's llama-server in the app's `Contents/Helpers` (macOS).
- */
-"llama_server" | 
-/**
- * Sharplight in DanyWhere's helper [`SHARPLIGHT_HOST`].
- */
-"sharplight"
-/**
  * The suggested local model as the setup and Storage show it.
  */
 export type LocalModelStatus = { 
@@ -2921,17 +2888,7 @@ unavailable: LocalModelUnavailable | null;
 /**
  * Free space where the file goes, when known.
  */
-free_disk_bytes: number | null; 
-/**
- * The engine that runs it here; `None` when it can't run.
- */
-engine: LocalEngine | null; 
-/**
- * The engines the user can choose between here (offered on this
- * platform, with their helper in this build), the default first; a
- * choice is shown only for more than one.
- */
-engines: LocalEngine[] }
+free_disk_bytes: number | null }
 /**
  * Why the local model can't run here, as the frontend names it.
  */

@@ -1273,11 +1273,7 @@
           "connectedTitle": "V tem računalniku: {{name}}",
           "connectedBody": "Vaša besedila ostanejo v tem računalniku.",
           "deleteModel": "Izbriši model",
-          "deleteModelConfirm": "Kliknite znova, da izbrišete model ({{size}})",
-          "engineTitle": "Pogon",
-          "engineLlamaServer": "llama.cpp (privzeto)",
-          "engineSharplight": "Sharplight (preizkusno)",
-          "engineHint": "Oba poganjata isti model. Sharplight je nov in ga še preizkušamo."
+          "deleteModelConfirm": "Kliknite znova, da izbrišete model ({{size}})"
         },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",

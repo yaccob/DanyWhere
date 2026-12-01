@@ -1273,11 +1273,7 @@
           "connectedTitle": "На този компютър: {{name}}",
           "connectedBody": "Текстовете ви остават на този компютър.",
           "deleteModel": "Изтрий модела",
-          "deleteModelConfirm": "Щракнете отново, за да изтриете модела ({{size}})",
-          "engineTitle": "Двигател",
-          "engineLlamaServer": "llama.cpp (по подразбиране)",
-          "engineSharplight": "Sharplight (експериментален)",
-          "engineHint": "И двата изпълняват един и същ модел. Sharplight е нов и все още се изпробва."
+          "deleteModelConfirm": "Щракнете отново, за да изтриете модела ({{size}})"
         },
         "signIn": {
           "waiting": "Изчакване на браузъра …",

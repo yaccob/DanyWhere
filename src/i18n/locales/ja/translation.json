@@ -1273,11 +1273,7 @@
           "connectedTitle": "このコンピュータ上で：{{name}}",
           "connectedBody": "テキストはこのコンピュータから出ません。",
           "deleteModel": "モデルを削除",
-          "deleteModelConfirm": "もう一度クリックするとモデル（{{size}}）を削除します",
-          "engineTitle": "エンジン",
-          "engineLlamaServer": "llama.cpp（既定）",
-          "engineSharplight": "Sharplight（試験的）",
-          "engineHint": "どちらも同じモデルを動かします。Sharplight は新しく、まだ試験中です。"
+          "deleteModelConfirm": "もう一度クリックするとモデル（{{size}}）を削除します"
         },
         "signIn": {
           "waiting": "ブラウザを待っています …",

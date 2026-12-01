@@ -1273,11 +1273,7 @@
           "connectedTitle": "Na tomto počítači: {{name}}",
           "connectedBody": "Vaše texty zůstanou na tomto počítači.",
           "deleteModel": "Smazat model",
-          "deleteModelConfirm": "Klikněte znovu pro smazání modelu ({{size}})",
-          "engineTitle": "Jádro",
-          "engineLlamaServer": "llama.cpp (výchozí)",
-          "engineSharplight": "Sharplight (experimentální)",
-          "engineHint": "Obě spouštějí stejný model. Sharplight je nový a teprve se zkouší."
+          "deleteModelConfirm": "Klikněte znovu pro smazání modelu ({{size}})"
         },
         "signIn": {
           "waiting": "Čekám na prohlížeč …",

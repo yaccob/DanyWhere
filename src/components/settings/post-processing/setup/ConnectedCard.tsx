@@ -11,7 +11,6 @@ import { bytesLabel } from "@/lib/postProcessSetup/localModel";
 import { useLocalModelStore } from "@/stores/localModelStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { CardLine, SetupCard } from "./SetupCard";
-import { LocalEngineChoice } from "./LocalEngineChoice";
 
 const KEY = "settings.postProcessing.setup";
 
@@ -178,7 +177,6 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
         {lines.map((line, index) => (
           <CardLine key={index}>{line}</CardLine>
         ))}
-        {local && <LocalEngineChoice inert={inert} />}
         {notToppedUp && (
           <CardLine tone="warning">
             {t(`${KEY}.connected.notToppedUp`)}

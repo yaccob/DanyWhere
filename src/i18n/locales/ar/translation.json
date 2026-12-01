@@ -1273,11 +1273,7 @@
           "connectedTitle": "على هذا الكمبيوتر: {{name}}",
           "connectedBody": "تبقى نصوصك على هذا الكمبيوتر.",
           "deleteModel": "حذف النموذج",
-          "deleteModelConfirm": "انقر مرة أخرى لحذف النموذج ({{size}})",
-          "engineTitle": "المحرّك",
-          "engineLlamaServer": "llama.cpp (الافتراضي)",
-          "engineSharplight": "Sharplight (تجريبي)",
-          "engineHint": "كلاهما يشغّل النموذج نفسه. Sharplight جديد وما زال قيد التجربة."
+          "deleteModelConfirm": "انقر مرة أخرى لحذف النموذج ({{size}})"
         },
         "signIn": {
           "waiting": "في انتظار المتصفح …",

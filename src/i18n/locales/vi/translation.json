@@ -1273,11 +1273,7 @@
           "connectedTitle": "Trên máy tính này: {{name}}",
           "connectedBody": "Văn bản của bạn ở lại trên máy tính này.",
           "deleteModel": "Xóa mô hình",
-          "deleteModelConfirm": "Nhấp lần nữa để xóa mô hình ({{size}})",
-          "engineTitle": "Công cụ chạy",
-          "engineLlamaServer": "llama.cpp (mặc định)",
-          "engineSharplight": "Sharplight (thử nghiệm)",
-          "engineHint": "Cả hai chạy cùng một mô hình. Sharplight còn mới và vẫn đang được thử nghiệm."
+          "deleteModelConfirm": "Nhấp lần nữa để xóa mô hình ({{size}})"
         },
         "signIn": {
           "waiting": "Đang chờ trình duyệt …",

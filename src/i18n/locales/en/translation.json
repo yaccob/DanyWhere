@@ -1273,11 +1273,7 @@
           "connectedTitle": "On this computer: {{name}}",
           "connectedBody": "Your texts stay on this computer.",
           "deleteModel": "Delete model",
-          "deleteModelConfirm": "Click again to delete the model ({{size}})",
-          "engineTitle": "Engine",
-          "engineLlamaServer": "llama.cpp (default)",
-          "engineSharplight": "Sharplight (experimental)",
-          "engineHint": "Both run the same model. Sharplight is new and is still being tried out."
+          "deleteModelConfirm": "Click again to delete the model ({{size}})"
         },
         "signIn": {
           "waiting": "Waiting for the browser …",

@@ -1273,11 +1273,7 @@
           "connectedTitle": "En este ordenador: {{name}}",
           "connectedBody": "Tus textos se quedan en este ordenador.",
           "deleteModel": "Eliminar modelo",
-          "deleteModelConfirm": "Haz clic de nuevo para eliminar el modelo ({{size}})",
-          "engineTitle": "Motor",
-          "engineLlamaServer": "llama.cpp (predeterminado)",
-          "engineSharplight": "Sharplight (experimental)",
-          "engineHint": "Ambos ejecutan el mismo modelo. Sharplight es nuevo y todavía se está probando."
+          "deleteModelConfirm": "Haz clic de nuevo para eliminar el modelo ({{size}})"
         },
         "signIn": {
           "waiting": "Esperando al navegador …",
