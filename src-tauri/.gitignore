@@ -11,3 +11,9 @@
 # tauri.windows.conf.json on Windows, into /usr/lib/Handy (deb/rpm) via
 # tauri.conf.json on Linux.
 /transcribe-libs/
+
+# The Sharplight helper published for Windows and Linux packages
+# (src-llm-host/build.sh in the CI); build.rs creates it empty, and
+# tauri.windows.conf.json / tauri.linux.conf.json bundle it as
+# <resources>/danywhere-llm-host/.
+/llm-host/

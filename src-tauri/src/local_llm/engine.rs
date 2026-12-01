@@ -157,4 +157,29 @@ mod tests {
             "an empty variable counts as not set"
         );
     }
+
+    /// Where the build stages the helper for the Windows and Linux packages:
+    /// `build.rs` creates `src-tauri/llm-host/` (empty when no helper was
+    /// published into it), and the CI publishes the helper there.
+    const STAGED_HELPER: &str = "llm-host";
+
+    #[test]
+    fn windows_and_linux_bundle_the_helper_where_danywhere_looks_for_it() {
+        for file in ["tauri.windows.conf.json", "tauri.linux.conf.json"] {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+            let text =
+                std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{file}: {error}"));
+            let config: serde_json::Value = serde_json::from_str(&text).expect(file);
+            let resources = &config["bundle"]["resources"];
+            assert_eq!(
+                resources[STAGED_HELPER], SHARPLIGHT_HOST,
+                "{file} must put the staged helper at <resources>/{SHARPLIGHT_HOST}, where \
+                 sharplight_locations looks: {resources}"
+            );
+            assert_eq!(
+                resources["resources"], "resources",
+                "{file} keeps the app's own resources where they were: {resources}"
+            );
+        }
+    }
 }
