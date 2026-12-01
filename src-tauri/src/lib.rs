@@ -50,6 +50,7 @@ mod llm_timeouts;
 mod managers;
 mod memory;
 mod model_selection;
+mod model_spec;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod notices;

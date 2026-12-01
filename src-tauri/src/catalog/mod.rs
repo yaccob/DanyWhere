@@ -22,8 +22,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use once_cell::sync::Lazy;
 use serde::Deserialize;
 
-use crate::managers::model::{default_quant_file, ModelDescriptor, ModelSource, QuantFile};
-use crate::managers::model_capabilities::{CapabilityProbe, Compatibility};
+use crate::model_spec::{
+    default_quant_file, CapabilityProbe, Compatibility, ModelDescriptor, ModelSource, QuantFile,
+};
 
 /// Catalog schema this loader understands. The package bumps it on any
 /// breaking change; additive fields are ignored.
@@ -185,7 +186,7 @@ fn accuracy_score(model: &CatalogModel, results: Option<&ModelResults>) -> f32 {
 /// The package's language identity (its `languageIdentity`): base code, with
 /// the aliases its benchmark keys use.
 pub(crate) fn language_identity(language: &str) -> String {
-    crate::managers::model::canonical_language_code(&language.to_ascii_lowercase()).to_string()
+    crate::model_spec::canonical_language_code(&language.to_ascii_lowercase()).to_string()
 }
 
 // ───────────────────────── descriptions ─────────────────────────
@@ -270,8 +271,7 @@ impl From<&CatalogModel> for ModelDescriptor {
                 supports_streaming: Some(m.capabilities.streaming),
                 supports_translation: Some(m.capabilities.translate),
                 supports_language_detect: Some(m.capabilities.language_detection),
-                supports_vocabulary:
-                    crate::managers::model_capabilities::vocabulary_by_architecture(&m.family),
+                supports_vocabulary: crate::model_spec::vocabulary_by_architecture(&m.family),
             },
             files,
             default_quant: Some(m.quant.clone()),
@@ -467,7 +467,7 @@ pub fn rank_of(model_id: &str) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::managers::model_capabilities::KNOWN_ARCHES;
+    use crate::model_spec::KNOWN_ARCHES;
 
     #[test]
     fn catalog_parses_and_offers_models() {

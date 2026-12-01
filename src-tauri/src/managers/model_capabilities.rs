@@ -16,40 +16,15 @@
 //! `.bin`), a `TranscribeCppProber` can be dropped in behind this same trait
 //! without touching any caller.
 
-use serde::{Deserialize, Serialize};
-use specta::Type;
 use std::path::Path;
 
 use super::gguf_meta::{self, GgufError, GgufMetadata};
 
-/// Architecture strings transcribe-cpp can load — the `.name` of each arch under
-/// its `src/arch/`, which is exactly the value stored in `general.architecture`.
-/// Keep this in sync with transcribe-cpp; an arch absent here still parses, it's
-/// just surfaced as [`Compatibility::MaybeIncompatible`] rather than promised.
-pub const KNOWN_ARCHES: &[&str] = &[
-    "whisper",
-    "parakeet",
-    "qwen3_asr",
-    "voxtral",
-    "voxtral_realtime",
-    "cohere",
-    "cohere_asr",
-    "canary",
-    "canary_qwen",
-    "moonshine",
-    "moonshine_streaming",
-    "sensevoice",
-    "gigaam",
-    "granite",
-    "granite_speech",
-    "granite_nar",
-    "granite_speech_nar",
-    "funasr_nano",
-    "granite5_ctc",
-    "medasr",
-    "moss",
-    "sortformer",
-];
+// DanyWhere: the probe's values and the architectures transcribe-cpp loads are
+// value types in the core (`model_spec`); reading them from a header stays here.
+pub use crate::model_spec::{
+    vocabulary_by_architecture, CapabilityProbe, Compatibility, KNOWN_ARCHES,
+};
 
 // GGUF metadata keys transcribe-cpp writes for ASR models.
 const KEY_ARCH: &str = "general.architecture";
@@ -72,59 +47,7 @@ const PROBE_KEYS: &[&str] = &[
     KEY_CAP_VOCABULARY,
 ];
 
-/// How confident we are that Handy can run a given model, judged from its GGUF
-/// header alone (pre-download).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum Compatibility {
-    /// Parsed as GGUF and the architecture is one transcribe-cpp ships.
-    Compatible,
-    /// Parsed as GGUF, but the architecture is unknown to us — might work.
-    MaybeIncompatible,
-    /// Not a GGUF we can use (bad magic, unsupported version, malformed).
-    Unsupported,
-    /// We haven't looked yet.
-    #[default]
-    Unknown,
-}
-
-/// Capabilities surfaced in the model UI. Every field is optional on purpose:
-/// `None` means "not known yet" — a community model whose header omits the key,
-/// or a field (parakeet streaming) the header parse can't determine. The UI
-/// renders that honestly as unknown, and the runtime fills it in for real once
-/// the model is loaded.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
-pub struct CapabilityProbe {
-    pub verdict: Compatibility,
-    /// `general.name`, when present.
-    pub display_name: Option<String>,
-    /// `general.architecture`, when present.
-    pub architecture: Option<String>,
-    /// `stt.variant`, when present.
-    pub variant: Option<String>,
-    /// `general.languages` — transcribable language codes.
-    pub languages: Option<Vec<String>>,
-    /// `stt.capability.streaming` — native live-streaming support.
-    pub supports_streaming: Option<bool>,
-    /// `stt.capability.translate` — translation to English.
-    pub supports_translation: Option<bool>,
-    /// `stt.capability.lang_detect` — automatic language detection.
-    pub supports_language_detect: Option<bool>,
-    /// DanyWhere: whether transcribe-cpp takes the word lists as vocabulary
-    /// for it (`Feature::Vocabulary`), see [`vocabulary_by_architecture`];
-    /// `None` where only a load can tell.
-    pub supports_vocabulary: Option<bool>,
-}
-
 impl CapabilityProbe {
-    /// A probe for something we definitively could not read as a usable GGUF.
-    pub fn unsupported() -> Self {
-        CapabilityProbe {
-            verdict: Compatibility::Unsupported,
-            ..Default::default()
-        }
-    }
-
     /// Build a probe from parsed GGUF metadata.
     ///
     /// Streaming for the parakeet family is *inferred* by transcribe-cpp's
@@ -151,22 +74,6 @@ impl CapabilityProbe {
             ),
             architecture,
         }
-    }
-}
-
-/// DanyWhere: whether transcribe-cpp takes the word lists as vocabulary
-/// (`RunOptions::vocabulary`, `Feature::Vocabulary`) for a model of
-/// `architecture`, as far as the architecture alone tells. As transcribe-cpp
-/// 0.4.2 sets the feature: Whisper, Qwen3-ASR and FunASR-Nano always; Granite
-/// Speech only for files whose converter wrote `stt.capability.vocabulary`,
-/// MOSS only for weights with the instruction split, so for those two, and
-/// for an architecture we don't know, only the file or a load tells (`None`).
-pub fn vocabulary_by_architecture(architecture: &str) -> Option<bool> {
-    match architecture {
-        "whisper" | "qwen3_asr" | "funasr_nano" => Some(true),
-        "granite" | "granite_speech" | "moss" => None,
-        known if KNOWN_ARCHES.contains(&known) => Some(false),
-        _ => None,
     }
 }
 
