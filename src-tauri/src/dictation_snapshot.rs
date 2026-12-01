@@ -13,7 +13,8 @@
 //! dictation on.
 //!
 //! [`build`] makes it from what was read and needs no app, so tests build it
-//! from fixed settings; [`take`] reads those inputs through the `AppHandle`.
+//! from fixed settings; the app reads those inputs through the `AppHandle`
+//! (`actions::take_dictation_snapshot`).
 //!
 //! Helpers the end calls still read the settings themselves, through
 //! `app_profiles::dictation_settings`: the stop sound, the overlay and the
@@ -24,13 +25,7 @@
 //! after it get the snapshot's profile values; only values no profile holds
 //! (e.g. the paste delays) come from when they read.
 
-use std::sync::Arc;
-
-use tauri::{AppHandle, Manager};
-
 use crate::end_keys::{EndChoice, EndKey};
-use crate::managers::audio::AudioRecordingManager;
-use crate::managers::transcription::TranscriptionManager;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
 
@@ -185,31 +180,6 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
 /// Whether the overlay of `style` shows a stream's working states.
 pub(crate) fn should_use_streaming_overlay(style: OverlayStyle, is_streaming: bool) -> bool {
     style == OverlayStyle::Live && is_streaming
-}
-
-/// Takes the snapshot of the dictation whose recording `binding_id` ended as
-/// `end`: reads what [`build`] needs through `app`. Call it right after
-/// `app_profiles::settle_dictation`, which says whether the recording is
-/// `transcribed_with_end_values`.
-pub fn take(
-    app: &AppHandle,
-    end: &EndChoice,
-    binding_id: &str,
-    transcribed_with_end_values: bool,
-) -> DictationSnapshot {
-    let stored = crate::settings::get_settings(app);
-    build(SnapshotInputs {
-        stored: &stored,
-        own_profile: crate::app_profiles::own_dictation_profile(),
-        end,
-        binding_id,
-        transcribed_with_end_values,
-        streaming: app.state::<Arc<TranscriptionManager>>().is_streaming(),
-        session: crate::actions::current_recording_session(),
-        cancel_generation: app
-            .state::<Arc<AudioRecordingManager>>()
-            .cancel_generation(),
-    })
 }
 
 #[cfg(test)]

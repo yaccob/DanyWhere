@@ -906,6 +906,33 @@ pub(crate) async fn process_transcription_with_settings(
     }
 }
 
+/// DanyWhere: moved here from `dictation_snapshot`, which keeps the pure
+/// part (`build`).
+/// Takes the snapshot of the dictation whose recording `binding_id` ended as
+/// `end`: reads what `dictation_snapshot::build` needs through `app`. Call it right after
+/// `app_profiles::settle_dictation`, which says whether the recording is
+/// `transcribed_with_end_values`.
+fn take_dictation_snapshot(
+    app: &AppHandle,
+    end: &crate::end_keys::EndChoice,
+    binding_id: &str,
+    transcribed_with_end_values: bool,
+) -> crate::dictation_snapshot::DictationSnapshot {
+    let stored = crate::settings::get_settings(app);
+    crate::dictation_snapshot::build(crate::dictation_snapshot::SnapshotInputs {
+        stored: &stored,
+        own_profile: crate::app_profiles::own_dictation_profile(),
+        end,
+        binding_id,
+        transcribed_with_end_values,
+        streaming: app.state::<Arc<TranscriptionManager>>().is_streaming(),
+        session: current_recording_session(),
+        cancel_generation: app
+            .state::<Arc<AudioRecordingManager>>()
+            .cancel_generation(),
+    })
+}
+
 /// Stops the recording of `binding_id` and finishes the dictation as `end`
 /// says (DanyWhere, `end_keys`): its end shortcut's append text,
 /// post-processing (as far as the dictation's profile allows it) and
@@ -962,8 +989,7 @@ pub fn stop_transcription(
         // profile's settings and values, the end it ends with, whether it
         // post-processes and sends context, its session and cancel
         // generation.
-        let snapshot =
-            crate::dictation_snapshot::take(app, end, binding_id, transcribed_with_end_values);
+        let snapshot = take_dictation_snapshot(app, end, binding_id, transcribed_with_end_values);
         let snapshot = match &instruction {
             Some(pending) => snapshot.with_spoken_instruction(pending.use_streaming_overlay()),
             None => snapshot,
