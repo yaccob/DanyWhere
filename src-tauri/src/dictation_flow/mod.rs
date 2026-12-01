@@ -430,7 +430,7 @@ fn finish_into_field<P: DictationPorts>(
 
 /// Saving and checking a recording in the background: `Err((true, _))`
 /// when it was saved but reads back otherwise.
-type RecordingSave = tauri::async_runtime::JoinHandle<Result<(), (bool, anyhow::Error)>>;
+type RecordingSave = crate::runtime::JoinHandle<Result<(), (bool, anyhow::Error)>>;
 
 /// Starts saving a dictation's recording `samples` next to History and
 /// checking it by decoding it, in the background; its file name.
@@ -444,7 +444,7 @@ fn save_recording_in_background<P: ports::History>(
         chrono::Utc::now().timestamp()
     ));
     let wav_path = ports.history().recordings_dir().join(&file_name);
-    let saving = tauri::async_runtime::spawn_blocking(move || {
+    let saving = crate::runtime::spawn_blocking(move || {
         crate::audio_toolkit::save_recording(&wav_path, &samples)
             .map_err(|e| (false, e))
             .and_then(|()| {
@@ -1090,7 +1090,7 @@ fn redo_for_app_in_front<P: DictationPorts>(
     if context.copy_requested || !crate::delivery::goes_into_app_in_front(settings, context) {
         return None;
     }
-    let entry = tauri::async_runtime::block_on(ports.history().get_entry_by_id(entry_id))
+    let entry = crate::runtime::block_on(ports.history().get_entry_by_id(entry_id))
         .ok()
         .flatten()?;
     ports.redo_for_app_in_front(&entry, show)
@@ -1391,7 +1391,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         ) {
             Some(insert) => match insert.text {
                 Some(text) => (
-                    tauri::async_runtime::block_on(ports.apply_hook(text)),
+                    crate::runtime::block_on(ports.apply_hook(text)),
                     Some(insert.values),
                     insert.end.append_text,
                     insert.post_process_failure,
@@ -1847,7 +1847,7 @@ mod tests {
         input_source: Option<crate::delivery::InputSourceHold>,
     ) {
         stopped(&snapshot, ports);
-        tauri::async_runtime::block_on(finish_dictation(
+        crate::runtime::block_on(finish_dictation(
             Dictation {
                 snapshot,
                 binding_id: START.to_string(),
@@ -3621,7 +3621,7 @@ mod tests {
                 cancel_generation: 0,
             });
             stopped(&snapshot, &self.ports);
-            tauri::async_runtime::spawn(finish_dictation(
+            crate::runtime::spawn(finish_dictation(
                 Dictation {
                     snapshot,
                     binding_id: binding_id.to_string(),

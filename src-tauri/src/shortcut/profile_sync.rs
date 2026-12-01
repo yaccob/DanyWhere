@@ -353,7 +353,7 @@ pub fn sync_profile_shortcuts(app: &AppHandle, before: &AppSettings, after: &App
 pub fn set_recording(app: &AppHandle, recording: bool) {
     RECORDING.store(recording, Ordering::SeqCst);
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    crate::runtime::spawn(async move {
         sync_now(&app);
     });
 }

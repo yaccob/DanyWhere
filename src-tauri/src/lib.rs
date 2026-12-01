@@ -78,6 +78,7 @@ mod profiles;
 mod prompt_frame;
 mod prompt_library;
 mod reply_check;
+mod runtime;
 mod secure_input;
 // DanyWhere: the selected text as context for post-processing.
 mod selected_text;
@@ -815,6 +816,15 @@ pub fn run(cli_args: CliArgs) {
     // Detect portable mode before anything else
     portable::init();
 
+    // Hand the core's async runtime (`runtime`) to Tauri, so that Tauri and
+    // the core run on one runtime, as when both used Tauri's. `set` panics
+    // once Tauri has built its own, so it comes before anything of Tauri's;
+    // and after the environment set above, so that no runtime thread runs
+    // while it is changed. Building the runtime here, before the log plugin
+    // exists, also keeps its Trace logs from reaching the webview target
+    // mid-build, which deadlocked a start with `--debug`.
+    tauri::async_runtime::set(runtime::handle());
+
     // The system's locale and languages, for the settings' defaults and
     // migrations, before anything reads the settings.
     settings::set_system_facts(settings::SystemFacts {
@@ -1339,8 +1349,8 @@ pub fn run(cli_args: CliArgs) {
             // Only forward logs to the webview while debug mode is on (the live log
             // viewer is the sole consumer and only exists in debug mode). This also
             // honors the runtime `--debug` override applied to `settings` above.
-            // Build the runtime first: its Trace logs would re-enter spawn() mid-init and deadlock.
-            let _ = tauri::async_runtime::handle();
+            // The async runtime was built at the start of `run`: its Trace logs
+            // would otherwise re-enter spawn() mid-init and deadlock.
             WEBVIEW_LOG_STREAMING.store(settings.debug_mode, Ordering::Relaxed);
             let app_handle = app.handle().clone();
             app.manage(TranscriptionCoordinator::new(app_handle.clone()));

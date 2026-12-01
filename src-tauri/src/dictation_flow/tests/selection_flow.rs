@@ -193,7 +193,7 @@ fn end(ports: &FakePorts, slot: &'static InstructionSlot, snapshot: DictationSna
     let snapshot = snapshot.with_spoken_instruction(pending.use_streaming_overlay());
     let held = crate::delivery::begin_input_source(&snapshot.settings, &ports.input_method());
     stopped(&snapshot, ports);
-    tauri::async_runtime::block_on(finish_dictation(
+    crate::runtime::block_on(finish_dictation(
         Dictation {
             snapshot,
             binding_id: START.to_string(),

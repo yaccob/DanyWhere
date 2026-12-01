@@ -125,7 +125,7 @@ pub async fn delete_model(
         // Waits for the worker to exit (behind any transcription in progress)
         // before the file is deleted, so keep it off the async workers.
         let tm = Arc::clone(&transcription_manager);
-        tauri::async_runtime::spawn_blocking(move || tm.unload_model())
+        crate::runtime::spawn_blocking(move || tm.unload_model())
             .await
             .map_err(|e| format!("Failed to unload model: {}", e))?
             .map_err(|e| format!("Failed to unload model: {}", e))?;

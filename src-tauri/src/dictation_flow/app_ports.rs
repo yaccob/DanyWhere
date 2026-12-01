@@ -364,7 +364,7 @@ impl Session for AppPorts {
         async move {
             // It waits up to `selected_text::TAKE_LIMIT`: not on a worker of
             // the async runtime.
-            tauri::async_runtime::spawn_blocking(move || crate::selected_text::take(session))
+            crate::runtime::spawn_blocking(move || crate::selected_text::take(session))
                 .await
                 .unwrap_or_else(|e| {
                     log::warn!("Taking the dictation's selection failed: {e}");

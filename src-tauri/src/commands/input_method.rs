@@ -12,7 +12,7 @@ use crate::input_method::{self, InputMethodStatus};
 #[tauri::command]
 #[specta::specta]
 pub async fn get_input_method_status() -> InputMethodStatus {
-    tauri::async_runtime::spawn_blocking(|| input_method::current().status())
+    crate::runtime::spawn_blocking(|| input_method::current().status())
         .await
         .unwrap_or_else(|e| {
             log::warn!("Reading the input method's status stopped: {e}");
@@ -26,7 +26,7 @@ pub async fn get_input_method_status() -> InputMethodStatus {
 #[tauri::command]
 #[specta::specta]
 pub async fn set_up_input_method() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(|| input_method::current().set_up())
+    crate::runtime::spawn_blocking(|| input_method::current().set_up())
         .await
         .map_err(|e| format!("Setting up the input method stopped: {e}"))?
 }

@@ -2070,7 +2070,7 @@ mod tests {
         }
 
         fn entry(&self, id: i64) -> Option<HistoryEntry> {
-            tauri::async_runtime::block_on(self.history.get_entry_by_id(id)).expect("read entry")
+            crate::runtime::block_on(self.history.get_entry_by_id(id)).expect("read entry")
         }
     }
 
@@ -2182,10 +2182,9 @@ mod tests {
         let entry = open.save("a.opus", "keep me");
         open.take_announced();
 
-        tauri::async_runtime::block_on(open.history.toggle_saved_status(entry.id)).expect("toggle");
+        crate::runtime::block_on(open.history.toggle_saved_status(entry.id)).expect("toggle");
         assert!(open.entry(entry.id).unwrap().saved);
-        tauri::async_runtime::block_on(open.history.toggle_saved_status(entry.id))
-            .expect("toggle back");
+        crate::runtime::block_on(open.history.toggle_saved_status(entry.id)).expect("toggle back");
         assert!(!open.entry(entry.id).unwrap().saved);
 
         assert_eq!(
@@ -2201,7 +2200,7 @@ mod tests {
         let entry = open.save("a.opus", "gone soon");
         open.take_announced();
 
-        tauri::async_runtime::block_on(open.history.delete_entry(entry.id)).expect("delete");
+        crate::runtime::block_on(open.history.delete_entry(entry.id)).expect("delete");
 
         assert!(!path.exists());
         assert!(open.entry(entry.id).is_none());
@@ -2559,7 +2558,7 @@ mod tests {
         );
         assert_eq!(open.files().len(), 2);
 
-        tauri::async_runtime::block_on(open.history.delete_entry(saved.id)).expect("delete");
+        crate::runtime::block_on(open.history.delete_entry(saved.id)).expect("delete");
 
         assert!(open.files().is_empty(), "{:?}", open.files());
         assert!(open.entry(saved.id).is_none());
