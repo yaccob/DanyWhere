@@ -204,6 +204,15 @@ pub fn frontmost_app() -> Option<(String, String)> {
     platform::frontmost_app()
 }
 
+/// The text selected in iTerm2's focused session, by Apple event, if
+/// DanyWhere may ask iTerm2 (never with a dialog: the permission is the one
+/// for its window titles) and it answers within `limit`; `None` otherwise.
+/// For the selection without Accessibility.
+#[cfg(target_os = "macos")]
+pub fn iterm2_selection(limit: Duration) -> Option<String> {
+    platform::iterm2_selection(limit)
+}
+
 /// DanyWhere: `(id, name)` of the running applications with a window in the
 /// Dock, for assigning them to profiles. Only macOS lists them.
 pub fn running_applications() -> Vec<(String, String)> {
@@ -985,6 +994,28 @@ mod platform {
 
     pub fn frontmost_app() -> Option<(String, String)> {
         frontmost_app_with_pid().map(|(bundle_id, name, _)| (bundle_id, name))
+    }
+
+    pub fn iterm2_selection(limit: Duration) -> Option<String> {
+        let code = automation_permission_code(title_query::ITERM2, false);
+        if code != 0 {
+            log::debug!(
+                "Selection: DanyWhere may not ask iTerm2 by Apple event ({:?})",
+                super::status_from_os(code)
+            );
+            return None;
+        }
+        match run_osascript(&title_query::iterm2_selection_script(), limit) {
+            ScriptRun::Done {
+                success: true,
+                stdout,
+                ..
+            } => Some(stdout.strip_suffix('\n').unwrap_or(&stdout).to_string()),
+            other => {
+                log::debug!("Selection: iTerm2 didn't tell its selection ({other:?})");
+                None
+            }
+        }
     }
 
     /// The frontmost app's process id. Unlike [`frontmost_app_with_pid`] it

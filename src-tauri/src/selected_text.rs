@@ -15,6 +15,7 @@
 //! are in `history`.
 
 mod reader;
+mod without_accessibility;
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -55,6 +56,12 @@ pub enum SelectionSource {
     CopyKeys,
     /// The primary selection (Linux).
     Primary,
+    /// The focused field's selection through DanyWhere's input method,
+    /// without Accessibility (`without_accessibility`).
+    InputMethod,
+    /// iTerm2's session variable `selection`, by Apple event, without
+    /// Accessibility.
+    AppleEvent,
 }
 
 /// A range of text in UTF-16 code units, as `AXSelectedTextRange` has it.
@@ -298,7 +305,9 @@ pub struct Placement {
 /// `app_profiles::dictation_settings`) reads the selection at its start:
 /// some end, hold or instruction shortcut sends context, some dictation can
 /// post-process (`app_profiles::post_processing_reachable`), and DanyWhere
-/// may read other applications (`AccessibilityState::can_read_windows`).
+/// may read other applications (`AccessibilityState::can_read_windows`) or
+/// runs without Accessibility as the user chose, where its input method and
+/// an Apple event to iTerm2 read the selection (`without_accessibility`).
 /// For now only on macOS: Linux's primary selection would go out without
 /// the checks for excluded applications and password fields macOS has (it
 /// tells no application in front), so it is switched off there for 0.7.0
@@ -318,10 +327,13 @@ fn wanted_on(os: &str, settings: &AppSettings) -> bool {
         .chain(&settings.hold_keys)
         .chain(&settings.instruction_keys)
         .any(|end| end.send_context);
-    // macOS is asked last, and only when the rest says yes.
+    // macOS is asked last, and only when the rest says yes. Without
+    // Accessibility, as the user chose it, the input method and iTerm2's
+    // Apple event read it (`without_accessibility`).
+    let access = crate::accessibility::state(settings);
     some_end_sends_context
         && crate::app_profiles::post_processing_reachable(settings)
-        && crate::accessibility::state(settings).can_read_windows()
+        && (access.runs_without_accessibility() || access.can_read_windows())
 }
 
 /// What the slot knows of a recording's read.
@@ -488,6 +500,23 @@ pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: 
     let Some(id) = reader::begins(&SLOT, settings, session) else {
         return;
     };
+    #[cfg(target_os = "macos")]
+    if !crate::accessibility::state(settings).can_read_windows() {
+        // Without Accessibility (`wanted`): the input method and iTerm2's
+        // Apple event.
+        let excluded = settings.dictation_context.excluded_apps.clone();
+        let platform = macos::FieldMac {
+            field_reads: crate::delivery::inserts_through_input_method(
+                settings,
+                crate::input_method::current().added(),
+            ),
+        };
+        let _ = sends;
+        spawn_read(app, id, move || {
+            without_accessibility::read(&platform, std::process::id() as i32, &excluded)
+        });
+        return;
+    }
     #[cfg(target_os = "macos")]
     {
         macos::remember_app(app);
@@ -1062,10 +1091,11 @@ mod tests {
             let mut never = sending.clone();
             never.post_process_mode = PostProcessMode::Never;
             assert!(!on_mac(&never), "never post-processes");
-            // Without Accessibility, as the user chose it.
+            // Without Accessibility, as the user chose it: the input method
+            // and iTerm2's Apple event read it (`without_accessibility`).
             let mut skipped = sending.clone();
             skipped.accessibility_skipped = true;
-            assert!(!on_mac(&skipped), "continued without Accessibility");
+            assert!(on_mac(&skipped), "continued without Accessibility");
         });
         // macOS doesn't grant it.
         with_system_trusted(false, || {

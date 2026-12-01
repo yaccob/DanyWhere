@@ -87,6 +87,19 @@ pub fn script(query: TitleQuery, bundle_id: &str) -> Option<String> {
     ))
 }
 
+/// The AppleScript that asks iTerm2 for the text selected in its focused
+/// session (its session variable `selection`; "" when nothing is), for the
+/// selection without Accessibility (`selected_text::without_accessibility`).
+pub fn iterm2_selection_script() -> String {
+    format!(
+        "tell application id \"{ITERM2}\"\n\
+         tell current session of current window\n\
+         return (variable named \"selection\")\n\
+         end tell\n\
+         end tell"
+    )
+}
+
 /// Files read for one app's dictionary at most, the included ones counted.
 const MAX_FILES: usize = 16;
 
