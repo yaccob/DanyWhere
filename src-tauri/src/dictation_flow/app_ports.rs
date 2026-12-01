@@ -32,8 +32,8 @@ use crate::tray::{set_tray_state, TrayIconState};
 use crate::utils::{self, PasteOutcome};
 use crate::TranscriptionCoordinator;
 
-/// The ports of one dictation in the app: its session and cancel
-/// generation from the snapshot, the managers from the app's state.
+/// The ports of one dictation in the app: its session, cancel generation
+/// and settings from the snapshot, the managers from the app's state.
 #[derive(Clone)]
 pub struct AppPorts {
     app: AppHandle,
@@ -42,6 +42,10 @@ pub struct AppPorts {
     hm: Arc<HistoryManager>,
     session: u64,
     cancel_generation: u64,
+    /// DanyWhere: the dictation's settings, its profile's values over the
+    /// stored ones: its sounds, notices and the warm-up follow them, also
+    /// on the paste thread (step 1b of the backend rework).
+    settings: AppSettings,
 }
 
 impl AppPorts {
@@ -53,15 +57,16 @@ impl AppPorts {
             hm: Arc::clone(&app.state::<Arc<HistoryManager>>()),
             session: snapshot.session,
             cancel_generation: snapshot.cancel_generation,
+            settings: snapshot.settings.clone(),
         }
     }
 
     /// DanyWhere: the ports of the dictation recording now, before its end
     /// took a snapshot: at the cut for a spoken instruction
-    /// (`instruction::begin_instruction`). Its session and cancel
-    /// generation are the current ones, so a cancel or a newer dictation
-    /// after the cut counts.
-    pub fn for_recording(app: &AppHandle) -> Self {
+    /// (`instruction::begin_instruction`), with its `settings` then. Its
+    /// session and cancel generation are the current ones, so a cancel or a
+    /// newer dictation after the cut counts.
+    pub fn for_recording(app: &AppHandle, settings: AppSettings) -> Self {
         let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
         Self {
             app: app.clone(),
@@ -70,6 +75,7 @@ impl AppPorts {
             tm: Arc::clone(&app.state::<Arc<TranscriptionManager>>()),
             hm: Arc::clone(&app.state::<Arc<HistoryManager>>()),
             session: crate::actions::current_recording_session(),
+            settings,
         }
     }
 }
@@ -88,11 +94,17 @@ impl Transcribe for AppPorts {
         self.tm.cancel_stream();
     }
 
-    fn transcribe(&self, samples: Vec<f32>, load_end_model: bool) -> anyhow::Result<Transcription> {
+    fn transcribe(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Transcription> {
         if load_end_model {
-            self.tm.load_wanted_model_after_current(true);
+            self.tm
+                .load_wanted_model_after_current(&settings.selected_model, true);
         }
-        self.tm.transcribe_recording(samples)
+        self.tm.transcribe_recording(samples, settings)
     }
 
     fn split_recording(&self, binding_id: &str) -> Option<Recording> {
@@ -104,19 +116,25 @@ impl Transcribe for AppPorts {
         })
     }
 
-    fn transcribe_text_section(&self, samples: Vec<f32>) -> anyhow::Result<Transcription> {
-        self.tm.transcribe_text_section(samples)
+    fn transcribe_text_section(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+    ) -> anyhow::Result<Transcription> {
+        self.tm.transcribe_text_section(samples, settings)
     }
 
     fn transcribe_instruction(
         &self,
         samples: Vec<f32>,
+        settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription> {
         if load_end_model {
-            self.tm.load_wanted_model_after_current(true);
+            self.tm
+                .load_wanted_model_after_current(&settings.selected_model, true);
         }
-        self.tm.transcribe_batch(samples)
+        self.tm.transcribe_batch(samples, settings)
     }
 
     fn release_model(&self) {
@@ -183,7 +201,7 @@ impl Deliver for AppPorts {
         entry: &HistoryEntry,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
-        crate::profile_redo::for_insert(&self.app, entry, show)
+        crate::profile_redo::for_insert(&self.app, entry, &self.settings, show)
     }
 
     fn apply_hook(&self, text: String) -> impl std::future::Future<Output = String> + Send {
@@ -280,22 +298,25 @@ impl Report for AppPorts {
             Overlay::AfterDictation(after) => {
                 crate::delivery::finish_overlay_after_dictation(&self.app, after)
             }
-            Overlay::OnClipboard(reason) => {
-                crate::dictation_key_inserts::show_on_clipboard_notice(&self.app, &reason)
-            }
+            Overlay::OnClipboard(reason) => crate::dictation_key_inserts::show_on_clipboard_notice(
+                &self.app,
+                &self.settings,
+                &reason,
+            ),
         }
     }
 
     fn stop_sound(&self) {
         self.rm.remove_mute();
-        play_feedback_sound(&self.app, SoundType::Stop);
+        play_feedback_sound(&self.app, &self.settings, SoundType::Stop);
     }
 
     fn instruction_sound(&self) {
-        if !crate::audio_feedback::feedback_on(&self.app) {
+        if !crate::audio_feedback::feedback_on(&self.settings) {
             return;
         }
         let app = self.app.clone();
+        let settings = self.settings.clone();
         let rm = Arc::clone(&self.rm);
         // Not on the key's thread: the sound waits for its end before the
         // mute comes back.
@@ -303,7 +324,7 @@ impl Report for AppPorts {
             .name("instruction-sound".into())
             .spawn(move || {
                 rm.lift_mute();
-                play_feedback_sound_blocking(&app, SoundType::Instruction);
+                play_feedback_sound_blocking(&app, &settings, SoundType::Instruction);
                 rm.put_mute_back();
             });
         if let Err(error) = spawned {
@@ -316,7 +337,7 @@ impl Report for AppPorts {
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {
-        crate::delivery::play_sound_after_dictation(&self.app, end);
+        crate::delivery::play_sound_after_dictation(&self.app, &self.settings, end);
     }
 
     fn after_text_inserted(&self) {
@@ -342,7 +363,7 @@ impl Report for AppPorts {
 
 impl Session for AppPorts {
     fn warm_up_post_processing(&self) {
-        crate::model_warmup::start(&crate::app_profiles::dictation_settings(&self.app), true);
+        crate::model_warmup::start(&self.settings, true);
     }
 
     fn cancelled(&self) -> bool {
@@ -379,17 +400,10 @@ impl Session for AppPorts {
         crate::selected_text::done_with(self.session);
     }
 
-    fn spawn_paste(
-        &self,
-        values: ProfileValues,
-        run: Box<dyn FnOnce() + Send>,
-    ) -> std::io::Result<()> {
+    fn spawn_paste(&self, run: Box<dyn FnOnce() + Send>) -> std::io::Result<()> {
         std::thread::Builder::new()
             .name("paste".into())
-            .spawn(move || {
-                crate::app_profiles::keep_values_here(values);
-                run();
-            })
+            .spawn(run)
             .map(|_| ())
     }
 
@@ -398,7 +412,9 @@ impl Session for AppPorts {
     fn finished(&self) {
         // DanyWhere: the dictation's own profile ends with it, before the
         // coordinator may start the next one.
-        crate::app_profiles::end_dictation();
+        self.app
+            .state::<crate::app_profiles::CurrentDictation>()
+            .end();
         // DanyWhere: a field that still waits (cancelled, nothing recorded)
         // hears that nothing came, so its button doesn't stay on.
         crate::field_dictation::end_unanswered(&self.app);

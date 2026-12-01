@@ -2,7 +2,7 @@
 //! inserted into (user, 2026-11-16).
 //!
 //! A dictation's profile is chosen when its recording ends, by the
-//! application in front then (`app_profiles::settle_dictation`). Its text
+//! application in front then (`app_profiles::choose_at_end`). Its text
 //! can still land elsewhere: the user switches applications while it is
 //! transcribed, or inserts it later with "Paste Last Transcript" or the
 //! "Insert Last Dictation" service. Before such an insert DanyWhere looks up
@@ -385,11 +385,13 @@ pub struct ForInsert {
 
 /// Looks at inserting `entry` into the application in front now: redoes it
 /// for that application's profile when needed (`show` tells the overlay
-/// what runs). `None` while choosing by application is off or the
-/// application is unknown: insert as before.
+/// what runs; its pills keep the look of `look`, the settings of the
+/// dictation they show or of the one in progress). `None` while choosing
+/// by application is off or the application is unknown: insert as before.
 pub fn for_insert(
     app: &AppHandle,
     entry: &HistoryEntry,
+    look: &crate::settings::AppSettings,
     show: &dyn Fn(Working),
 ) -> Option<ForInsert> {
     let settings = crate::settings::get_settings(app);
@@ -431,6 +433,7 @@ pub fn for_insert(
         );
         crate::overlay::set_dictation_profile(
             app,
+            look,
             crate::app_profiles::dictation_overlay_profile(
                 &settings,
                 &target_id,
@@ -468,7 +471,11 @@ pub fn for_insert_outside_dictation(app: &AppHandle, entry: &HistoryEntry) -> Op
             Working::PostProcessing => crate::overlay::show_processing_overlay(app),
         }
     };
-    let insert = for_insert(app, entry, &show)?;
+    // The pills keep the look of a dictation in progress, if any.
+    let look = app
+        .state::<crate::app_profiles::CurrentDictation>()
+        .settings(&crate::settings::get_settings(app));
+    let insert = for_insert(app, entry, &look, &show)?;
     let dictating = crate::tray::dictation_in_progress(app);
     if let Some(failure) = &insert.post_process_failure {
         // DanyWhere: naming why (`post_process_failure`).
@@ -484,8 +491,9 @@ pub fn for_insert_outside_dictation(app: &AppHandle, entry: &HistoryEntry) -> Op
     Some(insert)
 }
 
-/// Carries out `plan` for `entry` with the target profile's values; returns
-/// the new text, if any, and why its post-processing failed, if it did.
+/// Carries out `plan` for `entry` with the target profile's values (over
+/// the stored settings, worked out once and passed on); returns the new
+/// text, if any, and why its post-processing failed, if it did.
 fn run(
     app: &AppHandle,
     entry: &HistoryEntry,
@@ -495,6 +503,10 @@ fn run(
     plan: RedoPlan,
     show: &dyn Fn(Working),
 ) -> (Option<String>, Option<PostProcessFailure>) {
+    // The settings the redo runs with: the target profile's values over the
+    // stored ones.
+    let target_settings =
+        || crate::app_profiles::with_values(&crate::settings::get_settings(app), Some(target));
     let redone = || MadeWith {
         entry_id: entry.id,
         profile_id: target_id.to_string(),
@@ -508,16 +520,15 @@ fn run(
         RedoPlan::PostProcess(where_to) => {
             show(Working::PostProcessing);
             let transcription = transcript_text(entry);
-            match crate::app_profiles::with_values_here(target.clone(), || {
-                post_process_again(
-                    app,
-                    entry,
-                    transcription,
-                    where_to,
-                    target_end.send_context,
-                    target_id,
-                )
-            }) {
+            match post_process_again(
+                app,
+                &target_settings(),
+                entry,
+                transcription,
+                where_to,
+                target_end.send_context,
+                target_id,
+            ) {
                 Ok(text) => {
                     remember(redone());
                     (Some(text), None)
@@ -535,9 +546,14 @@ fn run(
             show(Working::Transcribing);
             let (post_process, with_context) =
                 post_processing_after_transcribing_again(target, entry, target_end);
-            match crate::app_profiles::with_values_here(target.clone(), || {
-                transcribe_again(app, entry, post_process, with_context, show)
-            }) {
+            match transcribe_again(
+                app,
+                &target_settings(),
+                entry,
+                post_process,
+                with_context,
+                show,
+            ) {
                 Ok((text, failure)) => {
                     remember(redone());
                     (Some(text), failure)
@@ -569,13 +585,14 @@ fn post_processing_after_transcribing_again(
     (post_process, post_process && target_end.send_context)
 }
 
-/// Post-processes `transcription` with this thread's profile values, those
-/// of the profile `profile_id`, with earlier dictations as context if
-/// `with_context` (the end shortcut's), and stores the result as `where_to`
-/// says. Errors with the reason when no text came out; a result that can't
-/// be stored fails for no known reason.
+/// Post-processes `transcription` with `settings`, those of the profile
+/// `profile_id`, with earlier dictations as context if `with_context` (the
+/// end shortcut's), and stores the result as `where_to` says. Errors with
+/// the reason when no text came out; a result that can't be stored fails
+/// for no known reason.
 fn post_process_again(
     app: &AppHandle,
+    settings: &crate::settings::AppSettings,
     entry: &HistoryEntry,
     transcription: &str,
     where_to: PostProcessTarget,
@@ -594,6 +611,7 @@ fn post_process_again(
     let instruction = instruction_of(entry);
     let processed = crate::runtime::block_on(crate::actions::process_transcription_output_with(
         app,
+        settings,
         transcription,
         true,
         &query,
@@ -644,13 +662,14 @@ fn post_process_again(
     Ok(text)
 }
 
-/// Transcribes the entry's recording again with this thread's profile
-/// values (loading its model), post-processes the result if
+/// Transcribes the entry's recording again with `settings`, the target
+/// profile's (loading its model), post-processes the result if
 /// `post_process` (with context if `with_context`), and stores both as
 /// "Transcribe Again" does. Returns the text and why the post-processing
 /// failed, if it did.
 fn transcribe_again(
     app: &AppHandle,
+    settings: &crate::settings::AppSettings,
     entry: &HistoryEntry,
     post_process: bool,
     with_context: bool,
@@ -662,8 +681,8 @@ fn transcribe_again(
     if samples.is_empty() {
         anyhow::bail!("the recording has no audio");
     }
-    tm.load_wanted_model_after_current(false);
-    let transcription = tm.transcribe_batch(samples)?;
+    tm.load_wanted_model_after_current(&settings.selected_model, false);
+    let transcription = tm.transcribe_batch(samples, settings)?;
     if transcription.text.trim().is_empty() {
         anyhow::bail!("the recording contains no speech for this profile");
     }
@@ -679,6 +698,7 @@ fn transcribe_again(
     // DanyWhere: the dictation's spoken instruction goes along.
     let processed = crate::runtime::block_on(crate::actions::process_transcription_output_with(
         app,
+        settings,
         &transcription.text,
         post_process,
         &query,

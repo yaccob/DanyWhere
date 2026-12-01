@@ -259,6 +259,8 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
             info!("Cancelled; playing the cancel sound.");
             crate::audio_feedback::play_feedback_sound(
                 app,
+                &app.state::<crate::app_profiles::CurrentDictation>()
+                    .settings(&crate::settings::get_settings(app)),
                 crate::audio_feedback::SoundType::Cancel,
             );
         }
@@ -271,7 +273,7 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
     tm.cancel_transcription();
 
     // DanyWhere: the dictation's own profile ends with it.
-    crate::app_profiles::end_dictation();
+    app.state::<crate::app_profiles::CurrentDictation>().end();
 
     // Update tray icon and hide overlay
     set_tray_state(app, crate::tray::TrayIconState::Idle);

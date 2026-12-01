@@ -11,6 +11,7 @@ use crate::dictation_microphone::MicrophoneChoice;
 use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
+use crate::profiles::ProfileValues;
 use crate::settings::{get_settings, update_settings, AppSettings, VadBackend};
 use crate::utils;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
@@ -647,6 +648,11 @@ pub struct AudioRecordingManager {
     /// DanyWhere: the running recording's sections, to cut it in two
     /// (`split_recording`); `None` while none runs.
     sections: Arc<Mutex<Option<RecordingSections>>>,
+    /// DanyWhere: the values of the running recording's own profile
+    /// (`app_profiles`), given to `try_start_recording`: its microphone and
+    /// its switch for muting apply until the recording ends. `None`: the
+    /// stored settings apply.
+    recording_values: Arc<Mutex<Option<ProfileValues>>>,
 }
 
 impl AudioRecordingManager {
@@ -710,6 +716,7 @@ impl AudioRecordingManager {
             last_heard_speech: Arc::new(AtomicBool::new(false)),
             opened_for: Arc::new(Mutex::new(None)),
             sections: Arc::new(Mutex::new(None)),
+            recording_values: Arc::new(Mutex::new(None)),
         };
 
         // Always-on?  Open immediately.
@@ -750,15 +757,15 @@ impl AudioRecordingManager {
     }
 
     /// DanyWhere: the settings a stream resolves its device with and the
-    /// microphone it opens: the dictation's profile's while one applies,
-    /// else the settings in use with the channel and headset option held
-    /// here (`dictation_microphone::choose`).
+    /// microphone it opens: the running recording's own profile's while it
+    /// has one (`recording_values`), else the settings in use with the
+    /// channel and headset option held here (`dictation_microphone::choose`).
     fn wanted_microphone(&self) -> (AppSettings, MicrophoneChoice) {
         crate::dictation_microphone::choose(
             &(self.host.settings)(),
             *self.selected_channel.lock().unwrap(),
             self.airpods_mode.load(Ordering::Acquire),
-            crate::app_profiles::dictation_values().as_ref(),
+            self.recording_values.lock().unwrap().as_ref(),
         )
     }
 
@@ -939,17 +946,22 @@ impl AudioRecordingManager {
 
     /* ---------- microphone life-cycle -------------------------------------- */
 
+    /// DanyWhere: whether the system's sound is muted while recording: the
+    /// switch of the recording's own profile, if it has one, else the
+    /// stored one.
+    fn mutes_while_recording(&self) -> bool {
+        crate::app_profiles::with_values(
+            &(self.host.settings)(),
+            self.recording_values.lock().unwrap().as_ref(),
+        )
+        .mute_while_recording
+    }
+
     /// Applies mute if mute_while_recording is enabled and stream is open.
     /// Snapshots the system's prior mute state first so `remove_mute` can
     /// restore it instead of unconditionally unmuting.
     pub fn apply_mute(&self) {
-        // DanyWhere: the dictation's profile's switch, if it has its own
-        // (as `app_profiles::dictation_settings`).
-        let settings = crate::app_profiles::with_values(
-            &(self.host.settings)(),
-            crate::app_profiles::dictation_values().as_ref(),
-        );
-        if !settings.mute_while_recording {
+        if !self.mutes_while_recording() {
             return;
         }
 
@@ -1242,6 +1254,11 @@ impl AudioRecordingManager {
     /// so the two can never drift: a new `RecordingState` variant only needs
     /// its active-set membership decided here, once.
     fn set_state(&self, guard: &mut RecordingState, new_state: RecordingState) {
+        // DanyWhere: a recording that ends leaves its profile's values
+        // behind; the stored settings apply again.
+        if matches!(new_state, RecordingState::Idle) {
+            *self.recording_values.lock().unwrap() = None;
+        }
         *guard = new_state;
         self.recording_active.store(
             matches!(
@@ -1252,16 +1269,36 @@ impl AudioRecordingManager {
         );
     }
 
+    /// Starts recording for `binding_id`. DanyWhere: `values` are those of
+    /// the dictation's own profile, if it has one (`app_profiles`): its
+    /// microphone and its switch for muting apply until the recording ends.
     pub fn try_start_recording(
         &self,
         binding_id: &str,
         vad_policy: VadPolicy,
+        values: Option<ProfileValues>,
     ) -> Result<RecordingReadiness, anyhow::Error> {
         let mut state = self.state.lock().unwrap();
         if !matches!(*state, RecordingState::Idle) {
             return Err(anyhow::anyhow!("Already recording"));
         }
+        // DanyWhere: before the stream opens, which picks the microphone.
+        *self.recording_values.lock().unwrap() = values;
+        let started = self.start_recording_locked(&mut state, binding_id, vad_policy);
+        if started.is_err() {
+            *self.recording_values.lock().unwrap() = None;
+        }
+        started
+    }
 
+    /// [`try_start_recording`](Self::try_start_recording) with `state`
+    /// locked and idle.
+    fn start_recording_locked(
+        &self,
+        state: &mut std::sync::MutexGuard<'_, RecordingState>,
+        binding_id: &str,
+        vad_policy: VadPolicy,
+    ) -> Result<RecordingReadiness, anyhow::Error> {
         // Cancel any pending lazy close (no-op in always-on mode, where
         // closes are never scheduled).
         self.close_generation.fetch_add(1, Ordering::SeqCst);
@@ -1301,7 +1338,7 @@ impl AudioRecordingManager {
                     *self.sections.lock().unwrap() = Some(sections);
                     *self.is_recording.lock().unwrap() = true;
                     self.set_state(
-                        &mut state,
+                        state,
                         RecordingState::Recording {
                             binding_id: binding_id.to_string(),
                         },
@@ -1952,7 +1989,7 @@ mod tests {
         let mic = fake_microphone::mic();
         let rm = fake_microphone::manager(&mic, fake_microphone::settings());
         let readiness = rm
-            .try_start_recording("transcribe", VadPolicy::Disabled)
+            .try_start_recording("transcribe", VadPolicy::Disabled, None)
             .expect("the recording starts");
         assert!(rm.is_recording());
         let speech = fake_microphone::speech(24_000);
@@ -1971,7 +2008,7 @@ mod tests {
         mic.fail_next_open(FakeError::PermissionDenied);
         let rm = fake_microphone::manager(&mic, fake_microphone::settings());
         let error = rm
-            .try_start_recording("transcribe", VadPolicy::Disabled)
+            .try_start_recording("transcribe", VadPolicy::Disabled, None)
             .err()
             .expect("the start fails");
         assert_eq!(
@@ -1986,7 +2023,7 @@ mod tests {
         let mic = fake_microphone::mic();
         let rm = fake_microphone::manager(&mic, fake_microphone::settings());
         let readiness = rm
-            .try_start_recording("transcribe", VadPolicy::Disabled)
+            .try_start_recording("transcribe", VadPolicy::Disabled, None)
             .expect("the recording starts");
         assert_eq!(
             fake_microphone::stop(&rm, &mic, "transcribe"),
@@ -2076,7 +2113,7 @@ mod tests {
     }
 
     fn start(rm: &AudioRecordingManager) {
-        rm.try_start_recording("transcribe", VadPolicy::Disabled)
+        rm.try_start_recording("transcribe", VadPolicy::Disabled, None)
             .expect("the recording starts");
     }
 
@@ -2086,6 +2123,68 @@ mod tests {
         let speech = fake_microphone::speech(24_000);
         fake_microphone::play(mic, &speech);
         fake_microphone::stop(rm, mic, "transcribe") == Some(speech)
+    }
+
+    /// The values of a dictation's own profile that records from
+    /// `microphone` and, if `mutes`, mutes the system's sound.
+    fn own_profile(microphone: Option<&str>, mutes: bool) -> ProfileValues {
+        let mut settings = selecting(microphone);
+        settings.mute_while_recording = mutes;
+        ProfileValues::from_settings(&settings)
+    }
+
+    #[test]
+    fn a_recording_with_its_own_profile_opens_that_profiles_microphone() {
+        let (microphones, built_in, usb) = built_in_and_usb();
+        let rm = microphones.manager(selecting(None));
+        rm.try_start_recording(
+            "transcribe",
+            VadPolicy::Disabled,
+            Some(own_profile(Some(USB), false)),
+        )
+        .expect("the recording starts");
+        assert_eq!(microphones.opened(), ids(&[Some("usb-7")]));
+        assert!(finish(&rm, &usb), "the profile's microphone recorded");
+
+        // The next recording, without a profile of its own, takes the
+        // stored microphone again.
+        start(&rm);
+        assert_eq!(microphones.opened(), ids(&[Some("usb-7"), None]));
+        assert!(finish(&rm, &built_in), "the stored microphone recorded");
+    }
+
+    #[test]
+    fn a_recording_mutes_as_its_own_profile_says_until_it_ends() {
+        let (microphones, built_in, _) = built_in_and_usb();
+        let rm = microphones.manager(selecting(None));
+        assert!(!rm.mutes_while_recording());
+        rm.try_start_recording(
+            "transcribe",
+            VadPolicy::Disabled,
+            Some(own_profile(None, true)),
+        )
+        .expect("the recording starts");
+        assert!(rm.mutes_while_recording(), "the profile's switch");
+        assert!(finish(&rm, &built_in));
+        assert!(!rm.mutes_while_recording(), "the stored switch again");
+    }
+
+    #[test]
+    fn a_recording_that_fails_to_start_keeps_no_profile() {
+        let (microphones, _, _) = built_in_and_usb();
+        microphones.unplug(USB);
+        let rm = microphones.manager(selecting(None));
+        microphones
+            .default_mic()
+            .fail_next_open(FakeError::PermissionDenied);
+        assert!(rm
+            .try_start_recording(
+                "transcribe",
+                VadPolicy::Disabled,
+                Some(own_profile(None, true)),
+            )
+            .is_err());
+        assert!(!rm.mutes_while_recording());
     }
 
     #[test]
@@ -2120,7 +2219,7 @@ mod tests {
         built_in.fail_next_open(FakeError::DeviceNotAvailable);
         let rm = microphones.manager(selecting(Some(USB)));
         let error = rm
-            .try_start_recording("transcribe", VadPolicy::Disabled)
+            .try_start_recording("transcribe", VadPolicy::Disabled, None)
             .err()
             .expect("the start fails");
         assert_eq!(recording_notice_code(&error), NoticeCode::NoMicrophone);
@@ -2331,7 +2430,7 @@ mod tests {
         }
 
         fn start(rm: &AudioRecordingManager, policy: VadPolicy) -> RecordingReadiness {
-            rm.try_start_recording(BINDING, policy)
+            rm.try_start_recording(BINDING, policy, None)
                 .expect("the recording starts")
         }
 

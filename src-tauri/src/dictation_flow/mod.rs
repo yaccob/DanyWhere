@@ -320,8 +320,11 @@ pub(crate) async fn finish_dictation<P: DictationPorts>(dictation: Dictation, po
             let transcription_time = Instant::now();
             // DanyWhere: the end's model, also when the start's was
             // still loading at the end of the recording.
-            let transcription_result =
-                ports.transcribe(samples, snapshot.transcribed_with_end_values);
+            let transcription_result = ports.transcribe(
+                samples,
+                &snapshot.settings,
+                snapshot.transcribed_with_end_values,
+            );
 
             // Await the saved and verified recording
             let wav_saved = recording_saved(saving).await;
@@ -401,7 +404,11 @@ fn finish_into_field<P: DictationPorts>(
         finish_without_text(ports, input_silent, 0, stop_time);
         return;
     }
-    let transcribed = ports.transcribe(samples, snapshot.transcribed_with_end_values);
+    let transcribed = ports.transcribe(
+        samples,
+        &snapshot.settings,
+        snapshot.transcribed_with_end_values,
+    );
     ports.release_model();
     if ports.cancelled() {
         end_cancelled(ports);
@@ -777,19 +784,15 @@ async fn finish_transcribed<P: DictationPorts>(
                     source: selection.source,
                 }),
         };
-        // DanyWhere: the dictation profile's values from
-        // the snapshot, for the paste (the profile ends
-        // when this task returns) and for the paste
-        // thread's sounds and notices, which read them
-        // on that thread (`app_profiles::keep_values_here`).
-        let values_here = delivery.snapshot.values.clone();
+        // DanyWhere: the paste thread's ports carry the dictation's
+        // settings from its snapshot, so its sounds and notices follow
+        // the dictation's profile (step 1b of the backend rework).
         let paste_ports = ports.clone();
         // Off the main thread: paste sleeps between steps, and a
         // paste into Handy's own windows needs the main thread free.
-        if let Err(e) = ports.spawn_paste(
-            values_here,
-            Box::new(move || deliver_dictation(&paste_ports, delivery)),
-        ) {
+        if let Err(e) =
+            ports.spawn_paste(Box::new(move || deliver_dictation(&paste_ports, delivery)))
+        {
             error!("Failed to start the paste thread: {:?}", e);
             ports.discard_selection();
             ports.overlay(Overlay::Hide);
@@ -957,7 +960,7 @@ async fn finish_with_instruction<P: DictationPorts>(
                 takes_vocabulary: false,
             })
         } else {
-            ports.transcribe(dictated.samples.clone(), true)
+            ports.transcribe(dictated.samples.clone(), &snapshot.settings, true)
         };
         // ✕ or Escape meanwhile: the instruction isn't transcribed any more.
         if ports.cancelled() {
@@ -970,16 +973,16 @@ async fn finish_with_instruction<P: DictationPorts>(
                 recording: dictated,
                 transcription,
             },
-            instruction: instruction::transcribe_instruction(ports, said, true),
+            instruction: instruction::transcribe_instruction(ports, said, &snapshot.settings, true),
         }
     } else {
         // `None` inside: cancelled once the text was there, before the
         // instruction was transcribed.
-        let Some(Some(transcripts)) =
-            complete_unless_cancelled(instruction::finish_split(ports, text, said, false), || {
-                ports.cancelled()
-            })
-            .await
+        let Some(Some(transcripts)) = complete_unless_cancelled(
+            instruction::finish_split(ports, text, said, &snapshot.settings, false),
+            || ports.cancelled(),
+        )
+        .await
         else {
             debug!("Transcription operation cancelled while the text was transcribed");
             end_cancelled(ports);
@@ -1682,7 +1685,8 @@ mod tests {
         ensure_profiles(&mut stored);
         build(SnapshotInputs {
             stored: &stored,
-            own_profile: own,
+            own_profile: own
+                .map(|(id, values)| crate::app_profiles::DictationProfile { id, values }),
             end: &end,
             binding_id: START,
             transcribed_with_end_values: false,
@@ -1958,6 +1962,25 @@ mod tests {
             Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
             Event::Finished,
         ]
+    }
+
+    /// Step 1b of the backend rework: a dictation is transcribed with the
+    /// settings of its snapshot, its own profile's values over the stored
+    /// ones, not with whatever the app holds meanwhile.
+    #[test]
+    fn a_dictation_is_transcribed_with_the_settings_of_its_snapshot() {
+        let ports = FakePorts::new(Access::With.script(Script::default()));
+        let settings = get_default_settings();
+        let mut own = ProfileValues::from_settings(&settings);
+        own.selected_model = "whisper-own".to_string();
+        let snapshot = snapshot_of(
+            settings,
+            Some(("mail".to_string(), own)),
+            EndChoice::Start(FACTORY_START_ID.to_string()),
+        );
+        assert_eq!(snapshot.settings.selected_model, "whisper-own");
+        finish(&ports, snapshot);
+        assert_eq!(ports.transcribed_with(), ["whisper-own"]);
     }
 
     #[test]

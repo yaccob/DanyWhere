@@ -8,10 +8,10 @@ use log::debug;
 use tauri::{AppHandle, Manager};
 
 use super::{
-    start_dictation, Microphone, StartModel, StartNotice, StartOutcome, StartOverlay, StartPorts,
-    StartProfile, StartReport, StartSession,
+    start_dictation, Microphone, ProfileStart, StartModel, StartNotice, StartOutcome, StartOverlay,
+    StartPorts, StartProfile, StartReport, StartSession,
 };
-use crate::app_profiles::OverlayProfile;
+use crate::app_profiles::{CurrentDictation, OverlayProfile};
 use crate::audio_feedback::{play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::VadPolicy;
 use crate::input_method::InputMethod;
@@ -58,26 +58,24 @@ struct AppStart {
 }
 
 impl StartProfile for AppStart {
-    fn begin(&self) -> Option<OverlayProfile> {
-        crate::app_profiles::begin_dictation(&self.app)
+    /// The profile of the application in front, chosen from the stored
+    /// settings, and kept as the dictation's until it ends.
+    fn begin(&self) -> ProfileStart {
+        let stored = crate::settings::get_settings(&self.app);
+        let frontmost = crate::app_profiles::frontmost_if_choosing(&stored);
+        let choice = crate::app_profiles::choose_at_start(&stored, frontmost.as_deref());
+        self.app.state::<CurrentDictation>().set(choice.own.clone());
+        ProfileStart::new(&stored, choice)
     }
 
     fn end(&self) {
-        crate::app_profiles::end_dictation();
-    }
-
-    fn settings(&self) -> AppSettings {
-        crate::app_profiles::dictation_settings(&self.app)
-    }
-
-    fn values(&self) -> ProfileValues {
-        crate::app_profiles::dictation_profile_and_values(&self.app).1
+        self.app.state::<CurrentDictation>().end();
     }
 }
 
 impl StartModel for AppStart {
-    fn initiate_load(&self) -> bool {
-        self.tm.initiate_model_load(true)
+    fn initiate_load(&self, model: &str) -> bool {
+        self.tm.initiate_model_load(model, true)
     }
 
     fn loaded(&self) -> Option<String> {
@@ -102,8 +100,8 @@ impl StartModel for AppStart {
             .is_some_and(|m| m.supports_streaming)
     }
 
-    fn start_stream(&self) {
-        self.tm.start_stream();
+    fn start_stream(&self, settings: &AppSettings) {
+        self.tm.start_stream(settings.clone());
     }
 
     fn cancel_stream(&self) {
@@ -116,8 +114,8 @@ impl StartSession for AppStart {
         crate::actions::begin_recording_session();
     }
 
-    fn prime_title_query(&self) {
-        crate::window_capture::prime_title_query(&self.app);
+    fn prime_title_query(&self, settings: &AppSettings) {
+        crate::window_capture::prime_title_query(settings);
     }
 
     fn read_selection(&self, settings: &AppSettings, sends: bool) {
@@ -159,8 +157,8 @@ impl StartReport for AppReport {
         set_tray_state(&self.app, state);
     }
 
-    fn profile(&self, shown: Option<OverlayProfile>) {
-        crate::overlay::set_dictation_profile(&self.app, shown);
+    fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>) {
+        crate::overlay::set_dictation_profile(&self.app, settings, shown);
     }
 
     fn context_bubble(&self, sends: bool) {
@@ -179,9 +177,9 @@ impl StartReport for AppReport {
         crate::utils::emit_recording_ready(&self.app);
     }
 
-    fn start_sound(&self) {
+    fn start_sound(&self, settings: &AppSettings) {
         // The helper returns immediately when feedback is disabled.
-        play_feedback_sound_blocking(&self.app, SoundType::Start);
+        play_feedback_sound_blocking(&self.app, settings, SoundType::Start);
     }
 
     fn mute(&self) {
@@ -218,8 +216,9 @@ impl Microphone for AudioRecordingManager {
         &self,
         binding_id: &str,
         vad_policy: VadPolicy,
+        own_values: Option<ProfileValues>,
     ) -> anyhow::Result<RecordingReadiness> {
-        self.try_start_recording(binding_id, vad_policy)
+        self.try_start_recording(binding_id, vad_policy, own_values)
     }
 
     fn readiness_current(&self, generation: u64) -> bool {

@@ -546,16 +546,18 @@ pub fn put_on_clipboard_if_requested(
 /// The overlay after a dictation put on the clipboard. For "Copy Last
 /// Transcript" the "on the clipboard" notice, or nothing when the user
 /// switched notices off; for an app that didn't know the shortcut a notice
-/// that names it, since restarting it is what helps.
-pub fn show_on_clipboard_notice(app: &AppHandle, reason: &ClipboardReason) {
+/// that names it, since restarting it is what helps. `settings` are the
+/// dictation's (its profile's notice).
+pub fn show_on_clipboard_notice(
+    app: &AppHandle,
+    settings: &crate::settings::AppSettings,
+    reason: &ClipboardReason,
+) {
     match reason {
         // DanyWhere: a text kept from replacing the selection shows the same
         // "On the clipboard" notice.
         ClipboardReason::CopyLast | ClipboardReason::SelectionKept => {
-            // The dictation's profile's notice (the paste thread keeps its
-            // values).
-            let settings = crate::app_profiles::dictation_settings(app);
-            match crate::delivery::clipboard_notice_duration(&settings) {
+            match crate::delivery::clipboard_notice_duration(settings) {
                 Some(duration) => crate::overlay::show_clipboard_notice(app, duration),
                 None => crate::overlay::hide_recording_overlay(app),
             }

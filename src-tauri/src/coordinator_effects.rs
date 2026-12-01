@@ -77,7 +77,18 @@ impl EffectRunner for AppEffects {
             debug!("Instruction key '{instruction_id}': the profile now takes it not; no cut");
             return false;
         }
-        crate::dictation_flow::instruction::begin_instruction(&self.0, binding_id, instruction_id)
+        // The dictation's settings now: its own profile's values, if any,
+        // over the stored ones.
+        let dictation = self
+            .0
+            .state::<crate::app_profiles::CurrentDictation>()
+            .settings(&settings);
+        crate::dictation_flow::instruction::begin_instruction(
+            &self.0,
+            dictation,
+            binding_id,
+            instruction_id,
+        )
     }
 }
 

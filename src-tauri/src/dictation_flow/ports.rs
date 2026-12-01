@@ -50,10 +50,16 @@ pub trait Transcribe {
     /// Tears down a live stream, so its channel doesn't leak and block the
     /// next one.
     fn cancel_stream(&self);
-    /// Transcribes `samples`: the live decode's result when it has one,
-    /// otherwise a batch run. `load_end_model`: first load the model of the
-    /// profile the dictation ends with (`app_profiles::settle_dictation`).
-    fn transcribe(&self, samples: Vec<f32>, load_end_model: bool) -> anyhow::Result<Transcription>;
+    /// Transcribes `samples` with `settings`, the dictation's: the live
+    /// decode's result when it has one, otherwise a batch run.
+    /// `load_end_model`: first load the model of the profile the dictation
+    /// ends with (`app_profiles::choose_at_end`), the one `settings` select.
+    fn transcribe(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Transcription>;
     /// DanyWhere: cuts the recording of `binding_id` in two while the
     /// microphone runs, for a spoken instruction
     /// (`AudioRecordingManager::split_recording`): hands over the text
@@ -63,16 +69,22 @@ pub trait Transcribe {
     /// DanyWhere: transcribes the text section of a cut recording as
     /// [`transcribe`](Self::transcribe) does (the live decode's result when
     /// it has one, which ended at the cut), but keeps the model loaded: the
-    /// instruction is transcribed with it afterwards.
-    fn transcribe_text_section(&self, samples: Vec<f32>) -> anyhow::Result<Transcription>;
+    /// instruction is transcribed with it afterwards. `settings`: the
+    /// dictation's at the cut.
+    fn transcribe_text_section(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+    ) -> anyhow::Result<Transcription>;
     /// DanyWhere: transcribes a spoken instruction in a batch run of its
     /// own, never from a live decode: the dictation's model, language
     /// setting, word lists and filler words; a language set to automatic is
-    /// detected from the instruction itself. `load_end_model` as for
-    /// [`transcribe`](Self::transcribe).
+    /// detected from the instruction itself. `settings` and
+    /// `load_end_model` as for [`transcribe`](Self::transcribe).
     fn transcribe_instruction(
         &self,
         samples: Vec<f32>,
+        settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription>;
     /// DanyWhere: the dictation is done with the speech model (both sections
@@ -286,13 +298,10 @@ pub trait Session {
     /// soon as it knows that nothing takes the selection, or once the text
     /// went in.
     fn discard_selection(&self);
-    /// Runs `run` off the async runtime, on a thread of its own that keeps
-    /// the dictation's profile `values` (`app_profiles::keep_values_here`).
-    fn spawn_paste(
-        &self,
-        values: ProfileValues,
-        run: Box<dyn FnOnce() + Send>,
-    ) -> std::io::Result<()>;
+    /// Runs `run` off the async runtime, on a thread of its own. The ports
+    /// it uses there carry the dictation's settings, so its sounds and
+    /// notices follow the dictation's profile.
+    fn spawn_paste(&self, run: Box<dyn FnOnce() + Send>) -> std::io::Result<()>;
     /// The dictation is done with the transcription pipeline: its profile
     /// ends, the model may unload, the coordinator may start the next one.
     fn finished(&self);
