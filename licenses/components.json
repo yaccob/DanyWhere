@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "55218ab82113ee23d2bb8b646935100dc10c9f32b206246ece7c8e6c868722fa"
+    "sha256": "aabf23df736cd8a88a5c953fa153350fe87ee87b7c8e5c269de1e609c771251a"
   },
   "cargo": {
     "targets": [
@@ -3430,56 +3430,6 @@
     }
   ],
   "native": [
-    {
-      "name": "llama.cpp (llama-server)",
-      "version": "1.1.0 (commit 171527522610996f5f0acf12334e185156ca8f44)",
-      "license": "MIT"
-    },
-    {
-      "name": "cpp-httplib (in llama-server)",
-      "version": "0.67.0",
-      "license": "MIT"
-    },
-    {
-      "name": "JSON for Modern C++ (nlohmann/json, in llama-server)",
-      "version": "3.12.0",
-      "license": "MIT"
-    },
-    {
-      "name": "subprocess.h (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "Unlicense"
-    },
-    {
-      "name": "stb_image (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "MIT OR Unlicense"
-    },
-    {
-      "name": "miniaudio (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "Unlicense OR MIT-0"
-    },
-    {
-      "name": "xxHash (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "BSD-2-Clause"
-    },
-    {
-      "name": "rotate-bits (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "MIT"
-    },
-    {
-      "name": "SHA-1 in C by Steve Reid (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "public domain"
-    },
-    {
-      "name": "SHA-256 by Igor Pavlov (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "public domain"
-    },
     {
       "name": "Silero VAD v6.2 model (GGUF)",
       "version": "6.2, F32",

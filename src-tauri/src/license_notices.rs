@@ -4,7 +4,7 @@
 //! `THIRD-PARTY-NOTICES.txt`: the copyright notices and license texts of
 //! everything the program includes. That is the Rust crates linked into it,
 //! the npm packages of the interface and of the bundled manual, native parts
-//! such as llama.cpp's `llama-server` and the MSVC runtime, and the Ubuntu
+//! such as the VAD model and the MSVC runtime, and the Ubuntu
 //! libraries that only the Linux AppImage carries
 //! (`licenses/appimage-libraries.json`). `scripts/licenses.ts` writes both
 //! files and `licenses/components.json`, the list of what the notices cover.
@@ -450,8 +450,8 @@ mod tests {
         }
     }
 
-    /// Each native part `licenses/config.json` names (llama-server, the VAD
-    /// model, the MSVC runtime, the Vulkan headers ...) has its line.
+    /// Each native part `licenses/config.json` names (the VAD model, the
+    /// MSVC runtime, the Vulkan headers ...) has its line.
     #[test]
     fn the_notices_name_every_native_part() {
         let notices = notices_text();
