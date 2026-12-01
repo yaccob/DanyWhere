@@ -27,9 +27,9 @@ use download::{
 
 // DanyWhere: the model's spec and the frontend's model entry are value types
 // in the core (`model_spec`), which the catalog builds as well.
+pub(crate) use crate::model_spec::canonical_language_code;
 use crate::model_spec::{base_language, canonicalize_supported_languages, recognition_language};
-pub(crate) use crate::model_spec::{canonical_language_code, default_quant_file};
-pub use crate::model_spec::{DiskStatus, ModelDescriptor, ModelInfo, ModelSource, QuantFile};
+pub use crate::model_spec::{DiskStatus, ModelInfo, ModelSource};
 
 /// Resolve the user's persisted language *intent* (`"auto"` or a language code)
 /// into the language a given model will actually use.
@@ -2323,6 +2323,7 @@ impl ModelManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model_spec::{default_quant_file, ModelDescriptor, QuantFile};
 
     #[test]
     fn detector_then_model_report_as_one_bar() {

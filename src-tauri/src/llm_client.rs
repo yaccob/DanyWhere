@@ -7,7 +7,7 @@ use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, CONTENT_TYPE, REFER
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::error::Error as StdError;
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 #[derive(Debug, Serialize, Clone)]
@@ -1253,6 +1253,7 @@ mod tests {
     use super::*;
     use crate::post_process_effort::{rejected_efforts, remember_effort_rejection};
     use std::fmt;
+    use std::sync::Mutex;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     #[derive(Debug)]

@@ -4,7 +4,6 @@ use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::mpsc::{self, Sender};
-use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -1435,6 +1434,7 @@ fn run_effect(runner: &mut impl EffectRunner, state: &mut CoordinatorState, effe
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     /// The three activation modes Handy had, as the tests below were
     /// written: since 2026-11-26 the lists the pressed combination is in
