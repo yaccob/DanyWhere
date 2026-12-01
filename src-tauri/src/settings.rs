@@ -4,8 +4,14 @@ use serde::{Deserialize, Deserializer, Serialize};
 use specta::Type;
 use std::collections::HashMap;
 use std::fmt;
-use tauri::AppHandle;
-use tauri_plugin_store::StoreExt;
+
+use crate::append_text::KeyPlatform;
+
+// The app's settings file and its access through the app's handle live in
+// the app layer (`settings_store`); they are passed on from here until the
+// settings move into the core crate, where a facade of the app takes this
+// over (layer rework, step S1).
+pub use crate::settings_store::{get_settings, load_or_create_app_settings, update_settings};
 
 pub const APPLE_INTELLIGENCE_PROVIDER_ID: &str = "apple_intelligence";
 pub const APPLE_INTELLIGENCE_DEFAULT_MODEL_ID: &str = "Apple Intelligence";
@@ -314,25 +320,39 @@ pub enum KeyboardImplementation {
     None,
 }
 
+impl KeyboardImplementation {
+    /// The factory choice on `platform`: Tauri's shortcuts on Linux, handy-keys
+    /// elsewhere.
+    pub fn factory_on(platform: KeyPlatform) -> Self {
+        match platform {
+            KeyPlatform::Linux => KeyboardImplementation::Tauri,
+            KeyPlatform::Macos | KeyPlatform::Windows => KeyboardImplementation::HandyKeys,
+        }
+    }
+}
+
 impl Default for KeyboardImplementation {
     fn default() -> Self {
-        #[cfg(target_os = "linux")]
-        return KeyboardImplementation::Tauri;
-        #[cfg(not(target_os = "linux"))]
-        return KeyboardImplementation::HandyKeys;
+        Self::factory_on(system_facts().platform())
+    }
+}
+
+impl PasteMethod {
+    /// The factory choice on `platform`: CtrlV for macOS and Windows. On Linux,
+    /// Shift+Insert pastes in terminals and GUI apps alike (Handy also puts the
+    /// text on the primary selection, which terminals read), and unlike Direct
+    /// typing it doesn't depend on the keyboard layout.
+    pub fn factory_on(platform: KeyPlatform) -> Self {
+        match platform {
+            KeyPlatform::Linux => PasteMethod::ShiftInsert,
+            KeyPlatform::Macos | KeyPlatform::Windows => PasteMethod::CtrlV,
+        }
     }
 }
 
 impl Default for PasteMethod {
     fn default() -> Self {
-        // Default to CtrlV for macOS and Windows. On Linux, Shift+Insert pastes in
-        // terminals and GUI apps alike (Handy also puts the text on the primary
-        // selection, which terminals read), and unlike Direct typing it doesn't
-        // depend on the keyboard layout.
-        #[cfg(target_os = "linux")]
-        return PasteMethod::ShiftInsert;
-        #[cfg(not(target_os = "linux"))]
-        return PasteMethod::CtrlV;
+        Self::factory_on(system_facts().platform())
     }
 }
 
@@ -822,7 +842,15 @@ fn default_show_whats_new_on_update() -> bool {
 }
 
 fn default_whats_new_last_seen_version() -> String {
-    env!("CARGO_PKG_VERSION").to_string()
+    whats_new_version_from(system_facts())
+}
+
+/// The version a new installation has seen the "What's New" of: the app's.
+fn whats_new_version_from(facts: &SystemFacts) -> String {
+    facts
+        .app_version
+        .clone()
+        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string())
 }
 
 fn default_selected_language() -> String {
@@ -836,12 +864,16 @@ fn default_overlay_position() -> OverlayPosition {
 }
 
 fn default_overlay_style() -> OverlayStyle {
+    overlay_style_on(system_facts().platform())
+}
+
+fn overlay_style_on(platform: KeyPlatform) -> OverlayStyle {
     // Linux hides the overlay by default; other platforms show the live overlay.
     // Position is independent and only selects top vs. bottom placement.
-    #[cfg(target_os = "linux")]
-    return OverlayStyle::None;
-    #[cfg(not(target_os = "linux"))]
-    return OverlayStyle::Live;
+    match platform {
+        KeyPlatform::Linux => OverlayStyle::None,
+        KeyPlatform::Macos | KeyPlatform::Windows => OverlayStyle::Live,
+    }
 }
 
 fn default_vad_enabled() -> bool {
@@ -860,11 +892,10 @@ fn default_filler_word_removal_enabled() -> bool {
     true
 }
 
-fn default_chinese_script() -> ChineseScript {
-    crate::language_guess::suggested_chinese_script(
-        system_facts().languages.iter().map(String::as_str),
-    )
-    .unwrap_or_default()
+/// The Chinese script a new installation suggests from the OS's languages.
+fn chinese_script_from(facts: &SystemFacts) -> ChineseScript {
+    crate::language_guess::suggested_chinese_script(facts.languages.iter().map(String::as_str))
+        .unwrap_or_default()
 }
 
 fn default_debug_mode() -> bool {
@@ -884,13 +915,17 @@ fn default_clipboard_notice_ms() -> u64 {
 }
 
 fn default_paste_delay_after_ms() -> u64 {
+    paste_delay_after_ms_on(system_facts().platform())
+}
+
+fn paste_delay_after_ms_on(platform: KeyPlatform) -> u64 {
     // Linux apps fetch the pasted text from Handy only when they handle the
     // key, so restoring the old clipboard too soon pastes the old content
     // (#502). Only new installs get this; existing settings keep their value.
-    #[cfg(target_os = "linux")]
-    return 500;
-    #[cfg(not(target_os = "linux"))]
-    return 60;
+    match platform {
+        KeyPlatform::Linux => 500,
+        KeyPlatform::Macos | KeyPlatform::Windows => 60,
+    }
 }
 
 fn default_auto_submit() -> bool {
@@ -922,26 +957,52 @@ fn default_theme() -> Theme {
 }
 
 fn default_app_language() -> String {
-    system_facts()
+    app_language_from(system_facts())
+}
+
+fn app_language_from(facts: &SystemFacts) -> String {
+    facts
         .locale
         .as_deref()
         .map(|l| l.replace('_', "-"))
         .unwrap_or_else(|| "en".to_string())
 }
 
-/// What the settings' defaults take from the system: its locale (a new
-/// installation's app language and the names of its factory end shortcuts)
-/// and its preferred languages (the Chinese script, the spoken languages
-/// guessed for an older installation). The app reads them once at its start
-/// and hands them over ([`set_system_facts`]), so that the settings ask no
-/// OS themselves (layer rework, step 1a). Unset, as in tests: no locale (so
-/// English) and no languages.
+/// What the settings' defaults take from the system and the app: its locale
+/// (a new installation's app language and the names of its factory end
+/// shortcuts), its preferred languages (the Chinese script, the spoken
+/// languages guessed for an older installation), the platform (the defaults
+/// that differ by system), which on-device post-processing it offers and the
+/// app's version. The app works them out once at its start and hands them
+/// over ([`set_system_facts`]), so that the settings ask no OS and know no
+/// engine themselves (layer rework, steps 1a and S1). Unset, as in tests: no
+/// locale (so English), no languages, this build's platform, no on-device
+/// post-processing and this crate's version.
 #[derive(Debug, Clone, Default)]
 pub struct SystemFacts {
     /// The OS's locale, e.g. `de_AT` or `de-AT`.
     pub locale: Option<String>,
     /// The OS's preferred languages, most preferred first, as BCP-47 tags.
     pub languages: Vec<String>,
+    /// The system DanyWhere runs on; `None`: this build's
+    /// ([`KeyPlatform::current`]).
+    pub platform: Option<KeyPlatform>,
+    /// Whether Apple Intelligence is offered for post-processing (Macs with
+    /// Apple silicon).
+    pub apple_intelligence: bool,
+    /// The model the setup suggests for DanyWhere's own model on this
+    /// computer, when it is offered here (`local_llm`); `None`: not offered.
+    pub local_model: Option<String>,
+    /// The app's version, which a new installation has seen the "What's New"
+    /// of; `None`: this crate's version.
+    pub app_version: Option<String>,
+}
+
+impl SystemFacts {
+    /// The platform whose defaults apply.
+    pub fn platform(&self) -> KeyPlatform {
+        self.platform.unwrap_or(KeyPlatform::current())
+    }
 }
 
 static SYSTEM_FACTS: std::sync::OnceLock<SystemFacts> = std::sync::OnceLock::new();
@@ -950,7 +1011,7 @@ static SYSTEM_FACTS: std::sync::OnceLock<SystemFacts> = std::sync::OnceLock::new
 /// before the settings are first read.
 pub fn set_system_facts(facts: SystemFacts) {
     if SYSTEM_FACTS.set(facts).is_err() {
-        warn!("The system's locale and languages were handed over twice; keeping the first");
+        warn!("The system's facts were handed over twice; keeping the first");
     }
 }
 
@@ -958,9 +1019,28 @@ fn system_facts() -> &'static SystemFacts {
     static UNSET: SystemFacts = SystemFacts {
         locale: None,
         languages: Vec::new(),
+        platform: None,
+        apple_intelligence: false,
+        local_model: None,
+        app_version: None,
     };
     SYSTEM_FACTS.get().unwrap_or(&UNSET)
 }
+
+/// The provider id of DanyWhere's own model on this computer. The same as
+/// `local_llm::PROVIDER_ID`, which a test of the app layer checks
+/// (`settings_store`); kept here so that the settings know no engine.
+pub const LOCAL_MODEL_PROVIDER_ID: &str = "local";
+
+/// The base URL the local model's provider is stored with; its real port is
+/// chosen when the engine starts. The same as `local_llm::BASE_URL`
+/// (checked in `settings_store`).
+pub const LOCAL_MODEL_BASE_URL: &str = "http://127.0.0.1:0/v1";
+
+/// The base URL of ChatGPT's plan through its sign-in, over the Responses
+/// API. The same as `post_process_signin::chatgpt::API_BASE` (checked in
+/// `settings_store`).
+pub const CHATGPT_API_BASE: &str = "https://api.openai.com/v1";
 
 fn default_show_tray_icon() -> bool {
     true
@@ -971,6 +1051,11 @@ fn default_post_process_provider_id() -> String {
 }
 
 pub(crate) fn default_post_process_providers() -> Vec<PostProcessProvider> {
+    default_post_process_providers_for(system_facts())
+}
+
+/// The factory providers where `facts` hold.
+pub(crate) fn default_post_process_providers_for(facts: &SystemFacts) -> Vec<PostProcessProvider> {
     let mut providers = vec![
         PostProcessProvider {
             id: "openai".to_string(),
@@ -1032,8 +1117,7 @@ pub(crate) fn default_post_process_providers() -> Vec<PostProcessProvider> {
     // at startup. The availability check is deferred to when the user actually tries to use it
     // (in actions.rs). This prevents crashes on macOS 26.x beta where accessing
     // SystemLanguageModel.default during early app initialization causes SIGABRT.
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    {
+    if facts.apple_intelligence {
         providers.push(PostProcessProvider {
             id: APPLE_INTELLIGENCE_PROVIDER_ID.to_string(),
             label: "Apple Intelligence".to_string(),
@@ -1046,18 +1130,19 @@ pub(crate) fn default_post_process_providers() -> Vec<PostProcessProvider> {
     }
 
     // AWS Bedrock via Mantle (OpenAI-compatible endpoint)
-    // DanyWhere: its own model on this computer (`local_llm`), in stage 1 on
-    // Macs with Apple silicon only.
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    providers.push(PostProcessProvider {
-        id: crate::local_llm::PROVIDER_ID.to_string(),
-        label: "DanyWhere (local)".to_string(),
-        base_url: crate::local_llm::BASE_URL.to_string(),
-        allow_base_url_edit: false,
-        models_endpoint: Some("/models".to_string()),
-        supports_structured_output: true,
-        api_format: PostProcessApiFormat::OpenAi,
-    });
+    // DanyWhere: its own model on this computer (`local_llm`), where the app
+    // offers it ([`SystemFacts::local_model`]).
+    if facts.local_model.is_some() {
+        providers.push(PostProcessProvider {
+            id: LOCAL_MODEL_PROVIDER_ID.to_string(),
+            label: "DanyWhere (local)".to_string(),
+            base_url: LOCAL_MODEL_BASE_URL.to_string(),
+            allow_base_url_edit: false,
+            models_endpoint: Some("/models".to_string()),
+            supports_structured_output: true,
+            api_format: PostProcessApiFormat::OpenAi,
+        });
+    }
 
     providers.push(PostProcessProvider {
         id: "bedrock_mantle".to_string(),
@@ -1077,7 +1162,7 @@ pub(crate) fn default_post_process_providers() -> Vec<PostProcessProvider> {
     providers.push(PostProcessProvider {
         id: "chatgpt".to_string(),
         label: "ChatGPT (subscription)".to_string(),
-        base_url: crate::post_process_signin::chatgpt::API_BASE.to_string(),
+        base_url: CHATGPT_API_BASE.to_string(),
         allow_base_url_edit: false,
         models_endpoint: Some("/models".to_string()),
         supports_structured_output: true,
@@ -1134,18 +1219,27 @@ pub(crate) fn default_post_process_providers() -> Vec<PostProcessProvider> {
 }
 
 fn default_post_process_api_keys() -> SecretMap {
+    default_post_process_api_keys_for(system_facts())
+}
+
+fn default_post_process_api_keys_for(facts: &SystemFacts) -> SecretMap {
     let mut map = HashMap::new();
-    for provider in default_post_process_providers() {
+    for provider in default_post_process_providers_for(facts) {
         map.insert(provider.id, String::new());
     }
     SecretMap(map)
 }
 
 pub(crate) fn default_model_for_provider(provider_id: &str) -> String {
+    default_model_for_provider_with(system_facts(), provider_id)
+}
+
+fn default_model_for_provider_with(facts: &SystemFacts, provider_id: &str) -> String {
     match provider_id {
         APPLE_INTELLIGENCE_PROVIDER_ID => APPLE_INTELLIGENCE_DEFAULT_MODEL_ID.to_string(),
-        // DanyWhere: the model the setup downloads (`local_llm::catalog`).
-        crate::local_llm::PROVIDER_ID => crate::local_llm::catalog::suggested().id.to_string(),
+        // DanyWhere: the model the setup downloads (`local_llm::catalog`),
+        // where the local model is offered.
+        LOCAL_MODEL_PROVIDER_ID => facts.local_model.clone().unwrap_or_default(),
         // DanyWhere: through ChatGPT's plan it met every rule of the user's
         // long prompt, at 2.1 s in the median (sidecar note
         // `2026-11-26_1955_nachbearbeitung-versuche`, section 2).
@@ -1158,11 +1252,15 @@ pub(crate) fn default_model_for_provider(provider_id: &str) -> String {
 }
 
 fn default_post_process_models() -> HashMap<String, String> {
+    default_post_process_models_for(system_facts())
+}
+
+fn default_post_process_models_for(facts: &SystemFacts) -> HashMap<String, String> {
     let mut map = HashMap::new();
-    for provider in default_post_process_providers() {
+    for provider in default_post_process_providers_for(facts) {
         map.insert(
             provider.id.clone(),
-            default_model_for_provider(&provider.id),
+            default_model_for_provider_with(facts, &provider.id),
         );
     }
     map
@@ -1297,15 +1395,21 @@ pub(crate) fn ensure_post_process_defaults_everywhere(settings: &mut AppSettings
 pub const SETTINGS_STORE_PATH: &str = "settings_store.json";
 
 pub fn get_default_settings() -> AppSettings {
+    get_default_settings_for(system_facts())
+}
+
+/// The factory bindings on `platform`.
+fn default_bindings_on(platform: KeyPlatform) -> HashMap<String, ShortcutBinding> {
     // DanyWhere: the start and hold shortcuts are lists of their own
     // (`start_keys`, 2026-11-26), no bindings; ⌃ instead of ⌥ on macOS
     // there (user, 2026-11-13), and the others follow so all shortcuts stay
     // alike.
+    let modifier = match platform {
+        KeyPlatform::Macos => "ctrl",
+        KeyPlatform::Windows | KeyPlatform::Linux => "alt",
+    };
     let mut bindings = HashMap::new();
-    #[cfg(target_os = "macos")]
-    let default_paste_last_shortcut = "ctrl+shift+v";
-    #[cfg(not(target_os = "macos"))]
-    let default_paste_last_shortcut = "alt+shift+v";
+    let default_paste_last_shortcut = format!("{modifier}+shift+v");
 
     bindings.insert(
         "paste_last_transcript".to_string(),
@@ -1321,10 +1425,7 @@ pub fn get_default_settings() -> AppSettings {
     // dictation it ends it onto the clipboard (user, 2026-11-14: "⌃⇧V
     // fügt ein, ⌃⇧C kopiert", with Accessibility and without). C next to V,
     // with the same modifiers as paste last.
-    #[cfg(target_os = "macos")]
-    let default_copy_last_shortcut = "ctrl+shift+c";
-    #[cfg(not(target_os = "macos"))]
-    let default_copy_last_shortcut = "alt+shift+c";
+    let default_copy_last_shortcut = format!("{modifier}+shift+c");
 
     bindings.insert(
         "copy_last_transcript".to_string(),
@@ -1339,10 +1440,7 @@ pub fn get_default_settings() -> AppSettings {
     // DanyWhere: steps through the additional word lists. L for "list";
     // Control/Alt+Shift like the paste-last shortcut. Not W: on German Mac
     // keyboards Option+Shift+W types the opening quote „ (when it was ⌥).
-    #[cfg(target_os = "macos")]
-    let default_cycle_word_list_shortcut = "ctrl+shift+l";
-    #[cfg(not(target_os = "macos"))]
-    let default_cycle_word_list_shortcut = "alt+shift+l";
+    let default_cycle_word_list_shortcut = format!("{modifier}+shift+l");
 
     bindings.insert(
         "cycle_word_list".to_string(),
@@ -1357,10 +1455,7 @@ pub fn get_default_settings() -> AppSettings {
     // DanyWhere: turns choosing the profile by application on and off
     // (`app_profiles`). A for "application"; Control/Alt+Shift like the
     // word list shortcut. Registered only while applications are assigned.
-    #[cfg(target_os = "macos")]
-    let default_toggle_profile_auto_shortcut = "ctrl+shift+a";
-    #[cfg(not(target_os = "macos"))]
-    let default_toggle_profile_auto_shortcut = "alt+shift+a";
+    let default_toggle_profile_auto_shortcut = format!("{modifier}+shift+a");
 
     bindings.insert(
         crate::app_profiles::TOGGLE_BINDING.to_string(),
@@ -1382,14 +1477,22 @@ pub fn get_default_settings() -> AppSettings {
             current_binding: "escape".to_string(),
         },
     );
+    bindings
+}
 
+/// The defaults where `facts` hold: a new installation's settings. The
+/// settings' own defaults ([`get_default_settings`]) are these for the facts
+/// the app handed over.
+pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
+    let platform = facts.platform();
+    let bindings = default_bindings_on(platform);
     // DanyWhere: this system's factory ends (on macOS the six of variant b,
     // ↩ sending and ⌥↩ a paragraph, named in the new installation's
     // language; elsewhere the two unnamed ones with the factory start and
     // hold combinations).
-    let app_language = default_app_language();
+    let app_language = app_language_from(facts);
     let end_keys = crate::end_keys::factory_end_keys_on(
-        crate::append_text::KeyPlatform::current(),
+        platform,
         &crate::end_keys::FactoryEndNames::for_locale(&app_language),
     );
     AppSettings {
@@ -1406,7 +1509,7 @@ pub fn get_default_settings() -> AppSettings {
         autostart_enabled: default_autostart_enabled(),
         update_checks_enabled: default_update_checks_enabled(),
         show_whats_new_on_update: default_show_whats_new_on_update(),
-        whats_new_last_seen_version: default_whats_new_last_seen_version(),
+        whats_new_last_seen_version: whats_new_version_from(facts),
         selected_model: "".to_string(),
         onboarding_completed: false,
         accessibility_skipped: false,
@@ -1434,15 +1537,15 @@ pub fn get_default_settings() -> AppSettings {
         history_limit: default_history_limit(),
         recording_retention_period: default_recording_retention_period(),
         recording_storage_limit: RecordingStorageLimit::default(),
-        paste_method: PasteMethod::default(),
+        paste_method: PasteMethod::factory_on(platform),
         clipboard_handling: ClipboardHandling::default(),
         auto_submit: default_auto_submit(),
         auto_submit_key: AutoSubmitKey::default(),
         post_process_mode: PostProcessMode::default(),
         post_process_provider_id: default_post_process_provider_id(),
-        post_process_providers: default_post_process_providers(),
-        post_process_api_keys: default_post_process_api_keys(),
-        post_process_models: default_post_process_models(),
+        post_process_providers: default_post_process_providers_for(facts),
+        post_process_api_keys: default_post_process_api_keys_for(facts),
+        post_process_models: default_post_process_models_for(facts),
         post_process_efforts: HashMap::new(),
         post_process_prompts: default_post_process_prompts(),
         post_process_selected_prompt_id: None,
@@ -1458,18 +1561,18 @@ pub fn get_default_settings() -> AppSettings {
         experimental_enabled: false,
         lazy_stream_close: false,
         airpods_mode: false,
-        keyboard_implementation: KeyboardImplementation::default(),
+        keyboard_implementation: KeyboardImplementation::factory_on(platform),
         show_tray_icon: default_show_tray_icon(),
         paste_delay_ms: default_paste_delay_ms(),
         clipboard_notice_ms: default_clipboard_notice_ms(),
-        paste_delay_after_ms: default_paste_delay_after_ms(),
+        paste_delay_after_ms: paste_delay_after_ms_on(platform),
         reliable_paste: false,
         typing_tool: default_typing_tool(),
         external_script_path: None,
         filler_word_removal_enabled: default_filler_word_removal_enabled(),
         custom_filler_words: None,
         word_list_llm_check: false,
-        chinese_script: default_chinese_script(),
+        chinese_script: chinese_script_from(facts),
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),
         transcribe_gpu_device: default_transcribe_gpu_device(),
         extra_recording_buffer_ms: 0,
@@ -1478,16 +1581,16 @@ pub fn get_default_settings() -> AppSettings {
         long_form_chunking: default_long_form_chunking(),
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
-        overlay_style: default_overlay_style(),
+        overlay_style: overlay_style_on(platform),
         profiles: Vec::new(),
         active_profile_id: String::new(),
         default_values: None,
         profile_words: Vec::new(),
         profile_auto_by_app: default_profile_auto_by_app(),
         end_keys,
-        start_keys: crate::start_keys::default_start_keys(),
-        hold_keys: crate::start_keys::default_hold_keys(),
-        instruction_keys: crate::instruction_keys::default_instruction_keys(),
+        start_keys: crate::start_keys::factory_start_keys_on(platform),
+        hold_keys: crate::start_keys::factory_hold_keys_on(platform),
+        instruction_keys: crate::instruction_keys::factory_instruction_keys_on(platform),
         history_box_height_newest: None,
         history_box_height_other: None,
         post_process_setup: Default::default(),
@@ -1536,16 +1639,7 @@ impl AppSettings {
     }
 }
 
-/// Startup entry point. Same load-or-create/salvage/migrate behavior as
-/// `get_settings`; kept as a named alias for call-site clarity, plus a
-/// one-time debug dump of the loaded settings.
-pub fn load_or_create_app_settings(app: &AppHandle) -> AppSettings {
-    let settings = get_settings(app);
-    debug!("Loaded settings: {:?}", settings);
-    settings
-}
-
-/// Where the settings are kept: the app's store file ([`StoreFile`]) or, in
+/// Where the settings are kept: the app's store file (`settings_store::StoreFile`) or, in
 /// tests, memory (`testing::MemoryFile`). A port of the core (layer rework,
 /// step 1a): [`load`] and [`update`] are the only ways through it, so every
 /// read completes and migrates the settings and every change takes the lock.
@@ -1569,6 +1663,11 @@ pub fn load(file: &dyn SettingsFile) -> AppSettings {
 /// The settings in `stored`, completed and migrated, and whether that
 /// changed them (the pure part of [`load`]).
 fn loaded(stored: Option<serde_json::Value>) -> (AppSettings, bool) {
+    loaded_with(system_facts(), stored)
+}
+
+/// [`loaded`] where `facts` hold.
+fn loaded_with(facts: &SystemFacts, stored: Option<serde_json::Value>) -> (AppSettings, bool) {
     let (mut settings, mut changed) = match stored {
         Some(settings_value) => {
             let (mut settings, mut updated) =
@@ -1576,16 +1675,16 @@ fn loaded(stored: Option<serde_json::Value>) -> (AppSettings, bool) {
                     Ok(settings) => (settings, false),
                     Err(e) => {
                         warn!("Failed to parse stored settings ({e}); salvaging valid fields");
-                        (salvage_settings(&settings_value), true)
+                        (salvage_settings_with(facts, &settings_value), true)
                     }
                 };
 
-            if apply_settings_migrations(&mut settings, &settings_value) {
+            if apply_settings_migrations_with(facts, &mut settings, &settings_value) {
                 updated = true;
             }
 
             // Merge in any bindings added since this store was written.
-            for (key, value) in get_default_settings().bindings {
+            for (key, value) in default_bindings_on(facts.platform()) {
                 if let std::collections::hash_map::Entry::Vacant(entry) =
                     settings.bindings.entry(key)
                 {
@@ -1596,7 +1695,7 @@ fn loaded(stored: Option<serde_json::Value>) -> (AppSettings, bool) {
             }
             (settings, updated)
         }
-        None => (get_default_settings(), true),
+        None => (get_default_settings_for(facts), true),
     };
 
     if ensure_post_process_defaults_everywhere(&mut settings) {
@@ -1612,46 +1711,24 @@ fn loaded(stored: Option<serde_json::Value>) -> (AppSettings, bool) {
     (settings, changed)
 }
 
-/// The app's settings file, `settings_store.json` of the store plugin. The
-/// adapter part of this module: it goes to the app crate with the callers
-/// of [`get_settings`] and [`update_settings`] (layer rework, phase 2).
-pub struct StoreFile<'a>(pub &'a AppHandle);
-
-impl StoreFile<'_> {
-    fn store(&self) -> std::sync::Arc<tauri_plugin_store::Store<tauri::Wry>> {
-        self.0
-            .store(crate::portable::store_path(SETTINGS_STORE_PATH))
-            .expect("Failed to initialize store")
-    }
-}
-
-impl SettingsFile for StoreFile<'_> {
-    fn read(&self) -> Option<serde_json::Value> {
-        self.store().get("settings")
-    }
-
-    fn write(&self, value: serde_json::Value) {
-        self.store().set("settings", value);
-    }
-}
-
-/// The app's settings ([`load`] from its [`StoreFile`]).
-pub fn get_settings(app: &AppHandle) -> AppSettings {
-    load(&StoreFile(app))
-}
-
 /// Rebuilds settings from a store value that failed to deserialize as a whole.
 /// Every stored field that is individually valid is kept; only broken values
 /// (e.g. an enum variant written by a newer or older version) fall back to
 /// their default. This means one bad field can never reset the rest of the
 /// user's configuration (#1619).
+#[cfg(test)]
 fn salvage_settings(stored: &serde_json::Value) -> AppSettings {
+    salvage_settings_with(system_facts(), stored)
+}
+
+/// [`salvage_settings`] where `facts` hold.
+fn salvage_settings_with(facts: &SystemFacts, stored: &serde_json::Value) -> AppSettings {
     let Some(stored_map) = stored.as_object() else {
         warn!("Stored settings are not a JSON object; falling back to defaults");
-        return get_default_settings();
+        return get_default_settings_for(facts);
     };
 
-    let mut merged = serde_json::to_value(get_default_settings())
+    let mut merged = serde_json::to_value(get_default_settings_for(facts))
         .expect("default settings serialize to a JSON object");
 
     for (key, value) in stored_map {
@@ -1674,11 +1751,21 @@ fn salvage_settings(stored: &serde_json::Value) -> AppSettings {
 
     serde_json::from_value(merged).unwrap_or_else(|e| {
         warn!("Failed to reassemble salvaged settings ({e}); falling back to defaults");
-        get_default_settings()
+        get_default_settings_for(facts)
     })
 }
 
+#[cfg(test)]
 fn apply_settings_migrations(
+    settings: &mut AppSettings,
+    settings_value: &serde_json::Value,
+) -> bool {
+    apply_settings_migrations_with(system_facts(), settings, settings_value)
+}
+
+/// The migrations of a stored `settings_value`, where `facts` hold.
+fn apply_settings_migrations_with(
+    facts: &SystemFacts,
     settings: &mut AppSettings,
     settings_value: &serde_json::Value,
 ) -> bool {
@@ -1793,14 +1880,14 @@ fn apply_settings_migrations(
         // Someone not pasting through the clipboard has never used the delay,
         // so give them the new default for when they switch to Shift+Insert.
         // People already pasting through the clipboard keep their value.
-        #[cfg(target_os = "linux")]
-        if settings.paste_delay_after_ms == 60
+        if facts.platform() == KeyPlatform::Linux
+            && settings.paste_delay_after_ms == 60
             && !matches!(
                 settings.paste_method,
                 PasteMethod::CtrlV | PasteMethod::CtrlShiftV | PasteMethod::ShiftInsert
             )
         {
-            settings.paste_delay_after_ms = default_paste_delay_after_ms();
+            settings.paste_delay_after_ms = paste_delay_after_ms_on(KeyPlatform::Linux);
         }
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
@@ -1941,14 +2028,6 @@ pub fn update(
     )
 }
 
-/// [`update`] of the app's settings.
-pub fn update_settings(
-    app: &AppHandle,
-    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
-) -> Result<(AppSettings, AppSettings), String> {
-    update(&StoreFile(app), change)
-}
-
 thread_local! {
     /// The locks of [`locked_update`] this thread holds, by address.
     static HELD_LOCKS: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -2059,6 +2138,182 @@ mod tests {
     use super::testing::MemoryFile;
     use super::*;
 
+    fn facts_on(platform: KeyPlatform) -> SystemFacts {
+        SystemFacts {
+            platform: Some(platform),
+            ..SystemFacts::default()
+        }
+    }
+
+    /// Layer rework S1: the defaults that differ by system come from the
+    /// facts the app hands over, so every system's are checked here.
+    #[test]
+    fn the_platform_defaults_follow_the_facts_on_every_system() {
+        for (platform, paste, keyboard, overlay, delay_after, modifier) in [
+            (
+                KeyPlatform::Macos,
+                PasteMethod::CtrlV,
+                KeyboardImplementation::HandyKeys,
+                OverlayStyle::Live,
+                60,
+                "ctrl",
+            ),
+            (
+                KeyPlatform::Windows,
+                PasteMethod::CtrlV,
+                KeyboardImplementation::HandyKeys,
+                OverlayStyle::Live,
+                60,
+                "alt",
+            ),
+            (
+                KeyPlatform::Linux,
+                PasteMethod::ShiftInsert,
+                KeyboardImplementation::Tauri,
+                OverlayStyle::None,
+                500,
+                "alt",
+            ),
+        ] {
+            let at = format!("{platform:?}");
+            let settings = get_default_settings_for(&facts_on(platform));
+            assert_eq!(settings.paste_method, paste, "{at}");
+            assert_eq!(settings.keyboard_implementation, keyboard, "{at}");
+            assert_eq!(settings.overlay_style, overlay, "{at}");
+            assert_eq!(settings.paste_delay_after_ms, delay_after, "{at}");
+            for (binding, key) in [
+                ("paste_last_transcript", "v"),
+                ("copy_last_transcript", "c"),
+                ("cycle_word_list", "l"),
+                (crate::app_profiles::TOGGLE_BINDING, "a"),
+            ] {
+                let expected = format!("{modifier}+shift+{key}");
+                assert_eq!(
+                    settings.bindings[binding].default_binding, expected,
+                    "{at} {binding}"
+                );
+                assert_eq!(
+                    settings.bindings[binding].current_binding, expected,
+                    "{at} {binding}"
+                );
+            }
+            assert_eq!(
+                settings.start_keys,
+                crate::start_keys::factory_start_keys_on(platform),
+                "{at}"
+            );
+            assert_eq!(
+                settings.hold_keys,
+                crate::start_keys::factory_hold_keys_on(platform),
+                "{at}"
+            );
+            assert_eq!(
+                settings.instruction_keys,
+                crate::instruction_keys::factory_instruction_keys_on(platform),
+                "{at}"
+            );
+            assert_eq!(
+                settings.end_keys,
+                crate::end_keys::factory_end_keys_on(
+                    platform,
+                    &crate::end_keys::FactoryEndNames::for_locale("en")
+                ),
+                "{at}"
+            );
+        }
+    }
+
+    #[test]
+    fn apple_intelligence_and_the_local_model_are_offered_as_the_facts_say() {
+        let offered = SystemFacts {
+            apple_intelligence: true,
+            local_model: Some("gemma-4-12b".to_string()),
+            ..facts_on(KeyPlatform::Macos)
+        };
+        let settings = get_default_settings_for(&offered);
+        let ids: Vec<&str> = settings
+            .post_process_providers
+            .iter()
+            .map(|provider| provider.id.as_str())
+            .collect();
+        let at = |id: &str| {
+            ids.iter()
+                .position(|known| *known == id)
+                .unwrap_or_else(|| panic!("{id} in {ids:?}"))
+        };
+        assert!(at(APPLE_INTELLIGENCE_PROVIDER_ID) < at(LOCAL_MODEL_PROVIDER_ID));
+        assert!(at(LOCAL_MODEL_PROVIDER_ID) < at("bedrock_mantle"));
+        let local = settings
+            .post_process_provider(LOCAL_MODEL_PROVIDER_ID)
+            .expect("the local model's provider");
+        assert_eq!(local.label, "DanyWhere (local)");
+        assert_eq!(local.base_url, LOCAL_MODEL_BASE_URL);
+        assert!(!local.allow_base_url_edit);
+        assert!(local.supports_structured_output);
+        assert_eq!(local.api_format, PostProcessApiFormat::OpenAi);
+        assert_eq!(
+            settings.post_process_models[LOCAL_MODEL_PROVIDER_ID],
+            "gemma-4-12b"
+        );
+        assert_eq!(
+            settings.post_process_models[APPLE_INTELLIGENCE_PROVIDER_ID],
+            APPLE_INTELLIGENCE_DEFAULT_MODEL_ID
+        );
+        assert!(settings
+            .post_process_api_keys
+            .0
+            .contains_key(LOCAL_MODEL_PROVIDER_ID));
+        assert_eq!(
+            default_model_for_provider_with(&offered, LOCAL_MODEL_PROVIDER_ID),
+            "gemma-4-12b"
+        );
+
+        let without = SystemFacts {
+            local_model: None,
+            ..facts_on(KeyPlatform::Macos)
+        };
+        let settings = get_default_settings_for(&without);
+        for id in [APPLE_INTELLIGENCE_PROVIDER_ID, LOCAL_MODEL_PROVIDER_ID] {
+            assert!(settings.post_process_provider(id).is_none(), "{id}");
+            assert!(!settings.post_process_models.contains_key(id), "{id}");
+        }
+        assert_eq!(
+            default_model_for_provider_with(&without, LOCAL_MODEL_PROVIDER_ID),
+            ""
+        );
+        assert_eq!(
+            settings.post_process_provider("chatgpt").unwrap().base_url,
+            CHATGPT_API_BASE
+        );
+    }
+
+    #[test]
+    fn the_linux_paste_delay_migration_follows_the_platform_facts() {
+        let mut stored = default_settings_json();
+        stored["settings_schema_version"] = serde_json::json!(2);
+        stored["paste_method"] = serde_json::json!("direct");
+        stored["paste_delay_after_ms"] = serde_json::json!(60);
+        let (linux, _) = loaded_with(&facts_on(KeyPlatform::Linux), Some(stored.clone()));
+        assert_eq!(linux.paste_delay_after_ms, 500);
+        let (mac, _) = loaded_with(&facts_on(KeyPlatform::Macos), Some(stored));
+        assert_eq!(mac.paste_delay_after_ms, 60);
+    }
+
+    #[test]
+    fn a_new_installation_takes_language_and_version_from_the_facts() {
+        let facts = SystemFacts {
+            locale: Some("de_AT".to_string()),
+            app_version: Some("9.8.7".to_string()),
+            ..SystemFacts::default()
+        };
+        let settings = get_default_settings_for(&facts);
+        assert_eq!(settings.app_language, "de-AT");
+        assert_eq!(settings.whats_new_last_seen_version, "9.8.7");
+        let unset = get_default_settings_for(&SystemFacts::default());
+        assert_eq!(unset.app_language, "en");
+        assert_eq!(unset.whats_new_last_seen_version, env!("CARGO_PKG_VERSION"));
+    }
+
     /// DanyWhere: the start shortcuts are a list of their own since
     /// 2026-11-26 (`start_keys`), no bindings.
     #[test]
@@ -2074,22 +2329,23 @@ mod tests {
     fn copy_last_transcript_has_a_shortcut_next_to_paste_last() {
         // User, 2026-11-14: ⌃⇧V pastes and ⌃⇧C copies, with Accessibility
         // or without; Alt+Shift elsewhere, like paste last.
-        let defaults = get_default_settings();
-        let copy = defaults.bindings.get("copy_last_transcript");
-        let expected = if cfg!(target_os = "macos") {
-            "ctrl+shift+c"
-        } else {
-            "alt+shift+c"
-        };
-        assert_eq!(copy.map(|b| b.default_binding.as_str()), Some(expected));
-        assert_eq!(copy.map(|b| b.current_binding.as_str()), Some(expected));
-        assert_eq!(copy.map(|b| b.name.as_str()), Some("Copy Last Transcript"));
-        let others = defaults
-            .bindings
-            .values()
-            .filter(|b| b.id != "copy_last_transcript" && b.default_binding == expected)
-            .count();
-        assert_eq!(others, 0, "{expected} is taken");
+        for (platform, expected) in [
+            (KeyPlatform::Macos, "ctrl+shift+c"),
+            (KeyPlatform::Windows, "alt+shift+c"),
+            (KeyPlatform::Linux, "alt+shift+c"),
+        ] {
+            let defaults = get_default_settings_for(&facts_on(platform));
+            let copy = defaults.bindings.get("copy_last_transcript");
+            assert_eq!(copy.map(|b| b.default_binding.as_str()), Some(expected));
+            assert_eq!(copy.map(|b| b.current_binding.as_str()), Some(expected));
+            assert_eq!(copy.map(|b| b.name.as_str()), Some("Copy Last Transcript"));
+            let others = defaults
+                .bindings
+                .values()
+                .filter(|b| b.id != "copy_last_transcript" && b.default_binding == expected)
+                .count();
+            assert_eq!(others, 0, "{expected} is taken");
+        }
     }
 
     #[test]
@@ -2333,7 +2589,6 @@ mod tests {
     /// "Automatic" with the two start shortcuts and their hold ends, the
     /// switch "Post Processing" on in the defaults and off in a profile
     /// "work" of its own.
-    #[cfg(target_os = "macos")]
     fn store_of_0_5_0() -> serde_json::Value {
         let binding = |id: &str, keys: &str| {
             serde_json::json!({ "id": id, "name": "", "description": "",
@@ -2397,9 +2652,13 @@ mod tests {
         stored
     }
 
-    #[cfg(target_os = "macos")]
     #[test]
     fn a_store_of_0_5_0_takes_variant_b_in_every_layer() {
+        // The end shortcuts' migration (`end_keys::migrate`) follows this
+        // build's platform; the store is one of macOS.
+        if KeyPlatform::current() != KeyPlatform::Macos {
+            return;
+        }
         let stored = store_of_0_5_0();
         let mut settings: AppSettings = serde_json::from_value(stored.clone()).unwrap();
         assert!(apply_settings_migrations(&mut settings, &stored));
@@ -2502,10 +2761,9 @@ mod tests {
         assert_eq!(salvaged.custom_words, vec!["handy".to_string()]);
     }
 
-    #[cfg(target_os = "linux")]
     #[test]
     fn default_shortcuts_do_not_conflict_with_ibus_input_method_switch() {
-        let defaults = get_default_settings();
+        let defaults = get_default_settings_for(&facts_on(KeyPlatform::Linux));
         assert_eq!(defaults.start_keys[0].shortcut, "ctrl+alt+space");
         assert_eq!(defaults.hold_keys[1].shortcut, "ctrl+alt+shift+space");
     }
@@ -2585,11 +2843,12 @@ mod tests {
         );
     }
 
-    #[cfg(not(target_os = "linux"))]
     #[test]
     fn default_overlay_style_is_live_when_overlay_defaults_on() {
-        let settings = get_default_settings();
-        assert_eq!(settings.overlay_style, OverlayStyle::Live);
+        for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+            let settings = get_default_settings_for(&facts_on(platform));
+            assert_eq!(settings.overlay_style, OverlayStyle::Live, "{platform:?}");
+        }
     }
 
     #[test]
@@ -3229,27 +3488,6 @@ mod tests {
         assert_eq!(values["post_process_api_keys"]["openai"], "sk-other");
         assert_eq!(values["post_process_api_keys"]["anthropic"], "");
         assert!(!ensure_post_process_defaults_everywhere(&mut settings));
-    }
-
-    #[test]
-    fn the_local_model_is_a_provider_on_macs_with_apple_silicon() {
-        let local = default_post_process_providers()
-            .into_iter()
-            .find(|provider| provider.id == crate::local_llm::PROVIDER_ID);
-        if !crate::local_llm::on_apple_silicon() {
-            assert!(local.is_none());
-            return;
-        }
-        let local = local.expect("the local model's provider");
-        assert_eq!(local.base_url, crate::local_llm::BASE_URL);
-        assert!(!local.allow_base_url_edit);
-        assert!(local.supports_structured_output);
-        assert_eq!(local.api_format, PostProcessApiFormat::OpenAi);
-        assert_eq!(
-            default_model_for_provider(crate::local_llm::PROVIDER_ID),
-            "gemma-4-12b"
-        );
-        assert!(crate::model_warmup::is_local_base_url(&local.base_url));
     }
 
     #[test]

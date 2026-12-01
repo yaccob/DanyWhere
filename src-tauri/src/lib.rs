@@ -86,6 +86,7 @@ mod selected_text;
 mod send_context;
 mod setting_classes;
 mod settings;
+mod settings_store;
 mod shortcut;
 mod signal_handle;
 mod sound_file;
@@ -822,12 +823,10 @@ pub fn run(cli_args: CliArgs) {
     // mid-build, which deadlocked a start with `--debug`.
     tauri::async_runtime::set(runtime::handle());
 
-    // The system's locale and languages, for the settings' defaults and
-    // migrations, before anything reads the settings.
-    settings::set_system_facts(settings::SystemFacts {
-        locale: tauri_plugin_os::locale(),
-        languages: system_languages::system_languages().to_vec(),
-    });
+    // The system's locale and languages, the platform, the on-device
+    // post-processing offered here and the app's version, for the settings'
+    // defaults and migrations, before anything reads the settings.
+    settings::set_system_facts(settings_store::system_facts_here());
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
