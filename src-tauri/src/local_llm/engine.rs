@@ -38,15 +38,18 @@ pub fn offered_here() -> bool {
 }
 
 /// Where the Sharplight helper may be on `os`, in the order DanyWhere looks:
-/// [`SHARPLIGHT_HOST_ENV`] (`env`), inside the app (macOS:
-/// `Contents/Helpers/danywhere-llm-host/`, found from the app's executable
-/// `exe`; Windows and Linux: the folder `danywhere-llm-host` among the app's
-/// resources, `bundled`, as `AppPaths::resource` resolves it), and a
-/// download in `<app_data>/engines/danywhere-llm-host/<version>/`.
+/// [`SHARPLIGHT_HOST_ENV`] (`env`), inside the app (the folder
+/// `danywhere-llm-host` among the app's resources, `bundled`, as
+/// `AppPaths::resource` resolves it: macOS `Contents/Resources/`, Windows the
+/// program's folder, Linux `/usr/lib/DanyWhere/`), and a download in
+/// `<app_data>/engines/danywhere-llm-host/<version>/`.
+///
+/// On macOS not in `Contents/Helpers/`: codesign takes every file there for
+/// nested code, and the JIT build's .NET assemblies are no Mach-O files, so
+/// the app could not be signed with them there.
 pub fn sharplight_locations(
     os: &str,
     env: Option<PathBuf>,
-    exe: Option<&Path>,
     bundled: Option<&Path>,
     app_data: &Path,
 ) -> Vec<PathBuf> {
@@ -59,12 +62,7 @@ pub fn sharplight_locations(
         .filter(|path| !path.as_os_str().is_empty())
         .into_iter()
         .collect();
-    if os == "macos" {
-        // `Contents/MacOS/<exe>` → `Contents/Helpers/danywhere-llm-host/`.
-        if let Some(contents) = exe.and_then(|exe| exe.parent()?.parent()) {
-            places.push(contents.join("Helpers").join(SHARPLIGHT_HOST).join(&file));
-        }
-    } else if let Some(bundled) = bundled {
+    if let Some(bundled) = bundled {
         places.push(bundled.join(&file));
     }
     places.push(
@@ -100,9 +98,6 @@ mod tests {
             "macos",
             Some(PathBuf::from("/tmp/host/danywhere-llm-host")),
             Some(Path::new(
-                "/Applications/DanyWhere.app/Contents/MacOS/danywhere",
-            )),
-            Some(Path::new(
                 "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host",
             )),
             data,
@@ -112,7 +107,7 @@ mod tests {
             vec![
                 PathBuf::from("/tmp/host/danywhere-llm-host"),
                 PathBuf::from(
-                    "/Applications/DanyWhere.app/Contents/Helpers/danywhere-llm-host/danywhere-llm-host"
+                    "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host"
                 ),
                 data.join("engines/danywhere-llm-host")
                     .join(SHARPLIGHT_HOST_VERSION)
@@ -123,7 +118,6 @@ mod tests {
         let windows = sharplight_locations(
             "windows",
             None,
-            Some(Path::new("C:/Program Files/DanyWhere/danywhere.exe")),
             Some(Path::new("C:/Program Files/DanyWhere/danywhere-llm-host")),
             data,
         );
@@ -142,7 +136,6 @@ mod tests {
         let linux = sharplight_locations(
             "linux",
             Some(PathBuf::new()),
-            Some(Path::new("/usr/bin/danywhere")),
             Some(Path::new("/usr/lib/DanyWhere/danywhere-llm-host")),
             data,
         );

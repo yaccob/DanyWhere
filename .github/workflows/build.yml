@@ -292,10 +292,12 @@ jobs:
           DANYWHERE_LLM_HOST_PUBLISH: ${{ steps.llm-host.outputs.publish }}
         run: bash src-llm-host/build.sh --rid "$RID" --out src-tauri/llm-host
 
-      # macOS: into Contents/Helpers/danywhere-llm-host/ through --config, as
-      # the local release script does. Every Mach-O file is signed before Tauri
-      # signs and notarizes the app around it: with the Developer ID, the
-      # hardened runtime and a timestamp when this build signs, else ad hoc.
+      # macOS: into Contents/Resources/danywhere-llm-host/ through --config, as
+      # the local release script does (not Contents/Helpers/: codesign takes
+      # the JIT build's .NET assemblies there for unsigned nested code). Every
+      # Mach-O file is signed before Tauri signs and notarizes the app around
+      # it: with the Developer ID, the hardened runtime and a timestamp when
+      # this build signs, else ad hoc.
       - name: Build and sign danywhere-llm-host (macOS)
         if: steps.llm-host.outputs.rid != '' && runner.os == 'macOS'
         shell: bash
@@ -313,7 +315,7 @@ jobs:
             bash src-llm-host/build.sh --rid "$RID" --out "$out" --sign - --identifier "$app_id.llm-host"
           fi
           config="$RUNNER_TEMP/llm-host.macos.conf.json"
-          printf '{"bundle":{"macOS":{"files":{"Helpers/danywhere-llm-host":"%s"}}}}\n' "$out" > "$config"
+          printf '{"bundle":{"macOS":{"files":{"Resources/danywhere-llm-host":"%s"}}}}\n' "$out" > "$config"
           echo "LLM_HOST_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
 
       - name: import Apple Developer Certificate

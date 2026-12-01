@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Publishes danywhere-llm-host for one platform into a folder the app bundles as
-# a whole: on macOS as Contents/Helpers/danywhere-llm-host/, on Windows and Linux
-# as <resources>/danywhere-llm-host/ (src-tauri/tauri.windows.conf.json and
-# tauri.linux.conf.json map src-tauri/llm-host/ there). Both are the places
-# local_llm::engine::sharplight_locations looks. The CI
-# (.github/workflows/build.yml) and the local release and test builds call it.
+# a whole, as <resources>/danywhere-llm-host/, where
+# local_llm::engine::sharplight_locations looks: on macOS
+# Contents/Resources/danywhere-llm-host/ (through bundle.macOS.files; not
+# Contents/Helpers/, where codesign takes the JIT build's .NET assemblies for
+# unsigned nested code), on Windows and Linux through
+# src-tauri/tauri.windows.conf.json and tauri.linux.conf.json, which map
+# src-tauri/llm-host/ there. The CI (.github/workflows/build.yml) and the local
+# release and test builds call it.
 #
 #   src-llm-host/build.sh --rid <rid> --out <dir> [--publish jit|aot]
 #                         [--sign <identity> [--hardened] [--identifier <id>]]
