@@ -1,9 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     danywhere-llm-host: runs one local GGUF chat model with Sharplight and serves DanyWhere's post-processing requests over the
-    OpenAI API (see Program.cs). Published per platform (runtime identifier) by the release build: self-contained, so no .NET
-    has to be installed, and ReadyToRun, so it starts without compiling much at run time.
+    OpenAI API (see Program.cs). Published per platform (runtime identifier) by build.sh next to this file, which the CI and the
+    local release and test builds call; no .NET has to be installed on the user's computer either way.
   -->
+
+  <!--
+    How it is published: the one switch build.sh, the sidecar's scripts and the CI share. "jit": self-contained with the .NET
+    runtime and ReadyToRun code (the JIT compiles the rest at run time, so on macOS the hardened runtime needs the entitlement
+    allow-jit). "aot": Native AOT, one native executable without JIT and without .NET runtime files. Override per build with
+    -p:DanyWhereHostPublish=aot (build.sh: publish or DANYWHERE_LLM_HOST_PUBLISH).
+  -->
+  <PropertyGroup>
+    <DanyWhereHostPublish Condition="'$(DanyWhereHostPublish)' == ''">jit</DanyWhereHostPublish>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DanyWhereHostPublish)' == 'jit' and '$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DanyWhereHostPublish)' == 'aot'">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <Target Name="DanyWhereCheckHostPublish" BeforeTargets="Build"
+          Condition="'$(DanyWhereHostPublish)' != 'jit' and '$(DanyWhereHostPublish)' != 'aot'">
+    <Error Text="DanyWhereHostPublish is '$(DanyWhereHostPublish)'; it must be jit or aot." />
+  </Target>
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>

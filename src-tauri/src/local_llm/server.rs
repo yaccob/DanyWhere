@@ -705,7 +705,7 @@ mod tests {
     use std::sync::atomic::Ordering;
 
     const HOST: &str =
-        "/Applications/DanyWhere.app/Contents/Helpers/danywhere-llm-host/danywhere-llm-host";
+        "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host";
 
     fn spec() -> LaunchSpec {
         LaunchSpec {
@@ -909,7 +909,7 @@ mod tests {
     #[test]
     fn a_stale_helper_is_recognised() {
         for name in [
-            "/Applications/DanyWhere.app/Contents/Helpers/danywhere-llm-host/danywhere-llm-host",
+            "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host",
             "danywhere-llm-host",
             "C:\\Program Files\\DanyWhere\\danywhere-llm-host\\danywhere-llm-host.exe",
             // Linux cuts a process's name to 15 bytes.

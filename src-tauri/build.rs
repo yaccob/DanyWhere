@@ -38,7 +38,29 @@ fn main() {
     // Must run after transcribe staging because that helper recreates transcribe-libs/.
     stage_vc_runtime_dlls();
 
+    ensure_llm_host_staging();
+
     tauri_build::build()
+}
+
+/// Make sure `llm-host/` exists on Windows and Linux, where
+/// `tauri.windows.conf.json` and `tauri.linux.conf.json` bundle it as
+/// `<resources>/danywhere-llm-host/` (`local_llm::engine::sharplight_locations`).
+/// The CI publishes the Sharplight helper into it (`src-llm-host/build.sh`)
+/// before building; without that it stays empty, which Tauri skips, so a plain
+/// `cargo build` or `cargo test` still works and the app reports that it has
+/// no helper. macOS bundles the helper through `bundle.macOS.files` instead.
+fn ensure_llm_host_staging() {
+    if !matches!(
+        std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
+        Ok("windows" | "linux")
+    ) {
+        return;
+    }
+    let dir =
+        std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("llm-host");
+    std::fs::create_dir_all(&dir).expect("create the llm-host staging dir");
+    println!("cargo:rerun-if-changed={}", dir.display());
 }
 
 /// Link clang's compiler runtime, which provides `__isPlatformVersionAtLeast`.

@@ -12,7 +12,17 @@ name: "Release (DanyWhere, Windows and Linux)"
 #
 # Windows builds are not Authenticode-signed (DanyWhere has no Windows signing
 # identity); the updater artifacts are signed with DanyWhere's updater key.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      llm-host-publish:
+        description: "danywhere-llm-host: jit or aot; default = DanyWhereHostPublish in src-llm-host/DanyWhere.LlmHost.csproj"
+        type: choice
+        options:
+          - default
+          - jit
+          - aot
+        default: default
 
 jobs:
   create-release:
@@ -137,6 +147,7 @@ jobs:
       asset-prefix: "danywhere"
       upload-artifacts: false
       release-id: ${{ needs.create-release.outputs.release-id }}
+      llm-host-publish: ${{ inputs.llm-host-publish != 'default' && inputs.llm-host-publish || '' }}
       # Releases always build from scratch — never restore the Rust cache, so a
       # stale cached native lib can never be linked into a shipped artifact.
       no-cache: true

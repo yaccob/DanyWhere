@@ -289,7 +289,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // Sharplight's storage (`local_llm`); ends a server a crashed DanyWhere
     // left running.
     {
-        let exe = std::env::current_exe().ok();
         let app_data = paths.data_dir().unwrap_or_else(|_| std::env::temp_dir());
         let bundled = paths.resource(local_llm::engine::SHARPLIGHT_HOST).ok();
         local_llm::init(
@@ -298,7 +297,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     std::env::consts::OS,
                     crate::utils::env_var_os(local_llm::engine::SHARPLIGHT_HOST_ENV)
                         .map(std::path::PathBuf::from),
-                    exe.as_deref(),
                     bundled.as_deref(),
                     &app_data,
                 ),
