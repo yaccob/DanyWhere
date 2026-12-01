@@ -670,7 +670,7 @@ impl TranscriptionJobManager {
 
     fn run_job(&self, entry_id: i64, work: Work, cancelled: &AtomicBool) -> Result<JobEnd> {
         let hm = Arc::clone(&self.app.state::<Arc<HistoryManager>>());
-        let entry = tauri::async_runtime::block_on(hm.get_entry_by_id(entry_id))?
+        let entry = crate::runtime::block_on(hm.get_entry_by_id(entry_id))?
             .ok_or_else(|| anyhow!("History entry {} not found", entry_id))?;
         let prompts = work.prompt_ids.as_deref();
         // DanyWhere: an instruction typed in History runs instead of the
@@ -762,7 +762,7 @@ impl TranscriptionJobManager {
             &text,
             instruction.as_deref(),
         );
-        let processed = tauri::async_runtime::block_on(process_transcription_output_with(
+        let processed = crate::runtime::block_on(process_transcription_output_with(
             &self.app,
             &text,
             post_process,
@@ -848,7 +848,7 @@ impl TranscriptionJobManager {
         // DanyWhere: the entries made before it in the same window go along
         // as context when it was dictated with context, and its selection.
         let context_query = post_process_again_query(entry, transcript, replacements, instruction);
-        let processed = tauri::async_runtime::block_on(process_transcription_output_with(
+        let processed = crate::runtime::block_on(process_transcription_output_with(
             &self.app,
             transcript,
             true,
@@ -1163,7 +1163,7 @@ mod tests {
     }
 
     fn entry_in(hm: &HistoryManager, id: i64) -> HistoryEntry {
-        tauri::async_runtime::block_on(hm.get_entry_by_id(id))
+        crate::runtime::block_on(hm.get_entry_by_id(id))
             .expect("read")
             .expect("the entry")
     }

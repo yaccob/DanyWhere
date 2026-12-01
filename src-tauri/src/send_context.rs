@@ -23,31 +23,9 @@ pub const RETIRED_BINDING: &str = "transcribe_with_context";
 pub const RETIRED_TOGGLE_BINDING: &str = "toggle_send_context";
 
 /// The message of the macOS service that ended a dictation with context up
-/// to 0.1.6.
+/// to 0.1.6 (its services entry: `insert_service::retired_service_status_key`).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub const RETIRED_SERVICE_MESSAGE: &str = "endDictationWithContextAndInsert";
-
-/// The menu title "Insert Last Dictation" ends with in every build.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-const INSERT_TITLE_SUFFIX: &str = "Insert Last Dictation";
-
-/// The menu title the retired context service had after the build's prefix.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-const RETIRED_SERVICE_TITLE: &str = "End Dictation with Context and Insert";
-
-/// The `NSServicesStatus` key of the retired context service, from the
-/// menu title of "Insert Last Dictation" (`insert_title`), which carries the
-/// same prefix in every build ("DanyWhere: ", "DanyWhere Dev: "). Only macOS
-/// has services.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn retired_service_status_key(bundle_id: &str, insert_title: &str) -> Option<String> {
-    let prefix = insert_title.strip_suffix(INSERT_TITLE_SUFFIX)?;
-    Some(crate::insert_service::status_key(
-        bundle_id,
-        &format!("{prefix}{RETIRED_SERVICE_TITLE}"),
-        RETIRED_SERVICE_MESSAGE,
-    ))
-}
 
 /// A recording starts: its pill shows the speech bubble while the end it
 /// would take now (its start shortcut's default end) sends context
@@ -77,33 +55,8 @@ mod tests {
     fn neither_retired_shortcut_is_a_default_any_more() {
         let defaults = get_default_settings().bindings;
         for id in [RETIRED_BINDING, RETIRED_TOGGLE_BINDING] {
+            // No action takes them either (`actions`' tests).
             assert!(!defaults.contains_key(id), "{id}");
-            assert!(!crate::actions::ACTION_MAP.contains_key(id), "{id}");
         }
-    }
-
-    #[test]
-    fn the_retired_services_entry_is_found_by_the_insert_services_title() {
-        assert_eq!(
-            retired_service_status_key(
-                "com.pais.handy.dev",
-                "DanyWhere Dev: Insert Last Dictation"
-            )
-            .as_deref(),
-            Some(
-                "com.pais.handy.dev - DanyWhere Dev: End Dictation with Context and Insert - endDictationWithContextAndInsert"
-            )
-        );
-        assert_eq!(
-            retired_service_status_key("com.yaccob.danywhere", "DanyWhere: Insert Last Dictation")
-                .as_deref(),
-            Some(
-                "com.yaccob.danywhere - DanyWhere: End Dictation with Context and Insert - endDictationWithContextAndInsert"
-            )
-        );
-        assert_eq!(
-            retired_service_status_key("com.yaccob.danywhere", "Something Else"),
-            None
-        );
     }
 }

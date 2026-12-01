@@ -113,6 +113,40 @@ pub(crate) fn unregister_all(
     }
 }
 
+/// DanyWhere: whether DanyWhere registers the shortcut `id` as its own.
+/// Not the profile toggle while no application is assigned, and not
+/// "Paste Last Transcript" while it is the shortcut of the "Insert Last
+/// Dictation" service (`insert_service::paste_last_is_service_shortcut`).
+/// `service_available` is `delivery::INSERT_SERVICE_AVAILABLE`, passed in
+/// so tests cover every platform. The cancel shortcut is registered only
+/// while recording, by its callers' own rule; the start and hold shortcuts
+/// by theirs (`start_keys::bindings_to_register`).
+pub(crate) fn registers_binding(id: &str, settings: &AppSettings, service_available: bool) -> bool {
+    if id == crate::app_profiles::TOGGLE_BINDING && !crate::app_profiles::has_assignments(settings)
+    {
+        return false;
+    }
+    if id == crate::insert_service::PASTE_LAST_BINDING {
+        let binding = settings
+            .bindings
+            .get(id)
+            .map(|b| b.current_binding.clone())
+            .or_else(|| {
+                settings::get_default_settings()
+                    .bindings
+                    .get(id)
+                    .map(|b| b.current_binding.clone())
+            })
+            .unwrap_or_default();
+        return !crate::insert_service::paste_last_is_service_shortcut(
+            crate::accessibility::state(settings).runs_without_accessibility(),
+            &binding,
+            service_available,
+        );
+    }
+    true
+}
+
 /// The shortcuts a backend registers when it starts or is switched to, by
 /// id: every default binding but the cancel shortcut (registered only while
 /// recording, `register_cancel_shortcut`) and those `registers_binding`
@@ -131,9 +165,7 @@ pub(crate) fn start_bindings(
     defaults.sort_by(|(a, _), (b, _)| a.cmp(b));
     let mut bindings: Vec<ShortcutBinding> = defaults
         .into_iter()
-        .filter(|(id, _)| {
-            id != "cancel" && settings::registers_binding(id, settings, service_available)
-        })
+        .filter(|(id, _)| id != "cancel" && registers_binding(id, settings, service_available))
         .map(|(id, default)| settings.bindings.get(&id).cloned().unwrap_or(default))
         .collect();
     bindings.extend(crate::start_keys::bindings_to_register(
@@ -320,7 +352,10 @@ pub(crate) mod fake {
 mod tests {
     use super::fake::{binding, CallLog, RecordingBackend};
     use super::*;
-    use crate::settings::get_default_settings;
+    use crate::accessibility::testing::{
+        settings_without_accessibility, with_choice, with_system_trusted, STATES,
+    };
+    use crate::settings::{get_default_settings, PostProcessMode};
 
     fn ids(bindings: &[ShortcutBinding]) -> Vec<&str> {
         bindings.iter().map(|b| b.id.as_str()).collect()
@@ -439,8 +474,7 @@ mod tests {
         assert!(!crate::app_profiles::post_processing_reachable(&settings));
         let start = start_bindings(&settings, true);
         for id in settings.bindings.keys() {
-            let expected =
-                id != "cancel" && crate::settings::registers_binding(id, &settings, true);
+            let expected = id != "cancel" && registers_binding(id, &settings, true);
             assert_eq!(
                 start.iter().any(|b| &b.id == id),
                 expected,
@@ -497,5 +531,104 @@ mod tests {
             "ctrl+shift+k"
         );
         assert!(log.lines().is_empty(), "validating registers nothing");
+    }
+
+    /// The start and hold shortcuts registered with `settings`.
+    fn registered_keys(settings: &AppSettings) -> Vec<String> {
+        start_bindings(settings, true)
+            .into_iter()
+            .map(|binding| binding.id)
+            .filter(|id| crate::start_keys::is_dictation_binding(id))
+            .collect()
+    }
+
+    fn with_paste_last(mut settings: AppSettings, keys: &str) -> AppSettings {
+        settings
+            .bindings
+            .get_mut("paste_last_transcript")
+            .unwrap()
+            .current_binding = keys.to_string();
+        settings
+    }
+
+    #[test]
+    fn without_accessibility_danywhere_leaves_paste_last_to_the_service() {
+        let settings = with_paste_last(settings_without_accessibility(), "ctrl+shift+v");
+        assert!(!registers_binding("paste_last_transcript", &settings, true));
+        // The others stay DanyWhere's, the copy shortcut included.
+        assert!(registers_binding("copy_last_transcript", &settings, true));
+        assert!(registers_binding("cycle_word_list", &settings, true));
+    }
+
+    #[test]
+    fn paste_last_stays_registered_where_the_service_cant_take_it() {
+        let settings = with_paste_last(get_default_settings(), "ctrl+shift+v");
+        assert!(registers_binding("paste_last_transcript", &settings, true));
+        let settings = with_paste_last(settings_without_accessibility(), "ctrl+shift+v");
+        assert!(registers_binding("paste_last_transcript", &settings, false));
+        let settings = with_paste_last(settings_without_accessibility(), "option+shift+v");
+        assert!(registers_binding("paste_last_transcript", &settings, true));
+    }
+
+    #[test]
+    fn paste_last_goes_to_the_service_when_the_user_chose_to_go_without() {
+        for (skipped, trusted) in STATES {
+            let settings =
+                with_paste_last(with_choice(get_default_settings(), skipped), "ctrl+shift+v");
+            assert_eq!(
+                with_system_trusted(trusted, || registers_binding(
+                    "paste_last_transcript",
+                    &settings,
+                    true
+                )),
+                !skipped,
+                "skipped {skipped}, trusted {trusted}"
+            );
+        }
+    }
+
+    /// DanyWhere: the defaults (in use, never post-processing) and "mail"
+    /// (post-processing with an instruction key) assigned to Mail.
+    fn with_mail_profile() -> AppSettings {
+        let mut settings = get_default_settings();
+        settings.post_process_mode = PostProcessMode::Never;
+        crate::profiles::ensure_profiles(&mut settings);
+        let mut mail = crate::profiles::profile_for_test(&settings, "mail", "Mail", |values| {
+            values.post_process_mode = PostProcessMode::WithInstructionKey;
+        });
+        mail.apps = vec!["com.apple.mail".to_string()];
+        settings.profiles.push(mail);
+        settings
+    }
+
+    #[test]
+    fn the_profile_toggle_is_registered_only_while_apps_are_assigned() {
+        let toggle = crate::app_profiles::TOGGLE_BINDING;
+        let mut settings = with_mail_profile();
+        assert!(registers_binding(toggle, &settings, true));
+        crate::app_profiles::set_apps(&mut settings, "mail", Vec::new()).unwrap();
+        assert!(!registers_binding(toggle, &settings, true));
+    }
+
+    /// Variant b (user, 2026-11-26): no hold shortcut post-processes of its
+    /// own, so both are taken whatever the mode.
+    #[test]
+    fn the_start_and_hold_shortcuts_are_registered_whatever_the_mode() {
+        let mut settings = get_default_settings();
+        for mode in [
+            PostProcessMode::Never,
+            PostProcessMode::WithInstructionKey,
+            PostProcessMode::Always,
+        ] {
+            settings.post_process_mode = mode;
+            assert_eq!(
+                registered_keys(&settings),
+                ["start_key:start", "hold_key:hold_no_space"],
+                "{mode:?}"
+            );
+        }
+        let mut with_mail = with_mail_profile();
+        crate::app_profiles::toggle_auto(&mut with_mail);
+        assert!(registered_keys(&with_mail).contains(&"hold_key:hold_no_space".to_string()));
     }
 }

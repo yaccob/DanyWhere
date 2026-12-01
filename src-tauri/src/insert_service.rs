@@ -365,6 +365,29 @@ pub fn status_key(bundle_id: &str, menu_title: &str, message: &str) -> String {
     format!("{bundle_id} - {menu_title} - {message}")
 }
 
+/// The menu title "Insert Last Dictation" ends with in every build.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const INSERT_TITLE_SUFFIX: &str = "Insert Last Dictation";
+
+/// The menu title the retired context service (`send_context`) had after
+/// the build's prefix.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const RETIRED_SERVICE_TITLE: &str = "End Dictation with Context and Insert";
+
+/// The `NSServicesStatus` key of the retired context service, from the
+/// menu title of "Insert Last Dictation" (`insert_title`), which carries the
+/// same prefix in every build ("DanyWhere: ", "DanyWhere Dev: "). Only macOS
+/// has services.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn retired_service_status_key(bundle_id: &str, insert_title: &str) -> Option<String> {
+    let prefix = insert_title.strip_suffix(INSERT_TITLE_SUFFIX)?;
+    Some(status_key(
+        bundle_id,
+        &format!("{prefix}{RETIRED_SERVICE_TITLE}"),
+        crate::send_context::RETIRED_SERVICE_MESSAGE,
+    ))
+}
+
 /// Shows a key equivalent from `NSServicesStatus` as DanyWhere writes key
 /// combinations (`formatKeyCombination`): ⌥ first, then ⌃⇧⌘ as macOS menus
 /// do (user, 2026-11-24), e.g. `@~^v` → `⌥⌃⌘V`. `None` when there is no
@@ -1173,7 +1196,7 @@ mod macos {
     pub fn sync_dictation_service_shortcuts(app: &AppHandle) {
         sync_insert_service_shortcut(app);
         clear_retired_context_service(app);
-        let mut settings = crate::settings::get_settings(app);
+        let settings = crate::settings::get_settings(app);
         let enabled = dictation_services_take_shortcuts(&settings);
         let mut wrote_shortcut = false;
         let mut has_shortcuts = false;
@@ -1214,8 +1237,10 @@ mod macos {
         );
         if written_at != settings.dictation_service_shortcuts_written_at {
             info!("The services got their shortcuts at {written_at:?} (Unix time); apps launched before know them after a restart.");
-            settings.dictation_service_shortcuts_written_at = written_at;
-            crate::settings::write_settings(app, settings);
+            let _ = crate::settings::update_settings(app, |settings| {
+                settings.dictation_service_shortcuts_written_at = written_at;
+                Ok(())
+            });
         }
     }
 
@@ -1230,10 +1255,8 @@ mod macos {
         else {
             return;
         };
-        let Some(key) = crate::send_context::retired_service_status_key(
-            &app.config().identifier,
-            &insert_title,
-        ) else {
+        let Some(key) = super::retired_service_status_key(&app.config().identifier, &insert_title)
+        else {
             return;
         };
         if key_equivalent_of(&key).is_some_and(|key_equivalent| !key_equivalent.is_empty()) {
@@ -1304,7 +1327,7 @@ mod macos {
     }
 
     fn ensure_default_shortcut(app: &AppHandle) {
-        let mut settings = crate::settings::get_settings(app);
+        let settings = crate::settings::get_settings(app);
         if !default_shortcut_due(&settings) {
             return;
         }
@@ -1321,8 +1344,10 @@ mod macos {
         } else {
             info!("Insert Last Dictation: keeping the shortcut found in the services settings.");
         }
-        settings.insert_service_shortcut_set = true;
-        crate::settings::write_settings(app, settings);
+        let _ = crate::settings::update_settings(app, |settings| {
+            settings.insert_service_shortcut_set = true;
+            Ok(())
+        });
     }
 
     /// Writes the entry the way System Settings → Keyboard → Keyboard
@@ -1365,6 +1390,31 @@ mod tests {
     /// reads it from the bundle, because the test builds (`DanyWhere Dev`,
     /// `DanyWhere NoAX`) get their own name in front.
     const SERVICE_MENU_TITLE: &str = "DanyWhere: Insert Last Dictation";
+    // DanyWhere: moved here from `send_context` with the key it checks.
+    #[test]
+    fn the_retired_services_entry_is_found_by_the_insert_services_title() {
+        assert_eq!(
+            retired_service_status_key(
+                "com.pais.handy.dev",
+                "DanyWhere Dev: Insert Last Dictation"
+            )
+            .as_deref(),
+            Some(
+                "com.pais.handy.dev - DanyWhere Dev: End Dictation with Context and Insert - endDictationWithContextAndInsert"
+            )
+        );
+        assert_eq!(
+            retired_service_status_key("com.yaccob.danywhere", "DanyWhere: Insert Last Dictation")
+                .as_deref(),
+            Some(
+                "com.yaccob.danywhere - DanyWhere: End Dictation with Context and Insert - endDictationWithContextAndInsert"
+            )
+        );
+        assert_eq!(
+            retired_service_status_key("com.yaccob.danywhere", "Something Else"),
+            None
+        );
+    }
 
     fn read_manifest_file(relative: &str) -> String {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);

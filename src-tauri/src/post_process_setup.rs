@@ -1879,7 +1879,7 @@ mod tests {
     }
 
     fn check(settings: &AppSettings, id: &str, key: &str) -> Result<KeyCheck, FailureDto> {
-        tauri::async_runtime::block_on(check_key(settings, id, key))
+        crate::runtime::block_on(check_key(settings, id, key))
     }
 
     #[test]
@@ -1993,8 +1993,7 @@ mod tests {
     #[test]
     fn the_sample_runs_with_the_defaults_even_when_they_never_post_process() {
         let (url, requests) = serve_in_turn(vec![("200 OK", POLISHED)]);
-        let result =
-            tauri::async_runtime::block_on(run_sample(&sample_settings(&url), "hello there"));
+        let result = crate::runtime::block_on(run_sample(&sample_settings(&url), "hello there"));
         let sample = result.expect("a result");
         assert_eq!(sample.output, "polished");
         assert_eq!(sample.model, "model");
@@ -2011,7 +2010,7 @@ mod tests {
             "404 Not Found",
             r#"{"error":{"message":"model 'model' not found","type":"not_found_error","param":null,"code":null}}"#,
         )]);
-        let result = tauri::async_runtime::block_on(run_sample(&sample_settings(&url), "hello"));
+        let result = crate::runtime::block_on(run_sample(&sample_settings(&url), "hello"));
         let failure = result.expect_err("fails");
         assert_eq!(failure.reason, "model-not-found");
         let detail: serde_json::Value =
@@ -2019,7 +2018,7 @@ mod tests {
         assert_eq!(detail["model"], "model");
         // Not set up: no request.
         let not_set_up = with_provider("groq", "model");
-        let result = tauri::async_runtime::block_on(run_sample(&not_set_up, "hello"));
+        let result = crate::runtime::block_on(run_sample(&not_set_up, "hello"));
         assert_eq!(result.expect_err("not set up").reason, "no-api-key");
     }
 

@@ -11,7 +11,7 @@
 //! request again without it (`llm_client`), so a wrong guess never costs a
 //! dictation.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
@@ -169,7 +169,60 @@ pub fn from_listing(entry: &Value) -> Option<ModelEfforts> {
     })
 }
 
-/// Model list entries per endpoint and model (`llm_client::endpoint_key`).
+/// Endpoints (base_url|model) that rejected the reasoning-disable fields with a
+/// 4xx. Remembered for the lifetime of the process so every dictation after the
+/// first skips the doomed attempt and goes straight to a plain request.
+/// DanyWhere: also the efforts an endpoint refused (`effort_rejection_key`).
+/// Kept here, next to the model lists, since 2026-12-01; `llm_client`
+/// remembers and asks.
+fn reasoning_rejections() -> &'static Mutex<HashSet<String>> {
+    static REJECTED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    REJECTED.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+pub(crate) fn endpoint_key(provider: &PostProcessProvider, model: &str) -> String {
+    format!("{}|{}", provider.base_url.trim_end_matches('/'), model)
+}
+
+/// DanyWhere: the key under which a refused effort is remembered.
+pub(crate) fn effort_rejection_key(
+    provider: &PostProcessProvider,
+    model: &str,
+    level: &str,
+) -> String {
+    format!("{}|effort:{}", endpoint_key(provider, model), level)
+}
+
+/// DanyWhere: remembers that the endpoint refused `level` for `model`; in
+/// the app, `llm_client::post_until_accepted` does this.
+#[cfg(test)]
+pub(crate) fn remember_effort_rejection(provider: &PostProcessProvider, model: &str, level: &str) {
+    remember_rejection(effort_rejection_key(provider, model, level));
+}
+
+/// DanyWhere: the levels the endpoint refused for `model` while the app runs.
+pub(crate) fn rejected_efforts(provider: &PostProcessProvider, model: &str) -> Vec<String> {
+    LEVELS
+        .iter()
+        .filter(|level| is_known_rejected(&effort_rejection_key(provider, model, level)))
+        .map(|level| level.to_string())
+        .collect()
+}
+
+pub(crate) fn is_known_rejected(key: &str) -> bool {
+    reasoning_rejections()
+        .lock()
+        .map(|set| set.contains(key))
+        .unwrap_or(false)
+}
+
+pub(crate) fn remember_rejection(key: String) {
+    if let Ok(mut set) = reasoning_rejections().lock() {
+        set.insert(key);
+    }
+}
+
+/// Model list entries per endpoint and model ([`endpoint_key`]).
 fn listed() -> &'static Mutex<HashMap<String, ModelEfforts>> {
     static LISTED: OnceLock<Mutex<HashMap<String, ModelEfforts>>> = OnceLock::new();
     LISTED.get_or_init(|| Mutex::new(HashMap::new()))
@@ -192,7 +245,7 @@ pub fn remember_listing(provider: &PostProcessProvider, listing: &Value) {
         else {
             continue;
         };
-        let key = crate::llm_client::endpoint_key(provider, id);
+        let key = endpoint_key(provider, id);
         match from_listing(entry) {
             Some(found) => {
                 known.insert(key, found);
@@ -208,7 +261,7 @@ fn listed_for(provider: &PostProcessProvider, model: &str) -> Option<ModelEffort
     listed()
         .lock()
         .ok()?
-        .get(&crate::llm_client::endpoint_key(provider, model))
+        .get(&endpoint_key(provider, model))
         .cloned()
 }
 
@@ -335,7 +388,7 @@ pub fn options(provider: &PostProcessProvider, model: &str) -> EffortOptions {
     EffortOptions {
         levels,
         source,
-        rejected: crate::llm_client::rejected_efforts(provider, model),
+        rejected: rejected_efforts(provider, model),
     }
 }
 
@@ -450,10 +503,11 @@ pub fn change_post_process_effort_setting(
     provider_id: String,
     effort: Option<String>,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    find_provider(&settings, &provider_id)?;
-    set(&mut settings, &provider_id, effort.as_deref())?;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        find_provider(settings, &provider_id)?;
+        set(settings, &provider_id, effort.as_deref())?;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -775,7 +829,7 @@ mod tests {
     #[test]
     fn the_options_name_levels_the_endpoint_refused() {
         let custom = provider("custom", "http://127.0.0.1:9/effort-refused");
-        crate::llm_client::remember_effort_rejection(&custom, "llama3", "high");
+        remember_effort_rejection(&custom, "llama3", "high");
         assert_eq!(Some(options(&custom, "llama3").rejected), names(&["high"]));
     }
 

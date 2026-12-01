@@ -40,14 +40,14 @@ pub fn offered_here() -> bool {
 /// Where the Sharplight helper may be on `os`, in the order DanyWhere looks:
 /// [`SHARPLIGHT_HOST_ENV`] (`env`), inside the app (macOS:
 /// `Contents/Helpers/danywhere-llm-host/`, found from the app's executable
-/// `exe`; Windows and Linux: a folder `danywhere-llm-host` in the app's
-/// resources `resource_dir`), and a download in
-/// `<app_data>/engines/danywhere-llm-host/<version>/`.
+/// `exe`; Windows and Linux: the folder `danywhere-llm-host` among the app's
+/// resources, `bundled`, as `AppPaths::resource` resolves it), and a
+/// download in `<app_data>/engines/danywhere-llm-host/<version>/`.
 pub fn sharplight_locations(
     os: &str,
     env: Option<PathBuf>,
     exe: Option<&Path>,
-    resource_dir: Option<&Path>,
+    bundled: Option<&Path>,
     app_data: &Path,
 ) -> Vec<PathBuf> {
     let file = if os == "windows" {
@@ -64,8 +64,8 @@ pub fn sharplight_locations(
         if let Some(contents) = exe.and_then(|exe| exe.parent()?.parent()) {
             places.push(contents.join("Helpers").join(SHARPLIGHT_HOST).join(&file));
         }
-    } else if let Some(resources) = resource_dir {
-        places.push(resources.join(SHARPLIGHT_HOST).join(&file));
+    } else if let Some(bundled) = bundled {
+        places.push(bundled.join(&file));
     }
     places.push(
         app_data
@@ -102,7 +102,9 @@ mod tests {
             Some(Path::new(
                 "/Applications/DanyWhere.app/Contents/MacOS/danywhere",
             )),
-            Some(Path::new("/Applications/DanyWhere.app/Contents/Resources")),
+            Some(Path::new(
+                "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host",
+            )),
             data,
         );
         assert_eq!(
@@ -122,7 +124,7 @@ mod tests {
             "windows",
             None,
             Some(Path::new("C:/Program Files/DanyWhere/danywhere.exe")),
-            Some(Path::new("C:/Program Files/DanyWhere")),
+            Some(Path::new("C:/Program Files/DanyWhere/danywhere-llm-host")),
             data,
         );
         assert_eq!(
@@ -141,7 +143,7 @@ mod tests {
             "linux",
             Some(PathBuf::new()),
             Some(Path::new("/usr/bin/danywhere")),
-            Some(Path::new("/usr/lib/DanyWhere")),
+            Some(Path::new("/usr/lib/DanyWhere/danywhere-llm-host")),
             data,
         );
         assert_eq!(

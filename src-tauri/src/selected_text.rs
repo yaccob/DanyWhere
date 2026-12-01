@@ -174,16 +174,9 @@ impl SelectedText {
     }
 }
 
-/// What a post-processing does with the selection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum SelectionUse {
-    /// It goes along as context for the dictation.
-    Context,
-    /// It is the text to work on: the dictation is a spoken instruction
-    /// alone, and the result replaces the selection.
-    Rework,
-}
+/// What a post-processing does with the selection; defined with the
+/// frame's blocks for it (`prompt_frame::selected_text_block`).
+pub use crate::prompt_frame::SelectionUse;
 
 /// What a dictation does with a selection read at its start: nothing
 /// without "Send Context" (`sends`); with it, the selection is reworked when
@@ -609,7 +602,7 @@ fn spawn_read(
 fn deliver(app: &AppHandle, id: ReadId, selection: Option<SelectedText>) {
     let shown = selection
         .as_ref()
-        .map(|s| crate::overlay::DictationSelection {
+        .map(|s| crate::overlay_look::DictationSelection {
             chars: s.chars,
             truncated: s.truncated,
         });

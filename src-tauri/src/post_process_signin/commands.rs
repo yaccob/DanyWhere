@@ -319,12 +319,9 @@ impl SignIns {
                         }
                         failed(provider, wait_failure(provider, &error))
                     }
-                    Ok(code) => tauri::async_runtime::block_on(complete(
-                        flow,
-                        code,
-                        host.as_ref(),
-                        &endpoints,
-                    )),
+                    Ok(code) => {
+                        crate::runtime::block_on(complete(flow, code, host.as_ref(), &endpoints))
+                    }
                 };
                 if inner.finish(id) {
                     if came_back {
@@ -683,7 +680,7 @@ pub fn end_left_behind_chatgpt(app: &AppHandle) {
         return;
     }
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    crate::runtime::spawn(async move {
         let _held = super::session::refresh_lock().lock().await;
         // Unless ChatGPT came back meanwhile (a new sign-in's session).
         let settings = crate::settings::get_settings(&app);

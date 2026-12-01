@@ -3,7 +3,7 @@
 //! Only speech models that take a vocabulary (Whisper) hear the word lists.
 //! A model without (Canary, Parakeet …) writes a name or term from the lists
 //! as similar-sounding words. The fuzzy match finds such words
-//! (`audio_toolkit::word_list_candidates`), but it also finds right words
+//! (`transcript_text::word_list_candidates`), but it also finds right words
 //! that merely sound like a term ("Bild" for "Build"), so it replaces
 //! nothing by itself: what it finds are candidates.
 //!
@@ -18,9 +18,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use log::{debug, info, warn};
 
-use crate::audio_toolkit::{word_list_candidates, WordListMatch};
 use crate::llm_client::{Completion, ReasoningRequest};
 use crate::settings::{AppSettings, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID};
+use crate::transcript_text::{word_list_candidates, WordListMatch};
 
 /// The fuzzy match's threshold for a candidate. Chosen by a measurement
 /// over the user's History (sidecar note
@@ -161,7 +161,7 @@ fn answer_schema() -> serde_json::Value {
 /// think block before the answer and prose around its JSON object are
 /// tolerated; an answer without that object is an error.
 fn confirmed_numbers(content: &str, count: usize) -> Result<Vec<usize>, String> {
-    let content = crate::actions::strip_think_block(content);
+    let content = crate::reply_check::strip_think_block(content);
     let object = match (content.find('{'), content.rfind('}')) {
         (Some(start), Some(end)) if start < end => &content[start..=end],
         _ => return Err("the answer has no JSON object".to_string()),
@@ -591,7 +591,7 @@ mod tests {
         let settings = check_settings(&url, true);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed = tauri::async_runtime::block_on(check(&settings, text, &found));
+        let confirmed = crate::runtime::block_on(check(&settings, text, &found));
         assert_eq!(confirmed, Ok(vec![pair("Deniware", "DanyWhere")]));
 
         let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -618,7 +618,7 @@ mod tests {
         let settings = check_settings(&url, false);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed = tauri::async_runtime::block_on(check(&settings, text, &found));
+        let confirmed = crate::runtime::block_on(check(&settings, text, &found));
         assert_eq!(confirmed, Ok(vec![pair("Bild", "Build")]));
 
         let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -636,13 +636,13 @@ mod tests {
     fn a_provider_that_cannot_be_reached_or_answers_nonsense_is_an_error() {
         let found = vec![pair("Deniware", "DanyWhere")];
         let unreachable = check_settings(&no_server(), true);
-        assert!(tauri::async_runtime::block_on(check(&unreachable, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&unreachable, "Deniware", &found)).is_err());
         let (url, _requests) = llm_server(vec![(
             "200 OK",
             r#"{"choices":[{"message":{"content":"I can't tell."}}]}"#,
         )]);
         let nonsense = check_settings(&url, false);
-        assert!(tauri::async_runtime::block_on(check(&nonsense, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&nonsense, "Deniware", &found)).is_err());
     }
 
     #[test]
@@ -650,17 +650,17 @@ mod tests {
         let found = vec![pair("Deniware", "DanyWhere")];
         let mut no_model = check_settings("http://localhost", true);
         no_model.post_process_models.clear();
-        assert!(tauri::async_runtime::block_on(check(&no_model, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&no_model, "Deniware", &found)).is_err());
         let mut no_provider = check_settings("http://localhost", true);
         no_provider.post_process_provider_id = "gone".to_string();
-        assert!(tauri::async_runtime::block_on(check(&no_provider, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&no_provider, "Deniware", &found)).is_err());
     }
 
     #[test]
     fn no_candidates_need_no_request() {
         let settings = check_settings(&no_server(), true);
         assert_eq!(
-            tauri::async_runtime::block_on(check(&settings, "hello", &[])),
+            crate::runtime::block_on(check(&settings, "hello", &[])),
             Ok(Vec::new())
         );
     }

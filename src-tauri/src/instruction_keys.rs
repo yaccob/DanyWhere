@@ -383,12 +383,13 @@ pub fn change_instruction_keys_setting(
     app: AppHandle,
     instruction_keys: Vec<EndKey>,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    let mut after = ProfileValues::from_settings(&settings);
-    after.instruction_keys = instruction_keys;
-    check_instruction_keys(&mut after, settings.keyboard_implementation)?;
-    settings.instruction_keys = after.instruction_keys;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        let mut after = ProfileValues::from_settings(settings);
+        after.instruction_keys = instruction_keys;
+        check_instruction_keys(&mut after, settings.keyboard_implementation)?;
+        settings.instruction_keys = after.instruction_keys;
+        Ok(())
+    })?;
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({ "setting": "instruction_keys" }),

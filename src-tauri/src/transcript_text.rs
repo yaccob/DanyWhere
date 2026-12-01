@@ -1,3 +1,7 @@
+//! The transcript's text: word list matching (custom words, the word list
+//! check's candidates) and filler word removal. Pure text, no audio; moved
+//! here from `audio_toolkit::text`, which still names it.
+
 use natural::phonetics::soundex;
 use once_cell::sync::Lazy;
 use regex::Regex;

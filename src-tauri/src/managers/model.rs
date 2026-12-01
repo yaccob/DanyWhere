@@ -1,7 +1,8 @@
 use super::model_capabilities::{
     CapabilityProbe, CapabilityProber, Compatibility, GgufHeaderProber,
 };
-use crate::settings::{get_settings, write_settings};
+use crate::app_paths::AppPaths;
+use crate::settings::{get_settings, update_settings};
 use anyhow::Result;
 use hf_hub::api::tokio::{ApiBuilder, CancellationToken, Progress};
 use hf_hub::{Cache, Repo, RepoType};
@@ -14,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 mod download;
 mod local_model;
@@ -25,221 +26,11 @@ use download::{
     HttpDownloadOutcome, RateMeter, DOWNLOAD_STALL_TIMEOUT, PROGRESS_THROTTLE, PROGRESS_TICK,
 };
 
-/// Where a model comes from and how Handy obtains it — the routing discriminant
-/// for downloading and on-disk resolution.
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-pub enum ModelSource {
-    /// A Whisper GGML file from before the catalog, which Handy's own server
-    /// once served. DanyWhere never downloads one; a file already in the
-    /// models dir still runs under its old id.
-    Legacy,
-    /// A file inside a Hugging Face Hub repo, fetched via hf-hub into the shared
-    /// HF cache (so other tools reuse it). The file within the repo is
-    /// [`ModelInfo::filename`].
-    HuggingFace { repo_id: String, revision: String },
-    /// Already present on disk — a user-provided custom model, or one discovered
-    /// in a shared cache. Nothing to download.
-    Local,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-pub struct ModelInfo {
-    pub id: String,
-    pub name: String,
-    pub description: String,
-    pub filename: String,
-    pub source: ModelSource,
-    pub size_mb: u64,
-    pub is_downloaded: bool,
-    pub is_downloading: bool,
-    pub partial_size: u64,
-    pub accuracy_score: f32,        // 0.0 to 1.0, higher is more accurate
-    pub speed_score: f32,           // 0.0 to 1.0, higher is faster
-    pub supports_translation: bool, // Whether the model supports translating to English
-    pub is_recommended: bool,       // Whether this is the recommended model for new users
-    pub supported_languages: Vec<String>, // Languages this model can transcribe
-    pub supports_language_selection: bool, // Whether the user can explicitly pick a language
-    pub is_custom: bool,            // Whether this is a user-provided custom model
-    pub supports_streaming: bool, // Whether this model supports live streaming preview (transcribe-cpp)
-    pub supports_language_detection: bool, // Whether the model can auto-detect language (gates the "Auto" option)
-    /// DanyWhere: whether the model takes the word lists as vocabulary while
-    /// it transcribes (transcribe-cpp's `Feature::Vocabulary`). Known from
-    /// the architecture before a load (`model_capabilities`) and reconciled
-    /// with the loaded model (`set_runtime_capabilities`).
-    pub supports_vocabulary: bool,
-}
-
-const CHINESE_LANGUAGE_CODE: &str = "zh";
-
-fn recognition_language(language: &str) -> &str {
-    match language {
-        "zh-Hans" | "zh-Hant" => CHINESE_LANGUAGE_CODE,
-        other => other,
-    }
-}
-
-/// A tag's primary language subtag, with any BCP-47 region/script suffix
-/// dropped (`en-US` → `en`, `zh-Hant` → `zh`).
-fn base_language(language: &str) -> &str {
-    language.split(&['-', '_'][..]).next().unwrap_or(language)
-}
-
-/// The package's `languageIdentity` for a code (`no`→`nb`, `tl`→`fil`, `iw`→`he`,
-/// `jw`→`jv`). For matching only: pass on the model's own code.
-pub(crate) fn canonical_language_code(language: &str) -> &str {
-    match base_language(language) {
-        "no" => "nb",
-        "tl" => "fil",
-        "iw" => "he",
-        "jw" => "jv",
-        base => base,
-    }
-}
-
-fn canonicalize_supported_languages(languages: Vec<String>) -> Vec<String> {
-    let mut seen = HashSet::new();
-    let mut canonical = Vec::with_capacity(languages.len());
-
-    for language in languages {
-        let language = recognition_language(&language).to_string();
-        if seen.insert(language.clone()) {
-            canonical.push(language);
-        }
-    }
-
-    canonical
-}
-
-/// One downloadable quantization of a catalog model. (Its sha256, the trust
-/// anchor for mirror downloads, stays in the catalog: see
-/// `catalog::mirror_fallbacks`.)
-#[derive(Debug, Clone)]
-pub struct QuantFile {
-    pub filename: String,
-    pub quant: String,
-    pub size_bytes: u64,
-}
-
-/// Pick the default quant among `files`: the one whose `quant` matches
-/// `default_quant`, else the first file. The single source of the "which file do
-/// we surface" rule — shared by [`ModelDescriptor::default_file`] and the
-/// catalog's id construction so the two can never drift.
-pub(crate) fn default_quant_file<'a>(
-    files: &'a [QuantFile],
-    default_quant: Option<&str>,
-) -> Option<&'a QuantFile> {
-    files
-        .iter()
-        .find(|f| Some(f.quant.as_str()) == default_quant)
-        .or_else(|| files.first())
-}
-
-/// Live, on-disk status — the half of [`ModelInfo`] that isn't part of the
-/// static spec. Kept separate so a descriptor stays purely descriptive and
-/// status can be recomputed without rebuilding it.
-#[derive(Debug, Clone, Default)]
-pub struct DiskStatus {
-    pub is_downloaded: bool,
-    pub is_downloading: bool,
-    pub partial_size: u64,
-}
-
-/// The spec of a bundled catalog model: everything in `catalog.json` normalised
-/// into one shape, rendered into the frontend-facing [`ModelInfo`] via
-/// [`ModelDescriptor::to_model_info`] by combining it with a [`DiskStatus`].
-/// (The catalog is the only producer that routes through this; the legacy table
-/// and on-disk scans build `ModelInfo` directly.)
-#[derive(Debug, Clone)]
-pub struct ModelDescriptor {
-    pub id: String,
-    pub source: ModelSource,
-    pub name: String,
-    pub description: String,
-    pub caps: CapabilityProbe,
-    pub files: Vec<QuantFile>,
-    pub default_quant: Option<String>,
-    pub speed_score: f32,
-    pub accuracy_score: f32,
-    /// Editorial sort priority across the whole catalog (lower = higher). Drives
-    /// list ordering; independent of `recommended`.
-    pub recommended_rank: Option<u32>,
-    /// Whether this is part of the small curated set shown to new users in
-    /// onboarding (and badged "Recommended"). A model can be ranked for ordering
-    /// without being in this set.
-    pub recommended: bool,
-}
-
-impl ModelDescriptor {
-    /// The quant we surface for download/size: the declared default, else the
-    /// first file.
-    pub(crate) fn default_file(&self) -> Option<&QuantFile> {
-        default_quant_file(&self.files, self.default_quant.as_deref())
-    }
-
-    /// Render the frontend-facing [`ModelInfo`] by combining this spec with live
-    /// disk `status`.
-    pub fn to_model_info(&self, status: &DiskStatus) -> ModelInfo {
-        self.render_model_info(self.default_file(), status)
-    }
-
-    /// [`ModelInfo`] for one specific quant `file` of this catalog model — how
-    /// alternate-quant files found on disk surface with full catalog metadata
-    /// instead of as anonymous customs. The default quant keeps the plain
-    /// catalog name; any other quant appends it ("Name (Q4_K_M)") so two
-    /// quants of one model stay tellable apart, and only the default carries
-    /// the Recommended badge. Identity stays `"{repo_id}/{filename}"`, so the
-    /// default quant renders identically to the seeded entry.
-    pub fn to_model_info_for_file(&self, file: &QuantFile, status: &DiskStatus) -> ModelInfo {
-        self.render_model_info(Some(file), status)
-    }
-
-    fn render_model_info(&self, file: Option<&QuantFile>, status: &DiskStatus) -> ModelInfo {
-        let is_default = match (file, self.default_file()) {
-            (Some(f), Some(d)) => f.filename == d.filename,
-            _ => true,
-        };
-        let id = match (&self.source, file) {
-            (ModelSource::HuggingFace { repo_id, .. }, Some(f)) => {
-                format!("{}/{}", repo_id, f.filename)
-            }
-            _ => self.id.clone(),
-        };
-        let name = if is_default {
-            self.name.clone()
-        } else {
-            format!(
-                "{} ({})",
-                self.name,
-                file.map(|f| f.quant.as_str()).unwrap_or("")
-            )
-        };
-        let languages =
-            canonicalize_supported_languages(self.caps.languages.clone().unwrap_or_default());
-        ModelInfo {
-            id,
-            name,
-            description: self.description.clone(),
-            filename: file.map(|f| f.filename.clone()).unwrap_or_default(),
-            source: self.source.clone(),
-            size_mb: file.map(|f| f.size_bytes / (1024 * 1024)).unwrap_or(0),
-            is_downloaded: status.is_downloaded,
-            is_downloading: status.is_downloading,
-            partial_size: status.partial_size,
-            accuracy_score: self.accuracy_score,
-            speed_score: self.speed_score,
-            supports_translation: self.caps.supports_translation.unwrap_or(false),
-            is_recommended: self.recommended && is_default,
-            supports_language_selection: languages.len() > 1,
-            supported_languages: languages,
-            // Catalog models are always HF-sourced downloads, never user-dropped
-            // custom files (those bypass the descriptor and set this directly).
-            is_custom: false,
-            supports_streaming: self.caps.supports_streaming.unwrap_or(false),
-            supports_language_detection: self.caps.supports_language_detect.unwrap_or(false),
-            supports_vocabulary: self.caps.supports_vocabulary.unwrap_or(false),
-        }
-    }
-}
+// DanyWhere: the model's spec and the frontend's model entry are value types
+// in the core (`model_spec`), which the catalog builds as well.
+pub(crate) use crate::model_spec::canonical_language_code;
+use crate::model_spec::{base_language, canonicalize_supported_languages, recognition_language};
+pub use crate::model_spec::{DiskStatus, ModelInfo, ModelSource};
 
 /// Resolve the user's persisted language *intent* (`"auto"` or a language code)
 /// into the language a given model will actually use.
@@ -322,12 +113,13 @@ pub struct DownloadProgress {
 /// Return the active HF cache followed by the pre-v0.9.6 cache for portable
 /// upgrades. Downloads still use `Cache::from_env()` and therefore only write
 /// to the active portable cache.
-fn hf_caches() -> Vec<Cache> {
+fn hf_caches(paths: &AppPaths) -> Vec<Cache> {
     let current = Cache::from_env();
     let mut caches = vec![current.clone()];
 
-    if crate::portable::is_portable() {
-        let legacy = crate::portable::previous_hf_home()
+    if paths.is_portable() {
+        let legacy = paths
+            .previous_hf_home()
             .map(|home| Cache::new(home.join("hub")))
             .unwrap_or_default();
         if legacy.path() != current.path() {
@@ -338,8 +130,13 @@ fn hf_caches() -> Vec<Cache> {
     caches
 }
 
-fn hf_cached_path(repo_id: &str, revision: &str, filename: &str) -> Option<PathBuf> {
-    hf_cached_path_in(&hf_caches(), repo_id, revision, filename)
+fn hf_cached_path(
+    paths: &AppPaths,
+    repo_id: &str,
+    revision: &str,
+    filename: &str,
+) -> Option<PathBuf> {
+    hf_cached_path_in(&hf_caches(paths), repo_id, revision, filename)
 }
 
 /// Reuse an existing file regardless of which revision originally downloaded it.
@@ -875,6 +672,9 @@ pub struct RetiredModel {
 
 pub struct ModelManager {
     app_handle: AppHandle,
+    /// The app's folders: the models dir's parent, the bundled models and
+    /// the Hugging Face caches of a portable install.
+    paths: AppPaths,
     models_dir: PathBuf,
     available_models: Mutex<HashMap<String, ModelInfo>>,
     cancel_flags: Arc<Mutex<HashMap<String, CancellationToken>>>,
@@ -1038,11 +838,11 @@ impl ModelManager {
         available_models
     }
 
-    pub fn new(app_handle: &AppHandle) -> Result<Self> {
+    pub fn new(app_handle: &AppHandle, paths: &AppPaths) -> Result<Self> {
         // Create models directory in app data
-        let models_dir = crate::portable::app_data_dir(app_handle)
-            .map_err(|e| anyhow::anyhow!("Failed to get app data dir: {}", e))?
-            .join("models");
+        let models_dir = paths
+            .models_dir()
+            .map_err(|e| anyhow::anyhow!("Failed to get app data dir: {}", e))?;
 
         if !models_dir.exists() {
             fs::create_dir_all(&models_dir)?;
@@ -1063,10 +863,11 @@ impl ModelManager {
         }
 
         // Auto-discover transcribe-cpp GGUF models already in the shared HF cache.
-        Self::discover_hf_cache_models(&mut available_models);
+        Self::discover_hf_cache_models(paths, &mut available_models);
 
         let manager = Self {
             app_handle: app_handle.clone(),
+            paths: paths.clone(),
             models_dir,
             available_models: Mutex::new(available_models),
             cancel_flags: Arc::new(Mutex::new(HashMap::new())),
@@ -1166,7 +967,7 @@ impl ModelManager {
         if let Err(e) = Self::discover_custom_transcribe_models(&self.models_dir, &mut snapshot) {
             warn!("Rescan: failed to discover custom models: {}", e);
         }
-        Self::discover_hf_cache_models(&mut snapshot);
+        Self::discover_hf_cache_models(&self.paths, &mut snapshot);
 
         // Merge only the genuinely-new ids back into the live registry. `or_insert`
         // leaves every existing entry exactly as it was.
@@ -1240,10 +1041,9 @@ impl ModelManager {
         let bundled_models = ["ggml-small.bin"]; // Add other bundled models here if any
 
         for filename in &bundled_models {
-            let bundled_path = self.app_handle.path().resolve(
-                format!("resources/models/{}", filename),
-                tauri::path::BaseDirectory::Resource,
-            );
+            let bundled_path = self
+                .paths
+                .resource(format!("resources/models/{}", filename));
 
             if let Ok(bundled_path) = bundled_path {
                 if bundled_path.exists() {
@@ -1313,7 +1113,7 @@ impl ModelManager {
         let downloading_ids: HashSet<String> =
             self.cancel_flags.lock().unwrap().keys().cloned().collect();
         let mut models = self.available_models.lock().unwrap();
-        Self::refresh_download_status(&self.models_dir, &mut models, &downloading_ids);
+        Self::refresh_download_status(&self.paths, &self.models_dir, &mut models, &downloading_ids);
         Ok(())
     }
 
@@ -1321,6 +1121,7 @@ impl ModelManager {
     /// caches; entries that exist only because of a file go with it, unless
     /// they are downloading (`downloading_ids`).
     fn refresh_download_status(
+        paths: &AppPaths,
         models_dir: &Path,
         models: &mut HashMap<String, ModelInfo>,
         downloading_ids: &HashSet<String>,
@@ -1333,7 +1134,8 @@ impl ModelManager {
                 // there, and it makes manual drop-ins of catalog files work.
                 let local_path = models_dir.join(&model.filename);
                 let partial_path = models_dir.join(format!("{}.partial", &model.filename));
-                model.is_downloaded = hf_cached_path(repo_id, revision, &model.filename).is_some()
+                model.is_downloaded = hf_cached_path(paths, repo_id, revision, &model.filename)
+                    .is_some()
                     || local_path.exists();
                 model.is_downloading = false;
                 model.partial_size = partial_path.metadata().map(|m| m.len()).unwrap_or(0);
@@ -1410,11 +1212,12 @@ impl ModelManager {
     /// untouched. Returns whether anything was removed, or the error that kept
     /// the model's file on disk.
     fn delete_hf_cache_file(
+        paths: &AppPaths,
         repo_id: &str,
         revision: &str,
         filename: &str,
     ) -> std::io::Result<bool> {
-        Self::delete_hf_cache_file_in(&hf_caches(), repo_id, revision, filename)
+        Self::delete_hf_cache_file_in(&hf_caches(paths), repo_id, revision, filename)
     }
 
     /// Remove every cached copy of this filename and its unshared blobs.
@@ -1474,8 +1277,13 @@ impl ModelManager {
                     "Selected model '{}' is not available on disk; clearing selection",
                     settings.selected_model
                 );
-                settings.selected_model = String::new();
-                write_settings(&self.app_handle, settings.clone());
+                let gone = std::mem::take(&mut settings.selected_model);
+                let _ = update_settings(&self.app_handle, |stored| {
+                    if stored.selected_model == gone {
+                        stored.selected_model = String::new();
+                    }
+                    Ok(())
+                });
             }
         }
 
@@ -1501,9 +1309,10 @@ impl ModelManager {
                 );
 
                 // Update settings with the selected model
-                let mut updated_settings = settings;
-                updated_settings.selected_model = available_model.id.clone();
-                write_settings(&self.app_handle, updated_settings);
+                let _ = update_settings(&self.app_handle, |stored| {
+                    stored.selected_model = available_model.id.clone();
+                    Ok(())
+                });
 
                 info!("Successfully auto-selected model: {}", available_model.id);
             }
@@ -1680,8 +1489,11 @@ impl ModelManager {
     /// tool) appear in "Your Models" without re-downloading. Only architectures
     /// transcribe-cpp recognises are surfaced; arbitrary (e.g. LLM) GGUFs that
     /// share the cache are ignored.
-    fn discover_hf_cache_models(available_models: &mut HashMap<String, ModelInfo>) {
-        for cache in hf_caches() {
+    fn discover_hf_cache_models(
+        paths: &AppPaths,
+        available_models: &mut HashMap<String, ModelInfo>,
+    ) {
+        for cache in hf_caches(paths) {
             Self::discover_hf_cache_models_in(cache.path(), available_models);
         }
     }
@@ -1833,7 +1645,7 @@ impl ModelManager {
 
         // Already in the shared cache (possibly from another tool), or dropped
         // into the models dir (mirror fallback / manual install)?
-        let model_present = hf_cached_path(&repo_id, &revision, &filename).is_some()
+        let model_present = hf_cached_path(&self.paths, &repo_id, &revision, &filename).is_some()
             || self.models_dir.join(&filename).exists();
         let detector = self.missing_detector_for(model_info);
         if model_present && detector.is_none() {
@@ -2308,7 +2120,8 @@ impl ModelManager {
             // Windows, permissions) fails the delete so the UI says so; copies
             // removed before it stay removed, and the entry keeps reading as
             // downloaded while any copy remains.
-            let mut deleted = Self::delete_hf_cache_file(repo_id, revision, &model_info.filename)?;
+            let mut deleted =
+                Self::delete_hf_cache_file(&self.paths, repo_id, revision, &model_info.filename)?;
             // Also remove a models-dir copy (mirror fallback / manual drop-in)
             // and any resumable partial next to it.
             for path in [
@@ -2443,7 +2256,8 @@ impl ModelManager {
         }
 
         if let ModelSource::HuggingFace { repo_id, revision } = &model_info.source {
-            if let Some(path) = hf_cached_path(repo_id, revision, &model_info.filename) {
+            if let Some(path) = hf_cached_path(&self.paths, repo_id, revision, &model_info.filename)
+            {
                 return Ok(path);
             }
             // Mirror-fallback download or manual drop-in in the models dir.
@@ -2489,7 +2303,13 @@ impl ModelManager {
     /// HF cache, or in the models dir (mirror fallback / manual drop-in).
     pub fn language_detector_path(&self) -> Option<PathBuf> {
         let detector = crate::catalog::LANGUAGE_DETECTOR.as_ref()?;
-        hf_cached_path(&detector.repo_id, &detector.revision, &detector.filename).or_else(|| {
+        hf_cached_path(
+            &self.paths,
+            &detector.repo_id,
+            &detector.revision,
+            &detector.filename,
+        )
+        .or_else(|| {
             let local = self.models_dir.join(&detector.filename);
             local.is_file().then_some(local)
         })
@@ -2533,6 +2353,7 @@ impl ModelManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model_spec::{default_quant_file, ModelDescriptor, QuantFile};
 
     #[test]
     fn detector_then_model_report_as_one_bar() {
@@ -3392,7 +3213,12 @@ mod tests {
             .unwrap();
         let mut models = ModelManager::legacy_whisper_models();
         ModelManager::discover_custom_transcribe_models(dir.path(), &mut models).unwrap();
-        ModelManager::refresh_download_status(dir.path(), &mut models, &HashSet::new());
+        ModelManager::refresh_download_status(
+            &AppPaths::new(Default::default(), None, None),
+            dir.path(),
+            &mut models,
+            &HashSet::new(),
+        );
 
         let small = &models["small"];
         assert!(small.is_downloaded);

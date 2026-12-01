@@ -1,4 +1,3 @@
-use crate::utils;
 use log::{debug, warn};
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -63,18 +62,6 @@ impl<'de> Deserialize<'de> for LogLevel {
         }
 
         deserializer.deserialize_any(LogLevelVisitor)
-    }
-}
-
-impl From<LogLevel> for tauri_plugin_log::LogLevel {
-    fn from(level: LogLevel) -> Self {
-        match level {
-            LogLevel::Trace => tauri_plugin_log::LogLevel::Trace,
-            LogLevel::Debug => tauri_plugin_log::LogLevel::Debug,
-            LogLevel::Info => tauri_plugin_log::LogLevel::Info,
-            LogLevel::Warn => tauri_plugin_log::LogLevel::Warn,
-            LogLevel::Error => tauri_plugin_log::LogLevel::Error,
-        }
     }
 }
 
@@ -874,10 +861,8 @@ fn default_filler_word_removal_enabled() -> bool {
 }
 
 fn default_chinese_script() -> ChineseScript {
-    crate::system_languages::suggested_chinese_script(
-        crate::system_languages::system_languages()
-            .iter()
-            .map(String::as_str),
+    crate::language_guess::suggested_chinese_script(
+        system_facts().languages.iter().map(String::as_str),
     )
     .unwrap_or_default()
 }
@@ -937,9 +922,44 @@ fn default_theme() -> Theme {
 }
 
 fn default_app_language() -> String {
-    tauri_plugin_os::locale()
+    system_facts()
+        .locale
+        .as_deref()
         .map(|l| l.replace('_', "-"))
         .unwrap_or_else(|| "en".to_string())
+}
+
+/// What the settings' defaults take from the system: its locale (a new
+/// installation's app language and the names of its factory end shortcuts)
+/// and its preferred languages (the Chinese script, the spoken languages
+/// guessed for an older installation). The app reads them once at its start
+/// and hands them over ([`set_system_facts`]), so that the settings ask no
+/// OS themselves (layer rework, step 1a). Unset, as in tests: no locale (so
+/// English) and no languages.
+#[derive(Debug, Clone, Default)]
+pub struct SystemFacts {
+    /// The OS's locale, e.g. `de_AT` or `de-AT`.
+    pub locale: Option<String>,
+    /// The OS's preferred languages, most preferred first, as BCP-47 tags.
+    pub languages: Vec<String>,
+}
+
+static SYSTEM_FACTS: std::sync::OnceLock<SystemFacts> = std::sync::OnceLock::new();
+
+/// Hands the [`SystemFacts`] to the settings, once, at the app's start
+/// before the settings are first read.
+pub fn set_system_facts(facts: SystemFacts) {
+    if SYSTEM_FACTS.set(facts).is_err() {
+        warn!("The system's locale and languages were handed over twice; keeping the first");
+    }
+}
+
+fn system_facts() -> &'static SystemFacts {
+    static UNSET: SystemFacts = SystemFacts {
+        locale: None,
+        languages: Vec::new(),
+    };
+    SYSTEM_FACTS.get().unwrap_or(&UNSET)
 }
 
 fn default_show_tray_icon() -> bool {
@@ -1528,92 +1548,99 @@ pub fn load_or_create_app_settings(app: &AppHandle) -> AppSettings {
     settings
 }
 
-/// DanyWhere: whether DanyWhere registers the shortcut `id` as its own.
-/// Not the profile toggle while no application is assigned, and not
-/// "Paste Last Transcript" while it is the shortcut of the "Insert Last
-/// Dictation" service (`insert_service::paste_last_is_service_shortcut`).
-/// `service_available` is `delivery::INSERT_SERVICE_AVAILABLE`, passed in
-/// so tests cover every platform. The cancel shortcut is registered only
-/// while recording, by its callers' own rule; the start and hold shortcuts
-/// by theirs (`start_keys::bindings_to_register`).
-pub fn registers_binding(id: &str, settings: &AppSettings, service_available: bool) -> bool {
-    if id == crate::app_profiles::TOGGLE_BINDING && !crate::app_profiles::has_assignments(settings)
-    {
-        return false;
-    }
-    if id == crate::insert_service::PASTE_LAST_BINDING {
-        let binding = settings
-            .bindings
-            .get(id)
-            .map(|b| b.current_binding.clone())
-            .or_else(|| {
-                get_default_settings()
-                    .bindings
-                    .get(id)
-                    .map(|b| b.current_binding.clone())
-            })
-            .unwrap_or_default();
-        return !crate::insert_service::paste_last_is_service_shortcut(
-            crate::accessibility::state(settings).runs_without_accessibility(),
-            &binding,
-            service_available,
-        );
-    }
-    true
+/// Where the settings are kept: the app's store file ([`StoreFile`]) or, in
+/// tests, memory (`testing::MemoryFile`). A port of the core (layer rework,
+/// step 1a): [`load`] and [`update`] are the only ways through it, so every
+/// read completes and migrates the settings and every change takes the lock.
+pub trait SettingsFile {
+    /// The stored settings; `None` while nothing is stored.
+    fn read(&self) -> Option<serde_json::Value>;
+    fn write(&self, value: serde_json::Value);
 }
 
-pub fn get_settings(app: &AppHandle) -> AppSettings {
-    let store = app
-        .store(crate::portable::store_path(SETTINGS_STORE_PATH))
-        .expect("Failed to initialize store");
+/// Reads the settings from `file`. A read also completes and migrates them
+/// and writes that back; the helpers are idempotent, so this converges after
+/// the first read of an older store.
+pub fn load(file: &dyn SettingsFile) -> AppSettings {
+    let (settings, changed) = loaded(file.read());
+    if changed {
+        file.write(serde_json::to_value(&settings).unwrap());
+    }
+    settings
+}
 
-    // Settings reads also persist one-time migrations. Migration helpers are
-    // idempotent, so this converges after the first read of an older store.
-    let mut settings = if let Some(settings_value) = store.get("settings") {
-        let (mut settings, mut updated) =
-            match serde_json::from_value::<AppSettings>(settings_value.clone()) {
-                Ok(settings) => (settings, false),
-                Err(e) => {
-                    warn!("Failed to parse stored settings ({e}); salvaging valid fields");
-                    (salvage_settings(&settings_value), true)
-                }
-            };
+/// The settings in `stored`, completed and migrated, and whether that
+/// changed them (the pure part of [`load`]).
+fn loaded(stored: Option<serde_json::Value>) -> (AppSettings, bool) {
+    let (mut settings, mut changed) = match stored {
+        Some(settings_value) => {
+            let (mut settings, mut updated) =
+                match serde_json::from_value::<AppSettings>(settings_value.clone()) {
+                    Ok(settings) => (settings, false),
+                    Err(e) => {
+                        warn!("Failed to parse stored settings ({e}); salvaging valid fields");
+                        (salvage_settings(&settings_value), true)
+                    }
+                };
 
-        if apply_settings_migrations(&mut settings, &settings_value) {
-            updated = true;
-        }
-
-        // Merge in any bindings added since this store was written.
-        for (key, value) in get_default_settings().bindings {
-            if let std::collections::hash_map::Entry::Vacant(entry) = settings.bindings.entry(key) {
-                debug!("Adding missing binding: {}", entry.key());
-                entry.insert(value);
+            if apply_settings_migrations(&mut settings, &settings_value) {
                 updated = true;
             }
-        }
 
-        if updated {
-            store.set("settings", serde_json::to_value(&settings).unwrap());
+            // Merge in any bindings added since this store was written.
+            for (key, value) in get_default_settings().bindings {
+                if let std::collections::hash_map::Entry::Vacant(entry) =
+                    settings.bindings.entry(key)
+                {
+                    debug!("Adding missing binding: {}", entry.key());
+                    entry.insert(value);
+                    updated = true;
+                }
+            }
+            (settings, updated)
         }
-
-        settings
-    } else {
-        let default_settings = get_default_settings();
-        store.set("settings", serde_json::to_value(&default_settings).unwrap());
-        default_settings
+        None => (get_default_settings(), true),
     };
 
     if ensure_post_process_defaults_everywhere(&mut settings) {
-        store.set("settings", serde_json::to_value(&settings).unwrap());
+        changed = true;
     }
 
     // DanyWhere: the defaults on a new installation or the switch from the
     // profile "Standard", and the latest flat values where they belong.
     if crate::profiles::ensure_profiles(&mut settings) {
-        store.set("settings", serde_json::to_value(&settings).unwrap());
+        changed = true;
     }
 
-    settings
+    (settings, changed)
+}
+
+/// The app's settings file, `settings_store.json` of the store plugin. The
+/// adapter part of this module: it goes to the app crate with the callers
+/// of [`get_settings`] and [`update_settings`] (layer rework, phase 2).
+pub struct StoreFile<'a>(pub &'a AppHandle);
+
+impl StoreFile<'_> {
+    fn store(&self) -> std::sync::Arc<tauri_plugin_store::Store<tauri::Wry>> {
+        self.0
+            .store(crate::portable::store_path(SETTINGS_STORE_PATH))
+            .expect("Failed to initialize store")
+    }
+}
+
+impl SettingsFile for StoreFile<'_> {
+    fn read(&self) -> Option<serde_json::Value> {
+        self.store().get("settings")
+    }
+
+    fn write(&self, value: serde_json::Value) {
+        self.store().set("settings", value);
+    }
+}
+
+/// The app's settings ([`load`] from its [`StoreFile`]).
+pub fn get_settings(app: &AppHandle) -> AppSettings {
+    load(&StoreFile(app))
 }
 
 /// Rebuilds settings from a store value that failed to deserialize as a whole.
@@ -1877,138 +1904,97 @@ fn guessed_spoken_languages(
     .into_iter()
     .flatten()
     .chain(os_languages().iter().map(String::as_str));
-    crate::system_languages::suggested_languages(tags)
+    crate::language_guess::suggested_languages(tags)
 }
 
-/// The OS's languages; empty under test so migrations are deterministic.
+/// The OS's languages ([`SystemFacts`]; none in tests, so migrations are
+/// deterministic).
 fn os_languages() -> &'static [String] {
-    if cfg!(test) {
-        &[]
-    } else {
-        crate::system_languages::system_languages()
-    }
+    &system_facts().languages
 }
 
-/// How this build was packaged, as far as the updater is concerned. Mirrors
-/// the Linux cases of `tauri::utils::platform::BundleType`; `Other` covers
-/// every other stamped type and `None` (at the call site) a binary the bundler
-/// did not stamp, such as a source, AUR or other distro build.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-enum BundleKind {
-    AppImage,
-    Deb,
-    Rpm,
-    Other,
-}
-
-/// Whether the updater plugin can install an update on Linux. It runs
-/// `dpkg -i` for a deb build, `rpm -U` for an rpm build, and otherwise swaps
-/// the running AppImage. A build with no bundle type, or one whose tool is
-/// missing (the deb repacked for Arch), would only fail after a password
-/// prompt. Pure so it can be tested on any OS.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-fn linux_self_update_possible(kind: Option<BundleKind>, has_tool: impl Fn(&str) -> bool) -> bool {
-    match kind {
-        Some(BundleKind::AppImage) => true,
-        Some(BundleKind::Deb) => has_tool("dpkg"),
-        Some(BundleKind::Rpm) => has_tool("rpm"),
-        Some(BundleKind::Other) | None => false,
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn self_update_possible() -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    use tauri::utils::config::BundleType;
-    use tauri::utils::platform::bundle_type;
-
-    let kind = bundle_type().map(|b| match b {
-        BundleType::AppImage => BundleKind::AppImage,
-        BundleType::Deb => BundleKind::Deb,
-        BundleType::Rpm => BundleKind::Rpm,
-        _ => BundleKind::Other,
-    });
-    let has_tool = |name: &str| {
-        let path = std::env::var_os("PATH").unwrap_or_default();
-        std::env::split_paths(&path)
-            .chain(["/usr/bin", "/bin", "/usr/sbin", "/sbin"].map(std::path::PathBuf::from))
-            .any(|dir| {
-                std::fs::metadata(dir.join(name))
-                    .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                    .unwrap_or(false)
-            })
-    };
-    linux_self_update_possible(kind, has_tool)
-}
-
-#[cfg(not(target_os = "linux"))]
-fn self_update_possible() -> bool {
-    true
-}
-
-/// Update checks are forced off (without touching the persisted setting) when
-/// `DANYWHERE_DISABLE_UPDATER` (or its old name) is set — e.g. by the Nix package, since self-update
-/// can't work against an immutable /nix/store install — or when this build
-/// cannot install its own update (see `linux_self_update_possible`).
-pub fn update_checks_forced_disabled() -> bool {
-    use std::sync::OnceLock;
-    static IS_UPDATER_DISABLED: OnceLock<bool> = OnceLock::new();
-    *IS_UPDATER_DISABLED.get_or_init(|| {
-        utils::env_flag_enabled("DANYWHERE_DISABLE_UPDATER") || !self_update_possible()
-    })
-}
-
-/// Effective updater state: the user's stored preference, overridden to `false`
-/// while `DANYWHERE_DISABLE_UPDATER` is set. Callers deciding whether to actually
-/// check for updates must use this rather than reading `update_checks_enabled`
-/// directly, so the forced-off state never leaks into the persisted setting.
-pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {
-    settings.update_checks_enabled && !update_checks_forced_disabled()
-}
-
-pub fn write_settings(app: &AppHandle, settings: AppSettings) {
-    let store = app
-        .store(crate::portable::store_path(SETTINGS_STORE_PATH))
-        .expect("Failed to initialize store");
-
-    // DanyWhere: a change of the flat values goes where its value comes
-    // from: the defaults or the profile in use (`profile_layers`).
-    let mut settings = settings;
+/// Writes `settings` to `file`; only [`update`] calls it, under the lock. DanyWhere: a change of the flat values goes
+/// where its value comes from: the defaults or the profile in use
+/// (`profile_layers`).
+fn store(file: &dyn SettingsFile, mut settings: AppSettings) {
     let _ = crate::profile_layers::route_flat(&mut settings);
-
-    store.set("settings", serde_json::to_value(&settings).unwrap());
+    file.write(serde_json::to_value(&settings).unwrap());
 }
 
-/// DanyWhere: the lock of [`update_settings`].
+/// DanyWhere: the lock of [`update`].
 static SETTINGS_CHANGE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// DanyWhere (review of 2026-11-27, N7): reads the settings, changes them
-/// with `change` and writes them, one such change at a time, so that the
-/// writers in the background (OpenRouter's tier, a sign-in's thread, an
-/// expired ChatGPT session) and the setup's commands don't overwrite each
-/// other's change. Returns the settings before and after (for
-/// `profile_effects::apply`); nothing is written when `change` fails.
-pub fn update_settings(
-    app: &AppHandle,
+/// DanyWhere (review of 2026-11-27, N7): reads the settings from `file`,
+/// changes them with `change` and writes them, one such change at a time, so
+/// that the writers in the background (OpenRouter's tier, a sign-in's
+/// thread, an expired ChatGPT session) and the setup's commands don't
+/// overwrite each other's change. Returns the settings before and after (for
+/// `profile_effects::apply`); nothing is written when `change` fails. Keep
+/// `change` to changing the settings: a change of the settings from inside it
+/// is refused ([`locked_update`]).
+pub fn update(
+    file: &dyn SettingsFile,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
     locked_update(
         &SETTINGS_CHANGE,
-        || get_settings(app),
-        |settings| write_settings(app, settings),
+        || load(file),
+        |settings| store(file, settings),
         change,
     )
 }
 
+/// [`update`] of the app's settings.
+pub fn update_settings(
+    app: &AppHandle,
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<(AppSettings, AppSettings), String> {
+    update(&StoreFile(app), change)
+}
+
+thread_local! {
+    /// The locks of [`locked_update`] this thread holds, by address.
+    static HELD_LOCKS: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Marks a lock as held by this thread until dropped.
+struct HeldLock(usize);
+
+impl HeldLock {
+    /// `None` when this thread holds the lock already.
+    fn take(lock: &std::sync::Mutex<()>) -> Option<Self> {
+        let address = lock as *const std::sync::Mutex<()> as usize;
+        HELD_LOCKS.with(|held| {
+            let mut held = held.borrow_mut();
+            if held.contains(&address) {
+                return None;
+            }
+            held.push(address);
+            Some(Self(address))
+        })
+    }
+}
+
+impl Drop for HeldLock {
+    fn drop(&mut self) {
+        HELD_LOCKS.with(|held| held.borrow_mut().retain(|&address| address != self.0));
+    }
+}
+
 /// The rule of [`update_settings`] for any store: `read`, `change` and
-/// `write` under `lock`.
+/// `write` under `lock`. A change made from inside a change of the same
+/// store would wait for its own lock for ever; it is refused instead (the
+/// outer change still lands), and logged, as it is a fault of its caller.
 pub fn locked_update<S: Clone>(
     lock: &std::sync::Mutex<()>,
     read: impl FnOnce() -> S,
     write: impl FnOnce(S),
     change: impl FnOnce(&mut S) -> Result<(), String>,
 ) -> Result<(S, S), String> {
+    let Some(_mine) = HeldLock::take(lock) else {
+        log::error!("A settings change was started from inside another one; refused");
+        return Err("settings change inside a settings change".to_string());
+    };
     let _held = lock
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -2019,14 +2005,6 @@ pub fn locked_update<S: Clone>(
     Ok((before, after))
 }
 
-// DanyWhere: unused since the shortcuts follow the profile (`profile_sync`).
-#[allow(dead_code)]
-pub fn get_bindings(app: &AppHandle) -> HashMap<String, ShortcutBinding> {
-    let settings = get_settings(app);
-
-    settings.bindings
-}
-
 pub fn get_stored_binding(settings: &AppSettings, id: &str) -> Result<ShortcutBinding, String> {
     settings
         .bindings
@@ -2035,16 +2013,54 @@ pub fn get_stored_binding(settings: &AppSettings, id: &str) -> Result<ShortcutBi
         .ok_or_else(|| format!("Binding with id '{}' not found", id))
 }
 
-pub fn get_recording_storage_limit(app: &AppHandle) -> RecordingStorageLimit {
-    get_settings(app).recording_storage_limit
+/// Fakes of this module's ports, for tests here and elsewhere.
+#[cfg(test)]
+pub mod testing {
+    use super::SettingsFile;
+    use std::sync::Mutex;
+
+    /// Settings kept in memory: a [`SettingsFile`] for tests of what reads
+    /// and changes the settings. Counts its writes.
+    #[derive(Default)]
+    pub struct MemoryFile {
+        stored: Mutex<Option<serde_json::Value>>,
+        writes: Mutex<usize>,
+    }
+
+    impl MemoryFile {
+        /// A file that holds `stored`, as an older version wrote it.
+        pub fn holding(stored: serde_json::Value) -> Self {
+            Self {
+                stored: Mutex::new(Some(stored)),
+                writes: Mutex::new(0),
+            }
+        }
+
+        pub fn stored(&self) -> Option<serde_json::Value> {
+            self.stored.lock().unwrap().clone()
+        }
+
+        pub fn writes(&self) -> usize {
+            *self.writes.lock().unwrap()
+        }
+    }
+
+    impl SettingsFile for MemoryFile {
+        fn read(&self) -> Option<serde_json::Value> {
+            self.stored()
+        }
+
+        fn write(&self, value: serde_json::Value) {
+            *self.stored.lock().unwrap() = Some(value);
+            *self.writes.lock().unwrap() += 1;
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::testing::MemoryFile;
     use super::*;
-    use crate::accessibility::testing::{
-        settings_without_accessibility, with_choice, with_system_trusted, STATES,
-    };
 
     /// DanyWhere: the start shortcuts are a list of their own since
     /// 2026-11-26 (`start_keys`), no bindings.
@@ -2055,105 +2071,6 @@ mod tests {
             assert!(!settings.bindings.contains_key(legacy), "{legacy}");
         }
         assert!(!settings.start_keys.is_empty());
-    }
-
-    /// The start and hold shortcuts registered with `settings`.
-    fn registered_keys(settings: &AppSettings) -> Vec<String> {
-        crate::shortcut::backend::start_bindings(settings, true)
-            .into_iter()
-            .map(|binding| binding.id)
-            .filter(|id| crate::start_keys::is_dictation_binding(id))
-            .collect()
-    }
-
-    fn with_paste_last(mut settings: AppSettings, keys: &str) -> AppSettings {
-        settings
-            .bindings
-            .get_mut("paste_last_transcript")
-            .unwrap()
-            .current_binding = keys.to_string();
-        settings
-    }
-
-    #[test]
-    fn without_accessibility_danywhere_leaves_paste_last_to_the_service() {
-        let settings = with_paste_last(settings_without_accessibility(), "ctrl+shift+v");
-        assert!(!registers_binding("paste_last_transcript", &settings, true));
-        // The others stay DanyWhere's, the copy shortcut included.
-        assert!(registers_binding("copy_last_transcript", &settings, true));
-        assert!(registers_binding("cycle_word_list", &settings, true));
-    }
-
-    #[test]
-    fn paste_last_stays_registered_where_the_service_cant_take_it() {
-        let settings = with_paste_last(get_default_settings(), "ctrl+shift+v");
-        assert!(registers_binding("paste_last_transcript", &settings, true));
-        let settings = with_paste_last(settings_without_accessibility(), "ctrl+shift+v");
-        assert!(registers_binding("paste_last_transcript", &settings, false));
-        let settings = with_paste_last(settings_without_accessibility(), "option+shift+v");
-        assert!(registers_binding("paste_last_transcript", &settings, true));
-    }
-
-    #[test]
-    fn paste_last_goes_to_the_service_when_the_user_chose_to_go_without() {
-        for (skipped, trusted) in STATES {
-            let settings =
-                with_paste_last(with_choice(get_default_settings(), skipped), "ctrl+shift+v");
-            assert_eq!(
-                with_system_trusted(trusted, || registers_binding(
-                    "paste_last_transcript",
-                    &settings,
-                    true
-                )),
-                !skipped,
-                "skipped {skipped}, trusted {trusted}"
-            );
-        }
-    }
-
-    /// DanyWhere: the defaults (in use, never post-processing) and "mail"
-    /// (post-processing with an instruction key) assigned to Mail.
-    fn with_mail_profile() -> AppSettings {
-        let mut settings = get_default_settings();
-        settings.post_process_mode = PostProcessMode::Never;
-        crate::profiles::ensure_profiles(&mut settings);
-        let mut mail = crate::profiles::profile_for_test(&settings, "mail", "Mail", |values| {
-            values.post_process_mode = PostProcessMode::WithInstructionKey;
-        });
-        mail.apps = vec!["com.apple.mail".to_string()];
-        settings.profiles.push(mail);
-        settings
-    }
-
-    #[test]
-    fn the_profile_toggle_is_registered_only_while_apps_are_assigned() {
-        let toggle = crate::app_profiles::TOGGLE_BINDING;
-        let mut settings = with_mail_profile();
-        assert!(registers_binding(toggle, &settings, true));
-        crate::app_profiles::set_apps(&mut settings, "mail", Vec::new()).unwrap();
-        assert!(!registers_binding(toggle, &settings, true));
-    }
-
-    /// Variant b (user, 2026-11-26): no hold shortcut post-processes of its
-    /// own, so both are taken whatever the mode.
-    #[test]
-    fn the_start_and_hold_shortcuts_are_registered_whatever_the_mode() {
-        let mut settings = get_default_settings();
-        for mode in [
-            PostProcessMode::Never,
-            PostProcessMode::WithInstructionKey,
-            PostProcessMode::Always,
-        ] {
-            settings.post_process_mode = mode;
-            assert_eq!(
-                registered_keys(&settings),
-                ["start_key:start", "hold_key:hold_no_space"],
-                "{mode:?}"
-            );
-        }
-        let mut with_mail = with_mail_profile();
-        crate::app_profiles::toggle_auto(&mut with_mail);
-        assert!(registered_keys(&with_mail).contains(&"hold_key:hold_no_space".to_string()));
     }
 
     #[test]
@@ -3370,36 +3287,6 @@ mod tests {
         assert!(dump.contains("[REDACTED]"), "the keys are named as hidden");
     }
 
-    #[test]
-    fn linux_self_update_possible_depends_on_bundle_and_tool() {
-        let all = |_: &str| true;
-        let none = |_: &str| false;
-        let only = |want: &'static str| move |name: &str| name == want;
-
-        assert!(linux_self_update_possible(Some(BundleKind::AppImage), none));
-        assert!(linux_self_update_possible(Some(BundleKind::Deb), all));
-        assert!(linux_self_update_possible(
-            Some(BundleKind::Deb),
-            only("dpkg")
-        ));
-        assert!(!linux_self_update_possible(Some(BundleKind::Deb), none));
-        assert!(!linux_self_update_possible(
-            Some(BundleKind::Deb),
-            only("rpm")
-        ));
-        assert!(linux_self_update_possible(
-            Some(BundleKind::Rpm),
-            only("rpm")
-        ));
-        assert!(!linux_self_update_possible(Some(BundleKind::Rpm), none));
-        assert!(!linux_self_update_possible(
-            Some(BundleKind::Rpm),
-            only("dpkg")
-        ));
-        assert!(!linux_self_update_possible(Some(BundleKind::Other), all));
-        assert!(!linux_self_update_possible(None, all));
-    }
-
     /// Review of 2026-11-27, N7: two changes at once (OpenRouter's tier in
     /// the background, the user in the window) both land.
     #[test]
@@ -3451,5 +3338,136 @@ mod tests {
         );
         assert_eq!(result, Err("refused".to_string()));
         assert!(!written.get());
+    }
+
+    /// Step 1a of the layer rework: every write goes through the lock, so a
+    /// change that itself changes the settings would wait for its own lock
+    /// for ever. It is refused instead, and the outer change still lands.
+    #[test]
+    fn a_change_inside_a_change_is_refused_instead_of_hanging() {
+        let lock = std::sync::Arc::new(std::sync::Mutex::new(()));
+        let (done, result) = std::sync::mpsc::channel();
+        let held = lock.clone();
+        std::thread::spawn(move || {
+            let inner = std::cell::RefCell::new(None);
+            let outer = locked_update(
+                &held,
+                || 0,
+                |_| {},
+                |outer| {
+                    let nested = locked_update(
+                        &held,
+                        || 0,
+                        |_| {},
+                        |inner| {
+                            *inner += 10;
+                            Ok(())
+                        },
+                    );
+                    *inner.borrow_mut() = Some(nested.map(|(_, after)| after));
+                    *outer += 1;
+                    Ok(())
+                },
+            );
+            let _ = done.send((outer.map(|(_, after)| after), inner.into_inner()));
+        });
+        let (outer, inner) = result
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("a change inside a change hangs on the lock");
+        assert!(matches!(inner, Some(Err(_))), "{inner:?}");
+        assert_eq!(outer, Ok(1));
+    }
+
+    /// A new installation's file gets the factory settings, written once.
+    #[test]
+    fn loading_an_empty_file_stores_the_factory_settings() {
+        let file = MemoryFile::default();
+        let settings = load(&file);
+        assert_eq!(file.writes(), 1);
+        assert_eq!(
+            file.stored(),
+            Some(serde_json::to_value(&settings).unwrap())
+        );
+        load(&file);
+        assert_eq!(file.writes(), 1, "the factory settings need no migration");
+    }
+
+    /// An older store is migrated on its first read and written back; the
+    /// next read finds nothing to change and writes nothing.
+    #[test]
+    fn loading_migrates_an_older_store_once() {
+        let file = MemoryFile::holding(serde_json::json!({
+            "selected_model": "parakeet-tdt-0.6b-v3",
+            "app_language": "en"
+        }));
+        let first = load(&file);
+        assert!(
+            first.onboarding_completed,
+            "migrated: a chosen model means onboarded"
+        );
+        assert_eq!(file.writes(), 1);
+        let stored = file.stored().unwrap();
+        assert_eq!(stored["onboarding_completed"], serde_json::json!(true));
+
+        let second = load(&file);
+        assert_eq!(file.writes(), 1, "a converged store is not written again");
+        assert_eq!(
+            serde_json::to_value(&second).unwrap(),
+            serde_json::to_value(&first).unwrap()
+        );
+    }
+
+    /// `update` writes the change and returns the settings before and after
+    /// it; a refused change writes nothing.
+    #[test]
+    fn updating_writes_the_change_or_nothing() {
+        let file = MemoryFile::default();
+        load(&file);
+        let writes = file.writes();
+
+        let (before, after) = update(&file, |settings| {
+            settings.history_limit = 42;
+            Ok(())
+        })
+        .expect("the change lands");
+        assert_ne!(before.history_limit, 42);
+        assert_eq!(after.history_limit, 42);
+        assert_eq!(load(&file).history_limit, 42);
+        assert_eq!(file.writes(), writes + 1);
+
+        let refused = update(&file, |settings| {
+            settings.history_limit = 7;
+            Err("no".to_string())
+        });
+        assert_eq!(refused.map(|_| ()), Err("no".to_string()));
+        assert_eq!(load(&file).history_limit, 42);
+        assert_eq!(file.writes(), writes + 1);
+    }
+
+    /// Two different locks don't exclude each other: a change of one store
+    /// inside a change of another is fine.
+    #[test]
+    fn a_change_of_another_store_inside_a_change_lands() {
+        let first = std::sync::Mutex::new(());
+        let second = std::sync::Mutex::new(());
+        let result = locked_update(
+            &first,
+            || 0,
+            |_| {},
+            |outer| {
+                let (_, inner) = locked_update(
+                    &second,
+                    || 0,
+                    |_| {},
+                    |inner| {
+                        *inner += 10;
+                        Ok(())
+                    },
+                )?;
+                *outer += inner;
+                Ok(())
+            },
+        );
+        assert_eq!(result.map(|(_, after)| after), Ok(10));
     }
 }

@@ -10,6 +10,21 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use tauri::plugin::TauriPlugin;
+use tauri::Manager;
+
+use crate::app_paths::AppPaths;
+
+/// The log plugin's level for the settings' `level`.
+pub fn plugin_level(level: crate::settings::LogLevel) -> tauri_plugin_log::LogLevel {
+    use crate::settings::LogLevel;
+    match level {
+        LogLevel::Trace => tauri_plugin_log::LogLevel::Trace,
+        LogLevel::Debug => tauri_plugin_log::LogLevel::Debug,
+        LogLevel::Info => tauri_plugin_log::LogLevel::Info,
+        LogLevel::Warn => tauri_plugin_log::LogLevel::Warn,
+        LogLevel::Error => tauri_plugin_log::LogLevel::Error,
+    }
+}
 
 /// The log file's name; tauri-plugin-log adds `.log`.
 pub const LOG_FILE_NAME: &str = "danywhere";
@@ -54,7 +69,9 @@ static ADOPTED: OnceLock<Result<LegacyLog, String>> = OnceLock::new();
 pub fn adopt_legacy_log_plugin() -> TauriPlugin<tauri::Wry> {
     tauri::plugin::Builder::new("danywhere-log-file")
         .setup(|app, _api| {
-            let result = crate::portable::app_log_dir(app)
+            let result = app
+                .state::<AppPaths>()
+                .log_dir()
                 .map_err(|e| e.to_string())
                 .and_then(|dir| adopt_legacy_log(&dir).map_err(|e| e.to_string()));
             let _ = ADOPTED.set(result);

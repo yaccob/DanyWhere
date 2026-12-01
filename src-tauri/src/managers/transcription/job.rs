@@ -4,12 +4,14 @@
 use anyhow::Result;
 use log::{debug, info, warn};
 use std::time::Instant;
+use tauri::Manager;
 use transcribe_cpp::Transcript;
 
 use super::{
     agreed_language, engine_error, post_process_transcription_text_reporting, real_time_factor,
     BatchContext, Transcription, TranscriptionManager,
 };
+use crate::app_paths::AppPaths;
 use crate::audio_toolkit::chunking::Chunker;
 use crate::engine_supervisor::EngineError;
 use crate::managers::audio::create_detector;
@@ -63,8 +65,8 @@ impl TranscriptionManager {
         } = self.batch_context(&audio)?;
 
         let backend = settings.vad_backend;
-        let app_handle = self.app_handle.clone();
-        let mut chunker = Chunker::new(Box::new(move || create_detector(backend, &app_handle)));
+        let paths = self.app_handle.state::<AppPaths>().inner().clone();
+        let mut chunker = Chunker::new(Box::new(move || create_detector(backend, &paths)));
         let mut pieces = audio.chunks(FEED_SAMPLES);
 
         let mut transcripts: Vec<Transcript> = Vec::new();

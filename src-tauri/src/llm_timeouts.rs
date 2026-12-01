@@ -7,7 +7,7 @@
 //! the model picker forever. DanyWhere keeps Handy's values as defaults and
 //! lets the user change them under Advanced.
 
-use crate::settings::{get_settings, write_settings, AppSettings};
+use crate::settings::{update_settings, AppSettings};
 use std::time::Duration;
 use tauri::AppHandle;
 
@@ -163,9 +163,10 @@ fn check_range(secs: u64) -> Result<(), String> {
 #[specta::specta]
 pub fn change_post_process_timeout_setting(app: AppHandle, secs: u64) -> Result<(), String> {
     check_range(secs)?;
-    let mut settings = get_settings(&app);
-    settings.post_process_timeout_secs = secs;
-    write_settings(&app, settings);
+    update_settings(&app, |settings| {
+        settings.post_process_timeout_secs = secs;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -174,9 +175,10 @@ pub fn change_post_process_timeout_setting(app: AppHandle, secs: u64) -> Result<
 #[specta::specta]
 pub fn change_model_list_timeout_setting(app: AppHandle, secs: u64) -> Result<(), String> {
     check_range(secs)?;
-    let mut settings = get_settings(&app);
-    settings.model_list_timeout_secs = secs;
-    write_settings(&app, settings);
+    update_settings(&app, |settings| {
+        settings.model_list_timeout_secs = secs;
+        Ok(())
+    })?;
     Ok(())
 }
 

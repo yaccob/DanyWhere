@@ -15,9 +15,10 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::app_paths::{AppPaths, UnknownPath};
 use crate::audio_feedback::SoundType;
 use crate::settings::SoundTheme;
 
@@ -347,8 +348,8 @@ fn read_from(path: &Path, log: &ProblemLog) -> SoundFile {
 }
 
 /// The sound file of this app (portable-aware, next to the settings).
-pub fn path(app: &AppHandle) -> Result<PathBuf, tauri::Error> {
-    crate::portable::resolve_app_data(app, FILE_NAME)
+pub fn path(app: &AppHandle) -> Result<PathBuf, UnknownPath> {
+    app.state::<AppPaths>().data_file(FILE_NAME)
 }
 
 /// The app's sound file as it is now.

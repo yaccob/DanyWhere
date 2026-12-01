@@ -902,8 +902,7 @@ pub fn set_dictation_context_settings(
     {
         return Err("invalid".to_string());
     }
-    let mut settings = settings::get_settings(&app);
-    settings.dictation_context = DictationContextSettings {
+    let value = DictationContextSettings {
         excluded_apps: value
             .excluded_apps
             .iter()
@@ -912,7 +911,10 @@ pub fn set_dictation_context_settings(
             .collect(),
         ..value
     };
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.dictation_context = value;
+        Ok(())
+    })?;
     Ok(())
 }
 

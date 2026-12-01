@@ -131,7 +131,7 @@ pub fn start(settings: &AppSettings, post_process: bool) {
         warmup.model,
         warmup.provider.id
     );
-    tauri::async_runtime::spawn(async move {
+    crate::runtime::spawn(async move {
         let started = Instant::now();
         match crate::llm_client::send_warmup_with_schema(
             &warmup.provider,

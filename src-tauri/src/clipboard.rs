@@ -841,6 +841,65 @@ fn paste_direct(
     })
 }
 
+/// DanyWhere: `append_text::keys_after_paste` for a dictation's `settings`: their paste method,
+/// and whether DanyWhere may simulate key presses (`accessibility`).
+fn keys_after_paste_for(
+    append: &crate::append_text::Append,
+    settings: &AppSettings,
+) -> Vec<crate::append_text::AppendKey> {
+    crate::append_text::keys_after_paste(
+        append,
+        settings.paste_method,
+        !crate::accessibility::state(settings).can_simulate_input(),
+    )
+}
+
+/// Pause between two key presses, so the app in front handles each one.
+const KEY_GAP: std::time::Duration = std::time::Duration::from_millis(30);
+
+/// Sends the "Append" field's `keys` in their order (DanyWhere,
+/// `append_text`).
+pub(crate) fn send_keys(
+    enigo: &mut Enigo,
+    keys: &[crate::append_text::AppendKey],
+) -> Result<(), String> {
+    for (index, key) in keys.iter().enumerate() {
+        if index > 0 {
+            std::thread::sleep(KEY_GAP);
+        }
+        match key {
+            crate::append_text::AppendKey::Enter => send_return_key(enigo, AutoSubmitKey::Enter)?,
+            crate::append_text::AppendKey::CtrlEnter => {
+                send_return_key(enigo, AutoSubmitKey::CtrlEnter)?
+            }
+            crate::append_text::AppendKey::CmdEnter => {
+                send_return_key(enigo, AutoSubmitKey::CmdEnter)?
+            }
+            crate::append_text::AppendKey::Tab => tap(enigo, Key::Tab)?,
+            crate::append_text::AppendKey::ShiftEnter => {
+                enigo
+                    .key(Key::Shift, Direction::Press)
+                    .map_err(|e| format!("Failed to press Shift key: {e}"))?;
+                let tapped = tap(enigo, Key::Return);
+                enigo
+                    .key(Key::Shift, Direction::Release)
+                    .map_err(|e| format!("Failed to release Shift key: {e}"))?;
+                tapped?
+            }
+        }
+    }
+    Ok(())
+}
+
+fn tap(enigo: &mut Enigo, key: Key) -> Result<(), String> {
+    enigo
+        .key(key, Direction::Press)
+        .map_err(|e| format!("Failed to press {key:?}: {e}"))?;
+    enigo
+        .key(key, Direction::Release)
+        .map_err(|e| format!("Failed to release {key:?}: {e}"))
+}
+
 pub(crate) fn send_return_key(enigo: &mut Enigo, key_type: AutoSubmitKey) -> Result<(), String> {
     match key_type {
         AutoSubmitKey::Enter => {
@@ -976,9 +1035,7 @@ pub fn press_keys(
         return Ok(());
     }
     std::thread::sleep(Duration::from_millis(50));
-    with_enigo(app_handle, move |enigo| {
-        crate::append_text::send_keys(enigo, &keys)
-    })
+    with_enigo(app_handle, move |enigo| send_keys(enigo, &keys))
 }
 
 fn paste_as_configured(
@@ -994,7 +1051,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field instead of the trailing space; its key
     // presses replace auto submit (below).
     let append = crate::append_text::for_value(append_text);
-    let append_keys = crate::append_text::keys_after_paste_for(&append, &settings);
+    let append_keys = keys_after_paste_for(&append, &settings);
     let text = text + &append.text;
 
     info!(
@@ -1065,9 +1122,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        if let Err(error) = with_enigo(&app_handle, move |enigo| {
-            crate::append_text::send_keys(enigo, &append_keys)
-        }) {
+        if let Err(error) = with_enigo(&app_handle, move |enigo| send_keys(enigo, &append_keys)) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -1095,6 +1150,34 @@ Usage: key [--delay <ms>] [--key-delay <ms>] [--repeat <times>] [--repeat-delay 
 Each key sequence can be any number of modifiers and keys, separated by plus (+)
 For example: alt+r Alt+F4 CTRL+alt+f3 aLT+1+2+3 ctrl+Backspace
 "#;
+
+    // DanyWhere: moved here from `append_text` with `keys_after_paste_for`.
+    #[test]
+    fn a_dictation_sends_its_key_presses_unless_the_user_chose_to_go_without() {
+        let append = crate::append_text::for_value(r"\s{Enter}");
+        for (skipped, trusted) in crate::accessibility::testing::STATES {
+            let mut settings = crate::accessibility::testing::with_choice(
+                crate::settings::get_default_settings(),
+                skipped,
+            );
+            settings.paste_method = PasteMethod::CtrlV;
+            let expected = if skipped {
+                vec![]
+            } else {
+                vec![crate::append_text::AppendKey::Enter]
+            };
+            assert_eq!(
+                crate::accessibility::testing::with_system_trusted(trusted, || {
+                    keys_after_paste_for(&append, &settings)
+                }),
+                expected,
+                "skipped {skipped}, trusted {trusted}"
+            );
+        }
+        let mut settings = crate::settings::get_default_settings();
+        settings.paste_method = PasteMethod::None;
+        assert!(keys_after_paste_for(&append, &settings).is_empty());
+    }
 
     #[cfg(target_os = "linux")]
     const YDOTOOL_1_0_4_HELP: &str = r#"

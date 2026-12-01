@@ -1209,15 +1209,16 @@ pub fn check_end_keys(
 #[tauri::command]
 #[specta::specta]
 pub fn change_end_keys_setting(app: AppHandle, end_keys: Vec<EndKey>) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    let before = ProfileValues::from_settings(&settings);
-    let mut after = before.clone();
-    after.end_keys = end_keys;
-    check_end_keys(&mut after, settings.keyboard_implementation)?;
-    still_ends(&before, &after)?;
-    crate::start_keys::still_starts(&before, &after, cfg!(target_os = "linux"))?;
-    settings.end_keys = after.end_keys;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        let before = ProfileValues::from_settings(settings);
+        let mut after = before.clone();
+        after.end_keys = end_keys;
+        check_end_keys(&mut after, settings.keyboard_implementation)?;
+        still_ends(&before, &after)?;
+        crate::start_keys::still_starts(&before, &after, cfg!(target_os = "linux"))?;
+        settings.end_keys = after.end_keys;
+        Ok(())
+    })?;
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({ "setting": "end_keys" }),
@@ -1415,21 +1416,13 @@ mod tests {
             let ends = factory_end_keys_on(platform, &english);
             assert_eq!(validate(&ends), Ok(()), "{platform:?}");
         }
-        // This system's factory ends against its factory shortcuts and the
-        // backend that takes them with Accessibility.
+        // This system's factory ends against its factory shortcuts; the
+        // backend that takes them with Accessibility checks them in
+        // `shortcut` (`every_factory_end_shortcut_is_valid_for_handy_keys`).
         let values = ProfileValues::from_settings(&get_default_settings());
         for end in &values.end_keys {
             assert_eq!(
                 crate::start_keys::check_combination(&end.shortcut, KeyList::End, &values),
-                Ok(()),
-                "{}",
-                end.shortcut
-            );
-            assert_eq!(
-                crate::shortcut::validate_shortcut_for_implementation(
-                    &end.shortcut,
-                    crate::settings::KeyboardImplementation::HandyKeys,
-                ),
                 Ok(()),
                 "{}",
                 end.shortcut

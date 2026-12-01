@@ -36,7 +36,7 @@ use crate::input_method::InputMethod;
 use crate::managers::history::{HistoryEntry, HistoryManager};
 use crate::profile_redo::ForInsert;
 use crate::profiles::ProfileValues;
-use crate::settings::{get_settings, AppSettings, ClipboardHandling, PasteMethod};
+use crate::settings::{get_settings, update_settings, AppSettings, ClipboardHandling, PasteMethod};
 use crate::utils::PasteOutcome;
 
 /// How the last transcript reaches the user.
@@ -886,9 +886,10 @@ pub fn finish_overlay_after_dictation(
 #[tauri::command]
 #[specta::specta]
 pub fn change_done_sound_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = get_settings(&app);
-    settings.done_sound = enabled;
-    crate::settings::write_settings(&app, settings);
+    update_settings(&app, |settings| {
+        settings.done_sound = enabled;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -896,9 +897,10 @@ pub fn change_done_sound_setting(app: AppHandle, enabled: bool) -> Result<(), St
 #[tauri::command]
 #[specta::specta]
 pub fn change_clipboard_notice_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    let mut settings = get_settings(&app);
-    settings.clipboard_notice_ms = ms;
-    crate::settings::write_settings(&app, settings);
+    update_settings(&app, |settings| {
+        settings.clipboard_notice_ms = ms;
+        Ok(())
+    })?;
     Ok(())
 }
 

@@ -143,9 +143,8 @@ pub fn set_active(settings: &mut AppSettings, id: Option<&str>) -> Result<(), St
     Ok(())
 }
 
-/// Store `settings` and tell the settings window and the tray.
-fn save(app: &AppHandle, settings: AppSettings) {
-    settings::write_settings(app, settings);
+/// Tell the settings window and the tray that the lists changed.
+fn changed(app: &AppHandle) {
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({ "setting": "word_lists" }),
@@ -158,27 +157,34 @@ fn change<T>(
     app: &AppHandle,
     change: impl FnOnce(&mut AppSettings) -> Result<T, String>,
 ) -> Result<T, String> {
-    let mut settings = settings::get_settings(app);
-    let result = change(&mut settings)?;
-    save(app, settings);
-    Ok(result)
+    let mut result = None;
+    settings::update_settings(app, |settings| {
+        result = Some(change(settings)?);
+        Ok(())
+    })?;
+    changed(app);
+    Ok(result.expect("a change that landed"))
 }
 
 /// The switch shortcut: activate the next additional list and say which one
 /// is now in use. While a recording or transcription owns the overlay, only
 /// the settings and the tray change.
 pub fn switch_to_next(app: &AppHandle) {
-    let mut settings = settings::get_settings(app);
-    settings.active_word_list_id = next_active_id(
-        &settings.word_lists,
-        settings.active_word_list_id.as_deref(),
-    );
+    let Ok((_, settings)) = settings::update_settings(app, |settings| {
+        settings.active_word_list_id = next_active_id(
+            &settings.word_lists,
+            settings.active_word_list_id.as_deref(),
+        );
+        Ok(())
+    }) else {
+        return;
+    };
     let name = active_list(&settings).map(|list| list.name.clone());
     log::info!(
         "Word list switched to {}",
         name.as_deref().unwrap_or("the global list only")
     );
-    save(app, settings);
+    changed(app);
     if !crate::overlay::is_session_showing() {
         crate::overlay::show_word_list_notice(app, name, SWITCH_NOTICE);
     }
@@ -225,9 +231,10 @@ pub fn set_active_word_list(app: AppHandle, id: Option<String>) -> Result<(), St
 #[tauri::command]
 #[specta::specta]
 pub fn update_profile_words(app: AppHandle, words: Vec<String>) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.profile_words = words;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        settings.profile_words = words;
+        Ok(())
+    })?;
     Ok(())
 }
 

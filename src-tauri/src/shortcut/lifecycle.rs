@@ -20,7 +20,9 @@ pub(crate) trait ShortcutHost {
     /// The same, as a backend's start reads them
     /// (`settings::load_or_create_app_settings`, which logs them).
     fn load_settings(&self) -> AppSettings;
-    fn write_settings(&self, settings: AppSettings);
+    /// Changes the stored settings under their lock
+    /// (`settings::update_settings`).
+    fn update_settings(&self, change: &mut dyn FnMut(&mut AppSettings));
     fn backend(&self, implementation: KeyboardImplementation) -> Box<dyn ShortcutBackend>;
     /// Whether handy-keys' manager runs (the app keeps its state).
     fn handy_keys_running(&self) -> bool;
@@ -57,8 +59,11 @@ impl ShortcutHost for AppHost<'_> {
         settings::load_or_create_app_settings(self.0)
     }
 
-    fn write_settings(&self, settings: AppSettings) {
-        settings::write_settings(self.0, settings);
+    fn update_settings(&self, change: &mut dyn FnMut(&mut AppSettings)) {
+        let _ = settings::update_settings(self.0, |settings| {
+            change(settings);
+            Ok(())
+        });
     }
 
     fn backend(&self, implementation: KeyboardImplementation) -> Box<dyn ShortcutBackend> {
@@ -118,9 +123,9 @@ pub(crate) fn start(host: &dyn ShortcutHost) {
                 warn!("Falling back to Tauri global shortcut implementation and saving fallback to settings");
 
                 // Update settings to persist the fallback so we don't retry HandyKeys on next launch
-                let mut settings = host.settings();
-                settings.keyboard_implementation = KeyboardImplementation::Tauri;
-                host.write_settings(settings);
+                host.update_settings(&mut |settings| {
+                    settings.keyboard_implementation = KeyboardImplementation::Tauri
+                });
 
                 start_tauri(host);
             }
@@ -206,9 +211,7 @@ pub(crate) fn switch(
     });
 
     // Update the setting
-    let mut settings = host.settings();
-    settings.keyboard_implementation = new_impl;
-    host.write_settings(settings);
+    host.update_settings(&mut |settings| settings.keyboard_implementation = new_impl);
 
     // Carbon fallback registrations use the Tauri plugin. Remove them before
     // registering the full Tauri implementation to avoid duplicate conflicts.
@@ -254,9 +257,9 @@ fn start_handy_keys_with_rollback(host: &dyn ShortcutHost) -> Result<bool, Strin
     if let Err(e) = start_handy_keys(host) {
         error!("Failed to initialize HandyKeys: {}", e);
         // Rollback to Tauri
-        let mut settings = host.settings();
-        settings.keyboard_implementation = KeyboardImplementation::Tauri;
-        host.write_settings(settings);
+        host.update_settings(&mut |settings| {
+            settings.keyboard_implementation = KeyboardImplementation::Tauri
+        });
         host.reconcile_fallback();
         start_tauri(host);
         return Err(format!(
@@ -302,9 +305,11 @@ fn register_start_bindings_with(
         host.note_registered(binding);
     }
 
-    // Save settings if any bindings were reset
+    // Save settings if any bindings were reset. They were planned on the
+    // settings read above (start or switch of the backend, nothing else
+    // changes them meanwhile), so they are stored as planned.
     if !reset_bindings.is_empty() {
-        host.write_settings(current_settings);
+        host.update_settings(&mut |settings| *settings = current_settings.clone());
     }
 
     reset_bindings
@@ -423,7 +428,9 @@ mod tests {
             self.stored()
         }
 
-        fn write_settings(&self, settings: AppSettings) {
+        fn update_settings(&self, change: &mut dyn FnMut(&mut AppSettings)) {
+            let mut settings = self.stored();
+            change(&mut settings);
             self.log
                 .push(format!("write {}", name(settings.keyboard_implementation)));
             *self.settings.lock().unwrap() = settings;

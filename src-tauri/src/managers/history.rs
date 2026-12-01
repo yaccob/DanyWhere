@@ -11,6 +11,7 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tauri_specta::Event;
 
+use crate::app_paths::AppPaths;
 use crate::language_detection::{LanguageDecision, LanguageSource};
 use crate::settings::RecordingStorageLimit;
 
@@ -292,10 +293,11 @@ fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
 }
 
 impl HistoryManager {
-    /// History in the app's data folder: changes go to the frontend as
-    /// `history-updated` events, and the storage limit is the setting's.
-    pub fn new(app_handle: &AppHandle) -> Result<Self> {
-        let app_data_dir = crate::portable::app_data_dir(app_handle)?;
+    /// History in the app's data folder (`paths`): changes go to the
+    /// frontend as `history-updated` events, and the storage limit is the
+    /// setting's.
+    pub fn new(app_handle: &AppHandle, paths: &AppPaths) -> Result<Self> {
+        let app_data_dir = paths.data_dir()?;
         let emit_app = app_handle.clone();
         let settings_app = app_handle.clone();
         Self::open(
@@ -305,7 +307,7 @@ impl HistoryManager {
                     error!("Failed to emit history-updated event: {}", e);
                 }
             }),
-            Arc::new(move || crate::settings::get_recording_storage_limit(&settings_app)),
+            Arc::new(move || crate::settings::get_settings(&settings_app).recording_storage_limit),
         )
     }
 
@@ -2070,7 +2072,7 @@ mod tests {
         }
 
         fn entry(&self, id: i64) -> Option<HistoryEntry> {
-            tauri::async_runtime::block_on(self.history.get_entry_by_id(id)).expect("read entry")
+            crate::runtime::block_on(self.history.get_entry_by_id(id)).expect("read entry")
         }
     }
 
@@ -2182,10 +2184,9 @@ mod tests {
         let entry = open.save("a.opus", "keep me");
         open.take_announced();
 
-        tauri::async_runtime::block_on(open.history.toggle_saved_status(entry.id)).expect("toggle");
+        crate::runtime::block_on(open.history.toggle_saved_status(entry.id)).expect("toggle");
         assert!(open.entry(entry.id).unwrap().saved);
-        tauri::async_runtime::block_on(open.history.toggle_saved_status(entry.id))
-            .expect("toggle back");
+        crate::runtime::block_on(open.history.toggle_saved_status(entry.id)).expect("toggle back");
         assert!(!open.entry(entry.id).unwrap().saved);
 
         assert_eq!(
@@ -2201,7 +2202,7 @@ mod tests {
         let entry = open.save("a.opus", "gone soon");
         open.take_announced();
 
-        tauri::async_runtime::block_on(open.history.delete_entry(entry.id)).expect("delete");
+        crate::runtime::block_on(open.history.delete_entry(entry.id)).expect("delete");
 
         assert!(!path.exists());
         assert!(open.entry(entry.id).is_none());
@@ -2559,7 +2560,7 @@ mod tests {
         );
         assert_eq!(open.files().len(), 2);
 
-        tauri::async_runtime::block_on(open.history.delete_entry(saved.id)).expect("delete");
+        crate::runtime::block_on(open.history.delete_entry(saved.id)).expect("delete");
 
         assert!(open.files().is_empty(), "{:?}", open.files());
         assert!(open.entry(saved.id).is_none());

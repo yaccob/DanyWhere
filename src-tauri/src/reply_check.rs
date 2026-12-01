@@ -66,6 +66,20 @@ pub const PLACEHOLDERS: [&str; 10] = [
     "xxx",
 ];
 
+/// Strip a leading `<think>...</think>` block. Some endpoints can't disable
+/// reasoning, and some local servers put the reasoning text into `content`
+/// instead of a separate field — without this the user would get the model's
+/// chain of thought pasted along with the cleaned transcription.
+/// DanyWhere: the word list check's answer gets the same (`word_list_check`).
+pub(crate) fn strip_think_block(s: &str) -> &str {
+    if let Some(rest) = s.trim_start().strip_prefix("<think>") {
+        if let Some(end) = rest.find("</think>") {
+            return rest[end + "</think>".len()..].trim_start();
+        }
+    }
+    s
+}
+
 /// What a post-processing was given: the answer is checked against it.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Material<'a> {

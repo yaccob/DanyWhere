@@ -604,7 +604,7 @@ mod imp {
 
     fn schedule_reconcile(app: &AppHandle) {
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
+        crate::runtime::spawn(async move {
             reconcile_fallback(&app);
         });
     }
@@ -634,7 +634,7 @@ mod imp {
     /// inspected beyond the mouse/keyboard distinction, and nothing about
     /// individual events is logged or returned.
     pub async fn run_diagnostic(duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {
-        tauri::async_runtime::spawn_blocking(move || {
+        crate::runtime::spawn_blocking(move || {
             let listener = handy_keys::KeyboardListener::new()
                 .map_err(|e| format!("Failed to create keyboard listener: {e}"))?;
 

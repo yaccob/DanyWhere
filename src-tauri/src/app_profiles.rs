@@ -513,13 +513,17 @@ fn after_change(app: &AppHandle, settings: &AppSettings) {
 }
 
 fn set_auto(app: &AppHandle, change: impl FnOnce(&mut AppSettings) -> bool) -> bool {
-    let mut settings = settings::get_settings(app);
-    let on = change(&mut settings);
+    let mut on = false;
+    let Ok((_, settings)) = settings::update_settings(app, |settings| {
+        on = change(settings);
+        Ok(())
+    }) else {
+        return false;
+    };
     log::info!(
         "Choosing the profile by application is {}",
         if on { "on" } else { "off" }
     );
-    settings::write_settings(app, settings.clone());
     after_change(app, &settings);
     on
 }
@@ -563,9 +567,7 @@ pub fn set_profile_auto_by_app(app: AppHandle, enabled: bool) -> Result<(), Stri
 #[tauri::command]
 #[specta::specta]
 pub fn set_profile_apps(app: AppHandle, id: String, apps: Vec<String>) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    set_apps(&mut settings, &id, apps)?;
-    settings::write_settings(&app, settings.clone());
+    let (_, settings) = settings::update_settings(&app, |settings| set_apps(settings, &id, apps))?;
     after_change(&app, &settings);
     Ok(())
 }

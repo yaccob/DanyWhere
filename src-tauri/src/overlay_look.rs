@@ -13,9 +13,18 @@
 
 use std::sync::Mutex;
 
-use tauri::AppHandle;
-
 use crate::settings::{AppSettings, OverlayPosition, OverlayStyle};
+
+/// DanyWhere: the text selected when the dictation in progress started
+/// (`selected_text`), as the overlay shows it next to its speech bubble.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DictationSelection {
+    /// Its length in characters, before it was cut.
+    pub chars: usize,
+    /// It was cut to `selected_text::CHAR_LIMIT` characters.
+    pub truncated: bool,
+}
 
 /// Where the overlay sits and how it shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,11 +85,10 @@ pub fn end_session() {
     set_session_look(None);
 }
 
-/// The look in effect now.
-pub fn current(app: &AppHandle) -> OverlayLook {
-    look_in_effect(session_look(), || {
-        OverlayLook::of(&crate::settings::get_settings(app))
-    })
+/// The look in effect now; `settings` reads the settings in use, only
+/// when no dictation has named its profile's look.
+pub fn current(settings: impl FnOnce() -> AppSettings) -> OverlayLook {
+    look_in_effect(session_look(), || OverlayLook::of(&settings()))
 }
 
 /// Whether the overlay shows now; `in_use` is the overlay's cached flag for

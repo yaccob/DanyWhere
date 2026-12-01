@@ -40,7 +40,7 @@ pub type Registered = BTreeMap<String, ShortcutBinding>;
 /// the profile that applies now (`app_profiles::settings_now`); `recording`
 /// adds its end shortcuts. The cancel shortcut keeps its own handling
 /// (`register_cancel_shortcut`); `service_available` is
-/// `delivery::INSERT_SERVICE_AVAILABLE` (see `settings::registers_binding`).
+/// `delivery::INSERT_SERVICE_AVAILABLE` (see `backend::registers_binding`).
 pub fn desired(settings_now: &AppSettings, recording: bool, service_available: bool) -> Registered {
     desired_on(
         settings_now,
@@ -353,7 +353,7 @@ pub fn sync_profile_shortcuts(app: &AppHandle, before: &AppSettings, after: &App
 pub fn set_recording(app: &AppHandle, recording: bool) {
     RECORDING.store(recording, Ordering::SeqCst);
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    crate::runtime::spawn(async move {
         sync_now(&app);
     });
 }

@@ -354,7 +354,7 @@ pub async fn search_history_entries(
 ) -> Result<PaginatedHistory, String> {
     let search = Search::new(&query).map_err(|field| field.code().to_string())?;
     let history = Arc::clone(&history);
-    tauri::async_runtime::spawn_blocking(move || {
+    crate::runtime::spawn_blocking(move || {
         let conn = history.get_connection()?;
         search_entries(&conn, &search, cursor, limit.clamp(1, MAX_PAGE))
     })

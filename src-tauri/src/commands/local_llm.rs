@@ -79,7 +79,7 @@ fn status(model_manager: &ModelManager) -> LocalModelStatus {
 #[specta::specta]
 pub async fn get_local_model_status(app: AppHandle) -> LocalModelStatus {
     let model_manager = app.state::<Arc<ModelManager>>().inner().clone();
-    tauri::async_runtime::spawn_blocking(move || status(&model_manager))
+    crate::runtime::spawn_blocking(move || status(&model_manager))
         .await
         .expect("the local model's status")
 }
