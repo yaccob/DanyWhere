@@ -1237,6 +1237,7 @@
           "unavailableTitle": "Không thể dùng trên máy tính này",
           "unavailableBodyMac": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy Mac này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "unavailableBody": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy tính này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
+          "unavailableBodyFit": "Mô hình không vừa bộ nhớ và bộ nhớ đồ họa của máy tính này. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "ownServer": "Thiết lập máy chủ riêng",
           "ownServerHint": "Nhập địa chỉ và mô hình của máy chủ ở bên dưới.",
           "ownServerLater": "Bạn có thể nhập máy chủ của riêng mình sau trong Cài đặt cơ bản › Xử lý sau, ở mục “Tất cả nhà cung cấp …”.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "Trên máy tính này: {{name}}",
           "connectedBody": "Văn bản của bạn ở lại trên máy tính này.",
           "deleteModel": "Xóa mô hình",
-          "deleteModelConfirm": "Nhấp lần nữa để xóa mô hình ({{size}})"
+          "deleteModelConfirm": "Nhấp lần nữa để xóa mô hình ({{size}})",
+          "engineTitle": "Công cụ chạy",
+          "engineLlamaServer": "llama.cpp (mặc định)",
+          "engineSharplight": "Sharplight (thử nghiệm)",
+          "engineHint": "Cả hai chạy cùng một mô hình. Sharplight còn mới và vẫn đang được thử nghiệm."
         },
         "signIn": {
           "waiting": "Đang chờ trình duyệt …",

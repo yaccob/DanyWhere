@@ -1237,6 +1237,7 @@
           "unavailableTitle": "Na tym komputerze to niemożliwe",
           "unavailableBodyMac": "Model na tym komputerze potrzebuje 16 GB pamięci, a ten Mac ma {{memory}}. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "unavailableBody": "Model na tym komputerze potrzebuje 16 GB pamięci, a ten komputer ma {{memory}}. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
+          "unavailableBodyFit": "Model nie mieści się w pamięci i pamięci graficznej tego komputera. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "ownServer": "Skonfiguruj własny serwer",
           "ownServerHint": "Wpisz poniżej jego adres i model.",
           "ownServerLater": "Własny serwer możesz wpisać później w Ustawieniach podstawowych › Postproces, pod „Wszyscy dostawcy …”.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "Na tym komputerze: {{name}}",
           "connectedBody": "Twoje teksty zostają na tym komputerze.",
           "deleteModel": "Usuń model",
-          "deleteModelConfirm": "Kliknij ponownie, aby usunąć model ({{size}})"
+          "deleteModelConfirm": "Kliknij ponownie, aby usunąć model ({{size}})",
+          "engineTitle": "Silnik",
+          "engineLlamaServer": "llama.cpp (domyślny)",
+          "engineSharplight": "Sharplight (eksperymentalny)",
+          "engineHint": "Oba uruchamiają ten sam model. Sharplight jest nowy i wciąż jest testowany."
         },
         "signIn": {
           "waiting": "Czekam na przeglądarkę …",

@@ -121,6 +121,8 @@ const DEFAULT_ANSWERS: Partial<
     download_id: "local-llm:gemma-4-12b",
     unavailable: "not_this_platform",
     free_disk_bytes: null,
+    engine: null,
+    engines: [],
   }),
   // A build without an input method (`input_method::NotAvailable`).
   getInputMethodStatus: () => ({

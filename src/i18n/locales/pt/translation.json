@@ -1237,6 +1237,7 @@
           "unavailableTitle": "Não é possível neste computador",
           "unavailableBodyMac": "Um modelo neste computador precisa de 16 GB de memória; este Mac tem {{memory}}. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "unavailableBody": "Um modelo neste computador precisa de 16 GB de memória; este computador tem {{memory}}. Um servidor próprio funciona, por exemplo o da sua empresa.",
+          "unavailableBodyFit": "O modelo não cabe na memória e na memória gráfica deste computador. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "ownServer": "Configurar um servidor próprio",
           "ownServerHint": "Informe abaixo o endereço e o modelo dele.",
           "ownServerLater": "Um servidor próprio você informa depois em Configurações básicas › Pós-Processamento, em “Todos os provedores …”.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "Neste computador: {{name}}",
           "connectedBody": "Seus textos ficam neste computador.",
           "deleteModel": "Excluir modelo",
-          "deleteModelConfirm": "Clique de novo para excluir o modelo ({{size}})"
+          "deleteModelConfirm": "Clique de novo para excluir o modelo ({{size}})",
+          "engineTitle": "Mecanismo",
+          "engineLlamaServer": "llama.cpp (padrão)",
+          "engineSharplight": "Sharplight (experimental)",
+          "engineHint": "Os dois executam o mesmo modelo. O Sharplight é novo e ainda está em teste."
         },
         "signIn": {
           "waiting": "Aguardando o navegador …",

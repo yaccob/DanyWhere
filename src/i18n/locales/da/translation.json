@@ -1237,6 +1237,7 @@
           "unavailableTitle": "Det er ikke muligt på denne computer",
           "unavailableBodyMac": "En model på denne computer kræver 16 GB hukommelse; denne Mac har {{memory}}. Din egen server virker, fx din virksomheds.",
           "unavailableBody": "En model på denne computer kræver 16 GB hukommelse; denne computer har {{memory}}. Din egen server virker, fx din virksomheds.",
+          "unavailableBodyFit": "Modellen kan ikke være i denne computers hukommelse og grafikhukommelse. Din egen server virker, fx din virksomheds.",
           "ownServer": "Sæt din egen server op",
           "ownServerHint": "Angiv dens adresse og model nedenfor.",
           "ownServerLater": "Din egen server kan du angive senere under Grundindstillinger › Efterbehandling, bag »Alle udbydere …«.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "På denne computer: {{name}}",
           "connectedBody": "Dine tekster bliver på denne computer.",
           "deleteModel": "Slet model",
-          "deleteModelConfirm": "Klik igen for at slette modellen ({{size}})"
+          "deleteModelConfirm": "Klik igen for at slette modellen ({{size}})",
+          "engineTitle": "Motor",
+          "engineLlamaServer": "llama.cpp (standard)",
+          "engineSharplight": "Sharplight (eksperimentel)",
+          "engineHint": "Begge kører den samme model. Sharplight er nyt og bliver stadig afprøvet."
         },
         "signIn": {
           "waiting": "Venter på browseren …",

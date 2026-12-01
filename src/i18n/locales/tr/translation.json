@@ -1237,6 +1237,7 @@
           "unavailableTitle": "Bu bilgisayarda mümkün değil",
           "unavailableBodyMac": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu Mac'te {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBody": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu bilgisayarda {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
+          "unavailableBodyFit": "Model bu bilgisayarın belleğine ve grafik belleğine sığmıyor. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "ownServer": "Kendi sunucunuzu ayarlayın",
           "ownServerHint": "Adresini ve modelini aşağıya girin.",
           "ownServerLater": "Kendi sunucunuzu daha sonra Temel Ayarlar › Son İşlem altında, “Tüm sağlayıcılar …” içinde girebilirsiniz.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "Bu bilgisayarda: {{name}}",
           "connectedBody": "Metinleriniz bu bilgisayarda kalır.",
           "deleteModel": "Modeli sil",
-          "deleteModelConfirm": "Modeli ({{size}}) silmek için yeniden tıklayın"
+          "deleteModelConfirm": "Modeli ({{size}}) silmek için yeniden tıklayın",
+          "engineTitle": "Motor",
+          "engineLlamaServer": "llama.cpp (varsayılan)",
+          "engineSharplight": "Sharplight (deneysel)",
+          "engineHint": "İkisi de aynı modeli çalıştırır. Sharplight yeni ve hâlâ deneniyor."
         },
         "signIn": {
           "waiting": "Tarayıcı bekleniyor …",

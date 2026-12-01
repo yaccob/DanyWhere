@@ -1237,6 +1237,7 @@
           "unavailableTitle": "V tem računalniku to ni mogoče",
           "unavailableBodyMac": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta Mac ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "unavailableBody": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta računalnik ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
+          "unavailableBodyFit": "Model ne gre v pomnilnik in grafični pomnilnik tega računalnika. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "ownServer": "Nastavi lasten strežnik",
           "ownServerHint": "Spodaj vnesite njegov naslov in model.",
           "ownServerLater": "Lasten strežnik lahko pozneje vnesete pod Osnovne nastavitve › Naknadna obdelava, za »Vsi ponudniki …«.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "V tem računalniku: {{name}}",
           "connectedBody": "Vaša besedila ostanejo v tem računalniku.",
           "deleteModel": "Izbriši model",
-          "deleteModelConfirm": "Kliknite znova, da izbrišete model ({{size}})"
+          "deleteModelConfirm": "Kliknite znova, da izbrišete model ({{size}})",
+          "engineTitle": "Pogon",
+          "engineLlamaServer": "llama.cpp (privzeto)",
+          "engineSharplight": "Sharplight (preizkusno)",
+          "engineHint": "Oba poganjata isti model. Sharplight je nov in ga še preizkušamo."
         },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",

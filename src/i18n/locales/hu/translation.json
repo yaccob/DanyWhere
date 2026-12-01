@@ -1237,6 +1237,7 @@
           "unavailableTitle": "Ezen a számítógépen nem lehetséges",
           "unavailableBodyMac": "A számítógépen futó modellhez 16 GB memória kell; ebben a Macben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBody": "A számítógépen futó modellhez 16 GB memória kell; ebben a számítógépben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
+          "unavailableBodyFit": "A modell nem fér el a számítógép memóriájában és grafikus memóriájában. Saját szerverrel is működik, például a cége szerverével.",
           "ownServer": "Saját szerver beállítása",
           "ownServerHint": "Adja meg alább a címét és a modelljét.",
           "ownServerLater": "Saját szervert később az Alapbeállítások › Utófeldolgozás alatt adhat meg, a „Minden szolgáltató …” gombra kattintva.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "Ezen a számítógépen: {{name}}",
           "connectedBody": "A szövegei ezen a számítógépen maradnak.",
           "deleteModel": "Modell törlése",
-          "deleteModelConfirm": "Kattintson újra a modell törléséhez ({{size}})"
+          "deleteModelConfirm": "Kattintson újra a modell törléséhez ({{size}})",
+          "engineTitle": "Motor",
+          "engineLlamaServer": "llama.cpp (alapértelmezett)",
+          "engineSharplight": "Sharplight (kísérleti)",
+          "engineHint": "Mindkettő ugyanazt a modellt futtatja. A Sharplight új, és még tesztelés alatt áll."
         },
         "signIn": {
           "waiting": "Várakozás a böngészőre …",

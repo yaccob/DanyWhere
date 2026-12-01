@@ -214,12 +214,14 @@ export const SetupSuggestion: React.FC<SetupSuggestionProps> = ({
       return (
         <SetupCard title={t(`${KEY}.local.unavailableTitle`)}>
           <CardLine>
-            {t(
-              onMac
-                ? `${KEY}.local.unavailableBodyMac`
-                : `${KEY}.local.unavailableBody`,
-              { memory },
-            )}
+            {way.doesNotFit
+              ? t(`${KEY}.local.unavailableBodyFit`)
+              : t(
+                  onMac
+                    ? `${KEY}.local.unavailableBodyMac`
+                    : `${KEY}.local.unavailableBody`,
+                  { memory },
+                )}
           </CardLine>
           <OwnServer
             prominent={prominent}

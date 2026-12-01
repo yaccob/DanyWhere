@@ -149,6 +149,91 @@ describe("the model on this computer: the suggestion", () => {
     expect(visibleText()).toContain("Not possible on this computer");
     expect(button("Download and set up")).toBeNull();
   });
+
+  test("the helper plans it doesn't fit: not possible, and why", async () => {
+    setOsType("windows");
+    await renderLocal(
+      localModel({ unavailable: "does_not_fit", engine: null }),
+    );
+    const text = visibleText();
+    expect(text).toContain("Not possible on this computer");
+    expect(text).toContain(
+      "The model doesn't fit into this computer's memory and graphics memory.",
+    );
+    expect(text).not.toContain("needs 16 GB");
+    expect(button("Download and set up")).toBeNull();
+    expect(button("Set up a server of your own")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: the engine that runs the model (sidecar qa 2026-12-01_0914,
+// option c): on a Mac with Apple silicon whose build has both helpers, the
+// card of the connected model lets llama.cpp (the default) or Sharplight
+// (experimental) run it; elsewhere there is nothing to choose.
+describe("the model on this computer: its engine", () => {
+  const radio = (name: string) => screen.queryByRole("radio", { name });
+
+  test("with both engines the connected card offers Sharplight as experimental", async () => {
+    let local = localModel({
+      downloaded: true,
+      engines: ["llama_server", "sharplight"],
+    });
+    mockCommand("setLocalModelEngine", async () => {
+      local = { ...local, engine: "sharplight" };
+      return ok(null);
+    });
+    await renderLocal(() => local, readyLocal());
+
+    expect(screen.queryByRole("radiogroup", { name: "Engine" })).not.toBeNull();
+    expect(radio("llama.cpp (default)")!.getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(
+      radio("Sharplight (experimental)")!.getAttribute("aria-checked"),
+    ).toBe("false");
+    expect(visibleText()).toContain(
+      "Both run the same model. Sharplight is new and is still being tried out.",
+    );
+
+    await press(radio("Sharplight (experimental)")!);
+    expect(callsOf("setLocalModelEngine")).toEqual([["sharplight"]]);
+    expect(
+      radio("Sharplight (experimental)")!.getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(radio("llama.cpp (default)")!.getAttribute("aria-checked")).toBe(
+      "false",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("choosing the engine that runs already sends nothing", async () => {
+    await renderLocal(
+      localModel({ downloaded: true, engines: ["llama_server", "sharplight"] }),
+      readyLocal(),
+    );
+    await press(radio("llama.cpp (default)")!);
+    expect(callsOf("setLocalModelEngine")).toEqual([]);
+  });
+
+  test("with one engine there is nothing to choose", async () => {
+    await renderLocal(
+      localModel({
+        downloaded: true,
+        engine: "sharplight",
+        engines: ["sharplight"],
+      }),
+      readyLocal(),
+    );
+    expect(screen.queryByRole("radiogroup", { name: "Engine" })).toBeNull();
+    expect(visibleText()).not.toContain("Sharplight");
+  });
+
+  test("before it is set up the suggestion offers no engine", async () => {
+    await renderLocal(localModel({ engines: ["llama_server", "sharplight"] }));
+    expect(visibleText()).toContain("Download and set up");
+    expect(screen.queryByRole("radiogroup", { name: "Engine" })).toBeNull();
+  });
 });
 
 describe("the model on this computer: the download", () => {

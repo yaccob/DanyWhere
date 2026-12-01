@@ -1237,6 +1237,7 @@
           "unavailableTitle": "このコンピュータではできません",
           "unavailableBodyMac": "このコンピュータ上でモデルを動かすには 16 GB のメモリが必要ですが、この Mac は {{memory}} です。自分のサーバー（たとえば会社のサーバー）なら使えます。",
           "unavailableBody": "このコンピュータ上でモデルを動かすには 16 GB のメモリが必要ですが、このコンピュータは {{memory}} です。自分のサーバー（たとえば会社のサーバー）なら使えます。",
+          "unavailableBodyFit": "このコンピュータのメモリとグラフィックスメモリにはモデルが収まりません。自分のサーバー（たとえば会社のサーバー）なら使えます。",
           "ownServer": "自分のサーバーを設定する",
           "ownServerHint": "下にアドレスとモデルを入力してください。",
           "ownServerLater": "自分のサーバーは、後から「基本設定 › 後処理」の「すべてのプロバイダー …」で入力できます。",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "このコンピュータ上で：{{name}}",
           "connectedBody": "テキストはこのコンピュータから出ません。",
           "deleteModel": "モデルを削除",
-          "deleteModelConfirm": "もう一度クリックするとモデル（{{size}}）を削除します"
+          "deleteModelConfirm": "もう一度クリックするとモデル（{{size}}）を削除します",
+          "engineTitle": "エンジン",
+          "engineLlamaServer": "llama.cpp（既定）",
+          "engineSharplight": "Sharplight（試験的）",
+          "engineHint": "どちらも同じモデルを動かします。Sharplight は新しく、まだ試験中です。"
         },
         "signIn": {
           "waiting": "ブラウザを待っています …",

@@ -6,7 +6,7 @@
 // (`downloadProgress`, `verifyingModels`), so they aren't kept twice.
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
-import { commands, type LocalModelStatus } from "@/bindings";
+import { commands, type LocalEngine, type LocalModelStatus } from "@/bindings";
 import { downloadNoticeKey, useModelStore } from "./modelStore";
 import { useNoticeStore } from "./noticeStore";
 
@@ -30,6 +30,9 @@ interface LocalModelState {
   cancel: () => Promise<void>;
   /** Deletes the file or the partial download; true when it is gone. */
   remove: () => Promise<boolean>;
+  /** Lets `engine` run the model (a Mac with both engines); the status
+   * says afterwards which one does. */
+  chooseEngine: (engine: LocalEngine) => Promise<void>;
 }
 
 /** The backend's status, or `kept` when it can't give one. */
@@ -100,6 +103,15 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => ({
         "Couldn't cancel the local model's download:",
         outcome.error,
       );
+    }
+    await get().load();
+  },
+
+  chooseEngine: async (engine) => {
+    if (get().status?.engine === engine) return;
+    const outcome = await commands.setLocalModelEngine(engine);
+    if (outcome.status === "error") {
+      console.error("Couldn't choose the local model's engine:", outcome.error);
     }
     await get().load();
   },

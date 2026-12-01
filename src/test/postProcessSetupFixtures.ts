@@ -46,8 +46,8 @@ export const answerStatus = (status: SetupStatus | (() => SetupStatus)) =>
   );
 
 /** The model on this computer as the backend describes it
- * (`get_local_model_status`): by default on a Mac where it can run, not
- * downloaded, 61 GB free. */
+ * (`get_local_model_status`): by default on a Mac where it can run on
+ * llama-server alone, not downloaded, 61 GB free. */
 export const localModel = (
   status: Partial<LocalModelStatus> = {},
 ): LocalModelStatus => ({
@@ -60,6 +60,8 @@ export const localModel = (
   download_id: LOCAL_DOWNLOAD_ID,
   unavailable: null,
   free_disk_bytes: 61 * GiB,
+  engine: "llama_server",
+  engines: ["llama_server"],
   ...status,
 });
 

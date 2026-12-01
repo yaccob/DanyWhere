@@ -1237,6 +1237,7 @@
           "unavailableTitle": "Na tomto počítači to nejde",
           "unavailableBodyMac": "Model na tomto počítači potřebuje 16 GB paměti; tento Mac má {{memory}}. Můžete použít vlastní server, třeba server vaší firmy.",
           "unavailableBody": "Model na tomto počítači potřebuje 16 GB paměti; tento počítač má {{memory}}. Můžete použít vlastní server, třeba server vaší firmy.",
+          "unavailableBodyFit": "Model se nevejde do paměti a grafické paměti tohoto počítače. Můžete použít vlastní server, třeba server vaší firmy.",
           "ownServer": "Nastavit vlastní server",
           "ownServerHint": "Níže zadejte jeho adresu a model.",
           "ownServerLater": "Vlastní server můžete zadat později v části Základní nastavení › Následné zpracování, pod „Všichni poskytovatelé …“.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "Na tomto počítači: {{name}}",
           "connectedBody": "Vaše texty zůstanou na tomto počítači.",
           "deleteModel": "Smazat model",
-          "deleteModelConfirm": "Klikněte znovu pro smazání modelu ({{size}})"
+          "deleteModelConfirm": "Klikněte znovu pro smazání modelu ({{size}})",
+          "engineTitle": "Jádro",
+          "engineLlamaServer": "llama.cpp (výchozí)",
+          "engineSharplight": "Sharplight (experimentální)",
+          "engineHint": "Obě spouštějí stejný model. Sharplight je nový a teprve se zkouší."
         },
         "signIn": {
           "waiting": "Čekám na prohlížeč …",

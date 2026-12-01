@@ -1237,6 +1237,7 @@
           "unavailableTitle": "זה לא אפשרי במחשב הזה",
           "unavailableBodyMac": "מודל במחשב הזה צריך 16 GB זיכרון, ול-Mac הזה יש {{memory}}. אפשר להשתמש בשרת משלך, למשל השרת של החברה שלך.",
           "unavailableBody": "מודל במחשב הזה צריך 16 GB זיכרון, ולמחשב הזה יש {{memory}}. אפשר להשתמש בשרת משלך, למשל השרת של החברה שלך.",
+          "unavailableBodyFit": "המודל לא נכנס לזיכרון ולזיכרון הגרפי של המחשב הזה. אפשר להשתמש בשרת משלך, למשל השרת של החברה שלך.",
           "ownServer": "הגדרת שרת משלך",
           "ownServerHint": "יש להזין למטה את הכתובת שלו ואת המודל.",
           "ownServerLater": "שרת משלך אפשר להזין מאוחר יותר בהגדרות בסיס › עיבוד משלים, תחת „כל הספקים …”.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "במחשב הזה: {{name}}",
           "connectedBody": "הטקסטים שלך נשארים במחשב הזה.",
           "deleteModel": "מחיקת המודל",
-          "deleteModelConfirm": "יש ללחוץ שוב כדי למחוק את המודל ({{size}})"
+          "deleteModelConfirm": "יש ללחוץ שוב כדי למחוק את המודל ({{size}})",
+          "engineTitle": "מנוע",
+          "engineLlamaServer": "llama.cpp (ברירת מחדל)",
+          "engineSharplight": "Sharplight (ניסיוני)",
+          "engineHint": "שניהם מריצים את אותו מודל. Sharplight חדש ועדיין בבדיקה."
         },
         "signIn": {
           "waiting": "ממתין לדפדפן …",

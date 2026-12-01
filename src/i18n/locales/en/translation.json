@@ -1237,6 +1237,7 @@
           "unavailableTitle": "Not possible on this computer",
           "unavailableBodyMac": "A model on this computer needs 16 GB of memory; this Mac has {{memory}}. A server of your own works, for example your company's.",
           "unavailableBody": "A model on this computer needs 16 GB of memory; this computer has {{memory}}. A server of your own works, for example your company's.",
+          "unavailableBodyFit": "The model doesn't fit into this computer's memory and graphics memory. A server of your own works, for example your company's.",
           "ownServer": "Set up a server of your own",
           "ownServerHint": "Enter its address and model below.",
           "ownServerLater": "You can enter a server of your own later under Defaults › Post Process, behind “All providers …”.",
@@ -1272,7 +1273,11 @@
           "connectedTitle": "On this computer: {{name}}",
           "connectedBody": "Your texts stay on this computer.",
           "deleteModel": "Delete model",
-          "deleteModelConfirm": "Click again to delete the model ({{size}})"
+          "deleteModelConfirm": "Click again to delete the model ({{size}})",
+          "engineTitle": "Engine",
+          "engineLlamaServer": "llama.cpp (default)",
+          "engineSharplight": "Sharplight (experimental)",
+          "engineHint": "Both run the same model. Sharplight is new and is still being tried out."
         },
         "signIn": {
           "waiting": "Waiting for the browser …",

@@ -58,6 +58,8 @@ const MAC_16_INTEL = withLocal(MAC_16, "not_this_platform");
 // memory alone would fit.
 const MAC_16_TOO_LITTLE = withLocal(MAC_16, "too_little_memory");
 const MAC_8_LOCAL = withLocal(MAC_8, null);
+// The Sharplight helper planned that the model doesn't fit (Windows, Linux).
+const LINUX_32_NO_FIT = withLocal(LINUX_32, "does_not_fit");
 
 const NONE_ANSWERED = {
   texts_may_go: null,
@@ -172,6 +174,18 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     "this computer, the backend says too little memory: no suggestion, the option is greyed out",
     THIS_COMPUTER_ANSWERS,
     MAC_16_TOO_LITTLE,
+    null,
+  ],
+  [
+    "nowhere, the helper plans it doesn't fit: not possible on this computer, and why",
+    { texts_may_go: "nowhere" },
+    LINUX_32_NO_FIT,
+    { kind: "nowhere_unavailable", doesNotFit: true },
+  ],
+  [
+    "this computer, the helper plans it doesn't fit: no suggestion, the option is greyed out",
+    THIS_COMPUTER_ANSWERS,
+    LINUX_32_NO_FIT,
     null,
   ],
   [
