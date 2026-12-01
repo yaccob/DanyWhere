@@ -1174,6 +1174,17 @@ mod tests {
     use std::sync::Arc;
     use std::thread;
     use std::time::Duration;
+    // DanyWhere: the shortcuts that sent context up to 0.2.5
+    // (`send_context`) start no action any more.
+    #[test]
+    fn neither_retired_context_shortcut_has_an_action() {
+        for id in [
+            crate::send_context::RETIRED_BINDING,
+            crate::send_context::RETIRED_TOGGLE_BINDING,
+        ] {
+            assert!(!super::ACTION_MAP.contains_key(id), "{id}");
+        }
+    }
 
     /// Settings that run unstructured post-processing against `base_url`.
     fn post_process_settings(base_url: &str) -> AppSettings {
