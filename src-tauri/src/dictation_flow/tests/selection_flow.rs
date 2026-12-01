@@ -889,3 +889,117 @@ fn the_overlay_shows_at_the_cut_whether_the_selection_goes_along() {
     values.instruction_keys[0].send_context = false;
     assert!(!sends_context_at_the_cut(&values, KEY));
 }
+
+// ---- Without Accessibility (sidecar note 2026-12-01_1125) ----------------
+
+/// `text` selected in TextEdit, all of it, read through DanyWhere's input
+/// method without Accessibility.
+fn read_by_input_method(text: &str) -> SelectedText {
+    SelectedText::new(
+        text,
+        crate::selected_text::SelectionSource::InputMethod,
+        ("com.apple.TextEdit", "TextEdit"),
+        Some(crate::selected_text::SelectionAnchor {
+            pid: 4242,
+            range: Some(TextRange {
+                location: 0,
+                length: text.encode_utf16().count(),
+            }),
+            handle: None,
+        }),
+    )
+    .expect("a test selection has text")
+}
+
+/// `script` without Accessibility, DanyWhere's input source added and
+/// inserting, with `selection` read through it.
+fn through_input_method(script: Script, selection: &str) -> Script {
+    Access::WithoutForService.script(Script {
+        input_method_added: true,
+        input_method_insert: crate::input_method::testing::inserted(),
+        selection: Some(read_by_input_method(selection)),
+        cursor_at_end: CursorAtEnd::Unknown,
+        ..script
+    })
+}
+
+/// The input method's calls among `events`.
+fn input_method_calls(events: &[Event]) -> Vec<crate::input_method::testing::ImCall> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            Event::InputMethod(call) => Some(call.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn without_accessibility_the_text_goes_in_after_the_selection_through_the_input_method() {
+    use crate::input_method::testing::ImCall;
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(through_input_method(
+        answering(CursorAtEnd::Unknown),
+        COFFEE,
+    ));
+    finish(
+        &ports,
+        ended(Access::WithoutForService.settings(settings_at(&url, true))),
+    );
+
+    let events = ports.take_events();
+    assert!(events.contains(&Event::SelectionSent(SelectionUse::Context)));
+    // No look at the cursor and no collapse: they need Accessibility. The
+    // input method puts the text right after the selection, which stays.
+    assert!(!events.contains(&Event::CursorLookedAt), "{events:#?}");
+    assert!(
+        !events.iter().any(|event| matches!(
+            event,
+            Event::SelectionCollapsed(_) | Event::LeftOnClipboard(_)
+        )),
+        "{events:#?}"
+    );
+    let calls = input_method_calls(&events);
+    assert!(
+        calls.contains(&ImCall::InsertAfterSelection(format!("{ANSWER} (sent)"))),
+        "{calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|call| matches!(call, ImCall::Insert(_))),
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn without_accessibility_a_reworked_selection_is_replaced_through_the_input_method() {
+    use crate::input_method::testing::ImCall;
+    for (selection, after) in [
+        (CURT.to_string(), false),
+        // Cut to the limit: the model saw only part of it, so it stays.
+        ("Wort ".repeat(CHAR_LIMIT / 5 + 1), true),
+    ] {
+        let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
+        let ports = FakePorts::new(through_input_method(
+            reworking(&selection, POLITER, CursorAtEnd::Unknown),
+            &selection,
+        ));
+        let slot = slot();
+        press(&ports, slot, true);
+        ports.take_events();
+        end(
+            &ports,
+            slot,
+            ended(Access::WithoutForService.settings(settings_at(&url, true))),
+        );
+        let events = ports.take_events();
+        assert!(events.contains(&Event::SelectionSent(SelectionUse::Rework)));
+        assert!(!events.contains(&Event::CursorLookedAt), "{events:#?}");
+        let expected = if after {
+            ImCall::InsertAfterSelection(POLITE.to_string())
+        } else {
+            ImCall::Insert(POLITE.to_string())
+        };
+        let calls = input_method_calls(&events);
+        assert!(calls.contains(&expected), "{after}: {calls:?}");
+    }
+}

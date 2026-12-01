@@ -299,6 +299,30 @@ pub struct Placement {
     pub used: SelectionUse,
     pub truncated: bool,
     pub anchor: Option<SelectionAnchor>,
+    /// Where it was read from: without Accessibility
+    /// ([`Placement::read_without_accessibility`]) the cursor can't be
+    /// looked at, and the input method places the text.
+    pub source: SelectionSource,
+}
+
+impl Placement {
+    /// It was read without Accessibility (the input method, an Apple event).
+    pub fn read_without_accessibility(&self) -> bool {
+        matches!(
+            self.source,
+            SelectionSource::InputMethod | SelectionSource::AppleEvent
+        )
+    }
+
+    /// Whether the input method puts the text right after the field's
+    /// selection rather than over it: for context, which is never replaced,
+    /// and for a rework the model saw only part of (`before_insert`).
+    pub fn insert_after_selection(&self) -> bool {
+        match self.used {
+            SelectionUse::Context => true,
+            SelectionUse::Rework => self.truncated,
+        }
+    }
 }
 
 /// Whether a recording with `settings` (the dictation's,

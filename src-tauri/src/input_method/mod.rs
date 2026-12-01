@@ -243,8 +243,6 @@ pub mod testing {
         record: Box<dyn Fn(ImCall) + Send + Sync>,
         /// The bundle ids [`InputMethod::restart_needed`] says yes to.
         restart_needed: Mutex<Vec<String>>,
-        /// What [`InputMethod::selection`] answers while the source is added.
-        selection: Mutex<Result<FieldSelection, InsertFailure>>,
     }
 
     impl FakeInputMethod {
@@ -260,13 +258,7 @@ pub mod testing {
                 insert: Mutex::new(insert),
                 record: Box::new(record),
                 restart_needed: Mutex::new(Vec::new()),
-                selection: Mutex::new(Err(InsertFailure::NoClient)),
             }
-        }
-
-        /// From now on [`InputMethod::selection`] answers `selection`.
-        pub fn set_selection(&self, selection: Result<FieldSelection, InsertFailure>) {
-            *self.selection.lock().unwrap() = selection;
         }
 
         /// From now on the applications `bundle_ids` need a restart before
@@ -329,7 +321,8 @@ pub mod testing {
             if !self.added() {
                 return Err(InsertFailure::NotAdded);
             }
-            self.selection.lock().unwrap().clone()
+            // The flow's tests hand the selection over its ports.
+            Err(InsertFailure::NoClient)
         }
 
         fn end(&self) {
