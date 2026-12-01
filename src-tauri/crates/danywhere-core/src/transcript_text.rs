@@ -392,7 +392,7 @@ pub enum OutputLanguageEvidence {
 }
 
 impl OutputLanguageEvidence {
-    pub(crate) fn language(&self) -> Option<&str> {
+    pub fn language(&self) -> Option<&str> {
         match self {
             Self::UserSelected(language)
             | Self::ModelConstrained(language)

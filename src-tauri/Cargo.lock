@@ -1351,6 +1351,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "danywhere-core"
+version = "0.7.3"
+dependencies = [
+ "anyhow",
+ "argon2",
+ "base64 0.22.1",
+ "chacha20poly1305",
+ "getrandom 0.3.4",
+ "log",
+ "natural",
+ "once_cell",
+ "regex",
+ "serde",
+ "serde-saphyr",
+ "specta",
+ "strsim",
+ "tempfile",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
 name = "darling"
 version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2621,13 +2643,12 @@ version = "0.7.3"
 dependencies = [
  "anyhow",
  "arboard",
- "argon2",
  "base64 0.22.1",
  "block2",
- "chacha20poly1305",
  "chrono",
  "clap",
  "cpal",
+ "danywhere-core",
  "earshot",
  "enigo",
  "env_filter",
@@ -2643,7 +2664,6 @@ dependencies = [
  "isolang",
  "libc",
  "log",
- "natural",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
@@ -2669,7 +2689,6 @@ dependencies = [
  "signal-hook",
  "specta",
  "specta-typescript",
- "strsim",
  "symphonia",
  "symphonia-adapter-libopus",
  "sys-locale",

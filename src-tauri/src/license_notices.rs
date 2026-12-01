@@ -167,9 +167,15 @@ mod tests {
                 let mut words = line.split_whitespace();
                 let name = words.next()?;
                 let version = words.next()?.strip_prefix('v')?;
-                (name != "handy").then(|| format!("{name} {version}"))
+                (!is_own_crate(name)).then(|| format!("{name} {version}"))
             })
             .collect()
+    }
+
+    /// DanyWhere's own crates: the app (`handy`) and the workspace crates
+    /// under src-tauri/crates (`danywhere-*`) are not third-party components.
+    fn is_own_crate(name: &str) -> bool {
+        name == "handy" || name.starts_with("danywhere-")
     }
 
     fn sha256_hex(bytes: &[u8]) -> String {

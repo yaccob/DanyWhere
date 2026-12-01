@@ -92,8 +92,8 @@ impl KdfParams {
     pub const MAX_P_COST: u32 = 16;
 
     /// Very low parameters that keep the test suites fast. Only for tests.
-    #[cfg(test)]
-    pub(crate) const FOR_TESTS: KdfParams = KdfParams {
+    #[cfg(any(test, feature = "test-support"))]
+    pub const FOR_TESTS: KdfParams = KdfParams {
         m_cost_kib: 64,
         t_cost: 1,
         p_cost: 1,
@@ -249,8 +249,8 @@ pub fn encrypt_secret(password: &str, plaintext: &str) -> Result<EncryptedSecret
 }
 
 /// Encrypts with lowered parameters, so tests elsewhere in the crate stay fast.
-#[cfg(test)]
-pub(crate) fn encrypt_secret_with_params(
+#[cfg(any(test, feature = "test-support"))]
+pub fn encrypt_secret_with_params(
     password: &str,
     plaintext: &str,
     params: KdfParams,

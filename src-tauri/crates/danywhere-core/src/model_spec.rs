@@ -153,7 +153,7 @@ pub struct ModelInfo {
 
 const CHINESE_LANGUAGE_CODE: &str = "zh";
 
-pub(crate) fn recognition_language(language: &str) -> &str {
+pub fn recognition_language(language: &str) -> &str {
     match language {
         "zh-Hans" | "zh-Hant" => CHINESE_LANGUAGE_CODE,
         other => other,
@@ -162,13 +162,13 @@ pub(crate) fn recognition_language(language: &str) -> &str {
 
 /// A tag's primary language subtag, with any BCP-47 region/script suffix
 /// dropped (`en-US` → `en`, `zh-Hant` → `zh`).
-pub(crate) fn base_language(language: &str) -> &str {
+pub fn base_language(language: &str) -> &str {
     language.split(&['-', '_'][..]).next().unwrap_or(language)
 }
 
 /// The package's `languageIdentity` for a code (`no`→`nb`, `tl`→`fil`, `iw`→`he`,
 /// `jw`→`jv`). For matching only: pass on the model's own code.
-pub(crate) fn canonical_language_code(language: &str) -> &str {
+pub fn canonical_language_code(language: &str) -> &str {
     match base_language(language) {
         "no" => "nb",
         "tl" => "fil",
@@ -178,7 +178,7 @@ pub(crate) fn canonical_language_code(language: &str) -> &str {
     }
 }
 
-pub(crate) fn canonicalize_supported_languages(languages: Vec<String>) -> Vec<String> {
+pub fn canonicalize_supported_languages(languages: Vec<String>) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut canonical = Vec::with_capacity(languages.len());
 
@@ -206,7 +206,7 @@ pub struct QuantFile {
 /// `default_quant`, else the first file. The single source of the "which file do
 /// we surface" rule — shared by [`ModelDescriptor::default_file`] and the
 /// catalog's id construction so the two can never drift.
-pub(crate) fn default_quant_file<'a>(
+pub fn default_quant_file<'a>(
     files: &'a [QuantFile],
     default_quant: Option<&str>,
 ) -> Option<&'a QuantFile> {
@@ -254,7 +254,7 @@ pub struct ModelDescriptor {
 impl ModelDescriptor {
     /// The quant we surface for download/size: the declared default, else the
     /// first file.
-    pub(crate) fn default_file(&self) -> Option<&QuantFile> {
+    pub fn default_file(&self) -> Option<&QuantFile> {
         default_quant_file(&self.files, self.default_quant.as_deref())
     }
 
