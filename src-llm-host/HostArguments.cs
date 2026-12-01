@@ -10,6 +10,8 @@ internal sealed record HostArguments
           danywhere-llm-host --model <file.gguf> --listen http://127.0.0.1:<port> --api-key <key>
                              [--ctx 8192] [--slots 2] [--kv-tokens 8192] [--kv-type q8_0]
                              [--idle-timeout 1800] [--provider auto|metal|vulkan|cpu] [--exit-on-stdin-eof]
+          danywhere-llm-host --prepare --model <file.gguf> [--ctx …] [--slots …] [--kv-tokens …] [--kv-type …] [--provider …]
+                             [--exit-on-stdin-eof]
           danywhere-llm-host --plan-fit --model <file.gguf> [--ctx …] [--slots …] [--kv-tokens …] [--kv-type …] [--provider …]
           danywhere-llm-host --version
 
@@ -17,11 +19,21 @@ internal sealed record HostArguments
         (Bearer key required), Prometheus counters at /metrics. --idle-timeout unloads the model after that many idle seconds
         (0: never); the next request loads it again. --exit-on-stdin-eof exits when standard input closes (the parent is gone).
         Storage (compiled kernels, logs): $SHARPLIGHT_HOME, else a per-user folder of this helper.
+        Exit codes: 0 stopped (or stdin closed), 1 the model could not be loaded or served, 2 invalid command line.
+
+        --prepare loads the model exactly as serving does (same options, same device), so that the kernels it compiles are kept
+        (in the storage, and in the GPU driver's cache of this program), then unloads it and exits. It opens no port; --listen,
+        --api-key and --idle-timeout are accepted and ignored. Run it in the background after the model's download, after an
+        update of this helper and after an OS update: serving then loads without compiling. SIGTERM, SIGINT and, with
+        --exit-on-stdin-eof, a closed stdin end it at once (an interrupted compilation leaves no partial cache entry). Every line
+        on stderr starts with "prepare: "; stdout gets exactly one JSON line, at the end:
+          {"ok":true,"seconds":<load time>,"provider":"metal|vulkan|cpu","device":<device name>,"sharplight":<version>}
+          {"ok":false,"error":"usage|model_unreadable|does_not_fit|load_failed","message":<text>}
+        Exit codes: 0 prepared, 1 failed or stopped, 2 invalid command line, 3 model file missing or unreadable, 4 the model does
+        not fit or no usable device.
 
         --plan-fit prints one JSON line: {"verdict":"Fits|FitsAfterUnloading|NeedsOffload|DoesNotFit","provider":…,"device":…,
         "required_bytes":…,"free_bytes":…} and exits 0.
-
-        Exit codes: 0 stopped (or stdin closed), 1 the model could not be loaded or served, 2 invalid command line.
         """;
 
     private static readonly string[] KvTypes = ["f16", "f32", "q8_0", "q4_0"];
@@ -36,10 +48,14 @@ internal sealed record HostArguments
     public string KvType { get; private init; } = "q8_0";
     public double IdleTimeoutSeconds { get; private init; } = 1800;
 
-    /// <summary>Sharplight's device specification: <c>auto</c> (the GPU with the most free memory, else the CPU) or a provider name.</summary>
+    /// <summary>
+    /// Sharplight's device specification: <c>auto</c> (the GPU with the most free memory, else the CPU), <c>cpu</c>, or the first device
+    /// of a GPU provider (<c>metal:0</c>, <c>vulkan:0</c>).
+    /// </summary>
     public string Device { get; private init; } = "auto";
 
     public bool ExitOnStdinEof { get; private init; }
+    public bool Prepare { get; private init; }
     public bool PlanFit { get; private init; }
     public bool Version { get; private init; }
 
@@ -63,12 +79,18 @@ internal sealed record HostArguments
                 "--kv-tokens" => parsed with { KvTokens = Number(args, ref i, 0, 1L << 24) },
                 "--kv-type" => parsed with { KvType = OneOf(args, ref i, KvTypes) },
                 "--idle-timeout" => parsed with { IdleTimeoutSeconds = Number(args, ref i, 0, 1L << 31) },
-                "--provider" => parsed with { Device = OneOf(args, ref i, Providers) },
+                "--provider" => parsed with { Device = DeviceOf(OneOf(args, ref i, Providers)) },
                 "--exit-on-stdin-eof" => parsed with { ExitOnStdinEof = true },
+                "--prepare" => parsed with { Prepare = true },
                 "--plan-fit" => parsed with { PlanFit = true },
                 "--version" => parsed with { Version = true },
                 _ => throw new ArgumentException($"unknown option '{name}'"),
             };
+        }
+
+        if (new[] { parsed.Prepare, parsed.PlanFit, parsed.Version }.Count(mode => mode) > 1)
+        {
+            throw new ArgumentException("--prepare, --plan-fit and --version exclude each other");
         }
 
         if (parsed.Version)
@@ -81,12 +103,13 @@ internal sealed record HostArguments
             throw new ArgumentException("--model is required");
         }
 
-        if (!File.Exists(parsed.Model))
+        // A missing model is no command line error for --prepare: it has an exit code of its own (Preparation.ModelUnreadable).
+        if (!parsed.Prepare && !File.Exists(parsed.Model))
         {
             throw new ArgumentException($"model file not found: {parsed.Model}");
         }
 
-        if (!parsed.PlanFit && (string.IsNullOrEmpty(parsed.Listen) || string.IsNullOrEmpty(parsed.ApiKey)))
+        if (!parsed.PlanFit && !parsed.Prepare && (string.IsNullOrEmpty(parsed.Listen) || string.IsNullOrEmpty(parsed.ApiKey)))
         {
             throw new ArgumentException("--listen and --api-key are required to serve");
         }
@@ -113,6 +136,12 @@ internal sealed record HostArguments
             ? value
             : throw new ArgumentException($"{name} needs a whole number from {min} to {max}, got '{text}'");
     }
+
+    /// <summary>
+    /// The device specification for a <c>--provider</c> value: hosting takes <c>auto</c> and <c>cpu</c> as they are, but names a GPU by
+    /// its device id (<c>metal:0</c>), and rejects a bare provider name.
+    /// </summary>
+    private static string DeviceOf(string provider) => provider is "auto" or "cpu" ? provider : $"{provider}:0";
 
     private static string OneOf(IReadOnlyList<string> args, ref int i, string[] allowed)
     {

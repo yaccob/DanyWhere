@@ -53,8 +53,20 @@ internal static class Engine
         return services.AddCpuProvider();
     }
 
+    /// <summary>
+    /// The engine plus hosting with this helper's one model. The server and <c>--prepare</c> both load through it, so that a preparation
+    /// compiles exactly the kernels the server needs later: the kernels depend on the device and on every load option.
+    /// </summary>
+    public static IServiceCollection AddHostedModel(this IServiceCollection services, StorageLayout storage, HostArguments args)
+        => services.AddEngine(storage).AddSharplightHosting(hosting => Configure(hosting, args));
+
+    /// <summary>Loads the model now: the server before it listens, <c>--prepare</c> before it unloads again.</summary>
+    /// <exception cref="Sharplight.Llm.Serving.Hosting.ModelDoesNotFitException">It does not fit the device's free memory.</exception>
+    public static Task LoadModelAsync(IServiceProvider services, HostArguments args, CancellationToken cancellationToken)
+        => services.GetRequiredService<IModelHostManager>().LoadAsync(args.ModelName, cancellationToken);
+
     /// <summary>One chat model, loaded by the caller before the server listens, unloaded after <c>--idle-timeout</c>.</summary>
-    public static void Configure(ModelHostingOptions hosting, HostArguments args)
+    private static void Configure(ModelHostingOptions hosting, HostArguments args)
     {
         hosting.LoadStartupModels = false;
         hosting.IdleTimeoutSeconds = args.IdleTimeoutSeconds > 0 ? args.IdleTimeoutSeconds : null;

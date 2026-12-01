@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Sharplight.AspNetCore;
-using Sharplight.Hosting;
 using Sharplight.Llm.Serving;
 using Sharplight.Storage;
 
@@ -34,8 +33,7 @@ internal static class Server
         builder.Logging.ClearProviders()
             .AddConsole(console => console.LogToStandardErrorThreshold = LogLevel.Trace)
             .SetMinimumLevel(LogLevel.Warning);
-        builder.Services.AddEngine(storage);
-        builder.Services.AddSharplightHosting(hosting => Engine.Configure(hosting, args));
+        builder.Services.AddHostedModel(storage, args);
         builder.Services.AddSharplightServer(server =>
         {
             server.OpenAi = true;
@@ -56,7 +54,7 @@ internal static class Server
         // Load before listening, so that /health/live answering means the model is ready.
         try
         {
-            await app.Services.GetRequiredService<IModelHostManager>().LoadAsync(args.ModelName, stop.Token);
+            await Engine.LoadModelAsync(app.Services, args, stop.Token);
             await app.StartAsync(stop.Token);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -78,33 +76,13 @@ internal static class Server
     /// Stops when standard input reaches its end, which happens when the parent process is gone and the pipe closes. Loading may not
     /// notice the cancellation at once (kernel compilation), so the process ends after a grace period whatever it is doing.
     /// </summary>
-    private static void ExitWhenStdinCloses(CancellationTokenSource stop)
+    private static void ExitWhenStdinCloses(CancellationTokenSource stop) => StandardInput.WhenClosed(() =>
     {
-        var watcher = new Thread(() =>
-        {
-            try
-            {
-                using var input = Console.OpenStandardInput();
-                var buffer = new byte[256];
-                while (input.Read(buffer, 0, buffer.Length) > 0)
-                {
-                }
-            }
-            catch (IOException)
-            {
-            }
-
-            Console.Error.WriteLine("danywhere-llm-host: stdin closed, stopping");
-            stop.Cancel();
-            Thread.Sleep(TimeSpan.FromSeconds(StdinExitGraceSeconds));
-            Environment.Exit(0);
-        })
-        {
-            IsBackground = true,
-            Name = "stdin watcher",
-        };
-        watcher.Start();
-    }
+        Console.Error.WriteLine("danywhere-llm-host: stdin closed, stopping");
+        stop.Cancel();
+        Thread.Sleep(TimeSpan.FromSeconds(StdinExitGraceSeconds));
+        Environment.Exit(0);
+    });
 
     /// <summary>
     /// The server's defaults plus an answer limit for requests that set none (DanyWhere sets none for its local model): 2048 tokens,
