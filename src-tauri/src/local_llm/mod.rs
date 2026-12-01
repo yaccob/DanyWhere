@@ -837,4 +837,127 @@ mod tests {
             .unwrap_err();
         assert!(error.contains("not set up"), "{error}");
     }
+
+    /// With the real Sharplight helper and the model's file: the plan, the
+    /// start through `resolve`, the warm-up with the request's schema and a
+    /// structured request, then the stop. Not run by default; run with
+    ///   DANYWHERE_LLM_HOST=<helper> DANYWHERE_TEST_GGUF=<gemma-4-12b gguf>
+    ///   cargo test --lib real_sharplight -- --ignored --nocapture
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "starts the real Sharplight helper with a 7 GB model"]
+    async fn real_sharplight_runs_the_model_through_danywhere_s_seam() {
+        use std::time::Instant;
+        let host =
+            PathBuf::from(std::env::var_os("DANYWHERE_LLM_HOST").expect("DANYWHERE_LLM_HOST"));
+        let gguf =
+            PathBuf::from(std::env::var_os("DANYWHERE_TEST_GGUF").expect("DANYWHERE_TEST_GGUF"));
+        let dir = tempfile::tempdir().unwrap();
+        let model = model_path(dir.path(), &catalog::GEMMA_4_12B);
+        std::fs::create_dir_all(model.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&gguf, &model).unwrap();
+        let paths = Paths {
+            helper: None,
+            sharplight: vec![host.clone()],
+            models_dir: dir.path().to_path_buf(),
+            sharplight_home: sharplight_home(dir.path()),
+        };
+
+        let started = Instant::now();
+        let plan = fit::ProcessFitPlanner {
+            sharplight_home: paths.sharplight_home.clone(),
+            time_limit: PLAN_FIT_TIME_LIMIT,
+        }
+        .plan_fit(&host, &model)
+        .expect("a plan");
+        println!("plan after {:?}: {plan:?}", started.elapsed());
+
+        let launcher = server::ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: paths.sharplight_home.clone(),
+        };
+        let log = launcher.log_file(LocalEngine::Sharplight);
+        let server = server::LocalServer::new(Box::new(launcher), server::HEALTH_TIMEOUT);
+        let engines = Engines {
+            chosen: Some(LocalEngine::Sharplight),
+            offered: MAC,
+        };
+        let local = provider(PROVIDER_ID, BASE_URL);
+        let started = Instant::now();
+        let resolved = resolve_with(
+            Some(&server),
+            Some(&paths),
+            engines,
+            &local,
+            "",
+            "gemma-4-12b",
+        )
+        .await;
+        let (resolved, key) = match resolved {
+            Ok(resolved) => resolved,
+            Err(error) => panic!(
+                "{error}\n{}",
+                std::fs::read_to_string(&log).unwrap_or_default()
+            ),
+        };
+        println!(
+            "ready after {:?} at {}",
+            started.elapsed(),
+            resolved.base_url
+        );
+        assert_eq!(server.running_engine().await, Some(LocalEngine::Sharplight));
+        // The same request code as for any provider on this computer.
+        let endpoint = PostProcessProvider {
+            id: "custom".to_string(),
+            ..resolved
+        };
+        let schema = crate::actions::transcription_output_schema();
+        let system = "You process the output of a speech recognition system. \
+                      Remove filler words, fix punctuation, add nothing.";
+        let started = Instant::now();
+        crate::llm_client::send_warmup_with_schema(
+            &endpoint,
+            &key,
+            "gemma-4-12b",
+            Some(system),
+            Some(&schema),
+            Duration::from_secs(180),
+        )
+        .await
+        .expect("the warm-up");
+        println!("warm-up with the schema after {:?}", started.elapsed());
+        let started = Instant::now();
+        let answer = crate::llm_client::send_chat_completion_with_schema(
+            &endpoint,
+            key.clone(),
+            "gemma-4-12b",
+            "<transcript>\nÄhm also das Treffen ist halt morgen um zehn.\n</transcript>"
+                .to_string(),
+            Some(system.to_string()),
+            Some(schema),
+            &crate::llm_client::ReasoningRequest::default(),
+        )
+        .await
+        .expect("an answer");
+        let content = answer.content.expect("a text");
+        println!("answer after {:?}: {content}", started.elapsed());
+        let json: serde_json::Value = serde_json::from_str(&content).expect("JSON by the schema");
+        assert!(json["transcription"]
+            .as_str()
+            .is_some_and(|text| !text.is_empty()));
+
+        // Another key is refused.
+        let refused = crate::llm_client::send_warmup(
+            &endpoint,
+            "wrong",
+            "gemma-4-12b",
+            None,
+            Duration::from_secs(30),
+        )
+        .await;
+        assert!(refused.is_err(), "{refused:?}");
+
+        server.stop().await;
+        assert!(!server.is_running().await);
+    }
 }
