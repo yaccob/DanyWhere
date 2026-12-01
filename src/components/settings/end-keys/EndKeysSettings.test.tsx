@@ -511,3 +511,74 @@ describe("the manual's chapter from End Shortcuts", () => {
     expect(button === null).toBe(true);
   });
 });
+
+// DanyWhere: without Accessibility each end says how its text gets in
+// (sidecar qa 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen,
+// question 3; user's go 2026-12-01): an end with the keys of a dictation
+// shortcut DanyWhere releases during a recording ends through the macOS
+// service, the others through the input source or by waiting for Paste Last
+// Transcript. The backend decides which (`getEndKeyInsertions`).
+describe("How each end inserts without Accessibility", () => {
+  const WITHOUT: SettingsSpec = { app: { accessibility_skipped: true } };
+  const SERVICE =
+    "Inserts through the macOS service: the app inserts the text itself, replaces a selection and sends no key press after it.";
+  const INPUT_SOURCE = "Inserts through the DanyWhere input source.";
+  const WAITS = "The text waits for Paste Last Transcript.";
+
+  test("names the service for one end and the input source for another", async () => {
+    mockCommand("getEndKeyInsertions", async () => [
+      { id: PLAIN.id, insertion: "service" },
+      { id: SEND.id, insertion: "input_source" },
+    ]);
+    await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, WITHOUT);
+    await settle();
+
+    const text = visibleText();
+    expect(text).toContain(SERVICE);
+    expect(text).toContain(INPUT_SOURCE);
+    expect(text).not.toContain(WAITS);
+    expect(callsOf("getEndKeyInsertions")[0]).toEqual([DEFAULTS_SCOPE]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("an end whose text waits names Paste Last Transcript, one of no way of these says nothing", async () => {
+    mockCommand("getEndKeyInsertions", async () => [
+      { id: PLAIN.id, insertion: "waits_for_insert_last" },
+      { id: SEND.id, insertion: "other" },
+    ]);
+    await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, WITHOUT);
+    await settle();
+
+    const text = visibleText();
+    expect(text.split(WAITS).length - 1).toBe(1);
+    expect(text).not.toContain(SERVICE);
+    expect(text).not.toContain(INPUT_SOURCE);
+  });
+
+  test("with Accessibility the list asks nothing and says nothing of it", async () => {
+    await renderEnds([PLAIN, SEND]);
+    await settle();
+
+    expect(callsOf("getEndKeyInsertions")).toEqual([]);
+    expect(visibleText()).not.toContain("Inserts through");
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    mockCommand("getEndKeyInsertions", async () => [
+      { id: PLAIN.id, insertion: "service" },
+      { id: SEND.id, insertion: "waits_for_insert_last" },
+    ]);
+    await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, WITHOUT);
+    await settle();
+
+    const text = visibleText();
+    expect(text).toContain(
+      "Fügt über den macOS-Dienst ein: Die App fügt den Text selbst ein, ersetzt eine Markierung und sendet danach keinen Tastendruck.",
+    );
+    expect(text).toContain(
+      "Der Text wartet auf „Letzte Transkription einfügen“.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});

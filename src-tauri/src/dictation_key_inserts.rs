@@ -272,7 +272,13 @@ impl ClipboardRequest {
 /// Whether finished dictations wait for the "Insert Last Dictation" service
 /// (macOS without Accessibility), the precondition for all of this.
 fn waits_for_service(settings: &crate::settings::AppSettings) -> bool {
-    crate::delivery::dictation_target(settings, crate::delivery::INSERT_SERVICE_AVAILABLE)
+    waits_for_service_on(settings, crate::delivery::INSERT_SERVICE_AVAILABLE)
+}
+
+/// [`waits_for_service`] where the build offers the service if
+/// `service_available`.
+fn waits_for_service_on(settings: &crate::settings::AppSettings, service_available: bool) -> bool {
+    crate::delivery::dictation_target(settings, service_available)
         == crate::delivery::DictationTarget::InsertService
 }
 
@@ -595,6 +601,136 @@ pub fn change_dictation_key_inserts_setting(app: AppHandle, enabled: bool) -> Re
     Ok(())
 }
 
+// ---------------------------------------------------------------------------
+// How an end shortcut's text gets in, for the end shortcuts' list
+// ---------------------------------------------------------------------------
+
+/// How the text of a dictation that ends with an end shortcut gets into the
+/// app in front on macOS without Accessibility (sidecar note
+/// `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
+/// "Offen", question 3; user's go 2026-12-01): the list says it under each
+/// end shortcut, since one with a released dictation shortcut's combination
+/// takes another way than the others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum EndKeyInsertion {
+    /// Its combination is a dictation shortcut DanyWhere releases during a
+    /// locked recording ([`bindings_to_release`]): its press calls the "end
+    /// dictation" service in the app, which inserts the answer itself. No
+    /// key press follows it, a selection in the field is replaced, and the
+    /// app waits for the text.
+    Service,
+    /// DanyWhere inserts it through its input source.
+    InputSource,
+    /// It waits for "Insert Last Dictation", the shortcut of "Paste Last
+    /// Transcript".
+    WaitsForInsertLast,
+    /// Any other way the settings give (on the clipboard, only in History).
+    Other,
+}
+
+/// One end shortcut's [`EndKeyInsertion`].
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+pub struct EndKeyInsertionOf {
+    /// The end shortcut's id.
+    pub id: String,
+    pub insertion: EndKeyInsertion,
+}
+
+/// How each end shortcut of `values` (a scope's: the defaults, a profile or
+/// the values in use) inserts with the app's `settings`, `service_available`
+/// ([`crate::delivery::INSERT_SERVICE_AVAILABLE`]) and DanyWhere's input
+/// source added or not. Empty unless finished dictations wait for the
+/// service (macOS without Accessibility), where every end inserts as before.
+pub fn end_key_insertions(
+    settings: &crate::settings::AppSettings,
+    values: &crate::profiles::ProfileValues,
+    service_available: bool,
+    input_method_added: bool,
+) -> Vec<EndKeyInsertionOf> {
+    let settings = crate::app_profiles::with_values(settings, Some(values));
+    if !waits_for_service_on(&settings, service_available) {
+        return Vec::new();
+    }
+    // What a locked recording releases, by the same rule as `decide` and
+    // `reconcile_release`, for this scope's start and hold shortcuts.
+    let released = if releases_dictation_keys(true, settings.dictation_key_inserts, true) {
+        let services: Vec<ShortcutBinding> = [false, true]
+            .into_iter()
+            .filter_map(|post_process| crate::start_keys::service_binding(values, post_process))
+            .collect();
+        bindings_to_release(&services)
+    } else {
+        Vec::new()
+    };
+    let otherwise = match crate::delivery::insertion(
+        &settings,
+        crate::delivery::InsertionContext {
+            service_available,
+            input_method_added,
+            ..Default::default()
+        },
+    ) {
+        crate::delivery::Insertion::InputMethod { .. } => EndKeyInsertion::InputSource,
+        crate::delivery::Insertion::WaitForService => EndKeyInsertion::WaitsForInsertLast,
+        _ => EndKeyInsertion::Other,
+    };
+    values
+        .end_keys
+        .iter()
+        .map(|end| EndKeyInsertionOf {
+            id: end.id.clone(),
+            insertion: if released.iter().any(|binding| {
+                crate::key_sides::identical_press(&binding.current_binding, &end.shortcut)
+            }) {
+                EndKeyInsertion::Service
+            } else {
+                otherwise
+            },
+        })
+        .collect()
+}
+
+/// The values a settings page shows: `scope`'s, or without one the values in
+/// use.
+fn values_of_scope(
+    settings: &crate::settings::AppSettings,
+    scope: Option<&crate::profile_layers::Scope>,
+) -> crate::profiles::ProfileValues {
+    match scope {
+        Some(crate::profile_layers::Scope::Defaults) => crate::profiles::default_values(settings),
+        Some(crate::profile_layers::Scope::Profile { id }) => {
+            crate::profiles::values_of(settings, id)
+                .unwrap_or_else(|| crate::profiles::ProfileValues::from_settings(settings))
+        }
+        None => crate::profiles::ProfileValues::from_settings(settings),
+    }
+}
+
+/// How each end shortcut of `scope` (none: the values in use) inserts now
+/// ([`end_key_insertions`]), for the end shortcuts' list.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_end_key_insertions(
+    app: AppHandle,
+    scope: Option<crate::profile_layers::Scope>,
+) -> Vec<EndKeyInsertionOf> {
+    let settings = crate::settings::get_settings(&app);
+    let values = values_of_scope(&settings, scope.as_ref());
+    let added = tauri::async_runtime::spawn_blocking(|| crate::input_method::current().added())
+        .await
+        .unwrap_or_else(|e| {
+            warn!("Asking whether the input source is added stopped: {e}");
+            false
+        });
+    end_key_insertions(
+        &settings,
+        &values,
+        crate::delivery::INSERT_SERVICE_AVAILABLE,
+        added,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -753,6 +889,150 @@ mod tests {
             Some(ClipboardReason::AppMissedShortcut {
                 app: "iTerm2".to_string()
             })
+        );
+    }
+
+    // ---- How an end shortcut's text gets in (question 3, 2026-12-01) ----
+
+    use crate::end_keys::EndKey;
+    use crate::profiles::ProfileValues;
+    use crate::start_keys::StartKey;
+
+    fn key(id: &str, shortcut: &str) -> EndKey {
+        EndKey {
+            id: id.to_string(),
+            shortcut: shortcut.to_string(),
+            ..Default::default()
+        }
+    }
+
+    /// `settings`' values with ⌃Space to start (or `start`), ⌃Space and
+    /// ⌃⇧Space to hold, and the end shortcuts ⌃Space, ⌃↩ and ⌃⇧Space.
+    fn scope_values(settings: &crate::settings::AppSettings, start: &str) -> ProfileValues {
+        let mut values = ProfileValues::from_settings(settings);
+        values.start_keys = vec![StartKey {
+            id: "start".to_string(),
+            shortcut: start.to_string(),
+        }];
+        values.hold_keys = vec![
+            key("hold", "ctrl+space"),
+            key("hold_post", "ctrl+shift+space"),
+        ];
+        values.end_keys = vec![
+            key("end_1795300000001", start),
+            key("end_1795300000002", "ctrl+enter"),
+            key("end_1795300000003", "ctrl+shift+space"),
+        ];
+        values
+    }
+
+    fn without_accessibility() -> crate::settings::AppSettings {
+        let mut settings = crate::accessibility::testing::settings_without_accessibility();
+        settings.dictation_key_inserts = true;
+        settings
+    }
+
+    fn insertions(
+        settings: &crate::settings::AppSettings,
+        start: &str,
+        added: bool,
+    ) -> Vec<(String, EndKeyInsertion)> {
+        end_key_insertions(settings, &scope_values(settings, start), true, added)
+            .into_iter()
+            .map(|of| (of.id, of.insertion))
+            .collect()
+    }
+
+    fn expected(ways: [EndKeyInsertion; 3]) -> Vec<(String, EndKeyInsertion)> {
+        [
+            "end_1795300000001",
+            "end_1795300000002",
+            "end_1795300000003",
+        ]
+        .into_iter()
+        .map(str::to_string)
+        .zip(ways)
+        .collect()
+    }
+
+    #[test]
+    fn an_end_with_a_released_dictation_shortcuts_keys_inserts_through_the_service() {
+        use EndKeyInsertion::*;
+        let settings = without_accessibility();
+        // The first start shortcut and the hold shortcut the post-processing
+        // service stands for are released; the others wait for "Insert Last
+        // Dictation", or go through the input source once it is added.
+        assert_eq!(
+            insertions(&settings, "ctrl+space", false),
+            expected([Service, WaitsForInsertLast, Service])
+        );
+        assert_eq!(
+            insertions(&settings, "ctrl+space", true),
+            expected([Service, InputSource, Service])
+        );
+    }
+
+    #[test]
+    fn without_the_second_press_inserting_no_end_goes_through_the_service() {
+        use EndKeyInsertion::*;
+        let mut settings = without_accessibility();
+        settings.dictation_key_inserts = false;
+        assert_eq!(
+            insertions(&settings, "ctrl+space", true),
+            expected([InputSource, InputSource, InputSource])
+        );
+    }
+
+    #[test]
+    fn a_start_shortcut_that_cant_call_a_service_isnt_released() {
+        use EndKeyInsertion::*;
+        // ⌥Space types a character (company Mac, 2026-11-13). The
+        // post-processing service then stands for the first hold shortcut
+        // with keys of its own, ⌃Space, which no end has.
+        assert_eq!(
+            insertions(&without_accessibility(), "option+space", false),
+            expected([WaitsForInsertLast, WaitsForInsertLast, WaitsForInsertLast])
+        );
+    }
+
+    #[test]
+    fn with_accessibility_or_without_the_service_the_list_says_nothing() {
+        let with = crate::settings::get_default_settings();
+        assert!(
+            end_key_insertions(&with, &scope_values(&with, "ctrl+space"), true, true).is_empty()
+        );
+        let without = without_accessibility();
+        assert!(end_key_insertions(
+            &without,
+            &scope_values(&without, "ctrl+space"),
+            false,
+            false
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn the_list_reads_the_scopes_values() {
+        let mut settings = without_accessibility();
+        crate::profiles::ensure_profiles(&mut settings);
+        let defaults = crate::profiles::default_values(&settings);
+        assert_eq!(
+            values_of_scope(&settings, Some(&crate::profile_layers::Scope::Defaults)),
+            defaults
+        );
+        assert_eq!(
+            values_of_scope(&settings, None),
+            ProfileValues::from_settings(&settings)
+        );
+        // A profile that isn't there: the values in use.
+        assert_eq!(
+            values_of_scope(
+                &settings,
+                Some(&crate::profile_layers::Scope::Profile {
+                    id: "profile_1795300000009".to_string()
+                })
+            ),
+            ProfileValues::from_settings(&settings)
         );
     }
 
