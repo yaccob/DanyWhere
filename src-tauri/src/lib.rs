@@ -39,6 +39,7 @@ mod instruction_keys;
 mod key_sides;
 mod language_decision;
 mod language_detection;
+mod language_guess;
 mod languages;
 mod license_notices;
 mod llm_client;
@@ -98,6 +99,7 @@ mod transcription_coordinator;
 mod transcription_hook;
 mod tray;
 mod tray_i18n;
+mod update_checks;
 mod utils;
 mod variant;
 pub mod webkit_renderer;
@@ -403,7 +405,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             "check_updates" => {
                 let settings = settings::get_settings(app);
-                if settings::update_checks_effectively_enabled(&settings) {
+                if update_checks::effectively_enabled(&settings) {
                     show_main_window(app);
                     let _ = app.emit("check-for-updates", ());
                 }
@@ -527,7 +529,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 #[specta::specta]
 fn trigger_update_check(app: AppHandle) -> Result<(), String> {
     let settings = settings::get_settings(&app);
-    if !settings::update_checks_effectively_enabled(&settings) {
+    if !update_checks::effectively_enabled(&settings) {
         return Ok(());
     }
     app.emit("check-for-updates", ())
@@ -812,6 +814,13 @@ pub fn run(cli_args: CliArgs) {
 
     // Detect portable mode before anything else
     portable::init();
+
+    // The system's locale and languages, for the settings' defaults and
+    // migrations, before anything reads the settings.
+    settings::set_system_facts(settings::SystemFacts {
+        locale: tauri_plugin_os::locale(),
+        languages: system_languages::system_languages().to_vec(),
+    });
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
@@ -1323,7 +1332,7 @@ pub fn run(cli_args: CliArgs) {
                 settings.log_level = settings::LogLevel::Trace;
             }
 
-            let tauri_log_level: tauri_plugin_log::LogLevel = settings.log_level.into();
+            let tauri_log_level = log_file::plugin_level(settings.log_level);
             let file_log_level: log::Level = tauri_log_level.into();
             // Store the file log level in the atomic for the filter to use
             FILE_LOG_LEVEL.store(file_log_level.to_level_filter() as u8, Ordering::Relaxed);

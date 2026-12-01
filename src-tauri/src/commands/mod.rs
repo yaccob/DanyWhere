@@ -5,9 +5,7 @@ pub mod local_llm;
 pub mod models;
 pub mod transcription;
 
-use crate::settings::{
-    get_settings, update_checks_forced_disabled, update_settings, AppSettings, LogLevel,
-};
+use crate::settings::{get_settings, update_settings, AppSettings, LogLevel};
 use crate::utils::cancel_current_operation;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
@@ -27,7 +25,7 @@ pub fn is_portable() -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn is_update_checks_locked() -> bool {
-    update_checks_forced_disabled()
+    crate::update_checks::forced_disabled()
 }
 
 #[tauri::command]
@@ -63,7 +61,7 @@ pub fn get_log_dir_path(app: AppHandle) -> Result<String, String> {
 #[specta::specta]
 #[tauri::command]
 pub fn set_log_level(app: AppHandle, level: LogLevel) -> Result<(), String> {
-    let tauri_log_level: tauri_plugin_log::LogLevel = level.into();
+    let tauri_log_level = crate::log_file::plugin_level(level);
     let log_level: log::Level = tauri_log_level.into();
     // Update the file log level atomic so the filter picks up the new level
     crate::FILE_LOG_LEVEL.store(

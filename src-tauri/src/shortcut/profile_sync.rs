@@ -40,7 +40,7 @@ pub type Registered = BTreeMap<String, ShortcutBinding>;
 /// the profile that applies now (`app_profiles::settings_now`); `recording`
 /// adds its end shortcuts. The cancel shortcut keeps its own handling
 /// (`register_cancel_shortcut`); `service_available` is
-/// `delivery::INSERT_SERVICE_AVAILABLE` (see `settings::registers_binding`).
+/// `delivery::INSERT_SERVICE_AVAILABLE` (see `backend::registers_binding`).
 pub fn desired(settings_now: &AppSettings, recording: bool, service_available: bool) -> Registered {
     desired_on(
         settings_now,

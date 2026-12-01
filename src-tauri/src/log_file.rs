@@ -11,6 +11,18 @@ use std::sync::OnceLock;
 
 use tauri::plugin::TauriPlugin;
 
+/// The log plugin's level for the settings' `level`.
+pub fn plugin_level(level: crate::settings::LogLevel) -> tauri_plugin_log::LogLevel {
+    use crate::settings::LogLevel;
+    match level {
+        LogLevel::Trace => tauri_plugin_log::LogLevel::Trace,
+        LogLevel::Debug => tauri_plugin_log::LogLevel::Debug,
+        LogLevel::Info => tauri_plugin_log::LogLevel::Info,
+        LogLevel::Warn => tauri_plugin_log::LogLevel::Warn,
+        LogLevel::Error => tauri_plugin_log::LogLevel::Error,
+    }
+}
+
 /// The log file's name; tauri-plugin-log adds `.log`.
 pub const LOG_FILE_NAME: &str = "danywhere";
 

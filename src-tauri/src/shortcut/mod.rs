@@ -268,7 +268,7 @@ pub fn change_binding(
             error: Some(error_msg),
         });
     }
-    if !settings::registers_binding(&id, &settings, crate::delivery::INSERT_SERVICE_AVAILABLE) {
+    if !backend::registers_binding(&id, &settings, crate::delivery::INSERT_SERVICE_AVAILABLE) {
         info!(
             "{id}: {} goes to the app in front, not to DanyWhere.",
             updated_binding.current_binding
@@ -713,7 +713,7 @@ pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), Str
 #[tauri::command]
 #[specta::specta]
 pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    if settings::update_checks_forced_disabled() {
+    if crate::update_checks::forced_disabled() {
         return Err(
             "Update checks are disabled by system configuration (DANYWHERE_DISABLE_UPDATER)".into(),
         );
