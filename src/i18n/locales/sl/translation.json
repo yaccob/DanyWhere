@@ -550,10 +550,15 @@
       "shortcutHint": "Če to kombinacijo tipk pritisnete med snemanjem, se snemanje konča na ta način. Zasedena je samo med snemanjem.",
       "sameAsStart": "Ista kombinacija tipk kot bližnjica za začetek: če jo med snemanjem znova na kratko pritisnete, se snemanje konča na ta način.",
       "sameAsHold": "Ista kombinacija tipk kot bližnjica za držanje: če jo med snemanjem na kratko pritisnete, se snemanje konča na ta način.",
+      "insertsThroughService": "Vstavi prek storitve macOS: aplikacija sama vstavi besedilo, zamenja označeno besedilo in potem ne pošlje pritiska tipke.",
+      "insertsThroughInputSource": "Vstavi prek vira vnosa DanyWhere.",
+      "waitsForInsertLast": "Besedilo čaka na »{{pasteLast}}«.",
       "append": "Dodaj na konec",
       "appendDescription": "Doda se na konec nareka, ki se konča na ta način: besedilo, nato pritisk tipke, ki ga izberete. V besedilu je \\s presledek, \\n nova vrstica, \\t tabulator in \\\\ leva poševnica; vse drugo se doda tako, kot je zapisano. Pritisk tipke se pošlje samo, kadar se besedilo prilepi.",
       "sendContext": "Pošlji kontekst",
       "sendContextHint": "Prejšnji nareki iz istega okna in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
       "add": "Dodaj bližnjico za konec",
       "addPressKeys": "Pritisnite kombinacijo tipk za novo bližnjico za konec",
       "delete": "Izbriši {{name}}",
@@ -1830,6 +1835,14 @@
     "selectionReworkFailed": {
       "title": "Označeno besedilo ni predelano",
       "explanation": "Naknadna obdelava se ni dokončala, zato označeno besedilo ostaja nespremenjeno."
+    },
+    "instructionGaveNoTextTitle": "Navodilo brez rezultata",
+    "instructionGaveNoText": "Navodilo ni vrnilo nobenega besedila. Če naj bi predelalo označeno besedilo, je verjetni razlog naslednji. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Bližnjica, s katero se je snemanje končalo, ne pošilja konteksta; pri njej vklopite »{{sendContext}}«.",
+      "notReadHere": "V sistemih Windows in Linux DanyWhere označenega besedila še ne bere.",
+      "withoutAccessibility": "Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2.",
+      "nothingSelected": "Nič ni bilo označeno ali pa ga DanyWhere ni mogel prebrati."
     },
     "filePostProcessFailedTitle": "Prepisano brez naknadne obdelave",
     "filePostProcessFailed": "Naknadna obdelava se ni dokončala, zato je bil prepis shranjen nespremenjen.",

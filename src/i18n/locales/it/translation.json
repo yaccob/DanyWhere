@@ -550,10 +550,15 @@
       "shortcutHint": "Premere questa combinazione durante una registrazione la termina in questo modo. È occupata solo durante la registrazione.",
       "sameAsStart": "Stessa combinazione di una scorciatoia di avvio: toccarla di nuovo durante una registrazione la termina in questo modo.",
       "sameAsHold": "Stessa combinazione di una scorciatoia da tenere premuta: toccarla durante una registrazione la termina in questo modo.",
+      "insertsThroughService": "Inserisce tramite il servizio di macOS: l'app inserisce il testo da sé, sostituisce una selezione e poi non invia alcun tasto.",
+      "insertsThroughInputSource": "Inserisce tramite la sorgente di input DanyWhere.",
+      "waitsForInsertLast": "Il testo attende «{{pasteLast}}».",
       "append": "Aggiungi alla fine",
       "appendDescription": "Aggiunto a una dettatura che termina in questo modo: il testo, poi il tasto che scegli. Nel testo \\s è uno spazio, \\n un a capo, \\t una tabulazione e \\\\ una barra rovesciata; tutto il resto viene aggiunto così com'è scritto. Il tasto viene inviato solo quando il testo viene incollato.",
       "sendContext": "Invia contesto",
       "sendContextHint": "Le dettature precedenti della stessa finestra e il testo selezionato all'avvio vengono inviati come contesto. Conta solo quando la dettatura viene post-elaborata.",
+      "sendContextHintWithoutAccessibility": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2. Conta solo quando la dettatura viene post-elaborata.",
+      "sendContextHintWithoutSelection": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
       "add": "Aggiungi scorciatoia di fine",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia di fine",
       "delete": "Elimina {{name}}",
@@ -1830,6 +1835,14 @@
     "selectionReworkFailed": {
       "title": "Testo selezionato non rielaborato",
       "explanation": "La post-elaborazione non è terminata, quindi il testo selezionato resta com'era."
+    },
+    "instructionGaveNoTextTitle": "Istruzione senza risultato",
+    "instructionGaveNoText": "L'istruzione non ha restituito alcun testo. Se doveva rielaborare un testo selezionato, il motivo probabile è il seguente. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "La scorciatoia che ha terminato la registrazione non invia contesto; attiva «{{sendContext}}» per essa.",
+      "notReadHere": "Su Windows e Linux, DanyWhere non legge ancora il testo selezionato.",
+      "withoutAccessibility": "Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2.",
+      "nothingSelected": "Non era selezionato nulla, oppure DanyWhere non è riuscito a leggerlo."
     },
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",

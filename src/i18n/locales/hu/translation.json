@@ -550,10 +550,15 @@
       "shortcutHint": "Ha felvétel közben megnyomja ezt a billentyűkombinációt, a felvétel így ér véget. Csak felvétel közben van lefoglalva.",
       "sameAsStart": "Ugyanaz a billentyűkombináció, mint egy indítóbillentyűé: ha felvétel közben újra röviden megnyomja, a felvétel így ér véget.",
       "sameAsHold": "Ugyanaz a billentyűkombináció, mint egy nyomva tartott billentyűé: ha felvétel közben röviden megnyomja, a felvétel így ér véget.",
+      "insertsThroughService": "A macOS-szolgáltatáson keresztül szúr be: az app maga szúrja be a szöveget, lecseréli a kijelölést, és utána nem küld billentyűleütést.",
+      "insertsThroughInputSource": "A DanyWhere beviteli forráson keresztül szúr be.",
+      "waitsForInsertLast": "A szöveg a(z) „{{pasteLast}}” parancsra vár.",
       "append": "Hozzáfűzés",
       "appendDescription": "Az így véget érő diktálás végére kerül: előbb a szöveg, aztán a kiválasztott billentyűleütés. A szövegben a \\s szóköz, a \\n új sor, a \\t tabulátor, a \\\\ pedig fordított perjel; minden más úgy kerül a végére, ahogy írva van. A billentyűleütés csak a szöveg beillesztésekor megy el.",
       "sendContext": "Kontextus küldése",
       "sendContextHint": "Az ugyanabból az ablakból származó korábbi diktálások és az indításkor kijelölt szöveg kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
+      "sendContextHintWithoutAccessibility": "Az ugyanabból az ablakból származó korábbi diktálások kontextusként vele mennek. Kisegítő lehetőségek nélkül a DanyWhere azokból a mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud (ha a DanyWhere beviteli forrás hozzá van adva), valamint az iTerm2-ből. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
+      "sendContextHintWithoutSelection": "Az ugyanabból az ablakból származó korábbi diktálások kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
       "add": "Záróbillentyű hozzáadása",
       "addPressKeys": "Nyomja meg az új záróbillentyű billentyűkombinációját",
       "delete": "Törlés: {{name}}",
@@ -1830,6 +1835,14 @@
     "selectionReworkFailed": {
       "title": "A kijelölt szöveg nincs átdolgozva",
       "explanation": "Az utófeldolgozás nem fejeződött be, ezért a kijelölt szöveg változatlan maradt."
+    },
+    "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
+    "instructionGaveNoText": "Az utasításra nem érkezett vissza szöveg. Ha kijelölt szöveget kellett volna átdolgoznia, a valószínű ok a következő. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "A felvételt befejező billentyű nem küld kontextust; kapcsolja be nála a „{{sendContext}}” beállítást.",
+      "notReadHere": "Windowson és Linuxon a DanyWhere még nem olvassa ki a kijelölt szöveget.",
+      "withoutAccessibility": "Kisegítő lehetőségek nélkül a DanyWhere azokból a mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud (ha a DanyWhere beviteli forrás hozzá van adva), valamint az iTerm2-ből.",
+      "nothingSelected": "Nem volt kijelölve semmi, vagy a DanyWhere nem tudta kiolvasni."
     },
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlanul lett mentve.",

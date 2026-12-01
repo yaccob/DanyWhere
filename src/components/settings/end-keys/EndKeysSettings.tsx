@@ -1,9 +1,13 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type } from "@tauri-apps/plugin-os";
-import { commands, type EndKey } from "@/bindings";
+import { commands, type EndKey, type EndKeyInsertion } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
+import { useAccessibility } from "@/hooks/useAccessibility";
+import { useInputMethod } from "@/hooks/useInputMethod";
+import { endKeyInsertionKey } from "@/lib/endKeys";
 import { hasCombination } from "@/lib/startKeys";
+import { useSettingsScope } from "../profiles/scope/SettingsScope";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 // DanyWhere: the "?" to the manual's chapter on start and end shortcuts.
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
@@ -38,6 +42,7 @@ export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
   const startKeys = getSetting("start_keys") ?? [];
   const holdKeys = getSetting("hold_keys") ?? [];
   const isLinux = type() === "linux";
+  const insertions = useEndKeyInsertions();
   const { busy, save } = useKeyListSave<EndKey>(
     "end_keys",
     commands.changeEndKeysSetting,
@@ -45,13 +50,24 @@ export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
   );
 
   const hintsOf = (end: EndKey): string[] => {
+    const hints: string[] = [];
     if (hasCombination(startKeys, end.shortcut)) {
-      return [t("settings.endKeys.sameAsStart")];
+      hints.push(t("settings.endKeys.sameAsStart"));
+    } else if (hasCombination(holdKeys, end.shortcut)) {
+      hints.push(t("settings.endKeys.sameAsHold"));
     }
-    if (hasCombination(holdKeys, end.shortcut)) {
-      return [t("settings.endKeys.sameAsHold")];
+    // Without Accessibility: how its text gets in.
+    const insertion = endKeyInsertionKey(insertions.get(end.id));
+    if (insertion) {
+      hints.push(
+        t(insertion, {
+          pasteLast: t(
+            "settings.general.shortcut.bindings.paste_last_transcript.name",
+          ),
+        }),
+      );
     }
-    return [];
+    return hints;
   };
 
   return (
@@ -81,4 +97,53 @@ export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
       {after}
     </SettingsGroup>
   );
+};
+
+/**
+ * DanyWhere: on macOS without Accessibility, how each end shortcut of the
+ * page's scope gets its text in, by end shortcut id (sidecar qa
+ * 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, question 3).
+ * The backend decides it (`get_end_key_insertions`): an end with the keys of
+ * a dictation shortcut released during a recording goes through the macOS
+ * service. Asked again when the shortcuts, the setting "Dictation shortcut
+ * also inserts" or the input source's state change; empty with
+ * Accessibility.
+ */
+const useEndKeyInsertions = (): Map<string, EndKeyInsertion> => {
+  const scope = useSettingsScope();
+  const { getSetting } = useSettings();
+  const { runsWithoutAccessibility } = useAccessibility();
+  const { status } = useInputMethod({ enabled: runsWithoutAccessibility });
+  const [insertions, setInsertions] = useState(
+    () => new Map<string, EndKeyInsertion>(),
+  );
+  const asked = JSON.stringify([
+    getSetting("end_keys"),
+    getSetting("start_keys"),
+    getSetting("hold_keys"),
+    getSetting("dictation_key_inserts"),
+    status?.added === true,
+  ]);
+
+  useEffect(() => {
+    if (!runsWithoutAccessibility) {
+      setInsertions(new Map());
+      return;
+    }
+    let current = true;
+    commands
+      .getEndKeyInsertions(scope)
+      .then((list) => {
+        if (current)
+          setInsertions(new Map(list.map((of) => [of.id, of.insertion])));
+      })
+      .catch((error) => {
+        console.warn("Failed to read how the end shortcuts insert:", error);
+      });
+    return () => {
+      current = false;
+    };
+  }, [runsWithoutAccessibility, scope, asked]);
+
+  return insertions;
 };

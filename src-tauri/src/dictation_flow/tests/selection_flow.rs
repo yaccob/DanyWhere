@@ -847,6 +847,161 @@ fn a_failed_rework_is_done_with_the_selection() {
     assert_eq!(discarded(&events), [raised - 1], "{events:#?}");
 }
 
+// ---- An instruction alone without a selection ------------------------------
+//
+// Sidecar note `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
+// way D: where no selection went along (an end without context, Windows,
+// Linux, macOS without Accessibility, or nothing selected), an instruction
+// alone still asks for a text of its own (F5 i); when nothing comes back, a
+// notice says why instead of silence.
+
+/// What a model answered for an instruction alone without its selection:
+/// nothing, or no text (`reply_check`).
+const NOTHING: &str = r#"{"choices":[{"message":{"content":""}}]}"#;
+const NO_TEXT: &str = r#"{"choices":[{"message":{"content":"placeholder"}}]}"#;
+
+/// [`POLITER`] spoken alone with `selection` read at the start (`None`:
+/// nothing selected, or nothing read), ended with the post-processing end
+/// of [`settings_at`] in `access`, sending context if `send_context`,
+/// answered with `answer` (`None`: no provider to reach); the ports and
+/// their events from the end on.
+fn instruction_alone(
+    selection: Option<SelectedText>,
+    send_context: bool,
+    access: Access,
+    answer: Option<&'static str>,
+) -> (FakePorts, Vec<Event>) {
+    let url = match answer {
+        Some(answer) => llm_server(vec![("200 OK", answer)]).0,
+        None => no_server(),
+    };
+    let ports = FakePorts::new(access.script(Script {
+        selection,
+        ..reworking(CURT, POLITER, CursorAtEnd::Unknown)
+    }));
+    let slot = slot();
+    press(&ports, slot, send_context);
+    ports.take_events();
+    end(
+        &ports,
+        slot,
+        ended(access.settings(settings_at(&url, send_context))),
+    );
+    (ports.clone(), ports.take_events())
+}
+
+/// The notice of an instruction alone that got no text back, without a
+/// selection for `why`.
+fn gave_no_text(why: &str) -> Notice {
+    notice(NoticeCode::InstructionGaveNoText).with_detail(why.to_string())
+}
+
+/// Whether `events` raised the notice of a missing selection.
+fn raised_gave_no_text(events: &[Event]) -> bool {
+    events.iter().any(
+        |event| matches!(event, Event::Raise(notice) if notice.code == NoticeCode::InstructionGaveNoText),
+    )
+}
+
+#[test]
+fn an_instruction_alone_without_a_selection_that_gets_nothing_says_why() {
+    // Only macOS reads the selection; the test runs on every system.
+    let (with, without) = if cfg!(target_os = "macos") {
+        ("nothing-selected", "without-accessibility")
+    } else {
+        ("not-read-here", "not-read-here")
+    };
+    for (case, selection, send_context, access, answer, why) in [
+        ("nothing back", None, true, Access::With, NOTHING, with),
+        ("no text back", None, true, Access::With, NO_TEXT, with),
+        (
+            "without Accessibility",
+            None,
+            true,
+            Access::WithoutForService,
+            NOTHING,
+            without,
+        ),
+        // Read at the start, since another end sends context, but this
+        // one doesn't.
+        (
+            "an end without context",
+            Some(selected(CURT)),
+            false,
+            Access::With,
+            NOTHING,
+            "end-sends-no-context",
+        ),
+    ] {
+        let read = selection.is_some();
+        let (ports, events) = instruction_alone(selection, send_context, access, Some(answer));
+        assert!(!events.contains(&Event::SpawnPaste), "{case}: {events:#?}");
+        assert_eq!(
+            events[events.len() - 4..],
+            [
+                Event::Raise(gave_no_text(why)),
+                Event::Tray(TrayIconState::Idle),
+                Event::Complete(TranscriptionOutcome::Empty, SAID),
+                Event::Finished,
+            ],
+            "{case}: {events:#?}"
+        );
+        // Done with a selection that was read, before the notice.
+        if read {
+            let raised = events.len() - 4;
+            assert_eq!(discarded(&events), [raised - 1], "{case}: {events:#?}");
+        }
+        // History keeps it as it keeps every recorded dictation that ends
+        // without text: the instruction with its audio, to redo it there.
+        let entry = &ports.entries()[0];
+        assert_eq!(entry.transcription_text, "", "{case}");
+        assert_eq!(entry.post_processed_text, None, "{case}");
+        assert_eq!(entry.spoken_instruction.as_deref(), Some(POLITER), "{case}");
+        assert!(entry.spoken_instruction_file.is_some(), "{case}");
+        assert_eq!(entry.selection, None, "{case}");
+    }
+}
+
+#[test]
+fn an_instruction_alone_that_asks_for_a_text_of_its_own_still_gets_it() {
+    // F5 i (user, 2026-11-26): "write a polite no", nothing dictated and
+    // nothing selected, with an end that sends context.
+    let (ports, events) = instruction_alone(None, true, Access::With, Some(ANSWERED));
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { text, .. } if text == ANSWER)),
+        "{events:#?}"
+    );
+    assert!(!raised_gave_no_text(&events), "{events:#?}");
+    assert_eq!(
+        ports.entries()[0].post_processed_text.as_deref(),
+        Some(ANSWER)
+    );
+}
+
+#[test]
+fn a_failed_post_processing_is_not_blamed_on_the_selection() {
+    // The provider can't be reached: the selection isn't why nothing came.
+    let (_, events) = instruction_alone(None, true, Access::With, None);
+    assert!(!events.contains(&Event::SpawnPaste), "{events:#?}");
+    assert!(!raised_gave_no_text(&events), "{events:#?}");
+}
+
+#[test]
+fn a_dictated_text_without_a_selection_says_nothing_of_it() {
+    // Dictated, with an end that sends context and nothing selected: the
+    // model's empty answer leaves the transcript, as before.
+    let (url, _requests) = llm_server(vec![("200 OK", NOTHING)]);
+    let ports = FakePorts::new(Script {
+        selection: None,
+        ..answering(CursorAtEnd::Caret)
+    });
+    finish(&ports, ended(settings_at(&url, true)));
+    let events = ports.take_events();
+    assert!(!raised_gave_no_text(&events), "{events:#?}");
+}
+
 // ---- The overlay -----------------------------------------------------------
 
 #[test]

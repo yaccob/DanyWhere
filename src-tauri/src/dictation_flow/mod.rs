@@ -51,6 +51,8 @@ pub(crate) mod fakes;
 // tests so far (`split_dictation`, `key_of_pending`, `is_ready`).
 #[allow(dead_code)]
 pub(crate) mod instruction;
+// DanyWhere: why a spoken instruction alone had no selected text to rework.
+pub(crate) mod missing_selection;
 pub mod ports;
 
 use ports::{Deliver, DictationPorts, Overlay, Recording, Report, Session};
@@ -592,6 +594,11 @@ async fn finish_transcribed<P: DictationPorts>(
     let reworks = prompt_selection
         .as_ref()
         .is_some_and(|selection| selection.used == SelectionUse::Rework);
+    // DanyWhere: a spoken instruction alone that had no selection to rework
+    // (`missing_selection`); it still asks for a text of its own (F5 i).
+    let instruction_alone_without_selection = prompt_selection.is_none()
+        && transcription.trim().is_empty()
+        && crate::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
     let context_query = ContextQuery::for_new_dictation(
         // Only "Send Context" sends context; every
         // dictation keeps its window.
@@ -720,6 +727,32 @@ async fn finish_transcribed<P: DictationPorts>(
     };
 
     if final_text.is_empty() {
+        // DanyWhere: nothing back for a spoken instruction alone without a
+        // selection: the notice says so, and why no selection went along in
+        // case one was meant, instead of silence (sidecar note
+        // `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
+        // way D). History keeps the dictation, as above.
+        if instruction_alone_without_selection
+            && snapshot.post_process
+            && missing_selection::got_nothing_back(processed.post_process_failure.as_ref())
+        {
+            let why = missing_selection::why(
+                std::env::consts::OS,
+                snapshot.with_context,
+                &snapshot.settings,
+            );
+            log::info!(
+                "The spoken instruction alone had no selected text to rework and got nothing back ({why:?})."
+            );
+            ports.discard_selection();
+            ports.raise(
+                Notice::new(NoticeCode::InstructionGaveNoText, NoticeSource::Dictation)
+                    .with_detail(why.code().to_string()),
+            );
+            ports.tray(TrayIconState::Idle);
+            ports.complete(TranscriptionOutcome::Empty, sample_count, stop_time);
+            return;
+        }
         finish_without_text(ports, input_silent, sample_count, stop_time);
     } else {
         let delivery = Delivery {

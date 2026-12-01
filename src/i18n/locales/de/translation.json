@@ -550,10 +550,15 @@
       "shortcutHint": "Diese Tastenkombination beendet eine laufende Aufnahme auf diese Weise. Sie ist nur während einer Aufnahme belegt.",
       "sameAsStart": "Dieselbe Tastenkombination wie eine Starttaste: Erneutes Antippen während einer Aufnahme beendet so.",
       "sameAsHold": "Dieselbe Tastenkombination wie eine Haltetaste: Antippen während einer Aufnahme beendet so.",
+      "insertsThroughService": "Fügt über den macOS-Dienst ein: Die App fügt den Text selbst ein, ersetzt eine Markierung und sendet danach keinen Tastendruck.",
+      "insertsThroughInputSource": "Fügt über die Eingabequelle DanyWhere ein.",
+      "waitsForInsertLast": "Der Text wartet auf „{{pasteLast}}“.",
       "append": "Anhängen",
       "appendDescription": "Wird an ein Diktat angehängt, das so endet: der Text, dann der gewählte Tastendruck. Im Text ist \\s ein Leerzeichen, \\n ein Zeilenumbruch, \\t ein Tabulator und \\\\ ein Backslash; alles andere wird angehängt, wie es dasteht. Der Tastendruck wird nur gesendet, wenn der Text eingefügt wird.",
       "sendContext": "Kontext senden",
       "sendContextHint": "Frühere Diktate aus demselben Fenster und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "sendContextHintWithoutAccessibility": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "sendContextHintWithoutSelection": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "add": "Endtaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Endtaste",
       "delete": "{{name}} löschen",
@@ -1830,6 +1835,14 @@
     "selectionReworkFailed": {
       "title": "Markierung nicht überarbeitet",
       "explanation": "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert."
+    },
+    "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
+    "instructionGaveNoText": "Auf die Anweisung kam kein Text zurück. Sollte sie markierten Text überarbeiten: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Die Taste, mit der die Aufnahme endete, schickt keinen Kontext mit; schalte bei ihr „{{sendContext}}“ ein.",
+      "notReadHere": "Unter Windows und Linux liest DanyWhere markierten Text noch nicht.",
+      "withoutAccessibility": "Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2.",
+      "nothingSelected": "Es war keiner markiert, oder DanyWhere konnte ihn nicht lesen."
     },
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",

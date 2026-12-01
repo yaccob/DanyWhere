@@ -550,10 +550,15 @@
       "shortcutHint": "Pulsar esta combinación durante una grabación la termina de esta manera. Solo se ocupa mientras se graba.",
       "sameAsStart": "La misma combinación que un atajo de inicio: volver a tocarla durante una grabación la termina de esta manera.",
       "sameAsHold": "La misma combinación que un atajo de mantener: tocarla durante una grabación la termina de esta manera.",
+      "insertsThroughService": "Inserta a través del servicio de macOS: la app inserta el texto ella misma, sustituye una selección y después no envía ninguna pulsación de tecla.",
+      "insertsThroughInputSource": "Inserta a través de la fuente de entrada DanyWhere.",
+      "waitsForInsertLast": "El texto espera a «{{pasteLast}}».",
       "append": "Añadir al final",
       "appendDescription": "Se añade a un dictado que termina de esta manera: el texto y luego la pulsación de tecla que elijas. En el texto, \\s es un espacio, \\n un salto de línea, \\t una tabulación y \\\\ una barra invertida; todo lo demás se añade tal como está escrito. La pulsación de tecla solo se envía cuando se pega el texto.",
       "sendContext": "Enviar contexto",
       "sendContextHint": "Los dictados anteriores de la misma ventana y el texto seleccionado al empezar se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
+      "sendContextHintWithoutAccessibility": "Los dictados anteriores de la misma ventana se envían como contexto. Sin Accesibilidad, DanyWhere lee el texto seleccionado de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2. Solo cuenta cuando el dictado se posprocesa.",
+      "sendContextHintWithoutSelection": "Los dictados anteriores de la misma ventana se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
       "add": "Añadir atajo de fin",
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de fin",
       "delete": "Eliminar {{name}}",
@@ -1830,6 +1835,14 @@
     "selectionReworkFailed": {
       "title": "Texto seleccionado sin reelaborar",
       "explanation": "El post proceso no terminó, así que el texto seleccionado quedó como estaba."
+    },
+    "instructionGaveNoTextTitle": "Instrucción sin resultado",
+    "instructionGaveNoText": "La instrucción no devolvió ningún texto. Si debía reelaborar un texto seleccionado, el motivo probable es el siguiente. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "El atajo que terminó la grabación no envía contexto; activa «{{sendContext}}» en él.",
+      "notReadHere": "En Windows y Linux, DanyWhere aún no lee el texto seleccionado.",
+      "withoutAccessibility": "Sin Accesibilidad, DanyWhere lee el texto seleccionado de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2.",
+      "nothingSelected": "No había nada seleccionado, o DanyWhere no pudo leerlo."
     },
     "filePostProcessFailedTitle": "Transcrito sin post proceso",
     "filePostProcessFailed": "El post proceso no terminó, así que la transcripción se guardó tal cual.",
