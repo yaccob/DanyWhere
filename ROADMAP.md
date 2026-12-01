@@ -4,6 +4,10 @@ Planned work on DanyWhere, roughly in priority order within each section. Since 
 
 ## Features and improvements
 
+### Architecture: the backend in clean layers
+
+Decided (2026-12-01): the Rust backend is reworked step by step into layers that crate boundaries enforce, and the work goes on until it is clean. Today 68 of its 90 modules form one dependency cycle, mainly because logic fetches settings, managers and events from the `AppHandle` instead of getting them passed in; the GUI is already separate. Target: a core crate with the domain logic and ports (no Tauri, no OS, no network, no engines), adapter crates for the platform, audio, transcription, LLM and storage, and the app crate with the Tauri commands (the API to the GUI), windows, tray and wiring. First seams inside the current crate without moving files, then the crates are moved out right after releases, with the behaviour and `bindings.ts` unchanged. New code follows the layering rules from now on (no `AppHandle` in new logic, settings written only under the lock, typed events, no logic in commands, platform code behind traits). A side effect: tests of the core compile and link without the app.
+
 ### Setup: the speech model is chosen before anything downloads
 
 **Idea (user, 2026-11-29):** a fresh installation started downloading the recommended speech model as soon as the languages were chosen, and the model step then still asked "Choose a speech model", which confused: had something been chosen already, and should one pick another? Better: nothing downloads by itself, and the step makes clear that a model has to be downloaded first and guides a beginner through it (sidecar note `qa/2026-11-29_2235_auftrag-modellschritt-vorziehen.md`).
