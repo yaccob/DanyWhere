@@ -143,6 +143,93 @@ DW_TEST(core_activate_sends_active_and_insert_goes_into_that_field) {
     [rig tearDown];
 }
 
+// --- The selection and inserting after it ------------------------------------
+
+static DWSelection *Sel(NSUInteger location, NSUInteger length, NSString *text) {
+    return [[DWSelection alloc] initWithRange:NSMakeRange(location, length) text:text via:text ? @"attributed" : nil];
+}
+
+DW_TEST(core_selection_answers_the_fields_selection) {
+    DWCoreRig *rig = [DWCoreRig rigWithTag:@"selok"];
+    CHECK([rig connect]);
+    DWFakeClient *client = TextEdit();
+    client.selection = Sel(0, 5, @"Hallo");
+    [rig onMain:^{ [rig.core clientActivated:client]; }];
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"active\",\"client\":\"com.apple.TextEdit\"}");
+    CHECK([rig.server sendLine:@"{\"type\":\"selection\",\"id\":11}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"selection\",\"id\":11,\"ok\":true,\"client\":\"com.apple.TextEdit\",\"location\":0,\"length\":5,\"text\":\"Hallo\"}");
+    // A caret, and a range the field gives no text for.
+    client.selection = Sel(7, 0, nil);
+    CHECK([rig.server sendLine:@"{\"type\":\"selection\",\"id\":12}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"selection\",\"id\":12,\"ok\":true,\"client\":\"com.apple.TextEdit\",\"location\":7,\"length\":0}");
+    client.selection = Sel(2, 3, nil);
+    CHECK([rig.server sendLine:@"{\"type\":\"selection\",\"id\":13}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"selection\",\"id\":13,\"ok\":true,\"client\":\"com.apple.TextEdit\",\"location\":2,\"length\":3}");
+    client.selection = [[DWSelection alloc] initWithRange:NSMakeRange(NSNotFound, 0) text:nil via:nil];
+    CHECK([rig.server sendLine:@"{\"type\":\"selection\",\"id\":14}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"selection\",\"id\":14,\"ok\":true,\"client\":\"com.apple.TextEdit\",\"location\":-1,\"length\":0}");
+    [rig tearDown];
+}
+
+DW_TEST(core_selection_without_a_field_answers_no_client_at_once) {
+    DWCoreRig *rig = [DWCoreRig rigWithTag:@"selnone"];
+    rig.core.clientWait = 2; // an insert would wait; a selection doesn't
+    CHECK([rig connect]);
+    CHECK([rig.server sendLine:@"{\"type\":\"selection\",\"id\":11}"]);
+    CHECK_EQ_OBJ([rig.server readLineWithin:1.0], @"{\"type\":\"selection\",\"id\":11,\"ok\":false,\"reason\":\"no_client\"}");
+    [rig tearDown];
+}
+
+DW_TEST(core_selection_of_a_field_that_doesnt_answer_is_an_error) {
+    DWCoreRig *rig = [DWCoreRig rigWithTag:@"selerr"];
+    CHECK([rig connect]);
+    DWFakeClient *client = TextEdit(); // readSelection gives nil
+    [rig onMain:^{ [rig.core clientActivated:client]; }];
+    [rig nextLine]; // active
+    CHECK([rig.server sendLine:@"{\"type\":\"selection\",\"id\":11}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"selection\",\"id\":11,\"ok\":false,\"reason\":\"error\"}");
+    [rig tearDown];
+}
+
+DW_TEST(core_insert_passes_after_selection_to_the_field) {
+    DWCoreRig *rig = [DWCoreRig rigWithTag:@"after"];
+    CHECK([rig connect]);
+    DWFakeClient *client = TextEdit();
+    [rig onMain:^{ [rig.core clientActivated:client]; }];
+    [rig nextLine]; // active
+    CHECK([rig.server sendLine:@"{\"type\":\"insert\",\"id\":7,\"text\":\"eins\",\"after_selection\":true}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"inserted\",\"id\":7,\"ok\":true,\"client\":\"com.apple.TextEdit\"}");
+    CHECK([rig.server sendLine:@"{\"type\":\"insert\",\"id\":8,\"text\":\"zwei\"}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"inserted\",\"id\":8,\"ok\":true,\"client\":\"com.apple.TextEdit\"}");
+    CHECK_EQ_OBJ(client.inserted, (@[@"eins", @"zwei"]));
+    CHECK_EQ_OBJ(client.afterSelectionFlags, (@[@YES, @NO]));
+    [rig tearDown];
+}
+
+DW_TEST(core_a_waiting_insert_keeps_after_selection) {
+    DWCoreRig *rig = [DWCoreRig rigWithTag:@"afterwait"];
+    rig.core.clientWait = 2;
+    CHECK([rig connect]);
+    CHECK([rig.server sendLine:@"{\"type\":\"insert\",\"id\":7,\"text\":\"Hallo\",\"after_selection\":true}"]);
+    CHECK_EQ_OBJ([rig.server readLineWithin:0.5], nil);
+    DWFakeClient *client = TextEdit();
+    [rig onMain:^{ [rig.core clientActivated:client]; }];
+    [rig nextLine]; // active
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"inserted\",\"id\":7,\"ok\":true,\"client\":\"com.apple.TextEdit\"}");
+    CHECK_EQ_OBJ(client.afterSelectionFlags, (@[@YES]));
+    [rig tearDown];
+}
+
+DW_TEST(core_replacement_range_goes_after_a_selection) {
+    NSRange after = DWReplacementRangeAfterSelection(NSMakeRange(3, 4));
+    CHECK_EQ_INT(after.location, 7);
+    CHECK_EQ_INT(after.length, 0);
+    // A caret or no range: at the insertion point, as without the flag.
+    CHECK_EQ_INT(DWReplacementRangeAfterSelection(NSMakeRange(5, 0)).location, NSNotFound);
+    CHECK_EQ_INT(DWReplacementRangeAfterSelection(NSMakeRange(NSNotFound, 0)).location, NSNotFound);
+    CHECK_EQ_INT(DWReplacementRangeAfterSelection(NSMakeRange(NSNotFound, 0)).length, 0);
+}
+
 DW_TEST(core_insert_failure_answers_its_reason) {
     DWCoreRig *rig = [DWCoreRig rigWithTag:@"fail"];
     CHECK([rig connect]);
@@ -351,10 +438,11 @@ DW_TEST(core_catch_release_inserts_and_lets_the_key_through) {
     });
     CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"caught\",\"id\":9,\"code\":36,\"mods\":0}");
     CHECK_EQ_INT(client.insertCalls, 0);
-    CHECK([rig.server sendLine:@"{\"type\":\"release\",\"id\":9,\"text\":\"Hallo\"}"]);
+    CHECK([rig.server sendLine:@"{\"type\":\"release\",\"id\":9,\"text\":\"Hallo\",\"after_selection\":true}"]);
     CHECK(dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC)) == 0);
     CHECK(!swallowed);
     CHECK_EQ_OBJ(client.inserted, @[@"Hallo"]);
+    CHECK_EQ_OBJ(client.afterSelectionFlags, (@[@YES]));
     CHECK(WaitArmed(rig, NO)); // one press per catch
     [rig tearDown];
 }
@@ -415,8 +503,11 @@ DW_TEST(core_log_has_events_but_never_text) {
     DWCoreRig *rig = [DWCoreRig rigWithTag:@"log"];
     CHECK([rig connect]);
     DWFakeClient *client = TextEdit();
+    client.selection = Sel(0, 11, @"GEHEIM-drei");
     [rig onMain:^{ [rig.core clientActivated:client]; }];
     [rig nextLine]; // active
+    CHECK([rig.server sendLine:@"{\"type\":\"selection\",\"id\":3}"]);
+    [rig nextLine]; // selection
     CHECK([rig.server sendLine:@"{\"type\":\"insert\",\"id\":1,\"text\":\"GEHEIM-eins\"}"]);
     [rig nextLine]; // inserted
     CHECK([rig.server sendLine:@"{\"type\":\"catch\",\"id\":2,\"keys\":[{\"code\":36,\"mods\":0}],\"hold_ms\":3000}"]);
@@ -439,7 +530,7 @@ DW_TEST(core_log_has_events_but_never_text) {
     CHECK(log.length > 0);
     CHECK([log rangeOfString:@"GEHEIM"].location == NSNotFound);
     CHECK([log rangeOfString:@"com.apple.TextEdit"].location != NSNotFound); // which app, not what
-    NSArray<NSString *> *events = @[@"connected", @"activate", @"insert", @"catch"];
+    NSArray<NSString *> *events = @[@"connected", @"activate", @"insert", @"catch", @"selection 3"];
     for (NSString *event in events) {
         BOOL found = [log rangeOfString:event options:NSCaseInsensitiveSearch].location != NSNotFound;
         DWTestCheck(found, "log names the event", __FILE__, __LINE__, found ? nil : event);
