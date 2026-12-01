@@ -17,7 +17,7 @@
 //! ([`is_due`]): after the download, after an update of DanyWhere, the helper
 //! or the system. The helper's executable is .NET's apphost, the same bytes
 //! in every build, so its identity includes the assemblies next to it
-//! ([`HELPER_PARTS`]).
+//! ([`helper_parts`]).
 //!
 //! The helper's contract: `danywhere-llm-host --prepare` with the server's
 //! model and load options ([`arguments`]) and its variables; progress lines
@@ -44,8 +44,22 @@ const POLL: Duration = Duration::from_millis(100);
 const MARKER_DIR: &str = "danywhere-prepared";
 
 /// The files next to the helper's executable that change with its build
-/// (the executable, .NET's apphost, doesn't); an AOT build has none.
-pub const HELPER_PARTS: &[&str] = &["DanyWhere.LlmHost.dll", "Sharplight.Core.dll"];
+/// (the executable, .NET's apphost, doesn't): the helper's own assembly,
+/// named after the executable (`AssemblyName` danywhere-llm-host), and
+/// Sharplight's. An AOT build has neither.
+pub fn helper_parts(helper: &Path) -> Vec<PathBuf> {
+    let Some(folder) = helper.parent() else {
+        return Vec::new();
+    };
+    let mut parts = Vec::new();
+    if let Some(stem) = helper.file_stem() {
+        let mut own = stem.to_os_string();
+        own.push(".dll");
+        parts.push(folder.join(own));
+    }
+    parts.push(folder.join("Sharplight.Core.dll"));
+    parts
+}
 
 /// The helper's arguments for preparing `model`: the server's model and
 /// load options (`server::load_options`), no port and no key, and it ends
@@ -91,7 +105,7 @@ impl FileStamp {
 /// What a preparation was for: what the marker compares.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Prepared {
-    /// The helper: its executable, then those of [`HELPER_PARTS`] next to
+    /// The helper: its executable, then those of [`helper_parts`] next to
     /// it.
     pub helper: Vec<FileStamp>,
     /// The system's version down to its build ([`os_build`]).
@@ -112,12 +126,9 @@ impl Prepared {
         options: Vec<String>,
     ) -> io::Result<Self> {
         let mut stamps = vec![FileStamp::of(helper)?];
-        if let Some(folder) = helper.parent() {
-            for part in HELPER_PARTS {
-                let path = folder.join(part);
-                if path.is_file() {
-                    stamps.push(FileStamp::of(&path)?);
-                }
+        for path in helper_parts(helper) {
+            if path.is_file() {
+                stamps.push(FileStamp::of(&path)?);
             }
         }
         Ok(Self {
@@ -705,11 +716,18 @@ mod tests {
         std::fs::write(&core, b"sharplight 0.3.4, longer").unwrap();
         let new_core = Prepared::now(&helper, &model, "macos 27.0 26A428", options()).unwrap();
         assert!(is_due(&marker, &new_core), "a new Sharplight");
-        std::fs::write(dir.path().join("DanyWhere.LlmHost.dll"), b"host").unwrap();
+        // The helper's own assembly is named after its executable
+        // (AssemblyName danywhere-llm-host), found in Dev's check.
+        let host = dir.path().join("danywhere-llm-host.dll");
+        std::fs::write(&host, b"host").unwrap();
         let with_host = Prepared::now(&helper, &model, "macos 27.0 26A428", options()).unwrap();
         assert_eq!(with_host.helper.len(), 3, "{:?}", with_host.helper);
         write_marker(&marker, &with_host, "0.3.4").unwrap();
         assert!(!is_due(&marker, &with_host));
+        std::fs::write(&host, b"a new build of the host").unwrap();
+        let new_host = Prepared::now(&helper, &model, "macos 27.0 26A428", options()).unwrap();
+        assert!(is_due(&marker, &new_host), "a new build of the helper");
+        write_marker(&marker, &new_host, "0.3.4").unwrap();
 
         let new_system = Prepared::now(&helper, &model, "macos 27.0.1 26A431", options()).unwrap();
         assert!(is_due(&marker, &new_system), "another system build");
