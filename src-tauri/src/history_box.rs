@@ -6,7 +6,7 @@
 //! double-click on the grip puts the kind back to its default. The heights
 //! are kept per kind, never per entry.
 
-use crate::settings::{get_settings, write_settings, AppSettings};
+use crate::settings::{update_settings, AppSettings};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;
@@ -47,9 +47,10 @@ pub fn change_history_box_height_setting(
     kind: HistoryBoxKind,
     height: Option<u32>,
 ) -> Result<(), String> {
-    let mut settings = get_settings(&app);
-    set_box_height(&mut settings, kind, height);
-    write_settings(&app, settings);
+    update_settings(&app, |settings| {
+        set_box_height(settings, kind, height);
+        Ok(())
+    })?;
     Ok(())
 }
 

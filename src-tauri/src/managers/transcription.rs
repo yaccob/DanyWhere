@@ -1,3 +1,4 @@
+use crate::app_paths::AppPaths;
 use crate::audio_toolkit::chunking;
 use crate::audio_toolkit::{
     detect_output_language, normalize_transcription_output, remove_filler_words,
@@ -1226,7 +1227,7 @@ impl TranscriptionManager {
     /// The first window of speech in `audio`: silence is always cut out by
     /// VAD first, whatever `vad_enabled` says, so the window is all speech.
     fn detection_speech(&self, settings: &AppSettings, audio: &[f32]) -> Vec<f32> {
-        create_smoothed_detector(settings.vad_backend, &self.app_handle)
+        create_smoothed_detector(settings.vad_backend, &self.app_handle.state::<AppPaths>())
             .and_then(|mut vad| {
                 speech_head(
                     &mut vad,

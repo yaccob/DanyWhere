@@ -5,9 +5,8 @@ pub mod local_llm;
 pub mod models;
 pub mod transcription;
 
-use crate::settings::{
-    get_settings, update_checks_forced_disabled, write_settings, AppSettings, LogLevel,
-};
+use crate::app_paths::AppPaths;
+use crate::settings::{get_settings, update_settings, AppSettings, LogLevel};
 use crate::utils::cancel_current_operation;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
@@ -27,13 +26,15 @@ pub fn is_portable() -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn is_update_checks_locked() -> bool {
-    update_checks_forced_disabled()
+    crate::update_checks::forced_disabled()
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn get_app_dir_path(app: AppHandle) -> Result<String, String> {
-    let app_data_dir = crate::portable::app_data_dir(&app)
+    let app_data_dir = app
+        .state::<AppPaths>()
+        .data_dir()
         .map_err(|e| format!("Failed to get app data directory: {}", e))?;
 
     Ok(app_data_dir.to_string_lossy().to_string())
@@ -54,7 +55,9 @@ pub fn get_default_settings() -> Result<AppSettings, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn get_log_dir_path(app: AppHandle) -> Result<String, String> {
-    let log_dir = crate::portable::app_log_dir(&app)
+    let log_dir = app
+        .state::<AppPaths>()
+        .log_dir()
         .map_err(|e| format!("Failed to get log directory: {}", e))?;
 
     Ok(log_dir.to_string_lossy().to_string())
@@ -63,7 +66,7 @@ pub fn get_log_dir_path(app: AppHandle) -> Result<String, String> {
 #[specta::specta]
 #[tauri::command]
 pub fn set_log_level(app: AppHandle, level: LogLevel) -> Result<(), String> {
-    let tauri_log_level: tauri_plugin_log::LogLevel = level.into();
+    let tauri_log_level = crate::log_file::plugin_level(level);
     let log_level: log::Level = tauri_log_level.into();
     // Update the file log level atomic so the filter picks up the new level
     crate::FILE_LOG_LEVEL.store(
@@ -71,9 +74,10 @@ pub fn set_log_level(app: AppHandle, level: LogLevel) -> Result<(), String> {
         std::sync::atomic::Ordering::Relaxed,
     );
 
-    let mut settings = get_settings(&app);
-    settings.log_level = level;
-    write_settings(&app, settings);
+    update_settings(&app, |settings| {
+        settings.log_level = level;
+        Ok(())
+    })?;
 
     Ok(())
 }
@@ -81,10 +85,10 @@ pub fn set_log_level(app: AppHandle, level: LogLevel) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn open_recordings_folder(app: AppHandle) -> Result<(), String> {
-    let app_data_dir = crate::portable::app_data_dir(&app)
+    let recordings_dir = app
+        .state::<AppPaths>()
+        .recordings_dir()
         .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    let recordings_dir = app_data_dir.join("recordings");
 
     let path = recordings_dir.to_string_lossy().as_ref().to_string();
     app.opener()
@@ -97,7 +101,9 @@ pub fn open_recordings_folder(app: AppHandle) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn open_log_dir(app: AppHandle) -> Result<(), String> {
-    let log_dir = crate::portable::app_log_dir(&app)
+    let log_dir = app
+        .state::<AppPaths>()
+        .log_dir()
         .map_err(|e| format!("Failed to get log directory: {}", e))?;
 
     let path = log_dir.to_string_lossy().as_ref().to_string();
@@ -111,7 +117,9 @@ pub fn open_log_dir(app: AppHandle) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn open_app_data_dir(app: AppHandle) -> Result<(), String> {
-    let app_data_dir = crate::portable::app_data_dir(&app)
+    let app_data_dir = app
+        .state::<AppPaths>()
+        .data_dir()
         .map_err(|e| format!("Failed to get app data directory: {}", e))?;
 
     let path = app_data_dir.to_string_lossy().as_ref().to_string();
@@ -184,9 +192,11 @@ pub fn initialize_enigo(app: AppHandle) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn skip_accessibility_permission(app: AppHandle) -> Vec<String> {
-    let mut settings = crate::settings::get_settings(&app);
-    let reset_bindings = crate::shortcut::apply_no_accessibility_mode(&mut settings);
-    crate::settings::write_settings(&app, settings);
+    let mut reset_bindings = Vec::new();
+    let _ = crate::settings::update_settings(&app, |settings| {
+        reset_bindings = crate::shortcut::apply_no_accessibility_mode(settings);
+        Ok(())
+    });
     // DanyWhere: the dictation now waits for "Insert Last Dictation", whose
     // shortcut is the one of "Paste Last Transcript", and the dictation
     // shortcut's second press inserts it.
@@ -229,9 +239,10 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn complete_onboarding(app: AppHandle) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.onboarding_completed = true;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.onboarding_completed = true;
+        Ok(())
+    })?;
     Ok(())
 }
 

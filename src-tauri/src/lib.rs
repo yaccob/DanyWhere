@@ -1,5 +1,6 @@
 mod accessibility;
 mod actions;
+mod app_paths;
 mod app_profiles;
 mod append_text;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -39,6 +40,7 @@ mod instruction_keys;
 mod key_sides;
 mod language_decision;
 mod language_detection;
+mod language_guess;
 mod languages;
 mod license_notices;
 mod llm_client;
@@ -77,6 +79,7 @@ mod profiles;
 mod prompt_frame;
 mod prompt_library;
 mod reply_check;
+mod runtime;
 mod secure_input;
 // DanyWhere: the selected text as context for post-processing.
 mod selected_text;
@@ -98,6 +101,7 @@ mod transcription_coordinator;
 mod transcription_hook;
 mod tray;
 mod tray_i18n;
+mod update_checks;
 mod utils;
 mod variant;
 pub mod webkit_renderer;
@@ -277,8 +281,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // Initialize the managers. The audio recorder receives the streaming router
     // explicitly, so always-on microphone startup can wire live-preview frames
     // even before Tauri state is populated.
-    let model_manager =
-        Arc::new(ModelManager::new(app_handle).expect("Failed to initialize model manager"));
+    let paths = app_handle.state::<app_paths::AppPaths>();
+    let model_manager = Arc::new(
+        ModelManager::new(app_handle, &paths).expect("Failed to initialize model manager"),
+    );
     // DanyWhere: the local post-processing model's helper and files
     // (`local_llm`); ends a server a crashed DanyWhere left running.
     local_llm::init(
@@ -288,18 +294,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 .and_then(|exe| local_llm::helper_path(&exe)),
             models_dir: model_manager.models_dir().to_path_buf(),
         },
-        &crate::portable::app_log_dir(app_handle).unwrap_or_else(|_| std::env::temp_dir()),
+        &paths.log_dir().unwrap_or_else(|_| std::env::temp_dir()),
     );
     let transcription_manager = Arc::new(
         TranscriptionManager::new(app_handle, model_manager.clone())
             .expect("Failed to initialize transcription manager"),
     );
     let recording_manager = Arc::new(
-        AudioRecordingManager::new(app_handle, transcription_manager.stream_router())
+        AudioRecordingManager::new(app_handle, &paths, transcription_manager.stream_router())
             .expect("Failed to initialize recording manager"),
     );
-    let history_manager =
-        Arc::new(HistoryManager::new(app_handle).expect("Failed to initialize history manager"));
+    let history_manager = Arc::new(
+        HistoryManager::new(app_handle, &paths).expect("Failed to initialize history manager"),
+    );
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
@@ -348,15 +355,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         tray::get_icon_path(initial_theme, tray::TrayIconState::Idle, false, false);
 
     let mut tray_builder = TrayIconBuilder::new()
-        .icon(
-            Image::from_path(
-                app_handle
-                    .path()
-                    .resolve(initial_icon_path, tauri::path::BaseDirectory::Resource)
-                    .unwrap(),
-            )
-            .unwrap(),
-        )
+        .icon(Image::from_path(paths.resource(initial_icon_path).unwrap()).unwrap())
         .tooltip(tray::tray_tooltip())
         .icon_as_template(true);
 
@@ -403,7 +402,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             "check_updates" => {
                 let settings = settings::get_settings(app);
-                if settings::update_checks_effectively_enabled(&settings) {
+                if update_checks::effectively_enabled(&settings) {
                     show_main_window(app);
                     let _ = app.emit("check-for-updates", ());
                 }
@@ -527,7 +526,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 #[specta::specta]
 fn trigger_update_check(app: AppHandle) -> Result<(), String> {
     let settings = settings::get_settings(&app);
-    if !settings::update_checks_effectively_enabled(&settings) {
+    if !update_checks::effectively_enabled(&settings) {
         return Ok(());
     }
     app.emit("check-for-updates", ())
@@ -813,6 +812,22 @@ pub fn run(cli_args: CliArgs) {
     // Detect portable mode before anything else
     portable::init();
 
+    // Hand the core's async runtime (`runtime`) to Tauri, so that Tauri and
+    // the core run on one runtime, as when both used Tauri's. `set` panics
+    // once Tauri has built its own, so it comes before anything of Tauri's;
+    // and after the environment set above, so that no runtime thread runs
+    // while it is changed. Building the runtime here, before the log plugin
+    // exists, also keeps its Trace logs from reaching the webview target
+    // mid-build, which deadlocked a start with `--debug`.
+    tauri::async_runtime::set(runtime::handle());
+
+    // The system's locale and languages, for the settings' defaults and
+    // migrations, before anything reads the settings.
+    settings::set_system_facts(settings::SystemFacts {
+        locale: tauri_plugin_os::locale(),
+        languages: system_languages::system_languages().to_vec(),
+    });
+
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
     let console_filter = build_console_filter();
@@ -1074,6 +1089,9 @@ pub fn run(cli_args: CliArgs) {
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
+        // DanyWhere: the app's folders, resolved once before every other
+        // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
+        .plugin(portable::app_paths_plugin())
         .plugin(tauri_plugin_dialog::init())
         // DanyWhere: renames an old handy.log before the log plugin opens
         // the file (`log_file`).
@@ -1211,7 +1229,8 @@ pub fn run(cli_args: CliArgs) {
             if headless_mode {
                 let app_handle = app.handle().clone();
                 let model_manager = Arc::new(
-                    ModelManager::new(&app_handle).expect("Failed to initialize model manager"),
+                    ModelManager::new(&app_handle, &app_handle.state::<app_paths::AppPaths>())
+                        .expect("Failed to initialize model manager"),
                 );
                 let transcription_manager = Arc::new(
                     TranscriptionManager::new(&app_handle, model_manager.clone())
@@ -1323,15 +1342,15 @@ pub fn run(cli_args: CliArgs) {
                 settings.log_level = settings::LogLevel::Trace;
             }
 
-            let tauri_log_level: tauri_plugin_log::LogLevel = settings.log_level.into();
+            let tauri_log_level = log_file::plugin_level(settings.log_level);
             let file_log_level: log::Level = tauri_log_level.into();
             // Store the file log level in the atomic for the filter to use
             FILE_LOG_LEVEL.store(file_log_level.to_level_filter() as u8, Ordering::Relaxed);
             // Only forward logs to the webview while debug mode is on (the live log
             // viewer is the sole consumer and only exists in debug mode). This also
             // honors the runtime `--debug` override applied to `settings` above.
-            // Build the runtime first: its Trace logs would re-enter spawn() mid-init and deadlock.
-            let _ = tauri::async_runtime::handle();
+            // The async runtime was built at the start of `run`: its Trace logs
+            // would otherwise re-enter spawn() mid-init and deadlock.
             WEBVIEW_LOG_STREAMING.store(settings.debug_mode, Ordering::Relaxed);
             let app_handle = app.handle().clone();
             app.manage(TranscriptionCoordinator::new(app_handle.clone()));

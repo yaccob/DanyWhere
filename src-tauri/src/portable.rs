@@ -6,7 +6,10 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use tauri::plugin::TauriPlugin;
 use tauri::Manager;
+
+use crate::app_paths::{AppPaths, SystemDirs};
 
 static PORTABLE_DATA_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
 static PREVIOUS_HF_HOME: OnceLock<Option<PathBuf>> = OnceLock::new();
@@ -80,30 +83,6 @@ pub fn data_dir() -> Option<&'static PathBuf> {
     PORTABLE_DATA_DIR.get().and_then(|v| v.as_ref())
 }
 
-/// Portable-aware replacement for `app.path().app_data_dir()`.
-pub fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
-    if let Some(dir) = data_dir() {
-        Ok(dir.clone())
-    } else {
-        app.path().app_data_dir()
-    }
-}
-
-/// Portable-aware replacement for `app.path().app_log_dir()`.
-pub fn app_log_dir(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
-    if let Some(dir) = data_dir() {
-        Ok(dir.join("logs"))
-    } else {
-        app.path().app_log_dir()
-    }
-}
-
-/// Resolve a relative path against the app data directory (portable-aware).
-/// Replaces `app.path().resolve(path, BaseDirectory::AppData)`.
-pub fn resolve_app_data(app: &tauri::AppHandle, relative: &str) -> Result<PathBuf, tauri::Error> {
-    Ok(app_data_dir(app)?.join(relative))
-}
-
 /// Get the path to use with `tauri-plugin-store`.
 /// Returns an absolute path in portable mode (so the store plugin writes to
 /// the portable Data dir) or the original relative path otherwise.
@@ -113,6 +92,37 @@ pub fn store_path(relative: &str) -> PathBuf {
     } else {
         PathBuf::from(relative)
     }
+}
+
+/// The app's folders ([`AppPaths`]), as Tauri's path resolver names them
+/// and portable mode moves them. Called once, by [`app_paths_plugin`]; the
+/// rest of the app reads them from the app's state.
+pub fn app_paths(app: &tauri::AppHandle) -> AppPaths {
+    let resolver = app.path();
+    AppPaths::new(
+        SystemDirs {
+            app_data: resolver.app_data_dir().ok(),
+            app_log: resolver.app_log_dir().ok(),
+            app_cache: resolver.app_cache_dir().ok(),
+            resource: resolver.resource_dir().ok(),
+            home: resolver.home_dir().ok(),
+        },
+        data_dir().cloned(),
+        previous_hf_home().cloned(),
+    )
+}
+
+/// A plugin that resolves the app's folders ([`app_paths`]) once and keeps
+/// them as the app's state. Register it before every other plugin: plugins
+/// set up in the order they are registered, during `build`, before the
+/// app's own `setup` and before anything reads the state.
+pub fn app_paths_plugin() -> TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("danywhere-app-paths")
+        .setup(|app, _api| {
+            app.manage(app_paths(app));
+            Ok(())
+        })
+        .build()
 }
 
 /// Check if a marker file path contains the portable magic string.
@@ -193,5 +203,20 @@ mod tests {
         let data_dir = Path::new("portable-root").join("Data");
 
         assert_eq!(hugging_face_home(&data_dir), data_dir.join("huggingface"));
+    }
+
+    /// A folder `AppPaths` can't name reads as Tauri's error for it.
+    #[test]
+    fn an_unknown_path_reads_as_tauris_error() {
+        use crate::app_paths::UnknownPath;
+
+        assert_eq!(
+            UnknownPath.to_string(),
+            tauri::Error::UnknownPath.to_string()
+        );
+        assert_eq!(
+            format!("{UnknownPath:?}"),
+            format!("{:?}", tauri::Error::UnknownPath)
+        );
     }
 }

@@ -58,7 +58,7 @@ pub async fn get_recording_playback_path(
 ) -> Result<String, String> {
     let history_manager = Arc::clone(&history_manager);
     let path =
-        tauri::async_runtime::spawn_blocking(move || history_manager.playback_wav_path(&file_name))
+        crate::runtime::spawn_blocking(move || history_manager.playback_wav_path(&file_name))
             .await
             .map_err(|e| e.to_string())?
             .map_err(|e| e.to_string())?;
@@ -84,9 +84,10 @@ pub async fn update_recording_storage_limit(
     history_manager: State<'_, Arc<HistoryManager>>,
     limit: RecordingStorageLimit,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.recording_storage_limit = limit;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.recording_storage_limit = limit;
+        Ok(())
+    })?;
 
     history_manager
         .cleanup_old_entries()
@@ -166,7 +167,7 @@ pub async fn transcribe_file(
     path: String,
 ) -> Result<HistoryEntry, String> {
     let jobs = Arc::clone(&jobs);
-    tauri::async_runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path)))
+    crate::runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path)))
         .await
         .map_err(|e| format!("Failed to read the file: {}", e))?
         .map_err(|e| e.to_string())
@@ -179,9 +180,10 @@ pub async fn update_history_limit(
     history_manager: State<'_, Arc<HistoryManager>>,
     limit: usize,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.history_limit = limit;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.history_limit = limit;
+        Ok(())
+    })?;
 
     history_manager
         .cleanup_old_entries()
@@ -208,9 +210,10 @@ pub async fn update_recording_retention_period(
         _ => return Err(format!("Invalid retention period: {}", period)),
     };
 
-    let mut settings = crate::settings::get_settings(&app);
-    settings.recording_retention_period = retention_period;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.recording_retention_period = retention_period;
+        Ok(())
+    })?;
 
     history_manager
         .cleanup_old_entries()

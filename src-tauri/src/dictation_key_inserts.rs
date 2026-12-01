@@ -427,7 +427,7 @@ pub fn dictation_went_idle(app: &AppHandle) {
 fn request_release(app: &AppHandle, release: bool) {
     RELEASE_REQUESTED.store(release, Ordering::SeqCst);
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    crate::runtime::spawn(async move {
         reconcile_release(&app);
     });
 }
@@ -583,9 +583,10 @@ pub fn change_dictation_service_when_idle_setting(
     app: AppHandle,
     choice: crate::settings::DictationServiceWhenIdle,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.dictation_service_when_idle = choice;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.dictation_service_when_idle = choice;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -594,9 +595,10 @@ pub fn change_dictation_service_when_idle_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn change_dictation_key_inserts_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.dictation_key_inserts = enabled;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.dictation_key_inserts = enabled;
+        Ok(())
+    })?;
     crate::insert_service::sync_dictation_service_shortcuts(&app);
     Ok(())
 }
@@ -717,7 +719,7 @@ pub async fn get_end_key_insertions(
 ) -> Vec<EndKeyInsertionOf> {
     let settings = crate::settings::get_settings(&app);
     let values = values_of_scope(&settings, scope.as_ref());
-    let added = tauri::async_runtime::spawn_blocking(|| crate::input_method::current().added())
+    let added = crate::runtime::spawn_blocking(|| crate::input_method::current().added())
         .await
         .unwrap_or_else(|e| {
             warn!("Asking whether the input source is added stopped: {e}");

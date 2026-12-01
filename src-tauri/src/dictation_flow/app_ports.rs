@@ -11,6 +11,7 @@ use super::ports::{
     CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
 };
 use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
+use crate::app_paths::AppPaths;
 use crate::append_text::AppendKey;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::WordListMatch;
@@ -186,7 +187,8 @@ impl Deliver for AppPorts {
     }
 
     fn apply_hook(&self, text: String) -> impl std::future::Future<Output = String> + Send {
-        crate::transcription_hook::apply(crate::portable::app_data_dir(&self.app).ok(), text)
+        let data_dir = self.app.state::<AppPaths>().data_dir().ok();
+        crate::transcription_hook::apply(data_dir, text)
     }
 
     fn paste(
@@ -364,7 +366,7 @@ impl Session for AppPorts {
         async move {
             // It waits up to `selected_text::TAKE_LIMIT`: not on a worker of
             // the async runtime.
-            tauri::async_runtime::spawn_blocking(move || crate::selected_text::take(session))
+            crate::runtime::spawn_blocking(move || crate::selected_text::take(session))
                 .await
                 .unwrap_or_else(|e| {
                     log::warn!("Taking the dictation's selection failed: {e}");

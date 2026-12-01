@@ -13,8 +13,6 @@
 
 use std::sync::Mutex;
 
-use tauri::AppHandle;
-
 use crate::settings::{AppSettings, OverlayPosition, OverlayStyle};
 
 /// DanyWhere: the text selected when the dictation in progress started
@@ -87,11 +85,10 @@ pub fn end_session() {
     set_session_look(None);
 }
 
-/// The look in effect now.
-pub fn current(app: &AppHandle) -> OverlayLook {
-    look_in_effect(session_look(), || {
-        OverlayLook::of(&crate::settings::get_settings(app))
-    })
+/// The look in effect now; `settings` reads the settings in use, only
+/// when no dictation has named its profile's look.
+pub fn current(settings: impl FnOnce() -> AppSettings) -> OverlayLook {
+    look_in_effect(session_look(), || OverlayLook::of(&settings()))
 }
 
 /// Whether the overlay shows now; `in_use` is the overlay's cached flag for

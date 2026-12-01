@@ -126,9 +126,10 @@ pub fn change_post_process_mode_setting(
     app: AppHandle,
     mode: PostProcessMode,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.post_process_mode = mode;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.post_process_mode = mode;
+        Ok(())
+    })?;
     let _ = app.emit("settings-changed", serde_json::json!({ "setting": MODE }));
     crate::shortcut::profile_sync::sync_now(&app);
     Ok(())

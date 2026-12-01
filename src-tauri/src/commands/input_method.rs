@@ -12,7 +12,7 @@ use crate::input_method::{self, InputMethodStatus};
 #[tauri::command]
 #[specta::specta]
 pub async fn get_input_method_status() -> InputMethodStatus {
-    tauri::async_runtime::spawn_blocking(|| input_method::current().status())
+    crate::runtime::spawn_blocking(|| input_method::current().status())
         .await
         .unwrap_or_else(|e| {
             log::warn!("Reading the input method's status stopped: {e}");
@@ -26,7 +26,7 @@ pub async fn get_input_method_status() -> InputMethodStatus {
 #[tauri::command]
 #[specta::specta]
 pub async fn set_up_input_method() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(|| input_method::current().set_up())
+    crate::runtime::spawn_blocking(|| input_method::current().set_up())
         .await
         .map_err(|e| format!("Setting up the input method stopped: {e}"))?
 }
@@ -35,9 +35,10 @@ pub async fn set_up_input_method() -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub fn set_input_method_guide_seen(app: AppHandle, seen: bool) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.input_method_guide_seen = seen;
-    crate::settings::write_settings(&app, settings);
+    crate::settings::update_settings(&app, |settings| {
+        settings.input_method_guide_seen = seen;
+        Ok(())
+    })?;
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({

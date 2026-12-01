@@ -383,7 +383,7 @@ pub struct AutomationApp {
 pub async fn get_window_title_access(app: AppHandle) -> WindowTitleAccess {
     let own_id = app.config().identifier.clone();
     let access = crate::accessibility::state(&crate::settings::get_settings(&app));
-    tauri::async_runtime::spawn_blocking(move || platform::access(&own_id, access))
+    crate::runtime::spawn_blocking(move || platform::access(&own_id, access))
         .await
         .unwrap_or(WindowTitleAccess {
             supported: false,
@@ -483,7 +483,7 @@ pub fn prime_title_query(app: &AppHandle) {
 #[tauri::command]
 #[specta::specta]
 pub async fn request_window_title_access(bundle_id: String) -> AutomationStatus {
-    tauri::async_runtime::spawn_blocking(move || platform::request(&bundle_id))
+    crate::runtime::spawn_blocking(move || platform::request(&bundle_id))
         .await
         .unwrap_or(AutomationStatus::Unknown)
 }

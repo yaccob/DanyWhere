@@ -1,3 +1,4 @@
+use crate::app_paths::AppPaths;
 use crate::audio_toolkit::{
     audio::{AudioFrameCallback, LevelCallback, MicrophoneDevice, RecordingSections},
     vad::{
@@ -10,14 +11,14 @@ use crate::dictation_microphone::MicrophoneChoice;
 use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
-use crate::settings::{get_settings, write_settings, AppSettings, VadBackend};
+use crate::settings::{get_settings, update_settings, AppSettings, VadBackend};
 use crate::utils;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{Emitter, Manager};
+use tauri::Emitter;
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
@@ -374,16 +375,12 @@ pub fn recording_notice_code(error: &anyhow::Error) -> NoticeCode {
 /// every path uses the selected backend.
 pub fn create_detector(
     backend: VadBackend,
-    app_handle: &tauri::AppHandle,
+    paths: &AppPaths,
 ) -> Result<Box<dyn SpeechScorer>, anyhow::Error> {
     Ok(match backend {
         VadBackend::Silero => {
-            let vad_path = app_handle
-                .path()
-                .resolve(
-                    "resources/models/silero-vad-v6.2-F32.gguf",
-                    tauri::path::BaseDirectory::Resource,
-                )
+            let vad_path = paths
+                .resource("resources/models/silero-vad-v6.2-F32.gguf")
                 .map_err(|e| anyhow::anyhow!("Failed to resolve VAD path: {e}"))?;
             Box::new(
                 SileroVad::new(vad_path, SILERO_VAD_THRESHOLD)
@@ -402,9 +399,9 @@ pub fn create_detector(
 /// silence out of other audio the same way.
 pub fn create_smoothed_detector(
     backend: VadBackend,
-    app_handle: &tauri::AppHandle,
+    paths: &AppPaths,
 ) -> Result<SmoothedVad, anyhow::Error> {
-    Ok(smooth(create_detector(backend, app_handle)?))
+    Ok(smooth(create_detector(backend, paths)?))
 }
 
 /// DanyWhere: a recording's smoothing around `detector`.
@@ -421,12 +418,9 @@ fn smooth(detector: Box<dyn VoiceActivityDetector>) -> SmoothedVad {
     )
 }
 
-fn create_capture_vad(
-    backend: VadBackend,
-    app_handle: &tauri::AppHandle,
-) -> Result<CaptureVad, anyhow::Error> {
+fn create_capture_vad(backend: VadBackend, paths: &AppPaths) -> Result<CaptureVad, anyhow::Error> {
     Ok(capture_vad(
-        create_smoothed_detector(backend, app_handle)?,
+        create_smoothed_detector(backend, paths)?,
         backend,
     ))
 }
@@ -548,13 +542,17 @@ pub struct AudioHost {
 /// fallback. Re-read first so recovery cannot clear a microphone the user
 /// selected concurrently while the stream was being rebuilt.
 fn forget_microphone(app: &tauri::AppHandle, unavailable_name: &str) {
-    let mut settings = get_settings(app);
-    if settings.selected_microphone.as_deref() != Some(unavailable_name) {
+    let forgot = update_settings(app, |settings| {
+        if settings.selected_microphone.as_deref() != Some(unavailable_name) {
+            // Chosen anew meanwhile: nothing to write.
+            return Err("another microphone".to_string());
+        }
+        settings.selected_microphone = None;
+        Ok(())
+    });
+    if forgot.is_err() {
         return;
     }
-
-    settings.selected_microphone = None;
-    write_settings(app, settings);
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({
@@ -655,20 +653,21 @@ impl AudioRecordingManager {
     /* ---------- construction ------------------------------------------------ */
 
     /// The app's microphone: its settings, the selected device, the VAD
-    /// model in its resources, levels to the overlay and frames to the
-    /// live stream (`stream_router`).
+    /// model in its resources (`paths`), levels to the overlay and frames
+    /// to the live stream (`stream_router`).
     pub fn new(
         app: &tauri::AppHandle,
+        paths: &AppPaths,
         stream_router: Arc<StreamRouter>,
     ) -> Result<Self, anyhow::Error> {
         let settings_app = app.clone();
         let forget_app = app.clone();
-        let vad_app = app.clone();
+        let vad_paths = paths.clone();
         let levels_app = app.clone();
         let host = AudioHost {
             settings: Arc::new(move || get_settings(&settings_app)),
             forget_microphone: Arc::new(move |name: &str| forget_microphone(&forget_app, name)),
-            create_vad: Arc::new(move |backend| create_capture_vad(backend, &vad_app)),
+            create_vad: Arc::new(move |backend| create_capture_vad(backend, &vad_paths)),
             open_recorder: Arc::new(|config, handler| {
                 Recorder::open_with_failure_handler(config, handler)
             }),

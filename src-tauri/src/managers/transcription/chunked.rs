@@ -6,7 +6,10 @@ use std::time::Instant;
 use log::info;
 use transcribe_cpp::Transcript;
 
+use tauri::Manager;
+
 use super::{RunSetup, TranscriptionManager};
+use crate::app_paths::AppPaths;
 use crate::audio_toolkit::chunking::Chunker;
 use crate::engine_supervisor::{CancelMark, EngineError, LoadedInfo};
 use crate::language_detection::Plan;
@@ -65,13 +68,13 @@ impl<'a> ChunkedDecode<'a> {
         backend: VadBackend,
     ) -> Self {
         // The VAD is only loaded if the audio turns out long enough to cut.
-        let app_handle = tm.app_handle.clone();
+        let paths = tm.app_handle.state::<AppPaths>().inner().clone();
         Self {
             tm,
             mark,
             setup,
             model_id: model_id.to_string(),
-            chunker: Chunker::new(Box::new(move || create_detector(backend, &app_handle))),
+            chunker: Chunker::new(Box::new(move || create_detector(backend, &paths))),
             transcripts: Vec::new(),
             failure: None,
         }

@@ -590,7 +590,7 @@ mod tests {
         let settings = check_settings(&url, true);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed = tauri::async_runtime::block_on(check(&settings, text, &found));
+        let confirmed = crate::runtime::block_on(check(&settings, text, &found));
         assert_eq!(confirmed, Ok(vec![pair("Deniware", "DanyWhere")]));
 
         let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -617,7 +617,7 @@ mod tests {
         let settings = check_settings(&url, false);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed = tauri::async_runtime::block_on(check(&settings, text, &found));
+        let confirmed = crate::runtime::block_on(check(&settings, text, &found));
         assert_eq!(confirmed, Ok(vec![pair("Bild", "Build")]));
 
         let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -635,13 +635,13 @@ mod tests {
     fn a_provider_that_cannot_be_reached_or_answers_nonsense_is_an_error() {
         let found = vec![pair("Deniware", "DanyWhere")];
         let unreachable = check_settings(&no_server(), true);
-        assert!(tauri::async_runtime::block_on(check(&unreachable, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&unreachable, "Deniware", &found)).is_err());
         let (url, _requests) = llm_server(vec![(
             "200 OK",
             r#"{"choices":[{"message":{"content":"I can't tell."}}]}"#,
         )]);
         let nonsense = check_settings(&url, false);
-        assert!(tauri::async_runtime::block_on(check(&nonsense, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&nonsense, "Deniware", &found)).is_err());
     }
 
     #[test]
@@ -649,17 +649,17 @@ mod tests {
         let found = vec![pair("Deniware", "DanyWhere")];
         let mut no_model = check_settings("http://localhost", true);
         no_model.post_process_models.clear();
-        assert!(tauri::async_runtime::block_on(check(&no_model, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&no_model, "Deniware", &found)).is_err());
         let mut no_provider = check_settings("http://localhost", true);
         no_provider.post_process_provider_id = "gone".to_string();
-        assert!(tauri::async_runtime::block_on(check(&no_provider, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&no_provider, "Deniware", &found)).is_err());
     }
 
     #[test]
     fn no_candidates_need_no_request() {
         let settings = check_settings(&no_server(), true);
         assert_eq!(
-            tauri::async_runtime::block_on(check(&settings, "hello", &[])),
+            crate::runtime::block_on(check(&settings, "hello", &[])),
             Ok(Vec::new())
         );
     }

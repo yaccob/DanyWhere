@@ -503,10 +503,11 @@ pub fn change_post_process_effort_setting(
     provider_id: String,
     effort: Option<String>,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    find_provider(&settings, &provider_id)?;
-    set(&mut settings, &provider_id, effort.as_deref())?;
-    settings::write_settings(&app, settings);
+    settings::update_settings(&app, |settings| {
+        find_provider(settings, &provider_id)?;
+        set(settings, &provider_id, effort.as_deref())?;
+        Ok(())
+    })?;
     Ok(())
 }
 

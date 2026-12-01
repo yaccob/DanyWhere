@@ -13,7 +13,7 @@
 //! What is in use is a profile or the defaults (`active_profile_id ==
 //! DEFAULT_PROFILE_ID`). The flat fields of [`AppSettings`] always hold its
 //! effective values, so the code that reads settings stays as it is;
-//! `settings::write_settings` sends a change of them where its value comes
+//! `settings::update_settings` sends a change of them where its value comes
 //! from (`profile_layers::route_flat`), and switching loads the values of
 //! another profile, or the defaults, into the flat fields.
 
@@ -685,9 +685,8 @@ fn after_switch(app: &AppHandle, before: &AppSettings, settings: &AppSettings) {
     }
 }
 
-/// Store `settings` and tell the settings window and the tray.
-fn save(app: &AppHandle, settings: AppSettings) {
-    settings::write_settings(app, settings);
+/// Tell the settings window and the tray that the profiles changed.
+fn changed(app: &AppHandle) {
     let _ = app.emit(
         "settings-changed",
         serde_json::json!({ "setting": "profiles" }),
@@ -699,11 +698,9 @@ fn save(app: &AppHandle, settings: AppSettings) {
 /// with it.
 fn switch_with_effects(app: &AppHandle, id: &str) -> Result<(), String> {
     let busy = crate::tray::dictation_in_progress(app);
-    let before = settings::get_settings(app);
-    let mut settings = before.clone();
-    switch_to(&mut settings, id, busy)?;
+    let (before, settings) =
+        settings::update_settings(app, |settings| switch_to(settings, id, busy).map(|_| ()))?;
     log::info!("Switched to profile {id}");
-    settings::write_settings(app, settings.clone());
     after_switch(app, &before, &settings);
     Ok(())
 }
@@ -731,10 +728,13 @@ pub fn duplicate_profile(
     name: String,
 ) -> Result<Profile, String> {
     let now = chrono::Utc::now().timestamp_millis();
-    let mut settings = settings::get_settings(&app);
-    let profile = duplicate(&mut settings, &source_id, &name, now)?;
-    save(&app, settings);
-    Ok(profile)
+    let mut profile = None;
+    settings::update_settings(&app, |settings| {
+        profile = Some(duplicate(settings, &source_id, &name, now)?);
+        Ok(())
+    })?;
+    changed(&app);
+    Ok(profile.expect("a profile that landed"))
 }
 
 /// A new profile named `name` that follows the defaults in everything (P9).
@@ -748,9 +748,8 @@ pub fn create_profile(app: AppHandle, name: String) -> Result<Profile, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn rename_profile(app: AppHandle, id: String, name: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    rename(&mut settings, &id, &name)?;
-    save(&app, settings);
+    settings::update_settings(&app, |settings| rename(settings, &id, &name))?;
+    changed(&app);
     Ok(())
 }
 
@@ -759,10 +758,11 @@ pub fn rename_profile(app: AppHandle, id: String, name: String) -> Result<(), St
 #[specta::specta]
 pub fn delete_profile(app: AppHandle, id: String) -> Result<(), String> {
     let busy = crate::tray::dictation_in_progress(&app);
-    let before = settings::get_settings(&app);
-    let mut settings = before.clone();
-    let switched = delete(&mut settings, &id, busy)?;
-    settings::write_settings(&app, settings.clone());
+    let mut switched = None;
+    let (before, settings) = settings::update_settings(&app, |settings| {
+        switched = delete(settings, &id, busy)?;
+        Ok(())
+    })?;
     if switched.is_some() {
         after_switch(&app, &before, &settings);
     } else {

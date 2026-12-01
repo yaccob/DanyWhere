@@ -1003,7 +1003,7 @@ pub fn stop_transcription(
 
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
 
-        tauri::async_runtime::spawn(crate::dictation_flow::finish_dictation(
+        crate::runtime::spawn(crate::dictation_flow::finish_dictation(
             crate::dictation_flow::Dictation {
                 snapshot,
                 binding_id,
@@ -1270,7 +1270,7 @@ mod tests {
         settings.post_process_timeout_secs = 5;
 
         let started = std::time::Instant::now();
-        let outcome = tauri::async_runtime::block_on(async {
+        let outcome = crate::runtime::block_on(async {
             // Handy's fixed 60 s would run far past this.
             tokio::time::timeout(
                 Duration::from_secs(15),
@@ -1303,7 +1303,7 @@ mod tests {
         transcription: &str,
         spoken_instruction: Option<&str>,
     ) -> PostProcessOutcome {
-        tauri::async_runtime::block_on(post_process_transcription(
+        crate::runtime::block_on(post_process_transcription(
             settings,
             transcription,
             spoken_instruction,
@@ -1376,7 +1376,7 @@ mod tests {
             provider.supports_structured_output = true;
         }
         settings.custom_words = vec!["BeThLi".to_string()];
-        let outcome = tauri::async_runtime::block_on(post_process_transcription(
+        let outcome = crate::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1408,7 +1408,7 @@ mod tests {
         let (url, request) =
             serve_once_capturing(r#"{"choices":[{"message":{"content":"polished"}}]}"#);
         let settings = post_process_settings(&url);
-        let outcome = tauri::async_runtime::block_on(post_process_transcription(
+        let outcome = crate::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1431,7 +1431,7 @@ mod tests {
         for provider in settings.post_process_providers.iter_mut() {
             provider.supports_structured_output = true;
         }
-        let outcome = tauri::async_runtime::block_on(post_process_transcription(
+        let outcome = crate::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1533,7 +1533,7 @@ mod tests {
     fn the_profiles_effort_goes_with_the_request() {
         let (url, bodies) = serve_in_turn(vec![("200 OK", POLISHED)]);
         let settings = settings_with_effort(&url, "high");
-        let report = tauri::async_runtime::block_on(post_process_transcription(
+        let report = crate::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1707,7 +1707,7 @@ mod tests {
             ("200 OK", POLISHED),
         ]);
         let settings = settings_with_effort(&url, "xhigh");
-        let report = tauri::async_runtime::block_on(post_process_transcription(
+        let report = crate::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1769,7 +1769,7 @@ mod tests {
             POLISHED
         });
         let settings = settings_with_prompt(&url, prompt, structured);
-        let outcome = tauri::async_runtime::block_on(post_process_transcription(
+        let outcome = crate::runtime::block_on(post_process_transcription(
             &settings,
             transcription,
             spoken_instruction,
@@ -2260,7 +2260,7 @@ mod tests {
         block: Option<crate::dictation_context::ContextBlock>,
     ) -> (super::ProcessedTranscription, Vec<String>) {
         let asked = std::sync::Mutex::new(Vec::new());
-        let processed = tauri::async_runtime::block_on(super::process_transcription_with_settings(
+        let processed = crate::runtime::block_on(super::process_transcription_with_settings(
             settings,
             transcription,
             spoken_instruction,
@@ -2724,7 +2724,7 @@ mod tests {
             provider.supports_structured_output = structured;
         }
         settings.custom_words = vec!["BeThLi".to_string()];
-        let outcome = tauri::async_runtime::block_on(post_process_transcription(
+        let outcome = crate::runtime::block_on(post_process_transcription(
             &settings,
             "hallo Marek",
             Some(SAID),
@@ -3313,7 +3313,7 @@ mod tests {
                 }
             });
             let instruction = case["instruction"].as_str();
-            let outcome = tauri::async_runtime::block_on(post_process_transcription(
+            let outcome = crate::runtime::block_on(post_process_transcription(
                 &settings,
                 case["transcript"].as_str().unwrap_or_default(),
                 instruction,
@@ -3420,10 +3420,8 @@ mod tests {
 
     #[test]
     fn completed_operation_returns_its_output() {
-        let result = tauri::async_runtime::block_on(complete_unless_cancelled(
-            future::ready("done"),
-            || false,
-        ));
+        let result =
+            crate::runtime::block_on(complete_unless_cancelled(future::ready("done"), || false));
 
         assert_eq!(result, Some("done"));
     }
@@ -3437,10 +3435,10 @@ mod tests {
             cancelled_for_thread.store(true, Ordering::Release);
         });
 
-        let result = tauri::async_runtime::block_on(complete_unless_cancelled(
-            future::pending::<()>(),
-            || cancelled.load(Ordering::Acquire),
-        ));
+        let result =
+            crate::runtime::block_on(complete_unless_cancelled(future::pending::<()>(), || {
+                cancelled.load(Ordering::Acquire)
+            }));
 
         cancel_thread.join().unwrap();
         assert_eq!(result, None);

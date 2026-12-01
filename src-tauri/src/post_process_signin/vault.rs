@@ -12,7 +12,9 @@ use crate::post_process_setup::{ChatGptAccount, ChatGptSessionStored};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock, PoisonError};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
+
+use crate::app_paths::AppPaths;
 
 /// The file's name in the app's data directory.
 pub const FILE_NAME: &str = "post_process_signin.json";
@@ -179,7 +181,9 @@ pub fn for_app(app: &AppHandle) -> Result<&'static Vault, String> {
     if let Some(vault) = APP_VAULT.get() {
         return Ok(vault);
     }
-    let directory = crate::portable::app_data_dir(app)
+    let directory = app
+        .state::<AppPaths>()
+        .data_dir()
         .map_err(|error| format!("No app data directory for the sign-in: {error}"))?;
     Ok(APP_VAULT.get_or_init(|| Vault::new(directory.join(FILE_NAME))))
 }

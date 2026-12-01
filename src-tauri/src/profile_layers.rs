@@ -32,7 +32,7 @@
 //!
 //! **Old write paths.** Handy's `change_*_setting` commands, the tray and
 //! the shortcuts keep writing the flat fields. [`route_flat`] (called by
-//! `settings::write_settings`) sends every changed field where its value
+//! `settings::update_settings`) sends every changed field where its value
 //! came from:
 //!
 //! - the defaults are in use → the default (and on to every coupled profile);
@@ -1171,12 +1171,13 @@ fn change<T>(
     app: &AppHandle,
     change: impl FnOnce(&mut AppSettings) -> Result<T, String>,
 ) -> Result<T, String> {
-    let mut settings = settings::get_settings(app);
-    let before = settings.clone();
-    let out = change(&mut settings)?;
-    settings::write_settings(app, settings.clone());
-    crate::profile_effects::apply(app, &before, &settings);
-    Ok(out)
+    let mut out = None;
+    let (before, after) = settings::update_settings(app, |settings| {
+        out = Some(change(settings)?);
+        Ok(())
+    })?;
+    crate::profile_effects::apply(app, &before, &after);
+    Ok(out.expect("a change that landed"))
 }
 
 /// Every field of a profile's values with how it couples: the interface
