@@ -1,6 +1,7 @@
 use super::model_capabilities::{
     CapabilityProbe, CapabilityProber, Compatibility, GgufHeaderProber,
 };
+use crate::app_paths::AppPaths;
 use crate::settings::{get_settings, update_settings};
 use anyhow::Result;
 use hf_hub::api::tokio::{ApiBuilder, CancellationToken, Progress};
@@ -14,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 mod download;
 mod local_model;
@@ -112,12 +113,13 @@ pub struct DownloadProgress {
 /// Return the active HF cache followed by the pre-v0.9.6 cache for portable
 /// upgrades. Downloads still use `Cache::from_env()` and therefore only write
 /// to the active portable cache.
-fn hf_caches() -> Vec<Cache> {
+fn hf_caches(paths: &AppPaths) -> Vec<Cache> {
     let current = Cache::from_env();
     let mut caches = vec![current.clone()];
 
-    if crate::portable::is_portable() {
-        let legacy = crate::portable::previous_hf_home()
+    if paths.is_portable() {
+        let legacy = paths
+            .previous_hf_home()
             .map(|home| Cache::new(home.join("hub")))
             .unwrap_or_default();
         if legacy.path() != current.path() {
@@ -128,8 +130,13 @@ fn hf_caches() -> Vec<Cache> {
     caches
 }
 
-fn hf_cached_path(repo_id: &str, revision: &str, filename: &str) -> Option<PathBuf> {
-    hf_cached_path_in(&hf_caches(), repo_id, revision, filename)
+fn hf_cached_path(
+    paths: &AppPaths,
+    repo_id: &str,
+    revision: &str,
+    filename: &str,
+) -> Option<PathBuf> {
+    hf_cached_path_in(&hf_caches(paths), repo_id, revision, filename)
 }
 
 /// Reuse an existing file regardless of which revision originally downloaded it.
@@ -665,6 +672,9 @@ pub struct RetiredModel {
 
 pub struct ModelManager {
     app_handle: AppHandle,
+    /// The app's folders: the models dir's parent, the bundled models and
+    /// the Hugging Face caches of a portable install.
+    paths: AppPaths,
     models_dir: PathBuf,
     available_models: Mutex<HashMap<String, ModelInfo>>,
     cancel_flags: Arc<Mutex<HashMap<String, CancellationToken>>>,
@@ -828,11 +838,11 @@ impl ModelManager {
         available_models
     }
 
-    pub fn new(app_handle: &AppHandle) -> Result<Self> {
+    pub fn new(app_handle: &AppHandle, paths: &AppPaths) -> Result<Self> {
         // Create models directory in app data
-        let models_dir = crate::portable::app_data_dir(app_handle)
-            .map_err(|e| anyhow::anyhow!("Failed to get app data dir: {}", e))?
-            .join("models");
+        let models_dir = paths
+            .models_dir()
+            .map_err(|e| anyhow::anyhow!("Failed to get app data dir: {}", e))?;
 
         if !models_dir.exists() {
             fs::create_dir_all(&models_dir)?;
@@ -853,10 +863,11 @@ impl ModelManager {
         }
 
         // Auto-discover transcribe-cpp GGUF models already in the shared HF cache.
-        Self::discover_hf_cache_models(&mut available_models);
+        Self::discover_hf_cache_models(paths, &mut available_models);
 
         let manager = Self {
             app_handle: app_handle.clone(),
+            paths: paths.clone(),
             models_dir,
             available_models: Mutex::new(available_models),
             cancel_flags: Arc::new(Mutex::new(HashMap::new())),
@@ -956,7 +967,7 @@ impl ModelManager {
         if let Err(e) = Self::discover_custom_transcribe_models(&self.models_dir, &mut snapshot) {
             warn!("Rescan: failed to discover custom models: {}", e);
         }
-        Self::discover_hf_cache_models(&mut snapshot);
+        Self::discover_hf_cache_models(&self.paths, &mut snapshot);
 
         // Merge only the genuinely-new ids back into the live registry. `or_insert`
         // leaves every existing entry exactly as it was.
@@ -1030,10 +1041,9 @@ impl ModelManager {
         let bundled_models = ["ggml-small.bin"]; // Add other bundled models here if any
 
         for filename in &bundled_models {
-            let bundled_path = self.app_handle.path().resolve(
-                format!("resources/models/{}", filename),
-                tauri::path::BaseDirectory::Resource,
-            );
+            let bundled_path = self
+                .paths
+                .resource(format!("resources/models/{}", filename));
 
             if let Ok(bundled_path) = bundled_path {
                 if bundled_path.exists() {
@@ -1103,7 +1113,7 @@ impl ModelManager {
         let downloading_ids: HashSet<String> =
             self.cancel_flags.lock().unwrap().keys().cloned().collect();
         let mut models = self.available_models.lock().unwrap();
-        Self::refresh_download_status(&self.models_dir, &mut models, &downloading_ids);
+        Self::refresh_download_status(&self.paths, &self.models_dir, &mut models, &downloading_ids);
         Ok(())
     }
 
@@ -1111,6 +1121,7 @@ impl ModelManager {
     /// caches; entries that exist only because of a file go with it, unless
     /// they are downloading (`downloading_ids`).
     fn refresh_download_status(
+        paths: &AppPaths,
         models_dir: &Path,
         models: &mut HashMap<String, ModelInfo>,
         downloading_ids: &HashSet<String>,
@@ -1123,7 +1134,8 @@ impl ModelManager {
                 // there, and it makes manual drop-ins of catalog files work.
                 let local_path = models_dir.join(&model.filename);
                 let partial_path = models_dir.join(format!("{}.partial", &model.filename));
-                model.is_downloaded = hf_cached_path(repo_id, revision, &model.filename).is_some()
+                model.is_downloaded = hf_cached_path(paths, repo_id, revision, &model.filename)
+                    .is_some()
                     || local_path.exists();
                 model.is_downloading = false;
                 model.partial_size = partial_path.metadata().map(|m| m.len()).unwrap_or(0);
@@ -1200,11 +1212,12 @@ impl ModelManager {
     /// untouched. Returns whether anything was removed, or the error that kept
     /// the model's file on disk.
     fn delete_hf_cache_file(
+        paths: &AppPaths,
         repo_id: &str,
         revision: &str,
         filename: &str,
     ) -> std::io::Result<bool> {
-        Self::delete_hf_cache_file_in(&hf_caches(), repo_id, revision, filename)
+        Self::delete_hf_cache_file_in(&hf_caches(paths), repo_id, revision, filename)
     }
 
     /// Remove every cached copy of this filename and its unshared blobs.
@@ -1476,8 +1489,11 @@ impl ModelManager {
     /// tool) appear in "Your Models" without re-downloading. Only architectures
     /// transcribe-cpp recognises are surfaced; arbitrary (e.g. LLM) GGUFs that
     /// share the cache are ignored.
-    fn discover_hf_cache_models(available_models: &mut HashMap<String, ModelInfo>) {
-        for cache in hf_caches() {
+    fn discover_hf_cache_models(
+        paths: &AppPaths,
+        available_models: &mut HashMap<String, ModelInfo>,
+    ) {
+        for cache in hf_caches(paths) {
             Self::discover_hf_cache_models_in(cache.path(), available_models);
         }
     }
@@ -1629,7 +1645,7 @@ impl ModelManager {
 
         // Already in the shared cache (possibly from another tool), or dropped
         // into the models dir (mirror fallback / manual install)?
-        let model_present = hf_cached_path(&repo_id, &revision, &filename).is_some()
+        let model_present = hf_cached_path(&self.paths, &repo_id, &revision, &filename).is_some()
             || self.models_dir.join(&filename).exists();
         let detector = self.missing_detector_for(model_info);
         if model_present && detector.is_none() {
@@ -2104,7 +2120,8 @@ impl ModelManager {
             // Windows, permissions) fails the delete so the UI says so; copies
             // removed before it stay removed, and the entry keeps reading as
             // downloaded while any copy remains.
-            let mut deleted = Self::delete_hf_cache_file(repo_id, revision, &model_info.filename)?;
+            let mut deleted =
+                Self::delete_hf_cache_file(&self.paths, repo_id, revision, &model_info.filename)?;
             // Also remove a models-dir copy (mirror fallback / manual drop-in)
             // and any resumable partial next to it.
             for path in [
@@ -2239,7 +2256,8 @@ impl ModelManager {
         }
 
         if let ModelSource::HuggingFace { repo_id, revision } = &model_info.source {
-            if let Some(path) = hf_cached_path(repo_id, revision, &model_info.filename) {
+            if let Some(path) = hf_cached_path(&self.paths, repo_id, revision, &model_info.filename)
+            {
                 return Ok(path);
             }
             // Mirror-fallback download or manual drop-in in the models dir.
@@ -2285,7 +2303,13 @@ impl ModelManager {
     /// HF cache, or in the models dir (mirror fallback / manual drop-in).
     pub fn language_detector_path(&self) -> Option<PathBuf> {
         let detector = crate::catalog::LANGUAGE_DETECTOR.as_ref()?;
-        hf_cached_path(&detector.repo_id, &detector.revision, &detector.filename).or_else(|| {
+        hf_cached_path(
+            &self.paths,
+            &detector.repo_id,
+            &detector.revision,
+            &detector.filename,
+        )
+        .or_else(|| {
             let local = self.models_dir.join(&detector.filename);
             local.is_file().then_some(local)
         })
@@ -3189,7 +3213,12 @@ mod tests {
             .unwrap();
         let mut models = ModelManager::legacy_whisper_models();
         ModelManager::discover_custom_transcribe_models(dir.path(), &mut models).unwrap();
-        ModelManager::refresh_download_status(dir.path(), &mut models, &HashSet::new());
+        ModelManager::refresh_download_status(
+            &AppPaths::new(Default::default(), None, None),
+            dir.path(),
+            &mut models,
+            &HashSet::new(),
+        );
 
         let small = &models["small"];
         assert!(small.is_downloaded);

@@ -1,3 +1,4 @@
+use crate::app_paths::AppPaths;
 use crate::audio_toolkit::audio::{output_device_name, OutputHost, SystemOutputHost};
 use crate::settings::SoundTheme;
 use crate::settings::{self, AppSettings};
@@ -243,13 +244,10 @@ fn sound_choice(
 }
 
 /// The file of `location` on this computer.
-fn location_path(app: &AppHandle, location: &SoundLocation) -> Option<PathBuf> {
+fn location_path(paths: &AppPaths, location: &SoundLocation) -> Option<PathBuf> {
     match location {
-        SoundLocation::AppData(file) => crate::portable::resolve_app_data(app, file).ok(),
-        SoundLocation::Resource(file) => app
-            .path()
-            .resolve(file, tauri::path::BaseDirectory::Resource)
-            .ok(),
+        SoundLocation::AppData(file) => paths.data_file(file).ok(),
+        SoundLocation::Resource(file) => paths.resource(file).ok(),
         SoundLocation::File(path) => Some(path.clone()),
     }
 }
@@ -268,9 +266,11 @@ fn resolve_sound(
 ) -> Option<ResolvedSound> {
     let theme = settings.sound_theme;
     let file = crate::sound_file::current(app);
-    let home = app.path().home_dir().ok();
-    let exists =
-        |location: &SoundLocation| location_path(app, location).is_some_and(|path| path.exists());
+    let paths = app.state::<AppPaths>();
+    let home = paths.home_dir().ok();
+    let exists = |location: &SoundLocation| {
+        location_path(&paths, location).is_some_and(|path| path.exists())
+    };
     let (choice, problem) = sound_choice(
         theme,
         sound_type,
@@ -282,7 +282,7 @@ fn resolve_sound(
         crate::sound_file::warn(app, &problem);
     }
     Some(ResolvedSound {
-        path: location_path(app, &choice.location)?,
+        path: location_path(&paths, &choice.location)?,
         semitones: choice.semitones,
     })
 }

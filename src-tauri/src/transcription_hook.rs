@@ -14,7 +14,7 @@ const HOOK_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Returns the hook's output, or `text` unchanged if there's no hook or it
 /// fails. Dropping the future kills the hook, so callers can cancel it.
-/// DanyWhere: `data_dir` is the app data dir (`portable::app_data_dir`),
+/// DanyWhere: `data_dir` is the app data dir (`AppPaths::data_dir`),
 /// `None` when it can't be resolved; the caller resolves it.
 pub async fn apply(data_dir: Option<PathBuf>, text: String) -> String {
     let Some(dir) = data_dir else {

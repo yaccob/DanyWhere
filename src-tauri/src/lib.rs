@@ -281,8 +281,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // Initialize the managers. The audio recorder receives the streaming router
     // explicitly, so always-on microphone startup can wire live-preview frames
     // even before Tauri state is populated.
-    let model_manager =
-        Arc::new(ModelManager::new(app_handle).expect("Failed to initialize model manager"));
+    let paths = app_handle.state::<app_paths::AppPaths>();
+    let model_manager = Arc::new(
+        ModelManager::new(app_handle, &paths).expect("Failed to initialize model manager"),
+    );
     // DanyWhere: the local post-processing model's helper and files
     // (`local_llm`); ends a server a crashed DanyWhere left running.
     local_llm::init(
@@ -299,11 +301,12 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             .expect("Failed to initialize transcription manager"),
     );
     let recording_manager = Arc::new(
-        AudioRecordingManager::new(app_handle, transcription_manager.stream_router())
+        AudioRecordingManager::new(app_handle, &paths, transcription_manager.stream_router())
             .expect("Failed to initialize recording manager"),
     );
-    let history_manager =
-        Arc::new(HistoryManager::new(app_handle).expect("Failed to initialize history manager"));
+    let history_manager = Arc::new(
+        HistoryManager::new(app_handle, &paths).expect("Failed to initialize history manager"),
+    );
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
@@ -1234,7 +1237,8 @@ pub fn run(cli_args: CliArgs) {
             if headless_mode {
                 let app_handle = app.handle().clone();
                 let model_manager = Arc::new(
-                    ModelManager::new(&app_handle).expect("Failed to initialize model manager"),
+                    ModelManager::new(&app_handle, &app_handle.state::<app_paths::AppPaths>())
+                        .expect("Failed to initialize model manager"),
                 );
                 let transcription_manager = Arc::new(
                     TranscriptionManager::new(&app_handle, model_manager.clone())

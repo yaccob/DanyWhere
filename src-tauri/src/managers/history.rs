@@ -11,6 +11,7 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tauri_specta::Event;
 
+use crate::app_paths::AppPaths;
 use crate::language_detection::{LanguageDecision, LanguageSource};
 use crate::settings::RecordingStorageLimit;
 
@@ -292,10 +293,11 @@ fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
 }
 
 impl HistoryManager {
-    /// History in the app's data folder: changes go to the frontend as
-    /// `history-updated` events, and the storage limit is the setting's.
-    pub fn new(app_handle: &AppHandle) -> Result<Self> {
-        let app_data_dir = crate::portable::app_data_dir(app_handle)?;
+    /// History in the app's data folder (`paths`): changes go to the
+    /// frontend as `history-updated` events, and the storage limit is the
+    /// setting's.
+    pub fn new(app_handle: &AppHandle, paths: &AppPaths) -> Result<Self> {
+        let app_data_dir = paths.data_dir()?;
         let emit_app = app_handle.clone();
         let settings_app = app_handle.clone();
         Self::open(
