@@ -37,11 +37,10 @@
 //! was sent; none with paste method "None" (as auto submit) and none without
 //! Accessibility, where they would go nowhere.
 
-use enigo::{Direction, Enigo, Key, Keyboard};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::settings::{AppSettings, AutoSubmitKey, PasteMethod};
+use crate::settings::{AutoSubmitKey, PasteMethod};
 
 /// The system whose key names and key presses the field uses.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
@@ -501,58 +500,6 @@ pub fn keys_after_paste(
     append.keys.clone()
 }
 
-/// [`keys_after_paste`] for a dictation's `settings`: their paste method,
-/// and whether DanyWhere may simulate key presses (`accessibility`).
-pub fn keys_after_paste_for(append: &Append, settings: &AppSettings) -> Vec<AppendKey> {
-    keys_after_paste(
-        append,
-        settings.paste_method,
-        !crate::accessibility::state(settings).can_simulate_input(),
-    )
-}
-
-/// Pause between two key presses, so the app in front handles each one.
-const KEY_GAP: std::time::Duration = std::time::Duration::from_millis(30);
-
-/// Sends `keys` in their order.
-pub fn send_keys(enigo: &mut Enigo, keys: &[AppendKey]) -> Result<(), String> {
-    for (index, key) in keys.iter().enumerate() {
-        if index > 0 {
-            std::thread::sleep(KEY_GAP);
-        }
-        match key {
-            AppendKey::Enter => crate::clipboard::send_return_key(enigo, AutoSubmitKey::Enter)?,
-            AppendKey::CtrlEnter => {
-                crate::clipboard::send_return_key(enigo, AutoSubmitKey::CtrlEnter)?
-            }
-            AppendKey::CmdEnter => {
-                crate::clipboard::send_return_key(enigo, AutoSubmitKey::CmdEnter)?
-            }
-            AppendKey::Tab => tap(enigo, Key::Tab)?,
-            AppendKey::ShiftEnter => {
-                enigo
-                    .key(Key::Shift, Direction::Press)
-                    .map_err(|e| format!("Failed to press Shift key: {e}"))?;
-                let tapped = tap(enigo, Key::Return);
-                enigo
-                    .key(Key::Shift, Direction::Release)
-                    .map_err(|e| format!("Failed to release Shift key: {e}"))?;
-                tapped?
-            }
-        }
-    }
-    Ok(())
-}
-
-fn tap(enigo: &mut Enigo, key: Key) -> Result<(), String> {
-    enigo
-        .key(key, Direction::Press)
-        .map_err(|e| format!("Failed to press {key:?}: {e}"))?;
-    enigo
-        .key(key, Direction::Release)
-        .map_err(|e| format!("Failed to release {key:?}: {e}"))
-}
-
 // ---------------------------------------------------------------------------
 // Migration from Handy's two settings
 // ---------------------------------------------------------------------------
@@ -642,7 +589,6 @@ pub fn compose_append_text(text: String, keys: Vec<AppendKey>) -> AppendComposed
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::accessibility::testing::{with_choice, with_system_trusted, STATES};
     use crate::profiles::ProfileValues;
     use crate::settings::{get_default_settings, AppSettings};
     use AppendKey::*;
@@ -1157,24 +1103,6 @@ mod tests {
         let append = for_value(r"\s{Enter}");
         assert!(keys_after_paste(&append, PasteMethod::CtrlV, true).is_empty());
         assert_eq!(text_to_paste("Hallo".into(), r"\s{Enter}"), "Hallo ");
-    }
-
-    #[test]
-    fn a_dictation_sends_its_key_presses_unless_the_user_chose_to_go_without() {
-        let append = for_value(r"\s{Enter}");
-        for (skipped, trusted) in STATES {
-            let mut settings = with_choice(get_default_settings(), skipped);
-            settings.paste_method = PasteMethod::CtrlV;
-            let expected = if skipped { vec![] } else { vec![Enter] };
-            assert_eq!(
-                with_system_trusted(trusted, || keys_after_paste_for(&append, &settings)),
-                expected,
-                "skipped {skipped}, trusted {trusted}"
-            );
-        }
-        let mut settings = get_default_settings();
-        settings.paste_method = PasteMethod::None;
-        assert!(keys_after_paste_for(&append, &settings).is_empty());
     }
 
     // ---- Migration ----------------------------------------------------------

@@ -25,7 +25,8 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::append_text::{send_keys, AppendKey};
+use crate::append_text::AppendKey;
+use crate::clipboard::send_keys;
 use crate::input::EnigoState;
 use crate::settings::{ClipboardHandling, PasteMethod};
 
