@@ -8,6 +8,10 @@ dist
 target
 *.bundle.*
 
+# The .NET helper's build outputs
+src-llm-host/bin
+src-llm-host/obj
+
 # Tauri
 src-tauri/target
 src-tauri/gen
