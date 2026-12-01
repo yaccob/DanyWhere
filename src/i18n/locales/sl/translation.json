@@ -554,7 +554,7 @@
       "appendDescription": "Doda se na konec nareka, ki se konča na ta način: besedilo, nato pritisk tipke, ki ga izberete. V besedilu je \\s presledek, \\n nova vrstica, \\t tabulator in \\\\ leva poševnica; vse drugo se doda tako, kot je zapisano. Pritisk tipke se pošlje samo, kadar se besedilo prilepi.",
       "sendContext": "Pošlji kontekst",
       "sendContextHint": "Prejšnji nareki iz istega okna in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
-      "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo samo iz polj, v katera lahko pišete, in šele ko je dodan njegov vir vnosa. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
       "add": "Dodaj bližnjico za konec",
       "addPressKeys": "Pritisnite kombinacijo tipk za novo bližnjico za konec",
@@ -1838,7 +1838,7 @@
     "noSelectedTextReason": {
       "endSendsNoContext": "Bližnjica, s katero se je snemanje končalo, ne pošilja konteksta: pri njej vklopite »{{sendContext}}«.",
       "notReadHere": "V sistemih Windows in Linux DanyWhere označenega besedila še ne bere.",
-      "withoutAccessibility": "Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo samo iz polj, v katera lahko pišete, in šele ko je dodan njegov vir vnosa.",
+      "withoutAccessibility": "Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2.",
       "nothingSelected": "Nič ni bilo označeno ali pa ga DanyWhere ni mogel prebrati."
     },
     "filePostProcessFailedTitle": "Prepisano brez naknadne obdelave",

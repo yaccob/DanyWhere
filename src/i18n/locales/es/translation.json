@@ -554,7 +554,7 @@
       "appendDescription": "Se añade a un dictado que termina de esta manera: el texto y luego la pulsación de tecla que elijas. En el texto, \\s es un espacio, \\n un salto de línea, \\t una tabulación y \\\\ una barra invertida; todo lo demás se añade tal como está escrito. La pulsación de tecla solo se envía cuando se pega el texto.",
       "sendContext": "Enviar contexto",
       "sendContextHint": "Los dictados anteriores de la misma ventana y el texto seleccionado al empezar se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
-      "sendContextHintWithoutAccessibility": "Los dictados anteriores de la misma ventana se envían como contexto. Sin Accesibilidad, DanyWhere solo lee el texto seleccionado de campos en los que puedes escribir, y solo una vez añadida su fuente de entrada. Solo cuenta cuando el dictado se posprocesa.",
+      "sendContextHintWithoutAccessibility": "Los dictados anteriores de la misma ventana se envían como contexto. Sin Accesibilidad, DanyWhere lee el texto seleccionado de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2. Solo cuenta cuando el dictado se posprocesa.",
       "sendContextHintWithoutSelection": "Los dictados anteriores de la misma ventana se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
       "add": "Añadir atajo de fin",
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de fin",
@@ -1838,7 +1838,7 @@
     "noSelectedTextReason": {
       "endSendsNoContext": "El atajo que terminó la grabación no envía contexto: activa «{{sendContext}}» en él.",
       "notReadHere": "En Windows y Linux, DanyWhere aún no lee el texto seleccionado.",
-      "withoutAccessibility": "Sin Accesibilidad, DanyWhere solo lee el texto seleccionado de campos en los que puedes escribir, y solo una vez añadida su fuente de entrada.",
+      "withoutAccessibility": "Sin Accesibilidad, DanyWhere lee el texto seleccionado de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2.",
       "nothingSelected": "No había nada seleccionado, o DanyWhere no pudo leerlo."
     },
     "filePostProcessFailedTitle": "Transcrito sin post proceso",

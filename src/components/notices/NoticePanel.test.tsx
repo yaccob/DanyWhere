@@ -174,7 +174,7 @@ describe("the notice of an instruction alone without a selected text", () => {
       ],
       [
         "without-accessibility",
-        "Without Accessibility, DanyWhere reads selected text only from fields you can type into, and only once its input source is added.",
+        "Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2.",
       ],
       [
         "nothing-selected",

@@ -554,7 +554,7 @@
       "appendDescription": "この方法で終了した音声入力の末尾に追加されます：テキスト、続いて選んだキー操作。テキストでは \\s がスペース、\\n が改行、\\t がタブ、\\\\ がバックスラッシュで、それ以外は書いたとおりに追加されます。キー操作はテキストを貼り付けるときだけ送信されます。",
       "sendContext": "コンテキストを送信",
       "sendContextHint": "同じウィンドウの以前の音声入力と、開始時に選択していたテキストがコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
-      "sendContextHintWithoutAccessibility": "同じウィンドウの以前の音声入力がコンテキストとして送られます。アクセシビリティがない場合、DanyWhere は入力できるフィールドからしか選択したテキストを読み取れず、それも入力ソースを追加したあとに限られます。音声入力が後処理されるときだけ有効です。",
+      "sendContextHintWithoutAccessibility": "同じウィンドウの以前の音声入力がコンテキストとして送られます。アクセシビリティがない場合、DanyWhere は入力できるフィールド（入力ソース「DanyWhere」を追加した場合）と iTerm2 から選択したテキストを読み取ります。音声入力が後処理されるときだけ有効です。",
       "sendContextHintWithoutSelection": "同じウィンドウの以前の音声入力がコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
       "add": "終了ショートカットを追加",
       "addPressKeys": "新しい終了ショートカットのキーの組み合わせを押してください",
@@ -1838,7 +1838,7 @@
     "noSelectedTextReason": {
       "endSendsNoContext": "録音を終了したショートカットはコンテキストを送りません。そのショートカットで「{{sendContext}}」をオンにしてください。",
       "notReadHere": "Windows と Linux では、DanyWhere はまだ選択したテキストを読み取りません。",
-      "withoutAccessibility": "アクセシビリティがない場合、DanyWhere は入力できるフィールドからしか選択したテキストを読み取れず、それも入力ソースを追加したあとに限られます。",
+      "withoutAccessibility": "アクセシビリティがない場合、DanyWhere は入力できるフィールド（入力ソース「DanyWhere」を追加した場合）と iTerm2 から選択したテキストを読み取ります。",
       "nothingSelected": "何も選択されていなかったか、DanyWhere が読み取れませんでした。"
     },
     "filePostProcessFailedTitle": "後処理なしで文字起こししました",

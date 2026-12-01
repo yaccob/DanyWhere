@@ -554,7 +554,7 @@
       "appendDescription": "Läggs till i en diktering som slutar på det här sättet: texten och sedan den tangenttryckning du väljer. I texten är \\s ett mellanslag, \\n en ny rad, \\t en tabb och \\\\ ett omvänt snedstreck; allt annat läggs till som det står. Tangenttryckningen skickas bara när texten klistras in.",
       "sendContext": "Skicka kontext",
       "sendContextHint": "Tidigare dikteringar från samma fönster och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
-      "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text bara från fält du kan skriva i, och först när dess inmatningskälla har lagts till. Det gäller bara när dikteringen efterbearbetas.",
+      "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutSelection": "Tidigare dikteringar från samma fönster skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
       "add": "Lägg till avslutningskortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya avslutningskortkommandot",
@@ -1838,7 +1838,7 @@
     "noSelectedTextReason": {
       "endSendsNoContext": "Kortkommandot som avslutade inspelningen skickar inte kontext: slå på ”{{sendContext}}” för det.",
       "notReadHere": "På Windows och Linux läser DanyWhere ännu inte markerad text.",
-      "withoutAccessibility": "Utan Hjälpmedel läser DanyWhere markerad text bara från fält du kan skriva i, och först när dess inmatningskälla har lagts till.",
+      "withoutAccessibility": "Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2.",
       "nothingSelected": "Inget var markerat, eller så kunde DanyWhere inte läsa det."
     },
     "filePostProcessFailedTitle": "Transkriberat utan efterbearbetning",

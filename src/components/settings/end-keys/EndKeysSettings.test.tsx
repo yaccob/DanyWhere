@@ -204,7 +204,7 @@ describe("End Shortcuts under the defaults", () => {
     });
 
     expect(contextHint()).toBe(
-      "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text only from fields you can type into, and only once its input source is added. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
     );
   });
 

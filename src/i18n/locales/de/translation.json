@@ -554,7 +554,7 @@
       "appendDescription": "Wird an ein Diktat angehängt, das so endet: der Text, dann der gewählte Tastendruck. Im Text ist \\s ein Leerzeichen, \\n ein Zeilenumbruch, \\t ein Tabulator und \\\\ ein Backslash; alles andere wird angehängt, wie es dasteht. Der Tastendruck wird nur gesendet, wenn der Text eingefügt wird.",
       "sendContext": "Kontext senden",
       "sendContextHint": "Frühere Diktate aus demselben Fenster und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
-      "sendContextHintWithoutAccessibility": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen nur aus Feldern, in die du schreiben kannst, und erst, wenn seine Eingabequelle hinzugefügt ist. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "sendContextHintWithoutAccessibility": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutSelection": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "add": "Endtaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Endtaste",
@@ -1838,7 +1838,7 @@
     "noSelectedTextReason": {
       "endSendsNoContext": "Die Taste, mit der die Aufnahme endete, schickt keinen Kontext mit: Schalte bei ihr „{{sendContext}}“ ein.",
       "notReadHere": "Unter Windows und Linux liest DanyWhere markierten Text noch nicht.",
-      "withoutAccessibility": "Ohne Bedienungshilfen liest DanyWhere markierten Text nur aus Feldern, in die du schreiben kannst, und erst, wenn seine Eingabequelle hinzugefügt ist.",
+      "withoutAccessibility": "Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2.",
       "nothingSelected": "Es war keiner markiert, oder DanyWhere konnte ihn nicht lesen."
     },
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",

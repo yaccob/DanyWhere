@@ -554,7 +554,7 @@
       "appendDescription": "Acrescentado a um ditado que termina desta forma: o texto e depois a tecla que escolher. No texto, \\s é um espaço, \\n uma nova linha, \\t uma tabulação e \\\\ uma barra invertida; todo o resto é acrescentado como está escrito. A tecla só é enviada quando o texto é colado.",
       "sendContext": "Enviar contexto",
       "sendContextHint": "Os ditados anteriores da mesma janela e o texto selecionado no início são enviados como contexto. Só conta quando o ditado é pós-processado.",
-      "sendContextHintWithoutAccessibility": "Os ditados anteriores da mesma janela são enviados como contexto. Sem Acessibilidade, o DanyWhere só lê o texto selecionado em campos onde você pode digitar, e só depois de você adicionar o layout de teclado dele. Só conta quando o ditado é pós-processado.",
+      "sendContextHintWithoutAccessibility": "Os ditados anteriores da mesma janela são enviados como contexto. Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutSelection": "Os ditados anteriores da mesma janela são enviados como contexto. Só conta quando o ditado é pós-processado.",
       "add": "Adicionar atalho de fim",
       "addPressKeys": "Pressione a combinação para o novo atalho de fim",
@@ -1838,7 +1838,7 @@
     "noSelectedTextReason": {
       "endSendsNoContext": "O atalho que encerrou a gravação não envia contexto: ative “{{sendContext}}” nele.",
       "notReadHere": "No Windows e no Linux, o DanyWhere ainda não lê o texto selecionado.",
-      "withoutAccessibility": "Sem Acessibilidade, o DanyWhere só lê o texto selecionado em campos onde você pode digitar, e só depois de você adicionar o layout de teclado dele.",
+      "withoutAccessibility": "Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2.",
       "nothingSelected": "Nada estava selecionado, ou o DanyWhere não conseguiu ler."
     },
     "filePostProcessFailedTitle": "Transcrito sem pós-processamento",

@@ -554,7 +554,7 @@
       "appendDescription": "Wordt toegevoegd aan een dictaat dat zo eindigt: de tekst en daarna de toetsaanslag die je kiest. In de tekst is \\s een spatie, \\n een nieuwe regel, \\t een tab en \\\\ een backslash; al het andere wordt toegevoegd zoals het er staat. De toetsaanslag wordt alleen verstuurd als de tekst wordt geplakt.",
       "sendContext": "Context meesturen",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster en de tekst die bij de start geselecteerd is, worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
-      "sendContextHintWithoutAccessibility": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst alleen uit velden waarin je kunt typen, en pas als de invoerbron ervan is toegevoegd. Dat telt alleen als het dictaat wordt nabewerkt.",
+      "sendContextHintWithoutAccessibility": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutSelection": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
       "add": "Eindsneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe eindsneltoets",
@@ -1838,7 +1838,7 @@
     "noSelectedTextReason": {
       "endSendsNoContext": "De sneltoets waarmee de opname eindigde, stuurt geen context mee: zet daar „{{sendContext}}” aan.",
       "notReadHere": "Op Windows en Linux leest DanyWhere nog geen geselecteerde tekst.",
-      "withoutAccessibility": "Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst alleen uit velden waarin je kunt typen, en pas als de invoerbron ervan is toegevoegd.",
+      "withoutAccessibility": "Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2.",
       "nothingSelected": "Er was niets geselecteerd, of DanyWhere kon het niet lezen."
     },
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",

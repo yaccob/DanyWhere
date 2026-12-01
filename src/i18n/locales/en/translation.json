@@ -554,7 +554,7 @@
       "appendDescription": "Appended to a dictation that ends this way: the text, then the key press you choose. In the text, \\s is a space, \\n a new line, \\t a tab and \\\\ a backslash; everything else is appended as written. The key press is sent only when the text is pasted.",
       "sendContext": "Send Context",
       "sendContextHint": "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
-      "sendContextHintWithoutAccessibility": "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text only from fields you can type into, and only once its input source is added. It counts only when the dictation is post-processed.",
+      "sendContextHintWithoutAccessibility": "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutSelection": "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
       "add": "Add End Shortcut",
       "addPressKeys": "Press the combination for the new end shortcut",
@@ -1838,7 +1838,7 @@
     "noSelectedTextReason": {
       "endSendsNoContext": "The shortcut that ended the recording sends no context: turn on {{sendContext}} for it.",
       "notReadHere": "On Windows and Linux, DanyWhere doesn't read selected text yet.",
-      "withoutAccessibility": "Without Accessibility, DanyWhere reads selected text only from fields you can type into, and only once its input source is added.",
+      "withoutAccessibility": "Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2.",
       "nothingSelected": "Nothing was selected, or DanyWhere couldn't read it."
     },
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",

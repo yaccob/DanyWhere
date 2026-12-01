@@ -324,11 +324,11 @@ cases.push([
     }
     assert.equal(
       t("settings.endKeys.sendContextHintWithoutAccessibility"),
-      "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text only from fields you can type into, and only once its input source is added. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
     );
     assert.equal(
       tDe("settings.endKeys.sendContextHintWithoutAccessibility"),
-      "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen nur aus Feldern, in die du schreiben kannst, und erst, wenn seine Eingabequelle hinzugefügt ist. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
     );
     assert.equal(
       t("settings.endKeys.sendContextHintWithoutSelection"),
