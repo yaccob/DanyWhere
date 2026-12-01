@@ -362,7 +362,7 @@ pub fn latest_entry_and_text_in(history: &HistoryManager) -> Option<(HistoryEntr
 /// Puts `text` on the clipboard with the clipboard sound and, if `notice`,
 /// the "on the clipboard" notice, both as the stored settings with `values`
 /// in them say (`app_profiles::with_values`); without `values` the sound
-/// follows the dictation in progress, if any (`play_feedback_sound`).
+/// follows the dictation in progress, if any (`app_profiles::CurrentDictation`).
 fn put_on_clipboard_with(
     app: &AppHandle,
     text: String,
@@ -373,14 +373,18 @@ fn put_on_clipboard_with(
     app.clipboard()
         .write_text(text)
         .map_err(|err| err.to_string())?;
-    let settings = crate::app_profiles::with_values(&get_settings(app), values.as_ref());
+    let stored = get_settings(app);
+    let settings = crate::app_profiles::with_values(&stored, values.as_ref());
     if sound {
         match values {
-            // The sound reads the dictation's values; on this thread, these.
-            Some(values) => crate::app_profiles::with_values_here(values, || {
-                play_feedback_sound(app, SoundType::Clipboard)
-            }),
-            None => play_feedback_sound(app, SoundType::Clipboard),
+            Some(_) => play_feedback_sound(app, &settings, SoundType::Clipboard),
+            // The dictation in progress, if any.
+            None => play_feedback_sound(
+                app,
+                &app.state::<crate::app_profiles::CurrentDictation>()
+                    .settings(&stored),
+                SoundType::Clipboard,
+            ),
         }
     }
     if notice {
@@ -465,7 +469,7 @@ pub trait PasteLastPorts {
     /// The settings as stored.
     fn settings(&self) -> AppSettings;
     /// The values of the dictation in progress, when its profile isn't the
-    /// active one (`app_profiles::dictation_values`).
+    /// active one (`app_profiles::CurrentDictation`).
     fn dictation_values(&self) -> Option<ProfileValues>;
     /// Looks at inserting `entry` into the application in front: that
     /// application's profile's values, its end and, when the profile differs
@@ -515,7 +519,9 @@ impl PasteLastPorts for AppPasteLast {
     }
 
     fn dictation_values(&self) -> Option<ProfileValues> {
-        crate::app_profiles::dictation_values()
+        self.app
+            .state::<crate::app_profiles::CurrentDictation>()
+            .values()
     }
 
     fn for_app_in_front(&self, entry: &HistoryEntry) -> Option<ForInsert> {
@@ -827,19 +833,18 @@ pub fn sound_after_dictation(
     }
 }
 
-/// Plays the sound that ends a dictation (`sound_after_dictation`). Call once
+/// Plays the sound that ends a dictation (`sound_after_dictation`), as its
+/// `settings` (its profile's values over the stored ones) say. Call once
 /// the dictation's text is where it goes, after post-processing.
-pub fn play_sound_after_dictation(app: &AppHandle, end: DictationEnd) {
-    // The dictation's profile's sounds (the paste thread keeps its values).
-    let settings = crate::app_profiles::dictation_settings(app);
-    match sound_after_dictation(&settings, INSERT_SERVICE_AVAILABLE, end) {
+pub fn play_sound_after_dictation(app: &AppHandle, settings: &AppSettings, end: DictationEnd) {
+    match sound_after_dictation(settings, INSERT_SERVICE_AVAILABLE, end) {
         Some(SoundType::Done) => {
             info!("Dictation done; playing the done sound.");
-            play_feedback_sound(app, SoundType::Done);
+            play_feedback_sound(app, settings, SoundType::Done);
         }
         Some(sound) => {
             info!("Dictation waits for the user; playing the waiting sound.");
-            play_feedback_sound(app, sound);
+            play_feedback_sound(app, settings, sound);
         }
         None => {}
     }

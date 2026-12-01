@@ -518,13 +518,14 @@ impl TranscriptionJobManager {
     }
 
     /// DanyWhere: `details` in the profile a job runs in, the one in use
-    /// (`app_profiles::dictation_settings`, as the job's settings).
+    /// (the stored settings, also while a dictation into an application
+    /// with a profile of its own runs).
     fn in_profile_in_use(
         &self,
         details: crate::history_versions::AiStepDetails,
     ) -> crate::history_versions::AiStepDetails {
-        let (id, _) = crate::app_profiles::dictation_profile_and_values(&self.app);
-        details.in_profile(&crate::settings::get_settings(&self.app).profiles, &id)
+        let stored = crate::settings::get_settings(&self.app);
+        details.in_profile(&stored.profiles, &stored.active_profile_id)
     }
 
     /// Queues the entry's job, unless it already has one. `None` is a file,
@@ -676,10 +677,11 @@ impl TranscriptionJobManager {
         // DanyWhere: an instruction typed in History runs instead of the
         // entry's spoken one ([`instruction_for`]).
         let typed = work.typed_instruction().is_some();
-        // DanyWhere: the mode of the profile in use, which the job runs with
-        // (`app_profiles::dictation_settings`): with "never" nothing goes to
-        // a provider.
-        let profile_mode = crate::app_profiles::dictation_settings(&self.app).post_process_mode;
+        // DanyWhere: the job runs with the stored settings, the profile in
+        // use (also while a dictation into an application with a profile of
+        // its own runs): with its mode "never" nothing goes to a provider.
+        let stored = crate::settings::get_settings(&self.app);
+        let profile_mode = stored.post_process_mode;
         if !work.mode.transcribes() {
             let instruction = instruction_for(&entry, None, &work);
             if !job_post_processes(
@@ -719,8 +721,8 @@ impl TranscriptionJobManager {
             &entry,
             hm.recordings_dir(),
             &mut |samples, part| match part {
-                Part::Text => tm.transcribe_in_chunks(samples, &control),
-                Part::Instruction => tm.transcribe_in_chunks(samples, &Quiet(&control)),
+                Part::Text => tm.transcribe_in_chunks(samples, &stored, &control),
+                Part::Instruction => tm.transcribe_in_chunks(samples, &stored, &Quiet(&control)),
             },
         )?
         else {
@@ -764,6 +766,7 @@ impl TranscriptionJobManager {
         );
         let processed = crate::runtime::block_on(process_transcription_output_with(
             &self.app,
+            &stored,
             &text,
             post_process,
             &context_query,
@@ -850,6 +853,7 @@ impl TranscriptionJobManager {
         let context_query = post_process_again_query(entry, transcript, replacements, instruction);
         let processed = crate::runtime::block_on(process_transcription_output_with(
             &self.app,
+            &crate::settings::get_settings(&self.app),
             transcript,
             true,
             &context_query,

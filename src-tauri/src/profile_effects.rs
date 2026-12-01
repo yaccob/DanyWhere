@@ -18,9 +18,9 @@
 //!
 //! Values a dictation reads when it runs (sounds, paste method, VAD, the
 //! post-processing provider and key …) need nothing here. A dictation with
-//! another profile than the one in use reads its own values without any of
-//! this (`app_profiles::dictation_settings`); its microphone is opened for
-//! its recording (`AudioRecordingManager::start_microphone_stream`).
+//! another profile than the one in use gets its own values passed without
+//! any of this (`app_profiles::choose_at_start`); its microphone is opened
+//! for its recording (`AudioRecordingManager::try_start_recording`).
 
 use std::sync::Arc;
 

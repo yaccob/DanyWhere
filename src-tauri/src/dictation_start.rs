@@ -14,7 +14,7 @@ use std::time::Instant;
 
 use log::debug;
 
-use crate::app_profiles::OverlayProfile;
+use crate::app_profiles::{OverlayProfile, StartChoice};
 use crate::audio_toolkit::VadPolicy;
 use crate::delivery::InputSourceHold;
 use crate::input_method::InputMethod;
@@ -108,7 +108,7 @@ pub struct StartPlan {
 }
 
 /// How a dictation started with `binding_id` records: `settings` are the
-/// dictation's (`app_profiles::dictation_settings`), `values` its profile's
+/// dictation's ([`ProfileStart::settings`]), `values` its profile's
 /// values (its own, or the one in use), and `model_streams` whether its
 /// model says it streams (unknown counts as not, until the model registry
 /// knows better).
@@ -155,32 +155,63 @@ pub fn plan_start(
 
 // ---------------------------------------------------------------- ports
 
-/// The dictation's profile and the settings it reads (`app_profiles`).
+/// The profile a dictation starts with ([`StartProfile::begin`]): what
+/// everything its start does runs with.
+#[derive(Debug, Clone)]
+pub struct ProfileStart {
+    /// The stored settings with the values of the dictation's profile over
+    /// them. Never store these.
+    pub settings: AppSettings,
+    /// The values of the dictation's profile: its own, or the one in use.
+    pub values: ProfileValues,
+    /// The values of its own profile, when it isn't the one in use: the
+    /// recording takes its microphone and its switch for muting from them
+    /// (`AudioRecordingManager::try_start_recording`).
+    pub own_values: Option<ProfileValues>,
+    /// What its pills show of it (from two profiles on).
+    pub shown: Option<OverlayProfile>,
+}
+
+impl ProfileStart {
+    /// The start of a dictation with the `stored` settings and the profile
+    /// its start chose (`app_profiles::choose_at_start`).
+    pub fn new(stored: &AppSettings, choice: StartChoice) -> Self {
+        let own_values = choice.own.map(|profile| profile.values);
+        Self {
+            settings: crate::app_profiles::with_values(stored, own_values.as_ref()),
+            values: own_values
+                .clone()
+                .unwrap_or_else(|| ProfileValues::from_settings(stored)),
+            own_values,
+            shown: choice.shown,
+        }
+    }
+}
+
+/// The dictation's profile (`app_profiles`).
 pub trait StartProfile {
-    /// Chooses the dictation's profile from the application in front;
-    /// returns what its pills show of it.
-    fn begin(&self) -> Option<OverlayProfile>;
+    /// Chooses the dictation's profile from the application in front and
+    /// keeps it for the dictation's other steps (`app_profiles::CurrentDictation`).
+    fn begin(&self) -> ProfileStart;
     /// Ends the dictation's own profile: the active one applies again.
     fn end(&self);
-    /// The settings with the values of the dictation's profile.
-    fn settings(&self) -> AppSettings;
-    /// The values of the dictation's profile: its own, or the one in use.
-    fn values(&self) -> ProfileValues;
 }
 
 /// The speech model (`TranscriptionManager`, `ModelManager`).
 pub trait StartModel {
-    /// Starts loading the dictation's model unless it is loaded or loading
-    /// already; whether it did (that load then reports its own failure).
-    fn initiate_load(&self) -> bool;
+    /// Starts loading `model`, the dictation's, unless it is loaded or
+    /// loading already; whether it did (that load then reports its own
+    /// failure).
+    fn initiate_load(&self, model: &str) -> bool;
     /// The model loaded now, if any.
     fn loaded(&self) -> Option<String>;
     /// Looks for `model`'s files.
     fn files(&self, model: &str) -> Result<(), String>;
     /// Whether `model` says it streams; unknown counts as not.
     fn streams(&self, model: &str) -> bool;
-    /// Starts the worker that decodes the recording while it runs.
-    fn start_stream(&self);
+    /// Starts the worker that decodes the recording while it runs, with the
+    /// dictation's `settings`.
+    fn start_stream(&self, settings: &AppSettings);
     fn cancel_stream(&self);
 }
 
@@ -188,12 +219,14 @@ pub trait StartModel {
 pub trait Microphone: Send + Sync {
     /// Loads the VAD in the background, so the recording needn't wait.
     fn preload_vad_in_background(&self);
-    /// Starts recording for `binding_id`; the readiness comes with its first
-    /// audio.
+    /// Starts recording for `binding_id`, with the values of the dictation's
+    /// own profile, if any (`own_values`); the readiness comes with its
+    /// first audio.
     fn try_start(
         &self,
         binding_id: &str,
         vad_policy: VadPolicy,
+        own_values: Option<ProfileValues>,
     ) -> anyhow::Result<RecordingReadiness>;
     /// Whether the recording that got readiness `generation` still runs.
     fn readiness_current(&self, generation: u64) -> bool;
@@ -203,15 +236,17 @@ pub trait Microphone: Send + Sync {
 /// sounds, the system's sound and notices.
 pub trait StartReport: Send + Sync {
     fn tray(&self, state: TrayIconState);
-    /// The dictation's profile on its pills (from two profiles on).
-    fn profile(&self, shown: Option<OverlayProfile>);
+    /// The dictation's profile on its pills (from two profiles on); the
+    /// pills take their look from the dictation's `settings`.
+    fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>);
     /// The speech bubble while the expected end sends context.
     fn context_bubble(&self, sends: bool);
     fn overlay(&self, overlay: StartOverlay);
     /// The microphone delivers: the overlay stops arming.
     fn ready(&self);
-    /// The start sound; returns once it has played.
-    fn start_sound(&self);
+    /// The start sound, as the dictation's `settings` say; returns once it
+    /// has played.
+    fn start_sound(&self, settings: &AppSettings);
     /// Mutes the system's sound while recording, if the profile says so.
     fn mute(&self);
     fn notice(&self, notice: StartNotice);
@@ -222,8 +257,9 @@ pub trait StartSession {
     /// A new recording session begins (`actions::current_recording_session`).
     fn begin(&self);
     /// Asks the app in front for its window title ahead, so its answer
-    /// comes in time when the recording ends (`window_capture`).
-    fn prime_title_query(&self);
+    /// comes in time when the recording ends (`window_capture`), unless the
+    /// dictation's `settings` exclude it.
+    fn prime_title_query(&self, settings: &AppSettings);
     /// Starts reading the text selected in the app in front, in the
     /// background, when the dictation's `settings` want it
     /// (`selected_text::begin_read`); `sends`: the end it is expected to
@@ -271,15 +307,17 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     debug!("TranscribeAction::start called for binding: {}", binding_id);
 
     // DanyWhere: the profile of the app in front, when it has one of its
-    // own (`app_profiles`); its values apply until the dictation ends. What
-    // the overlay shows of the dictation's profile comes back.
-    let shown = ports.profile.begin();
+    // own (`app_profiles`); its values apply until the dictation ends, and
+    // everything below runs with them. What the overlay shows of the
+    // dictation's profile comes with them.
+    let profile = ports.profile.begin();
+    let settings = &profile.settings;
 
     // Load the ASR model and the VAD in parallel. An empty selection has
     // nothing to load; the check below says so.
     let kickoff_started = Instant::now();
-    let selected_model = ports.profile.settings().selected_model;
-    let load_started = !selected_model.is_empty() && ports.model.initiate_load();
+    let selected_model = settings.selected_model.clone();
+    let load_started = !selected_model.is_empty() && ports.model.initiate_load(&selected_model);
     ports.microphone.preload_vad_in_background();
     let kickoff_elapsed = kickoff_started.elapsed();
 
@@ -306,15 +344,14 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
 
     // DanyWhere: with the values of the dictation's own profile, if any.
     let plan_started = Instant::now();
-    let settings = ports.profile.settings();
     let plan = plan_start(
-        &settings,
-        &ports.profile.values(),
+        settings,
+        &profile.values,
         binding_id,
         ports.model.streams(&settings.selected_model),
     );
     if plan.live_decode {
-        ports.model.start_stream();
+        ports.model.start_stream(settings);
     }
     let plan_elapsed = plan_started.elapsed();
 
@@ -322,14 +359,14 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // background (`selected_text`) before anything of DanyWhere shows; the
     // plan says whether the expected end sends it along.
     let selection_started = Instant::now();
-    ports.session.read_selection(&settings, plan.sends_context);
+    ports.session.read_selection(settings, plan.sends_context);
     let selection_elapsed = selection_started.elapsed();
 
     // DanyWhere: from two profiles on, the overlay names the dictation's
     // profile with the glyph of choosing it by application, and shows a
     // speech bubble while the end it is expected to take sends context.
     let overlay_started = Instant::now();
-    ports.report.profile(shown);
+    ports.report.profile(settings, profile.shown.clone());
     ports.report.context_bubble(plan.sends_context);
     ports.report.overlay(plan.overlay);
     // Everything above runs before capture can begin, so each span here is
@@ -348,52 +385,57 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     );
 
     let recording_start_time = Instant::now();
-    let outcome = match ports.microphone.try_start(binding_id, plan.vad_policy) {
-        Ok(readiness) => {
-            debug!(
-                "Recording request accepted in {:?}; waiting for first microphone samples",
-                recording_start_time.elapsed()
-            );
-            // DanyWhere: an app that answers its first Apple event slowly is
-            // asked now, so the window title comes in time when the recording
-            // ends (`window_capture`, macOS without Accessibility).
-            ports.session.prime_title_query();
-            let cues = give_cues_when_ready(
-                readiness,
-                Arc::clone(&ports.microphone),
-                Arc::clone(&ports.report),
-            );
-            ports.session.register_cancel_shortcut();
-            // DanyWhere: a post-processing model on this computer starts
-            // loading now, so its cold start falls into the speaking time.
-            ports.session.warm_up(&settings, plan.post_process);
-            // DanyWhere: DanyWhere's input source while the recording runs,
-            // when its text is to go through the input method (user,
-            // 2026-11-23). The recording keeps its hold: its stop hands it
-            // to the dictation, which ends it once the text is in; a cancel
-            // drops it (the coordinator).
-            if let Some(hold) =
-                crate::delivery::begin_input_source(&settings, &ports.session.input_method())
-            {
-                ports.session.keep_input_source(hold);
+    let outcome =
+        match ports
+            .microphone
+            .try_start(binding_id, plan.vad_policy, profile.own_values.clone())
+        {
+            Ok(readiness) => {
+                debug!(
+                    "Recording request accepted in {:?}; waiting for first microphone samples",
+                    recording_start_time.elapsed()
+                );
+                // DanyWhere: an app that answers its first Apple event slowly is
+                // asked now, so the window title comes in time when the recording
+                // ends (`window_capture`, macOS without Accessibility).
+                ports.session.prime_title_query(settings);
+                let cues = give_cues_when_ready(
+                    readiness,
+                    Arc::clone(&ports.microphone),
+                    Arc::clone(&ports.report),
+                    settings.clone(),
+                );
+                ports.session.register_cancel_shortcut();
+                // DanyWhere: a post-processing model on this computer starts
+                // loading now, so its cold start falls into the speaking time.
+                ports.session.warm_up(settings, plan.post_process);
+                // DanyWhere: DanyWhere's input source while the recording runs,
+                // when its text is to go through the input method (user,
+                // 2026-11-23). The recording keeps its hold: its stop hands it
+                // to the dictation, which ends it once the text is in; a cancel
+                // drops it (the coordinator).
+                if let Some(hold) =
+                    crate::delivery::begin_input_source(settings, &ports.session.input_method())
+                {
+                    ports.session.keep_input_source(hold);
+                }
+                StartOutcome::Recording(cues)
             }
-            StartOutcome::Recording(cues)
-        }
-        Err(e) => {
-            // Starting failed (for example due to blocked microphone
-            // permissions). Revert UI state so we don't stay stuck in the
-            // recording overlay.
-            debug!("Failed to start recording: {}", e);
-            ports.model.cancel_stream();
-            ports.profile.end();
-            ports.report.tray(TrayIconState::Idle);
-            ports.report.notice(StartNotice::RecordingFailed {
-                code: recording_notice_code(&e),
-                detail: format!("{e:#}"),
-            });
-            StartOutcome::RecordingFailed
-        }
-    };
+            Err(e) => {
+                // Starting failed (for example due to blocked microphone
+                // permissions). Revert UI state so we don't stay stuck in the
+                // recording overlay.
+                debug!("Failed to start recording: {}", e);
+                ports.model.cancel_stream();
+                ports.profile.end();
+                ports.report.tray(TrayIconState::Idle);
+                ports.report.notice(StartNotice::RecordingFailed {
+                    code: recording_notice_code(&e),
+                    detail: format!("{e:#}"),
+                });
+                StartOutcome::RecordingFailed
+            }
+        };
     debug!(
         "TranscribeAction::start completed in {:?}",
         start_time.elapsed()
@@ -402,12 +444,14 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
 }
 
 /// Waits on its own thread for the microphone's first audio, then gives the
-/// cues: ready, the start sound, muting. Each only while the recording that
-/// got `readiness` still runs, so a stop before it gets none.
+/// cues: ready, the start sound (as the dictation's `settings` say),
+/// muting. Each only while the recording that got `readiness` still runs,
+/// so a stop before it gets none.
 fn give_cues_when_ready(
     readiness: RecordingReadiness,
     microphone: Arc<dyn Microphone>,
     report: Arc<dyn StartReport>,
+    settings: AppSettings,
 ) -> JoinHandle<()> {
     let generation = readiness.generation();
     std::thread::spawn(move || {
@@ -444,7 +488,7 @@ fn give_cues_when_ready(
         // The helper returns immediately when feedback is disabled; mute
         // still follows the same readiness point.
         if microphone.readiness_current(generation) {
-            report.start_sound();
+            report.start_sound(&settings);
         }
         if microphone.readiness_current(generation) {
             report.mute();
@@ -739,7 +783,14 @@ mod tests {
     /// The profile, the model and the session of a test.
     struct FakeApp {
         log: Log,
+        /// The stored settings.
         settings: AppSettings,
+        /// The values of the dictation's own profile, if the application in
+        /// front has one.
+        own: Option<ProfileValues>,
+        /// The model of the settings each step got, by step: what the start
+        /// passed on.
+        got: Arc<Mutex<Vec<(&'static str, String)>>>,
         loaded: Option<String>,
         files: Result<(), String>,
         streams: bool,
@@ -749,25 +800,38 @@ mod tests {
         kept: Mutex<Vec<InputSourceHold>>,
     }
 
+    impl FakeApp {
+        fn got(&self, step: &'static str, model: &str) {
+            self.got.lock().unwrap().push((step, model.to_string()));
+        }
+    }
+
     impl StartProfile for FakeApp {
-        fn begin(&self) -> Option<OverlayProfile> {
+        fn begin(&self) -> ProfileStart {
             note(&self.log, Did::ProfileBegun);
-            None
+            ProfileStart::new(
+                &self.settings,
+                StartChoice {
+                    own: self
+                        .own
+                        .clone()
+                        .map(|values| crate::app_profiles::DictationProfile {
+                            id: "mail".to_string(),
+                            values,
+                        }),
+                    shown: None,
+                },
+            )
         }
         fn end(&self) {
             note(&self.log, Did::ProfileEnded);
         }
-        fn settings(&self) -> AppSettings {
-            self.settings.clone()
-        }
-        fn values(&self) -> ProfileValues {
-            ProfileValues::from_settings(&self.settings)
-        }
     }
 
     impl StartModel for FakeApp {
-        fn initiate_load(&self) -> bool {
+        fn initiate_load(&self, model: &str) -> bool {
             note(&self.log, Did::LoadAsked);
+            self.got("load", model);
             false
         }
         fn loaded(&self) -> Option<String> {
@@ -779,8 +843,9 @@ mod tests {
         fn streams(&self, _model: &str) -> bool {
             self.streams
         }
-        fn start_stream(&self) {
+        fn start_stream(&self, settings: &AppSettings) {
             note(&self.log, Did::StreamStarted);
+            self.got("stream", &settings.selected_model);
         }
         fn cancel_stream(&self) {
             note(&self.log, Did::StreamCancelled);
@@ -791,17 +856,20 @@ mod tests {
         fn begin(&self) {
             note(&self.log, Did::SessionBegun);
         }
-        fn prime_title_query(&self) {
+        fn prime_title_query(&self, settings: &AppSettings) {
             note(&self.log, Did::TitleQueryPrimed);
+            self.got("title", &settings.selected_model);
         }
-        fn read_selection(&self, _settings: &AppSettings, sends: bool) {
+        fn read_selection(&self, settings: &AppSettings, sends: bool) {
             note(&self.log, Did::SelectionRead { sends });
+            self.got("selection", &settings.selected_model);
         }
         fn register_cancel_shortcut(&self) {
             note(&self.log, Did::CancelShortcutRegistered);
         }
-        fn warm_up(&self, _settings: &AppSettings, post_process: bool) {
+        fn warm_up(&self, settings: &AppSettings, post_process: bool) {
             note(&self.log, Did::WarmUp { post_process });
+            self.got("warm_up", &settings.selected_model);
         }
         fn input_method(&self) -> Arc<dyn InputMethod> {
             let log = Arc::clone(&self.log);
@@ -816,15 +884,20 @@ mod tests {
         }
     }
 
-    /// The reporter of a test: notes what the user would see and hear.
-    struct FakeReport(Log);
+    /// The reporter of a test: notes what the user would see and hear, and
+    /// the model of the settings the pills and the start sound got.
+    struct FakeReport(Log, Arc<Mutex<Vec<(&'static str, String)>>>);
 
     impl StartReport for FakeReport {
         fn tray(&self, state: TrayIconState) {
             note(&self.0, Did::Tray(state));
         }
-        fn profile(&self, _shown: Option<OverlayProfile>) {
+        fn profile(&self, settings: &AppSettings, _shown: Option<OverlayProfile>) {
             note(&self.0, Did::PillProfile);
+            self.1
+                .lock()
+                .unwrap()
+                .push(("pills", settings.selected_model.clone()));
         }
         fn context_bubble(&self, sends: bool) {
             note(&self.0, Did::ContextBubble(sends));
@@ -835,8 +908,12 @@ mod tests {
         fn ready(&self) {
             note(&self.0, Did::Ready);
         }
-        fn start_sound(&self) {
+        fn start_sound(&self, settings: &AppSettings) {
             note(&self.0, Did::StartSound);
+            self.1
+                .lock()
+                .unwrap()
+                .push(("start_sound", settings.selected_model.clone()));
         }
         fn mute(&self) {
             note(&self.0, Did::Mute);
@@ -856,30 +933,51 @@ mod tests {
         report: Arc<FakeReport>,
     }
 
+    /// The stored settings of a bench.
+    fn bench_settings() -> AppSettings {
+        // The two built-in ends these tests are written against.
+        let mut settings = crate::end_keys::with_builtin_ends(fake_microphone::settings());
+        settings.selected_model = MODEL.to_string();
+        settings.vad_enabled = false;
+        settings.overlay_style = OverlayStyle::Minimal;
+        settings.long_form_chunking = false;
+        settings
+    }
+
     impl Bench {
         fn new(mic: FakeMic) -> Self {
-            // The two built-in ends these tests are written against.
-            let mut settings = crate::end_keys::with_builtin_ends(fake_microphone::settings());
-            settings.selected_model = MODEL.to_string();
-            settings.vad_enabled = false;
-            settings.overlay_style = OverlayStyle::Minimal;
-            settings.long_form_chunking = false;
+            let settings = bench_settings();
+            let rm = fake_microphone::manager(&mic, settings.clone());
+            Self::with(mic, rm, settings)
+        }
+
+        /// A bench recording through `rm`, whose microphone delivers from
+        /// `mic`, with the stored `settings`.
+        fn with(mic: FakeMic, rm: AudioRecordingManager, settings: AppSettings) -> Self {
             let log = Log::default();
+            let got = Arc::new(Mutex::new(Vec::new()));
             Self {
-                rm: Arc::new(fake_microphone::manager(&mic, settings.clone())),
+                rm: Arc::new(rm),
                 mic,
                 app: FakeApp {
                     log: Arc::clone(&log),
                     settings,
+                    own: None,
+                    got: Arc::clone(&got),
                     loaded: Some(MODEL.to_string()),
                     files: Ok(()),
                     streams: false,
                     input_method_added: false,
                     kept: Mutex::default(),
                 },
-                report: Arc::new(FakeReport(Arc::clone(&log))),
+                report: Arc::new(FakeReport(Arc::clone(&log), got)),
                 log,
             }
+        }
+
+        /// The model of the settings each step got, in order.
+        fn got(&self) -> Vec<(&'static str, String)> {
+            self.app.got.lock().unwrap().clone()
         }
 
         fn start(&self, binding: &str) -> StartOutcome {
@@ -1038,6 +1136,65 @@ mod tests {
         // A profile that always post-processes: its model warms up.
         assert!(bench.log().contains(&Did::WarmUp { post_process: true }));
         fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE);
+    }
+
+    // DanyWhere: a dictation into an application with a profile of its own
+    // (step 1b of the backend rework): every step of its start gets that
+    // profile's settings, and its recording opens that profile's microphone.
+
+    #[test]
+    fn a_start_with_its_own_profile_runs_every_step_with_that_profile() {
+        const OWN_MODEL: &str = "whisper-small";
+        let microphones =
+            fake_microphone::Microphones::with_default("built-in", "MacBook Pro Microphone");
+        let usb = microphones.plug("usb-7", "USB Mic", 1);
+        let settings = bench_settings();
+        let rm = microphones.manager(settings.clone());
+        let mut bench = Bench::with(usb.clone(), rm, settings.clone());
+        bench.app.streams = true;
+        bench.app.loaded = Some(OWN_MODEL.to_string());
+        let mut own = settings.clone();
+        own.selected_model = OWN_MODEL.to_string();
+        own.selected_microphone = Some("USB Mic".to_string());
+        bench.app.own = Some(ProfileValues::from_settings(&own));
+
+        let outcome = bench.start(START);
+        assert_eq!(microphones.opened(), vec![Some("usb-7".to_string())]);
+        let speech = fake_microphone::speech(24_000);
+        fake_microphone::play(&usb, &speech);
+        cues_given(outcome);
+        let own = |step: &'static str| (step, OWN_MODEL.to_string());
+        assert_eq!(
+            bench.got(),
+            vec![
+                own("load"),
+                own("stream"),
+                own("selection"),
+                own("pills"),
+                own("title"),
+                own("warm_up"),
+                own("start_sound"),
+            ]
+        );
+        assert_eq!(
+            fake_microphone::stop(&bench.rm, &usb, START),
+            Some(speech),
+            "the profile's microphone recorded"
+        );
+    }
+
+    #[test]
+    fn a_start_in_the_profile_in_use_runs_with_the_stored_settings() {
+        let bench = Bench::new(fake_microphone::mic());
+        let outcome = bench.start(START);
+        fake_microphone::play(&bench.mic, &fake_microphone::speech(24_000));
+        cues_given(outcome);
+        assert!(
+            bench.got().iter().all(|(_, model)| model == MODEL),
+            "{:?}",
+            bench.got()
+        );
+        fake_microphone::stop(&bench.rm, &bench.mic, START);
     }
 
     // DanyWhere: the selected text as context (sidecar note

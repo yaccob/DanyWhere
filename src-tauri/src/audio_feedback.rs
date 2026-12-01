@@ -296,30 +296,34 @@ pub fn custom_sound_exists(app: &AppHandle, sound_type: SoundType) -> bool {
 }
 
 /// DanyWhere: whether a dictation's feedback sounds play at all, as its
-/// profile says.
-pub fn feedback_on(app: &AppHandle) -> bool {
-    crate::app_profiles::dictation_settings(app).audio_feedback
+/// `settings` (its profile's values over the stored ones) say.
+pub fn feedback_on(settings: &AppSettings) -> bool {
+    settings.audio_feedback
 }
 
-pub fn play_feedback_sound(app: &AppHandle, sound_type: SoundType) {
-    // DanyWhere: as the dictation's profile says, if it has its own.
-    let settings = crate::app_profiles::dictation_settings(app);
+/// DanyWhere: plays `sound_type` as `settings` say: a dictation's, with
+/// its profile's values over the stored ones, or the stored ones outside
+/// a dictation.
+pub fn play_feedback_sound(app: &AppHandle, settings: &AppSettings, sound_type: SoundType) {
     if !settings.audio_feedback {
         return;
     }
-    if let Some(sound) = resolve_sound(app, &settings, sound_type) {
-        play_sound_async(sound.path, SoundOutput::of(&settings), sound.semitones);
+    if let Some(sound) = resolve_sound(app, settings, sound_type) {
+        play_sound_async(sound.path, SoundOutput::of(settings), sound.semitones);
     }
 }
 
-pub fn play_feedback_sound_blocking(app: &AppHandle, sound_type: SoundType) {
-    // DanyWhere: as the dictation's profile says, if it has its own.
-    let settings = crate::app_profiles::dictation_settings(app);
+/// [`play_feedback_sound`], returning once the sound has played.
+pub fn play_feedback_sound_blocking(
+    app: &AppHandle,
+    settings: &AppSettings,
+    sound_type: SoundType,
+) {
     if !settings.audio_feedback {
         return;
     }
-    if let Some(sound) = resolve_sound(app, &settings, sound_type) {
-        play_sound_blocking(&sound.path, SoundOutput::of(&settings), sound.semitones);
+    if let Some(sound) = resolve_sound(app, settings, sound_type) {
+        play_sound_blocking(&sound.path, SoundOutput::of(settings), sound.semitones);
     }
 }
 

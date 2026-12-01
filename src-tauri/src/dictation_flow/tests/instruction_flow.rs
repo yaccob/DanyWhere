@@ -64,7 +64,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, streaming: bool) -> 
             session: 1,
             binding_id: START,
             key_id: KEY,
-            values: None,
+            settings: crate::settings::AppSettings::default(),
             use_streaming_overlay: streaming,
             sends_context: false,
         },

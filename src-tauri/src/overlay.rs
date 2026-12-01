@@ -925,10 +925,15 @@ pub fn show_profile_notice(
 /// DanyWhere: the profile a dictation runs with and the glyph of choosing
 /// the profile by application, shown next to its waveform and its working
 /// label (`app_profiles`); `None` (a single profile) shows neither. Sent at
-/// the start of every dictation.
-pub fn set_dictation_profile(app_handle: &AppHandle, profile: Option<OverlayProfile>) {
+/// the start of every dictation. `settings` are the dictation's, its
+/// profile's values over the stored ones.
+pub fn set_dictation_profile(
+    app_handle: &AppHandle,
+    settings: &crate::settings::AppSettings,
+    profile: Option<OverlayProfile>,
+) {
     // Its pills take its profile's position and style from here on.
-    crate::overlay_look::begin_session(&crate::app_profiles::dictation_settings(app_handle));
+    crate::overlay_look::begin_session(settings);
     if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
         return;
     }

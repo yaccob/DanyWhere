@@ -307,6 +307,8 @@ pub struct Fake {
     texts_inserted: AtomicUsize,
     /// [`FakePorts::restart_asks`].
     restart_asks: AtomicUsize,
+    /// [`FakePorts::transcribed_with`].
+    transcribed_with: Mutex<Vec<String>>,
     /// One message per finished dictation ([`FakePorts::wait_finished`]).
     finished: (
         Mutex<std::sync::mpsc::Sender<()>>,
@@ -346,6 +348,7 @@ impl FakePorts {
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
             restart_asks: AtomicUsize::new(0),
+            transcribed_with: Mutex::new(Vec::new()),
             finished: {
                 let (tx, rx) = std::sync::mpsc::channel();
                 (Mutex::new(tx), Mutex::new(rx))
@@ -367,6 +370,21 @@ impl FakePorts {
     /// kept apart from the events, which tests compare as a whole.
     pub fn restart_asks(&self) -> usize {
         self.0.restart_asks.load(Ordering::SeqCst)
+    }
+
+    /// The model of the settings each transcription got (the recording,
+    /// the text section, the instruction), in order; kept apart from the
+    /// events, which tests compare as a whole.
+    pub fn transcribed_with(&self) -> Vec<String> {
+        self.0.transcribed_with.lock().unwrap().clone()
+    }
+
+    fn note_settings(&self, settings: &AppSettings) {
+        self.0
+            .transcribed_with
+            .lock()
+            .unwrap()
+            .push(settings.selected_model.clone());
     }
 
     /// Everything that happened so far, in order; and forgets it.
@@ -455,7 +473,13 @@ impl Transcribe for FakePorts {
         self.record(Event::CancelStream);
     }
 
-    fn transcribe(&self, samples: Vec<f32>, load_end_model: bool) -> anyhow::Result<Transcription> {
+    fn transcribe(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Transcription> {
+        self.note_settings(settings);
         self.record(Event::Transcribe {
             samples: samples.len(),
             load_end_model,
@@ -480,7 +504,12 @@ impl Transcribe for FakePorts {
     }
 
     /// The script's transcript, once its gate is open.
-    fn transcribe_text_section(&self, samples: Vec<f32>) -> anyhow::Result<Transcription> {
+    fn transcribe_text_section(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+    ) -> anyhow::Result<Transcription> {
+        self.note_settings(settings);
         self.record(Event::TranscribeTextSection {
             samples: samples.len(),
         });
@@ -504,8 +533,10 @@ impl Transcribe for FakePorts {
     fn transcribe_instruction(
         &self,
         samples: Vec<f32>,
+        settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription> {
+        self.note_settings(settings);
         self.record(Event::TranscribeInstruction {
             samples: samples.len(),
             load_end_model,
@@ -817,11 +848,7 @@ impl Session for FakePorts {
 
     /// Runs `run` on a thread of its own and waits for it, so the paste's
     /// effects come in a fixed order before the task's last ones.
-    fn spawn_paste(
-        &self,
-        _values: ProfileValues,
-        run: Box<dyn FnOnce() + Send>,
-    ) -> std::io::Result<()> {
+    fn spawn_paste(&self, run: Box<dyn FnOnce() + Send>) -> std::io::Result<()> {
         self.record(Event::SpawnPaste);
         if self.script().spawn_fails {
             return Err(std::io::Error::other("no thread for the test"));
