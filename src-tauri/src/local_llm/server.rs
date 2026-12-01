@@ -322,6 +322,63 @@ pub fn end_stale(pid_file: &Path) {
             }
         }
     }
+    // Elsewhere (Windows) the Sharplight helper ends with its input; a
+    // llama-server never runs there.
+    #[cfg(not(unix))]
+    let _ = pid;
+}
+
+/// Starts a server of `engine` and waits until it answers its health path;
+/// stops it when it doesn't within `health_timeout`.
+async fn start(
+    launcher: &dyn Launcher,
+    engine: LocalEngine,
+    binary: &Path,
+    model: &Path,
+    health_timeout: Duration,
+) -> Result<Running, String> {
+    let spec = LaunchSpec {
+        engine,
+        binary: binary.to_path_buf(),
+        model: model.to_path_buf(),
+        port: free_port().map_err(|error| format!("No free port: {error}"))?,
+        api_key: new_api_key()?,
+    };
+    log::info!(
+        "Starting the local model's server ({:?}) on port {} with {}",
+        engine,
+        spec.port,
+        model.display()
+    );
+    let started = std::time::Instant::now();
+    let mut process = launcher
+        .launch(&spec)
+        .map_err(|error| format!("The local model's server did not start: {error}"))?;
+    if let Err(error) = wait_healthy(
+        spec.port,
+        engine.health_path(),
+        process.as_mut(),
+        health_timeout,
+    )
+    .await
+    {
+        process.stop();
+        return Err(error);
+    }
+    log::info!(
+        "The local model's server is ready after {:?}",
+        started.elapsed()
+    );
+    Ok(Running {
+        process,
+        endpoint: Endpoint {
+            base_url: format!("http://127.0.0.1:{}/v1", spec.port),
+            api_key: spec.api_key,
+        },
+        engine,
+        binary: binary.to_path_buf(),
+        model: model.to_path_buf(),
+    })
 }
 
 struct Running {
@@ -334,16 +391,16 @@ struct Running {
 
 /// The one local server.
 pub struct LocalServer {
-    launcher: Box<dyn Launcher>,
-    running: tokio::sync::Mutex<Option<Running>>,
+    launcher: std::sync::Arc<dyn Launcher>,
+    running: std::sync::Arc<tokio::sync::Mutex<Option<Running>>>,
     health_timeout: Duration,
 }
 
 impl LocalServer {
     pub fn new(launcher: Box<dyn Launcher>, health_timeout: Duration) -> Self {
         Self {
-            launcher,
-            running: tokio::sync::Mutex::new(None),
+            launcher: std::sync::Arc::from(launcher),
+            running: std::sync::Arc::new(tokio::sync::Mutex::new(None)),
             health_timeout,
         }
     }
@@ -351,13 +408,18 @@ impl LocalServer {
     /// The endpoint of a server of `engine` running `model` with `binary`:
     /// the running one, or a new one once it answers its health path. A
     /// server that has ended or runs another model or engine is replaced.
+    ///
+    /// A start runs as a task of its own: when the request that started it
+    /// gives up (the post-processing time limit, 60 s by default, against a
+    /// first load of up to 43 s for Sharplight), the server goes on loading,
+    /// and the next request finds it.
     pub async fn ensure(
         &self,
         engine: LocalEngine,
         binary: &Path,
         model: &Path,
     ) -> Result<Endpoint, String> {
-        let mut running = self.running.lock().await;
+        let mut running = self.running.clone().lock_owned().await;
         if let Some(current) = running.as_mut() {
             if current.engine == engine
                 && current.binary == binary
@@ -370,51 +432,17 @@ impl LocalServer {
         if let Some(mut old) = running.take() {
             old.process.stop();
         }
-        let spec = LaunchSpec {
-            engine,
-            binary: binary.to_path_buf(),
-            model: model.to_path_buf(),
-            port: free_port().map_err(|error| format!("No free port: {error}"))?,
-            api_key: new_api_key()?,
-        };
-        log::info!(
-            "Starting the local model's server ({:?}) on port {} with {}",
-            engine,
-            spec.port,
-            model.display()
-        );
-        let started = std::time::Instant::now();
-        let mut process = self
-            .launcher
-            .launch(&spec)
-            .map_err(|error| format!("The local model's server did not start: {error}"))?;
-        if let Err(error) = wait_healthy(
-            spec.port,
-            engine.health_path(),
-            process.as_mut(),
-            self.health_timeout,
-        )
+        let launcher = self.launcher.clone();
+        let health_timeout = self.health_timeout;
+        let (binary, model) = (binary.to_path_buf(), model.to_path_buf());
+        tokio::spawn(async move {
+            let started = start(launcher.as_ref(), engine, &binary, &model, health_timeout).await?;
+            let endpoint = started.endpoint.clone();
+            *running = Some(started);
+            Ok(endpoint)
+        })
         .await
-        {
-            process.stop();
-            return Err(error);
-        }
-        log::info!(
-            "The local model's server is ready after {:?}",
-            started.elapsed()
-        );
-        let endpoint = Endpoint {
-            base_url: format!("http://127.0.0.1:{}/v1", spec.port),
-            api_key: spec.api_key,
-        };
-        *running = Some(Running {
-            process,
-            endpoint: endpoint.clone(),
-            engine,
-            binary: binary.to_path_buf(),
-            model: model.to_path_buf(),
-        });
-        Ok(endpoint)
+        .map_err(|error| format!("The local model's server did not start: {error}"))?
     }
 
     /// Stops the server, if one runs.
@@ -962,6 +990,33 @@ mod tests {
             "with no input the stand-in ends at once"
         );
         assert!(!dir.path().join("sharplight").exists());
+    }
+
+    // A first Sharplight load takes 23-43 s, and a request without a
+    // warm-up gives up after the post-processing limit (60 s by default):
+    // the server goes on loading for the next request instead of being
+    // ended with the request that gave up.
+    #[tokio::test]
+    async fn a_start_its_request_gave_up_on_goes_on_loading() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(3));
+        let launches = launcher.launches.clone();
+        let alive = launcher.alive.clone();
+        let server = server(launcher, Duration::from_secs(10));
+        let model = Path::new("/m/a.gguf");
+        let gave_up = tokio::time::timeout(
+            Duration::from_millis(100),
+            server.ensure(SHARPLIGHT, Path::new(HOST), model),
+        )
+        .await;
+        assert!(gave_up.is_err(), "the request gave up while it loaded");
+        let endpoint = server
+            .ensure(SHARPLIGHT, Path::new(HOST), model)
+            .await
+            .unwrap();
+        assert_eq!(launches.load(Ordering::SeqCst), 1, "the same start");
+        assert!(alive.lock().unwrap()[0].load(Ordering::SeqCst));
+        assert_eq!(server.running_engine().await, Some(SHARPLIGHT));
+        assert!(endpoint.base_url.starts_with("http://127.0.0.1:"));
     }
 
     #[tokio::test]
