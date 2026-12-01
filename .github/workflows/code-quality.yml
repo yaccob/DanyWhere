@@ -23,6 +23,8 @@ on:
       - ".prettierrc*"
       - "tsconfig*"
       - "tailwind.config.*"
+      # Pins of the helper's licence notices (Sharplight version, .NET SDK)
+      - "src-llm-host/**"
       - ".github/workflows/**"
   pull_request:
     paths:
@@ -45,6 +47,8 @@ on:
       - ".prettierrc*"
       - "tsconfig*"
       - "tailwind.config.*"
+      # Pins of the helper's licence notices (Sharplight version, .NET SDK)
+      - "src-llm-host/**"
       - ".github/workflows/**"
 
 concurrency:
