@@ -182,7 +182,7 @@ impl ModelManager {
     }
 
     /// Deletes `model`'s file and any partial; the server running it stops
-    /// first (`local_llm::shutdown_for_delete` in the command).
+    /// first (`local_llm::stop` in the command).
     pub fn delete_local_model(&self, model: &LocalModel) -> Result<()> {
         remove_local_model(&self.models_dir, model)
     }

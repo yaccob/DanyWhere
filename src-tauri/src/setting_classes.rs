@@ -122,6 +122,9 @@ pub const INTERNAL: &[&str] = &[
     "chatgpt_signed_in",
     "chatgpt_host_id",
     "openrouter_connection",
+    // The engine of the local model (`local_llm::engine`), chosen on the
+    // setup's card of the connected model.
+    "local_model_engine",
 ];
 
 /// Fields only a migration reads: the storage limit replaced the first two,

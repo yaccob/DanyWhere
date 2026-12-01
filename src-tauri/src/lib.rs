@@ -275,17 +275,31 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // even before Tauri state is populated.
     let model_manager =
         Arc::new(ModelManager::new(app_handle).expect("Failed to initialize model manager"));
-    // DanyWhere: the local post-processing model's helper and files
+    // DanyWhere: the local post-processing model's helpers, files and engine
     // (`local_llm`); ends a server a crashed DanyWhere left running.
-    local_llm::init(
-        local_llm::Paths {
-            helper: std::env::current_exe()
-                .ok()
-                .and_then(|exe| local_llm::helper_path(&exe)),
-            models_dir: model_manager.models_dir().to_path_buf(),
-        },
-        &crate::portable::app_log_dir(app_handle).unwrap_or_else(|_| std::env::temp_dir()),
-    );
+    {
+        let exe = std::env::current_exe().ok();
+        let app_data =
+            crate::portable::app_data_dir(app_handle).unwrap_or_else(|_| std::env::temp_dir());
+        let resource_dir = app_handle.path().resource_dir().ok();
+        local_llm::init(
+            local_llm::Paths {
+                helper: exe.as_deref().and_then(local_llm::helper_path),
+                sharplight: local_llm::engine::sharplight_locations(
+                    std::env::consts::OS,
+                    crate::utils::env_var_os(local_llm::engine::SHARPLIGHT_HOST_ENV)
+                        .map(std::path::PathBuf::from),
+                    exe.as_deref(),
+                    resource_dir.as_deref(),
+                    &app_data,
+                ),
+                models_dir: model_manager.models_dir().to_path_buf(),
+                sharplight_home: local_llm::sharplight_home(&app_data),
+            },
+            &crate::portable::app_log_dir(app_handle).unwrap_or_else(|_| std::env::temp_dir()),
+            settings::get_settings(app_handle).local_model_engine,
+        );
+    }
     let transcription_manager = Arc::new(
         TranscriptionManager::new(app_handle, model_manager.clone())
             .expect("Failed to initialize transcription manager"),
@@ -968,6 +982,7 @@ pub fn run(cli_args: CliArgs) {
             commands::local_llm::download_local_model,
             commands::local_llm::cancel_local_model_download,
             commands::local_llm::delete_local_model,
+            commands::local_llm::set_local_model_engine,
             commands::models::download_language_detector,
             commands::models::is_language_detector_downloaded,
             commands::models::delete_model,
