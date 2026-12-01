@@ -446,24 +446,25 @@ impl InputMethod for AppInputMethod {
                     waiting.elapsed().as_millis()
                 );
                 let went_back = self.sources.reconnect_focused_field();
-                let own_field = || {
-                    self.link.active_client().as_deref()
-                        == self.bundled.as_ref().map(|bundled| bundled.app_id.as_str())
+                let own = self.bundled.as_ref().map(|bundled| bundled.app_id.as_str());
+                let rest = wait.saturating_sub(waiting.elapsed());
+                // While DanyWhere holds the activation, its own window reports
+                // its field first, even a hidden one; the app in front reports
+                // when the activation is back, about 130 ms later. Wait for
+                // that one (2026-12-01: giving up at the first report lost
+                // every such dictation), and never insert into DanyWhere's
+                // own window here (2026-11-29, four dictations landed in
+                // NoAX's window instead of TextEdit).
+                let reported = match own {
+                    Some(own) => self.link.wait_active_other_than(own, rest),
+                    None => self.link.wait_active(rest),
                 };
-                if self
-                    .link
-                    .wait_active(wait.saturating_sub(waiting.elapsed()))
-                    && own_field()
-                {
-                    // While DanyWhere held the activation, its own open
-                    // window reported its focused field; the text is for the
-                    // app in front (2026-11-29, four dictations landed in
-                    // NoAX's window instead of TextEdit).
+                if !reported && own.is_some() && self.link.active_client().as_deref() == own {
                     log::info!(
                         "Input method: only DanyWhere's own window reported a text field during the activation round; not inserting there"
                     );
                     return Err(InsertFailure::NoClient);
-                } else if self.link.active_client().is_some() {
+                } else if reported {
                     log::info!(
                         "Input method: {} reported its text field after the activation went round ({} ms)",
                         self.link
@@ -712,6 +713,34 @@ mod tests {
                     std::thread::sleep(timeout);
                     false
                 }
+            }
+        }
+
+        fn wait_active_other_than(&self, own: &str, timeout: Duration) -> bool {
+            let started = Instant::now();
+            self.state
+                .lock()
+                .unwrap()
+                .log
+                .push("wait for a text field".into());
+            loop {
+                {
+                    let mut state = self.state.lock().unwrap();
+                    if state.active.is_none()
+                        && state
+                            .active_after
+                            .is_some_and(|after| started.elapsed() >= after)
+                    {
+                        state.active = Some("com.apple.Notes".into());
+                    }
+                    if state.active.as_deref().is_some_and(|client| client != own) {
+                        return true;
+                    }
+                }
+                if started.elapsed() >= timeout {
+                    return false;
+                }
+                std::thread::sleep(Duration::from_millis(2));
             }
         }
 
@@ -1044,6 +1073,33 @@ mod tests {
             "nothing was sent: {:?}",
             s.link.log()
         );
+        s.im.end();
+    }
+
+    #[test]
+    fn the_field_in_front_that_reports_after_danywhere_s_own_window_gets_the_text() {
+        // The round as it goes on macOS: while DanyWhere holds the
+        // activation its own window reports first, the app in front reports
+        // its field when the activation is back, about 130 ms later. Giving
+        // up at the first report lost every such dictation (2026-12-01,
+        // DanyWhere NoAX: 11 of 11 rounds once its window had been open).
+        let s = without_a_text_field();
+        let link = s.link.clone();
+        s.sources.when_reconnected(move || {
+            link.state.lock().unwrap().active = Some(APP.into());
+            let link = link.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(30));
+                link.state.lock().unwrap().active = Some("com.apple.TextEdit".into());
+            });
+        });
+        s.im.begin();
+        assert!(
+            s.im.insert("Diktat für TextEdit").is_ok(),
+            "log: {:?}",
+            s.link.log()
+        );
+        assert_eq!(s.sources.reconnects(), 1);
         s.im.end();
     }
 

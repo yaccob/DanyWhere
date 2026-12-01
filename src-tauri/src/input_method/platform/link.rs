@@ -71,6 +71,9 @@ pub trait ImLink: Send + Sync {
     fn active_client(&self) -> Option<String>;
     /// Waits up to `timeout` for a text field to have the input method.
     fn wait_active(&self, timeout: Duration) -> bool;
+    /// Waits up to `timeout` for a text field of an application other than
+    /// `own` (DanyWhere itself) to have the input method.
+    fn wait_active_other_than(&self, own: &str, timeout: Duration) -> bool;
     /// The keyboard layout for typing (`layout`), sent now and to every
     /// later connection.
     fn set_layout(&self, source: Option<String>);
@@ -310,6 +313,15 @@ impl ImLink for Link {
         self.shared
             .wait_until(timeout, |state| {
                 state.connection.is_some() && state.active.is_some()
+            })
+            .1
+    }
+
+    fn wait_active_other_than(&self, own: &str, timeout: Duration) -> bool {
+        self.shared
+            .wait_until(timeout, |state| {
+                state.connection.is_some()
+                    && state.active.as_deref().is_some_and(|client| client != own)
             })
             .1
     }
@@ -742,6 +754,22 @@ mod tests {
         );
         im.send(r#"{"type":"inactive","client":"com.apple.Notes"}"#);
         assert!(wait_until(|| link.active_client().is_none()));
+    }
+
+    #[test]
+    fn waiting_for_another_app_s_field_passes_over_danywhere_s_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        im.send(r#"{"type":"active","client":"com.yaccob.danywhere"}"#);
+        assert!(link.wait_active(WAIT));
+        assert!(
+            !link.wait_active_other_than("com.yaccob.danywhere", Duration::from_millis(50)),
+            "DanyWhere's own field is not the one waited for"
+        );
+        im.send(r#"{"type":"active","client":"com.apple.TextEdit"}"#);
+        assert!(link.wait_active_other_than("com.yaccob.danywhere", WAIT));
+        assert_eq!(link.active_client().as_deref(), Some("com.apple.TextEdit"));
     }
 
     /// The fake input method answers the next `insert` with `answer`
