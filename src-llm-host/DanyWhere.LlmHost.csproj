@@ -15,6 +15,9 @@
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <!-- No localized resource assemblies of the framework in the package. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- No ICU: a Linux system without libicu otherwise aborts on the first culture-aware call
+         (parsing the context size), and a local server needs no culture data. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <DebugType>none</DebugType>
   </PropertyGroup>
 
