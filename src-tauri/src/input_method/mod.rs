@@ -44,6 +44,20 @@ pub struct Inserted {
     pub client: Option<String>,
 }
 
+/// The selection of the text field that has the input method, as the field
+/// tells it (`InputMethod::selection`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FieldSelection {
+    /// Bundle id of the application the field belongs to, if known.
+    pub client: Option<String>,
+    /// The selected range in UTF-16 code units, `(location, length)`;
+    /// `None` when the field tells none, a length of 0 for a caret.
+    pub range: Option<(usize, usize)>,
+    /// The selected text; `None` when nothing is selected or the field gave
+    /// no text for its range.
+    pub text: Option<String>,
+}
+
 /// Why an insertion through the input method did not happen. The caller
 /// then falls back to rule 2 or 3.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,9 +112,21 @@ pub trait InputMethod: Send + Sync {
     /// Inserts `text` into the focused text field through the input method,
     /// within a hold ([`Self::begin`]): selects the source first if it isn't
     /// the current one (remembering the one that is), never changes the
-    /// holds. `NotSelected` when the current source can't be read. Blocks
-    /// for at most about two seconds; never call it on the main thread.
-    fn insert(&self, text: &str) -> Result<Inserted, InsertFailure>;
+    /// holds. With `after_selection` the text goes right after the field's
+    /// selection, which stays (a selection that went along as context);
+    /// without one, at the insertion point. `NotSelected` when the current
+    /// source can't be read. Blocks for at most about two seconds; never
+    /// call it on the main thread.
+    fn insert(&self, text: &str, after_selection: bool) -> Result<Inserted, InsertFailure>;
+
+    /// The selection of the focused text field, read through the input
+    /// method without Accessibility (sidecar note
+    /// `2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen`), within
+    /// a hold as [`Self::insert`] and with the same waits, the activation
+    /// round included. Never on the main thread.
+    fn selection(&self) -> Result<FieldSelection, InsertFailure> {
+        Err(InsertFailure::NotAdded)
+    }
 
     /// Ends one hold ([`Self::begin`]), whatever its operation's outcome.
     /// Only when the last hold ends: selects the remembered input source
@@ -150,7 +176,7 @@ impl InputMethod for NotAvailable {
 
     fn begin(&self) {}
 
-    fn insert(&self, _text: &str) -> Result<Inserted, InsertFailure> {
+    fn insert(&self, _text: &str, _after_selection: bool) -> Result<Inserted, InsertFailure> {
         Err(InsertFailure::NotAdded)
     }
 
@@ -185,7 +211,7 @@ pub mod testing {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use super::{InputMethod, InputMethodStatus, InsertFailure, Inserted};
+    use super::{FieldSelection, InputMethod, InputMethodStatus, InsertFailure, Inserted};
 
     /// One call of a [`FakeInputMethod`].
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -193,6 +219,10 @@ pub mod testing {
         Begin,
         /// The text it was asked to insert.
         Insert(String),
+        /// The text it was asked to insert right after the selection.
+        InsertAfterSelection(String),
+        /// It was asked for the field's selection.
+        Selection,
         End,
     }
 
@@ -213,6 +243,8 @@ pub mod testing {
         record: Box<dyn Fn(ImCall) + Send + Sync>,
         /// The bundle ids [`InputMethod::restart_needed`] says yes to.
         restart_needed: Mutex<Vec<String>>,
+        /// What [`InputMethod::selection`] answers while the source is added.
+        selection: Mutex<Result<FieldSelection, InsertFailure>>,
     }
 
     impl FakeInputMethod {
@@ -228,7 +260,13 @@ pub mod testing {
                 insert: Mutex::new(insert),
                 record: Box::new(record),
                 restart_needed: Mutex::new(Vec::new()),
+                selection: Mutex::new(Err(InsertFailure::NoClient)),
             }
+        }
+
+        /// From now on [`InputMethod::selection`] answers `selection`.
+        pub fn set_selection(&self, selection: Result<FieldSelection, InsertFailure>) {
+            *self.selection.lock().unwrap() = selection;
         }
 
         /// From now on the applications `bundle_ids` need a restart before
@@ -274,12 +312,24 @@ pub mod testing {
             (self.record)(ImCall::Begin);
         }
 
-        fn insert(&self, text: &str) -> Result<Inserted, InsertFailure> {
-            (self.record)(ImCall::Insert(text.to_string()));
+        fn insert(&self, text: &str, after_selection: bool) -> Result<Inserted, InsertFailure> {
+            (self.record)(if after_selection {
+                ImCall::InsertAfterSelection(text.to_string())
+            } else {
+                ImCall::Insert(text.to_string())
+            });
             if !self.added() {
                 return Err(InsertFailure::NotAdded);
             }
             self.insert.lock().unwrap().clone()
+        }
+
+        fn selection(&self) -> Result<FieldSelection, InsertFailure> {
+            (self.record)(ImCall::Selection);
+            if !self.added() {
+                return Err(InsertFailure::NotAdded);
+            }
+            self.selection.lock().unwrap().clone()
         }
 
         fn end(&self) {

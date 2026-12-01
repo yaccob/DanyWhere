@@ -1148,7 +1148,7 @@ fn deliver_text<P: Deliver>(
     } = insertion
     {
         input_source.hold();
-        match input_source.input_method().insert(with_append) {
+        match input_source.input_method().insert(with_append, false) {
             Ok(inserted) => {
                 log::info!(
                     "Inserted this dictation through DanyWhere's input method (into {:?}).",

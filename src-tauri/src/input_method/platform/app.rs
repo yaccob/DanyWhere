@@ -9,11 +9,13 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use super::install::Host;
-use super::link::{ImLink, InsertAnswer, LinkError};
+use super::link::{ImLink, InsertAnswer, LinkError, SelectionAnswer};
 use super::paths::BundledInputMethod;
 use super::sources::InputSources;
 use crate::input_method::app_caches::{self, CacheState};
-use crate::input_method::{InputMethod, InputMethodStatus, InsertFailure, Inserted};
+use crate::input_method::{
+    FieldSelection, InputMethod, InputMethodStatus, InsertFailure, Inserted,
+};
 
 /// How long an insertion waits for each step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,6 +128,104 @@ impl AppInputMethod {
             holds: Mutex::new(Holds::default()),
             app_caches: Mutex::new(AppCaches::default()),
         }
+    }
+
+    /// Everything an insertion or a selection read needs before its
+    /// message: the source added and selected, the input method linked,
+    /// and a text field reported (with the activation round when none
+    /// reports by itself). `started` is when the operation began; it counts
+    /// against `Timeouts::total`.
+    fn reach_field(&self, started: Instant) -> Result<(), InsertFailure> {
+        let Some(id) = self.id() else {
+            return Err(InsertFailure::NotAdded);
+        };
+        if !self.added() {
+            return Err(InsertFailure::NotAdded);
+        }
+        // The user may have chosen another source since `begin`.
+        if self.select_ours(&mut self.holds(), id).is_err() {
+            return Err(InsertFailure::NotSelected);
+        }
+        let left =
+            |limit: Duration| limit.min(self.timeouts.total.saturating_sub(started.elapsed()));
+        // A replaced copy (an update) wasn't started by the first selection
+        // of its source, but by the next one (2026-11-24).
+        if !self
+            .link
+            .wait_connected(left(self.timeouts.link.min(self.timeouts.reselect_after)))
+        {
+            log::info!(
+                "Input method: it didn't link up in {} ms; selecting its source once more",
+                started.elapsed().as_millis()
+            );
+            self.select_ours_once_more(id);
+        }
+        if !self
+            .link
+            .wait_connected(left(self.timeouts.link.saturating_sub(started.elapsed())))
+        {
+            log::info!("Input method: it didn't link up in time");
+            return Err(InsertFailure::NotConnected);
+        }
+        if self.link.active_client().is_none() {
+            let waiting = Instant::now();
+            let wait = left(self.timeouts.client).min(
+                self.timeouts
+                    .total
+                    .saturating_sub(started.elapsed())
+                    .saturating_sub(self.timeouts.min_answer),
+            );
+            // macOS doesn't always hand the focused field to a source a
+            // program selected (the second dictation into the same field,
+            // 2026-11-24); an activation of its application does.
+            if !self
+                .link
+                .wait_active(wait.min(self.timeouts.reconnect_after))
+            {
+                log::info!(
+                    "Input method: no text field reported in {} ms; taking the activation round",
+                    waiting.elapsed().as_millis()
+                );
+                let went_back = self.sources.reconnect_focused_field();
+                let own = self.bundled.as_ref().map(|bundled| bundled.app_id.as_str());
+                let rest = wait.saturating_sub(waiting.elapsed());
+                // While DanyWhere holds the activation, its own window reports
+                // its field first, even a hidden one; the app in front reports
+                // when the activation is back, about 130 ms later. Wait for
+                // that one (2026-12-01: giving up at the first report lost
+                // every such dictation), and never insert into DanyWhere's
+                // own window here (2026-11-29, four dictations landed in
+                // NoAX's window instead of TextEdit).
+                let reported = match own {
+                    Some(own) => self.link.wait_active_other_than(own, rest),
+                    None => self.link.wait_active(rest),
+                };
+                if !reported && own.is_some() && self.link.active_client().as_deref() == own {
+                    log::info!(
+                        "Input method: only DanyWhere's own window reported a text field during the activation round; not inserting there"
+                    );
+                    return Err(InsertFailure::NoClient);
+                } else if reported {
+                    log::info!(
+                        "Input method: {} reported its text field after the activation went round ({} ms)",
+                        self.link
+                            .active_client()
+                            .unwrap_or_else(|| "an app".into()),
+                        waiting.elapsed().as_millis()
+                    );
+                } else {
+                    log::info!(
+                        "Input method: still no text field reported{}; asking anyway",
+                        if went_back {
+                            ""
+                        } else {
+                            " (the activation didn't go back)"
+                        }
+                    );
+                }
+            }
+        }
+        Ok(())
     }
 
     /// A copy is in `~/Library/Input Methods`.
@@ -393,99 +493,13 @@ impl InputMethod for AppInputMethod {
         }
     }
 
-    fn insert(&self, text: &str) -> Result<Inserted, InsertFailure> {
+    fn insert(&self, text: &str, after_selection: bool) -> Result<Inserted, InsertFailure> {
         let started = Instant::now();
-        let Some(id) = self.id() else {
-            return Err(InsertFailure::NotAdded);
-        };
-        if !self.added() {
-            return Err(InsertFailure::NotAdded);
-        }
-        // The user may have chosen another source since `begin`.
-        if self.select_ours(&mut self.holds(), id).is_err() {
-            return Err(InsertFailure::NotSelected);
-        }
+        self.reach_field(started)?;
         let left =
             |limit: Duration| limit.min(self.timeouts.total.saturating_sub(started.elapsed()));
-        // A replaced copy (an update) wasn't started by the first selection
-        // of its source, but by the next one (2026-11-24).
-        if !self
-            .link
-            .wait_connected(left(self.timeouts.link.min(self.timeouts.reselect_after)))
-        {
-            log::info!(
-                "Input method: it didn't link up in {} ms; selecting its source once more",
-                started.elapsed().as_millis()
-            );
-            self.select_ours_once_more(id);
-        }
-        if !self
-            .link
-            .wait_connected(left(self.timeouts.link.saturating_sub(started.elapsed())))
-        {
-            log::info!("Input method: it didn't link up in time");
-            return Err(InsertFailure::NotConnected);
-        }
-        if self.link.active_client().is_none() {
-            let waiting = Instant::now();
-            let wait = left(self.timeouts.client).min(
-                self.timeouts
-                    .total
-                    .saturating_sub(started.elapsed())
-                    .saturating_sub(self.timeouts.min_answer),
-            );
-            // macOS doesn't always hand the focused field to a source a
-            // program selected (the second dictation into the same field,
-            // 2026-11-24); an activation of its application does.
-            if !self
-                .link
-                .wait_active(wait.min(self.timeouts.reconnect_after))
-            {
-                log::info!(
-                    "Input method: no text field reported in {} ms; taking the activation round",
-                    waiting.elapsed().as_millis()
-                );
-                let went_back = self.sources.reconnect_focused_field();
-                let own = self.bundled.as_ref().map(|bundled| bundled.app_id.as_str());
-                let rest = wait.saturating_sub(waiting.elapsed());
-                // While DanyWhere holds the activation, its own window reports
-                // its field first, even a hidden one; the app in front reports
-                // when the activation is back, about 130 ms later. Wait for
-                // that one (2026-12-01: giving up at the first report lost
-                // every such dictation), and never insert into DanyWhere's
-                // own window here (2026-11-29, four dictations landed in
-                // NoAX's window instead of TextEdit).
-                let reported = match own {
-                    Some(own) => self.link.wait_active_other_than(own, rest),
-                    None => self.link.wait_active(rest),
-                };
-                if !reported && own.is_some() && self.link.active_client().as_deref() == own {
-                    log::info!(
-                        "Input method: only DanyWhere's own window reported a text field during the activation round; not inserting there"
-                    );
-                    return Err(InsertFailure::NoClient);
-                } else if reported {
-                    log::info!(
-                        "Input method: {} reported its text field after the activation went round ({} ms)",
-                        self.link
-                            .active_client()
-                            .unwrap_or_else(|| "an app".into()),
-                        waiting.elapsed().as_millis()
-                    );
-                } else {
-                    log::info!(
-                        "Input method: still no text field reported{}; asking anyway",
-                        if went_back {
-                            ""
-                        } else {
-                            " (the activation didn't go back)"
-                        }
-                    );
-                }
-            }
-        }
         let answer_time = left(self.timeouts.answer).max(self.timeouts.min_answer);
-        let result = match self.link.insert(text, answer_time) {
+        let result = match self.link.insert(text, after_selection, answer_time) {
             Ok(InsertAnswer::Inserted { client }) => Ok(Inserted { client }),
             Ok(InsertAnswer::NoClient) => Err(InsertFailure::NoClient),
             Ok(InsertAnswer::Error(reason)) => Err(InsertFailure::Failed(reason)),
@@ -502,6 +516,52 @@ impl InputMethod for AppInputMethod {
             ),
             Err(failure) => log::info!(
                 "Input method: not inserted ({failure:?}) after {} ms",
+                started.elapsed().as_millis()
+            ),
+        }
+        result
+    }
+
+    fn selection(&self) -> Result<FieldSelection, InsertFailure> {
+        let started = Instant::now();
+        self.reach_field(started)?;
+        let answer_time = self
+            .timeouts
+            .answer
+            .min(self.timeouts.total.saturating_sub(started.elapsed()))
+            .max(self.timeouts.min_answer);
+        let result = match self.link.read_selection(answer_time) {
+            Ok(SelectionAnswer::Selected {
+                client,
+                range,
+                text,
+            }) => Ok(FieldSelection {
+                client,
+                range,
+                text,
+            }),
+            Ok(SelectionAnswer::NoClient) => Err(InsertFailure::NoClient),
+            Ok(SelectionAnswer::Error(reason)) => Err(InsertFailure::Failed(reason)),
+            Err(LinkError::NotConnected) => Err(InsertFailure::NotConnected),
+            Err(LinkError::Timeout | LinkError::Disconnected) => Err(InsertFailure::Unanswered),
+            Err(LinkError::Io(e)) => Err(InsertFailure::Failed(format!("sending failed: {e}"))),
+        };
+        match &result {
+            Ok(field) => log::info!(
+                "Input method: the field in {} tells {} in {} ms",
+                field.client.as_deref().unwrap_or("an unknown app"),
+                match (field.range, field.text.as_deref()) {
+                    (None, _) => "no selected range".to_string(),
+                    (Some((_, 0)), _) => "a caret".to_string(),
+                    (Some((_, length)), None) =>
+                        format!("a selection of {length} without its text"),
+                    (Some(_), Some(text)) =>
+                        format!("a selection of {} characters", text.chars().count()),
+                },
+                started.elapsed().as_millis()
+            ),
+            Err(failure) => log::info!(
+                "Input method: no selection read ({failure:?}) after {} ms",
                 started.elapsed().as_millis()
             ),
         }
@@ -632,6 +692,8 @@ mod tests {
         /// A text field gets the input method this long into `wait_active`.
         active_after: Option<Duration>,
         answer: Result<InsertAnswer, LinkError>,
+        /// What `read_selection` answers.
+        selection: Result<SelectionAnswer, LinkError>,
         /// As the real input method: an insert while no text field has it
         /// answers `no_client` (else `answer` comes regardless).
         no_client_without_field: bool,
@@ -649,6 +711,11 @@ mod tests {
                     no_client_without_field: false,
                     answer: Ok(InsertAnswer::Inserted {
                         client: Some("com.apple.TextEdit".into()),
+                    }),
+                    selection: Ok(SelectionAnswer::Selected {
+                        client: Some("com.apple.TextEdit".into()),
+                        range: Some((4, 5)),
+                        text: Some("Hallo".into()),
                     }),
                     quit_disconnects: true,
                     log: Vec::new(),
@@ -754,10 +821,19 @@ mod tests {
             state.log.push(format!("restore {}", shown(&source)));
         }
 
-        fn insert(&self, text: &str, timeout: Duration) -> Result<InsertAnswer, LinkError> {
+        fn insert(
+            &self,
+            text: &str,
+            after_selection: bool,
+            timeout: Duration,
+        ) -> Result<InsertAnswer, LinkError> {
             let answer = {
                 let mut state = self.state.lock().unwrap();
-                state.log.push(format!("insert {text}"));
+                state.log.push(if after_selection {
+                    format!("insert after the selection {text}")
+                } else {
+                    format!("insert {text}")
+                });
                 if !state.connected {
                     return Err(LinkError::NotConnected);
                 }
@@ -765,6 +841,24 @@ mod tests {
                     return Ok(InsertAnswer::NoClient);
                 }
                 state.answer.clone()
+            };
+            if answer == Err(LinkError::Timeout) {
+                std::thread::sleep(timeout);
+            }
+            answer
+        }
+
+        fn read_selection(&self, timeout: Duration) -> Result<SelectionAnswer, LinkError> {
+            let answer = {
+                let mut state = self.state.lock().unwrap();
+                state.log.push("selection".into());
+                if !state.connected {
+                    return Err(LinkError::NotConnected);
+                }
+                if state.no_client_without_field && state.active.is_none() {
+                    return Ok(SelectionAnswer::NoClient);
+                }
+                state.selection.clone()
             };
             if answer == Err(LinkError::Timeout) {
                 std::thread::sleep(timeout);
@@ -925,7 +1019,7 @@ mod tests {
     fn without_the_source_nothing_is_selected() {
         let s = setup(true, false, true);
         s.im.begin();
-        assert_eq!(s.im.insert("Hallo"), Err(InsertFailure::NotAdded));
+        assert_eq!(s.im.insert("Hallo", false), Err(InsertFailure::NotAdded));
         s.im.end();
         assert!(s.sources.selected().is_empty());
         assert!(
@@ -1010,7 +1104,7 @@ mod tests {
         let s = ready();
         s.im.begin();
         assert_eq!(
-            s.im.insert("Hallo Welt"),
+            s.im.insert("Hallo Welt", false),
             Ok(Inserted {
                 client: Some("com.apple.TextEdit".into())
             })
@@ -1045,7 +1139,7 @@ mod tests {
             link.state.lock().unwrap().active = Some("com.apple.Safari".into());
         });
         s.im.begin();
-        assert!(s.im.insert("Zweites Diktat").is_ok());
+        assert!(s.im.insert("Zweites Diktat", false).is_ok());
         assert_eq!(s.sources.reconnects(), 1);
         s.im.end();
     }
@@ -1065,7 +1159,7 @@ mod tests {
         });
         s.im.begin();
         assert_eq!(
-            s.im.insert("Diktat für TextEdit"),
+            s.im.insert("Diktat für TextEdit", false),
             Err(InsertFailure::NoClient)
         );
         assert!(
@@ -1095,7 +1189,7 @@ mod tests {
         });
         s.im.begin();
         assert!(
-            s.im.insert("Diktat für TextEdit").is_ok(),
+            s.im.insert("Diktat für TextEdit", false).is_ok(),
             "log: {:?}",
             s.link.log()
         );
@@ -1110,16 +1204,80 @@ mod tests {
         let s = ready();
         s.link.state.lock().unwrap().active = Some(APP.into());
         s.im.begin();
-        assert!(s.im.insert("Ein Prompt").is_ok());
+        assert!(s.im.insert("Ein Prompt", false).is_ok());
         assert_eq!(s.sources.reconnects(), 0);
         s.im.end();
+    }
+
+    // --- the selection, without Accessibility ---
+
+    #[test]
+    fn the_selection_comes_from_the_field_that_has_the_input_method() {
+        let s = ready();
+        s.im.begin();
+        assert_eq!(
+            s.im.selection(),
+            Ok(FieldSelection {
+                client: Some("com.apple.TextEdit".into()),
+                range: Some((4, 5)),
+                text: Some("Hallo".into()),
+            })
+        );
+        assert!(s.link.log().contains(&"selection".to_string()));
+        s.im.end();
+    }
+
+    #[test]
+    fn without_the_source_no_selection_is_asked_for() {
+        let s = setup(true, false, true);
+        s.im.begin();
+        assert_eq!(s.im.selection(), Err(InsertFailure::NotAdded));
+        s.im.end();
+        assert!(s.sources.selected().is_empty());
+        assert!(!s.link.log().contains(&"selection".to_string()));
+    }
+
+    #[test]
+    fn a_selection_read_takes_the_activation_round_like_an_insert() {
+        let s = without_a_text_field();
+        let link = s.link.clone();
+        s.sources.when_reconnected(move || {
+            link.state.lock().unwrap().active = Some("com.apple.Safari".into());
+        });
+        s.im.begin();
+        assert!(s.im.selection().is_ok());
+        assert_eq!(s.sources.reconnects(), 1);
+        s.im.end();
+    }
+
+    #[test]
+    fn a_selection_read_without_any_field_says_no_client() {
+        let s = without_a_text_field();
+        s.im.begin();
+        assert_eq!(s.im.selection(), Err(InsertFailure::NoClient));
+        s.im.end();
+    }
+
+    #[test]
+    fn an_insert_after_the_selection_tells_the_input_method() {
+        let s = ready();
+        s.im.begin();
+        assert!(s.im.insert("Antwort", true).is_ok());
+        s.im.end();
+        assert!(
+            s.link
+                .log()
+                .contains(&"insert after the selection Antwort".to_string()),
+            "{:?}",
+            s.link.log()
+        );
     }
 
     #[test]
     fn a_field_that_has_the_input_method_needs_no_round() {
         let s = ready();
         s.im.begin();
-        assert!(s.im.insert("Erstes Diktat").is_ok());
+        assert!(s.im.insert("Erstes Diktat", false).is_ok());
         assert_eq!(s.sources.reconnects(), 0);
         s.im.end();
     }
@@ -1129,7 +1287,7 @@ mod tests {
         let s = without_a_text_field();
         s.link.state.lock().unwrap().active_after = Some(Duration::from_millis(10));
         s.im.begin();
-        assert!(s.im.insert("Erstes Diktat").is_ok());
+        assert!(s.im.insert("Erstes Diktat", false).is_ok());
         assert_eq!(s.sources.reconnects(), 0);
         s.im.end();
     }
@@ -1140,7 +1298,7 @@ mod tests {
         // text waits as before.
         let s = without_a_text_field();
         s.im.begin();
-        assert_eq!(s.im.insert("x"), Err(InsertFailure::NoClient));
+        assert_eq!(s.im.insert("x", false), Err(InsertFailure::NoClient));
         assert_eq!(s.sources.reconnects(), 1);
         s.im.end();
     }
@@ -1169,7 +1327,7 @@ mod tests {
             }
         });
         s.im.begin();
-        assert!(s.im.insert("Nach dem Update").is_ok());
+        assert!(s.im.insert("Nach dem Update", false).is_ok());
         assert_eq!(s.sources.selected(), vec![OURS, GERMAN, OURS]);
         s.im.end();
         assert_eq!(s.sources.current(), GERMAN);
@@ -1179,7 +1337,7 @@ mod tests {
     fn an_input_method_that_never_starts_is_selected_once_more_then_given_up() {
         let s = setup(true, true, false);
         s.im.begin();
-        assert_eq!(s.im.insert("x"), Err(InsertFailure::NotConnected));
+        assert_eq!(s.im.insert("x", false), Err(InsertFailure::NotConnected));
         assert_eq!(s.sources.selected(), vec![OURS, GERMAN, OURS]);
         s.im.end();
         assert_eq!(s.sources.current(), GERMAN);
@@ -1192,7 +1350,7 @@ mod tests {
         s.im.begin();
         assert!(s.sources.selected().is_empty());
         s.sources.state.lock().unwrap().select_fails = false;
-        assert!(s.im.insert("Paste Last").is_ok());
+        assert!(s.im.insert("Paste Last", false).is_ok());
         assert_eq!(s.sources.selected(), vec![OURS]);
         assert_eq!(
             s.link.log()[..2],
@@ -1207,7 +1365,7 @@ mod tests {
         let s = ready();
         s.im.begin();
         s.sources.user_selects(FRENCH);
-        assert!(s.im.insert("x").is_ok());
+        assert!(s.im.insert("x", false).is_ok());
         s.im.end();
         assert_eq!(s.sources.selected(), vec![OURS, OURS, FRENCH]);
         assert_eq!(s.sources.current(), FRENCH);
@@ -1269,13 +1427,13 @@ mod tests {
         let s = ready();
         s.im.begin(); // dictation A
         s.im.begin(); // dictation B records while A's text goes in
-        assert!(s.im.insert("A").is_ok());
+        assert!(s.im.insert("A", false).is_ok());
         s.im.end(); // A is in
         s.im.begin(); // "Paste Last" during B's recording
-        assert!(s.im.insert("Paste Last").is_ok());
+        assert!(s.im.insert("Paste Last", false).is_ok());
         s.im.end();
         assert_eq!(s.sources.current(), OURS, "B still records");
-        assert!(s.im.insert("B").is_ok());
+        assert!(s.im.insert("B", false).is_ok());
         s.im.end(); // B is in
         assert_eq!(s.sources.current(), GERMAN);
         assert_eq!(
@@ -1289,8 +1447,8 @@ mod tests {
     fn inserting_changes_no_hold() {
         let s = ready();
         s.im.begin();
-        assert!(s.im.insert("x").is_ok());
-        assert!(s.im.insert("y").is_ok());
+        assert!(s.im.insert("x", false).is_ok());
+        assert!(s.im.insert("y", false).is_ok());
         s.im.end();
         assert_eq!(s.sources.current(), GERMAN, "one end for one begin");
     }
@@ -1322,7 +1480,7 @@ mod tests {
         let s = ready();
         current_unknown(&s, true);
         s.im.begin();
-        assert_eq!(s.im.insert("x"), Err(InsertFailure::NotSelected));
+        assert_eq!(s.im.insert("x", false), Err(InsertFailure::NotSelected));
         assert!(
             s.sources.selected().is_empty(),
             "{:?}",
@@ -1343,7 +1501,7 @@ mod tests {
         current_unknown(&s, true);
         s.im.begin();
         current_unknown(&s, false);
-        assert!(s.im.insert("x").is_ok());
+        assert!(s.im.insert("x", false).is_ok());
         s.im.end();
         assert_eq!(s.sources.selected(), vec![OURS, GERMAN]);
     }
@@ -1363,7 +1521,7 @@ mod tests {
     fn a_source_that_cant_be_selected() {
         let s = ready();
         s.sources.state.lock().unwrap().select_fails = true;
-        assert_eq!(s.im.insert("x"), Err(InsertFailure::NotSelected));
+        assert_eq!(s.im.insert("x", false), Err(InsertFailure::NotSelected));
         assert!(!s.link.log().iter().any(|l| l.starts_with("insert")));
     }
 
@@ -1371,7 +1529,7 @@ mod tests {
     fn no_link_in_time_is_not_connected() {
         let s = setup(true, true, false);
         let started = Instant::now();
-        assert_eq!(s.im.insert("x"), Err(InsertFailure::NotConnected));
+        assert_eq!(s.im.insert("x", false), Err(InsertFailure::NotConnected));
         let took = started.elapsed();
         assert!(took >= short().link, "{took:?}");
         assert!(took < short().link + Duration::from_millis(150), "{took:?}");
@@ -1389,7 +1547,7 @@ mod tests {
             client: Some("com.apple.Notes".into()),
         }));
         assert_eq!(
-            s.im.insert("x"),
+            s.im.insert("x", false),
             Ok(Inserted {
                 client: Some("com.apple.Notes".into())
             })
@@ -1405,7 +1563,7 @@ mod tests {
         let s = ready();
         s.link.state.lock().unwrap().active = None;
         s.link.answer_with(Ok(InsertAnswer::NoClient));
-        assert_eq!(s.im.insert("x"), Err(InsertFailure::NoClient));
+        assert_eq!(s.im.insert("x", false), Err(InsertFailure::NoClient));
         assert!(s.link.log().contains(&"insert x".to_string()));
     }
 
@@ -1413,16 +1571,19 @@ mod tests {
     fn failures_of_the_input_method_are_failures() {
         let s = ready();
         s.link.answer_with(Ok(InsertAnswer::Error("error".into())));
-        assert!(matches!(s.im.insert("x"), Err(InsertFailure::Failed(_))));
+        assert!(matches!(
+            s.im.insert("x", false),
+            Err(InsertFailure::Failed(_))
+        ));
     }
 
     #[test]
     fn a_sent_insertion_without_an_answer_may_have_arrived() {
         let s = ready();
         s.link.answer_with(Err(LinkError::Disconnected));
-        assert_eq!(s.im.insert("x"), Err(InsertFailure::Unanswered));
+        assert_eq!(s.im.insert("x", false), Err(InsertFailure::Unanswered));
         s.link.answer_with(Err(LinkError::Timeout));
-        assert_eq!(s.im.insert("x"), Err(InsertFailure::Unanswered));
+        assert_eq!(s.im.insert("x", false), Err(InsertFailure::Unanswered));
     }
 
     #[test]
@@ -1434,7 +1595,7 @@ mod tests {
             state.answer = Err(LinkError::Timeout);
         }
         let started = Instant::now();
-        assert!(s.im.insert("x").is_err());
+        assert!(s.im.insert("x", false).is_err());
         let took = started.elapsed();
         assert!(
             took >= short().total - Duration::from_millis(20),
