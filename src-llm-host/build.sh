@@ -26,9 +26,9 @@
 #                 danywhere-llm-host)
 #
 # Leaves out what DanyWhere never uses: createdump (.NET's crash dump writer)
-# and debug symbols. Needs the .NET SDK of global.json: DOTNET_ROOT, else
-# `dotnet` on PATH, else ~/.dotnet. Lines starting with PHASE mark progress; the
-# last line printed is the folder.
+# and debug symbols. Needs the .NET SDK of global.json: `dotnet` on PATH (as
+# actions/setup-dotnet puts it there), else DOTNET_ROOT, else ~/.dotnet. Lines
+# starting with PHASE mark progress; the last line printed is the folder.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -58,10 +58,10 @@ case "$publish" in
   *) echo "--publish must be jit or aot, not $publish" >&2; exit 2 ;;
 esac
 
-if [ -n "${DOTNET_ROOT:-}" ] && [ -x "$DOTNET_ROOT/dotnet" ]; then
-  dotnet="$DOTNET_ROOT/dotnet"
-elif command -v dotnet >/dev/null 2>&1; then
+if command -v dotnet >/dev/null 2>&1; then
   dotnet=$(command -v dotnet)
+elif [ -n "${DOTNET_ROOT:-}" ] && [ -x "$DOTNET_ROOT/dotnet" ]; then
+  dotnet="$DOTNET_ROOT/dotnet"
 elif [ -x "$HOME/.dotnet/dotnet" ]; then
   dotnet="$HOME/.dotnet/dotnet"
 else
