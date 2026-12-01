@@ -161,7 +161,7 @@ fn answer_schema() -> serde_json::Value {
 /// think block before the answer and prose around its JSON object are
 /// tolerated; an answer without that object is an error.
 fn confirmed_numbers(content: &str, count: usize) -> Result<Vec<usize>, String> {
-    let content = crate::actions::strip_think_block(content);
+    let content = crate::reply_check::strip_think_block(content);
     let object = match (content.find('{'), content.rfind('}')) {
         (Some(start), Some(end)) if start < end => &content[start..=end],
         _ => return Err("the answer has no JSON object".to_string()),
