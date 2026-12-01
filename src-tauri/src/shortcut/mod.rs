@@ -1384,6 +1384,25 @@ mod tests {
     use handy_keys::Hotkey;
     use tauri_plugin_global_shortcut::Shortcut;
 
+    // DanyWhere: this system's factory end shortcuts (`end_keys`) are valid
+    // for the backend that takes them with Accessibility.
+    #[test]
+    fn every_factory_end_shortcut_is_valid_for_handy_keys() {
+        let values =
+            crate::profiles::ProfileValues::from_settings(&super::settings::get_default_settings());
+        for end in &values.end_keys {
+            assert_eq!(
+                super::validate_shortcut_for_implementation(
+                    &end.shortcut,
+                    super::KeyboardImplementation::HandyKeys,
+                ),
+                Ok(()),
+                "{}",
+                end.shortcut
+            );
+        }
+    }
+
     // DanyWhere: OpenRouter's model list is public, so the list can load
     // before a key is entered; every other provider answers 401 without one.
     #[test]

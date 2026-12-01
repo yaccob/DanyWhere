@@ -1415,21 +1415,13 @@ mod tests {
             let ends = factory_end_keys_on(platform, &english);
             assert_eq!(validate(&ends), Ok(()), "{platform:?}");
         }
-        // This system's factory ends against its factory shortcuts and the
-        // backend that takes them with Accessibility.
+        // This system's factory ends against its factory shortcuts; the
+        // backend that takes them with Accessibility checks them in
+        // `shortcut` (`every_factory_end_shortcut_is_valid_for_handy_keys`).
         let values = ProfileValues::from_settings(&get_default_settings());
         for end in &values.end_keys {
             assert_eq!(
                 crate::start_keys::check_combination(&end.shortcut, KeyList::End, &values),
-                Ok(()),
-                "{}",
-                end.shortcut
-            );
-            assert_eq!(
-                crate::shortcut::validate_shortcut_for_implementation(
-                    &end.shortcut,
-                    crate::settings::KeyboardImplementation::HandyKeys,
-                ),
                 Ok(()),
                 "{}",
                 end.shortcut
