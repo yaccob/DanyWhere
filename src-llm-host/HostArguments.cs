@@ -48,7 +48,10 @@ internal sealed record HostArguments
     public string KvType { get; private init; } = "q8_0";
     public double IdleTimeoutSeconds { get; private init; } = 1800;
 
-    /// <summary>Sharplight's device specification: <c>auto</c> (the GPU with the most free memory, else the CPU) or a provider name.</summary>
+    /// <summary>
+    /// Sharplight's device specification: <c>auto</c> (the GPU with the most free memory, else the CPU), <c>cpu</c>, or the first device
+    /// of a GPU provider (<c>metal:0</c>, <c>vulkan:0</c>).
+    /// </summary>
     public string Device { get; private init; } = "auto";
 
     public bool ExitOnStdinEof { get; private init; }
@@ -76,7 +79,7 @@ internal sealed record HostArguments
                 "--kv-tokens" => parsed with { KvTokens = Number(args, ref i, 0, 1L << 24) },
                 "--kv-type" => parsed with { KvType = OneOf(args, ref i, KvTypes) },
                 "--idle-timeout" => parsed with { IdleTimeoutSeconds = Number(args, ref i, 0, 1L << 31) },
-                "--provider" => parsed with { Device = OneOf(args, ref i, Providers) },
+                "--provider" => parsed with { Device = DeviceOf(OneOf(args, ref i, Providers)) },
                 "--exit-on-stdin-eof" => parsed with { ExitOnStdinEof = true },
                 "--prepare" => parsed with { Prepare = true },
                 "--plan-fit" => parsed with { PlanFit = true },
@@ -133,6 +136,12 @@ internal sealed record HostArguments
             ? value
             : throw new ArgumentException($"{name} needs a whole number from {min} to {max}, got '{text}'");
     }
+
+    /// <summary>
+    /// The device specification for a <c>--provider</c> value: hosting takes <c>auto</c> and <c>cpu</c> as they are, but names a GPU by
+    /// its device id (<c>metal:0</c>), and rejects a bare provider name.
+    /// </summary>
+    private static string DeviceOf(string provider) => provider is "auto" or "cpu" ? provider : $"{provider}:0";
 
     private static string OneOf(IReadOnlyList<string> args, ref int i, string[] allowed)
     {
