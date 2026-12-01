@@ -779,7 +779,7 @@ pub fn plays_waiting_sound(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DictationEnd {
     /// Whether its text was delivered (`Typed`), or why not.
-    pub outcome: crate::actions::TranscriptionOutcome,
+    pub outcome: crate::dictation_flow::TranscriptionOutcome,
     /// Escape was pressed for this dictation.
     pub cancelled: bool,
     /// The service call that ended the dictation inserted it right away.
@@ -816,7 +816,7 @@ pub fn sound_after_dictation(
     end: DictationEnd,
 ) -> Option<SoundType> {
     if !settings.audio_feedback
-        || end.outcome != crate::actions::TranscriptionOutcome::Typed
+        || end.outcome != crate::dictation_flow::TranscriptionOutcome::Typed
         || end.cancelled
         || !end.owns_ui
     {
@@ -921,9 +921,9 @@ mod tests {
         PasteLastOutcome, PasteLastPorts,
     };
     use crate::accessibility::testing::{with_choice, with_system_trusted, STATES};
-    use crate::actions::TranscriptionOutcome;
     use crate::append_text::AppendKey;
     use crate::audio_feedback::SoundType;
+    use crate::dictation_flow::TranscriptionOutcome;
     use crate::end_keys::EndKey;
     use crate::input_method::testing::{inserted, FakeInputMethod, ImCall};
     use crate::input_method::{InputMethod, InsertFailure, Inserted};

@@ -19,9 +19,11 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use log::{debug, error, warn};
+use serde::{Deserialize, Serialize};
+use specta::Type;
 
+use crate::actions::ProcessedTranscription;
 use crate::actions::{complete_unless_cancelled, process_transcription_with_settings};
-use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
 use crate::dictation_context::{CapturedApp, ContextQuery, PromptSelection, WordReplacement};
@@ -56,6 +58,20 @@ pub(crate) mod missing_selection;
 pub mod ports;
 
 use ports::{Deliver, DictationPorts, Overlay, Recording, Report, Session};
+
+/// How a dictation ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum TranscriptionOutcome {
+    /// The text was typed.
+    Typed,
+    /// Nothing was heard, so nothing was typed.
+    Empty,
+    /// The microphone sent only digital silence (e.g. muted).
+    Silent,
+    /// Transcribing or pasting failed.
+    Failed,
+}
 
 /// A dictation whose recording was just stopped.
 pub struct Dictation {
@@ -1624,8 +1640,8 @@ mod tests {
         llm_server, no_server, CancelAt, Event, FakePorts, Script, MODEL, POLISHED, SAMPLES,
     };
     use super::ports::{History, Overlay, Recording};
+    use super::TranscriptionOutcome;
     use super::{finish_dictation, pasted_dictation_notice, stopped, Dictation};
-    use crate::actions::TranscriptionOutcome;
     use crate::audio_toolkit::WordListMatch;
     use crate::delivery::{DictationEnd, DictationNotice};
     use crate::dictation_context::{CapturedApp, CapturedWindow, WordReplacement};

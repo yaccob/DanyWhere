@@ -10,12 +10,11 @@ use log::{debug, warn};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
+use crate::app_events::RecordingStateEvent;
 use crate::end_keys::EndChoice;
 use crate::managers::audio::AudioRecordingManager;
 use crate::start_keys::Roles;
-use crate::transcription_coordinator::{
-    EffectRunner, RecordingPhase, RecordingStateEvent, TranscriptionCoordinator,
-};
+use crate::transcription_coordinator::{EffectRunner, RecordingPhase, TranscriptionCoordinator};
 
 impl TranscriptionCoordinator {
     pub fn new(app: AppHandle) -> Self {

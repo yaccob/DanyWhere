@@ -28,9 +28,10 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
 use crate::append_text::KeyPlatform;
+use crate::events::{CoreEvent, EventSink};
 use crate::profiles::ProfileValues;
 use crate::settings::{self, AppSettings, ShortcutBinding};
 use crate::start_keys::{OldHold, LEGACY_START_BINDINGS};
@@ -1219,10 +1220,9 @@ pub fn change_end_keys_setting(app: AppHandle, end_keys: Vec<EndKey>) -> Result<
         settings.end_keys = after.end_keys;
         Ok(())
     })?;
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({ "setting": "end_keys" }),
-    );
+    app.send(CoreEvent::SettingsChanged {
+        setting: "end_keys",
+    });
     crate::shortcut::profile_sync::sync_now(&app);
     Ok(())
 }

@@ -7,10 +7,11 @@
 //! "None" does are tested without the app.
 
 use log::{error, info, warn};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
 use super::backend::{self, ShortcutBackend};
 use super::{handy_keys, profile_sync, ImplementationChangeResult};
+use crate::events::{CoreEvent, EventSink};
 use crate::settings::{self, AppSettings, KeyboardImplementation, ShortcutBinding};
 
 /// What starting and switching the backend need from the app.
@@ -97,15 +98,12 @@ impl ShortcutHost for AppHost<'_> {
         profile_sync::sync_now(self.0);
     }
 
-    fn announce(&self, implementation: &str, reset_bindings: &[String]) {
-        let _ = self.0.emit(
-            "settings-changed",
-            serde_json::json!({
-                "setting": "keyboard_implementation",
-                "value": implementation,
-                "reset_bindings": reset_bindings
-            }),
-        );
+    // The frontend reads only which setting changed; the command's answer
+    // carries the reset bindings (`KeyboardImplementationSelector`).
+    fn announce(&self, _implementation: &str, _reset_bindings: &[String]) {
+        self.0.send(CoreEvent::SettingsChanged {
+            setting: "keyboard_implementation",
+        });
     }
 }
 

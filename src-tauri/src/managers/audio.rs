@@ -8,6 +8,7 @@ use crate::audio_toolkit::{
     CaptureSink, CaptureVad, SileroVad, SpeechScorer, VadPolicy, VoiceActivityDetector,
 };
 use crate::dictation_microphone::MicrophoneChoice;
+use crate::events::{CoreEvent, EventSink};
 use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
@@ -19,7 +20,6 @@ use log::{debug, error, info, trace, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::Emitter;
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
@@ -554,13 +554,9 @@ fn forget_microphone(app: &tauri::AppHandle, unavailable_name: &str) {
     if forgot.is_err() {
         return;
     }
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "selected_microphone",
-            "value": "Default"
-        }),
-    );
+    app.send(CoreEvent::SettingsChanged {
+        setting: "selected_microphone",
+    });
 }
 
 /* ──────────────────────────────────────────────────────────────── */

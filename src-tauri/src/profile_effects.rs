@@ -24,8 +24,9 @@
 
 use std::sync::Arc;
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
+use crate::events::{CoreEvent, EventSink};
 use crate::managers::audio::{AudioRecordingManager, MicrophoneMode};
 use crate::settings::{AppSettings, OverlayStyle};
 
@@ -49,10 +50,9 @@ pub fn apply(app: &AppHandle, before: &AppSettings, after: &AppSettings) {
     }
     apply_profile_value_effects(app, before, after);
     crate::shortcut::profile_sync::sync_profile_shortcuts(app, before, after);
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({ "setting": "profiles" }),
-    );
+    app.send(CoreEvent::SettingsChanged {
+        setting: "profiles",
+    });
     crate::tray::rebuild_tray_menu(app);
     crate::prompt_frame::prompts_changed(app);
 }

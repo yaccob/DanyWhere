@@ -10,13 +10,14 @@ use tauri::{AppHandle, Manager};
 use super::ports::{
     CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
 };
-use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
+use crate::actions::ProcessedTranscription;
 use crate::app_paths::AppPaths;
 use crate::append_text::AppendKey;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::DictationEnd;
 use crate::dictation_context::{CapturedApp, ContextQuery};
+use crate::dictation_flow::TranscriptionOutcome;
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::input_method::InputMethod;

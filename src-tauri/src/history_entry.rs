@@ -1,0 +1,73 @@
+//! DanyWhere: a History entry as History hands it out, and what it keeps
+//! of a selection. Moved out of `managers::history` and `selected_text` so
+//! that the core's events (`events::HistoryChange`) can carry an entry.
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use crate::language_decision::LanguageSource;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
+pub struct HistoryEntry {
+    pub id: i64,
+    pub file_name: String,
+    pub timestamp: i64,
+    pub saved: bool,
+    pub title: String,
+    pub transcription_text: String,
+    pub post_processed_text: Option<String>,
+    pub post_process_prompt: Option<String>,
+    pub post_process_requested: bool,
+    /// The name of the file this entry was transcribed from; `None` for a
+    /// dictation.
+    pub source_name: Option<String>,
+    /// The language it was transcribed in, when known.
+    pub language: Option<String>,
+    /// How that language was chosen; `None` before it was recorded.
+    pub language_source: Option<LanguageSource>,
+    /// DanyWhere: the id of the speech model of its latest transcription;
+    /// `None` before it was recorded, or when no model ran. Each version
+    /// keeps the model that made it (`VersionStep::model`).
+    pub transcription_model: Option<String>,
+    /// The storage limit deleted the recording; the transcript stays, but
+    /// there is nothing to play or transcribe again.
+    pub recording_removed: bool,
+    /// DanyWhere: the entry's versions, a stack of texts: at least one, the
+    /// entry's result last (`history_versions`).
+    pub versions: Vec<crate::history_versions::HistoryVersion>,
+    /// DanyWhere: the window it was dictated in and its context for
+    /// post-processing (`dictation_context`).
+    pub window_context: crate::dictation_context::EntryWindowContext,
+    /// DanyWhere: the instruction spoken for this dictation's
+    /// post-processing (the instruction shortcut), as heard; `None` when it
+    /// had none, empty when nothing was heard. It belongs to the entry, not
+    /// to its text: it is searched, but never copied, pasted or sent along
+    /// as context (`dictation_context`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spoken_instruction: Option<String>,
+    /// DanyWhere: the file in the recordings folder that holds the
+    /// instruction's audio, for playing it and transcribing it again; `None`
+    /// without one, or once the storage limit removed it with the recording.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spoken_instruction_file: Option<String>,
+    /// DanyWhere: the text selected when it was dictated, when it went
+    /// along to post-processing (`selected_text`); `None` without one. Like
+    /// the spoken instruction it belongs to the entry: never searched,
+    /// copied or pasted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<EntrySelection>,
+}
+
+/// A selection as History keeps it with its entry, when it went along.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct EntrySelection {
+    /// The text as sent, at most [`CHAR_LIMIT`] characters.
+    pub text: String,
+    /// Its length in characters before it was cut.
+    pub chars: u32,
+    pub truncated: bool,
+    /// The application it was selected in.
+    pub app_name: Option<String>,
+    /// When it left the computer (Unix seconds); `None` while it hasn't.
+    pub sent_at: Option<i64>,
+}

@@ -19,8 +19,9 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
+use crate::events::{CoreEvent, EventSink};
 use crate::profiles::{Profile, ProfileValues};
 use crate::settings::{self, AppSettings};
 
@@ -479,10 +480,9 @@ impl CurrentDictation {
 /// menu and icon.
 fn after_change(app: &AppHandle, settings: &AppSettings) {
     crate::shortcut::sync_post_process_shortcuts(app, settings);
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({ "setting": "profiles" }),
-    );
+    app.send(CoreEvent::SettingsChanged {
+        setting: "profiles",
+    });
     crate::tray::rebuild_tray_menu(app);
 }
 

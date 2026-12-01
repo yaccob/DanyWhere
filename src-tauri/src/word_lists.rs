@@ -6,8 +6,9 @@
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
+use crate::events::{CoreEvent, EventSink};
 use crate::settings::{self, AppSettings};
 
 /// How long the overlay shows which list the shortcut switched to.
@@ -145,10 +146,9 @@ pub fn set_active(settings: &mut AppSettings, id: Option<&str>) -> Result<(), St
 
 /// Tell the settings window and the tray that the lists changed.
 fn changed(app: &AppHandle) {
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({ "setting": "word_lists" }),
-    );
+    app.send(CoreEvent::SettingsChanged {
+        setting: "word_lists",
+    });
     crate::tray::rebuild_tray_menu(app);
 }
 

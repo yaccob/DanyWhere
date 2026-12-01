@@ -21,8 +21,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
+use crate::events::{CoreEvent, EventSink};
 use crate::profile_layers::OwnEntries;
 use crate::prompt_library::PromptOrderEntry;
 use crate::settings::{
@@ -687,10 +688,9 @@ fn after_switch(app: &AppHandle, before: &AppSettings, settings: &AppSettings) {
 
 /// Tell the settings window and the tray that the profiles changed.
 fn changed(app: &AppHandle) {
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({ "setting": "profiles" }),
-    );
+    app.send(CoreEvent::SettingsChanged {
+        setting: "profiles",
+    });
     crate::tray::rebuild_tray_menu(app);
 }
 
