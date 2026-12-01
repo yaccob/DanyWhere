@@ -1265,10 +1265,7 @@ impl Worker {
         match self.call(&request, None, LOAD_TIMEOUT)? {
             Response::Loaded(mut info) => {
                 // DanyWhere: the catalog knows better than the engine's guess.
-                crate::model_selection::reconcile_capabilities(
-                    &info.variant,
-                    &mut info.capabilities,
-                );
+                super::capabilities::reconcile_capabilities(&info.variant, &mut info.capabilities);
                 self.info = Some(info.clone());
                 Ok(info)
             }
