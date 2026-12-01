@@ -786,7 +786,7 @@ mod tests {
             id: "custom".to_string(),
             ..resolved
         };
-        let schema = crate::actions::transcription_output_schema();
+        let schema = crate::prompt_frame::transcription_output_schema();
         let system = "You process the output of a speech recognition system. \
                       Remove filler words, fix punctuation, add nothing.";
         let started = Instant::now();

@@ -53,7 +53,7 @@ pub struct Warmup {
     /// ([`warmup_system`]), so the server reads it while the user speaks.
     pub system: Option<String>,
     /// DanyWhere: the schema the request will ask for, when the provider
-    /// takes one (`actions::transcription_output_schema`): Sharplight writes
+    /// takes one (`prompt_frame::transcription_output_schema`): Sharplight writes
     /// it into the system prompt, so the warm-up sends it too.
     pub json_schema: Option<serde_json::Value>,
 }
@@ -113,7 +113,7 @@ pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> 
         // provider takes a schema.
         json_schema: provider
             .supports_structured_output
-            .then(crate::actions::transcription_output_schema),
+            .then(crate::prompt_frame::transcription_output_schema),
     })
 }
 
@@ -323,7 +323,7 @@ mod tests {
         let warmup = warmup_for(&settings, true).expect("a warm-up");
         assert_eq!(
             warmup.json_schema,
-            Some(crate::actions::transcription_output_schema())
+            Some(crate::prompt_frame::transcription_output_schema())
         );
 
         // A provider asked without a schema is warmed up without one.

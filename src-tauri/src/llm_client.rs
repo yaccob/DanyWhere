@@ -3009,7 +3009,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_warm_up_asks_for_the_answer_in_the_request_s_schema() {
-        let schema = crate::actions::transcription_output_schema();
+        let schema = crate::prompt_frame::transcription_output_schema();
         let structured = PostProcessProvider {
             supports_structured_output: true,
             ..provider("custom", "")

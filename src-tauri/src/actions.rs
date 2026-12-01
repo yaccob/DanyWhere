@@ -4,6 +4,9 @@ use crate::audio_toolkit::WordListMatch;
 use crate::managers::audio::AudioRecordingManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::post_process_failure::{FailureReason, PostProcessFailure};
+// DanyWhere: the answer's schema lives with the rest of what tells the model
+// how to answer, so the warm-up (`model_warmup`) needn't reach up to here.
+use crate::prompt_frame::{transcription_output_schema, TRANSCRIPTION_FIELD};
 use crate::settings::{AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::shortcut;
 use crate::utils;
@@ -83,27 +86,6 @@ pub trait ShortcutAction: Send + Sync {
 // DanyWhere: Handy's Transcribe Action is gone: the start and hold
 // shortcuts (`start_keys`) start through the transcription coordinator and
 // `dictation_start`, and end through [`stop_transcription`].
-
-/// Field name for structured output JSON schema
-const TRANSCRIPTION_FIELD: &str = "transcription";
-
-/// The JSON schema of a structured post-processing answer: one string.
-/// DanyWhere: the warm-up sends it too (`model_warmup`), since Sharplight
-/// writes it into the system prompt, and a warm-up without it leaves the
-/// first request without the cached start of its prompt.
-pub(crate) fn transcription_output_schema() -> serde_json::Value {
-    serde_json::json!({
-        "type": "object",
-        "properties": {
-            (TRANSCRIPTION_FIELD): {
-                "type": "string",
-                "description": "The cleaned and processed transcription text"
-            }
-        },
-        "required": [TRANSCRIPTION_FIELD],
-        "additionalProperties": false
-    })
-}
 
 /// Strip invisible Unicode characters that some LLMs may insert
 fn strip_invisible_chars(s: &str) -> String {
