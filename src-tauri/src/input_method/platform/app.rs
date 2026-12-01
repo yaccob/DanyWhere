@@ -524,11 +524,22 @@ impl InputMethod for AppInputMethod {
 
     fn selection(&self) -> Result<FieldSelection, InsertFailure> {
         let started = Instant::now();
-        self.reach_field(started)?;
+        // The first dictation after DanyWhere started: macOS launches the
+        // input method at the selection of its source, and it linked up
+        // only after about 2 s (NoAX, 2026-12-01), past one insertion's
+        // wait. The read is off the start's path, so it waits once more.
+        let reached = match self.reach_field(started) {
+            Err(InsertFailure::NotConnected) => {
+                log::info!("Input method: not linked up yet for the selection; waiting once more");
+                let again = Instant::now();
+                self.reach_field(again).map(|()| again)
+            }
+            other => other.map(|()| started),
+        }?;
         let answer_time = self
             .timeouts
             .answer
-            .min(self.timeouts.total.saturating_sub(started.elapsed()))
+            .min(self.timeouts.total.saturating_sub(reached.elapsed()))
             .max(self.timeouts.min_answer);
         let result = match self.link.read_selection(answer_time) {
             Ok(SelectionAnswer::Selected {
@@ -1224,6 +1235,33 @@ mod tests {
             })
         );
         assert!(s.link.log().contains(&"selection".to_string()));
+        s.im.end();
+    }
+
+    #[test]
+    fn a_selection_read_waits_once_more_for_an_input_method_still_starting() {
+        // The first dictation after DanyWhere started: macOS launched the
+        // input method at the selection, and it linked up only after about
+        // 2 s (NoAX, 2026-12-01), past one insertion's wait. The read is
+        // off the start's path, so it waits once more.
+        let s = setup(true, true, false);
+        let link = s.link.clone();
+        let ours_selected = Arc::new(Mutex::new(0usize));
+        let counted = ours_selected.clone();
+        s.sources.when_selected(move |id| {
+            if id != OURS {
+                return;
+            }
+            let mut count = counted.lock().unwrap();
+            *count += 1;
+            if *count == 3 {
+                let mut state = link.state.lock().unwrap();
+                state.connected = true;
+                state.active = Some("com.apple.TextEdit".into());
+            }
+        });
+        s.im.begin();
+        assert!(s.im.selection().is_ok(), "{:?}", s.link.log());
         s.im.end();
     }
 

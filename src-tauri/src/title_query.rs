@@ -88,13 +88,15 @@ pub fn script(query: TitleQuery, bundle_id: &str) -> Option<String> {
 }
 
 /// The AppleScript that asks iTerm2 for the text selected in its focused
-/// session (its session variable `selection`; "" when nothing is), for the
-/// selection without Accessibility (`selected_text::without_accessibility`).
+/// session, for the selection without Accessibility
+/// (`selected_text::without_accessibility`): its session variables
+/// `selectionLength` on the first line and `selection` (iTerm2 cuts it after
+/// 100 characters) after it.
 pub fn iterm2_selection_script() -> String {
     format!(
         "tell application id \"{ITERM2}\"\n\
          tell current session of current window\n\
-         return (variable named \"selection\")\n\
+         return (variable named \"selectionLength\") & linefeed & (variable named \"selection\")\n\
          end tell\n\
          end tell"
     )

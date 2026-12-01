@@ -794,8 +794,13 @@ impl super::without_accessibility::FieldPlatform for FieldMac {
         crate::secure_input::is_enabled_now()
     }
 
-    fn iterm2_selection(&self) -> Option<String> {
-        crate::window_capture::iterm2_selection(ITERM2_LIMIT)
+    fn iterm2_selection(&self) -> Option<super::without_accessibility::ITerm2Selection> {
+        let answer = crate::window_capture::iterm2_selection(ITERM2_LIMIT)?;
+        super::without_accessibility::ITerm2Selection::parse(&answer)
+    }
+
+    fn clipboard_text(&self) -> Option<String> {
+        MacPlatform::new().clipboard_text()
     }
 
     fn field_selection(&self) -> Option<crate::input_method::FieldSelection> {

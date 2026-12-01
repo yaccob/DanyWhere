@@ -30,10 +30,68 @@ pub(crate) trait FieldPlatform {
     fn secure_input(&self) -> bool;
     /// The selection of iTerm2's focused session, by Apple event; `None`
     /// when DanyWhere may not ask iTerm2 or it doesn't answer in time.
-    fn iterm2_selection(&self) -> Option<String>;
+    fn iterm2_selection(&self) -> Option<ITerm2Selection>;
+    /// The clipboard's text (iTerm2 copies a selection when it is made).
+    fn clipboard_text(&self) -> Option<String>;
     /// The focused text field's selection through DanyWhere's input method;
     /// `None` when it can't tell (no source, no link, no field).
     fn field_selection(&self) -> Option<FieldSelection>;
+}
+
+/// What iTerm2 tells of its focused session's selection by Apple event: its
+/// length, and its session variable `selection`, which iTerm2 cuts after
+/// 100 characters (NoAX, 2026-12-01: 100 of 275).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ITerm2Selection {
+    /// `selectionLength`, in characters.
+    pub length: usize,
+    /// `selection`: the selection, or only its start.
+    pub start: String,
+}
+
+impl ITerm2Selection {
+    /// From the answer of `title_query::iterm2_selection_script`: the
+    /// length on the first line, the text after it.
+    pub(crate) fn parse(answer: &str) -> Option<Self> {
+        let (length, start) = answer.split_once('\n').unwrap_or((answer, ""));
+        Some(Self {
+            length: length.trim().parse().ok()?,
+            start: start.to_string(),
+        })
+    }
+}
+
+/// How far the clipboard's copy of iTerm2's selection may differ in length
+/// from `selectionLength` (line ends) and still count as that selection.
+const ITERM2_LENGTH_SLACK: usize = 2;
+
+/// iTerm2's whole selection: the session variable when it holds all of it,
+/// else the clipboard, when it starts the same and is as long, since iTerm2
+/// copies a selection when it is made ("Copy to pasteboard on selection", on
+/// by default); else only the variable's start.
+fn iterm2_text<P: FieldPlatform>(platform: &P, told: ITerm2Selection) -> Option<String> {
+    if told.length == 0 {
+        return None;
+    }
+    if told.start.chars().count() >= told.length {
+        return Some(told.start);
+    }
+    match platform.clipboard_text() {
+        Some(copy)
+            if copy.starts_with(&told.start)
+                && copy.chars().count().abs_diff(told.length) <= ITERM2_LENGTH_SLACK =>
+        {
+            Some(copy)
+        }
+        _ => {
+            log::info!(
+                "Selection: iTerm2 told only the first {} of {} characters, and the clipboard doesn't hold the rest",
+                told.start.chars().count(),
+                told.length
+            );
+            Some(told.start)
+        }
+    }
 }
 
 /// The selection in the application in front, read without Accessibility;
@@ -59,7 +117,7 @@ pub(crate) fn read<P: FieldPlatform>(
     let name = crate::dictation_context::clean_app_name(&front.name);
     let app = (front.id.as_str(), name.as_str());
     if front.id == crate::title_query::ITERM2 {
-        let text = platform.iterm2_selection()?;
+        let text = iterm2_text(platform, platform.iterm2_selection()?)?;
         return SelectedText::new(
             &text,
             SelectionSource::AppleEvent,
@@ -106,7 +164,8 @@ mod tests {
     struct Fake {
         front: Option<FrontApp>,
         secure: bool,
-        iterm2: Option<String>,
+        iterm2: Option<ITerm2Selection>,
+        clipboard: Option<String>,
         field: Option<FieldSelection>,
         iterm2_asked: Cell<usize>,
         field_asked: Cell<usize>,
@@ -122,6 +181,7 @@ mod tests {
                 }),
                 secure: false,
                 iterm2: None,
+                clipboard: None,
                 field: None,
                 iterm2_asked: Cell::new(0),
                 field_asked: Cell::new(0),
@@ -150,9 +210,13 @@ mod tests {
             self.secure
         }
 
-        fn iterm2_selection(&self) -> Option<String> {
+        fn iterm2_selection(&self) -> Option<ITerm2Selection> {
             self.iterm2_asked.set(self.iterm2_asked.get() + 1);
             self.iterm2.clone()
+        }
+
+        fn clipboard_text(&self) -> Option<String> {
+            self.clipboard.clone()
         }
 
         fn field_selection(&self) -> Option<FieldSelection> {
@@ -171,6 +235,54 @@ mod tests {
             range,
             text: text.map(str::to_string),
         }
+    }
+
+    /// iTerm2 telling all of `text`.
+    fn told(text: &str) -> ITerm2Selection {
+        ITerm2Selection {
+            length: text.chars().count(),
+            start: text.into(),
+        }
+    }
+
+    #[test]
+    fn iterm2s_answer_is_its_length_then_its_text() {
+        assert_eq!(
+            ITerm2Selection::parse("21\nerror: file\nnot found"),
+            Some(ITerm2Selection {
+                length: 21,
+                start: "error: file\nnot found".into()
+            })
+        );
+        assert_eq!(
+            ITerm2Selection::parse("0\n"),
+            Some(ITerm2Selection {
+                length: 0,
+                start: String::new()
+            })
+        );
+        assert_eq!(ITerm2Selection::parse("0"), Some(told("")));
+        assert_eq!(ITerm2Selection::parse("not a number\nx"), None);
+    }
+
+    #[test]
+    fn a_long_iterm2_selection_comes_whole_from_the_clipboard() {
+        let whole = format!("{}tail", "x".repeat(100));
+        let start: String = whole.chars().take(100).collect();
+        let mut fake = Fake::iterm2();
+        fake.iterm2 = Some(ITerm2Selection {
+            length: 104,
+            start: start.clone(),
+        });
+        fake.clipboard = Some(whole.clone());
+        assert_eq!(read(&fake, OWN_PID, &[]).expect("a selection").text, whole);
+
+        // Something else on the clipboard: only the start iTerm2 told.
+        fake.clipboard = Some("a password copied earlier".into());
+        assert_eq!(read(&fake, OWN_PID, &[]).expect("a selection").text, start);
+        // The same start, but far longer: not this selection.
+        fake.clipboard = Some(format!("{whole}{}", "y".repeat(50)));
+        assert_eq!(read(&fake, OWN_PID, &[]).expect("a selection").text, start);
     }
 
     #[test]
@@ -203,7 +315,7 @@ mod tests {
     #[test]
     fn iterm2s_selection_comes_by_apple_event() {
         let mut fake = Fake::iterm2();
-        fake.iterm2 = Some("error: file not found".into());
+        fake.iterm2 = Some(told("error: file not found"));
         // The input method would tell the prompt, not the selection.
         fake.field = Some(field(Some(crate::title_query::ITERM2), Some((0, 0)), None));
 
@@ -218,7 +330,7 @@ mod tests {
     #[test]
     fn nothing_selected_is_no_selection() {
         let mut iterm2 = Fake::iterm2();
-        iterm2.iterm2 = Some(String::new());
+        iterm2.iterm2 = Some(told(""));
         assert!(read(&iterm2, OWN_PID, &[]).is_none());
         let iterm2 = Fake::iterm2();
         assert!(read(&iterm2, OWN_PID, &[]).is_none(), "not allowed to ask");
@@ -261,7 +373,7 @@ mod tests {
 
         let mut secure = Fake::iterm2();
         secure.secure = true;
-        secure.iterm2 = Some("geheim".into());
+        secure.iterm2 = Some(told("geheim"));
         assert!(read(&secure, OWN_PID, &[]).is_none());
         assert_eq!(secure.asked(), (0, 0));
     }
