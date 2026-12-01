@@ -421,7 +421,7 @@ fn check_now(app: &AppHandle) {
             return;
         }
     };
-    match tauri::async_runtime::block_on(check_tier(&client, &site, &defaults)) {
+    match crate::runtime::block_on(check_tier(&client, &site, &defaults)) {
         Ok(None) => log::debug!("OpenRouter: still on the free tier"),
         Ok(Some(info)) => {
             let mut switched = false;

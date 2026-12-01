@@ -549,7 +549,7 @@ pub async fn export_profile(
     password: Option<String>,
 ) -> Result<(), TransferError> {
     let password = password.map(Zeroizing::new);
-    tauri::async_runtime::spawn_blocking(move || {
+    crate::runtime::spawn_blocking(move || {
         let settings = settings::get_settings(&app);
         let default_name = profiles::default_profile_name(&settings);
         let yaml = build_export(
@@ -587,7 +587,7 @@ pub async fn import_profile(
     key_conflict: KeyConflictChoice,
 ) -> Result<ImportResult, TransferError> {
     let password = password.map(Zeroizing::new);
-    tauri::async_runtime::spawn_blocking(move || {
+    crate::runtime::spawn_blocking(move || {
         let text = read_file(&path)?;
         // The slow part first, so the settings are read and written in one go.
         let (mut profile, key) = read_import(&text, password.as_deref().map(String::as_str))?;

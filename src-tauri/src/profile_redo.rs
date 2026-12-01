@@ -592,15 +592,14 @@ fn post_process_again(
     );
     // DanyWhere: the dictation's spoken instruction goes along.
     let instruction = instruction_of(entry);
-    let processed =
-        tauri::async_runtime::block_on(crate::actions::process_transcription_output_with(
-            app,
-            transcription,
-            true,
-            &query,
-            None,
-            instruction,
-        ));
+    let processed = crate::runtime::block_on(crate::actions::process_transcription_output_with(
+        app,
+        transcription,
+        true,
+        &query,
+        None,
+        instruction,
+    ));
     let Some(text) = processed.post_processed_text else {
         return Err(processed
             .post_process_failure
@@ -678,15 +677,14 @@ fn transcribe_again(
         with_context,
     );
     // DanyWhere: the dictation's spoken instruction goes along.
-    let processed =
-        tauri::async_runtime::block_on(crate::actions::process_transcription_output_with(
-            app,
-            &transcription.text,
-            post_process,
-            &query,
-            None,
-            instruction_of(entry),
-        ));
+    let processed = crate::runtime::block_on(crate::actions::process_transcription_output_with(
+        app,
+        &transcription.text,
+        post_process,
+        &query,
+        None,
+        instruction_of(entry),
+    ));
     hm.update_transcription(
         entry.id,
         transcription.text,
@@ -951,7 +949,7 @@ mod tests {
             post_processing_after_transcribing_again(&target, &e, &target_end);
         assert!(!with_context, "no context without post-processing");
         let processed =
-            tauri::async_runtime::block_on(crate::actions::process_transcription_with_settings(
+            crate::runtime::block_on(crate::actions::process_transcription_with_settings(
                 &applied(&settings, &target),
                 "hallo",
                 instruction_of(&e),

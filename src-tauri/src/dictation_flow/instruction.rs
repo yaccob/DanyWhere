@@ -84,7 +84,7 @@ fn nothing_heard() -> Transcription {
 pub struct TextTranscription {
     recording: Recording,
     /// `None`: the section was empty, nothing runs.
-    task: Option<tauri::async_runtime::JoinHandle<anyhow::Result<Transcription>>>,
+    task: Option<crate::runtime::JoinHandle<anyhow::Result<Transcription>>>,
     ready: Arc<AtomicBool>,
     /// Set when the result is thrown away, so its end isn't reported.
     discarded: Arc<AtomicBool>,
@@ -130,7 +130,7 @@ impl TextTranscription {
             let samples = recording.samples.clone();
             let ready = Arc::clone(&ready);
             let discarded = Arc::clone(&discarded);
-            tauri::async_runtime::spawn_blocking(move || {
+            crate::runtime::spawn_blocking(move || {
                 let started = Instant::now();
                 let transcription = match values {
                     Some(values) => crate::app_profiles::with_values_here(values, || {
@@ -625,7 +625,7 @@ mod tests {
         gate.open();
         ready.recv_timeout(LONG).expect("its end is reported");
         assert!(text.is_ready());
-        let done = tauri::async_runtime::block_on(text.wait());
+        let done = crate::runtime::block_on(text.wait());
         assert_eq!(done.transcription.expect("a transcript").text, "hello");
         assert_eq!(done.recording, recording(SAMPLES));
         assert_eq!(
@@ -657,7 +657,7 @@ mod tests {
         let text = split_dictation(&ports, BINDING, None, on_ready).expect("a cut");
         assert!(text.is_ready());
         ready.recv_timeout(LONG).expect("its end is reported");
-        let done = tauri::async_runtime::block_on(text.wait());
+        let done = crate::runtime::block_on(text.wait());
         assert_eq!(done.transcription.expect("no error").text, "");
         assert_eq!(
             ports.take_events(),
@@ -703,7 +703,7 @@ mod tests {
         let finishing = {
             let ports = ports.clone();
             std::thread::spawn(move || {
-                tauri::async_runtime::block_on(finish_split(&ports, text, recording(8_000), true))
+                crate::runtime::block_on(finish_split(&ports, text, recording(8_000), true))
                     .expect("not cancelled")
             })
         };
@@ -744,12 +744,8 @@ mod tests {
         let finishing = {
             let ports = ports.clone();
             std::thread::spawn(move || {
-                let _ = tauri::async_runtime::block_on(finish_split(
-                    &ports,
-                    text,
-                    recording(8_000),
-                    false,
-                ));
+                let _ =
+                    crate::runtime::block_on(finish_split(&ports, text, recording(8_000), false));
             })
         };
         ports.cancel();
@@ -775,9 +771,8 @@ mod tests {
             ..Default::default()
         });
         let text = split_dictation(&ports, BINDING, None, || {}).expect("a cut");
-        let done =
-            tauri::async_runtime::block_on(finish_split(&ports, text, recording(8_000), false))
-                .expect("not cancelled");
+        let done = crate::runtime::block_on(finish_split(&ports, text, recording(8_000), false))
+            .expect("not cancelled");
         assert_eq!(
             done.text.transcription.expect("the text").language,
             detected("de")
@@ -799,7 +794,7 @@ mod tests {
             ..Default::default()
         });
         let text = split_dictation(&ports, BINDING, None, || {}).expect("a cut");
-        let done = tauri::async_runtime::block_on(finish_split(&ports, text, recording(0), false))
+        let done = crate::runtime::block_on(finish_split(&ports, text, recording(0), false))
             .expect("not cancelled");
         assert_eq!(done.text.transcription.expect("the text").text, "hello");
         assert_eq!(done.instruction.transcription.expect("no error").text, "");
@@ -895,7 +890,7 @@ mod tests {
         values.selected_language = "pl".to_string();
         let ports = ValuesSeen::default();
         let text = split_dictation(&ports, BINDING, Some(values.clone()), || {}).expect("a cut");
-        let _ = tauri::async_runtime::block_on(text.wait());
+        let _ = crate::runtime::block_on(text.wait());
         assert_eq!(*ports.0.lock().unwrap(), [Some(values)]);
     }
 }

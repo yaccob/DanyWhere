@@ -136,7 +136,7 @@ pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
     WAITING.store(true, Ordering::Release);
     crate::signal_handle::send_transcription_input(&app, false, "instruction field");
     let probe = app.clone();
-    let started = tauri::async_runtime::spawn_blocking(move || {
+    let started = crate::runtime::spawn_blocking(move || {
         wait_for_start(
             || crate::tray::dictation_in_progress(&probe),
             START_TIMEOUT,
