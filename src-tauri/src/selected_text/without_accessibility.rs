@@ -21,6 +21,10 @@ use super::reader::FrontApp;
 use super::{SelectedText, SelectionAnchor, SelectionSource, TextRange};
 use crate::input_method::FieldSelection;
 
+/// iTerm2's bundle id. The same as `title_query::ITERM2`, which exists on
+/// macOS only, while this module compiles on every system.
+const ITERM2: &str = "com.googlecode.iterm2";
+
 /// What reading a selection without Accessibility needs (macOS: NSWorkspace,
 /// Secure Input, an Apple event to iTerm2, DanyWhere's input method).
 pub(crate) trait FieldPlatform {
@@ -116,7 +120,7 @@ pub(crate) fn read<P: FieldPlatform>(
     }
     let name = crate::dictation_context::clean_app_name(&front.name);
     let app = (front.id.as_str(), name.as_str());
-    if front.id == crate::title_query::ITERM2 {
+    if front.id == ITERM2 {
         let text = iterm2_text(platform, platform.iterm2_selection()?)?;
         return SelectedText::new(
             &text,
@@ -161,6 +165,12 @@ mod tests {
 
     const OWN_PID: i32 = 1;
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn iterm2s_id_is_the_one_its_window_titles_use() {
+        assert_eq!(ITERM2, crate::title_query::ITERM2);
+    }
+
     struct Fake {
         front: Option<FrontApp>,
         secure: bool,
@@ -193,7 +203,7 @@ mod tests {
         }
 
         fn iterm2() -> Self {
-            Self::with_front(crate::title_query::ITERM2, "iTerm2", 5151)
+            Self::with_front(ITERM2, "iTerm2", 5151)
         }
 
         fn asked(&self) -> (usize, usize) {
@@ -317,7 +327,7 @@ mod tests {
         let mut fake = Fake::iterm2();
         fake.iterm2 = Some(told("error: file not found"));
         // The input method would tell the prompt, not the selection.
-        fake.field = Some(field(Some(crate::title_query::ITERM2), Some((0, 0)), None));
+        fake.field = Some(field(Some(ITERM2), Some((0, 0)), None));
 
         let selection = read(&fake, OWN_PID, &[]).expect("a selection");
 
