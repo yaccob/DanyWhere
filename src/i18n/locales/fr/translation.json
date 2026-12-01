@@ -554,6 +554,8 @@
       "appendDescription": "Ajouté à une dictée qui se termine de cette façon: le texte, puis la touche que vous choisissez. Dans le texte, \\s est une espace, \\n un saut de ligne, \\t une tabulation et \\\\ une barre oblique inverse ; tout le reste est ajouté tel qu'écrit. La touche n'est envoyée que lorsque le texte est collé.",
       "sendContext": "Envoyer le contexte",
       "sendContextHint": "Les dictées précédentes de la même fenêtre et le texte sélectionné au démarrage sont envoyés comme contexte. Cela ne compte que si la dictée est post-traitée.",
+      "sendContextHintWithoutAccessibility": "Les dictées précédentes de la même fenêtre sont envoyées comme contexte. Sans l'autorisation Accessibilité, DanyWhere ne lit le texte sélectionné que dans les champs où vous pouvez écrire, et seulement une fois sa méthode de saisie ajoutée. Cela ne compte que si la dictée est post-traitée.",
+      "sendContextHintWithoutSelection": "Les dictées précédentes de la même fenêtre sont envoyées comme contexte. Cela ne compte que si la dictée est post-traitée.",
       "add": "Ajouter un raccourci de fin",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de fin",
       "delete": "Supprimer {{name}}",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "Texte sélectionné non retravaillé",
       "explanation": "Le post-traitement n'a pas abouti, le texte sélectionné reste donc inchangé."
+    },
+    "noSelectedTextTitle": "Aucun texte sélectionné",
+    "noSelectedText": "Une instruction dite seule retravaille le texte sélectionné au démarrage.",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "Le raccourci qui a terminé l'enregistrement n'envoie pas de contexte : activez « {{sendContext}} » pour lui.",
+      "notReadHere": "Sous Windows et Linux, DanyWhere ne lit pas encore le texte sélectionné.",
+      "withoutAccessibility": "Sans l'autorisation Accessibilité, DanyWhere ne lit le texte sélectionné que dans les champs où vous pouvez écrire, et seulement une fois sa méthode de saisie ajoutée.",
+      "nothingSelected": "Rien n'était sélectionné, ou DanyWhere n'a pas pu le lire."
     },
     "filePostProcessFailedTitle": "Transcrit sans post-traitement",
     "filePostProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été enregistrée telle quelle.",

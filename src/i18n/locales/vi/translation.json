@@ -554,6 +554,8 @@
       "appendDescription": "Được thêm vào lần đọc chính tả kết thúc theo cách này: văn bản, rồi đến phím bạn chọn. Trong văn bản, \\s là dấu cách, \\n là xuống dòng, \\t là tab và \\\\ là dấu gạch chéo ngược; mọi thứ khác được thêm đúng như đã viết. Phím chỉ được gửi khi văn bản được dán.",
       "sendContext": "Gửi ngữ cảnh",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ và văn bản được chọn lúc bắt đầu được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
+      "sendContextHintWithoutAccessibility": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Khi không có Trợ năng, DanyWhere chỉ đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào, và chỉ sau khi đã thêm nguồn đầu vào của nó. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
+      "sendContextHintWithoutSelection": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "add": "Thêm phím tắt kết thúc",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt kết thúc mới",
       "delete": "Xóa {{name}}",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "Văn bản đã chọn không được viết lại",
       "explanation": "Xử lý sau chưa hoàn tất nên văn bản đã chọn vẫn giữ nguyên."
+    },
+    "noSelectedTextTitle": "Không có văn bản đã chọn",
+    "noSelectedText": "Một hướng dẫn được nói riêng sẽ viết lại văn bản đã chọn lúc bắt đầu.",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "Phím tắt đã kết thúc bản ghi không gửi ngữ cảnh: hãy bật “{{sendContext}}” cho phím tắt đó.",
+      "notReadHere": "Trên Windows và Linux, DanyWhere chưa đọc văn bản đã chọn.",
+      "withoutAccessibility": "Khi không có Trợ năng, DanyWhere chỉ đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào, và chỉ sau khi đã thêm nguồn đầu vào của nó.",
+      "nothingSelected": "Không có gì được chọn, hoặc DanyWhere không đọc được."
     },
     "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
     "filePostProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được lưu nguyên trạng.",

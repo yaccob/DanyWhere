@@ -554,6 +554,8 @@
       "appendDescription": "Az így véget érő diktálás végére kerül: előbb a szöveg, aztán a kiválasztott billentyűleütés. A szövegben a \\s szóköz, a \\n új sor, a \\t tabulátor, a \\\\ pedig fordított perjel; minden más úgy kerül a végére, ahogy írva van. A billentyűleütés csak a szöveg beillesztésekor megy el.",
       "sendContext": "Kontextus küldése",
       "sendContextHint": "Az ugyanabból az ablakból származó korábbi diktálások és az indításkor kijelölt szöveg kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
+      "sendContextHintWithoutAccessibility": "Az ugyanabból az ablakból származó korábbi diktálások kontextusként vele mennek. Kisegítő lehetőségek nélkül a DanyWhere csak olyan mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud, és csak akkor, ha a beviteli forrása hozzá van adva. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
+      "sendContextHintWithoutSelection": "Az ugyanabból az ablakból származó korábbi diktálások kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
       "add": "Záróbillentyű hozzáadása",
       "addPressKeys": "Nyomja meg az új záróbillentyű billentyűkombinációját",
       "delete": "Törlés: {{name}}",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "A kijelölt szöveg nincs átdolgozva",
       "explanation": "Az utófeldolgozás nem fejeződött be, ezért a kijelölt szöveg változatlan maradt."
+    },
+    "noSelectedTextTitle": "Nincs kijelölt szöveg",
+    "noSelectedText": "Egy önmagában kimondott utasítás az indításkor kijelölt szöveget dolgozza át.",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "A felvételt befejező billentyű nem küld kontextust: kapcsolja be nála a „{{sendContext}}” beállítást.",
+      "notReadHere": "Windowson és Linuxon a DanyWhere még nem olvassa ki a kijelölt szöveget.",
+      "withoutAccessibility": "Kisegítő lehetőségek nélkül a DanyWhere csak olyan mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud, és csak akkor, ha a beviteli forrása hozzá van adva.",
+      "nothingSelected": "Nem volt kijelölve semmi, vagy a DanyWhere nem tudta kiolvasni."
     },
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlanul lett mentve.",

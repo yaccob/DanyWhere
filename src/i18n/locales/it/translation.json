@@ -554,6 +554,8 @@
       "appendDescription": "Aggiunto a una dettatura che termina in questo modo: il testo, poi il tasto che scegli. Nel testo \\s è uno spazio, \\n un a capo, \\t una tabulazione e \\\\ una barra rovesciata; tutto il resto viene aggiunto così com'è scritto. Il tasto viene inviato solo quando il testo viene incollato.",
       "sendContext": "Invia contesto",
       "sendContextHint": "Le dettature precedenti della stessa finestra e il testo selezionato all'avvio vengono inviati come contesto. Conta solo quando la dettatura viene post-elaborata.",
+      "sendContextHintWithoutAccessibility": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Senza Accessibilità, DanyWhere legge il testo selezionato solo dai campi in cui puoi scrivere, e solo una volta aggiunta la sua sorgente di input. Conta solo quando la dettatura viene post-elaborata.",
+      "sendContextHintWithoutSelection": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
       "add": "Aggiungi scorciatoia di fine",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia di fine",
       "delete": "Elimina {{name}}",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "Testo selezionato non rielaborato",
       "explanation": "La post-elaborazione non è terminata, quindi il testo selezionato resta com'era."
+    },
+    "noSelectedTextTitle": "Nessun testo selezionato",
+    "noSelectedText": "Un'istruzione detta da sola rielabora il testo selezionato all'avvio.",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "La scorciatoia che ha terminato la registrazione non invia contesto: attiva «{{sendContext}}» per essa.",
+      "notReadHere": "Su Windows e Linux, DanyWhere non legge ancora il testo selezionato.",
+      "withoutAccessibility": "Senza Accessibilità, DanyWhere legge il testo selezionato solo dai campi in cui puoi scrivere, e solo una volta aggiunta la sua sorgente di input.",
+      "nothingSelected": "Non era selezionato nulla, oppure DanyWhere non è riuscito a leggerlo."
     },
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",

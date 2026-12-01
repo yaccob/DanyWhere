@@ -554,6 +554,8 @@
       "appendDescription": "Připojí se k diktátu, který skončí tímto způsobem: text a potom zvolený stisk klávesy. V textu je \\s mezera, \\n nový řádek, \\t tabulátor a \\\\ zpětné lomítko; vše ostatní se připojí tak, jak je napsáno. Stisk klávesy se odešle, jen když se text vkládá.",
       "sendContext": "Posílat kontext",
       "sendContextHint": "Předchozí diktáty ze stejného okna a text označený při spuštění se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
+      "sendContextHintWithoutAccessibility": "Předchozí diktáty ze stejného okna se pošlou jako kontext. Bez zpřístupnění čte DanyWhere označený text jen z polí, do kterých můžete psát, a teprve po přidání jeho vstupního zdroje. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
+      "sendContextHintWithoutSelection": "Předchozí diktáty ze stejného okna se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
       "add": "Přidat ukončovací zkratku",
       "addPressKeys": "Stiskněte kombinaci kláves pro novou ukončovací zkratku",
       "delete": "Smazat {{name}}",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "Označený text nepřepracován",
       "explanation": "Následné zpracování se nedokončilo, takže označený text zůstává beze změn."
+    },
+    "noSelectedTextTitle": "Žádný označený text",
+    "noSelectedText": "Samotný vyslovený pokyn přepracuje text, který byl označený při spuštění.",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "Zkratka, kterou nahrávání skončilo, neposílá kontext: zapněte u ní „{{sendContext}}“.",
+      "notReadHere": "Ve Windows a Linuxu DanyWhere označený text zatím nečte.",
+      "withoutAccessibility": "Bez zpřístupnění čte DanyWhere označený text jen z polí, do kterých můžete psát, a teprve po přidání jeho vstupního zdroje.",
+      "nothingSelected": "Nic nebylo označeno, nebo to DanyWhere nedokázal přečíst."
     },
     "filePostProcessFailedTitle": "Přepsáno bez následného zpracování",
     "filePostProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis uložen beze změn.",

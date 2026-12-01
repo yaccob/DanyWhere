@@ -28,6 +28,17 @@ interface NoticeDisplay {
 const postProcessAction = (detail?: string | null) =>
   postProcessFailureAction(detail, providerPages);
 
+// DanyWhere: the reasons a spoken instruction alone had no selected text,
+// by the code Rust sends (`MissingSelection::code`), as the keys of their
+// sentences under errors.noSelectedTextReason; an unknown one reads as
+// nothing selected.
+const MISSING_SELECTION_REASONS = new Map<string, string>([
+  ["end-sends-no-context", "endSendsNoContext"],
+  ["not-read-here", "notReadHere"],
+  ["without-accessibility", "withoutAccessibility"],
+  ["nothing-selected", "nothingSelected"],
+]);
+
 // See "Error notices" in AGENTS.md for how to add a code.
 const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   TranscriptionFailed: {
@@ -142,6 +153,20 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   InstructionTranscriptionFailed: {
     title: "errors.instructionTranscriptionFailedTitle",
     explanation: (t) => t("errors.instructionTranscriptionFailed"),
+  },
+  // DanyWhere: a spoken instruction alone found no selected text to rework;
+  // the detail is the reason's code
+  // (src-tauri/src/dictation_flow/missing_selection.rs).
+  NoSelectedText: {
+    title: "errors.noSelectedTextTitle",
+    explanation: (t, detail) =>
+      `${t("errors.noSelectedText")} ${t(
+        `errors.noSelectedTextReason.${
+          MISSING_SELECTION_REASONS.get(detail ?? "") ?? "nothingSelected"
+        }`,
+        { sendContext: t("settings.endKeys.sendContext") },
+      )}`,
+    detailInExplanation: true,
   },
 };
 

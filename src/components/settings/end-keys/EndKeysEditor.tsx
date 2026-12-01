@@ -8,11 +8,13 @@ import { EndKeyShortcut } from "./EndKeyShortcut";
 import { AddKeyButton } from "./AddKeyButton";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useOsType } from "@/hooks/useOsType";
+import { useAccessibility } from "@/hooks/useAccessibility";
 import {
   canRemove,
   nameToStore,
   newEndKey,
   removeEndKey,
+  sendContextHintKey,
   updateEndKey,
   type FormatShortcut,
 } from "@/lib/endKeys";
@@ -103,6 +105,9 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
 }) => {
   const { t } = useTranslation();
   const osType = useOsType();
+  const { runsWithoutAccessibility } = useAccessibility();
+  // Where the selected text goes along, which differs by system.
+  const contextHint = t(sendContextHintKey(osType, runsWithoutAccessibility));
   const texts = KINDS[kind];
   const format = useCallback<FormatShortcut>(
     (keys) => formatKeyCombination(keys, osType, t),
@@ -130,6 +135,7 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
           kind={kind}
           followed={followed(entry)}
           hints={hintsOf?.(entry) ?? []}
+          contextHint={contextHint}
           removable={mayGo}
           onChange={(part) => change(entry.id, part)}
           onDelete={() => onChange(removeEndKey(value, entry.id))}
@@ -161,6 +167,8 @@ interface EndKeyRowProps {
   followed: string;
   /** Grey lines under it, e.g. that a start shortcut has its keys. */
   hints: string[];
+  /** "Send Context"'s tooltip: what goes along on this system. */
+  contextHint: string;
   /** It isn't the last one, so it may go. */
   removable: boolean;
   onChange: (part: Partial<EndKey>) => Promise<void> | void;
@@ -173,6 +181,7 @@ const EndKeyRow: React.FC<EndKeyRowProps> = ({
   kind,
   followed,
   hints,
+  contextHint,
   removable,
   onChange,
   onDelete,
@@ -256,7 +265,7 @@ const EndKeyRow: React.FC<EndKeyRowProps> = ({
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <label
           className="flex items-center gap-2 cursor-pointer"
-          title={t("settings.endKeys.sendContextHint")}
+          title={contextHint}
         >
           <input
             type="checkbox"

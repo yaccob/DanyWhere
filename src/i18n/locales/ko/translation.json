@@ -554,6 +554,8 @@
       "appendDescription": "이 방식으로 끝나는 받아쓰기에 추가됩니다: 텍스트, 그다음 선택한 키 입력. 텍스트에서 \\s는 공백, \\n은 줄바꿈, \\t는 탭, \\\\는 백슬래시이며, 나머지는 쓴 그대로 추가됩니다. 키 입력은 텍스트를 붙여넣을 때만 전송됩니다.",
       "sendContext": "컨텍스트 보내기",
       "sendContextHint": "같은 창의 이전 받아쓰기와 시작할 때 선택한 텍스트가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
+      "sendContextHintWithoutAccessibility": "같은 창의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 손쉬운 사용 권한이 없으면 DanyWhere는 입력할 수 있는 필드에서만, 그것도 입력 소스를 추가한 뒤에만 선택한 텍스트를 읽습니다. 받아쓰기가 후처리될 때만 적용됩니다.",
+      "sendContextHintWithoutSelection": "같은 창의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
       "add": "종료 단축키 추가",
       "addPressKeys": "새 종료 단축키의 키 조합을 누르세요",
       "delete": "{{name}} 삭제",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "선택한 텍스트 변경 안 됨",
       "explanation": "후처리가 완료되지 않아 선택한 텍스트가 그대로 유지됩니다."
+    },
+    "noSelectedTextTitle": "선택한 텍스트 없음",
+    "noSelectedText": "지시만 말하면 시작할 때 선택한 텍스트를 다시 작성합니다.",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "녹음을 끝낸 단축키가 컨텍스트를 보내지 않습니다. 해당 단축키에서 ‘{{sendContext}}’를 켜세요.",
+      "notReadHere": "Windows와 Linux에서는 DanyWhere가 아직 선택한 텍스트를 읽지 않습니다.",
+      "withoutAccessibility": "손쉬운 사용 권한이 없으면 DanyWhere는 입력할 수 있는 필드에서만, 그것도 입력 소스를 추가한 뒤에만 선택한 텍스트를 읽습니다.",
+      "nothingSelected": "선택된 텍스트가 없었거나 DanyWhere가 읽지 못했습니다."
     },
     "filePostProcessFailedTitle": "후처리 없이 받아씀",
     "filePostProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 저장했습니다.",

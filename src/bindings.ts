@@ -2987,7 +2987,14 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * the input method couldn't insert; the text waits for Paste Last
  * Transcript (`input_method::app_caches`). Detail: the app's name.
  */
-"RestartAppForInputMethod"
+"RestartAppForInputMethod" | 
+/**
+ * DanyWhere: a spoken instruction alone found no selected text to
+ * rework, and post-processing gave nothing back, so nothing was
+ * inserted (`dictation_flow::missing_selection`). Detail: the reason's
+ * code (`MissingSelection::code`).
+ */
+"NoSelectedText"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

@@ -554,6 +554,8 @@
       "appendDescription": "Bu şekilde biten bir diktenin sonuna eklenir: metin, ardından seçtiğiniz tuş. Metinde \\s boşluk, \\n yeni satır, \\t sekme ve \\\\ ters eğik çizgidir; geri kalan her şey yazıldığı gibi eklenir. Tuş yalnızca metin yapıştırıldığında gönderilir.",
       "sendContext": "Bağlam Gönder",
       "sendContextHint": "Aynı penceredeki önceki dikteler ve başlangıçta seçili olan metin bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
+      "sendContextHintWithoutAccessibility": "Aynı penceredeki önceki dikteler bağlam olarak gönderilir. Erişilebilirlik olmadan DanyWhere seçili metni yalnızca yazabildiğiniz alanlardan ve yalnızca giriş kaynağı eklendikten sonra okur. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
+      "sendContextHintWithoutSelection": "Aynı penceredeki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "add": "Bitirme Kısayolu Ekle",
       "addPressKeys": "Yeni bitirme kısayolu için tuş kombinasyonuna basın",
       "delete": "{{name}} öğesini sil",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "Seçili metin yeniden işlenmedi",
       "explanation": "Son işlem tamamlanmadı, bu yüzden seçili metin olduğu gibi kaldı."
+    },
+    "noSelectedTextTitle": "Seçili metin yok",
+    "noSelectedText": "Tek başına söylenen bir talimat, başlangıçta seçili olan metni yeniden işler.",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "Kaydı bitiren kısayol bağlam göndermiyor: onun için “{{sendContext}}” seçeneğini açın.",
+      "notReadHere": "Windows ve Linux'ta DanyWhere seçili metni henüz okumuyor.",
+      "withoutAccessibility": "Erişilebilirlik olmadan DanyWhere seçili metni yalnızca yazabildiğiniz alanlardan ve yalnızca giriş kaynağı eklendikten sonra okur.",
+      "nothingSelected": "Hiçbir şey seçili değildi ya da DanyWhere onu okuyamadı."
     },
     "filePostProcessFailedTitle": "Son işlem olmadan yazıya döküldü",
     "filePostProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaydedildi.",

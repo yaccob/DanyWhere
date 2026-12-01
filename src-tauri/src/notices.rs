@@ -78,6 +78,11 @@ pub enum NoticeCode {
     /// the input method couldn't insert; the text waits for Paste Last
     /// Transcript (`input_method::app_caches`). Detail: the app's name.
     RestartAppForInputMethod,
+    /// DanyWhere: a spoken instruction alone found no selected text to
+    /// rework, and post-processing gave nothing back, so nothing was
+    /// inserted (`dictation_flow::missing_selection`). Detail: the reason's
+    /// code (`MissingSelection::code`).
+    NoSelectedText,
 }
 
 impl NoticeCode {
@@ -94,7 +99,8 @@ impl NoticeCode {
             | Self::NoModelSelected
             | Self::FileTranscriptionFailed
             | Self::HistoryPostProcessFailed
-            | Self::InstructionTranscriptionFailed => NoticeLevel::Error,
+            | Self::InstructionTranscriptionFailed
+            | Self::NoSelectedText => NoticeLevel::Error,
             Self::PostProcessFailed
             | Self::FilePostProcessFailed
             | Self::AppMissedShortcut
@@ -125,6 +131,7 @@ impl NoticeCode {
             Self::PostProcessEffortRefused => &strings.post_process_effort_refused_title,
             Self::InstructionTranscriptionFailed => &strings.instruction_transcription_failed_title,
             Self::RestartAppForInputMethod => &strings.restart_app_for_input_method_title,
+            Self::NoSelectedText => &strings.no_selected_text_title,
         }
     }
 }
@@ -321,6 +328,15 @@ mod tests {
         assert_eq!(
             dictation(NoticeCode::RestartAppForInputMethod).level,
             NoticeLevel::Warning
+        );
+    }
+
+    #[test]
+    fn an_instruction_without_a_selection_is_an_error() {
+        // Nothing came out: nothing was inserted.
+        assert_eq!(
+            dictation(NoticeCode::NoSelectedText).level,
+            NoticeLevel::Error
         );
     }
 

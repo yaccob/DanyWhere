@@ -189,6 +189,36 @@ describe("End Shortcuts under the defaults", () => {
     await press(context[0]);
     expect(storedEnds()[0]).toEqual({ ...PLAIN, send_context: true });
   });
+
+  // Where the selected text goes along (sidecar qa
+  // 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D).
+  const contextHint = () =>
+    screen
+      .getAllByRole("checkbox", { name: "Send Context" })[0]
+      .closest("label")
+      ?.getAttribute("title");
+
+  test("without Accessibility, Send Context's hint names where the selected text is read", async () => {
+    await renderEnds([WITH_CONTEXT], DEFAULTS_SCOPE, {
+      app: { accessibility_skipped: true },
+    });
+
+    expect(contextHint()).toBe(
+      "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text only from fields you can type into, and only once its input source is added. It counts only when the dictation is post-processed.",
+    );
+  });
+
+  test("on Linux and Windows, Send Context's hint promises no selected text", async () => {
+    for (const os of ["linux", "windows"] as const) {
+      setOsType(os);
+      await renderEnds([WITH_CONTEXT]);
+
+      expect(contextHint()).toBe(
+        "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
+      );
+      cleanup();
+    }
+  });
 });
 
 describe("Add End Shortcut", () => {

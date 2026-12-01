@@ -554,6 +554,8 @@
       "appendDescription": "附加到以這種方式結束的聽寫：先是文字，然後是你選擇的按鍵。文字中 \\s 代表空格，\\n 代表換行，\\t 代表定位字元，\\\\ 代表反斜線；其他內容依原樣附加。只有在貼上文字時才會送出按鍵。",
       "sendContext": "傳送上下文",
       "sendContextHint": "同一視窗中先前的聽寫和開始時選取的文字會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
+      "sendContextHintWithoutAccessibility": "同一視窗中先前的聽寫會作為上下文一併傳送。沒有輔助使用權限時，DanyWhere 只能從你可以輸入的文字欄位讀取選取的文字，而且要先加入它的輸入方式。僅在聽寫進行後處理時才有作用。",
+      "sendContextHintWithoutSelection": "同一視窗中先前的聽寫會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
       "add": "新增結束快捷鍵",
       "addPressKeys": "按下新結束快捷鍵的按鍵組合",
       "delete": "刪除 {{name}}",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "選取的文字未改寫",
       "explanation": "後處理未完成，因此選取的文字保持不變。"
+    },
+    "noSelectedTextTitle": "沒有選取的文字",
+    "noSelectedText": "單獨說出的指令會改寫開始時選取的文字。",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "結束錄音的快捷鍵不傳送上下文：請為它開啟「{{sendContext}}」。",
+      "notReadHere": "在 Windows 和 Linux 上，DanyWhere 還不會讀取選取的文字。",
+      "withoutAccessibility": "沒有輔助使用權限時，DanyWhere 只能從你可以輸入的文字欄位讀取選取的文字，而且要先加入它的輸入方式。",
+      "nothingSelected": "沒有選取任何內容，或 DanyWhere 無法讀取。"
     },
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
     "filePostProcessFailed": "後處理未完成，因此按原樣儲存轉錄內容。",

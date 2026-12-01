@@ -554,6 +554,8 @@
       "appendDescription": "Ditambahkan ke dikte yang berakhir dengan cara ini: teksnya, lalu tombol yang Anda pilih. Dalam teks, \\s adalah spasi, \\n baris baru, \\t tab, dan \\\\ garis miring terbalik; selebihnya ditambahkan seperti yang tertulis. Tombol hanya dikirim saat teks ditempelkan.",
       "sendContext": "Kirim Konteks",
       "sendContextHint": "Dikte sebelumnya dari jendela yang sama dan teks yang dipilih saat mulai ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
+      "sendContextHintWithoutAccessibility": "Dikte sebelumnya dari jendela yang sama ikut dikirim sebagai konteks. Tanpa Aksesibilitas, DanyWhere hanya membaca teks terpilih dari kolom yang dapat Anda ketik, dan hanya setelah sumber inputnya ditambahkan. Ini hanya berlaku jika dikte diproses lanjut.",
+      "sendContextHintWithoutSelection": "Dikte sebelumnya dari jendela yang sama ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
       "add": "Tambah Pintasan Akhir",
       "addPressKeys": "Tekan kombinasi untuk pintasan akhir yang baru",
       "delete": "Hapus {{name}}",
@@ -1830,6 +1832,14 @@
     "selectionReworkFailed": {
       "title": "Teks Terpilih Tidak Diolah Ulang",
       "explanation": "Pascaproses tidak selesai, jadi teks terpilih tetap seperti semula."
+    },
+    "noSelectedTextTitle": "Tidak Ada Teks Terpilih",
+    "noSelectedText": "Instruksi yang diucapkan sendiri mengolah ulang teks yang dipilih saat mulai.",
+    "noSelectedTextReason": {
+      "endSendsNoContext": "Pintasan yang mengakhiri rekaman tidak mengirim konteks: aktifkan “{{sendContext}}” untuknya.",
+      "notReadHere": "Di Windows dan Linux, DanyWhere belum membaca teks terpilih.",
+      "withoutAccessibility": "Tanpa Aksesibilitas, DanyWhere hanya membaca teks terpilih dari kolom yang dapat Anda ketik, dan hanya setelah sumber inputnya ditambahkan.",
+      "nothingSelected": "Tidak ada yang dipilih, atau DanyWhere tidak dapat membacanya."
     },
     "filePostProcessFailedTitle": "Ditranskripsi Tanpa Pascaproses",
     "filePostProcessFailed": "Pascaproses tidak selesai, jadi transkrip disimpan apa adanya.",
