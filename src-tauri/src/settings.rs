@@ -1559,58 +1559,99 @@ pub fn registers_binding(id: &str, settings: &AppSettings, service_available: bo
     true
 }
 
-pub fn get_settings(app: &AppHandle) -> AppSettings {
-    let store = app
-        .store(crate::portable::store_path(SETTINGS_STORE_PATH))
-        .expect("Failed to initialize store");
+/// Where the settings are kept: the app's store file ([`StoreFile`]) or, in
+/// tests, memory (`testing::MemoryFile`). A port of the core (layer rework,
+/// step 1a): [`load`] and [`update`] are the only ways through it, so every
+/// read completes and migrates the settings and every change takes the lock.
+pub trait SettingsFile {
+    /// The stored settings; `None` while nothing is stored.
+    fn read(&self) -> Option<serde_json::Value>;
+    fn write(&self, value: serde_json::Value);
+}
 
-    // Settings reads also persist one-time migrations. Migration helpers are
-    // idempotent, so this converges after the first read of an older store.
-    let mut settings = if let Some(settings_value) = store.get("settings") {
-        let (mut settings, mut updated) =
-            match serde_json::from_value::<AppSettings>(settings_value.clone()) {
-                Ok(settings) => (settings, false),
-                Err(e) => {
-                    warn!("Failed to parse stored settings ({e}); salvaging valid fields");
-                    (salvage_settings(&settings_value), true)
-                }
-            };
+/// Reads the settings from `file`. A read also completes and migrates them
+/// and writes that back; the helpers are idempotent, so this converges after
+/// the first read of an older store.
+pub fn load(file: &dyn SettingsFile) -> AppSettings {
+    let (settings, changed) = loaded(file.read());
+    if changed {
+        file.write(serde_json::to_value(&settings).unwrap());
+    }
+    settings
+}
 
-        if apply_settings_migrations(&mut settings, &settings_value) {
-            updated = true;
-        }
+/// The settings in `stored`, completed and migrated, and whether that
+/// changed them (the pure part of [`load`]).
+fn loaded(stored: Option<serde_json::Value>) -> (AppSettings, bool) {
+    let (mut settings, mut changed) = match stored {
+        Some(settings_value) => {
+            let (mut settings, mut updated) =
+                match serde_json::from_value::<AppSettings>(settings_value.clone()) {
+                    Ok(settings) => (settings, false),
+                    Err(e) => {
+                        warn!("Failed to parse stored settings ({e}); salvaging valid fields");
+                        (salvage_settings(&settings_value), true)
+                    }
+                };
 
-        // Merge in any bindings added since this store was written.
-        for (key, value) in get_default_settings().bindings {
-            if let std::collections::hash_map::Entry::Vacant(entry) = settings.bindings.entry(key) {
-                debug!("Adding missing binding: {}", entry.key());
-                entry.insert(value);
+            if apply_settings_migrations(&mut settings, &settings_value) {
                 updated = true;
             }
-        }
 
-        if updated {
-            store.set("settings", serde_json::to_value(&settings).unwrap());
+            // Merge in any bindings added since this store was written.
+            for (key, value) in get_default_settings().bindings {
+                if let std::collections::hash_map::Entry::Vacant(entry) =
+                    settings.bindings.entry(key)
+                {
+                    debug!("Adding missing binding: {}", entry.key());
+                    entry.insert(value);
+                    updated = true;
+                }
+            }
+            (settings, updated)
         }
-
-        settings
-    } else {
-        let default_settings = get_default_settings();
-        store.set("settings", serde_json::to_value(&default_settings).unwrap());
-        default_settings
+        None => (get_default_settings(), true),
     };
 
     if ensure_post_process_defaults_everywhere(&mut settings) {
-        store.set("settings", serde_json::to_value(&settings).unwrap());
+        changed = true;
     }
 
     // DanyWhere: the defaults on a new installation or the switch from the
     // profile "Standard", and the latest flat values where they belong.
     if crate::profiles::ensure_profiles(&mut settings) {
-        store.set("settings", serde_json::to_value(&settings).unwrap());
+        changed = true;
     }
 
-    settings
+    (settings, changed)
+}
+
+/// The app's settings file, `settings_store.json` of the store plugin. The
+/// adapter part of this module: it goes to the app crate with the callers
+/// of [`get_settings`] and [`update_settings`] (layer rework, phase 2).
+pub struct StoreFile<'a>(pub &'a AppHandle);
+
+impl StoreFile<'_> {
+    fn store(&self) -> std::sync::Arc<tauri_plugin_store::Store<tauri::Wry>> {
+        self.0
+            .store(crate::portable::store_path(SETTINGS_STORE_PATH))
+            .expect("Failed to initialize store")
+    }
+}
+
+impl SettingsFile for StoreFile<'_> {
+    fn read(&self) -> Option<serde_json::Value> {
+        self.store().get("settings")
+    }
+
+    fn write(&self, value: serde_json::Value) {
+        self.store().set("settings", value);
+    }
+}
+
+/// The app's settings ([`load`] from its [`StoreFile`]).
+pub fn get_settings(app: &AppHandle) -> AppSettings {
+    load(&StoreFile(app))
 }
 
 /// Rebuilds settings from a store value that failed to deserialize as a whole.
@@ -1965,47 +2006,91 @@ pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {
 }
 
 pub fn write_settings(app: &AppHandle, settings: AppSettings) {
-    let store = app
-        .store(crate::portable::store_path(SETTINGS_STORE_PATH))
-        .expect("Failed to initialize store");
-
-    // DanyWhere: a change of the flat values goes where its value comes
-    // from: the defaults or the profile in use (`profile_layers`).
-    let mut settings = settings;
-    let _ = crate::profile_layers::route_flat(&mut settings);
-
-    store.set("settings", serde_json::to_value(&settings).unwrap());
+    store(&StoreFile(app), settings);
 }
 
-/// DanyWhere: the lock of [`update_settings`].
+/// Writes `settings` to `file`. DanyWhere: a change of the flat values goes
+/// where its value comes from: the defaults or the profile in use
+/// (`profile_layers`).
+fn store(file: &dyn SettingsFile, mut settings: AppSettings) {
+    let _ = crate::profile_layers::route_flat(&mut settings);
+    file.write(serde_json::to_value(&settings).unwrap());
+}
+
+/// DanyWhere: the lock of [`update`].
 static SETTINGS_CHANGE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// DanyWhere (review of 2026-11-27, N7): reads the settings, changes them
-/// with `change` and writes them, one such change at a time, so that the
-/// writers in the background (OpenRouter's tier, a sign-in's thread, an
-/// expired ChatGPT session) and the setup's commands don't overwrite each
-/// other's change. Returns the settings before and after (for
-/// `profile_effects::apply`); nothing is written when `change` fails.
-pub fn update_settings(
-    app: &AppHandle,
+/// DanyWhere (review of 2026-11-27, N7): reads the settings from `file`,
+/// changes them with `change` and writes them, one such change at a time, so
+/// that the writers in the background (OpenRouter's tier, a sign-in's
+/// thread, an expired ChatGPT session) and the setup's commands don't
+/// overwrite each other's change. Returns the settings before and after (for
+/// `profile_effects::apply`); nothing is written when `change` fails. Keep
+/// `change` to changing the settings: a change of the settings from inside it
+/// is refused ([`locked_update`]).
+pub fn update(
+    file: &dyn SettingsFile,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
     locked_update(
         &SETTINGS_CHANGE,
-        || get_settings(app),
-        |settings| write_settings(app, settings),
+        || load(file),
+        |settings| store(file, settings),
         change,
     )
 }
 
+/// [`update`] of the app's settings.
+pub fn update_settings(
+    app: &AppHandle,
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<(AppSettings, AppSettings), String> {
+    update(&StoreFile(app), change)
+}
+
+thread_local! {
+    /// The locks of [`locked_update`] this thread holds, by address.
+    static HELD_LOCKS: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Marks a lock as held by this thread until dropped.
+struct HeldLock(usize);
+
+impl HeldLock {
+    /// `None` when this thread holds the lock already.
+    fn take(lock: &std::sync::Mutex<()>) -> Option<Self> {
+        let address = lock as *const std::sync::Mutex<()> as usize;
+        HELD_LOCKS.with(|held| {
+            let mut held = held.borrow_mut();
+            if held.contains(&address) {
+                return None;
+            }
+            held.push(address);
+            Some(Self(address))
+        })
+    }
+}
+
+impl Drop for HeldLock {
+    fn drop(&mut self) {
+        HELD_LOCKS.with(|held| held.borrow_mut().retain(|&address| address != self.0));
+    }
+}
+
 /// The rule of [`update_settings`] for any store: `read`, `change` and
-/// `write` under `lock`.
+/// `write` under `lock`. A change made from inside a change of the same
+/// store would wait for its own lock for ever; it is refused instead (the
+/// outer change still lands), and logged, as it is a fault of its caller.
 pub fn locked_update<S: Clone>(
     lock: &std::sync::Mutex<()>,
     read: impl FnOnce() -> S,
     write: impl FnOnce(S),
     change: impl FnOnce(&mut S) -> Result<(), String>,
 ) -> Result<(S, S), String> {
+    let Some(_mine) = HeldLock::take(lock) else {
+        log::error!("A settings change was started from inside another one; refused");
+        return Err("settings change inside a settings change".to_string());
+    };
     let _held = lock
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -2036,8 +2121,53 @@ pub fn get_recording_storage_limit(app: &AppHandle) -> RecordingStorageLimit {
     get_settings(app).recording_storage_limit
 }
 
+/// Fakes of this module's ports, for tests here and elsewhere.
+#[cfg(test)]
+pub mod testing {
+    use super::SettingsFile;
+    use std::sync::Mutex;
+
+    /// Settings kept in memory: a [`SettingsFile`] for tests of what reads
+    /// and changes the settings. Counts its writes.
+    #[derive(Default)]
+    pub struct MemoryFile {
+        stored: Mutex<Option<serde_json::Value>>,
+        writes: Mutex<usize>,
+    }
+
+    impl MemoryFile {
+        /// A file that holds `stored`, as an older version wrote it.
+        pub fn holding(stored: serde_json::Value) -> Self {
+            Self {
+                stored: Mutex::new(Some(stored)),
+                writes: Mutex::new(0),
+            }
+        }
+
+        pub fn stored(&self) -> Option<serde_json::Value> {
+            self.stored.lock().unwrap().clone()
+        }
+
+        pub fn writes(&self) -> usize {
+            *self.writes.lock().unwrap()
+        }
+    }
+
+    impl SettingsFile for MemoryFile {
+        fn read(&self) -> Option<serde_json::Value> {
+            self.stored()
+        }
+
+        fn write(&self, value: serde_json::Value) {
+            *self.stored.lock().unwrap() = Some(value);
+            *self.writes.lock().unwrap() += 1;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::testing::MemoryFile;
     use super::*;
     use crate::accessibility::testing::{
         settings_without_accessibility, with_choice, with_system_trusted, STATES,
@@ -3448,5 +3578,136 @@ mod tests {
         );
         assert_eq!(result, Err("refused".to_string()));
         assert!(!written.get());
+    }
+
+    /// Step 1a of the layer rework: every write goes through the lock, so a
+    /// change that itself changes the settings would wait for its own lock
+    /// for ever. It is refused instead, and the outer change still lands.
+    #[test]
+    fn a_change_inside_a_change_is_refused_instead_of_hanging() {
+        let lock = std::sync::Arc::new(std::sync::Mutex::new(()));
+        let (done, result) = std::sync::mpsc::channel();
+        let held = lock.clone();
+        std::thread::spawn(move || {
+            let inner = std::cell::RefCell::new(None);
+            let outer = locked_update(
+                &held,
+                || 0,
+                |_| {},
+                |outer| {
+                    let nested = locked_update(
+                        &held,
+                        || 0,
+                        |_| {},
+                        |inner| {
+                            *inner += 10;
+                            Ok(())
+                        },
+                    );
+                    *inner.borrow_mut() = Some(nested.map(|(_, after)| after));
+                    *outer += 1;
+                    Ok(())
+                },
+            );
+            let _ = done.send((outer.map(|(_, after)| after), inner.into_inner()));
+        });
+        let (outer, inner) = result
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("a change inside a change hangs on the lock");
+        assert!(matches!(inner, Some(Err(_))), "{inner:?}");
+        assert_eq!(outer, Ok(1));
+    }
+
+    /// A new installation's file gets the factory settings, written once.
+    #[test]
+    fn loading_an_empty_file_stores_the_factory_settings() {
+        let file = MemoryFile::default();
+        let settings = load(&file);
+        assert_eq!(file.writes(), 1);
+        assert_eq!(
+            file.stored(),
+            Some(serde_json::to_value(&settings).unwrap())
+        );
+        load(&file);
+        assert_eq!(file.writes(), 1, "the factory settings need no migration");
+    }
+
+    /// An older store is migrated on its first read and written back; the
+    /// next read finds nothing to change and writes nothing.
+    #[test]
+    fn loading_migrates_an_older_store_once() {
+        let file = MemoryFile::holding(serde_json::json!({
+            "selected_model": "parakeet-tdt-0.6b-v3",
+            "app_language": "en"
+        }));
+        let first = load(&file);
+        assert!(
+            first.onboarding_completed,
+            "migrated: a chosen model means onboarded"
+        );
+        assert_eq!(file.writes(), 1);
+        let stored = file.stored().unwrap();
+        assert_eq!(stored["onboarding_completed"], serde_json::json!(true));
+
+        let second = load(&file);
+        assert_eq!(file.writes(), 1, "a converged store is not written again");
+        assert_eq!(
+            serde_json::to_value(&second).unwrap(),
+            serde_json::to_value(&first).unwrap()
+        );
+    }
+
+    /// `update` writes the change and returns the settings before and after
+    /// it; a refused change writes nothing.
+    #[test]
+    fn updating_writes_the_change_or_nothing() {
+        let file = MemoryFile::default();
+        load(&file);
+        let writes = file.writes();
+
+        let (before, after) = update(&file, |settings| {
+            settings.history_limit = 42;
+            Ok(())
+        })
+        .expect("the change lands");
+        assert_ne!(before.history_limit, 42);
+        assert_eq!(after.history_limit, 42);
+        assert_eq!(load(&file).history_limit, 42);
+        assert_eq!(file.writes(), writes + 1);
+
+        let refused = update(&file, |settings| {
+            settings.history_limit = 7;
+            Err("no".to_string())
+        });
+        assert_eq!(refused.map(|_| ()), Err("no".to_string()));
+        assert_eq!(load(&file).history_limit, 42);
+        assert_eq!(file.writes(), writes + 1);
+    }
+
+    /// Two different locks don't exclude each other: a change of one store
+    /// inside a change of another is fine.
+    #[test]
+    fn a_change_of_another_store_inside_a_change_lands() {
+        let first = std::sync::Mutex::new(());
+        let second = std::sync::Mutex::new(());
+        let result = locked_update(
+            &first,
+            || 0,
+            |_| {},
+            |outer| {
+                let (_, inner) = locked_update(
+                    &second,
+                    || 0,
+                    |_| {},
+                    |inner| {
+                        *inner += 10;
+                        Ok(())
+                    },
+                )?;
+                *outer += inner;
+                Ok(())
+            },
+        );
+        assert_eq!(result.map(|(_, after)| after), Ok(10));
     }
 }
