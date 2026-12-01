@@ -30,7 +30,6 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::profile_transfer::unique_name;
 use crate::profiles::{self, ProfileValues, DEFAULT_PROFILE_ID};
@@ -653,34 +652,10 @@ pub fn import_prompts(
     normalized(&imported, &settings.post_process_prompts)
 }
 
-// ---------------------------------------------------------------------------
-// Commands
-// ---------------------------------------------------------------------------
-
-/// Sets which prompts the active profile runs, and their order (the whole
-/// list). The list editor sends it after every tick, drag or arrow key.
-#[tauri::command]
-#[specta::specta]
-pub fn change_post_process_prompt_order_setting(
-    app: AppHandle,
-    order: Vec<PromptOrderEntry>,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        set_order(settings, order);
-        Ok(())
-    })?;
-    // A prompt with ${output} may now leave others out, or no longer.
-    prompt_frame::prompts_changed(&app);
-    Ok(())
-}
-
-/// The shown names of the profiles that have prompt `id` active, so deleting
-/// it can name them first.
-#[tauri::command]
-#[specta::specta]
-pub fn profiles_using_prompt(app: AppHandle, id: String) -> Vec<String> {
-    let settings = settings::get_settings(&app);
-    profiles_using(&settings, &id, &profiles::default_profile_name(&settings))
+/// The shown names of the profiles that have prompt `id` active, the
+/// default profile under its shown name.
+pub fn profiles_using_prompt(settings: &AppSettings, id: &str) -> Vec<String> {
+    profiles_using(settings, id, &profiles::default_profile_name(settings))
 }
 
 #[cfg(test)]

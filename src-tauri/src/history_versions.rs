@@ -38,14 +38,12 @@
 
 use std::borrow::Cow;
 use std::fmt;
-use std::sync::Arc;
 
 use anyhow::Result;
 use log::warn;
 use rusqlite::{params, Connection, Row};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
 
 use crate::language_decision::{LanguageDecision, LanguageSource};
 use crate::managers::history::{HistoryEntry, HistoryManager};
@@ -1012,53 +1010,6 @@ impl HistoryManager {
         self.emit_entry(&entry);
         Ok(entry)
     }
-}
-
-/// Saves the user's `text`, an edit of version `base` of the entry:
-/// `replace` changes the top version (only the top), `new` puts a new
-/// version on top. Errors: `blank`, `not_top` (replacing a version below
-/// the top), `no_such_version`, or the database's message.
-#[tauri::command]
-#[specta::specta]
-pub fn save_history_version(
-    history: State<'_, Arc<HistoryManager>>,
-    id: i64,
-    base: u32,
-    text: String,
-    mode: SaveVersionMode,
-) -> std::result::Result<HistoryEntry, String> {
-    history
-        .save_version(id, base, &text, mode)
-        .map_err(|e| e.to_string())
-}
-
-/// Deletes version `index` of the entry, without asking: any version, the
-/// transcription too. Errors: `last_version` (the only one),
-/// `no_such_version`, or the database's message.
-#[tauri::command]
-#[specta::specta]
-pub fn delete_history_version(
-    history: State<'_, Arc<HistoryManager>>,
-    id: i64,
-    index: u32,
-) -> std::result::Result<HistoryEntry, String> {
-    history.delete_version(id, index).map_err(|e| e.to_string())
-}
-
-/// Moves version `from` of the entry to place `to` (counted from the
-/// bottom, as it is afterwards); the top one is the entry's result. Errors:
-/// `no_such_version`, or the database's message.
-#[tauri::command]
-#[specta::specta]
-pub fn move_history_version(
-    history: State<'_, Arc<HistoryManager>>,
-    id: i64,
-    from: u32,
-    to: u32,
-) -> std::result::Result<HistoryEntry, String> {
-    history
-        .move_version(id, from, to)
-        .map_err(|e| e.to_string())
 }
 
 /// An entry with `versions` and nothing else of note, for tests.

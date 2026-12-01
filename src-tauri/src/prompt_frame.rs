@@ -121,26 +121,6 @@ fn notice_naming(names: Vec<String>) -> Option<Notice> {
     )
 }
 
-/// At startup: raises the warning, or clears it. The frontend calls this
-/// once its notices listen, so the warning also pops up in the window; after
-/// a dismissal it comes back at the next start while a prompt still has old
-/// parts.
-#[tauri::command]
-#[specta::specta]
-pub fn check_prompts_for_old_parts(app: AppHandle) {
-    let settings = crate::settings::get_settings(&app);
-    match outdated_prompts_notice_for(&settings) {
-        Some(notice) => {
-            log::info!(
-                "Prompts with ${{output}} or <transcript> tags: {}",
-                notice.detail.as_deref().unwrap_or_default()
-            );
-            notices::raise(&app, notice);
-        }
-        None => notices::clear(&app, NoticeSource::Prompts),
-    }
-}
-
 /// After the prompts changed: the warning ends once no prompt has old parts,
 /// and an active one names the prompts that still have them, without popping
 /// up again. A dismissed one stays away until the next start.

@@ -1,8 +1,13 @@
+pub mod append_text;
 pub mod audio;
 pub mod history;
+pub mod history_view;
 pub mod input_method;
 pub mod local_llm;
 pub mod models;
+pub mod post_processing;
+pub mod profile_values;
+pub mod system;
 pub mod transcription;
 
 use crate::app_paths::AppPaths;

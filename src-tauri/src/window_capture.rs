@@ -36,7 +36,6 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::accessibility::AccessibilityState;
 use crate::dictation_context::{self, CapturedApp};
@@ -377,19 +376,21 @@ pub struct AutomationApp {
     pub status: AutomationStatus,
 }
 
-/// How DanyWhere learns window titles here, for the settings.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_window_title_access(app: AppHandle) -> WindowTitleAccess {
-    let own_id = app.config().identifier.clone();
-    let access = crate::accessibility::state(&crate::settings::get_settings(&app));
-    crate::runtime::spawn_blocking(move || platform::access(&own_id, access))
-        .await
-        .unwrap_or(WindowTitleAccess {
+/// How DanyWhere (`own_id`, its bundle id) learns window titles here, for
+/// the settings. Asks macOS: run it off the async threads.
+pub fn title_access(own_id: &str, access: AccessibilityState) -> WindowTitleAccess {
+    platform::access(own_id, access)
+}
+
+impl WindowTitleAccess {
+    /// What the settings show when the system couldn't be asked.
+    pub fn unknown() -> Self {
+        Self {
             supported: false,
             accessibility: false,
             apps: Vec::new(),
-        })
+        }
+    }
 }
 
 /// DanyWhere: finds out in the background which apps can tell their window
@@ -479,12 +480,9 @@ pub fn prime_title_query(settings: &crate::settings::AppSettings) {
 
 /// Shows macOS's dialog asking whether DanyWhere may control the app
 /// `bundle_id` (only reads its window title). The app has to be running.
-#[tauri::command]
-#[specta::specta]
-pub async fn request_window_title_access(bundle_id: String) -> AutomationStatus {
-    crate::runtime::spawn_blocking(move || platform::request(&bundle_id))
-        .await
-        .unwrap_or(AutomationStatus::Unknown)
+/// Waits for the answer: run it off the async threads.
+pub fn request_title_access(bundle_id: &str) -> AutomationStatus {
+    platform::request(bundle_id)
 }
 
 /// The apps macOS is asked about once a dictation's text is in them (user's

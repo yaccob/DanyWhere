@@ -7,9 +7,8 @@
 //! the model picker forever. DanyWhere keeps Handy's values as defaults and
 //! lets the user change them under Advanced.
 
-use crate::settings::{update_settings, AppSettings};
+use crate::settings::AppSettings;
 use std::time::Duration;
-use tauri::AppHandle;
 
 /// The shortest time limit, in seconds. There is deliberately no 0 for "no
 /// limit": that is the hang the limits exist to prevent.
@@ -55,26 +54,16 @@ fn check_range(secs: u64) -> Result<(), String> {
 }
 
 /// Sets the time limit for post-processing, in whole seconds.
-#[tauri::command]
-#[specta::specta]
-pub fn change_post_process_timeout_setting(app: AppHandle, secs: u64) -> Result<(), String> {
+pub fn set_post_process_timeout(settings: &mut AppSettings, secs: u64) -> Result<(), String> {
     check_range(secs)?;
-    update_settings(&app, |settings| {
-        settings.post_process_timeout_secs = secs;
-        Ok(())
-    })?;
+    settings.post_process_timeout_secs = secs;
     Ok(())
 }
 
 /// Sets the time limit for the model list request, in whole seconds.
-#[tauri::command]
-#[specta::specta]
-pub fn change_model_list_timeout_setting(app: AppHandle, secs: u64) -> Result<(), String> {
+pub fn set_model_list_timeout(settings: &mut AppSettings, secs: u64) -> Result<(), String> {
     check_range(secs)?;
-    update_settings(&app, |settings| {
-        settings.model_list_timeout_secs = secs;
-        Ok(())
-    })?;
+    settings.model_list_timeout_secs = secs;
     Ok(())
 }
 
