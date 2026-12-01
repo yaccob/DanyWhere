@@ -550,10 +550,15 @@
       "shortcutHint": "Et tryk på denne tastekombination under en optagelse afslutter den på denne måde. Den er kun optaget under en optagelse.",
       "sameAsStart": "Samme tastekombination som en startgenvej: et nyt kort tryk under en optagelse afslutter på denne måde.",
       "sameAsHold": "Samme tastekombination som en holdegenvej: et kort tryk under en optagelse afslutter på denne måde.",
+      "insertsThroughService": "Indsætter via macOS-tjenesten: appen indsætter selv teksten, erstatter en markering og sender intet tastetryk bagefter.",
+      "insertsThroughInputSource": "Indsætter via indtastningsenheden DanyWhere.",
+      "waitsForInsertLast": "Teksten venter på »{{pasteLast}}«.",
       "append": "Tilføj",
       "appendDescription": "Tilføjes til en diktering, der slutter på denne måde: teksten og derefter det tastetryk, du vælger. I teksten er \\s et mellemrum, \\n en ny linje, \\t en tabulator og \\\\ en omvendt skråstreg; alt andet tilføjes, som det står. Tastetrykket sendes kun, når teksten indsættes.",
       "sendContext": "Send kontekst",
       "sendContextHint": "Tidligere dikteringer fra samme vindue og den tekst, der er markeret ved start, sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
+      "sendContextHintWithoutAccessibility": "Tidligere dikteringer fra samme vindue sendes med som kontekst. Uden Tilgængelighed læser DanyWhere markeret tekst fra felter, du kan skrive i (med indtastningsenheden DanyWhere tilføjet), og fra iTerm2. Det gælder kun, når dikteringen efterbehandles.",
+      "sendContextHintWithoutSelection": "Tidligere dikteringer fra samme vindue sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
       "add": "Tilføj afslutningsgenvej",
       "addPressKeys": "Tryk på tastekombinationen til den nye afslutningsgenvej",
       "delete": "Slet {{name}}",
@@ -1830,6 +1835,14 @@
     "selectionReworkFailed": {
       "title": "Markeret tekst ikke omarbejdet",
       "explanation": "Efterbehandlingen blev ikke færdig, så den markerede tekst er uændret."
+    },
+    "instructionGaveNoTextTitle": "Instruktion uden resultat",
+    "instructionGaveNoText": "Instruktionen gav ingen tekst tilbage. Hvis den skulle omarbejde markeret tekst: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Genvejen, der afsluttede optagelsen, sender ikke kontekst; slå »{{sendContext}}« til for den.",
+      "notReadHere": "På Windows og Linux læser DanyWhere endnu ikke markeret tekst.",
+      "withoutAccessibility": "Uden Tilgængelighed læser DanyWhere markeret tekst fra felter, du kan skrive i (med indtastningsenheden DanyWhere tilføjet), og fra iTerm2.",
+      "nothingSelected": "Intet var markeret, eller DanyWhere kunne ikke læse det."
     },
     "filePostProcessFailedTitle": "Transskriberet uden efterbehandling",
     "filePostProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev gemt, som den er.",

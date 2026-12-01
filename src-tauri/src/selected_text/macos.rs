@@ -411,17 +411,7 @@ impl SelectionPlatform for MacPlatform {
     type Saved = SavedClipboard;
 
     fn front_app(&self) -> Option<FrontApp> {
-        let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
-        let id = app.bundleIdentifier()?.to_string();
-        let name = app
-            .localizedName()
-            .map(|n| n.to_string())
-            .unwrap_or_else(|| id.clone());
-        Some(FrontApp {
-            id,
-            name,
-            pid: app.processIdentifier(),
-        })
+        front_app_now()
     }
 
     fn secure_input(&self) -> bool {
@@ -645,6 +635,60 @@ impl SelectionPlatform for MacPlatform {
 
     fn pause(&self, duration: Duration) {
         std::thread::sleep(duration);
+    }
+}
+
+/// The application in front, from NSWorkspace (no Accessibility needed).
+fn front_app_now() -> Option<FrontApp> {
+    let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
+    let id = app.bundleIdentifier()?.to_string();
+    let name = app
+        .localizedName()
+        .map(|n| n.to_string())
+        .unwrap_or_else(|| id.clone());
+    Some(FrontApp {
+        id,
+        name,
+        pid: app.processIdentifier(),
+    })
+}
+
+/// How long iTerm2 may take to tell its selection by Apple event.
+const ITERM2_LIMIT: std::time::Duration = std::time::Duration::from_millis(800);
+
+/// This Mac without Accessibility, as `without_accessibility` reads it.
+pub(super) struct FieldMac {
+    /// The recording holds DanyWhere's input source
+    /// (`delivery::inserts_through_input_method`): only then may the read
+    /// select it, since only then does someone select the source from
+    /// before again.
+    pub(super) field_reads: bool,
+}
+
+impl super::without_accessibility::FieldPlatform for FieldMac {
+    fn front_app(&self) -> Option<FrontApp> {
+        front_app_now()
+    }
+
+    fn secure_input(&self) -> bool {
+        crate::secure_input::is_enabled_now()
+    }
+
+    fn iterm2_selection(&self) -> Option<super::without_accessibility::ITerm2Selection> {
+        let answer = crate::window_capture::iterm2_selection(ITERM2_LIMIT)?;
+        super::without_accessibility::ITerm2Selection::parse(&answer)
+    }
+
+    fn clipboard_text(&self) -> Option<String> {
+        MacPlatform::new().clipboard_text()
+    }
+
+    fn field_selection(&self) -> Option<crate::input_method::FieldSelection> {
+        if !self.field_reads {
+            log::debug!("Selection: the recording doesn't hold DanyWhere's input source; not read");
+            return None;
+        }
+        crate::input_method::current().selection().ok()
     }
 }
 

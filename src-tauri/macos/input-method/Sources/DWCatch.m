@@ -46,6 +46,7 @@ NSUInteger DWChordModifiers(NSUInteger modifierFlags) {
     NSCondition *_condition;
     long long _pendingID;
     NSString *_text; // set by a matching release
+    BOOL _afterSelection; // its after_selection
 }
 
 @synthesize holding = _holding;
@@ -72,28 +73,32 @@ NSUInteger DWChordModifiers(NSUInteger modifierFlags) {
     [_condition unlock];
 }
 
-- (BOOL)releaseID:(long long)catchID text:(NSString *)text {
+- (BOOL)releaseID:(long long)catchID text:(NSString *)text afterSelection:(BOOL)after {
     [_condition lock];
     BOOL taken = _holding && _pendingID == catchID && _text == nil;
     if (taken) {
         _text = [text copy];
+        _afterSelection = after;
         [_condition broadcast];
     }
     [_condition unlock];
     return taken;
 }
 
-- (DWHoldOutcome)waitMilliseconds:(NSInteger)ms text:(NSString **)text {
+- (DWHoldOutcome)waitMilliseconds:(NSInteger)ms text:(NSString **)text afterSelection:(BOOL *)after {
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:MAX(0, ms) / 1000.0];
     [_condition lock];
     while (_text == nil) {
         if (![_condition waitUntilDate:deadline]) break;
     }
     NSString *released = _text;
+    BOOL releasedAfter = _afterSelection;
     _text = nil;
+    _afterSelection = NO;
     _holding = NO;
     [_condition unlock];
     if (text) *text = released;
+    if (after) *after = released ? releasedAfter : NO;
     return released ? DWHoldReleased : DWHoldTimedOut;
 }
 

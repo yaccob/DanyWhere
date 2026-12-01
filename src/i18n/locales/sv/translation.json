@@ -550,10 +550,15 @@
       "shortcutHint": "Ett tryck på den här tangentkombinationen under en inspelning avslutar den på det här sättet. Den är bara upptagen under en inspelning.",
       "sameAsStart": "Samma tangentkombination som ett startkortkommando: ett nytt kort tryck under en inspelning avslutar på det här sättet.",
       "sameAsHold": "Samma tangentkombination som ett hållkortkommando: ett kort tryck under en inspelning avslutar på det här sättet.",
+      "insertsThroughService": "Infogar via macOS-tjänsten: appen infogar texten själv, ersätter en markering och skickar ingen tangenttryckning efteråt.",
+      "insertsThroughInputSource": "Infogar via inmatningskällan DanyWhere.",
+      "waitsForInsertLast": "Texten väntar på ”{{pasteLast}}”.",
       "append": "Lägg till",
       "appendDescription": "Läggs till i en diktering som slutar på det här sättet: texten och sedan den tangenttryckning du väljer. I texten är \\s ett mellanslag, \\n en ny rad, \\t en tabb och \\\\ ett omvänt snedstreck; allt annat läggs till som det står. Tangenttryckningen skickas bara när texten klistras in.",
       "sendContext": "Skicka kontext",
       "sendContextHint": "Tidigare dikteringar från samma fönster och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
+      "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2. Det gäller bara när dikteringen efterbearbetas.",
+      "sendContextHintWithoutSelection": "Tidigare dikteringar från samma fönster skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
       "add": "Lägg till avslutningskortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya avslutningskortkommandot",
       "delete": "Ta bort {{name}}",
@@ -1830,6 +1835,14 @@
     "selectionReworkFailed": {
       "title": "Markerad text inte omarbetad",
       "explanation": "Efterbearbetningen slutfördes inte, så den markerade texten är oförändrad."
+    },
+    "instructionGaveNoTextTitle": "Instruktion utan resultat",
+    "instructionGaveNoText": "Instruktionen gav ingen text tillbaka. Om den skulle omarbeta markerad text: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Kortkommandot som avslutade inspelningen skickar inte kontext; slå på ”{{sendContext}}” för det.",
+      "notReadHere": "På Windows och Linux läser DanyWhere ännu inte markerad text.",
+      "withoutAccessibility": "Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2.",
+      "nothingSelected": "Inget var markerat, eller så kunde DanyWhere inte läsa det."
     },
     "filePostProcessFailedTitle": "Transkriberat utan efterbearbetning",
     "filePostProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen sparades som den är.",

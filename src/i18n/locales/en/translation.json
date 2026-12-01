@@ -550,10 +550,15 @@
       "shortcutHint": "Pressing this combination during a recording ends it this way. It is taken only while recording.",
       "sameAsStart": "Same combination as a start shortcut: tapping it again during a recording ends this way.",
       "sameAsHold": "Same combination as a hold shortcut: tapping it during a recording ends this way.",
+      "insertsThroughService": "Inserts through the macOS service: the app inserts the text itself, replaces a selection and sends no key press after it.",
+      "insertsThroughInputSource": "Inserts through the DanyWhere input source.",
+      "waitsForInsertLast": "The text waits for {{pasteLast}}.",
       "append": "Append",
       "appendDescription": "Appended to a dictation that ends this way: the text, then the key press you choose. In the text, \\s is a space, \\n a new line, \\t a tab and \\\\ a backslash; everything else is appended as written. The key press is sent only when the text is pasted.",
       "sendContext": "Send Context",
       "sendContextHint": "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
+      "sendContextHintWithoutAccessibility": "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
+      "sendContextHintWithoutSelection": "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
       "add": "Add End Shortcut",
       "addPressKeys": "Press the combination for the new end shortcut",
       "delete": "Delete {{name}}",
@@ -1830,6 +1835,14 @@
     "selectionReworkFailed": {
       "title": "Selected Text Not Reworked",
       "explanation": "Post Process didn't finish, so the selected text stayed as it was."
+    },
+    "instructionGaveNoTextTitle": "Instruction Gave No Text",
+    "instructionGaveNoText": "No text came back for the instruction. If it was meant to rework selected text: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "The shortcut that ended the recording sends no context; turn on {{sendContext}} for it.",
+      "notReadHere": "On Windows and Linux, DanyWhere doesn't read selected text yet.",
+      "withoutAccessibility": "Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2.",
+      "nothingSelected": "Nothing was selected, or DanyWhere couldn't read it."
     },
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
     "filePostProcessFailed": "Post Process didn't finish, so the transcript was saved as is.",

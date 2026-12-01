@@ -18,6 +18,7 @@ import {
   newEndKey,
   postProcessingOn,
   removeEndKey,
+  sendContextHintKey,
   updateEndKey,
 } from "./endKeys";
 import { formatKeyCombination } from "./utils/keyboard";
@@ -291,6 +292,51 @@ cases.push([
     assert.equal(
       tDe("settings.endKeys.sendContextHint"),
       "Frühere Diktate aus demselben Fenster und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+    );
+  },
+]);
+
+// Where the selected text goes along (sidecar qa
+// 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D): only
+// macOS reads it, with Accessibility everywhere it can, without it only from
+// fields one can type into once DanyWhere's input source is added; Windows
+// and Linux don't read it yet, so their hint promises only earlier
+// dictations.
+cases.push([
+  "Send Context's hint says where the selected text goes along",
+  () => {
+    assert.equal(
+      sendContextHintKey("macos", false),
+      "settings.endKeys.sendContextHint",
+    );
+    assert.equal(
+      sendContextHintKey("macos", true),
+      "settings.endKeys.sendContextHintWithoutAccessibility",
+    );
+    for (const os of ["windows", "linux", "unknown"]) {
+      for (const without of [false, true]) {
+        assert.equal(
+          sendContextHintKey(os, without),
+          "settings.endKeys.sendContextHintWithoutSelection",
+          `${os}, without Accessibility ${without}`,
+        );
+      }
+    }
+    assert.equal(
+      t("settings.endKeys.sendContextHintWithoutAccessibility"),
+      "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
+    );
+    assert.equal(
+      tDe("settings.endKeys.sendContextHintWithoutAccessibility"),
+      "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+    );
+    assert.equal(
+      t("settings.endKeys.sendContextHintWithoutSelection"),
+      "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
+    );
+    assert.equal(
+      tDe("settings.endKeys.sendContextHintWithoutSelection"),
+      "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
     );
   },
 ]);

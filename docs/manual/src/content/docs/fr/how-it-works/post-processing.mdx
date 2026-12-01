@@ -102,7 +102,7 @@ Le texte que vous avez sélectionné au début d'un enregistrement part comme co
 
 - **Quand elle est lue :** au début de l'enregistrement, vous pouvez donc cliquer ailleurs ensuite. Jusqu'à 8000 caractères partent ; d'une sélection plus longue, son début. L'overlay affiche un petit symbole de texte avec sa longueur, par exemple 342 ou 1,2 k, barré tant que la dictée ne l'enverra pas.
 - **Où va le texte :** une dictée qui envoie la sélection ne la remplace jamais. Le texte va juste après, ou là où vous avez cliqué entre-temps. Si DanyWhere ne peut pas placer le curseur après la sélection, le texte attend dans le presse-papiers, et l'overlay le signale. Une dictée qui n'envoie pas la sélection la remplace comme la saisie.
-- **Ce qui n'est pas lu :** les apps de **Apps exclues** sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, les champs de mot de passe et DanyWhere lui-même. La lecture a besoin de l'**Accessibilité**, et une app qui ne donne pas sa sélection par ce biais, comme VS Code, n'en envoie aucune. Pour l'instant, seulement sur un Mac.
+- **Ce qui n'est pas lu :** les apps de **Apps exclues** sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, les champs de mot de passe et DanyWhere lui-même. Avec l'**Accessibilité**, une app qui ne donne pas sa sélection par ce biais, comme VS Code, n'en envoie aucune ; sans elle, DanyWhere lit la sélection dans les champs où vous pouvez écrire (une fois la source de saisie DanyWhere ajoutée) et dans iTerm2. Sous Windows et Linux, DanyWhere ne la lit pas encore.
 
 L'historique garde la sélection avec l'entrée ([Historique](../history/)). La sélection va là où va la dictée : par la voie gratuite, vers un modèle gratuit qui peut la garder.
 

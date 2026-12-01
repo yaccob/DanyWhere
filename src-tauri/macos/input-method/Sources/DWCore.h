@@ -11,12 +11,36 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// The selection in a text field, as its IMK client tells it (`selectedRange`,
+/// then `attributedSubstringFromRange:` or `stringFromRange:actualRange:`).
+@interface DWSelection : NSObject
+/// The selected range in UTF-16 code units; `location` is NSNotFound when the
+/// client tells none.
+@property (nonatomic, readonly) NSRange range;
+/// The selected text; nil when the client gave a range but no text for it.
+@property (nonatomic, readonly, copy, nullable) NSString *text;
+/// Which call gave the text: "attributed", "string", or nil.
+@property (nonatomic, readonly, copy, nullable) NSString *via;
+- (instancetype)initWithRange:(NSRange)range text:(nullable NSString *)text via:(nullable NSString *)via;
+/// For the log: the range and how many characters came, never the text.
+- (NSString *)logDescription;
+@end
+
+/// The `replacementRange` that puts a text right after `selected` without
+/// replacing it: `{end, 0}` for a selection with a length, else
+/// `{NSNotFound, 0}` (at the insertion point, as without `after_selection`).
+NSRange DWReplacementRangeAfterSelection(NSRange selected);
+
 /// A text field that has the input method (an IMK client behind its controller).
 @protocol DWTextClient <NSObject>
 /// Bundle id of the app the text field belongs to.
 @property (nonatomic, readonly, copy, nullable) NSString *clientBundleID;
-/// Inserts at the insertion point; nil on success, else DWReasonNoClient or DWReasonError.
-- (nullable NSString *)insertText:(NSString *)text;
+/// Inserts at the insertion point, or with `after` right after the field's
+/// selection when it has one (`DWReplacementRangeAfterSelection`); nil on
+/// success, else DWReasonNoClient or DWReasonError.
+- (nullable NSString *)insertText:(NSString *)text afterSelection:(BOOL)after;
+/// The field's selection; nil when the client is gone or raised.
+- (nullable DWSelection *)readSelection;
 @end
 
 @interface DWCore : NSObject <DWLinkDelegate>
