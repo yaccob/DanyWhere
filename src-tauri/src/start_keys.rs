@@ -288,10 +288,9 @@ pub fn roles_for(values: &ProfileValues, keys: &str, instruction_taken: bool) ->
 }
 
 /// [`roles_of`] in the profile that applies now (`app_profiles::profile_now`).
-pub fn roles_now(app: &AppHandle, binding_id: &str) -> Roles {
-    let settings = crate::settings::get_settings(app);
-    let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
-    let now = crate::app_profiles::settings_now(&settings, frontmost.as_deref());
+pub fn roles_now(settings: &AppSettings, binding_id: &str) -> Roles {
+    let frontmost = crate::app_profiles::frontmost_if_choosing(settings);
+    let now = crate::app_profiles::settings_now(settings, frontmost.as_deref());
     roles_of(
         &ProfileValues::from_settings(&now),
         binding_id,

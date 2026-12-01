@@ -2002,24 +2002,12 @@ pub fn locked_update<S: Clone>(
     Ok((before, after))
 }
 
-// DanyWhere: unused since the shortcuts follow the profile (`profile_sync`).
-#[allow(dead_code)]
-pub fn get_bindings(app: &AppHandle) -> HashMap<String, ShortcutBinding> {
-    let settings = get_settings(app);
-
-    settings.bindings
-}
-
 pub fn get_stored_binding(settings: &AppSettings, id: &str) -> Result<ShortcutBinding, String> {
     settings
         .bindings
         .get(id)
         .cloned()
         .ok_or_else(|| format!("Binding with id '{}' not found", id))
-}
-
-pub fn get_recording_storage_limit(app: &AppHandle) -> RecordingStorageLimit {
-    get_settings(app).recording_storage_limit
 }
 
 /// Fakes of this module's ports, for tests here and elsewhere.

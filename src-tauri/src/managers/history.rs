@@ -305,7 +305,7 @@ impl HistoryManager {
                     error!("Failed to emit history-updated event: {}", e);
                 }
             }),
-            Arc::new(move || crate::settings::get_recording_storage_limit(&settings_app)),
+            Arc::new(move || crate::settings::get_settings(&settings_app).recording_storage_limit),
         )
     }
 
