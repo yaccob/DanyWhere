@@ -1,0 +1,128 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Sharplight.AspNetCore;
+using Sharplight.Hosting;
+using Sharplight.Llm.Serving;
+using Sharplight.Storage;
+
+namespace DanyWhere.LlmHost;
+
+/// <summary>Serves the model over Sharplight's OpenAI endpoints on Kestrel.</summary>
+internal static class Server
+{
+    /// <summary>Seconds a closed stdin waits for an orderly stop before the process ends anyway.</summary>
+    private const int StdinExitGraceSeconds = 10;
+
+    public static async Task<int> RunAsync(HostArguments args, StorageLayout storage)
+    {
+        using var stop = new CancellationTokenSource();
+        if (args.ExitOnStdinEof)
+        {
+            ExitWhenStdinCloses(stop);
+        }
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = ["--hostBuilder:reloadConfigOnChange=false"],
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+        builder.WebHost.UseUrls(args.Listen!);
+        builder.Logging.ClearProviders()
+            .AddConsole(console => console.LogToStandardErrorThreshold = LogLevel.Trace)
+            .SetMinimumLevel(LogLevel.Warning);
+        builder.Services.AddEngine(storage);
+        builder.Services.AddSharplightHosting(hosting => Engine.Configure(hosting, args));
+        builder.Services.AddSharplightServer(server =>
+        {
+            server.OpenAi = true;
+            server.Anthropic = false;
+            server.Admin = false;
+            server.ApiKeys.Add(args.ApiKey!);
+            server.UnknownModelFallsBackToDefault = true;
+            // Requests that set no temperature (DanyWhere's do not): what Sharplight's own `serve` uses, and what was measured.
+            server.DefaultSampling = new SamplingParams { Temperature = 0.7f };
+            // A stop comes from DanyWhere quitting or its process being gone: no reason to wait long for running requests.
+            server.DrainTimeout = TimeSpan.FromSeconds(5);
+        });
+
+        await using var app = builder.Build();
+        app.UseSharplightServer();
+        app.MapSharplightServer(endpoints => endpoints.Resolver = new RequestDefaults());
+
+        // Load before listening, so that /health/live answering means the model is ready.
+        try
+        {
+            await app.Services.GetRequiredService<IModelHostManager>().LoadAsync(args.ModelName, stop.Token);
+            await app.StartAsync(stop.Token);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"danywhere-llm-host: cannot serve {args.Model}: {error.Message}");
+            return 1;
+        }
+
+        Console.Error.WriteLine($"danywhere-llm-host: serving '{args.ModelName}' on {string.Join(", ", app.Urls)}");
+        await app.WaitForShutdownAsync(stop.Token);
+        return 0;
+    }
+
+    /// <summary>
+    /// Stops when standard input reaches its end, which happens when the parent process is gone and the pipe closes. Loading may not
+    /// notice the cancellation at once (kernel compilation), so the process ends after a grace period whatever it is doing.
+    /// </summary>
+    private static void ExitWhenStdinCloses(CancellationTokenSource stop)
+    {
+        var watcher = new Thread(() =>
+        {
+            try
+            {
+                using var input = Console.OpenStandardInput();
+                var buffer = new byte[256];
+                while (input.Read(buffer, 0, buffer.Length) > 0)
+                {
+                }
+            }
+            catch (IOException)
+            {
+            }
+
+            Console.Error.WriteLine("danywhere-llm-host: stdin closed, stopping");
+            stop.Cancel();
+            Thread.Sleep(TimeSpan.FromSeconds(StdinExitGraceSeconds));
+            Environment.Exit(0);
+        })
+        {
+            IsBackground = true,
+            Name = "stdin watcher",
+        };
+        watcher.Start();
+    }
+
+    /// <summary>
+    /// The server's defaults plus an answer limit for requests that set none (DanyWhere sets none for its local model): 2048 tokens,
+    /// as `-n 2048` gives llama-server, DanyWhere's other local engine.
+    /// </summary>
+    private sealed class RequestDefaults : IModelEndpointResolver
+    {
+        private static readonly SharplightRequestDefaults Defaults = new() { MaxTokens = 2048 };
+
+        public ValueTask<SharplightRequestContext> ResolveAsync(HttpContext http, ApiKeyValidationResult authentication, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            return ValueTask.FromResult(new SharplightRequestContext
+            {
+                Scope = authentication.Scope,
+                Principal = authentication.Principal,
+                Defaults = Defaults,
+            });
+        }
+    }
+}

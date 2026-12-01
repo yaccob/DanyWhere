@@ -1,0 +1,123 @@
+using System.Globalization;
+
+namespace DanyWhere.LlmHost;
+
+/// <summary>The command line of danywhere-llm-host (see <see cref="Usage"/>). Defaults are the values DanyWhere starts it with.</summary>
+internal sealed record HostArguments
+{
+    public const string Usage = """
+        Usage:
+          danywhere-llm-host --model <file.gguf> --listen http://127.0.0.1:<port> --api-key <key>
+                             [--ctx 8192] [--slots 2] [--kv-tokens 8192] [--kv-type q8_0]
+                             [--idle-timeout 1800] [--provider auto|metal|vulkan|cpu] [--exit-on-stdin-eof]
+          danywhere-llm-host --plan-fit --model <file.gguf> [--ctx …] [--slots …] [--kv-tokens …] [--kv-type …] [--provider …]
+          danywhere-llm-host --version
+
+        Serving: loads the model, then listens; GET /health/live answering 200 means ready. OpenAI API at /v1/chat/completions
+        (Bearer key required), Prometheus counters at /metrics. --idle-timeout unloads the model after that many idle seconds
+        (0: never); the next request loads it again. --exit-on-stdin-eof exits when standard input closes (the parent is gone).
+        Storage (compiled kernels, logs): $SHARPLIGHT_HOME, else a per-user folder of this helper.
+
+        --plan-fit prints one JSON line: {"verdict":"Fits|FitsAfterUnloading|NeedsOffload|DoesNotFit","provider":…,"device":…,
+        "required_bytes":…,"free_bytes":…} and exits 0.
+
+        Exit codes: 0 stopped (or stdin closed), 1 the model could not be loaded or served, 2 invalid command line.
+        """;
+
+    private static readonly string[] KvTypes = ["f16", "f32", "q8_0", "q4_0"];
+    private static readonly string[] Providers = ["auto", "metal", "vulkan", "cpu"];
+
+    public string Model { get; private init; } = "";
+    public string? Listen { get; private init; }
+    public string? ApiKey { get; private init; }
+    public int Context { get; private init; } = 8192;
+    public int Slots { get; private init; } = 2;
+    public long KvTokens { get; private init; } = 8192;
+    public string KvType { get; private init; } = "q8_0";
+    public double IdleTimeoutSeconds { get; private init; } = 1800;
+
+    /// <summary>Sharplight's device specification: <c>auto</c> (the GPU with the most free memory, else the CPU) or a provider name.</summary>
+    public string Device { get; private init; } = "auto";
+
+    public bool ExitOnStdinEof { get; private init; }
+    public bool PlanFit { get; private init; }
+    public bool Version { get; private init; }
+
+    /// <summary>The name the model is served under; requests may name any model, a single chat model answers them all.</summary>
+    public string ModelName => Path.GetFileNameWithoutExtension(Model);
+
+    /// <exception cref="ArgumentException">An unknown option, a missing or invalid value, or a missing required option.</exception>
+    public static HostArguments Parse(IReadOnlyList<string> args)
+    {
+        var parsed = new HostArguments();
+        for (int i = 0; i < args.Count; i++)
+        {
+            string name = args[i];
+            parsed = name switch
+            {
+                "--model" => parsed with { Model = Value(args, ref i) },
+                "--listen" => parsed with { Listen = Value(args, ref i) },
+                "--api-key" => parsed with { ApiKey = Value(args, ref i) },
+                "--ctx" => parsed with { Context = (int)Number(args, ref i, 256, 1 << 20) },
+                "--slots" => parsed with { Slots = (int)Number(args, ref i, 1, 64) },
+                "--kv-tokens" => parsed with { KvTokens = Number(args, ref i, 0, 1L << 24) },
+                "--kv-type" => parsed with { KvType = OneOf(args, ref i, KvTypes) },
+                "--idle-timeout" => parsed with { IdleTimeoutSeconds = Number(args, ref i, 0, 1L << 31) },
+                "--provider" => parsed with { Device = OneOf(args, ref i, Providers) },
+                "--exit-on-stdin-eof" => parsed with { ExitOnStdinEof = true },
+                "--plan-fit" => parsed with { PlanFit = true },
+                "--version" => parsed with { Version = true },
+                _ => throw new ArgumentException($"unknown option '{name}'"),
+            };
+        }
+
+        if (parsed.Version)
+        {
+            return parsed;
+        }
+
+        if (parsed.Model.Length == 0)
+        {
+            throw new ArgumentException("--model is required");
+        }
+
+        if (!File.Exists(parsed.Model))
+        {
+            throw new ArgumentException($"model file not found: {parsed.Model}");
+        }
+
+        if (!parsed.PlanFit && (string.IsNullOrEmpty(parsed.Listen) || string.IsNullOrEmpty(parsed.ApiKey)))
+        {
+            throw new ArgumentException("--listen and --api-key are required to serve");
+        }
+
+        return parsed;
+    }
+
+    private static string Value(IReadOnlyList<string> args, ref int i)
+    {
+        string name = args[i];
+        if (++i >= args.Count)
+        {
+            throw new ArgumentException($"{name} needs a value");
+        }
+
+        return args[i];
+    }
+
+    private static long Number(IReadOnlyList<string> args, ref int i, long min, long max)
+    {
+        string name = args[i];
+        string text = Value(args, ref i);
+        return long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long value) && value >= min && value <= max
+            ? value
+            : throw new ArgumentException($"{name} needs a whole number from {min} to {max}, got '{text}'");
+    }
+
+    private static string OneOf(IReadOnlyList<string> args, ref int i, string[] allowed)
+    {
+        string name = args[i];
+        string text = Value(args, ref i);
+        return allowed.Contains(text) ? text : throw new ArgumentException($"{name} must be one of {string.Join(", ", allowed)}, got '{text}'");
+    }
+}

@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    danywhere-llm-host: runs one local GGUF chat model with Sharplight and serves DanyWhere's post-processing requests over the
+    OpenAI API (see Program.cs). Published per platform (runtime identifier) by the release build: self-contained, so no .NET
+    has to be installed, and ReadyToRun, so it starts without compiling much at run time.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>danywhere-llm-host</AssemblyName>
+    <RootNamespace>DanyWhere.LlmHost</RootNamespace>
+    <!-- One model, one process: workstation GC keeps the heap small, as Sharplight's own CLI does. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <!-- No localized resource assemblies of the framework in the package. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!--
+    Sharplight is pinned to one published version: every minor version breaks its API, so an update is a deliberate step with a new
+    measurement. Only what a text model needs: the GGUF importer, the Metal (macOS), Vulkan (Windows, Linux) and CPU providers,
+    hosting (device choice, fit planning) and the OpenAI endpoints. Not the umbrella package "Sharplight", which brings every
+    importer, FFmpeg and the audio library; not MoltenVK; not CUDA.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Sharplight.Core" Version="[0.3.3]" />
+    <PackageReference Include="Sharplight.Import.Gguf" Version="[0.3.3]" />
+    <PackageReference Include="Sharplight.Metal" Version="[0.3.3]" />
+    <PackageReference Include="Sharplight.Vulkan" Version="[0.3.3]" />
+    <PackageReference Include="Sharplight.Cpu" Version="[0.3.3]" />
+    <PackageReference Include="Sharplight.Hosting" Version="[0.3.3]" />
+    <PackageReference Include="Sharplight.AspNetCore" Version="[0.3.3]" />
+  </ItemGroup>
+</Project>
