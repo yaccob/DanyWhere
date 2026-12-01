@@ -1,15 +1,11 @@
 use crate::end_keys::EndChoice;
-use crate::managers::audio::AudioRecordingManager;
 use crate::start_keys::Roles;
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::mpsc::{self, Sender};
-use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager};
-use tauri_specta::Event;
 
 const DEBOUNCE: Duration = Duration::from_millis(30);
 const RELEASE_GRACE: Duration = Duration::from_millis(50);
@@ -32,12 +28,6 @@ pub enum RecordingPhase {
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct RecordingStateEvent {
     pub phase: RecordingPhase,
-}
-
-fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {
-    if let Err(e) = (RecordingStateEvent { phase }).emit(app) {
-        warn!("Failed to emit recording state {phase:?}: {e}");
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1111,12 +1101,9 @@ pub struct TranscriptionCoordinator {
 }
 
 impl TranscriptionCoordinator {
-    pub fn new(app: AppHandle) -> Self {
-        Self::with_runner(AppEffects(app))
-    }
-
     /// DanyWhere: the coordinator thread with `runner` as its executor: the
-    /// app's is [`AppEffects`], a test's records what it was asked to do.
+    /// app's is `coordinator_effects::AppEffects` (with `new`), a test's
+    /// records what it was asked to do.
     pub(crate) fn with_runner(mut runner: impl EffectRunner) -> Self {
         let (tx, rx) = mpsc::channel();
 
@@ -1364,7 +1351,8 @@ impl TranscriptionCoordinator {
 }
 
 /// DanyWhere: everything the coordinator thread does to the app, so tests
-/// can run the real thread with a fake ([`AppEffects`] in the app).
+/// can run the real thread with a fake (`coordinator_effects::AppEffects` in
+/// the app).
 pub(crate) trait EffectRunner: Send + 'static {
     /// Start recording for `binding_id`; whether it began.
     fn start(&mut self, binding_id: &str, hotkey: &str) -> bool;
@@ -1390,58 +1378,6 @@ pub(crate) trait EffectRunner: Send + 'static {
     /// instruction key `instruction_id`; whether it was cut (STUB).
     fn begin_instruction(&mut self, _binding_id: &str, _instruction_id: &str) -> bool {
         false
-    }
-}
-
-/// DanyWhere: the app as the coordinator's executor.
-struct AppEffects(AppHandle);
-
-impl EffectRunner for AppEffects {
-    fn start(&mut self, binding_id: &str, hotkey: &str) -> bool {
-        start(&self.0, binding_id, hotkey)
-    }
-
-    fn stop(&mut self, binding_id: &str, hotkey: &str, end: &EndChoice) {
-        crate::actions::stop_transcription(&self.0, binding_id, hotkey, end);
-    }
-
-    fn discard(&mut self, binding_id: &str) {
-        debug!("Discarding the recording of '{binding_id}'");
-        crate::utils::discard_current_recording(&self.0);
-    }
-
-    fn phase(&mut self, phase: RecordingPhase) {
-        emit_recording_phase(&self.0, phase);
-    }
-
-    fn recording_locked_changed(&mut self, locked: bool) {
-        crate::dictation_key_inserts::recording_locked_changed(&self.0, locked);
-    }
-
-    fn roles(&mut self, binding_id: &str) -> Roles {
-        crate::start_keys::roles_now(&self.0, binding_id)
-    }
-
-    fn recording_cancelled(&mut self) {
-        drop(crate::delivery::take_recording_hold());
-        // DanyWhere: no late ⌘C for the selection of a dropped recording.
-        crate::selected_text::discard();
-    }
-
-    /// DanyWhere: cuts the recording for its instruction (strand Z1,
-    /// `dictation_flow::instruction`), only while the profile that applies
-    /// now takes this instruction key (`instruction_keys::is_taken_now`: not
-    /// "never"; on Linux too, user 2026-11-28), the profile its
-    /// registration follows: a press that came through just before a change
-    /// cuts nothing.
-    fn begin_instruction(&mut self, binding_id: &str, instruction_id: &str) -> bool {
-        let settings = crate::settings::get_settings(&self.0);
-        let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
-        if !crate::instruction_keys::is_taken_now(&settings, frontmost.as_deref(), instruction_id) {
-            debug!("Instruction key '{instruction_id}': the profile now takes it not; no cut");
-            return false;
-        }
-        crate::dictation_flow::instruction::begin_instruction(&self.0, binding_id, instruction_id)
     }
 }
 
@@ -1495,29 +1431,10 @@ fn run_effect(runner: &mut impl EffectRunner, state: &mut CoordinatorState, effe
     }
 }
 
-/// Execute a start effect; returns whether recording actually began, so the
-/// state machine can roll back its optimistic transition on failure.
-fn start(app: &AppHandle, binding_id: &str, _hotkey_string: &str) -> bool {
-    // DanyWhere: decided and done through ports (`dictation_start`), so
-    // tests run it without the app.
-    crate::dictation_start::app_ports::start(app, binding_id);
-    let recording = app
-        .try_state::<Arc<AudioRecordingManager>>()
-        .is_some_and(|a| a.is_recording());
-    if !recording {
-        debug!("Start for '{binding_id}' did not begin recording; staying idle");
-        // DanyWhere: no stop or cancel follows; a hold its start may have
-        // taken on DanyWhere's input source ends now, and so does the read
-        // of its selection.
-        drop(crate::delivery::take_recording_hold());
-        crate::selected_text::discard();
-    }
-    recording
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     /// The three activation modes Handy had, as the tests below were
     /// written: since 2026-11-26 the lists the pressed combination is in

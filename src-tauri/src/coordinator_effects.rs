@@ -1,0 +1,102 @@
+//! DanyWhere: the app as the transcription coordinator's executor
+//! (`transcription_coordinator::EffectRunner`): it starts and stops the
+//! recordings, tells the windows the recording phase, and ends what a
+//! dropped recording held. Moved out of `transcription_coordinator`, which
+//! keeps the state machine and its thread and needs no app.
+
+use std::sync::Arc;
+
+use log::{debug, warn};
+use tauri::{AppHandle, Manager};
+use tauri_specta::Event;
+
+use crate::end_keys::EndChoice;
+use crate::managers::audio::AudioRecordingManager;
+use crate::start_keys::Roles;
+use crate::transcription_coordinator::{
+    EffectRunner, RecordingPhase, RecordingStateEvent, TranscriptionCoordinator,
+};
+
+impl TranscriptionCoordinator {
+    pub fn new(app: AppHandle) -> Self {
+        Self::with_runner(AppEffects(app))
+    }
+}
+
+fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {
+    if let Err(e) = (RecordingStateEvent { phase }).emit(app) {
+        warn!("Failed to emit recording state {phase:?}: {e}");
+    }
+}
+
+/// DanyWhere: the app as the coordinator's executor.
+struct AppEffects(AppHandle);
+
+impl EffectRunner for AppEffects {
+    fn start(&mut self, binding_id: &str, hotkey: &str) -> bool {
+        start(&self.0, binding_id, hotkey)
+    }
+
+    fn stop(&mut self, binding_id: &str, hotkey: &str, end: &EndChoice) {
+        crate::actions::stop_transcription(&self.0, binding_id, hotkey, end);
+    }
+
+    fn discard(&mut self, binding_id: &str) {
+        debug!("Discarding the recording of '{binding_id}'");
+        crate::utils::discard_current_recording(&self.0);
+    }
+
+    fn phase(&mut self, phase: RecordingPhase) {
+        emit_recording_phase(&self.0, phase);
+    }
+
+    fn recording_locked_changed(&mut self, locked: bool) {
+        crate::dictation_key_inserts::recording_locked_changed(&self.0, locked);
+    }
+
+    fn roles(&mut self, binding_id: &str) -> Roles {
+        crate::start_keys::roles_now(&self.0, binding_id)
+    }
+
+    fn recording_cancelled(&mut self) {
+        drop(crate::delivery::take_recording_hold());
+        // DanyWhere: no late ⌘C for the selection of a dropped recording.
+        crate::selected_text::discard();
+    }
+
+    /// DanyWhere: cuts the recording for its instruction (strand Z1,
+    /// `dictation_flow::instruction`), only while the profile that applies
+    /// now takes this instruction key (`instruction_keys::is_taken_now`: not
+    /// "never"; on Linux too, user 2026-11-28), the profile its
+    /// registration follows: a press that came through just before a change
+    /// cuts nothing.
+    fn begin_instruction(&mut self, binding_id: &str, instruction_id: &str) -> bool {
+        let settings = crate::settings::get_settings(&self.0);
+        let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
+        if !crate::instruction_keys::is_taken_now(&settings, frontmost.as_deref(), instruction_id) {
+            debug!("Instruction key '{instruction_id}': the profile now takes it not; no cut");
+            return false;
+        }
+        crate::dictation_flow::instruction::begin_instruction(&self.0, binding_id, instruction_id)
+    }
+}
+
+/// Execute a start effect; returns whether recording actually began, so the
+/// state machine can roll back its optimistic transition on failure.
+fn start(app: &AppHandle, binding_id: &str, _hotkey_string: &str) -> bool {
+    // DanyWhere: decided and done through ports (`dictation_start`), so
+    // tests run it without the app.
+    crate::dictation_start::app_ports::start(app, binding_id);
+    let recording = app
+        .try_state::<Arc<AudioRecordingManager>>()
+        .is_some_and(|a| a.is_recording());
+    if !recording {
+        debug!("Start for '{binding_id}' did not begin recording; staying idle");
+        // DanyWhere: no stop or cancel follows; a hold its start may have
+        // taken on DanyWhere's input source ends now, and so does the read
+        // of its selection.
+        drop(crate::delivery::take_recording_hold());
+        crate::selected_text::discard();
+    }
+    recording
+}

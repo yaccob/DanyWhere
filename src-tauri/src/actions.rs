@@ -92,19 +92,9 @@ fn strip_invisible_chars(s: &str) -> String {
     s.replace(['\u{200B}', '\u{200C}', '\u{200D}', '\u{FEFF}'], "")
 }
 
-/// Strip a leading `<think>...</think>` block. Some endpoints can't disable
-/// reasoning, and some local servers put the reasoning text into `content`
-/// instead of a separate field — without this the user would get the model's
-/// chain of thought pasted along with the cleaned transcription.
-/// DanyWhere: the word list check's answer gets the same (`word_list_check`).
-pub(crate) fn strip_think_block(s: &str) -> &str {
-    if let Some(rest) = s.trim_start().strip_prefix("<think>") {
-        if let Some(end) = rest.find("</think>") {
-            return rest[end + "</think>".len()..].trim_start();
-        }
-    }
-    s
-}
+/// Strips a leading `<think>...</think>` block of an answer; with the other
+/// checks of an answer in the core (`reply_check`).
+pub(crate) use crate::reply_check::strip_think_block;
 
 /// Build a system prompt from the user's prompt template.
 /// Removes `${output}` placeholder since the transcription is sent as the user message.
@@ -916,6 +906,33 @@ pub(crate) async fn process_transcription_with_settings(
     }
 }
 
+/// DanyWhere: moved here from `dictation_snapshot`, which keeps the pure
+/// part (`build`).
+/// Takes the snapshot of the dictation whose recording `binding_id` ended as
+/// `end`: reads what `dictation_snapshot::build` needs through `app`. Call it right after
+/// `app_profiles::settle_dictation`, which says whether the recording is
+/// `transcribed_with_end_values`.
+fn take_dictation_snapshot(
+    app: &AppHandle,
+    end: &crate::end_keys::EndChoice,
+    binding_id: &str,
+    transcribed_with_end_values: bool,
+) -> crate::dictation_snapshot::DictationSnapshot {
+    let stored = crate::settings::get_settings(app);
+    crate::dictation_snapshot::build(crate::dictation_snapshot::SnapshotInputs {
+        stored: &stored,
+        own_profile: crate::app_profiles::own_dictation_profile(),
+        end,
+        binding_id,
+        transcribed_with_end_values,
+        streaming: app.state::<Arc<TranscriptionManager>>().is_streaming(),
+        session: current_recording_session(),
+        cancel_generation: app
+            .state::<Arc<AudioRecordingManager>>()
+            .cancel_generation(),
+    })
+}
+
 /// Stops the recording of `binding_id` and finishes the dictation as `end`
 /// says (DanyWhere, `end_keys`): its end shortcut's append text,
 /// post-processing (as far as the dictation's profile allows it) and
@@ -972,8 +989,7 @@ pub fn stop_transcription(
         // profile's settings and values, the end it ends with, whether it
         // post-processes and sends context, its session and cancel
         // generation.
-        let snapshot =
-            crate::dictation_snapshot::take(app, end, binding_id, transcribed_with_end_values);
+        let snapshot = take_dictation_snapshot(app, end, binding_id, transcribed_with_end_values);
         let snapshot = match &instruction {
             Some(pending) => snapshot.with_spoken_instruction(pending.use_streaming_overlay()),
             None => snapshot,
@@ -1158,6 +1174,17 @@ mod tests {
     use std::sync::Arc;
     use std::thread;
     use std::time::Duration;
+    // DanyWhere: the shortcuts that sent context up to 0.2.5
+    // (`send_context`) start no action any more.
+    #[test]
+    fn neither_retired_context_shortcut_has_an_action() {
+        for id in [
+            crate::send_context::RETIRED_BINDING,
+            crate::send_context::RETIRED_TOGGLE_BINDING,
+        ] {
+            assert!(!super::ACTION_MAP.contains_key(id), "{id}");
+        }
+    }
 
     /// Settings that run unstructured post-processing against `base_url`.
     fn post_process_settings(base_url: &str) -> AppSettings {

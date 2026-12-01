@@ -1,11 +1,13 @@
+use crate::post_process_effort::{
+    effort_rejection_key, endpoint_key, is_known_rejected, remember_rejection,
+};
 use crate::settings::{PostProcessApiFormat, PostProcessProvider};
 use log::{debug, error, info};
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, CONTENT_TYPE, REFERER, USER_AGENT};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashSet;
 use std::error::Error as StdError;
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 #[derive(Debug, Serialize, Clone)]
@@ -126,13 +128,10 @@ pub struct Completion {
     pub effort_ignored: bool,
 }
 
-/// DanyWhere: how the error of an error answer begins; its status and body
-/// follow ("404 Not Found: {…}"). `post_process_failure::classify_llm_error`
-/// reads them, to name the reason in the notice.
-pub(crate) const STATUS_ERROR_PREFIX: &str = "API request failed with status ";
-
-/// DanyWhere: how the error of an answer cut off at the output limit begins.
-pub(crate) const TRUNCATED_ERROR_PREFIX: &str = "Response was truncated";
+/// DanyWhere: how the error of an error answer and of an answer cut off at
+/// the output limit begin; defined next to their reader,
+/// `post_process_failure::classify_llm_error`.
+pub(crate) use crate::post_process_failure::{STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX};
 
 /// DanyWhere: what to send, in order: each body with the key under which a
 /// refusal of its reasoning fields is remembered (none for the last, plain
@@ -249,52 +248,8 @@ fn anthropic_attempts(
     )
 }
 
-/// Endpoints (base_url|model) that rejected the reasoning-disable fields with a
-/// 4xx. Remembered for the lifetime of the process so every dictation after the
-/// first skips the doomed attempt and goes straight to a plain request.
-/// DanyWhere: also the efforts an endpoint refused (`effort_rejection_key`).
-fn reasoning_rejections() -> &'static Mutex<HashSet<String>> {
-    static REJECTED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
-    REJECTED.get_or_init(|| Mutex::new(HashSet::new()))
-}
-
-pub(crate) fn endpoint_key(provider: &PostProcessProvider, model: &str) -> String {
-    format!("{}|{}", provider.base_url.trim_end_matches('/'), model)
-}
-
-/// DanyWhere: the key under which a refused effort is remembered.
-fn effort_rejection_key(provider: &PostProcessProvider, model: &str, level: &str) -> String {
-    format!("{}|effort:{}", endpoint_key(provider, model), level)
-}
-
-/// DanyWhere: remembers that the endpoint refused `level` for `model`; in
-/// the app, [`post_until_accepted`] does this.
-#[cfg(test)]
-pub(crate) fn remember_effort_rejection(provider: &PostProcessProvider, model: &str, level: &str) {
-    remember_rejection(effort_rejection_key(provider, model, level));
-}
-
-/// DanyWhere: the levels the endpoint refused for `model` while the app runs.
-pub(crate) fn rejected_efforts(provider: &PostProcessProvider, model: &str) -> Vec<String> {
-    crate::post_process_effort::LEVELS
-        .iter()
-        .filter(|level| is_known_rejected(&effort_rejection_key(provider, model, level)))
-        .map(|level| level.to_string())
-        .collect()
-}
-
-fn is_known_rejected(key: &str) -> bool {
-    reasoning_rejections()
-        .lock()
-        .map(|set| set.contains(key))
-        .unwrap_or(false)
-}
-
-fn remember_rejection(key: String) {
-    if let Ok(mut set) = reasoning_rejections().lock() {
-        set.insert(key);
-    }
-}
+// DanyWhere: the endpoints' refusals are remembered in `post_process_effort`
+// (`endpoint_key`, `is_known_rejected`, `remember_rejection`).
 
 #[derive(Debug, Serialize, Clone)]
 struct ChatCompletionRequest {
@@ -1296,7 +1251,9 @@ pub async fn send_warmup(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::post_process_effort::{rejected_efforts, remember_effort_rejection};
     use std::fmt;
+    use std::sync::Mutex;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     #[derive(Debug)]

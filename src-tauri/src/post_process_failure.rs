@@ -56,6 +56,14 @@ use regex::Regex;
 use crate::notices::{Notice, NoticeCode, NoticeSource};
 use crate::settings::AppSettings;
 
+/// DanyWhere: how the error of an error answer of `llm_client` begins; its
+/// status and body follow ("404 Not Found: {…}"). [`classify_llm_error`]
+/// reads them, to name the reason in the notice.
+pub const STATUS_ERROR_PREFIX: &str = "API request failed with status ";
+
+/// DanyWhere: how the error of an answer cut off at the output limit begins.
+pub const TRUNCATED_ERROR_PREFIX: &str = "Response was truncated";
+
 /// Why a post-processing failed. See the module's table for when each one
 /// is used.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -233,7 +241,7 @@ pub fn classify_llm_error(error: &str, api_key_set: bool) -> FailureReason {
     if error.trim_start().starts_with(PLAN_NOT_ELIGIBLE_PREFIX) {
         return FailureReason::PlanNotEligible;
     }
-    if let Some(answer) = error.strip_prefix(crate::llm_client::STATUS_ERROR_PREFIX) {
+    if let Some(answer) = error.strip_prefix(STATUS_ERROR_PREFIX) {
         // "404 Not Found: {body}"
         let digits: String = answer.chars().take_while(char::is_ascii_digit).collect();
         if let Ok(status) = digits.parse::<u16>() {
@@ -273,7 +281,7 @@ pub fn classify_llm_error(error: &str, api_key_set: bool) -> FailureReason {
     if let Some(reason) = chatgpt_plan_reason(error) {
         return reason;
     }
-    if error.starts_with(crate::llm_client::TRUNCATED_ERROR_PREFIX) {
+    if error.starts_with(TRUNCATED_ERROR_PREFIX) {
         return FailureReason::Truncated;
     }
     let kinds = transport_kinds(error);
@@ -289,7 +297,7 @@ pub fn classify_llm_error(error: &str, api_key_set: bool) -> FailureReason {
 /// The status of an error answer in `llm_client`'s form
 /// (`llm_client::STATUS_ERROR_PREFIX`), e.g. 429.
 pub fn error_status(error: &str) -> Option<u16> {
-    let answer = error.strip_prefix(crate::llm_client::STATUS_ERROR_PREFIX)?;
+    let answer = error.strip_prefix(STATUS_ERROR_PREFIX)?;
     let digits: String = answer.chars().take_while(char::is_ascii_digit).collect();
     digits.parse().ok()
 }

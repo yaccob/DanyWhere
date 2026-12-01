@@ -17,6 +17,17 @@ use tauri::AppHandle;
 
 use crate::settings::{AppSettings, OverlayPosition, OverlayStyle};
 
+/// DanyWhere: the text selected when the dictation in progress started
+/// (`selected_text`), as the overlay shows it next to its speech bubble.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DictationSelection {
+    /// Its length in characters, before it was cut.
+    pub chars: usize,
+    /// It was cut to `selected_text::CHAR_LIMIT` characters.
+    pub truncated: bool,
+}
+
 /// Where the overlay sits and how it shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OverlayLook {

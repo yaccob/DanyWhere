@@ -10,8 +10,8 @@
 //! characters, so English in the same text is left alone. Japanese and Korean
 //! text is never converted: it's recognised by its kana or its language.
 
-use crate::audio_toolkit::OutputLanguageEvidence;
 use crate::settings::ChineseScript;
+use crate::transcript_text::OutputLanguageEvidence;
 use ferrous_opencc::{config::BuiltinConfig, OpenCC};
 use log::error;
 use std::sync::OnceLock;

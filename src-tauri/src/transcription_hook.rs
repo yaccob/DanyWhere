@@ -3,10 +3,9 @@
 
 use anyhow::Context;
 use log::error;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
-use tauri::AppHandle;
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
@@ -15,8 +14,10 @@ const HOOK_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Returns the hook's output, or `text` unchanged if there's no hook or it
 /// fails. Dropping the future kills the hook, so callers can cancel it.
-pub async fn apply(app: &AppHandle, text: String) -> String {
-    let Ok(dir) = crate::portable::app_data_dir(app) else {
+/// DanyWhere: `data_dir` is the app data dir (`portable::app_data_dir`),
+/// `None` when it can't be resolved; the caller resolves it.
+pub async fn apply(data_dir: Option<PathBuf>, text: String) -> String {
+    let Some(dir) = data_dir else {
         return text;
     };
     let hook = dir.join("hooks").join("transcription");
