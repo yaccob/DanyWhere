@@ -15,6 +15,8 @@ use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::app_paths::{AppPaths, UnknownPath};
+
 /// The theme file's name in the app's data folder.
 pub const FILE_NAME: &str = "theme.css";
 
@@ -289,8 +291,8 @@ impl Signature {
 }
 
 /// The theme file of this app (portable-aware, next to the settings).
-pub fn path(app: &AppHandle) -> Result<PathBuf, tauri::Error> {
-    crate::portable::resolve_app_data(app, FILE_NAME)
+pub fn path(app: &AppHandle) -> Result<PathBuf, UnknownPath> {
+    app.state::<AppPaths>().data_file(FILE_NAME)
 }
 
 /// The app's theme file and its read errors, shared by the commands and the

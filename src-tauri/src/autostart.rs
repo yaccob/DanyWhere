@@ -92,7 +92,7 @@ mod macos {
     /// app twice after migrating to `SMAppService`. Runs on every launch;
     /// missing file is the normal case.
     pub fn remove_plugin_launch_agent(app: &AppHandle) {
-        let Ok(home) = app.path().home_dir() else {
+        let Ok(home) = app.state::<crate::app_paths::AppPaths>().home_dir() else {
             return;
         };
         remove_launch_agent_file(&plugin_launch_agent_path(&home, &app.package_info().name));

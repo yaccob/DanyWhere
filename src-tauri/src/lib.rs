@@ -1,5 +1,6 @@
 mod accessibility;
 mod actions;
+mod app_paths;
 mod app_profiles;
 mod append_text;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -280,8 +281,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // Initialize the managers. The audio recorder receives the streaming router
     // explicitly, so always-on microphone startup can wire live-preview frames
     // even before Tauri state is populated.
-    let model_manager =
-        Arc::new(ModelManager::new(app_handle).expect("Failed to initialize model manager"));
+    let paths = app_handle.state::<app_paths::AppPaths>();
+    let model_manager = Arc::new(
+        ModelManager::new(app_handle, &paths).expect("Failed to initialize model manager"),
+    );
     // DanyWhere: the local post-processing model's helper and files
     // (`local_llm`); ends a server a crashed DanyWhere left running.
     local_llm::init(
@@ -291,18 +294,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 .and_then(|exe| local_llm::helper_path(&exe)),
             models_dir: model_manager.models_dir().to_path_buf(),
         },
-        &crate::portable::app_log_dir(app_handle).unwrap_or_else(|_| std::env::temp_dir()),
+        &paths.log_dir().unwrap_or_else(|_| std::env::temp_dir()),
     );
     let transcription_manager = Arc::new(
         TranscriptionManager::new(app_handle, model_manager.clone())
             .expect("Failed to initialize transcription manager"),
     );
     let recording_manager = Arc::new(
-        AudioRecordingManager::new(app_handle, transcription_manager.stream_router())
+        AudioRecordingManager::new(app_handle, &paths, transcription_manager.stream_router())
             .expect("Failed to initialize recording manager"),
     );
-    let history_manager =
-        Arc::new(HistoryManager::new(app_handle).expect("Failed to initialize history manager"));
+    let history_manager = Arc::new(
+        HistoryManager::new(app_handle, &paths).expect("Failed to initialize history manager"),
+    );
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
@@ -351,15 +355,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         tray::get_icon_path(initial_theme, tray::TrayIconState::Idle, false, false);
 
     let mut tray_builder = TrayIconBuilder::new()
-        .icon(
-            Image::from_path(
-                app_handle
-                    .path()
-                    .resolve(initial_icon_path, tauri::path::BaseDirectory::Resource)
-                    .unwrap(),
-            )
-            .unwrap(),
-        )
+        .icon(Image::from_path(paths.resource(initial_icon_path).unwrap()).unwrap())
         .tooltip(tray::tray_tooltip())
         .icon_as_template(true);
 
@@ -1093,6 +1089,9 @@ pub fn run(cli_args: CliArgs) {
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
+        // DanyWhere: the app's folders, resolved once before every other
+        // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
+        .plugin(portable::app_paths_plugin())
         .plugin(tauri_plugin_dialog::init())
         // DanyWhere: renames an old handy.log before the log plugin opens
         // the file (`log_file`).
@@ -1230,7 +1229,8 @@ pub fn run(cli_args: CliArgs) {
             if headless_mode {
                 let app_handle = app.handle().clone();
                 let model_manager = Arc::new(
-                    ModelManager::new(&app_handle).expect("Failed to initialize model manager"),
+                    ModelManager::new(&app_handle, &app_handle.state::<app_paths::AppPaths>())
+                        .expect("Failed to initialize model manager"),
                 );
                 let transcription_manager = Arc::new(
                     TranscriptionManager::new(&app_handle, model_manager.clone())

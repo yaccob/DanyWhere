@@ -27,6 +27,8 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 
+use crate::app_paths::AppPaths;
+
 use app::{AppInputMethod, Timeouts};
 use install::MacHost;
 use link::Link;
@@ -57,7 +59,7 @@ pub fn start(app: &AppHandle) {
         log::info!("Input method: this build carries none; inserting as before");
         return;
     };
-    let home = match app.path().home_dir() {
+    let home = match app.state::<AppPaths>().home_dir() {
         Ok(home) => home,
         Err(e) => {
             log::warn!("Input method: no home folder ({e}); not started");

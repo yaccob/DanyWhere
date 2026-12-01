@@ -17,6 +17,8 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::app_paths::AppPaths;
+
 /// The notices inside the app's resources, as `BaseDirectory::Resource`
 /// resolves them.
 pub const NOTICES_RESOURCE: &str = "resources/licenses/THIRD-PARTY-NOTICES.txt";
@@ -53,14 +55,14 @@ fn copy_for_viewing(source: &Path, dir: &Path) -> std::io::Result<PathBuf> {
 #[tauri::command]
 #[specta::specta]
 pub fn open_license_notices(app: AppHandle) -> Result<(), String> {
-    let source = app
-        .path()
-        .resolve(NOTICES_RESOURCE, tauri::path::BaseDirectory::Resource)
+    let paths = app.state::<AppPaths>();
+    let source = paths
+        .resource(NOTICES_RESOURCE)
         .map_err(|e| format!("Failed to find the license notices: {e}"))?;
-    let dir = if crate::portable::is_portable() {
-        crate::portable::app_data_dir(&app)
+    let dir = if paths.is_portable() {
+        paths.data_dir()
     } else {
-        app.path().app_cache_dir()
+        paths.app_cache_dir()
     }
     .map_err(|e| format!("Failed to find a folder for the license notices: {e}"))?
     .join("licenses");
