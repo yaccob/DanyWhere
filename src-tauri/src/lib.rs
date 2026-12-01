@@ -1,6 +1,5 @@
 mod accessibility;
 mod actions;
-mod app_paths;
 mod app_profiles;
 mod append_text;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -38,7 +37,6 @@ mod input_method;
 mod insert_service;
 mod instruction_keys;
 mod key_sides;
-mod language_decision;
 mod language_detection;
 mod language_guess;
 mod languages;
@@ -53,7 +51,6 @@ mod llm_timeouts;
 mod managers;
 mod memory;
 mod model_selection;
-mod model_spec;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod notices;
@@ -71,7 +68,6 @@ mod post_process_signin;
 #[cfg(target_os = "linux")]
 mod primary_selection;
 mod profile_effects;
-mod profile_export;
 mod profile_layers;
 mod profile_redo;
 mod profile_transfer;
@@ -79,7 +75,6 @@ mod profiles;
 mod prompt_frame;
 mod prompt_library;
 mod reply_check;
-mod runtime;
 mod secure_input;
 // DanyWhere: the selected text as context for post-processing.
 mod selected_text;
@@ -89,25 +84,31 @@ mod settings;
 mod shortcut;
 mod signal_handle;
 mod sound_file;
-mod sound_queue;
 mod start_keys;
 mod system_languages;
 mod system_memory;
 mod theme_file;
 #[cfg(target_os = "macos")]
 mod title_query;
-pub mod transcript_text;
 mod transcription_coordinator;
-mod transcription_hook;
 mod tray;
 mod tray_i18n;
 mod update_checks;
 mod utils;
-mod variant;
 pub mod webkit_renderer;
 mod window_capture;
 mod word_list_check;
 mod word_lists;
+
+// Modules that moved into the core crate keep their old paths
+// (`crate::<module>`), so code that has not moved yet compiles unchanged.
+// These bridges go in phase 4 of the backend rework, when the paths name
+// danywhere_core directly.
+pub use danywhere_core::transcript_text;
+use danywhere_core::{
+    app_paths, language_decision, model_spec, profile_export, runtime, sound_queue,
+    transcription_hook, variant,
+};
 
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]

@@ -47,33 +47,34 @@ const PROBE_KEYS: &[&str] = &[
     KEY_CAP_VOCABULARY,
 ];
 
-impl CapabilityProbe {
-    /// Build a probe from parsed GGUF metadata.
-    ///
-    /// Streaming for the parakeet family is *inferred* by transcribe-cpp's
-    /// native loader from encoder hparams rather than a flat bool, so when the
-    /// explicit `stt.capability.streaming` key is absent we leave it `None`
-    /// (unknown) and let post-load reconciliation settle it — we never guess.
-    pub fn from_metadata(meta: &GgufMetadata) -> Self {
-        let architecture = meta.get_str(KEY_ARCH).map(str::to_string);
-        let verdict = match architecture.as_deref() {
-            Some(arch) if KNOWN_ARCHES.contains(&arch) => Compatibility::Compatible,
-            _ => Compatibility::MaybeIncompatible,
-        };
-        CapabilityProbe {
-            verdict,
-            display_name: meta.get_str(KEY_NAME).map(str::to_string),
-            variant: meta.get_str(KEY_VARIANT).map(str::to_string),
-            languages: meta.get_string_array(KEY_LANGUAGES),
-            supports_streaming: meta.get_bool(KEY_CAP_STREAMING),
-            supports_translation: meta.get_bool(KEY_CAP_TRANSLATE),
-            supports_language_detect: meta.get_bool(KEY_CAP_LANG_DETECT),
-            supports_vocabulary: vocabulary_from_header(
-                architecture.as_deref(),
-                meta.get_bool(KEY_CAP_VOCABULARY),
-            ),
-            architecture,
-        }
+/// Build a probe from parsed GGUF metadata.
+///
+/// Streaming for the parakeet family is *inferred* by transcribe-cpp's
+/// native loader from encoder hparams rather than a flat bool, so when the
+/// explicit `stt.capability.streaming` key is absent we leave it `None`
+/// (unknown) and let post-load reconciliation settle it — we never guess.
+///
+/// DanyWhere: a function here rather than a method of [`CapabilityProbe`],
+/// since that type lives in the core crate and reading a header doesn't.
+pub fn probe_from_metadata(meta: &GgufMetadata) -> CapabilityProbe {
+    let architecture = meta.get_str(KEY_ARCH).map(str::to_string);
+    let verdict = match architecture.as_deref() {
+        Some(arch) if KNOWN_ARCHES.contains(&arch) => Compatibility::Compatible,
+        _ => Compatibility::MaybeIncompatible,
+    };
+    CapabilityProbe {
+        verdict,
+        display_name: meta.get_str(KEY_NAME).map(str::to_string),
+        variant: meta.get_str(KEY_VARIANT).map(str::to_string),
+        languages: meta.get_string_array(KEY_LANGUAGES),
+        supports_streaming: meta.get_bool(KEY_CAP_STREAMING),
+        supports_translation: meta.get_bool(KEY_CAP_TRANSLATE),
+        supports_language_detect: meta.get_bool(KEY_CAP_LANG_DETECT),
+        supports_vocabulary: vocabulary_from_header(
+            architecture.as_deref(),
+            meta.get_bool(KEY_CAP_VOCABULARY),
+        ),
+        architecture,
     }
 }
 
@@ -102,7 +103,7 @@ pub struct GgufHeaderProber;
 impl CapabilityProber for GgufHeaderProber {
     fn probe_file(&self, path: &Path) -> CapabilityProbe {
         match read_header_metadata(path) {
-            Ok(meta) => CapabilityProbe::from_metadata(&meta),
+            Ok(meta) => probe_from_metadata(&meta),
             Err(_) => CapabilityProbe::unsupported(),
         }
     }
@@ -188,7 +189,7 @@ mod tests {
                 GgufValue::Array(vec![GgufValue::String("en".into())]),
             ),
         ]);
-        let probe = CapabilityProbe::from_metadata(&meta);
+        let probe = probe_from_metadata(&meta);
         assert_eq!(probe.verdict, Compatibility::Compatible);
         assert_eq!(
             probe.display_name.as_deref(),
@@ -208,7 +209,7 @@ mod tests {
             GgufValue::String("llama".into()),
         )]);
         assert_eq!(
-            CapabilityProbe::from_metadata(&meta).verdict,
+            probe_from_metadata(&meta).verdict,
             Compatibility::MaybeIncompatible
         );
     }
@@ -244,7 +245,7 @@ mod tests {
     #[test]
     fn a_header_says_whether_its_model_takes_word_lists() {
         let arch = |name: &str| ("general.architecture", GgufValue::String(name.into()));
-        let probe = |kvs| CapabilityProbe::from_metadata(&meta_with(kvs));
+        let probe = |kvs| probe_from_metadata(&meta_with(kvs));
         assert_eq!(probe(vec![arch("whisper")]).supports_vocabulary, Some(true));
         assert_eq!(
             probe(vec![arch("parakeet")]).supports_vocabulary,
