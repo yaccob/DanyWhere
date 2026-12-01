@@ -36,6 +36,7 @@ mod input_method;
 mod insert_service;
 mod instruction_keys;
 mod key_sides;
+mod language_decision;
 mod language_detection;
 mod languages;
 mod license_notices;
@@ -90,6 +91,7 @@ mod system_memory;
 mod theme_file;
 #[cfg(target_os = "macos")]
 mod title_query;
+pub mod transcript_text;
 mod transcription_coordinator;
 mod transcription_hook;
 mod tray;

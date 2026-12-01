@@ -47,7 +47,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::State;
 
-use crate::language_detection::{LanguageDecision, LanguageSource};
+use crate::language_decision::{LanguageDecision, LanguageSource};
 use crate::managers::history::{HistoryEntry, HistoryManager};
 
 /// Who made a version, or one step of it.
@@ -111,7 +111,7 @@ pub struct VersionStep {
     /// for (`selected_text`); `None` without one, or before it was
     /// recorded. Left out of the column when `None`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub selection: Option<crate::selected_text::SelectionUse>,
+    pub selection: Option<crate::prompt_frame::SelectionUse>,
 }
 
 /// DanyWhere: a prompt an AI step ran with, as it was then.
@@ -140,7 +140,7 @@ pub(crate) struct AiStepDetails {
     pub provider: Option<String>,
     pub model: Option<String>,
     pub instruction: Option<String>,
-    pub selection: Option<crate::selected_text::SelectionUse>,
+    pub selection: Option<crate::prompt_frame::SelectionUse>,
 }
 
 impl AiStepDetails {
@@ -2347,7 +2347,7 @@ mod tests {
     // DanyWhere: the selected text an AI step ran with (`selected_text`).
     #[test]
     fn an_ai_step_with_the_selection_says_so_and_older_stacks_read_as_before() {
-        use crate::selected_text::SelectionUse;
+        use crate::prompt_frame::SelectionUse;
         let mut with = step(Ai, 5);
         with.describe(&AiStepDetails {
             selection: Some(SelectionUse::Rework),

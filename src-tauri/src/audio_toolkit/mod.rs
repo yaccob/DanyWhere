@@ -3,7 +3,8 @@ pub mod chunking;
 pub mod constants;
 pub(crate) mod cpu_engine;
 pub mod lang_id;
-pub mod text;
+// DanyWhere: the text functions are a core module now (`transcript_text`).
+pub use crate::transcript_text as text;
 pub mod utils;
 pub mod vad;
 

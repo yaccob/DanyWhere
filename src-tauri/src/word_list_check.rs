@@ -3,7 +3,7 @@
 //! Only speech models that take a vocabulary (Whisper) hear the word lists.
 //! A model without (Canary, Parakeet …) writes a name or term from the lists
 //! as similar-sounding words. The fuzzy match finds such words
-//! (`audio_toolkit::word_list_candidates`), but it also finds right words
+//! (`transcript_text::word_list_candidates`), but it also finds right words
 //! that merely sound like a term ("Bild" for "Build"), so it replaces
 //! nothing by itself: what it finds are candidates.
 //!
@@ -18,9 +18,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use log::{debug, info, warn};
 
-use crate::audio_toolkit::{word_list_candidates, WordListMatch};
 use crate::llm_client::{Completion, ReasoningRequest};
 use crate::settings::{AppSettings, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID};
+use crate::transcript_text::{word_list_candidates, WordListMatch};
 
 /// The fuzzy match's threshold for a candidate. Chosen by a measurement
 /// over the user's History (sidecar note

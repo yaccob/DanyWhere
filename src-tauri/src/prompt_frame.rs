@@ -29,9 +29,11 @@
 //! context block can open or close such a block, and the instruction can't
 //! open the transcript.
 
-use crate::audio_toolkit::WordListMatch;
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::settings::LLMPrompt;
+use crate::transcript_text::WordListMatch;
+use serde::{Deserialize, Serialize};
+use specta::Type;
 use tauri::AppHandle;
 
 /// Sent before the prompt's instructions, always in English: one text that
@@ -468,13 +470,24 @@ pub fn frame_text(reworks: bool) -> String {
     }
 }
 
+/// What a post-processing does with the selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectionUse {
+    /// It goes along as context for the dictation.
+    Context,
+    /// It is the text to work on: the dictation is a spoken instruction
+    /// alone, and the result replaces the selection.
+    Rework,
+}
+
 /// The explanation of a selection `used` as it is, which goes where the
 /// context block goes: after the earlier dictations, before a spoken
 /// instruction.
-pub fn selected_text_block(used: crate::selected_text::SelectionUse) -> &'static str {
+pub fn selected_text_block(used: SelectionUse) -> &'static str {
     match used {
-        crate::selected_text::SelectionUse::Context => SELECTED_TEXT_CONTEXT_TEXT,
-        crate::selected_text::SelectionUse::Rework => SELECTED_TEXT_REWORK_TEXT,
+        SelectionUse::Context => SELECTED_TEXT_CONTEXT_TEXT,
+        SelectionUse::Rework => SELECTED_TEXT_REWORK_TEXT,
     }
 }
 
@@ -501,7 +514,7 @@ pub fn tagged_selection(text: &str) -> String {
 }
 
 /// A selection as a request carries it: its text, and whether it is
-/// reworked (`selected_text::SelectionUse::Rework`).
+/// reworked ([`SelectionUse::Rework`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RequestSelection<'a> {
     pub text: &'a str,
@@ -1088,14 +1101,14 @@ mod tests {
             assert!(text.is_ascii(), "{text}");
         }
         assert_eq!(
-            selected_text_block(crate::selected_text::SelectionUse::Context),
+            selected_text_block(SelectionUse::Context),
             SELECTED_TEXT_CONTEXT_TEXT
         );
     }
 
     #[test]
     fn the_rework_block_names_the_selection_as_the_text_to_work_on() {
-        let rework = selected_text_block(crate::selected_text::SelectionUse::Rework);
+        let rework = selected_text_block(SelectionUse::Rework);
         assert_eq!(rework, SELECTED_TEXT_REWORK_TEXT);
         for core in [
             "nothing was dictated",
