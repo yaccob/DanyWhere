@@ -1833,10 +1833,10 @@
       "title": "Seçili metin yeniden işlenmedi",
       "explanation": "Son işlem tamamlanmadı, bu yüzden seçili metin olduğu gibi kaldı."
     },
-    "noSelectedTextTitle": "Seçili metin yok",
-    "noSelectedText": "Tek başına söylenen bir talimat, başlangıçta seçili olan metni yeniden işler.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Kaydı bitiren kısayol bağlam göndermiyor: onun için “{{sendContext}}” seçeneğini açın.",
+    "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
+    "instructionGaveNoText": "Talimattan hiç metin dönmedi. Seçili metni yeniden işlemesi gerekiyorduysa: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Kaydı bitiren kısayol bağlam göndermiyor; onun için “{{sendContext}}” seçeneğini açın.",
       "notReadHere": "Windows ve Linux'ta DanyWhere seçili metni henüz okumuyor.",
       "withoutAccessibility": "Erişilebilirlik olmadan DanyWhere seçili metni yazabildiğiniz alanlardan (DanyWhere giriş kaynağı eklendiyse) ve iTerm2'den okur.",
       "nothingSelected": "Hiçbir şey seçili değildi ya da DanyWhere onu okuyamadı."

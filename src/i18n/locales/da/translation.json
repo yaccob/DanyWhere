@@ -1833,10 +1833,10 @@
       "title": "Markeret tekst ikke omarbejdet",
       "explanation": "Efterbehandlingen blev ikke færdig, så den markerede tekst er uændret."
     },
-    "noSelectedTextTitle": "Ingen markeret tekst",
-    "noSelectedText": "En instruktion alene omarbejder den tekst, der var markeret ved start.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Genvejen, der afsluttede optagelsen, sender ikke kontekst: slå »{{sendContext}}« til for den.",
+    "instructionGaveNoTextTitle": "Instruktion uden resultat",
+    "instructionGaveNoText": "Instruktionen gav ingen tekst tilbage. Hvis den skulle omarbejde markeret tekst: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Genvejen, der afsluttede optagelsen, sender ikke kontekst; slå »{{sendContext}}« til for den.",
       "notReadHere": "På Windows og Linux læser DanyWhere endnu ikke markeret tekst.",
       "withoutAccessibility": "Uden Tilgængelighed læser DanyWhere markeret tekst fra felter, du kan skrive i (med indtastningsenheden DanyWhere tilføjet), og fra iTerm2.",
       "nothingSelected": "Intet var markeret, eller DanyWhere kunne ikke læse det."

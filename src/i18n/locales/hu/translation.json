@@ -1833,10 +1833,10 @@
       "title": "A kijelölt szöveg nincs átdolgozva",
       "explanation": "Az utófeldolgozás nem fejeződött be, ezért a kijelölt szöveg változatlan maradt."
     },
-    "noSelectedTextTitle": "Nincs kijelölt szöveg",
-    "noSelectedText": "Egy önmagában kimondott utasítás az indításkor kijelölt szöveget dolgozza át.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "A felvételt befejező billentyű nem küld kontextust: kapcsolja be nála a „{{sendContext}}” beállítást.",
+    "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
+    "instructionGaveNoText": "Az utasításra nem érkezett vissza szöveg. Ha kijelölt szöveget kellett volna átdolgoznia, a valószínű ok a következő. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "A felvételt befejező billentyű nem küld kontextust; kapcsolja be nála a „{{sendContext}}” beállítást.",
       "notReadHere": "Windowson és Linuxon a DanyWhere még nem olvassa ki a kijelölt szöveget.",
       "withoutAccessibility": "Kisegítő lehetőségek nélkül a DanyWhere azokból a mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud (ha a DanyWhere beviteli forrás hozzá van adva), valamint az iTerm2-ből.",
       "nothingSelected": "Nem volt kijelölve semmi, vagy a DanyWhere nem tudta kiolvasni."

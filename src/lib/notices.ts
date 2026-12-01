@@ -30,8 +30,8 @@ const postProcessAction = (detail?: string | null) =>
 
 // DanyWhere: the reasons a spoken instruction alone had no selected text,
 // by the code Rust sends (`MissingSelection::code`), as the keys of their
-// sentences under errors.noSelectedTextReason; an unknown one reads as
-// nothing selected.
+// sentences under errors.instructionGaveNoTextReason; an unknown one reads
+// as nothing selected.
 const MISSING_SELECTION_REASONS = new Map<string, string>([
   ["end-sends-no-context", "endSendsNoContext"],
   ["not-read-here", "notReadHere"],
@@ -154,18 +154,21 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.instructionTranscriptionFailedTitle",
     explanation: (t) => t("errors.instructionTranscriptionFailed"),
   },
-  // DanyWhere: a spoken instruction alone found no selected text to rework;
-  // the detail is the reason's code
+  // DanyWhere: a spoken instruction alone got no text back, with no
+  // selected text going along; the detail is the code of the reason there
+  // was none, should one have been meant
   // (src-tauri/src/dictation_flow/missing_selection.rs).
-  NoSelectedText: {
-    title: "errors.noSelectedTextTitle",
+  InstructionGaveNoText: {
+    title: "errors.instructionGaveNoTextTitle",
     explanation: (t, detail) =>
-      `${t("errors.noSelectedText")} ${t(
-        `errors.noSelectedTextReason.${
-          MISSING_SELECTION_REASONS.get(detail ?? "") ?? "nothingSelected"
-        }`,
-        { sendContext: t("settings.endKeys.sendContext") },
-      )}`,
+      t("errors.instructionGaveNoText", {
+        reason: t(
+          `errors.instructionGaveNoTextReason.${
+            MISSING_SELECTION_REASONS.get(detail ?? "") ?? "nothingSelected"
+          }`,
+          { sendContext: t("settings.endKeys.sendContext") },
+        ),
+      }),
     detailInExplanation: true,
   },
 };

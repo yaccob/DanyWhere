@@ -1833,10 +1833,10 @@
       "title": "Selected Text Not Reworked",
       "explanation": "Post Process didn't finish, so the selected text stayed as it was."
     },
-    "noSelectedTextTitle": "No Selected Text",
-    "noSelectedText": "An instruction spoken on its own reworks the text selected at the start.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "The shortcut that ended the recording sends no context: turn on {{sendContext}} for it.",
+    "instructionGaveNoTextTitle": "Instruction Gave No Text",
+    "instructionGaveNoText": "No text came back for the instruction. If it was meant to rework selected text: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "The shortcut that ended the recording sends no context; turn on {{sendContext}} for it.",
       "notReadHere": "On Windows and Linux, DanyWhere doesn't read selected text yet.",
       "withoutAccessibility": "Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2.",
       "nothingSelected": "Nothing was selected, or DanyWhere couldn't read it."

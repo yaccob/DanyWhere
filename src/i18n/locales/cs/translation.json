@@ -1833,10 +1833,10 @@
       "title": "Označený text nepřepracován",
       "explanation": "Následné zpracování se nedokončilo, takže označený text zůstává beze změn."
     },
-    "noSelectedTextTitle": "Žádný označený text",
-    "noSelectedText": "Samotný vyslovený pokyn přepracuje text, který byl označený při spuštění.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Zkratka, kterou nahrávání skončilo, neposílá kontext: zapněte u ní „{{sendContext}}“.",
+    "instructionGaveNoTextTitle": "Pokyn bez výsledku",
+    "instructionGaveNoText": "Pokyn nevrátil žádný text. Pokud měl přepracovat označený text, pravděpodobný důvod je tento. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Zkratka, kterou nahrávání skončilo, neposílá kontext; zapněte u ní „{{sendContext}}“.",
       "notReadHere": "Ve Windows a Linuxu DanyWhere označený text zatím nečte.",
       "withoutAccessibility": "Bez zpřístupnění čte DanyWhere označený text z polí, do kterých můžete psát (s přidaným vstupním zdrojem DanyWhere), a z iTerm2.",
       "nothingSelected": "Nic nebylo označeno, nebo to DanyWhere nedokázal přečíst."

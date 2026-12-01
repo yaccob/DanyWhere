@@ -1833,10 +1833,10 @@
       "title": "Виділений текст не перероблено",
       "explanation": "Постобробка не завершилася, тому виділений текст залишився без змін."
     },
-    "noSelectedTextTitle": "Немає виділеного тексту",
-    "noSelectedText": "Інструкція, вимовлена окремо, переробляє текст, виділений під час запуску.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Клавіша, якою завершився запис, не надсилає контекст: увімкніть для неї «{{sendContext}}».",
+    "instructionGaveNoTextTitle": "Інструкція без результату",
+    "instructionGaveNoText": "Інструкція не повернула тексту. Якщо вона мала переробити виділений текст, імовірна причина така. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Клавіша, якою завершився запис, не надсилає контекст; увімкніть для неї «{{sendContext}}».",
       "notReadHere": "У Windows і Linux DanyWhere поки не читає виділений текст.",
       "withoutAccessibility": "Без доступності DanyWhere читає виділений текст із полів, у які можна вводити текст (якщо додано джерело вводу DanyWhere), та з iTerm2.",
       "nothingSelected": "Нічого не було виділено, або DanyWhere не зміг це прочитати."

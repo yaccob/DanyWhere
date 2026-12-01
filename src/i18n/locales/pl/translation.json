@@ -1833,10 +1833,10 @@
       "title": "Zaznaczony tekst bez zmian",
       "explanation": "Postproces nie został ukończony, więc zaznaczony tekst pozostaje bez zmian."
     },
-    "noSelectedTextTitle": "Brak zaznaczonego tekstu",
-    "noSelectedText": "Sama wypowiedziana instrukcja przerabia tekst zaznaczony na starcie.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Skrót, którym zakończono nagrywanie, nie wysyła kontekstu: włącz przy nim „{{sendContext}}”.",
+    "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
+    "instructionGaveNoText": "Instrukcja nie zwróciła żadnego tekstu. Jeśli miała przerobić zaznaczony tekst, prawdopodobny powód jest następujący. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Skrót, którym zakończono nagrywanie, nie wysyła kontekstu; włącz przy nim „{{sendContext}}”.",
       "notReadHere": "W systemach Windows i Linux DanyWhere jeszcze nie czyta zaznaczonego tekstu.",
       "withoutAccessibility": "Bez dostępności DanyWhere czyta zaznaczony tekst z pól, w których możesz pisać (po dodaniu źródła wprowadzania DanyWhere), oraz z iTerm2.",
       "nothingSelected": "Nic nie było zaznaczone albo DanyWhere nie mógł tego odczytać."

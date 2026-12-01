@@ -1833,10 +1833,10 @@
       "title": "Markerad text inte omarbetad",
       "explanation": "Efterbearbetningen slutfördes inte, så den markerade texten är oförändrad."
     },
-    "noSelectedTextTitle": "Ingen markerad text",
-    "noSelectedText": "En instruktion som sägs ensam omarbetar texten som var markerad vid start.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Kortkommandot som avslutade inspelningen skickar inte kontext: slå på ”{{sendContext}}” för det.",
+    "instructionGaveNoTextTitle": "Instruktion utan resultat",
+    "instructionGaveNoText": "Instruktionen gav ingen text tillbaka. Om den skulle omarbeta markerad text: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Kortkommandot som avslutade inspelningen skickar inte kontext; slå på ”{{sendContext}}” för det.",
       "notReadHere": "På Windows och Linux läser DanyWhere ännu inte markerad text.",
       "withoutAccessibility": "Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2.",
       "nothingSelected": "Inget var markerat, eller så kunde DanyWhere inte läsa det."

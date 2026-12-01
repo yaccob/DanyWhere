@@ -1833,10 +1833,10 @@
       "title": "Texto selecionado não reescrito",
       "explanation": "O pós-processamento não terminou, então o texto selecionado ficou como estava."
     },
-    "noSelectedTextTitle": "Nenhum texto selecionado",
-    "noSelectedText": "Uma instrução falada sozinha reescreve o texto selecionado no início.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "O atalho que encerrou a gravação não envia contexto: ative “{{sendContext}}” nele.",
+    "instructionGaveNoTextTitle": "Instrução sem resultado",
+    "instructionGaveNoText": "A instrução não devolveu nenhum texto. Se ela devia reescrever um texto selecionado, o motivo provável é o seguinte. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "O atalho que encerrou a gravação não envia contexto; ative “{{sendContext}}” nele.",
       "notReadHere": "No Windows e no Linux, o DanyWhere ainda não lê o texto selecionado.",
       "withoutAccessibility": "Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2.",
       "nothingSelected": "Nada estava selecionado, ou o DanyWhere não conseguiu ler."

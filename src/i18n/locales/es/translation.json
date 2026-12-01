@@ -1833,10 +1833,10 @@
       "title": "Texto seleccionado sin reelaborar",
       "explanation": "El post proceso no terminó, así que el texto seleccionado quedó como estaba."
     },
-    "noSelectedTextTitle": "Ningún texto seleccionado",
-    "noSelectedText": "Una instrucción dicha sola reelabora el texto seleccionado al empezar.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "El atajo que terminó la grabación no envía contexto: activa «{{sendContext}}» en él.",
+    "instructionGaveNoTextTitle": "Instrucción sin resultado",
+    "instructionGaveNoText": "La instrucción no devolvió ningún texto. Si debía reelaborar un texto seleccionado, el motivo probable es el siguiente. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "El atajo que terminó la grabación no envía contexto; activa «{{sendContext}}» en él.",
       "notReadHere": "En Windows y Linux, DanyWhere aún no lee el texto seleccionado.",
       "withoutAccessibility": "Sin Accesibilidad, DanyWhere lee el texto seleccionado de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2.",
       "nothingSelected": "No había nada seleccionado, o DanyWhere no pudo leerlo."

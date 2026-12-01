@@ -728,8 +728,8 @@ async fn finish_transcribed<P: DictationPorts>(
 
     if final_text.is_empty() {
         // DanyWhere: nothing back for a spoken instruction alone without a
-        // selection: most likely a rework that found none, so the notice
-        // says why instead of silence (sidecar note
+        // selection: the notice says so, and why no selection went along in
+        // case one was meant, instead of silence (sidecar note
         // `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
         // way D). History keeps the dictation, as above.
         if instruction_alone_without_selection
@@ -746,7 +746,7 @@ async fn finish_transcribed<P: DictationPorts>(
             );
             ports.discard_selection();
             ports.raise(
-                Notice::new(NoticeCode::NoSelectedText, NoticeSource::Dictation)
+                Notice::new(NoticeCode::InstructionGaveNoText, NoticeSource::Dictation)
                     .with_detail(why.code().to_string()),
             );
             ports.tray(TrayIconState::Idle);

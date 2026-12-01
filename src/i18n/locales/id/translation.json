@@ -1833,10 +1833,10 @@
       "title": "Teks Terpilih Tidak Diolah Ulang",
       "explanation": "Pascaproses tidak selesai, jadi teks terpilih tetap seperti semula."
     },
-    "noSelectedTextTitle": "Tidak Ada Teks Terpilih",
-    "noSelectedText": "Instruksi yang diucapkan sendiri mengolah ulang teks yang dipilih saat mulai.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Pintasan yang mengakhiri rekaman tidak mengirim konteks: aktifkan “{{sendContext}}” untuknya.",
+    "instructionGaveNoTextTitle": "Instruksi Tanpa Hasil",
+    "instructionGaveNoText": "Tidak ada teks yang kembali dari instruksi. Jika instruksi itu untuk mengolah ulang teks terpilih, kemungkinan penyebabnya sebagai berikut. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Pintasan yang mengakhiri rekaman tidak mengirim konteks; aktifkan “{{sendContext}}” untuknya.",
       "notReadHere": "Di Windows dan Linux, DanyWhere belum membaca teks terpilih.",
       "withoutAccessibility": "Tanpa Aksesibilitas, DanyWhere membaca teks terpilih dari kolom yang dapat Anda ketik (setelah sumber input DanyWhere ditambahkan) dan dari iTerm2.",
       "nothingSelected": "Tidak ada yang dipilih, atau DanyWhere tidak dapat membacanya."

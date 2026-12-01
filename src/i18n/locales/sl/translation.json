@@ -1833,10 +1833,10 @@
       "title": "Označeno besedilo ni predelano",
       "explanation": "Naknadna obdelava se ni dokončala, zato označeno besedilo ostaja nespremenjeno."
     },
-    "noSelectedTextTitle": "Ni označenega besedila",
-    "noSelectedText": "Samo izgovorjeno navodilo predela besedilo, ki je bilo označeno ob začetku.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Bližnjica, s katero se je snemanje končalo, ne pošilja konteksta: pri njej vklopite »{{sendContext}}«.",
+    "instructionGaveNoTextTitle": "Navodilo brez rezultata",
+    "instructionGaveNoText": "Navodilo ni vrnilo nobenega besedila. Če naj bi predelalo označeno besedilo, je verjetni razlog naslednji. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Bližnjica, s katero se je snemanje končalo, ne pošilja konteksta; pri njej vklopite »{{sendContext}}«.",
       "notReadHere": "V sistemih Windows in Linux DanyWhere označenega besedila še ne bere.",
       "withoutAccessibility": "Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2.",
       "nothingSelected": "Nič ni bilo označeno ali pa ga DanyWhere ni mogel prebrati."

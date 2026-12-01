@@ -1833,10 +1833,10 @@
       "title": "Markierung nicht überarbeitet",
       "explanation": "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert."
     },
-    "noSelectedTextTitle": "Kein markierter Text",
-    "noSelectedText": "Eine Anweisung allein überarbeitet den Text, der beim Start markiert war.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Die Taste, mit der die Aufnahme endete, schickt keinen Kontext mit: Schalte bei ihr „{{sendContext}}“ ein.",
+    "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
+    "instructionGaveNoText": "Auf die Anweisung kam kein Text zurück. Sollte sie markierten Text überarbeiten: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Die Taste, mit der die Aufnahme endete, schickt keinen Kontext mit; schalte bei ihr „{{sendContext}}“ ein.",
       "notReadHere": "Unter Windows und Linux liest DanyWhere markierten Text noch nicht.",
       "withoutAccessibility": "Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2.",
       "nothingSelected": "Es war keiner markiert, oder DanyWhere konnte ihn nicht lesen."

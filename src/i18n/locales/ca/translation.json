@@ -1833,10 +1833,10 @@
       "title": "Text seleccionat sense reelaborar",
       "explanation": "El postprocessament no ha acabat, així que el text seleccionat es queda com estava."
     },
-    "noSelectedTextTitle": "Cap text seleccionat",
-    "noSelectedText": "Una instrucció dita sola reelabora el text seleccionat en començar.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "La drecera que ha acabat l'enregistrament no envia context: activeu-hi «{{sendContext}}».",
+    "instructionGaveNoTextTitle": "Instrucció sense resultat",
+    "instructionGaveNoText": "La instrucció no ha retornat cap text. Si havia de reelaborar text seleccionat, el motiu probable és el següent. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "La drecera que ha acabat l'enregistrament no envia context; activeu-hi «{{sendContext}}».",
       "notReadHere": "Al Windows i al Linux, el DanyWhere encara no llegeix el text seleccionat.",
       "withoutAccessibility": "Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2.",
       "nothingSelected": "No hi havia res seleccionat, o el DanyWhere no ho ha pogut llegir."

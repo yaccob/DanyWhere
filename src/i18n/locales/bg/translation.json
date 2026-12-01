@@ -1833,10 +1833,10 @@
       "title": "Маркираният текст не е преработен",
       "explanation": "Постобработката не завърши, затова маркираният текст остава без промени."
     },
-    "noSelectedTextTitle": "Няма маркиран текст",
-    "noSelectedText": "Инструкция, изречена сама, преработва текста, маркиран при старта.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Клавишът, с който записът приключи, не изпраща контекст: включете „{{sendContext}}“ за него.",
+    "instructionGaveNoTextTitle": "Инструкцията не върна текст",
+    "instructionGaveNoText": "Инструкцията не върна текст. Ако трябваше да преработи маркиран текст, вероятната причина е следната. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Клавишът, с който записът приключи, не изпраща контекст; включете „{{sendContext}}“ за него.",
       "notReadHere": "В Windows и Linux DanyWhere все още не чете маркиран текст.",
       "withoutAccessibility": "Без достъпност DanyWhere чете маркиран текст от полета, в които можете да пишете (с добавен източник на въвеждане DanyWhere), и от iTerm2.",
       "nothingSelected": "Нямаше маркиран текст или DanyWhere не успя да го прочете."

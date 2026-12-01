@@ -1833,10 +1833,10 @@
       "title": "选中的文本未改写",
       "explanation": "后处理未完成，因此选中的文本保持不变。"
     },
-    "noSelectedTextTitle": "没有选中的文本",
-    "noSelectedText": "单独说出的指令会改写开始时选中的文本。",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "结束录音的快捷键不发送上下文：请为它打开“{{sendContext}}”。",
+    "instructionGaveNoTextTitle": "指令没有返回文本",
+    "instructionGaveNoText": "指令没有返回任何文本。如果它本应改写选中的文本：{{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "结束录音的快捷键不发送上下文；请为它打开“{{sendContext}}”。",
       "notReadHere": "在 Windows 和 Linux 上，DanyWhere 还不会读取选中的文本。",
       "withoutAccessibility": "没有辅助功能权限时，DanyWhere 会从你可以输入的文本框（需已添加输入法“DanyWhere”）和 iTerm2 中读取选中的文本。",
       "nothingSelected": "没有选中任何内容，或者 DanyWhere 无法读取。"

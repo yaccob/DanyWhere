@@ -1833,10 +1833,10 @@
       "title": "Testo selezionato non rielaborato",
       "explanation": "La post-elaborazione non è terminata, quindi il testo selezionato resta com'era."
     },
-    "noSelectedTextTitle": "Nessun testo selezionato",
-    "noSelectedText": "Un'istruzione detta da sola rielabora il testo selezionato all'avvio.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "La scorciatoia che ha terminato la registrazione non invia contesto: attiva «{{sendContext}}» per essa.",
+    "instructionGaveNoTextTitle": "Istruzione senza risultato",
+    "instructionGaveNoText": "L'istruzione non ha restituito alcun testo. Se doveva rielaborare un testo selezionato, il motivo probabile è il seguente. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "La scorciatoia che ha terminato la registrazione non invia contesto; attiva «{{sendContext}}» per essa.",
       "notReadHere": "Su Windows e Linux, DanyWhere non legge ancora il testo selezionato.",
       "withoutAccessibility": "Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2.",
       "nothingSelected": "Non era selezionato nulla, oppure DanyWhere non è riuscito a leggerlo."

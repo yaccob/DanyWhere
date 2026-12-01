@@ -153,20 +153,22 @@ describe("the notice of an app that needs a restart for the input source", () =>
   });
 });
 
-// DanyWhere: an instruction spoken alone that found no selected text to
-// rework, and got nothing back, says why instead of silence (sidecar qa
-// 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D). The
-// reason comes as the detail (src-tauri/src/dictation_flow/missing_selection.rs)
-// and shows only as its sentence.
-describe("the notice of an instruction alone without a selected text", () => {
+// DanyWhere: an instruction spoken alone that got no text back, with no
+// selected text going along, says so instead of silence, and why no
+// selection went along should one have been meant (sidecar qa
+// 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D; an
+// instruction alone is an ordinary use, user 2026-12-01). The reason comes as
+// the detail (src-tauri/src/dictation_flow/missing_selection.rs) and shows
+// only as its sentence.
+describe("the notice of an instruction alone that gave no text", () => {
   const INTRO =
-    "An instruction spoken on its own reworks the text selected at the start.";
+    "No text came back for the instruction. If it was meant to rework selected text:";
 
   test("names each reason in its sentence", async () => {
     for (const [code, reason] of [
       [
         "end-sends-no-context",
-        "The shortcut that ended the recording sends no context: turn on Send Context for it.",
+        "The shortcut that ended the recording sends no context; turn on Send Context for it.",
       ],
       [
         "not-read-here",
@@ -181,10 +183,10 @@ describe("the notice of an instruction alone without a selected text", () => {
         "Nothing was selected, or DanyWhere couldn't read it.",
       ],
     ]) {
-      await showToast(notice("NoSelectedText", "dictation", code));
+      await showToast(notice("InstructionGaveNoText", "dictation", code));
 
       const text = visibleText();
-      expect(text).toContain("No Selected Text");
+      expect(text).toContain("Instruction Gave No Text");
       expect(text).toContain(`${INTRO} ${reason}`);
       // The code itself never shows.
       expect(text).not.toContain(code);
@@ -194,7 +196,9 @@ describe("the notice of an instruction alone without a selected text", () => {
   });
 
   test("without a reason it knows, says nothing was selected or read", async () => {
-    await showToast(notice("NoSelectedText", "dictation", "something-new"));
+    await showToast(
+      notice("InstructionGaveNoText", "dictation", "something-new"),
+    );
 
     const text = visibleText();
     expect(text).toContain(
@@ -206,13 +210,13 @@ describe("the notice of an instruction alone without a selected text", () => {
   test("says it in German", async () => {
     await switchTestLanguage("de");
     await showToast(
-      notice("NoSelectedText", "dictation", "end-sends-no-context"),
+      notice("InstructionGaveNoText", "dictation", "end-sends-no-context"),
     );
 
     const text = visibleText();
-    expect(text).toContain("Kein markierter Text");
+    expect(text).toContain("Anweisung ohne Ergebnis");
     expect(text).toContain(
-      "Eine Anweisung allein überarbeitet den Text, der beim Start markiert war. Die Taste, mit der die Aufnahme endete, schickt keinen Kontext mit: Schalte bei ihr „Kontext senden“ ein.",
+      "Auf die Anweisung kam kein Text zurück. Sollte sie markierten Text überarbeiten: Die Taste, mit der die Aufnahme endete, schickt keinen Kontext mit; schalte bei ihr „Kontext senden“ ein.",
     );
     expect(rawTextIn()).toEqual([]);
   });

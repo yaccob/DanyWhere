@@ -1833,10 +1833,10 @@
       "title": "Texte sélectionné non retravaillé",
       "explanation": "Le post-traitement n'a pas abouti, le texte sélectionné reste donc inchangé."
     },
-    "noSelectedTextTitle": "Aucun texte sélectionné",
-    "noSelectedText": "Une instruction dite seule retravaille le texte sélectionné au démarrage.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "Le raccourci qui a terminé l'enregistrement n'envoie pas de contexte : activez « {{sendContext}} » pour lui.",
+    "instructionGaveNoTextTitle": "Instruction sans résultat",
+    "instructionGaveNoText": "L'instruction n'a renvoyé aucun texte. Si elle devait retravailler un texte sélectionné, en voici la raison probable. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Le raccourci qui a terminé l'enregistrement n'envoie pas de contexte ; activez « {{sendContext}} » pour lui.",
       "notReadHere": "Sous Windows et Linux, DanyWhere ne lit pas encore le texte sélectionné.",
       "withoutAccessibility": "Sans l'autorisation Accessibilité, DanyWhere lit le texte sélectionné dans les champs où vous pouvez écrire (une fois la méthode de saisie DanyWhere ajoutée) et dans iTerm2.",
       "nothingSelected": "Rien n'était sélectionné, ou DanyWhere n'a pas pu le lire."

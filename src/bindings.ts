@@ -2989,12 +2989,13 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  */
 "RestartAppForInputMethod" | 
 /**
- * DanyWhere: a spoken instruction alone found no selected text to
- * rework, and post-processing gave nothing back, so nothing was
- * inserted (`dictation_flow::missing_selection`). Detail: the reason's
- * code (`MissingSelection::code`).
+ * DanyWhere: a spoken instruction alone, with no selected text going
+ * along, got nothing or no text back from post-processing, so nothing
+ * was inserted; the notice says why, should it have reworked a
+ * selection (`dictation_flow::missing_selection`). Detail: the
+ * reason's code (`MissingSelection::code`).
  */
-"NoSelectedText"
+"InstructionGaveNoText"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

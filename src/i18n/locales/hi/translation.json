@@ -1833,10 +1833,10 @@
       "title": "चुना गया टेक्स्ट नहीं बदला",
       "explanation": "पोस्ट प्रोसेस पूरा नहीं हुआ, इसलिए चुना गया टेक्स्ट जैसा था वैसा ही है।"
     },
-    "noSelectedTextTitle": "कोई चुना गया टेक्स्ट नहीं",
-    "noSelectedText": "अकेले बोला गया निर्देश उस टेक्स्ट को बदलता है जो शुरुआत में चुना गया था।",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "जिस शॉर्टकट से रिकॉर्डिंग समाप्त हुई, वह संदर्भ नहीं भेजता: उसके लिए “{{sendContext}}” चालू करें।",
+    "instructionGaveNoTextTitle": "निर्देश से कोई टेक्स्ट नहीं मिला",
+    "instructionGaveNoText": "निर्देश से कोई टेक्स्ट वापस नहीं आया। अगर उसे चुना गया टेक्स्ट बदलना था: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "जिस शॉर्टकट से रिकॉर्डिंग समाप्त हुई, वह संदर्भ नहीं भेजता; उसके लिए “{{sendContext}}” चालू करें।",
       "notReadHere": "Windows और Linux पर DanyWhere अभी चुना गया टेक्स्ट नहीं पढ़ता।",
       "withoutAccessibility": "ऐक्सेसिबिलिटी के बिना DanyWhere चुना गया टेक्स्ट उन फ़ील्ड से पढ़ता है जिनमें आप लिख सकते हैं (DanyWhere इनपुट स्रोत जोड़ने पर), और iTerm2 से।",
       "nothingSelected": "कुछ भी चुना नहीं गया था, या DanyWhere उसे पढ़ नहीं सका।"

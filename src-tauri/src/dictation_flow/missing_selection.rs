@@ -3,10 +3,14 @@
 //! way D). An instruction spoken with nothing dictated reworks the text
 //! selected when the recording started (`selected_text::selection_use`); with
 //! no selection it asks the model for a text of its own (F5 i), and an answer
-//! of nothing, or no text, is most likely a rework that found no selection.
-//! Then the dictation ends with the notice `NoSelectedText` instead of
-//! silence, and its detail is [`MissingSelection::code`], which the frontend
-//! turns into the sentence that names the reason (`src/lib/notices.ts`).
+//! of nothing, or no text, may be a rework that found no selection. Then the
+//! dictation ends with the notice `InstructionGaveNoText` instead of
+//! silence: no text came back, and should the instruction have reworked a
+//! selection, this is why there was none. Its detail is
+//! [`MissingSelection::code`], which the frontend turns into the sentence
+//! that names the reason (`src/lib/notices.ts`). An instruction alone
+//! without a selection is an ordinary use (user, 2026-12-01), so the notice
+//! never assumes a selection was meant.
 //!
 //! The reasons, in the order they are checked:
 //!

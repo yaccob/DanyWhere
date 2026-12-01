@@ -1833,9 +1833,9 @@
       "title": "選択したテキストは未変更",
       "explanation": "後処理が完了しなかったため、選択したテキストはそのままです。"
     },
-    "noSelectedTextTitle": "選択したテキストがありません",
-    "noSelectedText": "指示だけを話すと、開始時に選択していたテキストが書き直されます。",
-    "noSelectedTextReason": {
+    "instructionGaveNoTextTitle": "指示に結果がありません",
+    "instructionGaveNoText": "指示に対してテキストが返されませんでした。選択したテキストを書き直すための指示だった場合：{{reason}}",
+    "instructionGaveNoTextReason": {
       "endSendsNoContext": "録音を終了したショートカットはコンテキストを送りません。そのショートカットで「{{sendContext}}」をオンにしてください。",
       "notReadHere": "Windows と Linux では、DanyWhere はまだ選択したテキストを読み取りません。",
       "withoutAccessibility": "アクセシビリティがない場合、DanyWhere は入力できるフィールド（入力ソース「DanyWhere」を追加した場合）と iTerm2 から選択したテキストを読み取ります。",

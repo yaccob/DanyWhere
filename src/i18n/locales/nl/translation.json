@@ -1833,10 +1833,10 @@
       "title": "Geselecteerde tekst niet herwerkt",
       "explanation": "De naverwerking is niet voltooid, dus de geselecteerde tekst blijft ongewijzigd."
     },
-    "noSelectedTextTitle": "Geen geselecteerde tekst",
-    "noSelectedText": "Een instructie die je alleen uitspreekt, herwerkt de tekst die bij de start geselecteerd was.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "De sneltoets waarmee de opname eindigde, stuurt geen context mee: zet daar „{{sendContext}}” aan.",
+    "instructionGaveNoTextTitle": "Instructie zonder resultaat",
+    "instructionGaveNoText": "Op de instructie kwam geen tekst terug. Was die bedoeld om geselecteerde tekst te herwerken, dan is dit waarschijnlijk de reden. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "De sneltoets waarmee de opname eindigde, stuurt geen context mee; zet daar „{{sendContext}}” aan.",
       "notReadHere": "Op Windows en Linux leest DanyWhere nog geen geselecteerde tekst.",
       "withoutAccessibility": "Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2.",
       "nothingSelected": "Er was niets geselecteerd, of DanyWhere kon het niet lezen."

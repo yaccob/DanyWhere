@@ -1833,10 +1833,10 @@
       "title": "لم يُنقَّح النص المحدد",
       "explanation": "لم تكتمل المعالجة اللاحقة، لذا بقي النص المحدد كما هو."
     },
-    "noSelectedTextTitle": "لا يوجد نص محدد",
-    "noSelectedText": "التعليمات المنطوقة وحدها تنقّح النص الذي كان محددًا عند البدء.",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "الاختصار الذي أنهى التسجيل لا يرسل سياقًا: فعّل «{{sendContext}}» فيه.",
+    "instructionGaveNoTextTitle": "لم تُرجع التعليمات نصًا",
+    "instructionGaveNoText": "لم يعد أي نص من التعليمات. إن كان المقصود تنقيح نص محدد: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "الاختصار الذي أنهى التسجيل لا يرسل سياقًا؛ فعّل «{{sendContext}}» فيه.",
       "notReadHere": "لا يقرأ DanyWhere النص المحدد بعد على Windows وLinux.",
       "withoutAccessibility": "بدون «تسهيلات الاستخدام» يقرأ DanyWhere النص المحدد من الحقول التي يمكنك الكتابة فيها (بعد إضافة مصدر الإدخال DanyWhere) ومن iTerm2.",
       "nothingSelected": "لم يكن هناك نص محدد، أو تعذّر على DanyWhere قراءته."

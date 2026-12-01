@@ -890,15 +890,16 @@ fn instruction_alone(
     (ports.clone(), ports.take_events())
 }
 
-/// The notice of an instruction alone that found no selection, for `why`.
-fn no_selected_text(why: &str) -> Notice {
-    notice(NoticeCode::NoSelectedText).with_detail(why.to_string())
+/// The notice of an instruction alone that got no text back, without a
+/// selection for `why`.
+fn gave_no_text(why: &str) -> Notice {
+    notice(NoticeCode::InstructionGaveNoText).with_detail(why.to_string())
 }
 
 /// Whether `events` raised the notice of a missing selection.
-fn raised_no_selected_text(events: &[Event]) -> bool {
+fn raised_gave_no_text(events: &[Event]) -> bool {
     events.iter().any(
-        |event| matches!(event, Event::Raise(notice) if notice.code == NoticeCode::NoSelectedText),
+        |event| matches!(event, Event::Raise(notice) if notice.code == NoticeCode::InstructionGaveNoText),
     )
 }
 
@@ -938,7 +939,7 @@ fn an_instruction_alone_without_a_selection_that_gets_nothing_says_why() {
         assert_eq!(
             events[events.len() - 4..],
             [
-                Event::Raise(no_selected_text(why)),
+                Event::Raise(gave_no_text(why)),
                 Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Empty, SAID),
                 Event::Finished,
@@ -972,7 +973,7 @@ fn an_instruction_alone_that_asks_for_a_text_of_its_own_still_gets_it() {
             .any(|event| matches!(event, Event::Paste { text, .. } if text == ANSWER)),
         "{events:#?}"
     );
-    assert!(!raised_no_selected_text(&events), "{events:#?}");
+    assert!(!raised_gave_no_text(&events), "{events:#?}");
     assert_eq!(
         ports.entries()[0].post_processed_text.as_deref(),
         Some(ANSWER)
@@ -984,7 +985,7 @@ fn a_failed_post_processing_is_not_blamed_on_the_selection() {
     // The provider can't be reached: the selection isn't why nothing came.
     let (_, events) = instruction_alone(None, true, Access::With, None);
     assert!(!events.contains(&Event::SpawnPaste), "{events:#?}");
-    assert!(!raised_no_selected_text(&events), "{events:#?}");
+    assert!(!raised_gave_no_text(&events), "{events:#?}");
 }
 
 #[test]
@@ -998,7 +999,7 @@ fn a_dictated_text_without_a_selection_says_nothing_of_it() {
     });
     finish(&ports, ended(settings_at(&url, true)));
     let events = ports.take_events();
-    assert!(!raised_no_selected_text(&events), "{events:#?}");
+    assert!(!raised_gave_no_text(&events), "{events:#?}");
 }
 
 // ---- The overlay -----------------------------------------------------------

@@ -1833,10 +1833,10 @@
       "title": "चयन गरिएको पाठ परिवर्तन भएन",
       "explanation": "पोस्ट प्रोसेस पूरा भएन, त्यसैले चयन गरिएको पाठ जस्तो थियो त्यस्तै छ।"
     },
-    "noSelectedTextTitle": "चयन गरिएको पाठ छैन",
-    "noSelectedText": "एक्लै बोलिएको निर्देशनले सुरु गर्दा चयन गरिएको पाठलाई परिवर्तन गर्छ।",
-    "noSelectedTextReason": {
-      "endSendsNoContext": "रेकर्डिङ अन्त्य गर्ने सर्टकटले सन्दर्भ पठाउँदैन: त्यसका लागि “{{sendContext}}” खोल्नुहोस्।",
+    "instructionGaveNoTextTitle": "निर्देशनबाट कुनै पाठ आएन",
+    "instructionGaveNoText": "निर्देशनबाट कुनै पाठ फर्केन। यदि यसले चयन गरिएको पाठ परिवर्तन गर्नुपर्थ्यो भने: {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "रेकर्डिङ अन्त्य गर्ने सर्टकटले सन्दर्भ पठाउँदैन; त्यसका लागि “{{sendContext}}” खोल्नुहोस्।",
       "notReadHere": "Windows र Linux मा DanyWhere ले अहिलेसम्म चयन गरिएको पाठ पढ्दैन।",
       "withoutAccessibility": "एक्सेसिबिलिटी बिना DanyWhere ले चयन गरिएको पाठ तपाईंले लेख्न सक्ने क्षेत्रहरूबाट (DanyWhere इनपुट स्रोत थपिएपछि) र iTerm2 बाट पढ्छ।",
       "nothingSelected": "केही पनि चयन गरिएको थिएन, वा DanyWhere ले त्यसलाई पढ्न सकेन।"
