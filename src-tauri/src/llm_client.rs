@@ -28,6 +28,19 @@ struct ResponseFormat {
     json_schema: JsonSchema,
 }
 
+/// The `response_format` of a structured request for `schema`; the
+/// warm-up of a model on this computer sends the same ([`send_warmup_with_schema`]).
+fn response_format(schema: Value) -> ResponseFormat {
+    ResponseFormat {
+        format_type: "json_schema".to_string(),
+        json_schema: JsonSchema {
+            name: "transcription_output".to_string(),
+            strict: true,
+            schema,
+        },
+    }
+}
+
 #[derive(Debug, Serialize, Clone, Default, PartialEq)]
 struct ReasoningConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -819,14 +832,7 @@ pub async fn send_chat_completion_with_schema(
     });
 
     // Build response_format if schema is provided
-    let response_format = json_schema.map(|schema| ResponseFormat {
-        format_type: "json_schema".to_string(),
-        json_schema: JsonSchema {
-            name: "transcription_output".to_string(),
-            strict: true,
-            schema,
-        },
-    });
+    let response_format = json_schema.map(response_format);
 
     let extra = &reasoning.extra_fields;
     let plan =
@@ -1226,6 +1232,23 @@ pub async fn send_warmup(
     system: Option<&str>,
     time_limit: Duration,
 ) -> Result<(), String> {
+    send_warmup_with_schema(provider, api_key, model, system, None, time_limit).await
+}
+
+/// DanyWhere: [`send_warmup`] that asks for the answer in `json_schema`, as
+/// the structured request after the recording will (`response_format`, in
+/// the OpenAI format only). Sharplight writes the schema into the system
+/// prompt, so without it the warm-up's prompt isn't the start of the
+/// request's and its cache misses; llama-server only constrains the one
+/// token it answers.
+pub async fn send_warmup_with_schema(
+    provider: &PostProcessProvider,
+    api_key: &str,
+    model: &str,
+    system: Option<&str>,
+    json_schema: Option<&Value>,
+    time_limit: Duration,
+) -> Result<(), String> {
     // DanyWhere: through ChatGPT's plan a request would cost plan usage
     // and load nothing; only the session is made fresh.
     if provider.api_format == PostProcessApiFormat::Responses {
@@ -1247,7 +1270,7 @@ pub async fn send_warmup(
     // DanyWhere: with the start of the system prompt (`model_warmup`), so a
     // server that keeps its prompt cache reads it now, not after the
     // recording; Anthropic's format takes it as its own field.
-    let body = match system {
+    let mut body = match system {
         Some(system) if provider.api_format == PostProcessApiFormat::Anthropic => {
             serde_json::json!({
                 "model": model,
@@ -1270,6 +1293,10 @@ pub async fn send_warmup(
             "messages": [{ "role": "user", "content": "Hi" }],
         }),
     };
+    if let (Some(schema), PostProcessApiFormat::OpenAi) = (json_schema, &provider.api_format) {
+        body["response_format"] = serde_json::to_value(response_format(schema.clone()))
+            .map_err(|error| format!("Warm-up request failed: {error}"))?;
+    }
     let client = create_client(provider, api_key)?;
     let response = client
         .post(&url)
@@ -2972,6 +2999,81 @@ mod tests {
             .expect("a JSON body");
         assert_eq!(body["messages"].as_array().unwrap().len(), 1);
         assert_eq!(body["messages"][0]["content"], "Hi");
+    }
+
+    /// The JSON body of a captured request.
+    fn body_of(request: &str) -> Value {
+        serde_json::from_str(&request[request.find("\r\n\r\n").unwrap() + 4..])
+            .expect("a JSON body")
+    }
+
+    #[tokio::test]
+    async fn the_warm_up_asks_for_the_answer_in_the_request_s_schema() {
+        let schema = crate::actions::transcription_output_schema();
+        let structured = PostProcessProvider {
+            supports_structured_output: true,
+            ..provider("custom", "")
+        };
+        let (base_url, warmup) = capture_one_request().await;
+        send_warmup_with_schema(
+            &PostProcessProvider {
+                base_url: base_url.clone(),
+                ..structured.clone()
+            },
+            "",
+            "gemma-4-12b",
+            Some("You process the output of a speech recognition system."),
+            Some(&schema),
+            Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
+        let warmup = body_of(&warmup.await.unwrap());
+        assert_eq!(warmup["max_tokens"], 1);
+        assert_eq!(warmup["response_format"]["type"], "json_schema");
+        assert_eq!(
+            warmup["response_format"]["json_schema"]["name"],
+            "transcription_output"
+        );
+        assert_eq!(warmup["response_format"]["json_schema"]["strict"], true);
+        assert_eq!(warmup["response_format"]["json_schema"]["schema"], schema);
+
+        // Byte for byte what the request after the recording asks for.
+        let (base_url, request) = capture_one_request().await;
+        let _ = send_chat_completion_with_schema(
+            &PostProcessProvider {
+                base_url,
+                ..structured
+            },
+            String::new(),
+            "gemma-4-12b",
+            "<transcript>\nHallo\n</transcript>".to_string(),
+            Some("You process the output of a speech recognition system.".to_string()),
+            Some(schema),
+            &ReasoningRequest::default(),
+        )
+        .await;
+        let request = body_of(&request.await.unwrap());
+        assert_eq!(
+            serde_json::to_string(&warmup["response_format"]).unwrap(),
+            serde_json::to_string(&request["response_format"]).unwrap()
+        );
+    }
+
+    #[tokio::test]
+    async fn a_warm_up_without_a_schema_asks_for_none() {
+        let (base_url, request) = capture_one_request().await;
+        send_warmup(
+            &provider("custom", &base_url),
+            "",
+            "gemma4:12b",
+            Some("Clean up."),
+            Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
+        let body = body_of(&request.await.unwrap());
+        assert!(body.get("response_format").is_none(), "{body}");
     }
 
     #[tokio::test]

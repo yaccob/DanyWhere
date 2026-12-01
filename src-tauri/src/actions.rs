@@ -87,6 +87,24 @@ pub trait ShortcutAction: Send + Sync {
 /// Field name for structured output JSON schema
 const TRANSCRIPTION_FIELD: &str = "transcription";
 
+/// The JSON schema of a structured post-processing answer: one string.
+/// DanyWhere: the warm-up sends it too (`model_warmup`), since Sharplight
+/// writes it into the system prompt, and a warm-up without it leaves the
+/// first request without the cached start of its prompt.
+pub(crate) fn transcription_output_schema() -> serde_json::Value {
+    serde_json::json!({
+        "type": "object",
+        "properties": {
+            (TRANSCRIPTION_FIELD): {
+                "type": "string",
+                "description": "The cleaned and processed transcription text"
+            }
+        },
+        "required": [TRANSCRIPTION_FIELD],
+        "additionalProperties": false
+    })
+}
+
 /// Strip invisible Unicode characters that some LLMs may insert
 fn strip_invisible_chars(s: &str) -> String {
     s.replace(['\u{200B}', '\u{200C}', '\u{200D}', '\u{FEFF}'], "")
@@ -544,18 +562,7 @@ async fn post_process_outcome(
             }
         }
 
-        // Define JSON schema for transcription output
-        let json_schema = serde_json::json!({
-            "type": "object",
-            "properties": {
-                (TRANSCRIPTION_FIELD): {
-                    "type": "string",
-                    "description": "The cleaned and processed transcription text"
-                }
-            },
-            "required": [TRANSCRIPTION_FIELD],
-            "additionalProperties": false
-        });
+        let json_schema = transcription_output_schema();
 
         match crate::llm_client::send_chat_completion_with_schema(
             &provider,
