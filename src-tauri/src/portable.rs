@@ -83,46 +83,6 @@ pub fn data_dir() -> Option<&'static PathBuf> {
     PORTABLE_DATA_DIR.get().and_then(|v| v.as_ref())
 }
 
-/// Portable-aware replacement for `app.path().app_data_dir()`.
-pub fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
-    app_data_dir_from(data_dir(), || app.path().app_data_dir())
-}
-
-/// [`app_data_dir`] with the portable data dir and the system's folder given.
-fn app_data_dir_from(
-    portable: Option<&PathBuf>,
-    system: impl FnOnce() -> Result<PathBuf, tauri::Error>,
-) -> Result<PathBuf, tauri::Error> {
-    if let Some(dir) = portable {
-        Ok(dir.clone())
-    } else {
-        system()
-    }
-}
-
-/// Portable-aware replacement for `app.path().app_log_dir()`.
-pub fn app_log_dir(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
-    app_log_dir_from(data_dir(), || app.path().app_log_dir())
-}
-
-/// [`app_log_dir`] with the portable data dir and the system's folder given.
-fn app_log_dir_from(
-    portable: Option<&PathBuf>,
-    system: impl FnOnce() -> Result<PathBuf, tauri::Error>,
-) -> Result<PathBuf, tauri::Error> {
-    if let Some(dir) = portable {
-        Ok(dir.join("logs"))
-    } else {
-        system()
-    }
-}
-
-/// Resolve a relative path against the app data directory (portable-aware).
-/// Replaces `app.path().resolve(path, BaseDirectory::AppData)`.
-pub fn resolve_app_data(app: &tauri::AppHandle, relative: &str) -> Result<PathBuf, tauri::Error> {
-    Ok(app_data_dir(app)?.join(relative))
-}
-
 /// Get the path to use with `tauri-plugin-store`.
 /// Returns an absolute path in portable mode (so the store plugin writes to
 /// the portable Data dir) or the original relative path otherwise.
@@ -243,64 +203,6 @@ mod tests {
         let data_dir = Path::new("portable-root").join("Data");
 
         assert_eq!(hugging_face_home(&data_dir), data_dir.join("huggingface"));
-    }
-
-    /// `AppPaths` gives what the old functions gave, installed and portable,
-    /// with the system's folders known and unknown, errors included.
-    #[test]
-    fn app_paths_give_what_the_old_functions_gave() {
-        let root = tempfile::tempdir().unwrap();
-        let known = SystemDirs {
-            app_data: Some(root.path().join("Application Support/com.yaccob.danywhere")),
-            app_log: Some(root.path().join("Logs/com.yaccob.danywhere")),
-            app_cache: Some(root.path().join("Caches/com.yaccob.danywhere")),
-            resource: Some(root.path().join("DanyWhere.app/Contents/Resources")),
-            home: Some(root.path().join("home")),
-        };
-        let unknown = SystemDirs::default();
-        let portable = root.path().join("DanyWhere").join("Data");
-
-        for system in [&known, &unknown] {
-            for portable_dir in [None, Some(&portable)] {
-                let paths = AppPaths::new(system.clone(), portable_dir.cloned(), None);
-                let system_data = || system.app_data.clone().ok_or(tauri::Error::UnknownPath);
-                let system_log = || system.app_log.clone().ok_or(tauri::Error::UnknownPath);
-                let case = format!("portable {portable_dir:?}, system {system:?}");
-
-                assert_eq!(
-                    paths.data_dir().map_err(|e| e.to_string()),
-                    app_data_dir_from(portable_dir, system_data).map_err(|e| e.to_string()),
-                    "data dir, {case}"
-                );
-                assert_eq!(
-                    paths.log_dir().map_err(|e| e.to_string()),
-                    app_log_dir_from(portable_dir, system_log).map_err(|e| e.to_string()),
-                    "log dir, {case}"
-                );
-                for name in ["theme.css", "sounds.toml", "post_process_signin.json"] {
-                    assert_eq!(
-                        paths.data_file(name).map_err(|e| e.to_string()),
-                        app_data_dir_from(portable_dir, system_data)
-                            .map(|dir| dir.join(name))
-                            .map_err(|e| e.to_string()),
-                        "{name}, {case}"
-                    );
-                }
-                for (dir, name) in [
-                    (paths.models_dir(), "models"),
-                    (paths.recordings_dir(), "recordings"),
-                ] {
-                    assert_eq!(
-                        dir.map_err(|e| e.to_string()),
-                        app_data_dir_from(portable_dir, system_data)
-                            .map(|dir| dir.join(name))
-                            .map_err(|e| e.to_string()),
-                        "{name}, {case}"
-                    );
-                }
-                assert_eq!(paths.is_portable(), portable_dir.is_some(), "{case}");
-            }
-        }
     }
 
     /// A folder `AppPaths` can't name reads as Tauri's error for it.

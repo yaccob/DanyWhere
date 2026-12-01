@@ -20,6 +20,7 @@
 //! a hidden tray relies on tray-icon recreating it from the last applied
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
+use crate::app_paths::AppPaths;
 use crate::managers::history::{HistoryEntry, HistoryManager};
 use crate::managers::model::{ModelInfo, ModelManager};
 use crate::managers::transcription::TranscriptionManager;
@@ -364,8 +365,9 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     let needs_icon = !state.lock().icons.contains_key(desired.icon_path);
     let loaded_icon = if needs_icon {
         match load_tray_icon(
-            app.path()
-                .resolve(desired.icon_path, tauri::path::BaseDirectory::Resource),
+            app.state::<AppPaths>()
+                .resource(desired.icon_path)
+                .map_err(|_| tauri::Error::UnknownPath),
         ) {
             Ok(image) => Some(image),
             Err(err) => {

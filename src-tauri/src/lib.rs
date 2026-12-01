@@ -294,7 +294,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 .and_then(|exe| local_llm::helper_path(&exe)),
             models_dir: model_manager.models_dir().to_path_buf(),
         },
-        &crate::portable::app_log_dir(app_handle).unwrap_or_else(|_| std::env::temp_dir()),
+        &paths.log_dir().unwrap_or_else(|_| std::env::temp_dir()),
     );
     let transcription_manager = Arc::new(
         TranscriptionManager::new(app_handle, model_manager.clone())
@@ -355,15 +355,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         tray::get_icon_path(initial_theme, tray::TrayIconState::Idle, false, false);
 
     let mut tray_builder = TrayIconBuilder::new()
-        .icon(
-            Image::from_path(
-                app_handle
-                    .path()
-                    .resolve(initial_icon_path, tauri::path::BaseDirectory::Resource)
-                    .unwrap(),
-            )
-            .unwrap(),
-        )
+        .icon(Image::from_path(paths.resource(initial_icon_path).unwrap()).unwrap())
         .tooltip(tray::tray_tooltip())
         .icon_as_template(true);
 
