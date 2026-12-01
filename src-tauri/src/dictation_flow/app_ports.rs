@@ -186,7 +186,7 @@ impl Deliver for AppPorts {
     }
 
     fn apply_hook(&self, text: String) -> impl std::future::Future<Output = String> + Send {
-        crate::transcription_hook::apply(&self.app, text)
+        crate::transcription_hook::apply(crate::portable::app_data_dir(&self.app).ok(), text)
     }
 
     fn paste(
