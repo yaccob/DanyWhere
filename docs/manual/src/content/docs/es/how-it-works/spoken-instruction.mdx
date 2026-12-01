@@ -54,10 +54,10 @@ Selecciona un texto, empieza una grabación y toca enseguida el atajo de instruc
 
 El modelo ve como mucho los primeros 8000 caracteres de una selección. Con una más larga, DanyWhere pone el resultado detrás de la selección donde la app le deja llevar el cursor allí; donde no, el resultado sustituye toda la selección. Si el posprocesamiento falla, no se inserta nada, la selección queda como estaba y el aviso **Texto seleccionado sin reelaborar** dice por qué.
 
-Para ello hacen falta, en un Mac, **Accesibilidad**, una app que dé su selección por ese medio y **Enviar contexto** en el atajo que termina el dictado; una instalación nueva lo tiene marcado en todos. Cuando la selección se ha leído, la superposición muestra un pequeño símbolo de texto con su longitud. Si dictas texto antes de la instrucción, la selección va como contexto, como describe [Configurar el posprocesamiento](../post-processing/). Por ahora, DanyWhere solo lee la selección en un Mac.
+Para ello hacen falta, en un Mac, **Accesibilidad**, una app que dé su selección por ese medio y **Enviar contexto** en el atajo que termina el dictado; una instalación nueva lo tiene marcado en todos. Cuando la selección se ha leído, la superposición muestra un pequeño símbolo de texto con su longitud. Si dictas texto antes de la instrucción, la selección va como contexto, como describe [Configurar el posprocesamiento](../post-processing/). Sin **Accesibilidad**, DanyWhere solo lee la selección de campos en los que puedes escribir, una vez añadida su fuente de entrada; en Windows y Linux, todavía no.
 
 :::caution
-En una app que no da su selección, como VS Code, o sin **Enviar contexto**, el modelo no ve ninguna selección. Escribe entonces solo a partir de la instrucción, y su respuesta sustituye la selección como al escribir.
+En una app que no da su selección, como VS Code, o sin **Enviar contexto**, el modelo no ve ninguna selección. Escribe entonces solo a partir de la instrucción, y su respuesta sustituye la selección como al escribir. Si no vuelve nada, el aviso **Ningún texto seleccionado** dice por qué.
 :::
 
 ## Lo que la instrucción no hace

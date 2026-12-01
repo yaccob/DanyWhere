@@ -54,10 +54,10 @@ Select a text, start a recording and tap the instruction shortcut right away, wi
 
 The model sees at most the first 8000 characters of a selection. With a longer one, DanyWhere puts the result after the selection where the app lets it move the cursor there; where it doesn't, the result replaces the whole selection. If post-processing fails, nothing is inserted, the selection stays as it was, and the notice **Selected Text Not Reworked** says why.
 
-This needs **Accessibility** on a Mac, an app that shares its selection through it, and **Send Context** on the shortcut that ends the dictation; a new installation has it ticked on all of them. Once the selection is read, the overlay shows a small text glyph with its length. With text dictated before the instruction, the selection goes along as context instead, as [Setting up post-processing](../post-processing/) describes. For now, DanyWhere reads the selection only on a Mac.
+This needs **Accessibility** on a Mac, an app that shares its selection through it, and **Send Context** on the shortcut that ends the dictation; a new installation has it ticked on all of them. Once the selection is read, the overlay shows a small text glyph with its length. With text dictated before the instruction, the selection goes along as context instead, as [Setting up post-processing](../post-processing/) describes. Without **Accessibility**, DanyWhere reads the selection only from fields you can type into, once its input source is added; Windows and Linux don't read it yet.
 
 :::caution
-In an app that doesn't share its selection, such as VS Code, or without **Send Context**, the model sees no selection. It writes from the instruction alone, and its answer replaces the selection as typing does.
+In an app that doesn't share its selection, such as VS Code, or without **Send Context**, the model sees no selection. It writes from the instruction alone, and its answer replaces the selection as typing does. If nothing comes back, the notice **No Selected Text** says why.
 :::
 
 ## What the instruction doesn't do

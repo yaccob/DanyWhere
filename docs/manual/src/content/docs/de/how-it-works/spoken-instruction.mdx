@@ -54,10 +54,10 @@ Markiere einen Text, starte eine Aufnahme und tipp gleich die Anweisungstaste an
 
 Das Modell sieht höchstens die ersten 8000 Zeichen einer Markierung. Bei einer längeren setzt DanyWhere das Ergebnis hinter die Markierung, wo die App den Cursor dorthin setzen lässt; wo nicht, ersetzt das Ergebnis die ganze Markierung. Scheitert die Nachbearbeitung, wird nichts eingefügt, die Markierung bleibt, wie sie war, und die Meldung **Markierung nicht überarbeitet** sagt, warum.
 
-Dafür braucht es auf dem Mac **Bedienungshilfen**, eine App, die ihre Markierung darüber herausgibt, und **Kontext senden** bei der Taste, die das Diktat beendet; eine neue Installation hat es bei allen angehakt. Ist die Markierung gelesen, zeigt das Overlay ein kleines Textsymbol mit ihrer Länge. Hast du vor der Anweisung Text diktiert, geht die Markierung stattdessen als Kontext mit, wie [Nachbearbeitung einrichten](../post-processing/) beschreibt. Vorerst liest DanyWhere die Markierung nur auf einem Mac.
+Dafür braucht es auf dem Mac **Bedienungshilfen**, eine App, die ihre Markierung darüber herausgibt, und **Kontext senden** bei der Taste, die das Diktat beendet; eine neue Installation hat es bei allen angehakt. Ist die Markierung gelesen, zeigt das Overlay ein kleines Textsymbol mit ihrer Länge. Hast du vor der Anweisung Text diktiert, geht die Markierung stattdessen als Kontext mit, wie [Nachbearbeitung einrichten](../post-processing/) beschreibt. Ohne **Bedienungshilfen** liest DanyWhere die Markierung nur aus Feldern, in die du schreiben kannst, sobald seine Eingabequelle hinzugefügt ist; unter Windows und Linux noch nicht.
 
 :::caution
-In einer App, die ihre Markierung nicht herausgibt, etwa VS Code, oder ohne **Kontext senden** sieht das Modell keine Markierung. Es schreibt dann allein aus der Anweisung, und seine Antwort ersetzt die Markierung wie beim Tippen.
+In einer App, die ihre Markierung nicht herausgibt, etwa VS Code, oder ohne **Kontext senden** sieht das Modell keine Markierung. Es schreibt dann allein aus der Anweisung, und seine Antwort ersetzt die Markierung wie beim Tippen. Kommt nichts zurück, sagt die Meldung **Kein markierter Text**, warum.
 :::
 
 ## Was die Anweisung nicht tut
