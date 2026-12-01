@@ -131,6 +131,29 @@ NSString *DWJSONQuote(NSString *string) {
     return line.data;
 }
 
++ (NSData *)selectionOKWithID:(long long)messageID
+                       client:(NSString *)client
+                     location:(NSUInteger)location
+                       length:(NSUInteger)length
+                         text:(NSString *)text {
+    DWJSONLine *line = [[DWJSONLine alloc] initWithType:@"selection"];
+    [line integer:messageID key:@"id"];
+    [line boolean:YES key:@"ok"];
+    if (client) [line string:client key:@"client"];
+    [line integer:location == NSNotFound ? -1 : (long long)location key:@"location"];
+    [line integer:location == NSNotFound ? 0 : (long long)length key:@"length"];
+    if (text) [line string:text key:@"text"];
+    return line.data;
+}
+
++ (NSData *)selectionFailedWithID:(long long)messageID reason:(NSString *)reason {
+    DWJSONLine *line = [[DWJSONLine alloc] initWithType:@"selection"];
+    [line integer:messageID key:@"id"];
+    [line boolean:NO key:@"ok"];
+    [line string:reason key:@"reason"];
+    return line.data;
+}
+
 @end
 
 #pragma mark - Parsing
@@ -181,6 +204,7 @@ static BOOL WholeNumber(id value, long long *out) {
 @property (nonatomic, readwrite, copy) NSString *type;
 @property (nonatomic, readwrite) long long messageID;
 @property (nonatomic, readwrite, copy, nullable) NSString *text;
+@property (nonatomic, readwrite) BOOL afterSelection;
 @property (nonatomic, readwrite, copy, nullable) NSString *source;
 @property (nonatomic, readwrite, copy) NSArray<DWKeyChord *> *keys;
 @property (nonatomic, readwrite) NSInteger holdMs;
@@ -199,6 +223,7 @@ static DWMessageKind KindForType(NSString *type) {
             @"catch": @(DWMessageCatch),
             @"release": @(DWMessageRelease),
             @"quit": @(DWMessageQuit),
+            @"selection": @(DWMessageSelection),
         };
     });
     NSNumber *kind = kinds[type];
@@ -233,6 +258,15 @@ static DWMessageKind KindForType(NSString *type) {
             id text = json[@"text"];
             if (![text isKindOfClass:[NSString class]]) FAIL(([NSString stringWithFormat:@"%@ without a string \"text\"", type]));
             message.text = text;
+            // Only a JSON true: a number or a string is no flag.
+            id after = json[@"after_selection"];
+            message.afterSelection = after && CFGetTypeID((__bridge CFTypeRef)after) == CFBooleanGetTypeID() &&
+                                     [after boolValue];
+            break;
+        }
+        case DWMessageSelection: {
+            if (!WholeNumber(json[@"id"], &number)) FAIL(@"selection without a numeric \"id\"");
+            message.messageID = number;
             break;
         }
         case DWMessageLayout:

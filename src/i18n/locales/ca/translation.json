@@ -550,10 +550,15 @@
       "shortcutHint": "Prémer aquesta combinació durant una gravació l'acaba d'aquesta manera. Només s'ocupa mentre es grava.",
       "sameAsStart": "La mateixa combinació que una drecera d'inici: tornar-la a tocar durant una gravació l'acaba d'aquesta manera.",
       "sameAsHold": "La mateixa combinació que una drecera de pulsació llarga: tocar-la durant una gravació l'acaba d'aquesta manera.",
+      "insertsThroughService": "Insereix a través del servei de macOS: l'app insereix el text ella mateixa, substitueix una selecció i després no envia cap pulsació de tecla.",
+      "insertsThroughInputSource": "Insereix a través de la font d'entrada DanyWhere.",
+      "waitsForInsertLast": "El text espera «{{pasteLast}}».",
       "append": "Afegeix al final",
       "appendDescription": "S'afegeix a un dictat que acaba d'aquesta manera: el text i després la pulsació de tecla que triïs. Al text, \\s és un espai, \\n un salt de línia, \\t una tabulació i \\\\ una barra inversa; la resta s'afegeix tal com està escrit. La pulsació de tecla només s'envia quan s'enganxa el text.",
       "sendContext": "Envia el context",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra i el text seleccionat en començar s'envien com a context. Només compta quan el dictat es posprocessa.",
+      "sendContextHintWithoutAccessibility": "Els dictats anteriors de la mateixa finestra s'envien com a context. Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2. Només compta quan el dictat es posprocessa.",
+      "sendContextHintWithoutSelection": "Els dictats anteriors de la mateixa finestra s'envien com a context. Només compta quan el dictat es posprocessa.",
       "add": "Afegeix una drecera de final",
       "addPressKeys": "Prem la combinació per a la nova drecera de final",
       "delete": "Suprimeix {{name}}",
@@ -1831,6 +1836,14 @@
     "selectionReworkFailed": {
       "title": "Text seleccionat sense reelaborar",
       "explanation": "El postprocessament no ha acabat, així que el text seleccionat es queda com estava."
+    },
+    "instructionGaveNoTextTitle": "Instrucció sense resultat",
+    "instructionGaveNoText": "La instrucció no ha retornat cap text. Si havia de reelaborar text seleccionat, el motiu probable és el següent. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "La drecera que ha acabat l'enregistrament no envia context; activeu-hi «{{sendContext}}».",
+      "notReadHere": "Al Windows i al Linux, el DanyWhere encara no llegeix el text seleccionat.",
+      "withoutAccessibility": "Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2.",
+      "nothingSelected": "No hi havia res seleccionat, o el DanyWhere no ho ha pogut llegir."
     },
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",

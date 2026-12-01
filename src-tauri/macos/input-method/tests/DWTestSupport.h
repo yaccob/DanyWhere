@@ -49,6 +49,10 @@ NSString *DWTestSocketPath(NSString *tag);
 @property (nonatomic, copy, nullable) NSString *failure;
 @property (atomic, readonly) NSArray<NSString *> *inserted;
 @property (atomic, readonly) int insertCalls;
+/// The afterSelection of each insertText:afterSelection: call, as NSNumber.
+@property (atomic, readonly) NSArray<NSNumber *> *afterSelectionFlags;
+/// What readSelection: returns.
+@property (atomic, strong, nullable) DWSelection *selection;
 @end
 
 /// Fake input sources: records what was selected and overridden.

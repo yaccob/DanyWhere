@@ -550,10 +550,15 @@
       "shortcutHint": "Naciśnięcie tej kombinacji podczas nagrywania kończy nagranie w ten sposób. Jest zajęta tylko podczas nagrywania.",
       "sameAsStart": "Ta sama kombinacja co skrót rozpoczynający: ponowne dotknięcie podczas nagrywania kończy nagranie w ten sposób.",
       "sameAsHold": "Ta sama kombinacja co skrót przytrzymywany: dotknięcie jej podczas nagrywania kończy nagranie w ten sposób.",
+      "insertsThroughService": "Wstawia przez usługę macOS: aplikacja sama wstawia tekst, zastępuje zaznaczenie i potem nie wysyła żadnego naciśnięcia klawisza.",
+      "insertsThroughInputSource": "Wstawia przez źródło wprowadzania DanyWhere.",
+      "waitsForInsertLast": "Tekst czeka na „{{pasteLast}}”.",
       "append": "Dołącz",
       "appendDescription": "Dołączane do dyktowania, które kończy się w ten sposób: tekst, a potem wybrane naciśnięcie klawisza. W tekście \\s to spacja, \\n nowy wiersz, \\t tabulator, a \\\\ ukośnik wsteczny; wszystko inne jest dołączane tak, jak zostało wpisane. Naciśnięcie klawisza jest wysyłane tylko wtedy, gdy tekst jest wklejany.",
       "sendContext": "Wysyłaj kontekst",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna i tekst zaznaczony na starcie są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
+      "sendContextHintWithoutAccessibility": "Wcześniejsze dyktowania z tego samego okna są wysyłane jako kontekst. Bez dostępności DanyWhere czyta zaznaczony tekst z pól, w których możesz pisać (po dodaniu źródła wprowadzania DanyWhere), oraz z iTerm2. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
+      "sendContextHintWithoutSelection": "Wcześniejsze dyktowania z tego samego okna są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
       "add": "Dodaj skrót kończący",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu kończącego",
       "delete": "Usuń {{name}}",
@@ -1831,6 +1836,14 @@
     "selectionReworkFailed": {
       "title": "Zaznaczony tekst bez zmian",
       "explanation": "Postproces nie został ukończony, więc zaznaczony tekst pozostaje bez zmian."
+    },
+    "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
+    "instructionGaveNoText": "Instrukcja nie zwróciła żadnego tekstu. Jeśli miała przerobić zaznaczony tekst, prawdopodobny powód jest następujący. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Skrót, którym zakończono nagrywanie, nie wysyła kontekstu; włącz przy nim „{{sendContext}}”.",
+      "notReadHere": "W systemach Windows i Linux DanyWhere jeszcze nie czyta zaznaczonego tekstu.",
+      "withoutAccessibility": "Bez dostępności DanyWhere czyta zaznaczony tekst z pól, w których możesz pisać (po dodaniu źródła wprowadzania DanyWhere), oraz z iTerm2.",
+      "nothingSelected": "Nic nie było zaznaczone albo DanyWhere nie mógł tego odczytać."
     },
     "filePostProcessFailedTitle": "Przetranskrybowano bez postprocesu",
     "filePostProcessFailed": "Postproces nie został ukończony, więc transkrypcja została zapisana bez zmian.",

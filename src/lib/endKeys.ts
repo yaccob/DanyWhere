@@ -1,4 +1,4 @@
-import type { EndKey, PostProcessMode } from "../bindings";
+import type { EndKey, EndKeyInsertion, PostProcessMode } from "../bindings";
 
 /**
  * DanyWhere: the end shortcuts (end_keys.rs, qa 2026-11-22_2134). A
@@ -107,3 +107,40 @@ export interface PostProcessSwitch {
 export const postProcessingOn = (values: PostProcessSwitch): boolean =>
   values.post_process_mode === "with_instruction_key" ||
   values.post_process_mode === "always";
+
+/** DanyWhere: the translation key of the hint next to "Send Context" on
+ * `os`, which says where the selected text goes along (sidecar qa
+ * 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D): on macOS
+ * with Accessibility wherever DanyWhere can read it; `withoutAccessibility`
+ * (the mode without it) only from fields one can type into, once DanyWhere's
+ * input source is added; elsewhere not yet, so the hint names only earlier
+ * dictations (`selected_text::wanted` in the backend). */
+export const sendContextHintKey = (
+  os: string,
+  withoutAccessibility: boolean,
+): string => {
+  if (os !== "macos") return "settings.endKeys.sendContextHintWithoutSelection";
+  return withoutAccessibility
+    ? "settings.endKeys.sendContextHintWithoutAccessibility"
+    : "settings.endKeys.sendContextHint";
+};
+
+/** DanyWhere: the translation key of the line under an end shortcut that
+ * says how its text gets in on macOS without Accessibility, by the way the
+ * backend found (`dictation_key_inserts::end_key_insertions`); none for any
+ * other way (sidecar qa 2026-12-01_1125_auftrag-markierung-ohne-
+ * bedienungshilfen, question 3). */
+export const endKeyInsertionKey = (
+  insertion: EndKeyInsertion | undefined,
+): string | null => {
+  switch (insertion) {
+    case "service":
+      return "settings.endKeys.insertsThroughService";
+    case "input_source":
+      return "settings.endKeys.insertsThroughInputSource";
+    case "waits_for_insert_last":
+      return "settings.endKeys.waitsForInsertLast";
+    default:
+      return null;
+  }
+};

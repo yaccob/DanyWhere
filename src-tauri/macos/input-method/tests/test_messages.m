@@ -55,6 +55,27 @@ DW_TEST(outgoing_caught_matches_protocol) {
                  @"{\"type\":\"caught\",\"id\":10,\"code\":76,\"mods\":131072}\n");
 }
 
+DW_TEST(outgoing_selection_matches_protocol) {
+    CHECK_EQ_OBJ(DWString([DWOutgoing selectionOKWithID:11 client:@"com.apple.TextEdit" location:0 length:40 text:@"Probe"]),
+                 @"{\"type\":\"selection\",\"id\":11,\"ok\":true,\"client\":\"com.apple.TextEdit\",\"location\":0,\"length\":40,\"text\":\"Probe\"}\n");
+    // A caret, and a range the field gives no text for: no "text".
+    CHECK_EQ_OBJ(DWString([DWOutgoing selectionOKWithID:12 client:@"com.apple.TextEdit" location:5 length:0 text:nil]),
+                 @"{\"type\":\"selection\",\"id\":12,\"ok\":true,\"client\":\"com.apple.TextEdit\",\"location\":5,\"length\":0}\n");
+    CHECK_EQ_OBJ(DWString([DWOutgoing selectionOKWithID:13 client:@"com.apple.TextEdit" location:3 length:4 text:nil]),
+                 @"{\"type\":\"selection\",\"id\":13,\"ok\":true,\"client\":\"com.apple.TextEdit\",\"location\":3,\"length\":4}\n");
+    // No range at all: location -1; an unknown client is left out.
+    CHECK_EQ_OBJ(DWString([DWOutgoing selectionOKWithID:14 client:nil location:NSNotFound length:0 text:nil]),
+                 @"{\"type\":\"selection\",\"id\":14,\"ok\":true,\"location\":-1,\"length\":0}\n");
+    CHECK_EQ_OBJ(DWString([DWOutgoing selectionFailedWithID:11 reason:DWReasonNoClient]),
+                 @"{\"type\":\"selection\",\"id\":11,\"ok\":false,\"reason\":\"no_client\"}\n");
+    CHECK_EQ_OBJ(DWString([DWOutgoing selectionFailedWithID:11 reason:DWReasonError]),
+                 @"{\"type\":\"selection\",\"id\":11,\"ok\":false,\"reason\":\"error\"}\n");
+    // The text keeps every character, as JSON.
+    NSString *text = @"Zeile 1\nGrüße \"2\" 😀";
+    NSData *line = [DWOutgoing selectionOKWithID:15 client:@"x" location:0 length:text.length text:text];
+    CHECK_EQ_OBJ(JSONObject(line)[@"text"], text);
+}
+
 DW_TEST(outgoing_ids_keep_64_bits) {
     CHECK_EQ_OBJ(DWString([DWOutgoing insertedFailedWithID:9007199254740993LL reason:DWReasonError]),
                  @"{\"type\":\"inserted\",\"id\":9007199254740993,\"ok\":false,\"reason\":\"error\"}\n");
@@ -161,6 +182,22 @@ DW_TEST(incoming_release_and_quit_parse) {
     DWIncoming *quit = Parse(@"{\"type\":\"quit\"}");
     CHECK(quit != nil);
     CHECK_EQ_INT(quit.kind, DWMessageQuit);
+}
+
+DW_TEST(incoming_selection_and_after_selection_parse) {
+    DWIncoming *selection = Parse(@"{\"type\":\"selection\",\"id\":11}");
+    CHECK_EQ_INT(selection.kind, DWMessageSelection);
+    CHECK_EQ_INT(selection.messageID, 11);
+    CHECK(ParseError(@"{\"type\":\"selection\"}") != nil); // no id
+    DWIncoming *after = Parse(@"{\"type\":\"insert\",\"id\":7,\"text\":\"a\",\"after_selection\":true}");
+    CHECK_EQ_INT(after.kind, DWMessageInsert);
+    CHECK(after.afterSelection);
+    CHECK(!Parse(@"{\"type\":\"insert\",\"id\":7,\"text\":\"a\"}").afterSelection);
+    CHECK(!Parse(@"{\"type\":\"insert\",\"id\":7,\"text\":\"a\",\"after_selection\":false}").afterSelection);
+    // Only a JSON true counts.
+    CHECK(!Parse(@"{\"type\":\"insert\",\"id\":7,\"text\":\"a\",\"after_selection\":1}").afterSelection);
+    CHECK(!Parse(@"{\"type\":\"insert\",\"id\":7,\"text\":\"a\",\"after_selection\":\"yes\"}").afterSelection);
+    CHECK(Parse(@"{\"type\":\"release\",\"id\":9,\"text\":\"a\",\"after_selection\":true}").afterSelection);
 }
 
 DW_TEST(incoming_text_keeps_every_character) {

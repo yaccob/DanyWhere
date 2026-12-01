@@ -4,7 +4,7 @@
 // shows as a sentence after the explanation, never as the detail itself; a
 // notice without one says what it said before, and a raw error still shows.
 import { describe, expect, test } from "bun:test";
-import { act } from "@testing-library/react";
+import { act, cleanup } from "@testing-library/react";
 import type { Notice, NoticeCode, NoticeSource } from "@/bindings";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { switchTestLanguage } from "@/test/i18n";
@@ -148,6 +148,75 @@ describe("the notice of an app that needs a restart for the input source", () =>
     expect(text).toContain("Bereit – App neu starten");
     expect(text).toContain(
       "TextEdit war schon offen, als die Eingabequelle von DanyWhere dort nutzbar wurde, und nimmt Text von ihr erst nach einem Neustart an. Starte TextEdit einmal neu; diesmal fügt „Letzte Transkription einfügen“ den Text ein.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: an instruction spoken alone that got no text back, with no
+// selected text going along, says so instead of silence, and why no
+// selection went along should one have been meant (sidecar qa
+// 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D; an
+// instruction alone is an ordinary use, user 2026-12-01). The reason comes as
+// the detail (src-tauri/src/dictation_flow/missing_selection.rs) and shows
+// only as its sentence.
+describe("the notice of an instruction alone that gave no text", () => {
+  const INTRO =
+    "No text came back for the instruction. If it was meant to rework selected text:";
+
+  test("names each reason in its sentence", async () => {
+    for (const [code, reason] of [
+      [
+        "end-sends-no-context",
+        "The shortcut that ended the recording sends no context; turn on Send Context for it.",
+      ],
+      [
+        "not-read-here",
+        "On Windows and Linux, DanyWhere doesn't read selected text yet.",
+      ],
+      [
+        "without-accessibility",
+        "Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2.",
+      ],
+      [
+        "nothing-selected",
+        "Nothing was selected, or DanyWhere couldn't read it.",
+      ],
+    ]) {
+      await showToast(notice("InstructionGaveNoText", "dictation", code));
+
+      const text = visibleText();
+      expect(text).toContain("Instruction Gave No Text");
+      expect(text).toContain(`${INTRO} ${reason}`);
+      // The code itself never shows.
+      expect(text).not.toContain(code);
+      expect(rawTextIn()).toEqual([]);
+      cleanup();
+    }
+  });
+
+  test("without a reason it knows, says nothing was selected or read", async () => {
+    await showToast(
+      notice("InstructionGaveNoText", "dictation", "something-new"),
+    );
+
+    const text = visibleText();
+    expect(text).toContain(
+      `${INTRO} Nothing was selected, or DanyWhere couldn't read it.`,
+    );
+    expect(text).not.toContain("something-new");
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(
+      notice("InstructionGaveNoText", "dictation", "end-sends-no-context"),
+    );
+
+    const text = visibleText();
+    expect(text).toContain("Anweisung ohne Ergebnis");
+    expect(text).toContain(
+      "Auf die Anweisung kam kein Text zurück. Sollte sie markierten Text überarbeiten: Die Taste, mit der die Aufnahme endete, schickt keinen Kontext mit; schalte bei ihr „Kontext senden“ ein.",
     );
     expect(rawTextIn()).toEqual([]);
   });

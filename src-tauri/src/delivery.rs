@@ -657,7 +657,7 @@ pub fn paste_last<P: PasteLastPorts>(
             let with_append = crate::append_text::text_to_paste(text.clone(), &append_text);
             // Its own hold: a dictation may hold the source at the same time.
             let hold = InputSourceHold::begin(Arc::clone(&input_method));
-            let outcome = match input_method.insert(&with_append) {
+            let outcome = match input_method.insert(&with_append, false) {
                 Ok(inserted) => {
                     info!(
                         "Inserted the last transcript through DanyWhere's input method (into {:?}).",

@@ -51,6 +51,8 @@ pub(crate) mod fakes;
 // tests so far (`split_dictation`, `key_of_pending`, `is_ready`).
 #[allow(dead_code)]
 pub(crate) mod instruction;
+// DanyWhere: why a spoken instruction alone had no selected text to rework.
+pub(crate) mod missing_selection;
 pub mod ports;
 
 use ports::{Deliver, DictationPorts, Overlay, Recording, Report, Session};
@@ -592,6 +594,11 @@ async fn finish_transcribed<P: DictationPorts>(
     let reworks = prompt_selection
         .as_ref()
         .is_some_and(|selection| selection.used == SelectionUse::Rework);
+    // DanyWhere: a spoken instruction alone that had no selection to rework
+    // (`missing_selection`); it still asks for a text of its own (F5 i).
+    let instruction_alone_without_selection = prompt_selection.is_none()
+        && transcription.trim().is_empty()
+        && crate::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
     let context_query = ContextQuery::for_new_dictation(
         // Only "Send Context" sends context; every
         // dictation keeps its window.
@@ -720,6 +727,32 @@ async fn finish_transcribed<P: DictationPorts>(
     };
 
     if final_text.is_empty() {
+        // DanyWhere: nothing back for a spoken instruction alone without a
+        // selection: the notice says so, and why no selection went along in
+        // case one was meant, instead of silence (sidecar note
+        // `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
+        // way D). History keeps the dictation, as above.
+        if instruction_alone_without_selection
+            && snapshot.post_process
+            && missing_selection::got_nothing_back(processed.post_process_failure.as_ref())
+        {
+            let why = missing_selection::why(
+                std::env::consts::OS,
+                snapshot.with_context,
+                &snapshot.settings,
+            );
+            log::info!(
+                "The spoken instruction alone had no selected text to rework and got nothing back ({why:?})."
+            );
+            ports.discard_selection();
+            ports.raise(
+                Notice::new(NoticeCode::InstructionGaveNoText, NoticeSource::Dictation)
+                    .with_detail(why.code().to_string()),
+            );
+            ports.tray(TrayIconState::Idle);
+            ports.complete(TranscriptionOutcome::Empty, sample_count, stop_time);
+            return;
+        }
         finish_without_text(ports, input_silent, sample_count, stop_time);
     } else {
         let delivery = Delivery {
@@ -741,6 +774,7 @@ async fn finish_transcribed<P: DictationPorts>(
                     used: prompt.used,
                     truncated: selection.truncated,
                     anchor: selection.anchor,
+                    source: selection.source,
                 }),
         };
         // DanyWhere: the dictation profile's values from
@@ -1130,7 +1164,14 @@ fn deliver_text<P: Deliver>(
 ) -> (Result<Delivered, String>, Option<String>) {
     let mut failed = None;
     let insertion = crate::delivery::insertion(settings, context);
-    if let Some(placement) = placement {
+    // DanyWhere: a selection read without Accessibility (sidecar note
+    // `2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen`): the
+    // cursor can't be looked at or moved; the input method puts the text
+    // after the selection instead (`Placement::insert_after_selection`).
+    let after_selection = placement.is_some_and(|placement| {
+        placement.read_without_accessibility() && placement.insert_after_selection()
+    });
+    if let Some(placement) = placement.filter(|placement| !placement.read_without_accessibility()) {
         if matches!(insertion, Insertion::InputMethod { .. } | Insertion::Paste)
             && !place_before_insert(ports, placement)
         {
@@ -1148,7 +1189,10 @@ fn deliver_text<P: Deliver>(
     } = insertion
     {
         input_source.hold();
-        match input_source.input_method().insert(with_append) {
+        match input_source
+            .input_method()
+            .insert(with_append, after_selection)
+        {
             Ok(inserted) => {
                 log::info!(
                     "Inserted this dictation through DanyWhere's input method (into {:?}).",

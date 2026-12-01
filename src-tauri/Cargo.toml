@@ -1,6 +1,6 @@
 [package]
 name = "handy"
-version = "0.7.0"
+version = "0.7.3"
 description = "DanyWhere"
 authors = ["yaccob"]
 edition = "2021"

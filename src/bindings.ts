@@ -226,6 +226,13 @@ async changeDictationKeyInsertsSetting(enabled: boolean) : Promise<Result<null, 
 }
 },
 /**
+ * How each end shortcut of `scope` (none: the values in use) inserts now
+ * ([`end_key_insertions`]), for the end shortcuts' list.
+ */
+async getEndKeyInsertions(scope: Scope | null) : Promise<EndKeyInsertionOf[]> {
+    return await TAURI_INVOKE("get_end_key_insertions", { scope });
+},
+/**
  * What the dictation shortcuts' services do when nothing records: start a
  * recording or nothing.
  */
@@ -2496,6 +2503,44 @@ append_text: string;
  */
 send_context: boolean }
 /**
+ * How the text of a dictation that ends with an end shortcut gets into the
+ * app in front on macOS without Accessibility (sidecar note
+ * `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
+ * "Offen", question 3; user's go 2026-12-01): the list says it under each
+ * end shortcut, since one with a released dictation shortcut's combination
+ * takes another way than the others.
+ */
+export type EndKeyInsertion = 
+/**
+ * Its combination is a dictation shortcut DanyWhere releases during a
+ * locked recording ([`bindings_to_release`]): its press calls the "end
+ * dictation" service in the app, which inserts the answer itself. No
+ * key press follows it, a selection in the field is replaced, and the
+ * app waits for the text.
+ */
+"service" | 
+/**
+ * DanyWhere inserts it through its input source.
+ */
+"input_source" | 
+/**
+ * It waits for "Insert Last Dictation", the shortcut of "Paste Last
+ * Transcript".
+ */
+"waits_for_insert_last" | 
+/**
+ * Any other way the settings give (on the clipboard, only in History).
+ */
+"other"
+/**
+ * One end shortcut's [`EndKeyInsertion`].
+ */
+export type EndKeyInsertionOf = { 
+/**
+ * The end shortcut's id.
+ */
+id: string; insertion: EndKeyInsertion }
+/**
  * A selection as History keeps it with its entry, when it went along.
  */
 export type EntrySelection = { 
@@ -2991,7 +3036,15 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * the input method couldn't insert; the text waits for Paste Last
  * Transcript (`input_method::app_caches`). Detail: the app's name.
  */
-"RestartAppForInputMethod"
+"RestartAppForInputMethod" | 
+/**
+ * DanyWhere: a spoken instruction alone, with no selected text going
+ * along, got nothing or no text back from post-processing, so nothing
+ * was inserted; the notice says why, should it have reworked a
+ * selection (`dictation_flow::missing_selection`). Detail: the
+ * reason's code (`MissingSelection::code`).
+ */
+"InstructionGaveNoText"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

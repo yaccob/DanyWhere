@@ -46,6 +46,23 @@ pub enum InsertAnswer {
     Error(String),
 }
 
+/// The input method's answer to `selection`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SelectionAnswer {
+    /// The text field of `client`: its selected range in UTF-16 code units
+    /// (`None`: the field tells none) and the selected text (`None`: the
+    /// field gave none for the range, or nothing is selected).
+    Selected {
+        client: Option<String>,
+        range: Option<(usize, usize)>,
+        text: Option<String>,
+    },
+    /// No text field has the input method.
+    NoClient,
+    /// Another failure, with the input method's reason.
+    Error(String),
+}
+
 /// Why a message could not go over the link.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinkError {
@@ -71,6 +88,9 @@ pub trait ImLink: Send + Sync {
     fn active_client(&self) -> Option<String>;
     /// Waits up to `timeout` for a text field to have the input method.
     fn wait_active(&self, timeout: Duration) -> bool;
+    /// Waits up to `timeout` for a text field of an application other than
+    /// `own` (DanyWhere itself) to have the input method.
+    fn wait_active_other_than(&self, own: &str, timeout: Duration) -> bool;
     /// The keyboard layout for typing (`layout`), sent now and to every
     /// later connection.
     fn set_layout(&self, source: Option<String>);
@@ -78,7 +98,15 @@ pub trait ImLink: Send + Sync {
     /// to every later connection.
     fn set_restore(&self, source: Option<String>);
     /// Sends `insert` and waits up to `timeout` for its `inserted`.
-    fn insert(&self, text: &str, timeout: Duration) -> Result<InsertAnswer, LinkError>;
+    fn insert(
+        &self,
+        text: &str,
+        after_selection: bool,
+        timeout: Duration,
+    ) -> Result<InsertAnswer, LinkError>;
+    /// Asks for the selection of the text field that has the input method
+    /// and waits up to `timeout` for the answer.
+    fn read_selection(&self, timeout: Duration) -> Result<SelectionAnswer, LinkError>;
     /// Asks the input method to quit; whether the message went out.
     fn quit(&self) -> bool;
 }
@@ -94,6 +122,8 @@ struct State {
     active: Option<String>,
     /// Inserts waiting for their answer, by request id.
     pending: HashMap<u64, Option<InsertAnswer>>,
+    /// Selection requests waiting for their answer, by request id.
+    selections: HashMap<u64, Option<SelectionAnswer>>,
     next_id: u64,
     /// The standing `layout` and `restore`, sent to every new connection.
     layout: Option<String>,
@@ -158,6 +188,37 @@ impl State {
                 match self.pending.get_mut(&id) {
                     Some(slot) => *slot = Some(answer),
                     None => log::debug!("Input method link: a late answer to #{id}"),
+                }
+            }
+            FromInputMethod::Selection {
+                id,
+                ok,
+                client,
+                location,
+                length,
+                text,
+                reason,
+            } => {
+                let answer = if ok {
+                    let range = match (location, length) {
+                        (Some(location), Some(length)) if location >= 0 => {
+                            Some((location as usize, length as usize))
+                        }
+                        _ => None,
+                    };
+                    SelectionAnswer::Selected {
+                        client,
+                        range,
+                        text,
+                    }
+                } else if reason.as_deref() == Some("no_client") {
+                    SelectionAnswer::NoClient
+                } else {
+                    SelectionAnswer::Error(reason.unwrap_or_else(|| "error".into()))
+                };
+                match self.selections.get_mut(&id) {
+                    Some(slot) => *slot = Some(answer),
+                    None => log::debug!("Input method link: a late selection answer to #{id}"),
                 }
             }
             FromInputMethod::Caught { id, code, mods } => {
@@ -314,6 +375,15 @@ impl ImLink for Link {
             .1
     }
 
+    fn wait_active_other_than(&self, own: &str, timeout: Duration) -> bool {
+        self.shared
+            .wait_until(timeout, |state| {
+                state.connection.is_some()
+                    && state.active.as_deref().is_some_and(|client| client != own)
+            })
+            .1
+    }
+
     fn set_layout(&self, source: Option<String>) {
         let mut state = self.shared.lock();
         state.layout = source.clone();
@@ -330,7 +400,12 @@ impl ImLink for Link {
         }
     }
 
-    fn insert(&self, text: &str, timeout: Duration) -> Result<InsertAnswer, LinkError> {
+    fn insert(
+        &self,
+        text: &str,
+        after_selection: bool,
+        timeout: Duration,
+    ) -> Result<InsertAnswer, LinkError> {
         let (id, generation) = {
             let mut state = self.shared.lock();
             if state.connection.is_none() {
@@ -341,6 +416,7 @@ impl ImLink for Link {
             if let Err(e) = state.write(&ToInputMethod::Insert {
                 id,
                 text: text.to_string(),
+                after_selection,
             }) {
                 self.shared.changed.notify_all();
                 return Err(e);
@@ -349,8 +425,13 @@ impl ImLink for Link {
             (id, state.generation)
         };
         log::debug!(
-            "Input method link: insert #{id} ({} characters)",
-            text.chars().count()
+            "Input method link: insert #{id} ({} characters{})",
+            text.chars().count(),
+            if after_selection {
+                ", after the selection"
+            } else {
+                ""
+            }
         );
         let (mut state, _) = self.shared.wait_until(timeout, |state| {
             state.generation != generation
@@ -358,6 +439,36 @@ impl ImLink for Link {
                 || matches!(state.pending.get(&id), Some(Some(_)))
         });
         match state.pending.remove(&id).flatten() {
+            Some(answer) => Ok(answer),
+            None if state.generation != generation || state.connection.is_none() => {
+                Err(LinkError::Disconnected)
+            }
+            None => Err(LinkError::Timeout),
+        }
+    }
+
+    fn read_selection(&self, timeout: Duration) -> Result<SelectionAnswer, LinkError> {
+        let (id, generation) = {
+            let mut state = self.shared.lock();
+            if state.connection.is_none() {
+                return Err(LinkError::NotConnected);
+            }
+            let id = state.next_id;
+            state.next_id += 1;
+            if let Err(e) = state.write(&ToInputMethod::Selection { id }) {
+                self.shared.changed.notify_all();
+                return Err(e);
+            }
+            state.selections.insert(id, None);
+            (id, state.generation)
+        };
+        log::debug!("Input method link: selection #{id}");
+        let (mut state, _) = self.shared.wait_until(timeout, |state| {
+            state.generation != generation
+                || state.connection.is_none()
+                || matches!(state.selections.get(&id), Some(Some(_)))
+        });
+        match state.selections.remove(&id).flatten() {
             Some(answer) => Ok(answer),
             None if state.generation != generation || state.connection.is_none() => {
                 Err(LinkError::Disconnected)
@@ -744,6 +855,22 @@ mod tests {
         assert!(wait_until(|| link.active_client().is_none()));
     }
 
+    #[test]
+    fn waiting_for_another_app_s_field_passes_over_danywhere_s_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        im.send(r#"{"type":"active","client":"com.yaccob.danywhere"}"#);
+        assert!(link.wait_active(WAIT));
+        assert!(
+            !link.wait_active_other_than("com.yaccob.danywhere", Duration::from_millis(50)),
+            "DanyWhere's own field is not the one waited for"
+        );
+        im.send(r#"{"type":"active","client":"com.apple.TextEdit"}"#);
+        assert!(link.wait_active_other_than("com.yaccob.danywhere", WAIT));
+        assert_eq!(link.active_client().as_deref(), Some("com.apple.TextEdit"));
+    }
+
     /// The fake input method answers the next `insert` with `answer`
     /// (its `id` filled in) and hands back what it received.
     fn answer_next_insert(mut im: FakeIm, answer: Value) -> std::thread::JoinHandle<Value> {
@@ -778,7 +905,7 @@ mod tests {
             json!({"type": "inserted", "ok": true, "client": "com.apple.TextEdit"}),
         );
 
-        let answer = link.insert("Hallo Welt", WAIT);
+        let answer = link.insert("Hallo Welt", false, WAIT);
 
         assert_eq!(
             answer,
@@ -794,16 +921,90 @@ mod tests {
     }
 
     #[test]
+    fn an_insert_after_the_selection_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let im = FakeIm::greet(&link, "0.3.3", 1);
+        let fake = answer_next_insert(im, json!({"type": "inserted", "ok": true}));
+
+        assert!(link.insert("Antwort", true, WAIT).is_ok());
+
+        drop(link);
+        let request = fake.join().unwrap();
+        assert_eq!(request["type"], "insert");
+        assert_eq!(request["after_selection"], true);
+    }
+
+    #[test]
+    fn a_selection_request_gets_its_answer() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let im = FakeIm::greet(&link, "0.3.3", 1);
+        let fake = answer_next_insert(
+            im,
+            json!({"type": "selection", "ok": true, "client": "com.apple.TextEdit",
+                   "location": 3, "length": 5, "text": "Hallo"}),
+        );
+
+        let answer = link.read_selection(WAIT);
+
+        assert_eq!(
+            answer,
+            Ok(SelectionAnswer::Selected {
+                client: Some("com.apple.TextEdit".into()),
+                range: Some((3, 5)),
+                text: Some("Hallo".into()),
+            })
+        );
+        drop(link);
+        let request = fake.join().unwrap();
+        assert_eq!(request["type"], "selection");
+        assert!(request["id"].as_u64().is_some());
+    }
+
+    #[test]
+    fn a_selection_without_a_field_or_range_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let im = FakeIm::greet(&link, "0.3.3", 1);
+        let fake = answer_next_insert(
+            im,
+            json!({"type": "selection", "ok": false, "reason": "no_client"}),
+        );
+        assert_eq!(link.read_selection(WAIT), Ok(SelectionAnswer::NoClient));
+        drop(link);
+        fake.join().unwrap();
+
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let im = FakeIm::greet(&link, "0.3.3", 2);
+        let fake = answer_next_insert(
+            im,
+            json!({"type": "selection", "ok": true, "client": "x", "location": -1, "length": 0}),
+        );
+        assert_eq!(
+            link.read_selection(WAIT),
+            Ok(SelectionAnswer::Selected {
+                client: Some("x".into()),
+                range: None,
+                text: None,
+            })
+        );
+        drop(link);
+        fake.join().unwrap();
+    }
+
+    #[test]
     fn requests_get_new_ids() {
         let dir = tempfile::tempdir().unwrap();
         let link = start(dir.path());
         let im = FakeIm::greet(&link, "0.3.3", 1);
         let first = answer_next_insert(im, json!({"type": "inserted", "ok": true}));
-        assert!(link.insert("a", WAIT).is_ok());
+        assert!(link.insert("a", false, WAIT).is_ok());
         // The fake still holds the connection; a new one replaces it.
         let im = FakeIm::greet(&link, "0.3.3", 2);
         let second = answer_next_insert(im, json!({"type": "inserted", "ok": true}));
-        assert!(link.insert("b", WAIT).is_ok());
+        assert!(link.insert("b", false, WAIT).is_ok());
         drop(link);
         let (a, b) = (first.join().unwrap(), second.join().unwrap());
         assert_ne!(a["id"], b["id"]);
@@ -818,7 +1019,7 @@ mod tests {
             im,
             json!({"type": "inserted", "ok": false, "reason": "no_client"}),
         );
-        assert_eq!(link.insert("x", WAIT), Ok(InsertAnswer::NoClient));
+        assert_eq!(link.insert("x", false, WAIT), Ok(InsertAnswer::NoClient));
     }
 
     #[test]
@@ -831,7 +1032,7 @@ mod tests {
             json!({"type": "inserted", "ok": false, "reason": "error"}),
         );
         assert_eq!(
-            link.insert("x", WAIT),
+            link.insert("x", false, WAIT),
             Ok(InsertAnswer::Error("error".into()))
         );
     }
@@ -843,7 +1044,7 @@ mod tests {
         let mut im = FakeIm::greet(&link, "0.3.3", 1);
         let started = Instant::now();
         assert_eq!(
-            link.insert("x", Duration::from_millis(300)),
+            link.insert("x", false, Duration::from_millis(300)),
             Err(LinkError::Timeout)
         );
         let took = started.elapsed();
@@ -860,7 +1061,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let link = start(dir.path());
         let started = Instant::now();
-        assert_eq!(link.insert("x", WAIT), Err(LinkError::NotConnected));
+        assert_eq!(link.insert("x", false, WAIT), Err(LinkError::NotConnected));
         assert!(started.elapsed() < Duration::from_millis(500));
     }
 
@@ -874,7 +1075,7 @@ mod tests {
             drop(im);
         });
         let started = Instant::now();
-        assert_eq!(link.insert("x", WAIT), Err(LinkError::Disconnected));
+        assert_eq!(link.insert("x", false, WAIT), Err(LinkError::Disconnected));
         assert!(started.elapsed() < Duration::from_secs(2));
         breaker.join().unwrap();
     }
@@ -915,7 +1116,7 @@ mod tests {
         assert_eq!(link.active_client(), None, "the new one has no client yet");
         let fake = answer_next_insert(second, json!({"type": "inserted", "ok": true}));
         assert_eq!(
-            link.insert("x", WAIT),
+            link.insert("x", false, WAIT),
             Ok(InsertAnswer::Inserted { client: None })
         );
         drop(link);
@@ -958,7 +1159,7 @@ mod tests {
         assert!(link.connected());
         assert_eq!(link.hello().and_then(|h| h.pid), Some(1));
         let fake = answer_next_insert(first, json!({"type": "inserted", "ok": true}));
-        assert!(link.insert("x", WAIT).is_ok());
+        assert!(link.insert("x", false, WAIT).is_ok());
         drop(link);
         fake.join().unwrap();
     }
@@ -1025,12 +1226,15 @@ mod tests {
         // nothing.
         let text = "x".repeat(4 << 20);
         let started = Instant::now();
-        assert!(matches!(link.insert(&text, WAIT), Err(LinkError::Io(_))));
+        assert!(matches!(
+            link.insert(&text, false, WAIT),
+            Err(LinkError::Io(_))
+        ));
         assert!(started.elapsed() < WAIT, "{:?}", started.elapsed());
         assert!(!link.connected(), "the connection is closed");
         assert!(im.closed().is_some(), "the input method sees it closed");
         // Nothing more goes out on it.
-        assert_eq!(link.insert("y", WAIT), Err(LinkError::NotConnected));
+        assert_eq!(link.insert("y", false, WAIT), Err(LinkError::NotConnected));
         assert!(!link.quit());
     }
 

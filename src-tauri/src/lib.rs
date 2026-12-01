@@ -853,6 +853,7 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: the height of History's text boxes.
             history_box::change_history_box_height_setting,
             dictation_key_inserts::change_dictation_key_inserts_setting,
+            dictation_key_inserts::get_end_key_insertions,
             dictation_key_inserts::change_dictation_service_when_idle_setting,
             shortcut::change_paste_delay_after_ms_setting,
             shortcut::change_reliable_paste_setting,

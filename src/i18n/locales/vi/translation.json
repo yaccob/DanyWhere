@@ -550,10 +550,15 @@
       "shortcutHint": "Nhấn tổ hợp phím này trong khi ghi sẽ kết thúc bản ghi theo cách này. Tổ hợp chỉ được chiếm trong khi ghi.",
       "sameAsStart": "Cùng tổ hợp phím với một phím tắt bắt đầu: nhấn nhanh lại trong khi ghi sẽ kết thúc theo cách này.",
       "sameAsHold": "Cùng tổ hợp phím với một phím tắt giữ: nhấn nhanh trong khi ghi sẽ kết thúc theo cách này.",
+      "insertsThroughService": "Chèn qua dịch vụ macOS: ứng dụng tự chèn văn bản, thay thế phần đã chọn và sau đó không gửi lần nhấn phím nào.",
+      "insertsThroughInputSource": "Chèn qua nguồn đầu vào DanyWhere.",
+      "waitsForInsertLast": "Văn bản chờ “{{pasteLast}}”.",
       "append": "Thêm vào cuối",
       "appendDescription": "Được thêm vào lần đọc chính tả kết thúc theo cách này: văn bản, rồi đến phím bạn chọn. Trong văn bản, \\s là dấu cách, \\n là xuống dòng, \\t là tab và \\\\ là dấu gạch chéo ngược; mọi thứ khác được thêm đúng như đã viết. Phím chỉ được gửi khi văn bản được dán.",
       "sendContext": "Gửi ngữ cảnh",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ và văn bản được chọn lúc bắt đầu được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
+      "sendContextHintWithoutAccessibility": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Khi không có Trợ năng, DanyWhere đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào (khi đã thêm nguồn đầu vào DanyWhere) và trong iTerm2. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
+      "sendContextHintWithoutSelection": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "add": "Thêm phím tắt kết thúc",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt kết thúc mới",
       "delete": "Xóa {{name}}",
@@ -1831,6 +1836,14 @@
     "selectionReworkFailed": {
       "title": "Văn bản đã chọn không được viết lại",
       "explanation": "Xử lý sau chưa hoàn tất nên văn bản đã chọn vẫn giữ nguyên."
+    },
+    "instructionGaveNoTextTitle": "Hướng dẫn không có kết quả",
+    "instructionGaveNoText": "Hướng dẫn không trả về văn bản nào. Nếu nó dùng để viết lại văn bản đã chọn, lý do có thể là như sau. {{reason}}",
+    "instructionGaveNoTextReason": {
+      "endSendsNoContext": "Phím tắt đã kết thúc bản ghi không gửi ngữ cảnh; hãy bật “{{sendContext}}” cho phím tắt đó.",
+      "notReadHere": "Trên Windows và Linux, DanyWhere chưa đọc văn bản đã chọn.",
+      "withoutAccessibility": "Khi không có Trợ năng, DanyWhere đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào (khi đã thêm nguồn đầu vào DanyWhere) và trong iTerm2.",
+      "nothingSelected": "Không có gì được chọn, hoặc DanyWhere không đọc được."
     },
     "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
     "filePostProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được lưu nguyên trạng.",
