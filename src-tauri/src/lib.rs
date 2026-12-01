@@ -12,6 +12,7 @@ mod chinese_script;
 pub mod cli;
 mod clipboard;
 mod commands;
+mod coordinator_effects;
 mod delivery;
 mod dictation_key_inserts;
 mod dictation_microphone;
