@@ -50,6 +50,7 @@ use log::debug;
 use super::ports::{Overlay, Recording, Report, Session, Transcribe};
 use crate::managers::transcription::Transcription;
 use crate::profiles::ProfileValues;
+use crate::settings::AppSettings;
 
 /// A section of a cut recording and what transcribing it gave.
 pub struct TranscribedSection {
@@ -93,17 +94,16 @@ pub struct TextTranscription {
 impl TextTranscription {
     /// Starts transcribing `recording`, the text section, in the
     /// background with the port's `transcribe_text_section` (the live
-    /// decode's result when there is one), and returns at once. `values`:
-    /// the dictation's profile values that applied at the cut, which it
-    /// runs with whatever the dictation's profile becomes meanwhile
-    /// (`app_profiles::with_values_here`); `None`: those in effect when it
-    /// runs. `on_ready` runs once it finished, on its thread, unless the
+    /// decode's result when there is one), and returns at once. `settings`:
+    /// the dictation's at the cut, which it runs with whatever the
+    /// dictation's profile becomes meanwhile. `on_ready` runs once it
+    /// finished, on its thread, unless the
     /// result was thrown away by then; for an empty section, which isn't
     /// transcribed (its live stream is ended instead), at once on this one.
     pub fn start<P>(
         ports: &P,
         recording: Recording,
-        values: Option<ProfileValues>,
+        settings: AppSettings,
         on_ready: impl FnOnce() + Send + 'static,
     ) -> Self
     where
@@ -132,12 +132,7 @@ impl TextTranscription {
             let discarded = Arc::clone(&discarded);
             crate::runtime::spawn_blocking(move || {
                 let started = Instant::now();
-                let transcription = match values {
-                    Some(values) => crate::app_profiles::with_values_here(values, || {
-                        ports.transcribe_text_section(samples)
-                    }),
-                    None => ports.transcribe_text_section(samples),
-                };
+                let transcription = ports.transcribe_text_section(samples, &settings);
                 debug!(
                     "The text section was transcribed in the background in {:?}",
                     started.elapsed()
@@ -207,12 +202,13 @@ impl Drop for TextTranscription {
 /// Cuts the recording of `binding_id` for a spoken instruction
 /// ([`Transcribe::split_recording`]: no sound, no change to the mute, the
 /// microphone keeps recording the instruction) and starts transcribing its
-/// text section in the background ([`TextTranscription::start`]). Returns
-/// at once. `None`: no recording of `binding_id` to cut.
+/// text section in the background ([`TextTranscription::start`]) with
+/// `settings`, the dictation's at the cut. Returns at once. `None`: no
+/// recording of `binding_id` to cut.
 pub fn split_dictation<P>(
     ports: &P,
     binding_id: &str,
-    values: Option<ProfileValues>,
+    settings: AppSettings,
     on_ready: impl FnOnce() + Send + 'static,
 ) -> Option<TextTranscription>
 where
@@ -223,7 +219,7 @@ where
         "Recording for binding {binding_id} cut for a spoken instruction: {} samples of text",
         text.samples.len()
     );
-    Some(TextTranscription::start(ports, text, values, on_ready))
+    Some(TextTranscription::start(ports, text, settings, on_ready))
 }
 
 /// Transcribes the instruction section `recording` in a batch run of its
@@ -234,10 +230,11 @@ where
 /// the voice activity detection heard no speech ([`Recording::speech`]),
 /// isn't transcribed and is heard as nothing: Whisper makes a sentence up
 /// from silence ("Thank you."), and as an instruction the model would
-/// follow it. Blocks while the model runs.
+/// follow it. Blocks while the model runs. `settings`: the dictation's.
 pub fn transcribe_instruction<P: Transcribe>(
     ports: &P,
     recording: Recording,
+    settings: &AppSettings,
     load_end_model: bool,
 ) -> TranscribedSection {
     let transcription = if recording.samples.is_empty() {
@@ -247,7 +244,7 @@ pub fn transcribe_instruction<P: Transcribe>(
         debug!("No speech was heard in the spoken instruction; nothing to transcribe");
         Ok(nothing_heard())
     } else {
-        ports.transcribe_instruction(recording.samples.clone(), load_end_model)
+        ports.transcribe_instruction(recording.samples.clone(), settings, load_end_model)
     };
     TranscribedSection {
         recording,
@@ -265,6 +262,7 @@ pub async fn finish_split<P: Transcribe + Session>(
     ports: &P,
     text: TextTranscription,
     instruction: Recording,
+    settings: &AppSettings,
     load_end_model: bool,
 ) -> Option<SplitTranscripts> {
     let text = text.wait().await;
@@ -272,7 +270,7 @@ pub async fn finish_split<P: Transcribe + Session>(
         debug!("Cancelled while the text was transcribed; the instruction isn't");
         return None;
     }
-    let instruction = transcribe_instruction(ports, instruction, load_end_model);
+    let instruction = transcribe_instruction(ports, instruction, settings, load_end_model);
     Some(SplitTranscripts { text, instruction })
 }
 
@@ -400,9 +398,10 @@ pub struct Cut<'a> {
     pub binding_id: &'a str,
     /// The instruction key that was pressed.
     pub key_id: &'a str,
-    /// The dictation's profile values at the cut, which its text is
-    /// transcribed with ([`TextTranscription::start`]).
-    pub values: Option<ProfileValues>,
+    /// The dictation's settings at the cut, its profile's values over the
+    /// stored ones, which its text is transcribed with
+    /// ([`TextTranscription::start`]).
+    pub settings: AppSettings,
     /// The overlay shows the live text now.
     pub use_streaming_overlay: bool,
     /// DanyWhere: the dictation sends context if it ends now, with the
@@ -464,7 +463,7 @@ where
             }
         }
     };
-    let text = TextTranscription::start(ports, text, cut.values, on_ready);
+    let text = TextTranscription::start(ports, text, cut.settings, on_ready);
     slot.hold(PendingInstruction {
         session: cut.session,
         binding_id: cut.binding_id.to_string(),
@@ -478,18 +477,20 @@ where
 /// For strand Z2's coordinator, when an instruction key is pressed during a
 /// recording (see the module's head): cuts the recording of `binding_id`
 /// (the running recording's start binding) for the instruction of
-/// `instruction_key_id`. `false`: nothing to cut. Never on Linux for now.
+/// `instruction_key_id`. `settings` are the dictation's now
+/// (`app_profiles::CurrentDictation`). `false`: nothing to cut. Never on
+/// Linux for now.
 pub fn begin_instruction(
     app: &tauri::AppHandle,
+    settings: AppSettings,
     binding_id: &str,
     instruction_key_id: &str,
 ) -> bool {
     use tauri::Manager;
-    let settings = crate::app_profiles::dictation_settings(app);
     let streaming = app
         .state::<Arc<crate::managers::transcription::TranscriptionManager>>()
         .is_streaming();
-    let ports = super::app_ports::AppPorts::for_recording(app);
+    let ports = super::app_ports::AppPorts::for_recording(app, settings.clone());
     let values = ProfileValues::from_settings(&settings);
     let session = crate::actions::current_recording_session();
     let sends_context = sends_context_at_the_cut(&values, instruction_key_id);
@@ -500,11 +501,11 @@ pub fn begin_instruction(
             session,
             binding_id,
             key_id: instruction_key_id,
-            values: Some(values),
             use_streaming_overlay: crate::dictation_snapshot::should_use_streaming_overlay(
                 settings.overlay_style,
                 streaming,
             ),
+            settings,
             sends_context,
         },
     );
@@ -601,7 +602,12 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         let ports = ports.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(split_dictation(&ports, BINDING, None, on_ready));
+            let _ = tx.send(split_dictation(
+                &ports,
+                BINDING,
+                AppSettings::default(),
+                on_ready,
+            ));
         });
         rx.recv_timeout(LONG)
             .expect("the cut returns without waiting for the transcription")
@@ -642,7 +648,7 @@ mod tests {
     fn nothing_to_cut_starts_no_transcription() {
         let ports = FakePorts::new(Script::default());
         let (on_ready, ready) = reporting();
-        assert!(split_dictation(&ports, BINDING, None, on_ready).is_none());
+        assert!(split_dictation(&ports, BINDING, AppSettings::default(), on_ready).is_none());
         assert_eq!(ports.take_events(), [Event::SplitRecording]);
         assert!(ready.recv_timeout(Duration::from_millis(200)).is_err());
     }
@@ -654,7 +660,8 @@ mod tests {
             ..Default::default()
         });
         let (on_ready, ready) = reporting();
-        let text = split_dictation(&ports, BINDING, None, on_ready).expect("a cut");
+        let text =
+            split_dictation(&ports, BINDING, AppSettings::default(), on_ready).expect("a cut");
         assert!(text.is_ready());
         ready.recv_timeout(LONG).expect("its end is reported");
         let done = crate::runtime::block_on(text.wait());
@@ -703,8 +710,14 @@ mod tests {
         let finishing = {
             let ports = ports.clone();
             std::thread::spawn(move || {
-                crate::runtime::block_on(finish_split(&ports, text, recording(8_000), true))
-                    .expect("not cancelled")
+                crate::runtime::block_on(finish_split(
+                    &ports,
+                    text,
+                    recording(8_000),
+                    &AppSettings::default(),
+                    true,
+                ))
+                .expect("not cancelled")
             })
         };
         assert!(
@@ -744,8 +757,13 @@ mod tests {
         let finishing = {
             let ports = ports.clone();
             std::thread::spawn(move || {
-                let _ =
-                    crate::runtime::block_on(finish_split(&ports, text, recording(8_000), false));
+                let _ = crate::runtime::block_on(finish_split(
+                    &ports,
+                    text,
+                    recording(8_000),
+                    &AppSettings::default(),
+                    false,
+                ));
             })
         };
         ports.cancel();
@@ -770,9 +788,15 @@ mod tests {
             instruction_language: detected("en"),
             ..Default::default()
         });
-        let text = split_dictation(&ports, BINDING, None, || {}).expect("a cut");
-        let done = crate::runtime::block_on(finish_split(&ports, text, recording(8_000), false))
-            .expect("not cancelled");
+        let text = split_dictation(&ports, BINDING, AppSettings::default(), || {}).expect("a cut");
+        let done = crate::runtime::block_on(finish_split(
+            &ports,
+            text,
+            recording(8_000),
+            &AppSettings::default(),
+            false,
+        ))
+        .expect("not cancelled");
         assert_eq!(
             done.text.transcription.expect("the text").language,
             detected("de")
@@ -793,9 +817,15 @@ mod tests {
             split: Some(recording(SAMPLES)),
             ..Default::default()
         });
-        let text = split_dictation(&ports, BINDING, None, || {}).expect("a cut");
-        let done = crate::runtime::block_on(finish_split(&ports, text, recording(0), false))
-            .expect("not cancelled");
+        let text = split_dictation(&ports, BINDING, AppSettings::default(), || {}).expect("a cut");
+        let done = crate::runtime::block_on(finish_split(
+            &ports,
+            text,
+            recording(0),
+            &AppSettings::default(),
+            false,
+        ))
+        .expect("not cancelled");
         assert_eq!(done.text.transcription.expect("the text").text, "hello");
         assert_eq!(done.instruction.transcription.expect("no error").text, "");
         assert_eq!(
@@ -816,7 +846,7 @@ mod tests {
             speech: false,
             ..recording(8_000)
         };
-        let done = transcribe_instruction(&ports, quiet.clone(), false);
+        let done = transcribe_instruction(&ports, quiet.clone(), &AppSettings::default(), false);
         assert_eq!(done.transcription.expect("no error").text, "");
         assert_eq!(done.recording, quiet, "its audio stays with it");
         assert_eq!(ports.take_events(), []);
@@ -825,7 +855,7 @@ mod tests {
     #[test]
     fn the_instruction_never_comes_from_the_live_decode() {
         let ports = FakePorts::new(Script::default());
-        let done = transcribe_instruction(&ports, recording(8_000), false);
+        let done = transcribe_instruction(&ports, recording(8_000), &AppSettings::default(), false);
         assert_eq!(
             done.transcription.expect("the instruction").text,
             "translate it into Polish"
@@ -845,38 +875,48 @@ mod tests {
             instruction: Err("the model failed".to_string()),
             ..Default::default()
         });
-        let done = transcribe_instruction(&ports, recording(8_000), false);
+        let done = transcribe_instruction(&ports, recording(8_000), &AppSettings::default(), false);
         let error = done.transcription.err().expect("an error");
         assert!(error.to_string().contains("the model failed"));
         assert_eq!(done.recording, recording(8_000));
     }
 
     /// Writes down the dictation's values its text section was
-    /// transcribed with.
+    /// transcribed with: the language of its settings.
     #[derive(Clone, Default)]
-    struct ValuesSeen(Arc<Mutex<Vec<Option<ProfileValues>>>>);
+    struct ValuesSeen(Arc<Mutex<Vec<String>>>);
 
     impl Transcribe for ValuesSeen {
         fn stop_recording(&self, _binding_id: &str) -> Option<Recording> {
             None
         }
         fn cancel_stream(&self) {}
-        fn transcribe(&self, _samples: Vec<f32>, _load: bool) -> anyhow::Result<Transcription> {
+        fn transcribe(
+            &self,
+            _samples: Vec<f32>,
+            _settings: &AppSettings,
+            _load: bool,
+        ) -> anyhow::Result<Transcription> {
             anyhow::bail!("not here")
         }
         fn split_recording(&self, _binding_id: &str) -> Option<Recording> {
             Some(recording(SAMPLES))
         }
-        fn transcribe_text_section(&self, _samples: Vec<f32>) -> anyhow::Result<Transcription> {
+        fn transcribe_text_section(
+            &self,
+            _samples: Vec<f32>,
+            settings: &AppSettings,
+        ) -> anyhow::Result<Transcription> {
             self.0
                 .lock()
                 .unwrap()
-                .push(crate::app_profiles::dictation_values());
+                .push(settings.selected_language.clone());
             anyhow::bail!("values written down")
         }
         fn transcribe_instruction(
             &self,
             _samples: Vec<f32>,
+            _settings: &AppSettings,
             _load: bool,
         ) -> anyhow::Result<Transcription> {
             anyhow::bail!("not here")
@@ -885,12 +925,12 @@ mod tests {
     }
 
     #[test]
-    fn the_text_is_transcribed_with_the_values_that_applied_at_the_cut() {
-        let mut values = ProfileValues::from_settings(&crate::settings::get_default_settings());
-        values.selected_language = "pl".to_string();
+    fn the_text_is_transcribed_with_the_settings_that_applied_at_the_cut() {
+        let mut settings = crate::settings::get_default_settings();
+        settings.selected_language = "pl".to_string();
         let ports = ValuesSeen::default();
-        let text = split_dictation(&ports, BINDING, Some(values.clone()), || {}).expect("a cut");
+        let text = split_dictation(&ports, BINDING, settings, || {}).expect("a cut");
         let _ = crate::runtime::block_on(text.wait());
-        assert_eq!(*ports.0.lock().unwrap(), [Some(values)]);
+        assert_eq!(*ports.0.lock().unwrap(), ["pl"]);
     }
 }

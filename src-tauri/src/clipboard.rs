@@ -947,7 +947,7 @@ fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool
     auto_submit && paste_method != PasteMethod::None
 }
 
-/// What [`paste`] did with the text.
+/// What [`paste_with_values`] did with the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PasteOutcome {
     Pasted,
@@ -968,22 +968,9 @@ pub(crate) fn sends_keys(paste_method: PasteMethod) -> bool {
 
 /// Pastes `text` into the focused app. Call from a worker thread, never the main
 /// thread: it sleeps between steps (input injection hops via `with_enigo`).
-// DanyWhere: unused since every paste knows its end shortcut's "Append"
-// text (`paste_with_values`); kept for Handy merges.
-#[allow(dead_code)]
-pub fn paste(text: String, app_handle: AppHandle) -> Result<PasteOutcome, String> {
-    // DanyWhere: the values of the dictation in progress, if any, and the
-    // "Append" text of the end a text takes that no end chose.
-    let values = crate::app_profiles::dictation_values();
-    let append_text = crate::end_keys::fallback_end(&values.clone().unwrap_or_else(|| {
-        crate::profiles::ProfileValues::from_settings(&crate::settings::get_settings(&app_handle))
-    }))
-    .append_text;
-    paste_with_values(text, app_handle, values, &append_text)
-}
-
-/// DanyWhere: [`paste`] with the profile values of the dictation whose text
-/// it is, taken while it ran (its profile ends when the transcription task
+///
+/// DanyWhere: with the profile values of the dictation whose text it is,
+/// taken while it ran (its profile ends when the transcription task
 /// returns, which can be before this paste reads the settings), and the
 /// "Append" text of the end shortcut it ended with (`end_keys`).
 pub fn paste_with_values(

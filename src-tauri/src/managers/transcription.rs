@@ -698,18 +698,17 @@ impl TranscriptionManager {
     /// loading, and returns whether it did. Only a dictation sets
     /// `raise_notice`: file jobs and Settings report their own failures.
     ///
-    /// DanyWhere: the model is the one the dictation's profile has
-    /// (`app_profiles::dictation_settings`, the selected one outside a
-    /// dictation into an app with its own profile), and another loaded model
-    /// is replaced by it (see [`needs_model_load`]).
-    pub fn initiate_model_load(&self, raise_notice: bool) -> bool {
+    /// DanyWhere: `model` is the one the work wants: a dictation's
+    /// profile's, a redo's target's, the stored one for a file job; another
+    /// loaded model is replaced by it (see [`needs_model_load`]).
+    pub fn initiate_model_load(&self, model: &str, raise_notice: bool) -> bool {
         let mut is_loading = self.is_loading.lock().unwrap();
         if *is_loading {
             return false;
         }
 
         let reload_pending = self.reload_model_on_next_use.load(Ordering::Acquire);
-        let wanted = crate::app_profiles::dictation_settings(&self.app_handle).selected_model;
+        let wanted = model.to_string();
         if !needs_model_load(
             &wanted,
             self.get_current_model().as_deref(),
@@ -741,20 +740,20 @@ impl TranscriptionManager {
         true
     }
 
-    /// DanyWhere: [`initiate_model_load`](Self::initiate_model_load) after
-    /// a load already under way, which may be of the model of the profile a
-    /// recording started with, while another profile applies since it ended
-    /// (`app_profiles::settle_dictation`) or a dictation is redone for
-    /// another one (`profile_redo`). Returns once the load has started; a
-    /// transcription waits for it.
-    pub fn load_wanted_model_after_current(&self, raise_notice: bool) {
+    /// DanyWhere: [`initiate_model_load`](Self::initiate_model_load) of
+    /// `model` after a load already under way, which may be of the model of
+    /// the profile a recording started with, while another profile applies
+    /// since it ended (`app_profiles::choose_at_end`) or a dictation is
+    /// redone for another one (`profile_redo`). Returns once the load has
+    /// started; a transcription waits for it.
+    pub fn load_wanted_model_after_current(&self, model: &str, raise_notice: bool) {
         {
             let mut is_loading = self.is_loading.lock().unwrap();
             while *is_loading {
                 is_loading = self.loading_condvar.wait(is_loading).unwrap();
             }
         }
-        self.initiate_model_load(raise_notice);
+        self.initiate_model_load(model, raise_notice);
     }
 
     /// Ends when a model next loads.
@@ -846,8 +845,10 @@ impl TranscriptionManager {
     /// then begins the live decode the loaded model calls for. With none, the
     /// worker idles until finalize/cancel and reports `None` so the caller
     /// falls back to batch transcription. Frames sent before the decode begins
-    /// queue on the channel and are not lost.
-    pub fn start_stream(&self) {
+    /// queue on the channel and are not lost. DanyWhere: `settings` are the
+    /// dictation's (its profile's values over the stored ones); the live
+    /// decode runs with them.
+    pub fn start_stream(&self, settings: AppSettings) {
         if self.router.is_open() || self.active_stream_worker.load(Ordering::Acquire) != 0 {
             warn!("start_stream called while a stream worker is already active");
             return;
@@ -865,7 +866,7 @@ impl TranscriptionManager {
         self.stream_active.store(false, Ordering::Release);
 
         let manager = self.clone();
-        thread::spawn(move || manager.run_stream_worker(rx, cancelled, worker_id));
+        thread::spawn(move || manager.run_stream_worker(rx, cancelled, worker_id, settings));
     }
 
     fn run_stream_worker(
@@ -873,6 +874,7 @@ impl TranscriptionManager {
         rx: mpsc::Receiver<StreamCmd>,
         cancelled: Arc<AtomicBool>,
         worker_id: u64,
+        settings: AppSettings,
     ) {
         let _worker = StreamWorkerGuard {
             worker_id,
@@ -917,9 +919,9 @@ impl TranscriptionManager {
         let mode = live_decode(
             ModelTraits::of(&info),
             // DanyWhere: the dictation's profile's switch.
-            crate::app_profiles::dictation_settings(&self.app_handle).long_form_chunking,
+            settings.long_form_chunking,
         );
-        let Some(mut session) = LiveSession::begin(self, mode, &info, &model_id) else {
+        let Some(mut session) = LiveSession::begin(self, mode, &info, &model_id, settings) else {
             // Nothing to decode live: the recording is transcribed in batch.
             self.router.clear();
             drain_until_finalize(rx);
@@ -1006,25 +1008,35 @@ impl TranscriptionManager {
     }
 
     /// Transcribe a whole clip in batch: a re-transcribed history entry, or
-    /// a file from the CLI.
-    pub fn transcribe(&self, audio: Vec<f32>) -> Result<String> {
-        Ok(self.complete(Instant::now(), audio, None)?.text)
+    /// a file from the CLI. DanyWhere: with `settings` (here and below:
+    /// the settings the work runs with, its profile's values over the
+    /// stored ones).
+    pub fn transcribe(&self, audio: Vec<f32>, settings: &AppSettings) -> Result<String> {
+        Ok(self.complete(Instant::now(), audio, None, settings)?.text)
     }
 
     /// DanyWhere: [`transcribe`](Self::transcribe) with the language and the
     /// word list's replacements, for redoing a dictation for another profile
     /// (`profile_redo`). Never touches a live decode, which may belong to a
     /// dictation in progress.
-    pub fn transcribe_batch(&self, audio: Vec<f32>) -> Result<Transcription> {
-        self.complete(Instant::now(), audio, None)
+    pub fn transcribe_batch(
+        &self,
+        audio: Vec<f32>,
+        settings: &AppSettings,
+    ) -> Result<Transcription> {
+        self.complete(Instant::now(), audio, None, settings)
     }
 
     /// Transcribe a finished recording: what its live decode produced, or a
     /// batch run of the whole recording when there is no live result.
-    pub fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
+    pub fn transcribe_recording(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+    ) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
-        self.complete(started, samples, live)
+        self.complete(started, samples, live, settings)
     }
 
     /// DanyWhere: [`transcribe_recording`](Self::transcribe_recording) for
@@ -1034,10 +1046,14 @@ impl TranscriptionManager {
     /// instruction is transcribed with it next, and the dictation's end
     /// unloads it once both sections are dealt with, the instruction heard
     /// or not (`dictation_flow::ports::Transcribe::release_model`).
-    pub fn transcribe_text_section(&self, samples: Vec<f32>) -> Result<Transcription> {
+    pub fn transcribe_text_section(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+    ) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
-        self.complete_with(started, samples, live, false)
+        self.complete_with(started, samples, live, false, settings)
     }
 
     /// The final text of one transcription, from its live result or else a
@@ -1047,8 +1063,9 @@ impl TranscriptionManager {
         started: Instant,
         audio: Vec<f32>,
         live: Option<RunOutcome>,
+        settings: &AppSettings,
     ) -> Result<Transcription> {
-        self.complete_with(started, audio, live, true)
+        self.complete_with(started, audio, live, true, settings)
     }
 
     /// [`complete`](Self::complete); `unload`: unload the model afterwards
@@ -1059,6 +1076,7 @@ impl TranscriptionManager {
         audio: Vec<f32>,
         live: Option<RunOutcome>,
         unload: bool,
+        settings: &AppSettings,
     ) -> Result<Transcription> {
         #[cfg(debug_assertions)]
         if crate::utils::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
@@ -1085,16 +1103,14 @@ impl TranscriptionManager {
 
         let outcome = match live {
             Some(outcome) => outcome,
-            None => self.decode_batch(audio)?,
+            None => self.decode_batch(audio, settings)?,
         };
-        // DanyWhere: with the values of the dictation's own profile, if any.
-        let settings = crate::app_profiles::dictation_settings(&self.app_handle);
         let language = outcome
             .setup
             .spoken_language(outcome.model_detected_language.as_deref());
         let model_id = outcome.model_id.clone();
         let takes_vocabulary = outcome.setup.takes_vocabulary;
-        let (final_result, word_replacements) = finish_text(outcome, &settings);
+        let (final_result, word_replacements) = finish_text(outcome, settings);
 
         let translation_note = if settings.translate_to_english {
             " (translated)"
@@ -1136,19 +1152,19 @@ impl TranscriptionManager {
 
     /// Decode a whole clip with the loaded model, loading it first if a load
     /// is under way.
-    fn decode_batch(&self, audio: Vec<f32>) -> Result<RunOutcome> {
+    fn decode_batch(&self, audio: Vec<f32>, settings: &AppSettings) -> Result<RunOutcome> {
         // A cancel from here on (during the model-load wait or chunk planning
         // included) stops every run of this transcription.
         let mark = self.engine.cancel_mark();
         self.touch_activity();
-        let batch = self.batch_context(&audio)?;
+        let batch = self.batch_context(&audio, settings)?;
         self.transcribe_cpp(mark, batch, audio)
     }
 
     /// Waits out any model load, then reads what a batch transcription of
-    /// `audio` runs with: the loaded model, the settings, and the language
-    /// resolved for it.
-    fn batch_context(&self, audio: &[f32]) -> Result<BatchContext> {
+    /// `audio` with `settings` runs with: the loaded model, the settings,
+    /// and the language resolved for it.
+    fn batch_context(&self, audio: &[f32], settings: &AppSettings) -> Result<BatchContext> {
         {
             let mut is_loading = self.is_loading.lock().unwrap();
             while *is_loading {
@@ -1159,8 +1175,7 @@ impl TranscriptionManager {
             return Err(anyhow::anyhow!("Model is not loaded for transcription."));
         };
 
-        // DanyWhere: with the values of the dictation's own profile, if any.
-        let settings = crate::app_profiles::dictation_settings(&self.app_handle);
+        let settings = settings.clone();
         // Validate against the model that's actually loaded (which can differ
         // from settings.selected_model when a caller loaded a specific model —
         // e.g. the --transcribe-file path's --model), not the persisted

@@ -15,6 +15,7 @@ use crate::app_paths::AppPaths;
 use crate::audio_toolkit::chunking::Chunker;
 use crate::engine_supervisor::EngineError;
 use crate::managers::audio::create_detector;
+use crate::settings::AppSettings;
 
 /// Tries per chunk when a dictation's cancel interrupts it.
 const MAX_CHUNK_ATTEMPTS: usize = 3;
@@ -35,11 +36,12 @@ pub trait ChunkControl {
 }
 
 impl TranscriptionManager {
-    /// Transcribe `audio` chunk by chunk with the selected model, one
-    /// paragraph per chunk. `None` if `control` stopped it.
+    /// Transcribe `audio` chunk by chunk with the model `settings` select,
+    /// one paragraph per chunk. `None` if `control` stopped it.
     pub fn transcribe_in_chunks(
         &self,
         audio: Vec<f32>,
+        settings: &AppSettings,
         control: &dyn ChunkControl,
     ) -> Result<Option<Transcription>> {
         let started = Instant::now();
@@ -55,14 +57,14 @@ impl TranscriptionManager {
         }
 
         self.touch_activity();
-        self.initiate_model_load(false);
+        self.initiate_model_load(&settings.selected_model, false);
         // Read once: the model can't change until the job ends.
         let BatchContext {
             settings,
             active_model,
             setup,
             ..
-        } = self.batch_context(&audio)?;
+        } = self.batch_context(&audio, settings)?;
 
         let backend = settings.vad_backend;
         let paths = self.app_handle.state::<AppPaths>().inner().clone();

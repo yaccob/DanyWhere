@@ -318,8 +318,8 @@ impl Placement {
     }
 }
 
-/// Whether a recording with `settings` (the dictation's,
-/// `app_profiles::dictation_settings`) reads the selection at its start:
+/// Whether a recording with `settings` (the dictation's, its profile's
+/// values over the stored ones) reads the selection at its start:
 /// some end, hold or instruction shortcut sends context, some dictation can
 /// post-process (`app_profiles::post_processing_reachable`), and DanyWhere
 /// may read other applications (`AccessibilityState::can_read_windows`) or

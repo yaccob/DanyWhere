@@ -41,14 +41,15 @@ impl<'a> LiveSession<'a> {
         mode: LiveDecode,
         info: &LoadedInfo,
         model_id: &str,
+        settings: AppSettings,
     ) -> Option<Self> {
         if mode == LiveDecode::None {
             return None;
         }
         // The same run setup as the batch path: task + language gated
         // against what the model actually advertises.
-        // DanyWhere: with the values of the dictation's own profile, if any.
-        let settings = crate::app_profiles::dictation_settings(&tm.app_handle);
+        // DanyWhere: with the dictation's settings, its profile's values
+        // over the stored ones (`TranscriptionManager::start_stream`).
         let plan = tm.language_plan(&settings, model_id, info);
         let decoder = match mode {
             LiveDecode::None => unreachable!("returned above"),

@@ -3,12 +3,12 @@
 //!
 //! The code after a recording used to read the settings again in almost
 //! every step: the stored ones through the `AppHandle`, with the values of
-//! the dictation's own profile over them (`app_profiles::dictation_settings`).
+//! the dictation's own profile over them.
 //! A change the user made while the dictation was transcribed (a setting, or
 //! another profile put in use) then applied to the rest of it from whichever
 //! step read next, so one dictation could end with a mix of two setups. The
 //! snapshot is taken once, right after the profile was chosen again by the
-//! application in front (`app_profiles::settle_dictation`), and the steps
+//! application in front (`app_profiles::choose_at_end`), and the steps
 //! after it read the snapshot. A change made meanwhile applies from the next
 //! dictation on.
 //!
@@ -16,14 +16,11 @@
 //! from fixed settings; the app reads those inputs through the `AppHandle`
 //! (`actions::take_dictation_snapshot`).
 //!
-//! Helpers the end calls still read the settings themselves, through
-//! `app_profiles::dictation_settings`: the stop sound, the overlay and the
-//! transcription manager get the values of a profile of the dictation's own
-//! as the snapshot has them, but those of the profile in use as they are
-//! when they read. On the paste thread, which keeps the snapshot's values
-//! (`app_profiles::keep_values_here`), the paste and the sounds and notices
-//! after it get the snapshot's profile values; only values no profile holds
-//! (e.g. the paste delays) come from when they read.
+//! Since step 1b of the backend rework the helpers the end calls get the
+//! snapshot's settings passed: the transcription, the stop sound and the
+//! sounds and notices on the paste thread (`dictation_flow::app_ports`
+//! carries them). The paste still reads values no profile holds (e.g. the
+//! paste delays) when it runs.
 
 use crate::end_keys::{EndChoice, EndKey};
 use crate::profiles::ProfileValues;
@@ -127,13 +124,14 @@ pub struct SnapshotInputs<'a> {
     /// The stored settings (`settings::get_settings`).
     pub stored: &'a AppSettings,
     /// The dictation's own profile (id and values) when it isn't the one in
-    /// use (`app_profiles::own_dictation_profile`), after `settle_dictation`.
-    pub own_profile: Option<(String, ProfileValues)>,
+    /// use (`app_profiles::CurrentDictation::own`), after its end chose it
+    /// again (`app_profiles::choose_at_end`).
+    pub own_profile: Option<crate::app_profiles::DictationProfile>,
     /// How the recording ended.
     pub end: &'a EndChoice,
     /// The start shortcut that started the recording.
     pub binding_id: &'a str,
-    /// What `settle_dictation` said about the transcription.
+    /// What `app_profiles::choose_at_end` said about the transcription.
     pub transcribed_with_end_values: bool,
     /// Whether a live stream runs (`TranscriptionManager::is_streaming`).
     pub streaming: bool,
@@ -143,14 +141,14 @@ pub struct SnapshotInputs<'a> {
 
 /// The snapshot `inputs` give. No app, no global state.
 pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
-    let own_values = inputs.own_profile.as_ref().map(|(_, values)| values);
+    let own_values = inputs.own_profile.as_ref().map(|profile| &profile.values);
     let settings = crate::app_profiles::with_values(inputs.stored, own_values);
     // The end shortcut it ended with, in the profile it ends with: its
     // append text and whether earlier dictations go along. That profile's
     // mode decides with the instruction key whether to post-process
     // ([`wants_post_processing`]).
     let (profile_id, values) = match &inputs.own_profile {
-        Some((id, values)) => (id.clone(), values.clone()),
+        Some(profile) => (profile.id.clone(), profile.values.clone()),
         None => (
             inputs.stored.active_profile_id.clone(),
             ProfileValues::from_settings(inputs.stored),
@@ -239,7 +237,10 @@ mod tests {
     ) -> DictationSnapshot {
         build(SnapshotInputs {
             stored,
-            own_profile: own.map(|values| ("mail".to_string(), values)),
+            own_profile: own.map(|values| crate::app_profiles::DictationProfile {
+                id: "mail".to_string(),
+                values,
+            }),
             end: &end,
             binding_id: START,
             transcribed_with_end_values: false,
@@ -396,7 +397,10 @@ mod tests {
         let read = |own: Option<ProfileValues>, streaming: bool| {
             build(SnapshotInputs {
                 stored: &stored,
-                own_profile: own.map(|values| ("mail".to_string(), values)),
+                own_profile: own.map(|values| crate::app_profiles::DictationProfile {
+                    id: "mail".to_string(),
+                    values,
+                }),
                 end: &end,
                 binding_id: START,
                 transcribed_with_end_values: true,

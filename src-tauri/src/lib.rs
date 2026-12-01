@@ -742,7 +742,8 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
             }
         }
         let t = Instant::now();
-        match tm.transcribe(samples.clone()) {
+        // The stored settings: no dictation runs in a headless run.
+        match tm.transcribe(samples.clone(), &settings::get_settings(app)) {
             Ok(out) => text = out,
             Err(e) => {
                 eprintln!("error: transcribe failed: {}", e);
@@ -1194,6 +1195,9 @@ pub fn run(cli_args: CliArgs) {
         ))
         .manage(cli_args.clone())
         .manage(notices::NoticeStore::default())
+        // DanyWhere: the profile of the dictation in progress, for the
+        // app's edges of a dictation (`app_profiles::CurrentDictation`).
+        .manage(app_profiles::CurrentDictation::default())
         .setup(move |app| {
             #[cfg(target_os = "windows")]
             log::info!(

@@ -723,16 +723,20 @@ pub struct ProcessedTranscription {
 /// `prompt_library::with_only`). `spoken_instruction`: the entry's spoken
 /// instruction, for History's wand, "Transcribe Again" and a redo for
 /// another application's profile (`process_transcription_with_settings`).
+///
+/// DanyWhere: `settings` are those the work runs with: the stored ones for
+/// History's own actions, a redo's target profile's values over them for a
+/// redo (`profile_redo`).
 pub(crate) async fn process_transcription_output_with(
     app: &AppHandle,
+    settings: &AppSettings,
     transcription: &str,
     post_process: bool,
     context: &crate::dictation_context::ContextQuery,
     prompt_ids: Option<&[String]>,
     spoken_instruction: Option<&str>,
 ) -> ProcessedTranscription {
-    // DanyWhere: with the values of the dictation's own profile, if any.
-    let mut settings = crate::app_profiles::dictation_settings(app);
+    let mut settings = settings.clone();
     if let Some(ids) = prompt_ids {
         settings.post_process_prompt_order = crate::prompt_library::with_only(
             &settings.post_process_prompt_order,
@@ -910,8 +914,8 @@ pub(crate) async fn process_transcription_with_settings(
 /// part (`build`).
 /// Takes the snapshot of the dictation whose recording `binding_id` ended as
 /// `end`: reads what `dictation_snapshot::build` needs through `app`. Call it right after
-/// `app_profiles::settle_dictation`, which says whether the recording is
-/// `transcribed_with_end_values`.
+/// the end chose the dictation's profile again (`app_profiles::choose_at_end`),
+/// which says whether the recording is `transcribed_with_end_values`.
 fn take_dictation_snapshot(
     app: &AppHandle,
     end: &crate::end_keys::EndChoice,
@@ -921,7 +925,7 @@ fn take_dictation_snapshot(
     let stored = crate::settings::get_settings(app);
     crate::dictation_snapshot::build(crate::dictation_snapshot::SnapshotInputs {
         stored: &stored,
-        own_profile: crate::app_profiles::own_dictation_profile(),
+        own_profile: app.state::<crate::app_profiles::CurrentDictation>().own(),
         end,
         binding_id,
         transcribed_with_end_values,
@@ -969,20 +973,31 @@ pub fn stop_transcription(
 
         // DanyWhere: the dictation's profile is chosen again now, by the
         // application in front when the recording ends, which is where its
-        // text goes (user, 2026-11-16; `app_profiles::settle_dictation`).
+        // text goes (user, 2026-11-16; `app_profiles::choose_at_end`).
         // The pills name it from here on. A live decode made with the
         // start's values no longer fits: the recording is transcribed in one
         // go with the end's values, its model loading meanwhile.
-        let transcribed_with_end_values = match crate::app_profiles::settle_dictation(app) {
-            Some(change) => {
-                crate::overlay::set_dictation_profile(app, change.shown);
-                if change.transcription_differs {
-                    tm.cancel_stream();
-                    tm.initiate_model_load(true);
+        let transcribed_with_end_values = {
+            let stored = crate::settings::get_settings(app);
+            let frontmost = crate::app_profiles::frontmost_if_choosing(&stored);
+            let current = app.state::<crate::app_profiles::CurrentDictation>();
+            match crate::app_profiles::choose_at_end(
+                &stored,
+                current.own().as_ref(),
+                frontmost.as_deref(),
+            ) {
+                Some(change) => {
+                    current.set(change.own.clone());
+                    let settings = current.settings(&stored);
+                    crate::overlay::set_dictation_profile(app, &settings, change.shown);
+                    if change.transcription_differs {
+                        tm.cancel_stream();
+                        tm.initiate_model_load(&settings.selected_model, true);
+                    }
+                    change.transcription_differs
                 }
-                change.transcription_differs
+                None => false,
             }
-            None => false,
         };
         // DanyWhere: everything the rest of this dictation runs with, read
         // once now that its profile is settled (`dictation_snapshot`): its

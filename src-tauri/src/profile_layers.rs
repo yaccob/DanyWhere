@@ -12,7 +12,8 @@
 //! as its own. A coupled field always equals the default; when a default
 //! changes, [`propagate`] copies it into every profile's coupled field. So
 //! the code that reads a profile's values (`app_profiles::with_values`,
-//! `dictation_settings`, `profile_redo`, the export) stays as it is.
+//! `app_profiles::CurrentDictation`, `profile_redo`, the export) stays as
+//! it is.
 //!
 //! Everything here works on the serde names of the fields of
 //! [`ProfileValues`], through `serde_json`, with no code per field: a field

@@ -463,14 +463,13 @@ fn prime_front(
 /// DanyWhere: when a recording starts, asks the app in front for its window
 /// title once in the background, if it never answered one (macOS without
 /// Accessibility only), so its answer when the recording ends comes in time.
-pub fn prime_title_query(app: &AppHandle) {
-    // The dictation's profile's excluded applications.
-    let settings = crate::app_profiles::dictation_settings(app);
-    if !dictation_context::capture_wanted(&settings) {
+/// `settings` are the dictation's: its profile's excluded applications.
+pub fn prime_title_query(settings: &crate::settings::AppSettings) {
+    if !dictation_context::capture_wanted(settings) {
         return;
     }
     let excluded = settings.dictation_context.excluded_apps.clone();
-    let access = crate::accessibility::state(&settings);
+    let access = crate::accessibility::state(settings);
     std::thread::Builder::new()
         .name("title-query-prime".into())
         .spawn(move || platform::prime(&excluded, access))

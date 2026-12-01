@@ -4,14 +4,16 @@
 //! use. What is chosen in the sidebar and the tray (a profile, or the
 //! defaults, which take no applications) applies to every other application.
 //!
-//! The values of such a dictation are held here from the start of its
-//! recording until its pipeline finishes or is cancelled; the code on the
-//! dictation path reads them through [`dictation_settings`], the end of a
-//! dictation once, into its snapshot (`dictation_snapshot`). The profile is
-//! chosen when the recording starts, so its model loads and the pills name
-//! it, and again when it ends ([`settle_dictation`]), by the application in
-//! front then, which is where its text goes (user, 2026-11-16). Where the
-//! text is inserted later, `profile_redo` looks once more.
+//! The profile of such a dictation is chosen when its recording starts
+//! ([`choose_at_start`]), so its model loads and the pills name it, and
+//! again when it ends ([`choose_at_end`]), by the application in front then,
+//! which is where its text goes (user, 2026-11-16). Where the text is
+//! inserted later, `profile_redo` looks once more. Whatever runs for the
+//! dictation gets the settings with its profile's values passed: the start
+//! hands them on, its end takes them into its snapshot
+//! (`dictation_snapshot`). Only the app's edges of a dictation keep its
+//! profile meanwhile, in [`CurrentDictation`] (step 1b of the backend
+//! rework; until then a `static` and a thread-local held it).
 
 use std::sync::Mutex;
 
@@ -286,25 +288,18 @@ pub fn merge_applications(
     apps
 }
 
-/// The profile of the dictation in progress, when it isn't the active one.
-struct DictationProfile {
-    id: String,
-    values: ProfileValues,
-}
-
-static DICTATION_PROFILE: Mutex<Option<DictationProfile>> = Mutex::new(None);
-
-fn dictation_lock() -> std::sync::MutexGuard<'static, Option<DictationProfile>> {
-    DICTATION_PROFILE
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+/// The profile a dictation runs with when it isn't the active one: its id
+/// and its values.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DictationProfile {
+    pub id: String,
+    pub values: ProfileValues,
 }
 
 /// The application in front, looked up only while it can choose the profile.
-/// A dictation's start and the shortcuts that follow the profile
-/// (`shortcut::profile_sync`) both look it up here and pass it to
-/// [`dictation_profile`], so the registered shortcuts are those of the
-/// profile the next dictation gets.
+/// A dictation's start and end and the shortcuts that follow the profile
+/// (`shortcut::profile_sync`) all look it up here, so the registered
+/// shortcuts are those of the profile the next dictation gets.
 pub fn frontmost_if_choosing(settings: &AppSettings) -> Option<String> {
     if settings.profile_auto_by_app && has_assignments(settings) {
         crate::window_capture::frontmost_app().map(|(id, _)| id)
@@ -313,33 +308,43 @@ pub fn frontmost_if_choosing(settings: &AppSettings) -> Option<String> {
     }
 }
 
-/// Decides the profile of a dictation that starts now, from the application
-/// in front. Returns what the dictation's pills show of it (from two
-/// profiles on).
-pub fn begin_dictation(app: &AppHandle) -> Option<OverlayProfile> {
-    let settings = settings::get_settings(app);
-    let frontmost = frontmost_if_choosing(&settings);
-    let chosen = dictation_profile(&settings, frontmost.as_deref());
+/// A dictation's profile as its start chooses it ([`choose_at_start`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct StartChoice {
+    /// Its own profile, when the application in front has one that isn't
+    /// the active one; `None`: the active profile applies.
+    pub own: Option<DictationProfile>,
+    /// What its pills show of it (from two profiles on).
+    pub shown: Option<OverlayProfile>,
+}
+
+/// Chooses the profile of a dictation that starts now into `frontmost`
+/// (as [`frontmost_if_choosing`] looks it up), from the stored `settings`:
+/// the profile the application is assigned to, so its model loads and its
+/// pills name it.
+pub fn choose_at_start(settings: &AppSettings, frontmost: Option<&str>) -> StartChoice {
+    let chosen = dictation_profile(settings, frontmost);
     let shown = dictation_overlay_profile(
-        &settings,
+        settings,
         chosen.map_or(settings.active_profile_id.as_str(), |profile| {
             profile.id.as_str()
         }),
-        &crate::profiles::default_profile_name(&settings),
+        &crate::profiles::default_profile_name(settings),
     );
-    let chosen = chosen.map(|profile| DictationProfile {
-        id: profile.id.clone(),
-        values: profile.values.clone(),
-    });
-    if let Some(profile) = &chosen {
+    if let Some(profile) = chosen {
         log::info!(
             "Dictation into {} uses profile {}",
-            frontmost.as_deref().unwrap_or("?"),
+            frontmost.unwrap_or("?"),
             profile.id
         );
     }
-    *dictation_lock() = chosen;
-    shown
+    StartChoice {
+        own: chosen.map(|profile| DictationProfile {
+            id: profile.id.clone(),
+            values: profile.values.clone(),
+        }),
+        shown,
+    }
 }
 
 /// The profile a dictation that started with profile `start_id` ends with,
@@ -367,7 +372,10 @@ pub fn profile_at_end(
 
 /// What changed when the recording ended in an application with another
 /// profile than the one it started in.
+#[derive(Debug, Clone, PartialEq)]
 pub struct EndChange {
+    /// The dictation's own profile from now on; `None`: the active one.
+    pub own: Option<DictationProfile>,
     /// What the dictation's pills show of its profile from now on.
     pub shown: Option<OverlayProfile>,
     /// The transcription runs with other values (model, languages, word
@@ -375,129 +383,95 @@ pub struct EndChange {
     pub transcription_differs: bool,
 }
 
-/// Chooses the dictation's profile again when its recording ends, from the
-/// application in front then (the one a service call came from, without
-/// Accessibility). The start's profile had its model preloaded and its
-/// pills shown; from here on the end's profile applies. `None` when it
-/// stays.
-pub fn settle_dictation(app: &AppHandle) -> Option<EndChange> {
-    let settings = settings::get_settings(app);
-    if !(settings.profile_auto_by_app && has_assignments(&settings)) {
-        return None;
-    }
-    let frontmost = crate::window_capture::frontmost_app().map(|(id, _)| id);
-    let start_id = dictation_profile_id().unwrap_or_else(|| settings.active_profile_id.clone());
-    let end_id = profile_at_end(&settings, &start_id, frontmost.as_deref())?;
-    let end_values = crate::profile_redo::values_of(&settings, &end_id)?;
-    let start_values =
-        dictation_values().unwrap_or_else(|| ProfileValues::from_settings(&settings));
+/// Chooses the profile of a dictation again when its recording ends, from
+/// the stored `settings` and the application in front then
+/// (`frontmost_at_end`, the one a service call came from without
+/// Accessibility); `start`: its own profile until now. The start's profile
+/// had its model preloaded and its pills shown; from here on the end's
+/// profile applies. `None` when it stays.
+pub fn choose_at_end(
+    settings: &AppSettings,
+    start: Option<&DictationProfile>,
+    frontmost_at_end: Option<&str>,
+) -> Option<EndChange> {
+    let start_id = start.map_or(settings.active_profile_id.as_str(), |profile| {
+        profile.id.as_str()
+    });
+    let end_id = profile_at_end(settings, start_id, frontmost_at_end)?;
+    let end_values = crate::profile_redo::values_of(settings, &end_id)?;
+    let start_values = start.map_or_else(
+        || ProfileValues::from_settings(settings),
+        |profile| profile.values.clone(),
+    );
     let transcription_differs =
-        crate::profile_redo::transcription_differs(&settings, &start_values, &end_values);
+        crate::profile_redo::transcription_differs(settings, &start_values, &end_values);
     log::info!(
         "The recording ends in {}: profile {end_id} instead of {start_id}{}",
-        frontmost.as_deref().unwrap_or("?"),
+        frontmost_at_end.unwrap_or("?"),
         if transcription_differs {
             ", transcribed with its values"
         } else {
             ""
         }
     );
-    *dictation_lock() = (end_id != settings.active_profile_id).then(|| DictationProfile {
-        id: end_id.clone(),
-        values: end_values,
-    });
     Some(EndChange {
         shown: dictation_overlay_profile(
-            &settings,
+            settings,
             &end_id,
-            &crate::profiles::default_profile_name(&settings),
+            &crate::profiles::default_profile_name(settings),
         ),
+        own: (end_id != settings.active_profile_id).then_some(DictationProfile {
+            id: end_id,
+            values: end_values,
+        }),
         transcription_differs,
     })
 }
 
-thread_local! {
-    /// Profile values a redo (`profile_redo`) runs with on its own thread,
-    /// over whatever dictation is in progress.
-    static VALUES_HERE: std::cell::RefCell<Option<ProfileValues>> =
-        const { std::cell::RefCell::new(None) };
-}
+/// The dictation in progress, as far as its profile goes: its own profile
+/// from the start of its recording until it finishes or is cancelled
+/// (`None`: the active profile applies). The app holds one in its state;
+/// only the edges of a dictation in the app touch it: its start and end,
+/// the cut for a spoken instruction, a cancel, "Paste Last Transcript"
+/// during a dictation, and the end of its processing. Everything else gets
+/// its values passed.
+#[derive(Debug, Default)]
+pub struct CurrentDictation(Mutex<Option<DictationProfile>>);
 
-/// Runs `run` with `values` as the dictation's values on this thread only
-/// (see [`dictation_values`]): a redo for another profile reads them through
-/// the same code a dictation does, while a dictation on another thread keeps
-/// its own.
-pub fn with_values_here<R>(values: ProfileValues, run: impl FnOnce() -> R) -> R {
-    /// Puts back what this thread had before, also when `run` panics.
-    struct Restore(Option<ProfileValues>);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            let previous = self.0.take();
-            VALUES_HERE.with(|here| *here.borrow_mut() = previous);
-        }
+impl CurrentDictation {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<DictationProfile>> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
-    let previous = VALUES_HERE.with(|here| here.borrow_mut().replace(values));
-    let _restore = Restore(previous);
-    run()
-}
 
-/// Makes `values` the dictation's values on this thread for the rest of its
-/// life (see [`dictation_values`]): the thread that pastes a dictation's
-/// text runs after the dictation ended, and its sounds and notices still
-/// follow the dictation's profile.
-pub fn keep_values_here(values: ProfileValues) {
-    VALUES_HERE.with(|here| *here.borrow_mut() = Some(values));
-}
-
-/// The profile the dictation in progress runs with and its values.
-pub fn dictation_profile_and_values(app: &AppHandle) -> (String, ProfileValues) {
-    if let Some(profile) = dictation_lock().as_ref() {
-        return (profile.id.clone(), profile.values.clone());
+    /// The dictation runs with `own` from now on: its start's choice, or
+    /// its end's.
+    pub fn set(&self, own: Option<DictationProfile>) {
+        *self.lock() = own;
     }
-    let settings = settings::get_settings(app);
-    (
-        settings.active_profile_id.clone(),
-        ProfileValues::from_settings(&settings),
-    )
-}
 
-/// The profile the dictation in progress uses and its values, when it isn't
-/// the active one; what a dictation's end takes its snapshot of
-/// (`dictation_snapshot`). Unlike [`dictation_values`], a redo's values on
-/// this thread don't count.
-pub fn own_dictation_profile() -> Option<(String, ProfileValues)> {
-    dictation_lock()
-        .as_ref()
-        .map(|profile| (profile.id.clone(), profile.values.clone()))
-}
-
-/// The id of the profile the dictation in progress uses, when it isn't the
-/// active one.
-pub fn dictation_profile_id() -> Option<String> {
-    dictation_lock().as_ref().map(|profile| profile.id.clone())
-}
-
-/// Ends the dictation's own profile: the active profile applies again.
-pub fn end_dictation() {
-    *dictation_lock() = None;
-}
-
-/// The values of the dictation in progress, when its profile isn't the active
-/// one; on a thread that redoes a dictation, the values it redoes it with
-/// ([`with_values_here`]).
-pub fn dictation_values() -> Option<ProfileValues> {
-    if let Some(values) = VALUES_HERE.with(|here| here.borrow().clone()) {
-        return Some(values);
+    /// The dictation finished or was cancelled: the active profile applies
+    /// again.
+    pub fn end(&self) {
+        *self.lock() = None;
     }
-    dictation_lock()
-        .as_ref()
-        .map(|profile| profile.values.clone())
-}
 
-/// The settings a dictation reads: the stored ones, with the values of the
-/// dictation's own profile over them while one applies. Never store these.
-pub fn dictation_settings(app: &AppHandle) -> AppSettings {
-    with_values(&settings::get_settings(app), dictation_values().as_ref())
+    /// Its own profile, when it isn't the active one.
+    pub fn own(&self) -> Option<DictationProfile> {
+        self.lock().clone()
+    }
+
+    /// The values of its own profile, when it isn't the active one.
+    pub fn values(&self) -> Option<ProfileValues> {
+        self.lock().as_ref().map(|profile| profile.values.clone())
+    }
+
+    /// The settings it runs with: `stored` with its own profile's values
+    /// over them. Never store these.
+    pub fn settings(&self, stored: &AppSettings) -> AppSettings {
+        with_values(stored, self.values().as_ref())
+    }
 }
 
 /// Everything that follows a change of the assignments or of the switch:
@@ -771,24 +745,6 @@ mod tests {
         assert_eq!(effective["active_profile_id"], DEFAULT_PROFILE_ID);
     }
 
-    #[test]
-    fn values_kept_on_a_thread_apply_there_for_the_rest_of_its_life() {
-        let settings = with_mail_profile();
-        let mail = settings.profiles[0].values.clone();
-        let (here, elsewhere) = std::thread::spawn(move || {
-            keep_values_here(mail);
-            (
-                dictation_values().map(|values| values.selected_model),
-                std::thread::spawn(dictation_values).join().unwrap(),
-            )
-        })
-        .join()
-        .unwrap();
-        assert_eq!(here.as_deref(), Some("whisper"));
-        assert_eq!(elsewhere, None);
-        assert_eq!(dictation_values(), None);
-    }
-
     /// Variant b (user, 2026-11-26): the mode of a dictation's profile and
     /// whether an instruction key was pressed decide; no end does.
     #[test]
@@ -971,31 +927,130 @@ mod tests {
         );
     }
 
+    fn mail_profile(settings: &AppSettings) -> DictationProfile {
+        DictationProfile {
+            id: "mail".to_string(),
+            values: settings.profiles[0].values.clone(),
+        }
+    }
+
     #[test]
-    fn values_set_for_a_thread_apply_on_that_thread_only() {
+    fn a_start_in_an_assigned_app_chooses_its_profile_and_names_it() {
         let settings = with_mail_profile();
-        let mail = settings.profiles[0].values.clone();
-        assert_eq!(dictation_values(), None);
-        let (inside, elsewhere) = with_values_here(mail.clone(), || {
-            (
-                dictation_values(),
-                std::thread::spawn(dictation_values).join().unwrap(),
-            )
-        });
-        assert_eq!(inside, Some(mail.clone()));
-        assert_eq!(elsewhere, None);
-        assert_eq!(dictation_values(), None);
-        // Nested runs restore the outer values.
-        let mut other = mail.clone();
-        other.selected_model = "moonshine".to_string();
-        let (nested, after) = with_values_here(mail.clone(), || {
-            (
-                with_values_here(other.clone(), dictation_values),
-                dictation_values(),
-            )
-        });
-        assert_eq!(nested, Some(other));
-        assert_eq!(after, Some(mail));
+        assert_eq!(
+            choose_at_start(&settings, Some("com.apple.mail")),
+            StartChoice {
+                own: Some(mail_profile(&settings)),
+                shown: shown("Mail", ProfileMode::Auto),
+            }
+        );
+    }
+
+    #[test]
+    fn a_start_elsewhere_keeps_the_active_profile() {
+        let mut settings = with_mail_profile();
+        let elsewhere = StartChoice {
+            own: None,
+            shown: None,
+        };
+        assert_eq!(
+            choose_at_start(&settings, Some("com.apple.TextEdit")),
+            elsewhere
+        );
+        assert_eq!(choose_at_start(&settings, None), elsewhere);
+        // Mail's profile in use: a start into Mail has no profile of its own,
+        // and its pills name the one in use.
+        settings.active_profile_id = "mail".to_string();
+        assert_eq!(
+            choose_at_start(&settings, Some("com.apple.mail")),
+            StartChoice {
+                own: None,
+                shown: shown("Mail", ProfileMode::Auto),
+            }
+        );
+    }
+
+    #[test]
+    fn an_end_in_an_assigned_app_takes_its_profile_and_transcribes_with_it() {
+        let settings = with_mail_profile();
+        assert_eq!(
+            choose_at_end(&settings, None, Some("com.apple.mail")),
+            Some(EndChange {
+                own: Some(mail_profile(&settings)),
+                shown: shown("Mail", ProfileMode::Auto),
+                transcription_differs: true,
+            })
+        );
+    }
+
+    #[test]
+    fn an_end_elsewhere_goes_back_to_the_active_profile() {
+        let settings = with_mail_profile();
+        let mail = mail_profile(&settings);
+        assert_eq!(
+            choose_at_end(&settings, Some(&mail), Some("com.apple.TextEdit")),
+            Some(EndChange {
+                own: None,
+                shown: None,
+                transcription_differs: true,
+            })
+        );
+    }
+
+    #[test]
+    fn an_end_with_the_same_profile_or_choosing_off_changes_nothing() {
+        let mut settings = with_mail_profile();
+        let mail = mail_profile(&settings);
+        assert_eq!(
+            choose_at_end(&settings, Some(&mail), Some("com.apple.mail")),
+            None
+        );
+        assert_eq!(choose_at_end(&settings, Some(&mail), None), None);
+        assert_eq!(
+            choose_at_end(&settings, None, Some("com.apple.TextEdit")),
+            None
+        );
+        toggle_auto(&mut settings);
+        assert_eq!(choose_at_end(&settings, None, Some("com.apple.mail")), None);
+    }
+
+    #[test]
+    fn the_current_dictation_runs_with_its_own_profile_until_it_ends() {
+        let stored = with_mail_profile();
+        let mail = mail_profile(&stored);
+        let current = CurrentDictation::default();
+        assert_eq!(current.own(), None);
+        assert_eq!(current.settings(&stored).selected_model, "parakeet");
+
+        current.set(Some(mail.clone()));
+        assert_eq!(current.own(), Some(mail.clone()));
+        assert_eq!(current.values(), Some(mail.values.clone()));
+        let settings = current.settings(&stored);
+        assert_eq!(settings.selected_model, "whisper");
+        assert_eq!(settings.profile_words, strings(&["Grüezi"]));
+        // Global values stay, and the active profile isn't switched.
+        assert_eq!(settings.custom_words, strings(&["Sayuri"]));
+        assert_eq!(settings.active_profile_id, DEFAULT_PROFILE_ID);
+
+        // The end chooses the active profile again.
+        current.set(None);
+        assert_eq!(current.settings(&stored).selected_model, "parakeet");
+        current.set(Some(mail));
+        current.end();
+        assert_eq!(current.own(), None);
+        assert_eq!(current.values(), None);
+        assert_eq!(current.settings(&stored).selected_model, "parakeet");
+    }
+
+    #[test]
+    fn each_current_dictation_holds_its_own_profile() {
+        let stored = with_mail_profile();
+        let one = CurrentDictation::default();
+        let other = CurrentDictation::default();
+        one.set(Some(mail_profile(&stored)));
+        assert_eq!(one.settings(&stored).selected_model, "whisper");
+        assert_eq!(other.own(), None);
+        assert_eq!(other.settings(&stored).selected_model, "parakeet");
     }
 
     #[test]
