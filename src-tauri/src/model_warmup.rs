@@ -122,6 +122,13 @@ pub fn start(settings: &AppSettings, post_process: bool) {
     let Some(warmup) = warmup_for(settings, post_process) else {
         return;
     };
+    send(warmup);
+}
+
+/// Sends `warmup` on its own, unless a warm-up runs already: at a
+/// recording's start ([`start`]) and, for the local model, earlier
+/// (`local_llm::prewarm`).
+pub fn send(warmup: Warmup) {
     if IN_FLIGHT.swap(true, Ordering::SeqCst) {
         log::debug!("A warm-up of the post-processing model is already running");
         return;
@@ -143,11 +150,22 @@ pub fn start(settings: &AppSettings, post_process: bool) {
         )
         .await
         {
-            Ok(()) => log::info!(
-                "Local post-processing model '{}' is ready after {:?}",
-                warmup.model,
-                started.elapsed()
-            ),
+            Ok(()) => {
+                log::info!(
+                    "Local post-processing model '{}' is ready after {:?}",
+                    warmup.model,
+                    started.elapsed()
+                );
+                // DanyWhere: the local model's server now holds this prompt;
+                // an earlier warm-up skips it (`local_llm::prewarm`).
+                if warmup.provider.id == crate::local_llm::PROVIDER_ID {
+                    crate::local_llm::note_warmed(
+                        &warmup.model,
+                        crate::local_llm::prewarm::prompt_key(&warmup),
+                    )
+                    .await;
+                }
+            }
             Err(error) => log::warn!(
                 "Warming up the local post-processing model '{}' failed after {:?}: {}",
                 warmup.model,

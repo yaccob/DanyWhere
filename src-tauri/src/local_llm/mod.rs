@@ -9,10 +9,15 @@
 //! starts the server when needed and puts the server's address and key into
 //! the request. The wait for that start doesn't count toward the
 //! post-processing time limit (`llm_timeouts::within_limit_once_ready`).
+//!
+//! In the background ([`prewarm`]) DanyWhere prepares the model when that is
+//! due ([`prepare`]) and warms it up earlier than a recording's start.
 
 pub mod catalog;
 pub mod engine;
 pub mod fit;
+pub mod prepare;
+pub mod prewarm;
 pub mod server;
 
 use crate::settings::PostProcessProvider;
@@ -196,16 +201,201 @@ pub fn init(paths: Paths, log_dir: &Path) {
         log_dir: log_dir.to_path_buf(),
         sharplight_home: paths.sharplight_home.clone(),
     };
+    let preparer = prepare::ProcessPreparer {
+        log_dir: log_dir.to_path_buf(),
+        sharplight_home: paths.sharplight_home.clone(),
+    };
     server::end_stale(&launcher.pid_file());
     let _ = PLANNER.set(fit::CachedFitPlanner::new(fit::ProcessFitPlanner {
         sharplight_home: paths.sharplight_home.clone(),
         time_limit: PLAN_FIT_TIME_LIMIT,
     }));
-    let _ = SERVER.set(server::LocalServer::new(
-        Box::new(launcher),
-        server::HEALTH_TIMEOUT,
-    ));
+    let _ = SERVER.set(
+        server::LocalServer::new(Box::new(launcher), server::HEALTH_TIMEOUT)
+            .with_preparer(Box::new(preparer)),
+    );
     let _ = PATHS.set(paths);
+}
+
+/// What a preparation of the local model came to ([`prepare_if_due`]).
+#[derive(Debug, Clone, PartialEq)]
+pub enum PrepareEnd {
+    /// Its marker matches: nothing to do.
+    NotDue,
+    /// It ran and its marker is written.
+    Prepared,
+    /// A request needed the server and ended it; it stays due.
+    Cancelled,
+    /// It couldn't run now (no helper, not downloaded, a server runs …).
+    Skipped(String),
+    /// It ran and failed; it stays due.
+    Failed(String),
+}
+
+/// Prepares the local model stored as `model_id` on this system
+/// (`os_build`, [`prepare::os_build`]) when that is due, in the paths and
+/// with the server [`init`] set up.
+pub async fn prepare_if_due(model_id: &str, os_build: &str) -> PrepareEnd {
+    prepare_with(
+        SERVER.get(),
+        PATHS.get(),
+        engine::offered_here(),
+        model_id,
+        os_build,
+        prepare::GRACE,
+    )
+    .await
+}
+
+/// [`prepare_if_due`] with the server, the paths, whether this platform runs
+/// a local model and the grace time passed in.
+async fn prepare_with(
+    server: Option<&server::LocalServer>,
+    paths: Option<&Paths>,
+    offered: bool,
+    model_id: &str,
+    os_build: &str,
+    grace: std::time::Duration,
+) -> PrepareEnd {
+    use prepare::{Outcome, RunEnd};
+    use server::PrepareRun;
+    let skipped = |why: &str| PrepareEnd::Skipped(why.to_string());
+    let (Some(server), Some(paths)) = (server, paths) else {
+        return skipped("the local model is not set up in this process");
+    };
+    if !offered {
+        return skipped("DanyWhere runs no local model on this platform");
+    }
+    let Some(model) = catalog::by_id(model_id) else {
+        return PrepareEnd::Skipped(format!("DanyWhere has no local model '{model_id}'"));
+    };
+    let Some(helper) = paths.helper() else {
+        return skipped("this build has no helper for the local model");
+    };
+    if !is_downloaded(&paths.models_dir, model) {
+        return skipped("the model is not downloaded");
+    }
+    let file = model_path(&paths.models_dir, model);
+    let current = match prepare::Prepared::now(&helper, &file, os_build, server::load_options()) {
+        Ok(current) => current,
+        Err(error) => {
+            log::warn!("Can't look at the local model's helper or file: {error}");
+            return PrepareEnd::Failed(error.to_string());
+        }
+    };
+    let marker = prepare::marker_path(&paths.sharplight_home, &file);
+    if !prepare::is_due(&marker, &current) {
+        return PrepareEnd::NotDue;
+    }
+    log::info!("Preparing the local model {} in the background", model.name);
+    let spec = prepare::PrepareSpec {
+        binary: helper,
+        model: file,
+    };
+    match server.prepare(&spec, grace).await {
+        PrepareRun::Ran(RunEnd::Ended(ended)) => match prepare::parse_outcome(&ended) {
+            Outcome::Prepared {
+                seconds,
+                provider,
+                device,
+                sharplight,
+            } => {
+                log::info!(
+                    "The local model {} is prepared: loaded in {seconds:.1} s on {provider} ({device}), Sharplight {sharplight}",
+                    model.name
+                );
+                match prepare::write_marker(&marker, &current, &sharplight) {
+                    Ok(()) => PrepareEnd::Prepared,
+                    Err(error) => {
+                        log::warn!("Can't write the local model's preparation marker: {error}");
+                        PrepareEnd::Failed(error.to_string())
+                    }
+                }
+            }
+            Outcome::Failed { error, message } => {
+                log::warn!(
+                    "Preparing the local model {} failed ({error}): {message}",
+                    model.name
+                );
+                PrepareEnd::Failed(format!("{error}: {message}"))
+            }
+        },
+        PrepareRun::Ran(RunEnd::Cancelled { forced }) => {
+            log::info!(
+                "The local model's preparation ended for a request{}; it stays due",
+                if forced { ", hard" } else { "" }
+            );
+            PrepareEnd::Cancelled
+        }
+        PrepareRun::ServerBusy => skipped("the server runs or starts and loads the model itself"),
+        PrepareRun::AlreadyPreparing => skipped("another preparation runs"),
+        PrepareRun::NoPreparer => skipped("no preparer is set up"),
+        PrepareRun::DidNotStart(error) => {
+            log::warn!("The local model's preparation did not start: {error}");
+            PrepareEnd::Failed(error)
+        }
+    }
+}
+
+/// Notes that the server running the local model `model_id` has read the
+/// fixed prompt `key` (`prewarm::prompt_key`), after a warm-up.
+pub async fn note_warmed(model_id: &str, key: u64) {
+    let (Some(server), Some(paths)) = (SERVER.get(), PATHS.get()) else {
+        return;
+    };
+    if let Some(model) = catalog::by_id(model_id) {
+        server
+            .note_warmed(&model_path(&paths.models_dir, model), key)
+            .await;
+    }
+}
+
+/// Whether the server running the local model `model_id` has read the fixed
+/// prompt `key` recently and still holds it.
+pub fn warmed_recently(model_id: &str, key: u64) -> bool {
+    let (Some(server), Some(paths)) = (SERVER.get(), PATHS.get()) else {
+        return false;
+    };
+    catalog::by_id(model_id)
+        .is_some_and(|model| server.warmed_recently(&model_path(&paths.models_dir, model), key))
+}
+
+/// The app's port for the background work ([`prewarm::Port`]): the server
+/// and paths [`init`] set up, and whether a recording runs (`busy`, from
+/// the app).
+pub struct AppPort {
+    busy: Box<dyn Fn() -> bool + Send + Sync>,
+}
+
+impl AppPort {
+    pub fn new(busy: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        Self {
+            busy: Box::new(busy),
+        }
+    }
+}
+
+impl prewarm::Port for AppPort {
+    fn busy(&self) -> bool {
+        (self.busy)()
+    }
+
+    fn prepare(&self, model: String) -> futures_util::future::BoxFuture<'static, PrepareEnd> {
+        Box::pin(async move { prepare_if_due(&model, &prepare::os_build()).await })
+    }
+
+    fn warm_up(
+        &self,
+        warmup: crate::model_warmup::Warmup,
+    ) -> futures_util::future::BoxFuture<'static, ()> {
+        Box::pin(async move {
+            if warmed_recently(&warmup.model, prewarm::prompt_key(&warmup)) {
+                log::debug!("The local model has read this profile's prompt recently; no warm-up");
+                return;
+            }
+            crate::model_warmup::send(warmup);
+        })
+    }
 }
 
 /// The helper that is here now (in the paths [`init`] was given).
@@ -675,6 +865,162 @@ mod tests {
             started.elapsed()
         );
         assert!(started.elapsed() >= Duration::from_millis(900));
+    }
+
+    /// A server whose preparations are a stand-in behaving as `behaviour`.
+    fn preparing_server(
+        behaviour: prepare::testing::Behaviour,
+    ) -> (server::LocalServer, prepare::testing::Record) {
+        let preparer = prepare::testing::FakePreparer::new(behaviour);
+        let record = preparer.record.clone();
+        let server = server::LocalServer::new(
+            Box::new(FakeLauncher::new(Behaviour::LoadsAfter(0))),
+            Duration::from_secs(10),
+        )
+        .with_preparer(Box::new(preparer));
+        (server, record)
+    }
+
+    const MAC: &str = "macos 27.0 26A428";
+
+    // A (user, 2026-12-01): prepared once, then only when something changed.
+    #[tokio::test]
+    async fn a_due_preparation_runs_once_and_writes_its_marker() {
+        use prepare::testing::{success, Behaviour as Prep};
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        let (server, record) = preparing_server(Prep::EndsAfter(1, success()));
+        let run = |os: &'static str| {
+            prepare_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                "gemma-4-12b",
+                os,
+                Duration::from_secs(1),
+            )
+        };
+        assert_eq!(run(MAC).await, PrepareEnd::Prepared);
+        let marker = prepare::marker_path(
+            &paths.sharplight_home,
+            &model_path(dir.path(), &catalog::GEMMA_4_12B),
+        );
+        assert!(marker.is_file(), "{}", marker.display());
+        assert_eq!(run(MAC).await, PrepareEnd::NotDue);
+        assert_eq!(record.starts.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            run("macos 27.1 26B12").await,
+            PrepareEnd::Prepared,
+            "a system update"
+        );
+        assert_eq!(record.starts.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_failed_preparation_leaves_it_due() {
+        use prepare::testing::Behaviour as Prep;
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        let failed = prepare::Ended {
+            code: Some(4),
+            stdout: "{\"ok\":false,\"error\":\"does_not_fit\",\"message\":\"needs 9 GB\"}\n"
+                .to_string(),
+        };
+        let (server, record) = preparing_server(Prep::EndsAfter(1, failed));
+        for run in 1..=2 {
+            let end = prepare_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                "gemma-4-12b",
+                MAC,
+                Duration::from_secs(1),
+            )
+            .await;
+            assert!(
+                matches!(&end, PrepareEnd::Failed(why) if why.contains("does_not_fit")),
+                "{end:?}"
+            );
+            assert_eq!(record.starts.load(Ordering::SeqCst), run, "still due");
+        }
+    }
+
+    // A request that needs the server ends the preparation; no marker, so
+    // it is due at the next occasion.
+    #[tokio::test]
+    async fn a_preparation_a_request_ended_leaves_it_due() {
+        use prepare::testing::Behaviour as Prep;
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        let (server, record) = preparing_server(Prep::RunsUntilAsked);
+        let local = provider(PROVIDER_ID, BASE_URL);
+        let (end, resolved) = tokio::join!(
+            prepare_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                "gemma-4-12b",
+                MAC,
+                Duration::from_secs(5),
+            ),
+            async {
+                let waited = std::time::Instant::now();
+                while record.starts.load(Ordering::SeqCst) == 0
+                    && waited.elapsed() < Duration::from_secs(2)
+                {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+                resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b").await
+            }
+        );
+        assert_eq!(end, PrepareEnd::Cancelled);
+        assert!(resolved.is_ok(), "{:?}", resolved.err());
+        let marker = prepare::marker_path(
+            &paths.sharplight_home,
+            &model_path(dir.path(), &catalog::GEMMA_4_12B),
+        );
+        assert!(!marker.exists(), "no marker after a cancelled run");
+    }
+
+    #[tokio::test]
+    async fn a_preparation_needs_the_platform_the_helper_and_the_model() {
+        use prepare::testing::{success, Behaviour as Prep};
+        let dir = tempfile::tempdir().unwrap();
+        let (server, record) = preparing_server(Prep::EndsAfter(1, success()));
+        let host = dir.path().join(engine::SHARPLIGHT_HOST);
+        std::fs::write(&host, b"").unwrap();
+        let not_downloaded = Paths {
+            sharplight: vec![host],
+            models_dir: dir.path().to_path_buf(),
+            sharplight_home: sharplight_home(dir.path()),
+        };
+        let paths = downloaded(&dir.path().join("downloaded"));
+        let no_helper = Paths {
+            sharplight: vec![dir.path().join("nowhere").join(engine::SHARPLIGHT_HOST)],
+            ..paths.clone()
+        };
+        for (paths, offered, model, case) in [
+            (&paths, false, "gemma-4-12b", "an Intel Mac"),
+            (&no_helper, true, "gemma-4-12b", "no helper"),
+            (&not_downloaded, true, "gemma-4-12b", "not downloaded"),
+            (&paths, true, "llama-9", "an unknown model"),
+        ] {
+            let end = prepare_with(
+                Some(&server),
+                Some(paths),
+                offered,
+                model,
+                MAC,
+                Duration::from_secs(1),
+            )
+            .await;
+            assert!(matches!(end, PrepareEnd::Skipped(_)), "{case}: {end:?}");
+        }
+        assert!(matches!(
+            prepare_with(None, None, true, "gemma-4-12b", MAC, Duration::from_secs(1)).await,
+            PrepareEnd::Skipped(_)
+        ));
+        assert_eq!(record.starts.load(Ordering::SeqCst), 0);
     }
 
     #[tokio::test]

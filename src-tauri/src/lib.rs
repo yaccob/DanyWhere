@@ -327,6 +327,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
+    // DanyWhere: the local model's preparation and earlier warm-up.
+    commands::local_llm::start_background(app_handle, recording_manager.clone());
 
     // Recordings from before Opus are converted once, in the background, and
     // the storage limit is applied to what they take afterwards.

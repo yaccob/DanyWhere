@@ -310,19 +310,20 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
         return Vec::new();
     }
     let settings = crate::settings::get_settings(app);
+    let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
+    let now = crate::app_profiles::settings_now(&settings, frontmost.as_deref());
+    // DanyWhere: the local model is warmed up for the profile that applies
+    // now (`local_llm::prewarm`).
+    crate::commands::local_llm::tell_profile_now(app, &now);
     let backend = super::backend::for_implementation(app, settings.keyboard_implementation);
-    let failures = following.sync(backend.as_ref(), || {
-        let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
-        let now = crate::app_profiles::settings_now(&settings, frontmost.as_deref());
-        Target {
-            wanted: desired(
-                &now,
-                RECORDING.load(Ordering::SeqCst),
-                crate::delivery::INSERT_SERVICE_AVAILABLE,
-            ),
-            frozen: crate::dictation_key_inserts::released_bindings(),
-            label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
-        }
+    let failures = following.sync(backend.as_ref(), || Target {
+        wanted: desired(
+            &now,
+            RECORDING.load(Ordering::SeqCst),
+            crate::delivery::INSERT_SERVICE_AVAILABLE,
+        ),
+        frozen: crate::dictation_key_inserts::released_bindings(),
+        label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
     });
     drop(following);
     let Some(failures) = failures else {

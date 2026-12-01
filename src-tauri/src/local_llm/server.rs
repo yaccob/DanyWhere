@@ -12,9 +12,11 @@
 //! fall into the speaking time.
 
 use super::engine::{HEALTH_PATH, SHARPLIGHT_HOST};
+use super::prepare::{PrepareSpec, Preparer, RunEnd};
+use super::prewarm::Warmed;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Context for frame, prompts, context block, dictation and answer: the
 /// user's own prompt is about 1300 tokens, a full context block about 1300.
@@ -73,16 +75,31 @@ pub fn arguments(spec: &LaunchSpec) -> Vec<String> {
         ("--model", spec.model.to_string_lossy().into_owned()),
         ("--listen", format!("http://127.0.0.1:{}", spec.port)),
         ("--api-key", spec.api_key.clone()),
-        ("--ctx", CONTEXT_TOKENS.to_string()),
-        ("--slots", SHARPLIGHT_SLOTS.to_string()),
-        ("--kv-tokens", CONTEXT_TOKENS.to_string()),
-        ("--kv-type", "q8_0".to_string()),
-        ("--idle-timeout", IDLE_UNLOAD.as_secs().to_string()),
     ] {
         args.push(flag.to_string());
         args.push(value);
     }
+    args.extend(load_options());
+    args.push("--idle-timeout".to_string());
+    args.push(IDLE_UNLOAD.as_secs().to_string());
     args.push("--exit-on-stdin-eof".to_string());
+    args
+}
+
+/// How the helper loads the model: the context, two slots, the KV cache in
+/// 8 bits. The server and the preparation (`super::prepare`) load alike, and
+/// a preparation's marker records them.
+pub fn load_options() -> Vec<String> {
+    let mut args = Vec::new();
+    for (flag, value) in [
+        ("--ctx", CONTEXT_TOKENS.to_string()),
+        ("--slots", SHARPLIGHT_SLOTS.to_string()),
+        ("--kv-tokens", CONTEXT_TOKENS.to_string()),
+        ("--kv-type", "q8_0".to_string()),
+    ] {
+        args.push(flag.to_string());
+        args.push(value);
+    }
     args
 }
 
@@ -317,6 +334,8 @@ async fn start(
         },
         binary: binary.to_path_buf(),
         model: model.to_path_buf(),
+        warmed: Warmed::default(),
+        last_used: Instant::now(),
     })
 }
 
@@ -325,13 +344,65 @@ struct Running {
     endpoint: Endpoint,
     binary: PathBuf,
     model: PathBuf,
+    /// The fixed prompts this server has read (`super::prewarm`).
+    warmed: Warmed,
+    /// When a request last asked for it (`ensure`): it unloads the model
+    /// [`IDLE_UNLOAD`] after.
+    last_used: Instant,
 }
 
-/// The one local server.
+/// The preparation that runs now (`super::prepare`), as a request that
+/// needs the server ends it: the ask to end, and whether it has.
+struct Preparing {
+    cancel: tokio::sync::watch::Sender<bool>,
+    ended: tokio::sync::watch::Receiver<bool>,
+}
+
+/// Frees the preparation's place and says that it has ended, when dropped.
+struct PreparingEnds<'a> {
+    slot: &'a std::sync::Mutex<Option<Preparing>>,
+    ends: tokio::sync::watch::Sender<bool>,
+}
+
+impl Drop for PreparingEnds<'_> {
+    fn drop(&mut self) {
+        lock(self.slot).take();
+        let _ = self.ends.send(true);
+    }
+}
+
+/// `mutex`'s guard, also after a panic elsewhere held it.
+fn lock<T>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// How [`LocalServer::prepare`] went.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PrepareRun {
+    /// It ran until it ended or was ended.
+    Ran(RunEnd),
+    /// A server runs or starts now: it has loaded the model itself.
+    ServerBusy,
+    /// Another preparation runs.
+    AlreadyPreparing,
+    /// No preparer was given (`LocalServer::with_preparer`).
+    NoPreparer,
+    /// The helper didn't start.
+    DidNotStart(String),
+}
+
+/// The one local server, and the one preparation, which never runs next to
+/// it (both load the model: twice 7 GB on a 16 GB Mac). Both live here, in
+/// the one place that starts helpers, so that a request can end the
+/// preparation before its server starts.
 pub struct LocalServer {
     launcher: std::sync::Arc<dyn Launcher>,
     running: std::sync::Arc<tokio::sync::Mutex<Option<Running>>>,
     health_timeout: Duration,
+    preparer: Option<std::sync::Arc<dyn Preparer>>,
+    preparing: std::sync::Arc<std::sync::Mutex<Option<Preparing>>>,
 }
 
 impl LocalServer {
@@ -340,7 +411,94 @@ impl LocalServer {
             launcher: std::sync::Arc::from(launcher),
             running: std::sync::Arc::new(tokio::sync::Mutex::new(None)),
             health_timeout,
+            preparer: None,
+            preparing: std::sync::Arc::new(std::sync::Mutex::new(None)),
         }
+    }
+
+    /// This server with `preparer` for its preparations ([`Self::prepare`]).
+    pub fn with_preparer(mut self, preparer: Box<dyn Preparer>) -> Self {
+        self.preparer = Some(std::sync::Arc::from(preparer));
+        self
+    }
+
+    /// Runs one preparation as `spec` says, unless a server runs or starts
+    /// now or another preparation runs. A request that needs the server
+    /// meanwhile ends it ([`Self::ensure`]): asked to end, and `grace`
+    /// later ended hard.
+    pub async fn prepare(&self, spec: &PrepareSpec, grace: Duration) -> PrepareRun {
+        let Some(preparer) = self.preparer.clone() else {
+            return PrepareRun::NoPreparer;
+        };
+        let (process, cancelled, ends) = {
+            // A start holds the lock while the model loads: that server
+            // prepares it itself.
+            let Ok(mut running) = self.running.try_lock() else {
+                return PrepareRun::ServerBusy;
+            };
+            if running
+                .as_mut()
+                .is_some_and(|running| running.process.is_running())
+            {
+                return PrepareRun::ServerBusy;
+            }
+            let mut slot = lock(&self.preparing);
+            if slot.is_some() {
+                return PrepareRun::AlreadyPreparing;
+            }
+            let process = match preparer.start(spec) {
+                Ok(process) => process,
+                Err(error) => return PrepareRun::DidNotStart(error.to_string()),
+            };
+            let (cancel, cancelled) = tokio::sync::watch::channel(false);
+            let (ends, ended) = tokio::sync::watch::channel(false);
+            *slot = Some(Preparing { cancel, ended });
+            (process, cancelled, ends)
+        };
+        // Frees the place and says it has ended once the process has, also
+        // when this future is dropped (its process then ends with it).
+        let _freed = PreparingEnds {
+            slot: &self.preparing,
+            ends,
+        };
+        PrepareRun::Ran(super::prepare::run(process, cancelled, grace).await)
+    }
+
+    /// Ends the preparation that runs, if one does, and waits until it has.
+    async fn end_preparation(&self) {
+        let Some(preparing) = lock(&self.preparing).take() else {
+            return;
+        };
+        log::info!("The local model is needed: ending its preparation first");
+        let _ = preparing.cancel.send(true);
+        let mut ended = preparing.ended;
+        let _ = ended.wait_for(|ended| *ended).await;
+    }
+
+    /// Notes that the server running `model` has read the fixed prompt
+    /// `key` (a warm-up, `super::prewarm::prompt_key`).
+    pub async fn note_warmed(&self, model: &Path, key: u64) {
+        let mut running = self.running.lock().await;
+        if let Some(running) = running.as_mut().filter(|running| running.model == model) {
+            running.warmed.note(key);
+            running.last_used = Instant::now();
+        }
+    }
+
+    /// Whether the server running `model` has read the fixed prompt `key`
+    /// and still holds it: it runs, it read it among its last
+    /// [`SHARPLIGHT_SLOTS`] prompts, and it hasn't unloaded the model since.
+    /// `false` while a server starts.
+    pub fn warmed_recently(&self, model: &Path, key: u64) -> bool {
+        let Ok(mut running) = self.running.try_lock() else {
+            return false;
+        };
+        let Some(running) = running.as_mut().filter(|running| running.model == model) else {
+            return false;
+        };
+        running.process.is_running()
+            && super::prewarm::still_loaded(running.last_used, Instant::now())
+            && running.warmed.holds(key)
     }
 
     /// The endpoint of the helper `binary` running `model`: the running one,
@@ -356,12 +514,16 @@ impl LocalServer {
         let mut running = self.running.clone().lock_owned().await;
         if let Some(current) = running.as_mut() {
             if current.binary == binary && current.model == model && current.process.is_running() {
+                current.last_used = Instant::now();
                 return Ok(current.endpoint.clone());
             }
         }
         if let Some(mut old) = running.take() {
             old.process.stop();
         }
+        // A preparation loads the model too: it ends before the server
+        // starts (user, 2026-12-01).
+        self.end_preparation().await;
         let launcher = self.launcher.clone();
         let health_timeout = self.health_timeout;
         let (binary, model) = (binary.to_path_buf(), model.to_path_buf());
@@ -375,15 +537,22 @@ impl LocalServer {
         .map_err(|error| format!("The local model's server did not start: {error}"))?
     }
 
-    /// Stops the server, if one runs.
+    /// Stops the server, if one runs, and ends a preparation (before the
+    /// model's file is deleted).
     pub async fn stop(&self) {
+        self.end_preparation().await;
         if let Some(mut running) = self.running.lock().await.take() {
             running.process.stop();
         }
     }
 
-    /// Stops the server without waiting for a request that holds it (on quit).
+    /// Stops the server without waiting for a request that holds it (on
+    /// quit). A preparation is asked to end; it also ends when DanyWhere's
+    /// end closes its input.
     pub fn stop_now(&self) {
+        if let Some(preparing) = lock(&self.preparing).take() {
+            let _ = preparing.cancel.send(true);
+        }
         if let Ok(mut running) = self.running.try_lock() {
             if let Some(mut running) = running.take() {
                 running.process.stop();
@@ -456,6 +625,9 @@ pub(crate) mod testing {
         pub(crate) alive: Arc<Mutex<Vec<Arc<AtomicBool>>>>,
         /// The paths the servers were asked for, in order.
         pub(crate) paths: Arc<Mutex<Vec<String>>>,
+        /// "launch" for each launch, shared with a preparation's stand-in
+        /// to see the order of things.
+        pub(crate) events: Arc<Mutex<Vec<String>>>,
     }
 
     impl FakeLauncher {
@@ -466,6 +638,7 @@ pub(crate) mod testing {
                 specs: Arc::new(Mutex::new(Vec::new())),
                 alive: Arc::new(Mutex::new(Vec::new())),
                 paths: Arc::new(Mutex::new(Vec::new())),
+                events: Arc::new(Mutex::new(Vec::new())),
             }
         }
     }
@@ -499,6 +672,7 @@ pub(crate) mod testing {
     impl Launcher for FakeLauncher {
         fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
             self.launches.fetch_add(1, Ordering::SeqCst);
+            self.events.lock().unwrap().push("launch".to_string());
             self.specs.lock().unwrap().push(spec.clone());
             let alive = Arc::new(AtomicBool::new(true));
             self.alive.lock().unwrap().push(alive.clone());
@@ -853,6 +1027,199 @@ mod tests {
         assert!(alive.lock().unwrap()[0].load(Ordering::SeqCst));
         assert!(server.is_running().await);
         assert!(endpoint.base_url.starts_with("http://127.0.0.1:"));
+    }
+
+    fn prepare_spec() -> PrepareSpec {
+        PrepareSpec {
+            binary: PathBuf::from(HOST),
+            model: PathBuf::from("/m/a.gguf"),
+        }
+    }
+
+    /// A server with a preparation's stand-in that behaves as `behaviour`,
+    /// sharing the launcher's events.
+    fn preparing_server(
+        launcher: FakeLauncher,
+        behaviour: crate::local_llm::prepare::testing::Behaviour,
+    ) -> (
+        std::sync::Arc<LocalServer>,
+        crate::local_llm::prepare::testing::Record,
+    ) {
+        let mut preparer = crate::local_llm::prepare::testing::FakePreparer::new(behaviour);
+        preparer.record.events = launcher.events.clone();
+        let record = preparer.record.clone();
+        let server = server(launcher, Duration::from_secs(10)).with_preparer(Box::new(preparer));
+        (std::sync::Arc::new(server), record)
+    }
+
+    async fn until_started(record: &crate::local_llm::prepare::testing::Record) {
+        let waited = Instant::now();
+        while record.starts.load(Ordering::SeqCst) == 0 && waited.elapsed() < Duration::from_secs(2)
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    // The preparation and the server never run side by side (user,
+    // 2026-12-01: twice 7 GB on 16 GB): a request that needs the server
+    // ends the preparation first and starts the server once it has ended.
+    #[tokio::test]
+    async fn a_request_ends_a_running_preparation_before_its_server_starts() {
+        use crate::local_llm::prepare::testing::Behaviour as Prep;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let events = launcher.events.clone();
+        let launches = launcher.launches.clone();
+        let (server, record) = preparing_server(launcher, Prep::RunsUntilAsked);
+        let preparing = tokio::spawn({
+            let server = server.clone();
+            async move {
+                server
+                    .prepare(&prepare_spec(), Duration::from_secs(5))
+                    .await
+            }
+        });
+        until_started(&record).await;
+        assert_eq!(record.starts.load(Ordering::SeqCst), 1, "it started");
+        let endpoint = server.ensure(Path::new(HOST), Path::new("/m/a.gguf")).await;
+        assert!(endpoint.is_ok(), "{endpoint:?}");
+        assert_eq!(
+            preparing.await.unwrap(),
+            PrepareRun::Ran(RunEnd::Cancelled { forced: false })
+        );
+        assert_eq!(record.terminates.load(Ordering::SeqCst), 1);
+        assert_eq!(launches.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            *events.lock().unwrap(),
+            vec!["preparation started", "preparation ended", "launch"]
+        );
+    }
+
+    #[tokio::test]
+    async fn no_preparation_starts_while_a_server_runs() {
+        use crate::local_llm::prepare::testing::Behaviour as Prep;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let (server, record) = preparing_server(
+            launcher,
+            Prep::EndsAfter(1, crate::local_llm::prepare::testing::success()),
+        );
+        server
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
+            .await
+            .unwrap();
+        assert_eq!(
+            server
+                .prepare(&prepare_spec(), Duration::from_secs(1))
+                .await,
+            PrepareRun::ServerBusy
+        );
+        assert_eq!(record.starts.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_preparation_runs_when_no_server_does_and_frees_its_place() {
+        use crate::local_llm::prepare::testing::{success, Behaviour as Prep};
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let (server, record) = preparing_server(launcher, Prep::EndsAfter(1, success()));
+        for run in 1..=2 {
+            assert_eq!(
+                server
+                    .prepare(&prepare_spec(), Duration::from_secs(1))
+                    .await,
+                PrepareRun::Ran(RunEnd::Ended(success())),
+                "run {run}"
+            );
+            assert_eq!(record.starts.load(Ordering::SeqCst), run);
+        }
+        assert!(!server.is_running().await, "a preparation is no server");
+    }
+
+    #[tokio::test]
+    async fn only_one_preparation_runs_at_a_time() {
+        use crate::local_llm::prepare::testing::Behaviour as Prep;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let (server, record) = preparing_server(launcher, Prep::RunsUntilAsked);
+        let first = tokio::spawn({
+            let server = server.clone();
+            async move {
+                server
+                    .prepare(&prepare_spec(), Duration::from_secs(5))
+                    .await
+            }
+        });
+        until_started(&record).await;
+        assert_eq!(
+            server
+                .prepare(&prepare_spec(), Duration::from_secs(1))
+                .await,
+            PrepareRun::AlreadyPreparing
+        );
+        // Deleting the model stops the server and ends the preparation.
+        server.stop().await;
+        assert_eq!(
+            first.await.unwrap(),
+            PrepareRun::Ran(RunEnd::Cancelled { forced: false })
+        );
+        assert_eq!(record.starts.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn without_a_preparer_nothing_is_prepared() {
+        let server = server(
+            FakeLauncher::new(Behaviour::LoadsAfter(0)),
+            Duration::from_secs(1),
+        );
+        assert_eq!(
+            server
+                .prepare(&prepare_spec(), Duration::from_secs(1))
+                .await,
+            PrepareRun::NoPreparer
+        );
+    }
+
+    // W2 (user, 2026-12-01): a prompt the running server has read is not
+    // warmed up again; two slots hold two prompts.
+    #[tokio::test]
+    async fn the_server_remembers_the_prompts_it_read_while_it_runs() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let alive = launcher.alive.clone();
+        let server = server(launcher, Duration::from_secs(10));
+        let model = Path::new("/m/a.gguf");
+        assert!(!server.warmed_recently(model, 1), "no server yet");
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        assert!(!server.warmed_recently(model, 1), "nothing read yet");
+        server.note_warmed(model, 1).await;
+        assert!(server.warmed_recently(model, 1));
+        assert!(
+            !server.warmed_recently(Path::new("/m/b.gguf"), 1),
+            "another model"
+        );
+        server.note_warmed(model, 2).await;
+        assert!(server.warmed_recently(model, 1) && server.warmed_recently(model, 2));
+        server.note_warmed(model, 3).await;
+        assert!(
+            !server.warmed_recently(model, 1),
+            "two slots: the oldest prompt is gone"
+        );
+        assert!(server.warmed_recently(model, 2) && server.warmed_recently(model, 3));
+
+        // A new server has read nothing.
+        server
+            .ensure(Path::new(HOST), Path::new("/m/b.gguf"))
+            .await
+            .unwrap();
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        assert!(!server.warmed_recently(model, 3), "a new server");
+        server.note_warmed(model, 3).await;
+        assert!(server.warmed_recently(model, 3));
+
+        // One that has ended holds nothing.
+        alive
+            .lock()
+            .unwrap()
+            .last()
+            .unwrap()
+            .store(false, Ordering::SeqCst);
+        assert!(!server.warmed_recently(model, 3), "the server ended");
     }
 
     #[tokio::test]
