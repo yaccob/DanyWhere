@@ -1,5 +1,6 @@
 mod accessibility;
 mod actions;
+mod app_paths;
 mod app_profiles;
 mod append_text;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -1093,6 +1094,9 @@ pub fn run(cli_args: CliArgs) {
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
+        // DanyWhere: the app's folders, resolved once before every other
+        // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
+        .plugin(portable::app_paths_plugin())
         .plugin(tauri_plugin_dialog::init())
         // DanyWhere: renames an old handy.log before the log plugin opens
         // the file (`log_file`).
