@@ -16,6 +16,35 @@ static double MillisecondsSince(CFAbsoluteTime start) {
     return (CFAbsoluteTimeGetCurrent() - start) * 1000.0;
 }
 
+NSRange DWReplacementRangeAfterSelection(NSRange selected) {
+    if (selected.location == NSNotFound || selected.length == 0) return NSMakeRange(NSNotFound, 0);
+    return NSMakeRange(selected.location + selected.length, 0);
+}
+
+@implementation DWSelection
+
+- (instancetype)initWithRange:(NSRange)range text:(NSString *)text via:(NSString *)via {
+    if ((self = [super init])) {
+        _range = range;
+        _text = [text copy];
+        _via = [via copy];
+    }
+    return self;
+}
+
+- (NSString *)logDescription {
+    if (_range.location == NSNotFound) return @"no range";
+    if (_range.length == 0) return [NSString stringWithFormat:@"caret at %lu", (unsigned long)_range.location];
+    if (!_text) {
+        return [NSString stringWithFormat:@"{%lu, %lu} without text", (unsigned long)_range.location,
+                                          (unsigned long)_range.length];
+    }
+    return [NSString stringWithFormat:@"{%lu, %lu}, %lu characters via %@", (unsigned long)_range.location,
+                                      (unsigned long)_range.length, (unsigned long)_text.length, _via ?: @"?"];
+}
+
+@end
+
 @implementation DWCore {
     id<DWSystem> _system;
     NSTimer *_timer;
@@ -149,7 +178,7 @@ static double MillisecondsSince(CFAbsoluteTime start) {
     }
     NSString *bundleID = client.clientBundleID;
     CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();
-    NSString *failure = [client insertText:message.text];
+    NSString *failure = [client insertText:message.text afterSelection:message.afterSelection];
     double ms = MillisecondsSince(start);
     if (failure) {
         DWLogEvent(@"insert %lld into %@ failed: %@ (%.0f ms)", message.messageID, Shown(bundleID), failure, ms);
@@ -158,6 +187,31 @@ static double MillisecondsSince(CFAbsoluteTime start) {
     }
     DWLogEvent(@"insert %lld into %@ ok (%.0f ms)", message.messageID, Shown(bundleID), ms);
     [_link send:[DWOutgoing insertedOKWithID:message.messageID client:bundleID]];
+}
+
+/// Answers `selection` at once with the selection of the field of the last
+/// activateServer; never waits for a field (the app asks right after it saw
+/// `active`) and never logs the text.
+- (void)handleSelection:(DWIncoming *)message {
+    id<DWTextClient> client = _currentClient;
+    if (!client) {
+        DWLogEvent(@"selection %lld: %@", message.messageID, DWReasonNoClient);
+        [_link send:[DWOutgoing selectionFailedWithID:message.messageID reason:DWReasonNoClient]];
+        return;
+    }
+    NSString *bundleID = client.clientBundleID;
+    DWSelection *selection = [client readSelection];
+    if (!selection) {
+        DWLogEvent(@"selection %lld from %@: %@", message.messageID, Shown(bundleID), DWReasonError);
+        [_link send:[DWOutgoing selectionFailedWithID:message.messageID reason:DWReasonError]];
+        return;
+    }
+    DWLogEvent(@"selection %lld from %@: %@", message.messageID, Shown(bundleID), [selection logDescription]);
+    [_link send:[DWOutgoing selectionOKWithID:message.messageID
+                                       client:bundleID
+                                     location:selection.range.location
+                                       length:selection.range.length
+                                         text:selection.text]];
 }
 
 - (void)handleCatch:(DWIncoming *)message {
@@ -196,6 +250,9 @@ static double MillisecondsSince(CFAbsoluteTime start) {
             DWLogEvent(@"quit: requested by DanyWhere");
             if (self.quitHandler) self.quitHandler();
             break;
+        case DWMessageSelection:
+            [self handleSelection:message];
+            break;
         case DWMessageUnknown:
             break;
     }
@@ -203,7 +260,7 @@ static double MillisecondsSince(CFAbsoluteTime start) {
 
 - (void)link:(DWLink *)link didReceiveRelease:(DWIncoming *)message {
     // On the link's queue: the main thread may be waiting in handleKeyDown.
-    if (![_holdGate releaseID:message.messageID text:message.text]) {
+    if (![_holdGate releaseID:message.messageID text:message.text afterSelection:message.afterSelection]) {
         DWLogEvent(@"catch %lld: release dropped, no key is held for it (too late or unknown)", message.messageID);
     }
 }
@@ -257,14 +314,15 @@ static double MillisecondsSince(CFAbsoluteTime start) {
 
     CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();
     NSString *text = nil;
-    DWHoldOutcome outcome = [_holdGate waitMilliseconds:holdMs text:&text];
+    BOOL after = NO;
+    DWHoldOutcome outcome = [_holdGate waitMilliseconds:holdMs text:&text afterSelection:&after];
     double waited = MillisecondsSince(start);
     if (outcome == DWHoldTimedOut) {
         DWLogEvent(@"catch %lld: timed out after %.0f ms, key swallowed (the text comes with insert)", catchID, waited);
         return YES;
     }
     CFAbsoluteTime insertStart = CFAbsoluteTimeGetCurrent();
-    NSString *failure = [client insertText:text];
+    NSString *failure = [client insertText:text afterSelection:after];
     if (failure) {
         DWLogEvent(@"catch %lld: released after %.0f ms, insert into %@ failed: %@; key goes through", catchID, waited,
                    bundleID, failure);

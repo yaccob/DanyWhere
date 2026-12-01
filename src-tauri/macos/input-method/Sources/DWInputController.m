@@ -47,11 +47,46 @@
     }
 }
 
-- (NSString *)insertText:(NSString *)text {
+- (DWSelection *)readSelection {
+    id<IMKTextInput> client = [self client];
+    if (!client) return nil;
+    @try {
+        NSRange range = [client selectedRange];
+        if (range.location == NSNotFound || range.length == 0) {
+            return [[DWSelection alloc] initWithRange:range text:nil via:nil];
+        }
+        NSAttributedString *attributed = [client attributedSubstringFromRange:range];
+        if (attributed.length > 0) {
+            return [[DWSelection alloc] initWithRange:range text:attributed.string via:@"attributed"];
+        }
+        NSRange actual = NSMakeRange(NSNotFound, 0);
+        NSString *string = [client stringFromRange:range actualRange:&actual];
+        if (string.length > 0) {
+            return [[DWSelection alloc] initWithRange:range text:string via:@"string"];
+        }
+        return [[DWSelection alloc] initWithRange:range text:nil via:nil];
+    } @catch (NSException *exception) {
+        DWLogEvent(@"selection raised %@", exception.name);
+        return nil;
+    }
+}
+
+- (NSString *)insertText:(NSString *)text afterSelection:(BOOL)after {
     id<IMKTextInput> client = [self client];
     if (!client) return DWReasonNoClient;
     @try {
-        [client insertText:text replacementRange:NSMakeRange(NSNotFound, 0)];
+        NSRange replacement = NSMakeRange(NSNotFound, 0);
+        if (after) {
+            NSRange selected = [client selectedRange];
+            replacement = DWReplacementRangeAfterSelection(selected);
+            if (replacement.location == NSNotFound) {
+                DWLogEvent(@"insert: at the cursor (no selection to keep)");
+            } else {
+                DWLogEvent(@"insert: after the selection {%lu, %lu}", (unsigned long)selected.location,
+                           (unsigned long)selected.length);
+            }
+        }
+        [client insertText:text replacementRange:replacement];
     } @catch (NSException *exception) {
         DWLogEvent(@"insertText raised %@", exception.name);
         return DWReasonError;

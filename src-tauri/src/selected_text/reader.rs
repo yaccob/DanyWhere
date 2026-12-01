@@ -1947,19 +1947,24 @@ mod tests {
     }
 
     #[test]
-    fn without_accessibility_nothing_is_read() {
+    fn without_accessibility_only_the_mode_the_user_chose_reads() {
         let mut settings = get_default_settings();
         settings.post_process_mode = PostProcessMode::WithInstructionKey;
         settings.accessibility_skipped = false;
         settings.instruction_keys = vec![end("instruction", true)];
         let slot = SelectionSlot::new();
-        // macOS doesn't grant it.
+        // macOS doesn't grant it, and the user didn't choose to go without:
+        // nothing reads.
         with_system_trusted(false, || assert!(begins(&slot, &settings, 1).is_none()));
         assert!(!slot.waiting(1));
-        // The user went on without it.
+        // The user went on without it: the input method and iTerm2's Apple
+        // event read on macOS (`without_accessibility`), whatever macOS says.
         settings.accessibility_skipped = true;
-        with_system_trusted(true, || assert!(begins(&slot, &settings, 2).is_none()));
-        assert!(!slot.waiting(2));
+        let on_mac = cfg!(target_os = "macos");
+        with_system_trusted(false, || {
+            assert_eq!(begins(&slot, &settings, 2).is_some(), on_mac)
+        });
+        assert_eq!(slot.waiting(2), on_mac);
     }
 
     #[test]

@@ -741,6 +741,7 @@ async fn finish_transcribed<P: DictationPorts>(
                     used: prompt.used,
                     truncated: selection.truncated,
                     anchor: selection.anchor,
+                    source: selection.source,
                 }),
         };
         // DanyWhere: the dictation profile's values from
@@ -1130,7 +1131,14 @@ fn deliver_text<P: Deliver>(
 ) -> (Result<Delivered, String>, Option<String>) {
     let mut failed = None;
     let insertion = crate::delivery::insertion(settings, context);
-    if let Some(placement) = placement {
+    // DanyWhere: a selection read without Accessibility (sidecar note
+    // `2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen`): the
+    // cursor can't be looked at or moved; the input method puts the text
+    // after the selection instead (`Placement::insert_after_selection`).
+    let after_selection = placement.is_some_and(|placement| {
+        placement.read_without_accessibility() && placement.insert_after_selection()
+    });
+    if let Some(placement) = placement.filter(|placement| !placement.read_without_accessibility()) {
         if matches!(insertion, Insertion::InputMethod { .. } | Insertion::Paste)
             && !place_before_insert(ports, placement)
         {
@@ -1148,7 +1156,10 @@ fn deliver_text<P: Deliver>(
     } = insertion
     {
         input_source.hold();
-        match input_source.input_method().insert(with_append) {
+        match input_source
+            .input_method()
+            .insert(with_append, after_selection)
+        {
             Ok(inserted) => {
                 log::info!(
                     "Inserted this dictation through DanyWhere's input method (into {:?}).",

@@ -107,14 +107,16 @@ DW_TEST(hold_release_in_time_lets_the_key_through_with_its_text) {
     [gate beginForID:9];
     CHECK(gate.holding);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC), dispatch_get_global_queue(0, 0), ^{
-        [gate releaseID:9 text:@"Hallo Welt"];
+        [gate releaseID:9 text:@"Hallo Welt" afterSelection:YES];
     });
     NSString *text = nil;
     NSDate *start = [NSDate date];
-    DWHoldOutcome outcome = [gate waitMilliseconds:2000 text:&text];
+    BOOL after = NO;
+    DWHoldOutcome outcome = [gate waitMilliseconds:2000 text:&text afterSelection:&after];
     double ms = [[NSDate date] timeIntervalSinceDate:start] * 1000;
     CHECK_EQ_INT(outcome, DWHoldReleased);
     CHECK_EQ_OBJ(text, @"Hallo Welt");
+    CHECK(after); // the release's after_selection reaches the held key
     CHECK(ms < 1500);
     CHECK(!gate.holding);
 }
@@ -124,7 +126,7 @@ DW_TEST(hold_without_release_times_out_and_swallows) {
     [gate beginForID:9];
     NSString *text = @"untouched";
     NSDate *start = [NSDate date];
-    DWHoldOutcome outcome = [gate waitMilliseconds:120 text:&text];
+    DWHoldOutcome outcome = [gate waitMilliseconds:120 text:&text afterSelection:NULL];
     double ms = [[NSDate date] timeIntervalSinceDate:start] * 1000;
     CHECK_EQ_INT(outcome, DWHoldTimedOut);
     CHECK(text == nil);
@@ -136,19 +138,19 @@ DW_TEST(hold_without_release_times_out_and_swallows) {
 DW_TEST(hold_release_with_another_id_is_dropped) {
     DWHoldGate *gate = [[DWHoldGate alloc] init];
     [gate beginForID:9];
-    CHECK(![gate releaseID:8 text:@"wrong"]);
-    DWHoldOutcome outcome = [gate waitMilliseconds:60 text:NULL];
+    CHECK(![gate releaseID:8 text:@"wrong" afterSelection:NO]);
+    DWHoldOutcome outcome = [gate waitMilliseconds:60 text:NULL afterSelection:NULL];
     CHECK_EQ_INT(outcome, DWHoldTimedOut);
 }
 
 DW_TEST(hold_late_release_is_dropped) {
     DWHoldGate *gate = [[DWHoldGate alloc] init];
     [gate beginForID:9];
-    CHECK_EQ_INT([gate waitMilliseconds:30 text:NULL], DWHoldTimedOut);
-    CHECK(![gate releaseID:9 text:@"late"]);
+    CHECK_EQ_INT([gate waitMilliseconds:30 text:NULL afterSelection:NULL], DWHoldTimedOut);
+    CHECK(![gate releaseID:9 text:@"late" afterSelection:NO]);
     // A later hold does not get the late text.
     [gate beginForID:10];
-    CHECK_EQ_INT([gate waitMilliseconds:30 text:NULL], DWHoldTimedOut);
+    CHECK_EQ_INT([gate waitMilliseconds:30 text:NULL afterSelection:NULL], DWHoldTimedOut);
 }
 
 DW_TEST(hold_release_before_the_wait_starts_is_kept) {
@@ -156,14 +158,14 @@ DW_TEST(hold_release_before_the_wait_starts_is_kept) {
     // release may win that race.
     DWHoldGate *gate = [[DWHoldGate alloc] init];
     [gate beginForID:11];
-    CHECK([gate releaseID:11 text:@"early"]);
+    CHECK([gate releaseID:11 text:@"early" afterSelection:NO]);
     NSString *text = nil;
-    CHECK_EQ_INT([gate waitMilliseconds:1000 text:&text], DWHoldReleased);
+    CHECK_EQ_INT([gate waitMilliseconds:1000 text:&text afterSelection:NULL], DWHoldReleased);
     CHECK_EQ_OBJ(text, @"early");
 }
 
 DW_TEST(hold_release_without_a_hold_is_dropped) {
     DWHoldGate *gate = [[DWHoldGate alloc] init];
     CHECK(!gate.holding);
-    CHECK(![gate releaseID:1 text:@"nobody waits"]);
+    CHECK(![gate releaseID:1 text:@"nobody waits" afterSelection:NO]);
 }

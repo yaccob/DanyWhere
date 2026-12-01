@@ -24,6 +24,7 @@ typedef NS_ENUM(NSInteger, DWMessageKind) {
     DWMessageCatch,
     DWMessageRelease,
     DWMessageQuit,
+    DWMessageSelection,
 };
 
 /// A key to catch in stage 2: a virtual key code and device-independent
@@ -43,6 +44,9 @@ typedef NS_ENUM(NSInteger, DWMessageKind) {
 @property (nonatomic, readonly) long long messageID;
 /// "text" of insert and release.
 @property (nonatomic, readonly, copy, nullable) NSString *text;
+/// "after_selection" of insert and release: the text goes right after the
+/// field's selection instead of replacing it. Only a JSON `true` sets it.
+@property (nonatomic, readonly) BOOL afterSelection;
 /// "source" of layout and restore; nil when the app sent null (clear).
 @property (nonatomic, readonly, copy, nullable) NSString *source;
 /// "keys" of catch; empty disarms.
@@ -66,6 +70,14 @@ typedef NS_ENUM(NSInteger, DWMessageKind) {
 + (NSData *)insertedOKWithID:(long long)messageID client:(nullable NSString *)client;
 + (NSData *)insertedFailedWithID:(long long)messageID reason:(NSString *)reason;
 + (NSData *)caughtWithID:(long long)messageID code:(uint16_t)code mods:(NSUInteger)mods;
+/// The answer to `selection`: the range in UTF-16 code units (`location`
+/// NSNotFound is sent as -1) and its text, left out when nil.
++ (NSData *)selectionOKWithID:(long long)messageID
+                       client:(nullable NSString *)client
+                     location:(NSUInteger)location
+                       length:(NSUInteger)length
+                         text:(nullable NSString *)text;
++ (NSData *)selectionFailedWithID:(long long)messageID reason:(NSString *)reason;
 @end
 
 /// Splits a byte stream into lines at "\n". Keeps a partial line until its

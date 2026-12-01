@@ -42,9 +42,12 @@ typedef NS_ENUM(NSInteger, DWHoldOutcome) {
 - (void)beginForID:(long long)catchID;
 /// Hands the text of `release` to the hold waiting for `catchID`. NO when no
 /// hold for that id waits (too late, or a wrong id): the release is dropped.
-- (BOOL)releaseID:(long long)catchID text:(NSString *)text;
+- (BOOL)releaseID:(long long)catchID text:(NSString *)text afterSelection:(BOOL)after;
 /// Waits up to `ms` for the release and ends the hold either way.
-- (DWHoldOutcome)waitMilliseconds:(NSInteger)ms text:(NSString *_Nullable *_Nullable)text;
+/// `after` gets the release's `after_selection`.
+- (DWHoldOutcome)waitMilliseconds:(NSInteger)ms
+                             text:(NSString *_Nullable *_Nullable)text
+                   afterSelection:(BOOL *_Nullable)after;
 @end
 
 NS_ASSUME_NONNULL_END
