@@ -602,7 +602,7 @@ fn spawn_read(
 fn deliver(app: &AppHandle, id: ReadId, selection: Option<SelectedText>) {
     let shown = selection
         .as_ref()
-        .map(|s| crate::overlay::DictationSelection {
+        .map(|s| crate::overlay_look::DictationSelection {
             chars: s.chars,
             truncated: s.truncated,
         });
