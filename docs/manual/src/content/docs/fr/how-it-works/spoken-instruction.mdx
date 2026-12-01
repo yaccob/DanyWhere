@@ -57,7 +57,7 @@ Le modèle voit au plus les 8000 premiers caractères d'une sélection. Pour une
 Il faut pour cela, sur un Mac, l'**Accessibilité**, une app qui donne sa sélection par ce biais, et **Envoyer le contexte** sur le raccourci qui termine la dictée ; une nouvelle installation l'a coché sur tous. Une fois la sélection lue, l'overlay affiche un petit symbole de texte avec sa longueur. Si vous dictez du texte avant l'instruction, la sélection part plutôt comme contexte, comme le décrit [Configurer le post-traitement](../post-processing/). Sans l'**Accessibilité**, DanyWhere lit la sélection dans les champs où vous pouvez écrire (une fois la source de saisie DanyWhere ajoutée) et dans iTerm2 ; pas encore sous Windows ni sous Linux.
 
 :::caution
-Dans une app qui ne donne pas sa sélection, comme VS Code, ou sans **Envoyer le contexte**, le modèle ne voit aucune sélection. Il écrit alors à partir de l'instruction seule, et sa réponse remplace la sélection comme la saisie. Si rien ne revient, la notification **Aucun texte sélectionné** dit pourquoi.
+Dans une app qui ne donne pas sa sélection, comme VS Code, ou sans **Envoyer le contexte**, le modèle ne voit aucune sélection. Il écrit alors à partir de l'instruction seule, et sa réponse remplace la sélection comme la saisie. Si aucun texte ne revient, la notification **Instruction sans résultat** le signale et, au cas où l'instruction visait une sélection, explique pourquoi aucune n'est partie.
 :::
 
 ## Ce que l'instruction ne fait pas

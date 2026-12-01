@@ -57,7 +57,7 @@ The model sees at most the first 8000 characters of a selection. With a longer o
 This needs **Accessibility** on a Mac, an app that shares its selection through it, and **Send Context** on the shortcut that ends the dictation; a new installation has it ticked on all of them. Once the selection is read, the overlay shows a small text glyph with its length. With text dictated before the instruction, the selection goes along as context instead, as [Setting up post-processing](../post-processing/) describes. Without **Accessibility**, DanyWhere reads the selection from fields you can type into (with the DanyWhere input source added) and from iTerm2; Windows and Linux don't read it yet.
 
 :::caution
-In an app that doesn't share its selection, such as VS Code, or without **Send Context**, the model sees no selection. It writes from the instruction alone, and its answer replaces the selection as typing does. If nothing comes back, the notice **No Selected Text** says why.
+In an app that doesn't share its selection, such as VS Code, or without **Send Context**, the model sees no selection. It writes from the instruction alone, and its answer replaces the selection as typing does. If no text comes back, the notice **Instruction Gave No Text** says so and, in case the instruction was meant for a selection, why none went along.
 :::
 
 ## What the instruction doesn't do
