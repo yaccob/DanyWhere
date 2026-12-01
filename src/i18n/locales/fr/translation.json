@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Délai du post-traitement",
-        "postProcessDescription": "Durée maximale du post-traitement, nouvelle tentative comprise. Au-delà, la transcription est utilisée sans post-traitement. En secondes entières, de {{min}} à {{max}}.",
+        "postProcessDescription": "Durée maximale du post-traitement, nouvelle tentative comprise. Au-delà, la transcription est utilisée sans post-traitement. Le démarrage d'un modèle sur cet ordinateur ne compte pas. En secondes entières, de {{min}} à {{max}}.",
         "modelListTitle": "Délai de la liste des modèles",
         "modelListDescription": "Durée d'attente de la liste des modèles d'un fournisseur, sous Post-traitement. En secondes entières, de {{min}} à {{max}}.",
         "unit": "s",

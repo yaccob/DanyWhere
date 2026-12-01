@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tidsgrænse for efterbehandling",
-        "postProcessDescription": "Hvor længe efterbehandlingen må tage, et ekstra forsøg medregnet. Derefter bruges transskriptionen uden efterbehandling. Hele sekunder fra {{min}} til {{max}}.",
+        "postProcessDescription": "Hvor længe efterbehandlingen må tage, et ekstra forsøg medregnet. Derefter bruges transskriptionen uden efterbehandling. Opstarten af en model på denne computer tæller ikke med. Hele sekunder fra {{min}} til {{max}}.",
         "modelListTitle": "Tidsgrænse for modellisten",
         "modelListDescription": "Hvor længe der ventes på en udbyders liste over modeller under Efterbehandling. Hele sekunder fra {{min}} til {{max}}.",
         "unit": "s",

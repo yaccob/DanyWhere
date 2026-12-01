@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limite di tempo della post-elaborazione",
-        "postProcessDescription": "Quanto può durare la post-elaborazione, compreso un secondo tentativo. Dopo, la trascrizione viene usata senza post-elaborazione. In secondi interi, da {{min}} a {{max}}.",
+        "postProcessDescription": "Quanto può durare la post-elaborazione, compreso un secondo tentativo. Dopo, la trascrizione viene usata senza post-elaborazione. L'avvio di un modello su questo computer non conta. In secondi interi, da {{min}} a {{max}}.",
         "modelListTitle": "Limite di tempo dell'elenco dei modelli",
         "modelListDescription": "Quanto attendere l'elenco dei modelli di un provider in Post-Elaborazione. In secondi interi, da {{min}} a {{max}}.",
         "unit": "s",

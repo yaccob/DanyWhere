@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Časový limit následného zpracování",
-        "postProcessDescription": "Jak dlouho smí následné zpracování trvat, včetně druhého pokusu. Poté se použije přepis bez následného zpracování. Celé sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak dlouho smí následné zpracování trvat, včetně druhého pokusu. Poté se použije přepis bez následného zpracování. Spuštění modelu na tomto počítači se nepočítá. Celé sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Časový limit seznamu modelů",
         "modelListDescription": "Jak dlouho čekat na seznam modelů poskytovatele v části Následné zpracování. Celé sekundy od {{min}} do {{max}}.",
         "unit": "s",

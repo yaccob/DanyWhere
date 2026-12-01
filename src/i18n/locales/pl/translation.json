@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limit czasu postprocessu",
-        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Pełne sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
         "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",

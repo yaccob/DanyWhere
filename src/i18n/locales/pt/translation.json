@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limite de tempo do pós-processamento",
-        "postProcessDescription": "Quanto tempo o pós-processamento pode levar, incluindo uma segunda tentativa. Depois disso, a transcrição é usada sem pós-processamento. Em segundos inteiros, de {{min}} a {{max}}.",
+        "postProcessDescription": "Quanto tempo o pós-processamento pode levar, incluindo uma segunda tentativa. Depois disso, a transcrição é usada sem pós-processamento. A inicialização de um modelo neste computador não conta. Em segundos inteiros, de {{min}} a {{max}}.",
         "modelListTitle": "Limite de tempo da lista de modelos",
         "modelListDescription": "Quanto tempo esperar pela lista de modelos de um provedor em Pós-Processamento. Em segundos inteiros, de {{min}} a {{max}}.",
         "unit": "s",

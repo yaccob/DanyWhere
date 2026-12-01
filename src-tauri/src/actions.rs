@@ -297,7 +297,9 @@ impl From<PostProcessOutcome> for PostProcessReport {
 
 /// DanyWhere: [`post_process_transcription`] under the time limit from the
 /// settings (Handy: a fixed 60 s). On timeout it falls back like any other
-/// failure, so the original transcription goes out.
+/// failure, so the original transcription goes out. Starting the local
+/// model's server doesn't count (user, 2026-12-01, option a): the limit
+/// counts once it is ready (`llm_timeouts::within_limit_once_ready`).
 async fn post_process_within_time_limit(
     settings: &AppSettings,
     transcription: &str,
@@ -306,7 +308,7 @@ async fn post_process_within_time_limit(
     misheard: &[WordListMatch],
 ) -> PostProcessReport {
     let limit = crate::llm_timeouts::post_process_timeout(settings);
-    match tokio::time::timeout(
+    match crate::llm_timeouts::within_limit_once_ready(
         limit,
         post_process_transcription(
             settings,

@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "后处理时间限制",
-        "postProcessDescription": "后处理（含重试）最多可用的时间。超时后将使用未经后处理的转录文本。{{min}} 到 {{max}} 之间的整数秒。",
+        "postProcessDescription": "后处理（含重试）最多可用的时间。超时后将使用未经后处理的转录文本。在此电脑上启动模型的时间不计入。{{min}} 到 {{max}} 之间的整数秒。",
         "modelListTitle": "模型列表时间限制",
         "modelListDescription": "在后处理中等待提供商模型列表的最长时间。{{min}} 到 {{max}} 之间的整数秒。",
         "unit": "秒",

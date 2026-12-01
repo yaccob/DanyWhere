@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Časovna omejitev naknadne obdelave",
-        "postProcessDescription": "Kako dolgo sme trajati naknadna obdelava, vključno z drugim poskusom. Potem se prepis uporabi brez naknadne obdelave. Cele sekunde od {{min}} do {{max}}.",
+        "postProcessDescription": "Kako dolgo sme trajati naknadna obdelava, vključno z drugim poskusom. Potem se prepis uporabi brez naknadne obdelave. Zagon modela v tem računalniku se ne šteje. Cele sekunde od {{min}} do {{max}}.",
         "modelListTitle": "Časovna omejitev seznama modelov",
         "modelListDescription": "Kako dolgo naj se na strani »Naknadna obdelava« čaka na seznam modelov ponudnika. Cele sekunde od {{min}} do {{max}}.",
         "unit": "s",

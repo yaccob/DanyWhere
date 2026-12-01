@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Zeitgrenze der Nachbearbeitung",
-        "postProcessDescription": "Wie lange die Nachbearbeitung dauern darf, einschließlich eines zweiten Versuchs. Danach wird die Transkription ohne Nachbearbeitung verwendet. Ganze Sekunden von {{min}} bis {{max}}.",
+        "postProcessDescription": "Wie lange die Nachbearbeitung dauern darf, einschließlich eines zweiten Versuchs. Danach wird die Transkription ohne Nachbearbeitung verwendet. Der Start eines Modells auf diesem Computer zählt nicht mit. Ganze Sekunden von {{min}} bis {{max}}.",
         "modelListTitle": "Zeitgrenze der Modellliste",
         "modelListDescription": "Wie lange auf die Liste der Modelle eines Anbieters unter Nachbearbeitung gewartet wird. Ganze Sekunden von {{min}} bis {{max}}.",
         "unit": "s",

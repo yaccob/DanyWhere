@@ -968,7 +968,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tidsgräns för efterbearbetning",
-        "postProcessDescription": "Hur länge efterbearbetningen får ta, ett andra försök inräknat. Därefter används transkriptionen utan efterbearbetning. Hela sekunder från {{min}} till {{max}}.",
+        "postProcessDescription": "Hur länge efterbearbetningen får ta, ett andra försök inräknat. Därefter används transkriptionen utan efterbearbetning. Starten av en modell på den här datorn räknas inte. Hela sekunder från {{min}} till {{max}}.",
         "modelListTitle": "Tidsgräns för modellistan",
         "modelListDescription": "Hur länge det väntas på en leverantörs lista över modeller under Efterbearbetning. Hela sekunder från {{min}} till {{max}}.",
         "unit": "s",

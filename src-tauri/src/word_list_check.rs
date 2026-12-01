@@ -237,7 +237,8 @@ pub async fn check(
         provider.id,
         model
     );
-    let content = tokio::time::timeout(
+    // As post-processing: starting the local model's server doesn't count.
+    let content = crate::llm_timeouts::within_limit_once_ready(
         limit,
         ask(&provider, api_key, &model, text, candidates, &reasoning),
     )

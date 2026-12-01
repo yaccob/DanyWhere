@@ -410,9 +410,10 @@ impl LocalServer {
     /// server that has ended or runs another model or engine is replaced.
     ///
     /// A start runs as a task of its own: when the request that started it
-    /// gives up (the post-processing time limit, 60 s by default, against a
-    /// first load of up to 43 s for Sharplight), the server goes on loading,
-    /// and the next request finds it.
+    /// gives up (cancelled, or the warm-up's limit), the server goes on
+    /// loading, and the next request finds it. The post-processing time
+    /// limit doesn't count the start (`llm_timeouts::within_limit_once_ready`);
+    /// the start is bounded by `health_timeout`.
     pub async fn ensure(
         &self,
         engine: LocalEngine,
@@ -992,10 +993,10 @@ mod tests {
         assert!(!dir.path().join("sharplight").exists());
     }
 
-    // A first Sharplight load takes 23-43 s, and a request without a
-    // warm-up gives up after the post-processing limit (60 s by default):
-    // the server goes on loading for the next request instead of being
-    // ended with the request that gave up.
+    // A first Sharplight load takes 23-43 s, and a request may give up
+    // meanwhile (the user cancels, or the warm-up's limit): the server goes
+    // on loading for the next request instead of being ended with the
+    // request that gave up.
     #[tokio::test]
     async fn a_start_its_request_gave_up_on_goes_on_loading() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(3));

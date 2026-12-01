@@ -9,7 +9,8 @@
 //! is downloaded like a speech model. The provider [`PROVIDER_ID`] stores no
 //! address of its own: every request to it goes through [`resolve`], which
 //! starts the server when needed and puts the server's address and key into
-//! the request.
+//! the request. The wait for that start doesn't count toward the
+//! post-processing time limit (`llm_timeouts::within_limit_once_ready`).
 
 pub mod catalog;
 pub mod engine;
@@ -384,9 +385,14 @@ async fn resolve_with(
     if !is_downloaded(&paths.models_dir, model) {
         return Err(format!("The local model {} is not downloaded", model.name));
     }
-    let endpoint = server
-        .ensure(engine, &helper, &model_path(&paths.models_dir, model))
-        .await?;
+    // The post-processing limit counts from here on (user, 2026-12-01,
+    // option a); the start has its own limit (`server::HEALTH_TIMEOUT`).
+    let endpoint = {
+        let _waiting = crate::llm_timeouts::waiting_for_local_server();
+        server
+            .ensure(engine, &helper, &model_path(&paths.models_dir, model))
+            .await?
+    };
     let mut resolved = provider.clone();
     resolved.base_url = endpoint.base_url;
     Ok((resolved, endpoint.api_key))
@@ -780,6 +786,38 @@ mod tests {
         let spec = specs.lock().unwrap().last().unwrap().clone();
         assert_eq!(spec.engine, LocalEngine::LlamaServer);
         assert_eq!(spec.binary, dir.path().join(HELPER_NAME));
+    }
+
+    // The post-processing limit counts once the server is ready (user,
+    // 2026-12-01, option a): a start longer than the limit still answers.
+    #[tokio::test]
+    async fn the_server_s_start_does_not_count_toward_the_post_processing_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        // Ready after five health checks 200 ms apart: about 1 s.
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(5));
+        let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
+        let local = provider(PROVIDER_ID, BASE_URL);
+        let started = std::time::Instant::now();
+        let resolved = crate::llm_timeouts::within_limit_once_ready(
+            Duration::from_millis(300),
+            resolve_with(
+                Some(&server),
+                Some(&paths),
+                ON_MAC,
+                &local,
+                "",
+                "gemma-4-12b",
+            ),
+        )
+        .await;
+        assert!(
+            matches!(resolved, Ok(Ok(_))),
+            "{:?} after {:?}",
+            resolved.map(|resolved| resolved.map(|(provider, _)| provider.base_url)),
+            started.elapsed()
+        );
+        assert!(started.elapsed() >= Duration::from_millis(900));
     }
 
     #[tokio::test]
