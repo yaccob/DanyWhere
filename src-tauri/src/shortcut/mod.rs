@@ -90,7 +90,7 @@ pub fn unregister_cancel_shortcut(app: &AppHandle) {
 /// applies the latest request instead of the action that scheduled it.
 fn schedule_cancel_reconcile(app: &AppHandle) {
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    crate::runtime::spawn(async move {
         reconcile_cancel_shortcut(&app);
     });
 }
@@ -1370,7 +1370,7 @@ pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> R
 pub async fn get_available_accelerators(
     app: AppHandle,
 ) -> crate::managers::transcription::AvailableAccelerators {
-    tauri::async_runtime::spawn_blocking(move || {
+    crate::runtime::spawn_blocking(move || {
         let tm =
             app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
         crate::managers::transcription::get_available_accelerators(&tm)

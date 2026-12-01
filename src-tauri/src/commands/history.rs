@@ -58,7 +58,7 @@ pub async fn get_recording_playback_path(
 ) -> Result<String, String> {
     let history_manager = Arc::clone(&history_manager);
     let path =
-        tauri::async_runtime::spawn_blocking(move || history_manager.playback_wav_path(&file_name))
+        crate::runtime::spawn_blocking(move || history_manager.playback_wav_path(&file_name))
             .await
             .map_err(|e| e.to_string())?
             .map_err(|e| e.to_string())?;
@@ -166,7 +166,7 @@ pub async fn transcribe_file(
     path: String,
 ) -> Result<HistoryEntry, String> {
     let jobs = Arc::clone(&jobs);
-    tauri::async_runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path)))
+    crate::runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path)))
         .await
         .map_err(|e| format!("Failed to read the file: {}", e))?
         .map_err(|e| e.to_string())
