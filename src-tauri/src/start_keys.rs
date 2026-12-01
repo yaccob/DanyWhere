@@ -33,10 +33,11 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{EndChoice, EndKey};
+use crate::events::{CoreEvent, EventSink};
 use crate::key_sides::identical_press;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ShortcutBinding};
@@ -724,11 +725,8 @@ pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Resul
 
 /// After a change of `setting`: tells the windows, registers what differs
 /// and gives the services their shortcuts.
-fn announce(app: &AppHandle, setting: &str) {
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({ "setting": setting }),
-    );
+fn announce(app: &AppHandle, setting: &'static str) {
+    app.send(CoreEvent::SettingsChanged { setting });
     crate::shortcut::profile_sync::sync_now(app);
     crate::insert_service::sync_dictation_service_shortcuts(app);
 }

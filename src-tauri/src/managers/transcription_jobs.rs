@@ -15,10 +15,11 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
-use tauri_specta::Event;
 
 use crate::actions::process_transcription_output_with;
 use crate::audio_toolkit::{decode_audio_file, recording_file_name, save_recording};
+pub use crate::events::TranscriptionJobStatus;
+use crate::events::{CoreEvent, EventSink};
 use crate::history_versions::{NewTranscription, PostProcessTarget, PostProcessed, VersionError};
 use crate::managers::history::{HistoryEntry, HistoryManager};
 use crate::managers::transcription::{
@@ -30,35 +31,6 @@ use crate::settings::PostProcessMode;
 
 /// How often a waiting chunk checks whether dictation has finished.
 const DICTATION_POLL: Duration = Duration::from_millis(200);
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
-#[serde(tag = "state", rename_all = "snake_case")]
-pub enum TranscriptionJobStatus {
-    /// Waiting behind another job.
-    Queued,
-    /// `percent` of the audio is transcribed.
-    Running {
-        percent: u8,
-    },
-    /// The transcript is being post-processed.
-    PostProcessing,
-    /// The entry has its new text, or the job was cancelled.
-    Finished,
-    /// DanyWhere: a post-processing from History came back with the text
-    /// the top version already has, so the entry has no new version
-    /// (`history_versions::apply_post_processing`); History says so.
-    Unchanged,
-    Failed {
-        error: String,
-    },
-}
-
-/// A background transcription of one History entry.
-#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct TranscriptionJob {
-    pub entry_id: i64,
-    pub status: TranscriptionJobStatus,
-}
 
 /// What a History entry's job does again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -403,15 +375,20 @@ impl Jobs {
 
 pub struct TranscriptionJobManager {
     app: AppHandle,
+    /// Where each job's state is told.
+    events: Arc<dyn EventSink>,
     jobs: Mutex<Jobs>,
     wake: Condvar,
 }
 
 impl TranscriptionJobManager {
-    /// Starts the thread that runs the jobs.
+    /// Starts the thread that runs the jobs. They tell their state on the
+    /// app's event bus (`app` as the sink: the line that builds the manager
+    /// in `lib.rs` stays as it was until the app's handle goes, step 1e).
     pub fn new(app: &AppHandle) -> Arc<Self> {
         let manager = Arc::new(Self {
             app: app.clone(),
+            events: Arc::new(app.clone()),
             jobs: Mutex::new(Jobs::default()),
             wake: Condvar::new(),
         });
@@ -576,9 +553,8 @@ impl TranscriptionJobManager {
     }
 
     fn emit(&self, entry_id: i64, status: TranscriptionJobStatus) {
-        if let Err(e) = (TranscriptionJob { entry_id, status }).emit(&self.app) {
-            error!("Failed to emit transcription job event: {}", e);
-        }
+        self.events
+            .send(CoreEvent::TranscriptionJob { entry_id, status });
     }
 
     fn run_jobs(&self) {
@@ -1137,7 +1113,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let hm = HistoryManager::open(
             dir.path(),
-            Arc::new(|_: crate::managers::history::HistoryUpdatePayload| {}),
+            Arc::new(crate::events::testing::RecordingSink::default()),
             Arc::new(|| crate::settings::RecordingStorageLimit::Unlimited),
         )
         .expect("open history");

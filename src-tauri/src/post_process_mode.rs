@@ -12,8 +12,9 @@
 //! read (`end_keys::EndKey` has none any more).
 
 use serde_json::Value;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
+use crate::events::{CoreEvent, EventSink};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, PostProcessMode};
 
@@ -130,7 +131,7 @@ pub fn change_post_process_mode_setting(
         settings.post_process_mode = mode;
         Ok(())
     })?;
-    let _ = app.emit("settings-changed", serde_json::json!({ "setting": MODE }));
+    app.send(CoreEvent::SettingsChanged { setting: MODE });
     crate::shortcut::profile_sync::sync_now(&app);
     Ok(())
 }

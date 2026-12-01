@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;
 
+pub use crate::history_entry::EntrySelection;
 use crate::settings::AppSettings;
 
 /// At most this many characters of a selection go along; a longer one is
@@ -736,20 +737,6 @@ pub fn read_app_in_front(anchor: Option<&SelectionAnchor>) -> bool {
         let _ = anchor;
         false
     }
-}
-
-/// A selection as History keeps it with its entry, when it went along.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
-pub struct EntrySelection {
-    /// The text as sent, at most [`CHAR_LIMIT`] characters.
-    pub text: String,
-    /// Its length in characters before it was cut.
-    pub chars: u32,
-    pub truncated: bool,
-    /// The application it was selected in.
-    pub app_name: Option<String>,
-    /// When it left the computer (Unix seconds); `None` while it hasn't.
-    pub sent_at: Option<i64>,
 }
 
 #[cfg(test)]

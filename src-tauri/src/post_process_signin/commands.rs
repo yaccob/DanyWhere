@@ -16,6 +16,8 @@ use super::openrouter::{self, KeyInfo, OpenRouterFlow};
 use super::session::SessionStore;
 use super::vault::{self, Vault};
 use super::{SignInCode, SignInFlow};
+use crate::events::{CoreEvent, EventSink, SignInFinished};
+pub use crate::events::{SignInFailure, SignInProvider};
 use crate::post_process_failure::{redact_secrets, FailureReason, PostProcessFailure};
 use crate::post_process_setup::{
     FailureDto, OpenRouterConnection, SecretText, SetupChoice, CHATGPT_PROVIDER_ID,
@@ -31,47 +33,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
-use tauri_specta::Event;
 
 /// How long a sign-in waits for the callback (the newcomer in the trial of
 /// 2026-11-26 needed 17 minutes).
 pub const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(30 * 60);
-
-/// Why a sign-in failed, as [`PostProcessSignInFinished`] tells the
-/// frontend: a code, never the error's text (review of 2026-11-27, N5; the
-/// error itself goes to the log, without the account's id or a key).
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum SignInFailure {
-    /// The user cancelled.
-    Cancelled,
-    /// No callback came within [`SIGN_IN_TIMEOUT`].
-    TimedOut,
-    /// The user refused in the browser (`error=` in the callback; for
-    /// ChatGPT `access_denied`: plan usage not allowed).
-    Denied,
-    /// ChatGPT signed in but did not grant plan usage.
-    NotEligible,
-    /// OpenRouter lists no free model DanyWhere can use (none that takes
-    /// structured outputs), and the way needs one (N17).
-    NoFreeModel,
-    /// The provider could not be reached: no connection, or no answer in
-    /// time.
-    Unreachable,
-    /// The provider refused the exchange (an error answer).
-    Refused,
-    /// Anything else: an answer that can't be trusted, the listener, the
-    /// sign-in could not be stored.
-    Failed,
-}
-
-/// The provider a sign-in is for.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum SignInProvider {
-    Openrouter,
-    Chatgpt,
-}
 
 /// What the user signs in to OpenRouter for, from the setup's answers
 /// (review of 2026-11-27, H1 and M1); no effect on ChatGPT.
@@ -99,16 +64,6 @@ pub struct CallbackPage {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
 pub struct SignInStarted {
     pub auth_url: String,
-}
-
-/// How a sign-in ended; `error` says why it failed.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct PostProcessSignInFinished {
-    pub provider: SignInProvider,
-    pub ok: bool,
-    pub error: Option<SignInFailure>,
-    /// OpenRouter after a sign-in: whether the account is on the free tier.
-    pub free_tier: Option<bool>,
 }
 
 /// Where the sign-in's requests go: the real services in the app, fake ones
@@ -183,7 +138,7 @@ pub trait SignInHost: Send + Sync + 'static {
     /// for post-processing.
     fn store_openrouter(&self, signed_in: OpenRouterSignedIn) -> Result<(), String>;
     /// Tells the frontend how the sign-in ended.
-    fn finished(&self, event: PostProcessSignInFinished);
+    fn finished(&self, event: SignInFinished);
     /// Brings DanyWhere's window to the front, so the user sees the result
     /// without looking for the app (sidecar qa
     /// 2026-11-29_2005_auftrag-openrouter-registrierung, D).
@@ -367,8 +322,8 @@ impl SignIns {
     }
 }
 
-fn failed(provider: SignInProvider, error: SignInFailure) -> PostProcessSignInFinished {
-    PostProcessSignInFinished {
+fn failed(provider: SignInProvider, error: SignInFailure) -> SignInFinished {
+    SignInFinished {
         provider,
         ok: false,
         error: Some(error),
@@ -456,7 +411,7 @@ async fn complete(
     code: SignInCode,
     host: &dyn SignInHost,
     endpoints: &Endpoints,
-) -> PostProcessSignInFinished {
+) -> SignInFinished {
     let (provider, outcome) = match flow {
         Flow::OpenRouter(_, intent) => (
             SignInProvider::Openrouter,
@@ -474,7 +429,7 @@ async fn complete(
     match outcome {
         Ok(free_tier) => {
             log::info!("The {provider:?} sign-in is done");
-            PostProcessSignInFinished {
+            SignInFinished {
                 provider,
                 ok: true,
                 error: None,
@@ -1041,10 +996,8 @@ impl SignInHost for TauriHost {
         Ok(())
     }
 
-    fn finished(&self, event: PostProcessSignInFinished) {
-        if let Err(error) = event.emit(&self.app) {
-            log::error!("Cannot tell the frontend how the sign-in ended: {error}");
-        }
+    fn finished(&self, event: SignInFinished) {
+        self.app.send(CoreEvent::SignInFinished(event));
     }
 
     /// As the tray's "Settings" does. macOS may leave the browser in front
@@ -1277,7 +1230,7 @@ mod tests {
         saved_client_ids: Mutex<Vec<String>>,
         chatgpt: Mutex<Option<ChatGptSession>>,
         openrouter: Mutex<Option<OpenRouterSignedIn>>,
-        events: UnboundedSender<PostProcessSignInFinished>,
+        events: UnboundedSender<SignInFinished>,
         /// How often the sign-in brought the window to the front.
         fronted: Mutex<u32>,
     }
@@ -1285,7 +1238,7 @@ mod tests {
     fn fake_host(
         client_id: Option<&str>,
         open_fails: bool,
-    ) -> (Arc<FakeHost>, UnboundedReceiver<PostProcessSignInFinished>) {
+    ) -> (Arc<FakeHost>, UnboundedReceiver<SignInFinished>) {
         let (events, received) = unbounded_channel();
         let host = FakeHost {
             open_fails,
@@ -1346,7 +1299,7 @@ mod tests {
             Ok(())
         }
 
-        fn finished(&self, event: PostProcessSignInFinished) {
+        fn finished(&self, event: SignInFinished) {
             let _ = self.events.send(event);
         }
 
@@ -1355,9 +1308,7 @@ mod tests {
         }
     }
 
-    async fn next_event(
-        events: &mut UnboundedReceiver<PostProcessSignInFinished>,
-    ) -> PostProcessSignInFinished {
+    async fn next_event(events: &mut UnboundedReceiver<SignInFinished>) -> SignInFinished {
         tokio::time::timeout(WAIT, events.recv())
             .await
             .expect("the sign-in ends in time")
@@ -1365,7 +1316,7 @@ mod tests {
     }
 
     /// No further event within a moment.
-    async fn no_more_events(events: &mut UnboundedReceiver<PostProcessSignInFinished>) {
+    async fn no_more_events(events: &mut UnboundedReceiver<SignInFinished>) {
         let more = tokio::time::timeout(Duration::from_millis(400), events.recv()).await;
         assert!(more.is_err(), "unexpected event: {more:?}");
     }
@@ -1629,18 +1580,9 @@ mod tests {
         assert!(text.contains("a:free"), "{text}");
     }
 
+    // The whole event's JSON: `app_events`' test of `wire`.
     #[test]
-    fn the_finished_event_reads_as_the_frontend_expects() {
-        let event = PostProcessSignInFinished {
-            provider: SignInProvider::Openrouter,
-            ok: true,
-            error: None,
-            free_tier: Some(true),
-        };
-        assert_eq!(
-            serde_json::to_value(&event).unwrap(),
-            json!({"provider": "openrouter", "ok": true, "error": null, "free_tier": true})
-        );
+    fn the_provider_and_the_failure_read_as_the_frontend_expects() {
         assert_eq!(
             serde_json::to_value(SignInProvider::Chatgpt).unwrap(),
             json!("chatgpt")
@@ -1723,7 +1665,7 @@ mod tests {
         let event = next_event(&mut events).await;
         assert_eq!(
             event,
-            PostProcessSignInFinished {
+            SignInFinished {
                 provider: SignInProvider::Openrouter,
                 ok: true,
                 error: None,
@@ -1863,7 +1805,7 @@ mod tests {
         let event = next_event(&mut events).await;
         assert_eq!(
             event,
-            PostProcessSignInFinished {
+            SignInFinished {
                 provider: SignInProvider::Chatgpt,
                 ok: true,
                 error: None,
@@ -1989,7 +1931,7 @@ mod tests {
         nonce: Option<Arc<Mutex<String>>>,
         base: &str,
         params: &[(&str, &str)],
-    ) -> (Arc<FakeHost>, PostProcessSignInFinished) {
+    ) -> (Arc<FakeHost>, SignInFinished) {
         let (host, mut events) = fake_host(saved, false);
         let sign_ins = SignIns::default();
         let auth_url = sign_ins
@@ -2214,13 +2156,13 @@ mod tests {
     // --- review of 2026-11-27: codes, never the error's text (N5, N17) --------
 
     /// The event's `error` as the frontend reads it.
-    fn error_code(event: &PostProcessSignInFinished) -> Value {
-        serde_json::to_value(event).unwrap()["error"].clone()
+    fn error_code(event: &SignInFinished) -> Value {
+        serde_json::to_value(event.error).unwrap()
     }
 
     /// Starts an OpenRouter sign-in against `base`, answers the callback
     /// with a code and returns how it ended.
-    async fn openrouter_sign_in_against(base: &str) -> (Arc<FakeHost>, PostProcessSignInFinished) {
+    async fn openrouter_sign_in_against(base: &str) -> (Arc<FakeHost>, SignInFinished) {
         let (host, mut events) = fake_host(None, false);
         let sign_ins = SignIns::default();
         let auth_url = sign_ins
@@ -2255,7 +2197,8 @@ mod tests {
         let (host, event) = openrouter_sign_in_against(&base).await;
         assert!(!event.ok);
         assert_eq!(error_code(&event), json!("refused"));
-        let sent = serde_json::to_string(&event).unwrap();
+        // Every field the frontend gets (`app_events::wire` sends them all).
+        let sent = format!("{event:?}");
         assert!(!sent.contains("user_2abcSecretId"), "{sent}");
         assert!(!sent.contains("sk-or-v1-leaked"), "{sent}");
         assert!(host.openrouter.lock().unwrap().is_none());
@@ -2341,7 +2284,7 @@ mod tests {
         let event = next_event(&mut events).await;
         assert_eq!(
             event,
-            PostProcessSignInFinished {
+            SignInFinished {
                 provider: SignInProvider::Openrouter,
                 ok: false,
                 error: Some(SignInFailure::Cancelled),

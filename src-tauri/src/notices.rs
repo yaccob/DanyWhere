@@ -6,15 +6,14 @@
 //! instead of hiding it. If another session owns the overlay by then, call
 //! [`raise_without_overlay`].
 
+use crate::events::{CoreEvent, EventSink};
 use crate::overlay;
 use crate::tray;
 use crate::tray_i18n::TrayStrings;
-use log::warn;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use tauri::{AppHandle, Manager, State};
-use tauri_specta::Event;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "lowercase")]
@@ -162,14 +161,6 @@ impl Notice {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct NoticesChanged {
-    /// Every active notice, newest first.
-    pub notices: Vec<Notice>,
-    /// `None` when a notice was cleared (DanyWhere: or updated in place).
-    pub raised: Option<Notice>,
-}
-
 /// The active notices, newest first.
 #[derive(Default)]
 pub struct NoticeStore(Mutex<Vec<Notice>>);
@@ -177,6 +168,41 @@ pub struct NoticeStore(Mutex<Vec<Notice>>);
 impl NoticeStore {
     fn lock(&self) -> MutexGuard<'_, Vec<Notice>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Replaces the source's previous notice with `notice` and tells
+    /// `events`.
+    pub fn raise(&self, events: &dyn EventSink, notice: Notice) {
+        let mut active = self.lock();
+        insert(&mut active, notice.clone());
+        publish(events, &active, Some(notice));
+    }
+
+    /// DanyWhere: replaces the active notice with the same source and code
+    /// in its place and tells `events`; whether there was one.
+    pub fn update(&self, events: &dyn EventSink, notice: Notice) -> bool {
+        let mut active = self.lock();
+        let updated = replace_active(&mut active, notice);
+        if updated {
+            publish(events, &active, None);
+        }
+        updated
+    }
+
+    /// Removes the source's notice, if it has `code` when one is given, and
+    /// tells `events`; whether one was removed.
+    pub fn clear(
+        &self,
+        events: &dyn EventSink,
+        source: NoticeSource,
+        code: Option<NoticeCode>,
+    ) -> bool {
+        let mut active = self.lock();
+        let cleared = remove(&mut active, source, code);
+        if cleared {
+            publish(events, &active, None);
+        }
+        cleared
     }
 }
 
@@ -217,14 +243,11 @@ fn headline(active: &[Notice]) -> Option<&Notice> {
 }
 
 /// Sent under the store's lock, so the last event always matches the store.
-fn publish(app: &AppHandle, active: &[Notice], raised: Option<Notice>) {
-    let event = NoticesChanged {
+fn publish(events: &dyn EventSink, active: &[Notice], raised: Option<Notice>) {
+    events.send(CoreEvent::NoticesChanged {
         notices: active.to_vec(),
         raised,
-    };
-    if let Err(e) = event.emit(app) {
-        warn!("Failed to emit notices-changed: {e}");
-    }
+    });
 }
 
 /// Replaces the source's previous notice. A dictation notice also replaces the
@@ -239,12 +262,7 @@ pub fn raise(app: &AppHandle, notice: Notice) {
 /// [`raise`] for a failure that isn't the session on the overlay, such as a
 /// late paste from an earlier one.
 pub fn raise_without_overlay(app: &AppHandle, notice: Notice) {
-    {
-        let store = app.state::<NoticeStore>();
-        let mut active = store.lock();
-        insert(&mut active, notice.clone());
-        publish(app, &active, Some(notice));
-    }
+    app.state::<NoticeStore>().raise(app, notice);
     tray::refresh_tray_icon(app);
 }
 
@@ -252,16 +270,7 @@ pub fn raise_without_overlay(app: &AppHandle, notice: Notice) {
 /// place, without popping it up again. Nothing happens without one, e.g.
 /// after the user dismissed it.
 pub fn update_if_active(app: &AppHandle, notice: Notice) {
-    let updated = {
-        let store = app.state::<NoticeStore>();
-        let mut active = store.lock();
-        let updated = replace_active(&mut active, notice);
-        if updated {
-            publish(app, &active, None);
-        }
-        updated
-    };
-    if updated {
+    if app.state::<NoticeStore>().update(app, notice) {
         tray::refresh_tray_icon(app);
     }
 }
@@ -273,16 +282,7 @@ pub fn clear(app: &AppHandle, source: NoticeSource) {
 
 /// Clears the source's notice, but only if it has `code` when one is given.
 pub fn clear_matching(app: &AppHandle, source: NoticeSource, code: Option<NoticeCode>) {
-    let cleared = {
-        let store = app.state::<NoticeStore>();
-        let mut active = store.lock();
-        let cleared = remove(&mut active, source, code);
-        if cleared {
-            publish(app, &active, None);
-        }
-        cleared
-    };
-    if cleared {
+    if app.state::<NoticeStore>().clear(app, source, code) {
         tray::refresh_tray_icon(app);
     }
 }
@@ -317,6 +317,8 @@ pub fn dismiss_overlay_notice(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::events::testing::RecordingSink;
+    use std::sync::Arc;
 
     fn dictation(code: NoticeCode) -> Notice {
         Notice::new(code, NoticeSource::Dictation)
@@ -437,5 +439,103 @@ mod tests {
             headline(&active),
             Some(&file(NoticeCode::FileTranscriptionFailed))
         );
+    }
+
+    // Every change of the store goes to the sink, sent under the store's
+    // lock: the notices after the change, and the notice just raised.
+    #[test]
+    fn every_change_tells_the_sink_the_notices_after_it() {
+        let store = NoticeStore::default();
+        let sink = RecordingSink::default();
+        let pasted = dictation(NoticeCode::PasteFailed);
+        let filed = file(NoticeCode::FileTranscriptionFailed);
+
+        store.raise(&sink, pasted.clone());
+        store.raise(&sink, filed.clone());
+        assert_eq!(
+            sink.take(),
+            vec![
+                CoreEvent::NoticesChanged {
+                    notices: vec![pasted.clone()],
+                    raised: Some(pasted.clone()),
+                },
+                CoreEvent::NoticesChanged {
+                    notices: vec![filed.clone(), pasted.clone()],
+                    raised: Some(filed.clone()),
+                },
+            ]
+        );
+
+        let detailed = filed.clone().with_detail("detail".to_string());
+        assert!(store.update(&sink, detailed.clone()));
+        assert_eq!(
+            sink.take(),
+            vec![CoreEvent::NoticesChanged {
+                notices: vec![detailed.clone(), pasted.clone()],
+                raised: None,
+            }]
+        );
+
+        assert!(store.clear(&sink, NoticeSource::Dictation, None));
+        assert_eq!(
+            sink.take(),
+            vec![CoreEvent::NoticesChanged {
+                notices: vec![detailed],
+                raised: None,
+            }]
+        );
+    }
+
+    #[test]
+    fn nothing_is_sent_when_nothing_changed() {
+        let store = NoticeStore::default();
+        let sink = RecordingSink::default();
+        assert!(!store.update(&sink, dictation(NoticeCode::PasteFailed)));
+        assert!(!store.clear(&sink, NoticeSource::File, None));
+        store.raise(&sink, dictation(NoticeCode::PasteFailed));
+        sink.take();
+        let stale = Some(NoticeCode::PostProcessFailed);
+        assert!(!store.clear(&sink, NoticeSource::Dictation, stale));
+        assert!(sink.take().is_empty());
+    }
+
+    // Threads raising and clearing at once: the last event sent is the
+    // store as it ends up, since each is sent under the lock.
+    #[test]
+    fn the_last_event_matches_the_store_when_threads_race() {
+        let store = Arc::new(NoticeStore::default());
+        let sink = Arc::new(RecordingSink::default());
+        let threads: Vec<_> = [
+            NoticeSource::Dictation,
+            NoticeSource::File,
+            NoticeSource::Model,
+        ]
+        .into_iter()
+        .map(|source| {
+            let store = Arc::clone(&store);
+            let sink = Arc::clone(&sink);
+            std::thread::spawn(move || {
+                for round in 0..200 {
+                    if round % 3 == 2 {
+                        store.clear(sink.as_ref(), source, None);
+                    } else {
+                        store.raise(
+                            sink.as_ref(),
+                            Notice::new(NoticeCode::PasteFailed, source)
+                                .with_detail(round.to_string()),
+                        );
+                    }
+                }
+            })
+        })
+        .collect();
+        for thread in threads {
+            thread.join().unwrap();
+        }
+        let events = sink.take();
+        let Some(CoreEvent::NoticesChanged { notices, .. }) = events.last() else {
+            panic!("no notices sent: {} events", events.len());
+        };
+        assert_eq!(notices, &*store.lock());
     }
 }

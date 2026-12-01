@@ -4,6 +4,7 @@
 //! source-specific orchestration and finalization remain in the parent module.
 
 use super::{DownloadProgress, ModelManager, ProgressTarget};
+use crate::events::{CoreEvent, DownloadEvent};
 use anyhow::Result;
 use futures_util::StreamExt;
 use hf_hub::api::tokio::CancellationToken;
@@ -15,7 +16,6 @@ use std::fs::File;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
-use tauri::Emitter;
 
 /// Bound on connection setup for direct HTTP downloads (mirror + URL models).
 const HTTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -171,8 +171,8 @@ impl ModelManager {
         Ok(())
     }
 
-    /// [`Self::download_http_resumable_with_events`] wired to the Tauri event
-    /// bus — the production entry point.
+    /// [`Self::download_http_resumable_with_events`] wired to the manager's
+    /// event sink — the production entry point.
     pub(super) async fn download_http_resumable(
         &self,
         target: &ProgressTarget,
@@ -182,7 +182,7 @@ impl ModelManager {
         expected_sha256: Option<&str>,
         cancel_token: &CancellationToken,
     ) -> Result<HttpDownloadOutcome> {
-        let app_handle = self.app_handle.clone();
+        let events = self.events.clone();
         let id = target.model_id.clone();
         Self::download_http_resumable_with_events(
             &target.model_id,
@@ -192,22 +192,23 @@ impl ModelManager {
             expected_sha256,
             cancel_token,
             &move |event| {
-                let _ = match event {
-                    HttpDownloadEvent::Progress(progress) => app_handle.emit(
-                        "model-download-progress",
-                        target.progress(
+                events.send(CoreEvent::Download(match event {
+                    HttpDownloadEvent::Progress(progress) => {
+                        DownloadEvent::Progress(target.progress(
                             progress.downloaded,
                             progress.total,
                             progress.bytes_per_sec,
-                        ),
-                    ),
-                    HttpDownloadEvent::VerificationStarted => {
-                        app_handle.emit("model-verification-started", &id)
+                        ))
                     }
+                    HttpDownloadEvent::VerificationStarted => DownloadEvent::VerificationStarted {
+                        model_id: id.clone(),
+                    },
                     HttpDownloadEvent::VerificationCompleted => {
-                        app_handle.emit("model-verification-completed", &id)
+                        DownloadEvent::VerificationCompleted {
+                            model_id: id.clone(),
+                        }
                     }
-                };
+                }));
             },
         )
         .await

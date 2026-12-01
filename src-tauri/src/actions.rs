@@ -9,8 +9,6 @@ use crate::shortcut;
 use crate::utils;
 use log::{debug, error, warn};
 use once_cell::sync::Lazy;
-use serde::{Deserialize, Serialize};
-use specta::Type;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -19,27 +17,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-/// How a dictation ended.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum TranscriptionOutcome {
-    /// The text was typed.
-    Typed,
-    /// Nothing was heard, so nothing was typed.
-    Empty,
-    /// The microphone sent only digital silence (e.g. muted).
-    Silent,
-    /// Transcribing or pasting failed.
-    Failed,
-}
-
-/// Emitted when a dictation finishes (not on cancel); onboarding uses it to measure speed.
-#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct TranscriptionCompleteEvent {
-    pub outcome: TranscriptionOutcome,
-    pub audio_seconds: f64,
-    pub wait_seconds: f64,
-}
+use crate::app_events::TranscriptionCompleteEvent;
+pub use crate::dictation_flow::TranscriptionOutcome;
 
 pub(crate) fn emit_transcription_complete(
     app: &AppHandle,

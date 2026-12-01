@@ -1,5 +1,6 @@
 mod accessibility;
 mod actions;
+mod app_events;
 mod app_paths;
 mod app_profiles;
 mod append_text;
@@ -24,8 +25,10 @@ mod dictation_snapshot;
 mod dictation_start;
 mod end_keys;
 pub mod engine_supervisor;
+mod events;
 mod field_dictation;
 mod helpers;
+mod history_entry;
 // DanyWhere: versions of History entries.
 mod dictation_context;
 mod history_versions;
@@ -280,10 +283,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Initialize the managers. The audio recorder receives the streaming router
     // explicitly, so always-on microphone startup can wire live-preview frames
-    // even before Tauri state is populated.
+    // even before Tauri state is populated. DanyWhere: the managers tell the
+    // frontend what changed through the app's event sink.
+    let events = app_events::sink(app_handle);
     let paths = app_handle.state::<app_paths::AppPaths>();
     let model_manager = Arc::new(
-        ModelManager::new(app_handle, &paths).expect("Failed to initialize model manager"),
+        ModelManager::new(app_handle, &paths, events.clone())
+            .expect("Failed to initialize model manager"),
     );
     // DanyWhere: the local post-processing model's helper and files
     // (`local_llm`); ends a server a crashed DanyWhere left running.
@@ -297,7 +303,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         &paths.log_dir().unwrap_or_else(|_| std::env::temp_dir()),
     );
     let transcription_manager = Arc::new(
-        TranscriptionManager::new(app_handle, model_manager.clone())
+        TranscriptionManager::new(app_handle, model_manager.clone(), events.clone())
             .expect("Failed to initialize transcription manager"),
     );
     let recording_manager = Arc::new(
@@ -305,7 +311,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             .expect("Failed to initialize recording manager"),
     );
     let history_manager = Arc::new(
-        HistoryManager::new(app_handle, &paths).expect("Failed to initialize history manager"),
+        HistoryManager::new(app_handle, &paths, events)
+            .expect("Failed to initialize history manager"),
     );
 
     // Add managers to Tauri's managed state
@@ -1061,15 +1068,15 @@ pub fn run(cli_args: CliArgs) {
             license_notices::open_license_notices,
         ])
         .events(collect_events![
-            managers::history::HistoryUpdatePayload,
-            managers::transcription_jobs::TranscriptionJob,
-            field_dictation::FieldDictation,
-            managers::transcription::StreamTextEvent,
-            managers::transcription::StreamPhaseEvent,
-            transcription_coordinator::RecordingStateEvent,
-            actions::TranscriptionCompleteEvent,
-            notices::NoticesChanged,
-            post_process_signin::commands::PostProcessSignInFinished,
+            app_events::HistoryUpdatePayload,
+            app_events::TranscriptionJob,
+            app_events::FieldDictation,
+            app_events::StreamTextEvent,
+            app_events::StreamPhaseEvent,
+            app_events::RecordingStateEvent,
+            app_events::TranscriptionCompleteEvent,
+            app_events::NoticesChanged,
+            app_events::PostProcessSignInFinished,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
@@ -1232,12 +1239,17 @@ pub fn run(cli_args: CliArgs) {
             // signal handlers, and autostart that initialize_core_logic sets up.
             if headless_mode {
                 let app_handle = app.handle().clone();
+                let events = app_events::sink(&app_handle);
                 let model_manager = Arc::new(
-                    ModelManager::new(&app_handle, &app_handle.state::<app_paths::AppPaths>())
-                        .expect("Failed to initialize model manager"),
+                    ModelManager::new(
+                        &app_handle,
+                        &app_handle.state::<app_paths::AppPaths>(),
+                        events.clone(),
+                    )
+                    .expect("Failed to initialize model manager"),
                 );
                 let transcription_manager = Arc::new(
-                    TranscriptionManager::new(&app_handle, model_manager.clone())
+                    TranscriptionManager::new(&app_handle, model_manager.clone(), events)
                         .expect("Failed to initialize transcription manager"),
                 );
                 managers::transcription::report_compute_devices(&transcription_manager);

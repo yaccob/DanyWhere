@@ -14,16 +14,18 @@ use std::time::Instant;
 use super::ports::{
     CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
 };
-use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
+use crate::actions::ProcessedTranscription;
 use crate::append_text::AppendKey;
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::DictationEnd;
 use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use crate::dictation_flow::TranscriptionOutcome;
 use crate::dictation_key_inserts::ClipboardReason;
+use crate::events::{CoreEvent, EventSink, HistoryChange};
 use crate::input_method::testing::{inserted, FakeInputMethod, ImCall};
 use crate::input_method::{InputMethod, InsertFailure, Inserted};
 use crate::language_detection::LanguageDecision;
-use crate::managers::history::{HistoryEntry, HistoryManager, HistoryUpdatePayload};
+use crate::managers::history::{HistoryEntry, HistoryManager};
 use crate::managers::transcription::Transcription;
 use crate::notices::Notice;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
@@ -318,6 +320,20 @@ pub struct Fake {
     _dir: tempfile::TempDir,
 }
 
+/// History's events as the test dictation's: an entry added or updated.
+struct HistoryEvents(Arc<Mutex<Vec<Event>>>);
+
+impl EventSink for HistoryEvents {
+    fn send(&self, event: CoreEvent) {
+        let event = match event {
+            CoreEvent::History(HistoryChange::Added { entry }) => Event::HistoryAdded(entry.id),
+            CoreEvent::History(HistoryChange::Updated { entry }) => Event::HistoryUpdated(entry.id),
+            _ => return,
+        };
+        self.0.lock().unwrap().push(event);
+    }
+}
+
 /// The ports of a test dictation.
 #[derive(Clone)]
 pub struct FakePorts(Arc<Fake>);
@@ -330,14 +346,7 @@ impl FakePorts {
             let events = Arc::clone(&events);
             HistoryManager::open(
                 dir.path(),
-                Arc::new(move |payload| {
-                    let event = match payload {
-                        HistoryUpdatePayload::Added { entry } => Event::HistoryAdded(entry.id),
-                        HistoryUpdatePayload::Updated { entry } => Event::HistoryUpdated(entry.id),
-                        _ => return,
-                    };
-                    events.lock().unwrap().push(event);
-                }),
+                Arc::new(HistoryEvents(events)),
                 Arc::new(|| RecordingStorageLimit::Unlimited),
             )
             .expect("open history")

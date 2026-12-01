@@ -32,10 +32,11 @@
 //! a recording); an empty list is fine.
 
 use handy_keys::{Hotkey, Modifiers};
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
+use crate::events::{CoreEvent, EventSink};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ShortcutBinding};
 
@@ -390,10 +391,9 @@ pub fn change_instruction_keys_setting(
         settings.instruction_keys = after.instruction_keys;
         Ok(())
     })?;
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({ "setting": "instruction_keys" }),
-    );
+    app.send(CoreEvent::SettingsChanged {
+        setting: "instruction_keys",
+    });
     crate::shortcut::profile_sync::sync_now(&app);
     Ok(())
 }

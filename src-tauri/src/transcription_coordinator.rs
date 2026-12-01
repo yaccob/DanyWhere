@@ -25,11 +25,6 @@ pub enum RecordingPhase {
     Cancelled,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct RecordingStateEvent {
-    pub phase: RecordingPhase,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PttAction {
     Passthrough,

@@ -9,9 +9,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::AppHandle;
-use tauri_specta::Event;
 
 use crate::app_paths::AppPaths;
+use crate::events::{CoreEvent, EventSink, HistoryChange};
+pub use crate::history_entry::HistoryEntry;
 use crate::language_detection::{LanguageDecision, LanguageSource};
 use crate::settings::RecordingStorageLimit;
 
@@ -87,70 +88,6 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
 pub struct PaginatedHistory {
     pub entries: Vec<HistoryEntry>,
     pub has_more: bool,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
-#[serde(tag = "action")]
-pub enum HistoryUpdatePayload {
-    #[serde(rename = "added")]
-    Added { entry: HistoryEntry },
-    #[serde(rename = "updated")]
-    Updated { entry: HistoryEntry },
-    #[serde(rename = "deleted")]
-    Deleted { id: i64 },
-    #[serde(rename = "toggled")]
-    Toggled { id: i64 },
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Type)]
-pub struct HistoryEntry {
-    pub id: i64,
-    pub file_name: String,
-    pub timestamp: i64,
-    pub saved: bool,
-    pub title: String,
-    pub transcription_text: String,
-    pub post_processed_text: Option<String>,
-    pub post_process_prompt: Option<String>,
-    pub post_process_requested: bool,
-    /// The name of the file this entry was transcribed from; `None` for a
-    /// dictation.
-    pub source_name: Option<String>,
-    /// The language it was transcribed in, when known.
-    pub language: Option<String>,
-    /// How that language was chosen; `None` before it was recorded.
-    pub language_source: Option<LanguageSource>,
-    /// DanyWhere: the id of the speech model of its latest transcription;
-    /// `None` before it was recorded, or when no model ran. Each version
-    /// keeps the model that made it (`VersionStep::model`).
-    pub transcription_model: Option<String>,
-    /// The storage limit deleted the recording; the transcript stays, but
-    /// there is nothing to play or transcribe again.
-    pub recording_removed: bool,
-    /// DanyWhere: the entry's versions, a stack of texts: at least one, the
-    /// entry's result last (`history_versions`).
-    pub versions: Vec<crate::history_versions::HistoryVersion>,
-    /// DanyWhere: the window it was dictated in and its context for
-    /// post-processing (`dictation_context`).
-    pub window_context: crate::dictation_context::EntryWindowContext,
-    /// DanyWhere: the instruction spoken for this dictation's
-    /// post-processing (the instruction shortcut), as heard; `None` when it
-    /// had none, empty when nothing was heard. It belongs to the entry, not
-    /// to its text: it is searched, but never copied, pasted or sent along
-    /// as context (`dictation_context`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub spoken_instruction: Option<String>,
-    /// DanyWhere: the file in the recordings folder that holds the
-    /// instruction's audio, for playing it and transcribing it again; `None`
-    /// without one, or once the storage limit removed it with the recording.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub spoken_instruction_file: Option<String>,
-    /// DanyWhere: the text selected when it was dictated, when it went
-    /// along to post-processing (`selected_text`); `None` without one. Like
-    /// the spoken instruction it belongs to the entry: never searched,
-    /// copied or pasted.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub selection: Option<crate::selected_text::EntrySelection>,
 }
 
 /// DanyWhere: an instruction spoken for a dictation's post-processing, as
@@ -233,16 +170,14 @@ pub fn storage_usage(recordings: &[StoredRecording]) -> RecordingStorageUsage {
         })
 }
 
-/// DanyWhere: how History tells the frontend that entries changed.
-pub type HistoryEmit = Arc<dyn Fn(HistoryUpdatePayload) + Send + Sync>;
-
 /// DanyWhere: the recordings' storage limit, read each time it is applied.
 pub type StorageLimit = Arc<dyn Fn() -> RecordingStorageLimit + Send + Sync>;
 
 /// DanyWhere: holds no `AppHandle`, so a test can open it in a folder of its
 /// own ([`HistoryManager::open`]); [`HistoryManager::new`] wires it to the app.
 pub struct HistoryManager {
-    emit: HistoryEmit,
+    /// Where History tells the frontend that entries changed.
+    events: Arc<dyn EventSink>,
     storage_limit: StorageLimit,
     recordings_dir: PathBuf,
     /// Decoded WAV copies of Opus recordings for the player.
@@ -293,29 +228,28 @@ fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
 }
 
 impl HistoryManager {
-    /// History in the app's data folder (`paths`): changes go to the
-    /// frontend as `history-updated` events, and the storage limit is the
-    /// setting's.
-    pub fn new(app_handle: &AppHandle, paths: &AppPaths) -> Result<Self> {
+    /// History in the app's data folder (`paths`): changes go to `events`
+    /// (the frontend's `history-update-payload`), and the storage limit is
+    /// the setting's.
+    pub fn new(
+        app_handle: &AppHandle,
+        paths: &AppPaths,
+        events: Arc<dyn EventSink>,
+    ) -> Result<Self> {
         let app_data_dir = paths.data_dir()?;
-        let emit_app = app_handle.clone();
         let settings_app = app_handle.clone();
         Self::open(
             &app_data_dir,
-            Arc::new(move |payload: HistoryUpdatePayload| {
-                if let Err(e) = payload.emit(&emit_app) {
-                    error!("Failed to emit history-updated event: {}", e);
-                }
-            }),
+            events,
             Arc::new(move || crate::settings::get_settings(&settings_app).recording_storage_limit),
         )
     }
 
     /// DanyWhere: History in `app_data_dir`, without the app: changes go to
-    /// `emit`, and `storage_limit` is asked whenever the limit is applied.
+    /// `events`, and `storage_limit` is asked whenever the limit is applied.
     pub fn open(
         app_data_dir: &Path,
-        emit: HistoryEmit,
+        events: Arc<dyn EventSink>,
         storage_limit: StorageLimit,
     ) -> Result<Self> {
         let recordings_dir = app_data_dir.join("recordings");
@@ -329,7 +263,7 @@ impl HistoryManager {
         }
 
         let manager = Self {
-            emit,
+            events,
             storage_limit,
             recordings_dir,
             playback_dir,
@@ -715,8 +649,8 @@ impl HistoryManager {
         debug!("Saved history entry with id {}", entry.id);
 
         // Emit typed event for real-time frontend updates
-        self.announce(HistoryUpdatePayload::Added {
-            entry: entry.clone(),
+        self.announce(HistoryChange::Added {
+            entry: Box::new(entry.clone()),
         });
 
         Ok(entry)
@@ -848,14 +782,14 @@ impl HistoryManager {
     /// Tell the frontend that `entry` changed.
     // DanyWhere: pub(crate) for `history_versions`.
     pub(crate) fn emit_entry(&self, entry: &HistoryEntry) {
-        self.announce(HistoryUpdatePayload::Updated {
-            entry: entry.clone(),
+        self.announce(HistoryChange::Updated {
+            entry: Box::new(entry.clone()),
         });
     }
 
-    /// Hand `payload` to the frontend (the app's `emit`, or a test's).
-    fn announce(&self, payload: HistoryUpdatePayload) {
-        (self.emit)(payload);
+    /// Hand `change` to the frontend (the app's sink, or a test's).
+    fn announce(&self, change: HistoryChange) {
+        self.events.send(CoreEvent::History(change));
     }
 
     /// Keep the recordings within the storage limit: the oldest that are
@@ -925,7 +859,9 @@ impl HistoryManager {
             Self::map_history_entry,
         );
         match entry {
-            Ok(entry) => self.announce(HistoryUpdatePayload::Updated { entry }),
+            Ok(entry) => self.announce(HistoryChange::Updated {
+                entry: Box::new(entry),
+            }),
             Err(e) => warn!("Failed to read history entry {} after a change: {}", id, e),
         }
     }
@@ -1040,7 +976,7 @@ impl HistoryManager {
         debug!("Toggled saved status for entry {}: {}", id, new_saved);
 
         // Emit history updated event
-        self.announce(HistoryUpdatePayload::Toggled { id });
+        self.announce(HistoryChange::Toggled { id });
 
         Ok(())
     }
@@ -1090,7 +1026,7 @@ impl HistoryManager {
         debug!("Deleted history entry with id: {}", id);
 
         // Emit history updated event
-        self.announce(HistoryUpdatePayload::Deleted { id });
+        self.announce(HistoryChange::Deleted { id });
 
         Ok(())
     }
@@ -1991,6 +1927,7 @@ mod tests {
 
     // ---- History without the app (DanyWhere) -----------------------------
 
+    use crate::events::testing::RecordingSink;
     use std::sync::Mutex;
 
     /// History opened in a folder of its own, with what it announced and a
@@ -1998,25 +1935,18 @@ mod tests {
     struct OpenHistory {
         dir: tempfile::TempDir,
         history: HistoryManager,
-        announced: Arc<Mutex<Vec<HistoryUpdatePayload>>>,
+        announced: Arc<RecordingSink>,
         limit: Arc<Mutex<RecordingStorageLimit>>,
     }
 
     fn open_history(limit: RecordingStorageLimit) -> OpenHistory {
         let dir = tempfile::tempdir().expect("temp dir");
-        let announced: Arc<Mutex<Vec<HistoryUpdatePayload>>> = Arc::default();
+        let announced = Arc::new(RecordingSink::default());
         let limit = Arc::new(Mutex::new(limit));
-        let history = HistoryManager::open(
-            dir.path(),
-            {
-                let announced = Arc::clone(&announced);
-                Arc::new(move |payload| announced.lock().unwrap().push(payload))
-            },
-            {
-                let limit = Arc::clone(&limit);
-                Arc::new(move || *limit.lock().unwrap())
-            },
-        )
+        let history = HistoryManager::open(dir.path(), announced.clone(), {
+            let limit = Arc::clone(&limit);
+            Arc::new(move || *limit.lock().unwrap())
+        })
         .expect("open history");
         OpenHistory {
             dir,
@@ -2026,20 +1956,27 @@ mod tests {
         }
     }
 
-    /// What a payload is about: its action and the entry's id.
-    fn about(payload: &HistoryUpdatePayload) -> (&'static str, i64) {
-        match payload {
-            HistoryUpdatePayload::Added { entry } => ("added", entry.id),
-            HistoryUpdatePayload::Updated { entry } => ("updated", entry.id),
-            HistoryUpdatePayload::Deleted { id } => ("deleted", *id),
-            HistoryUpdatePayload::Toggled { id } => ("toggled", *id),
+    /// What a change is about: its action and the entry's id.
+    fn about(change: &HistoryChange) -> (&'static str, i64) {
+        match change {
+            HistoryChange::Added { entry } => ("added", entry.id),
+            HistoryChange::Updated { entry } => ("updated", entry.id),
+            HistoryChange::Deleted { id } => ("deleted", *id),
+            HistoryChange::Toggled { id } => ("toggled", *id),
         }
     }
 
     impl OpenHistory {
         /// What it announced since the last call.
-        fn take_announced(&self) -> Vec<HistoryUpdatePayload> {
-            std::mem::take(&mut *self.announced.lock().unwrap())
+        fn take_announced(&self) -> Vec<HistoryChange> {
+            self.announced
+                .take()
+                .into_iter()
+                .map(|event| match event {
+                    CoreEvent::History(change) => change,
+                    other => panic!("History sent {other:?}"),
+                })
+                .collect()
         }
 
         fn announced_about(&self) -> Vec<(&'static str, i64)> {
@@ -2102,7 +2039,7 @@ mod tests {
             announced.iter().map(about).collect::<Vec<_>>(),
             vec![("added", saved.id)]
         );
-        let HistoryUpdatePayload::Added { entry } = &announced[0] else {
+        let HistoryChange::Added { entry } = &announced[0] else {
             unreachable!()
         };
         assert_eq!(entry.transcription_text, "hello world");
@@ -2166,7 +2103,7 @@ mod tests {
             announced.iter().map(about).collect::<Vec<_>>(),
             vec![("updated", current.id), ("updated", earlier.id)]
         );
-        let HistoryUpdatePayload::Updated { entry } = &announced[0] else {
+        let HistoryChange::Updated { entry } = &announced[0] else {
             unreachable!()
         };
         let context = &entry.window_context;
@@ -2235,7 +2172,7 @@ mod tests {
             announced.iter().map(about).collect::<Vec<_>>(),
             vec![("updated", entry.id)]
         );
-        let HistoryUpdatePayload::Updated { entry: updated } = &announced[0] else {
+        let HistoryChange::Updated { entry: updated } = &announced[0] else {
             unreachable!()
         };
         assert_eq!(updated.transcription_text, "new words");
@@ -2387,7 +2324,7 @@ mod tests {
             saved.spoken_instruction_file
         );
         let announced = open.take_announced();
-        let HistoryUpdatePayload::Added { entry } = &announced[0] else {
+        let HistoryChange::Added { entry } = &announced[0] else {
             unreachable!()
         };
         assert_eq!(entry.spoken_instruction, saved.spoken_instruction);

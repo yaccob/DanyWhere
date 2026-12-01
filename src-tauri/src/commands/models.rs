@@ -1,10 +1,11 @@
+use crate::events::{CoreEvent, DownloadEvent, EventSink, ModelState, ModelStateKind};
 use crate::managers::model::{ModelInfo, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
-use crate::managers::transcription::{ModelStateEvent, TranscriptionManager};
+use crate::managers::transcription::TranscriptionManager;
 use crate::notices::{self, NoticeSource};
 use crate::settings::{get_settings, update_settings, ModelUnloadTimeout};
 use log::error;
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
 
 #[tauri::command]
 #[specta::specta]
@@ -53,10 +54,10 @@ pub async fn download_model(
         // Log as well as emit: failed downloads have historically been
         // undiagnosable because logs showed nothing (#1579).
         error!("Model download failed for {}: {}", model_id, error);
-        let _ = app_handle.emit(
-            "model-download-failed",
-            serde_json::json!({ "model_id": &model_id, "error": error }),
-        );
+        app_handle.send(CoreEvent::Download(DownloadEvent::Failed {
+            model_id: model_id.clone(),
+            error: error.clone(),
+        }));
     }
 
     result
@@ -84,10 +85,10 @@ pub async fn download_language_detector(
         .map_err(|e| e.to_string());
     if let Err(ref error) = result {
         error!("Language detector download failed: {}", error);
-        let _ = app_handle.emit(
-            "model-download-failed",
-            serde_json::json!({ "model_id": LANGUAGE_DETECTOR_ID, "error": error }),
-        );
+        app_handle.send(CoreEvent::Download(DownloadEvent::Failed {
+            model_id: LANGUAGE_DETECTOR_ID.to_string(),
+            error: error.clone(),
+        }));
     }
     result
 }
@@ -186,15 +187,12 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
     if unload_timeout == ModelUnloadTimeout::Immediately {
         // Notify frontend — load_model won't be called so no events
         // would otherwise be emitted.
-        let _ = app.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "selection_changed".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: Some(model_info.name.clone()),
-                error: None,
-            },
-        );
+        app.send(CoreEvent::ModelState(ModelState {
+            kind: ModelStateKind::SelectionChanged,
+            model_id: Some(model_id.to_string()),
+            model_name: Some(model_info.name.clone()),
+            error: None,
+        }));
         log::info!(
             "Model selection changed to {} (not loading — unload set to Immediately).",
             model_id

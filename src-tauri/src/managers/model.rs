@@ -2,12 +2,13 @@ use super::model_capabilities::{
     CapabilityProbe, CapabilityProber, Compatibility, GgufHeaderProber,
 };
 use crate::app_paths::AppPaths;
+use crate::events::{CoreEvent, DownloadEvent, EventSink};
 use crate::settings::{get_settings, update_settings};
 use anyhow::Result;
 use hf_hub::api::tokio::{ApiBuilder, CancellationToken, Progress};
 use hf_hub::{Cache, Repo, RepoType};
 use log::{debug, error, info, warn};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use specta::Type;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -15,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
 mod download;
 mod local_model;
@@ -30,7 +31,7 @@ use download::{
 // in the core (`model_spec`), which the catalog builds as well.
 pub(crate) use crate::model_spec::canonical_language_code;
 use crate::model_spec::{base_language, canonicalize_supported_languages, recognition_language};
-pub use crate::model_spec::{DiskStatus, ModelInfo, ModelSource};
+pub use crate::model_spec::{DiskStatus, DownloadProgress, ModelInfo, ModelSource};
 
 /// Resolve the user's persisted language *intent* (`"auto"` or a language code)
 /// into the language a given model will actually use.
@@ -97,17 +98,6 @@ pub(crate) fn supported_code<'a>(
                 .iter()
                 .find(|code| canonical_language_code(code) == canonical_language_code(language))
         })
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-pub struct DownloadProgress {
-    pub model_id: String,
-    pub downloaded: u64,
-    pub total: u64,
-    pub percentage: f64,
-    /// Measured over a trailing window of this transfer only (bytes resumed
-    /// from disk excluded); `None` until there is enough to measure.
-    pub bytes_per_sec: Option<f64>,
 }
 
 /// Return the active HF cache followed by the pre-v0.9.6 cache for portable
@@ -388,11 +378,12 @@ struct FileTransfer<'a> {
     progress: ProgressTarget,
 }
 
-/// Bridges hf-hub's async download progress to Handy's `model-download-progress`
-/// event. hf-hub clones the reporter, so shared state lives behind an `Arc`.
+/// Bridges hf-hub's async download progress to the `model-download-progress`
+/// event ([`DownloadEvent::Progress`]). hf-hub clones the reporter, so shared
+/// state lives behind an `Arc`.
 #[derive(Clone)]
 struct HfDownloadProgress {
-    app_handle: AppHandle,
+    events: Arc<dyn EventSink>,
     target: ProgressTarget,
     state: Arc<Mutex<HfProgressState>>,
 }
@@ -471,9 +462,9 @@ impl HfProgressState {
 }
 
 impl HfDownloadProgress {
-    fn new(app_handle: AppHandle, target: ProgressTarget) -> Self {
+    fn new(events: Arc<dyn EventSink>, target: ProgressTarget) -> Self {
         Self {
-            app_handle,
+            events,
             target,
             state: Arc::new(Mutex::new(HfProgressState::new(Instant::now()))),
         }
@@ -493,10 +484,10 @@ impl HfDownloadProgress {
     }
 
     fn emit(&self, (downloaded, total, bytes_per_sec): HfProgressSnapshot) {
-        let _ = self.app_handle.emit(
-            "model-download-progress",
-            &self.target.progress(downloaded, total, bytes_per_sec),
-        );
+        self.events
+            .send(CoreEvent::Download(DownloadEvent::Progress(
+                self.target.progress(downloaded, total, bytes_per_sec),
+            )));
     }
 }
 
@@ -672,6 +663,8 @@ pub struct RetiredModel {
 
 pub struct ModelManager {
     app_handle: AppHandle,
+    /// Where the models' state and downloads are told.
+    events: Arc<dyn EventSink>,
     /// The app's folders: the models dir's parent, the bundled models and
     /// the Hugging Face caches of a portable install.
     paths: AppPaths,
@@ -838,7 +831,11 @@ impl ModelManager {
         available_models
     }
 
-    pub fn new(app_handle: &AppHandle, paths: &AppPaths) -> Result<Self> {
+    pub fn new(
+        app_handle: &AppHandle,
+        paths: &AppPaths,
+        events: Arc<dyn EventSink>,
+    ) -> Result<Self> {
         // Create models directory in app data
         let models_dir = paths
             .models_dir()
@@ -867,6 +864,7 @@ impl ModelManager {
 
         let manager = Self {
             app_handle: app_handle.clone(),
+            events,
             paths: paths.clone(),
             models_dir,
             available_models: Mutex::new(available_models),
@@ -987,7 +985,7 @@ impl ModelManager {
         if added > 0 {
             info!("Model rescan discovered {} new model(s)", added);
         }
-        let _ = self.app_handle.emit("models-updated", ());
+        self.events.send(CoreEvent::ModelsUpdated);
         Ok(())
     }
 
@@ -1650,7 +1648,8 @@ impl ModelManager {
         let detector = self.missing_detector_for(model_info);
         if model_present && detector.is_none() {
             self.update_download_status()?;
-            let _ = self.app_handle.emit("model-download-complete", &model_id);
+            self.events
+                .send(CoreEvent::Download(DownloadEvent::Complete { model_id }));
             return Ok(());
         }
 
@@ -1730,7 +1729,10 @@ impl ModelManager {
         cleanup.disarmed = true;
         self.update_download_status()?;
         self.cancel_flags.lock().unwrap().remove(&model_id);
-        let _ = self.app_handle.emit("model-download-complete", &model_id);
+        self.events
+            .send(CoreEvent::Download(DownloadEvent::Complete {
+                model_id: model_id.clone(),
+            }));
         info!("HF model {} downloaded", model_id);
         Ok(())
     }
@@ -1770,9 +1772,10 @@ impl ModelManager {
             .unwrap()
             .remove(LANGUAGE_DETECTOR_ID);
         if fetched? {
-            let _ = self
-                .app_handle
-                .emit("model-download-complete", LANGUAGE_DETECTOR_ID);
+            self.events
+                .send(CoreEvent::Download(DownloadEvent::Complete {
+                    model_id: LANGUAGE_DETECTOR_ID.to_string(),
+                }));
         }
         Ok(())
     }
@@ -1886,8 +1889,7 @@ impl ModelManager {
                 RepoType::Model,
                 revision.clone(),
             ));
-            let progress =
-                HfDownloadProgress::new(self.app_handle.clone(), transfer.progress.clone());
+            let progress = HfDownloadProgress::new(self.events.clone(), transfer.progress.clone());
 
             // hf-hub has no internal timeouts, so a wedged connection would
             // otherwise hang this attempt forever and neither the retry loop
@@ -2149,7 +2151,9 @@ impl ModelManager {
                 self.available_models.lock().unwrap().remove(model_id);
             }
             self.update_download_status()?;
-            let _ = self.app_handle.emit("model-deleted", model_id);
+            self.events.send(CoreEvent::ModelDeleted {
+                model_id: model_id.to_string(),
+            });
             return Ok(());
         }
 
@@ -2201,7 +2205,9 @@ impl ModelManager {
         }
 
         // Emit event to notify UI
-        let _ = self.app_handle.emit("model-deleted", model_id);
+        self.events.send(CoreEvent::ModelDeleted {
+            model_id: model_id.to_string(),
+        });
 
         Ok(())
     }
@@ -2235,7 +2241,7 @@ impl ModelManager {
         // Keep the persisted preference here: an already-loaded engine may
         // still be usable, and re-downloading this model should restore it.
         // Startup and explicit Rescan perform the broader selection cleanup.
-        let _ = self.app_handle.emit("models-updated", ());
+        self.events.send(CoreEvent::ModelsUpdated);
     }
 
     pub fn get_model_path(&self, model_id: &str) -> Result<PathBuf> {
@@ -2343,7 +2349,10 @@ impl ModelManager {
         self.update_download_status()?;
 
         // Emit cancellation event so all UI components can clear their state
-        let _ = self.app_handle.emit("model-download-cancelled", model_id);
+        self.events
+            .send(CoreEvent::Download(DownloadEvent::Cancelled {
+                model_id: model_id.to_string(),
+            }));
 
         info!("Download cancellation initiated for: {}", model_id);
         Ok(())
@@ -2353,7 +2362,36 @@ impl ModelManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::events::testing::RecordingSink;
     use crate::model_spec::{default_quant_file, ModelDescriptor, QuantFile};
+
+    // hf-hub's progress goes to the sink under the transfer's target: the
+    // resume offset at once, the end with every byte.
+    #[tokio::test]
+    async fn hf_progress_reaches_the_sink_under_its_target() {
+        let sink = Arc::new(RecordingSink::default());
+        let mut progress = HfDownloadProgress::new(
+            sink.clone(),
+            ProgressTarget {
+                model_id: "parakeet".into(),
+                offset: 45,
+                total: Some(745),
+            },
+        );
+        progress.init(700, "model.gguf").await;
+        progress.update(100).await;
+        progress.finish().await;
+        let reported = |downloaded, bytes_per_sec| {
+            CoreEvent::Download(DownloadEvent::Progress(DownloadProgress {
+                model_id: "parakeet".into(),
+                downloaded,
+                total: 745,
+                percentage: downloaded as f64 / 745.0 * 100.0,
+                bytes_per_sec,
+            }))
+        };
+        assert_eq!(sink.take(), [reported(145, None), reported(745, None)]);
+    }
 
     #[test]
     fn detector_then_model_report_as_one_bar() {

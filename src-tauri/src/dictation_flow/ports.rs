@@ -11,11 +11,12 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crate::actions::{ProcessedTranscription, TranscriptionOutcome};
+use crate::actions::ProcessedTranscription;
 use crate::append_text::AppendKey;
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::{DictationEnd, DictationNotice};
 use crate::dictation_context::{CapturedApp, ContextQuery};
+use crate::dictation_flow::TranscriptionOutcome;
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::input_method::InputMethod;
 use crate::managers::history::{HistoryEntry, HistoryManager};

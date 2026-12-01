@@ -18,9 +18,10 @@
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 use zeroize::Zeroizing;
 
+use crate::events::{CoreEvent, EventSink};
 use crate::profile_export::{
     self, EncryptedSecret, ExportError, ExportedApiKey, ProfileExportFile,
 };
@@ -615,10 +616,9 @@ pub async fn import_profile(
                 profile.id,
                 result.key
             );
-            let _ = app.emit(
-                "settings-changed",
-                serde_json::json!({ "setting": "profiles" }),
-            );
+            app.send(CoreEvent::SettingsChanged {
+                setting: "profiles",
+            });
             crate::tray::rebuild_tray_menu(&app);
             // Its prompts, now in the library, may still contain ${output}.
             crate::prompt_frame::prompts_changed(&app);

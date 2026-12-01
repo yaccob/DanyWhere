@@ -20,30 +20,9 @@
 
 use serde::Serialize;
 use specta::Type;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
-#[derive(Debug, Clone, Serialize, Type)]
-pub struct SecureInputStatus {
-    /// Secure input is currently enabled (live check)
-    pub enabled: bool,
-    /// Enabled continuously long enough to be considered stuck (not just a
-    /// password field gaining momentary focus)
-    pub sustained: bool,
-    pub culprit_pid: Option<i32>,
-    pub culprit_name: Option<String>,
-    /// Carbon fallback registrations are currently active
-    pub fallback_active: bool,
-    /// Binding ids shadow-registered with identical semantics
-    pub covered_bindings: Vec<String>,
-    /// Side-specific binding ids widened to match either side while shadowed
-    pub degraded_bindings: Vec<String>,
-    /// Binding ids that cannot fire at all (e.g. fn+key, registration failure)
-    pub uncovered_bindings: Vec<String>,
-    /// The user tried to record a shortcut while secure input was active.
-    /// Treated as user impact even when every binding is covered, so the
-    /// warning banner appears and explains why recording refused.
-    pub recorder_blocked: bool,
-}
+pub use crate::events::SecureInputStatus;
 
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct KeyboardDiagnosticReport {
@@ -121,8 +100,9 @@ pub fn tray_warning_active(app: &AppHandle) -> bool {
 #[cfg(target_os = "macos")]
 mod imp {
     use super::*;
+    use crate::events::{CoreEvent, EventSink};
     use crate::settings::{self, KeyboardImplementation, ShortcutBinding};
-    use log::{debug, error, info, warn};
+    use log::{debug, info, warn};
     use std::process::Command;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
@@ -279,10 +259,7 @@ mod imp {
     }
 
     fn emit_status(app: &AppHandle) {
-        let payload = status(app);
-        if let Err(e) = app.emit("secure-input-changed", &payload) {
-            error!("Failed to emit secure-input-changed: {e}");
-        }
+        app.send(CoreEvent::SecureInput(status(app)));
     }
 
     fn refresh_tray(app: &AppHandle) {

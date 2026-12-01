@@ -10,28 +10,20 @@
 //! hands its text, as heard, to the field (`dictation_flow`'s
 //! `Deliver::deliver_to_field`) and goes nowhere else: no post-processing,
 //! no "Append" text, no paste, no History entry and no recording kept. The
-//! field hears its answer as a [`FieldDictation`] event, also when nothing
-//! came (cancelled, nothing heard, failed), so its button never stays on.
+//! field hears its answer as a `field-dictation` event
+//! ([`CoreEvent::FieldDictation`]), also when nothing came (cancelled,
+//! nothing heard, failed), so its button never stays on.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use log::{info, warn};
-use serde::{Deserialize, Serialize};
-use specta::Type;
 use tauri::{AppHandle, Manager};
-use tauri_specta::Event;
 
+use crate::events::{CoreEvent, EventSink};
 use crate::transcription_coordinator::TranscriptionCoordinator;
 
 /// The field waits for the text of the dictation under way.
 static WAITING: AtomicBool = AtomicBool::new(false);
-
-/// What the field hears when its dictation ends.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct FieldDictation {
-    /// The text as heard, trimmed; `None` when nothing came.
-    pub text: Option<String>,
-}
 
 /// Why a dictation into the field can't start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,7 +61,7 @@ fn take_wait() -> bool {
 }
 
 /// Hands the field `text` (`None`: nothing came), when it waits.
-pub fn deliver(app: &AppHandle, text: Option<String>) {
+pub fn deliver(events: &dyn EventSink, text: Option<String>) {
     if !take_wait() {
         return;
     }
@@ -84,9 +76,7 @@ pub fn deliver(app: &AppHandle, text: Option<String>) {
             "without text"
         }
     );
-    if let Err(e) = (FieldDictation { text }).emit(app) {
-        warn!("Failed to tell the field about its dictation: {e}");
-    }
+    events.send(CoreEvent::FieldDictation { text });
 }
 
 /// Whether `started` says yes within `timeout`, asked every `step`.
@@ -114,8 +104,8 @@ pub fn release() {
 
 /// A dictation ended without answering the field (cancelled, or it stopped
 /// before a recording): the field hears that nothing came.
-pub fn end_unanswered(app: &AppHandle) {
-    deliver(app, None);
+pub fn end_unanswered(events: &dyn EventSink) {
+    deliver(events, None);
 }
 
 /// How long the field's dictation may take to start before the field gives
@@ -173,6 +163,15 @@ pub fn stop_field_dictation(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::events::testing::RecordingSink;
+    use std::sync::{Mutex, MutexGuard, PoisonError};
+
+    /// The tests that set the field's wait, one at a time: it is global.
+    static WAIT: Mutex<()> = Mutex::new(());
+
+    fn hold_wait() -> MutexGuard<'static, ()> {
+        WAIT.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 
     #[test]
     fn it_starts_only_while_no_dictation_is_under_way() {
@@ -210,6 +209,7 @@ mod tests {
 
     #[test]
     fn a_closed_field_gives_its_wait_up() {
+        let _wait = hold_wait();
         WAITING.store(true, Ordering::Release);
         release();
         assert!(!waiting());
@@ -217,10 +217,53 @@ mod tests {
 
     #[test]
     fn the_wait_is_answered_once() {
+        let _wait = hold_wait();
         WAITING.store(true, Ordering::Release);
         assert!(waiting());
         assert!(take_wait());
         assert!(!waiting());
         assert!(!take_wait(), "a second answer finds no wait");
+    }
+
+    #[test]
+    fn a_waiting_field_hears_its_trimmed_text_once() {
+        let _wait = hold_wait();
+        let sink = RecordingSink::default();
+        WAITING.store(true, Ordering::Release);
+        deliver(&sink, Some("  shorter, please \n".to_string()));
+        deliver(&sink, Some("a later dictation".to_string()));
+        assert_eq!(
+            sink.take(),
+            vec![CoreEvent::FieldDictation {
+                text: Some("shorter, please".to_string())
+            }]
+        );
+    }
+
+    #[test]
+    fn an_empty_dictation_reaches_the_field_as_nothing() {
+        let _wait = hold_wait();
+        let sink = RecordingSink::default();
+        WAITING.store(true, Ordering::Release);
+        deliver(&sink, Some("   ".to_string()));
+        WAITING.store(true, Ordering::Release);
+        end_unanswered(&sink);
+        assert_eq!(
+            sink.take(),
+            vec![
+                CoreEvent::FieldDictation { text: None },
+                CoreEvent::FieldDictation { text: None },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_field_that_does_not_wait_hears_nothing() {
+        let _wait = hold_wait();
+        let sink = RecordingSink::default();
+        WAITING.store(false, Ordering::Release);
+        deliver(&sink, Some("text".to_string()));
+        end_unanswered(&sink);
+        assert!(sink.take().is_empty());
     }
 }

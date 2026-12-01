@@ -9,6 +9,7 @@ use crate::engine_supervisor::{
     CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
     Unloading,
 };
+use crate::events::{CoreEvent, EventSink, ModelState, ModelStateKind};
 use crate::language_detection::speech::speech_head;
 use crate::language_detection::{
     IdentifyError, LanguageDecision, LanguageDetector, LanguageSource, Plan,
@@ -25,15 +26,14 @@ use chunked::{ChunkSetup, ChunkedDecode};
 use live::LiveSession;
 use log::{debug, error, info, warn};
 use policy::{batch_decode, live_decode, BatchDecode, ModelTraits};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use specta::Type;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
-use tauri::{AppHandle, Emitter, Manager};
-use tauri_specta::Event;
+use tauri::{AppHandle, Manager};
 use transcribe_cpp::{Backend, RunOptions, Task, Transcript};
 
 mod chunked;
@@ -41,6 +41,7 @@ mod job;
 mod live;
 pub mod policy;
 
+pub use crate::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
 
 const STREAM_PERF_LOG_INTERVAL: Duration = Duration::from_secs(5);
@@ -53,52 +54,6 @@ pub(crate) fn panic_payload_message(payload: &(dyn std::any::Any + Send)) -> Str
     } else {
         "unknown panic".to_string()
     }
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct ModelStateEvent {
-    pub event_type: String,
-    pub model_id: Option<String>,
-    pub model_name: Option<String>,
-    pub error: Option<String>,
-}
-
-/// Live transcription snapshot emitted to the overlay during a streaming run.
-/// `committed` is the append-only, flicker-free prefix; `tentative` is the
-/// volatile suffix the model may still rewrite.
-#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct StreamTextEvent {
-    pub committed: String,
-    pub tentative: String,
-}
-
-/// Phase of the streaming overlay card, emitted to drive its UI state.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum StreamPhase {
-    /// Receiving audio / live text (or waiting for the stream to begin). Rust
-    /// does not emit this today; the frontend starts in this phase and Rust only
-    /// emits transitions away from it.
-    Listening,
-    /// Finalizing or post-processing — show a spinner.
-    Working,
-}
-
-/// Semantic kind of "working" phase, used to localize the spinner label.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum StreamWorkKind {
-    Transcribing,
-    Polishing,
-}
-
-/// Emitted to switch the streaming overlay to a working spinner.
-#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct StreamPhaseEvent {
-    pub phase: StreamPhase,
-    /// Present only when `phase` is `Working`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub kind: Option<StreamWorkKind>,
 }
 
 /// Commands sent to the streaming worker thread. Audio frames and the finalize
@@ -249,6 +204,8 @@ pub struct TranscriptionManager {
     engine: EngineSupervisor,
     model_manager: Arc<ModelManager>,
     app_handle: AppHandle,
+    /// Where the model's state and the live text are told.
+    events: Arc<dyn EventSink>,
     current_model_id: Arc<Mutex<Option<String>>>,
     last_activity: Arc<AtomicU64>,
     shutdown_signal: Arc<AtomicBool>,
@@ -282,11 +239,16 @@ pub struct TranscriptionManager {
 }
 
 impl TranscriptionManager {
-    pub fn new(app_handle: &AppHandle, model_manager: Arc<ModelManager>) -> Result<Self> {
+    pub fn new(
+        app_handle: &AppHandle,
+        model_manager: Arc<ModelManager>,
+        events: Arc<dyn EventSink>,
+    ) -> Result<Self> {
         let manager = Self {
             engine: EngineSupervisor::new(!transcribe_gpu_disabled_for_host()),
             model_manager,
             app_handle: app_handle.clone(),
+            events,
             current_model_id: Arc::new(Mutex::new(None)),
             last_activity: Arc::new(AtomicU64::new(Self::now_ms())),
             shutdown_signal: Arc::new(AtomicBool::new(false)),
@@ -415,15 +377,12 @@ impl TranscriptionManager {
             "Transcription model '{}' is no longer loaded: {}",
             model_id, error
         );
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "unloaded".to_string(),
-                model_id: None,
-                model_name: None,
-                error: Some(error.to_string()),
-            },
-        );
+        self.events.send(CoreEvent::ModelState(ModelState {
+            kind: ModelStateKind::Unloaded,
+            model_id: None,
+            model_name: None,
+            error: Some(error.to_string()),
+        }));
     }
 
     /// Atomically check whether a model load is in progress and, if not, mark
@@ -475,15 +434,12 @@ impl TranscriptionManager {
         }
 
         // Emit unloaded event
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "unloaded".to_string(),
-                model_id: None,
-                model_name: None,
-                error: None,
-            },
-        );
+        self.events.send(CoreEvent::ModelState(ModelState {
+            kind: ModelStateKind::Unloaded,
+            model_id: None,
+            model_name: None,
+            error: None,
+        }));
         unloading
     }
 
@@ -535,29 +491,23 @@ impl TranscriptionManager {
         debug!("Starting to load model: {}", model_id);
 
         // Emit loading started event
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "loading_started".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: None,
-                error: None,
-            },
-        );
+        self.events.send(CoreEvent::ModelState(ModelState {
+            kind: ModelStateKind::LoadingStarted,
+            model_id: Some(model_id.to_string()),
+            model_name: None,
+            error: None,
+        }));
 
         let model_info = match self.model_manager.get_model_info(model_id) {
             Some(model_info) => model_info,
             None => {
                 let error_msg = format!("Model not found: {}", model_id);
-                let _ = self.app_handle.emit(
-                    "model-state-changed",
-                    ModelStateEvent {
-                        event_type: "loading_failed".to_string(),
-                        model_id: Some(model_id.to_string()),
-                        model_name: None,
-                        error: Some(error_msg.clone()),
-                    },
-                );
+                self.events.send(CoreEvent::ModelState(ModelState {
+                    kind: ModelStateKind::LoadingFailed,
+                    model_id: Some(model_id.to_string()),
+                    model_name: None,
+                    error: Some(error_msg.clone()),
+                }));
                 return Err(anyhow::anyhow!(error_msg));
             }
         };
@@ -565,15 +515,12 @@ impl TranscriptionManager {
         // Every failure after loading starts must emit a terminal event so the
         // frontend can never remain in its loading state.
         let emit_loading_failed = |error_msg: &str| {
-            let _ = self.app_handle.emit(
-                "model-state-changed",
-                ModelStateEvent {
-                    event_type: "loading_failed".to_string(),
-                    model_id: Some(model_id.to_string()),
-                    model_name: Some(model_info.name.clone()),
-                    error: Some(error_msg.to_string()),
-                },
-            );
+            self.events.send(CoreEvent::ModelState(ModelState {
+                kind: ModelStateKind::LoadingFailed,
+                model_id: Some(model_id.to_string()),
+                model_name: Some(model_info.name.clone()),
+                error: Some(error_msg.to_string()),
+            }));
         };
 
         if !model_info.is_downloaded {
@@ -669,15 +616,12 @@ impl TranscriptionManager {
         self.touch_activity();
 
         // Emit loading completed event
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "loading_completed".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: Some(model_info.name.clone()),
-                error: None,
-            },
-        );
+        self.events.send(CoreEvent::ModelState(ModelState {
+            kind: ModelStateKind::LoadingCompleted,
+            model_id: Some(model_id.to_string()),
+            model_name: Some(model_info.name.clone()),
+            error: None,
+        }));
         // Only this code: the source's other notices aren't about the model.
         for source in [NoticeSource::Dictation, NoticeSource::Model] {
             for code in [NoticeCode::ModelLoadFailed, NoticeCode::NoModelSelected] {
@@ -838,7 +782,7 @@ impl TranscriptionManager {
     /// Begin a recording's live decode on the held engine's session. Audio
     /// frames pushed via [`StreamRouter::feed`] (captured directly by the
     /// audio recorder) are streamed, with preview text emitted to the overlay
-    /// as [`StreamTextEvent`], or cut into long-form chunks decoded as the
+    /// as `stream-text-event` ([`CoreEvent::StreamText`]), or cut into long-form chunks decoded as the
     /// recording goes; [`policy::live_decode`] picks which.
     ///
     /// Non-blocking: spawns a worker that waits for any in-progress model load,
@@ -1000,11 +944,10 @@ impl TranscriptionManager {
 
     /// Emit a working-phase event to the streaming overlay (spinner + label).
     pub fn emit_stream_working(&self, kind: StreamWorkKind) {
-        let _ = StreamPhaseEvent {
+        self.events.send(CoreEvent::StreamPhase {
             phase: StreamPhase::Working,
             kind: Some(kind),
-        }
-        .emit(&self.app_handle);
+        });
     }
 
     /// Transcribe a whole clip in batch: a re-transcribed history entry, or
@@ -1530,12 +1473,11 @@ fn agreed_language(transcripts: &[Transcript]) -> Option<String> {
         .filter(|first| detected.all(|language| language.as_ref() == Some(first)))
 }
 
-fn emit_stream_text(app_handle: &AppHandle, committed: &str, tentative: &str) {
-    let _ = StreamTextEvent {
+fn emit_stream_text(events: &dyn EventSink, committed: &str, tentative: &str) {
+    events.send(CoreEvent::StreamText {
         committed: committed.to_string(),
         tentative: tentative.to_string(),
-    }
-    .emit(app_handle);
+    });
 }
 
 fn lock_perf(perf: &Mutex<StreamPerf>) -> MutexGuard<'_, StreamPerf> {
