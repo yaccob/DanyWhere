@@ -548,6 +548,8 @@ Each profile has its own prompt list with one prompt selected, as the post-proce
 
 **Done (2026-11-16, ships with 0.2.1):** "Copy Last Transcript" copies the "Append" text too, as "Insert Last Dictation" inserts it (user, 2026-11-16, after the NoAX run of 0.2.0 found that ⌃⇧C copied without it): outside a dictation with the active profile's text, during one with the dictation profile's. A dictation left on the clipboard because the app in front didn't know the shortcut gets it as well, since it stands in for the service too. Key presses stay off the clipboard.
 
+**Idea (user, 2026-12-01): a prefix per end shortcut, next to the appended text.** Found when a selection sent as context stayed and the answer went in right after it without a space ("…Liebe Grüße, OrtrunJa, Donnerstag passt …"; sidecar note `2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen`, question 2). User: „eigentlich müsste man den Endetasten auch die Möglichkeit geben, etwas davor einfügen zu lassen. Weil es wird in manchen Fällen so gut sein, in anderen wird es anders gut sein. Wir können ja momentan ein Postfix anhängen. Und wahrscheinlich wäre für solche Fälle ein Präfix auch nicht so schlecht … Dann könnte man sich dafür spezielle Endetasten definieren. Da müssen wir noch weiter drüber nachdenken.“ Not decided yet.
+
 ### History: search and filter by window title
 
 **Idea (user, 2026-11-15):** a search field in the History over transcriptions, post-processed texts and corrections, optionally as a regular expression, and a filter by the window title or a part of it (the title's first part is usually the application). Until then the History could only filter by one window, with a click on its line.
