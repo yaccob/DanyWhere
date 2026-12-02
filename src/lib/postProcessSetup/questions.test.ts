@@ -126,8 +126,8 @@ const CLOUD_ROWS: Array<[string, SetupAnswers, Way]> = [
 ];
 
 // The local model from 16 GiB only. Where the backend hasn't said (or says
-// "not this platform") the way says it comes later, with a server of one's
-// own; where it can run, the way is the model itself.
+// "not this platform") the way says there is none here, with a server of
+// one's own; where it can run, the way is the model itself.
 const THIS_COMPUTER_ANSWERS: SetupAnswers = {
   texts_may_go: "not_kept",
   subscription: "none",
@@ -159,7 +159,7 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     { kind: "local_model", unavailable: "no_helper" },
   ],
   [
-    "nowhere, not this platform: the local model comes later",
+    "nowhere, not this platform: no local model here",
     { texts_may_go: "nowhere" },
     MAC_16_INTEL,
     { kind: "local_model", unavailable: "not_this_platform" },
@@ -195,7 +195,7 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     { kind: "nowhere_unavailable" },
   ],
   [
-    "not kept, no subscription, this computer, 16 GiB: the local model, comes later (not told otherwise)",
+    "not kept, no subscription, this computer, 16 GiB: the local model, not offered (not told otherwise)",
     {
       texts_may_go: "not_kept",
       subscription: "none",
@@ -205,7 +205,7 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "not kept, no subscription, this computer, 32 GiB: the local model, comes later (not told otherwise)",
+    "not kept, no subscription, this computer, 32 GiB: the local model, not offered (not told otherwise)",
     {
       texts_may_go: "not_kept",
       subscription: "none",
@@ -236,25 +236,25 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     null,
   ],
   [
-    "nowhere, 16 GiB: the local model, comes later (not told otherwise)",
+    "nowhere, 16 GiB: the local model, not offered (not told otherwise)",
     { texts_may_go: "nowhere" },
     MAC_16,
     { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 32 GiB: the local model, comes later (not told otherwise)",
+    "nowhere, 32 GiB: the local model, not offered (not told otherwise)",
     { texts_may_go: "nowhere" },
     LINUX_32,
     { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 16 GB on Linux (15.3 GiB reported): the local model, comes later (not told otherwise)",
+    "nowhere, 16 GB on Linux (15.3 GiB reported): the local model, not offered (not told otherwise)",
     { texts_may_go: "nowhere" },
     LINUX_16,
     { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 16 GB on Windows (15.8 GiB reported): the local model, comes later (not told otherwise)",
+    "nowhere, 16 GB on Windows (15.8 GiB reported): the local model, not offered (not told otherwise)",
     { texts_may_go: "nowhere" },
     WINDOWS_16,
     { kind: "local_model", unavailable: "not_this_platform" },

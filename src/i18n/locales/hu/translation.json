@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "Ezen a számítógépen: egy későbbi verzióval érkezik",
-          "laterBody": "A DanyWhere később hoz egy modellt, amely ezen a számítógépen fut. Addig saját szerverrel is működik, például az Ollamával vagy az LM Studióval ezen a számítógépen, vagy a cége szerverével.",
+          "notOfferedTitle": "Ezen a számítógépen: Intel processzoros Macen nem érhető el",
+          "notOfferedBody": "Az Intel processzoros Macekhez a DanyWhere nem kínál saját modellt. Saját szerverrel is működik, például az Ollamával vagy az LM Studióval ezen a számítógépen, vagy a cége szerverével.",
           "unavailableTitle": "Ezen a számítógépen nem lehetséges",
           "unavailableBodyMac": "A számítógépen futó modellhez 16 GB memória kell; ebben a Macben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBody": "A számítógépen futó modellhez 16 GB memória kell; ebben a számítógépben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",

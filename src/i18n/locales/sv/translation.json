@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "På den här datorn: kommer i en senare version",
-          "laterBody": "DanyWhere får senare en modell som körs på den här datorn. Till dess fungerar en egen server, till exempel Ollama eller LM Studio på den här datorn, eller ditt företags.",
+          "notOfferedTitle": "På den här datorn: inte på Intel-Mac",
+          "notOfferedBody": "DanyWhere har ingen egen modell för Mac med Intel-processor. En egen server fungerar, till exempel Ollama eller LM Studio på den här datorn, eller ditt företags.",
           "unavailableTitle": "Det går inte på den här datorn",
           "unavailableBodyMac": "En modell på den här datorn kräver 16 GB minne; den här Macen har {{memory}}. En egen server fungerar, till exempel ditt företags.",
           "unavailableBody": "En modell på den här datorn kräver 16 GB minne; den här datorn har {{memory}}. En egen server fungerar, till exempel ditt företags.",

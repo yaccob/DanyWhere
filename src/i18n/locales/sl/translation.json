@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "V tem računalniku: na voljo v poznejši različici",
-          "laterBody": "Poznejša različica aplikacije DanyWhere bo prinesla model, ki deluje v tem računalniku. Do takrat lahko uporabite lasten strežnik, na primer Ollama ali LM Studio v tem računalniku ali strežnik vašega podjetja.",
+          "notOfferedTitle": "V tem računalniku: ni na voljo za Mace z Intelom",
+          "notOfferedBody": "Za Mace s procesorjem Intel DanyWhere nima lastnega modela. Uporabite lahko lasten strežnik, na primer Ollama ali LM Studio v tem računalniku ali strežnik vašega podjetja.",
           "unavailableTitle": "V tem računalniku to ni mogoče",
           "unavailableBodyMac": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta Mac ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "unavailableBody": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta računalnik ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",

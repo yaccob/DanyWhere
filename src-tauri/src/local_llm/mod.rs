@@ -60,10 +60,10 @@ pub fn is_downloaded(models_dir: &Path, model: &LocalModel) -> bool {
 /// Why the local model can't run on this computer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unavailable {
-    /// No local model on this platform (Intel Macs), or one whose helper
-    /// this platform's builds don't carry yet (Windows and Linux).
+    /// No local model on this platform (Intel Macs).
     NotThisPlatform,
-    /// This Mac build has no helper (a development build without it).
+    /// This build has no helper (a development build without it): every
+    /// package for Apple silicon, Windows and Linux carries one.
     NoHelper,
     /// Less memory than the model needs.
     TooLittleMemory,
@@ -100,15 +100,9 @@ pub fn availability(
         return Err(Unavailable::NotThisPlatform);
     }
     let Some(helper) = &here.helper else {
-        // A Mac build without the helper is a development build. Windows
-        // and Linux builds don't carry the helper yet (whether it comes in
-        // the installer or with the model is still open), so there the
-        // model still comes with a later version.
-        return Err(if here.os == "macos" {
-            Unavailable::NoHelper
-        } else {
-            Unavailable::NotThisPlatform
-        });
+        // Every package carries the helper, so a build without it is a
+        // development build, on every platform.
+        return Err(Unavailable::NoHelper);
     };
     if here.memory_bytes < model.min_memory_bytes {
         return Err(Unavailable::TooLittleMemory);
@@ -695,17 +689,20 @@ mod tests {
         assert_eq!(plans.load(Ordering::SeqCst), 0);
     }
 
+    // Every Windows and Linux package carries the helper now, so one without
+    // it is a build without it, as on the Mac (user, 2026-12-02, option a:
+    // no "later version" any more).
     #[test]
-    fn windows_and_linux_without_the_helper_still_get_it_with_a_later_version() {
+    fn a_build_without_the_helper_says_so_on_every_platform() {
         let planner = FakePlanner::new(Ok(FitVerdict::Fits));
-        for os in ["windows", "linux"] {
+        for os in ["macos", "windows", "linux"] {
             assert_eq!(
                 availability(
                     &here(os, true, false, 32 * GIB, true),
                     &catalog::GEMMA_4_12B,
                     &planner
                 ),
-                Err(Unavailable::NotThisPlatform),
+                Err(Unavailable::NoHelper),
                 "{os}"
             );
         }

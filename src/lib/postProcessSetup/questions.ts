@@ -53,9 +53,9 @@ export type Way =
   | { kind: "chatgpt_plan"; dataNotDescribed: boolean }
   | { kind: "guided_key"; provider: GuidedKeyProvider }
   /** DanyWhere's own model on this computer. `unavailable` is null where it
-   * can run (the card downloads and sets it up); "not_this_platform": it
-   * comes with a later version; "no_helper": this build has none (a
-   * development build). Both offer a server of one's own. */
+   * can run (the card downloads and sets it up); "not_this_platform": none
+   * here (Intel Macs); "no_helper": this build has none (a development
+   * build). Both offer a server of one's own. */
   | {
       kind: "local_model";
       unavailable: Exclude<

@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "Sur cet ordinateur : arrive dans une version ultérieure",
-          "laterBody": "DanyWhere proposera un modèle qui fonctionne sur cet ordinateur. En attendant, votre propre serveur fait l'affaire, par exemple Ollama ou LM Studio sur cet ordinateur, ou celui de votre entreprise.",
+          "notOfferedTitle": "Sur cet ordinateur : pas sur les Mac Intel",
+          "notOfferedBody": "DanyWhere ne fournit pas de modèle propre pour les Mac à processeur Intel. Votre propre serveur fait l'affaire, par exemple Ollama ou LM Studio sur cet ordinateur, ou celui de votre entreprise.",
           "unavailableTitle": "Impossible sur cet ordinateur",
           "unavailableBodyMac": "Un modèle sur cet ordinateur demande 16 Go de mémoire ; ce Mac en a {{memory}}. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
           "unavailableBody": "Un modèle sur cet ordinateur demande 16 Go de mémoire ; cet ordinateur en a {{memory}}. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",

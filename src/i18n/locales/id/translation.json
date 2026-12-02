@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "Di komputer ini: hadir di versi mendatang",
-          "laterBody": "DanyWhere nanti akan membawa model yang berjalan di komputer ini. Sampai saat itu, server Anda sendiri bisa dipakai, misalnya Ollama atau LM Studio di komputer ini, atau server perusahaan Anda.",
+          "notOfferedTitle": "Di komputer ini: tidak di Mac Intel",
+          "notOfferedBody": "DanyWhere tidak menyertakan model sendiri untuk Mac dengan prosesor Intel. Server Anda sendiri bisa dipakai, misalnya Ollama atau LM Studio di komputer ini, atau server perusahaan Anda.",
           "unavailableTitle": "Tidak bisa di komputer ini",
           "unavailableBodyMac": "Model di komputer ini memerlukan memori 16 GB; Mac ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBody": "Model di komputer ini memerlukan memori 16 GB; komputer ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",

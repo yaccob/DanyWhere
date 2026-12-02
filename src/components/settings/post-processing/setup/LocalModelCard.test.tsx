@@ -124,12 +124,19 @@ describe("the model on this computer: the suggestion", () => {
     expect(callsOf("downloadLocalModel")).toEqual([]);
   });
 
-  test("not on this platform: it comes with a later version", async () => {
+  // User, 2026-12-02, option a: Intel Macs are told plainly that DanyWhere
+  // brings no model for them, not that one comes later.
+  test("an Intel Mac: no model of DanyWhere's own, a server instead", async () => {
     await renderLocal(localModel({ unavailable: "not_this_platform" }));
     const text = visibleText();
-    expect(text).toContain("On this computer: comes with a later version");
+    expect(text).toContain("On this computer: not on Intel Macs");
+    expect(text).toContain(
+      "DanyWhere brings no model of its own for Macs with an Intel processor. A server of your own works",
+    );
+    expect(text).not.toContain("later version");
     expect(text).not.toContain("Download and set up");
     expect(button("Set up a server of your own")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("a build without the helper says so, with a server of one's own", async () => {

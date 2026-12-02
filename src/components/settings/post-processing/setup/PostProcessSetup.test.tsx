@@ -244,12 +244,12 @@ describe("post-processing setup: the questions", () => {
     expect(visibleText()).toContain("Base URL");
   });
 
-  test("nowhere, on 32 GB: the local model comes with a later version", async () => {
+  test("nowhere, on 32 GB of an Intel Mac: no model of DanyWhere's own", async () => {
     await renderSetup(notReady({ memory_bytes: 32 * GiB }));
     await press(radio(NOWHERE));
 
     const text = visibleText();
-    expect(text).toContain("On this computer: comes with a later version");
+    expect(text).toContain("On this computer: not on Intel Macs");
     expect(button("Set up a server of your own")).not.toBeNull();
   });
 

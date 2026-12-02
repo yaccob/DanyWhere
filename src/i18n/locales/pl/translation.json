@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "Na tym komputerze: w jednej z kolejnych wersji",
-          "laterBody": "DanyWhere dostanie później model, który działa na tym komputerze. Do tego czasu sprawdzi się własny serwer, na przykład Ollama albo LM Studio na tym komputerze lub serwer twojej firmy.",
+          "notOfferedTitle": "Na tym komputerze: nie na Macach z procesorem Intel",
+          "notOfferedBody": "DanyWhere nie ma własnego modelu dla Maców z procesorem Intel. Sprawdzi się własny serwer, na przykład Ollama albo LM Studio na tym komputerze lub serwer twojej firmy.",
           "unavailableTitle": "Na tym komputerze to niemożliwe",
           "unavailableBodyMac": "Model na tym komputerze potrzebuje 16 GB pamięci, a ten Mac ma {{memory}}. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "unavailableBody": "Model na tym komputerze potrzebuje 16 GB pamięci, a ten komputer ma {{memory}}. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",

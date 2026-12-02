@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "Na tomto počítači: přijde v některé z dalších verzí",
-          "laterBody": "DanyWhere později přinese model, který poběží na tomto počítači. Do té doby můžete použít vlastní server, třeba Ollama nebo LM Studio na tomto počítači, nebo server vaší firmy.",
+          "notOfferedTitle": "Na tomto počítači: ne na Macích s Intelem",
+          "notOfferedBody": "Pro Macy s procesorem Intel DanyWhere vlastní model nenabízí. Můžete použít vlastní server, třeba Ollama nebo LM Studio na tomto počítači, nebo server vaší firmy.",
           "unavailableTitle": "Na tomto počítači to nejde",
           "unavailableBodyMac": "Model na tomto počítači potřebuje 16 GB paměti; tento Mac má {{memory}}. Můžete použít vlastní server, třeba server vaší firmy.",
           "unavailableBody": "Model na tomto počítači potřebuje 16 GB paměti; tento počítač má {{memory}}. Můžete použít vlastní server, třeba server vaší firmy.",

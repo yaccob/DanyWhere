@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "Trên máy tính này: sẽ có trong phiên bản sau",
-          "laterBody": "DanyWhere sẽ mang đến một mô hình chạy trên máy tính này. Trong lúc chờ, bạn có thể dùng máy chủ riêng, ví dụ Ollama hoặc LM Studio trên máy tính này, hoặc máy chủ của công ty bạn.",
+          "notOfferedTitle": "Trên máy tính này: không có trên Mac dùng Intel",
+          "notOfferedBody": "DanyWhere không có mô hình riêng cho Mac dùng bộ xử lý Intel. Bạn có thể dùng máy chủ riêng, ví dụ Ollama hoặc LM Studio trên máy tính này, hoặc máy chủ của công ty bạn.",
           "unavailableTitle": "Không thể dùng trên máy tính này",
           "unavailableBodyMac": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy Mac này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "unavailableBody": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy tính này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",

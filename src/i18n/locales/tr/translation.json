@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "Bu bilgisayarda: sonraki bir sürümle gelecek",
-          "laterBody": "DanyWhere ileride bu bilgisayarda çalışan bir model getirecek. O zamana kadar kendi sunucunuzu kullanabilirsiniz; örneğin bu bilgisayarda Ollama ya da LM Studio veya şirketinizin sunucusu.",
+          "notOfferedTitle": "Bu bilgisayarda: Intel Mac'lerde yok",
+          "notOfferedBody": "DanyWhere, Intel işlemcili Mac'ler için kendi modelini sunmuyor. Kendi sunucunuzu kullanabilirsiniz; örneğin bu bilgisayarda Ollama ya da LM Studio veya şirketinizin sunucusu.",
           "unavailableTitle": "Bu bilgisayarda mümkün değil",
           "unavailableBodyMac": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu Mac'te {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBody": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu bilgisayarda {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",

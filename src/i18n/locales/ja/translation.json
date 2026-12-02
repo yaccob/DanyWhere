@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "このコンピュータ上で：今後のバージョンで対応",
-          "laterBody": "DanyWhere は今後、このコンピュータ上で動くモデルを用意します。それまでは自分のサーバーを使えます。たとえばこのコンピュータ上の Ollama や LM Studio、または会社のサーバーです。",
+          "notOfferedTitle": "このコンピュータ上で：Intel 搭載の Mac では使えません",
+          "notOfferedBody": "Intel プロセッサ搭載の Mac 向けには、DanyWhere は独自のモデルを用意していません。自分のサーバー（たとえばこのコンピュータ上の Ollama や LM Studio、または会社のサーバー）なら使えます。",
           "unavailableTitle": "このコンピュータではできません",
           "unavailableBodyMac": "このコンピュータ上でモデルを動かすには 16 GB のメモリが必要ですが、この Mac は {{memory}} です。自分のサーバー（たとえば会社のサーバー）なら使えます。",
           "unavailableBody": "このコンピュータ上でモデルを動かすには 16 GB のメモリが必要ですが、このコンピュータは {{memory}} です。自分のサーバー（たとえば会社のサーバー）なら使えます。",

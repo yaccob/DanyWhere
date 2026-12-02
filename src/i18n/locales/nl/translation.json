@@ -1237,8 +1237,8 @@
           }
         },
         "local": {
-          "laterTitle": "Op deze computer: komt in een latere versie",
-          "laterBody": "DanyWhere krijgt later een model dat op deze computer draait. Tot die tijd werkt een eigen server, bijvoorbeeld Ollama of LM Studio op deze computer, of die van je bedrijf.",
+          "notOfferedTitle": "Op deze computer: niet op Intel-Macs",
+          "notOfferedBody": "Voor Macs met een Intel-processor heeft DanyWhere geen eigen model. Een eigen server werkt, bijvoorbeeld Ollama of LM Studio op deze computer, of die van je bedrijf.",
           "unavailableTitle": "Op deze computer kan dat niet",
           "unavailableBodyMac": "Een model op deze computer heeft 16 GB werkgeheugen nodig; deze Mac heeft {{memory}}. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
           "unavailableBody": "Een model op deze computer heeft 16 GB werkgeheugen nodig; deze computer heeft {{memory}}. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",

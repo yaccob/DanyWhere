@@ -186,21 +186,21 @@ export const SetupSuggestion: React.FC<SetupSuggestionProps> = ({
       if (way.unavailable === null) {
         return <LocalModelCard prominent={prominent} inert={inert} />;
       }
-      // Not on this platform yet, or a build without the helper (a
-      // development build): a server of one's own instead.
+      // No local model on this platform (Intel Macs), or a build without
+      // the helper (a development build): a server of one's own instead.
       return (
         <SetupCard
           title={t(
             way.unavailable === "no_helper"
               ? `${KEY}.local.noHelperTitle`
-              : `${KEY}.local.laterTitle`,
+              : `${KEY}.local.notOfferedTitle`,
           )}
         >
           <CardLine>
             {t(
               way.unavailable === "no_helper"
                 ? `${KEY}.local.noHelperBody`
-                : `${KEY}.local.laterBody`,
+                : `${KEY}.local.notOfferedBody`,
             )}
           </CardLine>
           <OwnServer
