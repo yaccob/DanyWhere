@@ -38,7 +38,7 @@ use crate::settings::{self, AppSettings, PostProcessProvider, APPLE_INTELLIGENCE
 
 // In the core (`post_process_stored`); the answers' own types
 // (`TextsMayGo`, `Subscription`, `NextStep`) are named only there.
-pub use danywhere_core::post_process_stored::{
+pub use crate::post_process_stored::{
     ChatGptSessionStored, OpenRouterConnection, PostProcessSetupState, SecretText, SetupAnswers,
 };
 
@@ -135,21 +135,21 @@ pub fn set_local_model_check(check: fn(&str) -> bool) {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 thread_local! {
     static LOCAL_MODEL_ON_DISK_IN_TEST: std::cell::Cell<Option<bool>> =
         const { std::cell::Cell::new(None) };
 }
 
 /// Makes this test thread's local model be on disk, or not.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn pretend_local_model_on_disk(on_disk: bool) {
     LOCAL_MODEL_ON_DISK_IN_TEST.with(|cell| cell.set(Some(on_disk)));
 }
 
 /// Whether the local model `model` is on this computer.
 fn local_model_on_disk(model: &str) -> bool {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     if let Some(on_disk) = LOCAL_MODEL_ON_DISK_IN_TEST.with(|cell| cell.get()) {
         return on_disk;
     }
@@ -786,8 +786,8 @@ pub async fn run_sample<P: SetupProbe>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::post_process_stored::{NextStep, Subscription, TextsMayGo, REDACTED};
     use crate::settings::{get_default_settings, PostProcessApiFormat, PostProcessMode};
-    use danywhere_core::post_process_stored::{NextStep, Subscription, TextsMayGo, REDACTED};
     use serde_json::json;
 
     const GEMINI_KEY: &str = "AIza-test-0123456789";

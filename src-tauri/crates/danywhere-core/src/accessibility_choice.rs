@@ -88,7 +88,7 @@ pub fn apply_no_accessibility_mode(settings: &mut AppSettings) -> Vec<String> {
 
 /// Setting both parts of the Accessibility state in tests, without the real
 /// permission: the choice, and macOS's answer as `accessibility` reads it.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use std::cell::Cell;
 
