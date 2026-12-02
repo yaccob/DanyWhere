@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu Mac'te {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBody": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu bilgisayarda {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBodyFit": "Model bu bilgisayarın belleğine ve grafik belleğine sığmıyor. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
+          "unavailableBodyProcessor": "Model, AVX2 destekli bir işlemci gerektiriyor; bu bilgisayarın işlemcisinde bu destek yok. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "ownServer": "Kendi sunucunuzu ayarlayın",
           "ownServerHint": "Adresini ve modelini aşağıya girin.",
           "ownServerLater": "Kendi sunucunuzu daha sonra Temel Ayarlar › Son İşlem altında, “Tüm sağlayıcılar …” içinde girebilirsiniz.",

@@ -216,12 +216,14 @@ export const SetupSuggestion: React.FC<SetupSuggestionProps> = ({
           <CardLine>
             {way.doesNotFit
               ? t(`${KEY}.local.unavailableBodyFit`)
-              : t(
-                  onMac
-                    ? `${KEY}.local.unavailableBodyMac`
-                    : `${KEY}.local.unavailableBody`,
-                  { memory },
-                )}
+              : way.processorTooOld
+                ? t(`${KEY}.local.unavailableBodyProcessor`)
+                : t(
+                    onMac
+                      ? `${KEY}.local.unavailableBodyMac`
+                      : `${KEY}.local.unavailableBody`,
+                    { memory },
+                  )}
           </CardLine>
           <OwnServer
             prominent={prominent}

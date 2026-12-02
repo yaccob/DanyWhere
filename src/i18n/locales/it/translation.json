@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "Un modello su questo computer richiede 16 GB di memoria; questo Mac ne ha {{memory}}. Va bene un server tuo, per esempio quello della tua azienda.",
           "unavailableBody": "Un modello su questo computer richiede 16 GB di memoria; questo computer ne ha {{memory}}. Va bene un server tuo, per esempio quello della tua azienda.",
           "unavailableBodyFit": "Il modello non entra nella memoria e nella memoria grafica di questo computer. Va bene un server tuo, per esempio quello della tua azienda.",
+          "unavailableBodyProcessor": "Il modello richiede un processore con AVX2, che il processore di questo computer non ha. Va bene un server tuo, per esempio quello della tua azienda.",
           "ownServer": "Configura un server tuo",
           "ownServerHint": "Inserisci qui sotto il suo indirizzo e il suo modello.",
           "ownServerLater": "Un server tuo puoi inserirlo più tardi in Impostazioni di base › Post-Elaborazione, sotto «Tutti i provider …».",

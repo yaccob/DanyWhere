@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "Model di komputer ini memerlukan memori 16 GB; Mac ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBody": "Model di komputer ini memerlukan memori 16 GB; komputer ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBodyFit": "Model tidak muat di memori dan memori grafis komputer ini. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
+          "unavailableBodyProcessor": "Model memerlukan prosesor dengan AVX2, dan prosesor komputer ini tidak memilikinya. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "ownServer": "Siapkan server Anda sendiri",
           "ownServerHint": "Masukkan alamat dan modelnya di bawah.",
           "ownServerLater": "Server Anda sendiri bisa Anda masukkan nanti di Pengaturan Dasar › Pascaproses, di balik “Semua penyedia …”.",

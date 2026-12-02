@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "A model on this computer needs 16 GB of memory; this Mac has {{memory}}. A server of your own works, for example your company's.",
           "unavailableBody": "A model on this computer needs 16 GB of memory; this computer has {{memory}}. A server of your own works, for example your company's.",
           "unavailableBodyFit": "The model doesn't fit into this computer's memory and graphics memory. A server of your own works, for example your company's.",
+          "unavailableBodyProcessor": "The model needs a processor with AVX2, which this computer's processor lacks. A server of your own works, for example your company's.",
           "ownServer": "Set up a server of your own",
           "ownServerHint": "Enter its address and model below.",
           "ownServerLater": "You can enter a server of your own later under Defaults › Post Process, behind “All providers …”.",

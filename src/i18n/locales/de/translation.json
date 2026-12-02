@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "Ein Modell auf diesem Computer braucht 16 GB Arbeitsspeicher, dieser Mac hat {{memory}}. Ein eigener Server geht, etwa der deiner Firma.",
           "unavailableBody": "Ein Modell auf diesem Computer braucht 16 GB Arbeitsspeicher, dieser Computer hat {{memory}}. Ein eigener Server geht, etwa der deiner Firma.",
           "unavailableBodyFit": "Das Modell passt nicht in den Arbeits- und Grafikspeicher dieses Computers. Ein eigener Server geht, etwa der deiner Firma.",
+          "unavailableBodyProcessor": "Das Modell braucht einen Prozessor mit AVX2, den dieser Computer nicht hat. Ein eigener Server geht, etwa der deiner Firma.",
           "ownServer": "Eigenen Server einrichten",
           "ownServerHint": "Trag unten seine Adresse und sein Modell ein.",
           "ownServerLater": "Einen eigenen Server trägst du später unter Grundeinstellungen › Nachbearbeitung ein, hinter „Alle Anbieter …“.",

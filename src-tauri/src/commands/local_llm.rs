@@ -56,6 +56,7 @@ fn tell_downloaded(app: &AppHandle) {
 #[serde(rename_all = "snake_case")]
 pub enum LocalModelUnavailable {
     NotThisPlatform,
+    ProcessorTooOld,
     NoHelper,
     TooLittleMemory,
     DoesNotFit,
@@ -65,6 +66,7 @@ impl From<Unavailable> for LocalModelUnavailable {
     fn from(reason: Unavailable) -> Self {
         match reason {
             Unavailable::NotThisPlatform => Self::NotThisPlatform,
+            Unavailable::ProcessorTooOld => Self::ProcessorTooOld,
             Unavailable::NoHelper => Self::NoHelper,
             Unavailable::TooLittleMemory => Self::TooLittleMemory,
             Unavailable::DoesNotFit => Self::DoesNotFit,
@@ -98,6 +100,7 @@ fn status(model_manager: &ModelManager) -> LocalModelStatus {
     let here = local_llm::Here {
         os: std::env::consts::OS,
         offered: engine::offered_here(),
+        processor_runs_helper: engine::processor_runs_helper_here(),
         helper: local_llm::helper(),
         memory_bytes: danywhere_platform::system_memory::system_memory_bytes(),
         model_file: downloaded.then(|| local_llm::model_path(model_manager.models_dir(), model)),

@@ -60,13 +60,18 @@ export type Way =
       kind: "local_model";
       unavailable: Exclude<
         LocalModelUnavailable,
-        "too_little_memory" | "does_not_fit"
+        "too_little_memory" | "does_not_fit" | "processor_too_old"
       > | null;
     }
   /** "Nowhere" on a computer with too little memory for the local model;
    * `doesNotFit`: the Sharplight helper planned that it doesn't fit the
-   * memory and graphics memory (Windows, Linux). */
-  | { kind: "nowhere_unavailable"; doesNotFit?: true };
+   * memory and graphics memory (Windows, Linux); `processorTooOld`: an
+   * x86_64 processor without AVX2, which the helper is built for. */
+  | {
+      kind: "nowhere_unavailable";
+      doesNotFit?: true;
+      processorTooOld?: true;
+    };
 
 /** The local model is offered from this much memory as the system reports
  * it: a computer with 16 GB. macOS reports the memory built in; Linux
@@ -135,16 +140,21 @@ function localModelFits(m: Machine): boolean {
   return (
     m.memoryBytes >= LOCAL_MODEL_MIN_BYTES &&
     m.localModel !== "too_little_memory" &&
-    m.localModel !== "does_not_fit"
+    m.localModel !== "does_not_fit" &&
+    m.localModel !== "processor_too_old"
   );
 }
 
 /** "Nowhere" where the local model doesn't fit, saying why when the
  * Sharplight helper planned it. */
 function nowhereUnavailable(m: Machine): Way {
-  return m.localModel === "does_not_fit"
-    ? { kind: "nowhere_unavailable", doesNotFit: true }
-    : { kind: "nowhere_unavailable" };
+  if (m.localModel === "does_not_fit") {
+    return { kind: "nowhere_unavailable", doesNotFit: true };
+  }
+  if (m.localModel === "processor_too_old") {
+    return { kind: "nowhere_unavailable", processorTooOld: true };
+  }
+  return { kind: "nowhere_unavailable" };
 }
 
 /** The local model's way: itself where it can run, else why not. */
@@ -156,6 +166,7 @@ function localModelWay(m: Machine): Way {
       return { kind: "local_model", unavailable: "no_helper" };
     case "too_little_memory":
     case "does_not_fit":
+    case "processor_too_old":
       return nowhereUnavailable(m);
     default:
       // Not this platform, or not told yet.

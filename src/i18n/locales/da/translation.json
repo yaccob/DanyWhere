@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "En model på denne computer kræver 16 GB hukommelse; denne Mac har {{memory}}. Din egen server virker, fx din virksomheds.",
           "unavailableBody": "En model på denne computer kræver 16 GB hukommelse; denne computer har {{memory}}. Din egen server virker, fx din virksomheds.",
           "unavailableBodyFit": "Modellen kan ikke være i denne computers hukommelse og grafikhukommelse. Din egen server virker, fx din virksomheds.",
+          "unavailableBodyProcessor": "Modellen kræver en processor med AVX2, og denne computers processor har det ikke. Din egen server virker, fx din virksomheds.",
           "ownServer": "Sæt din egen server op",
           "ownServerHint": "Angiv dens adresse og model nedenfor.",
           "ownServerLater": "Din egen server kan du angive senere under Grundindstillinger › Efterbehandling, bag »Alle udbydere …«.",

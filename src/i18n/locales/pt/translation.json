@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "Um modelo neste computador precisa de 16 GB de memória; este Mac tem {{memory}}. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "unavailableBody": "Um modelo neste computador precisa de 16 GB de memória; este computador tem {{memory}}. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "unavailableBodyFit": "O modelo não cabe na memória e na memória gráfica deste computador. Um servidor próprio funciona, por exemplo o da sua empresa.",
+          "unavailableBodyProcessor": "O modelo precisa de um processador com AVX2, e o deste computador não tem. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "ownServer": "Configurar um servidor próprio",
           "ownServerHint": "Informe abaixo o endereço e o modelo dele.",
           "ownServerLater": "Um servidor próprio você informa depois em Configurações básicas › Pós-Processamento, em “Todos os provedores …”.",

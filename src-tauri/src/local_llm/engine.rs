@@ -37,6 +37,47 @@ pub fn offered_here() -> bool {
     offered_on(std::env::consts::OS, std::env::consts::ARCH)
 }
 
+/// Whether the helper's code runs on a processor of `arch` that does
+/// (`x86_64_v3`) or doesn't have the x86-64-v3 instructions: on x86_64,
+/// Sharplight's CPU package builds every Native AOT program for x86-64-v3
+/// (AVX2, FMA, BMI1/2, F16C, LZCNT, MOVBE; `IlcInstructionSet` in
+/// `Sharplight.Cpu` since 0.5), and .NET ends such a program at its start on
+/// a processor without them. Other architectures need nothing extra.
+pub fn processor_runs_helper(arch: &str, x86_64_v3: bool) -> bool {
+    arch != "x86_64" || x86_64_v3
+}
+
+/// [`processor_runs_helper`] for this computer's processor.
+pub fn processor_runs_helper_here() -> bool {
+    processor_runs_helper(std::env::consts::ARCH, has_x86_64_v3())
+}
+
+/// Whether DanyWhere runs a local model here and its helper runs on this
+/// processor: what starts, prepares and offers it.
+pub fn runs_here() -> bool {
+    offered_here() && processor_runs_helper_here()
+}
+
+/// Whether this processor has the x86-64-v3 instructions .NET checks for a
+/// Native AOT program built for them.
+#[cfg(target_arch = "x86_64")]
+fn has_x86_64_v3() -> bool {
+    std::arch::is_x86_feature_detected!("avx")
+        && std::arch::is_x86_feature_detected!("avx2")
+        && std::arch::is_x86_feature_detected!("fma")
+        && std::arch::is_x86_feature_detected!("bmi1")
+        && std::arch::is_x86_feature_detected!("bmi2")
+        && std::arch::is_x86_feature_detected!("f16c")
+        && std::arch::is_x86_feature_detected!("lzcnt")
+        && std::arch::is_x86_feature_detected!("movbe")
+}
+
+/// Not an x86_64 processor: [`processor_runs_helper`] doesn't ask.
+#[cfg(not(target_arch = "x86_64"))]
+fn has_x86_64_v3() -> bool {
+    false
+}
+
 /// Where the Sharplight helper may be on `os`, in the order DanyWhere looks:
 /// [`SHARPLIGHT_HOST_ENV`] (`env`), inside the app (the folder
 /// `danywhere-llm-host` among the app's resources, `bundled`, as
@@ -89,6 +130,18 @@ mod tests {
         assert!(offered_on("linux", "aarch64"));
         assert!(!offered_on("macos", "x86_64"), "no Intel Macs");
         assert!(!offered_on("freebsd", "x86_64"));
+    }
+
+    // Found 2026-12-02 by the session reviewing Sharplight's new commits:
+    // the AOT helper needs x86-64-v3 on x86_64 and ends at start without it.
+    #[test]
+    fn the_helper_needs_x86_64_v3_on_x86_64_only() {
+        assert!(processor_runs_helper("x86_64", true));
+        assert!(
+            !processor_runs_helper("x86_64", false),
+            "no AVX2: the helper would end at its start"
+        );
+        assert!(processor_runs_helper("aarch64", false));
     }
 
     #[test]

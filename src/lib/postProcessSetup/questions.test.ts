@@ -60,6 +60,11 @@ const MAC_16_TOO_LITTLE = withLocal(MAC_16, "too_little_memory");
 const MAC_8_LOCAL = withLocal(MAC_8, null);
 // The Sharplight helper planned that the model doesn't fit (Windows, Linux).
 const LINUX_32_NO_FIT = withLocal(LINUX_32, "does_not_fit");
+// An x86_64 processor without x86-64-v3 (AVX2): the helper can't run there.
+const WINDOWS_32_OLD_CPU = withLocal(
+  { ...WINDOWS_16, memoryBytes: 32 * GIB },
+  "processor_too_old",
+);
 
 const NONE_ANSWERED = {
   texts_may_go: null,
@@ -186,6 +191,18 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     "this computer, the helper plans it doesn't fit: no suggestion, the option is greyed out",
     THIS_COMPUTER_ANSWERS,
     LINUX_32_NO_FIT,
+    null,
+  ],
+  [
+    "nowhere, a processor without AVX2: not possible on this computer, and why",
+    { texts_may_go: "nowhere" },
+    WINDOWS_32_OLD_CPU,
+    { kind: "nowhere_unavailable", processorTooOld: true },
+  ],
+  [
+    "this computer, a processor without AVX2: no suggestion, the option is greyed out",
+    THIS_COMPUTER_ANSWERS,
+    WINDOWS_32_OLD_CPU,
     null,
   ],
   [

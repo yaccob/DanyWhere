@@ -2938,7 +2938,7 @@ free_disk_bytes: number | null }
 /**
  * Why the local model can't run here, as the frontend names it.
  */
-export type LocalModelUnavailable = "not_this_platform" | "no_helper" | "too_little_memory" | "does_not_fit"
+export type LocalModelUnavailable = "not_this_platform" | "processor_too_old" | "no_helper" | "too_little_memory" | "does_not_fit"
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
 /**
  * A macOS privacy permission Handy asks for during onboarding.

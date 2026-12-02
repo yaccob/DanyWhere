@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "A számítógépen futó modellhez 16 GB memória kell; ebben a Macben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBody": "A számítógépen futó modellhez 16 GB memória kell; ebben a számítógépben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBodyFit": "A modell nem fér el a számítógép memóriájában és grafikus memóriájában. Saját szerverrel is működik, például a cége szerverével.",
+          "unavailableBodyProcessor": "A modellhez AVX2-t támogató processzor kell, és ennek a számítógépnek a processzora nem támogatja. Saját szerverrel is működik, például a cége szerverével.",
           "ownServer": "Saját szerver beállítása",
           "ownServerHint": "Adja meg alább a címét és a modelljét.",
           "ownServerLater": "Saját szervert később az Alapbeállítások › Utófeldolgozás alatt adhat meg, a „Minden szolgáltató …” gombra kattintva.",

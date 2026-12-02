@@ -62,6 +62,9 @@ pub fn is_downloaded(models_dir: &Path, model: &LocalModel) -> bool {
 pub enum Unavailable {
     /// No local model on this platform (Intel Macs).
     NotThisPlatform,
+    /// An x86_64 processor without the x86-64-v3 instructions the helper
+    /// is built for ([`engine::processor_runs_helper`]).
+    ProcessorTooOld,
     /// This build has no helper (a development build without it): every
     /// package for Apple silicon, Windows and Linux carries one.
     NoHelper,
@@ -79,6 +82,9 @@ pub struct Here<'a> {
     pub os: &'a str,
     /// Whether DanyWhere runs a local model here ([`engine::offered_on`]).
     pub offered: bool,
+    /// Whether the helper runs on this processor
+    /// ([`engine::processor_runs_helper`]).
+    pub processor_runs_helper: bool,
     /// The helper, when it is here ([`Paths::helper`]).
     pub helper: Option<PathBuf>,
     pub memory_bytes: u64,
@@ -98,6 +104,9 @@ pub fn availability(
 ) -> Result<(), Unavailable> {
     if !here.offered {
         return Err(Unavailable::NotThisPlatform);
+    }
+    if !here.processor_runs_helper {
+        return Err(Unavailable::ProcessorTooOld);
     }
     let Some(helper) = &here.helper else {
         // Every package carries the helper, so a build without it is a
@@ -212,6 +221,11 @@ static PLANNER: OnceLock<fit::CachedFitPlanner<fit::ProcessFitPlanner>> = OnceLo
 /// server a DanyWhere that was killed left running.
 pub fn init(paths: Paths, log_dir: &Path) {
     log::info!("{}", paths.helper_report(engine::offered_here()));
+    if engine::offered_here() && !engine::processor_runs_helper_here() {
+        log::info!(
+            "This processor lacks the x86-64-v3 instructions (AVX2) the local model's helper is built for; no local model here"
+        );
+    }
     let launcher = server::ProcessLauncher {
         log_dir: log_dir.to_path_buf(),
         sharplight_home: paths.sharplight_home.clone(),
@@ -254,7 +268,7 @@ pub async fn prepare_if_due(model_id: &str, os_build: &str) -> PrepareEnd {
     prepare_with(
         SERVER.get(),
         PATHS.get(),
-        engine::offered_here(),
+        engine::runs_here(),
         model_id,
         os_build,
         prepare::GRACE,
@@ -481,7 +495,7 @@ pub async fn resolve(
     resolve_with(
         SERVER.get(),
         PATHS.get(),
-        engine::offered_here(),
+        engine::runs_here(),
         provider,
         api_key,
         model_id,
@@ -588,6 +602,7 @@ mod tests {
         Here {
             os,
             offered,
+            processor_runs_helper: true,
             helper: helper.then(|| PathBuf::from("/h/danywhere-llm-host")),
             memory_bytes,
             model_file: downloaded.then(|| PathBuf::from("/m/llm/model.gguf")),
@@ -687,6 +702,27 @@ mod tests {
             Err(Unavailable::TooLittleMemory)
         );
         assert_eq!(plans.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_processor_without_x86_64_v3_gets_no_local_model() {
+        let planner = FakePlanner::new(Ok(FitVerdict::Fits));
+        for os in ["windows", "linux"] {
+            let mut old = here(os, true, true, 32 * GIB, true);
+            old.processor_runs_helper = false;
+            assert_eq!(
+                availability(&old, &catalog::GEMMA_4_12B, &planner),
+                Err(Unavailable::ProcessorTooOld),
+                "{os}"
+            );
+        }
+        let mut intel_mac = here("macos", false, true, 32 * GIB, true);
+        intel_mac.processor_runs_helper = false;
+        assert_eq!(
+            availability(&intel_mac, &catalog::GEMMA_4_12B, &planner),
+            Err(Unavailable::NotThisPlatform),
+            "the platform says it first"
+        );
     }
 
     // Every Windows and Linux package carries the helper now, so one without

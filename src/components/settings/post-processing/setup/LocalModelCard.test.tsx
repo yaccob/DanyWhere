@@ -170,6 +170,23 @@ describe("the model on this computer: the suggestion", () => {
     expect(button("Set up a server of your own")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
+
+  // Sharplight builds the AOT helper for x86-64-v3 on x86_64; without AVX2
+  // it would end at its start (found 2026-12-02).
+  test("a processor without AVX2: not possible, and why", async () => {
+    setOsType("windows");
+    await renderLocal(localModel({ unavailable: "processor_too_old" }));
+    const text = visibleText();
+    expect(text).toContain("Not possible on this computer");
+    expect(text).toContain(
+      "The model needs a processor with AVX2, which this computer's processor lacks.",
+    );
+    expect(text).not.toContain("needs 16 GB");
+    expect(text).not.toContain("Intel Macs");
+    expect(button("Download and set up")).toBeNull();
+    expect(button("Set up a server of your own")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
 });
 
 // DanyWhere: Sharplight is the only engine of the model on this computer

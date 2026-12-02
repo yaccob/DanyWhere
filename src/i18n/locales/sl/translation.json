@@ -1243,6 +1243,7 @@
           "unavailableBodyMac": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta Mac ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "unavailableBody": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta računalnik ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "unavailableBodyFit": "Model ne gre v pomnilnik in grafični pomnilnik tega računalnika. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
+          "unavailableBodyProcessor": "Model potrebuje procesor s podporo za AVX2, procesor tega računalnika pa je nima. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "ownServer": "Nastavi lasten strežnik",
           "ownServerHint": "Spodaj vnesite njegov naslov in model.",
           "ownServerLater": "Lasten strežnik lahko pozneje vnesete pod Osnovne nastavitve › Naknadna obdelava, za »Vsi ponudniki …«.",
