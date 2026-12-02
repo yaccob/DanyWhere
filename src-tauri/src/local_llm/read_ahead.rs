@@ -11,6 +11,10 @@
 //! server, a preparation) reads the file alongside, and stops reading once
 //! the helper is ready or has failed. It costs no memory the load wouldn't
 //! take anyway: the helper keeps the same pages.
+//!
+//! That was Sharplight 0.5 on a Mac. Since Sharplight #932 the helper reads
+//! the file in large pieces there itself, so DanyWhere reads ahead only where
+//! Sharplight doesn't ([`wanted_on`]).
 
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -19,6 +23,23 @@ use std::sync::Arc;
 
 /// How much one read takes in.
 pub const CHUNK: usize = 8 << 20;
+
+/// Whether DanyWhere reads the model ahead on the operating system `os`
+/// (`std::env::consts::OS`). Not on a Mac: since Sharplight #932 the helper
+/// reads the mapped file in pieces of 8 MiB itself (3.2 to 3.4 GB/s on the
+/// M1 Pro after macOS had dropped it), and a start after a pause waits on
+/// Metal's pipelines, not on the file; reading alongside shortened
+/// Sharplight's read by 0.7 s but not the start (sidecar note
+/// `qa/2026-12-02_1715_auftrag-sharplight-neuerungen-nutzen.md`). Elsewhere
+/// Sharplight has no such read, so DanyWhere still does it.
+pub fn wanted_on(os: &str) -> bool {
+    os != "macos"
+}
+
+/// [`wanted_on`] this computer's operating system.
+pub fn wanted_here() -> bool {
+    wanted_on(std::env::consts::OS)
+}
 
 /// Reads a file into the page cache.
 pub trait ReadAhead: Send + Sync {
@@ -145,6 +166,17 @@ mod tests {
         }
         file.flush().unwrap();
         file
+    }
+
+    #[test]
+    fn on_a_mac_sharplight_reads_the_model_ahead_itself() {
+        assert!(!wanted_on("macos"));
+    }
+
+    #[test]
+    fn elsewhere_danywhere_still_reads_the_model_ahead() {
+        assert!(wanted_on("windows"));
+        assert!(wanted_on("linux"));
     }
 
     #[test]

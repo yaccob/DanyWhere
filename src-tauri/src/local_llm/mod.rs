@@ -240,11 +240,13 @@ pub fn init(paths: Paths, log_dir: &Path) {
         sharplight_home: paths.sharplight_home.clone(),
         time_limit: PLAN_FIT_TIME_LIMIT,
     }));
-    let _ = SERVER.set(
-        server::LocalServer::new(Box::new(launcher), server::HEALTH_TIMEOUT)
-            .with_preparer(Box::new(preparer))
-            .with_read_ahead(Box::new(read_ahead::FileReadAhead)),
-    );
+    let server = server::LocalServer::new(Box::new(launcher), server::HEALTH_TIMEOUT)
+        .with_preparer(Box::new(preparer));
+    let _ = SERVER.set(if read_ahead::wanted_here() {
+        server.with_read_ahead(Box::new(read_ahead::FileReadAhead))
+    } else {
+        server
+    });
     let _ = PATHS.set(paths);
 }
 
