@@ -75,9 +75,13 @@ En cuanto un camino funciona, la tarjeta **Conectado a …** ocupa el lugar de l
 
 ## Un modelo en este equipo
 
-**A ningún sitio** y **En este ordenador (más lento, desde 16 GB de memoria)** llevan a un modelo que funciona en tu equipo. En un Mac con Apple silicon y al menos 16 GB de memoria, es Gemma 4 12B. **Descargar y configurar** lo descarga (6,5 GB) y lo configura, sin nada más que instalar. Luego la tarjeta **En este ordenador: Gemma 4 12B** dice **Tus textos se quedan en este ordenador.**, con **Eliminar modelo**, que lo elimina tras un segundo clic; **Configuración de la aplicación › Almacenamiento** también lo muestra. El modelo se carga cuando empieza una grabación en un perfil que lo usa y se descarga tras 30 minutos sin solicitudes, así que la primera respuesta después de una pausa tarda unos segundos más.
+**A ningún sitio** y **En este ordenador (más lento, desde 16 GB de memoria)** llevan a un modelo que funciona en tu equipo. Desde 16 GB de memoria, es Gemma 4 12B, tanto en un Mac con Apple silicon como en Windows y Linux. **Descargar y configurar** lo descarga (6,5 GB) y lo configura, sin nada más que instalar. Luego la tarjeta **En este ordenador: Gemma 4 12B** dice **Tus textos se quedan en este ordenador.**, con **Eliminar modelo**, que lo elimina tras un segundo clic; **Configuración de la aplicación › Almacenamiento** también lo muestra.
 
-En un equipo con menos de 16 GB de memoria, **A ningún sitio** lleva a **No es posible en este ordenador**. En los Mac con Intel, Windows y Linux, el modelo llega con una versión posterior. En su lugar sirve un servidor que tú gestionas, como Ollama o LM Studio, o el de tu empresa: **Configurar un servidor propio** abre el grupo **API** con el proveedor **Proveedor personalizado**.
+En un Mac, el modelo funciona en el chip gráfico. En Windows y Linux funciona en la tarjeta gráfica, o más despacio en el procesador si DanyWhere no puede usar ninguna tarjeta gráfica. Después de la descarga, y después de una actualización de DanyWhere o del sistema, DanyWhere prepara el modelo una vez en segundo plano, nunca durante una grabación, para que el posprocesamiento no tenga que esperar a eso más adelante.
+
+El modelo se carga cuando empieza una grabación en un perfil que lo usa, y antes cuando puede: cuando DanyWhere se inicia en un perfil así y cuando cambias a uno, a mano o por la app en primer plano. Se descarga tras 30 minutos sin solicitudes, así que la primera respuesta después de una pausa tarda unos segundos más.
+
+En un equipo con menos de 16 GB de memoria, **A ningún sitio** lleva a **No es posible en este ordenador**. En Windows y Linux pasa lo mismo cuando, tras la descarga, DanyWhere ve que el modelo no cabe en la memoria ni en la memoria gráfica. Para los Mac con Intel, DanyWhere no trae un modelo propio. En su lugar sirve un servidor que tú gestionas, como Ollama o LM Studio, o el de tu empresa: **Configurar un servidor propio** abre el grupo **API** con el proveedor **Proveedor personalizado**.
 
 ## Cuando un camino termina
 
