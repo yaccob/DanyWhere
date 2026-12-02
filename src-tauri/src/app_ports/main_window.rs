@@ -2,6 +2,7 @@
 //! setup (`lib.rs`). Moved here from `utils` (strand A4 of the backend
 //! rework): it works on a Tauri window.
 
+#[cfg(target_os = "macos")]
 use crate::cli::CliArgs;
 use tauri::{AppHandle, Manager};
 
@@ -88,7 +89,8 @@ pub(crate) fn apply_startup_activation_policy(app: &mut tauri::App, headless_mod
 pub(crate) fn should_force_show_permissions_window(app: &AppHandle) -> bool {
     #[cfg(target_os = "windows")]
     {
-        let model_manager = app.state::<Arc<ModelManager>>();
+        let model_manager =
+            app.state::<std::sync::Arc<danywhere_transcription::model::ModelManager>>();
         let has_downloaded_models = model_manager
             .get_available_models()
             .iter()
@@ -98,8 +100,10 @@ pub(crate) fn should_force_show_permissions_window(app: &AppHandle) -> bool {
             return false;
         }
 
-        let status = commands::audio::get_windows_microphone_permission_status();
-        if status.supported && status.overall_access == commands::audio::PermissionAccess::Denied {
+        let status = crate::commands::audio::get_windows_microphone_permission_status();
+        if status.supported
+            && status.overall_access == crate::commands::audio::PermissionAccess::Denied
+        {
             log::info!(
                 "Windows microphone permissions are denied; forcing main window visible for onboarding"
             );
