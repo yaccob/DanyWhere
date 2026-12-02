@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Ocupada só durante uma gravação.",
       "sameAsStartOrHold": "A mesma combinação que um atalho de início ou de segurar: sem gravação, inicia uma; durante uma gravação, muda para a instrução.",
       "linuxNotTaken": "Não fica ocupado no Linux: nenhum atalho de início ou de segurar tem esta combinação.",
-      "notTakenNever": "O pós-processamento está definido como “{{mode}}”: os atalhos de instrução não ficam ocupados. Escolha outra opção para “{{setting}}” em Avançado.",
+      "notTakenNever": "O pós-processamento está definido como “{{mode}}”: os atalhos de instrução não ficam ocupados. Escolha outra opção em “Quando”, na página Pós-Processamento.",
       "notSetUp": "O pós-processamento ainda não está configurado: depois de um atalho de instrução, o texto é inserido como foi ouvido, sem a instrução, e um aviso oferece configurá-lo.",
       "linuxNote": "No Linux, o DanyWhere não consegue ocupar uma combinação só durante uma gravação, por isso um atalho de instrução precisa da combinação de um atalho de início ou de segurar: pressionado durante uma gravação, ele muda para a instrução.",
       "add": "Adicionar atalho de instrução",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Quando",
+        "withWhat": "Com o quê",
+        "limits": "Limites"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Excluir o prompt?",
           "deleteActiveIn": "“{{name}}” está ativo nestes perfis: {{profiles}}. Excluí-lo o remove de todos eles.",
           "runsAlone": "Este prompt ainda contém ${output}, por isso é executado sozinho: enquanto estiver ativo, os outros prompts ativos ficam de fora.",
+          "runsAloneBadge": "Executado sozinho",
+          "length_zero": "{{count}} caracteres",
+          "length_one": "{{count}} caractere",
+          "length_two": "{{count}} caracteres",
+          "length_few": "{{count}} caracteres",
+          "length_many": "{{count}} caracteres",
+          "length_other": "{{count}} caracteres",
           "saveFailed": "Prompt Não Salvo",
           "deleteFailed": "Prompt Não Excluído"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Digite um número inteiro de {{min}} a {{max}}.",
         "excludedApps": "Apps excluídos",
         "excludedAppsDescription": "As janelas destes apps nunca são registradas, então os seus ditados nunca servem de contexto. Um app por linha: o nome ou o ID do bundle (Windows: o nome do programa).",
+        "exceptions": "Exceções e títulos de janela",
         "windowTitles": "Títulos de janela",
         "windowTitlesAvailable": "O DanyWhere lê o título da janela em que você dita.",
         "windowTitlesUnsupported": "O DanyWhere ainda não conhece títulos de janela neste sistema, então aqui não há contexto.",
@@ -1130,6 +1143,11 @@
           "never": "Nunca",
           "withInstructionKey": "Com atalho de instrução",
           "always": "Sempre"
+        },
+        "hints": {
+          "never": "Nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados.",
+          "withInstructionKey": "Só vai para o provedor um ditado em que você pressionar um atalho de instrução.",
+          "always": "Cada ditado vai para o provedor; um atalho de instrução acrescenta uma instrução."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Modelo: {{model}}",
           "picksModel": "O DanyWhere escolhe o modelo.",
           "tryIt": "Experimentar",
+          "change": "Alterar …",
           "manageUsage": "Gerenciar uso",
           "credit": "Crédito",
           "topUp": "Recarregar",

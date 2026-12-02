@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Taken only during a recording.",
       "sameAsStartOrHold": "Same combination as a start or hold shortcut: without a recording it starts one, during a recording it switches to the instruction.",
       "linuxNotTaken": "Not taken on Linux: no start or hold shortcut has this combination.",
-      "notTakenNever": "Post-processing is set to “{{mode}}”: instruction shortcuts aren't taken. Choose another setting for {{setting}} under Advanced.",
+      "notTakenNever": "Post-processing is set to “{{mode}}”: instruction shortcuts aren't taken. Choose another setting under “When” on the Post Process page.",
       "notSetUp": "Nothing is set up for post-processing yet: after an instruction shortcut the text is inserted as heard, without the instruction, and a notice offers to set it up.",
       "linuxNote": "On Linux, DanyWhere can't take a combination only during a recording, so an instruction shortcut needs the combination of a start or hold shortcut: pressed during a recording, that one switches to the instruction.",
       "add": "Add Instruction Shortcut",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "When",
+        "withWhat": "With What",
+        "limits": "Limits"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Delete Prompt?",
           "deleteActiveIn": "“{{name}}” is active in these profiles: {{profiles}}. Deleting it takes it out of all of them.",
           "runsAlone": "This prompt still contains ${output}, so it runs alone: while it is active, the other active prompts are left out.",
+          "runsAloneBadge": "Runs alone",
+          "length_zero": "{{count}} characters",
+          "length_one": "{{count}} character",
+          "length_two": "{{count}} characters",
+          "length_few": "{{count}} characters",
+          "length_many": "{{count}} characters",
+          "length_other": "{{count}} characters",
           "saveFailed": "Prompt Not Saved",
           "deleteFailed": "Prompt Not Deleted"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Enter a whole number from {{min}} to {{max}}.",
         "excludedApps": "Excluded Apps",
         "excludedAppsDescription": "Windows of these apps are never captured, so their dictations never serve as context. One app per line: its name or bundle ID (Windows: the program's name).",
+        "exceptions": "Exceptions and Window Titles",
         "windowTitles": "Window Titles",
         "windowTitlesAvailable": "DanyWhere reads the title of the window you dictate into.",
         "windowTitlesUnsupported": "DanyWhere can't tell window titles on this system yet, so there is no context here.",
@@ -1130,6 +1143,11 @@
           "never": "Never",
           "withInstructionKey": "With Instruction Shortcut",
           "always": "Always"
+        },
+        "hints": {
+          "never": "Nothing goes to a provider, and instruction shortcuts aren't taken.",
+          "withInstructionKey": "Only a dictation in which you press an instruction shortcut goes to the provider.",
+          "always": "Every dictation goes to the provider; an instruction shortcut adds an instruction."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Model: {{model}}",
           "picksModel": "DanyWhere picks the model.",
           "tryIt": "Try it",
+          "change": "Change …",
           "manageUsage": "Manage usage",
           "credit": "Credit",
           "topUp": "Top up",

@@ -36,7 +36,9 @@ import { runFailureAction } from "@/lib/postProcessSetup/actions";
 
 const WORK = "profile_1795300000001";
 
-const TITLE = "Improve Your Texts";
+// DanyWhere (sidecar qa 2026-12-02_2350, V4): the setup is the section
+// "With What" of the Post Process page.
+const TITLE = "With What";
 const Q1 = "1. Where may your texts go?";
 const Q2 = "2. Do you already have one of these subscriptions?";
 const Q3 = "3. How should it go on?";
@@ -69,6 +71,13 @@ const renderSetup = async (
     settings: setupSettings(answers, {}, kept),
     scope: DEFAULTS_SCOPE,
   });
+};
+
+/** Opens the connected card, folded to one line on the page (V4);
+ * `label` is "Change …" in the test's language. */
+const openCard = async (label = "Change …") => {
+  const change = button(label);
+  if (change?.getAttribute("aria-expanded") === "false") await press(change);
 };
 
 const typeInto = async (field: HTMLElement, value: string) => {
@@ -300,7 +309,10 @@ describe("post-processing setup: the questions", () => {
       }),
       scope: { kind: "profile", id: WORK },
     });
-    expect(visibleText()).not.toContain(TITLE);
+    expect(visibleText()).not.toContain(Q1);
+    // Folded while it follows the defaults' provider (V4).
+    expect(visibleText()).not.toContain("API Key");
+    await press(screen.getByRole("button", { name: /^Provider/ }));
     expect(visibleText()).toContain("API Key");
   });
 });
@@ -694,6 +706,7 @@ describe("post-processing setup: connected", () => {
       texts_may_go: "free_services",
       subscription: "none",
     });
+    await openCard();
 
     const text = visibleText();
     expect(text).toContain("Connected to OpenRouter");
@@ -792,6 +805,7 @@ describe("post-processing setup: connected", () => {
       ready({ way: { kind: "openrouter", free_tier: false, limit_usd: 10 } }),
       { texts_may_go: "free_services", subscription: "none" },
     );
+    await openCard();
     const text = visibleText();
     expect(text).toContain("Free models, up to 50 dictations a day");
     expect(text).not.toContain("With credit");
@@ -802,6 +816,7 @@ describe("post-processing setup: connected", () => {
       ready({ way: { kind: "openrouter", free_tier: false, limit_usd: 10 } }),
       { texts_may_go: "not_kept", subscription: "none", next_step: "credit" },
     );
+    await openCard();
     const text = visibleText();
     expect(text).toContain("With credit, a model without training");
     expect(text).not.toContain("Free models");
@@ -815,6 +830,7 @@ describe("post-processing setup: connected", () => {
         way: { kind: "chatgpt_plan", plan: "Plus", email: null },
       }),
     );
+    await openCard();
     const text = visibleText();
     expect(text).toContain("Connected to ChatGPT");
     expect(text).toContain("Using ChatGPT plan");
@@ -838,6 +854,7 @@ describe("post-processing setup: connected", () => {
         way: { kind: "chatgpt_plan", plan: null, email: null },
       }),
     );
+    await openCard();
     await press(button("Disconnect")!);
     expect(raisedNotices()).toEqual([
       "Sign-Out Not Confirmed by OpenAI | DanyWhere has forgotten the sign-in here. You can check DanyWhere's access in your ChatGPT settings.",
@@ -861,6 +878,7 @@ describe("post-processing setup: connected", () => {
           way: { kind: "chatgpt_plan", plan: null, email: null },
         }),
       );
+      await openCard();
       await press(button("Disconnect")!);
       expect(raisedNotices()).toEqual([]);
       cleanup();
@@ -873,6 +891,7 @@ describe("post-processing setup: connected", () => {
       err("the vault is locked"),
     );
     await renderSetup(ready());
+    await openCard();
     await press(button("Disconnect")!);
     expect(raisedNotices()).toEqual(["Not Disconnected | the vault is locked"]);
   });
@@ -934,6 +953,7 @@ describe("post-processing setup: connected", () => {
         way: { kind: "guided_key", provider: "anthropic" },
       }),
     );
+    await openCard();
     expect(visibleText()).toContain("Connected to Anthropic");
     await press(button("Disconnect")!);
     expect(callsOf("applyPostProcessChoice")).toEqual([]);
@@ -952,6 +972,7 @@ describe("post-processing setup: connected", () => {
         way: { kind: "guided_key", provider: "anthropic" },
       }),
     );
+    await openCard();
     await press(button("Disconnect")!);
     await act(async () => {
       fireEvent.blur(button("Click again to remove the key")!);
@@ -968,6 +989,7 @@ describe("post-processing setup: connected", () => {
         way: { kind: "own_server" },
       }),
     );
+    await openCard();
     expect(visibleText()).toContain("Model: llama3.2");
     expect(button("Try it")).not.toBeNull();
     expect(button("Disconnect")).toBeNull();
@@ -978,6 +1000,7 @@ describe("post-processing setup: connected", () => {
       texts_may_go: "free_services",
       subscription: "none",
     });
+    await openCard();
     await press(button("Answer the questions again")!);
     expect(visibleText()).toContain(Q1);
     expect(radio(FREE).getAttribute("aria-checked")).toBe("true");
@@ -993,6 +1016,7 @@ describe("post-processing setup: connected", () => {
       texts_may_go: "free_services",
       subscription: "none",
     });
+    await openCard();
     await press(button("Answer the questions again")!);
     expect(visibleText()).toContain(Q1);
 
@@ -1013,6 +1037,7 @@ describe("post-processing setup: connected", () => {
       texts_may_go: "free_services",
       subscription: "none",
     });
+    await openCard();
     await press(button("Answer the questions again")!);
     await press(radio(NOT_KEPT));
     expect(lastAnswers()?.answers?.texts_may_go).toBe("not_kept");
@@ -1036,7 +1061,7 @@ describe("post-processing setup in German", () => {
   test("the questions and the buttons in plain words", async () => {
     await switchTestLanguage("de");
     await renderSetup();
-    expect(visibleText()).toContain("Texte verbessern lassen");
+    expect(visibleText()).toContain("Womit");
     expect(visibleText()).toContain("1. Wohin dürfen deine Texte?");
     await press(radio(/^Auch zu Gratisdiensten\./));
     expect(visibleText()).toContain("2. Hast du schon eines dieser Abos?");
@@ -1067,6 +1092,7 @@ describe("post-processing setup in German", () => {
         way: { kind: "chatgpt_plan", plan: "Plus", email: null },
       }),
     );
+    await openCard("Ändern …");
     expect(visibleText()).toContain("Läuft über dein ChatGPT-Abo");
     expect(button("Nutzung verwalten")).not.toBeNull();
     expect(button("Ausprobieren")).not.toBeNull();
@@ -1090,7 +1116,7 @@ describe("post-processing setup: the page around it", () => {
     expect(isVisible(screen.getByText(Q1))).toBe(true);
   });
 
-  test("a “?” next to Improve Your Texts opens the manual's chapter", async () => {
+  test("a “?” next to With What opens the manual's chapter", async () => {
     answerStatus(notReady());
     const opened: (string | undefined)[] = [];
     await renderPage(

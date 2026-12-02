@@ -57,8 +57,10 @@ const TITLE = "Instruction Shortcuts";
 const DESCRIPTION =
   "During a recording, an instruction shortcut switches from the text to an instruction: what you say next isn't inserted but tells post-processing what to do with the text";
 const ONLY_WHILE = "Taken only during a recording.";
+// DanyWhere (sidecar qa 2026-12-02_2350, V4): the mode is at the top of
+// Post Process, under When, no longer on Advanced.
 const NEVER =
-  "Post-processing is set to “Never”: instruction shortcuts aren't taken. Choose another setting for Post Processing under Advanced.";
+  "Post-processing is set to “Never”: instruction shortcuts aren't taken. Choose another setting under “When” on the Post Process page.";
 const NOT_SET_UP =
   "Nothing is set up for post-processing yet: after an instruction shortcut the text is inserted as heard, without the instruction, and a notice offers to set it up.";
 const SAME_AS_START_OR_HOLD =
@@ -531,7 +533,7 @@ describe("Instruction Shortcuts in German", () => {
     await renderGeneral({ defaults: { post_process_mode: "never" } });
 
     expect(visibleText(card("Anweisungstasten"))).toContain(
-      "Die Nachbearbeitung steht auf „Nie“: Anweisungstasten sind nicht belegt. Wähle unter Erweitert bei „Nachbearbeitung“ eine andere Einstellung.",
+      "Die Nachbearbeitung steht auf „Nie“: Anweisungstasten sind nicht belegt. Wähle auf der Seite Nachbearbeitung unter „Wann“ eine andere Einstellung.",
     );
     expect(rawTextIn()).toEqual([]);
 

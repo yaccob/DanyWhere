@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Només s'ocupa durant una gravació.",
       "sameAsStartOrHold": "La mateixa combinació que una drecera d'inici o de pulsació llarga: sense gravació n'inicia una, durant una gravació canvia a la instrucció.",
       "linuxNotTaken": "No s'ocupa a Linux: cap drecera d'inici o de pulsació llarga té aquesta combinació.",
-      "notTakenNever": "El posprocessament està configurat a «{{mode}}»: les dreceres d'instrucció no s'ocupen. Tria una altra opció per a «{{setting}}» a Avançat.",
+      "notTakenNever": "El posprocessament està configurat a «{{mode}}»: les dreceres d'instrucció no s'ocupen. Tria una altra opció a «Quan», a la pàgina Postprocessament.",
       "notSetUp": "El postprocessament encara no està configurat: després d'una drecera d'instrucció, el text s'insereix tal com s'ha sentit, sense la instrucció, i un avís us ofereix configurar-lo.",
       "linuxNote": "A Linux, DanyWhere no pot ocupar una combinació només durant una gravació, així que una drecera d'instrucció necessita la combinació d'una drecera d'inici o de pulsació llarga: premuda durant una gravació, aquesta canvia a la instrucció.",
       "add": "Afegeix una drecera d'instrucció",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Quan",
+        "withWhat": "Amb què",
+        "limits": "Límits"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Voleu suprimir la indicació?",
           "deleteActiveIn": "«{{name}}» és activa en aquests perfils: {{profiles}}. Si la suprimiu, desapareix de tots.",
           "runsAlone": "Aquesta indicació encara conté ${output}, per això s'executa sola: mentre és activa, les altres indicacions actives queden fora.",
+          "runsAloneBadge": "S'executa sola",
+          "length_zero": "{{count}} caràcters",
+          "length_one": "{{count}} caràcter",
+          "length_two": "{{count}} caràcters",
+          "length_few": "{{count}} caràcters",
+          "length_many": "{{count}} caràcters",
+          "length_other": "{{count}} caràcters",
           "saveFailed": "No s'ha desat la indicació",
           "deleteFailed": "No s'ha suprimit la indicació"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Introdueix un nombre enter de {{min}} a {{max}}.",
         "excludedApps": "Apps excloses",
         "excludedAppsDescription": "Les finestres d'aquestes apps no es registren mai, de manera que els seus dictats mai no serveixen de context. Una app per línia: el nom o l'identificador del paquet (Windows: el nom del programa).",
+        "exceptions": "Excepcions i títols de finestra",
         "windowTitles": "Títols de finestra",
         "windowTitlesAvailable": "DanyWhere llegeix el títol de la finestra on dictes.",
         "windowTitlesUnsupported": "DanyWhere encara no coneix els títols de finestra en aquest sistema, així que aquí no hi ha context.",
@@ -1130,6 +1143,11 @@
           "never": "Mai",
           "withInstructionKey": "Amb drecera d'instrucció",
           "always": "Sempre"
+        },
+        "hints": {
+          "never": "No s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen.",
+          "withInstructionKey": "Només va al proveïdor un dictat en què prems una drecera d'instrucció.",
+          "always": "Cada dictat va al proveïdor; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Model: {{model}}",
           "picksModel": "DanyWhere tria el model.",
           "tryIt": "Prova-ho",
+          "change": "Canvia …",
           "manageUsage": "Gestiona l'ús",
           "credit": "Crèdit",
           "topUp": "Recarrega",

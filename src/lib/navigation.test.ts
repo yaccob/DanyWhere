@@ -56,7 +56,11 @@ const settings = {
   debug_mode: false,
 } as const;
 const ctx: NavContext = navContext(settings);
-const noPostProcess = navContext({ ...settings, post_process_mode: "never" });
+// The settings carry the post-processing mode as the app's do; since V4 the
+// tree doesn't read it (`NavSettings` has no such field), so these are
+// variables, which TypeScript lets carry more than the parameter names.
+const neverSettings = { ...settings, post_process_mode: "never" } as const;
+const noPostProcess = navContext(neverSettings);
 const debug = navContext({ ...settings, debug_mode: true });
 const noProfiles = navContext({ ...settings, profiles: [] });
 
@@ -80,45 +84,22 @@ check("the tree lists the profiles without the defaults' one", () =>
     ["work", "private"],
   ),
 );
-check("a profile's post-processing comes from its own values", () =>
-  assert.deepEqual(
-    ctx.profiles.map((profile) => profile.postProcessEnabled),
-    [true, false],
-  ),
-);
-check("a profile without values counts as without post-processing", () =>
-  assert.equal(
-    navContext({ profiles: [{ id: "x" }] }).profiles[0]?.postProcessEnabled,
-    false,
-  ),
-);
-check("post-processing and debug mode come from the settings", () => {
-  assert.equal(ctx.postProcessEnabled, true);
+check("debug mode comes from the settings", () => {
   assert.equal(ctx.debugMode, false);
   assert.equal(debug.debugMode, true);
 });
-// The flat fields hold the values of whatever is in use; the defaults' pages
-// edit the defaults, so their Post Process page follows the defaults' value.
-const workInUse = navContext({
-  ...settings,
-  post_process_mode: "never",
-  default_values: { post_process_mode: "with_instruction_key" },
-});
-const defaultsOff = navContext({
+// DanyWhere (sidecar qa 2026-12-02_2350, V4): Post Process is always listed,
+// whatever the mode, since the mode itself is set at its top; the defaults'
+// value and the one in use make no difference.
+const defaultsOffSettings = {
   ...settings,
   post_process_mode: "always",
   default_values: { post_process_mode: "never" },
-});
-check("a profile without post-processing in use keeps the defaults' page", () =>
-  assert.equal(workInUse.postProcessEnabled, true),
+} as const;
+const defaultsOff = navContext(defaultsOffSettings);
+check("defaults that never post-process still list Post Process", () =>
+  assert.ok(defaultsPages(defaultsOff).includes("postprocessing")),
 );
-check("defaults without post-processing hide it while a profile has it", () =>
-  assert.equal(defaultsOff.postProcessEnabled, false),
-);
-check("the defaults' pages follow the defaults, not what is in use", () => {
-  assert.ok(defaultsPages(workInUse).includes("postprocessing"));
-  assert.ok(!defaultsPages(defaultsOff).includes("postprocessing"));
-});
 
 // --- Which pages each area has --------------------------------------------
 check("the defaults have today's four pages, in order", () =>
@@ -129,10 +110,11 @@ check("the defaults have today's four pages, in order", () =>
     "advanced",
   ]),
 );
-check("the defaults hide Post Process while post-processing is off", () =>
+check("the defaults list Post Process also while it is Never", () =>
   assert.deepEqual(defaultsPages(noPostProcess), [
     "general",
     "models",
+    "postprocessing",
     "advanced",
   ]),
 );
@@ -145,11 +127,12 @@ check("a profile has the page Profile, then the defaults' pages", () =>
     "advanced",
   ]),
 );
-check("a profile hides Post Process while its own is off", () =>
+check("a profile that never post-processes lists Post Process too", () =>
   assert.deepEqual(profilePages(ctx.profiles[1]), [
     "profile",
     "general",
     "models",
+    "postprocessing",
     "advanced",
   ]),
 );
@@ -313,23 +296,21 @@ check("from one profile to another, the page stays", () =>
     { kind: "profile", profileId: "work", page: "models" },
   ),
 );
-check("a page the other profile lacks falls back to Profile", () =>
+check("Post Process stays for a profile that never post-processes", () =>
   assert.deepEqual(
     selectProfile(
       "private",
       { kind: "profile", profileId: "work", page: "postprocessing" },
       ctx,
     ),
-    { kind: "profile", profileId: "private", page: "profile" },
+    { kind: "profile", profileId: "private", page: "postprocessing" },
   ),
 );
 
 // --- What the window shows once something is gone --------------------------
 check("an existing place stays", () => {
   for (const location of everyLocation.filter(
-    (l) =>
-      !(l.kind === "profile" && l.profileId === "private") &&
-      !(l.kind === "application" && l.page === "debug"),
+    (l) => !(l.kind === "application" && l.page === "debug"),
   )) {
     assert.deepEqual(resolveLocation(location, ctx), location);
   }
@@ -352,22 +333,29 @@ check("the defaults' profile has no pages of its own: overview", () =>
     { kind: "profiles" },
   ),
 );
-check("a profile's hidden Post Process shows its page Profile", () =>
+check("a profile's Post Process stays while it never post-processes", () =>
   assert.deepEqual(
     resolveLocation(
       { kind: "profile", profileId: "private", page: "postprocessing" },
       ctx,
     ),
-    { kind: "profile", profileId: "private", page: "profile" },
+    { kind: "profile", profileId: "private", page: "postprocessing" },
   ),
 );
-check("the defaults' hidden Post Process shows their General", () =>
+check("the defaults' Post Process stays while they never post-process", () =>
   assert.deepEqual(
     resolveLocation(
       { kind: "defaults", page: "postprocessing" },
       noPostProcess,
     ),
-    { kind: "defaults", page: "general" },
+    { kind: "defaults", page: "postprocessing" },
+  ),
+);
+check("the tree lists Post Process while post-processing is Never", () =>
+  assert.ok(
+    navTree(noPostProcess, START_LOCATION).some(
+      (item) => item.id === "defaults/postprocessing",
+    ),
   ),
 );
 check("Debug without debug mode shows the application's General", () =>
@@ -622,14 +610,13 @@ const counted = navContext({
   profiles: [
     {
       id: "work",
-      values: { post_process_mode: "always" },
       own: ["paste_method", "selected_model"],
       own_entries: {
         bindings: { own: ["copy_last_transcript"], off: [] },
         word_lists: { own: [], off: ["names"] },
       },
     },
-    { id: "private", values: { post_process_mode: "never" }, own: [] },
+    { id: "private", own: [] },
   ],
 });
 check("a profile counts its own values, entries included", () => {

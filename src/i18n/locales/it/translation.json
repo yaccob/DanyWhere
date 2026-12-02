@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Occupata solo durante una registrazione.",
       "sameAsStartOrHold": "Stessa combinazione di una scorciatoia di avvio o da tenere premuta: senza registrazione ne avvia una, durante una registrazione passa all'istruzione.",
       "linuxNotTaken": "Non occupata su Linux: nessuna scorciatoia di avvio o da tenere premuta ha questa combinazione.",
-      "notTakenNever": "La post-elaborazione è impostata su «{{mode}}»: le scorciatoie di istruzione non sono occupate. Scegli un'altra impostazione per «{{setting}}» in Avanzate.",
+      "notTakenNever": "La post-elaborazione è impostata su «{{mode}}»: le scorciatoie di istruzione non sono occupate. Scegli un'altra impostazione in «Quando» nella pagina Post-Elaborazione.",
       "notSetUp": "La post-elaborazione non è ancora configurata: dopo una scorciatoia di istruzione il testo viene inserito così come è stato sentito, senza l'istruzione, e un avviso propone di configurarla.",
       "linuxNote": "Su Linux DanyWhere non può occupare una combinazione solo durante una registrazione, quindi una scorciatoia di istruzione ha bisogno della combinazione di una scorciatoia di avvio o da tenere premuta: premuta durante una registrazione, quella passa all'istruzione.",
       "add": "Aggiungi scorciatoia di istruzione",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Quando",
+        "withWhat": "Con cosa",
+        "limits": "Limiti"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Eliminare il prompt?",
           "deleteActiveIn": "«{{name}}» è attivo in questi profili: {{profiles}}. Eliminarlo lo toglie da tutti.",
           "runsAlone": "Questo prompt contiene ancora ${output}, quindi viene eseguito da solo: finché è attivo, gli altri prompt attivi restano esclusi.",
+          "runsAloneBadge": "Eseguito da solo",
+          "length_zero": "{{count}} caratteri",
+          "length_one": "{{count}} carattere",
+          "length_two": "{{count}} caratteri",
+          "length_few": "{{count}} caratteri",
+          "length_many": "{{count}} caratteri",
+          "length_other": "{{count}} caratteri",
           "saveFailed": "Prompt non salvato",
           "deleteFailed": "Prompt non eliminato"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Inserisci un numero intero da {{min}} a {{max}}.",
         "excludedApps": "App escluse",
         "excludedAppsDescription": "Le finestre di queste app non vengono mai rilevate, quindi le loro dettature non servono mai da contesto. Un'app per riga: il suo nome o l'ID del bundle (Windows: il nome del programma).",
+        "exceptions": "Eccezioni e titoli delle finestre",
         "windowTitles": "Titoli delle finestre",
         "windowTitlesAvailable": "DanyWhere legge il titolo della finestra in cui detti.",
         "windowTitlesUnsupported": "DanyWhere non conosce ancora i titoli delle finestre su questo sistema, quindi qui non c'è contesto.",
@@ -1130,6 +1143,11 @@
           "never": "Mai",
           "withInstructionKey": "Con scorciatoia di istruzione",
           "always": "Sempre"
+        },
+        "hints": {
+          "never": "Nulla va a un provider e le scorciatoie di istruzione non sono occupate.",
+          "withInstructionKey": "Va al provider solo una dettatura in cui premi una scorciatoia di istruzione.",
+          "always": "Ogni dettatura va al provider; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Modello: {{model}}",
           "picksModel": "DanyWhere sceglie il modello.",
           "tryIt": "Prova",
+          "change": "Modifica …",
           "manageUsage": "Gestisci l'utilizzo",
           "credit": "Credito",
           "topUp": "Ricarica",

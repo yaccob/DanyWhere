@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Bara upptagen under en inspelning.",
       "sameAsStartOrHold": "Samma tangentkombination som ett start- eller hållkortkommando: utan inspelning startar den en, under en inspelning växlar den till instruktionen.",
       "linuxNotTaken": "Tas inte upp på Linux: inget start- eller hållkortkommando har den här tangentkombinationen.",
-      "notTakenNever": "Efterbearbetning är inställd på ”{{mode}}”: instruktionskortkommandon är inte upptagna. Välj en annan inställning för ”{{setting}}” under Avancerat.",
+      "notTakenNever": "Efterbearbetning är inställd på ”{{mode}}”: instruktionskortkommandon är inte upptagna. Välj en annan inställning under ”När” på sidan Efterbearbetning.",
       "notSetUp": "Efterbearbetningen är inte inställd än: efter ett instruktionskortkommando infogas texten som den hördes, utan instruktionen, och ett meddelande erbjuder att ställa in den.",
       "linuxNote": "På Linux kan DanyWhere inte ta upp en tangentkombination bara under en inspelning, så ett instruktionskortkommando behöver där tangentkombinationen från ett start- eller hållkortkommando: tryckt under en inspelning växlar det till instruktionen.",
       "add": "Lägg till instruktionskortkommando",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "När",
+        "withWhat": "Med vad",
+        "limits": "Gränser"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Ta bort prompten?",
           "deleteActiveIn": "”{{name}}” är aktiv i de här profilerna: {{profiles}}. Tar du bort den försvinner den från alla.",
           "runsAlone": "Den här prompten innehåller fortfarande ${output} och körs därför ensam: så länge den är aktiv utelämnas de andra aktiva prompterna.",
+          "runsAloneBadge": "Körs ensam",
+          "length_zero": "{{count}} tecken",
+          "length_one": "{{count}} tecken",
+          "length_two": "{{count}} tecken",
+          "length_few": "{{count}} tecken",
+          "length_many": "{{count}} tecken",
+          "length_other": "{{count}} tecken",
           "saveFailed": "Prompten sparades inte",
           "deleteFailed": "Prompten togs inte bort"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Ange ett heltal från {{min}} till {{max}}.",
         "excludedApps": "Undantagna appar",
         "excludedAppsDescription": "Fönster från de här apparna registreras aldrig, så deras dikteringar används aldrig som kontext. En app per rad: dess namn eller bundle-ID (Windows: programmets namn).",
+        "exceptions": "Undantag och fönstertitlar",
         "windowTitles": "Fönstertitlar",
         "windowTitlesAvailable": "DanyWhere läser titeln på fönstret du dikterar i.",
         "windowTitlesUnsupported": "DanyWhere känner ännu inte till fönstertitlar på det här systemet, så här finns ingen kontext.",
@@ -1130,6 +1143,11 @@
           "never": "Aldrig",
           "withInstructionKey": "Med instruktionskortkommando",
           "always": "Alltid"
+        },
+        "hints": {
+          "never": "Inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna.",
+          "withInstructionKey": "Bara en diktering där du trycker på ett instruktionskortkommando går till leverantören.",
+          "always": "Varje diktering går till leverantören; ett instruktionskortkommando lägger till en instruktion."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Modell: {{model}}",
           "picksModel": "DanyWhere väljer modellen.",
           "tryIt": "Testa",
+          "change": "Ändra …",
           "manageUsage": "Hantera användning",
           "credit": "Kredit",
           "topUp": "Fyll på",

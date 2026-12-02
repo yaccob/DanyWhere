@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../ui/Button";
 import { useSettings } from "@/hooks/useSettings";
@@ -116,6 +116,34 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
   const showCard = ready && !store.editing && !signingIn;
   const putOff = !onboarding && store.skipped && !store.editing && !signingIn;
 
+  // DanyWhere (sidecar qa 2026-12-02_2350, V4): on the settings page the
+  // card is folded to one line. It comes open when the questions were on
+  // the page during this visit (it was just set up, or they were opened
+  // again), so what was set up shows; and while today's provider settings
+  // are open below it.
+  const [cardOpen, setCardOpen] = useState(false);
+  const sawQuestions = useRef(false);
+  useEffect(() => {
+    if (!status) return;
+    if (!showCard) {
+      sawQuestions.current = true;
+    } else if (sawQuestions.current) {
+      sawQuestions.current = false;
+      setCardOpen(true);
+    }
+  }, [status, showCard]);
+  const openCard = useCallback(() => setCardOpen(true), []);
+  const cardShownOpen = cardOpen || providersOpen;
+  const toggleCard = () => {
+    if (!cardShownOpen) {
+      setCardOpen(true);
+      return;
+    }
+    setCardOpen(false);
+    // Folding it folds the provider settings it opened too.
+    if (providersOpen) onToggleProviders?.();
+  };
+
   if (showCard && status) {
     return (
       <div className="px-4 py-3">
@@ -128,6 +156,11 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
             onToggleProviders
               ? { open: providersOpen, onToggle: onToggleProviders }
               : undefined
+          }
+          collapsible={
+            onboarding
+              ? undefined
+              : { open: cardShownOpen, onToggle: toggleCard, onOpen: openCard }
           }
         />
       </div>

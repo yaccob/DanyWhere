@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Prise uniquement pendant un enregistrement.",
       "sameAsStartOrHold": "Même combinaison qu'un raccourci de début ou de maintien : sans enregistrement, elle en démarre un ; pendant un enregistrement, elle passe à l'instruction.",
       "linuxNotTaken": "Non pris sous Linux : aucun raccourci de début ou de maintien n'a cette combinaison.",
-      "notTakenNever": "Le post-traitement est réglé sur « {{mode}} » : les raccourcis d'instruction ne sont pas pris. Choisissez un autre réglage pour « {{setting}} » dans Avancé.",
+      "notTakenNever": "Le post-traitement est réglé sur « {{mode}} » : les raccourcis d'instruction ne sont pas pris. Choisissez un autre réglage sous « Quand » sur la page Post-traitement.",
       "notSetUp": "Le post-traitement n'est pas encore configuré : après un raccourci d'instruction, le texte est inséré tel qu'il a été entendu, sans l'instruction, et une notification propose de le configurer.",
       "linuxNote": "Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement : un raccourci d'instruction y a donc besoin de la combinaison d'un raccourci de début ou de maintien. Pressé pendant un enregistrement, celui-ci passe à l'instruction.",
       "add": "Ajouter un raccourci d'instruction",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Quand",
+        "withWhat": "Avec quoi",
+        "limits": "Limites"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Supprimer le prompt ?",
           "deleteActiveIn": "« {{name}} » est actif dans ces profils : {{profiles}}. Le supprimer le retire de tous.",
           "runsAlone": "Ce prompt contient encore ${output}, il s'exécute donc seul : tant qu'il est actif, les autres prompts actifs sont laissés de côté.",
+          "runsAloneBadge": "S'exécute seul",
+          "length_zero": "{{count}} caractère",
+          "length_one": "{{count}} caractère",
+          "length_two": "{{count}} caractères",
+          "length_few": "{{count}} caractères",
+          "length_many": "{{count}} caractères",
+          "length_other": "{{count}} caractères",
           "saveFailed": "Prompt non enregistré",
           "deleteFailed": "Prompt non supprimé"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Saisissez un nombre entier de {{min}} à {{max}}.",
         "excludedApps": "Apps exclues",
         "excludedAppsDescription": "Les fenêtres de ces apps ne sont jamais relevées, leurs dictées ne servent donc jamais de contexte. Une app par ligne : son nom ou son identifiant de bundle (Windows : le nom du programme).",
+        "exceptions": "Exceptions et titres de fenêtre",
         "windowTitles": "Titres de fenêtre",
         "windowTitlesAvailable": "DanyWhere lit le titre de la fenêtre dans laquelle vous dictez.",
         "windowTitlesUnsupported": "DanyWhere ne connaît pas encore les titres de fenêtre sur ce système, il n'y a donc pas de contexte ici.",
@@ -1130,6 +1143,11 @@
           "never": "Jamais",
           "withInstructionKey": "Avec raccourci d'instruction",
           "always": "Toujours"
+        },
+        "hints": {
+          "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
+          "withInstructionKey": "Seule une dictée pendant laquelle vous pressez un raccourci d'instruction part chez le fournisseur.",
+          "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Modèle : {{model}}",
           "picksModel": "DanyWhere choisit le modèle.",
           "tryIt": "Essayer",
+          "change": "Modifier …",
           "manageUsage": "Gérer l'utilisation",
           "credit": "Crédit",
           "topUp": "Recharger",

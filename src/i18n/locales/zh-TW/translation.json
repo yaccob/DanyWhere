@@ -530,7 +530,7 @@
       "onlyWhileRecording": "只在錄音時佔用。",
       "sameAsStartOrHold": "與某個開始快捷鍵或按住快捷鍵的按鍵組合相同：未錄音時會開始錄音，錄音時會切換到指令。",
       "linuxNotTaken": "在 Linux 上不會被占用：沒有任何開始快捷鍵或按住快捷鍵使用此按鍵組合。",
-      "notTakenNever": "後處理設為「{{mode}}」：指令快捷鍵不佔用。請在「進階」中為「{{setting}}」選擇其他設定。",
+      "notTakenNever": "後處理設為「{{mode}}」：指令快捷鍵不佔用。請在「後處理」頁面的「何時」中選擇其他設定。",
       "notSetUp": "尚未設定後處理：按下指令快捷鍵後，文字會依聽到的原樣插入，不含指令，並有通知提示你進行設定。",
       "linuxNote": "在 Linux 上，DanyWhere 無法只在錄音期間占用按鍵組合，因此指令快捷鍵需要與某個開始快捷鍵或按住快捷鍵使用相同的按鍵組合：錄音時按下它，會切換到指令。",
       "add": "新增指令快捷鍵",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "何時",
+        "withWhat": "用什麼",
+        "limits": "限制"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "刪除提示詞？",
           "deleteActiveIn": "「{{name}}」在以下設定檔中為啟用狀態：{{profiles}}。刪除後，它會從所有這些設定檔中移除。",
           "runsAlone": "此提示詞仍包含 ${output}，因此會單獨執行：在它啟用期間，其他已啟用的提示詞不會被使用。",
+          "runsAloneBadge": "單獨執行",
+          "length_zero": "{{count}} 個字元",
+          "length_one": "{{count}} 個字元",
+          "length_two": "{{count}} 個字元",
+          "length_few": "{{count}} 個字元",
+          "length_many": "{{count}} 個字元",
+          "length_other": "{{count}} 個字元",
           "saveFailed": "提示詞未儲存",
           "deleteFailed": "提示詞未刪除"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "請輸入 {{min}} 到 {{max}} 之間的整數。",
         "excludedApps": "排除的 App",
         "excludedAppsDescription": "這些 App 的視窗永遠不會被記錄，因此它們的聽寫永遠不會作為上下文。每行一個 App：名稱或 Bundle ID（Windows：程式名稱）。",
+        "exceptions": "例外與視窗標題",
         "windowTitles": "視窗標題",
         "windowTitlesAvailable": "DanyWhere 會讀取你聽寫所在視窗的標題。",
         "windowTitlesUnsupported": "DanyWhere 尚無法取得此系統上的視窗標題，因此這裡沒有上下文。",
@@ -1130,6 +1143,11 @@
           "never": "從不",
           "withInstructionKey": "使用指令快捷鍵時",
           "always": "一律"
+        },
+        "hints": {
+          "never": "不向任何供應商傳送內容，且指令快捷鍵不佔用。",
+          "withInstructionKey": "只有按過指令快捷鍵的聽寫才會傳送給供應商。",
+          "always": "每次聽寫都會傳送給供應商；指令快捷鍵會加入一條指令。"
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "模型：{{model}}",
           "picksModel": "由 DanyWhere 選擇模型。",
           "tryIt": "試試看",
+          "change": "變更…",
           "manageUsage": "管理使用量",
           "credit": "額度",
           "topUp": "儲值",
