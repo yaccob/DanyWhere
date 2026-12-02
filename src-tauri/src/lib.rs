@@ -61,9 +61,15 @@ pub use danywhere_core::transcript_text;
 use danywhere_core::{
     accessibility_choice, app_paths, app_profiles, append_text, catalog, chinese_script,
     decode_policy, delivery, dictation_context, dictation_flow, dictation_key_inserts,
-    dictation_snapshot, dictation_start, end_keys, events, field_dictation, history_box, history_entry, history_search, history_versions, insertion, instruction_keys, key_combo, key_sides, language_decision, language_guess, languages, llm_timeouts, machinery, model_spec, notice_board, notices, overlay_look, post_process_effort, post_process_failure, post_process_mode, post_process_providers, post_process_setup, post_processing, profile_effects, profile_layers, profile_redo, profile_transfer, profiles, prompt_frame, prompt_library, reply_check, runtime, send_context, setting_choices, settings_access, sound_type, start_keys, surface, text_selection, transcription_coordinator,
-    transcription_hook, transcription_result, tray_i18n, tray_state, variant, word_list_check,
-    word_lists,
+    dictation_snapshot, dictation_start, end_keys, events, field_dictation, history_box,
+    history_entry, history_search, history_versions, insertion, instruction_keys, key_combo,
+    key_sides, language_decision, language_guess, languages, llm_timeouts, machinery, model_spec,
+    notice_board, notices, overlay_look, post_process_effort, post_process_failure,
+    post_process_mode, post_process_providers, post_process_setup, post_processing,
+    profile_effects, profile_layers, profile_redo, profile_transfer, profiles, prompt_frame,
+    prompt_library, reply_check, runtime, send_context, setting_choices, settings_access,
+    sound_type, start_keys, surface, text_selection, transcription_coordinator, transcription_hook,
+    transcription_result, tray_i18n, tray_state, variant, word_list_check, word_lists,
 };
 
 // Modules that moved into the audio adapter (danywhere-audio) keep their
