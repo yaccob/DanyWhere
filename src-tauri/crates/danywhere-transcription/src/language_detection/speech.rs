@@ -3,7 +3,7 @@
 
 use anyhow::Result;
 
-use crate::audio_toolkit::vad::{VadFrame, VoiceActivityDetector};
+use danywhere_audio::audio_toolkit::vad::{VadFrame, VoiceActivityDetector};
 
 /// The first `max_samples` of speech in `audio`, as `vad` keeps it.
 pub fn speech_head(

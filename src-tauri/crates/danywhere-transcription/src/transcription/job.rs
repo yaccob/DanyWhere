@@ -10,10 +10,10 @@ use super::{
     agreed_language, engine_error, post_process_transcription_text_reporting, real_time_factor,
     BatchContext, Transcription, TranscriptionManager,
 };
-use crate::audio_toolkit::chunking::Chunker;
 use crate::engine_supervisor::EngineError;
-use crate::managers::audio::create_detector;
 use crate::settings::AppSettings;
+use danywhere_audio::audio_toolkit::chunking::Chunker;
+use danywhere_audio::recorder::create_detector;
 
 /// Tries per chunk when a dictation's cancel interrupts it.
 const MAX_CHUNK_ATTEMPTS: usize = 3;

@@ -13,9 +13,9 @@ use super::{
     emit_stream_text, join_chunks, lock_perf, PreviewScript, RunOutcome, RunSetup,
     StreamFinalizeReply, StreamPerf, TranscriptionManager,
 };
-use crate::audio_toolkit::OutputLanguageEvidence;
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
 use crate::settings::AppSettings;
+use danywhere_audio::audio_toolkit::OutputLanguageEvidence;
 
 /// One recording's live decode.
 pub(super) struct LiveSession<'a> {

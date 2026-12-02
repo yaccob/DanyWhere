@@ -5,13 +5,13 @@
 //! from the model's metadata at load time, and the runtime reconciles the
 //! registry against that ground truth once a model is loaded — streaming,
 //! translation, language detection, and the supported-language set (see
-//! [`crate::managers::model::ModelManager::set_runtime_capabilities`]). This
+//! [`crate::model::ModelManager::set_runtime_capabilities`]). This
 //! module covers the other half — reading the same values from the GGUF header
 //! *before* download, so search/listing can show them honestly ahead of a load.
 //!
 //! Everything goes through the [`CapabilityProber`] trait. Today the only
 //! implementation, [`GgufHeaderProber`], parses a local GGUF's header directly
-//! via [`crate::managers::gguf_meta`]. If transcribe-cpp later exposes a
+//! via [`crate::gguf_meta`]. If transcribe-cpp later exposes a
 //! metadata-only probe (covering parakeet-style *inferred* streaming and legacy
 //! `.bin`), a `TranscribeCppProber` can be dropped in behind this same trait
 //! without touching any caller.
@@ -96,7 +96,7 @@ pub trait CapabilityProber: Send + Sync {
     fn probe_file(&self, path: &Path) -> CapabilityProbe;
 }
 
-/// Pure-Rust prober backed by [`crate::managers::gguf_meta`]. The default and,
+/// Pure-Rust prober backed by [`crate::gguf_meta`]. The default and,
 /// for the foreseeable future, only implementation.
 pub struct GgufHeaderProber;
 

@@ -18,10 +18,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub mod download;
-mod local_model;
-
-pub use local_model::download_id as local_model_download_id;
-pub(crate) use local_model::LocalModelDownloads;
 
 use download::{
     HttpDownloadOutcome, RateMeter, DOWNLOAD_STALL_TIMEOUT, PROGRESS_THROTTLE, PROGRESS_TICK,
@@ -3380,12 +3376,14 @@ mod tests {
     // The link to Handy's donation page is the one address allowed.
     #[test]
     fn no_address_on_handys_servers_in_rust_code_or_bindings() {
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+        // src-tauri: the app's crate, with every crate of the workspace.
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut files = vec![
             manifest.join("build.rs"),
             manifest.join("../src/bindings.ts"),
         ];
         rust_files_under(&manifest.join("src"), &mut files);
+        rust_files_under(&manifest.join("crates"), &mut files);
         // Spelled in parts so that this test doesn't find itself.
         let domain = ["handy", "computer"].join(".");
         let donation = format!("{domain}/donate");

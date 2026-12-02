@@ -241,8 +241,8 @@ pub struct TranscriptionCompleteEvent {
 mod tests {
     use super::*;
     use crate::events::{SecureInputStatus, SignInFinished};
-    use crate::model_spec::DownloadProgress;
     use crate::notices::{NoticeCode, NoticeSource};
+    use danywhere_core::model_spec::DownloadProgress;
 
     fn entry(id: i64) -> HistoryEntry {
         HistoryEntry {

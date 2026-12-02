@@ -7,11 +7,11 @@ use log::info;
 use transcribe_cpp::Transcript;
 
 use super::{RunSetup, TranscriptionManager};
-use crate::audio_toolkit::chunking::Chunker;
 use crate::engine_supervisor::{CancelMark, EngineError, LoadedInfo};
 use crate::language_detection::Plan;
-use crate::managers::audio::create_detector;
 use crate::settings::{AppSettings, VadBackend};
+use danywhere_audio::audio_toolkit::chunking::Chunker;
+use danywhere_audio::recorder::create_detector;
 
 /// How a chunked decode's runs are set up: known up front (a whole clip), or
 /// once the first chunk's audio can pick the language (a live recording).

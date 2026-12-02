@@ -1,9 +1,4 @@
 use crate::app_paths::AppPaths;
-use crate::audio_toolkit::chunking;
-use crate::audio_toolkit::{
-    detect_output_language, normalize_transcription_output, remove_filler_words,
-    OutputLanguageEvidence,
-};
 use crate::chinese_script::{chinese_variety_for_text, convert_chinese_script};
 use crate::engine_supervisor::{
     CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
@@ -14,8 +9,7 @@ use crate::language_detection::speech::speech_head;
 use crate::language_detection::{
     IdentifyError, LanguageDecision, LanguageDetector, LanguageSource, Plan,
 };
-use crate::managers::audio::create_smoothed_detector;
-use crate::managers::model::ModelManager;
+use crate::model::ModelManager;
 use crate::notice_board::NoticeBoard;
 use crate::notices::{Notice, NoticeCode, NoticeSource};
 use crate::settings::{
@@ -24,6 +18,12 @@ use crate::settings::{
 use crate::surface::Surface;
 use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
+use danywhere_audio::audio_toolkit::chunking;
+use danywhere_audio::audio_toolkit::{
+    detect_output_language, normalize_transcription_output, remove_filler_words,
+    OutputLanguageEvidence,
+};
+use danywhere_audio::recorder::create_smoothed_detector;
 use danywhere_core::audio_stream::LiveFrames;
 use live::LiveSession;
 use log::{debug, error, info, warn};
@@ -1633,8 +1633,8 @@ fn resolve_output_language_evidence(
             return OutputLanguageEvidence::Detected(language.to_string());
         }
         if settings.selected_language != "auto"
-            && crate::managers::model::canonical_language_code(&settings.selected_language)
-                == crate::managers::model::canonical_language_code(language)
+            && crate::model::canonical_language_code(&settings.selected_language)
+                == crate::model::canonical_language_code(language)
         {
             return OutputLanguageEvidence::UserSelected(language.to_string());
         }
@@ -2798,7 +2798,7 @@ pub(crate) mod testing {
     use super::{TranscriptionHost, TranscriptionManager};
     use crate::app_paths::{AppPaths, SystemDirs};
     use crate::events::testing::RecordingSink;
-    use crate::managers::model::ModelManager;
+    use crate::model::ModelManager;
     use crate::notice_board::testing::RecordingNotices;
     use crate::settings::testing::MemoryFile;
     use crate::surface::testing::RecordingSurface;

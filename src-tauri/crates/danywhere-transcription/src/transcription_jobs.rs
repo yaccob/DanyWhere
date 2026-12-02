@@ -17,20 +17,20 @@ use crate::surface::Surface;
 use std::thread;
 use std::time::Duration;
 
-use crate::audio_toolkit::decode_audio_file;
 use crate::dictation_context::ContextQuery;
 pub use crate::events::TranscriptionJobStatus;
 use crate::events::{CoreEvent, EventSink};
 use crate::history_entry::HistoryEntry;
 use crate::history_versions::{NewTranscription, PostProcessTarget, PostProcessed, VersionError};
-use crate::managers::transcription::{
-    panic_payload_message, ChunkControl, Transcription, TranscriptionManager,
-};
 use crate::notice_board::NoticeBoard;
 use crate::notices::{Notice, NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::post_processing::ProcessedTranscription;
 use crate::settings::{AppSettings, PostProcessMode, SettingsFile};
+use crate::transcription::{
+    panic_payload_message, ChunkControl, Transcription, TranscriptionManager,
+};
+use danywhere_audio::audio_toolkit::decode_audio_file;
 use danywhere_storage::history::HistoryManager;
 use danywhere_storage::recording::{recording_file_name, save_recording};
 
@@ -1688,10 +1688,10 @@ mod tests {
 mod without_the_app_tests {
     use super::*;
     use crate::events::testing::RecordingSink;
-    use crate::managers::transcription::testing::{manager, Fakes};
     use crate::notice_board::testing::NoticeCall;
     use crate::settings::RecordingStorageLimit;
     use crate::surface::testing::SurfaceCall;
+    use crate::transcription::testing::{manager, Fakes};
     use std::time::Instant;
     use TranscriptionJobStatus::{Finished, PostProcessing, Queued};
 

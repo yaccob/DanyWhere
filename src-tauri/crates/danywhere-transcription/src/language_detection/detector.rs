@@ -11,7 +11,7 @@ use std::time::Instant;
 use transcribe_cpp::{Backend, LangIdOptions, LangIdSession, Model, ModelOptions};
 
 use super::Identified;
-use crate::audio_toolkit::cpu_engine::init_cpu_backends;
+use danywhere_audio::audio_toolkit::cpu_engine::init_cpu_backends;
 
 #[derive(Default)]
 pub struct LanguageDetector {

@@ -68,6 +68,10 @@ danywhere-core = { path = "crates/danywhere-core" }
 danywhere-audio = { path = "crates/danywhere-audio" }
 # The History and its recording files (strand A1).
 danywhere-storage = { path = "crates/danywhere-storage" }
+# The speech models, their engine, language detection and the
+# transcription jobs (strand A3). Every transcribe-cpp entry below stays:
+# the build script needs them (DEP_TRANSCRIBE_CPP_*, the Linux rpath).
+danywhere-transcription = { path = "crates/danywhere-transcription" }
 once_cell = { workspace = true }
 # The OS's preferred languages (macOS, Linux; Windows' fallback). Already
 # pulled in by tauri-plugin-os.

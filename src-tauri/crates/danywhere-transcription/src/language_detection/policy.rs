@@ -4,7 +4,7 @@
 use serde::Serialize;
 use specta::Type;
 
-use crate::managers::model::{canonical_language_code, effective_language, supported_code};
+use crate::model::{canonical_language_code, effective_language, supported_code};
 use crate::settings::LanguageDetectionMode;
 
 use super::LanguageSource;

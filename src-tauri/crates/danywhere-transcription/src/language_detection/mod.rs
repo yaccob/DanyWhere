@@ -12,7 +12,7 @@ use std::time::Duration;
 pub use detector::LanguageDetector;
 pub use policy::{DetectFallback, LanguageStatus, Plan};
 
-use crate::managers::model::ModelInfo;
+use crate::model::ModelInfo;
 use crate::settings::AppSettings;
 use policy::ModelLanguages;
 

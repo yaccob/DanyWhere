@@ -19,11 +19,9 @@ mod commands;
 mod coordinator_effects;
 #[cfg(test)]
 mod dictation_tests;
-pub mod engine_supervisor;
 mod input;
 mod input_method;
 mod insert_service;
-mod language_detection;
 mod last_dictation;
 mod license_notices;
 mod llm_client;
@@ -33,7 +31,6 @@ mod log_file;
 // provider format `Responses` there).
 mod llm_responses;
 mod managers;
-mod memory;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod overlay;
@@ -69,15 +66,14 @@ mod window_capture;
 use danywhere_core::llm_test_server;
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
-    accessibility_choice, app_paths, app_profiles, append_text, catalog, chinese_script,
-    decode_policy, delivery, dictation_context, dictation_flow, dictation_key_inserts,
-    dictation_snapshot, dictation_start, end_keys, env_vars, events, field_dictation, history_box,
-    history_entry, history_search, history_versions, insertion, instruction_keys, key_combo,
-    key_sides, language_decision, language_guess, languages, llm_timeouts, machinery, model_spec,
-    notice_board, notices, overlay_look, post_process_effort, post_process_failure,
-    post_process_mode, post_process_providers, post_process_setup, post_processing,
-    profile_effects, profile_layers, profile_redo, profile_transfer, profiles, prompt_frame,
-    prompt_library, redaction, reply_check, runtime, send_context, setting_choices,
+    accessibility_choice, app_paths, app_profiles, append_text, catalog, delivery,
+    dictation_context, dictation_flow, dictation_key_inserts, dictation_snapshot, dictation_start,
+    end_keys, env_vars, events, field_dictation, history_box, history_entry, history_search,
+    history_versions, insertion, instruction_keys, key_combo, key_sides, language_guess, languages,
+    llm_timeouts, machinery, notice_board, notices, overlay_look, post_process_effort,
+    post_process_failure, post_process_mode, post_process_providers, post_process_setup,
+    post_processing, profile_effects, profile_layers, profile_redo, profile_transfer, profiles,
+    prompt_frame, prompt_library, reply_check, runtime, send_context, setting_choices,
     settings_access, sound_type, start_keys, surface, text_selection, transcription_coordinator,
     transcription_hook, transcription_result, tray_i18n, tray_state, variant, word_list_check,
     word_lists,
@@ -86,6 +82,12 @@ use danywhere_core::{
 // Modules that moved into the audio adapter (danywhere-audio) keep their
 // old paths too (bridges until phase 4).
 use danywhere_audio::{audio_feedback, helpers, sound_file};
+
+// Modules that moved into the transcription adapter
+// (danywhere-transcription) keep their old paths too (bridges until
+// phase 4); main.rs starts the engine's worker through engine_supervisor.
+pub use danywhere_transcription::engine_supervisor;
+use danywhere_transcription::{language_detection, memory};
 
 /// The audio toolkit of danywhere-audio, plus the History's recording files
 /// (Ogg Opus, old WAV) of danywhere-storage, under the one old path
