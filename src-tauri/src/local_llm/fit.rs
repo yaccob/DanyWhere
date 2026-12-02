@@ -9,7 +9,7 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// What the plan says about the model on this computer.
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,40 +141,63 @@ impl FitPlanner for ProcessFitPlanner {
     }
 }
 
+/// How long a plan that doesn't fit, or that failed, stands before the
+/// helper is asked again: the plan judges the fit against the memory free
+/// at that moment, which changes as other programs come and go.
+pub const PLAN_RETRY: Duration = Duration::from_secs(120);
+
 /// Asks `inner` once per helper and model: a plan starts the helper and
 /// looks at the graphics devices, which takes seconds, and the setup asks
-/// for the status often.
+/// for the status often. A plan that fits is kept for good; one that doesn't
+/// fit or failed is asked again once `retry` has passed, so a moment of
+/// tight memory doesn't hide the local model until the app restarts.
 pub struct CachedFitPlanner<P> {
     inner: P,
-    plans: Mutex<HashMap<(PathBuf, PathBuf), Result<FitPlan, String>>>,
+    retry: Duration,
+    plans: Mutex<HashMap<(PathBuf, PathBuf), (Result<FitPlan, String>, Instant)>>,
 }
 
 impl<P: FitPlanner> CachedFitPlanner<P> {
     pub fn new(inner: P) -> Self {
+        Self::with_retry(inner, PLAN_RETRY)
+    }
+
+    /// Like [`Self::new`], but a plan that doesn't fit or failed is asked
+    /// again once `retry` has passed.
+    pub fn with_retry(inner: P, retry: Duration) -> Self {
         Self {
             inner,
+            retry,
             plans: Mutex::new(HashMap::new()),
         }
     }
 }
 
+/// Whether a plan holds for as long as the app runs: only one that fits
+/// (on the device, after unloading, or with offload).
+fn holds(plan: &Result<FitPlan, String>) -> bool {
+    matches!(plan, Ok(plan) if plan.verdict != FitVerdict::DoesNotFit)
+}
+
 impl<P: FitPlanner> FitPlanner for CachedFitPlanner<P> {
     fn plan_fit(&self, helper: &Path, model: &Path) -> Result<FitPlan, String> {
         let key = (helper.to_path_buf(), model.to_path_buf());
-        if let Some(plan) = self
+        if let Some((plan, made)) = self
             .plans
             .lock()
             .ok()
             .and_then(|plans| plans.get(&key).cloned())
         {
-            return plan;
+            if holds(&plan) || made.elapsed() < self.retry {
+                return plan;
+            }
         }
         let plan = self.inner.plan_fit(helper, model);
         if plan.is_err() {
             log::warn!("The Sharplight helper could not plan the local model: {plan:?}");
         }
         if let Ok(mut plans) = self.plans.lock() {
-            plans.insert(key, plan.clone());
+            plans.insert(key, (plan.clone(), Instant::now()));
         }
         plan
     }
@@ -274,6 +297,58 @@ mod tests {
         assert_eq!(plans.load(Ordering::SeqCst), 1);
         cached.plan_fit(helper, Path::new("/m/b.gguf")).unwrap();
         assert_eq!(plans.load(Ordering::SeqCst), 2);
+    }
+
+    // Found with Sharplight main (sidecar note
+    // qa/2026-12-02_1715_auftrag-sharplight-neuerungen-nutzen.md): the plan
+    // judges the fit against the memory free right now, so a DoesNotFit at a
+    // moment of tight memory hid the local model until the app restarted.
+    #[test]
+    fn a_plan_that_does_not_fit_is_asked_again_after_a_while() {
+        let fake = FakePlanner::new(Ok(FitVerdict::DoesNotFit));
+        let plans = fake.plans.clone();
+        let cached = CachedFitPlanner::with_retry(fake, Duration::from_millis(100));
+        let helper = Path::new("/h/danywhere-llm-host");
+        let model = Path::new("/m/a.gguf");
+        cached.plan_fit(helper, model).unwrap();
+        cached.plan_fit(helper, model).unwrap();
+        assert_eq!(plans.load(Ordering::SeqCst), 1, "not again at once");
+        std::thread::sleep(Duration::from_millis(150));
+        cached.plan_fit(helper, model).unwrap();
+        assert_eq!(plans.load(Ordering::SeqCst), 2, "again after a while");
+    }
+
+    #[test]
+    fn a_failed_plan_is_asked_again_after_a_while() {
+        let fake = FakePlanner::new(Err("no answer".to_string()));
+        let plans = fake.plans.clone();
+        let cached = CachedFitPlanner::with_retry(fake, Duration::from_millis(100));
+        let helper = Path::new("/h/danywhere-llm-host");
+        let model = Path::new("/m/a.gguf");
+        assert!(cached.plan_fit(helper, model).is_err());
+        assert!(cached.plan_fit(helper, model).is_err());
+        assert_eq!(plans.load(Ordering::SeqCst), 1);
+        std::thread::sleep(Duration::from_millis(150));
+        assert!(cached.plan_fit(helper, model).is_err());
+        assert_eq!(plans.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_plan_that_fits_is_kept_for_good() {
+        for verdict in [
+            FitVerdict::Fits,
+            FitVerdict::FitsAfterUnloading,
+            FitVerdict::NeedsOffload,
+        ] {
+            let fake = FakePlanner::new(Ok(verdict));
+            let plans = fake.plans.clone();
+            let cached = CachedFitPlanner::with_retry(fake, Duration::from_millis(10));
+            let helper = Path::new("/h/danywhere-llm-host");
+            cached.plan_fit(helper, Path::new("/m/a.gguf")).unwrap();
+            std::thread::sleep(Duration::from_millis(30));
+            cached.plan_fit(helper, Path::new("/m/a.gguf")).unwrap();
+            assert_eq!(plans.load(Ordering::SeqCst), 1, "{verdict:?}");
+        }
     }
 
     #[cfg(unix)]
