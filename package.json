@@ -30,6 +30,8 @@
     "check:cjk-font": "bun scripts/build-cjk-font.ts --check",
     "licenses": "bun scripts/licenses.ts",
     "check:licenses": "bun scripts/licenses.ts --check",
+    "check:layers": "bun scripts/check-layers.ts",
+    "test:layers": "bun scripts/check-layers.test.ts",
     "postinstall": "bun scripts/check-nix-deps.ts"
   },
   "dependencies": {

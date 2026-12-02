@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "src-tauri/**"
+      - "scripts/check-layers.ts"
       # license_notices.rs reads these (the workflows: the AppImage list's pins)
       - "LICENSE"
       - "licenses/**"
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - "src-tauri/**"
+      - "scripts/check-layers.ts"
       # license_notices.rs reads these (the workflows: the AppImage list's pins)
       - "LICENSE"
       - "licenses/**"
@@ -41,6 +43,15 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      # The core and the adapter crates stay in their layers (AGENTS.md,
+      # "Architecture"): no Tauri below the app, no OS binding in the core.
+      - name: Check the crate layers
+        run: bun run check:layers
 
       - name: Run Rust tests
         working-directory: src-tauri
