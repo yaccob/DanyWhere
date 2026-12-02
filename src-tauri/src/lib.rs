@@ -12,8 +12,6 @@ mod app_setup_probe;
 mod app_surface;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
-mod audio_feedback;
-pub mod audio_toolkit;
 mod autostart;
 pub mod cli;
 mod clipboard;
@@ -22,7 +20,6 @@ mod coordinator_effects;
 #[cfg(test)]
 mod dictation_tests;
 pub mod engine_supervisor;
-mod helpers;
 mod input;
 mod input_method;
 mod insert_service;
@@ -53,7 +50,6 @@ mod selected_text;
 mod settings_store;
 mod shortcut;
 mod signal_handle;
-mod sound_file;
 mod system_languages;
 mod system_memory;
 mod theme_file;
@@ -75,17 +71,33 @@ pub use danywhere_core::transcript_text;
 use danywhere_core::{
     accessibility_choice, app_paths, app_profiles, append_text, catalog, chinese_script,
     decode_policy, delivery, dictation_context, dictation_flow, dictation_key_inserts,
-    dictation_microphone, dictation_snapshot, dictation_start, end_keys, env_vars, events,
-    field_dictation, history_box, history_entry, history_search, history_versions, insertion,
-    instruction_keys, key_combo, key_sides, language_decision, language_guess, languages,
-    llm_timeouts, machinery, model_spec, notice_board, notices, overlay_look, post_process_effort,
-    post_process_failure, post_process_mode, post_process_providers, post_process_setup,
-    post_processing, profile_effects, profile_layers, profile_redo, profile_transfer, profiles,
-    prompt_frame, prompt_library, redaction, reply_check, runtime, send_context, setting_choices,
-    settings_access, sound_queue, sound_type, start_keys, surface, text_selection,
-    transcription_coordinator, transcription_hook, transcription_result, tray_i18n, tray_state,
-    variant, word_list_check, word_lists,
+    dictation_snapshot, dictation_start, end_keys, env_vars, events, field_dictation, history_box,
+    history_entry, history_search, history_versions, insertion, instruction_keys, key_combo,
+    key_sides, language_decision, language_guess, languages, llm_timeouts, machinery, model_spec,
+    notice_board, notices, overlay_look, post_process_effort, post_process_failure,
+    post_process_mode, post_process_providers, post_process_setup, post_processing,
+    profile_effects, profile_layers, profile_redo, profile_transfer, profiles, prompt_frame,
+    prompt_library, redaction, reply_check, runtime, send_context, setting_choices,
+    settings_access, sound_type, start_keys, surface, text_selection, transcription_coordinator,
+    transcription_hook, transcription_result, tray_i18n, tray_state, variant, word_list_check,
+    word_lists,
 };
+
+// Modules that moved into the audio adapter (danywhere-audio) keep their
+// old paths too (bridges until phase 4).
+use danywhere_audio::{audio_feedback, helpers, sound_file};
+
+/// The audio toolkit of danywhere-audio, plus the History's recording files
+/// (Ogg Opus, old WAV) of danywhere-storage, under the one old path
+/// `crate::audio_toolkit::…` (bridge until phase 4).
+pub mod audio_toolkit {
+    pub use danywhere_audio::audio_toolkit::*;
+    pub use danywhere_storage::recording::{
+        read_opus_samples, read_recording_samples, read_wav_samples, recording_file_name,
+        save_opus_file, save_recording, save_wav_file, verify_recording, verify_wav_file,
+        write_playback_wav, RECORDING_EXTENSION,
+    };
+}
 
 /// The core's settings, plus the three functions of the app's store that
 /// code calls as `crate::settings::…` (bridge until phase 4).
@@ -1268,7 +1280,7 @@ pub fn run(cli_args: CliArgs) {
             theme_file::init(app.handle());
             // DanyWhere: the user's sound file, written if it is missing
             // (sound_file.rs).
-            sound_file::init(app.handle());
+            sound_file::init(&app.state::<app_paths::AppPaths>());
 
             // Create main window programmatically so we can set data_directory
             // for portable mode (redirects WebView2 cache to portable Data dir)

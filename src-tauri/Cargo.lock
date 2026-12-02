@@ -1351,6 +1351,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "danywhere-audio"
+version = "0.7.3"
+dependencies = [
+ "anyhow",
+ "cpal",
+ "danywhere-core",
+ "earshot",
+ "handy-recorder",
+ "hound",
+ "isolang",
+ "log",
+ "once_cell",
+ "regex",
+ "rodio",
+ "rubato",
+ "rustfft",
+ "symphonia",
+ "symphonia-adapter-libopus",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+ "transcribe-cpp",
+ "whatlang",
+ "windows 0.61.3",
+]
+
+[[package]]
 name = "danywhere-core"
 version = "0.7.3"
 dependencies = [
@@ -2672,10 +2698,9 @@ dependencies = [
  "block2",
  "chrono",
  "clap",
- "cpal",
+ "danywhere-audio",
  "danywhere-core",
  "danywhere-storage",
- "earshot",
  "enigo",
  "env_filter",
  "ferrous-opencc",
@@ -2687,7 +2712,6 @@ dependencies = [
  "handy-recorder",
  "hf-hub",
  "hound",
- "isolang",
  "libc",
  "log",
  "objc2",
@@ -2703,11 +2727,8 @@ dependencies = [
  "rdev",
  "regex",
  "reqwest 0.12.28",
- "rodio",
- "rubato",
  "rusqlite",
  "rusqlite_migration",
- "rustfft",
  "serde",
  "serde-saphyr",
  "serde_json",
@@ -2715,8 +2736,6 @@ dependencies = [
  "signal-hook",
  "specta",
  "specta-typescript",
- "symphonia",
- "symphonia-adapter-libopus",
  "sys-locale",
  "tauri",
  "tauri-build",
@@ -2741,7 +2760,6 @@ dependencies = [
  "transcribe-cpp",
  "webkit2gtk-sys",
  "webview2-com",
- "whatlang",
  "windows 0.61.3",
  "winreg 0.55.0",
  "zeroize",

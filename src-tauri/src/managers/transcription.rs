@@ -24,6 +24,7 @@ use crate::settings::{
 use crate::surface::Surface;
 use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
+use danywhere_core::audio_stream::LiveFrames;
 use live::LiveSession;
 use log::{debug, error, info, warn};
 use policy::{batch_decode, live_decode, BatchDecode};
@@ -78,9 +79,10 @@ type StreamFinalizeReply = Result<Option<RunOutcome>, EngineError>;
 
 /// Routes real-time audio frames to the active streaming worker. Shared between
 /// the [`TranscriptionManager`] (opens/closes the route) and the audio recorder's
-/// per-frame callback (feeds frames). The recorder holds an `Arc<StreamRouter>`
-/// directly, so a frame with no stream pending costs a single relaxed atomic
-/// load — no Tauri state lookup, no mutex lock.
+/// per-frame callback (feeds frames through the core's port [`LiveFrames`]).
+/// The recorder holds it as an `Arc<dyn LiveFrames>`, so a frame with no
+/// stream pending costs a single relaxed atomic load — no state lookup, no
+/// mutex lock — and the recorder needs nothing of the transcription.
 pub struct StreamRouter {
     /// The active streaming worker's route, present from `start_stream`
     /// until `finalize_live`/`cancel_stream`.
@@ -134,20 +136,22 @@ impl StreamRouter {
         *self.route.lock().unwrap() = None;
     }
 
+    /// Whether a stream is pending or active.
+    pub fn is_open(&self) -> bool {
+        self.open.load(Ordering::Relaxed)
+    }
+}
+
+impl LiveFrames for StreamRouter {
     /// Forward a 16 kHz frame to the active streaming worker. Cheap no-op (a
     /// single relaxed atomic load) when no stream is pending.
-    pub fn feed(&self, frame: &[f32]) {
+    fn feed(&self, frame: &[f32]) {
         if !self.open.load(Ordering::Relaxed) {
             return;
         }
         if let Some(route) = self.route.lock().unwrap().as_ref() {
             let _ = route.tx.send(StreamCmd::Feed(frame.to_vec()));
         }
-    }
-
-    /// Whether a stream is pending or active.
-    pub fn is_open(&self) -> bool {
-        self.open.load(Ordering::Relaxed)
     }
 }
 
@@ -2100,6 +2104,29 @@ pub fn get_available_accelerators(tm: &TranscriptionManager) -> AvailableAcceler
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The recorder hands its frames to the router through the core's port
+    /// (`LiveFrames`), and they reach a stream only while one is open.
+    #[test]
+    fn the_router_takes_the_recorders_frames_only_while_a_stream_is_open() {
+        let router = StreamRouter::new();
+        let frames: &dyn LiveFrames = &router;
+
+        frames.feed(&[0.5; 4]);
+        let (rx, _cancelled) = router.open();
+        frames.feed(&[0.25; 4]);
+        router.clear();
+        frames.feed(&[0.75; 4]);
+
+        let fed: Vec<Vec<f32>> = rx
+            .try_iter()
+            .filter_map(|command| match command {
+                StreamCmd::Feed(frame) => Some(frame),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(fed, vec![vec![0.25; 4]]);
+    }
 
     fn languages(codes: &[&str]) -> Vec<String> {
         codes.iter().map(|code| (*code).to_string()).collect()

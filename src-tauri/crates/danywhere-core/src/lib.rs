@@ -18,6 +18,7 @@ pub mod accessibility_choice;
 pub mod app_paths;
 pub mod app_profiles;
 pub mod append_text;
+pub mod audio_stream;
 pub mod cancellation;
 pub mod catalog;
 pub mod chinese_script;

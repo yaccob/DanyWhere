@@ -10,7 +10,7 @@ use transcribe_cpp::BackendMask;
 
 /// Register transcribe.cpp's CPU backends once per process. The allowed mask
 /// is fixed at first registration, so it must never include a GPU here.
-pub(crate) fn init_cpu_backends() -> Result<()> {
+pub fn init_cpu_backends() -> Result<()> {
     static INIT: OnceLock<Result<(), String>> = OnceLock::new();
     INIT.get_or_init(|| {
         // Route native/ggml diagnostics into Handy's log; must precede any

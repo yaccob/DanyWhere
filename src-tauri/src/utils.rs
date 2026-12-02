@@ -194,7 +194,7 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
         if notify_coordinator {
             info!("Cancelled; playing the cancel sound.");
             crate::audio_feedback::play_feedback_sound(
-                app,
+                &app.state::<crate::app_paths::AppPaths>(),
                 &app.state::<crate::app_profiles::CurrentDictation>()
                     .settings(&crate::settings::get_settings(app)),
                 crate::audio_feedback::SoundType::Cancel,

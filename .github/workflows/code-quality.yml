@@ -81,6 +81,9 @@ jobs:
       - name: Test keyboard utilities
         run: bun run test:keyboard
 
+      - name: Test the layer check's rules
+        run: bun run test:layers
+
       - name: Run ESLint
         run: bun run lint
 

@@ -15,11 +15,9 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use tauri::{AppHandle, Manager};
-
-use crate::app_paths::{AppPaths, UnknownPath};
 use crate::audio_feedback::SoundType;
-use crate::settings::SoundTheme;
+use danywhere_core::app_paths::{AppPaths, UnknownPath};
+use danywhere_core::settings::SoundTheme;
 
 /// The sound file's name in the app's data folder.
 pub const FILE_NAME: &str = "sounds.toml";
@@ -346,14 +344,15 @@ fn read_from(path: &Path, log: &ProblemLog) -> SoundFile {
     file
 }
 
-/// The sound file of this app (portable-aware, next to the settings).
-pub fn path(app: &AppHandle) -> Result<PathBuf, UnknownPath> {
-    app.state::<AppPaths>().data_file(FILE_NAME)
+/// The sound file of the app with the folders `paths` (portable-aware, next
+/// to the settings).
+pub fn path(paths: &AppPaths) -> Result<PathBuf, UnknownPath> {
+    paths.data_file(FILE_NAME)
 }
 
 /// The app's sound file as it is now.
-pub fn current(app: &AppHandle) -> SoundFile {
-    match path(app) {
+pub fn current(paths: &AppPaths) -> SoundFile {
+    match path(paths) {
         Ok(path) => read_from(&path, &PROBLEMS),
         Err(_) => SoundFile::default(),
     }
@@ -361,8 +360,8 @@ pub fn current(app: &AppHandle) -> SoundFile {
 
 /// Logs a problem found while following the sound file (a file it names is
 /// missing), once until the file changes.
-pub fn warn(app: &AppHandle, problem: &str) {
-    if let Ok(path) = path(app) {
+pub fn warn(paths: &AppPaths, problem: &str) {
+    if let Ok(path) = path(paths) {
         PROBLEMS.warn(&path, problem);
     }
 }
@@ -370,8 +369,8 @@ pub fn warn(app: &AppHandle, problem: &str) {
 /// Writes the sound file if it is missing. Called once at startup; a file
 /// deleted later is written again at the next start or when the Debug page
 /// opens it.
-pub fn init(app: &AppHandle) {
-    let path = match path(app) {
+pub fn init(paths: &AppPaths) {
+    let path = match path(paths) {
         Ok(path) => path,
         Err(error) => {
             log::warn!("No folder for the sound file, using the built-in sounds: {error}");
@@ -389,6 +388,44 @@ pub fn init(app: &AppHandle) {
 mod tests {
     use super::*;
     use crate::audio_feedback::default_written;
+    use danywhere_core::app_paths::SystemDirs;
+
+    /// The folders of an app under `root`: its data in `data`, its home in
+    /// `home`.
+    fn paths_in(root: &Path) -> AppPaths {
+        AppPaths::new(
+            SystemDirs {
+                app_data: Some(root.join("data")),
+                resource: Some(root.join("resources")),
+                home: Some(root.join("home")),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        )
+    }
+
+    #[test]
+    fn the_sound_file_lies_next_to_the_settings_and_is_written_at_start() {
+        let root = tempfile::tempdir().unwrap();
+        let paths = paths_in(root.path());
+        let expected = root.path().join("data").join(FILE_NAME);
+
+        assert_eq!(path(&paths), Ok(expected.clone()));
+        init(&paths);
+        assert_eq!(fs::read_to_string(&expected).unwrap(), template());
+        assert_eq!(current(&paths), SoundFile::default());
+    }
+
+    #[test]
+    fn without_a_data_folder_there_is_no_sound_file_and_nothing_is_written() {
+        let paths = AppPaths::new(SystemDirs::default(), None, None);
+
+        assert_eq!(path(&paths), Err(UnknownPath));
+        init(&paths);
+        warn(&paths, "not logged anywhere");
+        assert_eq!(current(&paths), SoundFile::default());
+    }
 
     fn parsed(text: &str) -> SoundFile {
         let (file, problems) = parse(text);

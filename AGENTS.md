@@ -53,6 +53,35 @@ For detailed platform-specific build setup, see [BUILD.md](BUILD.md).
 
 DanyWhere is a cross-platform desktop speech-to-text application built with Tauri 2.x (Rust backend + React/TypeScript frontend). It began as a fork of [Handy](https://github.com/cjpais/Handy) and is an independent project now; the crate and a few other internal names still carry Handy's name.
 
+### Backend Layers (crates)
+
+The Rust backend is split into crates by layer. Logic lives in the core and reaches the outside world only through ports (traits); adapters implement the ports for one kind of outside world; the app crate wires everything to Tauri. `bun run check:layers` (`scripts/check-layers.ts`, run by the `test` workflow) fails when a crate reaches past its layer.
+
+| Crate                                                | Holds                                                                                                                                                                                                                                                                                                                                                   | May depend on                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| app (`src-tauri/`, crate `handy` for now)            | all Tauri commands (`commands/<domain>.rs`), windows, tray, overlay, shortcut registration, wiring in `lib.rs`, the ports' app side (`AppSide`, `app_ports/`), settings file and events through Tauri, autostart, updater, license notices; for now also the LLM client, local models and sign-ins, until `danywhere-llm` follows the Sharplight engine | every crate below                                                                            |
+| `danywhere-platform`                                 | Accessibility, input method, reading the selection, window titles, clipboard, pasting and key presses, Secure Input, primary selection, system languages and memory                                                                                                                                                                                     | core                                                                                         |
+| `danywhere-audio`                                    | `audio_toolkit` (devices, resampling, VAD), the recorder, feedback sounds                                                                                                                                                                                                                                                                               | core                                                                                         |
+| `danywhere-transcription`                            | models and downloads, the transcription manager and jobs, the engine supervisor, language detection                                                                                                                                                                                                                                                     | core, audio                                                                                  |
+| `danywhere-storage`                                  | History in SQLite and the recording files                                                                                                                                                                                                                                                                                                               | core                                                                                         |
+| `danywhere-core` (`src-tauri/crates/danywhere-core`) | the settings model and its migrations, profiles and layers, start, end and instruction shortcuts, prompts, word lists, History versions and search, the dictation flow and start, the coordinator, delivery logic, notices; the ports for everything outside                                                                                            | none of the above: no Tauri, no OS bindings, no network, audio, engine or database libraries |
+
+**Rules for new code:**
+
+1. New logic takes no `AppHandle`. It gets values (settings, paths) and ports passed in. An `AppHandle` exists only in commands, wiring and app-side adapters.
+2. Settings are written only through `update_settings` (under its lock). New calls of `get_settings`/`write_settings` belong in commands and adapters only.
+3. No new global state (`static` with a mutex, or thread-local) for domain data.
+4. New events are typed, not `emit("name", json!(…))`.
+5. A command holds no logic: get the state, call a core function, map the result.
+6. Platform code sits behind a trait, not as a `cfg` block inside logic.
+7. A file grown past 2000 lines is split by responsibility the next time it is worked on.
+
+**Ports and `AppSide`:** a port is a trait in the core (`EventSink`, `Surface`, `SettingsAccess`, `SettingsFile`, `NoticeStoreHost`, `Machinery`, …). The app can't implement a core trait for Tauri's `AppHandle` (the orphan rule, E0117), so it implements them on `app_ports::AppSide(AppHandle)` and passes `&AppSide::of(&app)` where a port is expected. `EventSinkExt` and `SurfaceExt` keep `app.send(…)` and similar calls working on an `AppHandle`. Tests use the core's fakes instead of an app.
+
+**Test helpers across crates:** `cfg(test)` doesn't cross crate boundaries, so each crate puts its fakes and test helpers behind a `test-support` feature (`#[cfg(any(test, feature = "test-support"))]`). The app enables it only as a dev-dependency, so release builds don't contain them.
+
+**Where things go:** a new command goes into `commands/<domain>.rs` and is registered in `collect_commands!` in `lib.rs`; its logic goes into the core. A new top-level module in the app is wiring or an adapter; if it decides anything, the deciding part belongs in the core.
+
 ### Backend Structure (src-tauri/src/)
 
 - `lib.rs` - Main entry point, Tauri setup, manager initialization
@@ -67,8 +96,8 @@ DanyWhere is a cross-platform desktop speech-to-text application built with Taur
 - `commands/` - Tauri command handlers for frontend communication
 - `cli.rs` - CLI argument definitions (clap derive)
 - `shortcut.rs` - Global keyboard shortcut handling
-- `settings.rs` - Application settings management
-- `notices.rs` - Reports background errors to the user (see [Error notices](#error-notices))
+- `settings_store.rs` - Reads and writes the settings file (the settings model is `danywhere-core`'s `settings/`)
+- `notices` - Background errors for the user live in `danywhere-core`'s `notices.rs` (see [Error notices](#error-notices))
 - `overlay.rs` - Recording overlay window (platform-specific)
 - `signal_handle.rs` - `send_transcription_input()` reusable function
 - `utils.rs` - Platform detection helpers
@@ -140,14 +169,14 @@ The app enforces single instance behavior — launching when already running bri
 
 **Adding a new error:**
 
-1. Add a `NoticeCode` in `src-tauri/src/notices.rs`, with its level in `NoticeCode::level` and its title in `NoticeCode::tray_title`. **Error** means nothing came out, or DanyWhere can't do its job. **Warning** means the user got a result, but not the one they set up.
+1. Add a `NoticeCode` in `src-tauri/crates/danywhere-core/src/notices.rs`, with its level in `NoticeCode::level` and its title in `NoticeCode::tray_title`. **Error** means nothing came out, or DanyWhere can't do its job. **Warning** means the user got a result, but not the one they set up.
 2. Add the title as `errors.<name>Title` in `src/i18n/locales/en/translation.json`, in Title Case and using the app's terms, then add the key to the other locales (`bun run check:translations` fails otherwise). The `Title` suffix is what makes `build.rs` give the tray `strings.<name>_title`. A dictation title has to fit the overlay pill, at most 215px of 12px text.
 3. Map the code to its title and optional explanation in `NOTICE_DISPLAY` in `src/lib/notices.ts`. TypeScript won't compile until you do.
 4. Call `notices::raise` where the failure happens, and regenerate `bindings.ts` by running the app in debug:
 
 ```rust
 notices::raise(
-    app,
+    &AppSide::of(app),
     Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation),
 );
 ```

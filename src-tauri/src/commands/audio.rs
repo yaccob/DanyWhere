@@ -1,3 +1,4 @@
+use crate::app_paths::AppPaths;
 use crate::audio_feedback;
 use crate::audio_toolkit::audio::{
     list_microphones, list_output_devices, MicrophoneDevice, OutputDeviceInfo,
@@ -27,9 +28,19 @@ pub struct CustomSounds {
 pub fn check_custom_sounds(app: AppHandle) -> CustomSounds {
     // DanyWhere: the files the custom theme plays, its own or those the
     // sound file names.
+    let paths = app.state::<AppPaths>();
+    let settings = get_settings(&app);
     CustomSounds {
-        start: audio_feedback::custom_sound_exists(&app, audio_feedback::SoundType::Start),
-        stop: audio_feedback::custom_sound_exists(&app, audio_feedback::SoundType::Stop),
+        start: audio_feedback::custom_sound_exists(
+            &paths,
+            &settings,
+            audio_feedback::SoundType::Start,
+        ),
+        stop: audio_feedback::custom_sound_exists(
+            &paths,
+            &settings,
+            audio_feedback::SoundType::Stop,
+        ),
     }
 }
 
@@ -325,7 +336,7 @@ pub async fn play_test_sound(app: AppHandle, sound_type: String) {
         warn!("Unknown sound type: {}", sound_type);
         return;
     };
-    audio_feedback::play_test_sound(&app, sound);
+    audio_feedback::play_test_sound(&app.state::<AppPaths>(), &get_settings(&app), sound);
 }
 
 /// The sound the Sound page's preview asks for by its name.

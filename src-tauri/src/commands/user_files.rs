@@ -4,6 +4,7 @@
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::app_paths::AppPaths;
 use crate::{sound_file, theme_file};
 
 /// The theme file's CSS, or `null` while it is missing or unreadable (the
@@ -31,7 +32,8 @@ pub fn open_theme_file(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub fn open_sound_file(app: AppHandle) -> Result<(), String> {
-    let path = sound_file::path(&app).map_err(|e| format!("Failed to find the sound file: {e}"))?;
+    let path = sound_file::path(&app.state::<AppPaths>())
+        .map_err(|e| format!("Failed to find the sound file: {e}"))?;
     sound_file::ensure_exists(&path).map_err(|e| format!("Failed to write the sound file: {e}"))?;
     app.opener()
         .open_path(path.to_string_lossy().to_string(), None::<String>)
