@@ -285,7 +285,7 @@ mod tests {
     fn rejects_data_that_is_not_ogg_opus() {
         let dir = tempfile::tempdir().unwrap();
         let wav = dir.path().join("a.wav");
-        super::super::utils::save_wav_file(&wav, &sine(440.0, 0.5, 0.5)).unwrap();
+        super::super::wav_file::save_wav_file(&wav, &sine(440.0, 0.5, 0.5)).unwrap();
         assert!(decode_opus(&std::fs::read(&wav).unwrap()).is_err());
         assert!(decode_opus(b"OggS but nothing else").is_err());
     }

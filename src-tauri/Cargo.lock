@@ -1379,6 +1379,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "danywhere-storage"
+version = "0.7.3"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "danywhere-core",
+ "hound",
+ "log",
+ "ogg",
+ "opusic-c",
+ "rusqlite",
+ "rusqlite_migration",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
+]
+
+[[package]]
 name = "darling"
 version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2655,6 +2674,7 @@ dependencies = [
  "clap",
  "cpal",
  "danywhere-core",
+ "danywhere-storage",
  "earshot",
  "enigo",
  "env_filter",
