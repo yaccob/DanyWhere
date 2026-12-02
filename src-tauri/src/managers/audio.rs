@@ -13,7 +13,7 @@ use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
 use crate::profiles::ProfileValues;
-use crate::settings::{get_settings, update_settings, AppSettings, VadBackend};
+use crate::settings::{AppSettings, SettingsFile, VadBackend};
 use crate::surface::Surface;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
@@ -517,10 +517,11 @@ pub type OpenRecorder = Arc<
 
 /// DanyWhere: what the manager takes from the app, as functions, so a test
 /// can build one without it ([`AudioRecordingManager::with_host`]);
-/// [`AudioRecordingManager::new`] wires them to the app.
+/// [`AudioRecordingManager::new`] wires them to the system and the ports
+/// it is given.
 #[derive(Clone)]
 pub struct AudioHost {
-    /// The stored settings (`get_settings`), read each time they are needed.
+    /// The stored settings, read each time they are needed.
     pub settings: Arc<dyn Fn() -> AppSettings + Send + Sync>,
     /// Clears the selected microphone of this name from the settings after
     /// the default stood in for it, and tells the frontend.
@@ -542,8 +543,12 @@ pub struct AudioHost {
 /// Keep persisted settings and the UI aligned with a successful runtime
 /// fallback. Re-read first so recovery cannot clear a microphone the user
 /// selected concurrently while the stream was being rebuilt.
-fn forget_microphone(app: &tauri::AppHandle, unavailable_name: &str) {
-    let forgot = update_settings(app, |settings| {
+fn forget_microphone(
+    settings_file: &dyn SettingsFile,
+    events: &dyn EventSink,
+    unavailable_name: &str,
+) {
+    let forgot = crate::settings::update(settings_file, |settings| {
         if settings.selected_microphone.as_deref() != Some(unavailable_name) {
             // Chosen anew meanwhile: nothing to write.
             return Err("another microphone".to_string());
@@ -554,7 +559,7 @@ fn forget_microphone(app: &tauri::AppHandle, unavailable_name: &str) {
     if forgot.is_err() {
         return;
     }
-    app.send(CoreEvent::SettingsChanged {
+    events.send(CoreEvent::SettingsChanged {
         setting: "selected_microphone",
     });
 }
@@ -641,28 +646,32 @@ pub struct AudioRecordingManager {
 impl AudioRecordingManager {
     /* ---------- construction ------------------------------------------------ */
 
-    /// The app's microphone: its settings, the selected device, the VAD
-    /// model in its resources (`paths`), levels to the overlay and frames
-    /// to the live stream (`stream_router`).
+    /// The system's microphone: the settings in `settings`, the selected
+    /// device, the VAD model in the app's resources (`paths`), levels to the
+    /// overlay (`surface`), a forgotten microphone told to `events` and
+    /// frames to the live stream (`stream_router`). Needs no app (layer
+    /// rework, step 1e-a).
     pub fn new(
-        app: &tauri::AppHandle,
         paths: &AppPaths,
         stream_router: Arc<StreamRouter>,
+        settings: Arc<dyn SettingsFile + Send + Sync>,
+        events: Arc<dyn EventSink>,
+        surface: Arc<dyn Surface>,
     ) -> Result<Self, anyhow::Error> {
-        let settings_app = app.clone();
-        let forget_app = app.clone();
+        let forget_settings = Arc::clone(&settings);
         let vad_paths = paths.clone();
-        let levels_app = app.clone();
         let host = AudioHost {
-            settings: Arc::new(move || get_settings(&settings_app)),
-            forget_microphone: Arc::new(move |name: &str| forget_microphone(&forget_app, name)),
+            settings: Arc::new(move || crate::settings::load(&*settings)),
+            forget_microphone: Arc::new(move |name: &str| {
+                forget_microphone(&*forget_settings, &*events, name)
+            }),
             create_vad: Arc::new(move |backend| create_capture_vad(backend, &vad_paths)),
             open_recorder: Arc::new(|config, handler| {
                 Recorder::open_with_failure_handler(config, handler)
             }),
             list_microphones: Arc::new(crate::audio_toolkit::audio::list_microphones),
             is_clamshell: Arc::new(|| clamshell::is_clamshell().unwrap_or(false)),
-            on_levels: Arc::new(move |levels| levels_app.show_levels(&levels)),
+            on_levels: Arc::new(move |levels| surface.show_levels(&levels)),
         };
         Self::with_host(host, Arc::new(move |frame| stream_router.feed(frame)))
     }
