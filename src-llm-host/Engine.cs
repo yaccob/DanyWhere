@@ -2,11 +2,9 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Sharplight.Hosting;
-using Sharplight.Llm;
-using Sharplight.Models;
+using Sharplight.Hosting.Fit;
 using Sharplight.Runtime;
 using Sharplight.Storage;
-using Sharplight.Tensors;
 
 namespace DanyWhere.LlmHost;
 
@@ -66,10 +64,17 @@ internal static class Engine
     public static Task LoadModelAsync(IServiceProvider services, HostArguments args, CancellationToken cancellationToken)
         => services.GetRequiredService<IModelHostManager>().LoadAsync(args.ModelName, cancellationToken);
 
-    /// <summary>One chat model, loaded by the caller before the server listens, unloaded after <c>--idle-timeout</c>.</summary>
+    /// <summary>
+    /// One chat model, loaded by the caller before the server listens, unloaded after <c>--idle-timeout</c>. <c>auto</c> picks the GPU by
+    /// the memory it could give the model once this helper's own models are unloaded (<see cref="FitMemoryMode.Installed"/>), not by
+    /// what other programs leave free this moment (#642). That is Sharplight's default; it is set here so that <c>--plan-fit</c>, the
+    /// preparation and the server keep choosing the same device should the default change. Whether the model fits is still judged
+    /// against the memory free now, in every mode.
+    /// </summary>
     private static void Configure(ModelHostingOptions hosting, HostArguments args)
     {
         hosting.LoadStartupModels = false;
+        hosting.FitMemory = FitMemoryMode.Installed;
         hosting.IdleTimeoutSeconds = args.IdleTimeoutSeconds > 0 ? args.IdleTimeoutSeconds : null;
         hosting.Log = Console.Error.WriteLine;
         hosting.ConfigureLoad = (_, load) => load.Log = Console.Error.WriteLine;
@@ -84,26 +89,16 @@ internal static class Engine
     }
 
     /// <summary>
-    /// <c>--plan-fit</c>: estimates the model's footprint from its file (weights, the paged KV cache, activations; nothing goes to a
-    /// device) and asks hosting whether it fits the device <c>auto</c> (or <c>--provider</c>) picks, against its free memory now, with
-    /// the CPU offload serving would use: the verdict <c>NeedsOffload</c> loads only with it (<c>loads</c>).
+    /// <c>--plan-fit</c>: asks hosting, configured exactly as the server and <c>--prepare</c> load (<see cref="AddHostedModel"/>), whether
+    /// the model fits the device <c>auto</c> (or <c>--provider</c>) picks, with the CPU offload serving would use: the verdict
+    /// <c>NeedsOffload</c> loads only with it (<c>loads</c>). The footprint (weights, the paged KV cache, activations) comes from the
+    /// file's header (#641); nothing is loaded and nothing goes to a device.
     /// </summary>
     public static async Task<int> PlanFitAsync(HostArguments args, StorageLayout storage)
     {
-        var services = new ServiceCollection().AddLogging().AddEngine(storage);
-        services.AddSharplightHosting(hosting => hosting.Defaults.Device = args.Device);
-        await using var provider = services.BuildServiceProvider();
-
-        var options = new LlmLoadOptions
-        {
-            Devices = [],
-            ContextLength = args.Context,
-            Sequences = args.Slots,
-            KvCacheType = DataType.Get(args.KvType),
-        };
-        using var model = LlmModel.Load(provider.GetRequiredService<ModelLoader>(), args.Model, options);
-        var footprint = model.EstimateFootprint(args.Slots, args.Context, args.KvTokens);
-        var report = provider.GetRequiredService<IModelHostManager>().PlanFit(footprint, args.Device, args.CpuOffload);
+        await using var provider = new ServiceCollection().AddLogging().AddHostedModel(storage, args).BuildServiceProvider();
+        var report = provider.GetRequiredService<IModelHostManager>().PlanFit(new HostedModelOptions { Name = args.ModelName, Path = args.Model });
+        var footprint = report.Footprint;
         var device = report.Devices.FirstOrDefault()?.Device;
 
         using var buffer = new MemoryStream();
