@@ -24,11 +24,6 @@ pub const RETIRED_BINDING: &str = "transcribe_with_context";
 /// end shortcut now.
 pub const RETIRED_TOGGLE_BINDING: &str = "toggle_send_context";
 
-/// The message of the macOS service that ended a dictation with context up
-/// to 0.1.6 (its services entry: `insert_service::retired_service_status_key`).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub const RETIRED_SERVICE_MESSAGE: &str = "endDictationWithContextAndInsert";
-
 /// A recording starts: its pill shows the speech bubble while the end it
 /// would take now (its start shortcut's default end) sends context
 /// (`sends`), and no selection until one is read for it (`selected_text`).
