@@ -15,6 +15,7 @@ use super::engine::{HEALTH_PATH, SHARPLIGHT_HOST};
 use super::prepare::{PrepareSpec, Preparer, RunEnd};
 use super::prewarm::Warmed;
 use super::read_ahead::ReadAhead;
+use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -30,9 +31,12 @@ pub const IDLE_UNLOAD: Duration = Duration::from_secs(30 * 60);
 /// read from a slow disk for the first time.
 pub const HEALTH_TIMEOUT: Duration = Duration::from_secs(180);
 
-/// Sharplight's slots: with one it almost never reused the cached start of
-/// the prompt, with two 11 of 12 requests did (sidecar note
-/// `2026-12-01_0914_sharplight-einbinden`, finding 1).
+/// Sharplight's slots: one for each of the two prompts warmed up ahead
+/// (`super::prewarm`), so that both keep their cached start. (Since
+/// Sharplight #714/#745 one slot reuses the cached start too; with
+/// DanyWhere's requests one slot was no faster and used no less memory,
+/// sidecar note `2026-12-02_1105_sharplight-neuerungen-umfang`.) The
+/// preparation compiles for this many, so the server must use as many.
 pub const SHARPLIGHT_SLOTS: u32 = 2;
 
 /// The variable that gives the Sharplight helper its storage. Without it,
@@ -104,10 +108,39 @@ pub fn load_options() -> Vec<String> {
     args
 }
 
-/// The variables the helper is started with: its own storage
-/// `sharplight_home` ([`SHARPLIGHT_HOME_VAR`]).
-pub fn environment(sharplight_home: &Path) -> Vec<(&'static str, PathBuf)> {
-    vec![(SHARPLIGHT_HOME_VAR, sharplight_home.to_path_buf())]
+/// The variable that makes macOS's allocator give freed memory back to the
+/// system at once. Without it, macOS 27's allocator keeps what Slang and
+/// the Metal compiler freed after loading a model, about 550 MiB, until
+/// memory runs short (Sharplight #809, its `docs/c-api.md`, "Native heap
+/// (macOS)"); a running process can't change that any more.
+pub const MALLOC_SPACE_EFFICIENT_VAR: &str = "MallocSpaceEfficient";
+
+/// The variables the helper is started with on `os` (as in
+/// `std::env::consts::OS`): its own storage `sharplight_home`
+/// ([`SHARPLIGHT_HOME_VAR`]), and on macOS [`MALLOC_SPACE_EFFICIENT_VAR`].
+pub fn environment_on(os: &str, sharplight_home: &Path) -> Vec<(&'static str, OsString)> {
+    let mut variables = vec![(SHARPLIGHT_HOME_VAR, sharplight_home.as_os_str().to_owned())];
+    if os == "macos" {
+        variables.push((MALLOC_SPACE_EFFICIENT_VAR, OsString::from("1")));
+    }
+    variables
+}
+
+/// [`environment_on`] this computer's system.
+pub fn environment(sharplight_home: &Path) -> Vec<(&'static str, OsString)> {
+    environment_on(std::env::consts::OS, sharplight_home)
+}
+
+/// Gives `command`, a start of the helper, its variables ([`environment`])
+/// and creates its storage `sharplight_home`.
+pub fn apply_environment(
+    command: &mut std::process::Command,
+    sharplight_home: &Path,
+) -> io::Result<()> {
+    for (name, value) in environment(sharplight_home) {
+        command.env(name, value);
+    }
+    std::fs::create_dir_all(sharplight_home)
 }
 
 /// A port on `127.0.0.1` that is free now.
@@ -202,10 +235,7 @@ impl Launcher for ProcessLauncher {
             .args(arguments(spec))
             .stdout(log.try_clone()?)
             .stderr(log);
-        for (name, value) in environment(&self.sharplight_home) {
-            std::fs::create_dir_all(&value)?;
-            command.env(name, value);
-        }
+        apply_environment(&mut command, &self.sharplight_home)?;
         // The helper ends when its input closes: the pipe stays open as
         // long as the child is held, and closes with DanyWhere.
         command.stdin(std::process::Stdio::piped());
@@ -772,10 +802,55 @@ mod tests {
     #[test]
     fn the_helper_gets_storage_of_its_own() {
         let home = Path::new("/data/com.yaccob.danywhere/sharplight");
-        assert_eq!(
-            environment(home),
-            vec![("SHARPLIGHT_HOME", home.to_path_buf())]
-        );
+        for os in ["macos", "windows", "linux"] {
+            assert!(
+                environment_on(os, home)
+                    .contains(&("SHARPLIGHT_HOME", home.as_os_str().to_owned())),
+                "{os}"
+            );
+        }
+    }
+
+    // Sharplight #809: under macOS 27 the allocator keeps about 550 MiB
+    // that Slang and the Metal compiler freed after a preparation, unless
+    // the process starts with this variable.
+    #[test]
+    fn on_a_mac_the_helper_gives_freed_memory_back_at_once() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        assert!(environment_on("macos", home).contains(&("MallocSpaceEfficient", "1".into())));
+    }
+
+    #[test]
+    fn elsewhere_the_helper_starts_with_its_storage_only() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        for os in ["windows", "linux"] {
+            assert_eq!(
+                environment_on(os, home),
+                vec![("SHARPLIGHT_HOME", home.as_os_str().to_owned())],
+                "{os}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_start_of_the_helper_gets_every_variable_and_its_storage() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("sharplight");
+        let mut command = std::process::Command::new("true");
+        apply_environment(&mut command, &home).unwrap();
+        assert!(home.is_dir());
+        let set: Vec<(OsString, OsString)> = command
+            .get_envs()
+            .map(|(name, value)| (name.to_owned(), value.unwrap_or_default().to_owned()))
+            .collect();
+        let wanted: Vec<(OsString, OsString)> = environment(&home)
+            .into_iter()
+            .map(|(name, value)| (OsString::from(name), value))
+            .collect();
+        assert_eq!(set.len(), wanted.len());
+        for pair in wanted {
+            assert!(set.contains(&pair), "{pair:?}");
+        }
     }
 
     fn server(launcher: FakeLauncher, timeout: Duration) -> LocalServer {

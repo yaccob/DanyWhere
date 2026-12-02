@@ -368,10 +368,7 @@ impl Preparer for ProcessPreparer {
             .stdin(std::process::Stdio::piped())
             .stdout(std::fs::File::create(&result)?)
             .stderr(std::fs::File::create(self.log_file())?);
-        for (name, value) in super::server::environment(&self.sharplight_home) {
-            std::fs::create_dir_all(&value)?;
-            command.env(name, value);
-        }
+        super::server::apply_environment(&mut command, &self.sharplight_home)?;
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;

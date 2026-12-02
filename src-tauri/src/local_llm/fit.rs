@@ -85,10 +85,9 @@ impl FitPlanner for ProcessFitPlanner {
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped());
-        for (name, value) in server::environment(&self.sharplight_home) {
-            let _ = std::fs::create_dir_all(&value);
-            command.env(name, value);
-        }
+        // A plan reads the model's header only: without its storage it
+        // still plans.
+        let _ = server::apply_environment(&mut command, &self.sharplight_home);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
