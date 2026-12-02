@@ -1,13 +1,33 @@
+pub mod app_settings;
+pub mod append_text;
 pub mod audio;
+pub mod field_dictation;
 pub mod history;
+pub mod history_view;
 pub mod input_method;
+pub mod key_lists;
 pub mod local_llm;
 pub mod models;
+pub mod notices;
+pub mod post_process_mode;
+pub mod post_process_settings;
+pub mod post_process_setup;
+pub mod post_processing;
+pub mod profile_values;
+pub mod profiles;
+pub mod shortcuts;
+pub mod sound;
+pub mod system;
+pub mod text_output;
 pub mod transcription;
+pub mod transcription_settings;
+pub mod user_files;
+pub mod word_lists;
 
-use crate::app_paths::AppPaths;
-use crate::settings::{get_settings, update_settings, AppSettings, LogLevel};
-use crate::utils::cancel_current_operation;
+use crate::app_ports::cancel::cancel_current_operation;
+use crate::settings_store::{get_settings, update_settings};
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::settings::{AppSettings, LogLevel};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
@@ -49,7 +69,7 @@ pub fn get_app_settings(app: AppHandle) -> Result<AppSettings, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn get_default_settings() -> Result<AppSettings, String> {
-    Ok(crate::settings::get_default_settings())
+    Ok(danywhere_core::settings::get_default_settings())
 }
 
 #[tauri::command]
@@ -69,7 +89,7 @@ pub fn set_log_level(app: AppHandle, level: LogLevel) -> Result<(), String> {
     let tauri_log_level = crate::log_file::plugin_level(level);
     let log_level: log::Level = tauri_log_level.into();
     // Update the file log level atomic so the filter picks up the new level
-    crate::FILE_LOG_LEVEL.store(
+    crate::logging::FILE_LOG_LEVEL.store(
         log_level.to_level_filter() as u8,
         std::sync::atomic::Ordering::Relaxed,
     );
@@ -150,7 +170,7 @@ pub fn check_apple_intelligence_available() -> bool {
 #[specta::specta]
 #[tauri::command]
 pub fn initialize_enigo(app: AppHandle) -> Result<(), String> {
-    use crate::input::EnigoState;
+    use danywhere_platform::input::EnigoState;
 
     // Check if already initialized
     if app.try_state::<EnigoState>().is_some() {
@@ -158,7 +178,7 @@ pub fn initialize_enigo(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
 
-    if !crate::input::enigo_wanted(&crate::settings::get_settings(&app)) {
+    if !danywhere_platform::input::enigo_wanted(&crate::settings_store::get_settings(&app)) {
         log::debug!("Running without Accessibility; not initializing Enigo");
         return Ok(());
     }
@@ -193,14 +213,17 @@ pub fn initialize_enigo(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn skip_accessibility_permission(app: AppHandle) -> Vec<String> {
     let mut reset_bindings = Vec::new();
-    let _ = crate::settings::update_settings(&app, |settings| {
-        reset_bindings = crate::shortcut::apply_no_accessibility_mode(settings);
+    let _ = crate::settings_store::update_settings(&app, |settings| {
+        reset_bindings =
+            danywhere_core::accessibility_choice::apply_no_accessibility_mode(settings);
         Ok(())
     });
     // DanyWhere: the dictation now waits for "Insert Last Dictation", whose
     // shortcut is the one of "Paste Last Transcript", and the dictation
     // shortcut's second press inserts it.
-    crate::insert_service::sync_dictation_service_shortcuts(&app);
+    danywhere_platform::insert_service::sync_dictation_service_shortcuts(
+        &crate::app_ports::AppSide::of(&app),
+    );
     log::info!(
         "Continuing without Accessibility permission; reset bindings: {:?}",
         reset_bindings
@@ -228,7 +251,7 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
 
     // Mark as initialized before reconciling the macOS Secure Input fallback.
     app.manage(ShortcutsInitialized);
-    crate::secure_input::reconcile_fallback(&app);
+    crate::app_ports::secure_input::reconcile_fallback(&app);
 
     log::info!("Shortcuts initialized successfully");
     Ok(())
@@ -239,7 +262,7 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn complete_onboarding(app: AppHandle) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.onboarding_completed = true;
         Ok(())
     })?;

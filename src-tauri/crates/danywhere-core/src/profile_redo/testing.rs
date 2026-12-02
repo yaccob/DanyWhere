@@ -1,0 +1,236 @@
+//! A [`RedoPorts`] for tests (strand W6): fixed settings and application
+//! in front, recording surface and notices, and every other request kept
+//! in order.
+
+use std::sync::{Mutex, PoisonError};
+
+use super::{MadeWith, RedoPorts};
+use crate::app_profiles::{testing::FixedFrontmost, FrontmostApp};
+use crate::dictation_context::{ContextQuery, WordReplacement};
+use crate::history_entry::{HistoryEntry, TranscribedWith};
+use crate::history_versions::{PostProcessTarget, PostProcessed};
+use crate::notice_board::{testing::RecordingNotices, NoticeBoard};
+use crate::post_process_failure::PostProcessFailure;
+use crate::post_processing::ProcessedTranscription;
+use crate::settings::AppSettings;
+use crate::surface::{testing::RecordingSurface, Surface};
+use crate::transcription_result::Transcription;
+
+/// A request a [`FakeRedo`] got, besides the settings, the surface and
+/// the notices.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RedoCall {
+    /// `with_context`: the query had the entry's window.
+    PostProcess {
+        transcription: String,
+        post_process: bool,
+        with_context: bool,
+        instruction: Option<String>,
+    },
+    Store {
+        entry_id: i64,
+        target: PostProcessTarget,
+        text: String,
+    },
+    RecordContext {
+        entry_id: i64,
+        context_entry_ids: Option<Vec<i64>>,
+    },
+    MarkSelectionSent(i64),
+    /// With the settings' model.
+    Transcribe(String),
+    UpdateTranscription {
+        entry_id: i64,
+        transcription: String,
+        post_processed: Option<String>,
+        post_process_requested: bool,
+    },
+    Remember {
+        entry_id: i64,
+        profile_id: String,
+    },
+}
+
+/// The ports of a redo, without the app.
+pub struct FakeRedo {
+    pub settings: AppSettings,
+    pub front: FixedFrontmost,
+    pub surface: RecordingSurface,
+    pub notices: RecordingNotices,
+    /// The last dictation, as [`RedoPorts::made_with`] answers.
+    pub made: Mutex<Option<MadeWith>>,
+    /// What a post-processing that runs gives: its text, or why it failed.
+    pub post_processed: Result<String, PostProcessFailure>,
+    /// What transcribing again hears.
+    pub heard: String,
+    calls: Mutex<Vec<RedoCall>>,
+}
+
+impl FakeRedo {
+    /// `settings` stored, `front` in front and `made` the last
+    /// dictation; a post-processing gives "POLISHED", transcribing
+    /// again hears "hallo".
+    pub fn new(settings: AppSettings, front: Option<&str>, made: Option<MadeWith>) -> Self {
+        Self {
+            settings,
+            front: FixedFrontmost::new(front),
+            surface: RecordingSurface::default(),
+            notices: RecordingNotices::default(),
+            made: Mutex::new(made),
+            post_processed: Ok("POLISHED".to_string()),
+            heard: "hallo".to_string(),
+            calls: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// The requests since the last call.
+    pub fn take(&self) -> Vec<RedoCall> {
+        std::mem::take(&mut *self.calls.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    fn push(&self, call: RedoCall) {
+        self.calls
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(call);
+    }
+}
+
+impl RedoPorts for FakeRedo {
+    fn stored_settings(&self) -> AppSettings {
+        self.settings.clone()
+    }
+
+    fn frontmost(&self) -> &dyn FrontmostApp {
+        &self.front
+    }
+
+    fn dictation_look(&self, stored: &AppSettings) -> AppSettings {
+        stored.clone()
+    }
+
+    fn surface(&self) -> &dyn Surface {
+        &self.surface
+    }
+
+    fn notices(&self) -> &dyn NoticeBoard {
+        &self.notices
+    }
+
+    fn made_with(&self, entry_id: i64) -> Option<MadeWith> {
+        self.made
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .filter(|made| made.entry_id == entry_id)
+    }
+
+    fn remember(&self, made: MadeWith) {
+        self.push(RedoCall::Remember {
+            entry_id: made.entry_id,
+            profile_id: made.profile_id.clone(),
+        });
+        *self.made.lock().unwrap_or_else(PoisonError::into_inner) = Some(made);
+    }
+
+    fn post_process(
+        &self,
+        _settings: &AppSettings,
+        transcription: &str,
+        post_process: bool,
+        query: &ContextQuery,
+        instruction: Option<&str>,
+    ) -> ProcessedTranscription {
+        self.push(RedoCall::PostProcess {
+            transcription: transcription.to_string(),
+            post_process,
+            with_context: query.window.is_some(),
+            instruction: instruction.map(str::to_string),
+        });
+        let (text, failure) = match (&self.post_processed, post_process) {
+            (_, false) => (None, None),
+            (Ok(text), true) => (Some(text.clone()), None),
+            (Err(failure), true) => (None, Some(failure.clone())),
+        };
+        ProcessedTranscription {
+            final_text: text.clone().unwrap_or_else(|| transcription.to_string()),
+            post_processed_text: text,
+            post_process_prompt: None,
+            post_process_prompt_name: None,
+            post_process_details: Default::default(),
+            post_process_failure: failure,
+            post_process_effort_refused_by: None,
+            context_entry_ids: Vec::new(),
+            selection_sent: None,
+        }
+    }
+
+    fn store_post_processing(
+        &self,
+        entry_id: i64,
+        target: PostProcessTarget,
+        result: PostProcessed,
+    ) -> anyhow::Result<()> {
+        self.push(RedoCall::Store {
+            entry_id,
+            target,
+            text: result.text,
+        });
+        Ok(())
+    }
+
+    fn record_entry_context(
+        &self,
+        entry_id: i64,
+        _word_replacements: &[WordReplacement],
+        context_entry_ids: Option<&[i64]>,
+    ) -> anyhow::Result<()> {
+        self.push(RedoCall::RecordContext {
+            entry_id,
+            context_entry_ids: context_entry_ids.map(<[i64]>::to_vec),
+        });
+        Ok(())
+    }
+
+    fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()> {
+        self.push(RedoCall::MarkSelectionSent(entry_id));
+        Ok(())
+    }
+
+    fn recording_samples(&self, _entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {
+        Ok(vec![0.0; 16])
+    }
+
+    fn transcribe(
+        &self,
+        _samples: Vec<f32>,
+        settings: &AppSettings,
+    ) -> anyhow::Result<Transcription> {
+        self.push(RedoCall::Transcribe(settings.selected_model.clone()));
+        Ok(Transcription {
+            text: self.heard.clone(),
+            language: None,
+            word_replacements: Vec::new(),
+            model_id: Some(settings.selected_model.clone()),
+            takes_vocabulary: false,
+        })
+    }
+
+    fn update_transcription(
+        &self,
+        entry_id: i64,
+        transcription: String,
+        post_processed: Option<String>,
+        _prompt: Option<String>,
+        _made_with: TranscribedWith,
+        post_process_requested: bool,
+    ) -> anyhow::Result<()> {
+        self.push(RedoCall::UpdateTranscription {
+            entry_id,
+            transcription,
+            post_processed,
+            post_process_requested,
+        });
+        Ok(())
+    }
+}

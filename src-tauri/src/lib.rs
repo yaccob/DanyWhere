@@ -1,47 +1,24 @@
-mod accessibility;
 mod actions;
-mod app_paths;
-mod app_profiles;
-mod append_text;
+mod app_delivery;
+mod app_dictation_keys;
+mod app_events;
+// DanyWhere: the app's side of the notice and machinery ports (strand W4b).
+mod app_machinery;
+// DanyWhere: the app's side of the managers' ports (step 1e-a).
+mod app_managers;
+mod app_ports;
+mod app_setup_probe;
+mod app_surface;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
-mod audio_feedback;
-pub mod audio_toolkit;
 mod autostart;
-mod catalog;
-mod chinese_script;
 pub mod cli;
-mod clipboard;
 mod commands;
 mod coordinator_effects;
-mod delivery;
-mod dictation_key_inserts;
-mod dictation_microphone;
-// DanyWhere: the end of a dictation, from the stopped recording to its text.
-mod dictation_flow;
-// DanyWhere: what the end of a dictation runs with, read once.
-mod dictation_snapshot;
-mod dictation_start;
-mod end_keys;
-pub mod engine_supervisor;
-mod field_dictation;
-mod helpers;
-// DanyWhere: versions of History entries.
-mod dictation_context;
-mod history_versions;
-// DanyWhere: searching History.
-mod history_search;
-// DanyWhere: the height of History's text boxes.
-mod history_box;
-mod input;
-mod input_method;
-mod insert_service;
-mod instruction_keys;
-mod key_sides;
-mod language_decision;
-mod language_detection;
-mod language_guess;
-mod languages;
+#[cfg(test)]
+mod dictation_tests;
+mod headless;
+mod last_dictation;
 mod license_notices;
 mod llm_client;
 mod local_llm;
@@ -49,228 +26,40 @@ mod log_file;
 // DanyWhere: the Responses API for ChatGPT's plan (`llm_client` sends the
 // provider format `Responses` there).
 mod llm_responses;
-mod llm_timeouts;
+mod logging;
 mod managers;
-mod memory;
-mod model_selection;
-mod model_spec;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
-mod notices;
 mod overlay;
-mod overlay_look;
-mod paste_tx;
 pub mod portable;
-mod post_process_effort;
-mod post_process_failure;
-mod post_process_mode;
-mod post_process_setup;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
-#[cfg(target_os = "linux")]
-mod primary_selection;
-mod profile_effects;
-mod profile_export;
-mod profile_layers;
-mod profile_redo;
-mod profile_transfer;
-mod profiles;
-mod prompt_frame;
-mod prompt_library;
-mod reply_check;
-mod runtime;
-mod secure_input;
-// DanyWhere: the selected text as context for post-processing.
-mod selected_text;
-mod send_context;
-mod setting_classes;
-mod settings;
+mod settings_store;
 mod shortcut;
 mod signal_handle;
-mod sound_file;
-mod sound_queue;
-mod start_keys;
-mod system_languages;
-mod system_memory;
 mod theme_file;
-#[cfg(target_os = "macos")]
-mod title_query;
-pub mod transcript_text;
-mod transcription_coordinator;
-mod transcription_hook;
 mod tray;
-mod tray_i18n;
 mod update_checks;
-mod utils;
-mod variant;
-pub mod webkit_renderer;
-mod window_capture;
-mod word_list_check;
-mod word_lists;
 
+use crate::app_ports::AppSide;
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]
 use specta_typescript::{BigIntExportBehavior, Typescript};
 use tauri_specta::{collect_commands, collect_events, Builder};
-#[cfg(target_os = "linux")]
-pub use utils::apply_handy_gdk_backend;
-pub use utils::env_flag_enabled;
-#[cfg(target_os = "linux")]
-pub use utils::{disable_gamescope_wsi_layer, gamescope_wsi_disabled_by_handy};
 
-use env_filter::Builder as EnvFilterBuilder;
-use managers::audio::AudioRecordingManager;
-use managers::history::HistoryManager;
-use managers::model::ModelManager;
-use managers::transcription::TranscriptionManager;
-use managers::transcription_jobs::TranscriptionJobManager;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::transcription::TranscriptionManager;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tauri::image::Image;
-pub use transcription_coordinator::TranscriptionCoordinator;
 
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Listener, Manager};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Builder as LogBuilder, RotationStrategy, Target, TargetKind};
 
-use crate::settings::get_settings;
-
-// Global atomic to store the file log level filter
-// We use u8 to store the log::LevelFilter as a number
-pub static FILE_LOG_LEVEL: AtomicU8 = AtomicU8::new(log::LevelFilter::Debug as u8);
-
-/// When `true`, log records are also forwarded to the webview via the
-/// `log://log` event for the debug panel's live log viewer. Gated on debug
-/// mode — the live log viewer is its only consumer and only exists in debug
-/// mode — so normal runs never broadcast log records (which can include file
-/// paths or transcribed text) onto the frontend event bus. Synced at startup
-/// and whenever debug mode is toggled (see `shortcut::change_debug_mode_setting`).
-pub static WEBVIEW_LOG_STREAMING: AtomicBool = AtomicBool::new(false);
-
-fn level_filter_from_u8(value: u8) -> log::LevelFilter {
-    match value {
-        0 => log::LevelFilter::Off,
-        1 => log::LevelFilter::Error,
-        2 => log::LevelFilter::Warn,
-        3 => log::LevelFilter::Info,
-        4 => log::LevelFilter::Debug,
-        5 => log::LevelFilter::Trace,
-        _ => log::LevelFilter::Trace,
-    }
-}
-
-fn build_console_filter() -> env_filter::Filter {
-    let mut builder = EnvFilterBuilder::new();
-
-    match std::env::var("RUST_LOG") {
-        Ok(spec) if !spec.trim().is_empty() => {
-            if let Err(err) = builder.try_parse(&spec) {
-                log::warn!(
-                    "Ignoring invalid RUST_LOG value '{}': {}. Falling back to info-level console logging",
-                    spec,
-                    err
-                );
-                builder.filter_level(log::LevelFilter::Info);
-            }
-        }
-        _ => {
-            builder.filter_level(log::LevelFilter::Info);
-        }
-    }
-
-    builder.build()
-}
-
-pub(crate) fn show_main_window(app: &AppHandle) {
-    if let Some(main_window) = app.get_webview_window("main") {
-        if let Err(e) = main_window.unminimize() {
-            log::error!("Failed to unminimize webview window: {}", e);
-        }
-        if let Err(e) = main_window.show() {
-            log::error!("Failed to show webview window: {}", e);
-        }
-        if let Err(e) = main_window.set_focus() {
-            log::error!("Failed to focus webview window: {}", e);
-        }
-        #[cfg(target_os = "macos")]
-        {
-            if let Err(e) = app.set_activation_policy(tauri::ActivationPolicy::Regular) {
-                log::error!("Failed to set activation policy to Regular: {}", e);
-            }
-        }
-        return;
-    }
-
-    let webview_labels = app.webview_windows().keys().cloned().collect::<Vec<_>>();
-    log::error!(
-        "Main window not found. Webview labels: {:?}",
-        webview_labels
-    );
-}
-
-/// Choose the macOS activation policy the process *launches* with.
-///
-/// Must run between `build()` and `run()`: that is the only point where
-/// `App::set_activation_policy` sets tao's initial policy, which
-/// `applicationDidFinishLaunching` then applies directly. Calling the
-/// `AppHandle` variant from `setup` (which Tauri runs on `RunEvent::Ready`,
-/// i.e. after launch) is instead a runtime Regular → Accessory demotion of an
-/// already-activated foreground app — the transition Apple documents as
-/// unreliable, and what left a Dock icon behind for start-hidden and
-/// login-item launches on macOS 26+ (#1787). Launching as Accessory avoids the
-/// transition entirely; showing the window later promotes to Regular, which is
-/// the supported direction.
-///
-/// Mirrors the show-window decision in `setup`: the app launches without a
-/// Dock icon only when it will start hidden (setting or `--start-hidden`) AND a
-/// tray icon is available (setting and not `--no-tray`). With no tray the Dock
-/// icon stays as the only way back into the app (#903). Headless one-shot
-/// runs are left alone.
-#[cfg(target_os = "macos")]
-fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
-    if headless_mode {
-        return;
-    }
-
-    let cli_args = app.state::<CliArgs>().inner().clone();
-    let settings = settings::get_settings(app.handle());
-
-    let should_hide = settings.start_hidden || cli_args.start_hidden;
-    let tray_available = settings.show_tray_icon && !cli_args.no_tray;
-
-    if should_hide && tray_available {
-        log::info!("Starting hidden with tray available: launching as Accessory (no Dock icon)");
-        app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-    }
-}
-
-#[allow(unused_variables)]
-fn should_force_show_permissions_window(app: &AppHandle) -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        let model_manager = app.state::<Arc<ModelManager>>();
-        let has_downloaded_models = model_manager
-            .get_available_models()
-            .iter()
-            .any(|model| model.is_downloaded);
-
-        if !has_downloaded_models {
-            return false;
-        }
-
-        let status = commands::audio::get_windows_microphone_permission_status();
-        if status.supported && status.overall_access == commands::audio::PermissionAccess::Denied {
-            log::info!(
-                "Windows microphone permissions are denied; forcing main window visible for onboarding"
-            );
-            return true;
-        }
-    }
-
-    false
-}
+use crate::settings_store::get_settings;
 
 fn initialize_core_logic(app_handle: &AppHandle) {
     // Note: Enigo (keyboard/mouse simulation) is NOT initialized here.
@@ -280,10 +69,14 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Initialize the managers. The audio recorder receives the streaming router
     // explicitly, so always-on microphone startup can wire live-preview frames
-    // even before Tauri state is populated.
-    let paths = app_handle.state::<app_paths::AppPaths>();
+    // even before Tauri state is populated. DanyWhere: the managers tell the
+    // frontend what changed through the app's event sink.
+    let events = app_events::sink(app_handle);
+    let paths = app_handle.state::<danywhere_core::app_paths::AppPaths>();
+    let settings = app_managers::settings_file(app_handle);
     let model_manager = Arc::new(
-        ModelManager::new(app_handle, &paths).expect("Failed to initialize model manager"),
+        ModelManager::new(&paths, events.clone(), settings.clone())
+            .expect("Failed to initialize model manager"),
     );
     // DanyWhere: the local post-processing model's helper, files and
     // Sharplight's storage (`local_llm`); ends a server a crashed DanyWhere
@@ -295,7 +88,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             local_llm::Paths {
                 sharplight: local_llm::engine::sharplight_locations(
                     std::env::consts::OS,
-                    crate::utils::env_var_os(local_llm::engine::SHARPLIGHT_HOST_ENV)
+                    danywhere_core::env_vars::env_var_os(local_llm::engine::SHARPLIGHT_HOST_ENV)
                         .map(std::path::PathBuf::from),
                     bundled.as_deref(),
                     &app_data,
@@ -307,15 +100,26 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         );
     }
     let transcription_manager = Arc::new(
-        TranscriptionManager::new(app_handle, model_manager.clone())
-            .expect("Failed to initialize transcription manager"),
+        danywhere_transcription::transcription::TranscriptionManager::new(
+            model_manager.clone(),
+            events.clone(),
+            app_managers::transcription_host(app_handle, &paths),
+        )
+        .expect("Failed to initialize transcription manager"),
     );
     let recording_manager = Arc::new(
-        AudioRecordingManager::new(app_handle, &paths, transcription_manager.stream_router())
-            .expect("Failed to initialize recording manager"),
+        danywhere_audio::recorder::AudioRecordingManager::new(
+            &paths,
+            transcription_manager.stream_router(),
+            settings.clone(),
+            events.clone(),
+            app_managers::surface(app_handle),
+        )
+        .expect("Failed to initialize recording manager"),
     );
     let history_manager = Arc::new(
-        HistoryManager::new(app_handle, &paths).expect("Failed to initialize history manager"),
+        danywhere_storage::history::HistoryManager::new(&paths, events.clone(), settings)
+            .expect("Failed to initialize history manager"),
     );
 
     // Add managers to Tauri's managed state
@@ -324,7 +128,16 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
-    app_handle.manage(TranscriptionJobManager::new(app_handle));
+    app_handle.manage(
+        danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
+            app_managers::job_host(
+                app_handle,
+                history_manager.clone(),
+                transcription_manager.clone(),
+                events,
+            ),
+        ),
+    );
     // DanyWhere: the local model's preparation and earlier warm-up.
     commands::local_llm::start_background(app_handle, recording_manager.clone());
 
@@ -341,7 +154,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // DanyWhere: without Accessibility, read in the background which apps can
     // tell their window title, so a dictation's capture finds it in a cache.
-    window_capture::warm_up(&settings::get_settings(app_handle));
+    danywhere_platform::window_capture::warm_up(&crate::settings_store::get_settings(app_handle));
 
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command
@@ -355,7 +168,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     signal_handle::setup_signal_handler(app_handle.clone());
 
     // The macOS activation policy for a start-hidden launch is applied before
-    // the event loop runs (see `apply_startup_activation_policy`), not here:
+    // the event loop runs (see `app_ports::main_window::apply_startup_activation_policy`), not here:
     // by the time `setup` runs the app has already launched as a Regular
     // (Dock) app, and demoting it at runtime is unreliable (#1787).
 
@@ -363,8 +176,12 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let initial_theme = tray::get_current_theme(app_handle);
 
     // Choose the appropriate initial icon based on theme
-    let initial_icon_path =
-        tray::get_icon_path(initial_theme, tray::TrayIconState::Idle, false, false);
+    let initial_icon_path = tray::get_icon_path(
+        initial_theme,
+        danywhere_core::tray_state::TrayIconState::Idle,
+        false,
+        false,
+    );
 
     let mut tray_builder = TrayIconBuilder::new()
         .icon(Image::from_path(paths.resource(initial_icon_path).unwrap()).unwrap())
@@ -391,7 +208,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     }
                 );
                 if opens_window {
-                    show_main_window(tray.app_handle());
+                    app_ports::main_window::show_main_window(tray.app_handle());
                 }
             });
     }
@@ -403,19 +220,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let tray = tray_builder
         .on_menu_event(|app, event| match event.id.as_ref() {
             "settings" => {
-                show_main_window(app);
+                app_ports::main_window::show_main_window(app);
             }
             "secure_input_warning" => {
                 // Full explanation lives in the settings-window banner
-                show_main_window(app);
+                app_ports::main_window::show_main_window(app);
             }
             "notice" => {
-                show_main_window(app);
+                app_ports::main_window::show_main_window(app);
             }
             "check_updates" => {
-                let settings = settings::get_settings(app);
+                let settings = crate::settings_store::get_settings(app);
                 if update_checks::effectively_enabled(&settings) {
-                    show_main_window(app);
+                    app_ports::main_window::show_main_window(app);
                     let _ = app.emit("check-for-updates", ());
                 }
             }
@@ -436,7 +253,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 log::info!("Model unloaded via tray.");
             }
             "cancel" => {
-                use crate::utils::cancel_current_operation;
+                use crate::app_ports::cancel::cancel_current_operation;
 
                 // Use centralized cancellation that handles all operations
                 cancel_current_operation(app);
@@ -446,7 +263,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();
-                let current_model = settings::get_settings(app).selected_model;
+                let current_model = crate::settings_store::get_settings(app).selected_model;
                 if model_id == current_model {
                     return;
                 }
@@ -465,9 +282,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             id if id.starts_with("language_select:") => {
                 let language = id.strip_prefix("language_select:").unwrap().to_string();
-                if let Err(e) =
-                    shortcut::change_selected_language_setting(app.clone(), language.clone())
-                {
+                if let Err(e) = commands::transcription_settings::change_selected_language_setting(
+                    app.clone(),
+                    language.clone(),
+                ) {
                     log::error!("Failed to switch language via tray: {}", e);
                     return;
                 }
@@ -478,20 +296,24 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 let list_id = id
                     .strip_prefix(tray::WORD_LIST_SELECT_PREFIX)
                     .filter(|list_id| !list_id.is_empty());
-                if let Err(e) = word_lists::select_from_tray(app, list_id) {
+                if let Err(e) =
+                    danywhere_core::word_lists::select_from_tray(&AppSide::of(app), list_id)
+                {
                     log::error!("Failed to switch word list via tray: {}", e);
                 }
                 // Re-picking the checked item unchecks it natively; rebuild.
                 tray::rebuild_tray_menu(app);
             }
             tray::PROFILE_AUTO_ID => {
-                app_profiles::toggle_from_tray(app);
+                danywhere_core::app_profiles::toggle_from_tray(&AppSide::of(app));
             }
             id if id.starts_with(tray::PROFILE_SELECT_PREFIX) => {
                 let profile_id = id
                     .strip_prefix(tray::PROFILE_SELECT_PREFIX)
                     .unwrap_or_default();
-                if let Err(e) = profiles::select_from_tray(app, profile_id) {
+                if let Err(e) =
+                    danywhere_core::profiles::select_from_tray(&AppSide::of(app), profile_id)
+                {
                     log::error!("Failed to switch profile via tray: {}", e);
                 }
                 // Re-picking the checked item unchecks it natively; rebuild.
@@ -507,7 +329,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     tray::update_tray_menu(app_handle);
 
     // Apply show_tray_icon setting
-    let settings = settings::get_settings(app_handle);
+    let settings = crate::settings_store::get_settings(app_handle);
     if !settings.show_tray_icon {
         tray::set_tray_visibility(app_handle, false);
     }
@@ -531,275 +353,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     autostart::apply_autostart(app_handle, settings.autostart_enabled);
 
     // Create the recording overlay window (hidden by default)
-    utils::create_recording_overlay(app_handle);
-}
-
-#[tauri::command]
-#[specta::specta]
-fn trigger_update_check(app: AppHandle) -> Result<(), String> {
-    let settings = settings::get_settings(&app);
-    if !update_checks::effectively_enabled(&settings) {
-        return Ok(());
-    }
-    app.emit("check-for-updates", ())
-        .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-fn show_main_window_command(app: AppHandle) -> Result<(), String> {
-    show_main_window(&app);
-    Ok(())
-}
-
-/// Convert an unexpected panic on the headless worker into a normal CLI
-/// failure. Without this guard the Tauri event loop remains alive after the
-/// worker exits, leaving `--transcribe-file` hung indefinitely.
-fn run_headless_guarded<F>(operation: F) -> i32
-where
-    F: FnOnce() -> i32,
-{
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(operation)) {
-        Ok(code) => code,
-        Err(payload) => {
-            let message = if let Some(message) = payload.downcast_ref::<&str>() {
-                (*message).to_string()
-            } else if let Some(message) = payload.downcast_ref::<String>() {
-                message.clone()
-            } else {
-                "unknown panic".to_string()
-            };
-            eprintln!("error: headless transcription panicked: {message}");
-            1
-        }
-    }
-}
-
-#[cfg(test)]
-mod headless_guard_tests {
-    use super::run_headless_guarded;
-
-    #[test]
-    fn preserves_normal_exit_codes() {
-        assert_eq!(run_headless_guarded(|| 2), 2);
-    }
-
-    #[test]
-    fn converts_worker_panics_to_runtime_failures() {
-        assert_eq!(run_headless_guarded(|| panic!("simulated failure")), 1);
-    }
-}
-
-#[cfg(test)]
-mod package_metadata_tests {
-    /// The Linux .deb takes its `Maintainer` field from the crate's authors,
-    /// so whoever is named there gets the questions about DanyWhere's
-    /// packages; Handy's developers must not.
-    #[test]
-    fn the_packages_name_only_danywheres_maintainer() {
-        assert_eq!(env!("CARGO_PKG_AUTHORS"), "yaccob");
-    }
-}
-
-/// Headless one-shot transcription for the `--transcribe-file` / `--list-devices`
-/// path. Drives the same `TranscriptionManager::transcribe` the app uses; no
-/// mic, no VAD, no download. Returns a process exit code (0 ok, 1 runtime
-/// failure, 2 bad input/usage).
-fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
-    use std::time::Instant;
-
-    // --list-devices: print registered compute devices (with indices) and exit.
-    // Useful on multi-GPU machines to discover the index for --device-index.
-    if args.list_devices {
-        let tm = app.state::<Arc<TranscriptionManager>>();
-        let devices = match crate::managers::transcription::describe_compute_devices(&tm) {
-            Ok(devices) => devices,
-            Err(e) => {
-                eprintln!("error: {}", e);
-                return 1;
-            }
-        };
-        if devices.is_empty() {
-            println!("No transcribe-cpp compute devices registered.");
-        } else {
-            println!("transcribe-cpp compute devices:");
-            for d in &devices {
-                println!("  {}", d);
-            }
-        }
-        if args.transcribe_file.is_none() {
-            return 0;
-        }
-    }
-
-    // --list-models: print the model registry (catalog + on-disk + custom) with
-    // their ids — the same ids `--model` accepts — then exit. `--json` emits the
-    // full ModelInfo array for scripting.
-    if args.list_models {
-        let model_manager = app.state::<Arc<ModelManager>>();
-        let models = model_manager.get_available_models();
-        if args.json {
-            match serde_json::to_string_pretty(&models) {
-                Ok(s) => println!("{}", s),
-                Err(e) => {
-                    eprintln!("error: failed to serialize models: {}", e);
-                    return 1;
-                }
-            }
-        } else if models.is_empty() {
-            println!("No models available.");
-        } else {
-            println!("Available models (✓ = installed):");
-            let width = models.iter().map(|m| m.id.len()).max().unwrap_or(0);
-            for m in &models {
-                let mark = if m.is_downloaded { "✓" } else { " " };
-                let rec = if m.is_recommended {
-                    "  [recommended]"
-                } else {
-                    ""
-                };
-                println!(
-                    "  {}  {:<width$}  {}{}",
-                    mark,
-                    m.id,
-                    m.name,
-                    rec,
-                    width = width
-                );
-            }
-        }
-        if args.transcribe_file.is_none() {
-            return 0;
-        }
-    }
-
-    let Some(wav) = args.transcribe_file.clone() else {
-        return 0;
-    };
-
-    // read_wav_samples reads 16-bit int samples and does no validation; the app
-    // only ever saves 16 kHz mono 16-bit PCM, so reject anything else rather than
-    // transcribe garbage / mis-time / mis-decode.
-    match hound::WavReader::open(&wav) {
-        Ok(reader) => {
-            let spec = reader.spec();
-            if spec.sample_rate != 16_000
-                || spec.channels != 1
-                || spec.bits_per_sample != 16
-                || spec.sample_format != hound::SampleFormat::Int
-            {
-                eprintln!(
-                    "error: expected 16 kHz mono 16-bit PCM WAV, got {} Hz / {} ch / {}-bit {:?}",
-                    spec.sample_rate, spec.channels, spec.bits_per_sample, spec.sample_format
-                );
-                return 2;
-            }
-        }
-        Err(e) => {
-            eprintln!("error: cannot open {}: {}", wav.display(), e);
-            return 2;
-        }
-    }
-
-    let samples = match crate::audio_toolkit::read_wav_samples(&wav) {
-        Ok(s) => s,
-        Err(e) => {
-            eprintln!("error: failed to read {}: {}", wav.display(), e);
-            return 2;
-        }
-    };
-    let audio_secs = samples.len() as f64 / 16_000.0;
-
-    let tm = app.state::<Arc<TranscriptionManager>>();
-
-    let model_id = args
-        .model
-        .clone()
-        .unwrap_or_else(|| get_settings(app).selected_model);
-    if model_id.is_empty() {
-        eprintln!("error: no model selected (pass --model or pick one in the app)");
-        return 2;
-    }
-
-    // --device-index hard-selects a compute device by its --list-devices registry
-    // index (transcribe-cpp / whisper-family models only; not persisted). Omit it
-    // to use the persisted accelerator setting.
-    let device_index = args.device_index;
-    let requested_device = match device_index {
-        Some(idx) => format!("index {}", idx),
-        None => "settings".to_string(),
-    };
-
-    // Cold load (timed).
-    let load_start = Instant::now();
-    if let Err(e) = tm.load_model_with_device(&model_id, device_index) {
-        eprintln!("error: load_model('{}') failed: {}", model_id, e);
-        return 1;
-    }
-    let load_ms = load_start.elapsed().as_millis() as u64;
-    let bound_backend = tm.current_backend();
-
-    let runs = args.repeat.unwrap_or(1).max(1);
-    let mut times_ms: Vec<u64> = Vec::new();
-    let mut text = String::new();
-    for i in 0..runs {
-        // If the model's unload-timeout is "Immediately", transcribe() unloads
-        // the engine after each run; reload (untimed) so repeats keep working
-        // and the inference timing below stays clean.
-        if !tm.is_model_loaded() {
-            if let Err(e) = tm.load_model_with_device(&model_id, device_index) {
-                eprintln!("error: reload before run {} failed: {}", i + 1, e);
-                return 1;
-            }
-        }
-        let t = Instant::now();
-        // The stored settings: no dictation runs in a headless run.
-        match tm.transcribe(samples.clone(), &settings::get_settings(app)) {
-            Ok(out) => text = out,
-            Err(e) => {
-                eprintln!("error: transcribe failed: {}", e);
-                return 1;
-            }
-        }
-        times_ms.push(t.elapsed().as_millis() as u64);
-    }
-    let best_ms = times_ms.iter().copied().min().unwrap_or(0);
-    let rtf = if best_ms > 0 {
-        audio_secs / (best_ms as f64 / 1000.0)
-    } else {
-        0.0
-    };
-
-    if args.json {
-        println!(
-            "{}",
-            serde_json::json!({
-                "model": model_id,
-                "requested_device": requested_device,
-                "bound_backend": bound_backend,
-                "audio_secs": audio_secs,
-                "load_ms": load_ms,
-                "transcribe_ms": times_ms,
-                "best_ms": best_ms,
-                "rtf": rtf,
-                "text": text,
-            })
-        );
-    } else {
-        println!(
-            "model={} device={} backend={} audio={:.2}s load={}ms best={}ms rtf={:.2}x",
-            model_id,
-            requested_device,
-            bound_backend.as_deref().unwrap_or("?"),
-            audio_secs,
-            load_ms,
-            best_ms,
-            rtf,
-        );
-        println!("text: {}", text);
-    }
-    0
+    overlay::create_recording_overlay(app_handle);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -809,7 +363,7 @@ pub fn run(cli_args: CliArgs) {
     // transcribe-cpp initializes its Metal device. Advanced users can restore
     // upstream residency behavior with DANYWHERE_METAL_RESIDENCY=1.
     #[cfg(target_os = "macos")]
-    if utils::env_var("DANYWHERE_METAL_RESIDENCY").as_deref() == Some("1") {
+    if danywhere_core::env_vars::env_var("DANYWHERE_METAL_RESIDENCY").as_deref() == Some("1") {
         // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
         // inherited value as well when explicitly opting back in.
         std::env::remove_var("GGML_METAL_NO_RESIDENCY");
@@ -820,7 +374,7 @@ pub fn run(cli_args: CliArgs) {
     // Pin glibc's dynamic mmap threshold before the first large allocation,
     // so per-dictation transient buffers are returned to the OS on free
     // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
-    memory::init_allocator();
+    danywhere_transcription::memory::init_allocator();
 
     // Detect portable mode before anything else
     portable::init();
@@ -832,147 +386,148 @@ pub fn run(cli_args: CliArgs) {
     // while it is changed. Building the runtime here, before the log plugin
     // exists, also keeps its Trace logs from reaching the webview target
     // mid-build, which deadlocked a start with `--debug`.
-    tauri::async_runtime::set(runtime::handle());
+    tauri::async_runtime::set(danywhere_core::runtime::handle());
 
-    // The system's locale and languages, for the settings' defaults and
-    // migrations, before anything reads the settings.
-    settings::set_system_facts(settings::SystemFacts {
-        locale: tauri_plugin_os::locale(),
-        languages: system_languages::system_languages().to_vec(),
-    });
+    // The system's locale and languages, the platform, the on-device
+    // post-processing offered here and the app's version, for the settings'
+    // defaults and migrations, before anything reads the settings.
+    danywhere_core::settings::set_system_facts(settings_store::system_facts_here());
+    // Whether a model of DanyWhere's own is on this computer, for the
+    // post-processing's readiness (the core names no engine; strand W4c).
+    danywhere_core::post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
-    let console_filter = build_console_filter();
+    let console_filter = logging::build_console_filter();
 
     let specta_builder = Builder::<tauri::Wry>::new()
         .commands(collect_commands![
-            shortcut::change_binding,
-            shortcut::reset_binding,
-            shortcut::change_hold_threshold_ms_setting,
-            shortcut::change_audio_feedback_setting,
-            shortcut::change_audio_feedback_volume_setting,
-            shortcut::change_sound_theme_setting,
-            shortcut::change_theme_setting,
-            shortcut::change_start_hidden_setting,
-            shortcut::change_autostart_setting,
-            shortcut::change_translate_to_english_setting,
-            shortcut::change_selected_language_setting,
-            shortcut::change_spoken_languages_setting,
-            shortcut::change_overlay_position_setting,
-            shortcut::change_overlay_style_setting,
-            shortcut::change_debug_mode_setting,
-            shortcut::change_extra_recording_buffer_setting,
-            shortcut::change_language_detection_setting,
-            shortcut::change_language_detection_window_setting,
-            shortcut::change_paste_delay_ms_setting,
-            delivery::change_clipboard_notice_ms_setting,
-            delivery::change_done_sound_setting,
-            llm_timeouts::change_post_process_timeout_setting,
-            llm_timeouts::change_model_list_timeout_setting,
+            commands::shortcuts::change_binding,
+            commands::shortcuts::reset_binding,
+            commands::shortcuts::change_hold_threshold_ms_setting,
+            commands::sound::change_audio_feedback_setting,
+            commands::sound::change_audio_feedback_volume_setting,
+            commands::sound::change_sound_theme_setting,
+            commands::app_settings::change_theme_setting,
+            commands::app_settings::change_start_hidden_setting,
+            commands::app_settings::change_autostart_setting,
+            commands::transcription_settings::change_translate_to_english_setting,
+            commands::transcription_settings::change_selected_language_setting,
+            commands::transcription_settings::change_spoken_languages_setting,
+            commands::app_settings::change_overlay_position_setting,
+            commands::app_settings::change_overlay_style_setting,
+            commands::app_settings::change_debug_mode_setting,
+            commands::transcription_settings::change_extra_recording_buffer_setting,
+            commands::transcription_settings::change_language_detection_setting,
+            commands::transcription_settings::change_language_detection_window_setting,
+            commands::text_output::change_paste_delay_ms_setting,
+            commands::text_output::change_clipboard_notice_ms_setting,
+            commands::sound::change_done_sound_setting,
+            commands::post_processing::change_post_process_timeout_setting,
+            commands::post_processing::change_model_list_timeout_setting,
             // DanyWhere: the height of History's text boxes.
-            history_box::change_history_box_height_setting,
-            dictation_key_inserts::change_dictation_key_inserts_setting,
-            dictation_key_inserts::get_end_key_insertions,
-            dictation_key_inserts::change_dictation_service_when_idle_setting,
-            shortcut::change_paste_delay_after_ms_setting,
-            shortcut::change_reliable_paste_setting,
-            shortcut::change_paste_method_setting,
-            shortcut::get_available_typing_tools,
-            shortcut::change_typing_tool_setting,
-            shortcut::change_external_script_path_setting,
-            shortcut::change_clipboard_handling_setting,
-            shortcut::change_auto_submit_setting,
-            shortcut::change_auto_submit_key_setting,
-            post_process_mode::change_post_process_mode_setting,
-            shortcut::change_experimental_enabled_setting,
-            shortcut::change_post_process_base_url_setting,
-            shortcut::change_post_process_api_format_setting,
-            shortcut::change_post_process_api_key_setting,
-            shortcut::change_post_process_model_setting,
-            shortcut::set_post_process_provider,
-            shortcut::fetch_post_process_models,
-            post_process_effort::get_post_process_effort_options,
-            post_process_effort::change_post_process_effort_setting,
-            post_process_setup::get_post_process_setup_status,
-            post_process_setup::set_post_process_setup_answers,
-            post_process_setup::apply_post_process_choice,
-            post_process_setup::check_post_process_key,
-            post_process_setup::run_post_process_sample,
-            post_process_signin::commands::start_post_process_sign_in,
-            post_process_signin::commands::reopen_post_process_sign_in,
-            post_process_signin::commands::cancel_post_process_sign_in,
-            post_process_signin::commands::disconnect_post_process_sign_in,
-            post_process_signin::commands::refresh_openrouter_connection,
-            system_memory::get_system_memory_bytes,
-            shortcut::add_post_process_prompt,
-            shortcut::update_post_process_prompt,
-            shortcut::delete_post_process_prompt,
-            shortcut::set_post_process_selected_prompt,
-            prompt_library::change_post_process_prompt_order_setting,
-            prompt_library::profiles_using_prompt,
-            shortcut::update_custom_words,
-            word_lists::add_word_list,
-            word_lists::rename_word_list,
-            word_lists::set_word_list_words,
-            word_lists::delete_word_list,
-            word_lists::set_active_word_list,
-            word_lists::update_profile_words,
-            profiles::switch_profile,
-            profiles::duplicate_profile,
-            profiles::create_profile,
-            profiles::rename_profile,
-            profiles::delete_profile,
-            profile_layers::get_profile_fields,
-            profile_layers::set_profile_value,
-            profile_layers::hold_profile_value,
-            profile_layers::reset_profile_values,
-            profile_layers::reset_whole_profile,
-            profile_layers::use_profile_value_as_default,
-            profile_layers::set_profile_entry,
-            profile_layers::remove_profile_entry,
-            profile_layers::reset_profile_entry,
-            profile_transfer::profile_export_needs_password,
-            profile_transfer::export_profile,
-            profile_transfer::inspect_profile_import,
-            profile_transfer::import_profile,
-            app_profiles::set_profile_apps,
-            app_profiles::set_profile_auto_by_app,
-            app_profiles::list_applications,
-            end_keys::change_end_keys_setting,
-            start_keys::change_start_keys_setting,
-            start_keys::change_hold_keys_setting,
-            instruction_keys::change_instruction_keys_setting,
-            shortcut::suspend_all_bindings,
-            shortcut::resume_all_bindings,
-            shortcut::change_mute_while_recording_setting,
-            shortcut::change_append_trailing_space_setting,
-            append_text::append_key_options,
-            append_text::split_append_text,
-            append_text::compose_append_text,
-            shortcut::change_lazy_stream_close_setting,
-            shortcut::change_vad_enabled_setting,
-            shortcut::change_long_form_chunking_setting,
-            shortcut::change_vad_backend_setting,
-            shortcut::change_filler_word_removal_enabled_setting,
-            shortcut::change_word_list_llm_check_setting,
-            shortcut::change_chinese_script_setting,
-            shortcut::change_app_language_setting,
-            shortcut::change_update_checks_setting,
-            shortcut::change_show_whats_new_on_update_setting,
-            shortcut::change_whats_new_last_seen_version_setting,
-            shortcut::change_keyboard_implementation_setting,
-            shortcut::get_keyboard_implementation,
-            shortcut::change_show_tray_icon_setting,
-            shortcut::change_transcribe_accelerator_setting,
-            shortcut::change_transcribe_gpu_device,
-            shortcut::get_available_accelerators,
-            shortcut::handy_keys::start_handy_keys_recording,
-            shortcut::handy_keys::stop_handy_keys_recording,
-            secure_input::get_secure_input_status,
-            secure_input::run_keyboard_diagnostic,
-            trigger_update_check,
-            show_main_window_command,
+            commands::history_view::change_history_box_height_setting,
+            commands::text_output::change_dictation_key_inserts_setting,
+            commands::text_output::get_end_key_insertions,
+            commands::text_output::change_dictation_service_when_idle_setting,
+            commands::text_output::change_paste_delay_after_ms_setting,
+            commands::text_output::change_reliable_paste_setting,
+            commands::text_output::change_paste_method_setting,
+            commands::text_output::get_available_typing_tools,
+            commands::text_output::change_typing_tool_setting,
+            commands::text_output::change_external_script_path_setting,
+            commands::text_output::change_clipboard_handling_setting,
+            commands::text_output::change_auto_submit_setting,
+            commands::text_output::change_auto_submit_key_setting,
+            commands::post_process_mode::change_post_process_mode_setting,
+            commands::app_settings::change_experimental_enabled_setting,
+            commands::post_process_settings::change_post_process_base_url_setting,
+            commands::post_process_settings::change_post_process_api_format_setting,
+            commands::post_process_settings::change_post_process_api_key_setting,
+            commands::post_process_settings::change_post_process_model_setting,
+            commands::post_process_settings::set_post_process_provider,
+            commands::post_process_settings::fetch_post_process_models,
+            commands::post_processing::get_post_process_effort_options,
+            commands::post_processing::change_post_process_effort_setting,
+            commands::post_process_setup::get_post_process_setup_status,
+            commands::post_process_setup::set_post_process_setup_answers,
+            commands::post_process_setup::apply_post_process_choice,
+            commands::post_process_setup::check_post_process_key,
+            commands::post_process_setup::run_post_process_sample,
+            commands::post_process_setup::start_post_process_sign_in,
+            commands::post_process_setup::reopen_post_process_sign_in,
+            commands::post_process_setup::cancel_post_process_sign_in,
+            commands::post_process_setup::disconnect_post_process_sign_in,
+            commands::post_process_setup::refresh_openrouter_connection,
+            commands::system::get_system_memory_bytes,
+            commands::post_process_settings::add_post_process_prompt,
+            commands::post_process_settings::update_post_process_prompt,
+            commands::post_process_settings::delete_post_process_prompt,
+            commands::post_process_settings::set_post_process_selected_prompt,
+            commands::post_processing::change_post_process_prompt_order_setting,
+            commands::post_processing::profiles_using_prompt,
+            commands::transcription_settings::update_custom_words,
+            commands::word_lists::add_word_list,
+            commands::word_lists::rename_word_list,
+            commands::word_lists::set_word_list_words,
+            commands::word_lists::delete_word_list,
+            commands::word_lists::set_active_word_list,
+            commands::word_lists::update_profile_words,
+            commands::profiles::switch_profile,
+            commands::profiles::duplicate_profile,
+            commands::profiles::create_profile,
+            commands::profiles::rename_profile,
+            commands::profiles::delete_profile,
+            commands::profile_values::get_profile_fields,
+            commands::profile_values::set_profile_value,
+            commands::profile_values::hold_profile_value,
+            commands::profile_values::reset_profile_values,
+            commands::profile_values::reset_whole_profile,
+            commands::profile_values::use_profile_value_as_default,
+            commands::profile_values::set_profile_entry,
+            commands::profile_values::remove_profile_entry,
+            commands::profile_values::reset_profile_entry,
+            commands::profiles::profile_export_needs_password,
+            commands::profiles::export_profile,
+            commands::profiles::inspect_profile_import,
+            commands::profiles::import_profile,
+            commands::profiles::set_profile_apps,
+            commands::profiles::set_profile_auto_by_app,
+            commands::profiles::list_applications,
+            commands::key_lists::change_end_keys_setting,
+            commands::key_lists::change_start_keys_setting,
+            commands::key_lists::change_hold_keys_setting,
+            commands::key_lists::change_instruction_keys_setting,
+            commands::shortcuts::suspend_all_bindings,
+            commands::shortcuts::resume_all_bindings,
+            commands::sound::change_mute_while_recording_setting,
+            commands::text_output::change_append_trailing_space_setting,
+            commands::append_text::append_key_options,
+            commands::append_text::split_append_text,
+            commands::append_text::compose_append_text,
+            commands::transcription_settings::change_lazy_stream_close_setting,
+            commands::transcription_settings::change_vad_enabled_setting,
+            commands::transcription_settings::change_long_form_chunking_setting,
+            commands::transcription_settings::change_vad_backend_setting,
+            commands::transcription_settings::change_filler_word_removal_enabled_setting,
+            commands::transcription_settings::change_word_list_llm_check_setting,
+            commands::transcription_settings::change_chinese_script_setting,
+            commands::app_settings::change_app_language_setting,
+            commands::app_settings::change_update_checks_setting,
+            commands::app_settings::change_show_whats_new_on_update_setting,
+            commands::app_settings::change_whats_new_last_seen_version_setting,
+            commands::shortcuts::change_keyboard_implementation_setting,
+            commands::shortcuts::get_keyboard_implementation,
+            commands::app_settings::change_show_tray_icon_setting,
+            commands::transcription_settings::change_transcribe_accelerator_setting,
+            commands::transcription_settings::change_transcribe_gpu_device,
+            commands::transcription_settings::get_available_accelerators,
+            commands::shortcuts::start_handy_keys_recording,
+            commands::shortcuts::stop_handy_keys_recording,
+            commands::system::get_secure_input_status,
+            commands::system::run_keyboard_diagnostic,
+            commands::app_settings::trigger_update_check,
+            commands::app_settings::show_main_window_command,
             commands::cancel_operation,
             commands::is_portable,
             commands::is_update_checks_locked,
@@ -1040,20 +595,20 @@ pub fn run(cli_args: CliArgs) {
             commands::history::delete_history_entry,
             commands::history::retry_history_entry_transcription,
             commands::history::reprocess_history_entry,
-            field_dictation::dictate_into_field,
-            field_dictation::stop_field_dictation,
-            field_dictation::release_field_dictation,
+            commands::field_dictation::dictate_into_field,
+            commands::field_dictation::stop_field_dictation,
+            commands::field_dictation::release_field_dictation,
             // DanyWhere: versions of History entries.
-            history_versions::save_history_version,
-            history_versions::delete_history_version,
-            history_versions::move_history_version,
-            dictation_context::set_dictation_context_settings,
-            dictation_context::get_history_entries_in_window,
-            dictation_context::get_history_entries_by_ids,
-            history_search::search_history_entries,
-            history_search::history_entry_matches_search,
-            window_capture::get_window_title_access,
-            window_capture::request_window_title_access,
+            commands::history_view::save_history_version,
+            commands::history_view::delete_history_version,
+            commands::history_view::move_history_version,
+            commands::history_view::set_dictation_context_settings,
+            commands::history_view::get_history_entries_in_window,
+            commands::history_view::get_history_entries_by_ids,
+            commands::history_view::search_history_entries,
+            commands::history_view::history_entry_matches_search,
+            commands::system::get_window_title_access,
+            commands::system::request_window_title_access,
             commands::history::cancel_history_entry_transcription,
             commands::history::transcribe_file,
             commands::history::update_history_limit,
@@ -1061,27 +616,27 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_recording_playback_path,
             commands::history::get_recording_storage_usage,
             commands::history::update_recording_storage_limit,
-            helpers::clamshell::is_laptop,
-            notices::get_active_notices,
-            notices::dismiss_notice,
-            notices::dismiss_overlay_notice,
-            prompt_frame::check_prompts_for_old_parts,
-            theme_file::get_user_theme,
-            theme_file::open_theme_file,
-            sound_file::open_sound_file,
+            commands::system::is_laptop,
+            commands::notices::get_active_notices,
+            commands::notices::dismiss_notice,
+            commands::notices::dismiss_overlay_notice,
+            commands::post_processing::check_prompts_for_old_parts,
+            commands::user_files::get_user_theme,
+            commands::user_files::open_theme_file,
+            commands::user_files::open_sound_file,
             // DanyWhere: the About page's open-source licenses.
-            license_notices::open_license_notices,
+            commands::app_settings::open_license_notices,
         ])
         .events(collect_events![
-            managers::history::HistoryUpdatePayload,
-            managers::transcription_jobs::TranscriptionJob,
-            field_dictation::FieldDictation,
-            managers::transcription::StreamTextEvent,
-            managers::transcription::StreamPhaseEvent,
-            transcription_coordinator::RecordingStateEvent,
-            actions::TranscriptionCompleteEvent,
-            notices::NoticesChanged,
-            post_process_signin::commands::PostProcessSignInFinished,
+            app_events::HistoryUpdatePayload,
+            app_events::TranscriptionJob,
+            app_events::FieldDictation,
+            app_events::StreamTextEvent,
+            app_events::StreamPhaseEvent,
+            app_events::RecordingStateEvent,
+            app_events::TranscriptionCompleteEvent,
+            app_events::NoticesChanged,
+            app_events::PostProcessSignInFinished,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
@@ -1129,7 +684,7 @@ pub fn run(cli_args: CliArgs) {
                         let console_filter = console_filter.clone();
                         move |metadata| console_filter.enabled(metadata)
                     }),
-                    // File logs respect the user's settings (stored in FILE_LOG_LEVEL atomic)
+                    // File logs respect the user's settings (stored in logging::FILE_LOG_LEVEL atomic)
                     Target::new(if let Some(data_dir) = portable::data_dir() {
                         TargetKind::Folder {
                             path: data_dir.join("logs"),
@@ -1141,17 +696,19 @@ pub fn run(cli_args: CliArgs) {
                         }
                     })
                     .filter(|metadata| {
-                        let file_level = FILE_LOG_LEVEL.load(Ordering::Relaxed);
-                        metadata.level() <= level_filter_from_u8(file_level)
+                        let file_level = logging::FILE_LOG_LEVEL.load(Ordering::Relaxed);
+                        metadata.level() <= logging::level_filter_from_u8(file_level)
                     }),
                     // Stream logs to the webview (via the `log://log` event) so the
                     // debug panel's live log viewer can show them in real time. Only
                     // active while debug mode is on (its sole consumer), and shares the
                     // file log level so the "Log Level" setting controls verbosity.
                     Target::new(TargetKind::Webview).filter(|metadata| {
-                        WEBVIEW_LOG_STREAMING.load(Ordering::Relaxed)
+                        logging::WEBVIEW_LOG_STREAMING.load(Ordering::Relaxed)
                             && metadata.level()
-                                <= level_filter_from_u8(FILE_LOG_LEVEL.load(Ordering::Relaxed))
+                                <= logging::level_filter_from_u8(
+                                    logging::FILE_LOG_LEVEL.load(Ordering::Relaxed),
+                                )
                     }),
                 ])
                 .build(),
@@ -1174,7 +731,7 @@ pub fn run(cli_args: CliArgs) {
             } else if args.iter().any(|a| a == "--toggle-post-process") {
                 signal_handle::send_transcription_input(app, true, "CLI");
             } else if args.iter().any(|a| a == "--cancel") {
-                crate::utils::cancel_current_operation(app);
+                crate::app_ports::cancel::cancel_current_operation(app);
             } else {
                 // A second process was launched without remote-control flags
                 // (e.g. the binary run from a shell). On macOS, relaunching the
@@ -1184,7 +741,7 @@ pub fn run(cli_args: CliArgs) {
                 // tray icon (#1948).
                 #[cfg(target_os = "macos")]
                 tray::recreate_tray_icon(app);
-                show_main_window(app);
+                app_ports::main_window::show_main_window(app);
             }
         }));
     }
@@ -1195,7 +752,7 @@ pub fn run(cli_args: CliArgs) {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_os::init())
-        .plugin(system_languages::init())
+        .plugin(app_ports::system_languages::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_macos_permissions::init())
         .plugin(tauri_plugin_opener::init())
@@ -1206,31 +763,32 @@ pub fn run(cli_args: CliArgs) {
             Some(vec![]),
         ))
         .manage(cli_args.clone())
-        .manage(notices::NoticeStore::default())
+        .manage(danywhere_core::notices::NoticeStore::default())
         // DanyWhere: the profile of the dictation in progress, for the
-        // app's edges of a dictation (`app_profiles::CurrentDictation`).
-        .manage(app_profiles::CurrentDictation::default())
+        // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
+        .manage(danywhere_core::app_profiles::CurrentDictation::default())
+        .manage(danywhere_core::dictation_state::DictationState::default())
         .setup(move |app| {
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS={}",
                 std::env::var_os("VK_LOADER_LAYERS_DISABLE"),
-                utils::env_flag_enabled("DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS"),
+                danywhere_core::env_vars::env_flag_enabled("DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS"),
             );
             #[cfg(target_os = "linux")]
             log::info!(
                 "GTK backend: GDK_BACKEND={:?}, DANYWHERE_GDK_BACKEND={:?} (set from: {})",
                 std::env::var_os("GDK_BACKEND"),
-                utils::env_var_os("DANYWHERE_GDK_BACKEND"),
-                utils::gdk_backend_set_by(),
+                danywhere_core::env_vars::env_var_os("DANYWHERE_GDK_BACKEND"),
+                danywhere_platform::utils::gdk_backend_set_by(),
             );
             #[cfg(target_os = "linux")]
             log::info!(
                 "Gamescope WSI layer policy: DISABLE_GAMESCOPE_WSI={:?} (set by Handy: {})",
                 std::env::var_os("DISABLE_GAMESCOPE_WSI"),
-                utils::gamescope_wsi_disabled_by_handy(),
+                danywhere_platform::utils::gamescope_wsi_disabled_by_handy(),
             );
-            system_languages::log_system_languages();
+            danywhere_platform::system_languages::log_system_languages();
             log_file::log_adoption();
 
             specta_builder.mount_events(app);
@@ -1244,22 +802,32 @@ pub fn run(cli_args: CliArgs) {
             // signal handlers, and autostart that initialize_core_logic sets up.
             if headless_mode {
                 let app_handle = app.handle().clone();
+                let events = app_events::sink(&app_handle);
+                let paths = app_handle.state::<danywhere_core::app_paths::AppPaths>();
                 let model_manager = Arc::new(
-                    ModelManager::new(&app_handle, &app_handle.state::<app_paths::AppPaths>())
-                        .expect("Failed to initialize model manager"),
+                    ModelManager::new(
+                        &paths,
+                        events.clone(),
+                        app_managers::settings_file(&app_handle),
+                    )
+                    .expect("Failed to initialize model manager"),
                 );
                 let transcription_manager = Arc::new(
-                    TranscriptionManager::new(&app_handle, model_manager.clone())
-                        .expect("Failed to initialize transcription manager"),
+                    danywhere_transcription::transcription::TranscriptionManager::new(
+                        model_manager.clone(),
+                        events,
+                        app_managers::transcription_host(&app_handle, &paths),
+                    )
+                    .expect("Failed to initialize transcription manager"),
                 );
-                managers::transcription::report_compute_devices(&transcription_manager);
+                danywhere_transcription::transcription::report_compute_devices(&transcription_manager);
                 app_handle.manage(model_manager);
                 app_handle.manage(transcription_manager);
 
                 let handle = app_handle.clone();
                 let args = cli_args.clone();
                 std::thread::spawn(move || {
-                    let code = run_headless_guarded(|| run_headless_transcription(&handle, &args));
+                    let code = headless::run_headless_guarded(|| headless::run_headless_transcription(&handle, &args));
                     // Drop the loaded engine before exit so its transcription
                     // worker is told to shut down cleanly.
                     if let Some(tm) = handle.try_state::<Arc<TranscriptionManager>>() {
@@ -1281,15 +849,21 @@ pub fn run(cli_args: CliArgs) {
             theme_file::init(app.handle());
             // DanyWhere: the user's sound file, written if it is missing
             // (sound_file.rs).
-            sound_file::init(app.handle());
+            danywhere_audio::sound_file::init(&app.state::<danywhere_core::app_paths::AppPaths>());
 
             // Create main window programmatically so we can set data_directory
             // for portable mode (redirects WebView2 cache to portable Data dir)
             let mut win_builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
-                    .title(variant::main_window_title(&app.package_info().name))
-                    .inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
-                    .min_inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
+                    .title(danywhere_core::variant::main_window_title(&app.package_info().name))
+                    .inner_size(
+                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                    )
+                    .min_inner_size(
+                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                    )
                     .resizable(true)
                     .maximizable(true)
                     .visible(false);
@@ -1309,9 +883,9 @@ pub fn run(cli_args: CliArgs) {
             // macOS draws the title bar inside the inner size; grow the window to fit it.
             #[cfg(target_os = "macos")]
             {
-                let bar = utils::measure_title_bar(&main_window);
+                let bar = app_ports::main_window::measure_title_bar(&main_window);
                 if bar > 0.0 {
-                    let (width, height) = utils::MAIN_WINDOW_SIZE;
+                    let (width, height) = app_ports::main_window::MAIN_WINDOW_SIZE;
                     let size = tauri::LogicalSize::new(width, height + bar);
                     let _ = main_window.set_min_size(Some(size));
                     let _ = main_window.set_size(size);
@@ -1355,24 +929,27 @@ pub fn run(cli_args: CliArgs) {
             // CLI --debug flag overrides debug_mode and log level (runtime-only, not persisted)
             if cli_args.debug {
                 settings.debug_mode = true;
-                settings.log_level = settings::LogLevel::Trace;
+                settings.log_level = danywhere_core::settings::LogLevel::Trace;
             }
 
             let tauri_log_level = log_file::plugin_level(settings.log_level);
             let file_log_level: log::Level = tauri_log_level.into();
             // Store the file log level in the atomic for the filter to use
-            FILE_LOG_LEVEL.store(file_log_level.to_level_filter() as u8, Ordering::Relaxed);
+            logging::FILE_LOG_LEVEL.store(file_log_level.to_level_filter() as u8, Ordering::Relaxed);
             // Only forward logs to the webview while debug mode is on (the live log
             // viewer is the sole consumer and only exists in debug mode). This also
             // honors the runtime `--debug` override applied to `settings` above.
             // The async runtime was built at the start of `run`: its Trace logs
             // would otherwise re-enter spawn() mid-init and deadlock.
-            WEBVIEW_LOG_STREAMING.store(settings.debug_mode, Ordering::Relaxed);
+            logging::WEBVIEW_LOG_STREAMING.store(settings.debug_mode, Ordering::Relaxed);
             let app_handle = app.handle().clone();
-            app.manage(TranscriptionCoordinator::new(app_handle.clone()));
+            app.manage(coordinator_effects::app_coordinator(app_handle.clone()));
             // DanyWhere: the browser sign-in in progress, and ChatGPT's
             // session for the requests through its plan.
             app.manage(post_process_signin::commands::SignIns::default());
+            app.manage(post_process_signin::commands::SignInApp(
+                std::sync::Arc::new(app_ports::AppSide::of(&app_handle)),
+            ));
             post_process_signin::session::install(
                 std::sync::Arc::new(post_process_signin::commands::AppSessionStore::new(
                     app_handle.clone(),
@@ -1388,24 +965,27 @@ pub fn run(cli_args: CliArgs) {
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.
-            secure_input::init(&app_handle);
+            app_ports::secure_input::init(&app_handle);
 
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts
             // the last dictation without Accessibility (insert_service.rs).
-            insert_service::register(&app_handle);
-            insert_service::sync_dictation_service_shortcuts(&app_handle);
+            danywhere_platform::insert_service::register(app_ports::platform::host(&app_handle));
+            danywhere_platform::insert_service::sync_dictation_service_shortcuts(&app_ports::AppSide::of(&app_handle));
 
             // DanyWhere: an input method of DanyWhere's own, macOS's way of
             // inserting once its source is added (input_method/platform).
             #[cfg(target_os = "macos")]
-            input_method::platform::start(&app_handle);
+            danywhere_platform::input_method::platform::start(
+                &app_ports::platform::host(&app_handle),
+                &app_handle.state::<danywhere_core::app_paths::AppPaths>(),
+            );
 
             // Populate the overlay-enabled cache from initial settings so the
             // audio path (overlay::emit_levels, called ~24 Hz during recording)
             // can do a single atomic load instead of reading the Tauri store.
-            // Kept in sync by shortcut::change_overlay_style_setting.
+            // Kept in sync by commands::app_settings::change_overlay_style_setting.
             overlay::update_overlay_enabled_cache(
-                settings.overlay_style != settings::OverlayStyle::None,
+                settings.overlay_style != danywhere_core::settings::OverlayStyle::None,
             );
 
             // Pre-warm GPU/accelerator enumeration on a background thread. The first
@@ -1420,8 +1000,8 @@ pub fn run(cli_args: CliArgs) {
             let devices_app_handle = app_handle.clone();
             std::thread::spawn(move || {
                 let tm = devices_app_handle.state::<Arc<TranscriptionManager>>();
-                crate::managers::transcription::report_compute_devices(&tm);
-                let _ = crate::managers::transcription::get_available_accelerators(&tm);
+                danywhere_transcription::transcription::report_compute_devices(&tm);
+                let _ = danywhere_transcription::transcription::get_available_accelerators(&tm);
             });
 
             // Hide tray icon if --no-tray was passed
@@ -1433,14 +1013,14 @@ pub fn run(cli_args: CliArgs) {
             // CLI --start-hidden flag overrides the setting.
             // But if permission onboarding is required, always show the window.
             let should_hide = settings.start_hidden || cli_args.start_hidden;
-            let should_force_show = should_force_show_permissions_window(&app_handle);
+            let should_force_show = app_ports::main_window::should_force_show_permissions_window(&app_handle);
 
             // If start_hidden but tray is disabled, we must show the window
             // anyway. Without a tray icon, the dock is the only way back in.
-            // Keep in sync with `apply_startup_activation_policy` (macOS).
+            // Keep in sync with `app_ports::main_window::apply_startup_activation_policy` (macOS).
             let tray_available = settings.show_tray_icon && !cli_args.no_tray;
             if should_force_show || !should_hide || !tray_available {
-                show_main_window(&app_handle);
+                app_ports::main_window::show_main_window(&app_handle);
             }
 
             Ok(())
@@ -1470,7 +1050,7 @@ pub fn run(cli_args: CliArgs) {
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);
                 // Re-apply the current tray state with the new theme's icon set
-                utils::refresh_tray_icon(window.app_handle());
+                tray::refresh_tray_icon(window.app_handle());
             }
             _ => {}
         })
@@ -1480,7 +1060,7 @@ pub fn run(cli_args: CliArgs) {
 
     // Must sit between build() and run(): see the doc comment.
     #[cfg(target_os = "macos")]
-    apply_startup_activation_policy(&mut app, headless_mode);
+    app_ports::main_window::apply_startup_activation_policy(&mut app, headless_mode);
 
     // `app` is only used by the macOS arm.
     #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
@@ -1500,7 +1080,7 @@ pub fn run(cli_args: CliArgs) {
             if !window_visible {
                 tray::recreate_tray_icon(app);
             }
-            show_main_window(app);
+            app_ports::main_window::show_main_window(app);
         }
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => local_llm::shutdown(),

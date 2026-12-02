@@ -5,9 +5,10 @@
 
 use crate::local_llm::prewarm::{self, Background, Event};
 use crate::local_llm::{self, catalog, engine, Unavailable};
-use crate::managers::audio::AudioRecordingManager;
-use crate::managers::model::{local_model_download_id, ModelManager};
-use crate::settings::AppSettings;
+use crate::managers::model::{local_model_download_id, LocalModelDownloads};
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::settings::AppSettings;
+use danywhere_transcription::model::ModelManager;
 use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;
@@ -19,12 +20,15 @@ use tauri::{AppHandle, Manager, State};
 pub fn start_background(app: &AppHandle, recording: Arc<AudioRecordingManager>) {
     let port = local_llm::AppPort::new(move || recording.is_recording());
     let background = Background::start(Arc::new(port), prewarm::Timing::APP);
-    let settings = crate::settings::get_settings(app);
+    let settings = crate::settings_store::get_settings(app);
     background.tell(Event::Started {
         models: prewarm::models_in_use(&settings),
     });
-    let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
-    let now = crate::app_profiles::settings_now(&settings, frontmost.as_deref());
+    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
+        &settings,
+        &danywhere_platform::window_capture::SystemFrontmost,
+    );
+    let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
     background.tell(Event::ProfileNow(prewarm::local_warmup(&now)));
     app.manage(background);
 }
@@ -40,7 +44,7 @@ pub fn tell_profile_now(app: &AppHandle, settings_now: &AppSettings) {
 /// Tells the background work that the local model's download completed.
 fn tell_downloaded(app: &AppHandle) {
     if let Some(background) = app.try_state::<Background>() {
-        let settings = crate::settings::get_settings(app);
+        let settings = crate::settings_store::get_settings(app);
         background.tell(Event::Downloaded {
             models: prewarm::models_in_use(&settings),
         });
@@ -95,7 +99,7 @@ fn status(model_manager: &ModelManager) -> LocalModelStatus {
         os: std::env::consts::OS,
         offered: engine::offered_here(),
         helper: local_llm::helper(),
-        memory_bytes: crate::system_memory::system_memory_bytes(),
+        memory_bytes: danywhere_platform::system_memory::system_memory_bytes(),
         model_file: downloaded.then(|| local_llm::model_path(model_manager.models_dir(), model)),
     };
     let availability = local_llm::availability(&here, model, &local_llm::AppPlanner);
@@ -118,7 +122,7 @@ fn status(model_manager: &ModelManager) -> LocalModelStatus {
 #[specta::specta]
 pub async fn get_local_model_status(app: AppHandle) -> LocalModelStatus {
     let model_manager = app.state::<Arc<ModelManager>>().inner().clone();
-    crate::runtime::spawn_blocking(move || status(&model_manager))
+    danywhere_core::runtime::spawn_blocking(move || status(&model_manager))
         .await
         .expect("the local model's status")
 }

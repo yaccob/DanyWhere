@@ -1,7 +1,8 @@
-use crate::language_detection::LanguageStatus;
-use crate::managers::model::ModelManager;
-use crate::managers::transcription::TranscriptionManager;
-use crate::settings::{get_settings, update_settings, ModelUnloadTimeout};
+use crate::settings_store::{get_settings, update_settings};
+use danywhere_core::settings::ModelUnloadTimeout;
+use danywhere_transcription::language_detection::LanguageStatus;
+use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::transcription::TranscriptionManager;
 use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;
@@ -31,7 +32,7 @@ pub fn get_language_status(
     model_id: String,
 ) -> LanguageStatus {
     let settings = get_settings(&app);
-    crate::language_detection::status_for(
+    danywhere_transcription::language_detection::status_for(
         &settings,
         model_manager.get_model_info(&model_id).as_ref(),
         model_manager.language_detector_path().is_some(),

@@ -8,7 +8,7 @@
 //! The request runs on its own, never holds up the recording, and its errors
 //! only go to the log.
 
-use crate::settings::{
+use danywhere_core::settings::{
     AppSettings, PostProcessMode, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -67,13 +67,13 @@ pub struct Warmup {
 /// one of one's own (sidecar note `2026-11-28_1346_auftrag-lokales-modell`).
 /// `None` for a prompt with `${output}`, which goes without the frame.
 pub fn warmup_system(settings: &AppSettings) -> Option<String> {
-    let prompts = crate::prompt_library::requested(settings);
-    let instructions = crate::prompt_library::request_instructions(&prompts);
-    if crate::prompt_frame::uses_output_placeholder(&instructions) {
+    let prompts = danywhere_core::prompt_library::requested(settings);
+    let instructions = danywhere_core::prompt_library::request_instructions(&prompts);
+    if danywhere_core::prompt_frame::uses_output_placeholder(&instructions) {
         return None;
     }
-    let instructions = crate::prompt_frame::with_known_terms(&instructions, settings, &[]);
-    Some(crate::prompt_frame::framed_instructions(
+    let instructions = danywhere_core::prompt_frame::with_known_terms(&instructions, settings, &[]);
+    Some(danywhere_core::prompt_frame::framed_instructions(
         &instructions,
         None,
         None,
@@ -113,7 +113,7 @@ pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> 
         // provider takes a schema.
         json_schema: provider
             .supports_structured_output
-            .then(crate::prompt_frame::transcription_output_schema),
+            .then(danywhere_core::prompt_frame::transcription_output_schema),
     })
 }
 
@@ -138,7 +138,7 @@ pub fn send(warmup: Warmup) {
         warmup.model,
         warmup.provider.id
     );
-    crate::runtime::spawn(async move {
+    danywhere_core::runtime::spawn(async move {
         let started = Instant::now();
         match crate::llm_client::send_warmup_with_schema(
             &warmup.provider,
@@ -180,7 +180,7 @@ pub fn send(warmup: Warmup) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::get_default_settings;
+    use danywhere_core::settings::get_default_settings;
 
     #[test]
     fn localhost_and_loopback_addresses_are_on_this_computer() {
@@ -220,7 +220,7 @@ mod tests {
     /// `base_url` and `model` chosen for it.
     fn custom_settings(base_url: &str, model: &str) -> AppSettings {
         let mut settings = get_default_settings();
-        settings.post_process_mode = crate::settings::PostProcessMode::Always;
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::Always;
         settings.post_process_provider_id = "custom".to_string();
         settings
             .post_process_provider_mut("custom")
@@ -257,7 +257,7 @@ mod tests {
         assert!(warmup_for(&settings, false).is_none());
 
         let mut switched_off = settings;
-        switched_off.post_process_mode = crate::settings::PostProcessMode::Never;
+        switched_off.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         assert!(warmup_for(&switched_off, true).is_none());
     }
 
@@ -267,20 +267,20 @@ mod tests {
         // no post-processing, but an instruction key may still come, so a
         // model on this computer loads while the user speaks.
         let mut settings = custom_settings("http://localhost:11434/v1", "gemma4:12b");
-        settings.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::WithInstructionKey;
         let warmup = warmup_for(&settings, false).expect("a warm-up at the start");
         assert_eq!(warmup.model, "gemma4:12b");
 
-        settings.post_process_mode = crate::settings::PostProcessMode::Never;
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         assert!(warmup_for(&settings, false).is_none());
     }
 
     #[test]
     fn a_profile_that_never_post_processes_warms_up_nothing() {
         let mut settings = custom_settings("http://localhost:11434/v1", "gemma4:12b");
-        settings.post_process_mode = crate::settings::PostProcessMode::Never;
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         assert!(warmup_for(&settings, true).is_none());
-        settings.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::WithInstructionKey;
         assert!(warmup_for(&settings, true).is_some());
     }
 
@@ -307,10 +307,10 @@ mod tests {
         let settings = custom_settings("http://localhost:11434/v1", "gemma4:12b");
         let warmup = warmup_for(&settings, true).expect("a warm-up");
         let system = warmup.system.expect("the start of the system prompt");
-        assert!(system.starts_with(crate::prompt_frame::FRAME_TEXT));
-        let prompts = crate::prompt_library::requested(&settings);
-        let instructions = crate::prompt_frame::with_known_terms(
-            &crate::prompt_library::request_instructions(&prompts),
+        assert!(system.starts_with(danywhere_core::prompt_frame::FRAME_TEXT));
+        let prompts = danywhere_core::prompt_library::requested(&settings);
+        let instructions = danywhere_core::prompt_frame::with_known_terms(
+            &danywhere_core::prompt_library::request_instructions(&prompts),
             &settings,
             &[],
         );
@@ -325,8 +325,11 @@ mod tests {
                 Some("Mach das kürzer."),
             ),
         ] {
-            let request =
-                crate::prompt_frame::framed_instructions(&instructions, context, instruction);
+            let request = danywhere_core::prompt_frame::framed_instructions(
+                &instructions,
+                context,
+                instruction,
+            );
             assert!(request.starts_with(&system), "{context:?} {instruction:?}");
         }
     }
@@ -341,7 +344,7 @@ mod tests {
         let warmup = warmup_for(&settings, true).expect("a warm-up");
         assert_eq!(
             warmup.json_schema,
-            Some(crate::prompt_frame::transcription_output_schema())
+            Some(danywhere_core::prompt_frame::transcription_output_schema())
         );
 
         // A provider asked without a schema is warmed up without one.

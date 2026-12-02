@@ -1,0 +1,449 @@
+// Re-export all utility modules for easy access
+pub use crate::clipboard::*;
+
+/// What Windows said about the integrity level of the focused window's process.
+#[cfg(any(test, target_os = "windows"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ForegroundIntegrity {
+    Level(u32),
+    /// Windows refused the query. It does that for a process that is elevated
+    /// under another account, which Handy can't send input to either.
+    Denied,
+    /// No focused window, or the query failed for another reason.
+    Unknown,
+}
+
+/// Fail-open: when either level is unknown, Handy pastes as usual.
+#[cfg(any(test, target_os = "windows"))]
+fn integrity_blocks_input(foreground: ForegroundIntegrity, ours: Option<u32>) -> bool {
+    match foreground {
+        ForegroundIntegrity::Level(theirs) => ours.is_some_and(|ours| theirs > ours),
+        ForegroundIntegrity::Denied => true,
+        ForegroundIntegrity::Unknown => false,
+    }
+}
+
+/// Whether the focused window drops the keystrokes Handy sends it.
+///
+/// Windows blocks input sent to a process at a higher integrity level, such as
+/// an app started with "Run as administrator", and `SendInput` isn't documented
+/// to report it. Always `false` on other platforms. See issue #434.
+pub fn foreground_window_is_elevated() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::System::Threading::GetCurrentProcess;
+
+        // SAFETY: the pseudo-handle from GetCurrentProcess is always valid and
+        // needs no closing.
+        let ours = unsafe { process_integrity_level(GetCurrentProcess()) }.ok();
+        let foreground = foreground_integrity();
+        log::debug!("Integrity levels: foreground {foreground:?}, Handy {ours:?}");
+        integrity_blocks_input(foreground, ours)
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn foreground_integrity() -> ForegroundIntegrity {
+    use windows::Win32::Foundation::{CloseHandle, E_ACCESSDENIED};
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+
+    // SAFETY: every handle is checked before use, and the process handle is
+    // closed before returning.
+    let level = unsafe {
+        let window = GetForegroundWindow();
+        if window.is_invalid() {
+            return ForegroundIntegrity::Unknown;
+        }
+        let mut process_id = 0u32;
+        if GetWindowThreadProcessId(window, Some(&mut process_id)) == 0 {
+            return ForegroundIntegrity::Unknown;
+        }
+        OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).and_then(|process| {
+            let level = process_integrity_level(process);
+            let _ = CloseHandle(process);
+            level
+        })
+    };
+
+    match level {
+        Ok(level) => ForegroundIntegrity::Level(level),
+        Err(e) if e.code() == E_ACCESSDENIED => ForegroundIntegrity::Denied,
+        Err(e) => {
+            log::debug!("Couldn't read the focused window's integrity level: {e}");
+            ForegroundIntegrity::Unknown
+        }
+    }
+}
+
+/// The integrity level of `process`, e.g. `0x2000` for a normal app and
+/// `0x3000` for one run as administrator.
+///
+/// # Safety
+/// `process` must be a valid handle with `PROCESS_QUERY_LIMITED_INFORMATION`.
+#[cfg(target_os = "windows")]
+unsafe fn process_integrity_level(
+    process: windows::Win32::Foundation::HANDLE,
+) -> windows::core::Result<u32> {
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Security::{
+        GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenIntegrityLevel,
+        TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
+    };
+    use windows::Win32::System::Threading::OpenProcessToken;
+
+    let mut token = HANDLE::default();
+    OpenProcessToken(process, TOKEN_QUERY, &mut token)?;
+
+    // A TOKEN_MANDATORY_LABEL followed by the SID it points to; a SID is at
+    // most 68 bytes. u64 elements keep the buffer aligned for the struct.
+    let mut buffer = [0u64; 16];
+    let mut written = 0u32;
+    let queried = GetTokenInformation(
+        token,
+        TokenIntegrityLevel,
+        Some(buffer.as_mut_ptr().cast()),
+        std::mem::size_of_val(&buffer) as u32,
+        &mut written,
+    );
+    let _ = CloseHandle(token);
+    queried?;
+
+    // The level is the SID's last sub-authority.
+    let sid = (*buffer.as_ptr().cast::<TOKEN_MANDATORY_LABEL>()).Label.Sid;
+    let count = u32::from(*GetSidSubAuthorityCount(sid));
+    Ok(*GetSidSubAuthority(sid, count.saturating_sub(1)))
+}
+
+/// Check if using the Wayland display server protocol
+#[cfg(target_os = "linux")]
+pub fn is_wayland() -> bool {
+    std::env::var("WAYLAND_DISPLAY").is_ok()
+        || std::env::var("XDG_SESSION_TYPE")
+            .map(|v| v.to_lowercase() == "wayland")
+            .unwrap_or(false)
+}
+
+/// Check if running on KDE Plasma desktop environment
+#[cfg(target_os = "linux")]
+pub fn is_kde_plasma() -> bool {
+    std::env::var("XDG_CURRENT_DESKTOP")
+        .map(|v| v.to_uppercase().contains("KDE"))
+        .unwrap_or(false)
+        || std::env::var("KDE_SESSION_VERSION").is_ok()
+}
+
+/// Check if running on KDE Plasma with Wayland
+#[cfg(target_os = "linux")]
+pub fn is_kde_wayland() -> bool {
+    is_wayland() && is_kde_plasma()
+}
+
+/// Check if running on GNOME desktop environment
+#[cfg(target_os = "linux")]
+pub fn is_gnome() -> bool {
+    std::env::var("XDG_CURRENT_DESKTOP")
+        .map(|v| v.to_uppercase().contains("GNOME"))
+        .unwrap_or(false)
+}
+
+/// Check if running on GNOME with Wayland
+#[cfg(target_os = "linux")]
+pub fn is_gnome_wayland() -> bool {
+    is_wayland() && is_gnome()
+}
+
+// DanyWhere: DanyWhere's environment variables, in the core since the
+// dictation ports were cleaned (`env_vars`), so the core and the adapters
+// read them too.
+use danywhere_core::env_vars::env_var;
+
+#[cfg(target_os = "linux")]
+static GAMESCOPE_WSI_DISABLED_BY_HANDY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Only set `DISABLE_GAMESCOPE_WSI` when the user hasn't set it (even to empty).
+#[cfg(target_os = "linux")]
+fn should_disable_gamescope_wsi(existing: Option<&std::ffi::OsStr>) -> bool {
+    existing.is_none()
+}
+
+/// Disable the Gamescope WSI layer, which aborts during Vulkan device creation
+/// on SteamOS (#2264). Handy only uses Vulkan for compute, so it isn't needed.
+#[cfg(target_os = "linux")]
+pub fn disable_gamescope_wsi_layer() {
+    let existing = std::env::var_os("DISABLE_GAMESCOPE_WSI");
+    if should_disable_gamescope_wsi(existing.as_deref()) {
+        std::env::set_var("DISABLE_GAMESCOPE_WSI", "1");
+        GAMESCOPE_WSI_DISABLED_BY_HANDY.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// True when [`disable_gamescope_wsi_layer`] set the variable itself.
+#[cfg(target_os = "linux")]
+pub fn gamescope_wsi_disabled_by_handy() -> bool {
+    GAMESCOPE_WSI_DISABLED_BY_HANDY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The `GDK_BACKEND` value requested through `DANYWHERE_GDK_BACKEND`, if any.
+/// Empty or whitespace-only values count as unset.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn requested_gdk_backend(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|v| !v.is_empty())
+}
+
+/// What DanyWhere puts into `GDK_BACKEND` before GTK starts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+enum GdkBackendOverride<'a> {
+    /// The user's `DANYWHERE_GDK_BACKEND` (or its old name).
+    Requested(&'a str),
+    /// Native Wayland with X11 as fallback, for the AppImage on a Wayland
+    /// session.
+    AppImageOnWayland,
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+impl<'a> GdkBackendOverride<'a> {
+    /// The value for `GDK_BACKEND`.
+    fn value(self) -> &'a str {
+        match self {
+            GdkBackendOverride::Requested(backend) => backend,
+            // GTK tries the backends in order, so X11 stays the fallback.
+            GdkBackendOverride::AppImageOnWayland => "wayland,x11",
+        }
+    }
+}
+
+/// The `GDK_BACKEND` value to set before GTK starts, if any.
+///
+/// Inputs are the environment as DanyWhere finds it: `DANYWHERE_GDK_BACKEND`,
+/// `GDK_BACKEND`, whether it runs from the AppImage (`APPIMAGE` or `APPDIR`
+/// set) and `WAYLAND_DISPLAY`.
+///
+/// `DANYWHERE_GDK_BACKEND` always wins. Without it, the AppImage on a Wayland
+/// session replaces the `x11` its GTK hook forces with native Wayland:
+/// under Xwayland GTK only learns an integer scale from the X11 side, so the
+/// window misses the compositor's (fractional) scaling and comes out too
+/// small or blurry (yaccob/DanyWhere#1). The deb and rpm have no such hook
+/// and already run on Wayland there.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn gdk_backend_override<'a>(
+    handy_gdk_backend: Option<&'a str>,
+    gdk_backend: Option<&str>,
+    in_appimage: bool,
+    wayland_display: Option<&str>,
+) -> Option<GdkBackendOverride<'a>> {
+    if let Some(backend) = requested_gdk_backend(handy_gdk_backend) {
+        return Some(GdkBackendOverride::Requested(backend));
+    }
+    let hook_forced_x11 = in_appimage && gdk_backend.map(str::trim) == Some("x11");
+    let wayland_session = wayland_display.is_some_and(|d| !d.trim().is_empty());
+    (hook_forced_x11 && wayland_session).then_some(GdkBackendOverride::AppImageOnWayland)
+}
+
+// This and the two functions below compile everywhere, so builds on other
+// platforms check them too; only Linux calls them.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+static GDK_BACKEND_SET_BY: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// Set `GDK_BACKEND` from `DANYWHERE_GDK_BACKEND`, or to native Wayland for the
+/// AppImage on a Wayland session (see [`gdk_backend_override`]).
+///
+/// The AppImage's `apprun-hooks/linuxdeploy-plugin-gtk.sh` unconditionally
+/// runs `export GDK_BACKEND=x11` (a workaround for tauri-apps/tauri#8541) after
+/// the user's environment, so `GDK_BACKEND=wayland ./Handy.AppImage` never
+/// reaches Handy. The hook cannot overwrite a variable it does not know about,
+/// so `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere.AppImage` keeps X11 and
+/// `DANYWHERE_GDK_BACKEND=wayland` forces Wayland (cjpais/Handy#1729, #2034;
+/// Handy's `HANDY_GDK_BACKEND`, which still counts, see [`danywhere_core::env_vars::env_var_os`]).
+/// Must run before GTK initializes.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn apply_handy_gdk_backend() {
+    let env = |name: &str| std::env::var(name).ok();
+    let in_appimage = ["APPIMAGE", "APPDIR"]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty()));
+    let requested = env_var("DANYWHERE_GDK_BACKEND");
+    let current = env("GDK_BACKEND");
+    let wayland_display = env("WAYLAND_DISPLAY");
+    if let Some(choice) = gdk_backend_override(
+        requested.as_deref(),
+        current.as_deref(),
+        in_appimage,
+        wayland_display.as_deref(),
+    ) {
+        std::env::set_var("GDK_BACKEND", choice.value());
+        let _ = GDK_BACKEND_SET_BY.set(match choice {
+            GdkBackendOverride::Requested(_) => "DANYWHERE_GDK_BACKEND",
+            GdkBackendOverride::AppImageOnWayland => "AppImage on Wayland",
+        });
+    }
+}
+
+/// What made [`apply_handy_gdk_backend`] set `GDK_BACKEND`, for the log.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn gdk_backend_set_by() -> &'static str {
+    GDK_BACKEND_SET_BY.get().copied().unwrap_or("nothing")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_higher_integrity_level_blocks_input() {
+        const MEDIUM: u32 = 0x2000;
+        const HIGH: u32 = 0x3000;
+        use ForegroundIntegrity::*;
+
+        assert!(integrity_blocks_input(Level(HIGH), Some(MEDIUM)));
+        assert!(!integrity_blocks_input(Level(MEDIUM), Some(MEDIUM)));
+        // Handy itself running as administrator can paste anywhere.
+        assert!(!integrity_blocks_input(Level(HIGH), Some(HIGH)));
+        assert!(!integrity_blocks_input(Level(MEDIUM), Some(HIGH)));
+        assert!(integrity_blocks_input(Denied, Some(MEDIUM)));
+        assert!(!integrity_blocks_input(Unknown, Some(MEDIUM)));
+        assert!(!integrity_blocks_input(Level(HIGH), None));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn gamescope_wsi_is_disabled_only_when_the_user_set_nothing() {
+        use std::ffi::OsStr;
+        assert!(should_disable_gamescope_wsi(None));
+        assert!(!should_disable_gamescope_wsi(Some(OsStr::new("1"))));
+        assert!(!should_disable_gamescope_wsi(Some(OsStr::new("0"))));
+        assert!(!should_disable_gamescope_wsi(Some(OsStr::new(""))));
+    }
+
+    #[test]
+    fn requested_gdk_backend_ignores_unset_and_blank() {
+        assert_eq!(requested_gdk_backend(None), None);
+        assert_eq!(requested_gdk_backend(Some("")), None);
+        assert_eq!(requested_gdk_backend(Some("  ")), None);
+    }
+
+    #[test]
+    fn requested_gdk_backend_keeps_the_value() {
+        assert_eq!(requested_gdk_backend(Some("wayland")), Some("wayland"));
+        assert_eq!(requested_gdk_backend(Some(" x11 ")), Some("x11"));
+        assert_eq!(
+            requested_gdk_backend(Some("wayland,x11")),
+            Some("wayland,x11")
+        );
+    }
+
+    // The AppImage's GTK hook always exports GDK_BACKEND=x11; under Xwayland
+    // the window then misses the compositor's scaling (yaccob/DanyWhere#1).
+    const HOOK_X11: Option<&str> = Some("x11");
+    const WAYLAND: Option<&str> = Some("wayland-0");
+
+    #[test]
+    fn appimage_on_wayland_gets_native_wayland_with_x11_fallback() {
+        let choice = gdk_backend_override(None, HOOK_X11, true, WAYLAND);
+        assert_eq!(choice, Some(GdkBackendOverride::AppImageOnWayland));
+        assert_eq!(choice.map(|c| c.value()), Some("wayland,x11"));
+    }
+
+    #[test]
+    fn blank_handy_gdk_backend_leaves_the_appimage_rule_in_charge() {
+        assert_eq!(
+            gdk_backend_override(Some("  "), HOOK_X11, true, WAYLAND),
+            Some(GdkBackendOverride::AppImageOnWayland)
+        );
+    }
+
+    #[test]
+    fn handy_gdk_backend_wins_over_the_appimage_rule() {
+        assert_eq!(
+            gdk_backend_override(Some("x11"), HOOK_X11, true, WAYLAND),
+            Some(GdkBackendOverride::Requested("x11"))
+        );
+        assert_eq!(
+            gdk_backend_override(Some(" wayland "), None, false, None),
+            Some(GdkBackendOverride::Requested("wayland"))
+        );
+    }
+
+    #[test]
+    fn appimage_rule_needs_a_wayland_session() {
+        assert_eq!(gdk_backend_override(None, HOOK_X11, true, None), None);
+        assert_eq!(gdk_backend_override(None, HOOK_X11, true, Some("")), None);
+    }
+
+    #[test]
+    fn appimage_rule_only_replaces_the_hooks_x11() {
+        // Nothing forced, or a future hook that keeps the user's value.
+        assert_eq!(gdk_backend_override(None, None, true, WAYLAND), None);
+        assert_eq!(
+            gdk_backend_override(None, Some("wayland"), true, WAYLAND),
+            None
+        );
+    }
+
+    #[test]
+    fn deb_and_rpm_keep_the_users_gdk_backend() {
+        // Without the AppImage, GDK_BACKEND=x11 is the user's own choice.
+        assert_eq!(gdk_backend_override(None, HOOK_X11, false, WAYLAND), None);
+        assert_eq!(gdk_backend_override(None, None, false, WAYLAND), None);
+    }
+
+    /// Every place that reads or sets one of DanyWhere's variables uses its
+    /// `DANYWHERE_*` name and goes through [`danywhere_core::env_vars::env_var_os`] (or build.rs's own
+    /// fallback); a read of a `HANDY_*` name would skip the new name.
+    #[test]
+    fn no_code_reads_a_variable_by_its_old_name() {
+        // A variable's old name passed to a reader or setter, named in a
+        // `rerun-if-env-changed`, or kept in a constant (`LEGACY_ENV_PREFIX`
+        // itself, "HANDY_" alone, is no name).
+        let direct_use = regex::Regex::new(concat!(
+            r#"\b(var|var_os|env|env_flag_enabled|env_path|set_var|remove_var)\("HANDY_[A-Z0-9]"#,
+            r#"|env-changed=HANDY_[A-Z0-9]"#,
+            r#"|: &str = "HANDY_[A-Z0-9]"#,
+        ))
+        .unwrap();
+        // The app's package (`src-tauri`) with every crate of the workspace.
+        let root = &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .unwrap();
+        let mut files = vec![root.join("build.rs")];
+        let mut dirs = vec![root.join("src"), root.join("crates")];
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    files.push(path);
+                }
+            }
+        }
+        let mut found = Vec::new();
+        for file in &files {
+            let text = std::fs::read_to_string(file).unwrap();
+            for (number, line) in text.lines().enumerate() {
+                if direct_use.is_match(line) {
+                    found.push(format!(
+                        "{}:{}: {}",
+                        file.strip_prefix(root).unwrap().display(),
+                        number + 1,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+        assert!(
+            found.is_empty(),
+            "{} uses of an old HANDY_* name:\n{}",
+            found.len(),
+            found.join("\n")
+        );
+    }
+}

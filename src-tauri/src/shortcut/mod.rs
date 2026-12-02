@@ -28,16 +28,12 @@ use log::{debug, error, info, warn};
 use serde::Serialize;
 use specta::Type;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::AppHandle;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+use tauri::Manager;
 
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-use crate::settings::APPLE_INTELLIGENCE_DEFAULT_MODEL_ID;
-use crate::settings::{
-    self, AutoSubmitKey, ChineseScript, ClipboardHandling, KeyboardImplementation, LLMPrompt,
-    LanguageDetectionMode, OverlayPosition, OverlayStyle, PasteMethod, ShortcutBinding, SoundTheme,
-    Theme, TypingTool, VadBackend, APPLE_INTELLIGENCE_PROVIDER_ID,
-};
-use crate::tray;
+use danywhere_core::settings;
+use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
 // Note: Commands are accessed via shortcut::handy_keys:: in lib.rs
 
@@ -66,7 +62,7 @@ static CANCEL_REGISTERED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 pub fn register_cancel_shortcut(app: &AppHandle) {
     // Track recording lifecycle independently of the current implementation so
     // switching implementations mid-recording cannot leave stale fallback state.
-    crate::secure_input::register_cancel_fallback(app);
+    crate::app_ports::secure_input::register_cancel_fallback(app);
 
     CANCEL_REQUESTED.store(true, Ordering::SeqCst);
     schedule_cancel_reconcile(app);
@@ -76,7 +72,7 @@ pub fn register_cancel_shortcut(app: &AppHandle) {
 
 /// Unregister the cancel shortcut (called when recording stops)
 pub fn unregister_cancel_shortcut(app: &AppHandle) {
-    crate::secure_input::unregister_cancel_fallback(app);
+    crate::app_ports::secure_input::unregister_cancel_fallback(app);
 
     CANCEL_REQUESTED.store(false, Ordering::SeqCst);
     schedule_cancel_reconcile(app);
@@ -90,7 +86,7 @@ pub fn unregister_cancel_shortcut(app: &AppHandle) {
 /// applies the latest request instead of the action that scheduled it.
 fn schedule_cancel_reconcile(app: &AppHandle) {
     let app = app.clone();
-    crate::runtime::spawn(async move {
+    danywhere_core::runtime::spawn(async move {
         reconcile_cancel_shortcut(&app);
     });
 }
@@ -120,7 +116,7 @@ fn reconcile_cancel_shortcut(app: &AppHandle) {
             return;
         }
 
-        let settings = settings::get_settings(app);
+        let settings = crate::settings_store::get_settings(app);
         let Some(cancel_binding) = settings.bindings.get("cancel").cloned() else {
             return;
         };
@@ -155,9 +151,10 @@ pub struct BindingResponse {
     error: Option<String>,
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn change_binding(
+/// Changes the shortcut of the binding `id` to `binding` and registers it
+/// where it applies; the work of the command `change_binding`
+/// (`commands::shortcuts`).
+pub fn change_binding_to(
     app: AppHandle,
     id: String,
     binding: String,
@@ -167,7 +164,7 @@ pub fn change_binding(
         return Err("Binding cannot be empty".to_string());
     }
 
-    let settings = settings::get_settings(&app);
+    let settings = crate::settings_store::get_settings(&app);
 
     // Get the binding to modify, or create it from defaults if it doesn't exist
     let binding_to_modify = match settings.bindings.get(&id) {
@@ -201,11 +198,11 @@ pub fn change_binding(
     if id == "cancel" {
         if let Some(mut b) = settings.bindings.get(&id).cloned() {
             b.current_binding = binding;
-            settings::update_settings(&app, |settings| {
+            crate::settings_store::update_settings(&app, |settings| {
                 settings.bindings.insert(id.clone(), b.clone());
                 Ok(())
             })?;
-            crate::secure_input::reconcile_fallback(&app);
+            crate::app_ports::secure_input::reconcile_fallback(&app);
             return Ok(BindingResponse {
                 success: true,
                 binding: Some(b.clone()),
@@ -217,11 +214,11 @@ pub fn change_binding(
     // DanyWhere: without Accessibility "Paste Last Transcript" is the "Insert
     // Last Dictation" service's shortcut, so it must be one a service can
     // have.
-    if id == crate::insert_service::PASTE_LAST_BINDING {
-        if let Err(e) = crate::insert_service::check_paste_last_change(
+    if id == danywhere_platform::insert_service::PASTE_LAST_BINDING {
+        if let Err(e) = danywhere_platform::insert_service::check_paste_last_change(
             &settings,
             &binding,
-            crate::delivery::INSERT_SERVICE_AVAILABLE,
+            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
         ) {
             warn!("change_binding: refused {binding} for {id}: {e}");
             return Err(e);
@@ -238,7 +235,7 @@ pub fn change_binding(
     // Create an updated binding
     let mut updated_binding = binding_to_modify.clone();
     updated_binding.current_binding = binding;
-    let (before, settings) = settings::update_settings(&app, |settings| {
+    let (before, settings) = crate::settings_store::update_settings(&app, |settings| {
         settings
             .bindings
             .insert(id.clone(), updated_binding.clone());
@@ -254,7 +251,7 @@ pub fn change_binding(
     if let Some((_, e)) = failures.iter().find(|(failed, _)| *failed == id) {
         let error_msg = format!("Failed to register shortcut: {}", e);
         error!("change_binding error: {}", error_msg);
-        settings::update_settings(&app, |settings| {
+        crate::settings_store::update_settings(&app, |settings| {
             match previous {
                 Some(old) => settings.bindings.insert(id.clone(), old),
                 None => settings.bindings.remove(&id),
@@ -268,7 +265,11 @@ pub fn change_binding(
             error: Some(error_msg),
         });
     }
-    if !backend::registers_binding(&id, &settings, crate::delivery::INSERT_SERVICE_AVAILABLE) {
+    if !backend::registers_binding(
+        &id,
+        &settings,
+        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+    ) {
         info!(
             "{id}: {} goes to the app in front, not to DanyWhere.",
             updated_binding.current_binding
@@ -276,11 +277,13 @@ pub fn change_binding(
     }
 
     // Synchronize any active Secure Input shadows.
-    crate::secure_input::reconcile_fallback(&app);
+    crate::app_ports::secure_input::reconcile_fallback(&app);
     // DanyWhere: "Insert Last Dictation" carries "Paste Last Transcript"
     // (the start and hold shortcuts' services follow their own commands).
-    if id == crate::insert_service::PASTE_LAST_BINDING {
-        crate::insert_service::sync_dictation_service_shortcuts(&app);
+    if id == danywhere_platform::insert_service::PASTE_LAST_BINDING {
+        danywhere_platform::insert_service::sync_dictation_service_shortcuts(
+            &crate::app_ports::AppSide::of(&app),
+        );
     }
 
     // Return the updated binding
@@ -291,11 +294,14 @@ pub fn change_binding(
     })
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, String> {
-    let binding = settings::get_stored_binding(&settings::get_settings(&app), &id)?;
-    change_binding(app, id, binding.default_binding)
+/// Switches to the keyboard implementation named `implementation`, with the
+/// rollback to Tauri when handy-keys can't start (`lifecycle::switch`); the
+/// work of the command `change_keyboard_implementation_setting`.
+pub fn switch_keyboard_implementation(
+    app: &AppHandle,
+    implementation: &str,
+) -> Result<ImplementationChangeResult, String> {
+    lifecycle::switch(&lifecycle::AppHost(app), implementation)
 }
 
 /// Unregister every binding while the user is recording a new shortcut in
@@ -317,23 +323,6 @@ pub fn resume_all_shortcuts(app: &AppHandle) {
     }
 }
 
-/// Temporarily unregister all bindings while the user is recording a
-/// shortcut in the UI. This avoids firing actions while keys are recorded.
-#[tauri::command]
-#[specta::specta]
-pub fn suspend_all_bindings(app: AppHandle) -> Result<(), String> {
-    suspend_all_shortcuts(&app);
-    Ok(())
-}
-
-/// Re-register all bindings after the user has finished recording.
-#[tauri::command]
-#[specta::specta]
-pub fn resume_all_bindings(app: AppHandle) -> Result<(), String> {
-    resume_all_shortcuts(&app);
-    Ok(())
-}
-
 // ============================================================================
 // Keyboard Implementation Switching
 // ============================================================================
@@ -346,33 +335,6 @@ pub struct ImplementationChangeResult {
     pub reset_bindings: Vec<String>,
 }
 
-/// Change the keyboard implementation with runtime switching.
-/// This will unregister all shortcuts from the old implementation,
-/// validate shortcuts for the new implementation (resetting invalid ones to defaults),
-/// and register them with the new implementation.
-#[tauri::command]
-#[specta::specta]
-pub fn change_keyboard_implementation_setting(
-    app: AppHandle,
-    implementation: String,
-) -> Result<ImplementationChangeResult, String> {
-    // DanyWhere: with the rollback to Tauri when handy-keys can't start
-    // (`lifecycle::switch`).
-    lifecycle::switch(&lifecycle::AppHost(&app), &implementation)
-}
-
-/// Get the current keyboard implementation
-#[tauri::command]
-#[specta::specta]
-pub fn get_keyboard_implementation(app: AppHandle) -> String {
-    let settings = settings::get_settings(&app);
-    match settings.keyboard_implementation {
-        KeyboardImplementation::Tauri => "tauri".to_string(),
-        KeyboardImplementation::HandyKeys => "handy_keys".to_string(),
-        KeyboardImplementation::None => "none".to_string(),
-    }
-}
-
 // ============================================================================
 // Validation Helpers
 // ============================================================================
@@ -382,146 +344,14 @@ pub(crate) fn validate_shortcut_for_implementation(
     raw: &str,
     implementation: KeyboardImplementation,
 ) -> Result<(), String> {
-    match implementation {
-        KeyboardImplementation::Tauri => tauri_impl::validate_shortcut(raw),
-        KeyboardImplementation::HandyKeys => handy_keys::validate_shortcut(raw),
-        KeyboardImplementation::None => Ok(()),
-    }
+    implementation.check_shortcut(raw)
 }
 
-/// Parse a keyboard implementation string into the enum
-fn parse_keyboard_implementation(s: &str) -> KeyboardImplementation {
-    match s {
-        "tauri" => KeyboardImplementation::Tauri,
-        "handy_keys" => KeyboardImplementation::HandyKeys,
-        "none" => KeyboardImplementation::None,
-        other => {
-            warn!(
-                "Invalid keyboard implementation '{}', defaulting to tauri",
-                other
-            );
-            KeyboardImplementation::Tauri
-        }
-    }
-}
-
-/// Configure `settings` to work without the macOS Accessibility permission.
-///
-/// Without it, handy-keys' event tap receives no key events and simulated
-/// paste is blocked. The Tauri backend registers hotkeys through Carbon,
-/// which needs no permission, and the transcript is left on the clipboard
-/// for the user to paste. Shortcuts the Tauri backend can't register (e.g.
-/// `fn`) are reset to their defaults. The factory end shortcuts that press a
-/// key lose those ends, as nothing can press it
-/// (`end_keys::drop_factory_key_presses`); a list of the user's own stays.
-///
-/// Returns the IDs of bindings that were reset to their defaults.
-pub fn apply_no_accessibility_mode(settings: &mut settings::AppSettings) -> Vec<String> {
-    settings.accessibility_skipped = true;
-    settings.paste_method = PasteMethod::None;
-    settings.clipboard_handling = ClipboardHandling::CopyToClipboard;
-    settings.keyboard_implementation = KeyboardImplementation::Tauri;
-    crate::end_keys::drop_factory_key_presses(&mut settings.end_keys);
-
-    let defaults = settings::get_default_settings().bindings;
-    // DanyWhere: the start and hold shortcuts, too (`start_keys`).
-    let mut reset = crate::start_keys::reset_invalid_keys(settings, |keys| {
-        validate_shortcut_for_implementation(keys, KeyboardImplementation::Tauri).is_ok()
-    });
-    for (id, binding) in settings.bindings.iter_mut() {
-        let Some(default) = defaults.get(id) else {
-            continue;
-        };
-        if validate_shortcut_for_implementation(
-            &binding.current_binding,
-            KeyboardImplementation::Tauri,
-        )
-        .is_err()
-        {
-            binding.current_binding = default.current_binding.clone();
-            reset.push(id.clone());
-        }
-    }
-    reset.sort();
-    reset
-}
+// "Continue without Accessibility" (`accessibility_choice`).
 
 // ============================================================================
 // General Settings Commands
 // ============================================================================
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.hold_threshold_ms = ms;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_audio_feedback_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.audio_feedback = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_audio_feedback_volume_setting(app: AppHandle, volume: f32) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.audio_feedback_volume = volume;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_sound_theme_setting(app: AppHandle, theme: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let parsed = match theme.as_str() {
-            "marimba" => SoundTheme::Marimba,
-            "pop" => SoundTheme::Pop,
-            "custom" => SoundTheme::Custom,
-            other => {
-                warn!("Invalid sound theme '{}', defaulting to marimba", other);
-                SoundTheme::Marimba
-            }
-        };
-        settings.sound_theme = parsed;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_theme_setting(app: AppHandle, theme: String) -> Result<(), String> {
-    let parsed = match theme.as_str() {
-        "system" => Theme::System,
-        "light" => Theme::Light,
-        "dark" => Theme::Dark,
-        other => {
-            warn!("Invalid theme '{}', defaulting to system", other);
-            Theme::System
-        }
-    };
-    settings::update_settings(&app, |settings| {
-        settings.theme = parsed;
-        Ok(())
-    })?;
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    apply_window_theme(&app, parsed);
-    // Notify other webviews (the recording overlay) so they re-apply the palette
-    // live — they set `data-theme` on their own document and can't see this one.
-    let _ = app.emit("theme-changed", parsed);
-    Ok(())
-}
 
 /// Applies the appearance setting to the native window chrome (title bar), which
 /// CSS `data-theme` cannot reach. `System` clears the override so the window
@@ -533,446 +363,17 @@ pub fn change_theme_setting(app: AppHandle, theme: String) -> Result<(), String>
 /// bar and keeps the overlay in step. Linux is left to `data-theme` alone, since
 /// its window theming is backend-dependent and unreliable.
 #[cfg(any(target_os = "windows", target_os = "macos"))]
-pub fn apply_window_theme(app: &AppHandle, theme: Theme) {
+pub fn apply_window_theme(app: &AppHandle, theme: settings::Theme) {
     let window_theme = match theme {
-        Theme::System => None,
-        Theme::Light => Some(tauri::Theme::Light),
-        Theme::Dark => Some(tauri::Theme::Dark),
+        settings::Theme::System => None,
+        settings::Theme::Light => Some(tauri::Theme::Light),
+        settings::Theme::Dark => Some(tauri::Theme::Dark),
     };
     if let Some(window) = app.get_webview_window("main") {
         if let Err(e) = window.set_theme(window_theme) {
             warn!("Failed to apply window theme: {}", e);
         }
     }
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_translate_to_english_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.translate_to_english = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_selected_language_setting(app: AppHandle, language: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.selected_language = language.clone();
-        Ok(())
-    })?;
-    tray::update_tray_menu(&app);
-
-    // The tray can change it too; keep the settings window in sync.
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "selected_language",
-            "value": language
-        }),
-    );
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_spoken_languages_setting(
-    app: AppHandle,
-    languages: Vec<String>,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.spoken_languages = languages;
-        Ok(())
-    })?;
-    tray::update_tray_menu(&app);
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_overlay_position_setting(app: AppHandle, position: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let parsed = match position.as_str() {
-            // "none" is retired (visibility is overlay_style now); fold legacy callers
-            // onto Bottom rather than warn.
-            "none" | "bottom" => OverlayPosition::Bottom,
-            "top" => OverlayPosition::Top,
-            other => {
-                warn!("Invalid overlay position '{}', defaulting to bottom", other);
-                OverlayPosition::Bottom
-            }
-        };
-        settings.overlay_position = parsed;
-        Ok(())
-    })?;
-
-    // Whether the overlay shows at all is owned by overlay_style now; position
-    // only ever toggles Top/Bottom, so the enabled cache is untouched here.
-    // Update overlay position without recreating window
-    crate::utils::update_overlay_position(&app);
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_overlay_style_setting(app: AppHandle, style: String) -> Result<(), String> {
-    let parsed = match style.as_str() {
-        "none" => OverlayStyle::None,
-        "minimal" => OverlayStyle::Minimal,
-        "live" => OverlayStyle::Live,
-        other => {
-            warn!("Invalid overlay style '{}', defaulting to minimal", other);
-            OverlayStyle::Minimal
-        }
-    };
-    settings::update_settings(&app, |settings| {
-        settings.overlay_style = parsed;
-        Ok(())
-    })?;
-
-    // Keep the cached overlay-enabled flag in sync so emit_levels stops (or
-    // resumes) emitting on the next audio callback.
-    crate::overlay::update_overlay_enabled_cache(parsed != OverlayStyle::None);
-
-    // Reposition in case the window needs to re-center for the new style.
-    crate::utils::update_overlay_position(&app);
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_debug_mode_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.debug_mode = enabled;
-        Ok(())
-    })?;
-
-    // Keep webview log streaming in sync: the live log viewer only exists in
-    // debug mode, so logs are forwarded to the frontend only while it is on.
-    crate::WEBVIEW_LOG_STREAMING.store(enabled, std::sync::atomic::Ordering::Relaxed);
-
-    // Emit event to notify frontend of debug mode change
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "debug_mode",
-            "value": enabled
-        }),
-    );
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_start_hidden_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.start_hidden = enabled;
-        Ok(())
-    })?;
-
-    // Notify frontend
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "start_hidden",
-            "value": enabled
-        }),
-    );
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.autostart_enabled = enabled;
-        Ok(())
-    })?;
-
-    // Apply the autostart setting immediately
-    crate::autostart::apply_autostart(&app, enabled);
-
-    // Notify frontend
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "autostart_enabled",
-            "value": enabled
-        }),
-    );
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    if crate::update_checks::forced_disabled() {
-        return Err(
-            "Update checks are disabled by system configuration (DANYWHERE_DISABLE_UPDATER)".into(),
-        );
-    }
-
-    settings::update_settings(&app, |settings| {
-        settings.update_checks_enabled = enabled;
-        Ok(())
-    })?;
-
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "update_checks_enabled",
-            "value": enabled
-        }),
-    );
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_show_whats_new_on_update_setting(
-    app: AppHandle,
-    enabled: bool,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.show_whats_new_on_update = enabled;
-        Ok(())
-    })?;
-
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "show_whats_new_on_update",
-            "value": enabled
-        }),
-    );
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_whats_new_last_seen_version_setting(
-    app: AppHandle,
-    version: String,
-) -> Result<(), String> {
-    let version = version.trim().to_string();
-    settings::update_settings(&app, |settings| {
-        settings.whats_new_last_seen_version = version.clone();
-        Ok(())
-    })?;
-
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "whats_new_last_seen_version",
-            "value": version
-        }),
-    );
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.custom_words = words;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_language_detection_setting(
-    app: AppHandle,
-    mode: LanguageDetectionMode,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.language_detection = mode;
-        Ok(())
-    })?;
-    tray::update_tray_menu(&app);
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_language_detection_window_setting(app: AppHandle, secs: u32) -> Result<(), String> {
-    let (min, max) = settings::LANGUAGE_DETECTION_WINDOW_SECS.into_inner();
-    settings::update_settings(&app, |settings| {
-        settings.language_detection_window_secs = secs.clamp(min, max);
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_extra_recording_buffer_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.extra_recording_buffer_ms = ms;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_paste_delay_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.paste_delay_ms = ms;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_paste_delay_after_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.paste_delay_after_ms = ms;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_reliable_paste_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.reliable_paste = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_paste_method_setting(app: AppHandle, method: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let parsed = match method.as_str() {
-            "ctrl_v" => PasteMethod::CtrlV,
-            "direct" => PasteMethod::Direct,
-            "none" => PasteMethod::None,
-            "shift_insert" => PasteMethod::ShiftInsert,
-            "ctrl_shift_v" => PasteMethod::CtrlShiftV,
-            "external_script" => PasteMethod::ExternalScript,
-            other => {
-                warn!("Invalid paste method '{}', defaulting to ctrl_v", other);
-                PasteMethod::CtrlV
-            }
-        };
-        settings.paste_method = parsed;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn get_available_typing_tools() -> Vec<String> {
-    #[cfg(target_os = "linux")]
-    {
-        crate::clipboard::get_available_typing_tools()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        vec!["auto".to_string()]
-    }
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_typing_tool_setting(app: AppHandle, tool: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let parsed = match tool.as_str() {
-            "auto" => TypingTool::Auto,
-            "wtype" => TypingTool::Wtype,
-            "kwtype" => TypingTool::Kwtype,
-            "dotool" => TypingTool::Dotool,
-            "ydotool" => TypingTool::Ydotool,
-            "xdotool" => TypingTool::Xdotool,
-            other => {
-                warn!("Invalid typing tool '{}', defaulting to auto", other);
-                TypingTool::Auto
-            }
-        };
-        settings.typing_tool = parsed;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_external_script_path_setting(
-    app: AppHandle,
-    path: Option<String>,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.external_script_path = path;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_clipboard_handling_setting(app: AppHandle, handling: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let parsed = match handling.as_str() {
-            "dont_modify" => ClipboardHandling::DontModify,
-            "copy_to_clipboard" => ClipboardHandling::CopyToClipboard,
-            other => {
-                warn!(
-                    "Invalid clipboard handling '{}', defaulting to dont_modify",
-                    other
-                );
-                ClipboardHandling::DontModify
-            }
-        };
-        settings.clipboard_handling = parsed;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_auto_submit_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.auto_submit = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_auto_submit_key_setting(app: AppHandle, key: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let parsed = match key.as_str() {
-            "enter" => AutoSubmitKey::Enter,
-            "ctrl_enter" => AutoSubmitKey::CtrlEnter,
-            "cmd_enter" => AutoSubmitKey::CmdEnter,
-            other => {
-                warn!("Invalid auto submit key '{}', defaulting to enter", other);
-                AutoSubmitKey::Enter
-            }
-        };
-        settings.auto_submit_key = parsed;
-        Ok(())
-    })?;
-    Ok(())
 }
 
 /// Registers what follows the profile's values after `settings` changed:
@@ -987,454 +388,6 @@ pub fn sync_post_process_shortcuts(app: &AppHandle, settings: &settings::AppSett
     profile_sync::sync_now(app);
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn change_experimental_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.experimental_enabled = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_post_process_base_url_setting(
-    app: AppHandle,
-    provider_id: String,
-    base_url: String,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let label = settings
-            .post_process_provider(&provider_id)
-            .map(|provider| provider.label.clone())
-            .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
-
-        let provider = settings
-            .post_process_provider_mut(&provider_id)
-            .expect("Provider looked up above must exist");
-
-        if provider.id != "custom" {
-            return Err(format!(
-                "Provider '{}' does not allow editing the base URL",
-                label
-            ));
-        }
-
-        provider.base_url = base_url;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_post_process_api_format_setting(
-    app: AppHandle,
-    provider_id: String,
-    api_format: settings::PostProcessApiFormat,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let provider = settings
-            .post_process_provider_mut(&provider_id)
-            .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
-
-        if provider.id != "custom" {
-            return Err(format!(
-                "Provider '{}' does not allow changing the API format",
-                provider.label
-            ));
-        }
-
-        provider.api_format = api_format;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-/// Generic helper to validate provider exists
-fn validate_provider_exists(
-    settings: &settings::AppSettings,
-    provider_id: &str,
-) -> Result<(), String> {
-    if !settings
-        .post_process_providers
-        .iter()
-        .any(|provider| provider.id == provider_id)
-    {
-        return Err(format!("Provider '{}' not found", provider_id));
-    }
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_post_process_api_key_setting(
-    app: AppHandle,
-    provider_id: String,
-    api_key: String,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        validate_provider_exists(settings, &provider_id)?;
-        settings.post_process_api_keys.insert(provider_id, api_key);
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_post_process_model_setting(
-    app: AppHandle,
-    provider_id: String,
-    model: String,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        validate_provider_exists(settings, &provider_id)?;
-        settings
-            .post_process_models
-            .insert(provider_id.clone(), model);
-        // DanyWhere: an effort the new model doesn't take shows "Model Default".
-        crate::post_process_effort::drop_if_unsupported(settings, &provider_id);
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn set_post_process_provider(app: AppHandle, provider_id: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        validate_provider_exists(settings, &provider_id)?;
-        settings.post_process_provider_id = provider_id;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn add_post_process_prompt(
-    app: AppHandle,
-    name: String,
-    prompt: String,
-) -> Result<LLMPrompt, String> {
-    // DanyWhere: into the library all profiles share (`prompt_library`):
-    // under a name no other prompt has, at the end, active in no profile.
-    let added_at = chrono::Utc::now().timestamp_millis();
-    let mut new_prompt = None;
-    settings::update_settings(&app, |settings| {
-        new_prompt = Some(crate::prompt_library::add(
-            settings, &name, &prompt, added_at,
-        )?);
-        Ok(())
-    })?;
-    let new_prompt = new_prompt.expect("an added prompt");
-    // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&app);
-
-    Ok(new_prompt)
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn update_post_process_prompt(
-    app: AppHandle,
-    id: String,
-    name: String,
-    prompt: String,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        // DanyWhere: in every profile (`prompt_library`); a name another prompt
-        // has is refused.
-        crate::prompt_library::update(settings, &id, &name, &prompt)?;
-        Ok(())
-    })?;
-    // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&app);
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        // DanyWhere: out of the library and every profile's order
-        // (`prompt_library`); never the last prompt. The window names the
-        // profiles that have it active before it asks for this.
-        crate::prompt_library::delete(settings, &id)?;
-        Ok(())
-    })?;
-    // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&app);
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn fetch_post_process_models(
-    app: AppHandle,
-    provider_id: String,
-) -> Result<Vec<String>, String> {
-    let settings = settings::get_settings(&app);
-
-    // Find the provider
-    let provider = settings
-        .post_process_providers
-        .iter()
-        .find(|p| p.id == provider_id)
-        .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
-
-    if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        {
-            return Ok(vec![APPLE_INTELLIGENCE_DEFAULT_MODEL_ID.to_string()]);
-        }
-
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-        {
-            return Err("Apple Intelligence is only available on Apple silicon Macs running macOS 15 or later.".to_string());
-        }
-    }
-
-    // Get API key
-    let api_key = settings
-        .post_process_api_keys
-        .get(&provider_id)
-        .cloned()
-        .unwrap_or_default();
-
-    // Skip fetching if no API key for providers that typically need one
-    if api_key.trim().is_empty() && model_list_needs_api_key(&provider.id) {
-        return Err(format!(
-            "API key is required for {}. Please add an API key to list available models.",
-            provider.label
-        ));
-    }
-
-    crate::llm_client::fetch_models(
-        provider,
-        api_key,
-        crate::llm_timeouts::model_list_timeout(&settings),
-    )
-    .await
-}
-
-/// DanyWhere: whether listing a provider's models needs its API key. A local
-/// server (custom) may need none, and OpenRouter's list is public, so it can
-/// show before a key is entered.
-fn model_list_needs_api_key(provider_id: &str) -> bool {
-    !matches!(provider_id, "custom" | "openrouter")
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn set_post_process_selected_prompt(app: AppHandle, id: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        // DanyWhere: the prompt becomes the active profile's only active one
-        // (`prompt_library`).
-        crate::prompt_library::select_only(settings, &id)?;
-        Ok(())
-    })?;
-    crate::prompt_frame::prompts_changed(&app);
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_mute_while_recording_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.mute_while_recording = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_append_trailing_space_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.append_trailing_space = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_lazy_stream_close_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.lazy_stream_close = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_vad_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.vad_enabled = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.long_form_chunking = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {
-    if settings::get_settings(&app).vad_backend == backend {
-        return Ok(());
-    }
-
-    // Construct/swap the detector and, when necessary, reopen cpal away from
-    // the webview thread. Persist only after the runtime change succeeds so a
-    // rejected in-progress switch or failed microphone reopen rolls back cleanly.
-    let manager = app
-        .state::<std::sync::Arc<crate::managers::audio::AudioRecordingManager>>()
-        .inner()
-        .clone();
-    tokio::task::spawn_blocking(move || manager.update_vad_backend(backend))
-        .await
-        .map_err(|e| format!("audio task join failed: {e}"))?
-        .map_err(|e| format!("Failed to update VAD backend: {e}"))?;
-
-    settings::update_settings(&app, |current_settings| {
-        current_settings.vad_backend = backend;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_filler_word_removal_enabled_setting(
-    app: AppHandle,
-    enabled: bool,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.filler_word_removal_enabled = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-/// DanyWhere: switches the word list check (`word_list_check`) on or off.
-#[tauri::command]
-#[specta::specta]
-pub fn change_word_list_llm_check_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.word_list_llm_check = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_chinese_script_setting(app: AppHandle, script: ChineseScript) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.chinese_script = script;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_app_language_setting(app: AppHandle, language: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.app_language = language.clone();
-        Ok(())
-    })?;
-
-    // Refresh the tray menu with the new language
-    tray::update_tray_menu(&app);
-
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_show_tray_icon_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.show_tray_icon = enabled;
-        Ok(())
-    })?;
-
-    // Apply change immediately
-    tray::set_tray_visibility(&app, enabled);
-
-    Ok(())
-}
-
-/// Save accelerator settings and make the next model use reload with them.
-/// The currently running transcription, if any, keeps its existing engine.
-fn save_accelerator_and_reload_next_use(
-    app: &AppHandle,
-    change: impl FnOnce(&mut settings::AppSettings),
-) -> Result<(), String> {
-    settings::update_settings(app, |s| {
-        change(s);
-        Ok(())
-    })?;
-
-    let tm = app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
-    tm.reload_model_on_next_use();
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_transcribe_accelerator_setting(
-    app: AppHandle,
-    accelerator: settings::TranscribeAcceleratorSetting,
-) -> Result<(), String> {
-    save_accelerator_and_reload_next_use(&app, |s| s.transcribe_accelerator = accelerator)?;
-    app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
-        .retry_transcribe_gpu("the transcribe.cpp accelerator setting changed");
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> Result<(), String> {
-    save_accelerator_and_reload_next_use(&app, |s| s.transcribe_gpu_device = device)?;
-    app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
-        .retry_transcribe_gpu("the transcribe.cpp GPU device setting changed");
-    Ok(())
-}
-
-/// Return which accelerators and GPU devices are available for this build.
-///
-/// First-call cost is dominated by enumerating GPU devices through the
-/// transcribe.cpp Metal/Vulkan backend, which loads dynamic libraries and
-/// probes hardware. Run it on the blocking pool so the webview thread
-/// stays responsive — see also the startup pre-warm in `lib.rs`.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_available_accelerators(
-    app: AppHandle,
-) -> crate::managers::transcription::AvailableAccelerators {
-    crate::runtime::spawn_blocking(move || {
-        let tm =
-            app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
-        crate::managers::transcription::get_available_accelerators(&tm)
-    })
-    .await
-    .expect("get_available_accelerators panicked")
-}
-
 #[cfg(test)]
 mod tests {
     use handy_keys::Hotkey;
@@ -1444,8 +397,9 @@ mod tests {
     // for the backend that takes them with Accessibility.
     #[test]
     fn every_factory_end_shortcut_is_valid_for_handy_keys() {
-        let values =
-            crate::profiles::ProfileValues::from_settings(&super::settings::get_default_settings());
+        let values = danywhere_core::profiles::ProfileValues::from_settings(
+            &danywhere_core::settings::get_default_settings(),
+        );
         for end in &values.end_keys {
             assert_eq!(
                 super::validate_shortcut_for_implementation(
@@ -1456,24 +410,6 @@ mod tests {
                 "{}",
                 end.shortcut
             );
-        }
-    }
-
-    // DanyWhere: OpenRouter's model list is public, so the list can load
-    // before a key is entered; every other provider answers 401 without one.
-    #[test]
-    fn openrouter_lists_its_models_without_a_key_the_others_need_one() {
-        assert!(!super::model_list_needs_api_key("custom"));
-        assert!(!super::model_list_needs_api_key("openrouter"));
-        for id in [
-            "openai",
-            "anthropic",
-            "groq",
-            "cerebras",
-            "zai",
-            "bedrock_mantle",
-        ] {
-            assert!(super::model_list_needs_api_key(id), "{id}");
         }
     }
 
@@ -1526,30 +462,36 @@ mod tests {
 
     #[test]
     fn has_a_default_shortcut_to_paste_the_last_transcript() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let binding = settings
             .bindings
             .get("paste_last_transcript")
             .expect("default binding 'paste_last_transcript'");
         // Must work with both backends, incl. the one used without Accessibility.
         let raw = &binding.current_binding;
-        assert_eq!(super::tauri_impl::validate_shortcut(raw), Ok(()));
-        assert!(super::handy_keys::validate_shortcut(raw).is_ok());
+        assert_eq!(
+            danywhere_core::key_combo::rules::check_for_tauri(raw),
+            Ok(())
+        );
+        assert!(danywhere_core::key_combo::rules::check_for_handy_keys(raw).is_ok());
     }
 
     /// Older stores get it too: `get_settings` fills in every default binding
     /// a store doesn't have yet.
     #[test]
     fn has_a_default_shortcut_to_switch_word_lists() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let binding = settings
             .bindings
             .get("cycle_word_list")
             .expect("default binding 'cycle_word_list'");
         // Must work with both backends, incl. the one used without Accessibility.
         let raw = &binding.current_binding;
-        assert_eq!(super::tauri_impl::validate_shortcut(raw), Ok(()));
-        assert!(super::handy_keys::validate_shortcut(raw).is_ok());
+        assert_eq!(
+            danywhere_core::key_combo::rules::check_for_tauri(raw),
+            Ok(())
+        );
+        assert!(danywhere_core::key_combo::rules::check_for_handy_keys(raw).is_ok());
         assert!(
             crate::actions::ACTION_MAP.contains_key("cycle_word_list"),
             "the shortcut has an action"
@@ -1559,27 +501,30 @@ mod tests {
     /// DanyWhere: turns choosing the profile by application on and off.
     #[test]
     fn has_a_default_shortcut_to_toggle_choosing_the_profile_by_app() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let binding = settings
             .bindings
-            .get(crate::app_profiles::TOGGLE_BINDING)
+            .get(danywhere_core::app_profiles::TOGGLE_BINDING)
             .expect("default binding 'toggle_profile_auto'");
         #[cfg(target_os = "macos")]
         assert_eq!(binding.default_binding, "ctrl+shift+a");
         #[cfg(not(target_os = "macos"))]
         assert_eq!(binding.default_binding, "alt+shift+a");
         let raw = &binding.current_binding;
-        assert_eq!(super::tauri_impl::validate_shortcut(raw), Ok(()));
-        assert!(super::handy_keys::validate_shortcut(raw).is_ok());
+        assert_eq!(
+            danywhere_core::key_combo::rules::check_for_tauri(raw),
+            Ok(())
+        );
+        assert!(danywhere_core::key_combo::rules::check_for_handy_keys(raw).is_ok());
         assert!(
-            crate::actions::ACTION_MAP.contains_key(crate::app_profiles::TOGGLE_BINDING),
+            crate::actions::ACTION_MAP.contains_key(danywhere_core::app_profiles::TOGGLE_BINDING),
             "the shortcut has an action"
         );
     }
 
     #[test]
     fn no_two_default_shortcuts_are_the_same() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let mut seen = std::collections::HashMap::new();
         for binding in settings.bindings.values() {
             if let Some(other) = seen.insert(binding.default_binding.clone(), binding.id.clone()) {
@@ -1592,8 +537,8 @@ mod tests {
     }
 
     mod no_accessibility_mode {
-        use super::super::apply_no_accessibility_mode;
-        use crate::settings::{
+        use danywhere_core::accessibility_choice::apply_no_accessibility_mode;
+        use danywhere_core::settings::{
             get_default_settings, AppSettings, ClipboardHandling, KeyboardImplementation,
             PasteMethod,
         };
@@ -1662,10 +607,12 @@ mod tests {
         /// The factory ends whose "Append" presses a key need Accessibility
         /// to send it, with the input method too: without it they go, the
         /// others stay in their order.
-        fn without_key_presses(ends: &[crate::end_keys::EndKey]) -> Vec<crate::end_keys::EndKey> {
+        fn without_key_presses(
+            ends: &[danywhere_core::end_keys::EndKey],
+        ) -> Vec<danywhere_core::end_keys::EndKey> {
             ends.iter()
                 .filter(|end| {
-                    crate::append_text::for_value(&end.append_text)
+                    danywhere_core::append_text::for_value(&end.append_text)
                         .keys
                         .is_empty()
                 })
@@ -1674,7 +621,7 @@ mod tests {
         }
 
         #[cfg(target_os = "macos")]
-        fn ids(ends: &[crate::end_keys::EndKey]) -> Vec<&str> {
+        fn ids(ends: &[danywhere_core::end_keys::EndKey]) -> Vec<&str> {
             ends.iter().map(|end| end.id.as_str()).collect()
         }
 
@@ -1762,17 +709,17 @@ mod tests {
         #[test]
         fn the_defaults_and_the_profiles_following_them_lose_them_too() {
             let mut settings = get_default_settings();
-            crate::profiles::ensure_profiles(&mut settings);
-            crate::profiles::duplicate(
+            danywhere_core::profiles::ensure_profiles(&mut settings);
+            danywhere_core::profiles::duplicate(
                 &mut settings,
-                crate::profiles::DEFAULT_PROFILE_ID,
+                danywhere_core::profiles::DEFAULT_PROFILE_ID,
                 "Work",
                 1_795_500_000_001,
             )
             .expect("duplicated");
             let factory = settings.end_keys.clone();
             apply_no_accessibility_mode(&mut settings);
-            crate::profile_layers::route_flat(&mut settings);
+            danywhere_core::profile_layers::route_flat(&mut settings);
             let expected = without_key_presses(&factory);
             assert_eq!(settings.end_keys, expected);
             assert_eq!(

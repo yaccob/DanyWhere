@@ -1,0 +1,219 @@
+//! DanyWhere: the app's side of delivering a dictation (strand W4c,
+//! 2026-12-02): the last transcript from the History, the clipboard, the
+//! sounds and the overlay through the running app. What goes where is
+//! decided in the core (`delivery`); this carries it out.
+
+use std::sync::Arc;
+
+use log::{error, info};
+use tauri::{AppHandle, Manager};
+use tauri_plugin_clipboard_manager::ClipboardExt;
+
+use crate::app_ports::AppSide;
+use crate::app_surface::SurfaceExt;
+use crate::settings_store::get_settings;
+use danywhere_audio::audio_feedback::play_feedback_sound;
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::append_text::AppendKey;
+use danywhere_core::delivery::{
+    clipboard_notice_duration, paste_last, show_overlay_after, sound_after_dictation, text_to_copy,
+    DictationEnd, DictationNotice, PasteLastPorts, INSERT_SERVICE_AVAILABLE,
+};
+use danywhere_core::end_keys::EndKey;
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::insertion::{InputMethod, PasteOutcome};
+use danywhere_core::profile_redo::ForInsert;
+use danywhere_core::profiles::ProfileValues;
+use danywhere_core::settings::AppSettings;
+use danywhere_core::sound_type::SoundType;
+
+/// Puts `text` on the clipboard with the clipboard sound and, if `notice`,
+/// the "on the clipboard" notice, both as the stored settings with `values`
+/// in them say (`app_profiles::with_values`); without `values` the sound
+/// follows the dictation in progress, if any (`app_profiles::CurrentDictation`).
+fn put_on_clipboard_with(
+    app: &AppHandle,
+    text: String,
+    values: Option<ProfileValues>,
+    sound: bool,
+    notice: bool,
+) -> Result<(), String> {
+    app.clipboard()
+        .write_text(text)
+        .map_err(|err| err.to_string())?;
+    let stored = get_settings(app);
+    let settings = danywhere_core::app_profiles::with_values(&stored, values.as_ref());
+    if sound {
+        match values {
+            Some(_) => {
+                play_feedback_sound(&app.state::<AppPaths>(), &settings, SoundType::Clipboard)
+            }
+            // The dictation in progress, if any.
+            None => play_feedback_sound(
+                &app.state::<AppPaths>(),
+                &app.state::<danywhere_core::app_profiles::CurrentDictation>()
+                    .settings(&stored),
+                SoundType::Clipboard,
+            ),
+        }
+    }
+    if notice {
+        if let Some(duration) = clipboard_notice_duration(&settings) {
+            app.show_clipboard_notice(duration);
+        }
+    }
+    Ok(())
+}
+
+/// Puts `text` on the clipboard with the clipboard sound and the "on the
+/// clipboard" notice.
+fn put_on_clipboard_with_notice(app: &AppHandle, text: String) {
+    match put_on_clipboard_with(app, text, None, true, true) {
+        Ok(()) => info!("Put the last transcript on the clipboard."),
+        Err(err) => error!(
+            "Failed to put the last transcript on the clipboard: {}",
+            err
+        ),
+    }
+}
+
+/// DanyWhere: puts the most recent completed transcript on the clipboard,
+/// for "Copy Last Transcript".
+pub fn copy_last_transcript_now(app: &AppHandle) {
+    if let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(app) {
+        let ended_with = crate::app_ports::dictation_state(app)
+            .last_dictation()
+            .made_with(entry.id)
+            .map(|made| made.end);
+        put_on_clipboard_with_notice(
+            app,
+            text_to_copy(text, &get_settings(app), ended_with.as_ref()),
+        );
+    }
+}
+
+/// [`PasteLastPorts`] of the running app.
+pub struct AppPasteLast {
+    app: AppHandle,
+}
+
+impl PasteLastPorts for AppPasteLast {
+    fn settings(&self) -> AppSettings {
+        get_settings(&self.app)
+    }
+
+    fn dictation_values(&self) -> Option<ProfileValues> {
+        self.app
+            .state::<danywhere_core::app_profiles::CurrentDictation>()
+            .values()
+    }
+
+    fn for_app_in_front(&self, entry: &HistoryEntry) -> Option<ForInsert> {
+        danywhere_core::profile_redo::for_insert_outside_dictation(&AppSide::of(&self.app), entry)
+    }
+
+    fn ended_with(&self, entry_id: i64) -> Option<EndKey> {
+        crate::app_ports::dictation_state(&self.app)
+            .last_dictation()
+            .made_with(entry_id)
+            .map(|made| made.end)
+    }
+
+    fn paste(
+        &self,
+        text: String,
+        values: Option<ProfileValues>,
+        append_text: &str,
+    ) -> Result<PasteOutcome, String> {
+        danywhere_platform::utils::paste_with_values(
+            text,
+            crate::app_ports::platform::host(&self.app),
+            values,
+            append_text,
+        )
+    }
+
+    fn put_on_clipboard(
+        &self,
+        text: String,
+        values: Option<ProfileValues>,
+        sound: bool,
+        notice: bool,
+    ) -> Result<(), String> {
+        put_on_clipboard_with(&self.app, text, values, sound, notice)
+    }
+
+    fn dictating(&self) -> bool {
+        self.app.dictation_in_progress()
+    }
+
+    fn input_method(&self) -> Arc<dyn InputMethod> {
+        danywhere_platform::input_method::current()
+    }
+
+    fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
+        danywhere_platform::clipboard::press_keys(
+            &crate::app_ports::platform::host(&self.app),
+            keys,
+        )
+    }
+}
+
+/// Delivers the most recent completed transcript (the post-processed text if
+/// there is one) as [`paste_last`] says, on a thread of its own: a paste
+/// sleeps between steps and must not run on the main thread (see
+/// `clipboard::paste`).
+pub fn deliver_last_transcript(app: &AppHandle) {
+    let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(app) else {
+        return;
+    };
+    let ports = AppPasteLast { app: app.clone() };
+    let spawned = std::thread::Builder::new()
+        .name("paste-last".into())
+        .spawn(move || {
+            paste_last(&ports, &entry, text);
+        });
+    if let Err(err) = spawned {
+        error!("Failed to start the paste thread: {:?}", err);
+    }
+}
+
+/// Plays the sound that ends a dictation (`sound_after_dictation`), as its
+/// `settings` (its profile's values over the stored ones) say. Call once
+/// the dictation's text is where it goes, after post-processing.
+pub fn play_sound_after_dictation(app: &AppHandle, settings: &AppSettings, end: DictationEnd) {
+    match sound_after_dictation(settings, INSERT_SERVICE_AVAILABLE, end) {
+        Some(SoundType::Done) => {
+            info!("Dictation done; playing the done sound.");
+            play_feedback_sound(&app.state::<AppPaths>(), settings, SoundType::Done);
+        }
+        Some(sound) => {
+            info!("Dictation waits for the user; playing the waiting sound.");
+            play_feedback_sound(&app.state::<AppPaths>(), settings, sound);
+        }
+        None => {}
+    }
+}
+
+/// Ends the overlay after a finished dictation as `after` says
+/// ([`danywhere_core::delivery::overlay_after_dictation`]).
+pub fn finish_overlay_after_dictation(
+    app: &AppHandle,
+    after: Option<(DictationNotice, std::time::Duration)>,
+) {
+    show_overlay_after(&AppSide::of(app), after, || {
+        danywhere_platform::insert_service::current_shortcut(&AppSide::of(app))
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use danywhere_core::delivery::INSERT_SERVICE_AVAILABLE;
+
+    #[test]
+    fn the_insert_service_is_offered_on_macos_only() {
+        // The core reads the platform without `cfg` (`KeyPlatform`); the
+        // build's own answer must be the same.
+        assert_eq!(INSERT_SERVICE_AVAILABLE, cfg!(target_os = "macos"));
+    }
+}

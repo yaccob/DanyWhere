@@ -18,7 +18,7 @@ src-tauri/gen
 
 # Generated files
 src/bindings.ts
-src-tauri/src/catalog/catalog.json
+src-tauri/crates/danywhere-core/src/catalog/catalog.json
 
 # The user manual's builds and generated files
 public/manual

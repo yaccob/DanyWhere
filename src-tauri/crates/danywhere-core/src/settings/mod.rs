@@ -1,0 +1,536 @@
+use log::{debug, warn};
+use serde::de::{self, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
+use specta::Type;
+use std::collections::HashMap;
+use std::fmt;
+
+use crate::append_text::KeyPlatform;
+
+// The app's settings file and its access through the app's handle live in
+// the app layer (`settings_store`).
+
+// DanyWhere: the settings, split by responsibility (layer rework, strand
+// I2). Every item keeps its path `crate::settings::<item>`.
+mod defaults;
+mod facts;
+mod migrations;
+mod values;
+
+pub use defaults::*;
+pub use facts::*;
+pub use migrations::*;
+pub use values::*;
+
+/* still handy for composing the initial JSON in the store ------------- */
+/// The container-level `serde(default)` (backed by the `Default` impl below)
+/// guarantees every field — including ones added in the future — falls back to
+/// its `get_default_settings()` value when missing from a stored settings
+/// object, so a partial store can never fail the whole load (#1619).
+/// Field-level defaults below take precedence where present.
+#[derive(Serialize, Deserialize, Debug, Clone, Type)]
+#[serde(default)]
+pub struct AppSettings {
+    /// Internal settings schema marker for one-time migrations. Fresh installs
+    /// start at the current version; existing stores missing this key are
+    /// treated as version 0 and migrated forward.
+    #[serde(default = "default_settings_schema_version")]
+    pub settings_schema_version: u32,
+    /// Defaults to empty on partial stores; the load path merges in the
+    /// default bindings for any missing keys before the settings are used.
+    #[serde(default)]
+    pub bindings: HashMap<String, ShortcutBinding>,
+    /// DanyWhere: for a combination that is a start and a hold shortcut
+    /// (`start_keys`), a press held at least this long holds; a shorter one
+    /// is a tap that locks recording on. For a hold shortcut alone, a
+    /// shorter press discards the recording.
+    #[serde(default = "default_hold_threshold_ms")]
+    pub hold_threshold_ms: u64,
+    #[serde(default)]
+    pub audio_feedback: bool,
+    #[serde(default = "default_audio_feedback_volume")]
+    pub audio_feedback_volume: f32,
+    #[serde(default = "default_sound_theme")]
+    pub sound_theme: SoundTheme,
+    /// DanyWhere: a sound once a dictation is completely done, post-processing
+    /// included, however it was delivered (user, 2026-11-15). Plays only
+    /// while `audio_feedback` is on. See `delivery::sound_after_dictation`.
+    #[serde(default = "default_done_sound")]
+    pub done_sound: bool,
+    #[serde(default = "default_start_hidden")]
+    pub start_hidden: bool,
+    #[serde(default = "default_autostart_enabled")]
+    pub autostart_enabled: bool,
+    #[serde(default = "default_update_checks_enabled")]
+    pub update_checks_enabled: bool,
+    #[serde(default = "default_show_whats_new_on_update")]
+    pub show_whats_new_on_update: bool,
+    /// The app version whose What's New the user has already seen. Fresh installs
+    /// default to the current version (nothing is "new" to them). Existing users
+    /// upgrading from before this key existed are blanked by the migration so they
+    /// see the current release's notes — see `apply_settings_migrations`.
+    #[serde(default = "default_whats_new_last_seen_version")]
+    pub whats_new_last_seen_version: String,
+    #[serde(default = "default_model")]
+    pub selected_model: String,
+    #[serde(default)]
+    pub onboarding_completed: bool,
+    /// The user chose to run without the macOS Accessibility permission
+    /// (e.g. it is blocked by device management). Startup then no longer
+    /// sends them back to the permission screen. See
+    /// `shortcut::apply_no_accessibility_mode`.
+    #[serde(default)]
+    pub accessibility_skipped: bool,
+    /// DanyWhere gave the "Insert Last Dictation" service its default
+    /// shortcut once (or found one set); it never sets it again, so a change
+    /// in System Settings stays. See `insert_service`.
+    #[serde(default)]
+    pub insert_service_shortcut_set: bool,
+    /// DanyWhere: without Accessibility, the dictation shortcut's second press
+    /// ends the dictation and inserts it once it's ready, through the "end
+    /// dictation" services (user, 2026-11-12). See `dictation_key_inserts`.
+    #[serde(default = "default_dictation_key_inserts")]
+    pub dictation_key_inserts: bool,
+    /// DanyWhere: what the dictation shortcuts' services do when no dictation
+    /// is recording. See `DictationServiceWhenIdle`.
+    #[serde(default)]
+    pub dictation_service_when_idle: DictationServiceWhenIdle,
+    /// DanyWhere: when DanyWhere last gave the "end dictation" services a
+    /// shortcut, in seconds since the Unix epoch. Apps launched before it
+    /// don't know the shortcut until they restart. See `dictation_key_inserts`.
+    #[serde(default)]
+    pub dictation_service_shortcuts_written_at: Option<u64>,
+    /// DanyWhere: the user has seen the guide to adding DanyWhere's input
+    /// source (onboarding's step, or the guide shown once at the next start
+    /// without Accessibility). Settings saved before it existed lack it, so
+    /// those users see the guide once. See `input_method`.
+    #[serde(default)]
+    pub input_method_guide_seen: bool,
+    #[serde(default = "default_always_on_microphone")]
+    pub always_on_microphone: bool,
+    #[serde(default)]
+    pub selected_microphone: Option<String>,
+    /// Which input channel to use on the selected microphone device.
+    /// None means "average all channels" (original behavior).
+    #[serde(default)]
+    pub selected_channel: Option<u16>,
+    #[serde(default)]
+    pub clamshell_microphone: Option<String>,
+    #[serde(default)]
+    pub selected_output_device: Option<String>,
+    #[serde(default = "default_translate_to_english")]
+    pub translate_to_english: bool,
+    #[serde(default = "default_selected_language")]
+    pub selected_language: String,
+    /// Every language the person dictates in (codes, e.g. ["en", "zh"]),
+    /// picked during onboarding. Empty until then.
+    #[serde(default)]
+    pub spoken_languages: Vec<String>,
+    #[serde(default = "default_overlay_position")]
+    pub overlay_position: OverlayPosition,
+    #[serde(default = "default_debug_mode")]
+    pub debug_mode: bool,
+    #[serde(default = "default_log_level")]
+    pub log_level: LogLevel,
+    /// The word list every dictation gets (see `word_lists`); a profile
+    /// value (`profiles`), the same in every profile until one differs.
+    #[serde(default)]
+    pub custom_words: Vec<String>,
+    /// Named lists that can be switched on in addition to the global one.
+    #[serde(default)]
+    pub word_lists: Vec<crate::word_lists::WordList>,
+    /// The additional list in use; `None`: only the global list.
+    #[serde(default)]
+    pub active_word_list_id: Option<String>,
+    /// DanyWhere: earlier dictations from the same window as context for
+    /// post-processing (`dictation_context`).
+    #[serde(default)]
+    pub dictation_context: crate::dictation_context::DictationContextSettings,
+    #[serde(default)]
+    pub model_unload_timeout: ModelUnloadTimeout,
+    #[serde(default = "default_history_limit")]
+    pub history_limit: usize,
+    #[serde(default = "default_recording_retention_period")]
+    pub recording_retention_period: RecordingRetentionPeriod,
+    /// Migrated from `recording_retention_period` in `apply_settings_migrations`.
+    #[serde(default)]
+    pub recording_storage_limit: RecordingStorageLimit,
+    #[serde(default)]
+    pub paste_method: PasteMethod,
+    #[serde(default)]
+    pub clipboard_handling: ClipboardHandling,
+    #[serde(default = "default_auto_submit")]
+    pub auto_submit: bool,
+    #[serde(default)]
+    pub auto_submit_key: AutoSubmitKey,
+    /// DanyWhere: when dictations post-process ([`PostProcessMode`]); until
+    /// 2026-11-26 the switch `post_process_enabled` (`post_process_mode`
+    /// carries it over).
+    #[serde(default)]
+    pub post_process_mode: PostProcessMode,
+    #[serde(default = "default_post_process_provider_id")]
+    pub post_process_provider_id: String,
+    #[serde(default = "default_post_process_providers")]
+    pub post_process_providers: Vec<PostProcessProvider>,
+    #[serde(default = "default_post_process_api_keys")]
+    pub post_process_api_keys: SecretMap,
+    #[serde(default = "default_post_process_models")]
+    pub post_process_models: HashMap<String, String>,
+    /// DanyWhere: the effort per provider (`post_process_effort`); none
+    /// stored = the model's default.
+    #[serde(default)]
+    pub post_process_efforts: HashMap<String, String>,
+    #[serde(default = "default_post_process_prompts")]
+    pub post_process_prompts: Vec<LLMPrompt>,
+    /// DanyWhere: unused since the prompt library (`prompt_library`), which
+    /// reads it once to migrate and then clears it.
+    #[serde(default)]
+    pub post_process_selected_prompt_id: Option<String>,
+    /// DanyWhere: which prompts of the library (`post_process_prompts`, shared
+    /// by all profiles) the active profile runs, and the order of the whole
+    /// list (`prompt_library`). A profile value.
+    #[serde(default)]
+    pub post_process_prompt_order: Vec<crate::prompt_library::PromptOrderEntry>,
+    /// DanyWhere: time limit for the whole post-processing step, retries
+    /// included, in seconds (Handy: a fixed 60 s; see `llm_timeouts`).
+    #[serde(default = "crate::llm_timeouts::default_post_process_timeout_secs")]
+    pub post_process_timeout_secs: u64,
+    /// DanyWhere: time limit for a provider's model list, in seconds (Handy:
+    /// a fixed 15 s).
+    #[serde(default = "crate::llm_timeouts::default_model_list_timeout_secs")]
+    pub model_list_timeout_secs: u64,
+    #[serde(default)]
+    pub mute_while_recording: bool,
+    #[serde(default)]
+    pub append_trailing_space: bool,
+    #[serde(default = "default_app_language")]
+    pub app_language: String,
+    #[serde(default = "default_theme")]
+    pub theme: Theme,
+    #[serde(default)]
+    pub experimental_enabled: bool,
+    #[serde(default)]
+    pub lazy_stream_close: bool,
+    /// Experimental, macOS only: move a Bluetooth headset (AirPods) to this
+    /// Mac while recording, so its microphone does not return silence while
+    /// another Apple device is playing through it.
+    #[serde(default)]
+    pub airpods_mode: bool,
+    #[serde(default)]
+    pub keyboard_implementation: KeyboardImplementation,
+    #[serde(default = "default_show_tray_icon")]
+    pub show_tray_icon: bool,
+    #[serde(default = "default_paste_delay_ms")]
+    pub paste_delay_ms: u64,
+    /// How long the "on the clipboard" notice stays visible, in milliseconds;
+    /// 0 switches it off. Independent of the recording overlay style.
+    #[serde(default = "default_clipboard_notice_ms")]
+    pub clipboard_notice_ms: u64,
+    #[serde(default = "default_paste_delay_after_ms")]
+    pub paste_delay_after_ms: u64,
+    /// Debug-gated ("beta") receipt-sequenced paste: restore the clipboard only
+    /// after the target app actually reads the transcript, instead of after a
+    /// fixed delay. See `paste_tx`. macOS and Windows only.
+    #[serde(default)]
+    pub reliable_paste: bool,
+    #[serde(default = "default_typing_tool")]
+    pub typing_tool: TypingTool,
+    #[serde(default)]
+    pub external_script_path: Option<String>,
+    #[serde(default = "default_filler_word_removal_enabled")]
+    pub filler_word_removal_enabled: bool,
+    #[serde(default)]
+    pub custom_filler_words: Option<Vec<String>>,
+    /// DanyWhere: after a speech model that took no vocabulary, words that
+    /// resemble a word list's term go to the post-processing provider in a
+    /// small request, which decides from the sentence whether the term was
+    /// meant; only confirmed ones are replaced (`word_list_check`). Off
+    /// unless the user switches it on.
+    #[serde(default)]
+    pub word_list_llm_check: bool,
+    /// Fresh installs default from the OS locale; existing stores are migrated
+    /// in `apply_settings_migrations`.
+    #[serde(default)]
+    pub chinese_script: ChineseScript,
+    #[serde(default)]
+    pub transcribe_accelerator: TranscribeAcceleratorSetting,
+    /// Stable transcribe.cpp device selector. This is derived from the backend's
+    /// `device_id` when available (or its name for backends such as Metal),
+    /// never from the process-local device registry index.
+    #[serde(
+        default = "default_transcribe_gpu_device",
+        deserialize_with = "deserialize_transcribe_gpu_device"
+    )]
+    pub transcribe_gpu_device: Option<String>,
+    #[serde(default)]
+    pub extra_recording_buffer_ms: u64,
+    #[serde(default = "default_vad_enabled")]
+    pub vad_enabled: bool,
+    /// Experimental detector implementation. Silero remains the stable default.
+    #[serde(default)]
+    pub vad_backend: VadBackend,
+    /// Decode long audio in chunks cut at pauses, for models whose accuracy
+    /// degrades on long audio. Independent of `vad_enabled`, which only
+    /// decides whether silence is dropped from recordings.
+    #[serde(default = "default_long_form_chunking")]
+    pub long_form_chunking: bool,
+    #[serde(default)]
+    pub language_detection: LanguageDetectionMode,
+    /// Seconds of speech the language detector hears (debug). Read through
+    /// [`AppSettings::language_detection_window_samples`], which clamps it.
+    #[serde(default = "default_language_detection_window_secs")]
+    pub language_detection_window_secs: u32,
+    /// Which recording overlay to show: None / Minimal / Live. Streaming mode is
+    /// not gated on this — that follows model capability. Migrated from the old
+    /// `overlay_position` (position `none` → style `None`).
+    #[serde(default = "default_overlay_style")]
+    pub overlay_style: OverlayStyle,
+    /// DanyWhere: the profiles (`profiles`). The flat fields above hold the
+    /// active profile's values.
+    #[serde(default)]
+    pub profiles: Vec<crate::profiles::Profile>,
+    #[serde(default)]
+    pub active_profile_id: String,
+    /// DanyWhere: the defaults ("Grundeinstellungen"): the values every
+    /// profile's coupled fields follow and that apply while no profile is in
+    /// use (`profile_layers`). `None` only in a store from before them, which
+    /// `profiles::ensure_profiles` migrates; read them through
+    /// `profiles::default_values`.
+    #[serde(default)]
+    pub default_values: Option<crate::profiles::ProfileValues>,
+    /// DanyWhere: the active profile's own word list, which always applies
+    /// in it, before `custom_words`.
+    #[serde(default)]
+    pub profile_words: Vec<String>,
+    /// DanyWhere: whether an application's profile is used for dictations
+    /// into it. Not used yet.
+    #[serde(default = "default_profile_auto_by_app")]
+    pub profile_auto_by_app: bool,
+    /// DanyWhere: the active profile's end shortcuts (`end_keys`).
+    #[serde(default = "crate::end_keys::stored_before_end_keys")]
+    pub end_keys: Vec<crate::end_keys::EndKey>,
+    /// DanyWhere: the active profile's start shortcuts (`start_keys`).
+    pub start_keys: Vec<crate::start_keys::StartKey>,
+    /// DanyWhere: the active profile's hold shortcuts (the module
+    /// `start_keys`, which has them with the start shortcuts).
+    pub hold_keys: Vec<crate::end_keys::EndKey>,
+    /// DanyWhere: the active profile's instruction shortcuts
+    /// (`instruction_keys`); a store from before them gets the factory ones.
+    #[serde(default = "crate::instruction_keys::default_instruction_keys")]
+    pub instruction_keys: Vec<crate::end_keys::EndKey>,
+    /// DanyWhere: the height in pixels a History text box may grow to before
+    /// it scrolls, as dragged at its grip, for the newest entry and for the
+    /// others; `None` = the default lines (`history_box`).
+    #[serde(default)]
+    pub history_box_height_newest: Option<u32>,
+    #[serde(default)]
+    pub history_box_height_other: Option<u32>,
+    /// DanyWhere: the answers of the post-processing setup's questions and
+    /// whether it was finished or put off (`post_process_setup`). For the
+    /// app as a whole, not a profile value.
+    #[serde(default)]
+    pub post_process_setup: crate::post_process_stored::PostProcessSetupState,
+    /// DanyWhere: whether a sign-in with ChatGPT, whose plan post-processes
+    /// (provider `chatgpt`), is stored. The session itself, its tokens and
+    /// account, stays out of the settings, which go to the webview: it is in
+    /// `post_process_signin.json` (`post_process_signin::vault`).
+    #[serde(default)]
+    pub chatgpt_signed_in: bool,
+    /// DanyWhere: this installation's id at ChatGPT's sign-in
+    /// (`ext_agent_host_id`, made once), redacted in the debug output.
+    #[serde(default)]
+    pub chatgpt_host_id: Option<crate::post_process_stored::SecretText>,
+    /// DanyWhere: what OpenRouter said about the key from its sign-in (free
+    /// tier, limit, the free models to try); the key itself is the
+    /// provider's API key (`post_process_api_keys["openrouter"]`).
+    #[serde(default)]
+    pub openrouter_connection: Option<crate::post_process_stored::OpenRouterConnection>,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        get_default_settings()
+    }
+}
+
+/// The language detector's window bounds: below 2 s it guesses, and it only
+/// scores the first 30 s of what it's given.
+pub const LANGUAGE_DETECTION_WINDOW_SECS: std::ops::RangeInclusive<u32> = 2..=30;
+
+impl AppSettings {
+    /// Samples (16 kHz) of speech the language detector hears.
+    pub fn language_detection_window_samples(&self) -> usize {
+        let (min, max) = LANGUAGE_DETECTION_WINDOW_SECS.into_inner();
+        self.language_detection_window_secs.clamp(min, max) as usize * 16_000
+    }
+
+    pub fn active_post_process_provider(&self) -> Option<&PostProcessProvider> {
+        self.post_process_providers
+            .iter()
+            .find(|provider| provider.id == self.post_process_provider_id)
+    }
+
+    pub fn post_process_provider(&self, provider_id: &str) -> Option<&PostProcessProvider> {
+        self.post_process_providers
+            .iter()
+            .find(|provider| provider.id == provider_id)
+    }
+
+    pub fn post_process_provider_mut(
+        &mut self,
+        provider_id: &str,
+    ) -> Option<&mut PostProcessProvider> {
+        self.post_process_providers
+            .iter_mut()
+            .find(|provider| provider.id == provider_id)
+    }
+}
+
+/// Where the settings are kept: the app's store file (`settings_store::StoreFile`) or, in
+/// tests, memory (`testing::MemoryFile`). A port of the core (layer rework,
+/// step 1a): [`load`] and [`update`] are the only ways through it, so every
+/// read completes and migrates the settings and every change takes the lock.
+pub trait SettingsFile {
+    /// The stored settings; `None` while nothing is stored.
+    fn read(&self) -> Option<serde_json::Value>;
+    fn write(&self, value: serde_json::Value);
+}
+
+/// Writes `settings` to `file`; only [`update`] calls it, under the lock. DanyWhere: a change of the flat values goes
+/// where its value comes from: the defaults or the profile in use
+/// (`profile_layers`).
+fn store(file: &dyn SettingsFile, mut settings: AppSettings) {
+    let _ = crate::profile_layers::route_flat(&mut settings);
+    file.write(serde_json::to_value(&settings).unwrap());
+}
+
+/// DanyWhere: the lock of [`update`].
+static SETTINGS_CHANGE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// DanyWhere (review of 2026-11-27, N7): reads the settings from `file`,
+/// changes them with `change` and writes them, one such change at a time, so
+/// that the writers in the background (OpenRouter's tier, a sign-in's
+/// thread, an expired ChatGPT session) and the setup's commands don't
+/// overwrite each other's change. Returns the settings before and after (for
+/// `profile_effects::apply`); nothing is written when `change` fails. Keep
+/// `change` to changing the settings: a change of the settings from inside it
+/// is refused ([`locked_update`]).
+pub fn update(
+    file: &dyn SettingsFile,
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<(AppSettings, AppSettings), String> {
+    locked_update(
+        &SETTINGS_CHANGE,
+        || load(file),
+        |settings| store(file, settings),
+        change,
+    )
+}
+
+thread_local! {
+    /// The locks of [`locked_update`] this thread holds, by address.
+    static HELD_LOCKS: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Marks a lock as held by this thread until dropped.
+struct HeldLock(usize);
+
+impl HeldLock {
+    /// `None` when this thread holds the lock already.
+    fn take(lock: &std::sync::Mutex<()>) -> Option<Self> {
+        let address = lock as *const std::sync::Mutex<()> as usize;
+        HELD_LOCKS.with(|held| {
+            let mut held = held.borrow_mut();
+            if held.contains(&address) {
+                return None;
+            }
+            held.push(address);
+            Some(Self(address))
+        })
+    }
+}
+
+impl Drop for HeldLock {
+    fn drop(&mut self) {
+        HELD_LOCKS.with(|held| held.borrow_mut().retain(|&address| address != self.0));
+    }
+}
+
+/// The rule of [`update_settings`] for any store: `read`, `change` and
+/// `write` under `lock`. A change made from inside a change of the same
+/// store would wait for its own lock for ever; it is refused instead (the
+/// outer change still lands), and logged, as it is a fault of its caller.
+pub fn locked_update<S: Clone>(
+    lock: &std::sync::Mutex<()>,
+    read: impl FnOnce() -> S,
+    write: impl FnOnce(S),
+    change: impl FnOnce(&mut S) -> Result<(), String>,
+) -> Result<(S, S), String> {
+    let Some(_mine) = HeldLock::take(lock) else {
+        log::error!("A settings change was started from inside another one; refused");
+        return Err("settings change inside a settings change".to_string());
+    };
+    let _held = lock
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let before = read();
+    let mut after = before.clone();
+    change(&mut after)?;
+    write(after.clone());
+    Ok((before, after))
+}
+
+pub fn get_stored_binding(settings: &AppSettings, id: &str) -> Result<ShortcutBinding, String> {
+    settings
+        .bindings
+        .get(id)
+        .cloned()
+        .ok_or_else(|| format!("Binding with id '{}' not found", id))
+}
+
+/// Fakes of this module's ports, for tests here and elsewhere.
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing {
+    use super::SettingsFile;
+    use std::sync::Mutex;
+
+    /// Settings kept in memory: a [`SettingsFile`] for tests of what reads
+    /// and changes the settings. Counts its writes.
+    #[derive(Default)]
+    pub struct MemoryFile {
+        stored: Mutex<Option<serde_json::Value>>,
+        writes: Mutex<usize>,
+    }
+
+    impl MemoryFile {
+        /// A file that holds `stored`, as an older version wrote it.
+        pub fn holding(stored: serde_json::Value) -> Self {
+            Self {
+                stored: Mutex::new(Some(stored)),
+                writes: Mutex::new(0),
+            }
+        }
+
+        pub fn stored(&self) -> Option<serde_json::Value> {
+            self.stored.lock().unwrap().clone()
+        }
+
+        pub fn writes(&self) -> usize {
+            *self.writes.lock().unwrap()
+        }
+    }
+
+    impl SettingsFile for MemoryFile {
+        fn read(&self) -> Option<serde_json::Value> {
+            self.stored()
+        }
+
+        fn write(&self, value: serde_json::Value) {
+            *self.stored.lock().unwrap() = Some(value);
+            *self.writes.lock().unwrap() += 1;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

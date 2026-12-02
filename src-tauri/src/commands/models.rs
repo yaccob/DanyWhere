@@ -1,10 +1,16 @@
-use crate::managers::model::{ModelInfo, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
-use crate::managers::transcription::{ModelStateEvent, TranscriptionManager};
-use crate::notices::{self, NoticeSource};
-use crate::settings::{get_settings, update_settings, ModelUnloadTimeout};
+use crate::app_events::EventSinkExt;
+use crate::app_ports::AppSide;
+use crate::settings_store::{get_settings, update_settings};
+use danywhere_core::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
+use danywhere_core::model_spec::ModelInfo;
+use danywhere_core::notices;
+use danywhere_core::notices::NoticeSource;
+use danywhere_core::settings::ModelUnloadTimeout;
+use danywhere_transcription::model::{ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
+use danywhere_transcription::transcription::TranscriptionManager;
 use log::error;
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
 
 #[tauri::command]
 #[specta::specta]
@@ -53,10 +59,10 @@ pub async fn download_model(
         // Log as well as emit: failed downloads have historically been
         // undiagnosable because logs showed nothing (#1579).
         error!("Model download failed for {}: {}", model_id, error);
-        let _ = app_handle.emit(
-            "model-download-failed",
-            serde_json::json!({ "model_id": &model_id, "error": error }),
-        );
+        app_handle.send(CoreEvent::Download(DownloadEvent::Failed {
+            model_id: model_id.clone(),
+            error: error.clone(),
+        }));
     }
 
     result
@@ -84,10 +90,10 @@ pub async fn download_language_detector(
         .map_err(|e| e.to_string());
     if let Err(ref error) = result {
         error!("Language detector download failed: {}", error);
-        let _ = app_handle.emit(
-            "model-download-failed",
-            serde_json::json!({ "model_id": LANGUAGE_DETECTOR_ID, "error": error }),
-        );
+        app_handle.send(CoreEvent::Download(DownloadEvent::Failed {
+            model_id: LANGUAGE_DETECTOR_ID.to_string(),
+            error: error.clone(),
+        }));
     }
     result
 }
@@ -125,7 +131,7 @@ pub async fn delete_model(
         // Waits for the worker to exit (behind any transcription in progress)
         // before the file is deleted, so keep it off the async workers.
         let tm = Arc::clone(&transcription_manager);
-        crate::runtime::spawn_blocking(move || tm.unload_model())
+        danywhere_core::runtime::spawn_blocking(move || tm.unload_model())
             .await
             .map_err(|e| format!("Failed to unload model: {}", e))?
             .map_err(|e| format!("Failed to unload model: {}", e))?;
@@ -186,15 +192,12 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
     if unload_timeout == ModelUnloadTimeout::Immediately {
         // Notify frontend — load_model won't be called so no events
         // would otherwise be emitted.
-        let _ = app.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "selection_changed".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: Some(model_info.name.clone()),
-                error: None,
-            },
-        );
+        app.send(CoreEvent::ModelState(ModelState {
+            kind: ModelStateKind::SelectionChanged,
+            model_id: Some(model_id.to_string()),
+            model_name: Some(model_info.name.clone()),
+            error: None,
+        }));
         log::info!(
             "Model selection changed to {} (not loading — unload set to Immediately).",
             model_id
@@ -205,7 +208,7 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
     // Load the model. On failure, revert the persisted selection.
     if let Err(e) = transcription_manager.load_model(model_id) {
         notices::raise(
-            app,
+            &AppSide::of(app),
             transcription_manager.model_load_notice(model_id, &e, NoticeSource::Model),
         );
         update_settings(app, |settings| {

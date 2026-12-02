@@ -1,0 +1,1083 @@
+//! DanyWhere: the stacks of History's entries in the database (layer
+//! rework, strand W4b). What a stack holds and how it changes is the core's
+//! (`history_versions`); this reads it from a row and stores it, with
+//! Handy's columns following it (see that module's doc).
+
+use anyhow::Result;
+use rusqlite::{params, Connection, Row};
+
+use super::history::HistoryManager;
+use super::history_query::text_ref;
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_versions::{
+    apply_post_processing, delete_version, move_version, post_processed_columns, refuse_blank,
+    requested_after_delete, save_version, stored_json, transcript_column, with_new_transcription,
+    HistoryVersion, NewTranscription, PostProcessTarget, PostProcessed, SaveVersionMode,
+    StackColumns, StoredPostProcessing, VersionStep,
+};
+use danywhere_core::language_decision::LanguageSource;
+
+/// The columns of a row read with the entry's columns, without copying
+/// them.
+pub fn stack_columns<'a>(row: &'a Row<'_>) -> rusqlite::Result<StackColumns<'a>> {
+    Ok(StackColumns {
+        transcription: text_ref(row, "transcription_text")?.unwrap_or_default(),
+        versions: text_ref(row, "versions")?,
+        transcription_correction: text_ref(row, "transcription_correction")?,
+        post_processed: text_ref(row, "post_processed_text")?,
+        post_processed_correction: text_ref(row, "post_processed_correction")?,
+        from_correction: text_ref(row, "post_processed_from_correction")?,
+        made_at: row
+            .get::<_, Option<i64>>("timestamp")?
+            .map(|seconds| seconds.saturating_mul(1000)),
+        is_file: text_ref(row, "source_name")?.is_some(),
+        transcription_model: text_ref(row, "transcription_model")?,
+    })
+}
+
+fn now_millis() -> i64 {
+    chrono::Utc::now().timestamp_millis()
+}
+
+/// Stores `versions` as the stack of `entry`, with Handy's columns following
+/// it (see the module's doc): `transcription_text` its transcript;
+/// `post_processed` (text and prompt) a new post-processing, else the latest
+/// one stays only while the stack has its text; the corrections from before
+/// versions cleared. `requested`: whether the entry counts as post-processed
+/// from now on, `None` leaves it.
+fn store_stack(
+    conn: &Connection,
+    entry: &HistoryEntry,
+    versions: &[HistoryVersion],
+    post_processed: Option<(&str, Option<&str>)>,
+    requested: Option<bool>,
+) -> Result<()> {
+    let (post_processed_text, post_process_prompt) =
+        post_processed_columns(entry, versions, post_processed);
+    conn.execute(
+        "UPDATE transcription_history
+         SET versions = ?1,
+             transcription_text = ?2,
+             post_processed_text = ?3,
+             post_process_prompt = ?4,
+             post_process_requested = COALESCE(?5, post_process_requested),
+             transcription_correction = NULL,
+             post_processed_correction = NULL,
+             post_processed_from_correction = NULL
+         WHERE id = ?6",
+        params![
+            stored_json(versions)?,
+            transcript_column(versions),
+            post_processed_text,
+            post_process_prompt,
+            requested,
+            entry.id
+        ],
+    )?;
+    Ok(())
+}
+
+/// See [`save_version`]; stores the stack and returns the entry as it is
+/// now. Errors: [`VersionError`], or the database's.
+pub fn save_version_with_conn(
+    conn: &Connection,
+    id: i64,
+    base: u32,
+    text: &str,
+    mode: SaveVersionMode,
+    at: i64,
+) -> Result<HistoryEntry> {
+    let entry = HistoryManager::entry_with_conn(conn, id)?;
+    let Some(versions) = save_version(&entry.versions, base, text, mode, at)? else {
+        return Ok(entry);
+    };
+    store_stack(conn, &entry, &versions, None, None)?;
+    HistoryManager::entry_with_conn(conn, id)
+}
+
+/// See [`delete_version`]. When the version deleted had a ✨ step, the
+/// entry counts as post-processed only while another version with one
+/// stays, so transcribing it again post-processes only then.
+pub fn delete_version_with_conn(conn: &Connection, id: i64, index: u32) -> Result<HistoryEntry> {
+    let entry = HistoryManager::entry_with_conn(conn, id)?;
+    let versions = delete_version(&entry.versions, index)?;
+    let requested = requested_after_delete(&entry.versions, index, &versions);
+    store_stack(conn, &entry, &versions, None, requested)?;
+    HistoryManager::entry_with_conn(conn, id)
+}
+
+/// See [`move_version`].
+pub fn move_version_with_conn(
+    conn: &Connection,
+    id: i64,
+    from: u32,
+    to: u32,
+) -> Result<HistoryEntry> {
+    let entry = HistoryManager::entry_with_conn(conn, id)?;
+    let Some(versions) = move_version(&entry.versions, from, to)? else {
+        return Ok(entry);
+    };
+    store_stack(conn, &entry, &versions, None, None)?;
+    HistoryManager::entry_with_conn(conn, id)
+}
+
+/// Applies a post-processing to the entry's stack as it is now (see
+/// [`apply_post_processing`]) at `at` (Unix milliseconds). Handy's
+/// `post_processed_text` and `post_process_prompt` get the result, and the
+/// entry counts as post-processed from now on, even when the stack stays.
+pub fn store_post_processing_with_conn(
+    conn: &Connection,
+    id: i64,
+    target: PostProcessTarget,
+    result: PostProcessed,
+    at: i64,
+) -> Result<StoredPostProcessing> {
+    let entry = HistoryManager::entry_with_conn(conn, id)?;
+    let step = VersionStep::ai(Some(at), &result);
+    let applied = apply_post_processing(&entry.versions, target, &result.text, step);
+    let unchanged = applied.is_none();
+    let versions = applied.unwrap_or_else(|| entry.versions.clone());
+    store_stack(
+        conn,
+        &entry,
+        &versions,
+        Some((&result.text, result.prompt.as_deref())),
+        Some(true),
+    )?;
+    Ok(StoredPostProcessing {
+        entry: HistoryManager::entry_with_conn(conn, id)?,
+        unchanged,
+    })
+}
+
+/// Puts a new transcription on top of the entry's stack at `at` (Unix
+/// milliseconds), and its post-processing on top of it; the versions there
+/// stay, except the empty transcription of an entry not transcribed yet (a
+/// file, a dictation whose transcription failed). A text equal to the top's
+/// adds nothing. The entry's language and speech model become the new
+/// transcription's, and its spoken instruction the one heard again, if any.
+/// Errors: `blank` for an empty transcription, or the database's.
+pub fn add_transcription_with_conn(
+    conn: &Connection,
+    id: i64,
+    new: NewTranscription,
+    at: i64,
+) -> Result<HistoryEntry> {
+    refuse_blank(&new)?;
+    let entry = HistoryManager::entry_with_conn(conn, id)?;
+    let versions = with_new_transcription(&entry.versions, &new, at);
+    let (language, language_source) = match new.language {
+        Some(decision) => (decision.language, Some(decision.source)),
+        None => (None, None),
+    };
+    let transaction = conn.unchecked_transaction()?;
+    store_stack(
+        &transaction,
+        &entry,
+        &versions,
+        new.post_processed
+            .as_ref()
+            .map(|p| (p.text.as_str(), p.prompt.as_deref())),
+        Some(new.post_process_requested),
+    )?;
+    transaction.execute(
+        "UPDATE transcription_history
+         SET language = ?1, language_source = ?2, transcription_model = ?3
+         WHERE id = ?4",
+        params![
+            language,
+            language_source.map(LanguageSource::as_str),
+            new.model,
+            id
+        ],
+    )?;
+    // DanyWhere: the spoken instruction, heard again (F6 ii).
+    if let Some(instruction) = &new.spoken_instruction {
+        transaction.execute(
+            "UPDATE transcription_history SET spoken_instruction = ?1 WHERE id = ?2",
+            params![instruction.trim(), id],
+        )?;
+    }
+    transaction.commit()?;
+    HistoryManager::entry_with_conn(conn, id)
+}
+
+impl HistoryManager {
+    /// See [`save_version_with_conn`]; tells the frontend.
+    pub fn save_version(
+        &self,
+        id: i64,
+        base: u32,
+        text: &str,
+        mode: SaveVersionMode,
+    ) -> Result<HistoryEntry> {
+        let conn = self.get_connection()?;
+        let entry = save_version_with_conn(&conn, id, base, text, mode, now_millis())?;
+        self.emit_entry(&entry);
+        Ok(entry)
+    }
+
+    /// See [`delete_version_with_conn`]; tells the frontend.
+    pub fn delete_version(&self, id: i64, index: u32) -> Result<HistoryEntry> {
+        let conn = self.get_connection()?;
+        let entry = delete_version_with_conn(&conn, id, index)?;
+        self.emit_entry(&entry);
+        Ok(entry)
+    }
+
+    /// See [`move_version_with_conn`]; tells the frontend.
+    pub fn move_version(&self, id: i64, from: u32, to: u32) -> Result<HistoryEntry> {
+        let conn = self.get_connection()?;
+        let entry = move_version_with_conn(&conn, id, from, to)?;
+        self.emit_entry(&entry);
+        Ok(entry)
+    }
+
+    /// See [`store_post_processing_with_conn`]; tells the frontend.
+    pub fn store_post_processing(
+        &self,
+        id: i64,
+        target: PostProcessTarget,
+        result: PostProcessed,
+    ) -> Result<StoredPostProcessing> {
+        let conn = self.get_connection()?;
+        let stored = store_post_processing_with_conn(&conn, id, target, result, now_millis())?;
+        self.emit_entry(&stored.entry);
+        Ok(stored)
+    }
+
+    /// See [`add_transcription_with_conn`]; tells the frontend.
+    pub fn add_transcription(&self, id: i64, new: NewTranscription) -> Result<HistoryEntry> {
+        let conn = self.get_connection()?;
+        let entry = add_transcription_with_conn(&conn, id, new, now_millis())?;
+        self.emit_entry(&entry);
+        Ok(entry)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use danywhere_core::history_versions::tests::*;
+    use danywhere_core::history_versions::*;
+    use danywhere_core::language_decision::LanguageDecision;
+    use PostProcessTarget::{InPlaceOfAiTop, OnTop};
+    use VersionAuthor::{Ai, Transcription, User};
+
+    // ---- In the database ---------------------------------------------------
+
+    fn database() -> Connection {
+        let mut conn = Connection::open_in_memory().expect("open in-memory db");
+        HistoryManager::apply_migrations(&mut conn).expect("migrate");
+        conn
+    }
+
+    fn insert(conn: &Connection, transcription: &str, post_processed: Option<&str>) -> i64 {
+        conn.execute(
+            "INSERT INTO transcription_history (
+                file_name, timestamp, saved, title, transcription_text,
+                post_processed_text, post_process_prompt, post_process_requested
+            ) VALUES ('handy-1.opus', 1, 0, 't', ?1, ?2, ?3, ?4)",
+            params![
+                transcription,
+                post_processed,
+                post_processed.map(|_| "Fix it"),
+                post_processed.is_some()
+            ],
+        )
+        .expect("insert entry");
+        conn.last_insert_rowid()
+    }
+
+    fn get(conn: &Connection, id: i64) -> HistoryEntry {
+        HistoryManager::entry_with_conn(conn, id).expect("entry exists")
+    }
+
+    fn column(conn: &Connection, id: i64, name: &str) -> Option<String> {
+        conn.query_row(
+            &format!("SELECT {name} FROM transcription_history WHERE id = ?1"),
+            params![id],
+            |row| row.get(0),
+        )
+        .expect("read column")
+    }
+
+    fn stored_column(conn: &Connection, id: i64) -> Option<String> {
+        column(conn, id, "versions")
+    }
+
+    /// The stack as the column stores it, read without the other columns.
+    fn stored_stack(conn: &Connection, id: i64) -> Vec<HistoryVersion> {
+        let json = stored_column(conn, id).expect("stored");
+        StackColumns {
+            transcription: "not read",
+            versions: Some(&json),
+            ..Default::default()
+        }
+        .versions()
+    }
+
+    fn set(conn: &Connection, id: i64, column: &str, value: &str) {
+        conn.execute(
+            &format!("UPDATE transcription_history SET {column} = ?1 WHERE id = ?2"),
+            params![value, id],
+        )
+        .expect("set column");
+    }
+
+    #[test]
+    fn transcribing_again_puts_its_model_on_the_new_version_and_keeps_the_old_one() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        set(&conn, id, "transcription_model", "canary-1b-v2");
+        let mut new = new_transcription("raw again", None);
+        new.model = Some("turbo".into());
+
+        let e = add_transcription_with_conn(&conn, id, new, 77).expect("transcribe again");
+
+        assert_eq!(texts(&e.versions), vec!["raw", "raw again"]);
+        let models: Vec<Option<&str>> = e
+            .versions
+            .iter()
+            .map(|v| v.steps[0].model.as_deref())
+            .collect();
+        assert_eq!(models, vec![Some("canary-1b-v2"), Some("turbo")]);
+        assert_eq!(e.transcription_model.as_deref(), Some("turbo"));
+        let stored: Vec<Option<String>> = stored_stack(&conn, id)
+            .into_iter()
+            .map(|v| v.steps[0].model.clone())
+            .collect();
+        assert_eq!(
+            stored,
+            vec![Some("canary-1b-v2".to_string()), Some("turbo".to_string())]
+        );
+    }
+
+    #[test]
+    fn saving_an_edit_keeps_the_model_of_the_transcription() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        set(&conn, id, "transcription_model", "canary-1b-v2");
+
+        save_version_with_conn(&conn, id, 0, "raw, mine", SaveVersionMode::New, 88)
+            .expect("save version");
+
+        let stored = stored_stack(&conn, id);
+        assert_eq!(texts(&stored), vec!["raw", "raw, mine"]);
+        assert_eq!(stored[0].steps[0].model.as_deref(), Some("canary-1b-v2"));
+        // The user's version is no speech model's.
+        assert_eq!(stored[1].steps[0].model, None);
+    }
+
+    #[test]
+    fn an_old_database_gets_the_versions_column_and_keeps_its_stacks() {
+        let mut conn = Connection::open_in_memory().expect("open in-memory db");
+        conn.execute_batch(
+            "CREATE TABLE transcription_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                file_name TEXT NOT NULL,
+                timestamp INTEGER NOT NULL,
+                saved BOOLEAN NOT NULL DEFAULT 0,
+                title TEXT NOT NULL,
+                transcription_text TEXT NOT NULL,
+                post_processed_text TEXT,
+                post_process_prompt TEXT,
+                post_process_requested BOOLEAN NOT NULL DEFAULT 0,
+                transcription_correction TEXT,
+                post_processed_correction TEXT,
+                post_processed_from_correction TEXT
+            );
+            PRAGMA user_version = 4;
+            INSERT INTO transcription_history (file_name, timestamp, title, transcription_text,
+                post_processed_text, post_processed_correction)
+            VALUES ('a.wav', 1, 'a', 'old words', 'Old words.', 'Old words, mine.');",
+        )
+        .expect("old schema");
+        HistoryManager::apply_migrations(&mut conn).expect("migrate");
+
+        let e = get(&conn, 1);
+        assert_eq!(
+            texts(&e.versions),
+            vec!["old words", "Old words.", "Old words, mine."]
+        );
+        assert_eq!(entry_text(&e), "Old words, mine.");
+        assert_eq!(times(&e.versions)[0], vec![Some(1_000)]);
+        assert_eq!(stored_column(&conn, 1), None);
+    }
+
+    #[test]
+    fn a_stack_from_danywhere_0_2_is_read_and_stored_whole_on_its_next_change() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        set(
+            &conn,
+            id,
+            "versions",
+            &above_json(&[v("Clean.", Ai), v("Clean, mine.", User)]),
+        );
+        assert_eq!(
+            texts(&get(&conn, id).versions),
+            vec!["raw", "Clean.", "Clean, mine."]
+        );
+
+        let e = move_version_with_conn(&conn, id, 0, 2).expect("move");
+
+        assert_eq!(texts(&e.versions), vec!["Clean.", "Clean, mine.", "raw"]);
+        assert_eq!(stored_stack(&conn, id), e.versions);
+        assert_eq!(e.transcription_text, "raw");
+    }
+
+    #[test]
+    fn a_saved_version_is_stored_with_the_whole_stack() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        let e = save_version_with_conn(&conn, id, 1, "Clean, mine.", SaveVersionMode::New, 42)
+            .expect("save");
+        assert_eq!(texts(&e.versions), vec!["raw", "Clean.", "Clean, mine."]);
+        assert_eq!(e.versions[2].steps, vec![step(User, 42)]);
+        assert_eq!(get(&conn, id).versions, e.versions);
+        assert_eq!(stored_stack(&conn, id), e.versions);
+        // Handy's columns still hold texts the stack has.
+        assert_eq!(e.post_processed_text.as_deref(), Some("Clean."));
+        assert_eq!(e.post_process_prompt.as_deref(), Some("Fix it"));
+        assert_eq!(e.transcription_text, "raw");
+    }
+
+    #[test]
+    fn saving_an_edit_of_a_lower_version_keeps_every_version() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        let e = save_version_with_conn(&conn, id, 0, "raw fixed", SaveVersionMode::New, 42)
+            .expect("save");
+        assert_eq!(texts(&e.versions), vec!["raw", "Clean.", "raw fixed"]);
+        assert!(e.post_process_requested);
+    }
+
+    #[test]
+    fn once_stored_the_columns_of_before_are_no_longer_read() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        set(&conn, id, "transcription_correction", "raw fixed");
+        assert_eq!(texts(&get(&conn, id).versions), vec!["raw", "raw fixed"]);
+
+        save_version_with_conn(
+            &conn,
+            id,
+            1,
+            "raw fixed, mine",
+            SaveVersionMode::Replace,
+            42,
+        )
+        .expect("save");
+        set(&conn, id, "transcription_correction", "something else");
+        set(&conn, id, "post_processed_correction", "and more");
+
+        let e = get(&conn, id);
+        assert_eq!(texts(&e.versions), vec!["raw", "raw fixed, mine"]);
+        assert_eq!(
+            authors(&e.versions),
+            vec![vec![Transcription], vec![User, User]]
+        );
+    }
+
+    #[test]
+    fn storing_a_stack_clears_the_corrections_of_before() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        set(&conn, id, "transcription_correction", "raw fixed");
+        set(&conn, id, "post_processed_from_correction", "raw fixed");
+        set(&conn, id, "post_processed_correction", "Clean, mine.");
+        assert_eq!(
+            texts(&get(&conn, id).versions),
+            vec!["raw", "raw fixed", "Clean.", "Clean, mine."]
+        );
+
+        let e = delete_version_with_conn(&conn, id, 1).expect("delete");
+
+        assert_eq!(texts(&e.versions), vec!["raw", "Clean.", "Clean, mine."]);
+        for name in [
+            "transcription_correction",
+            "post_processed_from_correction",
+            "post_processed_correction",
+        ] {
+            assert_eq!(column(&conn, id, name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn an_unchanged_save_writes_nothing() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        let e = save_version_with_conn(&conn, id, 1, "Clean.", SaveVersionMode::Replace, 42)
+            .expect("save");
+        assert_eq!(texts(&e.versions), vec!["raw", "Clean."]);
+        assert_eq!(stored_column(&conn, id), None);
+    }
+
+    #[test]
+    fn a_refused_change_changes_nothing() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        for (base, text, mode, code) in [
+            (0, "x", SaveVersionMode::Replace, "not_top"),
+            (1, " ", SaveVersionMode::New, "blank"),
+            (4, "x", SaveVersionMode::New, "no_such_version"),
+        ] {
+            let error =
+                save_version_with_conn(&conn, id, base, text, mode, 42).expect_err("refused");
+            assert_eq!(error.to_string(), code);
+        }
+        let alone = insert(&conn, "raw", None);
+        let error = delete_version_with_conn(&conn, alone, 0).expect_err("refused");
+        assert_eq!(error.to_string(), "last_version");
+        let error = move_version_with_conn(&conn, id, 0, 5).expect_err("refused");
+        assert_eq!(error.to_string(), "no_such_version");
+        assert_eq!(stored_column(&conn, id), None);
+        assert_eq!(stored_column(&conn, alone), None);
+    }
+
+    #[test]
+    fn saving_leaves_the_post_processing_mark_as_it_was() {
+        let conn = database();
+        // Dictated with post-processing that failed: marked, but no ✨.
+        let id = insert(&conn, "raw", None);
+        set(&conn, id, "post_process_requested", "1");
+        let e = save_version_with_conn(&conn, id, 0, "raw fixed", SaveVersionMode::New, 42)
+            .expect("save");
+        assert!(e.post_process_requested);
+        let plain = insert(&conn, "raw", None);
+        let e = save_version_with_conn(&conn, plain, 0, "raw fixed", SaveVersionMode::New, 42)
+            .expect("save");
+        assert!(!e.post_process_requested);
+    }
+
+    // ---- Deleting really deletes ---------------------------------------------
+
+    #[test]
+    fn deleting_the_transcription_deletes_it_from_handys_column() {
+        let conn = database();
+        let id = insert(&conn, "raw words", Some("Clean."));
+
+        let e = delete_version_with_conn(&conn, id, 0).expect("delete");
+
+        assert_eq!(texts(&e.versions), vec!["Clean."]);
+        assert_eq!(stored_stack(&conn, id), e.versions);
+        // No transcription is left: the column holds the entry's result.
+        assert_eq!(e.transcription_text, "Clean.");
+        assert_eq!(
+            column(&conn, id, "transcription_text").as_deref(),
+            Some("Clean.")
+        );
+        assert_eq!(entry_text(&e), "Clean.");
+    }
+
+    #[test]
+    fn deleting_a_post_processing_deletes_it_from_handys_columns() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+
+        let e = delete_version_with_conn(&conn, id, 1).expect("delete");
+
+        assert_eq!(texts(&e.versions), vec!["raw"]);
+        assert_eq!(e.post_processed_text, None);
+        assert_eq!(e.post_process_prompt, None);
+        // Nothing post-processed is left: transcribing again doesn't
+        // post-process.
+        assert!(!e.post_process_requested);
+    }
+
+    #[test]
+    fn deleting_keeps_the_mark_while_a_post_processing_stays() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        store_post_processing_with_conn(
+            &conn,
+            id,
+            OnTop,
+            PostProcessed {
+                text: "Cleaner.".into(),
+                ..Default::default()
+            },
+            5,
+        )
+        .expect("post-process");
+
+        let e = delete_version_with_conn(&conn, id, 2).expect("delete");
+
+        assert_eq!(texts(&e.versions), vec!["raw", "Clean."]);
+        assert!(e.post_process_requested);
+        // Handy's column held the deleted one.
+        assert_eq!(e.post_processed_text, None);
+        // Deleting a user's version leaves the mark alone.
+        let marked = insert(&conn, "raw", None);
+        set(&conn, marked, "post_process_requested", "1");
+        save_version_with_conn(&conn, marked, 0, "mine", SaveVersionMode::New, 6).expect("save");
+        let e = delete_version_with_conn(&conn, marked, 1).expect("delete");
+        assert!(e.post_process_requested);
+    }
+
+    #[test]
+    fn moving_the_transcription_keeps_it_the_transcript() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+
+        let e = move_version_with_conn(&conn, id, 0, 1).expect("move");
+
+        assert_eq!(texts(&e.versions), vec!["Clean.", "raw"]);
+        assert_eq!(entry_text(&e), "raw");
+        assert_eq!(e.transcription_text, "raw");
+        assert_eq!(e.post_processed_text.as_deref(), Some("Clean."));
+        assert!(e.post_process_requested);
+    }
+
+    #[test]
+    fn a_move_to_its_place_writes_nothing() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        let e = move_version_with_conn(&conn, id, 1, 1).expect("move");
+        assert_eq!(texts(&e.versions), vec!["raw", "Clean."]);
+        assert_eq!(stored_column(&conn, id), None);
+    }
+
+    // ---- Post-processing and transcribing again --------------------------
+
+    #[test]
+    fn a_post_processing_from_history_becomes_a_version() {
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+        assert!(!get(&conn, id).post_process_requested);
+
+        let stored = store_post_processing_with_conn(
+            &conn,
+            id,
+            OnTop,
+            PostProcessed {
+                text: "Clean words.".into(),
+                prompt: Some("Fix the grammar".into()),
+                prompt_name: Some("Grammar".into()),
+                spoken_instruction: false,
+                ..Default::default()
+            },
+            77,
+        )
+        .expect("store");
+
+        assert!(!stored.unchanged);
+        let e = stored.entry;
+        assert_eq!(e.transcription_text, "raw words");
+        assert_eq!(texts(&e.versions), vec!["raw words", "Clean words."]);
+        assert_eq!(
+            e.versions[1].steps,
+            vec![VersionStep {
+                by: Ai,
+                at: Some(77),
+                prompt_name: Some("Grammar".into()),
+                model: None,
+                spoken_instruction: false,
+                prompts: Vec::new(),
+                profile: None,
+                provider: None,
+                instruction: None,
+                selection: None,
+            }]
+        );
+        assert_eq!(e.post_processed_text.as_deref(), Some("Clean words."));
+        assert_eq!(e.post_process_prompt.as_deref(), Some("Fix the grammar"));
+        assert!(e.post_process_requested);
+        assert_eq!(get(&conn, id).versions, e.versions);
+    }
+
+    // DanyWhere (user, 2026-11-29): a version keeps what made it, so History
+    // can show it after the prompt changed or went.
+    #[test]
+    fn a_post_processing_from_history_keeps_what_made_it() {
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+
+        let e = store_post_processing_with_conn(
+            &conn,
+            id,
+            OnTop,
+            PostProcessed {
+                text: "Clean words.".into(),
+                prompt_name: Some("Grammar + Formal".into()),
+                details: details(),
+                ..Default::default()
+            },
+            77,
+        )
+        .expect("store")
+        .entry;
+
+        let step = &e.versions[1].steps[0];
+        assert_eq!(step.prompt_name.as_deref(), Some("Grammar + Formal"));
+        assert_eq!(step.prompts, details().prompts);
+        assert_eq!(step.profile, details().profile);
+        assert_eq!(step.provider.as_deref(), Some("anthropic"));
+        assert_eq!(step.model.as_deref(), Some("claude-sonnet-4-5"));
+        assert_eq!(
+            step.instruction.as_deref(),
+            Some("translate it into English")
+        );
+        // Typed, not the entry's spoken one.
+        assert!(!step.spoken_instruction);
+        assert_eq!(get(&conn, id).versions, e.versions);
+    }
+
+    #[test]
+    fn transcribing_again_keeps_what_made_its_post_processing() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        let mut new = new_transcription("new words", Some("New words."));
+        if let Some(post_processed) = new.post_processed.as_mut() {
+            post_processed.details = details();
+        }
+
+        let e = add_transcription_with_conn(&conn, id, new, LATER).expect("transcribe again");
+
+        let top = e.versions.last().expect("a top version");
+        assert_eq!(top.steps[0].prompts, details().prompts);
+        assert_eq!(top.steps[0].profile, details().profile);
+        assert_eq!(top.steps[0].model.as_deref(), Some("claude-sonnet-4-5"));
+        // The transcription under it keeps its own model, none here.
+        let below = &e.versions[e.versions.len() - 2];
+        assert!(below.made_by(Transcription));
+        assert_eq!(below.steps[0].model, None);
+        assert!(below.steps[0].prompts.is_empty());
+        assert_eq!(get(&conn, id).versions, e.versions);
+    }
+
+    #[test]
+    fn a_post_processing_equal_to_the_top_says_it_added_nothing() {
+        let conn = database();
+        let id = insert(&conn, "raw words", Some("Clean words."));
+        let before = get(&conn, id).versions;
+
+        let stored = store_post_processing_with_conn(
+            &conn,
+            id,
+            OnTop,
+            PostProcessed {
+                text: " Clean words. ".into(),
+                ..Default::default()
+            },
+            78,
+        )
+        .expect("store");
+
+        assert!(stored.unchanged);
+        assert_eq!(stored.entry.versions, before);
+        assert_eq!(get(&conn, id).versions, before);
+        // A result below the top still goes on top.
+        let stored = store_post_processing_with_conn(
+            &conn,
+            id,
+            OnTop,
+            PostProcessed {
+                text: "raw words".into(),
+                ..Default::default()
+            },
+            79,
+        )
+        .expect("store");
+        assert!(!stored.unchanged);
+        assert_eq!(
+            texts(&stored.entry.versions),
+            vec!["raw words", "Clean words.", "raw words"]
+        );
+    }
+
+    #[test]
+    fn the_redo_for_another_application_is_stored_in_place_of_the_dictations() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        let redone = store_post_processing_with_conn(
+            &conn,
+            id,
+            InPlaceOfAiTop,
+            PostProcessed {
+                text: "Again.".into(),
+                ..Default::default()
+            },
+            6,
+        )
+        .expect("redo")
+        .entry;
+        assert_eq!(texts(&redone.versions), vec!["raw", "Again."]);
+        assert_eq!(redone.versions[1].steps, vec![step(Ai, 6)]);
+        assert_eq!(redone.post_processed_text.as_deref(), Some("Again."));
+        assert_eq!(get(&conn, id).versions, redone.versions);
+    }
+
+    fn new_transcription(text: &str, post_processed: Option<&str>) -> NewTranscription {
+        NewTranscription {
+            text: text.into(),
+            language: Some(LanguageDecision {
+                language: Some("de".into()),
+                source: LanguageSource::Detected,
+            }),
+            post_processed: post_processed.map(|text| PostProcessed {
+                text: text.into(),
+                prompt: Some("Fix it again".into()),
+                prompt_name: Some("Again".into()),
+                spoken_instruction: false,
+                ..Default::default()
+            }),
+            post_process_requested: post_processed.is_some(),
+            model: None,
+            spoken_instruction: None,
+            instruction_applied: false,
+        }
+    }
+
+    /// A time after the entries' (made at second 1).
+    const LATER: i64 = 1_800_000_000_000;
+
+    // ---- The spoken instruction (DanyWhere, F6 ii) ----------------------
+
+    fn set_instruction(conn: &Connection, id: i64, text: &str) {
+        conn.execute(
+            "UPDATE transcription_history SET spoken_instruction = ?1 WHERE id = ?2",
+            params![text, id],
+        )
+        .expect("set the instruction");
+    }
+
+    #[test]
+    fn transcribing_again_stores_the_instruction_heard_again() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        set_instruction(&conn, id, "translate it into Polsh");
+
+        let e = add_transcription_with_conn(
+            &conn,
+            id,
+            NewTranscription {
+                spoken_instruction: Some("translate it into Polish".into()),
+                ..new_transcription("new words", None)
+            },
+            LATER,
+        )
+        .expect("transcribe again");
+
+        assert_eq!(
+            e.spoken_instruction.as_deref(),
+            Some("translate it into Polish")
+        );
+        assert_eq!(
+            get(&conn, id).spoken_instruction.as_deref(),
+            Some("translate it into Polish")
+        );
+    }
+
+    #[test]
+    fn transcribing_again_without_hearing_the_instruction_keeps_it() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        set_instruction(&conn, id, "make it formal");
+
+        let e = add_transcription_with_conn(&conn, id, new_transcription("new", None), LATER)
+            .expect("transcribe again");
+
+        assert_eq!(e.spoken_instruction.as_deref(), Some("make it formal"));
+    }
+
+    #[test]
+    fn a_post_processing_with_the_instruction_says_so_on_its_step() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        set_instruction(&conn, id, "translate it into Polish");
+
+        let e = add_transcription_with_conn(
+            &conn,
+            id,
+            NewTranscription {
+                instruction_applied: true,
+                ..new_transcription("new words", Some("Nowe słowa."))
+            },
+            LATER,
+        )
+        .expect("transcribe again");
+
+        let top = e.versions.last().expect("a top version");
+        assert_eq!(top.text, "Nowe słowa.");
+        assert!(top.steps[0].spoken_instruction);
+        // The transcription under it ran without one.
+        assert!(!e.versions[e.versions.len() - 2].steps[0].spoken_instruction);
+        assert_eq!(get(&conn, id).versions, e.versions);
+    }
+
+    /// DanyWhere (strand Z1): the wand, or a redo, with the entry's spoken
+    /// instruction.
+    #[test]
+    fn a_post_processing_from_history_with_the_instruction_says_so_on_its_step() {
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+        set_instruction(&conn, id, "translate it into Polish");
+        let with = store_post_processing_with_conn(
+            &conn,
+            id,
+            PostProcessTarget::OnTop,
+            PostProcessed {
+                text: "Surowe słowa.".into(),
+                spoken_instruction: true,
+                ..Default::default()
+            },
+            80,
+        )
+        .expect("store");
+        assert!(with.entry.versions[1].steps[0].spoken_instruction);
+        let without = store_post_processing_with_conn(
+            &conn,
+            id,
+            PostProcessTarget::OnTop,
+            PostProcessed {
+                text: "Raw words.".into(),
+                ..Default::default()
+            },
+            81,
+        )
+        .expect("store");
+        assert!(!without.entry.versions[2].steps[0].spoken_instruction);
+        assert_eq!(get(&conn, id).versions, without.entry.versions);
+    }
+
+    /// DanyWhere (strand Z1): an entry made of an instruction alone (F5 i)
+    /// has no text to transcribe again; its post-processing goes on top.
+    #[test]
+    fn transcribing_again_without_text_puts_its_post_processing_on_top() {
+        let conn = database();
+        let id = insert(&conn, "", Some("A polite no."));
+        set_instruction(&conn, id, "write a polite no");
+        let before = get(&conn, id).versions;
+
+        let e = add_transcription_with_conn(
+            &conn,
+            id,
+            NewTranscription {
+                instruction_applied: true,
+                ..new_transcription("", Some("A polite no, again."))
+            },
+            LATER,
+        )
+        .expect("transcribe again");
+
+        let top = e.versions.last().expect("a top version");
+        assert_eq!(top.text, "A polite no, again.");
+        assert!(top.steps[0].spoken_instruction);
+        assert!(
+            e.versions[..e.versions.len() - 1]
+                .iter()
+                .any(|version| version.text == "A polite no."),
+            "the version before stays: {:?} from {:?}",
+            e.versions,
+            before
+        );
+        // Without a post-processing there is nothing to add.
+        assert!(
+            add_transcription_with_conn(&conn, id, new_transcription("", None), LATER).is_err()
+        );
+    }
+
+    #[test]
+    fn transcribing_again_puts_the_new_transcription_on_top() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        save_version_with_conn(&conn, id, 1, "Clean, mine.", SaveVersionMode::New, 42)
+            .expect("save");
+
+        let e = add_transcription_with_conn(
+            &conn,
+            id,
+            new_transcription("new words", Some("New words.")),
+            LATER,
+        )
+        .expect("transcribe again");
+
+        assert_eq!(
+            texts(&e.versions),
+            vec!["raw", "Clean.", "Clean, mine.", "new words", "New words."]
+        );
+        assert_eq!(
+            e.versions[3].steps,
+            vec![VersionStep::new(Transcription, Some(LATER))]
+        );
+        assert_eq!(e.versions[4].steps[0].prompt_name.as_deref(), Some("Again"));
+        assert_eq!(e.transcription_text, "new words");
+        assert_eq!(e.post_processed_text.as_deref(), Some("New words."));
+        assert_eq!(e.post_process_prompt.as_deref(), Some("Fix it again"));
+        assert_eq!(e.language.as_deref(), Some("de"));
+        assert_eq!(e.language_source, Some(LanguageSource::Detected));
+        assert!(e.post_process_requested);
+        assert_eq!(get(&conn, id).versions, e.versions);
+    }
+
+    #[test]
+    fn transcribing_again_without_post_processing_adds_only_the_transcription() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+
+        let e = add_transcription_with_conn(&conn, id, new_transcription("new", None), LATER)
+            .expect("transcribe again");
+
+        assert_eq!(texts(&e.versions), vec!["raw", "Clean.", "new"]);
+        assert_eq!(e.transcription_text, "new");
+        // The old post-processing is still there.
+        assert_eq!(e.post_processed_text.as_deref(), Some("Clean."));
+        assert!(!e.post_process_requested);
+    }
+
+    #[test]
+    fn a_first_transcription_takes_the_place_of_the_empty_one() {
+        let conn = database();
+        let id = insert(&conn, "", None);
+        let e = add_transcription_with_conn(&conn, id, new_transcription("words", None), 77)
+            .expect("transcribe");
+        assert_eq!(texts(&e.versions), vec!["words"]);
+        assert_eq!(e.transcription_text, "words");
+    }
+
+    #[test]
+    fn the_same_transcription_again_adds_nothing() {
+        let conn = database();
+        let id = insert(&conn, "raw", None);
+        let e = add_transcription_with_conn(&conn, id, new_transcription("raw", None), 77)
+            .expect("transcribe again");
+        assert_eq!(texts(&e.versions), vec!["raw"]);
+        assert_eq!(e.language.as_deref(), Some("de"));
+    }
+
+    #[test]
+    fn the_redo_for_another_application_starts_the_stack_anew() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        move_version_with_conn(&conn, id, 0, 1).expect("move");
+
+        HistoryManager::update_transcription_with_conn(
+            &conn,
+            id,
+            "new words".into(),
+            Some("New words.".into()),
+            None,
+            danywhere_core::history_entry::TranscribedWith::default(),
+            true,
+        )
+        .expect("transcribe again");
+
+        let e = get(&conn, id);
+        assert_eq!(texts(&e.versions), vec!["new words", "New words."]);
+        assert_eq!(stored_column(&conn, id), None);
+    }
+
+    #[test]
+    fn a_missing_entry_fails() {
+        let conn = database();
+        assert!(save_version_with_conn(&conn, 42, 0, "x", SaveVersionMode::New, 1).is_err());
+        assert!(delete_version_with_conn(&conn, 42, 0).is_err());
+        assert!(move_version_with_conn(&conn, 42, 0, 1).is_err());
+        assert!(
+            store_post_processing_with_conn(&conn, 42, OnTop, PostProcessed::default(), 1).is_err()
+        );
+        assert!(add_transcription_with_conn(&conn, 42, new_transcription("x", None), 1).is_err());
+    }
+}

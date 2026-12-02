@@ -1,7 +1,7 @@
 {
   "name": "handy-app",
   "private": true,
-  "version": "0.7.3",
+  "version": "0.7.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,10 +13,10 @@
     "tauri": "tauri",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
-    "format": "prettier --write . && cd src-tauri && cargo fmt",
-    "format:check": "prettier --check . && cd src-tauri && cargo fmt -- --check",
+    "format": "prettier --write . && cd src-tauri && cargo fmt --all",
+    "format:check": "prettier --check . && cd src-tauri && cargo fmt --all -- --check",
     "format:frontend": "prettier --write .",
-    "format:backend": "cd src-tauri && cargo fmt",
+    "format:backend": "cd src-tauri && cargo fmt --all",
     "test:keyboard": "bun src/lib/utils/keyboard.test.ts",
     "test:components": "bun test .test.tsx",
     "test:playwright": "playwright test",
@@ -30,6 +30,8 @@
     "check:cjk-font": "bun scripts/build-cjk-font.ts --check",
     "licenses": "bun scripts/licenses.ts",
     "check:licenses": "bun scripts/licenses.ts --check",
+    "check:layers": "bun scripts/check-layers.ts",
+    "test:layers": "bun scripts/check-layers.test.ts",
     "postinstall": "bun scripts/check-nix-deps.ts"
   },
   "dependencies": {

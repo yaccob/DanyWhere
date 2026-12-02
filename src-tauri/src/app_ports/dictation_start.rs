@@ -1,0 +1,215 @@
+//! DanyWhere: the app as the ports of a dictation's start
+//! (`dictation_start::StartPorts`): each port does what Handy's
+//! `TranscribeAction::start` did there. Moved here from `dictation_start` in
+//! step 1g of the backend rework.
+
+use crate::app_ports::AppSide;
+use std::sync::Arc;
+
+use tauri::{AppHandle, Manager};
+
+use crate::tray::set_tray_state;
+use danywhere_audio::audio_feedback::play_feedback_sound_blocking;
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::app_profiles::{CurrentDictation, OverlayProfile};
+use danywhere_core::dictation_start::{
+    start_dictation, ProfileStart, StartModel, StartNotice, StartOutcome, StartOverlay, StartPorts,
+    StartProfile, StartReport, StartSession,
+};
+use danywhere_core::insertion::InputMethod;
+use danywhere_core::notices;
+use danywhere_core::notices::{Notice, NoticeSource};
+use danywhere_core::settings::AppSettings;
+use danywhere_core::sound_type::SoundType;
+use danywhere_core::tray_state::TrayIconState;
+use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::transcription::TranscriptionManager;
+
+/// Starts a dictation with start shortcut `binding_id` in the app.
+pub(crate) fn start(app: &AppHandle, binding_id: &str) -> StartOutcome {
+    // DanyWhere: a spoken instruction left from an earlier recording that
+    // never ended goes; this one starts without (`dictation_flow::instruction`).
+    danywhere_core::dictation_flow::instruction::discard_pending(
+        super::dictation_state(app).instruction(),
+    );
+    let rm = Arc::clone(app.state::<Arc<AudioRecordingManager>>().inner());
+    let tm = Arc::clone(app.state::<Arc<TranscriptionManager>>().inner());
+    let ports = AppStart {
+        app: app.clone(),
+        tm: Arc::clone(&tm),
+    };
+    let report = AppReport {
+        app: app.clone(),
+        tm,
+        rm: Arc::clone(&rm),
+    };
+    start_dictation(
+        binding_id,
+        &StartPorts {
+            profile: &ports,
+            model: &ports,
+            microphone: rm,
+            report: Arc::new(report),
+            session: &ports,
+        },
+    )
+}
+
+/// The dictation's profile, the speech model and the session in the app.
+struct AppStart {
+    app: AppHandle,
+    tm: Arc<TranscriptionManager>,
+}
+
+impl StartProfile for AppStart {
+    /// The profile of the application in front, chosen from the stored
+    /// settings, and kept as the dictation's until it ends.
+    fn begin(&self) -> ProfileStart {
+        let stored = crate::settings_store::get_settings(&self.app);
+        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
+            &stored,
+            &danywhere_platform::window_capture::SystemFrontmost,
+        );
+        let choice = danywhere_core::app_profiles::choose_at_start(&stored, frontmost.as_deref());
+        self.app.state::<CurrentDictation>().set(choice.own.clone());
+        ProfileStart::new(&stored, choice)
+    }
+
+    fn end(&self) {
+        self.app.state::<CurrentDictation>().end();
+    }
+}
+
+impl StartModel for AppStart {
+    fn initiate_load(&self, model: &str) -> bool {
+        self.tm.initiate_model_load(model, true)
+    }
+
+    fn loaded(&self) -> Option<String> {
+        self.tm
+            .is_model_loaded()
+            .then(|| self.tm.get_current_model())
+            .flatten()
+    }
+
+    fn files(&self, model: &str) -> Result<(), String> {
+        self.app
+            .state::<Arc<ModelManager>>()
+            .get_model_path(model)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
+    fn streams(&self, model: &str) -> bool {
+        self.app
+            .state::<Arc<ModelManager>>()
+            .get_model_info(model)
+            .is_some_and(|m| m.supports_streaming)
+    }
+
+    fn start_stream(&self, settings: &AppSettings) {
+        self.tm.start_stream(settings.clone());
+    }
+
+    fn cancel_stream(&self) {
+        self.tm.cancel_stream();
+    }
+}
+
+impl StartSession for AppStart {
+    fn begin(&self) {
+        crate::actions::begin_recording_session(&self.app);
+    }
+
+    fn prime_title_query(&self, settings: &AppSettings) {
+        danywhere_platform::window_capture::prime_title_query(settings);
+    }
+
+    fn read_selection(&self, settings: &AppSettings, sends: bool) {
+        danywhere_platform::selected_text::begin_read(
+            &super::platform::host(&self.app),
+            settings,
+            crate::actions::current_recording_session(&self.app),
+            sends,
+        );
+    }
+
+    fn register_cancel_shortcut(&self) {
+        // Dynamically registered in a separate task to avoid deadlock.
+        crate::shortcut::register_cancel_shortcut(&self.app);
+    }
+
+    fn warm_up(&self, settings: &AppSettings, post_process: bool) {
+        crate::model_warmup::start(settings, post_process);
+    }
+
+    fn input_method(&self) -> Arc<dyn InputMethod> {
+        danywhere_platform::input_method::current()
+    }
+
+    fn keep_input_source(&self, hold: danywhere_core::delivery::InputSourceHold) {
+        super::dictation_state(&self.app)
+            .recording_hold()
+            .keep(hold);
+    }
+}
+
+/// Tray, overlay, sounds, the system's sound and notices in the app.
+struct AppReport {
+    app: AppHandle,
+    tm: Arc<TranscriptionManager>,
+    rm: Arc<AudioRecordingManager>,
+}
+
+impl StartReport for AppReport {
+    fn tray(&self, state: TrayIconState) {
+        set_tray_state(&self.app, state);
+    }
+
+    fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>) {
+        crate::overlay::set_dictation_profile(&self.app, settings, shown);
+    }
+
+    fn context_bubble(&self, sends: bool) {
+        danywhere_core::send_context::begin_dictation(&AppSide::of(&self.app), sends);
+    }
+
+    fn overlay(&self, overlay: StartOverlay) {
+        match overlay {
+            StartOverlay::Streaming => crate::overlay::show_streaming_overlay(&self.app),
+            StartOverlay::Recording => crate::overlay::show_recording_overlay(&self.app),
+            StartOverlay::Hidden => {} // show_overlay_state no-ops on None anyway
+        }
+    }
+
+    fn ready(&self) {
+        crate::overlay::emit_recording_ready(&self.app);
+    }
+
+    fn start_sound(&self, settings: &AppSettings) {
+        // The helper returns immediately when feedback is disabled.
+        play_feedback_sound_blocking(
+            &self.app.state::<danywhere_core::app_paths::AppPaths>(),
+            settings,
+            SoundType::Start,
+        );
+    }
+
+    fn mute(&self) {
+        self.rm.apply_mute();
+    }
+
+    fn notice(&self, notice: StartNotice) {
+        match notice {
+            // Not over the overlay of a dictation still in progress.
+            StartNotice::NoModelSelected => self.tm.raise_no_model_selected(),
+            StartNotice::ModelLoadFailed { model, error } => self
+                .tm
+                .raise_model_load_failed(&model, &anyhow::anyhow!(error)),
+            StartNotice::RecordingFailed { code, detail } => notices::raise(
+                &AppSide::of(&self.app),
+                Notice::new(code, NoticeSource::Dictation).with_detail(detail),
+            ),
+        }
+    }
+}

@@ -1,4 +1,4 @@
-src-tauri/src/catalog/catalog.json -text
+src-tauri/crates/danywhere-core/src/catalog/catalog.json -text
 
 # Shell scripts keep LF on Windows too (the runners check out with
 # core.autocrlf=true): the CI runs src-llm-host/build.sh with Git Bash there.

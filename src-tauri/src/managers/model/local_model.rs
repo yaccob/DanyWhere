@@ -7,20 +7,19 @@
 //! id ([`download_id`]) with the speech models' events, so the frontend's
 //! download store shows it the same way.
 
-use super::download::{HttpDownloadEvent, HttpDownloadOutcome};
-use super::{ModelManager, ProgressTarget};
 use crate::local_llm::catalog::LocalModel;
 use anyhow::Result;
+use danywhere_core::events::{CoreEvent, DownloadEvent};
+use danywhere_transcription::model::download::{HttpDownloadEvent, HttpDownloadOutcome};
+use danywhere_transcription::model::{ModelManager, ProgressTarget};
 use hf_hub::api::tokio::CancellationToken;
 use log::{error, info};
-use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::Emitter;
 
-/// Where a download's app events go: the event's name and its payload.
-type EmitAppEvent<'a> = &'a (dyn Fn(&'static str, Value) + Send + Sync);
+/// Where a download's events go.
+type EmitAppEvent<'a> = &'a (dyn Fn(DownloadEvent) + Send + Sync);
 
 /// The id under which `model`'s download reports progress, completion and
 /// cancellation.
@@ -106,25 +105,32 @@ async fn run_local_model_download(
         flags.insert(id.clone(), cancel.clone());
     }
     let target = ProgressTarget::own(&id);
-    let result = fetch_local_model(models_dir, model, url, &cancel, &|event| match event {
-        HttpDownloadEvent::Progress(progress) => emit(
-            "model-download-progress",
-            json!(target.progress(progress.downloaded, progress.total, progress.bytes_per_sec,)),
-        ),
-        HttpDownloadEvent::VerificationStarted => emit("model-verification-started", json!(id)),
-        HttpDownloadEvent::VerificationCompleted => emit("model-verification-completed", json!(id)),
+    let result = fetch_local_model(models_dir, model, url, &cancel, &|event| {
+        emit(match event {
+            HttpDownloadEvent::Progress(progress) => DownloadEvent::Progress(target.progress(
+                progress.downloaded,
+                progress.total,
+                progress.bytes_per_sec,
+            )),
+            HttpDownloadEvent::VerificationStarted => DownloadEvent::VerificationStarted {
+                model_id: id.clone(),
+            },
+            HttpDownloadEvent::VerificationCompleted => DownloadEvent::VerificationCompleted {
+                model_id: id.clone(),
+            },
+        })
     })
     .await;
     cancel_flags.lock().unwrap().remove(&id);
     match result {
         Ok(HttpDownloadOutcome::Completed) => {
             info!("{} downloaded and verified", model.name);
-            emit("model-download-complete", json!(id));
+            emit(DownloadEvent::Complete { model_id: id });
             Ok(())
         }
         Ok(HttpDownloadOutcome::Cancelled) => {
             info!("Download of {} cancelled; the partial stays", model.name);
-            emit("model-download-cancelled", json!(id));
+            emit(DownloadEvent::Cancelled { model_id: id });
             Ok(())
         }
         Err(failure) => {
@@ -134,57 +140,64 @@ async fn run_local_model_download(
                 "Download of the local model {} failed: {failure}",
                 model.name
             );
-            emit(
-                "model-download-failed",
-                json!({ "model_id": id, "error": failure.to_string() }),
-            );
+            emit(DownloadEvent::Failed {
+                model_id: id,
+                error: failure.to_string(),
+            });
             Err(failure)
         }
     }
 }
 
-impl ModelManager {
-    /// Where the models are, the local model's folder inside it.
-    pub fn models_dir(&self) -> &Path {
-        &self.models_dir
-    }
-
+/// The local model's download on the [`ModelManager`]. A trait, since the
+/// manager lives in danywhere-transcription and the local model in the app,
+/// which can't add methods to another crate's type; it goes with the local
+/// model into its own crate later.
+pub(crate) trait LocalModelDownloads {
     /// Bytes of `model`'s interrupted download (0 when there is none).
-    pub fn local_model_partial_bytes(&self, model: &LocalModel) -> u64 {
-        partial_path(&self.models_dir, model)
+    fn local_model_partial_bytes(&self, model: &LocalModel) -> u64;
+
+    /// Whether `model`'s download runs now.
+    fn is_local_model_downloading(&self, model: &LocalModel) -> bool;
+
+    /// Downloads `model`; [`ModelManager::cancel_download`] with its
+    /// [`download_id`] stops it and keeps the partial.
+    async fn download_local_model(&self, model: &'static LocalModel) -> Result<()>;
+
+    /// Deletes `model`'s file and any partial; the server running it stops
+    /// first (`local_llm::stop` in the command).
+    fn delete_local_model(&self, model: &LocalModel) -> Result<()>;
+}
+
+impl LocalModelDownloads for ModelManager {
+    fn local_model_partial_bytes(&self, model: &LocalModel) -> u64 {
+        partial_path(self.models_dir(), model)
             .metadata()
             .map(|metadata| metadata.len())
             .unwrap_or(0)
     }
 
-    /// Whether `model`'s download runs now.
-    pub fn is_local_model_downloading(&self, model: &LocalModel) -> bool {
-        self.cancel_flags
+    fn is_local_model_downloading(&self, model: &LocalModel) -> bool {
+        self.download_tokens()
             .lock()
             .unwrap()
             .contains_key(&download_id(model))
     }
 
-    /// Downloads `model`; [`ModelManager::cancel_download`] with its
-    /// [`download_id`] stops it and keeps the partial.
-    pub async fn download_local_model(&self, model: &'static LocalModel) -> Result<()> {
-        let app_handle = self.app_handle.clone();
+    async fn download_local_model(&self, model: &'static LocalModel) -> Result<()> {
+        let events = self.event_sink();
         run_local_model_download(
-            &self.models_dir,
-            &self.cancel_flags,
+            self.models_dir(),
+            self.download_tokens(),
             model,
             &model.url(),
-            &move |name, payload| {
-                let _ = app_handle.emit(name, payload);
-            },
+            &move |event| events.send(CoreEvent::Download(event)),
         )
         .await
     }
 
-    /// Deletes `model`'s file and any partial; the server running it stops
-    /// first (`local_llm::stop` in the command).
-    pub fn delete_local_model(&self, model: &LocalModel) -> Result<()> {
-        remove_local_model(&self.models_dir, model)
+    fn delete_local_model(&self, model: &LocalModel) -> Result<()> {
+        remove_local_model(self.models_dir(), model)
     }
 }
 
@@ -342,31 +355,30 @@ mod tests {
         remove_local_model(dir.path(), model).unwrap();
     }
 
-    type Events = Arc<Mutex<Vec<(&'static str, Value)>>>;
+    type Events = Arc<Mutex<Vec<DownloadEvent>>>;
 
-    /// Runs a download as the app does and records every app event of it.
+    /// Runs a download as the app does and records every event of it.
     async fn download_recording_events(
         dir: &Path,
         cancel_flags: &Mutex<HashMap<String, CancellationToken>>,
         model: &'static LocalModel,
         url: &str,
-    ) -> (Result<()>, Vec<(&'static str, Value)>) {
+    ) -> (Result<()>, Vec<DownloadEvent>) {
         let events: Events = Arc::default();
         let seen = events.clone();
-        let result =
-            run_local_model_download(dir, cancel_flags, model, url, &move |name, payload| {
-                seen.lock().unwrap().push((name, payload))
-            })
-            .await;
+        let result = run_local_model_download(dir, cancel_flags, model, url, &move |event| {
+            seen.lock().unwrap().push(event)
+        })
+        .await;
         let events = events.lock().unwrap().clone();
         (result, events)
     }
 
-    fn named<'a>(events: &'a [(&'static str, Value)], name: &str) -> Vec<&'a Value> {
+    /// The events that aren't progress.
+    fn steps(events: &[DownloadEvent]) -> Vec<&DownloadEvent> {
         events
             .iter()
-            .filter(|(event, _)| *event == name)
-            .map(|(_, payload)| payload)
+            .filter(|event| !matches!(event, DownloadEvent::Progress(_)))
             .collect()
     }
 
@@ -378,22 +390,24 @@ mod tests {
         let flags = Mutex::default();
         let (result, events) = download_recording_events(dir.path(), &flags, model, &url).await;
         assert!(result.is_err());
-        let failed = named(&events, "model-download-failed");
+        let failed: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                DownloadEvent::Failed { model_id, error } => Some((model_id, error)),
+                _ => None,
+            })
+            .collect();
         assert_eq!(
             failed.len(),
             1,
             "one failure, not {}: {events:?}",
             failed.len()
         );
-        assert_eq!(failed[0]["model_id"], json!(download_id(model)));
-        assert!(
-            failed[0]["error"]
-                .as_str()
-                .is_some_and(|error| !error.is_empty()),
-            "the failure says why: {:?}",
-            failed[0]
-        );
-        assert!(named(&events, "model-download-complete").is_empty());
+        assert_eq!(*failed[0].0, download_id(model));
+        assert!(!failed[0].1.is_empty(), "the failure says why");
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event, DownloadEvent::Complete { .. })));
         assert!(
             flags.lock().unwrap().is_empty(),
             "nothing counts as running"
@@ -429,18 +443,35 @@ mod tests {
         let flags = Mutex::default();
         let (result, events) = download_recording_events(dir.path(), &flags, model, &url).await;
         result.unwrap();
-        let id = json!(download_id(model));
-        let progress = named(&events, "model-download-progress");
+        let id = download_id(model);
+        let progress: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                DownloadEvent::Progress(progress) => Some(progress),
+                _ => None,
+            })
+            .collect();
         assert!(!progress.is_empty());
-        assert!(progress.iter().all(|payload| payload["model_id"] == id));
-        assert_eq!(named(&events, "model-verification-started"), [&id]);
-        assert_eq!(named(&events, "model-verification-completed"), [&id]);
-        assert_eq!(named(&events, "model-download-complete"), [&id]);
+        assert!(progress.iter().all(|progress| progress.model_id == id));
+        // The check, then one end, and nothing after it.
         assert_eq!(
-            events.last().map(|(name, _)| *name),
-            Some("model-download-complete")
+            steps(&events),
+            [
+                &DownloadEvent::VerificationStarted {
+                    model_id: id.clone()
+                },
+                &DownloadEvent::VerificationCompleted {
+                    model_id: id.clone()
+                },
+                &DownloadEvent::Complete {
+                    model_id: id.clone()
+                },
+            ]
         );
-        assert!(named(&events, "model-download-failed").is_empty());
+        assert_eq!(
+            events.last(),
+            Some(&DownloadEvent::Complete { model_id: id })
+        );
         assert!(flags.lock().unwrap().is_empty());
     }
 
@@ -470,13 +501,11 @@ mod tests {
         });
         let (result, events) = download_recording_events(dir.path(), &flags, model, &url).await;
         result.unwrap();
-        let ends: Vec<_> = events
-            .iter()
-            .filter(|(name, _)| *name != "model-download-progress")
-            .collect();
-        assert_eq!(ends.len(), 1, "one end: {events:?}");
-        assert_eq!(ends[0].0, "model-download-cancelled");
-        assert_eq!(ends[0].1, json!(id));
+        assert_eq!(
+            steps(&events),
+            [&DownloadEvent::Cancelled { model_id: id }],
+            "one end: {events:?}"
+        );
         assert!(flags.lock().unwrap().is_empty());
     }
 

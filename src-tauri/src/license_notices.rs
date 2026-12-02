@@ -11,13 +11,13 @@
 //! The tests below fail when the notices no longer match the program, so the
 //! CI needs no license tool of its own.
 //!
-//! The About page opens the notices with [`open_license_notices`].
+//! The About page opens the notices with [`open_notices`].
 
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::app_paths::AppPaths;
+use danywhere_core::app_paths::AppPaths;
 
 /// The notices inside the app's resources, as `BaseDirectory::Resource`
 /// resolves them.
@@ -50,11 +50,9 @@ fn copy_for_viewing(source: &Path, dir: &Path) -> std::io::Result<PathBuf> {
     Ok(copy)
 }
 
-/// Opens the license notices in the system's default app for text files
-/// (About page).
-#[tauri::command]
-#[specta::specta]
-pub fn open_license_notices(app: AppHandle) -> Result<(), String> {
+/// Opens the license notices in the system's default app for text files;
+/// the work of the command `open_license_notices` (`commands::app_settings`).
+pub fn open_notices(app: AppHandle) -> Result<(), String> {
     let paths = app.state::<AppPaths>();
     let source = paths
         .resource(NOTICES_RESOURCE)
@@ -130,7 +128,7 @@ mod tests {
     /// DanyWhere ships for (`cargoTargets` in `licenses/config.json`): normal
     /// dependencies only, without build and dev dependencies and without
     /// procedural macros, which run while compiling and aren't linked. The
-    /// program itself (`handy`) isn't third party.
+    /// program itself (`danywhere`) isn't third party.
     fn linked_crates() -> BTreeSet<String> {
         let config = json(&repo().join("licenses/config.json"));
         let targets: Vec<&str> = config["cargoTargets"]
@@ -167,9 +165,15 @@ mod tests {
                 let mut words = line.split_whitespace();
                 let name = words.next()?;
                 let version = words.next()?.strip_prefix('v')?;
-                (name != "handy").then(|| format!("{name} {version}"))
+                (!is_own_crate(name)).then(|| format!("{name} {version}"))
             })
             .collect()
+    }
+
+    /// DanyWhere's own crates: the app (`danywhere`) and the workspace crates
+    /// under src-tauri/crates (`danywhere-*`) are not third-party components.
+    fn is_own_crate(name: &str) -> bool {
+        name == "danywhere" || name.starts_with("danywhere-")
     }
 
     fn sha256_hex(bytes: &[u8]) -> String {

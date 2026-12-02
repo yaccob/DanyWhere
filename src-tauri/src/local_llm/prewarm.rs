@@ -26,7 +26,7 @@
 
 use super::{catalog, PrepareEnd, PROVIDER_ID};
 use crate::model_warmup::Warmup;
-use crate::settings::AppSettings;
+use danywhere_core::settings::AppSettings;
 use futures_util::future::BoxFuture;
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -45,13 +45,13 @@ pub fn local_warmup(settings_now: &AppSettings) -> Option<Warmup> {
 /// The local models that the defaults, the values in use or any profile
 /// post-process with (not "never"), each once.
 pub fn models_in_use(settings: &AppSettings) -> Vec<String> {
-    let defaults = crate::profiles::default_values(settings);
+    let defaults = danywhere_core::profiles::default_values(settings);
     let mut layers = vec![
         settings.clone(),
-        crate::app_profiles::with_values(settings, Some(&defaults)),
+        danywhere_core::app_profiles::with_values(settings, Some(&defaults)),
     ];
     for profile in &settings.profiles {
-        layers.push(crate::app_profiles::with_values(
+        layers.push(danywhere_core::app_profiles::with_values(
             settings,
             Some(&profile.values),
         ));
@@ -180,7 +180,7 @@ impl Background {
     /// Starts the worker on the app's runtime.
     pub fn start(port: Arc<dyn Port>, timing: Timing) -> Self {
         let (messages, received) = mpsc::unbounded_channel();
-        crate::runtime::spawn(run(received, messages.clone(), port, timing));
+        danywhere_core::runtime::spawn(run(received, messages.clone(), port, timing));
         Self { messages }
     }
 
@@ -342,7 +342,7 @@ impl Work {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::{
+    use danywhere_core::settings::{
         get_default_settings, PostProcessApiFormat, PostProcessMode, PostProcessProvider,
     };
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -413,11 +413,11 @@ mod tests {
         // Only a profile that isn't in use post-processes locally.
         let mut settings = plain.clone();
         let local = with_local(plain.clone(), PostProcessMode::Always);
-        let profile = crate::profiles::profile_for_test(
+        let profile = danywhere_core::profiles::profile_for_test(
             &settings,
             "profile_1795300000001",
             "Arbeit",
-            |values| *values = crate::profiles::ProfileValues::from_settings(&local),
+            |values| *values = danywhere_core::profiles::ProfileValues::from_settings(&local),
         );
         settings.profiles.push(profile);
         assert_eq!(models_in_use(&settings), vec!["gemma-4-12b".to_string()]);

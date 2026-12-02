@@ -1,0 +1,164 @@
+//! Commands of the profiles, of choosing them by application and of their
+//! export and import. Each passes the app to the core (`profiles`,
+//! `app_profiles`, `profile_transfer`), which changes the settings and does
+//! what goes with it.
+
+use crate::app_ports::AppSide;
+use tauri::AppHandle;
+use zeroize::Zeroizing;
+
+use danywhere_core::app_profiles;
+use danywhere_core::app_profiles::ApplicationInfo;
+use danywhere_core::profile_transfer;
+use danywhere_core::profile_transfer::{
+    ImportPreview, ImportResult, KeyConflictChoice, TransferError,
+};
+use danywhere_core::profiles;
+use danywhere_core::profiles::{Profile, DEFAULT_PROFILE_ID};
+
+/// Puts profile `id` in use, or the defaults for `"default"` (P2).
+#[tauri::command]
+#[specta::specta]
+pub fn switch_profile(app: AppHandle, id: String) -> Result<(), String> {
+    profiles::switch_stored(&AppSide::of(&app), &id)
+}
+
+/// A copy of profile `source_id` that keeps its own values and their
+/// coupling, or, from `"default"`, a new profile that follows the defaults
+/// (P9). It isn't put in use.
+#[tauri::command]
+#[specta::specta]
+pub fn duplicate_profile(
+    app: AppHandle,
+    source_id: String,
+    name: String,
+) -> Result<Profile, String> {
+    let now = chrono::Utc::now().timestamp_millis();
+    profiles::duplicate_stored(&AppSide::of(&app), &source_id, &name, now)
+}
+
+/// A new profile named `name` that follows the defaults in everything (P9).
+/// It isn't put in use.
+#[tauri::command]
+#[specta::specta]
+pub fn create_profile(app: AppHandle, name: String) -> Result<Profile, String> {
+    duplicate_profile(app, DEFAULT_PROFILE_ID.to_string(), name)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn rename_profile(app: AppHandle, id: String, name: String) -> Result<(), String> {
+    profiles::rename_stored(&AppSide::of(&app), &id, &name)
+}
+
+/// Deletes profile `id`; deleting the one in use puts the defaults in use.
+#[tauri::command]
+#[specta::specta]
+pub fn delete_profile(app: AppHandle, id: String) -> Result<(), String> {
+    profiles::delete_stored(&AppSide::of(&app), &id)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_profile_auto_by_app(app: AppHandle, enabled: bool) -> Result<(), String> {
+    app_profiles::set_auto(&AppSide::of(&app), |settings| {
+        settings.profile_auto_by_app = enabled;
+        enabled
+    });
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_profile_apps(app: AppHandle, id: String, apps: Vec<String>) -> Result<(), String> {
+    app_profiles::set_apps_stored(&AppSide::of(&app), &id, apps)
+}
+
+/// The applications that can be assigned, running ones first. Only macOS
+/// lists them; elsewhere the list is empty and ids are typed in.
+#[tauri::command]
+#[specta::specta]
+pub fn list_applications(app: AppHandle) -> Vec<ApplicationInfo> {
+    let own_id = app.config().identifier.clone();
+    app_profiles::merge_applications(
+        danywhere_platform::window_capture::running_applications(),
+        danywhere_platform::window_capture::installed_applications(),
+        &own_id,
+    )
+}
+
+/// Whether exporting profile `id` asks for a password, i.e. whether it
+/// carries an API key.
+#[tauri::command]
+#[specta::specta]
+pub fn profile_export_needs_password(app: AppHandle, id: String) -> Result<bool, TransferError> {
+    profile_transfer::needs_password(&crate::settings_store::get_settings(&app), &id)
+}
+
+/// Writes profile `id` to `path` (`.yaml` is appended when it has no
+/// extension). The key derivation takes about a second, so it runs off the
+/// main thread; the password is wiped afterwards.
+#[tauri::command]
+#[specta::specta]
+pub async fn export_profile(
+    app: AppHandle,
+    id: String,
+    path: String,
+    password: Option<String>,
+) -> Result<(), TransferError> {
+    let password = password.map(Zeroizing::new);
+    danywhere_core::runtime::spawn_blocking(move || {
+        let settings = crate::settings_store::get_settings(&app);
+        let yaml =
+            profile_transfer::export_text(&settings, &id, password.as_deref().map(String::as_str))?;
+        let path = profile_transfer::with_yaml_extension(&path);
+        std::fs::write(&path, yaml).map_err(profile_transfer::io_error)?;
+        log::info!("Exported profile {id} to {path}");
+        Ok(())
+    })
+    .await
+    .map_err(profile_transfer::join_error)?
+}
+
+/// What the import dialog shows about the file at `path`, before asking for
+/// a password.
+#[tauri::command]
+#[specta::specta]
+pub fn inspect_profile_import(path: String) -> Result<ImportPreview, TransferError> {
+    profile_transfer::preview(&profile_transfer::read_file(&path)?)
+}
+
+/// Imports the profile at `path` as a new profile, without switching to it.
+/// With a password the file's key is decrypted and stored as `key_conflict`
+/// says; without one the key is left out. The password is wiped afterwards.
+#[tauri::command]
+#[specta::specta]
+pub async fn import_profile(
+    app: AppHandle,
+    path: String,
+    password: Option<String>,
+    key_conflict: KeyConflictChoice,
+) -> Result<ImportResult, TransferError> {
+    let password = password.map(Zeroizing::new);
+    danywhere_core::runtime::spawn_blocking(move || {
+        let text = profile_transfer::read_file(&path)?;
+        let now = chrono::Utc::now().timestamp_millis();
+        let result = profile_transfer::import_stored(
+            &AppSide::of(&app),
+            &text,
+            password.as_deref().map(String::as_str),
+            key_conflict,
+            now,
+        )?;
+        if let Some(profile) = &result.profile {
+            log::info!(
+                "Imported profile {} from {path} (key: {:?})",
+                profile.id,
+                result.key
+            );
+        }
+        Ok(result)
+    })
+    .await
+    .map_err(profile_transfer::join_error)?
+}

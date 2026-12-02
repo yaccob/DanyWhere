@@ -6,7 +6,10 @@ import { withFallbackPick } from "./fallbackPick";
 
 // DanyWhere's offer, read from the backend's selection so the test follows it.
 const selection = readFileSync(
-  new URL("../../../src-tauri/src/model_selection.toml", import.meta.url),
+  new URL(
+    "../../../src-tauri/crates/danywhere-core/src/model_selection.toml",
+    import.meta.url,
+  ),
   "utf8",
 );
 const offeredIds = new Set(

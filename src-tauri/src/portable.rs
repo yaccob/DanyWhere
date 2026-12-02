@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 use tauri::plugin::TauriPlugin;
 use tauri::Manager;
 
-use crate::app_paths::{AppPaths, SystemDirs};
+use danywhere_core::app_paths::{AppPaths, SystemDirs};
 
 static PORTABLE_DATA_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
 static PREVIOUS_HF_HOME: OnceLock<Option<PathBuf>> = OnceLock::new();
@@ -208,7 +208,7 @@ mod tests {
     /// A folder `AppPaths` can't name reads as Tauri's error for it.
     #[test]
     fn an_unknown_path_reads_as_tauris_error() {
-        use crate::app_paths::UnknownPath;
+        use danywhere_core::app_paths::UnknownPath;
 
         assert_eq!(
             UnknownPath.to_string(),

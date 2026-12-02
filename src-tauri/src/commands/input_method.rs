@@ -1,9 +1,12 @@
 //! DanyWhere: the input method for the settings and the setup guide
 //! (`input_method`; PROTOCOL.md in `src-tauri/macos/input-method/`).
 
-use tauri::{AppHandle, Emitter};
+use crate::app_events::EventSinkExt;
+use tauri::AppHandle;
 
-use crate::input_method::{self, InputMethodStatus};
+use danywhere_core::events::CoreEvent;
+use danywhere_core::insertion::InputMethodStatus;
+use danywhere_platform::input_method;
 
 /// Where the input method stands. Without one (other platforms, builds
 /// without it) everything is `false`. Runs off the main thread: the
@@ -12,7 +15,7 @@ use crate::input_method::{self, InputMethodStatus};
 #[tauri::command]
 #[specta::specta]
 pub async fn get_input_method_status() -> InputMethodStatus {
-    crate::runtime::spawn_blocking(|| input_method::current().status())
+    danywhere_core::runtime::spawn_blocking(|| input_method::current().status())
         .await
         .unwrap_or_else(|e| {
             log::warn!("Reading the input method's status stopped: {e}");
@@ -26,7 +29,7 @@ pub async fn get_input_method_status() -> InputMethodStatus {
 #[tauri::command]
 #[specta::specta]
 pub async fn set_up_input_method() -> Result<(), String> {
-    crate::runtime::spawn_blocking(|| input_method::current().set_up())
+    danywhere_core::runtime::spawn_blocking(|| input_method::current().set_up())
         .await
         .map_err(|e| format!("Setting up the input method stopped: {e}"))?
 }
@@ -35,16 +38,12 @@ pub async fn set_up_input_method() -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub fn set_input_method_guide_seen(app: AppHandle, seen: bool) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.input_method_guide_seen = seen;
         Ok(())
     })?;
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "input_method_guide_seen",
-            "value": seen
-        }),
-    );
+    app.send(CoreEvent::SettingsChanged {
+        setting: "input_method_guide_seen",
+    });
     Ok(())
 }

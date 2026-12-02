@@ -20,8 +20,8 @@ pub mod prepare;
 pub mod prewarm;
 pub mod server;
 
-use crate::settings::PostProcessProvider;
 use catalog::LocalModel;
+use danywhere_core::settings::PostProcessProvider;
 use fit::{FitPlanner, FitVerdict};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -504,7 +504,7 @@ async fn resolve_with(
     // The post-processing limit counts from here on (user, 2026-12-01,
     // option a); the start has its own limit (`server::HEALTH_TIMEOUT`).
     let endpoint = {
-        let _waiting = crate::llm_timeouts::waiting_for_local_server();
+        let _waiting = danywhere_core::llm_timeouts::waiting_for_local_server();
         server
             .ensure(&helper, &model_path(&paths.models_dir, model))
             .await?
@@ -519,7 +519,7 @@ mod tests {
     use super::fit::testing::FakePlanner;
     use super::server::testing::{Behaviour, FakeLauncher};
     use super::*;
-    use crate::settings::PostProcessApiFormat;
+    use danywhere_core::settings::PostProcessApiFormat;
     use std::sync::atomic::Ordering;
     use std::time::Duration;
 
@@ -719,9 +719,10 @@ mod tests {
     // is read over and not written back.
     #[test]
     fn a_stored_engine_choice_is_dropped() {
-        let mut stored = serde_json::to_value(crate::settings::get_default_settings()).unwrap();
+        let mut stored =
+            serde_json::to_value(danywhere_core::settings::get_default_settings()).unwrap();
         stored["local_model_engine"] = serde_json::json!("llama_server");
-        let settings: crate::settings::AppSettings =
+        let settings: danywhere_core::settings::AppSettings =
             serde_json::from_value(stored).expect("settings parse");
         let written = serde_json::to_value(&settings).unwrap();
         assert!(
@@ -853,7 +854,7 @@ mod tests {
         let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
         let local = provider(PROVIDER_ID, BASE_URL);
         let started = std::time::Instant::now();
-        let resolved = crate::llm_timeouts::within_limit_once_ready(
+        let resolved = danywhere_core::llm_timeouts::within_limit_once_ready(
             Duration::from_millis(300),
             resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b"),
         )
@@ -1132,7 +1133,7 @@ mod tests {
             id: "custom".to_string(),
             ..resolved
         };
-        let schema = crate::prompt_frame::transcription_output_schema();
+        let schema = danywhere_core::prompt_frame::transcription_output_schema();
         let system = "You process the output of a speech recognition system. \
                       Remove filler words, fix punctuation, add nothing.";
         let started = Instant::now();

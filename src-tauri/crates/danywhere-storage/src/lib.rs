@@ -1,0 +1,17 @@
+//! DanyWhere's storage adapter: the History database (entries, their
+//! versions, the window and selection they were dictated in, search) and the
+//! recording files it keeps (Ogg Opus, older WAV).
+//!
+//! An adapter of the backend's layers (core < adapters < app): it builds on
+//! danywhere-core and implements the core's History ports
+//! (`dictation_context::EarlierDictations`) on [`history::HistoryManager`].
+//! Nothing here knows Tauri, the operating system or the app.
+
+pub mod dictation_history;
+pub mod history;
+pub mod history_context;
+pub mod history_query;
+pub mod history_stack;
+pub mod latest_dictation;
+pub mod recording;
+pub mod selection_history;

@@ -8,9 +8,9 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 
 use crate::actions::ACTION_MAP;
-use crate::managers::audio::AudioRecordingManager;
-use crate::settings::get_settings;
-use crate::TranscriptionCoordinator;
+use crate::settings_store::get_settings;
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 
 /// Handle a shortcut event from either implementation.
 ///
@@ -33,7 +33,7 @@ pub fn handle_shortcut_event(
 ) {
     // DanyWhere: an end shortcut (`end_keys`), registered only while a
     // recording runs, ends it on its press.
-    if let Some(end_id) = crate::end_keys::end_id_of(binding_id) {
+    if let Some(end_id) = danywhere_core::end_keys::end_id_of(binding_id) {
         if is_pressed {
             match app.try_state::<TranscriptionCoordinator>() {
                 Some(coordinator) => coordinator.finish_with_end_key(end_id),
@@ -47,7 +47,7 @@ pub fn handle_shortcut_event(
     // only while a recording runs and post-processing can run: its press
     // goes on to the instruction, its release may send it, so both go to
     // the coordinator.
-    if let Some(instruction_id) = crate::instruction_keys::instruction_id_of(binding_id) {
+    if let Some(instruction_id) = danywhere_core::instruction_keys::instruction_id_of(binding_id) {
         match app.try_state::<TranscriptionCoordinator>() {
             Some(coordinator) => coordinator.send_instruction_key(
                 instruction_id,
@@ -62,7 +62,7 @@ pub fn handle_shortcut_event(
     // DanyWhere: start and hold shortcuts (`start_keys`) go to the
     // coordinator, which finds what the combination is in the profile that
     // applies now.
-    if crate::start_keys::is_dictation_binding(binding_id) {
+    if danywhere_core::start_keys::is_dictation_binding(binding_id) {
         if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
             coordinator.send_input(
                 binding_id,

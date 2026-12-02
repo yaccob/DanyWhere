@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "src/**"
-      - "src-tauri/src/catalog/catalog.json"
+      - "src-tauri/crates/danywhere-core/src/catalog/catalog.json"
       - "scripts/**"
       # The license notices (bun run check:licenses)
       - "LICENSE"
@@ -29,7 +29,7 @@ on:
   pull_request:
     paths:
       - "src/**"
-      - "src-tauri/src/catalog/catalog.json"
+      - "src-tauri/crates/danywhere-core/src/catalog/catalog.json"
       - "scripts/**"
       # The license notices (bun run check:licenses)
       - "LICENSE"
@@ -82,6 +82,9 @@ jobs:
 
       - name: Test keyboard utilities
         run: bun run test:keyboard
+
+      - name: Test the layer check's rules
+        run: bun run test:layers
 
       - name: Run ESLint
         run: bun run lint

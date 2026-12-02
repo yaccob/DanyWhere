@@ -1,0 +1,241 @@
+//! The commands of the app itself: its appearance and the overlay's, debug
+//! mode, starting hidden and at login, update checks and What's New, the
+//! interface's language, the tray icon, the experimental switch, the main
+//! window and the license notices.
+
+use crate::app_events::EventSinkExt;
+use tauri::{AppHandle, Emitter};
+
+use crate::tray;
+use danywhere_core::events::CoreEvent;
+use danywhere_core::settings::OverlayStyle;
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_theme_setting(app: AppHandle, theme: String) -> Result<(), String> {
+    let parsed = danywhere_core::setting_choices::theme(&theme);
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.theme = parsed;
+        Ok(())
+    })?;
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    crate::shortcut::apply_window_theme(&app, parsed);
+    // Notify other webviews (the recording overlay) so they re-apply the palette
+    // live — they set `data-theme` on their own document and can't see this one.
+    let _ = app.emit("theme-changed", parsed);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_overlay_position_setting(app: AppHandle, position: String) -> Result<(), String> {
+    let parsed = danywhere_core::setting_choices::overlay_position(&position);
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.overlay_position = parsed;
+        Ok(())
+    })?;
+
+    // Whether the overlay shows at all is owned by overlay_style now; position
+    // only ever toggles Top/Bottom, so the enabled cache is untouched here.
+    // Update overlay position without recreating window
+    crate::overlay::update_overlay_position(&app);
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_overlay_style_setting(app: AppHandle, style: String) -> Result<(), String> {
+    let parsed = danywhere_core::setting_choices::overlay_style(&style);
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.overlay_style = parsed;
+        Ok(())
+    })?;
+
+    // Keep the cached overlay-enabled flag in sync so emit_levels stops (or
+    // resumes) emitting on the next audio callback.
+    crate::overlay::update_overlay_enabled_cache(parsed != OverlayStyle::None);
+
+    // Reposition in case the window needs to re-center for the new style.
+    crate::overlay::update_overlay_position(&app);
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_debug_mode_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.debug_mode = enabled;
+        Ok(())
+    })?;
+
+    // Keep webview log streaming in sync: the live log viewer only exists in
+    // debug mode, so logs are forwarded to the frontend only while it is on.
+    crate::logging::WEBVIEW_LOG_STREAMING.store(enabled, std::sync::atomic::Ordering::Relaxed);
+
+    // Emit event to notify frontend of debug mode change
+    app.send(CoreEvent::SettingsChanged {
+        setting: "debug_mode",
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_start_hidden_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.start_hidden = enabled;
+        Ok(())
+    })?;
+
+    // Notify frontend
+    app.send(CoreEvent::SettingsChanged {
+        setting: "start_hidden",
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.autostart_enabled = enabled;
+        Ok(())
+    })?;
+
+    // Apply the autostart setting immediately
+    crate::autostart::apply_autostart(&app, enabled);
+
+    // Notify frontend
+    app.send(CoreEvent::SettingsChanged {
+        setting: "autostart_enabled",
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    if crate::update_checks::forced_disabled() {
+        return Err(
+            "Update checks are disabled by system configuration (DANYWHERE_DISABLE_UPDATER)".into(),
+        );
+    }
+
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.update_checks_enabled = enabled;
+        Ok(())
+    })?;
+
+    app.send(CoreEvent::SettingsChanged {
+        setting: "update_checks_enabled",
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_show_whats_new_on_update_setting(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.show_whats_new_on_update = enabled;
+        Ok(())
+    })?;
+
+    app.send(CoreEvent::SettingsChanged {
+        setting: "show_whats_new_on_update",
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_whats_new_last_seen_version_setting(
+    app: AppHandle,
+    version: String,
+) -> Result<(), String> {
+    let version = version.trim().to_string();
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.whats_new_last_seen_version = version.clone();
+        Ok(())
+    })?;
+
+    app.send(CoreEvent::SettingsChanged {
+        setting: "whats_new_last_seen_version",
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_app_language_setting(app: AppHandle, language: String) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.app_language = language.clone();
+        Ok(())
+    })?;
+
+    // Refresh the tray menu with the new language
+    tray::update_tray_menu(&app);
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_show_tray_icon_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.show_tray_icon = enabled;
+        Ok(())
+    })?;
+
+    // Apply change immediately
+    tray::set_tray_visibility(&app, enabled);
+
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_experimental_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.experimental_enabled = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn trigger_update_check(app: AppHandle) -> Result<(), String> {
+    let settings = crate::settings_store::get_settings(&app);
+    if !crate::update_checks::effectively_enabled(&settings) {
+        return Ok(());
+    }
+    app.emit("check-for-updates", ())
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn show_main_window_command(app: AppHandle) -> Result<(), String> {
+    crate::app_ports::main_window::show_main_window(&app);
+    Ok(())
+}
+
+/// Opens the license notices in the system's default app for text files
+/// (About page).
+#[tauri::command]
+#[specta::specta]
+pub fn open_license_notices(app: AppHandle) -> Result<(), String> {
+    crate::license_notices::open_notices(app)
+}

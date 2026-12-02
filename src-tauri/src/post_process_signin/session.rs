@@ -431,7 +431,7 @@ mod tests {
             .await
             .expect_err("not now");
         assert!(
-            error.starts_with(crate::llm_client::STATUS_ERROR_PREFIX),
+            error.starts_with(danywhere_core::post_process_failure::STATUS_ERROR_PREFIX),
             "{error}"
         );
         assert!(!store.expired.load(Ordering::SeqCst));
@@ -451,8 +451,8 @@ mod tests {
             "the sign-in counts as ended"
         );
         assert_eq!(
-            crate::post_process_failure::classify_llm_error(&error, true),
-            crate::post_process_failure::FailureReason::SignInExpired
+            danywhere_core::post_process_failure::classify_llm_error(&error, true),
+            danywhere_core::post_process_failure::FailureReason::SignInExpired
         );
         assert_eq!(requests.load(Ordering::SeqCst), 0);
     }

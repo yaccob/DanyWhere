@@ -12,11 +12,11 @@ use std::sync::OnceLock;
 use tauri::plugin::TauriPlugin;
 use tauri::Manager;
 
-use crate::app_paths::AppPaths;
+use danywhere_core::app_paths::AppPaths;
 
 /// The log plugin's level for the settings' `level`.
-pub fn plugin_level(level: crate::settings::LogLevel) -> tauri_plugin_log::LogLevel {
-    use crate::settings::LogLevel;
+pub fn plugin_level(level: danywhere_core::settings::LogLevel) -> tauri_plugin_log::LogLevel {
+    use danywhere_core::settings::LogLevel;
     match level {
         LogLevel::Trace => tauri_plugin_log::LogLevel::Trace,
         LogLevel::Debug => tauri_plugin_log::LogLevel::Debug,

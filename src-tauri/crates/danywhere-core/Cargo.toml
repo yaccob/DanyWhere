@@ -1,0 +1,62 @@
+[package]
+name = "danywhere-core"
+version = "0.7.4"
+description = "DanyWhere's core: the domain model and logic, without Tauri, the operating system, the network or engines"
+authors = ["yaccob"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# The core layer of the backend: core < adapters < app, each layer depending
+# only on the ones below it. It may depend on small, platform-free libraries only: never on tauri, objc2, windows, reqwest,
+# cpal, transcribe-cpp or anything else that reaches the operating system, the
+# network or a speech engine. Those live in the adapter crates and the app,
+# which depend on this crate, never the other way round.
+
+[features]
+# Makes the core's fakes and test helpers (`#[cfg(any(test, feature =
+# "test-support"))]`) visible to the tests of other crates, where `cfg(test)`
+# of this crate is off. Only dev-dependencies turn it on.
+test-support = []
+
+[dependencies]
+anyhow = { workspace = true }
+argon2 = { workspace = true }
+base64 = { workspace = true }
+# `key_combo`: the modifier flags of the copied handy-keys types.
+bitflags = "2"
+chacha20poly1305 = { workspace = true }
+getrandom = { workspace = true }
+# `languages`: ISO 639 names of the transcription languages.
+isolang = { workspace = true }
+log = { workspace = true }
+natural = { workspace = true }
+once_cell = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+serde-saphyr = { workspace = true }
+# `catalog`: the bundled catalog.json.
+serde_json = { workspace = true }
+# The derive for the types the app exports to bindings.ts; specta alone needs
+# no Tauri.
+specta = { workspace = true, features = ["derive"] }
+strsim = { workspace = true }
+# `runtime`: the process's one async runtime; `transcription_hook`: the
+# post-transcription hook runs as a child process and writes its input
+# while it waits for its output (`tokio::join!`, hence "macros");
+# `llm_timeouts`: the time limit that stands still while the local model's
+# server starts (a `watch` channel, hence "sync").
+tokio = { workspace = true, features = ["process", "rt-multi-thread", "io-util", "time", "macros", "sync"] }
+# `model_selection`: the bundled model_selection.toml.
+toml = { workspace = true }
+zeroize = { workspace = true }
+
+chrono = "0.4"
+ferrous-opencc = "0.2.3"
+
+[build-dependencies]
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["macros", "sync", "time", "rt-multi-thread"] }
