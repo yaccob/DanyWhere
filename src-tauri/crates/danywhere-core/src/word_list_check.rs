@@ -120,7 +120,7 @@ fn candidate_text(text: &str) -> String {
 /// The request's user content: the transcript in `<transcript>` tags (a tag
 /// in it can't close them, as in post-processing) and the candidates, one
 /// numbered line each.
-pub(crate) fn user_content(text: &str, candidates: &[WordListMatch]) -> String {
+pub fn user_content(text: &str, candidates: &[WordListMatch]) -> String {
     let lines: Vec<String> = candidates
         .iter()
         .enumerate()
@@ -141,7 +141,7 @@ pub(crate) fn user_content(text: &str, candidates: &[WordListMatch]) -> String {
 }
 
 /// The JSON schema of the answer, for a provider with structured output.
-pub(crate) fn answer_schema() -> serde_json::Value {
+pub fn answer_schema() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
         "properties": {
@@ -339,7 +339,7 @@ async fn ask<A: AskProvider>(
 }
 
 /// An [`AskProvider`] for tests, and the settings the tests check with.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use std::sync::{Mutex, PoisonError};
 

@@ -24,7 +24,7 @@ use crate::post_process_failure::{FailureReason, PostProcessFailure};
 
 /// Why no selection went along with a spoken instruction alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MissingSelection {
+pub enum MissingSelection {
     /// The end it ended with doesn't send context ("Send Context" off).
     EndSendsNoContext,
     /// This system doesn't read the selection yet (Windows, Linux).
@@ -38,7 +38,7 @@ pub(crate) enum MissingSelection {
 
 impl MissingSelection {
     /// The notice's detail, which the frontend maps to its sentence.
-    pub(crate) fn code(self) -> &'static str {
+    pub fn code(self) -> &'static str {
         match self {
             Self::EndSendsNoContext => "end-sends-no-context",
             Self::NotReadHere => "not-read-here",
@@ -53,7 +53,7 @@ impl MissingSelection {
 /// `can_read_windows`: whether DanyWhere may read other applications with
 /// the dictation's settings (`AccessibilityState::can_read_windows`), asked
 /// only on macOS with context.
-pub(crate) fn why(
+pub fn why(
     os: &str,
     with_context: bool,
     can_read_windows: impl FnOnce() -> bool,
@@ -73,7 +73,7 @@ pub(crate) fn why(
 /// `failure`, got nothing back for want of a selection: the model answered
 /// with nothing, or with no text (`reply_check`). Any other failure has a
 /// reason of its own, which the selection isn't.
-pub(crate) fn got_nothing_back(failure: Option<&PostProcessFailure>) -> bool {
+pub fn got_nothing_back(failure: Option<&PostProcessFailure>) -> bool {
     failure.is_some_and(|failure| {
         matches!(
             failure.reason,

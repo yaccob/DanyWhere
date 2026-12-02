@@ -1,11 +1,14 @@
 mod accessibility;
 mod actions;
+mod app_delivery;
+mod app_dictation_keys;
 mod app_events;
 // DanyWhere: the app's side of the notice and machinery ports (strand W4b).
 mod app_machinery;
 // DanyWhere: the app's side of the managers' ports (step 1e-a).
 mod app_managers;
 mod app_ports;
+mod app_setup_probe;
 mod app_surface;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
@@ -16,23 +19,15 @@ pub mod cli;
 mod clipboard;
 mod commands;
 mod coordinator_effects;
-mod delivery;
-mod dictation_key_inserts;
-// DanyWhere: the end of a dictation, from the stopped recording to its text.
-mod dictation_flow;
-// DanyWhere: what the end of a dictation runs with, read once.
-mod dictation_start;
 #[cfg(test)]
 mod dictation_tests;
 pub mod engine_supervisor;
 mod helpers;
-// DanyWhere: versions of History entries.
-// DanyWhere: searching History.
-// DanyWhere: the height of History's text boxes.
 mod input;
 mod input_method;
 mod insert_service;
 mod language_detection;
+mod last_dictation;
 mod license_notices;
 mod llm_client;
 mod local_llm;
@@ -44,11 +39,9 @@ mod managers;
 mod memory;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
-// DanyWhere: the port through which the adapters raise notices (step 1e-a).
 mod overlay;
 mod paste_tx;
 pub mod portable;
-mod post_process_setup;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
@@ -71,7 +64,6 @@ mod update_checks;
 mod utils;
 pub mod webkit_renderer;
 mod window_capture;
-mod word_list_check;
 
 // Modules that moved into the core crate keep their old paths
 // (`crate::<module>`), so code that has not moved yet compiles unchanged.
@@ -81,16 +73,18 @@ mod word_list_check;
 use danywhere_core::llm_test_server;
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
-    app_paths, app_profiles, append_text, cancellation, catalog, chinese_script, decode_policy,
-    dictation_context, dictation_microphone, dictation_snapshot, end_keys, env_vars, events,
+    accessibility_choice, app_paths, app_profiles, append_text, catalog, chinese_script,
+    decode_policy, delivery, dictation_context, dictation_flow, dictation_key_inserts,
+    dictation_microphone, dictation_snapshot, dictation_start, end_keys, env_vars, events,
     field_dictation, history_box, history_entry, history_search, history_versions, insertion,
     instruction_keys, key_combo, key_sides, language_decision, language_guess, languages,
     llm_timeouts, machinery, model_spec, notice_board, notices, overlay_look, post_process_effort,
-    post_process_failure, post_process_mode, post_process_providers, post_processing,
-    profile_effects, profile_layers, profile_redo, profile_transfer, profiles, prompt_frame,
-    prompt_library, redaction, reply_check, runtime, send_context, setting_choices,
-    settings_access, sound_queue, start_keys, surface, text_selection, transcription_coordinator,
-    transcription_hook, transcription_result, tray_i18n, tray_state, variant, word_lists,
+    post_process_failure, post_process_mode, post_process_providers, post_process_setup,
+    post_processing, profile_effects, profile_layers, profile_redo, profile_transfer, profiles,
+    prompt_frame, prompt_library, redaction, reply_check, runtime, send_context, setting_choices,
+    settings_access, sound_queue, sound_type, start_keys, surface, text_selection,
+    transcription_coordinator, transcription_hook, transcription_result, tray_i18n, tray_state,
+    variant, word_list_check, word_lists,
 };
 
 /// The core's settings, plus the three functions of the app's store that
@@ -820,6 +814,9 @@ pub fn run(cli_args: CliArgs) {
     // post-processing offered here and the app's version, for the settings'
     // defaults and migrations, before anything reads the settings.
     settings::set_system_facts(settings_store::system_facts_here());
+    // Whether a model of DanyWhere's own is on this computer, for the
+    // post-processing's readiness (the core names no engine; strand W4c).
+    post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
@@ -1378,7 +1375,10 @@ pub fn run(cli_args: CliArgs) {
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.
-            secure_input::init(&app_handle);
+            secure_input::init(
+                &app_handle,
+                Box::new(app_ports::AppSide::of(&app_handle)),
+            );
 
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts
             // the last dictation without Accessibility (insert_service.rs).

@@ -38,7 +38,7 @@ use crate::settings::{self, AppSettings, PostProcessProvider, APPLE_INTELLIGENCE
 
 // In the core (`post_process_stored`); the answers' own types
 // (`TextsMayGo`, `Subscription`, `NextStep`) are named only there.
-pub use danywhere_core::post_process_stored::{
+pub use crate::post_process_stored::{
     ChatGptSessionStored, OpenRouterConnection, PostProcessSetupState, SecretText, SetupAnswers,
 };
 
@@ -87,10 +87,10 @@ pub fn missing_reason(settings: &AppSettings) -> Option<FailureReason> {
         Readiness::Model
             if settings
                 .active_post_process_provider()
-                .is_some_and(|provider| provider.id == crate::local_llm::PROVIDER_ID)
+                .is_some_and(|provider| provider.id == settings::LOCAL_MODEL_PROVIDER_ID)
                 && settings
                     .post_process_models
-                    .get(crate::local_llm::PROVIDER_ID)
+                    .get(settings::LOCAL_MODEL_PROVIDER_ID)
                     .is_some_and(|model| !model.trim().is_empty()) =>
         {
             Some(FailureReason::LocalModelMissing)
@@ -117,8 +117,43 @@ pub fn needs_key(provider_id: &str) -> bool {
         CUSTOM_PROVIDER_ID
             | APPLE_INTELLIGENCE_PROVIDER_ID
             | CHATGPT_PROVIDER_ID
-            | crate::local_llm::PROVIDER_ID
+            | settings::LOCAL_MODEL_PROVIDER_ID
     )
+}
+
+/// Whether a model of DanyWhere's own is on this computer: the app hands its
+/// check over once at its start ([`set_local_model_check`]), so that the
+/// core asks no file system and names no engine (`local_llm::model_on_disk`;
+/// strand W4c). Without it, as in tests, none is.
+static LOCAL_MODEL_CHECK: std::sync::OnceLock<fn(&str) -> bool> = std::sync::OnceLock::new();
+
+/// Hands over the check whether a model of DanyWhere's own is on this
+/// computer, once, at the app's start.
+pub fn set_local_model_check(check: fn(&str) -> bool) {
+    if LOCAL_MODEL_CHECK.set(check).is_err() {
+        log::warn!("The local model's check was handed over twice; keeping the first");
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+thread_local! {
+    static LOCAL_MODEL_ON_DISK_IN_TEST: std::cell::Cell<Option<bool>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Makes this test thread's local model be on disk, or not.
+#[cfg(any(test, feature = "test-support"))]
+pub fn pretend_local_model_on_disk(on_disk: bool) {
+    LOCAL_MODEL_ON_DISK_IN_TEST.with(|cell| cell.set(Some(on_disk)));
+}
+
+/// Whether the local model `model` is on this computer.
+fn local_model_on_disk(model: &str) -> bool {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(on_disk) = LOCAL_MODEL_ON_DISK_IN_TEST.with(|cell| cell.get()) {
+        return on_disk;
+    }
+    LOCAL_MODEL_CHECK.get().is_some_and(|check| check(model))
 }
 
 /// Whether `settings` (with the values of the profile that applies) can
@@ -136,8 +171,8 @@ pub fn post_process_ready(settings: &AppSettings) -> Readiness {
         return Readiness::Model;
     }
     // DanyWhere: the local model needs its file, no key.
-    if provider.id == crate::local_llm::PROVIDER_ID {
-        return if crate::local_llm::model_on_disk(model) {
+    if provider.id == settings::LOCAL_MODEL_PROVIDER_ID {
+        return if local_model_on_disk(model) {
             Readiness::Ready
         } else {
             Readiness::Model
@@ -218,10 +253,10 @@ pub fn current_way(settings: &AppSettings, account: Option<&ChatGptAccount>) -> 
         },
         CUSTOM_PROVIDER_ID => SetupWay::OwnServer,
         APPLE_INTELLIGENCE_PROVIDER_ID => SetupWay::OnDevice,
-        crate::local_llm::PROVIDER_ID => SetupWay::LocalModel {
+        settings::LOCAL_MODEL_PROVIDER_ID => SetupWay::LocalModel {
             model: settings
                 .post_process_models
-                .get(crate::local_llm::PROVIDER_ID)
+                .get(settings::LOCAL_MODEL_PROVIDER_ID)
                 .map(|model| model.trim().to_string())
                 .unwrap_or_default(),
         },
@@ -534,7 +569,7 @@ fn as_status_error(error: &str) -> String {
         {
             return format!(
                 "{}{}: {}",
-                crate::llm_client::STATUS_ERROR_PREFIX,
+                crate::post_process_failure::STATUS_ERROR_PREFIX,
                 status,
                 body
             );
@@ -566,60 +601,52 @@ fn failure_with(
     })
 }
 
-/// Ollama's cloud models by their tags (docs.ollama.com/cloud: the list of
-/// cloud models is `https://ollama.com/api/tags`), for when its `/v1`
-/// lists none.
-async fn ollama_tags(
-    provider: &PostProcessProvider,
-    api_key: &str,
-    limit: Duration,
-) -> Result<Vec<String>, String> {
-    let base = provider.base_url.trim_end_matches('/');
-    let url = format!("{}/api/tags", base.strip_suffix("/v1").unwrap_or(base));
-    let client = reqwest::Client::builder()
-        .timeout(limit)
-        .build()
-        .map_err(|e| format!("Failed to fetch models (kind: builder): {e}"))?;
-    let mut request = client.get(&url).header(
-        reqwest::header::USER_AGENT,
-        crate::llm_client::DANYWHERE_USER_AGENT,
-    );
-    if !api_key.is_empty() {
-        request = request.bearer_auth(api_key);
-    }
-    let response = request.send().await.map_err(|e| {
-        let kind = if e.is_connect() {
-            "connect"
-        } else if e.is_timeout() {
-            "timeout"
-        } else {
-            "request"
-        };
-        format!("Failed to fetch models (kind: {kind})")
-    })?;
-    let status = response.status();
-    let text = response.text().await.unwrap_or_default();
-    if !status.is_success() {
-        return Err(format!("Model list request failed ({status}): {text}"));
-    }
-    let parsed: serde_json::Value = serde_json::from_str(&text)
-        .map_err(|_| "Failed to parse model list response (kind: decode)".to_string())?;
-    Ok(parsed["models"]
-        .as_array()
-        .map(|models| {
-            models
-                .iter()
-                .filter_map(|model| model["name"].as_str().or_else(|| model["model"].as_str()))
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default())
+/// What checking a key and running a sample need beyond the settings: the
+/// providers over the network and a dictation's post-processing (strand
+/// W4c). The app gives its own (`app_setup_probe::NetworkProbe`), tests a
+/// fake.
+pub trait SetupProbe: Sync {
+    /// The models `provider` lists with `api_key` (`llm_client::fetch_models`);
+    /// an error answer as `Model list request failed (<status>): <body>`.
+    fn fetch_models(
+        &self,
+        provider: &PostProcessProvider,
+        api_key: &str,
+        limit: Duration,
+    ) -> impl std::future::Future<Output = Result<Vec<String>, String>> + Send;
+    /// Ollama's cloud models by their tags (docs.ollama.com/cloud: the list
+    /// of cloud models is `https://ollama.com/api/tags`), for when its `/v1`
+    /// lists none.
+    fn ollama_tags(
+        &self,
+        provider: &PostProcessProvider,
+        api_key: &str,
+        limit: Duration,
+    ) -> impl std::future::Future<Output = Result<Vec<String>, String>> + Send;
+    /// A request for one token to `model` (`llm_client::send_warmup`); an
+    /// error answer as `Warm-up request failed (<status>): <body>`.
+    fn send_one_token(
+        &self,
+        provider: &PostProcessProvider,
+        api_key: &str,
+        model: &str,
+        limit: Duration,
+    ) -> impl std::future::Future<Output = Result<(), String>> + Send;
+    /// Post-processes `text` with `layer` as a dictation would
+    /// (`actions::process_transcription_with_settings`), without context:
+    /// the text it gave, and why it failed.
+    fn post_process(
+        &self,
+        layer: &AppSettings,
+        text: &str,
+    ) -> impl std::future::Future<Output = (Option<String>, Option<PostProcessFailure>)> + Send;
 }
 
 /// Checks `api_key` for provider `provider_id` of `settings`' defaults: its
 /// model list with the key, and for a list anyone may read a one-token
-/// request to the recommended model. Nothing is stored.
-pub async fn check_key(
+/// request to the recommended model, through `probe`. Nothing is stored.
+pub async fn check_key<P: SetupProbe>(
+    probe: &P,
     settings: &AppSettings,
     provider_id: &str,
     api_key: &str,
@@ -651,13 +678,13 @@ pub async fn check_key(
             crate::post_process_failure::classify_llm_error(&as_status_error(error), key_set);
         failure_with(&provider, reason, limit)
     };
-    let models = match crate::llm_client::fetch_models(&provider, api_key.to_string(), limit).await
-    {
+    let models = match probe.fetch_models(&provider, api_key, limit).await {
         Ok(models) => models,
         Err(error)
             if provider.id == OLLAMA_CLOUD_PROVIDER_ID && list_status(&error) == Some(404) =>
         {
-            ollama_tags(&provider, api_key, limit)
+            probe
+                .ollama_tags(&provider, api_key, limit)
                 .await
                 .map_err(|error| refused(&error))?
         }
@@ -666,7 +693,8 @@ pub async fn check_key(
     let recommended = recommended_model(&provider.id, &models);
     if OPEN_MODEL_LISTS.contains(&provider.id.as_str()) {
         if let Some(model) = &recommended {
-            crate::llm_client::send_warmup(&provider, api_key, model, None, limit)
+            probe
+                .send_one_token(&provider, api_key, model, limit)
                 .await
                 .map_err(|error| refused(&error))?;
         }
@@ -708,10 +736,15 @@ fn with_a_prompt(layer: &mut AppSettings) {
 }
 
 /// Post-processes `text` with `settings`' defaults, as a dictation would
-/// (`actions::process_transcription_with_settings`), also when they never
-/// post-process, since the user asked for it; without context. With no
-/// prompt active the factory prompt runs, so the sample shows something.
-pub async fn run_sample(settings: &AppSettings, text: &str) -> Result<SampleResult, FailureDto> {
+/// (`probe`; in the app `actions::process_transcription_with_settings`),
+/// also when they never post-process, since the user asked for it; without
+/// context. With no prompt active the factory prompt runs, so the sample
+/// shows something.
+pub async fn run_sample<P: SetupProbe>(
+    probe: &P,
+    settings: &AppSettings,
+    text: &str,
+) -> Result<SampleResult, FailureDto> {
     let mut layer = with_defaults(settings);
     layer.post_process_mode = settings::PostProcessMode::Always;
     // The sample runs during the setup: it names the part that is missing,
@@ -732,16 +765,12 @@ pub async fn run_sample(settings: &AppSettings, text: &str) -> Result<SampleResu
         )));
     }
     let started = Instant::now();
-    let processed =
-        crate::actions::process_transcription_with_settings(&layer, text, None, true, &[], |_| {
-            None
-        })
-        .await;
+    let (output, failure) = probe.post_process(&layer, text).await;
     let millis = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-    if let Some(failure) = processed.post_process_failure {
+    if let Some(failure) = failure {
         return Err(FailureDto::from_failure(&failure));
     }
-    match processed.post_processed_text {
+    match output {
         Some(output) => Ok(SampleResult {
             output,
             model,
@@ -757,12 +786,9 @@ pub async fn run_sample(settings: &AppSettings, text: &str) -> Result<SampleResu
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::post_process_stored::{NextStep, Subscription, TextsMayGo, REDACTED};
     use crate::settings::{get_default_settings, PostProcessApiFormat, PostProcessMode};
-    use danywhere_core::post_process_stored::{NextStep, Subscription, TextsMayGo, REDACTED};
     use serde_json::json;
-    use std::io::{Read, Write};
-    use std::net::TcpListener;
-    use std::sync::mpsc;
 
     const GEMINI_KEY: &str = "AIza-test-0123456789";
 
@@ -871,13 +897,13 @@ mod tests {
     }
 
     fn with_local_model() -> AppSettings {
-        let mut settings = with_provider(crate::local_llm::PROVIDER_ID, "gemma-4-12b");
+        let mut settings = with_provider(settings::LOCAL_MODEL_PROVIDER_ID, "gemma-4-12b");
         // Only Macs with Apple silicon list it; the rules don't depend on that.
         if settings.active_post_process_provider().is_none() {
             settings.post_process_providers.push(PostProcessProvider {
-                id: crate::local_llm::PROVIDER_ID.to_string(),
+                id: settings::LOCAL_MODEL_PROVIDER_ID.to_string(),
                 label: "DanyWhere".to_string(),
-                base_url: crate::local_llm::BASE_URL.to_string(),
+                base_url: settings::LOCAL_MODEL_BASE_URL.to_string(),
                 allow_base_url_edit: false,
                 models_endpoint: None,
                 supports_structured_output: true,
@@ -891,22 +917,22 @@ mod tests {
     #[test]
     fn the_local_model_needs_its_file_not_a_key() {
         let settings = with_local_model();
-        crate::local_llm::pretend_on_disk(false);
+        pretend_local_model_on_disk(false);
         assert_eq!(post_process_ready(&settings), Readiness::Model);
         assert_eq!(
             missing_reason(&settings),
             Some(FailureReason::LocalModelMissing)
         );
-        crate::local_llm::pretend_on_disk(true);
+        pretend_local_model_on_disk(true);
         assert_eq!(post_process_ready(&settings), Readiness::Ready);
         assert_eq!(missing_reason(&settings), None);
-        assert!(!needs_key(crate::local_llm::PROVIDER_ID));
+        assert!(!needs_key(settings::LOCAL_MODEL_PROVIDER_ID));
     }
 
     #[test]
     fn the_local_model_is_its_own_way() {
         let settings = with_local_model();
-        crate::local_llm::pretend_on_disk(true);
+        pretend_local_model_on_disk(true);
         assert_eq!(
             current_way(&settings, None),
             Some(SetupWay::LocalModel {
@@ -1609,79 +1635,101 @@ mod tests {
         assert_eq!(recommended_model("zai", &names(&["glm-5"])), None);
     }
 
-    // ---- Checking a key against a server -------------------------------------------
+    // ---- Checking a key and the sample through the probe ----------------------------
 
-    /// Answers one request per entry of `responses`, in turn, and hands over
-    /// each request's first line and body.
-    fn serve_in_turn(
-        responses: Vec<(&'static str, &'static str)>,
-    ) -> (String, mpsc::Receiver<(String, String)>) {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
-        let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || {
-            for (status, body) in responses {
-                let Ok((mut stream, _)) = listener.accept() else {
-                    return;
-                };
-                let mut request = Vec::new();
-                let mut buffer = [0_u8; 8192];
-                loop {
-                    let n = stream.read(&mut buffer).unwrap_or(0);
-                    if n == 0 {
-                        break;
-                    }
-                    request.extend_from_slice(&buffer[..n]);
-                    let text = String::from_utf8_lossy(&request).to_string();
-                    if let Some(end) = text.find("\r\n\r\n") {
-                        let length = text[..end]
-                            .lines()
-                            .find_map(|line| {
-                                line.to_ascii_lowercase()
-                                    .strip_prefix("content-length:")
-                                    .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                            })
-                            .unwrap_or(0);
-                        if request.len() >= end + 4 + length {
-                            let first = text.lines().next().unwrap_or_default().to_string();
-                            let _ = tx.send((first, text[end + 4..].to_string()));
-                            break;
-                        }
-                    }
-                }
-                let response = format!(
-                    "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(response.as_bytes());
+    /// A probe with fixed answers that notes what it was asked.
+    struct FakeProbe {
+        models: Result<Vec<String>, String>,
+        tags: Result<Vec<String>, String>,
+        one_token: Result<(), String>,
+        processed: (Option<String>, Option<PostProcessFailure>),
+        calls: std::sync::Mutex<Vec<String>>,
+        layers: std::sync::Mutex<Vec<AppSettings>>,
+    }
+
+    impl Default for FakeProbe {
+        fn default() -> Self {
+            Self {
+                models: Ok(Vec::new()),
+                tags: Ok(Vec::new()),
+                one_token: Ok(()),
+                processed: (Some("polished".to_string()), None),
+                calls: Default::default(),
+                layers: Default::default(),
             }
-        });
-        (format!("http://{address}"), rx)
+        }
     }
 
-    const LONG: Duration = Duration::from_secs(10);
+    impl FakeProbe {
+        fn calls(&self) -> Vec<String> {
+            self.calls.lock().unwrap().clone()
+        }
 
-    /// The default settings with provider `id` at `base_url`.
-    fn at(id: &str, base_url: &str) -> AppSettings {
-        let mut settings = get_default_settings();
-        let provider = settings
-            .post_process_provider_mut(id)
-            .unwrap_or_else(|| panic!("{id}"));
-        provider.base_url = base_url.to_string();
-        settings
+        fn note(&self, call: String) {
+            self.calls.lock().unwrap().push(call);
+        }
     }
 
-    fn check(settings: &AppSettings, id: &str, key: &str) -> Result<KeyCheck, FailureDto> {
-        crate::runtime::block_on(check_key(settings, id, key))
+    impl SetupProbe for FakeProbe {
+        fn fetch_models(
+            &self,
+            provider: &PostProcessProvider,
+            api_key: &str,
+            _limit: Duration,
+        ) -> impl std::future::Future<Output = Result<Vec<String>, String>> + Send {
+            self.note(format!("models {} {api_key}", provider.id));
+            std::future::ready(self.models.clone())
+        }
+
+        fn ollama_tags(
+            &self,
+            provider: &PostProcessProvider,
+            api_key: &str,
+            _limit: Duration,
+        ) -> impl std::future::Future<Output = Result<Vec<String>, String>> + Send {
+            self.note(format!("tags {} {api_key}", provider.id));
+            std::future::ready(self.tags.clone())
+        }
+
+        fn send_one_token(
+            &self,
+            provider: &PostProcessProvider,
+            api_key: &str,
+            model: &str,
+            _limit: Duration,
+        ) -> impl std::future::Future<Output = Result<(), String>> + Send {
+            self.note(format!("one token {} {api_key} {model}", provider.id));
+            std::future::ready(self.one_token.clone())
+        }
+
+        fn post_process(
+            &self,
+            layer: &AppSettings,
+            text: &str,
+        ) -> impl std::future::Future<Output = (Option<String>, Option<PostProcessFailure>)> + Send
+        {
+            self.note(format!("post-process {text}"));
+            self.layers.lock().unwrap().push(layer.clone());
+            std::future::ready(self.processed.clone())
+        }
+    }
+
+    fn check_with(
+        probe: &FakeProbe,
+        settings: &AppSettings,
+        id: &str,
+        key: &str,
+    ) -> Result<KeyCheck, FailureDto> {
+        crate::runtime::block_on(check_key(probe, settings, id, key))
     }
 
     #[test]
-    fn a_key_is_checked_with_the_providers_model_list() {
-        let (url, requests) = serve_in_turn(vec![(
-            "200 OK",
-            r#"{"data":[{"id":"llama-3.1-8b-instant"},{"id":"openai/gpt-oss-120b"}]}"#,
-        )]);
-        let result = check(&at("groq", &url), "groq", "gsk-test");
+    fn a_key_is_checked_with_the_providers_model_list_and_a_model_recommended() {
+        let probe = FakeProbe {
+            models: Ok(names(&["llama-3.1-8b-instant", "openai/gpt-oss-120b"])),
+            ..FakeProbe::default()
+        };
+        let result = check_with(&probe, &get_default_settings(), "groq", " gsk-test ");
         assert_eq!(
             result,
             Ok(KeyCheck {
@@ -1689,58 +1737,61 @@ mod tests {
                 recommended: Some("openai/gpt-oss-120b".to_string()),
             })
         );
-        let (first, _) = requests.recv_timeout(LONG).expect("the model list");
-        assert!(first.starts_with("GET /models"), "{first}");
+        // Trimmed, and no request for a token: Groq's list needs the key.
+        assert_eq!(probe.calls(), vec!["models groq gsk-test".to_string()]);
     }
 
     #[test]
-    fn a_refused_key_says_so() {
-        let (url, _requests) = serve_in_turn(vec![(
-            "401 Unauthorized",
-            r#"{"error":{"message":"Invalid API Key","type":"invalid_request_error","code":"invalid_api_key"}}"#,
-        )]);
-        let result = check(&at("groq", &url), "groq", "gsk-wrong");
-        let failure = result.expect_err("refused");
+    fn a_refused_model_list_names_the_reason() {
+        let probe = FakeProbe {
+            models: Err(r#"Model list request failed (401 Unauthorized): {"error":{"message":"Invalid API Key","type":"invalid_request_error","code":"invalid_api_key"}}"#.to_string()),
+            ..FakeProbe::default()
+        };
+        let failure =
+            check_with(&probe, &get_default_settings(), "groq", "gsk-wrong").expect_err("refused");
         assert_eq!(failure.reason, "key-refused");
         let detail: serde_json::Value =
             serde_json::from_str(failure.detail.as_deref().expect("a detail")).unwrap();
-        assert_eq!(detail["reason"], "key-refused");
         assert_eq!(detail["providerId"], "groq");
-        assert_eq!(detail["provider"], "Groq");
     }
 
     #[test]
-    fn a_key_whose_model_list_is_open_to_all_is_tried_with_one_token() {
-        // Hugging Face's router lists its models to anyone: a request for
-        // one token with the recommended model checks the key.
-        let (url, requests) = serve_in_turn(vec![
-            ("200 OK", r#"{"data":[{"id":"openai/gpt-oss-120b"}]}"#),
-            (
-                "401 Unauthorized",
-                r#"{"error":"Invalid credentials in Authorization header"}"#,
+    fn an_open_model_list_is_followed_by_one_token_to_the_recommended_model() {
+        let probe = FakeProbe {
+            models: Ok(names(&["openai/gpt-oss-120b"])),
+            one_token: Err(
+                r#"Warm-up request failed (401 Unauthorized): {"error":"Invalid credentials in Authorization header"}"#
+                    .to_string(),
             ),
-        ]);
-        let result = check(&at("huggingface", &url), "huggingface", "hf_wrong");
-        assert_eq!(result.expect_err("refused").reason, "key-refused");
-        let _ = requests.recv_timeout(LONG).expect("the model list");
-        let (first, body) = requests.recv_timeout(LONG).expect("the one-token request");
-        assert!(first.starts_with("POST /chat/completions"), "{first}");
-        let body: serde_json::Value = serde_json::from_str(&body).unwrap();
-        assert_eq!(body["model"], "openai/gpt-oss-120b");
-        assert_eq!(body["max_tokens"], 1);
+            ..FakeProbe::default()
+        };
+        let failure = check_with(&probe, &get_default_settings(), "huggingface", "hf_wrong")
+            .expect_err("refused");
+        assert_eq!(failure.reason, "key-refused");
+        assert_eq!(
+            probe.calls(),
+            vec![
+                "models huggingface hf_wrong".to_string(),
+                "one token huggingface hf_wrong openai/gpt-oss-120b".to_string(),
+            ]
+        );
     }
 
     #[test]
-    fn ollama_cloud_lists_its_models_by_their_tags_when_v1_has_none() {
-        let (url, requests) = serve_in_turn(vec![
-            ("404 Not Found", "404 page not found"),
-            (
-                "200 OK",
-                r#"{"models":[{"name":"qwen3:480b","model":"qwen3:480b"},{"name":"gemma4:31b","model":"gemma4:31b"}]}"#,
+    fn ollama_cloud_is_asked_for_its_tags_when_v1_lists_none() {
+        let probe = FakeProbe {
+            models: Err(
+                "Model list request failed (404 Not Found): 404 page not found".to_string(),
             ),
-        ]);
-        let base = format!("{url}/v1");
-        let result = check(&at("ollama_cloud", &base), "ollama_cloud", "ollama-test");
+            tags: Ok(names(&["qwen3:480b", "gemma4:31b"])),
+            ..FakeProbe::default()
+        };
+        let result = check_with(
+            &probe,
+            &get_default_settings(),
+            "ollama_cloud",
+            "ollama-test",
+        );
         assert_eq!(
             result,
             Ok(KeyCheck {
@@ -1748,32 +1799,58 @@ mod tests {
                 recommended: Some("gemma4:31b".to_string()),
             })
         );
-        let (first, _) = requests.recv_timeout(LONG).unwrap();
-        assert!(first.starts_with("GET /v1/models"), "{first}");
-        let (second, _) = requests.recv_timeout(LONG).unwrap();
-        assert!(second.starts_with("GET /api/tags"), "{second}");
+        assert_eq!(
+            probe.calls(),
+            vec![
+                "models ollama_cloud ollama-test".to_string(),
+                "tags ollama_cloud ollama-test".to_string(),
+            ]
+        );
     }
 
     #[test]
-    fn an_empty_key_is_refused_without_a_request() {
-        let (url, requests) = serve_in_turn(vec![("200 OK", r#"{"data":[]}"#)]);
-        let result = check(&at("groq", &url), "groq", "  ");
-        assert_eq!(result.expect_err("no key").reason, "no-api-key");
-        assert!(requests.recv_timeout(Duration::from_millis(300)).is_err());
-        let unknown = check(&get_default_settings(), "nowhere", "key");
+    fn without_a_key_or_a_provider_nothing_is_asked() {
+        let probe = FakeProbe::default();
+        let no_key = check_with(&probe, &get_default_settings(), "groq", "  ");
+        assert_eq!(no_key.expect_err("no key").reason, "no-api-key");
+        let unknown = check_with(&probe, &get_default_settings(), "nowhere", "key");
         assert_eq!(unknown.expect_err("no provider").reason, "no-provider");
+        assert!(probe.calls().is_empty(), "{:?}", probe.calls());
     }
 
-    // ---- The sample -------------------------------------------------------------
+    #[test]
+    fn apple_intelligence_has_its_one_model_without_asking() {
+        let mut settings = get_default_settings();
+        if settings
+            .post_process_provider(APPLE_INTELLIGENCE_PROVIDER_ID)
+            .is_none()
+        {
+            settings.post_process_providers.push(PostProcessProvider {
+                id: APPLE_INTELLIGENCE_PROVIDER_ID.to_string(),
+                label: "Apple Intelligence".to_string(),
+                base_url: "apple-intelligence://local".to_string(),
+                allow_base_url_edit: false,
+                models_endpoint: None,
+                supports_structured_output: true,
+                api_format: PostProcessApiFormat::OpenAi,
+            });
+        }
+        let probe = FakeProbe::default();
+        let model = settings::APPLE_INTELLIGENCE_DEFAULT_MODEL_ID.to_string();
+        assert_eq!(
+            check_with(&probe, &settings, APPLE_INTELLIGENCE_PROVIDER_ID, ""),
+            Ok(KeyCheck {
+                models: vec![model.clone()],
+                recommended: Some(model),
+            })
+        );
+        assert!(probe.calls().is_empty());
+    }
 
-    const POLISHED: &str =
-        r#"{"choices":[{"message":{"content":"polished"},"finish_reason":"stop"}]}"#;
-
-    /// Defaults (in use) that post-process with the custom server at
-    /// `base_url` and model "model", set to never post-process, no prompt
-    /// active.
-    fn sample_settings(base_url: &str) -> AppSettings {
-        let mut settings = at("custom", base_url);
+    /// Defaults (in use) that post-process with the custom server and model
+    /// "model", set to never post-process, no prompt active.
+    fn never_post_processing() -> AppSettings {
+        let mut settings = get_default_settings();
         settings.post_process_provider_id = "custom".to_string();
         settings
             .post_process_models
@@ -1784,35 +1861,48 @@ mod tests {
     }
 
     #[test]
-    fn the_sample_runs_with_the_defaults_even_when_they_never_post_process() {
-        let (url, requests) = serve_in_turn(vec![("200 OK", POLISHED)]);
-        let result = crate::runtime::block_on(run_sample(&sample_settings(&url), "hello there"));
-        let sample = result.expect("a result");
+    fn the_sample_runs_with_the_defaults_always_and_with_a_prompt() {
+        let probe = FakeProbe::default();
+        let sample =
+            crate::runtime::block_on(run_sample(&probe, &never_post_processing(), "hello there"))
+                .expect("a result");
         assert_eq!(sample.output, "polished");
         assert_eq!(sample.model, "model");
-        let (first, body) = requests.recv_timeout(LONG).expect("the request");
-        assert!(first.starts_with("POST /chat/completions"), "{first}");
-        // No prompt was active: the factory prompt asks.
-        assert!(body.contains("hello there"), "{body}");
-        assert!(body.contains("Clean up the transcript"), "{body}");
+        assert_eq!(probe.calls(), vec!["post-process hello there".to_string()]);
+        let layer = probe.layers.lock().unwrap()[0].clone();
+        assert_eq!(layer.post_process_mode, PostProcessMode::Always);
+        assert!(layer.post_process_setup.finished);
+        // No prompt was active: the factory prompt runs.
+        assert!(!crate::prompt_library::requested(&layer).is_empty());
     }
 
     #[test]
-    fn a_failed_sample_names_its_reason() {
-        let (url, _requests) = serve_in_turn(vec![(
-            "404 Not Found",
-            r#"{"error":{"message":"model 'model' not found","type":"not_found_error","param":null,"code":null}}"#,
-        )]);
-        let result = crate::runtime::block_on(run_sample(&sample_settings(&url), "hello"));
-        let failure = result.expect_err("fails");
-        assert_eq!(failure.reason, "model-not-found");
-        let detail: serde_json::Value =
-            serde_json::from_str(failure.detail.as_deref().expect("a detail")).unwrap();
-        assert_eq!(detail["model"], "model");
-        // Not set up: no request.
-        let not_set_up = with_provider("groq", "model");
-        let result = crate::runtime::block_on(run_sample(&not_set_up, "hello"));
-        assert_eq!(result.expect_err("not set up").reason, "no-api-key");
+    fn a_sample_names_why_it_gave_no_text() {
+        let settings = never_post_processing();
+        let failed = FakeProbe {
+            processed: (
+                None,
+                Some(PostProcessFailure::new(
+                    &with_defaults(&settings),
+                    FailureReason::ModelNotFound,
+                )),
+            ),
+            ..FakeProbe::default()
+        };
+        let result = crate::runtime::block_on(run_sample(&failed, &settings, "hello"));
+        assert_eq!(result.expect_err("fails").reason, "model-not-found");
+
+        let silent = FakeProbe {
+            processed: (None, None),
+            ..FakeProbe::default()
+        };
+        let result = crate::runtime::block_on(run_sample(&silent, &settings, "hello"));
+        assert_eq!(result.expect_err("no text").reason, "empty-reply");
+
+        let unasked = FakeProbe::default();
+        let result = crate::runtime::block_on(run_sample(&unasked, &settings, "  "));
+        assert!(result.is_err());
+        assert!(unasked.calls().is_empty());
     }
 
     #[test]

@@ -272,7 +272,7 @@ pub enum Overlay {
     /// After a dictation: where the text waits when it was not pasted, and
     /// for how long; `None`: nothing (`delivery::overlay_after_dictation`).
     AfterDictation(Option<(DictationNotice, Duration)>),
-    /// The text went on the clipboard (`dictation_key_inserts::show_on_clipboard_notice`).
+    /// The text went on the clipboard (`app_dictation_keys::show_on_clipboard_notice`).
     OnClipboard(ClipboardReason),
 }
 
@@ -293,7 +293,7 @@ pub trait Report {
     /// (`send_context::decide_at_stop`).
     fn sends_context(&self, sends: bool);
     /// The one sound that ends a dictation, if any
-    /// (`delivery::play_sound_after_dictation`).
+    /// (`app_delivery::play_sound_after_dictation`).
     fn sound_after_dictation(&self, end: DictationEnd);
     /// The dictation's text is in the application in front (the input
     /// method or a waiting service call inserted it): now, and only now,
