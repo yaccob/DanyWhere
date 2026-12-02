@@ -29,7 +29,6 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::post_process_failure::{FailureReason, PostProcessFailure};
 use crate::profile_layers::{self, Scope};
@@ -753,80 +752,6 @@ pub async fn run_sample(settings: &AppSettings, text: &str) -> Result<SampleResu
             FailureReason::EmptyReply,
         ))),
     }
-}
-
-// ---- Commands -----------------------------------------------------------------
-
-/// What the setup's page and the onboarding screen show: the defaults'
-/// readiness, provider, model and way, this computer's memory, the answers.
-#[tauri::command]
-#[specta::specta]
-pub fn get_post_process_setup_status(app: AppHandle) -> SetupStatus {
-    let account = crate::post_process_signin::vault::chatgpt_account(&app);
-    status(
-        &settings::get_settings(&app),
-        crate::system_memory::system_memory_bytes(),
-        account.as_ref(),
-    )
-}
-
-/// Stores the setup's answers and whether it was finished or put off.
-#[tauri::command]
-#[specta::specta]
-pub fn set_post_process_setup_answers(
-    app: AppHandle,
-    answers: Option<SetupAnswers>,
-    finished: bool,
-    skipped: bool,
-) -> Result<(), String> {
-    // One change at a time with the writers in the background (review of
-    // 2026-11-27, N7).
-    settings::update_settings(&app, |settings| {
-        settings.post_process_setup = PostProcessSetupState {
-            answers,
-            finished,
-            skipped,
-        };
-        Ok(())
-    })
-    .map(|_| ())
-}
-
-/// Puts a way's provider, model, key and effort into the defaults and makes
-/// them usable ([`apply_setup_choice`]).
-#[tauri::command]
-#[specta::specta]
-pub fn apply_post_process_choice(app: AppHandle, choice: SetupChoice) -> Result<(), String> {
-    let (before, after) =
-        settings::update_settings(&app, |settings| apply_setup_choice(settings, &choice))?;
-    crate::profile_effects::apply(&app, &before, &after);
-    // Review of 2026-11-27, N2: a ChatGPT session this way replaced is
-    // ended at OpenAI and here.
-    crate::post_process_signin::commands::end_left_behind_chatgpt(&app);
-    Ok(())
-}
-
-/// Checks a pasted key ([`check_key`]); stores nothing.
-#[tauri::command]
-#[specta::specta]
-pub async fn check_post_process_key(
-    app: AppHandle,
-    provider_id: String,
-    api_key: String,
-) -> Result<KeyCheck, FailureDto> {
-    let settings = settings::get_settings(&app);
-    check_key(&settings, &provider_id, &api_key).await
-}
-
-/// Post-processes a sample text with the defaults ([`run_sample`]).
-#[tauri::command]
-#[specta::specta]
-pub async fn run_post_process_sample(
-    app: AppHandle,
-    text: String,
-) -> Result<SampleResult, FailureDto> {
-    let settings = settings::get_settings(&app);
-    run_sample(&settings, &text).await
 }
 
 #[cfg(test)]

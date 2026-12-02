@@ -75,6 +75,7 @@ pub mod portable;
 mod post_process_effort;
 mod post_process_failure;
 mod post_process_mode;
+mod post_process_providers;
 mod post_process_setup;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
@@ -95,6 +96,7 @@ mod secure_input;
 // DanyWhere: the selected text as context for post-processing.
 mod selected_text;
 mod send_context;
+mod setting_choices;
 mod setting_classes;
 mod settings;
 mod settings_store;
@@ -167,7 +169,7 @@ pub static FILE_LOG_LEVEL: AtomicU8 = AtomicU8::new(log::LevelFilter::Debug as u
 /// mode — the live log viewer is its only consumer and only exists in debug
 /// mode — so normal runs never broadcast log records (which can include file
 /// paths or transcribed text) onto the frontend event bus. Synced at startup
-/// and whenever debug mode is toggled (see `shortcut::change_debug_mode_setting`).
+/// and whenever debug mode is toggled (see `commands::app_settings::change_debug_mode_setting`).
 pub static WEBVIEW_LOG_STREAMING: AtomicBool = AtomicBool::new(false);
 
 fn level_filter_from_u8(value: u8) -> log::LevelFilter {
@@ -494,9 +496,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             id if id.starts_with("language_select:") => {
                 let language = id.strip_prefix("language_select:").unwrap().to_string();
-                if let Err(e) =
-                    shortcut::change_selected_language_setting(app.clone(), language.clone())
-                {
+                if let Err(e) = commands::transcription_settings::change_selected_language_setting(
+                    app.clone(),
+                    language.clone(),
+                ) {
                     log::error!("Failed to switch language via tray: {}", e);
                     return;
                 }
@@ -561,25 +564,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Create the recording overlay window (hidden by default)
     overlay::create_recording_overlay(app_handle);
-}
-
-#[tauri::command]
-#[specta::specta]
-fn trigger_update_check(app: AppHandle) -> Result<(), String> {
-    let settings = settings::get_settings(&app);
-    if !update_checks::effectively_enabled(&settings) {
-        return Ok(());
-    }
-    app.emit("check-for-updates", ())
-        .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-fn show_main_window_command(app: AppHandle) -> Result<(), String> {
-    show_main_window(&app);
-    Ok(())
 }
 
 /// Convert an unexpected panic on the headless worker into a normal CLI
@@ -874,71 +858,71 @@ pub fn run(cli_args: CliArgs) {
 
     let specta_builder = Builder::<tauri::Wry>::new()
         .commands(collect_commands![
-            shortcut::change_binding,
-            shortcut::reset_binding,
-            shortcut::change_hold_threshold_ms_setting,
-            shortcut::change_audio_feedback_setting,
-            shortcut::change_audio_feedback_volume_setting,
-            shortcut::change_sound_theme_setting,
-            shortcut::change_theme_setting,
-            shortcut::change_start_hidden_setting,
-            shortcut::change_autostart_setting,
-            shortcut::change_translate_to_english_setting,
-            shortcut::change_selected_language_setting,
-            shortcut::change_spoken_languages_setting,
-            shortcut::change_overlay_position_setting,
-            shortcut::change_overlay_style_setting,
-            shortcut::change_debug_mode_setting,
-            shortcut::change_extra_recording_buffer_setting,
-            shortcut::change_language_detection_setting,
-            shortcut::change_language_detection_window_setting,
-            shortcut::change_paste_delay_ms_setting,
-            delivery::change_clipboard_notice_ms_setting,
-            delivery::change_done_sound_setting,
+            commands::shortcuts::change_binding,
+            commands::shortcuts::reset_binding,
+            commands::shortcuts::change_hold_threshold_ms_setting,
+            commands::sound::change_audio_feedback_setting,
+            commands::sound::change_audio_feedback_volume_setting,
+            commands::sound::change_sound_theme_setting,
+            commands::app_settings::change_theme_setting,
+            commands::app_settings::change_start_hidden_setting,
+            commands::app_settings::change_autostart_setting,
+            commands::transcription_settings::change_translate_to_english_setting,
+            commands::transcription_settings::change_selected_language_setting,
+            commands::transcription_settings::change_spoken_languages_setting,
+            commands::app_settings::change_overlay_position_setting,
+            commands::app_settings::change_overlay_style_setting,
+            commands::app_settings::change_debug_mode_setting,
+            commands::transcription_settings::change_extra_recording_buffer_setting,
+            commands::transcription_settings::change_language_detection_setting,
+            commands::transcription_settings::change_language_detection_window_setting,
+            commands::text_output::change_paste_delay_ms_setting,
+            commands::text_output::change_clipboard_notice_ms_setting,
+            commands::sound::change_done_sound_setting,
             commands::post_processing::change_post_process_timeout_setting,
             commands::post_processing::change_model_list_timeout_setting,
             // DanyWhere: the height of History's text boxes.
             commands::history_view::change_history_box_height_setting,
-            dictation_key_inserts::change_dictation_key_inserts_setting,
-            dictation_key_inserts::get_end_key_insertions,
-            dictation_key_inserts::change_dictation_service_when_idle_setting,
-            shortcut::change_paste_delay_after_ms_setting,
-            shortcut::change_reliable_paste_setting,
-            shortcut::change_paste_method_setting,
-            shortcut::get_available_typing_tools,
-            shortcut::change_typing_tool_setting,
-            shortcut::change_external_script_path_setting,
-            shortcut::change_clipboard_handling_setting,
-            shortcut::change_auto_submit_setting,
-            shortcut::change_auto_submit_key_setting,
+            commands::text_output::change_dictation_key_inserts_setting,
+            commands::text_output::get_end_key_insertions,
+            commands::text_output::change_dictation_service_when_idle_setting,
+            commands::text_output::change_paste_delay_after_ms_setting,
+            commands::text_output::change_reliable_paste_setting,
+            commands::text_output::change_paste_method_setting,
+            commands::text_output::get_available_typing_tools,
+            commands::text_output::change_typing_tool_setting,
+            commands::text_output::change_external_script_path_setting,
+            commands::text_output::change_clipboard_handling_setting,
+            commands::text_output::change_auto_submit_setting,
+            commands::text_output::change_auto_submit_key_setting,
             commands::post_process_mode::change_post_process_mode_setting,
-            shortcut::change_experimental_enabled_setting,
-            shortcut::change_post_process_base_url_setting,
-            shortcut::change_post_process_api_format_setting,
-            shortcut::change_post_process_api_key_setting,
-            shortcut::change_post_process_model_setting,
-            shortcut::set_post_process_provider,
-            shortcut::fetch_post_process_models,
+            commands::app_settings::change_experimental_enabled_setting,
+            commands::post_process_settings::change_post_process_base_url_setting,
+            commands::post_process_settings::change_post_process_api_format_setting,
+            commands::post_process_settings::change_post_process_api_key_setting,
+            commands::post_process_settings::change_post_process_model_setting,
+            commands::post_process_settings::set_post_process_provider,
+            commands::post_process_settings::fetch_post_process_models,
             commands::post_processing::get_post_process_effort_options,
             commands::post_processing::change_post_process_effort_setting,
-            post_process_setup::get_post_process_setup_status,
-            post_process_setup::set_post_process_setup_answers,
-            post_process_setup::apply_post_process_choice,
-            post_process_setup::check_post_process_key,
-            post_process_setup::run_post_process_sample,
-            post_process_signin::commands::start_post_process_sign_in,
-            post_process_signin::commands::reopen_post_process_sign_in,
-            post_process_signin::commands::cancel_post_process_sign_in,
-            post_process_signin::commands::disconnect_post_process_sign_in,
-            post_process_signin::commands::refresh_openrouter_connection,
+            commands::post_process_setup::get_post_process_setup_status,
+            commands::post_process_setup::set_post_process_setup_answers,
+            commands::post_process_setup::apply_post_process_choice,
+            commands::post_process_setup::check_post_process_key,
+            commands::post_process_setup::run_post_process_sample,
+            commands::post_process_setup::start_post_process_sign_in,
+            commands::post_process_setup::reopen_post_process_sign_in,
+            commands::post_process_setup::cancel_post_process_sign_in,
+            commands::post_process_setup::disconnect_post_process_sign_in,
+            commands::post_process_setup::refresh_openrouter_connection,
             commands::system::get_system_memory_bytes,
-            shortcut::add_post_process_prompt,
-            shortcut::update_post_process_prompt,
-            shortcut::delete_post_process_prompt,
-            shortcut::set_post_process_selected_prompt,
+            commands::post_process_settings::add_post_process_prompt,
+            commands::post_process_settings::update_post_process_prompt,
+            commands::post_process_settings::delete_post_process_prompt,
+            commands::post_process_settings::set_post_process_selected_prompt,
             commands::post_processing::change_post_process_prompt_order_setting,
             commands::post_processing::profiles_using_prompt,
-            shortcut::update_custom_words,
+            commands::transcription_settings::update_custom_words,
             word_lists::add_word_list,
             word_lists::rename_word_list,
             word_lists::set_word_list_words,
@@ -970,36 +954,36 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_start_keys_setting,
             commands::key_lists::change_hold_keys_setting,
             commands::key_lists::change_instruction_keys_setting,
-            shortcut::suspend_all_bindings,
-            shortcut::resume_all_bindings,
-            shortcut::change_mute_while_recording_setting,
-            shortcut::change_append_trailing_space_setting,
+            commands::shortcuts::suspend_all_bindings,
+            commands::shortcuts::resume_all_bindings,
+            commands::sound::change_mute_while_recording_setting,
+            commands::text_output::change_append_trailing_space_setting,
             commands::append_text::append_key_options,
             commands::append_text::split_append_text,
             commands::append_text::compose_append_text,
-            shortcut::change_lazy_stream_close_setting,
-            shortcut::change_vad_enabled_setting,
-            shortcut::change_long_form_chunking_setting,
-            shortcut::change_vad_backend_setting,
-            shortcut::change_filler_word_removal_enabled_setting,
-            shortcut::change_word_list_llm_check_setting,
-            shortcut::change_chinese_script_setting,
-            shortcut::change_app_language_setting,
-            shortcut::change_update_checks_setting,
-            shortcut::change_show_whats_new_on_update_setting,
-            shortcut::change_whats_new_last_seen_version_setting,
-            shortcut::change_keyboard_implementation_setting,
-            shortcut::get_keyboard_implementation,
-            shortcut::change_show_tray_icon_setting,
-            shortcut::change_transcribe_accelerator_setting,
-            shortcut::change_transcribe_gpu_device,
-            shortcut::get_available_accelerators,
-            shortcut::handy_keys::start_handy_keys_recording,
-            shortcut::handy_keys::stop_handy_keys_recording,
+            commands::transcription_settings::change_lazy_stream_close_setting,
+            commands::transcription_settings::change_vad_enabled_setting,
+            commands::transcription_settings::change_long_form_chunking_setting,
+            commands::transcription_settings::change_vad_backend_setting,
+            commands::transcription_settings::change_filler_word_removal_enabled_setting,
+            commands::transcription_settings::change_word_list_llm_check_setting,
+            commands::transcription_settings::change_chinese_script_setting,
+            commands::app_settings::change_app_language_setting,
+            commands::app_settings::change_update_checks_setting,
+            commands::app_settings::change_show_whats_new_on_update_setting,
+            commands::app_settings::change_whats_new_last_seen_version_setting,
+            commands::shortcuts::change_keyboard_implementation_setting,
+            commands::shortcuts::get_keyboard_implementation,
+            commands::app_settings::change_show_tray_icon_setting,
+            commands::transcription_settings::change_transcribe_accelerator_setting,
+            commands::transcription_settings::change_transcribe_gpu_device,
+            commands::transcription_settings::get_available_accelerators,
+            commands::shortcuts::start_handy_keys_recording,
+            commands::shortcuts::stop_handy_keys_recording,
             secure_input::get_secure_input_status,
             secure_input::run_keyboard_diagnostic,
-            trigger_update_check,
-            show_main_window_command,
+            commands::app_settings::trigger_update_check,
+            commands::app_settings::show_main_window_command,
             commands::cancel_operation,
             commands::is_portable,
             commands::is_update_checks_locked,
@@ -1097,7 +1081,7 @@ pub fn run(cli_args: CliArgs) {
             theme_file::open_theme_file,
             sound_file::open_sound_file,
             // DanyWhere: the About page's open-source licenses.
-            license_notices::open_license_notices,
+            commands::app_settings::open_license_notices,
         ])
         .events(collect_events![
             app_events::HistoryUpdatePayload,
@@ -1440,7 +1424,7 @@ pub fn run(cli_args: CliArgs) {
             // Populate the overlay-enabled cache from initial settings so the
             // audio path (overlay::emit_levels, called ~24 Hz during recording)
             // can do a single atomic load instead of reading the Tauri store.
-            // Kept in sync by shortcut::change_overlay_style_setting.
+            // Kept in sync by commands::app_settings::change_overlay_style_setting.
             overlay::update_overlay_enabled_cache(
                 settings.overlay_style != settings::OverlayStyle::None,
             );

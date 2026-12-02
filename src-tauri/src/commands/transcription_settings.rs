@@ -1,0 +1,242 @@
+//! The commands of transcription: languages, translation, the word list and
+//! its check, language detection, the recording buffer, voice activity
+//! detection, long recordings, filler words, the Chinese script and the
+//! accelerator.
+
+use tauri::{AppHandle, Manager};
+
+use crate::events::{CoreEvent, EventSink};
+use crate::settings::{self, ChineseScript, LanguageDetectionMode, VadBackend};
+use crate::tray;
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_language_detection_window_setting(app: AppHandle, secs: u32) -> Result<(), String> {
+    let secs = crate::setting_choices::language_detection_window_secs(secs);
+    settings::update_settings(&app, |settings| {
+        settings.language_detection_window_secs = secs;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_translate_to_english_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.translate_to_english = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_selected_language_setting(app: AppHandle, language: String) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.selected_language = language.clone();
+        Ok(())
+    })?;
+    tray::update_tray_menu(&app);
+
+    // The tray can change it too; keep the settings window in sync.
+    app.send(CoreEvent::SettingsChanged {
+        setting: "selected_language",
+    });
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_spoken_languages_setting(
+    app: AppHandle,
+    languages: Vec<String>,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.spoken_languages = languages;
+        Ok(())
+    })?;
+    tray::update_tray_menu(&app);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.custom_words = words;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_language_detection_setting(
+    app: AppHandle,
+    mode: LanguageDetectionMode,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.language_detection = mode;
+        Ok(())
+    })?;
+    tray::update_tray_menu(&app);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_extra_recording_buffer_setting(app: AppHandle, ms: u64) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.extra_recording_buffer_ms = ms;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_lazy_stream_close_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.lazy_stream_close = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_vad_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.vad_enabled = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.long_form_chunking = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {
+    if settings::get_settings(&app).vad_backend == backend {
+        return Ok(());
+    }
+
+    // Construct/swap the detector and, when necessary, reopen cpal away from
+    // the webview thread. Persist only after the runtime change succeeds so a
+    // rejected in-progress switch or failed microphone reopen rolls back cleanly.
+    let manager = app
+        .state::<std::sync::Arc<crate::managers::audio::AudioRecordingManager>>()
+        .inner()
+        .clone();
+    tokio::task::spawn_blocking(move || manager.update_vad_backend(backend))
+        .await
+        .map_err(|e| format!("audio task join failed: {e}"))?
+        .map_err(|e| format!("Failed to update VAD backend: {e}"))?;
+
+    settings::update_settings(&app, |current_settings| {
+        current_settings.vad_backend = backend;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_filler_word_removal_enabled_setting(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.filler_word_removal_enabled = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// DanyWhere: switches the word list check (`word_list_check`) on or off.
+#[tauri::command]
+#[specta::specta]
+pub fn change_word_list_llm_check_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.word_list_llm_check = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_chinese_script_setting(app: AppHandle, script: ChineseScript) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.chinese_script = script;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// Save accelerator settings and make the next model use reload with them.
+/// The currently running transcription, if any, keeps its existing engine.
+fn save_accelerator_and_reload_next_use(
+    app: &AppHandle,
+    change: impl FnOnce(&mut settings::AppSettings),
+) -> Result<(), String> {
+    settings::update_settings(app, |s| {
+        change(s);
+        Ok(())
+    })?;
+
+    let tm = app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
+    tm.reload_model_on_next_use();
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_transcribe_accelerator_setting(
+    app: AppHandle,
+    accelerator: settings::TranscribeAcceleratorSetting,
+) -> Result<(), String> {
+    save_accelerator_and_reload_next_use(&app, |s| s.transcribe_accelerator = accelerator)?;
+    app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
+        .retry_transcribe_gpu("the transcribe.cpp accelerator setting changed");
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> Result<(), String> {
+    save_accelerator_and_reload_next_use(&app, |s| s.transcribe_gpu_device = device)?;
+    app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
+        .retry_transcribe_gpu("the transcribe.cpp GPU device setting changed");
+    Ok(())
+}
+
+/// Return which accelerators and GPU devices are available for this build.
+///
+/// First-call cost is dominated by enumerating GPU devices through the
+/// transcribe.cpp Metal/Vulkan backend, which loads dynamic libraries and
+/// probes hardware. Run it on the blocking pool so the webview thread
+/// stays responsive — see also the startup pre-warm in `lib.rs`.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_available_accelerators(
+    app: AppHandle,
+) -> crate::managers::transcription::AvailableAccelerators {
+    crate::runtime::spawn_blocking(move || {
+        let tm =
+            app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
+        crate::managers::transcription::get_available_accelerators(&tm)
+    })
+    .await
+    .expect("get_available_accelerators panicked")
+}

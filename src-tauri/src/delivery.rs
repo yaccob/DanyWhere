@@ -37,7 +37,7 @@ use crate::input_method::InputMethod;
 use crate::managers::history::{HistoryEntry, HistoryManager};
 use crate::profile_redo::ForInsert;
 use crate::profiles::ProfileValues;
-use crate::settings::{get_settings, update_settings, AppSettings, ClipboardHandling, PasteMethod};
+use crate::settings::{get_settings, AppSettings, ClipboardHandling, PasteMethod};
 use crate::utils::PasteOutcome;
 
 /// How the last transcript reaches the user.
@@ -894,28 +894,6 @@ pub fn finish_overlay_after_dictation(
     after: Option<(DictationNotice, std::time::Duration)>,
 ) {
     show_overlay_after(app, after, || crate::insert_service::current_shortcut(app));
-}
-
-/// Switches the sound that says a dictation is done on or off.
-#[tauri::command]
-#[specta::specta]
-pub fn change_done_sound_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    update_settings(&app, |settings| {
-        settings.done_sound = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-/// How long the "on the clipboard" notice stays visible; 0 switches it off.
-#[tauri::command]
-#[specta::specta]
-pub fn change_clipboard_notice_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    update_settings(&app, |settings| {
-        settings.clipboard_notice_ms = ms;
-        Ok(())
-    })?;
-    Ok(())
 }
 
 #[cfg(test)]

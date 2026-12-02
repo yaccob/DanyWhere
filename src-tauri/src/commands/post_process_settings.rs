@@ -1,0 +1,173 @@
+//! The commands of the post-processing providers and prompts: a provider's
+//! address, API format, key and model, the provider in use, the model list,
+//! and the prompts of the library all profiles share. What they decide is in
+//! `post_process_providers` and `prompt_library`.
+
+use tauri::AppHandle;
+
+use crate::post_process_providers::{self, ModelList};
+use crate::settings::{self, LLMPrompt};
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_post_process_base_url_setting(
+    app: AppHandle,
+    provider_id: String,
+    base_url: String,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        post_process_providers::set_base_url(settings, &provider_id, base_url)
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_post_process_api_format_setting(
+    app: AppHandle,
+    provider_id: String,
+    api_format: settings::PostProcessApiFormat,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        post_process_providers::set_api_format(settings, &provider_id, api_format)
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_post_process_api_key_setting(
+    app: AppHandle,
+    provider_id: String,
+    api_key: String,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        post_process_providers::set_api_key(settings, &provider_id, api_key)
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_post_process_model_setting(
+    app: AppHandle,
+    provider_id: String,
+    model: String,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        post_process_providers::set_model(settings, &provider_id, model)
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_post_process_provider(app: AppHandle, provider_id: String) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        post_process_providers::select(settings, &provider_id)
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn fetch_post_process_models(
+    app: AppHandle,
+    provider_id: String,
+) -> Result<Vec<String>, String> {
+    let settings = settings::get_settings(&app);
+    match post_process_providers::model_list(&settings, &provider_id, apple_intelligence_model())? {
+        ModelList::Known(models) => Ok(models),
+        ModelList::Fetch { provider, api_key } => {
+            crate::llm_client::fetch_models(
+                &provider,
+                api_key,
+                crate::llm_timeouts::model_list_timeout(&settings),
+            )
+            .await
+        }
+    }
+}
+
+/// Apple Intelligence's model where this build has it.
+fn apple_intelligence_model() -> Option<&'static str> {
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    {
+        Some(settings::APPLE_INTELLIGENCE_DEFAULT_MODEL_ID)
+    }
+    #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+    {
+        None
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn add_post_process_prompt(
+    app: AppHandle,
+    name: String,
+    prompt: String,
+) -> Result<LLMPrompt, String> {
+    // DanyWhere: into the library all profiles share (`prompt_library`):
+    // under a name no other prompt has, at the end, active in no profile.
+    let added_at = chrono::Utc::now().timestamp_millis();
+    let mut new_prompt = None;
+    settings::update_settings(&app, |settings| {
+        new_prompt = Some(crate::prompt_library::add(
+            settings, &name, &prompt, added_at,
+        )?);
+        Ok(())
+    })?;
+    let new_prompt = new_prompt.expect("an added prompt");
+    // DanyWhere: the warning about prompts with old parts.
+    crate::prompt_frame::prompts_changed(&app);
+
+    Ok(new_prompt)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn update_post_process_prompt(
+    app: AppHandle,
+    id: String,
+    name: String,
+    prompt: String,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        // DanyWhere: in every profile (`prompt_library`); a name another prompt
+        // has is refused.
+        crate::prompt_library::update(settings, &id, &name, &prompt)?;
+        Ok(())
+    })?;
+    // DanyWhere: the warning about prompts with old parts.
+    crate::prompt_frame::prompts_changed(&app);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        // DanyWhere: out of the library and every profile's order
+        // (`prompt_library`); never the last prompt. The window names the
+        // profiles that have it active before it asks for this.
+        crate::prompt_library::delete(settings, &id)?;
+        Ok(())
+    })?;
+    // DanyWhere: the warning about prompts with old parts.
+    crate::prompt_frame::prompts_changed(&app);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_post_process_selected_prompt(app: AppHandle, id: String) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        // DanyWhere: the prompt becomes the active profile's only active one
+        // (`prompt_library`).
+        crate::prompt_library::select_only(settings, &id)?;
+        Ok(())
+    })?;
+    crate::prompt_frame::prompts_changed(&app);
+    Ok(())
+}

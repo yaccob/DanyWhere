@@ -578,34 +578,6 @@ pub fn show_on_clipboard_notice(
 // The setting
 // ---------------------------------------------------------------------------
 
-/// What the dictation shortcuts' services do when nothing records: start a
-/// recording or nothing.
-#[tauri::command]
-#[specta::specta]
-pub fn change_dictation_service_when_idle_setting(
-    app: AppHandle,
-    choice: crate::settings::DictationServiceWhenIdle,
-) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
-        settings.dictation_service_when_idle = choice;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-/// Switches "Dictation shortcut also inserts" on or off and gives the "end
-/// dictation" services their shortcuts, or takes them away.
-#[tauri::command]
-#[specta::specta]
-pub fn change_dictation_key_inserts_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
-        settings.dictation_key_inserts = enabled;
-        Ok(())
-    })?;
-    crate::insert_service::sync_dictation_service_shortcuts(&app);
-    Ok(())
-}
-
 // ---------------------------------------------------------------------------
 // How an end shortcut's text gets in, for the end shortcuts' list
 // ---------------------------------------------------------------------------
@@ -698,7 +670,7 @@ pub fn end_key_insertions(
 
 /// The values a settings page shows: `scope`'s, or without one the values in
 /// use.
-fn values_of_scope(
+pub(crate) fn values_of_scope(
     settings: &crate::settings::AppSettings,
     scope: Option<&crate::profile_layers::Scope>,
 ) -> crate::profiles::ProfileValues {
@@ -710,30 +682,6 @@ fn values_of_scope(
         }
         None => crate::profiles::ProfileValues::from_settings(settings),
     }
-}
-
-/// How each end shortcut of `scope` (none: the values in use) inserts now
-/// ([`end_key_insertions`]), for the end shortcuts' list.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_end_key_insertions(
-    app: AppHandle,
-    scope: Option<crate::profile_layers::Scope>,
-) -> Vec<EndKeyInsertionOf> {
-    let settings = crate::settings::get_settings(&app);
-    let values = values_of_scope(&settings, scope.as_ref());
-    let added = crate::runtime::spawn_blocking(|| crate::input_method::current().added())
-        .await
-        .unwrap_or_else(|e| {
-            warn!("Asking whether the input source is added stopped: {e}");
-            false
-        });
-    end_key_insertions(
-        &settings,
-        &values,
-        crate::delivery::INSERT_SERVICE_AVAILABLE,
-        added,
-    )
 }
 
 #[cfg(test)]

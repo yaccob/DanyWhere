@@ -1062,15 +1062,9 @@ pub fn change_app_settings(
     TauriHost { app: app.clone() }.change_settings(change)
 }
 
-/// Starts signing in through the browser: binds the loopback listener and
-/// opens the provider's page in the browser. `page` holds the two short
-/// texts the browser shows after the callback, in the app's language.
-/// `intent`: what OpenRouter is signed in for (the free models, or credit
-/// and never a free model); `null` as before, no effect on ChatGPT.
-/// `post-process-sign-in-finished` says how it ended.
-#[tauri::command]
-#[specta::specta]
-pub fn start_post_process_sign_in(
+/// Starts signing in through the browser; the work of the command `start_post_process_sign_in`
+/// (`commands::post_process_setup`).
+pub fn start_sign_in(
     app: AppHandle,
     sign_ins: State<'_, SignIns>,
     provider: SignInProvider,
@@ -1088,33 +1082,15 @@ pub fn start_post_process_sign_in(
     Ok(SignInStarted { auth_url })
 }
 
-/// Opens the page of the sign-in in progress in the browser again.
-#[tauri::command]
-#[specta::specta]
-pub fn reopen_post_process_sign_in(
-    app: AppHandle,
-    sign_ins: State<'_, SignIns>,
-) -> Result<(), String> {
+/// Opens the sign-in's page again; the work of the command `reopen_post_process_sign_in`
+/// (`commands::post_process_setup`).
+pub fn reopen_sign_in(app: AppHandle, sign_ins: State<'_, SignIns>) -> Result<(), String> {
     sign_ins.reopen(host(&app).as_ref()).map(|_| ())
 }
 
-/// Stops waiting for the sign-in in progress.
-#[tauri::command]
-#[specta::specta]
-pub fn cancel_post_process_sign_in(sign_ins: State<'_, SignIns>) {
-    sign_ins.cancel();
-}
-
-/// Forgets the sign-in: ChatGPT's session (its client id and the host id
-/// stay for the next sign-in), or OpenRouter's key and connection. For
-/// ChatGPT `revoke_confirmed` says whether OpenAI confirmed the end of the
-/// session (`false`: ended here only).
-// DanyWhere (2026-11-27): ChatGPT's renewable session is ended at OpenAI
-// first, as far as it answers within a few seconds
-// (`revoke_chatgpt_session`), while no refresh runs (`sign_out_chatgpt`).
-#[tauri::command]
-#[specta::specta]
-pub async fn disconnect_post_process_sign_in(
+/// Forgets the sign-in; the work of the command `disconnect_post_process_sign_in`
+/// (`commands::post_process_setup`).
+pub async fn disconnect(
     app: AppHandle,
     sign_ins: State<'_, SignIns>,
     provider: SignInProvider,
@@ -1141,13 +1117,9 @@ pub async fn disconnect_post_process_sign_in(
     }
 }
 
-/// Reads OpenRouter's key info again (`/api/v1/key`), e.g. after topping
-/// up, and lets the model follow the tier.
-#[tauri::command]
-#[specta::specta]
-pub async fn refresh_openrouter_connection(
-    app: AppHandle,
-) -> Result<OpenRouterConnection, FailureDto> {
+/// Reads OpenRouter's key info again; the work of the command `refresh_openrouter_connection`
+/// (`commands::post_process_setup`).
+pub async fn refresh_openrouter(app: AppHandle) -> Result<OpenRouterConnection, FailureDto> {
     let settings = crate::settings::get_settings(&app);
     let layer = crate::post_process_setup::with_defaults(&settings);
     let provider = layer
