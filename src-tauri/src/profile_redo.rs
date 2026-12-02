@@ -48,6 +48,7 @@ use crate::notices::{NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, LLMPrompt};
+use crate::surface::Surface;
 
 /// The first step of a dictation whose settings differ between the profile
 /// it was made with and the profile of the application it goes into.
@@ -431,8 +432,7 @@ pub fn for_insert(
             frontmost.as_deref().unwrap_or("?"),
             made.profile_id
         );
-        crate::overlay::set_dictation_profile(
-            app,
+        app.set_dictation_profile(
             look,
             crate::app_profiles::dictation_overlay_profile(
                 &settings,
@@ -467,8 +467,8 @@ pub fn for_insert_outside_dictation(app: &AppHandle, entry: &HistoryEntry) -> Op
     let show = |working: Working| {
         shown.set(true);
         match working {
-            Working::Transcribing => crate::overlay::show_transcribing_overlay(app),
-            Working::PostProcessing => crate::overlay::show_processing_overlay(app),
+            Working::Transcribing => app.show_transcribing_overlay(),
+            Working::PostProcessing => app.show_processing_overlay(),
         }
     };
     // The pills keep the look of a dictation in progress, if any.
@@ -476,7 +476,7 @@ pub fn for_insert_outside_dictation(app: &AppHandle, entry: &HistoryEntry) -> Op
         .state::<crate::app_profiles::CurrentDictation>()
         .settings(&crate::settings::get_settings(app));
     let insert = for_insert(app, entry, &look, &show)?;
-    let dictating = crate::tray::dictation_in_progress(app);
+    let dictating = app.dictation_in_progress();
     if let Some(failure) = &insert.post_process_failure {
         // DanyWhere: naming why (`post_process_failure`).
         let notice = failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
@@ -486,7 +486,7 @@ pub fn for_insert_outside_dictation(app: &AppHandle, entry: &HistoryEntry) -> Op
             crate::notices::raise(app, notice);
         }
     } else if shown.get() && !dictating {
-        crate::overlay::hide_recording_overlay(app);
+        app.hide_overlay();
     }
     Some(insert)
 }

@@ -13,6 +13,8 @@
 //! (`insert_service`). What stays here is the speech bubble the overlay
 //! shows while a dictation would send context.
 
+use crate::surface::Surface;
+
 /// The shortcut that dictated with context up to 0.1.6; dropped from stored
 /// settings.
 pub const RETIRED_BINDING: &str = "transcribe_with_context";
@@ -30,19 +32,19 @@ pub const RETIRED_SERVICE_MESSAGE: &str = "endDictationWithContextAndInsert";
 /// A recording starts: its pill shows the speech bubble while the end it
 /// would take now (its start shortcut's default end) sends context
 /// (`sends`), and no selection until one is read for it (`selected_text`).
-pub fn begin_dictation(app: &tauri::AppHandle, sends: bool) {
-    crate::overlay::set_dictation_context(app, sends);
-    crate::overlay::set_dictation_selection(app, None);
+pub fn begin_dictation(surface: &dyn Surface, sends: bool) {
+    surface.set_dictation_context(sends);
+    surface.set_dictation_selection(None);
 }
 
 /// The recording ends: whether it sends context (`sends`, decided by the
 /// end shortcut and post-processing) goes into the log and the pills that
 /// follow. Returns `sends`.
-pub fn decide_at_stop(app: &tauri::AppHandle, sends: bool) -> bool {
+pub fn decide_at_stop(surface: &dyn Surface, sends: bool) -> bool {
     if sends {
         log::info!("This dictation sends earlier dictations as context");
     }
-    crate::overlay::set_dictation_context(app, sends);
+    surface.set_dictation_context(sends);
     sends
 }
 
@@ -50,6 +52,35 @@ pub fn decide_at_stop(app: &tauri::AppHandle, sends: bool) -> bool {
 mod tests {
     use super::*;
     use crate::settings::get_default_settings;
+    use crate::surface::testing::{RecordingSurface, SurfaceCall};
+
+    // DanyWhere: the pills go through the `Surface` port (1d2).
+    #[test]
+    fn a_recording_shows_its_speech_bubble_and_no_selection_yet() {
+        let surface = RecordingSurface::default();
+        begin_dictation(&surface, true);
+        assert_eq!(
+            surface.take(),
+            vec![
+                SurfaceCall::DictationContext(true),
+                SurfaceCall::DictationSelection(None)
+            ]
+        );
+    }
+
+    #[test]
+    fn the_stop_shows_the_context_its_end_decided() {
+        let surface = RecordingSurface::default();
+        assert!(!decide_at_stop(&surface, false));
+        assert!(decide_at_stop(&surface, true));
+        assert_eq!(
+            surface.take(),
+            vec![
+                SurfaceCall::DictationContext(false),
+                SurfaceCall::DictationContext(true)
+            ]
+        );
+    }
 
     #[test]
     fn neither_retired_shortcut_is_a_default_any_more() {

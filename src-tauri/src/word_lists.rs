@@ -4,6 +4,7 @@
 //! the additional list's words first, so they win when Whisper's prompt
 //! budget is tight.
 
+use crate::surface::Surface;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;
@@ -149,7 +150,7 @@ fn changed(app: &AppHandle) {
     app.send(CoreEvent::SettingsChanged {
         setting: "word_lists",
     });
-    crate::tray::rebuild_tray_menu(app);
+    app.rebuild_tray_menu();
 }
 
 /// Apply `change` to the stored settings and save them if it succeeds.
@@ -185,8 +186,14 @@ pub fn switch_to_next(app: &AppHandle) {
         name.as_deref().unwrap_or("the global list only")
     );
     changed(app);
-    if !crate::overlay::is_session_showing() {
-        crate::overlay::show_word_list_notice(app, name, SWITCH_NOTICE);
+    announce_switch(app, name);
+}
+
+/// Says in the overlay which additional list is now in use (`name`; `None`:
+/// only the global list), unless a recording or transcription owns it.
+pub fn announce_switch(surface: &dyn Surface, name: Option<String>) {
+    if !surface.overlay_session_showing() {
+        surface.show_word_list_notice(name, SWITCH_NOTICE);
     }
 }
 
@@ -241,6 +248,24 @@ pub fn update_profile_words(app: AppHandle, words: Vec<String>) -> Result<(), St
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::surface::testing::{RecordingSurface, SurfaceCall};
+
+    // DanyWhere: the switch's notice goes through the `Surface` port (1d2).
+    #[test]
+    fn a_switch_names_the_list_in_the_overlay_unless_a_session_owns_it() {
+        let surface = RecordingSurface::default();
+        announce_switch(&surface, Some("Work".to_string()));
+        assert_eq!(
+            surface.take(),
+            vec![SurfaceCall::WordListNotice(
+                Some("Work".to_string()),
+                SWITCH_NOTICE
+            )]
+        );
+        surface.set_session_showing(true);
+        announce_switch(&surface, None);
+        assert_eq!(surface.take(), vec![]);
+    }
 
     fn list(id: &str, words: &[&str]) -> WordList {
         WordList {

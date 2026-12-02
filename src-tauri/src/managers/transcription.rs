@@ -17,10 +17,10 @@ use crate::language_detection::{
 use crate::managers::audio::{create_smoothed_detector, AudioRecordingManager};
 use crate::managers::model::ModelManager;
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
-use crate::overlay;
 use crate::settings::{
     get_settings, AppSettings, ChineseScript, ModelUnloadTimeout, TranscribeAcceleratorSetting,
 };
+use crate::surface::Surface;
 use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
 use live::LiveSession;
@@ -731,7 +731,7 @@ impl TranscriptionManager {
     fn raise_dictation_notice(&self, notice: Notice) {
         // A recording in progress keeps the overlay; its transcription fails
         // next and reports that itself.
-        if overlay::is_session_showing() {
+        if self.app_handle.overlay_session_showing() {
             notices::raise_without_overlay(&self.app_handle, notice);
         } else {
             notices::raise(&self.app_handle, notice);
