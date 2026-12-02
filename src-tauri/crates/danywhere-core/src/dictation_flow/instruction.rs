@@ -21,7 +21,7 @@
 //!   instruction key pressed. It cuts the recording (no sound, the
 //!   microphone goes on), starts the text's transcription in the
 //!   background, shows "Instruction" on the overlay and keeps all of it for
-//!   the recording's session in [`PENDING`]. `false`: nothing was cut (no
+//!   the recording's session in its [`InstructionSlot`]. `false`: nothing was cut (no
 //!   recording of `binding_id`, or it was cut already); the coordinator
 //!   then stays where it was. A second press during the instruction does
 //!   nothing: it was cut already.
@@ -317,7 +317,8 @@ pub struct InstructionPart {
 }
 
 /// Where the instruction of the dictation in progress waits for its end.
-/// The app has one, [`PENDING`]; tests make their own.
+/// The app's dictation state owns one (`dictation_state::DictationState`);
+/// tests make their own.
 pub struct InstructionSlot(Mutex<Option<PendingInstruction>>);
 
 impl InstructionSlot {
@@ -388,9 +389,6 @@ impl Default for InstructionSlot {
     }
 }
 
-/// The app's instruction of the dictation in progress.
-pub static PENDING: InstructionSlot = InstructionSlot::new();
-
 /// What a cut for a spoken instruction runs with ([`begin`]).
 pub struct Cut<'a> {
     /// The recording session (`actions::current_recording_session`).
@@ -419,7 +417,7 @@ pub struct Cut<'a> {
 /// transcribed, unless the dictation was cancelled or a newer one owns the
 /// overlay by then.
 /// `false`: nothing was cut, as when the recording was cut already.
-pub fn begin<P>(ports: &P, slot: &'static InstructionSlot, cut: Cut<'_>) -> bool
+pub fn begin<P>(ports: &P, slot: &InstructionSlot, cut: Cut<'_>) -> bool
 where
     P: Transcribe + Report + Session + Clone + Send + Sync + 'static,
 {
@@ -488,21 +486,25 @@ pub fn sends_context_at_the_cut(values: &ProfileValues, key_id: &str) -> bool {
 /// The waiting instruction of the recording `binding_id` of `session` (the
 /// recording session, `actions::current_recording_session`) that ends now,
 /// for `actions::stop_transcription`.
-pub fn take_pending(session: u64, binding_id: &str) -> Option<PendingInstruction> {
-    PENDING.take(session, binding_id)
+pub fn take_pending(
+    slot: &InstructionSlot,
+    session: u64,
+    binding_id: &str,
+) -> Option<PendingInstruction> {
+    slot.take(session, binding_id)
 }
 
 /// Which instruction key the recording in progress went on to its
 /// instruction with, if any: the release of that key, held, ends the
 /// dictation with its values (strand Z2). `session`: the recording session
 /// (`actions::current_recording_session`).
-pub fn key_of_pending(session: u64) -> Option<String> {
-    PENDING.key_of(session)
+pub fn key_of_pending(slot: &InstructionSlot, session: u64) -> Option<String> {
+    slot.key_of(session)
 }
 
 /// Throws the waiting instruction away: Escape, or a new recording starts.
-pub fn discard_pending() {
-    if PENDING.discard() {
+pub fn discard_pending(slot: &InstructionSlot) {
+    if slot.discard() {
         debug!("The spoken instruction of the dictation was thrown away");
     }
 }

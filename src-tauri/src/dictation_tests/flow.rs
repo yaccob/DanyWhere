@@ -1993,7 +1993,7 @@ struct FlowRunner {
     ports: FakePorts,
     settings: AppSettings,
     /// The running recording's hold on DanyWhere's input source, as the
-    /// app keeps it (`delivery::keep_recording_hold`).
+    /// app keeps it (`delivery::RecordingHold::keep`).
     hold: Option<crate::delivery::InputSourceHold>,
 }
 

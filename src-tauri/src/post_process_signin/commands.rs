@@ -16,9 +16,7 @@ use super::openrouter::{self, KeyInfo, OpenRouterFlow};
 use super::session::SessionStore;
 use super::vault::{self, Vault};
 use super::{SignInCode, SignInFlow};
-use crate::app_events::EventSinkExt;
-use crate::app_ports::AppSide;
-use crate::events::{CoreEvent, SignInFinished};
+use crate::events::SignInFinished;
 pub use crate::events::{SignInFailure, SignInProvider};
 use crate::post_process_failure::{redact_secrets, FailureReason, PostProcessFailure};
 use crate::post_process_setup::{
@@ -33,7 +31,7 @@ use specta::Type;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 /// How long a sign-in waits for the callback (the newcomer in the trial of
@@ -146,6 +144,27 @@ pub trait SignInHost: Send + Sync + 'static {
     /// 2026-11-29_2005_auftrag-openrouter-registrierung, D).
     fn bring_to_front(&self);
 }
+
+/// What the app's sign-in host asks of the app beyond its `AppHandle`: the
+/// effects changed settings have, the sign-in's event and the window in
+/// front. The app implements it on its side (`app_ports::sign_in`,
+/// decision N11 of the backend rework) and keeps it in Tauri's state as
+/// [`SignInApp`] from the start, so the sign-in names none of the app's
+/// modules.
+pub trait SignInAppPorts: Send + Sync + 'static {
+    /// The effects a change of the settings from `before` to `after` has
+    /// (`profile_effects::apply`).
+    fn settings_changed(&self, before: &AppSettings, after: &AppSettings);
+    /// Tells the frontend how a sign-in ended.
+    fn sign_in_finished(&self, event: SignInFinished);
+    /// Brings DanyWhere's window to the front, as the tray's "Settings"
+    /// does.
+    fn show_main_window(&self);
+}
+
+/// The app's [`SignInAppPorts`], kept in Tauri's state.
+#[derive(Clone)]
+pub struct SignInApp(pub Arc<dyn SignInAppPorts>);
 
 /// The sign-in in progress, at most one, kept in Tauri's state.
 #[derive(Default, Clone)]
@@ -944,6 +963,11 @@ struct TauriHost {
 }
 
 impl TauriHost {
+    /// The app's ports ([`SignInApp`]), kept from the start.
+    fn ports(&self) -> Arc<dyn SignInAppPorts> {
+        Arc::clone(&self.app.state::<SignInApp>().0)
+    }
+
     /// Changes the settings with `change` and saves them, one change at a
     /// time (`settings::update_settings`), with the effects a changed
     /// provider has (`profile_effects`).
@@ -952,7 +976,7 @@ impl TauriHost {
         change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
     ) -> Result<(), String> {
         let (before, after) = crate::settings::update_settings(&self.app, change)?;
-        crate::profile_effects::apply(&AppSide::of(&self.app), &before, &after);
+        self.ports().settings_changed(&before, &after);
         Ok(())
     }
 }
@@ -999,13 +1023,13 @@ impl SignInHost for TauriHost {
     }
 
     fn finished(&self, event: SignInFinished) {
-        self.app.send(CoreEvent::SignInFinished(event));
+        self.ports().sign_in_finished(event);
     }
 
     /// As the tray's "Settings" does. macOS may leave the browser in front
     /// all the same; the browser's page then says to go back to DanyWhere.
     fn bring_to_front(&self) {
-        crate::show_main_window(&self.app);
+        self.ports().show_main_window();
     }
 }
 
@@ -2692,38 +2716,6 @@ mod tests {
         )
     }
 
-    /// Post-processes "hello there" with `settings`' defaults, OpenRouter
-    /// pointed at a fake server; returns the request's body.
-    async fn dictation_body(settings: &AppSettings) -> Value {
-        let reply =
-            json!({"choices": [{"message": {"content": "{\"transcription\":\"Polished.\"}"}}]})
-                .to_string();
-        let (chat, seen) = serve(Arc::new(move |_| ("200 OK".to_string(), reply.clone()))).await;
-        let mut layer = with_defaults(settings);
-        layer
-            .post_process_provider_mut("openrouter")
-            .expect("OpenRouter is a provider")
-            .base_url = format!("{chat}/api/v1");
-        let processed = crate::actions::process_transcription_with_settings(
-            &layer,
-            "hello there",
-            None,
-            true,
-            &[],
-            |_| None,
-        )
-        .await;
-        assert_eq!(
-            processed.post_processed_text.as_deref(),
-            Some("Polished."),
-            "{:?}",
-            processed.post_process_failure
-        );
-        let request = seen.lock().unwrap()[0].clone();
-        assert_eq!(request.line, "POST /api/v1/chat/completions");
-        serde_json::from_str(&request.body).expect("a JSON body")
-    }
-
     #[tokio::test]
     async fn the_credit_way_on_the_free_tier_never_sends_a_free_model() {
         let signed_in = sign_in_for(SignInIntent::Credit, true).await;
@@ -2738,12 +2730,7 @@ mod tests {
             Value::Object(openrouter_request_fields(&settings, "openrouter")),
             json!({"provider": {"data_collection": "deny"}})
         );
-        // The dictation: the paid model, no free fallback, no data kept.
-        let body = dictation_body(&settings).await;
-        assert_eq!(body["model"], openrouter::PAID_MODEL);
-        assert!(body.get("models").is_none(), "{body}");
-        assert_eq!(body["provider"]["data_collection"], "deny");
-        assert!(!body.to_string().contains(":free"), "{body}");
+        // The dictation's request: the app's tests (`app_ports::sign_in`).
     }
 
     #[tokio::test]
@@ -2760,10 +2747,7 @@ mod tests {
             Value::Object(openrouter_request_fields(&settings, "openrouter")),
             json!({ "models": free })
         );
-        let body = dictation_body(&settings).await;
-        assert_eq!(body["model"], free[0].as_str());
-        assert_eq!(body["models"], json!(free));
-        assert!(body.get("provider").is_none(), "{body}");
+        // The dictation's request: the app's tests (`app_ports::sign_in`).
     }
 
     #[test]

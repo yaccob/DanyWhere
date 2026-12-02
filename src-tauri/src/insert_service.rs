@@ -795,7 +795,11 @@ fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
         .flatten()
     {
         Some((entry, text)) => {
-            let ended_with = crate::profile_redo::made_with(entry.id).map(|made| made.end);
+            let ended_with =
+                tauri::Manager::state::<danywhere_core::dictation_state::DictationState>(app)
+                    .last_dictation()
+                    .made_with(entry.id)
+                    .map(|made| made.end);
             match redo_for_caller(app, entry, pump) {
                 Redone::Done(Some(insert)) => (
                     Some(insert.text.unwrap_or(text)),

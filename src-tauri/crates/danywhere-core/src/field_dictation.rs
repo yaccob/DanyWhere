@@ -6,7 +6,7 @@
 //! its own: the field's button starts and ends it through the coordinator,
 //! as the command line's `--toggle-transcription` does, so the microphone,
 //! the speech model, the sounds, the overlay and Escape work as in every
-//! dictation. While the field waits ([`waiting`]), the dictation that ends
+//! dictation. While the field waits ([`FieldWait::waiting`]), the dictation that ends
 //! hands its text, as heard, to the field (`dictation_flow`'s
 //! `Deliver::deliver_to_field`) and goes nowhere else: no post-processing,
 //! no "Append" text, no paste, no History entry and no recording kept. The
@@ -19,9 +19,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use log::{info, warn};
 
 use crate::events::{CoreEvent, EventSink};
-
-/// The field waits for the text of the dictation under way.
-static WAITING: AtomicBool = AtomicBool::new(false);
 
 /// Why a dictation into the field can't start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,35 +45,6 @@ pub fn may_start(dictation_under_way: bool) -> Result<(), StartRefused> {
     }
 }
 
-/// Whether the field waits for the dictation that ends now.
-pub fn waiting() -> bool {
-    WAITING.load(Ordering::Acquire)
-}
-
-/// Takes the field's wait: `true` once, for whoever answers it.
-fn take_wait() -> bool {
-    WAITING.swap(false, Ordering::AcqRel)
-}
-
-/// Hands the field `text` (`None`: nothing came), when it waits.
-pub fn deliver(events: &dyn EventSink, text: Option<String>) {
-    if !take_wait() {
-        return;
-    }
-    let text = text
-        .map(|text| text.trim().to_string())
-        .filter(|text| !text.is_empty());
-    info!(
-        "Dictation into the instruction field ended {}",
-        if text.is_some() {
-            "with text"
-        } else {
-            "without text"
-        }
-    );
-    events.send(CoreEvent::FieldDictation { text });
-}
-
 /// Whether `started` says yes within `timeout`, asked every `step`.
 pub fn wait_for_start(
     started: impl Fn() -> bool,
@@ -95,54 +63,103 @@ pub fn wait_for_start(
     }
 }
 
-/// The field closed: it no longer waits.
-pub fn release() {
-    WAITING.store(false, Ordering::Release);
-}
-
-/// A dictation ended without answering the field (cancelled, or it stopped
-/// before a recording): the field hears that nothing came.
-pub fn end_unanswered(events: &dyn EventSink) {
-    deliver(events, None);
-}
-
 /// How long the field's dictation may take to start before the field gives
 /// its wait up.
 const START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 
-/// Starts a dictation whose text goes into the instruction field:
-/// `toggle` starts one with the profile in use, as `--toggle-transcription`
-/// does, and `in_progress` tells whether one is under way. Blocks until it
-/// started, at most [`START_TIMEOUT`]. Errors: `busy` while a dictation is
-/// under way; `not_started` when none started in time, and then the field
-/// doesn't wait, so no later dictation goes there.
-pub fn start(in_progress: impl Fn() -> bool, toggle: impl FnOnce()) -> Result<(), String> {
-    start_within(in_progress, toggle, START_TIMEOUT)
-}
+/// Whether the instruction field waits for the text of the dictation under
+/// way. The app's dictation state owns one
+/// (`dictation_state::DictationState`); tests make their own.
+#[derive(Default)]
+pub struct FieldWait(AtomicBool);
 
-/// [`start`] that waits at most `timeout`.
-fn start_within(
-    in_progress: impl Fn() -> bool,
-    toggle: impl FnOnce(),
-    timeout: std::time::Duration,
-) -> Result<(), String> {
-    may_start(in_progress()).map_err(|e| e.code().to_string())?;
-    WAITING.store(true, Ordering::Release);
-    toggle();
-    if !wait_for_start(in_progress, timeout, std::time::Duration::from_millis(50)) {
-        warn!("The dictation into the instruction field didn't start");
-        release();
-        return Err("not_started".to_string());
+impl FieldWait {
+    /// Whether the field waits for the dictation that ends now.
+    pub fn waiting(&self) -> bool {
+        self.0.load(Ordering::Acquire)
     }
-    Ok(())
-}
 
-/// Ends the field's dictation (`toggle`), which then hands its text to the
-/// field. Does nothing when the field doesn't wait or no dictation is under
-/// way (`in_progress`).
-pub fn stop(in_progress: bool, toggle: impl FnOnce()) {
-    if waiting() && in_progress {
+    /// Takes the field's wait: `true` once, for whoever answers it.
+    fn take_wait(&self) -> bool {
+        self.0.swap(false, Ordering::AcqRel)
+    }
+
+    /// Hands the field `text` (`None`: nothing came), when it waits.
+    pub fn deliver(&self, events: &dyn EventSink, text: Option<String>) {
+        if !self.take_wait() {
+            return;
+        }
+        let text = text
+            .map(|text| text.trim().to_string())
+            .filter(|text| !text.is_empty());
+        info!(
+            "Dictation into the instruction field ended {}",
+            if text.is_some() {
+                "with text"
+            } else {
+                "without text"
+            }
+        );
+        events.send(CoreEvent::FieldDictation { text });
+    }
+
+    /// The field closed: it no longer waits.
+    pub fn release(&self) {
+        self.0.store(false, Ordering::Release);
+    }
+
+    /// A dictation ended without answering the field (cancelled, or it
+    /// stopped before a recording): the field hears that nothing came.
+    pub fn end_unanswered(&self, events: &dyn EventSink) {
+        self.deliver(events, None);
+    }
+
+    /// Starts a dictation whose text goes into the instruction field:
+    /// `toggle` starts one with the profile in use, as
+    /// `--toggle-transcription` does, and `in_progress` tells whether one is
+    /// under way. Blocks until it started, at most [`START_TIMEOUT`].
+    /// Errors: `busy` while a dictation is under way; `not_started` when
+    /// none started in time, and then the field doesn't wait, so no later
+    /// dictation goes there.
+    pub fn start(
+        &self,
+        in_progress: impl Fn() -> bool,
+        toggle: impl FnOnce(),
+    ) -> Result<(), String> {
+        self.start_within(in_progress, toggle, START_TIMEOUT)
+    }
+
+    /// [`FieldWait::start`] that waits at most `timeout`.
+    fn start_within(
+        &self,
+        in_progress: impl Fn() -> bool,
+        toggle: impl FnOnce(),
+        timeout: std::time::Duration,
+    ) -> Result<(), String> {
+        may_start(in_progress()).map_err(|e| e.code().to_string())?;
+        self.0.store(true, Ordering::Release);
         toggle();
+        if !wait_for_start(in_progress, timeout, std::time::Duration::from_millis(50)) {
+            warn!("The dictation into the instruction field didn't start");
+            self.release();
+            return Err("not_started".to_string());
+        }
+        Ok(())
+    }
+
+    /// Ends the field's dictation (`toggle`), which then hands its text to
+    /// the field. Does nothing when the field doesn't wait or no dictation
+    /// is under way (`in_progress`).
+    pub fn stop(&self, in_progress: bool, toggle: impl FnOnce()) {
+        if self.waiting() && in_progress {
+            toggle();
+        }
+    }
+
+    /// Sets the wait, for tests.
+    #[cfg(test)]
+    fn set_waiting(&self, waiting: bool) {
+        self.0.store(waiting, Ordering::Release);
     }
 }
 
@@ -150,24 +167,31 @@ pub fn stop(in_progress: bool, toggle: impl FnOnce()) {
 mod tests {
     use super::*;
     use crate::events::testing::RecordingSink;
-    use std::sync::{Mutex, MutexGuard, PoisonError};
 
-    /// The tests that set the field's wait, one at a time: it is global.
-    static WAIT: Mutex<()> = Mutex::new(());
-
-    fn hold_wait() -> MutexGuard<'static, ()> {
-        WAIT.lock().unwrap_or_else(PoisonError::into_inner)
+    #[test]
+    fn two_owners_wait_on_their_own() {
+        let one = FieldWait::default();
+        let other = FieldWait::default();
+        let started = AtomicBool::new(false);
+        one.start_within(
+            || started.load(Ordering::SeqCst),
+            || started.store(true, Ordering::SeqCst),
+            std::time::Duration::from_secs(1),
+        )
+        .expect("it starts");
+        assert!(one.waiting());
+        assert!(!other.waiting(), "the other owner's field doesn't wait");
+        one.release();
     }
 
     // DanyWhere: starting and ending take the app's toggle and question
     // as functions (strand W4b), so the field's rules are tested here.
     #[test]
     fn a_start_while_a_dictation_runs_is_refused_and_starts_nothing() {
-        let _wait = hold_wait();
-        release();
+        let field = FieldWait::default();
         let toggled = std::cell::Cell::new(false);
         assert_eq!(
-            start_within(
+            field.start_within(
                 || true,
                 || toggled.set(true),
                 std::time::Duration::from_millis(20)
@@ -175,16 +199,15 @@ mod tests {
             Err("busy".to_string())
         );
         assert!(!toggled.get());
-        assert!(!waiting());
+        assert!(!field.waiting());
     }
 
     #[test]
     fn a_start_that_comes_leaves_the_field_waiting() {
-        let _wait = hold_wait();
-        release();
+        let field = FieldWait::default();
         let toggled = std::cell::Cell::new(false);
         assert_eq!(
-            start_within(
+            field.start_within(
                 || toggled.get(),
                 || toggled.set(true),
                 std::time::Duration::from_millis(200)
@@ -192,17 +215,16 @@ mod tests {
             Ok(())
         );
         assert!(toggled.get());
-        assert!(waiting());
-        release();
+        assert!(field.waiting());
+        field.release();
     }
 
     #[test]
     fn a_start_that_never_comes_is_reported_and_the_field_does_not_wait() {
-        let _wait = hold_wait();
-        release();
+        let field = FieldWait::default();
         let toggled = std::cell::Cell::new(false);
         assert_eq!(
-            start_within(
+            field.start_within(
                 || false,
                 || toggled.set(true),
                 std::time::Duration::from_millis(20)
@@ -210,22 +232,21 @@ mod tests {
             Err("not_started".to_string())
         );
         assert!(toggled.get());
-        assert!(!waiting());
+        assert!(!field.waiting());
     }
 
     #[test]
     fn the_field_ends_only_its_own_dictation() {
-        let _wait = hold_wait();
-        release();
+        let field = FieldWait::default();
         let toggled = std::cell::Cell::new(0);
-        stop(true, || toggled.set(toggled.get() + 1));
+        field.stop(true, || toggled.set(toggled.get() + 1));
         assert_eq!(toggled.get(), 0, "the field doesn't wait");
-        WAITING.store(true, Ordering::Release);
-        stop(false, || toggled.set(toggled.get() + 1));
+        field.set_waiting(true);
+        field.stop(false, || toggled.set(toggled.get() + 1));
         assert_eq!(toggled.get(), 0, "no dictation under way");
-        stop(true, || toggled.set(toggled.get() + 1));
+        field.stop(true, || toggled.set(toggled.get() + 1));
         assert_eq!(toggled.get(), 1);
-        release();
+        field.release();
     }
 
     #[test]
@@ -264,29 +285,29 @@ mod tests {
 
     #[test]
     fn a_closed_field_gives_its_wait_up() {
-        let _wait = hold_wait();
-        WAITING.store(true, Ordering::Release);
-        release();
-        assert!(!waiting());
+        let field = FieldWait::default();
+        field.set_waiting(true);
+        field.release();
+        assert!(!field.waiting());
     }
 
     #[test]
     fn the_wait_is_answered_once() {
-        let _wait = hold_wait();
-        WAITING.store(true, Ordering::Release);
-        assert!(waiting());
-        assert!(take_wait());
-        assert!(!waiting());
-        assert!(!take_wait(), "a second answer finds no wait");
+        let field = FieldWait::default();
+        field.set_waiting(true);
+        assert!(field.waiting());
+        assert!(field.take_wait());
+        assert!(!field.waiting());
+        assert!(!field.take_wait(), "a second answer finds no wait");
     }
 
     #[test]
     fn a_waiting_field_hears_its_trimmed_text_once() {
-        let _wait = hold_wait();
+        let field = FieldWait::default();
         let sink = RecordingSink::default();
-        WAITING.store(true, Ordering::Release);
-        deliver(&sink, Some("  shorter, please \n".to_string()));
-        deliver(&sink, Some("a later dictation".to_string()));
+        field.set_waiting(true);
+        field.deliver(&sink, Some("  shorter, please \n".to_string()));
+        field.deliver(&sink, Some("a later dictation".to_string()));
         assert_eq!(
             sink.take(),
             vec![CoreEvent::FieldDictation {
@@ -297,12 +318,12 @@ mod tests {
 
     #[test]
     fn an_empty_dictation_reaches_the_field_as_nothing() {
-        let _wait = hold_wait();
+        let field = FieldWait::default();
         let sink = RecordingSink::default();
-        WAITING.store(true, Ordering::Release);
-        deliver(&sink, Some("   ".to_string()));
-        WAITING.store(true, Ordering::Release);
-        end_unanswered(&sink);
+        field.set_waiting(true);
+        field.deliver(&sink, Some("   ".to_string()));
+        field.set_waiting(true);
+        field.end_unanswered(&sink);
         assert_eq!(
             sink.take(),
             vec![
@@ -314,11 +335,11 @@ mod tests {
 
     #[test]
     fn a_field_that_does_not_wait_hears_nothing() {
-        let _wait = hold_wait();
+        let field = FieldWait::default();
         let sink = RecordingSink::default();
-        WAITING.store(false, Ordering::Release);
-        deliver(&sink, Some("text".to_string()));
-        end_unanswered(&sink);
+        field.set_waiting(false);
+        field.deliver(&sink, Some("text".to_string()));
+        field.end_unanswered(&sink);
         assert!(sink.take().is_empty());
     }
 }
