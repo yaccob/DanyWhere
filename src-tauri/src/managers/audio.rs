@@ -10,11 +10,11 @@ use crate::audio_toolkit::{
 use crate::dictation_microphone::MicrophoneChoice;
 use crate::events::{CoreEvent, EventSink};
 use crate::helpers::clamshell;
-use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, SettingsFile, VadBackend};
 use crate::surface::Surface;
+use danywhere_core::audio_stream::LiveFrames;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -600,8 +600,8 @@ pub struct AudioRecordingManager {
     /// Hold a Bluetooth headset on this Mac while recording. Held here for
     /// the same reason as `selected_channel`.
     airpods_mode: Arc<AtomicBool>,
-    /// VAD-passed frames for live streaming, via a shared `StreamRouter`
-    /// (captured directly, not via Tauri state — see its docs).
+    /// VAD-passed frames for live streaming, handed to the core's port
+    /// `LiveFrames` (the transcription's stream router), captured directly.
     on_audio: AudioFrameCallback,
     is_open: Arc<Mutex<bool>>,
     is_recording: Arc<Mutex<bool>>,
@@ -649,11 +649,12 @@ impl AudioRecordingManager {
     /// The system's microphone: the settings in `settings`, the selected
     /// device, the VAD model in the app's resources (`paths`), levels to the
     /// overlay (`surface`), a forgotten microphone told to `events` and
-    /// frames to the live stream (`stream_router`). Needs no app (layer
-    /// rework, step 1e-a).
+    /// frames to the live stream (`live_frames`, the core's port that the
+    /// transcription implements). Needs no app (layer rework, step 1e-a) and
+    /// nothing of the transcription (strand A2).
     pub fn new(
         paths: &AppPaths,
-        stream_router: Arc<StreamRouter>,
+        live_frames: Arc<dyn LiveFrames>,
         settings: Arc<dyn SettingsFile + Send + Sync>,
         events: Arc<dyn EventSink>,
         surface: Arc<dyn Surface>,
@@ -673,7 +674,7 @@ impl AudioRecordingManager {
             is_clamshell: Arc::new(|| clamshell::is_clamshell().unwrap_or(false)),
             on_levels: Arc::new(move |levels| surface.show_levels(&levels)),
         };
-        Self::with_host(host, Arc::new(move |frame| stream_router.feed(frame)))
+        Self::with_host(host, Arc::new(move |frame| live_frames.feed(frame)))
     }
 
     /// DanyWhere: a manager without the app: `host` gives it settings,

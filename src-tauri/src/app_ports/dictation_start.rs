@@ -185,7 +185,11 @@ impl StartReport for AppReport {
 
     fn start_sound(&self, settings: &AppSettings) {
         // The helper returns immediately when feedback is disabled.
-        play_feedback_sound_blocking(&self.app, settings, SoundType::Start);
+        play_feedback_sound_blocking(
+            &self.app.state::<crate::app_paths::AppPaths>(),
+            settings,
+            SoundType::Start,
+        );
     }
 
     fn mute(&self) {

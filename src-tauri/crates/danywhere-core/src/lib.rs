@@ -15,6 +15,7 @@
 //! feature on through their dev-dependency.
 
 pub mod app_paths;
+pub mod audio_stream;
 pub mod cancellation;
 pub mod catalog;
 pub mod decode_policy;

@@ -367,14 +367,18 @@ impl Report for AppPorts {
 
     fn stop_sound(&self) {
         self.rm.remove_mute();
-        play_feedback_sound(&self.app, &self.settings, SoundType::Stop);
+        play_feedback_sound(
+            &self.app.state::<AppPaths>(),
+            &self.settings,
+            SoundType::Stop,
+        );
     }
 
     fn instruction_sound(&self) {
         if !crate::audio_feedback::feedback_on(&self.settings) {
             return;
         }
-        let app = self.app.clone();
+        let paths = self.app.state::<AppPaths>().inner().clone();
         let settings = self.settings.clone();
         let rm = Arc::clone(&self.rm);
         // Not on the key's thread: the sound waits for its end before the
@@ -383,7 +387,7 @@ impl Report for AppPorts {
             .name("instruction-sound".into())
             .spawn(move || {
                 rm.lift_mute();
-                play_feedback_sound_blocking(&app, &settings, SoundType::Instruction);
+                play_feedback_sound_blocking(&paths, &settings, SoundType::Instruction);
                 rm.put_mute_back();
             });
         if let Err(error) = spawned {

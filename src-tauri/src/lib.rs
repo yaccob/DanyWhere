@@ -1306,7 +1306,7 @@ pub fn run(cli_args: CliArgs) {
             theme_file::init(app.handle());
             // DanyWhere: the user's sound file, written if it is missing
             // (sound_file.rs).
-            sound_file::init(app.handle());
+            sound_file::init(&app.state::<app_paths::AppPaths>());
 
             // Create main window programmatically so we can set data_directory
             // for portable mode (redirects WebView2 cache to portable Data dir)

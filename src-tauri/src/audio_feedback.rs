@@ -1,7 +1,6 @@
 use crate::app_paths::AppPaths;
 use crate::audio_toolkit::audio::{output_device_name, OutputHost, SystemOutputHost};
-use crate::settings::SoundTheme;
-use crate::settings::{self, AppSettings};
+use crate::settings::{AppSettings, SoundTheme};
 use crate::sound_queue::SoundQueue;
 use log::{debug, error, warn};
 use rodio::cpal::{traits::DeviceTrait, BufferSize, FrameCount, SupportedBufferSize};
@@ -14,7 +13,6 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager};
 
 /// The events a feedback sound marks. DanyWhere: each has a pitch of its own,
 /// rising from the first to the last (user, 2026-11-27): start E4,
@@ -260,17 +258,15 @@ struct ResolvedSound {
 }
 
 fn resolve_sound(
-    app: &AppHandle,
+    paths: &AppPaths,
     settings: &AppSettings,
     sound_type: SoundType,
 ) -> Option<ResolvedSound> {
     let theme = settings.sound_theme;
-    let file = crate::sound_file::current(app);
-    let paths = app.state::<AppPaths>();
+    let file = crate::sound_file::current(paths);
     let home = paths.home_dir().ok();
-    let exists = |location: &SoundLocation| {
-        location_path(&paths, location).is_some_and(|path| path.exists())
-    };
+    let exists =
+        |location: &SoundLocation| location_path(paths, location).is_some_and(|path| path.exists());
     let (choice, problem) = sound_choice(
         theme,
         sound_type,
@@ -279,20 +275,26 @@ fn resolve_sound(
         exists,
     );
     if let Some(problem) = problem {
-        crate::sound_file::warn(app, &problem);
+        crate::sound_file::warn(paths, &problem);
     }
     Some(ResolvedSound {
-        path: location_path(&paths, &choice.location)?,
+        path: location_path(paths, &choice.location)?,
         semitones: choice.semitones,
     })
 }
 
 /// DanyWhere: whether the custom theme's `sound_type` has a file (its own,
-/// or the one the sound file names), for offering the theme at all.
-pub fn custom_sound_exists(app: &AppHandle, sound_type: SoundType) -> bool {
-    let mut settings = settings::get_settings(app);
+/// or the one the sound file names), for offering the theme at all. The
+/// files are looked for in the folders `paths`; `settings` are the stored
+/// ones, with the custom theme put in.
+pub fn custom_sound_exists(
+    paths: &AppPaths,
+    settings: &AppSettings,
+    sound_type: SoundType,
+) -> bool {
+    let mut settings = settings.clone();
     settings.sound_theme = SoundTheme::Custom;
-    resolve_sound(app, &settings, sound_type).is_some_and(|sound| sound.path.exists())
+    resolve_sound(paths, &settings, sound_type).is_some_and(|sound| sound.path.exists())
 }
 
 /// DanyWhere: whether a dictation's feedback sounds play at all, as its
@@ -303,34 +305,35 @@ pub fn feedback_on(settings: &AppSettings) -> bool {
 
 /// DanyWhere: plays `sound_type` as `settings` say: a dictation's, with
 /// its profile's values over the stored ones, or the stored ones outside
-/// a dictation.
-pub fn play_feedback_sound(app: &AppHandle, settings: &AppSettings, sound_type: SoundType) {
+/// a dictation. The sound's files are found in the app's folders `paths`.
+pub fn play_feedback_sound(paths: &AppPaths, settings: &AppSettings, sound_type: SoundType) {
     if !settings.audio_feedback {
         return;
     }
-    if let Some(sound) = resolve_sound(app, settings, sound_type) {
+    if let Some(sound) = resolve_sound(paths, settings, sound_type) {
         play_sound_async(sound.path, SoundOutput::of(settings), sound.semitones);
     }
 }
 
 /// [`play_feedback_sound`], returning once the sound has played.
 pub fn play_feedback_sound_blocking(
-    app: &AppHandle,
+    paths: &AppPaths,
     settings: &AppSettings,
     sound_type: SoundType,
 ) {
     if !settings.audio_feedback {
         return;
     }
-    if let Some(sound) = resolve_sound(app, settings, sound_type) {
+    if let Some(sound) = resolve_sound(paths, settings, sound_type) {
         play_sound_blocking(&sound.path, SoundOutput::of(settings), sound.semitones);
     }
 }
 
-pub fn play_test_sound(app: &AppHandle, sound_type: SoundType) {
-    let settings = settings::get_settings(app);
-    if let Some(sound) = resolve_sound(app, &settings, sound_type) {
-        play_sound_blocking(&sound.path, SoundOutput::of(&settings), sound.semitones);
+/// The Sound page's preview of `sound_type`, as the stored `settings` say,
+/// whether feedback sounds are on or not.
+pub fn play_test_sound(paths: &AppPaths, settings: &AppSettings, sound_type: SoundType) {
+    if let Some(sound) = resolve_sound(paths, settings, sound_type) {
+        play_sound_blocking(&sound.path, SoundOutput::of(settings), sound.semitones);
     }
 }
 
@@ -659,6 +662,59 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
+
+    /// DanyWhere: the custom theme is offered once a file for it is there,
+    /// found through the app's folders alone, without the app.
+    #[test]
+    fn the_custom_theme_finds_its_files_through_the_apps_folders() {
+        use crate::app_paths::{AppPaths, SystemDirs};
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let home = root.path().join("home");
+        let paths = AppPaths::new(
+            SystemDirs {
+                app_data: Some(data.clone()),
+                resource: Some(root.path().join("resources")),
+                home: Some(home.clone()),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        );
+        let settings = crate::settings::get_default_settings();
+        assert!(!super::custom_sound_exists(
+            &paths,
+            &settings,
+            SoundType::Start
+        ));
+
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("custom_start.wav"), b"RIFF").unwrap();
+        assert!(super::custom_sound_exists(
+            &paths,
+            &settings,
+            SoundType::Start
+        ));
+        assert!(!super::custom_sound_exists(
+            &paths,
+            &settings,
+            SoundType::Stop
+        ));
+
+        // The sound file names a stop sound under the home folder.
+        std::fs::create_dir_all(home.join("Sounds")).unwrap();
+        std::fs::write(home.join("Sounds/stop.wav"), b"RIFF").unwrap();
+        std::fs::write(
+            data.join(crate::sound_file::FILE_NAME),
+            "[custom]\nstop = \"~/Sounds/stop.wav\"\n",
+        )
+        .unwrap();
+        assert!(super::custom_sound_exists(
+            &paths,
+            &settings,
+            SoundType::Stop
+        ));
+    }
 
     // DanyWhere: feedback sounds on fake output devices (`fake_output`).
 

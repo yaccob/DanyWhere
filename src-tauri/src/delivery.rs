@@ -32,6 +32,7 @@ use log::{error, info, warn};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
+use crate::app_paths::AppPaths;
 use crate::append_text::AppendKey;
 use crate::audio_feedback::{play_feedback_sound, SoundType};
 use crate::end_keys::EndKey;
@@ -380,10 +381,12 @@ fn put_on_clipboard_with(
     let settings = crate::app_profiles::with_values(&stored, values.as_ref());
     if sound {
         match values {
-            Some(_) => play_feedback_sound(app, &settings, SoundType::Clipboard),
+            Some(_) => {
+                play_feedback_sound(&app.state::<AppPaths>(), &settings, SoundType::Clipboard)
+            }
             // The dictation in progress, if any.
             None => play_feedback_sound(
-                app,
+                &app.state::<AppPaths>(),
                 &app.state::<crate::app_profiles::CurrentDictation>()
                     .settings(&stored),
                 SoundType::Clipboard,
@@ -843,11 +846,11 @@ pub fn play_sound_after_dictation(app: &AppHandle, settings: &AppSettings, end: 
     match sound_after_dictation(settings, INSERT_SERVICE_AVAILABLE, end) {
         Some(SoundType::Done) => {
             info!("Dictation done; playing the done sound.");
-            play_feedback_sound(app, settings, SoundType::Done);
+            play_feedback_sound(&app.state::<AppPaths>(), settings, SoundType::Done);
         }
         Some(sound) => {
             info!("Dictation waits for the user; playing the waiting sound.");
-            play_feedback_sound(app, settings, sound);
+            play_feedback_sound(&app.state::<AppPaths>(), settings, sound);
         }
         None => {}
     }
