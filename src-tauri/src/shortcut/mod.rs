@@ -276,7 +276,9 @@ pub fn change_binding_to(
     // DanyWhere: "Insert Last Dictation" carries "Paste Last Transcript"
     // (the start and hold shortcuts' services follow their own commands).
     if id == crate::insert_service::PASTE_LAST_BINDING {
-        crate::insert_service::sync_dictation_service_shortcuts(&app);
+        crate::insert_service::sync_dictation_service_shortcuts(&crate::app_ports::AppSide::of(
+            &app,
+        ));
     }
 
     // Return the updated binding

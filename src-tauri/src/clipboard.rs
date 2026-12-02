@@ -1,4 +1,5 @@
-use crate::input::{self, EnigoState};
+use crate::input;
+use crate::platform_host::{Host, PlatformHost};
 #[cfg(target_os = "linux")]
 use crate::settings::TypingTool;
 use crate::settings::{AppSettings, AutoSubmitKey, PasteMethod};
@@ -9,8 +10,6 @@ use std::process::Command;
 use std::sync::OnceLock;
 use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
-use tauri_plugin_clipboard_manager::ClipboardExt;
 
 #[cfg(target_os = "linux")]
 use crate::utils::{is_gnome_wayland, is_kde_wayland, is_wayland};
@@ -32,41 +31,36 @@ pub(crate) fn paste_lock() -> &'static Mutex<()> {
 /// Runs `f` with the shared Enigo on the main thread (macOS TIS APIs require it)
 /// and waits for the result. Runs inline if already on the main thread, so no deadlock.
 fn with_enigo<T: Send + 'static>(
-    app_handle: &AppHandle,
+    host: &Host,
     f: impl FnOnce(&mut Enigo) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     let (tx, rx) = mpsc::sync_channel(1);
-    let app = app_handle.clone();
-    app_handle
-        .run_on_main_thread(move || {
-            let result = (|| {
-                let enigo_state = app
-                    .try_state::<EnigoState>()
-                    .ok_or("Enigo state not initialized")?;
-                let mut enigo = enigo_state
-                    .0
-                    .lock()
-                    .map_err(|e| format!("Failed to lock Enigo: {}", e))?;
-                f(&mut enigo)
-            })();
-            let _ = tx.send(result);
-        })
-        .map_err(|e| format!("Failed to run input on the main thread: {}", e))?;
+    let app = host.clone();
+    host.run_on_main_thread(Box::new(move || {
+        let result = (|| {
+            let enigo_state = app.enigo().ok_or("Enigo state not initialized")?;
+            let mut enigo = enigo_state
+                .0
+                .lock()
+                .map_err(|e| format!("Failed to lock Enigo: {}", e))?;
+            f(&mut enigo)
+        })();
+        let _ = tx.send(result);
+    }))
+    .map_err(|e| format!("Failed to run input on the main thread: {}", e))?;
     // A dropped closure (event loop shutting down) closes the channel.
     rx.recv()
         .map_err(|_| "Main thread dropped the input request".to_string())?
 }
 
-fn write_text_to_clipboard(app_handle: &AppHandle, text: &str) -> Result<(), String> {
+fn write_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     if is_wayland() && is_wl_copy_available() {
         info!("Using wl-copy for clipboard write on Wayland");
         return write_clipboard_via_wl_copy(text);
     }
 
-    app_handle
-        .clipboard()
-        .write_text(text)
+    host.clipboard_write_text(text)
         .map_err(|e| format!("Failed to write to clipboard: {}", e))
 }
 
@@ -83,18 +77,17 @@ fn finish_clipboard_paste(
 /// Pastes text using the clipboard: saves current content, writes text, sends paste keystroke, restores clipboard.
 fn paste_via_clipboard(
     text: &str,
-    app_handle: &AppHandle,
+    host: &Host,
     paste_method: &PasteMethod,
     paste_delay_ms: u64,
     paste_delay_after_ms: u64,
 ) -> Result<(), String> {
-    let clipboard = app_handle.clipboard();
-    let saved_text = clipboard.read_text().ok().filter(|t| !t.is_empty());
+    let saved_text = host.clipboard_read_text().ok().filter(|t| !t.is_empty());
     // Only probe for an image when there is no text to restore. Text is by far the
     // common case, and reading an image decodes the full bitmap, so this keeps the
     // text path exactly as cheap as it was before.
     let saved_image = if saved_text.is_none() {
-        clipboard.read_image().ok().map(|image| image.to_owned())
+        host.clipboard_read_image().ok()
     } else {
         None
     };
@@ -117,7 +110,7 @@ fn paste_via_clipboard(
     };
 
     // Write text to clipboard first
-    if let Err(e) = write_text_to_clipboard(app_handle, text) {
+    if let Err(e) = write_text_to_clipboard(&**host, text) {
         #[cfg(target_os = "linux")]
         if let Some(saved) = saved_primary {
             crate::primary_selection::restore(saved);
@@ -140,7 +133,7 @@ fn paste_via_clipboard(
         // Fall back to enigo if no native tool handled it
         if !key_combo_sent {
             let paste_method = *paste_method;
-            with_enigo(app_handle, move |enigo| match paste_method {
+            with_enigo(host, move |enigo| match paste_method {
                 // The legacy path cannot detect a mistimed chord, so it keeps the
                 // conservative 100ms modifier hold.
                 PasteMethod::CtrlV => input::send_paste_ctrl_v(enigo, 100),
@@ -159,13 +152,13 @@ fn paste_via_clipboard(
         // an image is only restored when the clipboard held no text at all, which is
         // the case that used to silently wipe screenshots.
         if let Some(clipboard_content) = saved_text {
-            let _ = write_text_to_clipboard(app_handle, &clipboard_content);
+            let _ = write_text_to_clipboard(&**host, &clipboard_content);
         } else if let Some(image) = saved_image {
             info!("Restoring image to clipboard");
-            let _ = clipboard.write_image(&image);
+            let _ = host.clipboard_write_image(&image);
         } else {
             // Nothing was there to begin with — don't leave the transcription behind.
-            let _ = clipboard.clear();
+            let _ = host.clipboard_clear();
         }
         #[cfg(target_os = "linux")]
         if let Some(saved) = saved_primary {
@@ -824,7 +817,7 @@ fn paste_via_external_script(text: &str, script_path: &str) -> Result<(), String
 /// Types text directly by simulating individual key presses.
 fn paste_direct(
     text: &str,
-    app_handle: &AppHandle,
+    host: &Host,
     #[cfg(target_os = "linux")] typing_tool: TypingTool,
 ) -> Result<(), String> {
     #[cfg(target_os = "linux")]
@@ -836,9 +829,7 @@ fn paste_direct(
     }
 
     let text = text.to_string();
-    with_enigo(app_handle, move |enigo| {
-        input::paste_text_direct(enigo, &text)
-    })
+    with_enigo(host, move |enigo| input::paste_text_direct(enigo, &text))
 }
 
 /// DanyWhere: `append_text::keys_after_paste` for a dictation's `settings`: their paste method,
@@ -961,22 +952,20 @@ pub use crate::insertion::{sends_keys, PasteOutcome};
 /// "Append" text of the end shortcut it ended with (`end_keys`).
 pub fn paste_with_values(
     text: String,
-    app_handle: AppHandle,
+    host: Host,
     values: Option<crate::profiles::ProfileValues>,
     append_text: &str,
 ) -> Result<PasteOutcome, String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-    let settings = crate::app_profiles::with_values(
-        &crate::settings::get_settings(&app_handle),
-        values.as_ref(),
-    );
+    let settings =
+        crate::app_profiles::with_values(&crate::settings_access::read(&*host), values.as_ref());
 
     // Windows drops the keystrokes Handy sends to an elevated window and may
     // not say so, so ask before pasting instead of trusting the result. The
     // paste still runs as usual; only what Handy reports changes.
     let blocked =
         sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
-    let result = paste_as_configured(text, app_handle, settings, append_text);
+    let result = paste_as_configured(text, host, settings, append_text);
     if !blocked {
         return result.map(|()| PasteOutcome::Pasted);
     }
@@ -991,29 +980,26 @@ pub fn paste_with_values(
 /// (`delivery::delivery_for`): what a paste with method "None" does when
 /// the text is to be copied. Takes its turn with pastes, so a paste running
 /// meanwhile doesn't put its saved clipboard back over it.
-pub fn leave_on_clipboard(app_handle: &AppHandle, text: &str) -> Result<(), String> {
+pub fn leave_on_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-    write_text_to_clipboard(app_handle, text)
+    write_text_to_clipboard(host, text)
 }
 
 /// DanyWhere: sends `keys`, an "Append" value's key presses, after a text
 /// was inserted through DanyWhere's input method, as `paste_as_configured`
 /// sends them after a paste. Needs Accessibility (Enigo). Call from a worker
 /// thread.
-pub fn press_keys(
-    app_handle: &AppHandle,
-    keys: Vec<crate::append_text::AppendKey>,
-) -> Result<(), String> {
+pub fn press_keys(host: &Host, keys: Vec<crate::append_text::AppendKey>) -> Result<(), String> {
     if keys.is_empty() {
         return Ok(());
     }
     std::thread::sleep(Duration::from_millis(50));
-    with_enigo(app_handle, move |enigo| send_keys(enigo, &keys))
+    with_enigo(host, move |enigo| send_keys(enigo, &keys))
 }
 
 fn paste_as_configured(
     text: String,
-    app_handle: AppHandle,
+    host: Host,
     settings: AppSettings,
     append_text: &str,
 ) -> Result<(), String> {
@@ -1040,7 +1026,7 @@ fn paste_as_configured(
         PasteMethod::Direct => {
             paste_direct(
                 &text,
-                &app_handle,
+                &host,
                 #[cfg(target_os = "linux")]
                 settings.typing_tool,
             )?;
@@ -1054,10 +1040,10 @@ fn paste_as_configured(
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             if settings.reliable_paste {
                 // Runs entirely on the main thread, as it requires.
-                let (text, app) = (text.clone(), app_handle.clone());
+                let (text, app) = (text.clone(), host.clone());
                 let (append_keys, clipboard_handling) =
                     (append_keys.clone(), settings.clipboard_handling);
-                let reliable_result = with_enigo(&app_handle, move |enigo| {
+                let reliable_result = with_enigo(&host, move |enigo| {
                     crate::paste_tx::try_reliable_paste(
                         &text,
                         &app,
@@ -1076,7 +1062,7 @@ fn paste_as_configured(
             }
             paste_via_clipboard(
                 &text,
-                &app_handle,
+                &host,
                 &paste_method,
                 paste_delay_ms,
                 paste_delay_after_ms,
@@ -1095,7 +1081,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        if let Err(error) = with_enigo(&app_handle, move |enigo| send_keys(enigo, &append_keys)) {
+        if let Err(error) = with_enigo(&host, move |enigo| send_keys(enigo, &append_keys)) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -1106,7 +1092,7 @@ fn paste_as_configured(
         &settings,
         crate::delivery::INSERT_SERVICE_AVAILABLE,
     ) {
-        write_text_to_clipboard(&app_handle, &text)?;
+        write_text_to_clipboard(&*host, &text)?;
     }
 
     Ok(())
@@ -1306,5 +1292,50 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             .expect("external script should return without waiting for its child");
         fs::remove_file(script_path).expect("remove external script");
         assert!(result.is_ok());
+    }
+
+    // A4: the clipboard and the shared Enigo come from the app's host
+    // (`platform_host`), not from the `AppHandle`.
+    mod through_the_host {
+        use super::super::{leave_on_clipboard, paste_with_values, press_keys, PasteOutcome};
+        use crate::append_text::AppendKey;
+        use crate::platform_host::testing::{Clip, FakeHost};
+        use crate::settings::{get_default_settings, ClipboardHandling, PasteMethod};
+
+        #[test]
+        fn a_text_left_on_the_clipboard_goes_through_the_host() {
+            let (fake, host) = FakeHost::with_settings(&get_default_settings()).host();
+            leave_on_clipboard(&*host, "Hallo").unwrap();
+            assert_eq!(fake.clip(), Clip::Text("Hallo".into()));
+        }
+
+        #[test]
+        fn a_dictation_without_paste_is_copied_with_its_append_text_only_when_wanted() {
+            for (handling, expected) in [
+                (
+                    ClipboardHandling::CopyToClipboard,
+                    Clip::Text("Hallo Welt ".into()),
+                ),
+                (ClipboardHandling::DontModify, Clip::Empty),
+            ] {
+                let mut settings = get_default_settings();
+                settings.paste_method = PasteMethod::None;
+                settings.clipboard_handling = handling;
+                let (fake, host) = FakeHost::with_settings(&settings).host();
+                let outcome = paste_with_values("Hallo Welt".into(), host, None, r"\s").unwrap();
+                assert_eq!(outcome, PasteOutcome::Pasted, "{handling:?}");
+                assert_eq!(fake.clip(), expected, "{handling:?}");
+            }
+        }
+
+        #[test]
+        fn key_presses_need_the_shared_enigo() {
+            let (_, host) = FakeHost::with_settings(&get_default_settings()).host();
+            assert_eq!(press_keys(&host, Vec::new()), Ok(()));
+            assert_eq!(
+                press_keys(&host, vec![AppendKey::Enter]),
+                Err("Enigo state not initialized".to_string())
+            );
+        }
     }
 }

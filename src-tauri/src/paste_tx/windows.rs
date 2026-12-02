@@ -19,7 +19,6 @@ use std::thread;
 use std::time::Instant;
 
 use log::{error, info, warn};
-use tauri::Manager;
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{
     SetLastError, ERROR_SUCCESS, HANDLE, HGLOBAL, HINSTANCE, HWND, LPARAM, LRESULT, WPARAM,
@@ -28,7 +27,7 @@ use windows::Win32::Foundation::{
 use super::{evaluate, send_chord, TxState, WaitDecision};
 use crate::append_text::AppendKey;
 use crate::clipboard::send_keys;
-use crate::input::EnigoState;
+use crate::platform_host::Host;
 use crate::settings::{ClipboardHandling, PasteMethod};
 use windows::Win32::Foundation::GlobalFree;
 use windows::Win32::System::DataExchange::{
@@ -71,7 +70,7 @@ pub(super) struct WinTxShared {
     /// Copied HBITMAP (as raw usize), restored via SetClipboardData.
     saved_bitmap: Mutex<Option<usize>>,
     sequence: Mutex<u32>,
-    app_handle: tauri::AppHandle,
+    host: Host,
     /// DanyWhere: the "Append" field's key presses instead of auto submit.
     append_keys: Vec<AppendKey>,
     /// ClipboardHandling::CopyToClipboard — settle by leaving the transcript
@@ -104,7 +103,7 @@ fn send_auto_submit(shared: &WinTxShared) {
         }
         st.auto_submit_sent = true;
     }
-    if let Some(enigo_state) = shared.app_handle.try_state::<EnigoState>() {
+    if let Some(enigo_state) = shared.host.enigo() {
         match enigo_state.0.try_lock() {
             Ok(mut enigo) => {
                 let _ = send_keys(&mut enigo, &shared.append_keys);
@@ -574,7 +573,7 @@ fn pump_thread(shared: Arc<WinTxShared>, ready: Sender<Result<(), String>>) {
 
 pub(super) fn run(
     text: &str,
-    app_handle: &tauri::AppHandle,
+    host: &Host,
     paste_method: &PasteMethod,
     enigo: &mut enigo::Enigo,
     append_keys: Vec<AppendKey>,
@@ -586,7 +585,7 @@ pub(super) fn run(
         snapshot: Mutex::new(Vec::new()),
         saved_bitmap: Mutex::new(None),
         sequence: Mutex::new(0),
-        app_handle: app_handle.clone(),
+        host: host.clone(),
         append_keys,
         preserve_transcript: clipboard_handling == ClipboardHandling::CopyToClipboard,
     });

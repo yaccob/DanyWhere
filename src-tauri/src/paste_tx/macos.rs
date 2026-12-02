@@ -21,13 +21,11 @@ use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AnyThread, DefinedClass};
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::{NSArray, NSInteger, NSObject, NSString};
-use tauri::{AppHandle, Manager};
-use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
 use crate::append_text::AppendKey;
 use crate::clipboard::send_keys;
-use crate::input::EnigoState;
+use crate::platform_host::{ClipboardImage, Host};
 use crate::settings::{ClipboardHandling, PasteMethod};
 
 /// Concealment marker types declared alongside the text so that well-behaved
@@ -97,7 +95,7 @@ impl HandyPasteProvider {
 struct MacPending {
     state: Arc<Mutex<TxState>>,
     saved_text: Option<String>,
-    saved_image: Option<tauri::image::Image<'static>>,
+    saved_image: Option<ClipboardImage>,
     change_count: NSInteger,
     provider: Option<Retained<HandyPasteProvider>>,
     /// DanyWhere: the "Append" field's key presses instead of auto submit.
@@ -119,11 +117,7 @@ static PENDING: Mutex<Option<Arc<Mutex<MacPending>>>> = Mutex::new(None);
 /// restores the previous clipboard, guarded so we never clobber a newer copy.
 /// Must run on the main thread. Uses the already-locked enigo when called
 /// from within `paste` (which holds the lock), otherwise locks it itself.
-fn settle(
-    pending: &Arc<Mutex<MacPending>>,
-    app_handle: &AppHandle,
-    enigo: Option<&mut enigo::Enigo>,
-) {
+fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enigo::Enigo>) {
     let mut p = match pending.lock() {
         Ok(p) => p,
         Err(_) => return,
@@ -146,7 +140,7 @@ fn settle(
                 let _ = send_keys(e, &p.append_keys);
             }
             None => {
-                if let Some(enigo_state) = app_handle.try_state::<EnigoState>() {
+                if let Some(enigo_state) = host.enigo() {
                     if let Ok(mut e) = enigo_state.0.lock() {
                         let _ = send_keys(&mut e, &p.append_keys);
                     }
@@ -163,16 +157,15 @@ fn settle(
         // The user asked for the transcript to stay on the clipboard: replace
         // the concealed promise with plain text so clipboard managers record
         // it and it survives this app exiting.
-        let _ = app_handle.clipboard().write_text(&p.transcript);
+        let _ = host.clipboard_write_text(&p.transcript);
         info!("[reliable-paste] left transcript on clipboard as plain text");
     } else {
-        let clipboard = app_handle.clipboard();
         if let Some(text) = &p.saved_text {
-            let _ = clipboard.write_text(text);
+            let _ = host.clipboard_write_text(text);
         } else if let Some(image) = &p.saved_image {
-            let _ = clipboard.write_image(image);
+            let _ = host.clipboard_write_image(image);
         } else {
-            let _ = clipboard.clear();
+            let _ = host.clipboard_clear();
         }
         info!("[reliable-paste] restored previous clipboard");
     }
@@ -184,17 +177,17 @@ fn settle(
 
 /// If a previous transaction is still holding the clipboard, settle it now so
 /// the caller's snapshot captures the user's original clipboard content.
-fn flush_pending(app_handle: &AppHandle, enigo: &mut enigo::Enigo) {
+fn flush_pending(host: &Host, enigo: &mut enigo::Enigo) {
     let previous = match PENDING.lock() {
         Ok(mut slot) => slot.take(),
         Err(_) => None,
     };
     if let Some(previous) = previous {
-        settle(&previous, app_handle, Some(enigo));
+        settle(&previous, host, Some(enigo));
     }
 }
 
-fn spawn_waiter(pending: Arc<Mutex<MacPending>>, app_handle: AppHandle) {
+fn spawn_waiter(pending: Arc<Mutex<MacPending>>, host: Host) {
     thread::spawn(move || {
         let outcome = loop {
             thread::sleep(Duration::from_millis(15));
@@ -238,9 +231,9 @@ fn spawn_waiter(pending: Arc<Mutex<MacPending>>, app_handle: AppHandle) {
         }
 
         let pending_for_finish = pending.clone();
-        let app_for_finish = app_handle.clone();
-        let _ = app_handle.run_on_main_thread(move || {
-            settle(&pending_for_finish, &app_for_finish, None);
+        let host_for_finish = host.clone();
+        let _ = host.run_on_main_thread(Box::new(move || {
+            settle(&pending_for_finish, &host_for_finish, None);
             if let Ok(mut slot) = PENDING.lock() {
                 let is_us = slot
                     .as_ref()
@@ -250,13 +243,13 @@ fn spawn_waiter(pending: Arc<Mutex<MacPending>>, app_handle: AppHandle) {
                     *slot = None;
                 }
             }
-        });
+        }));
     });
 }
 
 pub(super) fn run(
     text: &str,
-    app_handle: &AppHandle,
+    host: &Host,
     paste_method: &PasteMethod,
     enigo: &mut enigo::Enigo,
     append_keys: Vec<AppendKey>,
@@ -264,14 +257,13 @@ pub(super) fn run(
 ) -> Result<(), String> {
     // Settle any previous transaction first so the snapshot below captures the
     // user's original clipboard, not the previous transcript.
-    flush_pending(app_handle, enigo);
+    flush_pending(host, enigo);
 
-    let clipboard = app_handle.clipboard();
-    let saved_text = clipboard.read_text().ok().filter(|t| !t.is_empty());
+    let saved_text = host.clipboard_read_text().ok().filter(|t| !t.is_empty());
     // Only probe for an image when there is no text; reading an image decodes
     // the full bitmap (mirrors the legacy path).
     let saved_image = if saved_text.is_none() {
-        clipboard.read_image().ok().map(|image| image.to_owned())
+        host.clipboard_read_image().ok()
     } else {
         None
     };
@@ -329,7 +321,7 @@ pub(super) fn run(
     if let Ok(mut slot) = PENDING.lock() {
         *slot = Some(pending.clone());
     }
-    spawn_waiter(pending, app_handle.clone());
+    spawn_waiter(pending, host.clone());
 
     Ok(())
 }

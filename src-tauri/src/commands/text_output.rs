@@ -164,7 +164,7 @@ pub fn change_dictation_key_inserts_setting(app: AppHandle, enabled: bool) -> Re
         settings.dictation_key_inserts = enabled;
         Ok(())
     })?;
-    crate::insert_service::sync_dictation_service_shortcuts(&app);
+    crate::insert_service::sync_dictation_service_shortcuts(&crate::app_ports::AppSide::of(&app));
     Ok(())
 }
 

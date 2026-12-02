@@ -71,6 +71,7 @@ mod notices;
 mod overlay;
 mod overlay_look;
 mod paste_tx;
+mod platform_host;
 pub mod portable;
 mod post_process_effort;
 mod post_process_failure;
@@ -471,7 +472,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 log::info!("Model unloaded via tray.");
             }
             "cancel" => {
-                use crate::utils::cancel_current_operation;
+                use crate::app_ports::cancel::cancel_current_operation;
 
                 // Use centralized cancellation that handles all operations
                 cancel_current_operation(app);
@@ -1189,7 +1190,7 @@ pub fn run(cli_args: CliArgs) {
             } else if args.iter().any(|a| a == "--toggle-post-process") {
                 signal_handle::send_transcription_input(app, true, "CLI");
             } else if args.iter().any(|a| a == "--cancel") {
-                crate::utils::cancel_current_operation(app);
+                crate::app_ports::cancel::cancel_current_operation(app);
             } else {
                 // A second process was launched without remote-control flags
                 // (e.g. the binary run from a shell). On macOS, relaunching the
@@ -1210,7 +1211,7 @@ pub fn run(cli_args: CliArgs) {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_os::init())
-        .plugin(system_languages::init())
+        .plugin(app_ports::system_languages::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_macos_permissions::init())
         .plugin(tauri_plugin_opener::init())
@@ -1313,8 +1314,14 @@ pub fn run(cli_args: CliArgs) {
             let mut win_builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
                     .title(variant::main_window_title(&app.package_info().name))
-                    .inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
-                    .min_inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
+                    .inner_size(
+                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                    )
+                    .min_inner_size(
+                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                    )
                     .resizable(true)
                     .maximizable(true)
                     .visible(false);
@@ -1334,9 +1341,9 @@ pub fn run(cli_args: CliArgs) {
             // macOS draws the title bar inside the inner size; grow the window to fit it.
             #[cfg(target_os = "macos")]
             {
-                let bar = utils::measure_title_bar(&main_window);
+                let bar = app_ports::main_window::measure_title_bar(&main_window);
                 if bar > 0.0 {
-                    let (width, height) = utils::MAIN_WINDOW_SIZE;
+                    let (width, height) = app_ports::main_window::MAIN_WINDOW_SIZE;
                     let size = tauri::LogicalSize::new(width, height + bar);
                     let _ = main_window.set_min_size(Some(size));
                     let _ = main_window.set_size(size);
@@ -1417,13 +1424,16 @@ pub fn run(cli_args: CliArgs) {
 
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts
             // the last dictation without Accessibility (insert_service.rs).
-            insert_service::register(&app_handle);
-            insert_service::sync_dictation_service_shortcuts(&app_handle);
+            insert_service::register(app_ports::platform::host(&app_handle));
+            insert_service::sync_dictation_service_shortcuts(&app_ports::AppSide::of(&app_handle));
 
             // DanyWhere: an input method of DanyWhere's own, macOS's way of
             // inserting once its source is added (input_method/platform).
             #[cfg(target_os = "macos")]
-            input_method::platform::start(&app_handle);
+            input_method::platform::start(
+                &app_ports::platform::host(&app_handle),
+                &app_handle.state::<app_paths::AppPaths>(),
+            );
 
             // Populate the overlay-enabled cache from initial settings so the
             // audio path (overlay::emit_levels, called ~24 Hz during recording)

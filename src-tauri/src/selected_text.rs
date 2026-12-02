@@ -25,11 +25,10 @@ mod linux;
 
 pub(crate) mod history;
 
-use crate::app_ports::AppSide;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use tauri::AppHandle;
+use crate::platform_host::Host;
 
 pub use crate::history_entry::EntrySelection;
 use crate::settings::AppSettings;
@@ -240,7 +239,7 @@ static MEMORY: reader::Memory = reader::Memory::new();
 /// `settings`, unless it isn't [`wanted`]; `sends`: the end the recording is
 /// expected to take sends context (`StartPlan::sends_context`), so a copy
 /// with ⌘C may come at once.
-pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: bool) {
+pub fn begin_read(host: &Host, settings: &AppSettings, session: u64, sends: bool) {
     let Some(id) = reader::begins(&SLOT, settings, session) else {
         return;
     };
@@ -256,17 +255,17 @@ pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: 
             ),
         };
         let _ = sends;
-        spawn_read(app, id, move || {
+        spawn_read(host, id, move || {
             without_accessibility::read(&platform, std::process::id() as i32, &excluded)
         });
         return;
     }
     #[cfg(target_os = "macos")]
     {
-        macos::remember_app(app);
+        macos::remember_host(host);
         MEMORY.begin(session);
         let excluded = settings.dictation_context.excluded_apps.clone();
-        spawn_read(app, id, move || {
+        spawn_read(host, id, move || {
             let rules = reader::ReadRules {
                 own_pid: std::process::id() as i32,
                 excluded: &excluded,
@@ -279,10 +278,10 @@ pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: 
     #[cfg(target_os = "linux")]
     {
         let _ = sends;
-        spawn_read(app, id, linux::read);
+        spawn_read(host, id, linux::read);
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-    let _ = (app, sends, id);
+    let _ = (host, sends, id);
 }
 
 /// Runs `read` on a thread of its own and hands its selection to the end of
@@ -290,11 +289,11 @@ pub fn begin_read(app: &AppHandle, settings: &AppSettings, session: u64, sends: 
 /// still waits for it.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn spawn_read(
-    app: &AppHandle,
+    host: &Host,
     id: ReadId,
     read: impl FnOnce() -> Option<SelectedText> + Send + 'static,
 ) {
-    let app = app.clone();
+    let host = host.clone();
     std::thread::Builder::new()
         .name("selection-read".into())
         .spawn(move || {
@@ -314,7 +313,7 @@ fn spawn_read(
                     None => "none".to_string(),
                 }
             );
-            deliver(&app, id, selection);
+            deliver(&*host, id, selection);
         })
         .map_err(|e| {
             log::warn!("Could not start the selection read: {e}");
@@ -326,7 +325,11 @@ fn spawn_read(
 /// Hands `selection` to its recording as the read `id`; the overlay shows
 /// it while that recording is in progress and still waits for this read.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-fn deliver(app: &AppHandle, id: ReadId, selection: Option<SelectedText>) {
+fn deliver(
+    host: &dyn crate::platform_host::PlatformHost,
+    id: ReadId,
+    selection: Option<SelectedText>,
+) {
     let shown = selection
         .as_ref()
         .map(|s| crate::overlay_look::DictationSelection {
@@ -335,8 +338,8 @@ fn deliver(app: &AppHandle, id: ReadId, selection: Option<SelectedText>) {
         });
     let waited_for = SLOT.waiting_for(id);
     SLOT.finish(id, selection);
-    if waited_for && shown.is_some() && crate::actions::current_recording_session() == id.session {
-        crate::surface::Surface::set_dictation_selection(&AppSide::of(app), shown);
+    if waited_for && shown.is_some() {
+        host.show_read_selection(id.session, shown);
     }
 }
 
@@ -347,13 +350,13 @@ fn deliver(app: &AppHandle, id: ReadId, selection: Option<SelectedText>) {
 pub fn cut_came(session: u64) {
     #[cfg(target_os = "macos")]
     {
-        let Some(app) = macos::app() else {
+        let Some(host) = macos::host() else {
             return;
         };
         let Some((id, plan)) = reader::copy_after_cut(&SLOT, &MEMORY, session) else {
             return;
         };
-        spawn_read(&app, id, move || {
+        spawn_read(&host, id, move || {
             reader::copy_with(&macos::MacPlatform::new(), &plan, &|| SLOT.waiting_for(id))
         });
     }
@@ -432,10 +435,10 @@ pub fn cursor_at_end(anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
 /// Collapses the selection where the cursor is now to its end, so the text
 /// goes after it; after [`cursor_at_end`], whose answer says whether → may
 /// be pressed. Linux and Windows: [`Collapsed::NotPossible`].
-pub fn collapse_to_end(app: &AppHandle, anchor: Option<&SelectionAnchor>) -> Collapsed {
+pub fn collapse_to_end(host: &Host, anchor: Option<&SelectionAnchor>) -> Collapsed {
     #[cfg(target_os = "macos")]
     {
-        macos::remember_app(app);
+        macos::remember_host(host);
         let collapsed = reader::collapse_with(
             &macos::MacPlatform::new(),
             anchor,
@@ -446,7 +449,7 @@ pub fn collapse_to_end(app: &AppHandle, anchor: Option<&SelectionAnchor>) -> Col
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (app, anchor);
+        let _ = (host, anchor);
         Collapsed::NotPossible
     }
 }

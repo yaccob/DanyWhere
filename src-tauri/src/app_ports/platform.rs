@@ -1,0 +1,78 @@
+//! DanyWhere: the app's side of the platform adapters' port
+//! ([`crate::platform_host::PlatformHost`], strand A4 of the backend
+//! rework): the main thread, the shared Enigo and the clipboard plugin of
+//! Tauri, the app's identifier, and what only the app does with a read
+//! selection or a service call.
+
+use std::sync::Arc;
+
+use tauri::image::Image;
+use tauri::Manager;
+use tauri_plugin_clipboard_manager::ClipboardExt;
+
+use super::AppSide;
+use crate::input::EnigoState;
+use crate::insert_service::ServiceKind;
+use crate::overlay_look::DictationSelection;
+use crate::platform_host::{ClipboardImage, Host, PlatformHost};
+
+/// The app as the platform adapters' [`Host`].
+pub fn host(app: &tauri::AppHandle) -> Host {
+    Arc::new(AppSide::of(app))
+}
+
+impl PlatformHost for AppSide {
+    fn run_on_main_thread(&self, task: Box<dyn FnOnce() + Send + 'static>) -> Result<(), String> {
+        self.0.run_on_main_thread(task).map_err(|e| e.to_string())
+    }
+
+    fn enigo(&self) -> Option<&EnigoState> {
+        self.0.try_state::<EnigoState>().map(|state| state.inner())
+    }
+
+    fn clipboard_read_text(&self) -> Result<String, String> {
+        self.0.clipboard().read_text().map_err(|e| e.to_string())
+    }
+
+    fn clipboard_write_text(&self, text: &str) -> Result<(), String> {
+        self.0
+            .clipboard()
+            .write_text(text)
+            .map_err(|e| e.to_string())
+    }
+
+    fn clipboard_read_image(&self) -> Result<ClipboardImage, String> {
+        let image = self.0.clipboard().read_image().map_err(|e| e.to_string())?;
+        Ok(ClipboardImage {
+            rgba: image.rgba().to_vec(),
+            width: image.width(),
+            height: image.height(),
+        })
+    }
+
+    fn clipboard_write_image(&self, image: &ClipboardImage) -> Result<(), String> {
+        let image = Image::new_owned(image.rgba.clone(), image.width, image.height);
+        self.0
+            .clipboard()
+            .write_image(&image)
+            .map_err(|e| e.to_string())
+    }
+
+    fn clipboard_clear(&self) -> Result<(), String> {
+        self.0.clipboard().clear().map_err(|e| e.to_string())
+    }
+
+    fn app_identifier(&self) -> String {
+        self.0.config().identifier.clone()
+    }
+
+    fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
+        if crate::actions::current_recording_session() == session {
+            crate::surface::Surface::set_dictation_selection(self, shown);
+        }
+    }
+
+    fn answer_service(&self, kind: ServiceKind, pump: &mut dyn FnMut()) -> Option<String> {
+        super::insert_service::answer_service(&self.0, kind, pump)
+    }
+}

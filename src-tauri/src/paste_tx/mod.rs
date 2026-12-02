@@ -193,7 +193,7 @@ pub(crate) fn send_chord(
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn try_reliable_paste(
     text: &str,
-    app_handle: &tauri::AppHandle,
+    host: &crate::platform_host::Host,
     paste_method: &crate::settings::PasteMethod,
     enigo: &mut enigo::Enigo,
     // DanyWhere: the "Append" field's key presses instead of auto submit.
@@ -202,7 +202,7 @@ pub(crate) fn try_reliable_paste(
 ) -> Result<(), String> {
     platform::run(
         text,
-        app_handle,
+        host,
         paste_method,
         enigo,
         append_keys,

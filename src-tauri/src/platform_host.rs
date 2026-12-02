@@ -1,0 +1,203 @@
+//! DanyWhere: what the platform adapters ask of the app that runs them
+//! (strand A4 of the backend rework). The adapters (`clipboard`,
+//! `paste_tx`, `input`, `input_method`, `selected_text`, `insert_service`)
+//! no longer look things up in the `AppHandle`: they get a [`Host`] and ask
+//! it for the main thread, the shared Enigo, the clipboard, the settings
+//! and the app's identity, and hand it what only the app can do with a
+//! result (the overlay, a service call's answer). The app implements it on
+//! its `AppSide` (`app_ports::platform`); tests use [`testing::FakeHost`].
+
+use std::sync::Arc;
+
+use crate::input::EnigoState;
+use crate::insert_service::ServiceKind;
+use crate::overlay_look::DictationSelection;
+use crate::settings_access::SettingsAccess;
+
+/// An image on the clipboard: RGBA pixels, row by row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClipboardImage {
+    pub rgba: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// The app as the platform adapters see it. Its settings come through
+/// [`SettingsAccess`], so every change takes the settings' one write path.
+pub trait PlatformHost: SettingsAccess + Send + Sync {
+    /// Runs `task` on the main thread (macOS's TIS and AppKit calls need
+    /// it), inline when called there.
+    fn run_on_main_thread(&self, task: Box<dyn FnOnce() + Send + 'static>) -> Result<(), String>;
+
+    /// The shared Enigo, once the app made one (`input::EnigoState`); none
+    /// without Accessibility.
+    fn enigo(&self) -> Option<&EnigoState>;
+
+    /// The text on the clipboard.
+    fn clipboard_read_text(&self) -> Result<String, String>;
+    /// Puts `text` on the clipboard.
+    fn clipboard_write_text(&self, text: &str) -> Result<(), String>;
+    /// The image on the clipboard.
+    fn clipboard_read_image(&self) -> Result<ClipboardImage, String>;
+    /// Puts `image` on the clipboard.
+    fn clipboard_write_image(&self, image: &ClipboardImage) -> Result<(), String>;
+    /// Empties the clipboard.
+    fn clipboard_clear(&self) -> Result<(), String>;
+
+    /// The app's bundle identifier (`tauri.conf.json`), e.g.
+    /// `com.yaccob.danywhere`.
+    fn app_identifier(&self) -> String;
+
+    /// A selection read for the recording `session` arrived while that
+    /// recording still waited for it (`selected_text`): the overlay shows
+    /// it, if that recording is still the one in progress.
+    fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>);
+
+    /// Answers a call of one of DanyWhere's services (`insert_service`):
+    /// the text to insert, or `None`. `pump` lets the main thread's other
+    /// work run while the answer waits for a dictation.
+    fn answer_service(&self, kind: ServiceKind, pump: &mut dyn FnMut()) -> Option<String>;
+}
+
+/// The host the adapters keep and hand on to their threads.
+pub type Host = Arc<dyn PlatformHost>;
+
+/// Fakes of this module's port, for tests here and elsewhere.
+#[cfg(test)]
+pub mod testing {
+    use std::sync::{Arc, Mutex};
+
+    use super::{ClipboardImage, Host, PlatformHost};
+    use crate::input::EnigoState;
+    use crate::insert_service::ServiceKind;
+    use crate::overlay_look::DictationSelection;
+    use crate::settings::testing::MemoryFile;
+    use crate::settings::{AppSettings, SettingsFile};
+    use crate::settings_access::SettingsAccess;
+
+    /// What the fake clipboard holds.
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    pub enum Clip {
+        #[default]
+        Empty,
+        Text(String),
+        Image(ClipboardImage),
+    }
+
+    /// A host with its settings in memory, a clipboard of its own, no
+    /// Enigo, and the main thread being the calling one.
+    pub struct FakeHost {
+        pub settings: MemoryFile,
+        pub clipboard: Mutex<Clip>,
+        /// Every write to the clipboard, in order.
+        pub clipboard_writes: Mutex<Vec<Clip>>,
+        /// Every selection handed to the overlay, as `(session, shown)`.
+        pub shown: Mutex<Vec<(u64, Option<DictationSelection>)>>,
+        /// The answer every service call gets.
+        pub answer: Option<String>,
+    }
+
+    impl FakeHost {
+        /// A host whose settings are `settings`.
+        pub fn with_settings(settings: &AppSettings) -> Self {
+            Self {
+                settings: MemoryFile::holding(serde_json::to_value(settings).unwrap()),
+                clipboard: Mutex::new(Clip::Empty),
+                clipboard_writes: Mutex::new(Vec::new()),
+                shown: Mutex::new(Vec::new()),
+                answer: None,
+            }
+        }
+
+        /// The same, as the [`Host`] the adapters take, with `fake` kept to
+        /// look at.
+        pub fn host(self) -> (Arc<FakeHost>, Host) {
+            let fake = Arc::new(self);
+            let host: Host = fake.clone();
+            (fake, host)
+        }
+
+        /// What the clipboard holds now.
+        pub fn clip(&self) -> Clip {
+            self.clipboard.lock().unwrap().clone()
+        }
+
+        fn put(&self, clip: Clip) {
+            *self.clipboard.lock().unwrap() = clip.clone();
+            self.clipboard_writes.lock().unwrap().push(clip);
+        }
+    }
+
+    /// The memory file, lent.
+    struct Lent<'a>(&'a MemoryFile);
+
+    impl SettingsFile for Lent<'_> {
+        fn read(&self) -> Option<serde_json::Value> {
+            self.0.read()
+        }
+        fn write(&self, value: serde_json::Value) {
+            self.0.write(value);
+        }
+    }
+
+    impl SettingsAccess for FakeHost {
+        fn settings_file(&self) -> Box<dyn SettingsFile + '_> {
+            Box::new(Lent(&self.settings))
+        }
+    }
+
+    impl PlatformHost for FakeHost {
+        fn run_on_main_thread(
+            &self,
+            task: Box<dyn FnOnce() + Send + 'static>,
+        ) -> Result<(), String> {
+            task();
+            Ok(())
+        }
+
+        fn enigo(&self) -> Option<&EnigoState> {
+            None
+        }
+
+        fn clipboard_read_text(&self) -> Result<String, String> {
+            match self.clip() {
+                Clip::Text(text) => Ok(text),
+                _ => Err("no text on the clipboard".into()),
+            }
+        }
+
+        fn clipboard_write_text(&self, text: &str) -> Result<(), String> {
+            self.put(Clip::Text(text.to_string()));
+            Ok(())
+        }
+
+        fn clipboard_read_image(&self) -> Result<ClipboardImage, String> {
+            match self.clip() {
+                Clip::Image(image) => Ok(image),
+                _ => Err("no image on the clipboard".into()),
+            }
+        }
+
+        fn clipboard_write_image(&self, image: &ClipboardImage) -> Result<(), String> {
+            self.put(Clip::Image(image.clone()));
+            Ok(())
+        }
+
+        fn clipboard_clear(&self) -> Result<(), String> {
+            self.put(Clip::Empty);
+            Ok(())
+        }
+
+        fn app_identifier(&self) -> String {
+            "com.example.danywhere-test".into()
+        }
+
+        fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
+            self.shown.lock().unwrap().push((session, shown));
+        }
+
+        fn answer_service(&self, _kind: ServiceKind, _pump: &mut dyn FnMut()) -> Option<String> {
+            self.answer.clone()
+        }
+    }
+}

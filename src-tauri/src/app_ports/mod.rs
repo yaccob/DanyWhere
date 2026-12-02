@@ -4,9 +4,14 @@
 //! layer implements them here, so the core's folders hold no app code
 //! (step 1g of the backend rework).
 
+pub(crate) mod cancel;
 pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
+pub(crate) mod insert_service;
+pub(crate) mod main_window;
+pub(crate) mod platform;
 pub(crate) mod redo;
+pub(crate) mod system_languages;
 pub(crate) mod word_list_check;
 
 use tauri::AppHandle;

@@ -1,6 +1,5 @@
 use enigo::{Enigo, Key, Keyboard, Mouse, Settings};
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager};
 
 #[cfg(target_os = "macos")]
 mod macos {
@@ -194,8 +193,8 @@ impl EnigoState {
 
 /// Get the current mouse cursor position using the managed Enigo instance.
 /// Returns None if the state is not available or if getting the location fails.
-pub fn get_cursor_position(app_handle: &AppHandle) -> Option<(i32, i32)> {
-    let enigo_state = app_handle.try_state::<EnigoState>()?;
+pub fn get_cursor_position(host: &dyn crate::platform_host::PlatformHost) -> Option<(i32, i32)> {
+    let enigo_state = host.enigo()?;
     let enigo = enigo_state.0.lock().ok()?;
     enigo.location().ok()
 }
@@ -341,5 +340,12 @@ mod tests {
                 "skipped {skipped}, trusted {trusted}"
             );
         }
+    }
+
+    // A4: the shared Enigo comes from the app's host (`platform_host`).
+    #[test]
+    fn no_cursor_position_without_the_shared_enigo() {
+        let fake = crate::platform_host::testing::FakeHost::with_settings(&get_default_settings());
+        assert_eq!(super::get_cursor_position(&fake), None);
     }
 }
