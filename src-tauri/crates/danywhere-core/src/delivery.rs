@@ -585,7 +585,7 @@ fn paste_last_as_before<P: PasteLastPorts>(
 /// key presses of its "Append" value `append_text` with `press`, as after a
 /// paste. A failure only goes to the log, as after a paste
 /// (`clipboard::paste_as_configured`).
-pub(crate) fn press_append_keys(
+pub fn press_append_keys(
     append_text: &str,
     press: impl FnOnce(Vec<AppendKey>) -> Result<(), String>,
 ) {

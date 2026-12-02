@@ -14,6 +14,7 @@
 //! `cfg(any(test, feature = "test-support"))`; other crates' tests turn the
 //! feature on through their dev-dependency.
 
+pub mod accessibility_choice;
 pub mod app_paths;
 pub mod app_profiles;
 pub mod append_text;
@@ -21,18 +22,27 @@ pub mod cancellation;
 pub mod catalog;
 pub mod chinese_script;
 pub mod decode_policy;
+pub mod delivery;
 pub mod dictation_context;
+// DanyWhere: the end of a dictation, from the stopped recording to its text.
+pub mod dictation_flow;
+pub mod dictation_key_inserts;
 pub mod dictation_microphone;
 pub mod dictation_snapshot;
+// DanyWhere: what the end of a dictation runs with, read once.
+pub mod dictation_start;
 pub mod end_keys;
 pub mod env_vars;
 pub mod events;
 #[cfg(test)]
 pub mod fake_app;
 pub mod field_dictation;
+// DanyWhere: the height of History's text boxes.
 pub mod history_box;
 pub mod history_entry;
+// DanyWhere: searching History.
 pub mod history_search;
+// DanyWhere: versions of History entries.
 pub mod history_versions;
 pub mod insertion;
 pub mod instruction_keys;
@@ -47,6 +57,7 @@ pub mod llm_timeouts;
 pub mod machinery;
 pub mod model_selection;
 pub mod model_spec;
+// DanyWhere: the port through which the adapters raise notices (step 1e-a).
 pub mod notice_board;
 pub mod notices;
 pub mod overlay_look;
@@ -54,6 +65,7 @@ pub mod post_process_effort;
 pub mod post_process_failure;
 pub mod post_process_mode;
 pub mod post_process_providers;
+pub mod post_process_setup;
 pub mod post_process_stored;
 pub mod post_processing;
 pub mod profile_effects;
@@ -73,6 +85,7 @@ pub mod setting_classes;
 pub mod settings;
 pub mod settings_access;
 pub mod sound_queue;
+pub mod sound_type;
 pub mod start_keys;
 pub mod surface;
 pub mod text_selection;
@@ -83,4 +96,5 @@ pub mod transcription_result;
 pub mod tray_i18n;
 pub mod tray_state;
 pub mod variant;
+pub mod word_list_check;
 pub mod word_lists;

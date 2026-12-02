@@ -375,7 +375,7 @@ pub fn end_key_insertions(
 
 /// The values a settings page shows: `scope`'s, or without one the values in
 /// use.
-pub(crate) fn values_of_scope(
+pub fn values_of_scope(
     settings: &crate::settings::AppSettings,
     scope: Option<&crate::profile_layers::Scope>,
 ) -> crate::profiles::ProfileValues {
