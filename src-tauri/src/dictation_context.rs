@@ -29,7 +29,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 
 use crate::managers::history::{HistoryEntry, HistoryManager};
-use crate::settings::{self, AppSettings};
+use crate::settings::AppSettings;
 
 /// The user's settings for context from earlier dictations.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
@@ -865,44 +865,40 @@ pub(crate) fn entries_by_ids(conn: &Connection, ids: &[i64]) -> Result<Vec<Histo
 /// How many entries the History shows at most for one window.
 const WINDOW_FILTER_LIMIT: usize = 500;
 
-/// The History filtered to one window (the criterion context is chosen by).
-#[tauri::command]
-#[specta::specta]
-pub fn get_history_entries_in_window(
-    history: tauri::State<'_, Arc<HistoryManager>>,
-    app_id: String,
-    title: String,
-) -> Result<Vec<HistoryEntry>, String> {
+/// The History filtered to one window (the criterion context is chosen by),
+/// at most [`WINDOW_FILTER_LIMIT`] entries.
+pub fn history_in_window(
+    history: &HistoryManager,
+    app_id: &str,
+    title: &str,
+) -> std::result::Result<Vec<HistoryEntry>, String> {
     let conn = history.get_connection().map_err(|e| e.to_string())?;
-    entries_in_window(&conn, &app_id, &title, WINDOW_FILTER_LIMIT).map_err(|e| e.to_string())
+    entries_in_window(&conn, app_id, title, WINDOW_FILTER_LIMIT).map_err(|e| e.to_string())
 }
 
-/// The entries that went along as context, for the History to show them.
-#[tauri::command]
-#[specta::specta]
-pub fn get_history_entries_by_ids(
-    history: tauri::State<'_, Arc<HistoryManager>>,
-    ids: Vec<i64>,
-) -> Result<Vec<HistoryEntry>, String> {
+/// The entries `ids` (those still there), oldest first.
+pub fn history_by_ids(
+    history: &HistoryManager,
+    ids: &[i64],
+) -> std::result::Result<Vec<HistoryEntry>, String> {
     let conn = history.get_connection().map_err(|e| e.to_string())?;
-    entries_by_ids(&conn, &ids).map_err(|e| e.to_string())
+    entries_by_ids(&conn, ids).map_err(|e| e.to_string())
 }
 
-/// Saves the settings for context from earlier dictations. Errors: `invalid`
-/// when a number is out of range.
-#[tauri::command]
-#[specta::specta]
-pub fn set_dictation_context_settings(
-    app: AppHandle,
+/// Stores the settings for context from earlier dictations, the excluded
+/// apps trimmed and without blank ones. Errors: `invalid` when a number is
+/// out of range.
+pub fn set_context_settings(
+    settings: &mut AppSettings,
     value: DictationContextSettings,
-) -> Result<(), String> {
+) -> std::result::Result<(), String> {
     if !AGE_LIMIT_MINUTES.contains(&value.age_limit_minutes)
         || !MAX_ENTRIES.contains(&value.max_entries)
         || !CHAR_BUDGET.contains(&value.char_budget)
     {
         return Err("invalid".to_string());
     }
-    let value = DictationContextSettings {
+    settings.dictation_context = DictationContextSettings {
         excluded_apps: value
             .excluded_apps
             .iter()
@@ -911,10 +907,6 @@ pub fn set_dictation_context_settings(
             .collect(),
         ..value
     };
-    settings::update_settings(&app, |settings| {
-        settings.dictation_context = value;
-        Ok(())
-    })?;
     Ok(())
 }
 
@@ -1087,7 +1079,7 @@ mod tests {
     fn windows_are_captured_while_some_dictation_can_post_process() {
         // So dictations made before "Send Context" goes on serve as context
         // too; no shortcut decides it any more (2026-11-15).
-        let mut settings = settings::get_default_settings();
+        let mut settings = crate::settings::get_default_settings();
         settings.bindings.remove("transcribe_with_context");
         settings.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
         assert!(capture_wanted(&settings));

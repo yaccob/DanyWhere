@@ -23,6 +23,7 @@
 //! which is also the way to get it into apps where the service doesn't work,
 //! such as the Finder.
 
+use crate::surface::Surface;
 use std::sync::Arc;
 
 use log::{error, info, warn};
@@ -351,7 +352,7 @@ pub fn latest_entry_and_text_in(history: &HistoryManager) -> Option<(HistoryEntr
             return None;
         }
     };
-    let text = crate::tray::last_transcript_text(&entry).to_string();
+    let text = crate::history_versions::entry_text(&entry).to_string();
     if text.trim().is_empty() {
         warn!("Last transcript is empty; nothing to deliver.");
         return None;
@@ -389,7 +390,7 @@ fn put_on_clipboard_with(
     }
     if notice {
         if let Some(duration) = clipboard_notice_duration(&settings) {
-            crate::overlay::show_clipboard_notice(app, duration);
+            app.show_clipboard_notice(duration);
         }
     }
     Ok(())
@@ -552,7 +553,7 @@ impl PasteLastPorts for AppPasteLast {
     }
 
     fn dictating(&self) -> bool {
-        crate::tray::dictation_in_progress(&self.app)
+        self.app.dictation_in_progress()
     }
 
     fn input_method(&self) -> Arc<dyn InputMethod> {
@@ -870,21 +871,29 @@ pub fn overlay_after(
 }
 
 /// Ends the overlay after a finished dictation as `after` says
+/// ([`overlay_after_dictation`]); `ready_keys` gives the "Insert Last
+/// Dictation" shortcut, asked only for the "ready" notice.
+pub fn show_overlay_after(
+    surface: &dyn Surface,
+    after: Option<(DictationNotice, std::time::Duration)>,
+    ready_keys: impl FnOnce() -> Option<String>,
+) {
+    match after {
+        Some((DictationNotice::OnClipboard, duration)) => surface.show_clipboard_notice(duration),
+        Some((DictationNotice::ReadyToInsert, duration)) => {
+            surface.show_ready_notice(ready_keys(), duration)
+        }
+        None => surface.hide_overlay(),
+    }
+}
+
+/// Ends the overlay after a finished dictation as `after` says
 /// ([`overlay_after_dictation`]).
 pub fn finish_overlay_after_dictation(
     app: &AppHandle,
     after: Option<(DictationNotice, std::time::Duration)>,
 ) {
-    match after {
-        Some((DictationNotice::OnClipboard, duration)) => {
-            crate::overlay::show_clipboard_notice(app, duration)
-        }
-        Some((DictationNotice::ReadyToInsert, duration)) => {
-            let keys = crate::insert_service::current_shortcut(app);
-            crate::overlay::show_ready_notice(app, keys, duration)
-        }
-        None => crate::overlay::hide_recording_overlay(app),
-    }
+    show_overlay_after(app, after, || crate::insert_service::current_shortcut(app));
 }
 
 /// Switches the sound that says a dictation is done on or off.
@@ -931,6 +940,7 @@ mod tests {
     use crate::profile_redo::ForInsert;
     use crate::profiles::ProfileValues;
     use crate::settings::{AppSettings, ClipboardHandling, PasteMethod};
+    use crate::surface::testing::{RecordingSurface, SurfaceCall};
     use crate::utils::PasteOutcome;
     use std::cell::Cell;
     use std::sync::{Arc, Mutex};
@@ -969,6 +979,33 @@ mod tests {
             put_on_clipboard: false,
             owns_ui: true,
         }
+    }
+
+    // DanyWhere: the overlay after a dictation goes through the `Surface`
+    // port (1d2); the shortcut is looked up only for the "ready" notice.
+    #[test]
+    fn the_overlay_after_a_dictation_shows_its_notice_or_goes() {
+        let surface = RecordingSurface::default();
+        let second = std::time::Duration::from_secs(1);
+        super::show_overlay_after(
+            &surface,
+            Some((DictationNotice::OnClipboard, second)),
+            || panic!("no shortcut needed"),
+        );
+        super::show_overlay_after(
+            &surface,
+            Some((DictationNotice::ReadyToInsert, second)),
+            || Some("⌃⇧V".to_string()),
+        );
+        super::show_overlay_after(&surface, None, || panic!("no shortcut needed"));
+        assert_eq!(
+            surface.take(),
+            vec![
+                SurfaceCall::ClipboardNotice(second),
+                SurfaceCall::ReadyNotice(Some("⌃⇧V".to_string()), second),
+                SurfaceCall::HideOverlay
+            ]
+        );
     }
 
     #[test]

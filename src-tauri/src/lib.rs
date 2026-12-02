@@ -2,13 +2,13 @@ mod accessibility;
 mod actions;
 mod app_events;
 mod app_profiles;
+mod app_surface;
 mod append_text;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
 mod audio_feedback;
 pub mod audio_toolkit;
 mod autostart;
-mod catalog;
 mod chinese_script;
 pub mod cli;
 mod clipboard;
@@ -42,7 +42,6 @@ mod instruction_keys;
 mod key_sides;
 mod language_detection;
 mod language_guess;
-mod languages;
 mod license_notices;
 mod llm_client;
 mod local_llm;
@@ -53,7 +52,6 @@ mod llm_responses;
 mod llm_timeouts;
 mod managers;
 mod memory;
-mod model_selection;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod notices;
@@ -89,6 +87,7 @@ mod shortcut;
 mod signal_handle;
 mod sound_file;
 mod start_keys;
+mod surface;
 mod system_languages;
 mod system_memory;
 mod theme_file;
@@ -97,6 +96,7 @@ mod title_query;
 mod transcription_coordinator;
 mod tray;
 mod tray_i18n;
+mod tray_state;
 mod update_checks;
 mod utils;
 pub mod webkit_renderer;
@@ -110,8 +110,8 @@ mod word_lists;
 // danywhere_core directly.
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
-    app_paths, key_combo, language_decision, model_spec, post_process_stored, profile_export,
-    runtime, sound_queue, transcription_hook, variant,
+    app_paths, catalog, key_combo, language_decision, languages, model_spec, post_process_stored,
+    profile_export, runtime, sound_queue, transcription_hook, variant,
 };
 
 pub use cli::CliArgs;
@@ -528,7 +528,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     autostart::apply_autostart(app_handle, settings.autostart_enabled);
 
     // Create the recording overlay window (hidden by default)
-    utils::create_recording_overlay(app_handle);
+    overlay::create_recording_overlay(app_handle);
 }
 
 #[tauri::command]
@@ -863,10 +863,10 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_paste_delay_ms_setting,
             delivery::change_clipboard_notice_ms_setting,
             delivery::change_done_sound_setting,
-            llm_timeouts::change_post_process_timeout_setting,
-            llm_timeouts::change_model_list_timeout_setting,
+            commands::post_processing::change_post_process_timeout_setting,
+            commands::post_processing::change_model_list_timeout_setting,
             // DanyWhere: the height of History's text boxes.
-            history_box::change_history_box_height_setting,
+            commands::history_view::change_history_box_height_setting,
             dictation_key_inserts::change_dictation_key_inserts_setting,
             dictation_key_inserts::get_end_key_insertions,
             dictation_key_inserts::change_dictation_service_when_idle_setting,
@@ -887,8 +887,8 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_post_process_model_setting,
             shortcut::set_post_process_provider,
             shortcut::fetch_post_process_models,
-            post_process_effort::get_post_process_effort_options,
-            post_process_effort::change_post_process_effort_setting,
+            commands::post_processing::get_post_process_effort_options,
+            commands::post_processing::change_post_process_effort_setting,
             post_process_setup::get_post_process_setup_status,
             post_process_setup::set_post_process_setup_answers,
             post_process_setup::apply_post_process_choice,
@@ -899,13 +899,13 @@ pub fn run(cli_args: CliArgs) {
             post_process_signin::commands::cancel_post_process_sign_in,
             post_process_signin::commands::disconnect_post_process_sign_in,
             post_process_signin::commands::refresh_openrouter_connection,
-            system_memory::get_system_memory_bytes,
+            commands::system::get_system_memory_bytes,
             shortcut::add_post_process_prompt,
             shortcut::update_post_process_prompt,
             shortcut::delete_post_process_prompt,
             shortcut::set_post_process_selected_prompt,
-            prompt_library::change_post_process_prompt_order_setting,
-            prompt_library::profiles_using_prompt,
+            commands::post_processing::change_post_process_prompt_order_setting,
+            commands::post_processing::profiles_using_prompt,
             shortcut::update_custom_words,
             word_lists::add_word_list,
             word_lists::rename_word_list,
@@ -918,15 +918,15 @@ pub fn run(cli_args: CliArgs) {
             profiles::create_profile,
             profiles::rename_profile,
             profiles::delete_profile,
-            profile_layers::get_profile_fields,
-            profile_layers::set_profile_value,
-            profile_layers::hold_profile_value,
-            profile_layers::reset_profile_values,
-            profile_layers::reset_whole_profile,
-            profile_layers::use_profile_value_as_default,
-            profile_layers::set_profile_entry,
-            profile_layers::remove_profile_entry,
-            profile_layers::reset_profile_entry,
+            commands::profile_values::get_profile_fields,
+            commands::profile_values::set_profile_value,
+            commands::profile_values::hold_profile_value,
+            commands::profile_values::reset_profile_values,
+            commands::profile_values::reset_whole_profile,
+            commands::profile_values::use_profile_value_as_default,
+            commands::profile_values::set_profile_entry,
+            commands::profile_values::remove_profile_entry,
+            commands::profile_values::reset_profile_entry,
             profile_transfer::profile_export_needs_password,
             profile_transfer::export_profile,
             profile_transfer::inspect_profile_import,
@@ -942,9 +942,9 @@ pub fn run(cli_args: CliArgs) {
             shortcut::resume_all_bindings,
             shortcut::change_mute_while_recording_setting,
             shortcut::change_append_trailing_space_setting,
-            append_text::append_key_options,
-            append_text::split_append_text,
-            append_text::compose_append_text,
+            commands::append_text::append_key_options,
+            commands::append_text::split_append_text,
+            commands::append_text::compose_append_text,
             shortcut::change_lazy_stream_close_setting,
             shortcut::change_vad_enabled_setting,
             shortcut::change_long_form_chunking_setting,
@@ -1039,16 +1039,16 @@ pub fn run(cli_args: CliArgs) {
             field_dictation::stop_field_dictation,
             field_dictation::release_field_dictation,
             // DanyWhere: versions of History entries.
-            history_versions::save_history_version,
-            history_versions::delete_history_version,
-            history_versions::move_history_version,
-            dictation_context::set_dictation_context_settings,
-            dictation_context::get_history_entries_in_window,
-            dictation_context::get_history_entries_by_ids,
-            history_search::search_history_entries,
-            history_search::history_entry_matches_search,
-            window_capture::get_window_title_access,
-            window_capture::request_window_title_access,
+            commands::history_view::save_history_version,
+            commands::history_view::delete_history_version,
+            commands::history_view::move_history_version,
+            commands::history_view::set_dictation_context_settings,
+            commands::history_view::get_history_entries_in_window,
+            commands::history_view::get_history_entries_by_ids,
+            commands::history_view::search_history_entries,
+            commands::history_view::history_entry_matches_search,
+            commands::system::get_window_title_access,
+            commands::system::request_window_title_access,
             commands::history::cancel_history_entry_transcription,
             commands::history::transcribe_file,
             commands::history::update_history_limit,
@@ -1056,11 +1056,11 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_recording_playback_path,
             commands::history::get_recording_storage_usage,
             commands::history::update_recording_storage_limit,
-            helpers::clamshell::is_laptop,
+            commands::system::is_laptop,
             notices::get_active_notices,
             notices::dismiss_notice,
             notices::dismiss_overlay_notice,
-            prompt_frame::check_prompts_for_old_parts,
+            commands::post_processing::check_prompts_for_old_parts,
             theme_file::get_user_theme,
             theme_file::open_theme_file,
             sound_file::open_sound_file,
@@ -1470,7 +1470,7 @@ pub fn run(cli_args: CliArgs) {
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);
                 // Re-apply the current tray state with the new theme's icon set
-                utils::refresh_tray_icon(window.app_handle());
+                tray::refresh_tray_icon(window.app_handle());
             }
             _ => {}
         })

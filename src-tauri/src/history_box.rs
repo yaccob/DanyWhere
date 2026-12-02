@@ -6,10 +6,9 @@
 //! double-click on the grip puts the kind back to its default. The heights
 //! are kept per kind, never per entry.
 
-use crate::settings::{update_settings, AppSettings};
+use crate::settings::AppSettings;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 /// The two kinds of entry that have a height of their own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -36,22 +35,6 @@ pub fn set_box_height(settings: &mut AppSettings, kind: HistoryBoxKind, height: 
         HistoryBoxKind::Newest => settings.history_box_height_newest = height,
         HistoryBoxKind::Other => settings.history_box_height_other = height,
     }
-}
-
-/// Sets the height a History text box of `kind` may grow to, in pixels;
-/// `None` puts the kind back to its default.
-#[tauri::command]
-#[specta::specta]
-pub fn change_history_box_height_setting(
-    app: AppHandle,
-    kind: HistoryBoxKind,
-    height: Option<u32>,
-) -> Result<(), String> {
-    update_settings(&app, |settings| {
-        set_box_height(settings, kind, height);
-        Ok(())
-    })?;
-    Ok(())
 }
 
 #[cfg(test)]

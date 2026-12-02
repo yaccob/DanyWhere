@@ -20,6 +20,7 @@ use log::{info, warn};
 use tauri::{AppHandle, Manager};
 
 use crate::events::{CoreEvent, EventSink};
+use crate::surface::Surface;
 use crate::transcription_coordinator::TranscriptionCoordinator;
 
 /// The field waits for the text of the dictation under way.
@@ -119,7 +120,7 @@ const START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 #[tauri::command]
 #[specta::specta]
 pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
-    may_start(crate::tray::dictation_in_progress(&app)).map_err(|e| e.code().to_string())?;
+    may_start(app.dictation_in_progress()).map_err(|e| e.code().to_string())?;
     if app.try_state::<TranscriptionCoordinator>().is_none() {
         return Err("not ready".to_string());
     }
@@ -128,7 +129,7 @@ pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
     let probe = app.clone();
     let started = crate::runtime::spawn_blocking(move || {
         wait_for_start(
-            || crate::tray::dictation_in_progress(&probe),
+            || probe.dictation_in_progress(),
             START_TIMEOUT,
             std::time::Duration::from_millis(50),
         )
@@ -155,7 +156,7 @@ pub fn release_field_dictation() {
 #[tauri::command]
 #[specta::specta]
 pub fn stop_field_dictation(app: AppHandle) {
-    if waiting() && crate::tray::dictation_in_progress(&app) {
+    if waiting() && app.dictation_in_progress() {
         crate::signal_handle::send_transcription_input(&app, false, "instruction field");
     }
 }

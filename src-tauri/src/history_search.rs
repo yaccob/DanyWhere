@@ -13,14 +13,12 @@
 //! filter.
 
 use std::borrow::Cow;
-use std::sync::Arc;
 
 use anyhow::Result;
 use regex::{Regex, RegexBuilder};
 use rusqlite::{types::ValueRef, Connection, Row};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
 
 use crate::managers::history::{HistoryEntry, HistoryManager, PaginatedHistory};
 
@@ -341,39 +339,28 @@ pub(crate) fn entry_matches(conn: &Connection, id: i64, search: &Search) -> Resu
 const MAX_PAGE: usize = 100;
 
 /// One page of History's entries that match `query`, newest first, older
-/// than the entry `cursor` (`None`: from the newest). Errors:
+/// than the entry `cursor` (`None`: from the newest), at most `limit` (1 to
+/// 100). Reads the database: run it off the async threads. Errors:
 /// `invalid_text_pattern` / `invalid_window_pattern` when that field's
-/// regular expression doesn't compile.
-#[tauri::command]
-#[specta::specta]
-pub async fn search_history_entries(
-    history: State<'_, Arc<HistoryManager>>,
-    query: HistorySearchQuery,
+/// regular expression doesn't compile, or the database's message.
+pub fn search_page(
+    history: &HistoryManager,
+    query: &HistorySearchQuery,
     cursor: Option<i64>,
     limit: usize,
-) -> Result<PaginatedHistory, String> {
-    let search = Search::new(&query).map_err(|field| field.code().to_string())?;
-    let history = Arc::clone(&history);
-    crate::runtime::spawn_blocking(move || {
-        let conn = history.get_connection()?;
-        search_entries(&conn, &search, cursor, limit.clamp(1, MAX_PAGE))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())
+) -> std::result::Result<PaginatedHistory, String> {
+    let search = Search::new(query).map_err(|field| field.code().to_string())?;
+    let conn = history.get_connection().map_err(|e| e.to_string())?;
+    search_entries(&conn, &search, cursor, limit.clamp(1, MAX_PAGE)).map_err(|e| e.to_string())
 }
 
-/// Whether the entry `id` matches `query`: a new or changed entry joins a
-/// search History shows only if it does. Errors as for
-/// [`search_history_entries`].
-#[tauri::command]
-#[specta::specta]
-pub async fn history_entry_matches_search(
-    history: State<'_, Arc<HistoryManager>>,
+/// Whether the entry `id` matches `query`. Errors as for [`search_page`].
+pub fn entry_matches_query(
+    history: &HistoryManager,
     id: i64,
-    query: HistorySearchQuery,
-) -> Result<bool, String> {
-    let search = Search::new(&query).map_err(|field| field.code().to_string())?;
+    query: &HistorySearchQuery,
+) -> std::result::Result<bool, String> {
+    let search = Search::new(query).map_err(|field| field.code().to_string())?;
     let conn = history.get_connection().map_err(|e| e.to_string())?;
     entry_matches(&conn, id, &search).map_err(|e| e.to_string())
 }

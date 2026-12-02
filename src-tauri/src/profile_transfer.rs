@@ -619,7 +619,7 @@ pub async fn import_profile(
             app.send(CoreEvent::SettingsChanged {
                 setting: "profiles",
             });
-            crate::tray::rebuild_tray_menu(&app);
+            crate::surface::Surface::rebuild_tray_menu(&app);
             // Its prompts, now in the library, may still contain ${output}.
             crate::prompt_frame::prompts_changed(&app);
         }

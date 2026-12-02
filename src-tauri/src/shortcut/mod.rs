@@ -604,7 +604,7 @@ pub fn change_overlay_position_setting(app: AppHandle, position: String) -> Resu
     // Whether the overlay shows at all is owned by overlay_style now; position
     // only ever toggles Top/Bottom, so the enabled cache is untouched here.
     // Update overlay position without recreating window
-    crate::utils::update_overlay_position(&app);
+    crate::overlay::update_overlay_position(&app);
 
     Ok(())
 }
@@ -631,7 +631,7 @@ pub fn change_overlay_style_setting(app: AppHandle, style: String) -> Result<(),
     crate::overlay::update_overlay_enabled_cache(parsed != OverlayStyle::None);
 
     // Reposition in case the window needs to re-center for the new style.
-    crate::utils::update_overlay_position(&app);
+    crate::overlay::update_overlay_position(&app);
 
     Ok(())
 }

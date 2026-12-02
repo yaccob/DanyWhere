@@ -17,6 +17,7 @@
 //! from (`profile_layers::route_flat`), and switching loads the values of
 //! another profile, or the defaults, into the flat fields.
 
+use crate::surface::Surface;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
@@ -674,7 +675,13 @@ pub fn default_profile_name(settings: &AppSettings) -> String {
 /// the overlay unless a dictation owns it.
 fn after_switch(app: &AppHandle, before: &AppSettings, settings: &AppSettings) {
     crate::profile_effects::apply(app, before, settings);
-    if crate::overlay::is_session_showing() {
+    announce_profile(app, settings);
+}
+
+/// Names the profile in use (`settings`), with the glyph of choosing the
+/// profile by application, in the overlay unless a dictation owns it.
+pub fn announce_profile(surface: &dyn Surface, settings: &AppSettings) {
+    if surface.overlay_session_showing() {
         return;
     }
     if let Some(shown) = crate::app_profiles::overlay_profile(
@@ -682,7 +689,7 @@ fn after_switch(app: &AppHandle, before: &AppSettings, settings: &AppSettings) {
         &settings.active_profile_id,
         &default_profile_name(settings),
     ) {
-        crate::overlay::show_profile_notice(app, shown, SWITCH_NOTICE);
+        surface.show_profile_notice(shown, SWITCH_NOTICE);
     }
 }
 
@@ -691,13 +698,13 @@ fn changed(app: &AppHandle) {
     app.send(CoreEvent::SettingsChanged {
         setting: "profiles",
     });
-    crate::tray::rebuild_tray_menu(app);
+    app.rebuild_tray_menu();
 }
 
 /// Puts profile `id` (or the defaults) in use with everything that goes
 /// with it.
 fn switch_with_effects(app: &AppHandle, id: &str) -> Result<(), String> {
-    let busy = crate::tray::dictation_in_progress(app);
+    let busy = app.dictation_in_progress();
     let (before, settings) =
         settings::update_settings(app, |settings| switch_to(settings, id, busy).map(|_| ()))?;
     log::info!("Switched to profile {id}");
@@ -757,7 +764,7 @@ pub fn rename_profile(app: AppHandle, id: String, name: String) -> Result<(), St
 #[tauri::command]
 #[specta::specta]
 pub fn delete_profile(app: AppHandle, id: String) -> Result<(), String> {
-    let busy = crate::tray::dictation_in_progress(&app);
+    let busy = app.dictation_in_progress();
     let mut switched = None;
     let (before, settings) = settings::update_settings(&app, |settings| {
         switched = delete(settings, &id, busy)?;
@@ -797,6 +804,29 @@ pub(crate) mod testing {
 mod tests {
     use super::testing::{value_of, values_with};
     use super::*;
+    use crate::surface::testing::{RecordingSurface, SurfaceCall};
+
+    // DanyWhere: the switch's notice goes through the `Surface` port (1d2).
+    #[test]
+    fn a_switch_names_the_profile_in_the_overlay_unless_a_dictation_owns_it() {
+        let mut settings = crate::settings::get_default_settings();
+        settings.active_profile_id = DEFAULT_PROFILE_ID.to_string();
+        let shown = crate::app_profiles::overlay_profile(
+            &settings,
+            &settings.active_profile_id,
+            &default_profile_name(&settings),
+        )
+        .expect("the defaults have a name");
+        let surface = RecordingSurface::default();
+        announce_profile(&surface, &settings);
+        assert_eq!(
+            surface.take(),
+            vec![SurfaceCall::ProfileNotice(shown, SWITCH_NOTICE)]
+        );
+        surface.set_session_showing(true);
+        announce_profile(&surface, &settings);
+        assert_eq!(surface.take(), vec![]);
+    }
     use crate::profile_layers::couple_equal;
 
     use crate::settings::LLMPrompt;

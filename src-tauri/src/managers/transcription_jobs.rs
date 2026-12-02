@@ -12,6 +12,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+
+use crate::surface::Surface;
 use std::thread;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
@@ -516,7 +518,7 @@ impl TranscriptionJobManager {
             self.sync_job_active(&jobs);
         }
         self.emit(entry_id, TranscriptionJobStatus::Queued);
-        crate::tray::update_tray_menu(&self.app);
+        self.app.refresh_tray();
         self.wake.notify_one();
     }
 
@@ -535,12 +537,12 @@ impl TranscriptionJobManager {
         // A running job reports its own end from the job loop; a queued one
         // never reaches it, so it is reported here.
         if was_queued {
-            if idle && !crate::tray::dictation_in_progress(&self.app) {
+            if idle && !self.app.dictation_in_progress() {
                 self.app
                     .state::<Arc<TranscriptionManager>>()
                     .maybe_unload_immediately("background transcription");
             }
-            crate::tray::update_tray_menu(&self.app);
+            self.app.refresh_tray();
             self.emit(entry_id, TranscriptionJobStatus::Finished);
         }
     }
@@ -603,10 +605,10 @@ impl TranscriptionJobManager {
             let tm = self.app.state::<Arc<TranscriptionManager>>();
             if idle {
                 // A dictation under way unloads the model itself when it ends.
-                if !crate::tray::dictation_in_progress(&self.app) {
+                if !self.app.dictation_in_progress() {
                     tm.maybe_unload_immediately("background transcription");
                 }
-                crate::tray::update_tray_menu(&self.app);
+                self.app.refresh_tray();
             }
             let status = match result {
                 Err(e) if !cancelled.load(Ordering::Acquire) => {
@@ -934,7 +936,7 @@ impl ChunkControl for Control<'_> {
             if self.cancelled.load(Ordering::Acquire) {
                 return false;
             }
-            if !crate::tray::dictation_in_progress(&self.manager.app) {
+            if !self.manager.app.dictation_in_progress() {
                 return true;
             }
             thread::sleep(DICTATION_POLL);

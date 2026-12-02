@@ -1,0 +1,258 @@
+//! DanyWhere: the port through which the core and the adapters show things
+//! outside the main window: the recording overlay and the tray.
+//!
+//! Logic calls a [`Surface`] and knows nothing of Tauri or of the windows.
+//! The app's surface (`app_surface`) calls the overlay's and the tray's own
+//! functions, which keep the main thread, the order of what the overlay
+//! shows and its timers to themselves; a test passes a
+//! `testing::RecordingSurface` and looks at what was asked for.
+//!
+//! These are requests to the interface, not reports of what changed: those
+//! go to the frontend through `events::EventSink`.
+
+use crate::app_profiles::OverlayProfile;
+use crate::notices::Notice;
+use crate::overlay_look::DictationSelection;
+use crate::settings::AppSettings;
+use crate::tray_state::TrayIconState;
+use std::time::Duration;
+
+/// The overlay and the tray, as the core and the adapters use them. Every
+/// method returns at once and may be called from any thread.
+pub trait Surface: Send + Sync {
+    // --- The tray, and through it whether a dictation runs ---
+
+    /// Whether a dictation is recording, transcribing or delivering.
+    fn dictation_in_progress(&self) -> bool;
+    /// Whether a dictation is recording, transcribing or done.
+    fn dictation_phase(&self) -> TrayIconState;
+    /// Sets the recording state the tray shows (icon, Cancel or model menu).
+    fn set_tray_state(&self, state: TrayIconState);
+    /// Re-syncs the tray after something it shows changed.
+    fn refresh_tray(&self);
+    /// Rebuilds the tray menu even if nothing it shows changed.
+    fn rebuild_tray_menu(&self);
+
+    // --- The overlay ---
+
+    /// Whether the overlay shows a recording or transcribing session.
+    fn overlay_session_showing(&self) -> bool;
+    fn show_transcribing_overlay(&self);
+    fn show_processing_overlay(&self);
+    /// Hides the recording overlay.
+    fn hide_overlay(&self);
+    /// "On the clipboard" for `duration`.
+    fn show_clipboard_notice(&self, duration: Duration);
+    /// "Ready – <keys> to insert" for `duration`.
+    fn show_ready_notice(&self, keys: Option<String>, duration: Duration);
+    /// Hides the "ready" notice unless something else took the overlay since.
+    fn hide_ready_notice(&self);
+    /// "Not ready yet" for `duration`.
+    fn show_not_ready_notice(&self, duration: Duration);
+    /// The word list now in use (`None`: only the global list).
+    fn show_word_list_notice(&self, name: Option<String>, duration: Duration);
+    /// The profile now in use, with the glyph of choosing it by application.
+    fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration);
+    /// A notice in place of the session's overlay.
+    fn show_overlay_notice(&self, notice: &Notice);
+    /// Hides the overlay's notice early.
+    fn dismiss_overlay_notice(&self);
+    /// The profile pill of the dictation that starts, with its `settings`.
+    fn set_dictation_profile(&self, settings: &AppSettings, profile: Option<OverlayProfile>);
+    /// Whether the dictation in progress sends context (speech bubble).
+    fn set_dictation_context(&self, sends: bool);
+    /// The selection read for the dictation in progress.
+    fn set_dictation_selection(&self, selection: Option<DictationSelection>);
+    /// Places the overlay as the settings say.
+    fn update_overlay_position(&self);
+    /// Whether the overlay is switched on at all.
+    fn set_overlay_enabled(&self, enabled: bool);
+    /// The microphone levels the overlay's waveform shows.
+    fn show_levels(&self, levels: &[f32]);
+}
+
+#[cfg(test)]
+pub mod testing {
+    use super::Surface;
+    use crate::app_profiles::OverlayProfile;
+    use crate::notices::Notice;
+    use crate::overlay_look::DictationSelection;
+    use crate::settings::AppSettings;
+    use crate::tray_state::TrayIconState;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Mutex, PoisonError};
+    use std::time::Duration;
+
+    /// A request a [`RecordingSurface`] got.
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum SurfaceCall {
+        SetTrayState(TrayIconState),
+        RefreshTray,
+        RebuildTrayMenu,
+        ShowTranscribing,
+        ShowProcessing,
+        HideOverlay,
+        ClipboardNotice(Duration),
+        ReadyNotice(Option<String>, Duration),
+        HideReadyNotice,
+        NotReadyNotice(Duration),
+        WordListNotice(Option<String>, Duration),
+        ProfileNotice(OverlayProfile, Duration),
+        OverlayNotice(Notice),
+        DismissOverlayNotice,
+        DictationProfile(Option<OverlayProfile>),
+        DictationContext(bool),
+        DictationSelection(Option<DictationSelection>),
+        UpdateOverlayPosition,
+        OverlayEnabled(bool),
+        Levels(Vec<f32>),
+    }
+
+    /// A surface that keeps every request, in the order they came, and
+    /// answers the questions as set.
+    pub struct RecordingSurface {
+        calls: Mutex<Vec<SurfaceCall>>,
+        phase: Mutex<TrayIconState>,
+        session_showing: AtomicBool,
+    }
+
+    impl Default for RecordingSurface {
+        fn default() -> Self {
+            Self {
+                calls: Mutex::new(Vec::new()),
+                phase: Mutex::new(TrayIconState::Idle),
+                session_showing: AtomicBool::new(false),
+            }
+        }
+    }
+
+    impl RecordingSurface {
+        /// What was asked for since the last call.
+        pub fn take(&self) -> Vec<SurfaceCall> {
+            std::mem::take(&mut *self.calls.lock().unwrap_or_else(PoisonError::into_inner))
+        }
+
+        /// The dictation phase it answers with (`Idle` at first).
+        pub fn set_phase(&self, phase: TrayIconState) {
+            *self.phase.lock().unwrap_or_else(PoisonError::into_inner) = phase;
+        }
+
+        /// Whether it says the overlay shows a session (no at first).
+        pub fn set_session_showing(&self, showing: bool) {
+            self.session_showing.store(showing, Ordering::SeqCst);
+        }
+
+        fn push(&self, call: SurfaceCall) {
+            self.calls
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(call);
+        }
+    }
+
+    impl Surface for RecordingSurface {
+        fn dictation_in_progress(&self) -> bool {
+            self.dictation_phase().is_busy()
+        }
+        fn dictation_phase(&self) -> TrayIconState {
+            *self.phase.lock().unwrap_or_else(PoisonError::into_inner)
+        }
+        fn set_tray_state(&self, state: TrayIconState) {
+            self.push(SurfaceCall::SetTrayState(state));
+        }
+        fn refresh_tray(&self) {
+            self.push(SurfaceCall::RefreshTray);
+        }
+        fn rebuild_tray_menu(&self) {
+            self.push(SurfaceCall::RebuildTrayMenu);
+        }
+        fn overlay_session_showing(&self) -> bool {
+            self.session_showing.load(Ordering::SeqCst)
+        }
+        fn show_transcribing_overlay(&self) {
+            self.push(SurfaceCall::ShowTranscribing);
+        }
+        fn show_processing_overlay(&self) {
+            self.push(SurfaceCall::ShowProcessing);
+        }
+        fn hide_overlay(&self) {
+            self.push(SurfaceCall::HideOverlay);
+        }
+        fn show_clipboard_notice(&self, duration: Duration) {
+            self.push(SurfaceCall::ClipboardNotice(duration));
+        }
+        fn show_ready_notice(&self, keys: Option<String>, duration: Duration) {
+            self.push(SurfaceCall::ReadyNotice(keys, duration));
+        }
+        fn hide_ready_notice(&self) {
+            self.push(SurfaceCall::HideReadyNotice);
+        }
+        fn show_not_ready_notice(&self, duration: Duration) {
+            self.push(SurfaceCall::NotReadyNotice(duration));
+        }
+        fn show_word_list_notice(&self, name: Option<String>, duration: Duration) {
+            self.push(SurfaceCall::WordListNotice(name, duration));
+        }
+        fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration) {
+            self.push(SurfaceCall::ProfileNotice(profile, duration));
+        }
+        fn show_overlay_notice(&self, notice: &Notice) {
+            self.push(SurfaceCall::OverlayNotice(notice.clone()));
+        }
+        fn dismiss_overlay_notice(&self) {
+            self.push(SurfaceCall::DismissOverlayNotice);
+        }
+        fn set_dictation_profile(&self, _settings: &AppSettings, profile: Option<OverlayProfile>) {
+            self.push(SurfaceCall::DictationProfile(profile));
+        }
+        fn set_dictation_context(&self, sends: bool) {
+            self.push(SurfaceCall::DictationContext(sends));
+        }
+        fn set_dictation_selection(&self, selection: Option<DictationSelection>) {
+            self.push(SurfaceCall::DictationSelection(selection));
+        }
+        fn update_overlay_position(&self) {
+            self.push(SurfaceCall::UpdateOverlayPosition);
+        }
+        fn set_overlay_enabled(&self, enabled: bool) {
+            self.push(SurfaceCall::OverlayEnabled(enabled));
+        }
+        fn show_levels(&self, levels: &[f32]) {
+            self.push(SurfaceCall::Levels(levels.to_vec()));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testing::{RecordingSurface, SurfaceCall};
+    use super::*;
+    use std::sync::Arc;
+
+    #[test]
+    fn a_surface_takes_requests_from_any_thread_in_their_order() {
+        let recording = Arc::new(RecordingSurface::default());
+        let surface: Arc<dyn Surface> = recording.clone();
+        std::thread::spawn(move || {
+            surface.show_transcribing_overlay();
+            surface.hide_overlay();
+        })
+        .join()
+        .unwrap();
+        assert_eq!(
+            recording.take(),
+            vec![SurfaceCall::ShowTranscribing, SurfaceCall::HideOverlay]
+        );
+        assert!(recording.take().is_empty());
+    }
+
+    #[test]
+    fn a_dictation_is_in_progress_unless_the_tray_is_idle() {
+        let surface = RecordingSurface::default();
+        assert!(!surface.dictation_in_progress());
+        surface.set_phase(TrayIconState::Recording);
+        assert!(surface.dictation_in_progress());
+        surface.set_phase(TrayIconState::Transcribing);
+        assert!(surface.dictation_in_progress());
+    }
+}
