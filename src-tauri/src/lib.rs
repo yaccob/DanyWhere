@@ -96,7 +96,6 @@ mod title_query;
 mod transcription_coordinator;
 mod tray;
 mod tray_i18n;
-mod tray_state;
 mod update_checks;
 mod utils;
 pub mod webkit_renderer;
@@ -110,8 +109,8 @@ mod word_lists;
 // danywhere_core directly.
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
-    app_paths, catalog, language_decision, languages, model_spec, profile_export, runtime,
-    sound_queue, transcription_hook, variant,
+    app_paths, catalog, key_combo, language_decision, languages, model_spec, post_process_stored,
+    profile_export, runtime, sound_queue, transcription_hook, tray_state, variant,
 };
 
 pub use cli::CliArgs;
@@ -879,7 +878,7 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_clipboard_handling_setting,
             shortcut::change_auto_submit_setting,
             shortcut::change_auto_submit_key_setting,
-            post_process_mode::change_post_process_mode_setting,
+            commands::post_process_mode::change_post_process_mode_setting,
             shortcut::change_experimental_enabled_setting,
             shortcut::change_post_process_base_url_setting,
             shortcut::change_post_process_api_format_setting,
@@ -934,10 +933,10 @@ pub fn run(cli_args: CliArgs) {
             app_profiles::set_profile_apps,
             app_profiles::set_profile_auto_by_app,
             app_profiles::list_applications,
-            end_keys::change_end_keys_setting,
-            start_keys::change_start_keys_setting,
-            start_keys::change_hold_keys_setting,
-            instruction_keys::change_instruction_keys_setting,
+            commands::key_lists::change_end_keys_setting,
+            commands::key_lists::change_start_keys_setting,
+            commands::key_lists::change_hold_keys_setting,
+            commands::key_lists::change_instruction_keys_setting,
             shortcut::suspend_all_bindings,
             shortcut::resume_all_bindings,
             shortcut::change_mute_while_recording_setting,

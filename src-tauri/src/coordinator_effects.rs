@@ -54,7 +54,9 @@ impl EffectRunner for AppEffects {
     }
 
     fn roles(&mut self, binding_id: &str) -> Roles {
-        crate::start_keys::roles_now(&crate::settings::get_settings(&self.0), binding_id)
+        let settings = crate::settings::get_settings(&self.0);
+        let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
+        crate::start_keys::roles_now(&settings, frontmost.as_deref(), binding_id)
     }
 
     fn recording_cancelled(&mut self) {

@@ -7,6 +7,7 @@ use log::{debug, error, warn};
 use tauri::AppHandle;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+use crate::key_combo::accelerator::accelerator;
 use crate::settings::{KeyboardImplementation, ShortcutBinding};
 
 use super::backend::ShortcutBackend;
@@ -38,64 +39,10 @@ impl ShortcutBackend for TauriBackend {
     }
 }
 
-/// DanyWhere: a stored combination in the accelerator parser's key names.
-/// handy-keys' recorder writes Return as `return`, which the parser doesn't
-/// know (it takes `enter`), so a combination with Return recorded with
-/// Accessibility never registered without it.
-fn accelerator(raw: &str) -> String {
-    raw.split('+')
-        .map(|part| {
-            if part.trim().eq_ignore_ascii_case("return") {
-                "enter"
-            } else {
-                part
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("+")
-}
-
-/// Validate a shortcut string for the Tauri global-shortcut implementation.
-/// Tauri requires at least one non-modifier key and doesn't support the fn key.
-pub(super) fn validate_shortcut(raw: &str) -> Result<(), String> {
-    if raw.trim().is_empty() {
-        return Err("Shortcut cannot be empty".into());
-    }
-
-    let modifiers = [
-        "ctrl", "control", "shift", "alt", "option", "meta", "command", "cmd", "super", "win",
-        "windows",
-    ];
-
-    // Check for fn key which Tauri doesn't support
-    let parts: Vec<String> = raw.split('+').map(|p| p.trim().to_lowercase()).collect();
-    for part in &parts {
-        if part == "fn" || part == "function" {
-            return Err("The 'fn' key is not supported by Tauri global shortcuts".into());
-        }
-    }
-
-    // Check for at least one non-modifier key
-    let has_non_modifier = parts.iter().any(|part| !modifiers.contains(&part.as_str()));
-
-    if !has_non_modifier {
-        return Err("Tauri shortcuts must include a main key (letter, number, F-key, etc.) in addition to modifiers".into());
-    }
-
-    // The name check above passes side-specific modifiers such as
-    // `option_left`, which the handy-keys recorder saves but the accelerator
-    // parser rejects. Parse here so a binding carried over from handy-keys is
-    // reset to the default instead of failing to register.
-    accelerator(raw)
-        .parse::<Shortcut>()
-        .map(|_| ())
-        .map_err(|e| format!("Failed to parse shortcut '{}': {}", raw, e))
-}
-
 /// Register a shortcut using Tauri's global-shortcut plugin
 fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), String> {
     // Validate for Tauri requirements
-    if let Err(e) = validate_shortcut(&binding.current_binding) {
+    if let Err(e) = crate::key_combo::rules::check_for_tauri(&binding.current_binding) {
         warn!(
             "register_tauri_shortcut validation error for binding '{}': {}",
             binding.current_binding, e
@@ -186,7 +133,66 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
 
 #[cfg(test)]
 mod tests {
-    use super::validate_shortcut;
+    use crate::key_combo::accelerator::{accelerator, KEY_NAMES, MODIFIER_NAMES};
+    use crate::key_combo::rules::check_for_tauri as validate_shortcut;
+    use tauri_plugin_global_shortcut::Shortcut;
+
+    /// What the plugin's own parser says, with its error text.
+    fn plugin(raw: &str) -> Result<(), String> {
+        raw.parse::<Shortcut>()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
+    /// The core's copy of the accelerator syntax (`key_combo::accelerator`)
+    /// takes and refuses what the plugin does, with the same texts: every
+    /// key name alone, after a modifier, before one, in lower case and
+    /// twice; every modifier name with a key and alone; and handy-keys'
+    /// names, which the recorder writes.
+    #[test]
+    fn the_core_copy_parses_as_the_plugin_does() {
+        assert!(
+            KEY_NAMES.len() > 150,
+            "too few key names: {}",
+            KEY_NAMES.len()
+        );
+        let mut corpus: Vec<String> = Vec::new();
+        for name in KEY_NAMES {
+            let lower = name.to_lowercase();
+            corpus.push(name.to_string());
+            corpus.push(format!("ctrl+{lower}"));
+            corpus.push(format!("{lower}+ctrl"));
+            corpus.push(format!("shift + {lower}"));
+            corpus.push(format!("{lower}+{lower}"));
+            corpus.push(format!(" {lower}"));
+        }
+        for name in MODIFIER_NAMES {
+            corpus.push(name.to_string());
+            corpus.push(format!("{name}+k"));
+            corpus.push(format!("{}+shift", name.to_lowercase()));
+        }
+        for name in [
+            "return",
+            "option_left",
+            "ctrl_right",
+            "fn",
+            "meta",
+            "win",
+            "",
+            "+",
+            "ctrl++k",
+        ] {
+            corpus.push(name.to_string());
+            corpus.push(format!("ctrl+{name}"));
+        }
+        for raw in &corpus {
+            assert_eq!(
+                crate::key_combo::accelerator::parse(raw),
+                plugin(raw),
+                "{raw:?}"
+            );
+        }
+    }
 
     #[test]
     fn rejects_side_specific_modifiers_the_parser_cannot_register() {
@@ -220,7 +226,6 @@ mod tests {
     /// have it (2026-11-24) and must register without Accessibility too.
     #[test]
     fn takes_return_as_the_recorder_writes_it() {
-        use tauri_plugin_global_shortcut::Shortcut;
         for raw in [
             "return",
             "shift+return",
@@ -230,11 +235,11 @@ mod tests {
             assert_eq!(validate_shortcut(raw), Ok(()), "{raw} should be accepted");
         }
         assert_eq!(
-            super::accelerator("ctrl+option+shift+return")
+            accelerator("ctrl+option+shift+return")
                 .parse::<Shortcut>()
                 .ok(),
             "ctrl+option+shift+enter".parse::<Shortcut>().ok()
         );
-        assert_eq!(super::accelerator("ctrl+space"), "ctrl+space");
+        assert_eq!(accelerator("ctrl+space"), "ctrl+space");
     }
 }

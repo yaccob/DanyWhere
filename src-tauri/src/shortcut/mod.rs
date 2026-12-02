@@ -383,11 +383,7 @@ pub(crate) fn validate_shortcut_for_implementation(
     raw: &str,
     implementation: KeyboardImplementation,
 ) -> Result<(), String> {
-    match implementation {
-        KeyboardImplementation::Tauri => tauri_impl::validate_shortcut(raw),
-        KeyboardImplementation::HandyKeys => handy_keys::validate_shortcut(raw),
-        KeyboardImplementation::None => Ok(()),
-    }
+    implementation.check_shortcut(raw)
 }
 
 /// Parse a keyboard implementation string into the enum
@@ -1506,8 +1502,8 @@ mod tests {
             .expect("default binding 'paste_last_transcript'");
         // Must work with both backends, incl. the one used without Accessibility.
         let raw = &binding.current_binding;
-        assert_eq!(super::tauri_impl::validate_shortcut(raw), Ok(()));
-        assert!(super::handy_keys::validate_shortcut(raw).is_ok());
+        assert_eq!(crate::key_combo::rules::check_for_tauri(raw), Ok(()));
+        assert!(crate::key_combo::rules::check_for_handy_keys(raw).is_ok());
     }
 
     /// Older stores get it too: `get_settings` fills in every default binding
@@ -1521,8 +1517,8 @@ mod tests {
             .expect("default binding 'cycle_word_list'");
         // Must work with both backends, incl. the one used without Accessibility.
         let raw = &binding.current_binding;
-        assert_eq!(super::tauri_impl::validate_shortcut(raw), Ok(()));
-        assert!(super::handy_keys::validate_shortcut(raw).is_ok());
+        assert_eq!(crate::key_combo::rules::check_for_tauri(raw), Ok(()));
+        assert!(crate::key_combo::rules::check_for_handy_keys(raw).is_ok());
         assert!(
             crate::actions::ACTION_MAP.contains_key("cycle_word_list"),
             "the shortcut has an action"
@@ -1542,8 +1538,8 @@ mod tests {
         #[cfg(not(target_os = "macos"))]
         assert_eq!(binding.default_binding, "alt+shift+a");
         let raw = &binding.current_binding;
-        assert_eq!(super::tauri_impl::validate_shortcut(raw), Ok(()));
-        assert!(super::handy_keys::validate_shortcut(raw).is_ok());
+        assert_eq!(crate::key_combo::rules::check_for_tauri(raw), Ok(()));
+        assert!(crate::key_combo::rules::check_for_handy_keys(raw).is_ok());
         assert!(
             crate::actions::ACTION_MAP.contains_key(crate::app_profiles::TOGGLE_BINDING),
             "the shortcut has an action"

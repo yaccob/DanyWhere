@@ -1,4 +1,4 @@
-//! DanyWhere: the recording state the tray shows, a value type in the core.
+//! The recording state the tray shows, a value type in the core.
 //! Every start, finish and cancel of a dictation sets it, so it's also the
 //! record of whether one is running (`surface::Surface::dictation_phase`).
 

@@ -16,7 +16,7 @@
 
 use std::collections::HashMap;
 
-use handy_keys::{Hotkey, Modifiers};
+use crate::key_combo::{Hotkey, Modifiers};
 
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -63,9 +63,9 @@ pub fn recorded(hotkey: Hotkey, platform: KeyPlatform) -> Hotkey {
     widened(hotkey, |group| loses_side(group, platform))
 }
 
-/// The string the recorder stores for `hotkey` on this system.
-pub fn recorded_string(hotkey: Hotkey) -> String {
-    recorded(hotkey, KeyPlatform::current()).to_handy_string()
+/// The string the recorder stores for `hotkey` on `platform`.
+pub fn recorded_string(hotkey: Hotkey, platform: KeyPlatform) -> String {
+    recorded(hotkey, platform).to_handy_string_for(platform == KeyPlatform::Macos)
 }
 
 /// `binding` without the sides it would lose on `platform`, or `None` when
@@ -153,12 +153,6 @@ pub fn identical_press(a: &str, b: &str) -> bool {
     }
 }
 
-/// Run on every read of the store, with this system's rule for Alt; see
-/// [`migrate_on`].
-pub fn migrate(settings: &mut AppSettings) -> bool {
-    migrate_on(settings, KeyPlatform::current())
-}
-
 /// The shortcuts, start, hold and end shortcuts of the settings, the
 /// defaults and every profile without their sides ([`resolve`]). Returns
 /// whether anything changed, so a store without sides is never written.
@@ -184,7 +178,7 @@ pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
 /// For an import: the profile's shortcuts, start, hold and end shortcuts
 /// without sides.
 pub fn prepare_import(values: &mut ProfileValues) {
-    resolve(Keys::of(values), KeyPlatform::current());
+    resolve(Keys::of(values), crate::settings::system_platform());
 }
 
 /// The key combinations of one set of values.
@@ -395,7 +389,7 @@ fn resolve(keys: Keys<'_>, platform: KeyPlatform) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use handy_keys::{Key, Modifiers};
+    use crate::key_combo::{Key, Modifiers};
 
     const MAC: KeyPlatform = KeyPlatform::Macos;
     const WINDOWS: KeyPlatform = KeyPlatform::Windows;
@@ -430,11 +424,16 @@ mod tests {
 
     #[test]
     fn the_recorder_stores_the_combination_without_a_side() {
-        let stored = recorded_string(hotkey(
-            Modifiers::CTRL_LEFT | Modifiers::SHIFT_RIGHT,
-            Some(Key::Space),
-        ));
-        assert_eq!(stored, "ctrl+shift+space");
+        for platform in [MAC, WINDOWS, KeyPlatform::Linux] {
+            let stored = recorded_string(
+                hotkey(
+                    Modifiers::CTRL_LEFT | Modifiers::SHIFT_RIGHT,
+                    Some(Key::Space),
+                ),
+                platform,
+            );
+            assert_eq!(stored, "ctrl+shift+space");
+        }
     }
 
     #[test]

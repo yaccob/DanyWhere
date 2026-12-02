@@ -31,12 +31,10 @@
 //! combination as an end shortcut is a conflict (both are taken only during
 //! a recording); an empty list is fine.
 
-use handy_keys::{Hotkey, Modifiers};
-use tauri::AppHandle;
+use crate::key_combo::{Hotkey, Modifiers};
 
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
-use crate::events::{CoreEvent, EventSink};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ShortcutBinding};
 
@@ -84,7 +82,7 @@ pub fn factory_instruction_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
 
 /// A new installation's instruction shortcuts on this system.
 pub fn default_instruction_keys() -> Vec<EndKey> {
-    factory_instruction_keys_on(KeyPlatform::current())
+    factory_instruction_keys_on(crate::settings::system_platform())
 }
 
 /// The binding id instruction shortcut `id` is registered under.
@@ -215,7 +213,7 @@ pub fn bindings_while_holding_on(
                 },
                 platform,
             );
-            let combination = combined.to_handy_string();
+            let combination = combined.to_handy_string_for(platform == KeyPlatform::Macos);
             if crate::key_sides::identical_press(&combination, own) {
                 continue;
             }
@@ -223,7 +221,7 @@ pub fn bindings_while_holding_on(
                 modifiers: combined.modifiers,
                 key: None,
             }
-            .to_handy_string();
+            .to_handy_string_for(platform == KeyPlatform::Macos);
             let id = format!("{}{HELD_MARKER}{held_modifiers}", binding_id(&key.id));
             if bindings.iter().any(|binding| binding.id == id) {
                 continue;
@@ -245,7 +243,11 @@ pub fn bindings_while_holding(
     instruction_keys: &[EndKey],
     hold_keys: &[EndKey],
 ) -> Vec<ShortcutBinding> {
-    bindings_while_holding_on(instruction_keys, hold_keys, KeyPlatform::current())
+    bindings_while_holding_on(
+        instruction_keys,
+        hold_keys,
+        crate::settings::system_platform(),
+    )
 }
 
 /// The end of instruction shortcut `id` in `values`, held and released:
@@ -281,7 +283,11 @@ pub fn check_instruction_keys(
     values: &mut ProfileValues,
     implementation: crate::settings::KeyboardImplementation,
 ) -> Result<(), String> {
-    check_instruction_keys_on(values, implementation, cfg!(target_os = "linux"))
+    check_instruction_keys_on(
+        values,
+        implementation,
+        crate::settings::system_platform() == KeyPlatform::Linux,
+    )
 }
 
 /// [`check_instruction_keys`] on Linux (`linux`) or elsewhere. Linux
@@ -304,10 +310,11 @@ pub fn check_instruction_keys_on(
         }
     }
     for key in values.instruction_keys.iter_mut() {
-        key.append_text = crate::append_text::localize(&key.append_text, KeyPlatform::current());
+        key.append_text =
+            crate::append_text::localize(&key.append_text, crate::settings::system_platform());
     }
     for key in &values.instruction_keys {
-        crate::shortcut::validate_shortcut_for_implementation(&key.shortcut, implementation)?;
+        implementation.check_shortcut(&key.shortcut)?;
         crate::start_keys::check_combination(
             &key.shortcut,
             crate::start_keys::KeyList::Instruction,
@@ -376,25 +383,16 @@ pub fn check_layers(before: &AppSettings, after: &AppSettings) -> Result<(), Str
     Ok(())
 }
 
-/// Stores the active profile's instruction shortcuts (the whole list, as
-/// the editor holds it). A running recording takes the new ones at once.
-#[tauri::command]
-#[specta::specta]
-pub fn change_instruction_keys_setting(
-    app: AppHandle,
+/// The active profile's instruction shortcuts replaced by `instruction_keys`
+/// (the whole list, as the editor holds it), if they are valid.
+pub fn set_instruction_keys(
+    settings: &mut AppSettings,
     instruction_keys: Vec<EndKey>,
 ) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
-        let mut after = ProfileValues::from_settings(settings);
-        after.instruction_keys = instruction_keys;
-        check_instruction_keys(&mut after, settings.keyboard_implementation)?;
-        settings.instruction_keys = after.instruction_keys;
-        Ok(())
-    })?;
-    app.send(CoreEvent::SettingsChanged {
-        setting: "instruction_keys",
-    });
-    crate::shortcut::profile_sync::sync_now(&app);
+    let mut after = ProfileValues::from_settings(settings);
+    after.instruction_keys = instruction_keys;
+    check_instruction_keys(&mut after, settings.keyboard_implementation)?;
+    settings.instruction_keys = after.instruction_keys;
     Ok(())
 }
 
@@ -403,6 +401,18 @@ mod tests {
     use super::*;
     use crate::settings::{get_default_settings, PostProcessMode};
     use crate::start_keys::{check_combination, KeyList, StartKey};
+
+    #[test]
+    fn storing_instruction_keys_refuses_an_invalid_combination() {
+        let mut settings = get_default_settings();
+        let before = settings.instruction_keys.clone();
+        let result =
+            set_instruction_keys(&mut settings, vec![key("mine", "ctrl+nokey", "", false)]);
+        assert!(result.is_err(), "{result:?}");
+        assert_eq!(settings.instruction_keys, before);
+        assert_eq!(set_instruction_keys(&mut settings, Vec::new()), Ok(()));
+        assert!(settings.instruction_keys.is_empty());
+    }
 
     fn key(id: &str, shortcut: &str, append: &str, ctx: bool) -> EndKey {
         EndKey {
