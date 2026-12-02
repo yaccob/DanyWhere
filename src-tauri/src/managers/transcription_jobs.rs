@@ -1114,7 +1114,7 @@ mod tests {
         entry.window_context.window_app_name = Some("Mail".to_string());
         entry.window_context.window_title = Some("Kaffee".to_string());
         entry.window_context.context_requested = context;
-        entry.selection = Some(crate::selected_text::EntrySelection {
+        entry.selection = Some(crate::history_entry::EntrySelection {
             text: "Hättest du Donnerstag Zeit?".to_string(),
             chars: 27,
             truncated: false,
@@ -1168,7 +1168,7 @@ mod tests {
             .expect("context");
         hm.record_entry_selection(
             entry.id,
-            &crate::selected_text::EntrySelection {
+            &crate::history_entry::EntrySelection {
                 text: "Hättest du Donnerstag Zeit?".to_string(),
                 chars: 27,
                 truncated: false,

@@ -12,7 +12,8 @@
 //! by a text it only went along with (`text_selection::before_insert`). The
 //! types every part shares and the decisions without the app are the core's
 //! (`text_selection`); the reading and the cursor are the platforms'
-//! (`reader`, `macos`, `linux`), History's columns are in `history`.
+//! (`reader`, `macos`, `linux`), History's columns are in danywhere-storage's
+//! `selection_history`.
 
 mod reader;
 mod without_accessibility;
@@ -23,15 +24,12 @@ mod macos;
 #[cfg(target_os = "linux")]
 mod linux;
 
-pub(crate) mod history;
-
 use crate::app_ports::AppSide;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use tauri::AppHandle;
 
-pub use crate::history_entry::EntrySelection;
 use crate::settings::AppSettings;
 
 pub(crate) use crate::text_selection::AnchorHandle;
