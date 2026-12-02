@@ -8,7 +8,7 @@ use tauri::{AppHandle, State};
 
 use crate::dictation_context::{self, DictationContextSettings};
 use crate::history_box::{self, HistoryBoxKind};
-use crate::history_search::{self, HistorySearchQuery};
+use crate::history_search::HistorySearchQuery;
 use crate::history_versions::SaveVersionMode;
 use crate::managers::history::{HistoryEntry, HistoryManager, PaginatedHistory};
 use crate::settings::update_settings;
@@ -125,7 +125,7 @@ pub async fn search_history_entries(
 ) -> Result<PaginatedHistory, String> {
     let history = Arc::clone(&history);
     crate::runtime::spawn_blocking(move || {
-        history_search::search_page(&history, &query, cursor, limit)
+        crate::managers::history_query::search_page(&history, &query, cursor, limit)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -141,5 +141,5 @@ pub async fn history_entry_matches_search(
     id: i64,
     query: HistorySearchQuery,
 ) -> Result<bool, String> {
-    history_search::entry_matches_query(&history, id, &query)
+    crate::managers::history_query::entry_matches_query(&history, id, &query)
 }
