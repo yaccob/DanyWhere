@@ -1,0 +1,105 @@
+//! The History's half of the dictation flow's port `History`
+//! (`dictation_flow::ports::History`): saving a dictation's recording in the
+//! background and reading an entry back. The app's `AppPorts` and the
+//! dictation tests' fakes answer the port with these and with
+//! [`HistoryManager`]'s own methods; what a dictation remembers for a redo
+//! (`remember`) is the core's, not the History's.
+
+use std::path::Path;
+
+use danywhere_core::dictation_flow::RecordingSave;
+use danywhere_core::history_entry::HistoryEntry;
+
+use crate::history::HistoryManager;
+
+/// Starts saving a dictation's recording `samples` in `recordings_dir`
+/// (History's) and checking it by decoding it, in the background; its file
+/// name (`History::save_recording`).
+pub fn save_recording_in_background(
+    recordings_dir: &Path,
+    samples: Vec<f32>,
+) -> (String, RecordingSave) {
+    let sample_count = samples.len();
+    let file_name =
+        crate::recording::recording_file_name(&format!("handy-{}", chrono::Utc::now().timestamp()));
+    let path = recordings_dir.join(&file_name);
+    let saving = danywhere_core::runtime::spawn_blocking(move || {
+        crate::recording::save_recording(&path, &samples)
+            .map_err(|e| (false, e))
+            .and_then(|()| {
+                crate::recording::verify_recording(&path, sample_count).map_err(|e| (true, e))
+            })
+    });
+    (file_name, saving)
+}
+
+/// The entry `entry_id` of `history` (`History::entry`); `None` when it is
+/// gone or can't be read.
+pub fn entry_in(history: &HistoryManager, entry_id: i64) -> Option<HistoryEntry> {
+    danywhere_core::runtime::block_on(history.get_entry_by_id(entry_id))
+        .ok()
+        .flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use danywhere_core::events::testing::RecordingSink;
+    use danywhere_core::history_entry::TranscribedWith;
+    use danywhere_core::settings::RecordingStorageLimit;
+    use std::sync::Arc;
+
+    fn tone(samples: usize) -> Vec<f32> {
+        (0..samples)
+            .map(|i| (i as f32 * 440.0 * std::f32::consts::TAU / 16_000.0).sin() * 0.3)
+            .collect()
+    }
+
+    fn open_history(dir: &Path) -> HistoryManager {
+        HistoryManager::open(
+            dir,
+            Arc::new(RecordingSink::default()),
+            Arc::new(RecordingStorageLimit::default),
+        )
+        .expect("open history")
+    }
+
+    #[test]
+    fn a_recording_saved_in_the_background_is_there_and_reads_back_whole() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let (name, saving) = save_recording_in_background(dir.path(), tone(8_000));
+        let saved = danywhere_core::runtime::block_on(saving).expect("the save runs");
+        assert!(
+            saved.is_ok(),
+            "saved and checked: {:?}",
+            saved.err().map(|e| e.1)
+        );
+        assert!(
+            name.starts_with("handy-") && name.ends_with(".opus"),
+            "named like every recording: {name}"
+        );
+        let samples =
+            crate::recording::read_recording_samples(dir.path().join(&name)).expect("reads back");
+        assert_eq!(samples.len(), 8_000);
+    }
+
+    #[test]
+    fn an_entry_is_read_back_by_its_id_and_an_unknown_id_is_none() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let history = open_history(dir.path());
+        let entry = history
+            .save_entry_with_instruction(
+                "handy-1.opus".to_string(),
+                "Hallo Welt".to_string(),
+                false,
+                None,
+                TranscribedWith::default(),
+                None,
+            )
+            .expect("save");
+        let read = entry_in(&history, entry.id).expect("the entry");
+        assert_eq!(read.id, entry.id);
+        assert_eq!(read.transcription_text, "Hallo Welt");
+        assert!(entry_in(&history, entry.id + 1000).is_none());
+    }
+}
