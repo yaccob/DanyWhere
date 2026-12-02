@@ -788,7 +788,7 @@ pub struct AppSettings {
     /// whether it was finished or put off (`post_process_setup`). For the
     /// app as a whole, not a profile value.
     #[serde(default)]
-    pub post_process_setup: crate::post_process_setup::PostProcessSetupState,
+    pub post_process_setup: crate::post_process_stored::PostProcessSetupState,
     /// DanyWhere: whether a sign-in with ChatGPT, whose plan post-processes
     /// (provider `chatgpt`), is stored. The session itself, its tokens and
     /// account, stays out of the settings, which go to the webview: it is in
@@ -798,12 +798,12 @@ pub struct AppSettings {
     /// DanyWhere: this installation's id at ChatGPT's sign-in
     /// (`ext_agent_host_id`, made once), redacted in the debug output.
     #[serde(default)]
-    pub chatgpt_host_id: Option<crate::post_process_setup::SecretText>,
+    pub chatgpt_host_id: Option<crate::post_process_stored::SecretText>,
     /// DanyWhere: what OpenRouter said about the key from its sign-in (free
     /// tier, limit, the free models to try); the key itself is the
     /// provider's API key (`post_process_api_keys["openrouter"]`).
     #[serde(default)]
-    pub openrouter_connection: Option<crate::post_process_setup::OpenRouterConnection>,
+    pub openrouter_connection: Option<crate::post_process_stored::OpenRouterConnection>,
 }
 
 fn default_profile_auto_by_app() -> bool {
