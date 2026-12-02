@@ -6,15 +6,15 @@ use crate::app_ports::AppSide;
 use tauri::{AppHandle, State};
 
 use crate::app_setup_probe::NetworkProbe;
-use crate::post_process_setup::{
+use crate::post_process_signin::commands as sign_in;
+use crate::post_process_signin::commands::{
+    CallbackPage, DisconnectOutcome, SignInIntent, SignInStarted, SignIns,
+};
+use danywhere_core::events::SignInProvider;
+use danywhere_core::post_process_setup::{
     apply_setup_choice, check_key, run_sample, status, FailureDto, KeyCheck, OpenRouterConnection,
     PostProcessSetupState, SampleResult, SetupAnswers, SetupChoice, SetupStatus,
 };
-use crate::post_process_signin::commands::{
-    self as sign_in, CallbackPage, DisconnectOutcome, SignInIntent, SignInProvider, SignInStarted,
-    SignIns,
-};
-use crate::settings;
 
 /// What the setup's page and the onboarding screen show: the defaults'
 /// readiness, provider, model and way, this computer's memory, the answers.
@@ -23,8 +23,8 @@ use crate::settings;
 pub fn get_post_process_setup_status(app: AppHandle) -> SetupStatus {
     let account = crate::post_process_signin::vault::chatgpt_account(&app);
     status(
-        &settings::get_settings(&app),
-        crate::system_memory::system_memory_bytes(),
+        &crate::settings_store::get_settings(&app),
+        danywhere_platform::system_memory::system_memory_bytes(),
         account.as_ref(),
     )
 }
@@ -40,7 +40,7 @@ pub fn set_post_process_setup_answers(
 ) -> Result<(), String> {
     // One change at a time with the writers in the background (review of
     // 2026-11-27, N7).
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.post_process_setup = PostProcessSetupState {
             answers,
             finished,
@@ -56,9 +56,10 @@ pub fn set_post_process_setup_answers(
 #[tauri::command]
 #[specta::specta]
 pub fn apply_post_process_choice(app: AppHandle, choice: SetupChoice) -> Result<(), String> {
-    let (before, after) =
-        settings::update_settings(&app, |settings| apply_setup_choice(settings, &choice))?;
-    crate::profile_effects::apply(&AppSide::of(&app), &before, &after);
+    let (before, after) = crate::settings_store::update_settings(&app, |settings| {
+        apply_setup_choice(settings, &choice)
+    })?;
+    danywhere_core::profile_effects::apply(&AppSide::of(&app), &before, &after);
     // Review of 2026-11-27, N2: a ChatGPT session this way replaced is
     // ended at OpenAI and here.
     crate::post_process_signin::commands::end_left_behind_chatgpt(&app);
@@ -73,7 +74,7 @@ pub async fn check_post_process_key(
     provider_id: String,
     api_key: String,
 ) -> Result<KeyCheck, FailureDto> {
-    let settings = settings::get_settings(&app);
+    let settings = crate::settings_store::get_settings(&app);
     check_key(&NetworkProbe, &settings, &provider_id, &api_key).await
 }
 
@@ -84,7 +85,7 @@ pub async fn run_post_process_sample(
     app: AppHandle,
     text: String,
 ) -> Result<SampleResult, FailureDto> {
-    let settings = settings::get_settings(&app);
+    let settings = crate::settings_store::get_settings(&app);
     run_sample(&NetworkProbe, &settings, &text).await
 }
 

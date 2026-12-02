@@ -4,22 +4,30 @@
 //! layer implements them here, so the core's folders hold no app code
 //! (step 1g of the backend rework).
 
+pub(crate) mod cancel;
 pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
+// The answers to DanyWhere's services, which exist on macOS only.
+#[cfg(target_os = "macos")]
+pub(crate) mod insert_service;
+pub(crate) mod main_window;
+pub(crate) mod platform;
 pub(crate) mod redo;
 pub(crate) mod secure_input;
+pub(crate) mod sign_in;
+pub(crate) mod system_languages;
 pub(crate) mod word_list_check;
 
 use tauri::AppHandle;
 
 /// The app as the core's ports (decision N11 of the backend rework), for
-/// the `AppHandle` it holds: [`crate::events::EventSink`] (`app_events`),
-/// [`crate::surface::Surface`] (`app_surface`),
-/// [`crate::settings_access::SettingsAccess`] (`settings_store`),
-/// [`crate::settings::SettingsFile`] and
-/// [`crate::managers::transcription_jobs::JobPostProcessing`]
-/// (`app_managers`), [`crate::notices::NoticeStoreHost`] and with it
-/// [`crate::notice_board::NoticeBoard`], and [`crate::machinery::Machinery`]
+/// the `AppHandle` it holds: [`danywhere_core::events::EventSink`] (`app_events`),
+/// [`danywhere_core::surface::Surface`] (`app_surface`),
+/// [`danywhere_core::settings_access::SettingsAccess`] (`settings_store`),
+/// [`danywhere_core::settings::SettingsFile`] and
+/// [`danywhere_transcription::transcription_jobs::JobPostProcessing`]
+/// (`app_managers`), [`danywhere_core::notices::NoticeStoreHost`] and with it
+/// [`danywhere_core::notice_board::NoticeBoard`], and [`danywhere_core::machinery::Machinery`]
 /// (`app_machinery`). The ports can't be implemented on `AppHandle` itself
 /// once they live in the core crate: trait and type would both be foreign
 /// to the app crate (Rust's orphan rule). Code that holds an `AppHandle`
@@ -34,4 +42,13 @@ impl AppSide {
     pub fn of(app: &AppHandle) -> Self {
         Self(app.clone())
     }
+}
+
+/// The app's state of the dictation in progress
+/// (`danywhere_core::dictation_state`), managed from the start (`lib.rs`).
+pub fn dictation_state(
+    app: &AppHandle,
+) -> tauri::State<'_, danywhere_core::dictation_state::DictationState> {
+    use tauri::Manager;
+    app.state::<danywhere_core::dictation_state::DictationState>()
 }

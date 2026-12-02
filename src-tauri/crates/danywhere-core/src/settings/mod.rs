@@ -8,9 +8,7 @@ use std::fmt;
 use crate::append_text::KeyPlatform;
 
 // The app's settings file and its access through the app's handle live in
-// the app layer (`settings_store`); they are passed on from here until the
-// settings move into the core crate, where a facade of the app takes this
-// over (layer rework, step S1).
+// the app layer (`settings_store`).
 
 // DanyWhere: the settings, split by responsibility (layer rework, strand
 // I2). Every item keeps its path `crate::settings::<item>`.

@@ -28,9 +28,10 @@
 
 use super::commands::{self, OpenRouterState};
 use super::openrouter::{self, KeyInfo};
-use crate::post_process_failure::{self, FailureReason};
-use crate::post_process_setup::{with_defaults, OPENROUTER_PROVIDER_ID};
-use crate::settings::{AppSettings, PostProcessProvider};
+use danywhere_core::post_process_failure;
+use danywhere_core::post_process_failure::FailureReason;
+use danywhere_core::post_process_setup::{with_defaults, OPENROUTER_PROVIDER_ID};
+use danywhere_core::settings::{AppSettings, PostProcessProvider};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
@@ -406,7 +407,7 @@ pub fn start(app: AppHandle) {
 /// One check with the app's settings; switches to the paid model when the
 /// account has credit now.
 fn check_now(app: &AppHandle) {
-    let defaults = with_defaults(&crate::settings::get_settings(app));
+    let defaults = with_defaults(&commands::app_ports(app).settings());
     if !wants_check(&defaults, OPENROUTER_PROVIDER_ID) {
         return;
     }
@@ -421,7 +422,7 @@ fn check_now(app: &AppHandle) {
             return;
         }
     };
-    match crate::runtime::block_on(check_tier(&client, &site, &defaults)) {
+    match danywhere_core::runtime::block_on(check_tier(&client, &site, &defaults)) {
         Ok(None) => log::debug!("OpenRouter: still on the free tier"),
         Ok(Some(info)) => {
             let mut switched = false;
@@ -455,9 +456,10 @@ fn unix_now() -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::post_process_setup::OpenRouterConnection;
-    use crate::profile_layers::{self, Scope};
-    use crate::settings::get_default_settings;
+    use danywhere_core::post_process_setup::OpenRouterConnection;
+    use danywhere_core::profile_layers;
+    use danywhere_core::profile_layers::Scope;
+    use danywhere_core::settings::get_default_settings;
     use serde_json::{json, Value};
     use std::sync::atomic::AtomicUsize;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -482,7 +484,7 @@ mod tests {
     /// Settings after an OpenRouter sign-in for `intent`.
     fn signed_in_for(intent: Option<commands::SignInIntent>, free_tier: bool) -> AppSettings {
         let mut settings = get_default_settings();
-        crate::profiles::ensure_profiles(&mut settings);
+        danywhere_core::profiles::ensure_profiles(&mut settings);
         let free_models = free_models();
         let signed_in = commands::OpenRouterSignedIn {
             key: KEY.to_string(),

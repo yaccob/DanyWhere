@@ -1,10 +1,13 @@
 use crate::app_events::EventSinkExt;
 use crate::app_ports::AppSide;
-use crate::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
-use crate::managers::model::{ModelInfo, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
-use crate::managers::transcription::TranscriptionManager;
-use crate::notices::{self, NoticeSource};
-use crate::settings::{get_settings, update_settings, ModelUnloadTimeout};
+use crate::settings_store::{get_settings, update_settings};
+use danywhere_core::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
+use danywhere_core::model_spec::ModelInfo;
+use danywhere_core::notices;
+use danywhere_core::notices::NoticeSource;
+use danywhere_core::settings::ModelUnloadTimeout;
+use danywhere_transcription::model::{ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
+use danywhere_transcription::transcription::TranscriptionManager;
 use log::error;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State};
@@ -128,7 +131,7 @@ pub async fn delete_model(
         // Waits for the worker to exit (behind any transcription in progress)
         // before the file is deleted, so keep it off the async workers.
         let tm = Arc::clone(&transcription_manager);
-        crate::runtime::spawn_blocking(move || tm.unload_model())
+        danywhere_core::runtime::spawn_blocking(move || tm.unload_model())
             .await
             .map_err(|e| format!("Failed to unload model: {}", e))?
             .map_err(|e| format!("Failed to unload model: {}", e))?;

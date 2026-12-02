@@ -6,8 +6,8 @@
 use crate::app_surface::SurfaceExt;
 use tauri::{AppHandle, Manager};
 
-use crate::field_dictation;
-use crate::transcription_coordinator::TranscriptionCoordinator;
+use danywhere_core::field_dictation;
+use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 
 /// Starts a dictation whose text goes into the instruction field, with the
 /// profile in use, as `--toggle-transcription` starts one. Errors: `busy`
@@ -22,8 +22,8 @@ pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
     if app.try_state::<TranscriptionCoordinator>().is_none() {
         return Err("not ready".to_string());
     }
-    crate::runtime::spawn_blocking(move || {
-        field_dictation::start(
+    danywhere_core::runtime::spawn_blocking(move || {
+        crate::app_ports::dictation_state(&app).field().start(
             || app.dictation_in_progress(),
             || crate::signal_handle::send_transcription_input(&app, false, "instruction field"),
         )
@@ -35,8 +35,8 @@ pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
 /// The field closed: a dictation that ends later goes its usual way.
 #[tauri::command]
 #[specta::specta]
-pub fn release_field_dictation() {
-    field_dictation::release();
+pub fn release_field_dictation(app: AppHandle) {
+    crate::app_ports::dictation_state(&app).field().release();
 }
 
 /// Ends the field's dictation, which then hands its text to the field. Does
@@ -44,7 +44,9 @@ pub fn release_field_dictation() {
 #[tauri::command]
 #[specta::specta]
 pub fn stop_field_dictation(app: AppHandle) {
-    field_dictation::stop(app.dictation_in_progress(), || {
-        crate::signal_handle::send_transcription_input(&app, false, "instruction field")
-    });
+    crate::app_ports::dictation_state(&app)
+        .field()
+        .stop(app.dictation_in_progress(), || {
+            crate::signal_handle::send_transcription_input(&app, false, "instruction field")
+        });
 }

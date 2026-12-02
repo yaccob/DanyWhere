@@ -5,8 +5,10 @@
 use crate::app_ports::AppSide;
 use tauri::AppHandle;
 
-use crate::profile_layers::{self, ProfileField, Scope};
-use crate::settings::{update_settings, AppSettings};
+use crate::settings_store::update_settings;
+use danywhere_core::profile_layers;
+use danywhere_core::profile_layers::{ProfileField, Scope};
+use danywhere_core::settings::AppSettings;
 
 /// Runs `change` on the stored settings, stores them and applies what
 /// changed for the values in use (`profile_effects::apply`).
@@ -19,7 +21,7 @@ fn change<T>(
         out = Some(change(settings)?);
         Ok(())
     })?;
-    crate::profile_effects::apply(&AppSide::of(app), &before, &after);
+    danywhere_core::profile_effects::apply(&AppSide::of(app), &before, &after);
     Ok(out.expect("a change that landed"))
 }
 

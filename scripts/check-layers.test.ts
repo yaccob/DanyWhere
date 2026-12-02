@@ -12,7 +12,7 @@ import {
 } from "./check-layers";
 
 const MEMBERS = [
-  "handy",
+  "danywhere",
   "danywhere-core",
   "danywhere-storage",
   "danywhere-audio",
@@ -126,9 +126,29 @@ const crate = (
   ]);
   assert.deepEqual(findViolations([transcription], MEMBERS), []);
 
-  const appBack = crate("danywhere-audio", ["1handy v0.7.3"]);
+  const appBack = crate("danywhere-audio", ["1danywhere v0.7.3"]);
   assert.deepEqual(findViolations([appBack], MEMBERS), [
-    "danywhere-audio depends on the workspace crate handy (danywhere-audio -> handy)",
+    "danywhere-audio depends on the workspace crate danywhere (danywhere-audio -> danywhere)",
+  ]);
+}
+
+// transcription → storage is allowed too (its background jobs write the
+// History); storage → transcription stays forbidden
+{
+  const transcription = crate("danywhere-transcription", [
+    "1danywhere-audio v0.1.0",
+    "2danywhere-core v0.1.0",
+    "1danywhere-storage v0.1.0",
+    "2danywhere-core v0.1.0",
+    "1danywhere-core v0.1.0",
+  ]);
+  assert.deepEqual(findViolations([transcription], MEMBERS), []);
+
+  const storageUp = crate("danywhere-storage", [
+    "1danywhere-transcription v0.1.0",
+  ]);
+  assert.deepEqual(findViolations([storageUp], MEMBERS), [
+    "danywhere-storage depends on the workspace crate danywhere-transcription (danywhere-storage -> danywhere-transcription)",
   ]);
 }
 

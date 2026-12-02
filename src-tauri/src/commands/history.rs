@@ -1,8 +1,7 @@
-use crate::managers::{
-    history::{HistoryEntry, HistoryManager, PaginatedHistory, RecordingStorageUsage},
-    transcription_jobs::{ReprocessMode, TranscriptionJobManager},
-};
-use crate::settings::RecordingStorageLimit;
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::settings::RecordingStorageLimit;
+use danywhere_storage::history::{HistoryManager, PaginatedHistory, RecordingStorageUsage};
+use danywhere_transcription::transcription_jobs::{ReprocessMode, TranscriptionJobManager};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{AppHandle, State};
@@ -57,11 +56,12 @@ pub async fn get_recording_playback_path(
     file_name: String,
 ) -> Result<String, String> {
     let history_manager = Arc::clone(&history_manager);
-    let path =
-        crate::runtime::spawn_blocking(move || history_manager.playback_wav_path(&file_name))
-            .await
-            .map_err(|e| e.to_string())?
-            .map_err(|e| e.to_string())?;
+    let path = danywhere_core::runtime::spawn_blocking(move || {
+        history_manager.playback_wav_path(&file_name)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
     path.to_str()
         .ok_or_else(|| "Invalid file path".to_string())
         .map(|s| s.to_string())
@@ -84,7 +84,7 @@ pub async fn update_recording_storage_limit(
     history_manager: State<'_, Arc<HistoryManager>>,
     limit: RecordingStorageLimit,
 ) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.recording_storage_limit = limit;
         Ok(())
     })?;
@@ -167,7 +167,7 @@ pub async fn transcribe_file(
     path: String,
 ) -> Result<HistoryEntry, String> {
     let jobs = Arc::clone(&jobs);
-    crate::runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path)))
+    danywhere_core::runtime::spawn_blocking(move || jobs.transcribe_file(PathBuf::from(path)))
         .await
         .map_err(|e| format!("Failed to read the file: {}", e))?
         .map_err(|e| e.to_string())
@@ -180,7 +180,7 @@ pub async fn update_history_limit(
     history_manager: State<'_, Arc<HistoryManager>>,
     limit: usize,
 ) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.history_limit = limit;
         Ok(())
     })?;
@@ -199,7 +199,7 @@ pub async fn update_recording_retention_period(
     history_manager: State<'_, Arc<HistoryManager>>,
     period: String,
 ) -> Result<(), String> {
-    use crate::settings::RecordingRetentionPeriod;
+    use danywhere_core::settings::RecordingRetentionPeriod;
 
     let retention_period = match period.as_str() {
         "never" => RecordingRetentionPeriod::Never,
@@ -210,7 +210,7 @@ pub async fn update_recording_retention_period(
         _ => return Err(format!("Invalid retention period: {}", period)),
     };
 
-    crate::settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.recording_retention_period = retention_period;
         Ok(())
     })?;

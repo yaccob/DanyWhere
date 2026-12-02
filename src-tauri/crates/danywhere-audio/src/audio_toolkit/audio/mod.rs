@@ -13,6 +13,6 @@ pub use device::{
 };
 pub use sink::{
     AudioFrameCallback, CaptureSink, CaptureVad, CapturedAudio, LevelCallback, RecordingSections,
-    SplitSection, VadPolicy,
+    SplitSection,
 };
 pub use visualizer::AudioVisualiser;

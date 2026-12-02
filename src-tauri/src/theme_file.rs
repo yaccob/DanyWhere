@@ -14,7 +14,7 @@ use std::time::{Duration, SystemTime};
 
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::app_paths::{AppPaths, UnknownPath};
+use danywhere_core::app_paths::{AppPaths, UnknownPath};
 
 /// The theme file's name in the app's data folder.
 pub const FILE_NAME: &str = "theme.css";

@@ -7,9 +7,9 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
 
-use crate::history_entry::HistoryEntry;
-use crate::managers::history::HistoryManager;
-pub use danywhere_storage::latest_dictation::latest_entry_and_text_in;
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_storage::history::HistoryManager;
+use danywhere_storage::latest_dictation::latest_entry_and_text_in;
 
 /// The most recent completed dictation and its text, or `None`
 /// ([`latest_entry_and_text_in`]).

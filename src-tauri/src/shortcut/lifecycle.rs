@@ -12,18 +12,18 @@ use tauri::{AppHandle, Manager};
 
 use super::backend::{self, ShortcutBackend};
 use super::{handy_keys, profile_sync, ImplementationChangeResult};
-use crate::events::CoreEvent;
-use crate::settings::{self, AppSettings, KeyboardImplementation, ShortcutBinding};
+use danywhere_core::events::CoreEvent;
+use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 
 /// What starting and switching the backend need from the app.
 pub(crate) trait ShortcutHost {
-    /// The stored settings (`settings::get_settings`).
+    /// The stored settings (`crate::settings_store::get_settings`).
     fn settings(&self) -> AppSettings;
     /// The same, as a backend's start reads them
-    /// (`settings::load_or_create_app_settings`, which logs them).
+    /// (`crate::settings_store::load_or_create_app_settings`, which logs them).
     fn load_settings(&self) -> AppSettings;
     /// Changes the stored settings under their lock
-    /// (`settings::update_settings`).
+    /// (`crate::settings_store::update_settings`).
     fn update_settings(&self, change: &mut dyn FnMut(&mut AppSettings));
     fn backend(&self, implementation: KeyboardImplementation) -> Box<dyn ShortcutBackend>;
     /// Whether handy-keys' manager runs (the app keeps its state).
@@ -54,15 +54,15 @@ pub(crate) struct AppHost<'a>(pub &'a AppHandle);
 
 impl ShortcutHost for AppHost<'_> {
     fn settings(&self) -> AppSettings {
-        settings::get_settings(self.0)
+        crate::settings_store::get_settings(self.0)
     }
 
     fn load_settings(&self) -> AppSettings {
-        settings::load_or_create_app_settings(self.0)
+        crate::settings_store::load_or_create_app_settings(self.0)
     }
 
     fn update_settings(&self, change: &mut dyn FnMut(&mut AppSettings)) {
-        let _ = settings::update_settings(self.0, |settings| {
+        let _ = crate::settings_store::update_settings(self.0, |settings| {
             change(settings);
             Ok(())
         });
@@ -84,7 +84,7 @@ impl ShortcutHost for AppHost<'_> {
     }
 
     fn reconcile_fallback(&self) {
-        crate::secure_input::reconcile_fallback(self.0);
+        crate::app_ports::secure_input::reconcile_fallback(self.0);
     }
 
     fn note_registered(&self, binding: &ShortcutBinding) {
@@ -139,8 +139,10 @@ pub(crate) fn start(host: &dyn ShortcutHost) {
 fn start_tauri(host: &dyn ShortcutHost) {
     let user_settings = host.load_settings();
     // Register all default shortcuts, applying user customizations
-    let bindings =
-        backend::start_bindings(&user_settings, crate::delivery::INSERT_SERVICE_AVAILABLE);
+    let bindings = backend::start_bindings(
+        &user_settings,
+        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+    );
     let tauri = host.backend(KeyboardImplementation::Tauri);
     let report = backend::register_all(tauri.as_ref(), &bindings, |binding, e| {
         error!(
@@ -159,8 +161,10 @@ fn start_handy_keys(host: &dyn ShortcutHost) -> Result<(), String> {
     host.start_handy_keys(&mut |manager| {
         let user_settings = host.load_settings();
         // Register all bindings except cancel (which is dynamic)
-        let bindings =
-            backend::start_bindings(&user_settings, crate::delivery::INSERT_SERVICE_AVAILABLE);
+        let bindings = backend::start_bindings(
+            &user_settings,
+            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+        );
         let report = backend::register_all(manager, &bindings, |binding, e| {
             error!(
                 "Failed to register handy-keys shortcut {} during init: {}",
@@ -183,7 +187,7 @@ pub(crate) fn switch(
     implementation: &str,
 ) -> Result<ImplementationChangeResult, String> {
     let current_impl = host.settings().keyboard_implementation;
-    let new_impl = crate::setting_choices::keyboard_implementation(implementation);
+    let new_impl = danywhere_core::setting_choices::keyboard_implementation(implementation);
 
     // If same implementation, nothing to do
     if current_impl == new_impl {
@@ -282,16 +286,20 @@ fn register_start_bindings_with(
     let target = host.backend(implementation);
     // Skip cancel shortcut as it's dynamically registered, and those
     // `registers_binding` leaves out.
-    let mut bindings =
-        backend::start_bindings(&current_settings, crate::delivery::INSERT_SERVICE_AVAILABLE);
+    let mut bindings = backend::start_bindings(
+        &current_settings,
+        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+    );
     // Validate the shortcuts for the target implementation
     let reset_bindings =
         backend::reset_invalid(target.as_ref(), &mut bindings, &mut current_settings);
     // DanyWhere: a start or hold shortcut reset may now have another one's
     // combination, which is taken once (`start_keys::bindings_to_register`).
     if !reset_bindings.is_empty() {
-        bindings =
-            backend::start_bindings(&current_settings, crate::delivery::INSERT_SERVICE_AVAILABLE);
+        bindings = backend::start_bindings(
+            &current_settings,
+            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+        );
     }
     // Nothing counts as registered with "None".
     let report = backend::register_all(target.as_ref(), &bindings, |binding, e| {
@@ -346,12 +354,12 @@ mod tests {
     use std::sync::Mutex;
 
     use super::*;
-    use crate::settings::get_default_settings;
     use crate::shortcut::backend::fake::{binding, name, CallLog, RecordingBackend};
     use crate::shortcut::backend::{start_bindings, NoShortcuts};
     use crate::shortcut::profile_sync::Registered;
+    use danywhere_core::settings::get_default_settings;
 
-    const AVAILABLE: bool = crate::delivery::INSERT_SERVICE_AVAILABLE;
+    const AVAILABLE: bool = danywhere_core::delivery::INSERT_SERVICE_AVAILABLE;
 
     /// The app, recorded: every effect is a line in `log`, as are the
     /// backends' calls.

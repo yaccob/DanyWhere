@@ -7,13 +7,15 @@
 //! server.
 
 use super::*;
-use crate::dictation_flow::instruction::{begin, sends_context_at_the_cut, Cut, InstructionSlot};
-use crate::history_entry::EntrySelection;
-use crate::prompt_frame::{
+use danywhere_core::dictation_flow::instruction::{
+    begin, sends_context_at_the_cut, Cut, InstructionSlot,
+};
+use danywhere_core::history_entry::EntrySelection;
+use danywhere_core::prompt_frame::{
     frame_text, FRAME_EMPTY_DICTATION_RULE, REWORK_EMPTY_DICTATION_RULE,
     SELECTED_TEXT_CONTEXT_TEXT, SELECTED_TEXT_REWORK_TEXT,
 };
-use crate::text_selection::{
+use danywhere_core::text_selection::{
     Collapsed, CursorAtEnd, SelectedText, SelectionUse, TextRange, CHAR_LIMIT,
 };
 
@@ -172,7 +174,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, sends_context: bool)
             session: 1,
             binding_id: START,
             key_id: KEY,
-            settings: crate::settings::AppSettings::default(),
+            settings: danywhere_core::settings::AppSettings::default(),
             use_streaming_overlay: false,
             sends_context,
         },
@@ -192,9 +194,10 @@ fn end(ports: &FakePorts, slot: &'static InstructionSlot, snapshot: DictationSna
         .take(snapshot.session, START)
         .expect("the cut waits for the end");
     let snapshot = snapshot.with_spoken_instruction(pending.use_streaming_overlay());
-    let held = crate::delivery::begin_input_source(&snapshot.settings, &ports.input_method());
+    let held =
+        danywhere_core::delivery::begin_input_source(&snapshot.settings, &ports.input_method());
     stopped(&snapshot, ports);
-    crate::runtime::block_on(finish_dictation(
+    danywhere_core::runtime::block_on(finish_dictation(
         Dictation {
             snapshot,
             binding_id: START.to_string(),
@@ -403,7 +406,7 @@ fn a_text_that_waits_for_the_service_moves_no_cursor() {
 
 #[test]
 fn a_selection_that_may_still_be_selected_and_cant_be_collapsed_stays() {
-    let kept = crate::append_text::text_to_paste(ANSWER.to_string(), " (sent)");
+    let kept = danywhere_core::append_text::text_to_paste(ANSWER.to_string(), " (sent)");
     for (at_end, collapsed) in [
         (CursorAtEnd::SameSelection, Collapsed::NotPossible),
         (CursorAtEnd::OtherSelection, Collapsed::NotPossible),
@@ -504,7 +507,7 @@ fn history_keeps_the_selection_and_marks_it_sent() {
         .versions
         .iter()
         .flat_map(|version| &version.steps)
-        .filter(|step| step.by == crate::history_versions::VersionAuthor::Ai)
+        .filter(|step| step.by == danywhere_core::history_versions::VersionAuthor::Ai)
         .map(|step| step.selection)
         .collect();
     assert_eq!(steps, [Some(SelectionUse::Context)]);
@@ -678,9 +681,9 @@ fn a_rework_redone_for_another_applications_profile_that_fails_inserts_nothing()
     let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
     let settings = settings_at(&url, true);
     let snapshot = ended(settings.clone());
-    let failure = crate::post_process_failure::PostProcessFailure::new(
+    let failure = danywhere_core::post_process_failure::PostProcessFailure::new(
         &settings,
-        crate::post_process_failure::FailureReason::Unreachable,
+        danywhere_core::post_process_failure::FailureReason::Unreachable,
     );
     let ports = FakePorts::new(Script {
         redo: Some(redo_into_other(&snapshot.values, Some(""), Some(failure))),
@@ -1040,7 +1043,7 @@ fn the_overlay_shows_at_the_cut_whether_the_selection_goes_along() {
         "instruction_1795300000009"
     ));
     let mut never = values.clone();
-    never.post_process_mode = crate::settings::PostProcessMode::Never;
+    never.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
     assert!(!sends_context_at_the_cut(&never, KEY));
     values.instruction_keys[0].send_context = false;
     assert!(!sends_context_at_the_cut(&values, KEY));
@@ -1053,9 +1056,9 @@ fn the_overlay_shows_at_the_cut_whether_the_selection_goes_along() {
 fn read_by_input_method(text: &str) -> SelectedText {
     SelectedText::new(
         text,
-        crate::text_selection::SelectionSource::InputMethod,
+        danywhere_core::text_selection::SelectionSource::InputMethod,
         ("com.apple.TextEdit", "TextEdit"),
-        Some(crate::text_selection::SelectionAnchor {
+        Some(danywhere_core::text_selection::SelectionAnchor {
             pid: 4242,
             range: Some(TextRange {
                 location: 0,
@@ -1072,7 +1075,7 @@ fn read_by_input_method(text: &str) -> SelectedText {
 fn through_input_method(script: Script, selection: &str) -> Script {
     Access::WithoutForService.script(Script {
         input_method_added: true,
-        input_method_insert: crate::input_method::testing::inserted(),
+        input_method_insert: danywhere_core::insertion::testing::inserted(),
         selection: Some(read_by_input_method(selection)),
         cursor_at_end: CursorAtEnd::Unknown,
         ..script
@@ -1080,7 +1083,7 @@ fn through_input_method(script: Script, selection: &str) -> Script {
 }
 
 /// The input method's calls among `events`.
-fn input_method_calls(events: &[Event]) -> Vec<crate::input_method::testing::ImCall> {
+fn input_method_calls(events: &[Event]) -> Vec<danywhere_core::insertion::testing::ImCall> {
     events
         .iter()
         .filter_map(|event| match event {
@@ -1092,7 +1095,7 @@ fn input_method_calls(events: &[Event]) -> Vec<crate::input_method::testing::ImC
 
 #[test]
 fn without_accessibility_the_text_goes_in_after_the_selection_through_the_input_method() {
-    use crate::input_method::testing::ImCall;
+    use danywhere_core::insertion::testing::ImCall;
     let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
     let ports = FakePorts::new(through_input_method(
         answering(CursorAtEnd::Unknown),
@@ -1128,7 +1131,7 @@ fn without_accessibility_the_text_goes_in_after_the_selection_through_the_input_
 
 #[test]
 fn without_accessibility_a_reworked_selection_is_replaced_through_the_input_method() {
-    use crate::input_method::testing::ImCall;
+    use danywhere_core::insertion::testing::ImCall;
     for (selection, after) in [
         (CURT.to_string(), false),
         // Cut to the limit: the model saw only part of it, so it stays.

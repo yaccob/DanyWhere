@@ -9,8 +9,9 @@ use log::debug;
 use tauri::AppHandle;
 use tauri_plugin_store::StoreExt;
 
-use crate::append_text::KeyPlatform;
-use crate::settings::{self, AppSettings, SettingsFile, SystemFacts, SETTINGS_STORE_PATH};
+use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::settings;
+use danywhere_core::settings::{AppSettings, SettingsFile, SystemFacts, SETTINGS_STORE_PATH};
 
 /// Whether `a` and `b` are the same text, at compile time.
 const fn same_text(a: &str, b: &str) -> bool {
@@ -64,7 +65,7 @@ impl SettingsFile for StoreFile<'_> {
     }
 }
 
-impl crate::settings_access::SettingsAccess for crate::app_ports::AppSide {
+impl danywhere_core::settings_access::SettingsAccess for crate::app_ports::AppSide {
     fn settings_file(&self) -> Box<dyn SettingsFile + '_> {
         Box::new(StoreFile(&self.0))
     }
@@ -98,7 +99,7 @@ pub fn update_settings(
 pub fn system_facts_here() -> SystemFacts {
     SystemFacts {
         locale: tauri_plugin_os::locale(),
-        languages: crate::system_languages::system_languages().to_vec(),
+        languages: danywhere_platform::system_languages::system_languages().to_vec(),
         ..build_facts()
     }
 }
@@ -120,7 +121,7 @@ pub fn build_facts() -> SystemFacts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::{
+    use danywhere_core::settings::{
         get_default_settings_for, PasteMethod, PostProcessApiFormat,
         APPLE_INTELLIGENCE_PROVIDER_ID, CHATGPT_API_BASE, LOCAL_MODEL_BASE_URL,
         LOCAL_MODEL_PROVIDER_ID,

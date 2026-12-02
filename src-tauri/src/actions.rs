@@ -1,24 +1,22 @@
 use crate::app_ports::AppSide;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
-use crate::audio_toolkit::WordListMatch;
-use crate::managers::audio::AudioRecordingManager;
-use crate::managers::transcription::TranscriptionManager;
-use crate::post_process_failure::{FailureReason, PostProcessFailure};
-use crate::settings::{AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::shortcut;
-use crate::utils;
+use danywhere_audio::audio_toolkit::WordListMatch;
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
+use danywhere_core::settings::{AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
+use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, warn};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use crate::app_events::TranscriptionCompleteEvent;
-pub use crate::dictation_flow::TranscriptionOutcome;
+use danywhere_core::dictation_flow::TranscriptionOutcome;
 
 pub(crate) fn emit_transcription_complete(
     app: &AppHandle,
@@ -29,7 +27,7 @@ pub(crate) fn emit_transcription_complete(
     let event = TranscriptionCompleteEvent {
         outcome,
         audio_seconds: sample_count as f64
-            / crate::audio_toolkit::constants::WHISPER_SAMPLE_RATE as f64,
+            / danywhere_audio::audio_toolkit::constants::WHISPER_SAMPLE_RATE as f64,
         wait_seconds: stop_time.elapsed().as_secs_f64(),
     };
     if let Err(e) = event.emit(app) {
@@ -37,18 +35,16 @@ pub(crate) fn emit_transcription_complete(
     }
 }
 
-/// Bumped per recording session, so a late paste from an earlier session
-/// doesn't reset the tray or hide the overlay of a newer one.
-static RECORDING_SESSION: AtomicU64 = AtomicU64::new(0);
-
-/// DanyWhere: the current recording session, for `dictation_key_inserts`.
-pub fn current_recording_session() -> u64 {
-    RECORDING_SESSION.load(Ordering::SeqCst)
+/// DanyWhere: the current recording session (`dictation_state`), bumped
+/// per recording, so a late paste from an earlier session doesn't reset the
+/// tray or hide the overlay of a newer one.
+pub fn current_recording_session(app: &AppHandle) -> u64 {
+    crate::app_ports::dictation_state(app).sessions().current()
 }
 
 /// DanyWhere: a new recording session begins (`dictation_start`).
-pub(crate) fn begin_recording_session() {
-    RECORDING_SESSION.fetch_add(1, Ordering::SeqCst);
+pub(crate) fn begin_recording_session(app: &AppHandle) {
+    crate::app_ports::dictation_state(app).sessions().begin();
 }
 
 // Shortcut Action Trait
@@ -69,9 +65,9 @@ fn strip_invisible_chars(s: &str) -> String {
     s.replace(['\u{200B}', '\u{200C}', '\u{200D}', '\u{FEFF}'], "")
 }
 
-/// Strips a leading `<think>...</think>` block of an answer; with the other
-/// checks of an answer in the core (`reply_check`).
-pub(crate) use crate::reply_check::strip_think_block;
+// Strips a leading `<think>...</think>` block of an answer; with the other
+// checks of an answer in the core (`reply_check`).
+use danywhere_core::reply_check::strip_think_block;
 
 /// Build a system prompt from the user's prompt template.
 /// Removes `${output}` placeholder since the transcription is sent as the user message.
@@ -91,15 +87,15 @@ fn structured_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
-    selection: Option<crate::prompt_frame::RequestSelection<'_>>,
+    selection: Option<danywhere_core::prompt_frame::RequestSelection<'_>>,
     transcription: &str,
 ) -> (String, String) {
-    use crate::prompt_frame;
+    use danywhere_core::prompt_frame;
     if prompt_frame::uses_output_placeholder(prompt) {
         let context = context.map(prompt_frame::defuse_spoken_instruction);
         return (
             prompt_frame::with_spoken_instruction(
-                &build_system_prompt(&crate::dictation_context::prompt_with_context(
+                &build_system_prompt(&danywhere_core::dictation_context::prompt_with_context(
                     prompt,
                     context.as_deref(),
                 )),
@@ -118,10 +114,10 @@ fn structured_request(
 /// DanyWhere: for a prompt with `${output}`, the transcript as material,
 /// after the selected text in its tags when one goes along.
 fn transcript_with_selection(
-    selection: Option<crate::prompt_frame::RequestSelection<'_>>,
+    selection: Option<danywhere_core::prompt_frame::RequestSelection<'_>>,
     transcription: &str,
 ) -> String {
-    use crate::prompt_frame;
+    use danywhere_core::prompt_frame;
     let transcription = prompt_frame::defuse_material(transcription);
     match selection {
         Some(selection) => format!(
@@ -146,14 +142,14 @@ fn single_message_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
-    selection: Option<crate::prompt_frame::RequestSelection<'_>>,
+    selection: Option<danywhere_core::prompt_frame::RequestSelection<'_>>,
     transcription: &str,
 ) -> String {
-    use crate::prompt_frame;
+    use danywhere_core::prompt_frame;
     if prompt_frame::uses_output_placeholder(prompt) {
         let context = context.map(prompt_frame::defuse_spoken_instruction);
         return prompt_frame::with_spoken_instruction(
-            &crate::dictation_context::prompt_with_context(
+            &danywhere_core::dictation_context::prompt_with_context(
                 &prompt.replace(
                     prompt_frame::OUTPUT_PLACEHOLDER,
                     &transcript_with_selection(selection, transcription),
@@ -228,10 +224,10 @@ async fn post_process_within_time_limit(
     settings: &AppSettings,
     transcription: &str,
     spoken_instruction: Option<&str>,
-    context: Option<&crate::dictation_context::ContextBlock>,
+    context: Option<&danywhere_core::dictation_context::ContextBlock>,
     misheard: &[WordListMatch],
 ) -> PostProcessReport {
-    let limit = crate::llm_timeouts::post_process_timeout(settings);
+    let limit = danywhere_core::llm_timeouts::post_process_timeout(settings);
     match tokio::time::timeout(
         limit,
         post_process_transcription(
@@ -271,7 +267,7 @@ async fn post_process_transcription(
     settings: &AppSettings,
     transcription: &str,
     spoken_instruction: Option<&str>,
-    context: Option<&crate::dictation_context::ContextBlock>,
+    context: Option<&danywhere_core::dictation_context::ContextBlock>,
     misheard: &[WordListMatch],
 ) -> PostProcessReport {
     let mut effort_refused = false;
@@ -319,13 +315,14 @@ async fn post_process_outcome(
     settings: &AppSettings,
     transcription: &str,
     spoken_instruction: Option<&str>,
-    context: Option<&crate::dictation_context::ContextBlock>,
+    context: Option<&danywhere_core::dictation_context::ContextBlock>,
     misheard: &[WordListMatch],
     effort_refused: &mut bool,
 ) -> PostProcessOutcome {
     // DanyWhere: with a spoken instruction an empty dictation still has
     // work to do: the instruction alone (F5 i).
-    let spoken_instruction = crate::prompt_frame::spoken_instruction_text(spoken_instruction);
+    let spoken_instruction =
+        danywhere_core::prompt_frame::spoken_instruction_text(spoken_instruction);
     if is_blank_transcription(transcription) && spoken_instruction.is_none() {
         debug!("Post-processing skipped because the transcription is empty");
         return PostProcessOutcome::Skipped;
@@ -335,7 +332,7 @@ async fn post_process_outcome(
     // (`post_process_setup`): without them the dictation doesn't leave the
     // computer, and the notice says what is missing, or that the setup was
     // never finished (review of 2026-11-27, M7).
-    if let Some(reason) = crate::post_process_setup::missing_reason(settings) {
+    if let Some(reason) = danywhere_core::post_process_setup::missing_reason(settings) {
         debug!("Post-processing skipped because it is not set up ({reason:?})");
         return failed(settings, reason);
     }
@@ -366,14 +363,14 @@ async fn post_process_outcome(
     // in one request (`prompt_library`), instead of Handy's selected prompt.
     // DanyWhere: without one a spoken instruction works alone, from the
     // fixed frame and its block (F4 i, F5 i; review of 2026-11-26, finding 2).
-    let prompts = crate::prompt_library::requested(settings);
+    let prompts = danywhere_core::prompt_library::requested(settings);
     if prompts.is_empty() && spoken_instruction.is_none() {
         debug!("Post-processing skipped because no prompt with a text is active");
         return failed(settings, FailureReason::NoPrompt);
     }
-    let prompt = crate::prompt_library::request_instructions(&prompts);
-    let prompt = crate::prompt_frame::with_known_terms(&prompt, settings, misheard);
-    match crate::prompt_library::request_names(&prompts) {
+    let prompt = danywhere_core::prompt_library::request_instructions(&prompts);
+    let prompt = danywhere_core::prompt_frame::with_known_terms(&prompt, settings, misheard);
+    match danywhere_core::prompt_library::request_names(&prompts) {
         Some(names) => log::info!("Post-processing with {names}"),
         None => log::info!("Post-processing without an active prompt"),
     }
@@ -390,13 +387,14 @@ async fn post_process_outcome(
         block
             .selected_text
             .as_deref()
-            .map(|text| crate::prompt_frame::RequestSelection {
+            .map(|text| danywhere_core::prompt_frame::RequestSelection {
                 text,
-                reworks: block.selection == Some(crate::selected_text::SelectionUse::Rework),
+                reworks: block.selection
+                    == Some(danywhere_core::prompt_frame::SelectionUse::Rework),
             })
     });
     // DanyWhere: which way the prompt goes (`prompt_frame`).
-    if crate::prompt_frame::uses_output_placeholder(&prompt) {
+    if danywhere_core::prompt_frame::uses_output_placeholder(&prompt) {
         log::info!("Post-processing without the fixed frame: the prompt has ${{output}}");
     } else {
         log::info!("Post-processing with the fixed frame");
@@ -414,7 +412,7 @@ async fn post_process_outcome(
     // DanyWhere: an effort chosen for the profile wins over this.
     let reasoning = crate::llm_client::ReasoningRequest {
         disable_by_default: matches!(provider.id.as_str(), "custom" | "openrouter"),
-        effort: crate::post_process_effort::for_request(settings, &provider, &model),
+        effort: danywhere_core::post_process_effort::for_request(settings, &provider, &model),
         // DanyWhere: what OpenRouter's sign-in says the request needs.
         extra_fields: crate::post_process_signin::commands::openrouter_request_fields(
             settings,
@@ -553,8 +551,10 @@ async fn post_process_outcome(
                 // DanyWhere (lead, 2026-11-26): a limit, an ended sign-in
                 // or a plan that may not be used fails the request without
                 // the schema too; only a schema not taken is worth one.
-                let reason =
-                    crate::post_process_failure::classify_llm_error(&e, !api_key.trim().is_empty());
+                let reason = danywhere_core::post_process_failure::classify_llm_error(
+                    &e,
+                    !api_key.trim().is_empty(),
+                );
                 // DanyWhere: a 429 on OpenRouter's free tier may be the
                 // day's limit (`openrouter_tier::refine_failure`).
                 let reason = crate::post_process_signin::openrouter_tier::refine_failure(
@@ -566,7 +566,7 @@ async fn post_process_outcome(
                         "Structured output failed for provider '{}' ({:?}): {}. Not asking again without it.",
                         provider.id,
                         reason,
-                        crate::post_process_failure::redact_secrets(&e)
+                        danywhere_core::post_process_failure::redact_secrets(&e)
                     );
                     return failed(settings, reason);
                 }
@@ -574,7 +574,7 @@ async fn post_process_outcome(
                 warn!(
                     "Structured output failed for provider '{}': {}. Falling back to legacy mode.",
                     provider.id,
-                    crate::post_process_failure::redact_secrets(&e)
+                    danywhere_core::post_process_failure::redact_secrets(&e)
                 );
                 // Fall through to legacy mode below
             }
@@ -624,11 +624,11 @@ async fn post_process_outcome(
             error!(
                 "LLM post-processing failed for provider '{}': {}. Falling back to original transcription.",
                 provider.id,
-                crate::post_process_failure::redact_secrets(&e)
+                danywhere_core::post_process_failure::redact_secrets(&e)
             );
             // DanyWhere: the notice names why (`post_process_failure`), a
             // 429 on OpenRouter's free tier after asking its key info.
-            let reason = crate::post_process_failure::classify_llm_error(&e, api_key_set);
+            let reason = danywhere_core::post_process_failure::classify_llm_error(&e, api_key_set);
             let reason = crate::post_process_signin::openrouter_tier::refine_failure(
                 settings, &provider, &e, reason,
             )
@@ -638,9 +638,9 @@ async fn post_process_outcome(
     }
 }
 
-/// DanyWhere: a post-processing's result, a value of the core since the
-/// dictation ports were cleaned (`post_processing`).
-pub use crate::post_processing::ProcessedTranscription;
+// DanyWhere: a post-processing's result, a value of the core since the
+// dictation ports were cleaned (`post_processing`).
+use danywhere_core::post_processing::ProcessedTranscription;
 
 /// DanyWhere: the transcription after post-processing with the settings of
 /// the dictation's profile, if `post_process` asks for it; `context` says
@@ -660,13 +660,13 @@ pub(crate) async fn process_transcription_output_with(
     settings: &AppSettings,
     transcription: &str,
     post_process: bool,
-    context: &crate::dictation_context::ContextQuery,
+    context: &danywhere_core::dictation_context::ContextQuery,
     prompt_ids: Option<&[String]>,
     spoken_instruction: Option<&str>,
 ) -> ProcessedTranscription {
     let mut settings = settings.clone();
     if let Some(ids) = prompt_ids {
-        settings.post_process_prompt_order = crate::prompt_library::with_only(
+        settings.post_process_prompt_order = danywhere_core::prompt_library::with_only(
             &settings.post_process_prompt_order,
             &settings.post_process_prompts,
             ids,
@@ -679,10 +679,10 @@ pub(crate) async fn process_transcription_output_with(
         post_process,
         &context.misheard,
         |instructions| {
-            let history = app.try_state::<Arc<crate::managers::history::HistoryManager>>();
-            crate::dictation_context::context_from(
+            let history = app.try_state::<Arc<danywhere_storage::history::HistoryManager>>();
+            danywhere_core::dictation_context::context_from(
                 history.as_deref().map(|history| {
-                    history.as_ref() as &dyn crate::dictation_context::EarlierDictations
+                    history.as_ref() as &dyn danywhere_core::dictation_context::EarlierDictations
                 }),
                 &settings,
                 instructions,
@@ -717,33 +717,34 @@ pub(crate) async fn process_transcription_with_settings(
     spoken_instruction: Option<&str>,
     post_process: bool,
     misheard: &[WordListMatch],
-    context_for: impl FnOnce(&str) -> Option<crate::dictation_context::ContextBlock>,
+    context_for: impl FnOnce(&str) -> Option<danywhere_core::dictation_context::ContextBlock>,
 ) -> ProcessedTranscription {
-    let spoken_instruction = crate::prompt_frame::spoken_instruction_text(spoken_instruction);
+    let spoken_instruction =
+        danywhere_core::prompt_frame::spoken_instruction_text(spoken_instruction);
     let post_process = post_process && settings.post_process_mode.allows();
     let mut final_text = transcription.to_string();
     let mut post_processed_text: Option<String> = None;
     let mut post_process_prompt: Option<String> = None;
     let mut post_process_prompt_name: Option<String> = None;
-    let mut post_process_details = crate::history_versions::AiStepDetails::default();
+    let mut post_process_details = danywhere_core::history_versions::AiStepDetails::default();
     let mut post_process_failure: Option<PostProcessFailure> = None;
     let mut post_process_effort_refused_by: Option<String> = None;
     let mut context_entry_ids: Vec<i64> = Vec::new();
-    let mut selection_sent: Option<crate::selected_text::SelectionUse> = None;
+    let mut selection_sent: Option<danywhere_core::prompt_frame::SelectionUse> = None;
 
     if post_process {
         // DanyWhere: the active prompts' instructions and names
         // (`prompt_library`), and earlier dictations from the same window,
         // if "Send Context" asked for them (the query then has a window).
         let (instructions, prompt_names, step_prompts) = {
-            let prompts = crate::prompt_library::requested(settings);
+            let prompts = danywhere_core::prompt_library::requested(settings);
             (
-                crate::prompt_library::request_instructions(&prompts),
-                crate::prompt_library::request_names(&prompts),
+                danywhere_core::prompt_library::request_instructions(&prompts),
+                danywhere_core::prompt_library::request_names(&prompts),
                 // DanyWhere: each with its text as sent, for History's step.
                 prompts
                     .iter()
-                    .map(|prompt| crate::history_versions::StepPrompt {
+                    .map(|prompt| danywhere_core::history_versions::StepPrompt {
                         name: prompt.name.clone(),
                         text: prompt.prompt.clone(),
                     })
@@ -752,8 +753,8 @@ pub(crate) async fn process_transcription_with_settings(
         };
         // DanyWhere: nor before post-processing is set up, when nothing is
         // sent (`post_process_setup`).
-        let set_up = crate::post_process_setup::post_process_ready(settings)
-            == crate::post_process_setup::Readiness::Ready;
+        let set_up = danywhere_core::post_process_setup::post_process_ready(settings)
+            == danywhere_core::post_process_setup::Readiness::Ready;
         let context_block =
             if !set_up || (is_blank_transcription(&final_text) && spoken_instruction.is_none()) {
                 None
@@ -771,7 +772,7 @@ pub(crate) async fn process_transcription_with_settings(
         .await;
         // DanyWhere: nor is one that is no text at all (`reply_check`),
         // judged by what it was given, the selection included.
-        let material = crate::reply_check::Material {
+        let material = danywhere_core::reply_check::Material {
             transcript: &final_text,
             spoken_instruction,
             selection: context_block
@@ -781,7 +782,7 @@ pub(crate) async fn process_transcription_with_settings(
         let outcome = match report.outcome {
             PostProcessOutcome::Done(text) => match non_blank_post_processed_text(text) {
                 None => failed(settings, FailureReason::EmptyReply),
-                Some(text) => match crate::reply_check::check(&text, &material) {
+                Some(text) => match danywhere_core::reply_check::check(&text, &material) {
                     Ok(text) => PostProcessOutcome::Done(text),
                     Err(why) => {
                         warn!(
@@ -813,14 +814,14 @@ pub(crate) async fn process_transcription_with_settings(
                 // DanyWhere: what the request carried, the spoken
                 // instruction's block included, and the names of all its
                 // prompts for History's step.
-                post_process_prompt = Some(crate::prompt_frame::with_spoken_instruction(
+                post_process_prompt = Some(danywhere_core::prompt_frame::with_spoken_instruction(
                     &instructions,
                     spoken_instruction,
                 ));
                 post_process_prompt_name = prompt_names;
                 // DanyWhere: and what else made it (user, 2026-11-29).
                 let provider = settings.active_post_process_provider();
-                post_process_details = crate::history_versions::AiStepDetails {
+                post_process_details = danywhere_core::history_versions::AiStepDetails {
                     prompts: step_prompts,
                     profile: None,
                     provider: provider.map(|provider| provider.id.clone()),
@@ -856,19 +857,21 @@ pub(crate) async fn process_transcription_with_settings(
 /// which says whether the recording is `transcribed_with_end_values`.
 fn take_dictation_snapshot(
     app: &AppHandle,
-    end: &crate::end_keys::EndChoice,
+    end: &danywhere_core::end_keys::EndChoice,
     binding_id: &str,
     transcribed_with_end_values: bool,
-) -> crate::dictation_snapshot::DictationSnapshot {
-    let stored = crate::settings::get_settings(app);
-    crate::dictation_snapshot::build(crate::dictation_snapshot::SnapshotInputs {
+) -> danywhere_core::dictation_snapshot::DictationSnapshot {
+    let stored = crate::settings_store::get_settings(app);
+    danywhere_core::dictation_snapshot::build(danywhere_core::dictation_snapshot::SnapshotInputs {
         stored: &stored,
-        own_profile: app.state::<crate::app_profiles::CurrentDictation>().own(),
+        own_profile: app
+            .state::<danywhere_core::app_profiles::CurrentDictation>()
+            .own(),
         end,
         binding_id,
         transcribed_with_end_values,
         streaming: app.state::<Arc<TranscriptionManager>>().is_streaming(),
-        session: current_recording_session(),
+        session: current_recording_session(app),
         cancel_generation: app
             .state::<Arc<AudioRecordingManager>>()
             .cancel_generation(),
@@ -886,7 +889,7 @@ pub fn stop_transcription(
     app: &AppHandle,
     binding_id: &str,
     _shortcut_str: &str,
-    end: &crate::end_keys::EndChoice,
+    end: &danywhere_core::end_keys::EndChoice,
 ) {
     // Handy's `TranscribeAction::stop`, left indented as it was so merges
     // from Handy stay small.
@@ -905,8 +908,9 @@ pub fn stop_transcription(
         // DanyWhere: the spoken instruction this recording went on to, if
         // any (`dictation_flow::instruction`): the recording stopped now is
         // its section, and the dictation post-processes with it.
-        let instruction = crate::dictation_flow::instruction::take_pending(
-            current_recording_session(),
+        let instruction = danywhere_core::dictation_flow::instruction::take_pending(
+            crate::app_ports::dictation_state(app).instruction(),
+            current_recording_session(app),
             binding_id,
         );
 
@@ -919,13 +923,13 @@ pub fn stop_transcription(
         // start's values no longer fits: the recording is transcribed in one
         // go with the end's values, its model loading meanwhile.
         let transcribed_with_end_values = {
-            let stored = crate::settings::get_settings(app);
-            let frontmost = crate::app_profiles::frontmost_if_choosing(
+            let stored = crate::settings_store::get_settings(app);
+            let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
                 &stored,
-                &crate::window_capture::SystemFrontmost,
+                &danywhere_platform::window_capture::SystemFrontmost,
             );
-            let current = app.state::<crate::app_profiles::CurrentDictation>();
-            match crate::app_profiles::choose_at_end(
+            let current = app.state::<danywhere_core::app_profiles::CurrentDictation>();
+            match danywhere_core::app_profiles::choose_at_end(
                 &stored,
                 current.own().as_ref(),
                 frontmost.as_deref(),
@@ -958,18 +962,20 @@ pub fn stop_transcription(
         // (`dictation_flow`): what shows and sounds now that the recording
         // stopped, then the task that finishes it.
         let ports = crate::app_ports::dictation_flow::AppPorts::new(app, &snapshot);
-        crate::dictation_flow::stopped(&snapshot, &ports);
+        danywhere_core::dictation_flow::stopped(&snapshot, &ports);
 
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
 
-        crate::runtime::spawn(crate::dictation_flow::finish_dictation(
-            crate::dictation_flow::Dictation {
+        danywhere_core::runtime::spawn(danywhere_core::dictation_flow::finish_dictation(
+            danywhere_core::dictation_flow::Dictation {
                 snapshot,
                 binding_id,
                 stop_time,
                 // DanyWhere: the hold on DanyWhere's input source the
                 // recording's start took, if any (`dictation_start`).
-                input_source: crate::delivery::take_recording_hold(),
+                input_source: crate::app_ports::dictation_state(app)
+                    .recording_hold()
+                    .take(),
                 instruction: instruction.map(|pending| pending.into_part()),
             },
             ports,
@@ -987,7 +993,7 @@ struct CancelAction;
 
 impl ShortcutAction for CancelAction {
     fn start(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
-        utils::cancel_current_operation(app);
+        crate::app_ports::cancel::cancel_current_operation(app);
     }
 
     fn stop(&self, _app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
@@ -1008,10 +1014,7 @@ impl ShortcutAction for PasteLastTranscriptAction {
         // DanyWhere: without Accessibility it reaches DanyWhere only where it
         // can't be the "Insert Last Dictation" service's shortcut; it copies
         // then.
-        crate::app_dictation_keys::paste_last_transcript(
-            app,
-            RECORDING_SESSION.load(Ordering::SeqCst),
-        );
+        crate::app_dictation_keys::paste_last_transcript(app, current_recording_session(app));
     }
 }
 
@@ -1026,10 +1029,7 @@ impl ShortcutAction for CopyLastTranscriptAction {
     fn stop(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
         // During a dictation it ends the dictation and puts its text on the
         // clipboard once it's ready.
-        crate::app_dictation_keys::copy_last_transcript(
-            app,
-            RECORDING_SESSION.load(Ordering::SeqCst),
-        );
+        crate::app_dictation_keys::copy_last_transcript(app, current_recording_session(app));
     }
 }
 
@@ -1042,7 +1042,7 @@ impl ShortcutAction for CycleWordListAction {
     }
 
     fn stop(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
-        crate::word_lists::switch_to_next(&AppSide::of(app));
+        danywhere_core::word_lists::switch_to_next(&AppSide::of(app));
     }
 }
 
@@ -1059,9 +1059,9 @@ impl ShortcutAction for ToggleProfileAutoAction {
         // thread itself serves: off that thread, or it waits for itself.
         let app = app.clone();
         crate::shortcut::off_handler_thread(move || {
-            crate::app_profiles::toggle_from_shortcut(
+            danywhere_core::app_profiles::toggle_from_shortcut(
                 &AppSide::of(&app),
-                &crate::window_capture::SystemFrontmost,
+                &danywhere_platform::window_capture::SystemFrontmost,
             );
         });
     }
@@ -1110,7 +1110,7 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         Arc::new(CycleWordListAction) as Arc<dyn ShortcutAction>,
     );
     map.insert(
-        crate::app_profiles::TOGGLE_BINDING.to_string(),
+        danywhere_core::app_profiles::TOGGLE_BINDING.to_string(),
         Arc::new(ToggleProfileAutoAction) as Arc<dyn ShortcutAction>,
     );
     map.insert(
@@ -1124,11 +1124,12 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 mod tests {
     use super::{
         is_blank_transcription, non_blank_post_processed_text, post_process_transcription,
-        post_process_within_time_limit, strip_invisible_chars, strip_think_block,
-        PostProcessOutcome, PostProcessReport,
+        post_process_within_time_limit, strip_invisible_chars, PostProcessOutcome,
+        PostProcessReport,
     };
-    use crate::post_process_failure::{FailureReason, PostProcessFailure};
-    use crate::settings::{get_default_settings, AppSettings};
+    use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
+    use danywhere_core::reply_check::strip_think_block;
+    use danywhere_core::settings::{get_default_settings, AppSettings};
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::thread;
@@ -1138,8 +1139,8 @@ mod tests {
     #[test]
     fn neither_retired_context_shortcut_has_an_action() {
         for id in [
-            crate::send_context::RETIRED_BINDING,
-            crate::send_context::RETIRED_TOGGLE_BINDING,
+            danywhere_core::send_context::RETIRED_BINDING,
+            danywhere_core::send_context::RETIRED_TOGGLE_BINDING,
         ] {
             assert!(!super::ACTION_MAP.contains_key(id), "{id}");
         }
@@ -1165,7 +1166,7 @@ mod tests {
             .insert(provider_id, "sk-test".to_string());
         // DanyWhere: the first prompt of the library is the active one.
         settings.post_process_prompt_order =
-            crate::prompt_library::default_order(&settings.post_process_prompts);
+            danywhere_core::prompt_library::default_order(&settings.post_process_prompts);
         if let Some(first) = settings.post_process_prompt_order.first_mut() {
             first.active = true;
         }
@@ -1229,7 +1230,7 @@ mod tests {
         settings.post_process_timeout_secs = 5;
 
         let started = std::time::Instant::now();
-        let outcome = crate::runtime::block_on(async {
+        let outcome = danywhere_core::runtime::block_on(async {
             // Handy's fixed 60 s would run far past this.
             tokio::time::timeout(
                 Duration::from_secs(15),
@@ -1262,7 +1263,7 @@ mod tests {
         transcription: &str,
         spoken_instruction: Option<&str>,
     ) -> PostProcessOutcome {
-        crate::runtime::block_on(post_process_transcription(
+        danywhere_core::runtime::block_on(post_process_transcription(
             settings,
             transcription,
             spoken_instruction,
@@ -1272,8 +1273,8 @@ mod tests {
         .outcome
     }
 
-    fn marker_block() -> crate::dictation_context::ContextBlock {
-        crate::dictation_context::ContextBlock {
+    fn marker_block() -> danywhere_core::dictation_context::ContextBlock {
+        danywhere_core::dictation_context::ContextBlock {
             system: "SYSTEM-MARKER".to_string(),
             legacy: "LEGACY-MARKER".to_string(),
             entry_ids: vec![1],
@@ -1335,7 +1336,7 @@ mod tests {
             provider.supports_structured_output = true;
         }
         settings.custom_words = vec!["BeThLi".to_string()];
-        let outcome = crate::runtime::block_on(post_process_transcription(
+        let outcome = danywhere_core::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1367,7 +1368,7 @@ mod tests {
         let (url, request) =
             serve_once_capturing(r#"{"choices":[{"message":{"content":"polished"}}]}"#);
         let settings = post_process_settings(&url);
-        let outcome = crate::runtime::block_on(post_process_transcription(
+        let outcome = danywhere_core::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1390,7 +1391,7 @@ mod tests {
         for provider in settings.post_process_providers.iter_mut() {
             provider.supports_structured_output = true;
         }
-        let outcome = crate::runtime::block_on(post_process_transcription(
+        let outcome = danywhere_core::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1492,7 +1493,7 @@ mod tests {
     fn the_profiles_effort_goes_with_the_request() {
         let (url, bodies) = serve_in_turn(vec![("200 OK", POLISHED)]);
         let settings = settings_with_effort(&url, "high");
-        let report = crate::runtime::block_on(post_process_transcription(
+        let report = danywhere_core::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1577,14 +1578,15 @@ mod tests {
         settings
             .post_process_api_keys
             .insert("openrouter".to_string(), "sk-or-v1-test".to_string());
-        settings.openrouter_connection = Some(crate::post_process_setup::OpenRouterConnection {
-            free_tier: true,
-            limit_usd: Some(10.0),
-            free_models: vec!["nvidia/nemotron-3.5-super-vl:free".to_string()],
-            checked_at: 1_795_300_000,
-            paid_only: false,
-            free_only: false,
-        });
+        settings.openrouter_connection =
+            Some(danywhere_core::post_process_setup::OpenRouterConnection {
+                free_tier: true,
+                limit_usd: Some(10.0),
+                free_models: vec!["nvidia/nemotron-3.5-super-vl:free".to_string()],
+                checked_at: 1_795_300_000,
+                paid_only: false,
+                free_only: false,
+            });
         settings
     }
 
@@ -1666,7 +1668,7 @@ mod tests {
             ("200 OK", POLISHED),
         ]);
         let settings = settings_with_effort(&url, "xhigh");
-        let report = crate::runtime::block_on(post_process_transcription(
+        let report = danywhere_core::runtime::block_on(post_process_transcription(
             &settings,
             "hello",
             None,
@@ -1709,7 +1711,7 @@ mod tests {
         prompt: &str,
         structured: bool,
         transcription: &str,
-        context: Option<&crate::dictation_context::ContextBlock>,
+        context: Option<&danywhere_core::dictation_context::ContextBlock>,
     ) -> Vec<(String, String)> {
         sent_messages_with(prompt, structured, transcription, None, context)
     }
@@ -1720,7 +1722,7 @@ mod tests {
         structured: bool,
         transcription: &str,
         spoken_instruction: Option<&str>,
-        context: Option<&crate::dictation_context::ContextBlock>,
+        context: Option<&danywhere_core::dictation_context::ContextBlock>,
     ) -> Vec<(String, String)> {
         let (url, request) = serve_once_capturing(if structured {
             POLISHED_STRUCTURED
@@ -1728,7 +1730,7 @@ mod tests {
             POLISHED
         });
         let settings = settings_with_prompt(&url, prompt, structured);
-        let outcome = crate::runtime::block_on(post_process_transcription(
+        let outcome = danywhere_core::runtime::block_on(post_process_transcription(
             &settings,
             transcription,
             spoken_instruction,
@@ -1759,7 +1761,7 @@ mod tests {
 
     #[test]
     fn a_prompt_without_output_is_framed_in_one_message_the_transcript_last() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         assert_eq!(
             sent_messages("Fix the grammar.", false, "hello", None),
             vec![message(
@@ -1773,7 +1775,7 @@ mod tests {
 
     #[test]
     fn in_one_message_the_context_block_comes_before_the_transcript() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         assert_eq!(
             sent_messages("Fix the grammar.", false, "hello", Some(&marker_block())),
             vec![message(
@@ -1787,7 +1789,7 @@ mod tests {
 
     #[test]
     fn with_structured_output_the_frame_is_the_system_prompt_and_the_transcript_comes_in_tags() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         assert_eq!(
             sent_messages("Fix the grammar.", true, "hello", Some(&marker_block())),
             vec![
@@ -1814,7 +1816,7 @@ mod tests {
 
     #[test]
     fn a_prompt_with_tags_but_without_output_is_framed() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         let messages = sent_messages(
             "<transcript>\n</transcript>\nFix the grammar.",
             false,
@@ -1853,7 +1855,7 @@ mod tests {
         let mut settings = post_process_settings(base_url);
         settings.post_process_prompts = prompts
             .iter()
-            .map(|(id, name, text)| crate::settings::LLMPrompt {
+            .map(|(id, name, text)| danywhere_core::settings::LLMPrompt {
                 id: id.to_string(),
                 name: name.to_string(),
                 prompt: text.to_string(),
@@ -1861,7 +1863,7 @@ mod tests {
             .collect();
         settings.post_process_prompt_order = order
             .iter()
-            .map(|(id, active)| crate::prompt_library::PromptOrderEntry::new(id, *active))
+            .map(|(id, active)| danywhere_core::prompt_library::PromptOrderEntry::new(id, *active))
             .collect();
         settings
     }
@@ -1897,7 +1899,7 @@ mod tests {
 
     #[test]
     fn the_active_prompts_go_in_one_request_in_the_profiles_order() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         let (url, request) = serve_once_capturing(POLISHED);
         let settings =
             settings_with_library(&url, &LIBRARY, &[("b", true), ("c", false), ("a", true)]);
@@ -1914,7 +1916,7 @@ mod tests {
 
     #[test]
     fn one_active_prompt_is_sent_as_before() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         let (url, request) = serve_once_capturing(POLISHED);
         let settings =
             settings_with_library(&url, &LIBRARY, &[("a", false), ("c", true), ("b", false)]);
@@ -2205,8 +2207,11 @@ mod tests {
         settings: &AppSettings,
         transcription: &str,
         post_process: bool,
-        block: Option<crate::dictation_context::ContextBlock>,
-    ) -> (super::ProcessedTranscription, Vec<String>) {
+        block: Option<danywhere_core::dictation_context::ContextBlock>,
+    ) -> (
+        danywhere_core::post_processing::ProcessedTranscription,
+        Vec<String>,
+    ) {
         process_with_instruction(settings, transcription, None, post_process, block)
     }
 
@@ -2216,20 +2221,24 @@ mod tests {
         transcription: &str,
         spoken_instruction: Option<&str>,
         post_process: bool,
-        block: Option<crate::dictation_context::ContextBlock>,
-    ) -> (super::ProcessedTranscription, Vec<String>) {
+        block: Option<danywhere_core::dictation_context::ContextBlock>,
+    ) -> (
+        danywhere_core::post_processing::ProcessedTranscription,
+        Vec<String>,
+    ) {
         let asked = std::sync::Mutex::new(Vec::new());
-        let processed = crate::runtime::block_on(super::process_transcription_with_settings(
-            settings,
-            transcription,
-            spoken_instruction,
-            post_process,
-            &[],
-            |instructions| {
-                asked.lock().unwrap().push(instructions.to_string());
-                block
-            },
-        ));
+        let processed =
+            danywhere_core::runtime::block_on(super::process_transcription_with_settings(
+                settings,
+                transcription,
+                spoken_instruction,
+                post_process,
+                &[],
+                |instructions| {
+                    asked.lock().unwrap().push(instructions.to_string());
+                    block
+                },
+            ));
         (processed, asked.into_inner().unwrap())
     }
 
@@ -2255,8 +2264,8 @@ mod tests {
         assert_eq!(processed.final_text, "polished");
         assert_eq!(processed.post_processed_text.as_deref(), Some("polished"));
         assert_eq!(processed.post_process_failure, None);
-        let instructions = crate::prompt_library::request_instructions(
-            &crate::prompt_library::requested(&settings),
+        let instructions = danywhere_core::prompt_library::request_instructions(
+            &danywhere_core::prompt_library::requested(&settings),
         );
         assert_eq!(
             processed.post_process_prompt.as_deref(),
@@ -2374,7 +2383,7 @@ mod tests {
     // `qa/2026-11-29_2330_markierung-prompt-messung.md`, blocks A4 and B7),
     // checked on the request that leaves the computer.
 
-    use crate::selected_text::SelectionUse;
+    use danywhere_core::prompt_frame::SelectionUse;
 
     const COFFEE: &str =
         "Hättest du nächste Woche Zeit für einen Kaffee? Dienstag oder Donnerstag?";
@@ -2384,9 +2393,12 @@ mod tests {
 
     /// The context block of the selection `text` used as `used`, without
     /// earlier dictations (`dictation_context`).
-    fn selection_block(used: SelectionUse, text: &str) -> crate::dictation_context::ContextBlock {
-        let explanation = crate::prompt_frame::selected_text_block(used).to_string();
-        crate::dictation_context::ContextBlock {
+    fn selection_block(
+        used: SelectionUse,
+        text: &str,
+    ) -> danywhere_core::dictation_context::ContextBlock {
+        let explanation = danywhere_core::prompt_frame::selected_text_block(used).to_string();
+        danywhere_core::dictation_context::ContextBlock {
             system: explanation.clone(),
             legacy: explanation,
             entry_ids: Vec::new(),
@@ -2397,7 +2409,9 @@ mod tests {
 
     #[test]
     fn the_selected_text_goes_before_the_transcript_in_the_message() {
-        use crate::prompt_frame::{FRAME_EMPTY_DICTATION_RULE, SELECTED_TEXT_CONTEXT_TEXT};
+        use danywhere_core::prompt_frame::{
+            FRAME_EMPTY_DICTATION_RULE, SELECTED_TEXT_CONTEXT_TEXT,
+        };
         let block = selection_block(SelectionUse::Context, COFFEE);
         let tagged = format!(
             "<selected_text>\n{COFFEE}\n</selected_text>\n\n<transcript>\nja Donnerstag passt mir\n</transcript>"
@@ -2446,7 +2460,7 @@ mod tests {
 
     #[test]
     fn a_rework_lifts_the_empty_dictation_rule() {
-        use crate::prompt_frame::{
+        use danywhere_core::prompt_frame::{
             FRAME_EMPTY_DICTATION_RULE, REWORK_EMPTY_DICTATION_RULE, SELECTED_TEXT_REWORK_TEXT,
         };
         let block = selection_block(SelectionUse::Rework, CURT);
@@ -2647,7 +2661,7 @@ mod tests {
 
     /// The block [`SAID`] gives.
     fn said_block() -> String {
-        crate::prompt_frame::with_spoken_instruction("", Some(SAID))
+        danywhere_core::prompt_frame::with_spoken_instruction("", Some(SAID))
             .trim_start()
             .to_string()
     }
@@ -2683,7 +2697,7 @@ mod tests {
             provider.supports_structured_output = structured;
         }
         settings.custom_words = vec!["BeThLi".to_string()];
-        let outcome = crate::runtime::block_on(post_process_transcription(
+        let outcome = danywhere_core::runtime::block_on(post_process_transcription(
             &settings,
             "hallo Marek",
             Some(SAID),
@@ -2718,7 +2732,7 @@ mod tests {
         assert_in_order(
             content,
             &[
-                crate::prompt_frame::FRAME_TEXT,
+                danywhere_core::prompt_frame::FRAME_TEXT,
                 "<instructions name=\"Diktat\">",
                 "<instructions name=\"Absätze\">",
                 "</instructions>\n\n<known_terms>",
@@ -2743,7 +2757,7 @@ mod tests {
         assert_in_order(
             system,
             &[
-                crate::prompt_frame::FRAME_TEXT,
+                danywhere_core::prompt_frame::FRAME_TEXT,
                 "</instructions>\n\n<known_terms>",
                 "SYSTEM-MARKER\n\n<spoken_instruction>\n",
                 SAID,
@@ -2793,7 +2807,7 @@ mod tests {
 
     #[test]
     fn without_a_spoken_instruction_the_request_is_as_before() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         for instruction in [None, Some(""), Some(" \n ")] {
             assert_eq!(
                 sent_messages_with("Fix the grammar.", false, "hello", instruction, None),
@@ -2907,7 +2921,7 @@ mod tests {
 
     #[test]
     fn without_an_active_prompt_a_spoken_instruction_goes_alone_in_one_message() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         assert_eq!(
             instructed_messages(false, "hello"),
             vec![message(
@@ -2922,7 +2936,7 @@ mod tests {
 
     #[test]
     fn without_an_active_prompt_a_spoken_instruction_ends_the_system_prompt_alone() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         assert_eq!(
             instructed_messages(true, "hello"),
             vec![
@@ -2934,7 +2948,7 @@ mod tests {
 
     #[test]
     fn without_an_active_prompt_a_spoken_instruction_works_on_an_empty_dictation() {
-        use crate::prompt_frame::FRAME_TEXT;
+        use danywhere_core::prompt_frame::FRAME_TEXT;
         assert_eq!(
             instructed_messages(false, ""),
             vec![message(
@@ -2979,8 +2993,8 @@ mod tests {
         let (processed, asked) =
             process_with_instruction(&settings, "hello", Some(SAID), true, Some(marker_block()));
         assert_eq!(processed.final_text, "polished");
-        let instructions = crate::prompt_library::request_instructions(
-            &crate::prompt_library::requested(&settings),
+        let instructions = danywhere_core::prompt_library::request_instructions(
+            &danywhere_core::prompt_library::requested(&settings),
         );
         assert_eq!(
             processed.post_process_prompt,
@@ -3007,10 +3021,10 @@ mod tests {
         );
         assert_eq!(processed.final_text, "polished");
         let details = processed.post_process_details;
-        let expected: Vec<crate::history_versions::StepPrompt> =
-            crate::prompt_library::requested(&settings)
+        let expected: Vec<danywhere_core::history_versions::StepPrompt> =
+            danywhere_core::prompt_library::requested(&settings)
                 .iter()
-                .map(|prompt| crate::history_versions::StepPrompt {
+                .map(|prompt| danywhere_core::history_versions::StepPrompt {
                     name: prompt.name.clone(),
                     text: prompt.prompt.clone(),
                 })
@@ -3034,12 +3048,12 @@ mod tests {
         assert!(processed.post_process_failure.is_some());
         assert_eq!(
             processed.post_process_details,
-            crate::history_versions::AiStepDetails::default()
+            danywhere_core::history_versions::AiStepDetails::default()
         );
         let (processed, _) = process_with_instruction(&settings, "hello", None, false, None);
         assert_eq!(
             processed.post_process_details,
-            crate::history_versions::AiStepDetails::default()
+            danywhere_core::history_versions::AiStepDetails::default()
         );
     }
 
@@ -3048,8 +3062,8 @@ mod tests {
         let url = serve_once(POLISHED);
         let settings = post_process_settings(&url);
         let (processed, _) = process_with_instruction(&settings, "hello", Some("  "), true, None);
-        let instructions = crate::prompt_library::request_instructions(
-            &crate::prompt_library::requested(&settings),
+        let instructions = danywhere_core::prompt_library::request_instructions(
+            &danywhere_core::prompt_library::requested(&settings),
         );
         assert_eq!(processed.post_process_prompt, Some(instructions));
     }
@@ -3112,7 +3126,7 @@ mod tests {
         for instruction in [Some(SAID), None] {
             let (url, request) = serve_once_capturing(POLISHED);
             let mut settings = post_process_settings(&url);
-            settings.post_process_mode = crate::settings::PostProcessMode::Never;
+            settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
             let (processed, asked) = process_with_instruction(
                 &settings,
                 "hello",
@@ -3186,11 +3200,11 @@ mod tests {
         let structured = spec["structured"].as_bool().unwrap_or(false);
         let model = spec["model"].as_str().unwrap().to_string();
         let effort = spec["effort"].as_str().map(str::to_string);
-        let prompts: Vec<crate::settings::LLMPrompt> = spec["prompts"]
+        let prompts: Vec<danywhere_core::settings::LLMPrompt> = spec["prompts"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|p| crate::settings::LLMPrompt {
+            .map(|p| danywhere_core::settings::LLMPrompt {
                 id: p["id"].as_str().unwrap().to_string(),
                 name: p["name"].as_str().unwrap().to_string(),
                 prompt: p["prompt"].as_str().unwrap().to_string(),
@@ -3214,7 +3228,7 @@ mod tests {
                 .find(|p| p.id == provider_id)
                 .expect("the provider of the probe")
                 .api_format;
-            let anthropic = format == crate::settings::PostProcessApiFormat::Anthropic;
+            let anthropic = format == danywhere_core::settings::PostProcessApiFormat::Anthropic;
             let reply = if anthropic {
                 r#"{"content":[{"type":"text","text":"polished"}],"stop_reason":"end_turn"}"#
             } else if structured {
@@ -3245,7 +3259,7 @@ mod tests {
             settings.post_process_prompts = prompts.clone();
             settings.post_process_prompt_order = prompts
                 .iter()
-                .map(|p| crate::prompt_library::PromptOrderEntry::new(&p.id, true))
+                .map(|p| danywhere_core::prompt_library::PromptOrderEntry::new(&p.id, true))
                 .collect();
             settings.custom_words = words.clone();
             let texts: Vec<String> = case["context"]
@@ -3258,12 +3272,15 @@ mod tests {
                 })
                 .unwrap_or_default();
             let context = (!texts.is_empty()).then(|| {
-                let instructions = crate::prompt_library::request_instructions(
-                    &crate::prompt_library::requested(&settings),
+                let instructions = danywhere_core::prompt_library::request_instructions(
+                    &danywhere_core::prompt_library::requested(&settings),
                 );
-                let (system, legacy) =
-                    crate::dictation_context::blocks_for_prompt(&texts, &[], &instructions);
-                crate::dictation_context::ContextBlock {
+                let (system, legacy) = danywhere_core::dictation_context::blocks_for_prompt(
+                    &texts,
+                    &[],
+                    &instructions,
+                );
+                danywhere_core::dictation_context::ContextBlock {
                     system,
                     legacy,
                     entry_ids: Vec::new(),
@@ -3272,7 +3289,7 @@ mod tests {
                 }
             });
             let instruction = case["instruction"].as_str();
-            let outcome = crate::runtime::block_on(post_process_transcription(
+            let outcome = danywhere_core::runtime::block_on(post_process_transcription(
                 &settings,
                 case["transcript"].as_str().unwrap_or_default(),
                 instruction,
@@ -3327,7 +3344,10 @@ mod tests {
 
     #[test]
     fn every_default_shortcut_has_an_action() {
-        for id in crate::settings::get_default_settings().bindings.keys() {
+        for id in danywhere_core::settings::get_default_settings()
+            .bindings
+            .keys()
+        {
             assert!(
                 super::ACTION_MAP.contains_key(id),
                 "no action for default shortcut '{id}'"

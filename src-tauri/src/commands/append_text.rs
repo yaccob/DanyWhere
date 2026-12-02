@@ -1,7 +1,8 @@
 //! Commands of the field "Text after the dictation" (`append_text`), on the
 //! system this build runs on.
 
-use crate::append_text::{self, AppendChoice, AppendComposed, AppendKey, KeyPlatform};
+use danywhere_core::append_text;
+use danywhere_core::append_text::{AppendChoice, AppendComposed, AppendKey, KeyPlatform};
 
 /// The key presses the selection offers on this system, in its order.
 #[tauri::command]

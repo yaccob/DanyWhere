@@ -3,14 +3,15 @@
 
 use tauri::AppHandle;
 
-use crate::window_capture::{self, AutomationStatus, WindowTitleAccess};
+use danywhere_platform::window_capture;
+use danywhere_platform::window_capture::{AutomationStatus, WindowTitleAccess};
 
 /// The computer's physical memory in bytes, as the post-processing setup
 /// shows it (`get_post_process_setup_status` has it too).
 #[tauri::command]
 #[specta::specta]
 pub fn get_system_memory_bytes() -> u64 {
-    crate::system_memory::system_memory_bytes()
+    danywhere_platform::system_memory::system_memory_bytes()
 }
 
 /// Checks if the Mac is a laptop by detecting battery presence
@@ -20,7 +21,7 @@ pub fn get_system_memory_bytes() -> u64 {
 #[tauri::command]
 #[specta::specta]
 pub fn is_laptop() -> Result<bool, String> {
-    crate::helpers::clamshell::is_laptop()
+    danywhere_audio::helpers::clamshell::is_laptop()
 }
 
 /// How DanyWhere learns window titles here, for the settings.
@@ -28,8 +29,9 @@ pub fn is_laptop() -> Result<bool, String> {
 #[specta::specta]
 pub async fn get_window_title_access(app: AppHandle) -> WindowTitleAccess {
     let own_id = app.config().identifier.clone();
-    let access = crate::accessibility::state(&crate::settings::get_settings(&app));
-    crate::runtime::spawn_blocking(move || window_capture::title_access(&own_id, access))
+    let access =
+        danywhere_platform::accessibility::state(&crate::settings_store::get_settings(&app));
+    danywhere_core::runtime::spawn_blocking(move || window_capture::title_access(&own_id, access))
         .await
         .unwrap_or_else(|_| WindowTitleAccess::unknown())
 }
@@ -39,21 +41,23 @@ pub async fn get_window_title_access(app: AppHandle) -> WindowTitleAccess {
 #[tauri::command]
 #[specta::specta]
 pub async fn request_window_title_access(bundle_id: String) -> AutomationStatus {
-    crate::runtime::spawn_blocking(move || window_capture::request_title_access(&bundle_id))
-        .await
-        .unwrap_or(AutomationStatus::Unknown)
+    danywhere_core::runtime::spawn_blocking(move || {
+        window_capture::request_title_access(&bundle_id)
+    })
+    .await
+    .unwrap_or(AutomationStatus::Unknown)
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn get_secure_input_status(app: AppHandle) -> crate::secure_input::SecureInputStatus {
-    crate::secure_input::status(&app)
+pub fn get_secure_input_status(app: AppHandle) -> danywhere_core::events::SecureInputStatus {
+    crate::app_ports::secure_input::status(&app)
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn run_keyboard_diagnostic(
     duration_secs: Option<u32>,
-) -> Result<crate::secure_input::KeyboardDiagnosticReport, String> {
-    crate::secure_input::run_diagnostic(duration_secs).await
+) -> Result<danywhere_platform::secure_input::KeyboardDiagnosticReport, String> {
+    danywhere_platform::secure_input::run_diagnostic(duration_secs).await
 }

@@ -1,8 +1,9 @@
-use crate::app_profiles::OverlayProfile;
-use crate::input;
-use crate::notices::Notice;
-use crate::settings::{OverlayPosition, OverlayStyle};
-use crate::window_capture::{self, ScreenRect};
+use danywhere_core::app_profiles::OverlayProfile;
+use danywhere_core::notices::Notice;
+use danywhere_core::settings::{OverlayPosition, OverlayStyle};
+use danywhere_platform::input;
+use danywhere_platform::window_capture;
+use danywhere_platform::window_capture::ScreenRect;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
@@ -20,7 +21,7 @@ use tauri::WebviewUrl;
 use tauri_nspanel::{tauri_panel, CollectionBehavior, PanelBuilder, PanelLevel, StyleMask};
 
 #[cfg(target_os = "linux")]
-use crate::utils;
+use danywhere_platform::utils;
 
 #[cfg(target_os = "linux")]
 use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -152,7 +153,7 @@ fn configure_layer_shell_surface(
 /// Returns true if layer shell was successfully initialized, false otherwise
 #[cfg(target_os = "linux")]
 fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool {
-    if utils::env_flag_enabled("DANYWHERE_NO_GTK_LAYER_SHELL") {
+    if danywhere_core::env_vars::env_flag_enabled("DANYWHERE_NO_GTK_LAYER_SHELL") {
         debug!("Skipping GTK layer shell init (DANYWHERE_NO_GTK_LAYER_SHELL is enabled)");
         return false;
     }
@@ -168,10 +169,10 @@ fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool 
         gtk_window.set_keyboard_mode(KeyboardMode::None);
         gtk_window.set_exclusive_zone(0);
 
-        let overlay_position = crate::overlay_look::current(|| {
-            crate::settings::get_settings(overlay_window.app_handle())
-        })
-        .position;
+        let overlay_position = crate::app_ports::dictation_state(overlay_window.app_handle())
+            .overlay_look()
+            .current(|| crate::settings_store::get_settings(overlay_window.app_handle()))
+            .position;
         configure_layer_shell_surface(&gtk_window, overlay_position, OVERLAY_WIDTH, OVERLAY_HEIGHT);
 
         let initialized = gtk_window.is_layer_window();
@@ -237,8 +238,10 @@ fn overlay_monitor(app_handle: &AppHandle) -> Option<tauri::Monitor> {
         })
         .collect();
     let window = window_capture::frontmost_window_frame();
-    let cursor = window_capture::cursor_location()
-        .or_else(|| input::get_cursor_position(app_handle).map(|(x, y)| (x as f64, y as f64)));
+    let cursor = window_capture::cursor_location().or_else(|| {
+        input::get_cursor_position(&crate::app_ports::AppSide::of(app_handle))
+            .map(|(x, y)| (x as f64, y as f64))
+    });
     let choice = choose_overlay_screen(window, cursor, &screens);
     // Only how the screen was chosen, never anything about the window.
     log::debug!(
@@ -345,23 +348,26 @@ fn calculate_overlay_position(
 
     // DanyWhere: the dictation's profile's position (`overlay_look`).
     let x = monitor_x + (monitor_width - width) / 2.0;
-    let y =
-        match crate::overlay_look::current(|| crate::settings::get_settings(app_handle)).position {
-            OverlayPosition::Top => monitor_y + OVERLAY_TOP_OFFSET,
-            OverlayPosition::Bottom => {
-                // work_area.position shares monitor.position's global coordinate
-                // space, so no monitor offset is added.
-                #[cfg(target_os = "macos")]
-                let bottom = {
-                    let wa = monitor.work_area();
-                    (wa.position.y as f64 + wa.size.height as f64) / scale
-                };
-                #[cfg(not(target_os = "macos"))]
-                let bottom = monitor_y + monitor.size().height as f64 / scale;
+    let y = match crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .current(|| crate::settings_store::get_settings(app_handle))
+        .position
+    {
+        OverlayPosition::Top => monitor_y + OVERLAY_TOP_OFFSET,
+        OverlayPosition::Bottom => {
+            // work_area.position shares monitor.position's global coordinate
+            // space, so no monitor offset is added.
+            #[cfg(target_os = "macos")]
+            let bottom = {
+                let wa = monitor.work_area();
+                (wa.position.y as f64 + wa.size.height as f64) / scale
+            };
+            #[cfg(not(target_os = "macos"))]
+            let bottom = monitor_y + monitor.size().height as f64 / scale;
 
-                bottom - height - OVERLAY_BOTTOM_OFFSET
-            }
-        };
+            bottom - height - OVERLAY_BOTTOM_OFFSET
+        }
+    };
 
     Some((x, y))
 }
@@ -443,7 +449,10 @@ fn place_windows_overlay(
         text_scale,
         logical_width,
         logical_height,
-        crate::overlay_look::current(|| crate::settings::get_settings(app_handle)).position,
+        crate::app_ports::dictation_state(app_handle)
+            .overlay_look()
+            .current(|| crate::settings_store::get_settings(app_handle))
+            .position,
     );
     let hwnd = overlay_window
         .hwnd()
@@ -595,7 +604,10 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
     // only chooses Top vs Bottom placement. Checked here (off the main thread)
     // so the common overlay-disabled case never pays for a main-thread hop.
     // DanyWhere: the dictation's profile's style (`overlay_look`).
-    if crate::overlay_look::current(|| crate::settings::get_settings(app_handle)).style
+    if crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .current(|| crate::settings_store::get_settings(app_handle))
+        .style
         == OverlayStyle::None
     {
         return;
@@ -626,8 +638,10 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
 
         #[cfg(target_os = "linux")]
         let shown_with_layer_shell = if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
-            let position =
-                crate::overlay_look::current(|| crate::settings::get_settings(app_handle)).position;
+            let position = crate::app_ports::dictation_state(app_handle)
+                .overlay_look()
+                .current(|| crate::settings_store::get_settings(app_handle))
+                .position;
             match overlay_window.gtk_window() {
                 Ok(gtk_window) => {
                     configure_layer_shell_surface(&gtk_window, position, width, height)
@@ -707,7 +721,10 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
 /// first sample chunk. Audio feedback uses the same backend readiness signal,
 /// but this targeted event is skipped when overlays are disabled.
 pub fn emit_recording_ready(app_handle: &AppHandle) {
-    if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
         return;
     }
 
@@ -744,7 +761,10 @@ pub fn show_processing_overlay(app_handle: &AppHandle) {
 /// [`NOTICE_HOLD`] unless something newer has shown. With the overlay off, it
 /// still hides the session's overlay in case the setting changed mid-session.
 pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
-    if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
         hide_recording_overlay(app_handle);
         return;
     }
@@ -793,8 +813,10 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         #[cfg(target_os = "linux")]
         if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
-            let position =
-                crate::overlay_look::current(|| crate::settings::get_settings(app_handle)).position;
+            let position = crate::app_ports::dictation_state(app_handle)
+                .overlay_look()
+                .current(|| crate::settings_store::get_settings(app_handle))
+                .position;
             match overlay_window.gtk_window() {
                 Ok(gtk_window) => configure_layer_shell_position(&gtk_window, position),
                 Err(error) => log::error!("Failed to access GTK overlay window: {error}"),
@@ -924,12 +946,17 @@ pub fn show_profile_notice(
 /// profile's values over the stored ones.
 pub fn set_dictation_profile(
     app_handle: &AppHandle,
-    settings: &crate::settings::AppSettings,
+    settings: &danywhere_core::settings::AppSettings,
     profile: Option<OverlayProfile>,
 ) {
     // Its pills take its profile's position and style from here on.
-    crate::overlay_look::begin_session(settings);
-    if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
+    crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .begin(settings);
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
@@ -942,7 +969,10 @@ pub fn set_dictation_profile(
 /// every dictation, as its start shortcut's default end would decide, and
 /// once more when it stops, with the end it took (`end_keys`).
 pub fn set_dictation_context(app_handle: &AppHandle, sends: bool) {
-    if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
@@ -969,7 +999,10 @@ pub fn set_dictation_instruction(
     app_handle: &AppHandle,
     instruction: Option<DictationInstruction>,
 ) {
-    if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
@@ -977,15 +1010,18 @@ pub fn set_dictation_instruction(
     }
 }
 
-/// DanyWhere: the text selected when the dictation in progress started, as
-/// the overlay shows it; a value type in the core (`overlay_look`).
-pub use crate::overlay_look::DictationSelection;
+// DanyWhere: the text selected when the dictation in progress started, as
+// the overlay shows it; a value type in the core (`overlay_look`).
+use danywhere_core::overlay_look::DictationSelection;
 
 /// DanyWhere: shows the selection read for the dictation in progress;
 /// `None` shows none. Reset at the start of every dictation
 /// (`send_context::begin_dictation`), sent once the selection is read.
 pub fn set_dictation_selection(app_handle: &AppHandle, selection: Option<DictationSelection>) {
-    if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
@@ -1024,7 +1060,9 @@ static OVERLAY_SESSION_LIVE: AtomicBool = AtomicBool::new(false);
 pub fn hide_recording_overlay(app_handle: &AppHandle) {
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
     // DanyWhere: what shows next follows the settings in use.
-    crate::overlay_look::end_session();
+    crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .end();
     OVERLAY_SESSION_LIVE.store(false, Ordering::SeqCst);
     // Always hide the overlay regardless of settings - if setting was changed while recording,
     // we still want to hide it properly
@@ -1075,7 +1113,10 @@ pub fn emit_levels(app_handle: &AppHandle, levels: &[f32]) {
     // directly characterized; see issue #1279 for the investigation).
     // For users with `overlay_style: none` (the Linux default) this skip
     // eliminates the upstream driver of that accumulation.
-    if !crate::overlay_look::enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)) {
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
         return;
     }
 

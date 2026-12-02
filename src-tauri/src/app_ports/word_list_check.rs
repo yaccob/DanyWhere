@@ -4,8 +4,8 @@
 //! adds (`post_process_signin::commands::openrouter_request_fields`).
 
 use crate::llm_client::{Completion, ReasoningRequest};
-use crate::settings::AppSettings;
-use crate::word_list_check::{AskProvider, CheckRequest};
+use danywhere_core::settings::AppSettings;
+use danywhere_core::word_list_check::{AskProvider, CheckRequest};
 
 /// The provider, asked with `llm_client`.
 pub struct LlmProvider;
@@ -58,9 +58,9 @@ impl AskProvider for LlmProvider {
 #[cfg(test)]
 mod tests {
     use super::LlmProvider;
-    use crate::llm_test_server::{llm_server, no_server};
-    use crate::word_list_check::testing::{check_settings, pair};
-    use crate::word_list_check::{answer_schema, check, user_content, SYSTEM_PROMPT};
+    use danywhere_core::llm_test_server::{llm_server, no_server};
+    use danywhere_core::word_list_check::testing::{check_settings, pair};
+    use danywhere_core::word_list_check::{answer_schema, check, user_content, SYSTEM_PROMPT};
     use std::time::Duration;
 
     /// The messages of a request body, as (role, content).
@@ -87,7 +87,8 @@ mod tests {
         let settings = check_settings(&url, true);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed = crate::runtime::block_on(check(&LlmProvider, &settings, text, &found));
+        let confirmed =
+            danywhere_core::runtime::block_on(check(&LlmProvider, &settings, text, &found));
         assert_eq!(confirmed, Ok(vec![pair("Deniware", "DanyWhere")]));
 
         let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -114,7 +115,8 @@ mod tests {
         let settings = check_settings(&url, false);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed = crate::runtime::block_on(check(&LlmProvider, &settings, text, &found));
+        let confirmed =
+            danywhere_core::runtime::block_on(check(&LlmProvider, &settings, text, &found));
         assert_eq!(confirmed, Ok(vec![pair("Bild", "Build")]));
 
         let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -132,17 +134,24 @@ mod tests {
     fn a_provider_that_cannot_be_reached_or_answers_nonsense_is_an_error() {
         let found = vec![pair("Deniware", "DanyWhere")];
         let unreachable = check_settings(&no_server(), true);
-        assert!(
-            crate::runtime::block_on(check(&LlmProvider, &unreachable, "Deniware", &found))
-                .is_err()
-        );
+        assert!(danywhere_core::runtime::block_on(check(
+            &LlmProvider,
+            &unreachable,
+            "Deniware",
+            &found
+        ))
+        .is_err());
         let (url, _requests) = llm_server(vec![(
             "200 OK",
             r#"{"choices":[{"message":{"content":"I can't tell."}}]}"#,
         )]);
         let nonsense = check_settings(&url, false);
-        assert!(
-            crate::runtime::block_on(check(&LlmProvider, &nonsense, "Deniware", &found)).is_err()
-        );
+        assert!(danywhere_core::runtime::block_on(check(
+            &LlmProvider,
+            &nonsense,
+            "Deniware",
+            &found
+        ))
+        .is_err());
     }
 }

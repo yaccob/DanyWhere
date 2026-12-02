@@ -6,8 +6,9 @@
 use anyhow::Result;
 use rusqlite::{params, Connection, Row};
 
-use super::history::{HistoryEntry, HistoryManager};
+use super::history::HistoryManager;
 use super::history_query::text_ref;
+use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::history_versions::{
     apply_post_processing, delete_version, move_version, post_processed_columns, refuse_blank,
     requested_after_delete, save_version, stored_json, transcript_column, with_new_transcription,
@@ -1058,7 +1059,7 @@ mod tests {
             "new words".into(),
             Some("New words.".into()),
             None,
-            crate::history::TranscribedWith::default(),
+            danywhere_core::history_entry::TranscribedWith::default(),
             true,
         )
         .expect("transcribe again");

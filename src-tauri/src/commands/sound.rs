@@ -3,13 +3,11 @@
 
 use tauri::AppHandle;
 
-use crate::settings;
-
 #[tauri::command]
 #[specta::specta]
 pub fn change_sound_theme_setting(app: AppHandle, theme: String) -> Result<(), String> {
-    let parsed = crate::setting_choices::sound_theme(&theme);
-    settings::update_settings(&app, |settings| {
+    let parsed = danywhere_core::setting_choices::sound_theme(&theme);
+    crate::settings_store::update_settings(&app, |settings| {
         settings.sound_theme = parsed;
         Ok(())
     })?;
@@ -19,7 +17,7 @@ pub fn change_sound_theme_setting(app: AppHandle, theme: String) -> Result<(), S
 #[tauri::command]
 #[specta::specta]
 pub fn change_audio_feedback_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.audio_feedback = enabled;
         Ok(())
     })?;
@@ -29,7 +27,7 @@ pub fn change_audio_feedback_setting(app: AppHandle, enabled: bool) -> Result<()
 #[tauri::command]
 #[specta::specta]
 pub fn change_audio_feedback_volume_setting(app: AppHandle, volume: f32) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.audio_feedback_volume = volume;
         Ok(())
     })?;
@@ -39,7 +37,7 @@ pub fn change_audio_feedback_volume_setting(app: AppHandle, volume: f32) -> Resu
 #[tauri::command]
 #[specta::specta]
 pub fn change_mute_while_recording_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.mute_while_recording = enabled;
         Ok(())
     })?;
@@ -50,7 +48,7 @@ pub fn change_mute_while_recording_setting(app: AppHandle, enabled: bool) -> Res
 #[tauri::command]
 #[specta::specta]
 pub fn change_done_sound_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.done_sound = enabled;
         Ok(())
     })?;

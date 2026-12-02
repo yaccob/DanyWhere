@@ -9,18 +9,18 @@ use std::sync::Arc;
 use tauri::Manager;
 
 use crate::app_ports::AppSide;
-use crate::app_profiles::FrontmostApp;
-use crate::dictation_context::{ContextQuery, WordReplacement};
-use crate::history_entry::{HistoryEntry, TranscribedWith};
-use crate::history_versions::{PostProcessTarget, PostProcessed};
-use crate::managers::history::HistoryManager;
-use crate::managers::transcription::TranscriptionManager;
-use crate::notice_board::NoticeBoard;
-use crate::post_processing::ProcessedTranscription;
-use crate::profile_redo::{MadeWith, RedoPorts};
-use crate::settings::AppSettings;
-use crate::surface::Surface;
-use crate::transcription_result::Transcription;
+use danywhere_core::app_profiles::FrontmostApp;
+use danywhere_core::dictation_context::{ContextQuery, WordReplacement};
+use danywhere_core::history_entry::{HistoryEntry, TranscribedWith};
+use danywhere_core::history_versions::{PostProcessTarget, PostProcessed};
+use danywhere_core::notice_board::NoticeBoard;
+use danywhere_core::post_processing::ProcessedTranscription;
+use danywhere_core::profile_redo::{MadeWith, RedoPorts};
+use danywhere_core::settings::AppSettings;
+use danywhere_core::surface::Surface;
+use danywhere_core::transcription_result::Transcription;
+use danywhere_storage::history::HistoryManager;
+use danywhere_transcription::transcription::TranscriptionManager;
 
 impl AppSide {
     fn history(&self) -> tauri::State<'_, Arc<HistoryManager>> {
@@ -34,12 +34,12 @@ impl RedoPorts for AppSide {
     }
 
     fn frontmost(&self) -> &dyn FrontmostApp {
-        &crate::window_capture::SystemFrontmost
+        &danywhere_platform::window_capture::SystemFrontmost
     }
 
     fn dictation_look(&self, stored: &AppSettings) -> AppSettings {
         self.0
-            .state::<crate::app_profiles::CurrentDictation>()
+            .state::<danywhere_core::app_profiles::CurrentDictation>()
             .settings(stored)
     }
 
@@ -52,11 +52,15 @@ impl RedoPorts for AppSide {
     }
 
     fn made_with(&self, entry_id: i64) -> Option<MadeWith> {
-        crate::profile_redo::made_with(entry_id)
+        super::dictation_state(&self.0)
+            .last_dictation()
+            .made_with(entry_id)
     }
 
     fn remember(&self, made: MadeWith) {
-        crate::profile_redo::remember(made);
+        super::dictation_state(&self.0)
+            .last_dictation()
+            .remember(made);
     }
 
     fn post_process(
@@ -67,7 +71,7 @@ impl RedoPorts for AppSide {
         query: &ContextQuery,
         instruction: Option<&str>,
     ) -> ProcessedTranscription {
-        crate::runtime::block_on(crate::actions::process_transcription_output_with(
+        danywhere_core::runtime::block_on(crate::actions::process_transcription_output_with(
             &self.0,
             settings,
             transcription,
@@ -147,11 +151,11 @@ mod tests {
     /// nothing to the provider, the entry's spoken instruction neither.
     #[test]
     fn a_redo_without_post_processing_sends_nothing_with_an_instruction() {
-        use crate::llm_test_server::{llm_server, POLISHED};
+        use danywhere_core::llm_test_server::{llm_server, POLISHED};
         let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
-        let mut settings = crate::settings::get_default_settings();
+        let mut settings = danywhere_core::settings::get_default_settings();
         settings.selected_model = "whisper".to_string();
-        settings.post_process_mode = crate::settings::PostProcessMode::Never;
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         settings.post_process_provider_id = "openai".to_string();
         let provider = settings
             .post_process_providers
@@ -168,7 +172,7 @@ mod tests {
             .post_process_api_keys
             .insert("openai".to_string(), "sk-test".to_string());
         let processed =
-            crate::runtime::block_on(crate::actions::process_transcription_with_settings(
+            danywhere_core::runtime::block_on(crate::actions::process_transcription_with_settings(
                 &settings,
                 "hallo",
                 Some("translate it into Polish"),

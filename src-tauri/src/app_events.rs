@@ -20,14 +20,14 @@ use tauri::{AppHandle, Emitter};
 use tauri_specta::Event;
 
 use crate::app_ports::AppSide;
-use crate::dictation_flow::TranscriptionOutcome;
-use crate::events::{
+use danywhere_core::dictation_flow::TranscriptionOutcome;
+use danywhere_core::events::{
     CoreEvent, DownloadEvent, EventSink, HistoryChange, ModelState, ModelStateKind, SignInFailure,
     SignInProvider, StreamPhase, StreamWorkKind, TranscriptionJobStatus,
 };
-use crate::history_entry::HistoryEntry;
-use crate::notices::Notice;
-use crate::transcription_coordinator::RecordingPhase;
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::notices::Notice;
+use danywhere_core::transcription_coordinator::RecordingPhase;
 
 /// [`EventSink::send`] on the `AppHandle` itself, for code that holds one
 /// (decision N11; see [`AppSide`]).
@@ -240,9 +240,9 @@ pub struct TranscriptionCompleteEvent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::events::{SecureInputStatus, SignInFinished};
-    use crate::model_spec::DownloadProgress;
-    use crate::notices::{NoticeCode, NoticeSource};
+    use danywhere_core::events::{SecureInputStatus, SignInFinished};
+    use danywhere_core::model_spec::DownloadProgress;
+    use danywhere_core::notices::{NoticeCode, NoticeSource};
 
     fn entry(id: i64) -> HistoryEntry {
         HistoryEntry {

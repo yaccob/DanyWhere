@@ -195,11 +195,11 @@ function run(cmd: string[], cwd: string): string {
   return result.stdout.toString();
 }
 
-/** Whether a crate is DanyWhere's own: the app (`handy`) or one of the
+/** Whether a crate is DanyWhere's own: the app (`danywhere`) or one of the
  * workspace crates (`danywhere-*`), as src-tauri/src/license_notices.rs
  * decides it. */
 function isOwnCrate(name: string): boolean {
-  return name === "handy" || name.startsWith("danywhere-");
+  return name === "danywhere" || name.startsWith("danywhere-");
 }
 
 /** `name version` of every crate linked into the program on the targets, as

@@ -1,5 +1,6 @@
-use super::{AudioFrameCallback, CaptureSink, CaptureVad, LevelCallback, SplitSection, VadPolicy};
+use super::{AudioFrameCallback, CaptureSink, CaptureVad, LevelCallback, SplitSection};
 use crate::audio_toolkit::vad::{VadFrame, VoiceActivityDetector};
+use danywhere_core::decode_policy::VadPolicy;
 use handy_recorder::{AudioChunk, Sink};
 use std::sync::{mpsc, Arc, Mutex};
 

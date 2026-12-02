@@ -1,7 +1,7 @@
-use crate::post_process_effort::{
+use danywhere_core::post_process_effort::{
     effort_rejection_key, endpoint_key, is_known_rejected, remember_rejection,
 };
-use crate::settings::{PostProcessApiFormat, PostProcessProvider};
+use danywhere_core::settings::{PostProcessApiFormat, PostProcessProvider};
 use log::{debug, error, info};
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, CONTENT_TYPE, REFERER, USER_AGENT};
 use serde::{Deserialize, Serialize};
@@ -128,10 +128,10 @@ pub struct Completion {
     pub effort_ignored: bool,
 }
 
-/// DanyWhere: how the error of an error answer and of an answer cut off at
-/// the output limit begin; defined next to their reader,
-/// `post_process_failure::classify_llm_error`.
-pub(crate) use crate::post_process_failure::{STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX};
+// DanyWhere: how the error of an error answer and of an answer cut off at
+// the output limit begin; defined next to their reader,
+// `post_process_failure::classify_llm_error`.
+use danywhere_core::post_process_failure::{STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX};
 
 /// DanyWhere: what to send, in order: each body with the key under which a
 /// refusal of its reasoning fields is remembered (none for the last, plain
@@ -321,7 +321,7 @@ fn anthropic_request(
     effort: Option<&str>,
 ) -> AnthropicMessagesRequest {
     let thinking = effort
-        .filter(|_| crate::post_process_effort::wants_adaptive_thinking(provider, model))
+        .filter(|_| danywhere_core::post_process_effort::wants_adaptive_thinking(provider, model))
         .map(|_| serde_json::json!({ "type": "adaptive" }));
     AnthropicMessagesRequest {
         model: model.to_string(),
@@ -662,8 +662,8 @@ async fn post_until_accepted<B: Serialize>(
                     report_reqwest_error("Failed to read API error response", &e)
                 });
                 let error = format!("{}{}: {}", STATUS_ERROR_PREFIX, status, error_text);
-                if crate::post_process_failure::classify_llm_error(&error, true)
-                    != crate::post_process_failure::FailureReason::RateLimited
+                if danywhere_core::post_process_failure::classify_llm_error(&error, true)
+                    != danywhere_core::post_process_failure::FailureReason::RateLimited
                 {
                     return Err(error);
                 }
@@ -684,7 +684,7 @@ async fn post_until_accepted<B: Serialize>(
                 report_reqwest_error("Failed to read reasoning rejection response", &e)
             });
             // DanyWhere: without the account's id (OpenRouter puts it there).
-            let error_text = crate::post_process_failure::redact_secrets(&error_text);
+            let error_text = danywhere_core::post_process_failure::redact_secrets(&error_text);
             info!(
                 "Endpoint rejected the request's reasoning fields (status {}): {}. Retrying without them",
                 status, error_text
@@ -923,7 +923,7 @@ async fn send_responses_with(
     };
     info!(
         "ChatGPT's plan refused the sign-in (status {:?})",
-        crate::post_process_failure::error_status(&error)
+        danywhere_core::post_process_failure::error_status(&error)
     );
     let renewed =
         session::renewed_after_refusal(store, &token_client, token_url, &signed_in).await?;
@@ -940,8 +940,8 @@ async fn send_responses_with(
             session::end_refused(store, &renewed).await;
             Err(format!(
                 "{} ChatGPT's plan refused the renewed sign-in (status {})",
-                crate::post_process_failure::SIGN_IN_EXPIRED_PREFIX,
-                crate::post_process_failure::error_status(&error).unwrap_or_default()
+                danywhere_core::post_process_failure::SIGN_IN_EXPIRED_PREFIX,
+                danywhere_core::post_process_failure::error_status(&error).unwrap_or_default()
             ))
         }
         answered => answered,
@@ -997,7 +997,7 @@ async fn send_plan(
 /// that names no other reason (not the plan's limit, a plan apps may not
 /// use, a missing model or credit).
 fn refuses_sign_in(error: &str) -> bool {
-    use crate::post_process_failure::{classify_llm_error, error_status, FailureReason};
+    use danywhere_core::post_process_failure::{classify_llm_error, error_status, FailureReason};
     matches!(error_status(error), Some(401 | 403))
         && matches!(
             classify_llm_error(error, true),
@@ -1145,7 +1145,7 @@ pub async fn fetch_models(
         .map_err(|e| report_reqwest_error("Failed to parse model list response", &e))?;
 
     // DanyWhere: what the list says about each model's effort.
-    crate::post_process_effort::remember_listing(provider, &parsed);
+    danywhere_core::post_process_effort::remember_listing(provider, &parsed);
 
     let mut models = Vec::new();
 
@@ -1251,7 +1251,7 @@ pub async fn send_warmup(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::post_process_effort::{rejected_efforts, remember_effort_rejection};
+    use danywhere_core::post_process_effort::{rejected_efforts, remember_effort_rejection};
     use std::fmt;
     use std::sync::Mutex;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -1579,7 +1579,7 @@ mod tests {
         status: &str,
         body: &str,
         api_key: &str,
-    ) -> crate::post_process_failure::FailureReason {
+    ) -> danywhere_core::post_process_failure::FailureReason {
         let base_url = serve_one_response(status, body).await;
         let error = send_chat_completion(
             &provider("custom", &base_url),
@@ -1590,12 +1590,12 @@ mod tests {
         )
         .await
         .unwrap_err();
-        crate::post_process_failure::classify_llm_error(&error, !api_key.is_empty())
+        danywhere_core::post_process_failure::classify_llm_error(&error, !api_key.is_empty())
     }
 
     #[tokio::test]
     async fn the_errors_of_answers_name_their_reason() {
-        use crate::post_process_failure::FailureReason;
+        use danywhere_core::post_process_failure::FailureReason;
         // Ollama, the model removed (user, 2026-11-23).
         assert_eq!(
             reason_for_answer(
@@ -1643,7 +1643,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_used_up_credit_is_named_from_the_answer() {
-        use crate::post_process_failure::FailureReason;
+        use danywhere_core::post_process_failure::FailureReason;
         // Anthropic's own format, the answer word for word as DanyWhere's
         // log showed it on 2026-11-26.
         let base_url = serve_one_response(
@@ -1661,7 +1661,7 @@ mod tests {
         .await
         .unwrap_err();
         assert_eq!(
-            crate::post_process_failure::classify_llm_error(&error, true),
+            danywhere_core::post_process_failure::classify_llm_error(&error, true),
             FailureReason::NoCredit,
             "{error}"
         );
@@ -1703,8 +1703,8 @@ mod tests {
         .await
         .unwrap_err();
         assert_eq!(
-            crate::post_process_failure::classify_llm_error(&error, false),
-            crate::post_process_failure::FailureReason::Unreachable,
+            danywhere_core::post_process_failure::classify_llm_error(&error, false),
+            danywhere_core::post_process_failure::FailureReason::Unreachable,
             "{error}"
         );
     }
@@ -2546,8 +2546,8 @@ mod tests {
         .expect_err("the limit");
         assert!(error.starts_with(STATUS_ERROR_PREFIX), "{error}");
         assert_eq!(
-            crate::post_process_failure::classify_llm_error(&error, true),
-            crate::post_process_failure::FailureReason::PlanLimit
+            danywhere_core::post_process_failure::classify_llm_error(&error, true),
+            danywhere_core::post_process_failure::FailureReason::PlanLimit
         );
         assert_eq!(plan_requests(&seen).len(), 1);
     }
@@ -2752,8 +2752,8 @@ mod tests {
         let error = ask_plan(&store, &base_url).await.expect_err("refused");
         assert!(error.starts_with("sign-in-expired:"), "{error}");
         assert_eq!(
-            crate::post_process_failure::classify_llm_error(&error, false),
-            crate::post_process_failure::FailureReason::SignInExpired
+            danywhere_core::post_process_failure::classify_llm_error(&error, false),
+            danywhere_core::post_process_failure::FailureReason::SignInExpired
         );
         assert!(store.was_expired(), "the sign-in ends");
         assert_eq!(plan_requests(&seen).len(), 3);
@@ -2769,8 +2769,8 @@ mod tests {
         let store = RefusedPlanStore::new();
         let error = ask_plan(&store, &base_url).await.expect_err("refused");
         assert_eq!(
-            crate::post_process_failure::classify_llm_error(&error, false),
-            crate::post_process_failure::FailureReason::SignInExpired,
+            danywhere_core::post_process_failure::classify_llm_error(&error, false),
+            danywhere_core::post_process_failure::FailureReason::SignInExpired,
             "{error}"
         );
         assert!(store.was_expired());
@@ -2788,8 +2788,8 @@ mod tests {
         let store = RefusedPlanStore::new();
         let error = ask_plan(&store, &base_url).await.expect_err("not eligible");
         assert_eq!(
-            crate::post_process_failure::classify_llm_error(&error, false),
-            crate::post_process_failure::FailureReason::PlanNotEligible
+            danywhere_core::post_process_failure::classify_llm_error(&error, false),
+            danywhere_core::post_process_failure::FailureReason::PlanNotEligible
         );
         assert_eq!(plan_requests(&seen).len(), 1, "no renewal");
         assert!(!store.was_expired());

@@ -32,7 +32,8 @@ use tauri::AppHandle;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 use tauri::Manager;
 
-use crate::settings::{self, KeyboardImplementation, ShortcutBinding};
+use danywhere_core::settings;
+use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
 // Note: Commands are accessed via shortcut::handy_keys:: in lib.rs
 
@@ -61,7 +62,7 @@ static CANCEL_REGISTERED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 pub fn register_cancel_shortcut(app: &AppHandle) {
     // Track recording lifecycle independently of the current implementation so
     // switching implementations mid-recording cannot leave stale fallback state.
-    crate::secure_input::register_cancel_fallback(app);
+    crate::app_ports::secure_input::register_cancel_fallback(app);
 
     CANCEL_REQUESTED.store(true, Ordering::SeqCst);
     schedule_cancel_reconcile(app);
@@ -71,7 +72,7 @@ pub fn register_cancel_shortcut(app: &AppHandle) {
 
 /// Unregister the cancel shortcut (called when recording stops)
 pub fn unregister_cancel_shortcut(app: &AppHandle) {
-    crate::secure_input::unregister_cancel_fallback(app);
+    crate::app_ports::secure_input::unregister_cancel_fallback(app);
 
     CANCEL_REQUESTED.store(false, Ordering::SeqCst);
     schedule_cancel_reconcile(app);
@@ -85,7 +86,7 @@ pub fn unregister_cancel_shortcut(app: &AppHandle) {
 /// applies the latest request instead of the action that scheduled it.
 fn schedule_cancel_reconcile(app: &AppHandle) {
     let app = app.clone();
-    crate::runtime::spawn(async move {
+    danywhere_core::runtime::spawn(async move {
         reconcile_cancel_shortcut(&app);
     });
 }
@@ -115,7 +116,7 @@ fn reconcile_cancel_shortcut(app: &AppHandle) {
             return;
         }
 
-        let settings = settings::get_settings(app);
+        let settings = crate::settings_store::get_settings(app);
         let Some(cancel_binding) = settings.bindings.get("cancel").cloned() else {
             return;
         };
@@ -163,7 +164,7 @@ pub fn change_binding_to(
         return Err("Binding cannot be empty".to_string());
     }
 
-    let settings = settings::get_settings(&app);
+    let settings = crate::settings_store::get_settings(&app);
 
     // Get the binding to modify, or create it from defaults if it doesn't exist
     let binding_to_modify = match settings.bindings.get(&id) {
@@ -197,11 +198,11 @@ pub fn change_binding_to(
     if id == "cancel" {
         if let Some(mut b) = settings.bindings.get(&id).cloned() {
             b.current_binding = binding;
-            settings::update_settings(&app, |settings| {
+            crate::settings_store::update_settings(&app, |settings| {
                 settings.bindings.insert(id.clone(), b.clone());
                 Ok(())
             })?;
-            crate::secure_input::reconcile_fallback(&app);
+            crate::app_ports::secure_input::reconcile_fallback(&app);
             return Ok(BindingResponse {
                 success: true,
                 binding: Some(b.clone()),
@@ -213,11 +214,11 @@ pub fn change_binding_to(
     // DanyWhere: without Accessibility "Paste Last Transcript" is the "Insert
     // Last Dictation" service's shortcut, so it must be one a service can
     // have.
-    if id == crate::insert_service::PASTE_LAST_BINDING {
-        if let Err(e) = crate::insert_service::check_paste_last_change(
+    if id == danywhere_platform::insert_service::PASTE_LAST_BINDING {
+        if let Err(e) = danywhere_platform::insert_service::check_paste_last_change(
             &settings,
             &binding,
-            crate::delivery::INSERT_SERVICE_AVAILABLE,
+            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
         ) {
             warn!("change_binding: refused {binding} for {id}: {e}");
             return Err(e);
@@ -234,7 +235,7 @@ pub fn change_binding_to(
     // Create an updated binding
     let mut updated_binding = binding_to_modify.clone();
     updated_binding.current_binding = binding;
-    let (before, settings) = settings::update_settings(&app, |settings| {
+    let (before, settings) = crate::settings_store::update_settings(&app, |settings| {
         settings
             .bindings
             .insert(id.clone(), updated_binding.clone());
@@ -250,7 +251,7 @@ pub fn change_binding_to(
     if let Some((_, e)) = failures.iter().find(|(failed, _)| *failed == id) {
         let error_msg = format!("Failed to register shortcut: {}", e);
         error!("change_binding error: {}", error_msg);
-        settings::update_settings(&app, |settings| {
+        crate::settings_store::update_settings(&app, |settings| {
             match previous {
                 Some(old) => settings.bindings.insert(id.clone(), old),
                 None => settings.bindings.remove(&id),
@@ -264,7 +265,11 @@ pub fn change_binding_to(
             error: Some(error_msg),
         });
     }
-    if !backend::registers_binding(&id, &settings, crate::delivery::INSERT_SERVICE_AVAILABLE) {
+    if !backend::registers_binding(
+        &id,
+        &settings,
+        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+    ) {
         info!(
             "{id}: {} goes to the app in front, not to DanyWhere.",
             updated_binding.current_binding
@@ -272,11 +277,13 @@ pub fn change_binding_to(
     }
 
     // Synchronize any active Secure Input shadows.
-    crate::secure_input::reconcile_fallback(&app);
+    crate::app_ports::secure_input::reconcile_fallback(&app);
     // DanyWhere: "Insert Last Dictation" carries "Paste Last Transcript"
     // (the start and hold shortcuts' services follow their own commands).
-    if id == crate::insert_service::PASTE_LAST_BINDING {
-        crate::insert_service::sync_dictation_service_shortcuts(&app);
+    if id == danywhere_platform::insert_service::PASTE_LAST_BINDING {
+        danywhere_platform::insert_service::sync_dictation_service_shortcuts(
+            &crate::app_ports::AppSide::of(&app),
+        );
     }
 
     // Return the updated binding
@@ -340,8 +347,7 @@ pub(crate) fn validate_shortcut_for_implementation(
     implementation.check_shortcut(raw)
 }
 
-/// "Continue without Accessibility" (`accessibility_choice`).
-pub use crate::accessibility_choice::apply_no_accessibility_mode;
+// "Continue without Accessibility" (`accessibility_choice`).
 
 // ============================================================================
 // General Settings Commands
@@ -391,8 +397,9 @@ mod tests {
     // for the backend that takes them with Accessibility.
     #[test]
     fn every_factory_end_shortcut_is_valid_for_handy_keys() {
-        let values =
-            crate::profiles::ProfileValues::from_settings(&super::settings::get_default_settings());
+        let values = danywhere_core::profiles::ProfileValues::from_settings(
+            &danywhere_core::settings::get_default_settings(),
+        );
         for end in &values.end_keys {
             assert_eq!(
                 super::validate_shortcut_for_implementation(
@@ -455,30 +462,36 @@ mod tests {
 
     #[test]
     fn has_a_default_shortcut_to_paste_the_last_transcript() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let binding = settings
             .bindings
             .get("paste_last_transcript")
             .expect("default binding 'paste_last_transcript'");
         // Must work with both backends, incl. the one used without Accessibility.
         let raw = &binding.current_binding;
-        assert_eq!(crate::key_combo::rules::check_for_tauri(raw), Ok(()));
-        assert!(crate::key_combo::rules::check_for_handy_keys(raw).is_ok());
+        assert_eq!(
+            danywhere_core::key_combo::rules::check_for_tauri(raw),
+            Ok(())
+        );
+        assert!(danywhere_core::key_combo::rules::check_for_handy_keys(raw).is_ok());
     }
 
     /// Older stores get it too: `get_settings` fills in every default binding
     /// a store doesn't have yet.
     #[test]
     fn has_a_default_shortcut_to_switch_word_lists() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let binding = settings
             .bindings
             .get("cycle_word_list")
             .expect("default binding 'cycle_word_list'");
         // Must work with both backends, incl. the one used without Accessibility.
         let raw = &binding.current_binding;
-        assert_eq!(crate::key_combo::rules::check_for_tauri(raw), Ok(()));
-        assert!(crate::key_combo::rules::check_for_handy_keys(raw).is_ok());
+        assert_eq!(
+            danywhere_core::key_combo::rules::check_for_tauri(raw),
+            Ok(())
+        );
+        assert!(danywhere_core::key_combo::rules::check_for_handy_keys(raw).is_ok());
         assert!(
             crate::actions::ACTION_MAP.contains_key("cycle_word_list"),
             "the shortcut has an action"
@@ -488,27 +501,30 @@ mod tests {
     /// DanyWhere: turns choosing the profile by application on and off.
     #[test]
     fn has_a_default_shortcut_to_toggle_choosing_the_profile_by_app() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let binding = settings
             .bindings
-            .get(crate::app_profiles::TOGGLE_BINDING)
+            .get(danywhere_core::app_profiles::TOGGLE_BINDING)
             .expect("default binding 'toggle_profile_auto'");
         #[cfg(target_os = "macos")]
         assert_eq!(binding.default_binding, "ctrl+shift+a");
         #[cfg(not(target_os = "macos"))]
         assert_eq!(binding.default_binding, "alt+shift+a");
         let raw = &binding.current_binding;
-        assert_eq!(crate::key_combo::rules::check_for_tauri(raw), Ok(()));
-        assert!(crate::key_combo::rules::check_for_handy_keys(raw).is_ok());
+        assert_eq!(
+            danywhere_core::key_combo::rules::check_for_tauri(raw),
+            Ok(())
+        );
+        assert!(danywhere_core::key_combo::rules::check_for_handy_keys(raw).is_ok());
         assert!(
-            crate::actions::ACTION_MAP.contains_key(crate::app_profiles::TOGGLE_BINDING),
+            crate::actions::ACTION_MAP.contains_key(danywhere_core::app_profiles::TOGGLE_BINDING),
             "the shortcut has an action"
         );
     }
 
     #[test]
     fn no_two_default_shortcuts_are_the_same() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let mut seen = std::collections::HashMap::new();
         for binding in settings.bindings.values() {
             if let Some(other) = seen.insert(binding.default_binding.clone(), binding.id.clone()) {
@@ -521,8 +537,8 @@ mod tests {
     }
 
     mod no_accessibility_mode {
-        use super::super::apply_no_accessibility_mode;
-        use crate::settings::{
+        use danywhere_core::accessibility_choice::apply_no_accessibility_mode;
+        use danywhere_core::settings::{
             get_default_settings, AppSettings, ClipboardHandling, KeyboardImplementation,
             PasteMethod,
         };
@@ -591,10 +607,12 @@ mod tests {
         /// The factory ends whose "Append" presses a key need Accessibility
         /// to send it, with the input method too: without it they go, the
         /// others stay in their order.
-        fn without_key_presses(ends: &[crate::end_keys::EndKey]) -> Vec<crate::end_keys::EndKey> {
+        fn without_key_presses(
+            ends: &[danywhere_core::end_keys::EndKey],
+        ) -> Vec<danywhere_core::end_keys::EndKey> {
             ends.iter()
                 .filter(|end| {
-                    crate::append_text::for_value(&end.append_text)
+                    danywhere_core::append_text::for_value(&end.append_text)
                         .keys
                         .is_empty()
                 })
@@ -603,7 +621,7 @@ mod tests {
         }
 
         #[cfg(target_os = "macos")]
-        fn ids(ends: &[crate::end_keys::EndKey]) -> Vec<&str> {
+        fn ids(ends: &[danywhere_core::end_keys::EndKey]) -> Vec<&str> {
             ends.iter().map(|end| end.id.as_str()).collect()
         }
 
@@ -691,17 +709,17 @@ mod tests {
         #[test]
         fn the_defaults_and_the_profiles_following_them_lose_them_too() {
             let mut settings = get_default_settings();
-            crate::profiles::ensure_profiles(&mut settings);
-            crate::profiles::duplicate(
+            danywhere_core::profiles::ensure_profiles(&mut settings);
+            danywhere_core::profiles::duplicate(
                 &mut settings,
-                crate::profiles::DEFAULT_PROFILE_ID,
+                danywhere_core::profiles::DEFAULT_PROFILE_ID,
                 "Work",
                 1_795_500_000_001,
             )
             .expect("duplicated");
             let factory = settings.end_keys.clone();
             apply_no_accessibility_mode(&mut settings);
-            crate::profile_layers::route_flat(&mut settings);
+            danywhere_core::profile_layers::route_flat(&mut settings);
             let expected = without_key_presses(&factory);
             assert_eq!(settings.end_keys, expected);
             assert_eq!(

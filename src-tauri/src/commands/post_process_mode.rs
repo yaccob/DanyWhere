@@ -3,9 +3,10 @@
 use crate::app_events::EventSinkExt;
 use tauri::AppHandle;
 
-use crate::events::CoreEvent;
-use crate::post_process_mode::MODE;
-use crate::settings::{update_settings, PostProcessMode};
+use crate::settings_store::update_settings;
+use danywhere_core::events::CoreEvent;
+use danywhere_core::post_process_mode::MODE;
+use danywhere_core::settings::PostProcessMode;
 
 /// Stores the active profile's mode of post-processing. The instruction
 /// shortcuts follow it (`instruction_keys::taken`).

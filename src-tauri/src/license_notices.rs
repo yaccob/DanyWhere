@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::app_paths::AppPaths;
+use danywhere_core::app_paths::AppPaths;
 
 /// The notices inside the app's resources, as `BaseDirectory::Resource`
 /// resolves them.
@@ -128,7 +128,7 @@ mod tests {
     /// DanyWhere ships for (`cargoTargets` in `licenses/config.json`): normal
     /// dependencies only, without build and dev dependencies and without
     /// procedural macros, which run while compiling and aren't linked. The
-    /// program itself (`handy`) isn't third party.
+    /// program itself (`danywhere`) isn't third party.
     fn linked_crates() -> BTreeSet<String> {
         let config = json(&repo().join("licenses/config.json"));
         let targets: Vec<&str> = config["cargoTargets"]
@@ -170,10 +170,10 @@ mod tests {
             .collect()
     }
 
-    /// DanyWhere's own crates: the app (`handy`) and the workspace crates
+    /// DanyWhere's own crates: the app (`danywhere`) and the workspace crates
     /// under src-tauri/crates (`danywhere-*`) are not third-party components.
     fn is_own_crate(name: &str) -> bool {
-        name == "handy" || name.starts_with("danywhere-")
+        name == "danywhere" || name.starts_with("danywhere-")
     }
 
     fn sha256_hex(bytes: &[u8]) -> String {

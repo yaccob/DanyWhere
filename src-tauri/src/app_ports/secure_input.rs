@@ -3,13 +3,54 @@
 //! shortcuts' state and their Carbon registration, the status event and the
 //! tray.
 
-use tauri::Manager;
+use tauri::{AppHandle, Manager};
 
 use super::AppSide;
 use crate::app_events::EventSinkExt;
-use crate::events::CoreEvent;
-use crate::secure_input::{SecureInputHost, SecureInputStatus};
-use crate::settings::{KeyboardImplementation, ShortcutBinding};
+use danywhere_core::events::CoreEvent;
+use danywhere_core::events::SecureInputStatus;
+use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
+use danywhere_platform::secure_input::{SecureInput, SecureInputHost};
+
+/// Starts the monitor with the app as its host and keeps its state in the
+/// app (strand A4: the adapter no longer looks it up in the `AppHandle`).
+pub fn init(app: &AppHandle) {
+    app.manage(danywhere_platform::secure_input::init(Box::new(
+        AppSide::of(app),
+    )));
+}
+
+/// [`danywhere_platform::secure_input::status`] of the app's monitor.
+pub fn status(app: &AppHandle) -> SecureInputStatus {
+    danywhere_platform::secure_input::status(&app.state::<SecureInput>())
+}
+
+/// [`danywhere_platform::secure_input::note_recorder_blocked`] of the app's monitor.
+pub fn note_recorder_blocked(app: &AppHandle) {
+    danywhere_platform::secure_input::note_recorder_blocked(&app.state::<SecureInput>());
+}
+
+/// [`danywhere_platform::secure_input::register_cancel_fallback`] of the app's monitor.
+pub fn register_cancel_fallback(app: &AppHandle) {
+    danywhere_platform::secure_input::register_cancel_fallback(&app.state::<SecureInput>());
+}
+
+/// [`danywhere_platform::secure_input::unregister_cancel_fallback`] of the app's monitor.
+pub fn unregister_cancel_fallback(app: &AppHandle) {
+    danywhere_platform::secure_input::unregister_cancel_fallback(&app.state::<SecureInput>());
+}
+
+/// [`danywhere_platform::secure_input::reconcile_fallback`] of the app's monitor.
+pub fn reconcile_fallback(app: &AppHandle) {
+    danywhere_platform::secure_input::reconcile_fallback(&app.state::<SecureInput>());
+}
+
+/// [`danywhere_platform::secure_input::tray_warning_active`] of the app's monitor;
+/// `false` before it started.
+pub fn tray_warning_active(app: &AppHandle) -> bool {
+    app.try_state::<SecureInput>()
+        .is_some_and(|monitor| danywhere_platform::secure_input::tray_warning_active(&monitor))
+}
 
 impl SecureInputHost for AppSide {
     fn shortcuts_initialized(&self) -> bool {
@@ -33,6 +74,6 @@ impl SecureInputHost for AppSide {
     }
 
     fn refresh_tray(&self) {
-        crate::surface::Surface::refresh_tray(self);
+        danywhere_core::surface::Surface::refresh_tray(self);
     }
 }

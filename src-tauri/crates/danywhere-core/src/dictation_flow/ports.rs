@@ -168,7 +168,7 @@ pub trait History {
     /// The entry `entry_id`; `None` when it is gone or can't be read.
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry>;
     /// Remembers what a saved dictation was made with, for redoing it for
-    /// another profile (`profile_redo::remember`).
+    /// another profile (`profile_redo::LastDictation::remember`).
     fn remember(&self, made: MadeWith);
 }
 

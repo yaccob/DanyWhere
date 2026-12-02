@@ -20,13 +20,16 @@
 //! a hidden tray relies on tray-icon recreating it from the last applied
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
-use crate::app_paths::AppPaths;
-use crate::managers::history::{HistoryEntry, HistoryManager};
-use crate::managers::model::{ModelInfo, ModelManager};
-use crate::managers::transcription::TranscriptionManager;
-use crate::notices::{self, NoticeCode};
-use crate::settings;
-use crate::tray_i18n::get_tray_translations;
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::model_spec::ModelInfo;
+use danywhere_core::notices;
+use danywhere_core::notices::NoticeCode;
+use danywhere_core::settings;
+use danywhere_core::tray_i18n::get_tray_translations;
+use danywhere_storage::history::HistoryManager;
+use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, info, trace, warn};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -38,9 +41,9 @@ use tauri::tray::TrayIcon;
 use tauri::{AppHandle, Manager, Theme};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
-/// DanyWhere: a value type in the core (`tray_state`), since the core and
-/// the adapters ask through the `Surface` port whether a dictation runs.
-pub use crate::tray_state::TrayIconState;
+// DanyWhere: a value type in the core (`tray_state`), since the core and
+// the adapters ask through the `Surface` port whether a dictation runs.
+use danywhere_core::tray_state::TrayIconState;
 
 /// Everything the tray *menu* (and tooltip) depends on. When two snapshots
 /// compare equal the menu is not rebuilt.
@@ -397,9 +400,9 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
 }
 
 fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
-    let settings = settings::get_settings(app);
+    let settings = crate::settings_store::get_settings(app);
     let theme = get_current_theme(app);
-    let secure_input = crate::secure_input::tray_warning_active(app);
+    let secure_input = crate::app_ports::secure_input::tray_warning_active(app);
     let notice = notices::tray_headline(&app.state::<notices::NoticeStore>());
     let badge = secure_input || notice.is_some();
     let tm = app.state::<Arc<TranscriptionManager>>();
@@ -441,7 +444,10 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     let profiles = if icon_state.is_busy() {
         None
     } else {
-        profile_menu(&settings, &crate::profiles::default_profile_name(&settings))
+        profile_menu(
+            &settings,
+            &danywhere_core::profiles::default_profile_name(&settings),
+        )
     };
     TrayDesired {
         icon_path: icon_path_for(theme, icon_state, badge, &settings),
@@ -470,22 +476,23 @@ fn language_menu(
     model: &ModelInfo,
     detector_ready: bool,
 ) -> Option<LanguageMenu> {
-    use crate::catalog::language_identity;
-    use crate::language_detection::LanguageStatus;
+    use danywhere_core::catalog::language_identity;
+    use danywhere_transcription::language_detection::LanguageStatus;
 
     if !model.supports_language_selection {
         return None;
     }
 
-    let (active, auto_enabled) =
-        match crate::language_detection::status_for(settings, Some(model), detector_ready) {
-            LanguageStatus::Auto => ("auto".to_string(), true),
-            LanguageStatus::Selected { language } => (language_identity(&language), true),
-            LanguageStatus::DetectorMissing { fallback: language }
-            | LanguageStatus::AutoUnavailable { language, .. } => {
-                (language_identity(&language), false)
-            }
-        };
+    let (active, auto_enabled) = match danywhere_transcription::language_detection::status_for(
+        settings,
+        Some(model),
+        detector_ready,
+    ) {
+        LanguageStatus::Auto => ("auto".to_string(), true),
+        LanguageStatus::Selected { language } => (language_identity(&language), true),
+        LanguageStatus::DetectorMissing { fallback: language }
+        | LanguageStatus::AutoUnavailable { language, .. } => (language_identity(&language), false),
+    };
 
     let mut codes: Vec<String> = Vec::new();
     for code in model
@@ -509,7 +516,7 @@ fn language_menu(
         }
     }
 
-    let named = |code: &String| (code.clone(), crate::languages::language_name(code));
+    let named = |code: &String| (code.clone(), danywhere_core::languages::language_name(code));
     let mut others: Vec<(String, String)> = codes
         .iter()
         .filter(|code| !main.contains(code))
@@ -535,7 +542,7 @@ fn word_list_menu(settings: &settings::AppSettings) -> Option<WordListMenu> {
         return None;
     }
     Some(WordListMenu {
-        active: crate::word_lists::active_list(settings).map(|list| list.id.clone()),
+        active: danywhere_core::word_lists::active_list(settings).map(|list| list.id.clone()),
         lists: settings
             .word_lists
             .iter()
@@ -555,7 +562,7 @@ fn icon_path_for(
         theme,
         state,
         badge,
-        crate::app_profiles::manual_mode(settings),
+        danywhere_core::app_profiles::manual_mode(settings),
     )
 }
 
@@ -567,18 +574,18 @@ fn profile_menu(settings: &settings::AppSettings, default_name: &str) -> Option<
         return None;
     }
     let defaults = (
-        crate::profiles::DEFAULT_PROFILE_ID.to_string(),
+        danywhere_core::profiles::DEFAULT_PROFILE_ID.to_string(),
         default_name.to_string(),
     );
     Some(ProfileMenu {
-        auto_by_app: crate::app_profiles::has_assignments(settings)
+        auto_by_app: danywhere_core::app_profiles::has_assignments(settings)
             .then_some(settings.profile_auto_by_app),
         active: settings.active_profile_id.clone(),
         profiles: std::iter::once(defaults)
             .chain(settings.profiles.iter().map(|profile| {
                 (
                     profile.id.clone(),
-                    crate::profiles::display_name(profile, default_name),
+                    danywhere_core::profiles::display_name(profile, default_name),
                 )
             }))
             .collect(),
@@ -594,7 +601,7 @@ pub const PROFILE_AUTO_ID: &str = "profile_auto_by_app";
 
 fn profile_submenu(
     app: &AppHandle,
-    strings: &crate::tray_i18n::TrayStrings,
+    strings: &danywhere_core::tray_i18n::TrayStrings,
     menu: &ProfileMenu,
 ) -> tauri::Result<Submenu<tauri::Wry>> {
     let active_label = menu
@@ -639,7 +646,7 @@ pub const WORD_LIST_SELECT_PREFIX: &str = "word_list_select:";
 
 fn word_list_submenu(
     app: &AppHandle,
-    strings: &crate::tray_i18n::TrayStrings,
+    strings: &danywhere_core::tray_i18n::TrayStrings,
     menu: &WordListMenu,
 ) -> tauri::Result<Submenu<tauri::Wry>> {
     let active_label = menu
@@ -678,13 +685,13 @@ fn word_list_submenu(
 
 fn language_submenu(
     app: &AppHandle,
-    strings: &crate::tray_i18n::TrayStrings,
+    strings: &danywhere_core::tray_i18n::TrayStrings,
     menu: &LanguageMenu,
 ) -> tauri::Result<Submenu<tauri::Wry>> {
     let active_label = if menu.active == "auto" {
         strings.auto_language.clone()
     } else {
-        crate::languages::language_name(&menu.active)
+        danywhere_core::languages::language_name(&menu.active)
     };
     let submenu = Submenu::with_id(
         app,
@@ -1015,7 +1022,7 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
 pub(crate) fn last_transcript_text(entry: &HistoryEntry) -> &str {
     // DanyWhere: the entry's top version, which the user may have edited in
     // History (`history_versions`).
-    crate::history_versions::entry_text(entry)
+    danywhere_core::history_versions::entry_text(entry)
 }
 
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
@@ -1040,7 +1047,7 @@ pub fn recreate_tray_icon(app: &AppHandle) {
         .try_state::<crate::cli::CliArgs>()
         .map(|args| args.no_tray)
         .unwrap_or(false);
-    if no_tray || !settings::get_settings(app).show_tray_icon {
+    if no_tray || !crate::settings_store::get_settings(app).show_tray_icon {
         return;
     }
     let Some(tray) = app.try_state::<TrayIcon>() else {
@@ -1087,12 +1094,12 @@ pub fn copy_last_transcript(app: &AppHandle) {
 mod tests {
     use super::{
         get_icon_path, icon_path_for, language_menu, last_transcript_text, load_tray_icon,
-        profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired,
-        TrayIconState, WordListMenu,
+        profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired, WordListMenu,
     };
-    use crate::managers::history::HistoryEntry;
-    use crate::managers::model::{ModelInfo, ModelSource};
-    use crate::settings::{get_default_settings, AppSettings};
+    use danywhere_core::history_entry::HistoryEntry;
+    use danywhere_core::model_spec::{ModelInfo, ModelSource};
+    use danywhere_core::settings::{get_default_settings, AppSettings};
+    use danywhere_core::tray_state::TrayIconState;
 
     fn codes(list: &str) -> Vec<String> {
         list.split_whitespace().map(String::from).collect()
@@ -1198,7 +1205,7 @@ mod tests {
             language_source: None,
             transcription_model: None,
             recording_removed: false,
-            versions: crate::history_versions::versions_of_new_entry(
+            versions: danywhere_core::history_versions::versions_of_new_entry(
                 transcription,
                 post_processed,
                 None,
@@ -1232,7 +1239,7 @@ mod tests {
         let mut settings = get_default_settings();
         settings.word_lists = ["work", "code"]
             .iter()
-            .map(|id| crate::word_lists::WordList {
+            .map(|id| danywhere_core::word_lists::WordList {
                 id: id.to_string(),
                 name: id.to_uppercase(),
                 words: vec![],
@@ -1281,7 +1288,7 @@ mod tests {
     #[test]
     fn profile_menu_hidden_with_only_the_defaults() {
         let mut settings = get_default_settings();
-        crate::profiles::ensure_profiles(&mut settings);
+        danywhere_core::profiles::ensure_profiles(&mut settings);
         assert!(settings.profiles.is_empty());
         assert_eq!(profile_menu(&settings, "Grundeinstellungen"), None);
     }
@@ -1289,8 +1296,8 @@ mod tests {
     #[test]
     fn profile_menu_lists_the_defaults_first_then_the_profiles_with_the_one_in_use() {
         let mut settings = get_default_settings();
-        crate::profiles::ensure_profiles(&mut settings);
-        let work = crate::profiles::profile_for_test(&settings, "work", "Work", |_| {});
+        danywhere_core::profiles::ensure_profiles(&mut settings);
+        let work = danywhere_core::profiles::profile_for_test(&settings, "work", "Work", |_| {});
         settings.profiles.push(work);
         let expected = vec![
             ("default".to_string(), "Grundeinstellungen".to_string()),
@@ -1309,8 +1316,9 @@ mod tests {
     /// The defaults and "mail", assigned to Mail.
     fn with_mail_profile() -> AppSettings {
         let mut settings = get_default_settings();
-        crate::profiles::ensure_profiles(&mut settings);
-        let mut mail = crate::profiles::profile_for_test(&settings, "mail", "Mail", |_| {});
+        danywhere_core::profiles::ensure_profiles(&mut settings);
+        let mut mail =
+            danywhere_core::profiles::profile_for_test(&settings, "mail", "Mail", |_| {});
         mail.apps = vec!["com.apple.mail".to_string()];
         settings.profiles.push(mail);
         settings
@@ -1322,10 +1330,10 @@ mod tests {
         let mut settings = with_mail_profile();
         let menu = profile_menu(&settings, "Standard").unwrap();
         assert_eq!(menu.auto_by_app, Some(true));
-        crate::app_profiles::toggle_auto(&mut settings);
+        danywhere_core::app_profiles::toggle_auto(&mut settings);
         let menu = profile_menu(&settings, "Standard").unwrap();
         assert_eq!(menu.auto_by_app, Some(false));
-        crate::app_profiles::set_apps(&mut settings, "mail", Vec::new()).unwrap();
+        danywhere_core::app_profiles::set_apps(&mut settings, "mail", Vec::new()).unwrap();
         let menu = profile_menu(&settings, "Standard").unwrap();
         assert_eq!(menu.auto_by_app, None);
     }
@@ -1377,14 +1385,18 @@ mod tests {
         let mut settings = with_mail_profile();
         let idle = |s: &AppSettings| icon_path_for(AppTheme::Dark, TrayIconState::Idle, false, s);
         assert_eq!(idle(&settings), "resources/tray_idle.png");
-        crate::app_profiles::toggle_auto(&mut settings);
+        danywhere_core::app_profiles::toggle_auto(&mut settings);
         assert_eq!(idle(&settings), "resources/tray_idle_manual.png");
-        crate::app_profiles::set_apps(&mut settings, "mail", Vec::new()).unwrap();
+        danywhere_core::app_profiles::set_apps(&mut settings, "mail", Vec::new()).unwrap();
         assert_eq!(idle(&settings), "resources/tray_idle.png");
-        crate::app_profiles::set_apps(&mut settings, "mail", vec!["com.apple.mail".into()])
-            .unwrap();
+        danywhere_core::app_profiles::set_apps(
+            &mut settings,
+            "mail",
+            vec!["com.apple.mail".into()],
+        )
+        .unwrap();
         assert_eq!(idle(&settings), "resources/tray_idle_manual.png");
-        crate::app_profiles::toggle_auto(&mut settings);
+        danywhere_core::app_profiles::toggle_auto(&mut settings);
         assert_eq!(idle(&settings), "resources/tray_idle.png");
     }
 
@@ -1404,7 +1416,7 @@ mod tests {
     // is what gets pasted again.
     #[test]
     fn uses_the_top_version() {
-        use crate::history_versions::{test_version, VersionAuthor};
+        use danywhere_core::history_versions::{test_version, VersionAuthor};
         let mut entry = build_entry("raw", Some("processed"));
         entry
             .versions
@@ -1414,7 +1426,7 @@ mod tests {
 
     #[test]
     fn uses_the_users_version_of_the_transcription() {
-        use crate::history_versions::{test_version, VersionAuthor};
+        use danywhere_core::history_versions::{test_version, VersionAuthor};
         let mut entry = build_entry("raw", None);
         entry
             .versions
@@ -1477,7 +1489,8 @@ mod tests {
 /// icons are not covered by its open-source license.
 #[cfg(test)]
 mod artwork_tests {
-    use super::{get_icon_path, AppTheme, TrayIconState};
+    use super::{get_icon_path, AppTheme};
+    use danywhere_core::tray_state::TrayIconState;
     use sha2::{Digest, Sha256};
     use std::path::Path;
 

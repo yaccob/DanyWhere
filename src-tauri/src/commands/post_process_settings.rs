@@ -6,8 +6,10 @@
 use crate::app_ports::AppSide;
 use tauri::AppHandle;
 
-use crate::post_process_providers::{self, ModelList};
-use crate::settings::{self, LLMPrompt};
+use danywhere_core::post_process_providers;
+use danywhere_core::post_process_providers::ModelList;
+use danywhere_core::settings;
+use danywhere_core::settings::LLMPrompt;
 
 #[tauri::command]
 #[specta::specta]
@@ -16,7 +18,7 @@ pub fn change_post_process_base_url_setting(
     provider_id: String,
     base_url: String,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         post_process_providers::set_base_url(settings, &provider_id, base_url)
     })?;
     Ok(())
@@ -29,7 +31,7 @@ pub fn change_post_process_api_format_setting(
     provider_id: String,
     api_format: settings::PostProcessApiFormat,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         post_process_providers::set_api_format(settings, &provider_id, api_format)
     })?;
     Ok(())
@@ -42,7 +44,7 @@ pub fn change_post_process_api_key_setting(
     provider_id: String,
     api_key: String,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         post_process_providers::set_api_key(settings, &provider_id, api_key)
     })?;
     Ok(())
@@ -55,7 +57,7 @@ pub fn change_post_process_model_setting(
     provider_id: String,
     model: String,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         post_process_providers::set_model(settings, &provider_id, model)
     })?;
     Ok(())
@@ -64,7 +66,7 @@ pub fn change_post_process_model_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn set_post_process_provider(app: AppHandle, provider_id: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         post_process_providers::select(settings, &provider_id)
     })?;
     Ok(())
@@ -76,14 +78,14 @@ pub async fn fetch_post_process_models(
     app: AppHandle,
     provider_id: String,
 ) -> Result<Vec<String>, String> {
-    let settings = settings::get_settings(&app);
+    let settings = crate::settings_store::get_settings(&app);
     match post_process_providers::model_list(&settings, &provider_id, apple_intelligence_model())? {
         ModelList::Known(models) => Ok(models),
         ModelList::Fetch { provider, api_key } => {
             crate::llm_client::fetch_models(
                 &provider,
                 api_key,
-                crate::llm_timeouts::model_list_timeout(&settings),
+                danywhere_core::llm_timeouts::model_list_timeout(&settings),
             )
             .await
         }
@@ -113,15 +115,15 @@ pub fn add_post_process_prompt(
     // under a name no other prompt has, at the end, active in no profile.
     let added_at = chrono::Utc::now().timestamp_millis();
     let mut new_prompt = None;
-    settings::update_settings(&app, |settings| {
-        new_prompt = Some(crate::prompt_library::add(
+    crate::settings_store::update_settings(&app, |settings| {
+        new_prompt = Some(danywhere_core::prompt_library::add(
             settings, &name, &prompt, added_at,
         )?);
         Ok(())
     })?;
     let new_prompt = new_prompt.expect("an added prompt");
     // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&AppSide::of(&app));
+    danywhere_core::prompt_frame::prompts_changed(&AppSide::of(&app));
 
     Ok(new_prompt)
 }
@@ -134,41 +136,41 @@ pub fn update_post_process_prompt(
     name: String,
     prompt: String,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         // DanyWhere: in every profile (`prompt_library`); a name another prompt
         // has is refused.
-        crate::prompt_library::update(settings, &id, &name, &prompt)?;
+        danywhere_core::prompt_library::update(settings, &id, &name, &prompt)?;
         Ok(())
     })?;
     // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&AppSide::of(&app));
+    danywhere_core::prompt_frame::prompts_changed(&AppSide::of(&app));
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         // DanyWhere: out of the library and every profile's order
         // (`prompt_library`); never the last prompt. The window names the
         // profiles that have it active before it asks for this.
-        crate::prompt_library::delete(settings, &id)?;
+        danywhere_core::prompt_library::delete(settings, &id)?;
         Ok(())
     })?;
     // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&AppSide::of(&app));
+    danywhere_core::prompt_frame::prompts_changed(&AppSide::of(&app));
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn set_post_process_selected_prompt(app: AppHandle, id: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         // DanyWhere: the prompt becomes the active profile's only active one
         // (`prompt_library`).
-        crate::prompt_library::select_only(settings, &id)?;
+        danywhere_core::prompt_library::select_only(settings, &id)?;
         Ok(())
     })?;
-    crate::prompt_frame::prompts_changed(&AppSide::of(&app));
+    danywhere_core::prompt_frame::prompts_changed(&AppSide::of(&app));
     Ok(())
 }

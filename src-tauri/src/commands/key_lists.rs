@@ -6,10 +6,11 @@
 use crate::app_events::EventSinkExt;
 use tauri::AppHandle;
 
-use crate::end_keys::EndKey;
-use crate::events::CoreEvent;
-use crate::settings::{system_platform, update_settings};
-use crate::start_keys::StartKey;
+use crate::settings_store::update_settings;
+use danywhere_core::end_keys::EndKey;
+use danywhere_core::events::CoreEvent;
+use danywhere_core::settings::system_platform;
+use danywhere_core::start_keys::StartKey;
 
 /// Stores the active profile's start shortcuts (the whole list, as the
 /// editor holds it).
@@ -17,10 +18,12 @@ use crate::start_keys::StartKey;
 #[specta::specta]
 pub fn change_start_keys_setting(app: AppHandle, start_keys: Vec<StartKey>) -> Result<(), String> {
     update_settings(&app, |settings| {
-        crate::start_keys::set_start_keys(settings, start_keys, system_platform())
+        danywhere_core::start_keys::set_start_keys(settings, start_keys, system_platform())
     })?;
     announce(&app, "start_keys");
-    crate::insert_service::sync_dictation_service_shortcuts(&app);
+    danywhere_platform::insert_service::sync_dictation_service_shortcuts(
+        &crate::app_ports::AppSide::of(&app),
+    );
     Ok(())
 }
 
@@ -29,10 +32,12 @@ pub fn change_start_keys_setting(app: AppHandle, start_keys: Vec<StartKey>) -> R
 #[specta::specta]
 pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Result<(), String> {
     update_settings(&app, |settings| {
-        crate::start_keys::set_hold_keys(settings, hold_keys, system_platform())
+        danywhere_core::start_keys::set_hold_keys(settings, hold_keys, system_platform())
     })?;
     announce(&app, "hold_keys");
-    crate::insert_service::sync_dictation_service_shortcuts(&app);
+    danywhere_platform::insert_service::sync_dictation_service_shortcuts(
+        &crate::app_ports::AppSide::of(&app),
+    );
     Ok(())
 }
 
@@ -42,7 +47,7 @@ pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Resul
 #[specta::specta]
 pub fn change_end_keys_setting(app: AppHandle, end_keys: Vec<EndKey>) -> Result<(), String> {
     update_settings(&app, |settings| {
-        crate::end_keys::set_end_keys(settings, end_keys, system_platform())
+        danywhere_core::end_keys::set_end_keys(settings, end_keys, system_platform())
     })?;
     announce(&app, "end_keys");
     Ok(())
@@ -57,7 +62,7 @@ pub fn change_instruction_keys_setting(
     instruction_keys: Vec<EndKey>,
 ) -> Result<(), String> {
     update_settings(&app, |settings| {
-        crate::instruction_keys::set_instruction_keys(settings, instruction_keys)
+        danywhere_core::instruction_keys::set_instruction_keys(settings, instruction_keys)
     })?;
     announce(&app, "instruction_keys");
     Ok(())

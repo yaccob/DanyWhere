@@ -1,11 +1,9 @@
-// The recorder lives in the audio adapter (danywhere-audio); it keeps its
-// old path here (bridge until phase 4).
-pub use danywhere_audio::recorder as audio;
-pub mod gguf_meta;
-// The History lives in danywhere-storage (strand A1); these keep its
-// old paths until phase 4 removes the bridges.
-pub use danywhere_storage::{history, history_context, history_query};
-pub mod model;
-pub mod model_capabilities;
-pub mod transcription;
-pub mod transcription_jobs;
+/// The local post-processing model's download, which stays in the app
+/// (`model/local_model.rs`) until that model gets a crate of its own; it
+/// uses the model manager of danywhere-transcription (`model`).
+pub mod model {
+    mod local_model;
+
+    pub use local_model::download_id as local_model_download_id;
+    pub(crate) use local_model::LocalModelDownloads;
+}

@@ -14,8 +14,8 @@ use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// The events a feedback sound marks (`sound_type`, in the core).
-pub use danywhere_core::sound_type::SoundType;
+// The events a feedback sound marks (`sound_type`, in the core).
+use danywhere_core::sound_type::SoundType;
 
 /// DanyWhere: the bundled sound `theme` plays for `sound_type`, in
 /// `resources/`. The files are named after their pitch, not their role, so a
@@ -609,11 +609,12 @@ fn play_audio_file_on(
 mod tests {
     use super::{
         bundled, default_location, error_chain, failure_line, fitted_buffer, play_audio_file_on,
-        sound_choice, SoundChoice, SoundEnd, SoundLocation, SoundQueue, SoundTimeLimit, SoundType,
+        sound_choice, SoundChoice, SoundEnd, SoundLocation, SoundQueue, SoundTimeLimit,
     };
     use crate::audio_toolkit::audio::fake_output::{FakeOutput, FakeOutputs, Running};
     use crate::sound_file::{Entry, FileRef};
     use danywhere_core::settings::SoundTheme;
+    use danywhere_core::sound_type::SoundType;
     use rodio::cpal::{BufferSize, ErrorKind, SupportedBufferSize};
     use std::path::{Path, PathBuf};
     use std::sync::mpsc;

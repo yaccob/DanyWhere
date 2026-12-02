@@ -7,12 +7,14 @@ use crate::app_ports::AppSide;
 use tauri::AppHandle;
 use zeroize::Zeroizing;
 
-use crate::app_profiles::{self, ApplicationInfo};
-use crate::profile_transfer::{
-    self, ImportPreview, ImportResult, KeyConflictChoice, TransferError,
+use danywhere_core::app_profiles;
+use danywhere_core::app_profiles::ApplicationInfo;
+use danywhere_core::profile_transfer;
+use danywhere_core::profile_transfer::{
+    ImportPreview, ImportResult, KeyConflictChoice, TransferError,
 };
-use crate::profiles::{self, Profile, DEFAULT_PROFILE_ID};
-use crate::settings;
+use danywhere_core::profiles;
+use danywhere_core::profiles::{Profile, DEFAULT_PROFILE_ID};
 
 /// Puts profile `id` in use, or the defaults for `"default"` (P2).
 #[tauri::command]
@@ -79,8 +81,8 @@ pub fn set_profile_apps(app: AppHandle, id: String, apps: Vec<String>) -> Result
 pub fn list_applications(app: AppHandle) -> Vec<ApplicationInfo> {
     let own_id = app.config().identifier.clone();
     app_profiles::merge_applications(
-        crate::window_capture::running_applications(),
-        crate::window_capture::installed_applications(),
+        danywhere_platform::window_capture::running_applications(),
+        danywhere_platform::window_capture::installed_applications(),
         &own_id,
     )
 }
@@ -90,7 +92,7 @@ pub fn list_applications(app: AppHandle) -> Vec<ApplicationInfo> {
 #[tauri::command]
 #[specta::specta]
 pub fn profile_export_needs_password(app: AppHandle, id: String) -> Result<bool, TransferError> {
-    profile_transfer::needs_password(&settings::get_settings(&app), &id)
+    profile_transfer::needs_password(&crate::settings_store::get_settings(&app), &id)
 }
 
 /// Writes profile `id` to `path` (`.yaml` is appended when it has no
@@ -105,8 +107,8 @@ pub async fn export_profile(
     password: Option<String>,
 ) -> Result<(), TransferError> {
     let password = password.map(Zeroizing::new);
-    crate::runtime::spawn_blocking(move || {
-        let settings = settings::get_settings(&app);
+    danywhere_core::runtime::spawn_blocking(move || {
+        let settings = crate::settings_store::get_settings(&app);
         let yaml =
             profile_transfer::export_text(&settings, &id, password.as_deref().map(String::as_str))?;
         let path = profile_transfer::with_yaml_extension(&path);
@@ -138,7 +140,7 @@ pub async fn import_profile(
     key_conflict: KeyConflictChoice,
 ) -> Result<ImportResult, TransferError> {
     let password = password.map(Zeroizing::new);
-    crate::runtime::spawn_blocking(move || {
+    danywhere_core::runtime::spawn_blocking(move || {
         let text = profile_transfer::read_file(&path)?;
         let now = chrono::Utc::now().timestamp_millis();
         let result = profile_transfer::import_stored(

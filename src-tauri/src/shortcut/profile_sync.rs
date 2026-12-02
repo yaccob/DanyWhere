@@ -31,7 +31,7 @@ use std::sync::Mutex;
 use tauri::AppHandle;
 
 use super::backend::{register_all, unregister_all, ShortcutBackend};
-use crate::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
+use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 
 /// What is registered, by binding id.
 pub type Registered = BTreeMap<String, ShortcutBinding>;
@@ -75,14 +75,14 @@ pub fn desired_on(
             .chain(settings_now.bindings.get(CANCEL))
             .map(|binding| (binding.id.clone(), keys_of(binding)))
             .collect();
-        let mut during = crate::end_keys::bindings_to_register(&settings_now.end_keys);
-        let instruction_keys = crate::instruction_keys::taken_now(settings_now);
-        during.extend(crate::instruction_keys::bindings_to_register(
+        let mut during = danywhere_core::end_keys::bindings_to_register(&settings_now.end_keys);
+        let instruction_keys = danywhere_core::instruction_keys::taken_now(settings_now);
+        during.extend(danywhere_core::instruction_keys::bindings_to_register(
             instruction_keys,
         ));
         // After every shortcut's own binding, so that one keeps its
         // combination.
-        during.extend(crate::instruction_keys::bindings_while_holding(
+        during.extend(danywhere_core::instruction_keys::bindings_while_holding(
             instruction_keys,
             &settings_now.hold_keys,
         ));
@@ -90,16 +90,16 @@ pub fn desired_on(
             let keys = keys_of(&binding);
             if let Some((id, _)) = taken
                 .iter()
-                .find(|(_, other)| crate::key_sides::same_press(other, &keys))
+                .find(|(_, other)| danywhere_core::key_sides::same_press(other, &keys))
             {
                 // One with exactly a start or hold shortcut's keys is that
                 // one's press (`start_keys::Roles`); the coordinator ends
                 // with it, or goes on to the instruction.
-                if crate::start_keys::is_dictation_binding(id)
-                    && crate::key_sides::identical_press(other_keys(&taken, id), &keys)
+                if danywhere_core::start_keys::is_dictation_binding(id)
+                    && danywhere_core::key_sides::identical_press(other_keys(&taken, id), &keys)
                 {
                     log::debug!("{}: as {id}'s press", binding.id);
-                } else if crate::instruction_keys::is_while_holding(&binding.id) {
+                } else if danywhere_core::instruction_keys::is_while_holding(&binding.id) {
                     // Not one of the user's own: the other shortcut keeps
                     // the combination, without a warning.
                     log::debug!(
@@ -309,19 +309,19 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
     if following.suspended {
         return Vec::new();
     }
-    let settings = crate::settings::get_settings(app);
+    let settings = crate::settings_store::get_settings(app);
     let backend = super::backend::for_implementation(app, settings.keyboard_implementation);
     let failures = following.sync(backend.as_ref(), || {
-        let frontmost = crate::app_profiles::frontmost_if_choosing(
+        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &settings,
-            &crate::window_capture::SystemFrontmost,
+            &danywhere_platform::window_capture::SystemFrontmost,
         );
-        let now = crate::app_profiles::settings_now(&settings, frontmost.as_deref());
+        let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
         Target {
             wanted: desired(
                 &now,
                 RECORDING.load(Ordering::SeqCst),
-                crate::delivery::INSERT_SERVICE_AVAILABLE,
+                danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
             ),
             frozen: crate::app_dictation_keys::released_bindings(),
             label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
@@ -331,7 +331,7 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
     let Some(failures) = failures else {
         return Vec::new();
     };
-    crate::secure_input::reconcile_fallback(app);
+    crate::app_ports::secure_input::reconcile_fallback(app);
     failures
 }
 
@@ -356,7 +356,7 @@ pub fn sync_profile_shortcuts(app: &AppHandle, before: &AppSettings, after: &App
 pub fn set_recording(app: &AppHandle, recording: bool) {
     RECORDING.store(recording, Ordering::SeqCst);
     let app = app.clone();
-    crate::runtime::spawn(async move {
+    danywhere_core::runtime::spawn(async move {
         sync_now(&app);
     });
 }
@@ -437,10 +437,10 @@ fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
     let spawned = std::thread::Builder::new()
         .name("front-app-poll".into())
         .spawn(move || {
-            let mut last = crate::window_capture::frontmost_app().map(|(id, _)| id);
+            let mut last = danywhere_platform::window_capture::frontmost_app().map(|(id, _)| id);
             loop {
                 std::thread::sleep(FRONT_APP_POLL);
-                let front = crate::window_capture::frontmost_app().map(|(id, _)| id);
+                let front = danywhere_platform::window_capture::frontmost_app().map(|(id, _)| id);
                 if front != last {
                     last = front;
                     if wake.send(()).is_err() {
@@ -462,13 +462,13 @@ fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::end_keys::EndKey;
-    use crate::profiles::ensure_profiles;
+    use danywhere_core::end_keys::EndKey;
+    use danywhere_core::profiles::ensure_profiles;
     /// A new installation's settings with the two built-in ends these tests
     /// are written against (`end_keys::with_builtin_ends`): macOS has other
     /// factory ends since 2026-11-24.
-    fn get_default_settings() -> crate::settings::AppSettings {
-        crate::end_keys::with_builtin_ends(crate::settings::get_default_settings())
+    fn get_default_settings() -> danywhere_core::settings::AppSettings {
+        danywhere_core::end_keys::with_builtin_ends(danywhere_core::settings::get_default_settings())
     }
 
     /// `settings` with its first start shortcut on `keys`.
@@ -493,7 +493,7 @@ mod tests {
         let mut s = get_default_settings();
         s = with_start_key(s, "ctrl+space");
         ensure_profiles(&mut s);
-        let mut work = crate::profiles::profile_for_test(&s, "work", "Work", |values| {
+        let mut work = danywhere_core::profiles::profile_for_test(&s, "work", "Work", |values| {
             values.start_keys[0].shortcut = "option+space".to_string();
             values.end_keys.push(send_key("ctrl+enter"));
         });
@@ -509,13 +509,13 @@ mod tests {
     #[test]
     fn only_the_start_shortcuts_of_the_profile_that_applies_now_are_wanted() {
         let s = two_profiles();
-        let here = crate::app_profiles::settings_now(&s, Some("com.apple.TextEdit"));
+        let here = danywhere_core::app_profiles::settings_now(&s, Some("com.apple.TextEdit"));
         let wanted = desired(&here, false, true);
         assert_eq!(
             keys(&wanted, "start_key:start").as_deref(),
             Some("ctrl+space")
         );
-        let there = crate::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
+        let there = danywhere_core::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
         let wanted = desired(&there, false, true);
         assert_eq!(
             keys(&wanted, "start_key:start").as_deref(),
@@ -533,7 +533,7 @@ mod tests {
     #[test]
     fn end_shortcuts_only_while_a_recording_runs() {
         let s = two_profiles();
-        let there = crate::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
+        let there = danywhere_core::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
         assert!(!desired(&there, false, true).contains_key("end_key:send"));
         let recording = desired(&there, true, true);
         if cfg!(target_os = "linux") {
@@ -546,7 +546,7 @@ mod tests {
             );
         }
         // The other profile has none.
-        let here = crate::app_profiles::settings_now(&s, Some("com.apple.TextEdit"));
+        let here = danywhere_core::app_profiles::settings_now(&s, Some("com.apple.TextEdit"));
         assert!(!desired(&here, true, true).contains_key("end_key:send"));
     }
 
@@ -554,7 +554,7 @@ mod tests {
     fn an_end_shortcut_on_a_start_shortcuts_keys_is_left_out() {
         let mut s = two_profiles();
         s.profiles[0].values.end_keys = vec![send_key("option+space")];
-        let there = crate::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
+        let there = danywhere_core::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
         let wanted = desired(&there, true, true);
         assert!(!wanted.contains_key("end_key:send"));
         assert_eq!(
@@ -798,13 +798,15 @@ mod tests {
 
     /// A new installation's settings.
     fn factory() -> AppSettings {
-        let mut s = crate::settings::get_default_settings();
+        let mut s = danywhere_core::settings::get_default_settings();
         ensure_profiles(&mut s);
         s
     }
 
     fn factory_keys() -> (&'static str, &'static str) {
-        crate::start_keys::factory_combinations_on(crate::append_text::KeyPlatform::current())
+        danywhere_core::start_keys::factory_combinations_on(
+            danywhere_core::append_text::KeyPlatform::current(),
+        )
     }
 
     #[test]
@@ -818,7 +820,7 @@ mod tests {
         );
         // ⌃Space is taken once, as the start shortcut.
         assert!(!wanted.contains_key("hold_key:hold_space"));
-        for legacy in crate::start_keys::LEGACY_START_BINDINGS {
+        for legacy in danywhere_core::start_keys::LEGACY_START_BINDINGS {
             assert!(!wanted.contains_key(legacy), "{legacy}");
         }
     }
@@ -850,8 +852,8 @@ mod tests {
 
     /// A new installation's settings in `mode`, with a provider and its
     /// model, ⇥ as the instruction key.
-    fn with_instruction_key(mode: crate::settings::PostProcessMode) -> AppSettings {
-        let mut s = crate::settings::get_default_settings();
+    fn with_instruction_key(mode: danywhere_core::settings::PostProcessMode) -> AppSettings {
+        let mut s = danywhere_core::settings::get_default_settings();
         s.post_process_mode = mode;
         s.post_process_provider_id = "anthropic".to_string();
         s.post_process_models
@@ -867,7 +869,7 @@ mod tests {
 
     #[test]
     fn instruction_keys_only_during_a_recording_while_post_processing_can_run() {
-        use crate::settings::PostProcessMode::*;
+        use danywhere_core::settings::PostProcessMode::*;
         for mode in [WithInstructionKey, Always] {
             let s = with_instruction_key(mode);
             assert_eq!(
@@ -891,7 +893,7 @@ mod tests {
 
     #[test]
     fn never_an_instruction_key_on_linux() {
-        let s = with_instruction_key(crate::settings::PostProcessMode::Always);
+        let s = with_instruction_key(danywhere_core::settings::PostProcessMode::Always);
         assert!(!desired_on(&s, true, true, true).contains_key("instruction_key:tab"));
     }
 
@@ -901,11 +903,12 @@ mod tests {
     /// unregistered while one runs.
     #[test]
     fn on_linux_a_recording_registers_nothing_more_with_the_factory_instruction_key() {
-        let linux = crate::append_text::KeyPlatform::Linux;
-        let mut s = with_instruction_key(crate::settings::PostProcessMode::WithInstructionKey);
-        s.start_keys = crate::start_keys::factory_start_keys_on(linux);
-        s.hold_keys = crate::start_keys::factory_hold_keys_on(linux);
-        s.instruction_keys = crate::instruction_keys::factory_instruction_keys_on(linux);
+        let linux = danywhere_core::append_text::KeyPlatform::Linux;
+        let mut s =
+            with_instruction_key(danywhere_core::settings::PostProcessMode::WithInstructionKey);
+        s.start_keys = danywhere_core::start_keys::factory_start_keys_on(linux);
+        s.hold_keys = danywhere_core::start_keys::factory_hold_keys_on(linux);
+        s.instruction_keys = danywhere_core::instruction_keys::factory_instruction_keys_on(linux);
         assert!(!s.instruction_keys.is_empty());
         assert_eq!(
             desired_on(&s, true, true, true),
@@ -916,7 +919,8 @@ mod tests {
     #[test]
     fn an_instruction_key_on_a_start_shortcuts_combination_is_not_taken_apart() {
         let (start, _) = factory_keys();
-        let mut s = with_instruction_key(crate::settings::PostProcessMode::WithInstructionKey);
+        let mut s =
+            with_instruction_key(danywhere_core::settings::PostProcessMode::WithInstructionKey);
         s.instruction_keys[0].shortcut = start.to_string();
         let recording = desired_on(&s, true, true, false);
         assert!(!recording.contains_key("instruction_key:tab"));
@@ -931,7 +935,8 @@ mod tests {
 
     /// [`with_instruction_key`] with the hold shortcuts `holds`.
     fn holding(holds: &[&str]) -> AppSettings {
-        let mut s = with_instruction_key(crate::settings::PostProcessMode::WithInstructionKey);
+        let mut s =
+            with_instruction_key(danywhere_core::settings::PostProcessMode::WithInstructionKey);
         s.hold_keys = holds
             .iter()
             .enumerate()
@@ -949,7 +954,7 @@ mod tests {
     fn instruction_combinations(wanted: &Registered, id: &str) -> Vec<String> {
         wanted
             .values()
-            .filter(|b| crate::instruction_keys::instruction_id_of(&b.id) == Some(id))
+            .filter(|b| danywhere_core::instruction_keys::instruction_id_of(&b.id) == Some(id))
             .map(|b| b.current_binding.clone())
             .collect()
     }
@@ -957,7 +962,7 @@ mod tests {
     fn has_combination(found: &[String], keys: &str) -> bool {
         found
             .iter()
-            .any(|combination| crate::key_sides::identical_press(combination, keys))
+            .any(|combination| danywhere_core::key_sides::identical_press(combination, keys))
     }
 
     #[test]
@@ -976,7 +981,7 @@ mod tests {
         assert!(instruction_combinations(&desired_on(&s, false, true, false), "tab").is_empty());
         assert!(instruction_combinations(&desired_on(&s, true, true, true), "tab").is_empty());
         let mut never = s.clone();
-        never.post_process_mode = crate::settings::PostProcessMode::Never;
+        never.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         assert!(instruction_combinations(&desired_on(&never, true, true, false), "tab").is_empty());
     }
 
@@ -995,7 +1000,7 @@ mod tests {
 
     #[test]
     fn every_hold_shortcut_is_taken_whatever_the_mode() {
-        let s = with_instruction_key(crate::settings::PostProcessMode::Never);
+        let s = with_instruction_key(danywhere_core::settings::PostProcessMode::Never);
         let wanted = desired_on(&s, false, true, false);
         let (_, second) = factory_keys();
         assert_eq!(

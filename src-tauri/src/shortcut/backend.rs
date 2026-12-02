@@ -11,7 +11,8 @@
 
 use tauri::AppHandle;
 
-use crate::settings::{self, AppSettings, KeyboardImplementation, ShortcutBinding};
+use danywhere_core::settings;
+use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 
 /// A way of registering global shortcuts. Each backend holds what it needs
 /// to reach the system (the `AppHandle`), so callers need nothing else.
@@ -63,7 +64,10 @@ pub(crate) fn for_implementation(
 
 /// The backend the stored settings select now.
 pub(crate) fn active(app: &AppHandle) -> Box<dyn ShortcutBackend> {
-    for_implementation(app, settings::get_settings(app).keyboard_implementation)
+    for_implementation(
+        app,
+        crate::settings_store::get_settings(app).keyboard_implementation,
+    )
 }
 
 /// What [`register_all`] did: the bindings the backend took, and those it
@@ -122,11 +126,12 @@ pub(crate) fn unregister_all(
 /// while recording, by its callers' own rule; the start and hold shortcuts
 /// by theirs (`start_keys::bindings_to_register`).
 pub(crate) fn registers_binding(id: &str, settings: &AppSettings, service_available: bool) -> bool {
-    if id == crate::app_profiles::TOGGLE_BINDING && !crate::app_profiles::has_assignments(settings)
+    if id == danywhere_core::app_profiles::TOGGLE_BINDING
+        && !danywhere_core::app_profiles::has_assignments(settings)
     {
         return false;
     }
-    if id == crate::insert_service::PASTE_LAST_BINDING {
+    if id == danywhere_platform::insert_service::PASTE_LAST_BINDING {
         let binding = settings
             .bindings
             .get(id)
@@ -138,8 +143,8 @@ pub(crate) fn registers_binding(id: &str, settings: &AppSettings, service_availa
                     .map(|b| b.current_binding.clone())
             })
             .unwrap_or_default();
-        return !crate::insert_service::paste_last_is_service_shortcut(
-            crate::accessibility::state(settings).runs_without_accessibility(),
+        return !danywhere_platform::insert_service::paste_last_is_service_shortcut(
+            danywhere_platform::accessibility::state(settings).runs_without_accessibility(),
             &binding,
             service_available,
         );
@@ -168,7 +173,7 @@ pub(crate) fn start_bindings(
         .filter(|(id, _)| id != "cancel" && registers_binding(id, settings, service_available))
         .map(|(id, default)| settings.bindings.get(&id).cloned().unwrap_or(default))
         .collect();
-    bindings.extend(crate::start_keys::bindings_to_register(
+    bindings.extend(danywhere_core::start_keys::bindings_to_register(
         &settings.start_keys,
         &settings.hold_keys,
     ));
@@ -187,10 +192,10 @@ pub(crate) fn reset_invalid(
     let defaults = settings::get_default_settings().bindings;
     let mut reset = Vec::new();
     for binding in bindings.iter_mut() {
-        if crate::start_keys::is_dictation_binding(&binding.id) {
+        if danywhere_core::start_keys::is_dictation_binding(&binding.id) {
             if backend.validate(&binding.current_binding).is_err() {
                 if let Some(keys) =
-                    crate::start_keys::reset_to_factory(settings, &binding.id, |keys| {
+                    danywhere_core::start_keys::reset_to_factory(settings, &binding.id, |keys| {
                         backend.validate(keys).is_ok()
                     })
                 {
@@ -234,7 +239,7 @@ pub(crate) mod fake {
     use std::sync::{Arc, Mutex};
 
     use super::ShortcutBackend;
-    use crate::settings::{KeyboardImplementation, ShortcutBinding};
+    use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
     /// The calls, as lines like `tauri: register transcribe ctrl+space`.
     #[derive(Clone, Default)]
@@ -352,10 +357,10 @@ pub(crate) mod fake {
 mod tests {
     use super::fake::{binding, CallLog, RecordingBackend};
     use super::*;
-    use crate::accessibility::testing::{
+    use danywhere_core::accessibility_choice::testing::{
         settings_without_accessibility, with_choice, with_system_trusted, STATES,
     };
-    use crate::settings::{get_default_settings, PostProcessMode};
+    use danywhere_core::settings::{get_default_settings, PostProcessMode};
 
     fn ids(bindings: &[ShortcutBinding]) -> Vec<&str> {
         bindings.iter().map(|b| b.id.as_str()).collect()
@@ -470,8 +475,10 @@ mod tests {
     fn the_start_bindings_leave_out_what_registers_binding_leaves_out() {
         // No profile with applications post-processes either.
         let mut settings = get_default_settings();
-        settings.post_process_mode = crate::settings::PostProcessMode::Never;
-        assert!(!crate::app_profiles::post_processing_reachable(&settings));
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
+        assert!(!danywhere_core::app_profiles::post_processing_reachable(
+            &settings
+        ));
         let start = start_bindings(&settings, true);
         for id in settings.bindings.keys() {
             let expected = id != "cancel" && registers_binding(id, &settings, true);
@@ -502,8 +509,10 @@ mod tests {
             .get_mut("cycle_word_list")
             .unwrap()
             .current_binding = "ctrl+shift+k".to_string();
-        let start =
-            crate::start_keys::bindings_to_register(&settings.start_keys, &settings.hold_keys);
+        let start = danywhere_core::start_keys::bindings_to_register(
+            &settings.start_keys,
+            &settings.hold_keys,
+        );
         let mut bindings = vec![
             settings.bindings["cycle_word_list"].clone(),
             settings.bindings["copy_last_transcript"].clone(),
@@ -538,7 +547,7 @@ mod tests {
         start_bindings(settings, true)
             .into_iter()
             .map(|binding| binding.id)
-            .filter(|id| crate::start_keys::is_dictation_binding(id))
+            .filter(|id| danywhere_core::start_keys::is_dictation_binding(id))
             .collect()
     }
 
@@ -592,10 +601,11 @@ mod tests {
     fn with_mail_profile() -> AppSettings {
         let mut settings = get_default_settings();
         settings.post_process_mode = PostProcessMode::Never;
-        crate::profiles::ensure_profiles(&mut settings);
-        let mut mail = crate::profiles::profile_for_test(&settings, "mail", "Mail", |values| {
-            values.post_process_mode = PostProcessMode::WithInstructionKey;
-        });
+        danywhere_core::profiles::ensure_profiles(&mut settings);
+        let mut mail =
+            danywhere_core::profiles::profile_for_test(&settings, "mail", "Mail", |values| {
+                values.post_process_mode = PostProcessMode::WithInstructionKey;
+            });
         mail.apps = vec!["com.apple.mail".to_string()];
         settings.profiles.push(mail);
         settings
@@ -603,10 +613,10 @@ mod tests {
 
     #[test]
     fn the_profile_toggle_is_registered_only_while_apps_are_assigned() {
-        let toggle = crate::app_profiles::TOGGLE_BINDING;
+        let toggle = danywhere_core::app_profiles::TOGGLE_BINDING;
         let mut settings = with_mail_profile();
         assert!(registers_binding(toggle, &settings, true));
-        crate::app_profiles::set_apps(&mut settings, "mail", Vec::new()).unwrap();
+        danywhere_core::app_profiles::set_apps(&mut settings, "mail", Vec::new()).unwrap();
         assert!(!registers_binding(toggle, &settings, true));
     }
 
@@ -628,7 +638,7 @@ mod tests {
             );
         }
         let mut with_mail = with_mail_profile();
-        crate::app_profiles::toggle_auto(&mut with_mail);
+        danywhere_core::app_profiles::toggle_auto(&mut with_mail);
         assert!(registered_keys(&with_mail).contains(&"hold_key:hold_no_space".to_string()));
     }
 }

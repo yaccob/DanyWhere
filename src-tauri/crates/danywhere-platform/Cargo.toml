@@ -1,0 +1,72 @@
+[package]
+name = "danywhere-platform"
+version = "0.7.4"
+description = "DanyWhere's platform adapters: inserting, the clipboard, keys, the selection, window titles and the input method on macOS, Windows and Linux, without Tauri"
+authors = ["yaccob"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# An adapter layer of the backend: core < adapters < app. It depends on the
+# core and on the operating system's libraries, never on tauri or on the app;
+# what it needs of the app (the main thread, the clipboard, the shared Enigo,
+# the settings, a service call's answer) comes through the port
+# `platform_host::PlatformHost`, which the app implements.
+
+[features]
+# Makes this crate's fakes and test helpers (`#[cfg(any(test, feature =
+# "test-support"))]`) visible to the app's tests, where `cfg(test)` of this
+# crate is off. Only dev-dependencies turn it on.
+test-support = ["danywhere-core/test-support"]
+
+[dependencies]
+danywhere-core = { path = "../danywhere-core" }
+enigo = "0.6.1"
+log = { workspace = true }
+once_cell = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true, features = ["derive"] }
+# The OS's preferred languages (macOS, Linux; Windows' fallback).
+sys-locale = "0.3"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# `secure_input`: the Carbon equivalent of a keyed shortcut.
+handy-keys = "0.3.5"
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"
+# An app's Info.plist and scripting definition (.sdef) tell how to ask it for
+# its window title without Accessibility (`title_query`).
+plist = "1.8"
+quick-xml = "0.38"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61.3", features = [
+  "System_UserProfile",
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_System_DataExchange",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# PRIMARY selection access for Shift+Insert paste.
+arboard = { version = "3.6.1", default-features = false }
+# `webkit_renderer` compares the linked WebKitGTK version against the release
+# that introduced damage-based compositing.
+webkit2gtk-sys = "2.0"
+
+[dev-dependencies]
+danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+tempfile = { workspace = true }

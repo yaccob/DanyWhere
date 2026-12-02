@@ -15,9 +15,9 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::audio_feedback::SoundType;
 use danywhere_core::app_paths::{AppPaths, UnknownPath};
 use danywhere_core::settings::SoundTheme;
+use danywhere_core::sound_type::SoundType;
 
 /// The sound file's name in the app's data folder.
 pub const FILE_NAME: &str = "sounds.toml";

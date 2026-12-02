@@ -9,22 +9,23 @@ use log::{error, info};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
-use crate::app_paths::AppPaths;
 use crate::app_ports::AppSide;
 use crate::app_surface::SurfaceExt;
-use crate::append_text::AppendKey;
-use crate::audio_feedback::play_feedback_sound;
-use crate::delivery::{
+use crate::settings_store::get_settings;
+use danywhere_audio::audio_feedback::play_feedback_sound;
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::append_text::AppendKey;
+use danywhere_core::delivery::{
     clipboard_notice_duration, paste_last, show_overlay_after, sound_after_dictation, text_to_copy,
     DictationEnd, DictationNotice, PasteLastPorts, INSERT_SERVICE_AVAILABLE,
 };
-use crate::end_keys::EndKey;
-use crate::history_entry::HistoryEntry;
-use crate::insertion::{InputMethod, PasteOutcome};
-use crate::profile_redo::ForInsert;
-use crate::profiles::ProfileValues;
-use crate::settings::{get_settings, AppSettings};
-use crate::sound_type::SoundType;
+use danywhere_core::end_keys::EndKey;
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::insertion::{InputMethod, PasteOutcome};
+use danywhere_core::profile_redo::ForInsert;
+use danywhere_core::profiles::ProfileValues;
+use danywhere_core::settings::AppSettings;
+use danywhere_core::sound_type::SoundType;
 
 /// Puts `text` on the clipboard with the clipboard sound and, if `notice`,
 /// the "on the clipboard" notice, both as the stored settings with `values`
@@ -41,7 +42,7 @@ fn put_on_clipboard_with(
         .write_text(text)
         .map_err(|err| err.to_string())?;
     let stored = get_settings(app);
-    let settings = crate::app_profiles::with_values(&stored, values.as_ref());
+    let settings = danywhere_core::app_profiles::with_values(&stored, values.as_ref());
     if sound {
         match values {
             Some(_) => {
@@ -50,7 +51,7 @@ fn put_on_clipboard_with(
             // The dictation in progress, if any.
             None => play_feedback_sound(
                 &app.state::<AppPaths>(),
-                &app.state::<crate::app_profiles::CurrentDictation>()
+                &app.state::<danywhere_core::app_profiles::CurrentDictation>()
                     .settings(&stored),
                 SoundType::Clipboard,
             ),
@@ -80,7 +81,10 @@ fn put_on_clipboard_with_notice(app: &AppHandle, text: String) {
 /// for "Copy Last Transcript".
 pub fn copy_last_transcript_now(app: &AppHandle) {
     if let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(app) {
-        let ended_with = crate::profile_redo::made_with(entry.id).map(|made| made.end);
+        let ended_with = crate::app_ports::dictation_state(app)
+            .last_dictation()
+            .made_with(entry.id)
+            .map(|made| made.end);
         put_on_clipboard_with_notice(
             app,
             text_to_copy(text, &get_settings(app), ended_with.as_ref()),
@@ -100,16 +104,19 @@ impl PasteLastPorts for AppPasteLast {
 
     fn dictation_values(&self) -> Option<ProfileValues> {
         self.app
-            .state::<crate::app_profiles::CurrentDictation>()
+            .state::<danywhere_core::app_profiles::CurrentDictation>()
             .values()
     }
 
     fn for_app_in_front(&self, entry: &HistoryEntry) -> Option<ForInsert> {
-        crate::profile_redo::for_insert_outside_dictation(&AppSide::of(&self.app), entry)
+        danywhere_core::profile_redo::for_insert_outside_dictation(&AppSide::of(&self.app), entry)
     }
 
     fn ended_with(&self, entry_id: i64) -> Option<EndKey> {
-        crate::profile_redo::made_with(entry_id).map(|made| made.end)
+        crate::app_ports::dictation_state(&self.app)
+            .last_dictation()
+            .made_with(entry_id)
+            .map(|made| made.end)
     }
 
     fn paste(
@@ -118,7 +125,12 @@ impl PasteLastPorts for AppPasteLast {
         values: Option<ProfileValues>,
         append_text: &str,
     ) -> Result<PasteOutcome, String> {
-        crate::utils::paste_with_values(text, self.app.clone(), values, append_text)
+        danywhere_platform::utils::paste_with_values(
+            text,
+            crate::app_ports::platform::host(&self.app),
+            values,
+            append_text,
+        )
     }
 
     fn put_on_clipboard(
@@ -136,11 +148,14 @@ impl PasteLastPorts for AppPasteLast {
     }
 
     fn input_method(&self) -> Arc<dyn InputMethod> {
-        crate::input_method::current()
+        danywhere_platform::input_method::current()
     }
 
     fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
-        crate::clipboard::press_keys(&self.app, keys)
+        danywhere_platform::clipboard::press_keys(
+            &crate::app_ports::platform::host(&self.app),
+            keys,
+        )
     }
 }
 
@@ -181,19 +196,19 @@ pub fn play_sound_after_dictation(app: &AppHandle, settings: &AppSettings, end: 
 }
 
 /// Ends the overlay after a finished dictation as `after` says
-/// ([`crate::delivery::overlay_after_dictation`]).
+/// ([`danywhere_core::delivery::overlay_after_dictation`]).
 pub fn finish_overlay_after_dictation(
     app: &AppHandle,
     after: Option<(DictationNotice, std::time::Duration)>,
 ) {
     show_overlay_after(&AppSide::of(app), after, || {
-        crate::insert_service::current_shortcut(app)
+        danywhere_platform::insert_service::current_shortcut(&AppSide::of(app))
     });
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::delivery::INSERT_SERVICE_AVAILABLE;
+    use danywhere_core::delivery::INSERT_SERVICE_AVAILABLE;
 
     #[test]
     fn the_insert_service_is_offered_on_macos_only() {

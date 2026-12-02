@@ -8,13 +8,13 @@
 //! secret.
 
 use super::chatgpt::ChatGptSession;
-use crate::post_process_setup::{ChatGptAccount, ChatGptSessionStored};
+use danywhere_core::post_process_setup::{ChatGptAccount, ChatGptSessionStored};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock, PoisonError};
 use tauri::{AppHandle, Manager};
 
-use crate::app_paths::AppPaths;
+use danywhere_core::app_paths::AppPaths;
 
 /// The file's name in the app's data directory.
 pub const FILE_NAME: &str = "post_process_signin.json";

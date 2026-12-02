@@ -7,8 +7,8 @@ use log::{debug, error, warn};
 use tauri::AppHandle;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-use crate::key_combo::accelerator::accelerator;
-use crate::settings::{KeyboardImplementation, ShortcutBinding};
+use danywhere_core::key_combo::accelerator::accelerator;
+use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
 use super::backend::ShortcutBackend;
 use super::handler::handle_shortcut_event;
@@ -42,7 +42,7 @@ impl ShortcutBackend for TauriBackend {
 /// Register a shortcut using Tauri's global-shortcut plugin
 fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), String> {
     // Validate for Tauri requirements
-    if let Err(e) = crate::key_combo::rules::check_for_tauri(&binding.current_binding) {
+    if let Err(e) = danywhere_core::key_combo::rules::check_for_tauri(&binding.current_binding) {
         warn!(
             "register_tauri_shortcut validation error for binding '{}': {}",
             binding.current_binding, e
@@ -133,8 +133,8 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
 
 #[cfg(test)]
 mod tests {
-    use crate::key_combo::accelerator::{accelerator, KEY_NAMES, MODIFIER_NAMES};
-    use crate::key_combo::rules::check_for_tauri as validate_shortcut;
+    use danywhere_core::key_combo::accelerator::{accelerator, KEY_NAMES, MODIFIER_NAMES};
+    use danywhere_core::key_combo::rules::check_for_tauri as validate_shortcut;
     use tauri_plugin_global_shortcut::Shortcut;
 
     /// What the plugin's own parser says, with its error text.
@@ -187,7 +187,7 @@ mod tests {
         }
         for raw in &corpus {
             assert_eq!(
-                crate::key_combo::accelerator::parse(raw),
+                danywhere_core::key_combo::accelerator::parse(raw),
                 plugin(raw),
                 "{raw:?}"
             );

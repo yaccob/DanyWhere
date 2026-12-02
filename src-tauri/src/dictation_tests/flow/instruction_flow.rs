@@ -7,8 +7,8 @@
 //! and real post-processing against a local server.
 
 use super::*;
-use crate::dictation_flow::instruction::{begin, Cut, InstructionSlot};
 use crate::dictation_tests::fakes::Gate;
+use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
 
 const LONG: Duration = Duration::from_secs(10);
 
@@ -21,7 +21,7 @@ const SAID: usize = 8_000;
 /// What the scripted instruction is heard as.
 const POLISH: &str = "translate it into Polish";
 
-/// A slot of the tests' own, as the app's `PENDING`.
+/// A slot of the tests' own, as the app's dictation state's.
 fn slot() -> &'static InstructionSlot {
     Box::leak(Box::new(InstructionSlot::new()))
 }
@@ -64,7 +64,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, streaming: bool) -> 
             session: 1,
             binding_id: START,
             key_id: KEY,
-            settings: crate::settings::AppSettings::default(),
+            settings: danywhere_core::settings::AppSettings::default(),
             use_streaming_overlay: streaming,
             sends_context: false,
         },
@@ -88,9 +88,10 @@ fn end(ports: &FakePorts, slot: &'static InstructionSlot, snapshot: DictationSna
         .take(snapshot.session, START)
         .expect("the cut waits for the end");
     let snapshot = snapshot.with_spoken_instruction(pending.use_streaming_overlay());
-    let held = crate::delivery::begin_input_source(&snapshot.settings, &ports.input_method());
+    let held =
+        danywhere_core::delivery::begin_input_source(&snapshot.settings, &ports.input_method());
     stopped(&snapshot, ports);
-    crate::runtime::block_on(finish_dictation(
+    danywhere_core::runtime::block_on(finish_dictation(
         Dictation {
             snapshot,
             binding_id: START.to_string(),
@@ -116,12 +117,12 @@ fn ended_without_post_processing(
 }
 
 /// The ✨ steps of an entry: whether each ran with the spoken instruction.
-fn ai_steps_with_instruction(entry: &crate::managers::history::HistoryEntry) -> Vec<bool> {
+fn ai_steps_with_instruction(entry: &danywhere_core::history_entry::HistoryEntry) -> Vec<bool> {
     entry
         .versions
         .iter()
         .flat_map(|version| &version.steps)
-        .filter(|step| step.by == crate::history_versions::VersionAuthor::Ai)
+        .filter(|step| step.by == danywhere_core::history_versions::VersionAuthor::Ai)
         .map(|step| step.spoken_instruction)
         .collect()
 }
@@ -256,7 +257,7 @@ fn an_instruction_in_a_dictation_that_ends_in_a_profile_set_to_never_sends_nothi
     cut(&ports, slot);
     ports.take_events();
     let mut settings = with_end(post_process_settings(&url), PLAIN, " (sent)", true);
-    settings.post_process_mode = crate::settings::PostProcessMode::Never;
+    settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
     let snapshot = snapshot_of(settings, None, EndChoice::Key(PLAIN.to_string()));
     let values = snapshot.values.clone();
     end(&ports, slot, snapshot);
@@ -332,7 +333,7 @@ fn an_instruction_before_post_processing_is_set_up_inserts_the_text_as_heard() {
             events.contains(&paste("hello", &values, "")),
             "{missing}: the text as heard: {events:#?}"
         );
-        let raised: Vec<&crate::notices::Notice> = events
+        let raised: Vec<&danywhere_core::notices::Notice> = events
             .iter()
             .filter_map(|event| match event {
                 Event::Raise(notice) => Some(notice),
@@ -847,8 +848,9 @@ fn a_failed_instruction_keeps_its_text_ready_for_paste_last_and_pastes_nothing()
     assert_eq!(entry.spoken_instruction.as_deref(), Some(""));
     assert!(entry.spoken_instruction_file.is_some());
     // What "Paste Last Transcript" and "Copy Last Transcript" deliver.
-    let (last, text) = crate::last_dictation::latest_entry_and_text_in(ports.history())
-        .expect("the text is the last transcript");
+    let (last, text) =
+        danywhere_storage::latest_dictation::latest_entry_and_text_in(ports.history())
+            .expect("the text is the last transcript");
     assert_eq!((last.id, text.as_str()), (entry.id, "hello"));
 }
 
@@ -918,7 +920,8 @@ fn a_failed_instruction_without_a_text_leaves_nothing_to_paste() {
         );
         assert_eq!(ports.entries().len(), 1, "{case}: kept to transcribe again");
         assert!(
-            crate::last_dictation::latest_entry_and_text_in(ports.history()).is_none(),
+            danywhere_storage::latest_dictation::latest_entry_and_text_in(ports.history())
+                .is_none(),
             "{case}: nothing to paste"
         );
     }

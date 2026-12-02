@@ -1,4 +1,4 @@
-use crate::TranscriptionCoordinator;
+use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 #[cfg(unix)]
 use log::debug;
 use log::warn;
@@ -23,13 +23,13 @@ pub fn send_transcription_input(app: &AppHandle, post_process: bool, source: &st
         warn!("TranscriptionCoordinator not initialized");
         return;
     };
-    let settings = crate::settings::get_settings(app);
-    let frontmost = crate::app_profiles::frontmost_if_choosing(
+    let settings = crate::settings_store::get_settings(app);
+    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
         &settings,
-        &crate::window_capture::SystemFrontmost,
+        &danywhere_platform::window_capture::SystemFrontmost,
     );
-    let (_, values) = crate::app_profiles::profile_now(&settings, frontmost.as_deref());
-    match crate::start_keys::remote_toggle(&values, post_process) {
+    let (_, values) = danywhere_core::app_profiles::profile_now(&settings, frontmost.as_deref());
+    match danywhere_core::start_keys::remote_toggle(&values, post_process) {
         Some((binding_id, end)) => c.send_external_input(&binding_id, source, end),
         None => warn!("{source}: no start or hold shortcut to toggle as"),
     }

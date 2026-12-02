@@ -16,24 +16,23 @@ use super::openrouter::{self, KeyInfo, OpenRouterFlow};
 use super::session::SessionStore;
 use super::vault::{self, Vault};
 use super::{SignInCode, SignInFlow};
-use crate::app_events::EventSinkExt;
-use crate::app_ports::AppSide;
-use crate::events::{CoreEvent, SignInFinished};
-pub use crate::events::{SignInFailure, SignInProvider};
-use crate::post_process_failure::{redact_secrets, FailureReason, PostProcessFailure};
-use crate::post_process_setup::{
+use danywhere_core::events::SignInFinished;
+use danywhere_core::events::{SignInFailure, SignInProvider};
+use danywhere_core::post_process_failure::{redact_secrets, FailureReason, PostProcessFailure};
+use danywhere_core::post_process_setup::{
     FailureDto, OpenRouterConnection, SecretText, SetupChoice, CHATGPT_PROVIDER_ID,
     OPENROUTER_PROVIDER_ID,
 };
-use crate::profile_layers::{self, Scope};
-use crate::settings::AppSettings;
+use danywhere_core::profile_layers;
+use danywhere_core::profile_layers::Scope;
+use danywhere_core::settings::AppSettings;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use specta::Type;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 /// How long a sign-in waits for the callback (the newcomer in the trial of
@@ -145,6 +144,54 @@ pub trait SignInHost: Send + Sync + 'static {
     /// without looking for the app (sidecar qa
     /// 2026-11-29_2005_auftrag-openrouter-registrierung, D).
     fn bring_to_front(&self);
+}
+
+/// A change of the stored settings, as [`SignInAppPorts::update_settings`]
+/// takes it.
+pub type SettingsChange<'a> = Box<dyn FnOnce(&mut AppSettings) -> Result<(), String> + 'a>;
+
+/// What the app's sign-in host asks of the app beyond its `AppHandle`: the
+/// stored settings, the effects changed settings have, the sign-in's event and the window in
+/// front. The app implements it on its side (`app_ports::sign_in`,
+/// decision N11 of the backend rework) and keeps it in Tauri's state as
+/// [`SignInApp`] from the start, so the sign-in names none of the app's
+/// modules.
+pub trait SignInAppPorts: Send + Sync + 'static {
+    /// The stored settings (the app's settings file).
+    fn settings(&self) -> AppSettings;
+    /// Changes the stored settings with `change` and saves them, one change
+    /// at a time (the app's `update_settings`): the settings before and
+    /// after; nothing is stored when `change` fails.
+    fn update_settings(
+        &self,
+        change: SettingsChange<'_>,
+    ) -> Result<(AppSettings, AppSettings), String>;
+    /// The effects a change of the settings from `before` to `after` has
+    /// (`profile_effects::apply`).
+    fn settings_changed(&self, before: &AppSettings, after: &AppSettings);
+    /// Tells the frontend how a sign-in ended.
+    fn sign_in_finished(&self, event: SignInFinished);
+    /// Brings DanyWhere's window to the front, as the tray's "Settings"
+    /// does.
+    fn show_main_window(&self);
+}
+
+/// The app's [`SignInAppPorts`], kept in Tauri's state.
+#[derive(Clone)]
+pub struct SignInApp(pub Arc<dyn SignInAppPorts>);
+
+/// The app's [`SignInAppPorts`], kept in Tauri's state from the start.
+pub(crate) fn app_ports(app: &AppHandle) -> Arc<dyn SignInAppPorts> {
+    Arc::clone(&app.state::<SignInApp>().0)
+}
+
+/// Changes the stored settings through the app's ports
+/// ([`SignInAppPorts::update_settings`]).
+fn update_settings(
+    ports: &dyn SignInAppPorts,
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<(AppSettings, AppSettings), String> {
+    ports.update_settings(Box::new(change))
 }
 
 /// The sign-in in progress, at most one, kept in Tauri's state.
@@ -276,9 +323,12 @@ impl SignIns {
                         }
                         failed(provider, wait_failure(provider, &error))
                     }
-                    Ok(code) => {
-                        crate::runtime::block_on(complete(flow, code, host.as_ref(), &endpoints))
-                    }
+                    Ok(code) => danywhere_core::runtime::block_on(complete(
+                        flow,
+                        code,
+                        host.as_ref(),
+                        &endpoints,
+                    )),
                 };
                 if inner.finish(id) {
                     if came_back {
@@ -395,10 +445,10 @@ impl From<String> for Failed {
     /// error answer is `Refused`, no connection or no answer in time is
     /// `Unreachable`, the rest `Failed`.
     fn from(error: String) -> Self {
-        let code = if crate::post_process_failure::error_status(&error).is_some() {
+        let code = if danywhere_core::post_process_failure::error_status(&error).is_some() {
             SignInFailure::Refused
         } else {
-            match crate::post_process_failure::classify_llm_error(&error, true) {
+            match danywhere_core::post_process_failure::classify_llm_error(&error, true) {
                 FailureReason::Unreachable | FailureReason::Timeout => SignInFailure::Unreachable,
                 _ => SignInFailure::Failed,
             }
@@ -611,7 +661,8 @@ async fn sign_out_chatgpt_held(
 /// values in use, the defaults or a profile.
 fn chatgpt_in_use(settings: &AppSettings) -> bool {
     settings.post_process_provider_id == CHATGPT_PROVIDER_ID
-        || crate::profiles::default_values(settings).post_process_provider_id == CHATGPT_PROVIDER_ID
+        || danywhere_core::profiles::default_values(settings).post_process_provider_id
+            == CHATGPT_PROVIDER_ID
         || settings
             .profiles
             .iter()
@@ -632,15 +683,15 @@ pub fn end_left_behind_chatgpt(app: &AppHandle) {
     let Ok(vault) = vault::for_app(app) else {
         return;
     };
-    let settings = crate::settings::get_settings(app);
+    let settings = app_ports(app).settings();
     if !leaves_chatgpt_behind(&settings, vault.load().chatgpt().is_some()) {
         return;
     }
     let app = app.clone();
-    crate::runtime::spawn(async move {
+    danywhere_core::runtime::spawn(async move {
         let _held = super::session::refresh_lock().lock().await;
         // Unless ChatGPT came back meanwhile (a new sign-in's session).
-        let settings = crate::settings::get_settings(&app);
+        let settings = app_ports(&app).settings();
         if !leaves_chatgpt_behind(&settings, vault.load().chatgpt().is_some()) {
             return;
         }
@@ -729,7 +780,7 @@ pub async fn openrouter_state(
 pub fn apply_chatgpt_sign_in(settings: &mut AppSettings) -> Result<(), String> {
     let mut next = settings.clone();
     next.chatgpt_signed_in = true;
-    crate::post_process_setup::apply_setup_choice(
+    danywhere_core::post_process_setup::apply_setup_choice(
         &mut next,
         &SetupChoice {
             provider_id: CHATGPT_PROVIDER_ID.to_string(),
@@ -837,7 +888,7 @@ pub fn apply_openrouter_sign_in(
 ) -> Result<(), String> {
     let mut next = settings.clone();
     next.openrouter_connection = Some(connection_of(&signed_in.state, signed_in.state.intent, now));
-    crate::post_process_setup::apply_setup_choice(
+    danywhere_core::post_process_setup::apply_setup_choice(
         &mut next,
         &SetupChoice {
             provider_id: OPENROUTER_PROVIDER_ID.to_string(),
@@ -868,7 +919,7 @@ pub fn apply_openrouter_refresh(
     let connection = connection_of(state, intent, now);
     let model = openrouter_model(intent, state.info.free_tier, &connection.free_models);
     let before = next.openrouter_connection.replace(connection.clone());
-    let current = crate::post_process_setup::with_defaults(&next)
+    let current = danywhere_core::post_process_setup::with_defaults(&next)
         .post_process_models
         .get(OPENROUTER_PROVIDER_ID)
         .map(|model| model.trim().to_string())
@@ -944,15 +995,20 @@ struct TauriHost {
 }
 
 impl TauriHost {
+    /// The app's ports ([`SignInApp`]), kept from the start.
+    fn ports(&self) -> Arc<dyn SignInAppPorts> {
+        app_ports(&self.app)
+    }
+
     /// Changes the settings with `change` and saves them, one change at a
-    /// time (`settings::update_settings`), with the effects a changed
+    /// time ([`SignInAppPorts::update_settings`]), with the effects a changed
     /// provider has (`profile_effects`).
     fn change_settings(
         &self,
         change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
     ) -> Result<(), String> {
-        let (before, after) = crate::settings::update_settings(&self.app, change)?;
-        crate::profile_effects::apply(&AppSide::of(&self.app), &before, &after);
+        let (before, after) = update_settings(&*self.ports(), change)?;
+        self.ports().settings_changed(&before, &after);
         Ok(())
     }
 }
@@ -968,7 +1024,7 @@ impl SignInHost for TauriHost {
     fn chatgpt_identity(&self) -> Result<(Option<String>, String), String> {
         let vault = vault::for_app(&self.app)?;
         let mut identity = None;
-        crate::settings::update_settings(&self.app, |settings| {
+        update_settings(&*self.ports(), |settings| {
             let (client_id, host_id, _made) = chatgpt_identity_from(vault, settings)?;
             identity = Some((client_id, host_id));
             Ok(())
@@ -999,13 +1055,13 @@ impl SignInHost for TauriHost {
     }
 
     fn finished(&self, event: SignInFinished) {
-        self.app.send(CoreEvent::SignInFinished(event));
+        self.ports().sign_in_finished(event);
     }
 
     /// As the tray's "Settings" does. macOS may leave the browser in front
     /// all the same; the browser's page then says to go back to DanyWhere.
     fn bring_to_front(&self) {
-        crate::show_main_window(&self.app);
+        self.ports().show_main_window();
     }
 }
 
@@ -1033,7 +1089,7 @@ impl SessionStore for AppSessionStore {
 
     fn expire(&self) {
         let ended = vault::for_app(&self.app).and_then(|vault| {
-            crate::settings::update_settings(&self.app, |settings| {
+            update_settings(&*app_ports(&self.app), |settings| {
                 end_chatgpt_sign_in(vault, settings)
             })
             .map(|_| ())
@@ -1122,10 +1178,10 @@ pub async fn disconnect(
 /// Reads OpenRouter's key info again; the work of the command `refresh_openrouter_connection`
 /// (`commands::post_process_setup`).
 pub async fn refresh_openrouter(app: AppHandle) -> Result<OpenRouterConnection, FailureDto> {
-    let settings = crate::settings::get_settings(&app);
-    let layer = crate::post_process_setup::with_defaults(&settings);
+    let settings = app_ports(&app).settings();
+    let layer = danywhere_core::post_process_setup::with_defaults(&settings);
     let provider = layer
-        .post_process_provider(crate::post_process_setup::OPENROUTER_PROVIDER_ID)
+        .post_process_provider(danywhere_core::post_process_setup::OPENROUTER_PROVIDER_ID)
         .cloned();
     let failure = |reason: FailureReason| {
         FailureDto::from_failure(&PostProcessFailure {
@@ -1139,7 +1195,7 @@ pub async fn refresh_openrouter(app: AppHandle) -> Result<OpenRouterConnection, 
     };
     let key = layer
         .post_process_api_keys
-        .get(crate::post_process_setup::OPENROUTER_PROVIDER_ID)
+        .get(danywhere_core::post_process_setup::OPENROUTER_PROVIDER_ID)
         .map(|key| key.trim().to_string())
         .unwrap_or_default();
     if key.is_empty() {
@@ -1153,7 +1209,7 @@ pub async fn refresh_openrouter(app: AppHandle) -> Result<OpenRouterConnection, 
     let state = openrouter_state(&client, openrouter::DEFAULT_BASE, &key, intent)
         .await
         .map_err(|error| {
-            failure(crate::post_process_failure::classify_llm_error(
+            failure(danywhere_core::post_process_failure::classify_llm_error(
                 &error, true,
             ))
         })?;
@@ -1478,15 +1534,15 @@ mod tests {
     fn the_copied_error_prefixes_are_the_ones_of_llm_client() {
         assert_eq!(
             openrouter::STATUS_ERROR_PREFIX,
-            crate::llm_client::STATUS_ERROR_PREFIX
+            danywhere_core::post_process_failure::STATUS_ERROR_PREFIX
         );
         assert_eq!(
             crate::llm_responses::STATUS_ERROR_PREFIX,
-            crate::llm_client::STATUS_ERROR_PREFIX
+            danywhere_core::post_process_failure::STATUS_ERROR_PREFIX
         );
         assert_eq!(
             crate::llm_responses::TRUNCATED_ERROR_PREFIX,
-            crate::llm_client::TRUNCATED_ERROR_PREFIX
+            danywhere_core::post_process_failure::TRUNCATED_ERROR_PREFIX
         );
     }
 
@@ -2387,16 +2443,17 @@ mod tests {
 
     // --- the app's side: settings and the sign-in's file ------------------------
 
-    use crate::post_process_setup::{post_process_ready, with_defaults, Readiness};
-    use crate::profile_layers::{self, Scope};
-    use crate::settings::{get_default_settings, PostProcessMode};
+    use danywhere_core::post_process_setup::{post_process_ready, with_defaults, Readiness};
+    use danywhere_core::profile_layers;
+    use danywhere_core::profile_layers::Scope;
+    use danywhere_core::settings::{get_default_settings, PostProcessMode};
 
     /// New-install settings whose defaults never post-process, with a
     /// profile "Work" that follows them.
     fn new_install() -> AppSettings {
         let mut settings = get_default_settings();
-        crate::profiles::ensure_profiles(&mut settings);
-        let profile = crate::profiles::profile_for_test(&settings, "work", "Work", |_| {});
+        danywhere_core::profiles::ensure_profiles(&mut settings);
+        let profile = danywhere_core::profiles::profile_for_test(&settings, "work", "Work", |_| {});
         settings.profiles.push(profile);
         profile_layers::set_value(
             &mut settings,
@@ -2485,7 +2542,7 @@ mod tests {
         );
         assert_eq!(post_process_ready(&layer), Readiness::Ready);
         assert_eq!(layer.post_process_mode, PostProcessMode::WithInstructionKey);
-        assert!(!crate::prompt_library::requested(&layer).is_empty());
+        assert!(!danywhere_core::prompt_library::requested(&layer).is_empty());
         // The profile that follows the defaults post-processes with it too.
         assert_eq!(
             settings.profiles[0].values.post_process_provider_id,
@@ -2692,38 +2749,6 @@ mod tests {
         )
     }
 
-    /// Post-processes "hello there" with `settings`' defaults, OpenRouter
-    /// pointed at a fake server; returns the request's body.
-    async fn dictation_body(settings: &AppSettings) -> Value {
-        let reply =
-            json!({"choices": [{"message": {"content": "{\"transcription\":\"Polished.\"}"}}]})
-                .to_string();
-        let (chat, seen) = serve(Arc::new(move |_| ("200 OK".to_string(), reply.clone()))).await;
-        let mut layer = with_defaults(settings);
-        layer
-            .post_process_provider_mut("openrouter")
-            .expect("OpenRouter is a provider")
-            .base_url = format!("{chat}/api/v1");
-        let processed = crate::actions::process_transcription_with_settings(
-            &layer,
-            "hello there",
-            None,
-            true,
-            &[],
-            |_| None,
-        )
-        .await;
-        assert_eq!(
-            processed.post_processed_text.as_deref(),
-            Some("Polished."),
-            "{:?}",
-            processed.post_process_failure
-        );
-        let request = seen.lock().unwrap()[0].clone();
-        assert_eq!(request.line, "POST /api/v1/chat/completions");
-        serde_json::from_str(&request.body).expect("a JSON body")
-    }
-
     #[tokio::test]
     async fn the_credit_way_on_the_free_tier_never_sends_a_free_model() {
         let signed_in = sign_in_for(SignInIntent::Credit, true).await;
@@ -2738,12 +2763,7 @@ mod tests {
             Value::Object(openrouter_request_fields(&settings, "openrouter")),
             json!({"provider": {"data_collection": "deny"}})
         );
-        // The dictation: the paid model, no free fallback, no data kept.
-        let body = dictation_body(&settings).await;
-        assert_eq!(body["model"], openrouter::PAID_MODEL);
-        assert!(body.get("models").is_none(), "{body}");
-        assert_eq!(body["provider"]["data_collection"], "deny");
-        assert!(!body.to_string().contains(":free"), "{body}");
+        // The dictation's request: the app's tests (`app_ports::sign_in`).
     }
 
     #[tokio::test]
@@ -2760,10 +2780,7 @@ mod tests {
             Value::Object(openrouter_request_fields(&settings, "openrouter")),
             json!({ "models": free })
         );
-        let body = dictation_body(&settings).await;
-        assert_eq!(body["model"], free[0].as_str());
-        assert_eq!(body["models"], json!(free));
-        assert!(body.get("provider").is_none(), "{body}");
+        // The dictation's request: the app's tests (`app_ports::sign_in`).
     }
 
     #[test]
@@ -3036,7 +3053,7 @@ mod tests {
         let (_dir, _vault, settings) = signed_in_vault();
         assert!(!leaves_chatgpt_behind(&settings, true), "still in use");
         let mut replaced = settings.clone();
-        crate::post_process_setup::apply_setup_choice(
+        danywhere_core::post_process_setup::apply_setup_choice(
             &mut replaced,
             &SetupChoice {
                 provider_id: "groq".to_string(),
