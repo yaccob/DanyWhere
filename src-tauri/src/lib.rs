@@ -51,6 +51,9 @@ mod primary_selection;
 mod secure_input;
 // DanyWhere: the selected text as context for post-processing.
 mod selected_text;
+// DanyWhere: History's columns of the selection (with History into
+// danywhere-storage, strand A1).
+mod selection_history;
 mod settings_store;
 mod shortcut;
 mod signal_handle;

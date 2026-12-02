@@ -52,7 +52,7 @@ static MIGRATIONS: &[M] = &[
 /// instruction spoken for a dictation's post-processing and the file of its
 /// audio (see [`HistoryEntry::spoken_instruction`]); `selected_text` and
 /// `selected_text_sent` the text selected when it was dictated, when it went
-/// along, and when it left the computer (`selected_text::history`).
+/// along, and when it left the computer (`selection_history`).
 const ADDED_COLUMNS: &[&str] = &[
     "source_name",
     "language",
@@ -424,7 +424,7 @@ impl HistoryManager {
             window_context: crate::managers::history_context::window_context_from_row(row)?,
             spoken_instruction: row.get("spoken_instruction")?,
             spoken_instruction_file: row.get("spoken_instruction_file")?,
-            selection: crate::selected_text::history::selection_from_row(row)?,
+            selection: crate::selection_history::selection_from_row(row)?,
         })
     }
 

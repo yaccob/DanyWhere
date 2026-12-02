@@ -13,7 +13,7 @@
 use anyhow::Result;
 use rusqlite::{params, Connection};
 
-use super::EntrySelection;
+use crate::history_entry::EntrySelection;
 use crate::managers::history::HistoryManager;
 
 /// The column with the selection as JSON, without the time it was sent.
