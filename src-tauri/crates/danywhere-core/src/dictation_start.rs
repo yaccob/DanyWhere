@@ -311,7 +311,7 @@ pub trait StartSession {
     /// recording selects when its text is to go through it.
     fn input_method(&self) -> Arc<dyn InputMethod>;
     /// Keeps the recording's hold on that source until its stop hands it to
-    /// the dictation or a cancel drops it (`delivery::keep_recording_hold`).
+    /// the dictation or a cancel drops it (`delivery::RecordingHold::keep`).
     fn keep_input_source(&self, hold: InputSourceHold);
 }
 

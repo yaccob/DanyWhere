@@ -8,6 +8,7 @@ pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
 pub(crate) mod redo;
 pub(crate) mod secure_input;
+pub(crate) mod sign_in;
 pub(crate) mod word_list_check;
 
 use tauri::AppHandle;
@@ -34,4 +35,13 @@ impl AppSide {
     pub fn of(app: &AppHandle) -> Self {
         Self(app.clone())
     }
+}
+
+/// The app's state of the dictation in progress
+/// (`danywhere_core::dictation_state`), managed from the start (`lib.rs`).
+pub fn dictation_state(
+    app: &AppHandle,
+) -> tauri::State<'_, danywhere_core::dictation_state::DictationState> {
+    use tauri::Manager;
+    app.state::<danywhere_core::dictation_state::DictationState>()
 }

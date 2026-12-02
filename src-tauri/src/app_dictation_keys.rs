@@ -14,8 +14,7 @@ use crate::app_ports::AppSide;
 use crate::app_surface::SurfaceExt;
 use crate::dictation_key_inserts::{
     bindings_to_release, copy_last_plan, paste_last_plan, releases_dictation_keys, second_press,
-    waits_for_service, ClipboardReason, ClipboardRequest, CopyLastPlan, FrontApp, PasteLastPlan,
-    SecondPress,
+    waits_for_service, ClipboardReason, CopyLastPlan, FrontApp, PasteLastPlan, SecondPress,
 };
 use crate::settings::ShortcutBinding;
 
@@ -66,7 +65,7 @@ pub fn recording_locked_changed(app: &AppHandle, locked: bool) {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     RECORDING_LOCKED.store(locked, Ordering::SeqCst);
-    let session = crate::actions::current_recording_session();
+    let session = crate::actions::current_recording_session(app);
     let front = decide(app, locked, session);
     if locked && front.is_some() {
         watch_front_app(app, session, front.map(|front| front.pid));
@@ -92,9 +91,13 @@ fn decide(app: &AppHandle, locked: bool, session: u64) -> Option<FrontApp> {
     match &plan {
         SecondPress::KeepAndCopy { app: name } => {
             info!("{name} was open before the services got their shortcuts; keeping the dictation shortcuts, the text goes on the clipboard.");
-            CLIPBOARD_REQUEST.request_for_missed_shortcut(session, name.clone());
+            crate::app_ports::dictation_state(app)
+                .clipboard_request()
+                .request_for_missed_shortcut(session, name.clone());
         }
-        SecondPress::Release => CLIPBOARD_REQUEST.withdraw_missed_shortcut(session),
+        SecondPress::Release => crate::app_ports::dictation_state(app)
+            .clipboard_request()
+            .withdraw_missed_shortcut(session),
         // A dictation that just ended keeps its request for its text.
         SecondPress::Keep => {}
     }
@@ -117,7 +120,7 @@ fn watch_front_app(app: &AppHandle, session: u64, front_pid: Option<i32>) {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if !RECORDING_LOCKED.load(Ordering::SeqCst)
-                    || crate::actions::current_recording_session() != session
+                    || crate::actions::current_recording_session(&app) != session
                 {
                     return;
                 }
@@ -220,9 +223,6 @@ fn reconcile_release(app: &AppHandle) {
 // "Copy Last Transcript", and "Paste Last Transcript" where DanyWhere gets it
 // ---------------------------------------------------------------------------
 
-/// The dictation whose text "Copy Last Transcript" put on the clipboard.
-static CLIPBOARD_REQUEST: ClipboardRequest = ClipboardRequest::new();
-
 /// "Copy Last Transcript" was pressed; `session` is the current recording
 /// session. During a dictation it ends the recording and has the text put
 /// on the clipboard once it's ready, instead of pasted or kept for a
@@ -232,14 +232,18 @@ pub fn copy_last_transcript(app: &AppHandle, session: u64) {
         CopyLastPlan::CopyNow => crate::app_delivery::copy_last_transcript_now(app),
         CopyLastPlan::EndAndPutOnClipboard => {
             info!("Copy Last Transcript: ending the recording; its text goes on the clipboard.");
-            CLIPBOARD_REQUEST.request(session);
+            crate::app_ports::dictation_state(app)
+                .clipboard_request()
+                .request(session);
             if let Some(coordinator) = app.try_state::<crate::TranscriptionCoordinator>() {
                 coordinator.finish_recording();
             }
         }
         CopyLastPlan::PutOnClipboardWhenReady => {
             info!("Copy Last Transcript: the dictation's text goes on the clipboard once ready.");
-            CLIPBOARD_REQUEST.request(session);
+            crate::app_ports::dictation_state(app)
+                .clipboard_request()
+                .request(session);
         }
     }
 }
@@ -258,8 +262,10 @@ pub fn paste_last_transcript(app: &AppHandle, session: u64) {
 
 /// Whether "Copy Last Transcript" asked for the text of the dictation of
 /// `session`, which then goes on the clipboard instead of being pasted.
-pub fn copies_instead_of_pasting(session: u64) -> bool {
-    CLIPBOARD_REQUEST.copy_requested(session)
+pub fn copies_instead_of_pasting(app: &AppHandle, session: u64) -> bool {
+    crate::app_ports::dictation_state(app)
+        .clipboard_request()
+        .copy_requested(session)
 }
 
 /// Called with a finished dictation's text, its profile's "Append" text
@@ -273,7 +279,9 @@ pub fn put_on_clipboard_if_requested(
 ) -> Option<ClipboardReason> {
     use tauri_plugin_clipboard_manager::ClipboardExt;
 
-    let reason = CLIPBOARD_REQUEST.take(session)?;
+    let reason = crate::app_ports::dictation_state(app)
+        .clipboard_request()
+        .take(session)?;
     match app.clipboard().write_text(text.to_string()) {
         Ok(()) => {
             info!("Put the dictation on the clipboard ({reason:?}).");

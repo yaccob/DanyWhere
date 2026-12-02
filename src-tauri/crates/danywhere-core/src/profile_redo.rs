@@ -342,26 +342,31 @@ pub struct MadeWith {
 
 /// The last dictation. Only that one is inserted again ("Paste Last
 /// Transcript" and the service take the latest entry); after a restart it
-/// is unknown, and an insert takes the target's "Append" text only.
-static LAST_DICTATION: Mutex<Option<MadeWith>> = Mutex::new(None);
+/// is unknown, and an insert takes the target's "Append" text only. The
+/// app's dictation state owns one (`dictation_state::DictationState`);
+/// tests make their own.
+#[derive(Default)]
+pub struct LastDictation(Mutex<Option<MadeWith>>);
 
-fn last_lock() -> std::sync::MutexGuard<'static, Option<MadeWith>> {
-    LAST_DICTATION
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+impl LastDictation {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<MadeWith>> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
 
-/// Remembers what a dictation (or its redo) was made with.
-pub fn remember(made: MadeWith) {
-    *last_lock() = Some(made);
-}
+    /// Remembers what a dictation (or its redo) was made with.
+    pub fn remember(&self, made: MadeWith) {
+        *self.lock() = Some(made);
+    }
 
-/// What entry `entry_id` was made with, when it is the last dictation.
-pub fn made_with(entry_id: i64) -> Option<MadeWith> {
-    last_lock()
-        .as_ref()
-        .filter(|made| made.entry_id == entry_id)
-        .cloned()
+    /// What entry `entry_id` was made with, when it is the last dictation.
+    pub fn made_with(&self, entry_id: i64) -> Option<MadeWith> {
+        self.lock()
+            .as_ref()
+            .filter(|made| made.entry_id == entry_id)
+            .cloned()
+    }
 }
 
 /// What a redo shows while it runs.
@@ -1807,9 +1812,27 @@ mod tests {
             end: end_with(true),
             instruction_key: false,
         };
-        remember(made(41));
-        remember(made(42));
-        assert_eq!(made_with(42), Some(made(42)));
-        assert_eq!(made_with(41), None);
+        let last = LastDictation::default();
+        last.remember(made(41));
+        last.remember(made(42));
+        assert_eq!(last.made_with(42), Some(made(42)));
+        assert_eq!(last.made_with(41), None);
+    }
+
+    #[test]
+    fn two_owners_remember_their_own_last_dictation() {
+        let settings = settings_with_mail();
+        let made = |entry_id| MadeWith {
+            entry_id,
+            profile_id: "mail".to_string(),
+            values: default_values(&settings),
+            end: end_with(true),
+            instruction_key: false,
+        };
+        let one = LastDictation::default();
+        let other = LastDictation::default();
+        one.remember(made(43));
+        assert_eq!(one.made_with(43), Some(made(43)));
+        assert_eq!(other.made_with(43), None, "the other owner knows nothing");
     }
 }

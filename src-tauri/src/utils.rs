@@ -182,7 +182,10 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
     audio_manager.cancel_recording();
     // DanyWhere: a spoken instruction the recording went on to goes with it
     // (`dictation_flow::instruction`), its text's transcription too.
-    crate::dictation_flow::instruction::discard_pending();
+    crate::dictation_flow::instruction::discard_pending(
+        app.state::<danywhere_core::dictation_state::DictationState>()
+            .instruction(),
+    );
 
     // DanyWhere: a cancel the user asked for sounds, the lowest of the
     // sounds (user, 2026-11-27): after the output muted while recording is

@@ -32,6 +32,7 @@ pub mod dictation_microphone;
 pub mod dictation_snapshot;
 // DanyWhere: what the end of a dictation runs with, read once.
 pub mod dictation_start;
+pub mod dictation_state;
 pub mod end_keys;
 pub mod env_vars;
 pub mod events;

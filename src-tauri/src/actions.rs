@@ -11,7 +11,6 @@ use crate::utils;
 use log::{debug, error, warn};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 use tauri::{AppHandle, Manager};
@@ -37,18 +36,16 @@ pub(crate) fn emit_transcription_complete(
     }
 }
 
-/// Bumped per recording session, so a late paste from an earlier session
-/// doesn't reset the tray or hide the overlay of a newer one.
-static RECORDING_SESSION: AtomicU64 = AtomicU64::new(0);
-
-/// DanyWhere: the current recording session, for `dictation_key_inserts`.
-pub fn current_recording_session() -> u64 {
-    RECORDING_SESSION.load(Ordering::SeqCst)
+/// DanyWhere: the current recording session (`dictation_state`), bumped
+/// per recording, so a late paste from an earlier session doesn't reset the
+/// tray or hide the overlay of a newer one.
+pub fn current_recording_session(app: &AppHandle) -> u64 {
+    crate::app_ports::dictation_state(app).sessions().current()
 }
 
 /// DanyWhere: a new recording session begins (`dictation_start`).
-pub(crate) fn begin_recording_session() {
-    RECORDING_SESSION.fetch_add(1, Ordering::SeqCst);
+pub(crate) fn begin_recording_session(app: &AppHandle) {
+    crate::app_ports::dictation_state(app).sessions().begin();
 }
 
 // Shortcut Action Trait
@@ -868,7 +865,7 @@ fn take_dictation_snapshot(
         binding_id,
         transcribed_with_end_values,
         streaming: app.state::<Arc<TranscriptionManager>>().is_streaming(),
-        session: current_recording_session(),
+        session: current_recording_session(app),
         cancel_generation: app
             .state::<Arc<AudioRecordingManager>>()
             .cancel_generation(),
@@ -906,7 +903,8 @@ pub fn stop_transcription(
         // any (`dictation_flow::instruction`): the recording stopped now is
         // its section, and the dictation post-processes with it.
         let instruction = crate::dictation_flow::instruction::take_pending(
-            current_recording_session(),
+            crate::app_ports::dictation_state(app).instruction(),
+            current_recording_session(app),
             binding_id,
         );
 
@@ -969,7 +967,9 @@ pub fn stop_transcription(
                 stop_time,
                 // DanyWhere: the hold on DanyWhere's input source the
                 // recording's start took, if any (`dictation_start`).
-                input_source: crate::delivery::take_recording_hold(),
+                input_source: crate::app_ports::dictation_state(app)
+                    .recording_hold()
+                    .take(),
                 instruction: instruction.map(|pending| pending.into_part()),
             },
             ports,
@@ -1008,10 +1008,7 @@ impl ShortcutAction for PasteLastTranscriptAction {
         // DanyWhere: without Accessibility it reaches DanyWhere only where it
         // can't be the "Insert Last Dictation" service's shortcut; it copies
         // then.
-        crate::app_dictation_keys::paste_last_transcript(
-            app,
-            RECORDING_SESSION.load(Ordering::SeqCst),
-        );
+        crate::app_dictation_keys::paste_last_transcript(app, current_recording_session(app));
     }
 }
 
@@ -1026,10 +1023,7 @@ impl ShortcutAction for CopyLastTranscriptAction {
     fn stop(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
         // During a dictation it ends the dictation and puts its text on the
         // clipboard once it's ready.
-        crate::app_dictation_keys::copy_last_transcript(
-            app,
-            RECORDING_SESSION.load(Ordering::SeqCst),
-        );
+        crate::app_dictation_keys::copy_last_transcript(app, current_recording_session(app));
     }
 }
 

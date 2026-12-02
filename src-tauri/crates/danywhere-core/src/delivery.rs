@@ -247,7 +247,7 @@ impl Drop for InputSourceHold {
 /// At a recording's start: holds DanyWhere's input source when the text of
 /// a dictation with `settings` (its start profile's) is to go through it
 /// ([`inserts_through_input_method`]). The recording keeps the hold
-/// ([`keep_recording_hold`]); its dictation ends it once its text is in, a
+/// ([`RecordingHold::keep`]); its dictation ends it once its text is in, a
 /// cancel by dropping it.
 pub fn begin_input_source(
     settings: &AppSettings,
@@ -261,26 +261,30 @@ pub fn begin_input_source(
 
 /// The hold the running recording's start took ([`begin_input_source`]),
 /// until its stop hands it to its dictation or a cancel drops it. One
-/// recording runs at a time.
-static RECORDING_HOLD: std::sync::Mutex<Option<InputSourceHold>> = std::sync::Mutex::new(None);
+/// recording runs at a time. The app's dictation state owns one
+/// (`dictation_state::DictationState`); tests make their own.
+#[derive(Default)]
+pub struct RecordingHold(std::sync::Mutex<Option<InputSourceHold>>);
 
-fn recording_hold() -> std::sync::MutexGuard<'static, Option<InputSourceHold>> {
-    RECORDING_HOLD
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
+impl RecordingHold {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<InputSourceHold>> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
 
-/// Keeps the hold a recording's start took. One left by a recording that
-/// ended unseen is dropped (ended) now.
-pub fn keep_recording_hold(hold: InputSourceHold) {
-    let left = recording_hold().replace(hold);
-    drop(left);
-}
+    /// Keeps the hold a recording's start took. One left by a recording
+    /// that ended unseen is dropped (ended) now.
+    pub fn keep(&self, hold: InputSourceHold) {
+        let left = self.lock().replace(hold);
+        drop(left);
+    }
 
-/// The running recording's hold, taken: its stop hands it to its dictation,
-/// a cancel drops it.
-pub fn take_recording_hold() -> Option<InputSourceHold> {
-    recording_hold().take()
+    /// The running recording's hold, taken: its stop hands it to its
+    /// dictation, a cancel drops it.
+    pub fn take(&self) -> Option<InputSourceHold> {
+        self.lock().take()
+    }
 }
 
 /// Whether a dictation's text is written to the clipboard after it was
@@ -331,7 +335,7 @@ pub fn clipboard_notice_duration(settings: &AppSettings) -> Option<std::time::Du
 
 /// The "Append" text the last dictation gets outside a dictation: that of
 /// the end shortcut it ended with (`ended_with`), when DanyWhere knows it
-/// (`profile_redo::made_with`); else that of the end a text takes that no
+/// (`profile_redo::LastDictation::made_with`); else that of the end a text takes that no
 /// end chose, in the profile `settings` hold (`end_keys::fallback_end`).
 pub fn append_of_last(
     settings: &AppSettings,
@@ -388,7 +392,7 @@ pub trait PasteLastPorts {
     /// the profile by application is off or the application is unknown.
     fn for_app_in_front(&self, entry: &HistoryEntry) -> Option<ForInsert>;
     /// The end shortcut entry `entry_id` ended with, when DanyWhere knows it
-    /// (`profile_redo::made_with`).
+    /// (`profile_redo::LastDictation::made_with`).
     fn ended_with(&self, entry_id: i64) -> Option<EndKey>;
     /// Pastes `text` with the paste method of `values` (of the stored
     /// settings without), then `append_text` (`utils::paste_with_values`).
@@ -2499,5 +2503,25 @@ mod tests {
                 without.did()
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod recording_hold_tests {
+    use super::{InputSourceHold, RecordingHold};
+    use crate::insertion::testing::{inserted, FakeInputMethod};
+    use crate::insertion::InputMethod;
+    use std::sync::Arc;
+
+    #[test]
+    fn two_owners_keep_their_own_hold() {
+        let input_method: Arc<dyn InputMethod> =
+            Arc::new(FakeInputMethod::new(true, inserted(), |_| {}));
+        let one = RecordingHold::default();
+        let other = RecordingHold::default();
+        one.keep(InputSourceHold::begin(Arc::clone(&input_method)));
+        assert!(other.take().is_none(), "the other owner holds nothing");
+        assert!(one.take().is_some(), "the owner gets its hold back");
+        assert!(one.take().is_none(), "once");
     }
 }

@@ -1366,7 +1366,7 @@ pub trait EffectRunner: Send + 'static {
     /// A running recording was cancelled (Escape) or discarded: no stop
     /// follows, so its dictation ends here, and with it its own hold on
     /// DanyWhere's input source, if its start took one
-    /// (`delivery::take_recording_hold`). A stopped recording's dictation
+    /// (`delivery::RecordingHold::take`). A stopped recording's dictation
     /// ends its hold itself (`dictation_flow`).
     fn recording_cancelled(&mut self) {}
     /// The recording of `binding_id` goes on to a spoken instruction with

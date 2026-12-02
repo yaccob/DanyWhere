@@ -21,7 +21,7 @@ const SAID: usize = 8_000;
 /// What the scripted instruction is heard as.
 const POLISH: &str = "translate it into Polish";
 
-/// A slot of the tests' own, as the app's `PENDING`.
+/// A slot of the tests' own, as the app's dictation state's.
 fn slot() -> &'static InstructionSlot {
     Box::leak(Box::new(InstructionSlot::new()))
 }
