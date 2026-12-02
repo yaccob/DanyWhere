@@ -141,7 +141,7 @@ impl FromStr for Hotkey {
     ///
     /// # Examples
     /// ```
-    /// use handy_keys::Hotkey;
+    /// use danywhere_core::key_combo::Hotkey;
     ///
     /// let hotkey: Hotkey = "Cmd+Shift+K".parse().unwrap();
     /// let hotkey: Hotkey = "Ctrl+Alt+Delete".parse().unwrap();
