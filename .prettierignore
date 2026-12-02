@@ -12,6 +12,9 @@ target
 src-llm-host/bin
 src-llm-host/obj
 
+# Licence texts stay word for word as their authors wrote them
+licenses/native
+
 # Tauri
 src-tauri/target
 src-tauri/gen
