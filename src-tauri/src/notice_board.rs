@@ -1,12 +1,13 @@
 //! DanyWhere: the port through which the adapters raise and clear notices
 //! without the app (layer rework, step 1e-a).
 //!
-//! The app's board (`app_managers::AppNotices`) calls `notices::raise` and
-//! its siblings, which keep the store, tell the frontend and show a
-//! dictation notice on the overlay; a test passes a
-//! `testing::RecordingNotices` and looks at what was raised.
+//! Every [`NoticeStoreHost`] is a board: `notices::raise` and its siblings
+//! keep its store, tell the frontend and show a dictation notice on the
+//! overlay. The app's is its `AppSide` (decision N11: one app side for both
+//! notice ports); a test passes a `testing::RecordingNotices` and looks at
+//! what was raised.
 
-use crate::notices::{Notice, NoticeCode, NoticeSource};
+use crate::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
 
 /// Notices, as the adapters raise and clear them. Every method returns at
 /// once and may be called from any thread.
@@ -24,6 +25,20 @@ pub trait NoticeBoard: Send + Sync {
     /// run (`notices::clear`).
     fn clear(&self, source: NoticeSource) {
         self.clear_matching(source, None);
+    }
+}
+
+impl<H: NoticeStoreHost> NoticeBoard for H {
+    fn raise(&self, notice: Notice) {
+        notices::raise(self, notice);
+    }
+
+    fn raise_without_overlay(&self, notice: Notice) {
+        notices::raise_without_overlay(self, notice);
+    }
+
+    fn clear_matching(&self, source: NoticeSource, code: Option<NoticeCode>) {
+        notices::clear_matching(self, source, code);
     }
 }
 

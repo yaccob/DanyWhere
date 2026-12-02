@@ -3,9 +3,10 @@
 //! detection, long recordings, filler words, the Chinese script and the
 //! accelerator.
 
+use crate::app_events::EventSinkExt;
 use tauri::{AppHandle, Manager};
 
-use crate::events::{CoreEvent, EventSink};
+use crate::events::CoreEvent;
 use crate::settings::{self, ChineseScript, LanguageDetectionMode, VadBackend};
 use crate::tray;
 

@@ -3,6 +3,7 @@
 //! and the prompts of the library all profiles share. What they decide is in
 //! `post_process_providers` and `prompt_library`.
 
+use crate::app_ports::AppSide;
 use tauri::AppHandle;
 
 use crate::post_process_providers::{self, ModelList};
@@ -120,7 +121,7 @@ pub fn add_post_process_prompt(
     })?;
     let new_prompt = new_prompt.expect("an added prompt");
     // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&app);
+    crate::prompt_frame::prompts_changed(&AppSide::of(&app));
 
     Ok(new_prompt)
 }
@@ -140,7 +141,7 @@ pub fn update_post_process_prompt(
         Ok(())
     })?;
     // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&app);
+    crate::prompt_frame::prompts_changed(&AppSide::of(&app));
     Ok(())
 }
 
@@ -155,7 +156,7 @@ pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), Stri
         Ok(())
     })?;
     // DanyWhere: the warning about prompts with old parts.
-    crate::prompt_frame::prompts_changed(&app);
+    crate::prompt_frame::prompts_changed(&AppSide::of(&app));
     Ok(())
 }
 
@@ -168,6 +169,6 @@ pub fn set_post_process_selected_prompt(app: AppHandle, id: String) -> Result<()
         crate::prompt_library::select_only(settings, &id)?;
         Ok(())
     })?;
-    crate::prompt_frame::prompts_changed(&app);
+    crate::prompt_frame::prompts_changed(&AppSide::of(&app));
     Ok(())
 }

@@ -10,6 +10,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 
 use crate::app_paths::AppPaths;
+use crate::app_ports::AppSide;
 use crate::dictation_context::ContextQuery;
 use crate::events::EventSink;
 use crate::managers::audio::AudioRecordingManager;
@@ -17,7 +18,6 @@ use crate::managers::history::HistoryManager;
 use crate::managers::transcription::{TranscriptionHost, TranscriptionManager};
 use crate::managers::transcription_jobs::{JobHost, JobPostProcessing};
 use crate::notice_board::NoticeBoard;
-use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::post_processing::ProcessedTranscription;
 use crate::settings::{AppSettings, SettingsFile};
 use crate::settings_store::StoreFile;
@@ -25,9 +25,7 @@ use crate::surface::Surface;
 
 /// The app's settings file (`settings_store.json`), kept by a manager:
 /// [`StoreFile`] only borrows the handle.
-pub struct AppSettingsFile(AppHandle);
-
-impl SettingsFile for AppSettingsFile {
+impl SettingsFile for AppSide {
     fn read(&self) -> Option<serde_json::Value> {
         StoreFile(&self.0).read()
     }
@@ -39,44 +37,26 @@ impl SettingsFile for AppSettingsFile {
 
 /// The app's settings file, as the managers keep it.
 pub fn settings_file(app: &AppHandle) -> Arc<dyn SettingsFile + Send + Sync> {
-    Arc::new(AppSettingsFile(app.clone()))
+    Arc::new(AppSide::of(app))
 }
 
-/// The app's notices: the store in its state, the frontend and, for a
-/// dictation notice, the overlay (`notices::raise` and its siblings).
-pub struct AppNotices(AppHandle);
-
-impl NoticeBoard for AppNotices {
-    fn raise(&self, notice: Notice) {
-        notices::raise(&self.0, notice);
-    }
-
-    fn raise_without_overlay(&self, notice: Notice) {
-        notices::raise_without_overlay(&self.0, notice);
-    }
-
-    fn clear_matching(&self, source: NoticeSource, code: Option<NoticeCode>) {
-        notices::clear_matching(&self.0, source, code);
-    }
-}
-
-/// The app's notices, as the managers keep them.
+/// The app's notices, as the managers keep them: the store in its state,
+/// the frontend and, for a dictation notice, the overlay (every
+/// `NoticeStoreHost` is a [`NoticeBoard`]).
 pub fn notice_board(app: &AppHandle) -> Arc<dyn NoticeBoard> {
-    Arc::new(AppNotices(app.clone()))
+    Arc::new(AppSide::of(app))
 }
 
 /// The app's overlay and tray, as the managers keep them: the one place
 /// where they get the surface from the handle.
 pub fn surface(app: &AppHandle) -> Arc<dyn Surface> {
-    Arc::new(app.clone())
+    Arc::new(AppSide::of(app))
 }
 
 /// A job's post-processing with the app's providers and History as context
 /// (`actions::process_transcription_output_with`), waited for on the job's
 /// thread.
-pub struct AppJobPostProcessing(AppHandle);
-
-impl JobPostProcessing for AppJobPostProcessing {
+impl JobPostProcessing for AppSide {
     fn post_process(
         &self,
         settings: &AppSettings,
@@ -131,6 +111,6 @@ pub fn job_host(
         events,
         surface: surface(app),
         notices: notice_board(app),
-        post_processing: Arc::new(AppJobPostProcessing(app.clone())),
+        post_processing: Arc::new(AppSide::of(app)),
     }
 }

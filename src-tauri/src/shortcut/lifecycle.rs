@@ -6,12 +6,13 @@
 //! when handy-keys can't start, the rollback of a failed switch and what
 //! "None" does are tested without the app.
 
+use crate::app_events::EventSinkExt;
 use log::{error, info, warn};
 use tauri::{AppHandle, Manager};
 
 use super::backend::{self, ShortcutBackend};
 use super::{handy_keys, profile_sync, ImplementationChangeResult};
-use crate::events::{CoreEvent, EventSink};
+use crate::events::CoreEvent;
 use crate::settings::{self, AppSettings, KeyboardImplementation, ShortcutBinding};
 
 /// What starting and switching the backend need from the app.

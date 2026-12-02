@@ -3,6 +3,7 @@
 //! `TranscribeAction::start` did there. Moved here from `dictation_start` in
 //! step 1g of the backend rework.
 
+use crate::app_ports::AppSide;
 use std::sync::Arc;
 
 use log::debug;
@@ -164,7 +165,7 @@ impl StartReport for AppReport {
     }
 
     fn context_bubble(&self, sends: bool) {
-        crate::send_context::begin_dictation(&self.app, sends);
+        crate::send_context::begin_dictation(&AppSide::of(&self.app), sends);
     }
 
     fn overlay(&self, overlay: StartOverlay) {
@@ -196,7 +197,7 @@ impl StartReport for AppReport {
                 .tm
                 .raise_model_load_failed(&model, &anyhow::anyhow!(error)),
             StartNotice::RecordingFailed { code, detail } => notices::raise(
-                &self.app,
+                &AppSide::of(&self.app),
                 Notice::new(code, NoticeSource::Dictation).with_detail(detail),
             ),
         }

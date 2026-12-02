@@ -2,6 +2,7 @@
 //! (`profile_layers`). Each change is stored under the settings' lock and
 //! then applied to what is in use (`profile_effects::apply`).
 
+use crate::app_ports::AppSide;
 use tauri::AppHandle;
 
 use crate::profile_layers::{self, ProfileField, Scope};
@@ -18,7 +19,7 @@ fn change<T>(
         out = Some(change(settings)?);
         Ok(())
     })?;
-    crate::profile_effects::apply(app, &before, &after);
+    crate::profile_effects::apply(&AppSide::of(app), &before, &after);
     Ok(out.expect("a change that landed"))
 }
 

@@ -35,6 +35,8 @@
 //! dictation itself made, while the stack is still that, so nothing of the
 //! user's goes. The transcript is found by its step, not by its place.
 
+use crate::app_ports::AppSide;
+use crate::app_surface::SurfaceExt;
 use std::sync::{Arc, Mutex};
 
 use log::{info, warn};
@@ -48,7 +50,6 @@ use crate::notices::{NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, LLMPrompt};
-use crate::surface::Surface;
 
 /// The first step of a dictation whose settings differ between the profile
 /// it was made with and the profile of the application it goes into.
@@ -481,9 +482,9 @@ pub fn for_insert_outside_dictation(app: &AppHandle, entry: &HistoryEntry) -> Op
         // DanyWhere: naming why (`post_process_failure`).
         let notice = failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
         if dictating {
-            crate::notices::raise_without_overlay(app, notice);
+            crate::notices::raise_without_overlay(&AppSide::of(app), notice);
         } else {
-            crate::notices::raise(app, notice);
+            crate::notices::raise(&AppSide::of(app), notice);
         }
     } else if shown.get() && !dictating {
         app.hide_overlay();

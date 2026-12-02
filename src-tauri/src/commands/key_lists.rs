@@ -3,10 +3,11 @@
 //! (`start_keys`, `end_keys`, `instruction_keys`); these store it, tell the
 //! windows and register what changed.
 
+use crate::app_events::EventSinkExt;
 use tauri::AppHandle;
 
 use crate::end_keys::EndKey;
-use crate::events::{CoreEvent, EventSink};
+use crate::events::CoreEvent;
 use crate::settings::{system_platform, update_settings};
 use crate::start_keys::StartKey;
 

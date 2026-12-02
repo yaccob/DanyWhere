@@ -17,6 +17,8 @@
 //! without Accessibility DanyWhere leaves that combination to the app in
 //! front, so ⌃⇧V inserts with Accessibility and without.
 
+use crate::app_ports::AppSide;
+
 /// The Objective-C message named by `NSMessage` in `Info.plist`; the
 /// provider's method is `insertLastDictation:userData:error:`.
 pub const SERVICE_MESSAGE: &str = "insertLastDictation";
@@ -784,7 +786,7 @@ fn redo_for_caller(
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
     let settings = crate::settings::get_settings(app);
-    let in_progress = crate::surface::Surface::dictation_in_progress(app);
+    let in_progress = crate::surface::Surface::dictation_in_progress(&AppSide::of(app));
     let (latest, values, end) = match (!in_progress)
         .then(|| crate::delivery::latest_entry_and_text(app))
         .flatten()
@@ -819,13 +821,15 @@ fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
     ) {
         ServiceReply::Insert(text) => {
             log::info!("Insert Last Dictation: handing over the last dictation.");
-            crate::surface::Surface::hide_ready_notice(app);
+            crate::surface::Surface::hide_ready_notice(&AppSide::of(app));
             Some(text)
         }
         ServiceReply::NotReady => {
             log::info!("Insert Last Dictation: a dictation is still in progress.");
-            if shows_not_ready_notice(crate::surface::Surface::overlay_session_showing(app)) {
-                crate::surface::Surface::show_not_ready_notice(app, NOT_READY_NOTICE);
+            if shows_not_ready_notice(crate::surface::Surface::overlay_session_showing(
+                &AppSide::of(app),
+            )) {
+                crate::surface::Surface::show_not_ready_notice(&AppSide::of(app), NOT_READY_NOTICE);
             }
             None
         }
@@ -869,7 +873,7 @@ fn answer_waiting_call(
     loop {
         let step = next_wait_step(
             &WAITING_CALL,
-            crate::surface::Surface::dictation_in_progress(app),
+            crate::surface::Surface::dictation_in_progress(&AppSide::of(app)),
             started.elapsed() >= WAIT_FOR_DICTATION,
         );
         match step {
@@ -879,7 +883,7 @@ fn answer_waiting_call(
                     "Insert Last Dictation: handing over the dictation after {:?}.",
                     started.elapsed()
                 );
-                crate::surface::Surface::hide_ready_notice(app);
+                crate::surface::Surface::hide_ready_notice(&AppSide::of(app));
                 // DanyWhere: the dictation's text arrives with its end
                 // shortcut's "Append" text (`actions::stop_transcription`).
                 return match service_reply(false, Some(&text), "") {
@@ -915,7 +919,7 @@ fn answer_service(app: &tauri::AppHandle, kind: ServiceKind, pump: impl FnMut())
     let waits_for_service =
         crate::delivery::dictation_target(&settings, crate::delivery::INSERT_SERVICE_AVAILABLE)
             == crate::delivery::DictationTarget::InsertService;
-    let phase = crate::surface::Surface::dictation_phase(app);
+    let phase = crate::surface::Surface::dictation_phase(&AppSide::of(app));
     let Some(post_process) = kind.post_processes() else {
         return match plan_call(waits_for_service, phase) {
             CallPlan::AnswerNow => answer_call(app, pump),

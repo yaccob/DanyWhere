@@ -19,6 +19,7 @@ use specta::Type;
 use tauri::{AppHandle, Emitter};
 use tauri_specta::Event;
 
+use crate::app_ports::AppSide;
 use crate::dictation_flow::TranscriptionOutcome;
 use crate::events::{
     CoreEvent, DownloadEvent, EventSink, HistoryChange, ModelState, ModelStateKind, SignInFailure,
@@ -28,20 +29,33 @@ use crate::history_entry::HistoryEntry;
 use crate::notices::Notice;
 use crate::transcription_coordinator::RecordingPhase;
 
+/// [`EventSink::send`] on the `AppHandle` itself, for code that holds one
+/// (decision N11; see [`AppSide`]).
+pub trait EventSinkExt {
+    /// Sends `event` on the app's event bus now.
+    fn send(&self, event: CoreEvent);
+}
+
 /// The app's event bus as the core's sink: a failure is logged with the
 /// event's name, as most senders did before.
-impl EventSink for AppHandle {
+impl EventSink for AppSide {
     fn send(&self, event: CoreEvent) {
         let (name, payload) = wire(event);
-        if let Err(e) = self.emit(name, payload) {
+        if let Err(e) = self.0.emit(name, payload) {
             warn!("Failed to send {name}: {e}");
         }
     }
 }
 
+impl EventSinkExt for AppHandle {
+    fn send(&self, event: CoreEvent) {
+        EventSink::send(&AppSide::of(self), event);
+    }
+}
+
 /// The app's event bus as a sink a manager can keep.
 pub fn sink(app: &AppHandle) -> Arc<dyn EventSink> {
-    Arc::new(app.clone())
+    Arc::new(AppSide::of(app))
 }
 
 /// `event`'s name on the bus and its payload, as the frontend reads them.

@@ -3,10 +3,10 @@
 //! are the core's (`field_dictation`); these pass it the app's toggle and
 //! whether a dictation is under way.
 
+use crate::app_surface::SurfaceExt;
 use tauri::{AppHandle, Manager};
 
 use crate::field_dictation;
-use crate::surface::Surface;
 use crate::transcription_coordinator::TranscriptionCoordinator;
 
 /// Starts a dictation whose text goes into the instruction field, with the

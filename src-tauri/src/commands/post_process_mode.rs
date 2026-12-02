@@ -1,8 +1,9 @@
 //! The command that stores the active profile's mode of post-processing.
 
+use crate::app_events::EventSinkExt;
 use tauri::AppHandle;
 
-use crate::events::{CoreEvent, EventSink};
+use crate::events::CoreEvent;
 use crate::post_process_mode::MODE;
 use crate::settings::{update_settings, PostProcessMode};
 

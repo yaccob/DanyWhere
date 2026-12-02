@@ -6,6 +6,7 @@
 //! History as context, saving a recording, and the cut for a spoken
 //! instruction (`begin_instruction`).
 
+use crate::app_ports::AppSide;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
@@ -284,7 +285,7 @@ impl Deliver for AppPorts {
     }
 
     fn deliver_to_field(&self, text: Option<String>) {
-        crate::field_dictation::deliver(&self.app, text);
+        crate::field_dictation::deliver(&AppSide::of(&self.app), text);
     }
 
     fn put_on_clipboard_if_requested(&self, session: u64, text: &str) -> Option<ClipboardReason> {
@@ -386,7 +387,7 @@ impl Report for AppPorts {
     }
 
     fn sends_context(&self, sends: bool) {
-        crate::send_context::decide_at_stop(&self.app, sends);
+        crate::send_context::decide_at_stop(&AppSide::of(&self.app), sends);
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {
@@ -398,15 +399,15 @@ impl Report for AppPorts {
     }
 
     fn raise(&self, notice: Notice) {
-        notices::raise(&self.app, notice);
+        notices::raise(&AppSide::of(&self.app), notice);
     }
 
     fn raise_without_overlay(&self, notice: Notice) {
-        notices::raise_without_overlay(&self.app, notice);
+        notices::raise_without_overlay(&AppSide::of(&self.app), notice);
     }
 
     fn clear_notice(&self) {
-        notices::clear(&self.app, NoticeSource::Dictation);
+        notices::clear(&AppSide::of(&self.app), NoticeSource::Dictation);
     }
 
     fn complete(&self, outcome: TranscriptionOutcome, sample_count: usize, stop_time: Instant) {
@@ -474,7 +475,7 @@ impl Session for AppPorts {
             .end();
         // DanyWhere: a field that still waits (cancelled, nothing recorded)
         // hears that nothing came, so its button doesn't stay on.
-        crate::field_dictation::end_unanswered(&self.app);
+        crate::field_dictation::end_unanswered(&AppSide::of(&self.app));
         self.tm.maybe_unload_immediately("transcription session");
         if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
             c.notify_processing_finished();

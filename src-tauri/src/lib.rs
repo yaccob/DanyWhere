@@ -132,6 +132,7 @@ mod word_lists;
 // (`crate::<module>`), so code that has not moved yet compiles unchanged.
 // These bridges go in phase 4 of the backend rework, when the paths name
 // danywhere_core directly.
+use crate::app_ports::AppSide;
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
     app_paths, catalog, key_combo, language_decision, languages, model_spec, post_process_stored,
@@ -516,20 +517,20 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 let list_id = id
                     .strip_prefix(tray::WORD_LIST_SELECT_PREFIX)
                     .filter(|list_id| !list_id.is_empty());
-                if let Err(e) = word_lists::select_from_tray(app, list_id) {
+                if let Err(e) = word_lists::select_from_tray(&AppSide::of(app), list_id) {
                     log::error!("Failed to switch word list via tray: {}", e);
                 }
                 // Re-picking the checked item unchecks it natively; rebuild.
                 tray::rebuild_tray_menu(app);
             }
             tray::PROFILE_AUTO_ID => {
-                app_profiles::toggle_from_tray(app);
+                app_profiles::toggle_from_tray(&AppSide::of(app));
             }
             id if id.starts_with(tray::PROFILE_SELECT_PREFIX) => {
                 let profile_id = id
                     .strip_prefix(tray::PROFILE_SELECT_PREFIX)
                     .unwrap_or_default();
-                if let Err(e) = profiles::select_from_tray(app, profile_id) {
+                if let Err(e) = profiles::select_from_tray(&AppSide::of(app), profile_id) {
                     log::error!("Failed to switch profile via tray: {}", e);
                 }
                 // Re-picking the checked item unchecks it natively; rebuild.

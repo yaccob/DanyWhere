@@ -1,7 +1,7 @@
+use crate::app_surface::SurfaceExt;
 use crate::managers::audio::AudioRecordingManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::shortcut;
-use crate::surface::Surface;
 use crate::TranscriptionCoordinator;
 use log::info;
 use std::sync::Arc;

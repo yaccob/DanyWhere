@@ -16,7 +16,9 @@ use super::openrouter::{self, KeyInfo, OpenRouterFlow};
 use super::session::SessionStore;
 use super::vault::{self, Vault};
 use super::{SignInCode, SignInFlow};
-use crate::events::{CoreEvent, EventSink, SignInFinished};
+use crate::app_events::EventSinkExt;
+use crate::app_ports::AppSide;
+use crate::events::{CoreEvent, SignInFinished};
 pub use crate::events::{SignInFailure, SignInProvider};
 use crate::post_process_failure::{redact_secrets, FailureReason, PostProcessFailure};
 use crate::post_process_setup::{
@@ -950,7 +952,7 @@ impl TauriHost {
         change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
     ) -> Result<(), String> {
         let (before, after) = crate::settings::update_settings(&self.app, change)?;
-        crate::profile_effects::apply(&self.app, &before, &after);
+        crate::profile_effects::apply(&AppSide::of(&self.app), &before, &after);
         Ok(())
     }
 }

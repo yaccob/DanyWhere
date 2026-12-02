@@ -1,9 +1,10 @@
 //! DanyWhere: the input method for the settings and the setup guide
 //! (`input_method`; PROTOCOL.md in `src-tauri/macos/input-method/`).
 
+use crate::app_events::EventSinkExt;
 use tauri::AppHandle;
 
-use crate::events::{CoreEvent, EventSink};
+use crate::events::CoreEvent;
 use crate::input_method::{self, InputMethodStatus};
 
 /// Where the input method stands. Without one (other platforms, builds

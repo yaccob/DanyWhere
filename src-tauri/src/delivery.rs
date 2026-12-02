@@ -23,6 +23,8 @@
 //! which is also the way to get it into apps where the service doesn't work,
 //! such as the Finder.
 
+use crate::app_ports::AppSide;
+use crate::app_surface::SurfaceExt;
 use crate::surface::Surface;
 use std::sync::Arc;
 
@@ -893,7 +895,9 @@ pub fn finish_overlay_after_dictation(
     app: &AppHandle,
     after: Option<(DictationNotice, std::time::Duration)>,
 ) {
-    show_overlay_after(app, after, || crate::insert_service::current_shortcut(app));
+    show_overlay_after(&AppSide::of(app), after, || {
+        crate::insert_service::current_shortcut(app)
+    });
 }
 
 #[cfg(test)]

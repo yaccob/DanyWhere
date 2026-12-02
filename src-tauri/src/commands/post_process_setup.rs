@@ -2,6 +2,7 @@
 //! setup's status and answers, applying a way, checking a key, a sample, and
 //! signing in to ChatGPT or OpenRouter.
 
+use crate::app_ports::AppSide;
 use tauri::{AppHandle, State};
 
 use crate::post_process_setup::{
@@ -56,7 +57,7 @@ pub fn set_post_process_setup_answers(
 pub fn apply_post_process_choice(app: AppHandle, choice: SetupChoice) -> Result<(), String> {
     let (before, after) =
         settings::update_settings(&app, |settings| apply_setup_choice(settings, &choice))?;
-    crate::profile_effects::apply(&app, &before, &after);
+    crate::profile_effects::apply(&AppSide::of(&app), &before, &after);
     // Review of 2026-11-27, N2: a ChatGPT session this way replaced is
     // ended at OpenAI and here.
     crate::post_process_signin::commands::end_left_behind_chatgpt(&app);

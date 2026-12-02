@@ -3,6 +3,7 @@
 //! `app_profiles`, `profile_transfer`), which changes the settings and does
 //! what goes with it.
 
+use crate::app_ports::AppSide;
 use tauri::AppHandle;
 use zeroize::Zeroizing;
 
@@ -17,7 +18,7 @@ use crate::settings;
 #[tauri::command]
 #[specta::specta]
 pub fn switch_profile(app: AppHandle, id: String) -> Result<(), String> {
-    profiles::switch_stored(&app, &id)
+    profiles::switch_stored(&AppSide::of(&app), &id)
 }
 
 /// A copy of profile `source_id` that keeps its own values and their
@@ -31,7 +32,7 @@ pub fn duplicate_profile(
     name: String,
 ) -> Result<Profile, String> {
     let now = chrono::Utc::now().timestamp_millis();
-    profiles::duplicate_stored(&app, &source_id, &name, now)
+    profiles::duplicate_stored(&AppSide::of(&app), &source_id, &name, now)
 }
 
 /// A new profile named `name` that follows the defaults in everything (P9).
@@ -45,20 +46,20 @@ pub fn create_profile(app: AppHandle, name: String) -> Result<Profile, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn rename_profile(app: AppHandle, id: String, name: String) -> Result<(), String> {
-    profiles::rename_stored(&app, &id, &name)
+    profiles::rename_stored(&AppSide::of(&app), &id, &name)
 }
 
 /// Deletes profile `id`; deleting the one in use puts the defaults in use.
 #[tauri::command]
 #[specta::specta]
 pub fn delete_profile(app: AppHandle, id: String) -> Result<(), String> {
-    profiles::delete_stored(&app, &id)
+    profiles::delete_stored(&AppSide::of(&app), &id)
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn set_profile_auto_by_app(app: AppHandle, enabled: bool) -> Result<(), String> {
-    app_profiles::set_auto(&app, |settings| {
+    app_profiles::set_auto(&AppSide::of(&app), |settings| {
         settings.profile_auto_by_app = enabled;
         enabled
     });
@@ -68,7 +69,7 @@ pub fn set_profile_auto_by_app(app: AppHandle, enabled: bool) -> Result<(), Stri
 #[tauri::command]
 #[specta::specta]
 pub fn set_profile_apps(app: AppHandle, id: String, apps: Vec<String>) -> Result<(), String> {
-    app_profiles::set_apps_stored(&app, &id, apps)
+    app_profiles::set_apps_stored(&AppSide::of(&app), &id, apps)
 }
 
 /// The applications that can be assigned, running ones first. Only macOS
@@ -141,7 +142,7 @@ pub async fn import_profile(
         let text = profile_transfer::read_file(&path)?;
         let now = chrono::Utc::now().timestamp_millis();
         let result = profile_transfer::import_stored(
-            &app,
+            &AppSide::of(&app),
             &text,
             password.as_deref().map(String::as_str),
             key_conflict,

@@ -6,23 +6,25 @@
 
 use std::sync::Arc;
 
-use tauri::{AppHandle, Manager};
+use tauri::Manager;
 
+use crate::app_ports::AppSide;
+
+use crate::app_surface::SurfaceExt;
 use crate::machinery::{Machinery, MicrophoneStep};
 use crate::managers::audio::{AudioRecordingManager, MicrophoneMode};
 use crate::notices::{NoticeStore, NoticeStoreHost};
 use crate::settings::AppSettings;
-use crate::surface::Surface;
 
-impl NoticeStoreHost for AppHandle {
+impl NoticeStoreHost for AppSide {
     fn notice_store(&self) -> &NoticeStore {
-        self.state::<NoticeStore>().inner()
+        self.0.state::<NoticeStore>().inner()
     }
 }
 
-impl Machinery for AppHandle {
+impl Machinery for AppSide {
     fn load_model(&self, id: &str) {
-        let app = self.clone();
+        let app = self.0.clone();
         let model_id = id.to_string();
         std::thread::spawn(move || {
             if let Err(e) = crate::commands::models::switch_active_model(&app, &model_id) {
@@ -33,7 +35,7 @@ impl Machinery for AppHandle {
     }
 
     fn run_microphone_steps(&self, steps: Vec<MicrophoneStep>) {
-        let rm = self.state::<Arc<AudioRecordingManager>>().inner().clone();
+        let rm = self.0.state::<Arc<AudioRecordingManager>>().inner().clone();
         let spawned = std::thread::Builder::new()
             .name("profile-microphone".into())
             .spawn(move || {
@@ -66,10 +68,10 @@ impl Machinery for AppHandle {
     }
 
     fn sync_profile_shortcuts(&self, before: &AppSettings, after: &AppSettings) {
-        crate::shortcut::profile_sync::sync_profile_shortcuts(self, before, after);
+        crate::shortcut::profile_sync::sync_profile_shortcuts(&self.0, before, after);
     }
 
     fn sync_post_process_shortcuts(&self, settings: &AppSettings) {
-        crate::shortcut::sync_post_process_shortcuts(self, settings);
+        crate::shortcut::sync_post_process_shortcuts(&self.0, settings);
     }
 }
