@@ -1361,6 +1361,17 @@
     "history": {
       "title": "Cronologia",
       "openFolder": "Apri la cartella delle registrazioni",
+      "view": {
+        "label": "Vista",
+        "compact": "Compatta: una riga per elemento",
+        "detailed": "Dettagliata: tutti gli elementi aperti"
+      },
+      "dayCount_zero": "{{count}} elementi",
+      "dayCount_one": "{{count}} elemento",
+      "dayCount_two": "{{count}} elementi",
+      "dayCount_few": "{{count}} elementi",
+      "dayCount_many": "{{count}} elementi",
+      "dayCount_other": "{{count}} elementi",
       "loading": "Caricamento cronologia...",
       "empty": "Non ci sono ancora trascrizioni. Comincia a registrare per costruire la tua cronologia!",
       "copyToClipboard": "Copia la trascrizione negli appunti",
@@ -1425,6 +1436,10 @@
         "regex": "Espressioni regolari (entrambi i campi)",
         "caseSensitive": "Maiuscole/minuscole",
         "wholeWord": "Solo parole intere",
+        "filters": "Filtri",
+        "filterSaved": "Solo gli elementi con la registrazione conservata",
+        "filterPostProcessed": "Solo gli elementi post-elaborati",
+        "filterInstruction": "Solo gli elementi con un'istruzione",
         "invalidPattern": "Espressione regolare non valida",
         "noMatches": "Nessun elemento corrisponde alla ricerca.",
         "clear": "Cancella"

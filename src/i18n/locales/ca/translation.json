@@ -1361,6 +1361,17 @@
     "history": {
       "title": "Historial",
       "openFolder": "Obriu la carpeta d'enregistraments",
+      "view": {
+        "label": "Visualització",
+        "compact": "Compacta: una línia per entrada",
+        "detailed": "Detallada: totes les entrades obertes"
+      },
+      "dayCount_zero": "{{count}} entrades",
+      "dayCount_one": "{{count}} entrada",
+      "dayCount_two": "{{count}} entrades",
+      "dayCount_few": "{{count}} entrades",
+      "dayCount_many": "{{count}} entrades",
+      "dayCount_other": "{{count}} entrades",
       "loading": "S'està carregant l'historial...",
       "empty": "Encara no hi ha transcripcions. Comenceu a enregistrar per crear l'historial!",
       "copyToClipboard": "Copia la transcripció al porta-retalls",
@@ -1425,6 +1436,10 @@
         "regex": "Expressions regulars (tots dos camps)",
         "caseSensitive": "Distingeix majúscules i minúscules",
         "wholeWord": "Només paraules senceres",
+        "filters": "Filtres",
+        "filterSaved": "Només entrades amb l'enregistrament conservat",
+        "filterPostProcessed": "Només entrades postprocessades",
+        "filterInstruction": "Només entrades amb una instrucció",
         "invalidPattern": "No és una expressió regular vàlida",
         "noMatches": "Cap entrada coincideix amb la cerca.",
         "clear": "Esborra"

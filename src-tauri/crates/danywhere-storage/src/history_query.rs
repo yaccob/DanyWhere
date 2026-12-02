@@ -8,7 +8,9 @@ use anyhow::Result;
 use rusqlite::{types::ValueRef, Connection, Row};
 
 use super::history::{HistoryManager, PaginatedHistory};
-use danywhere_core::history_search::{HistorySearchQuery, Search, Searched, MAX_PAGE};
+use danywhere_core::history_search::{
+    ran_with_instruction, result_post_processed, HistorySearchQuery, Search, Searched, MAX_PAGE,
+};
 
 /// The text of `column`, without copying it; `None` for NULL or a text that
 /// isn't UTF-8.
@@ -19,18 +21,35 @@ pub fn text_ref<'a>(row: &'a Row<'_>, column: &str) -> rusqlite::Result<Option<&
     })
 }
 
-/// What a search looks at in a row read with the entry's columns.
-fn searched_row<'a>(row: &'a Row<'_>) -> rusqlite::Result<Searched<'a>> {
+/// What `search` looks at in a row read with the entry's columns. The
+/// versions' steps are read only when it filters by them.
+fn searched_row<'a>(row: &'a Row<'_>, search: &Search) -> rusqlite::Result<Searched<'a>> {
     // The same versions the entry read from this row has, and its spoken
     // instruction.
-    let mut texts = super::history_stack::stack_columns(row)?.texts();
-    texts.extend(text_ref(row, "spoken_instruction")?.map(Cow::Borrowed));
+    let stack = super::history_stack::stack_columns(row)?;
+    let mut texts = stack.texts();
+    let spoken = text_ref(row, "spoken_instruction")?;
+    texts.extend(spoken.map(Cow::Borrowed));
+    // DanyWhere (V5): what made the versions, for History's filters ✨ and
+    // "with an instruction".
+    let (post_processed, instructed) = if search.reads_steps() {
+        let versions = stack.versions();
+        (
+            result_post_processed(&versions),
+            spoken.is_some() || ran_with_instruction(&versions),
+        )
+    } else {
+        (false, false)
+    };
     Ok(Searched {
         texts,
         app_id: text_ref(row, "window_app_id")?,
         app_name: text_ref(row, "window_app_name")?,
         title: text_ref(row, "window_title")?,
         file: text_ref(row, "source_name")?,
+        saved: row.get("saved")?,
+        post_processed,
+        instructed,
     })
 }
 
@@ -56,6 +75,10 @@ pub fn search_entries(
         values.push(same.app_id.clone().into());
         values.push(same.title.clone().into());
     }
+    // DanyWhere (V5): so is History's filter ★.
+    if search.saved_only() {
+        conditions.push("saved = 1");
+    }
     let filter = if conditions.is_empty() {
         String::new()
     } else {
@@ -69,7 +92,7 @@ pub fn search_entries(
     let mut entries = Vec::new();
     let mut has_more = false;
     while let Some(row) = rows.next()? {
-        let matched = search.matches(&searched_row(row)?);
+        let matched = search.matches(&searched_row(row, search)?);
         if !matched {
             continue;
         }
@@ -456,5 +479,122 @@ mod tests {
                 start.elapsed()
             );
         }
+    }
+
+    // ---- DanyWhere (V5): History's filters ★, ✨ and "with an instruction"
+
+    /// The ids `query` finds, newest first, checked against `entry_matches`.
+    fn filtered(conn: &Connection, query: HistorySearchQuery, ids: &[i64]) -> Vec<i64> {
+        let search = compiled(&query);
+        let page = search_entries(conn, &search, None, 30).expect("search");
+        let found: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
+        for id in ids {
+            assert_eq!(
+                entry_matches(conn, *id, &search).expect("check"),
+                found.contains(id),
+                "entry {id} for {query:?}"
+            );
+        }
+        found
+    }
+
+    fn only(saved: bool, post_processed: bool, with_instruction: bool) -> HistorySearchQuery {
+        HistorySearchQuery {
+            saved,
+            post_processed,
+            with_instruction,
+            ..Default::default()
+        }
+    }
+
+    /// Six entries, oldest first: plain; kept; post-processed in the columns
+    /// of before; post-processed, then the transcription moved back on top;
+    /// post-processed with a typed instruction; with a spoken instruction.
+    fn filter_history(conn: &Connection) -> [i64; 6] {
+        let plain = insert(conn, "plain words", None);
+        let kept = insert(conn, "kept words", None);
+        conn.execute(
+            "UPDATE transcription_history SET saved = 1 WHERE id = ?1",
+            params![kept],
+        )
+        .expect("keep");
+        let derived = insert(conn, "raw words", None);
+        set(conn, derived, "post_processed_text", "Clean words.");
+        let moved_back = insert(conn, "stale words", None);
+        set(
+            conn,
+            moved_back,
+            "versions",
+            r#"{"stack":[{"text":"Clean words.","steps":[{"by":"ai","at":1,"prompt_name":null}]},{"text":"raw words","steps":[{"by":"transcription","at":0,"prompt_name":null}]}]}"#,
+        );
+        let typed = insert(conn, "raw words", None);
+        set(
+            conn,
+            typed,
+            "versions",
+            r#"[{"text":"Formal words.","steps":[{"by":"ai","at":1,"prompt_name":null,"instruction":"make it formal"}]}]"#,
+        );
+        let spoken = insert(conn, "Dzień dobry", None);
+        set(
+            conn,
+            spoken,
+            "spoken_instruction",
+            "translate it into Polish",
+        );
+        [plain, kept, derived, moved_back, typed, spoken]
+    }
+
+    #[test]
+    fn each_filter_searches_the_whole_history() {
+        let conn = database();
+        let ids = filter_history(&conn);
+        let [plain, kept, derived, moved_back, typed, spoken] = ids;
+        assert_eq!(filtered(&conn, only(true, false, false), &ids), vec![kept]);
+        assert_eq!(
+            filtered(&conn, only(false, true, false), &ids),
+            vec![typed, derived]
+        );
+        assert_eq!(
+            filtered(&conn, only(false, false, true), &ids),
+            vec![spoken, typed]
+        );
+        assert_eq!(filtered(&conn, only(false, true, true), &ids), vec![typed]);
+        assert_eq!(
+            filtered(&conn, only(false, false, false), &ids),
+            vec![spoken, typed, moved_back, derived, kept, plain]
+        );
+    }
+
+    #[test]
+    fn the_filters_combine_with_the_text_and_page_through_the_matches() {
+        let conn = database();
+        let ids = filter_history(&conn);
+        let [_, _, derived, _, typed, _] = ids;
+        let processed_raw = HistorySearchQuery {
+            post_processed: true,
+            ..query("raw words")
+        };
+        assert_eq!(filtered(&conn, processed_raw, &ids), vec![typed, derived]);
+        let kept_raw = HistorySearchQuery {
+            saved: true,
+            ..query("raw words")
+        };
+        assert!(filtered(&conn, kept_raw, &ids).is_empty());
+
+        let search = compiled(&only(false, true, false));
+        let first = search_entries(&conn, &search, None, 1).expect("page 1");
+        assert_eq!(
+            first.entries.iter().map(|e| e.id).collect::<Vec<_>>(),
+            vec![typed]
+        );
+        assert!(first.has_more);
+        let second = search_entries(&conn, &search, Some(typed), 1).expect("page 2");
+        assert_eq!(
+            second.entries.iter().map(|e| e.id).collect::<Vec<_>>(),
+            vec![derived]
+        );
+        let third = search_entries(&conn, &search, Some(derived), 1).expect("page 3");
+        assert!(third.entries.is_empty());
+        assert!(!third.has_more);
     }
 }

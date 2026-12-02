@@ -1361,6 +1361,17 @@
     "history": {
       "title": "Geschiedenis",
       "openFolder": "Opnamemap openen",
+      "view": {
+        "label": "Weergave",
+        "compact": "Compact: één regel per item",
+        "detailed": "Uitgebreid: elk item opengeklapt"
+      },
+      "dayCount_zero": "{{count}} items",
+      "dayCount_one": "{{count}} item",
+      "dayCount_two": "{{count}} items",
+      "dayCount_few": "{{count}} items",
+      "dayCount_many": "{{count}} items",
+      "dayCount_other": "{{count}} items",
       "loading": "Geschiedenis laden...",
       "empty": "Nog geen transcripties. Start met opnemen om je geschiedenis op te bouwen!",
       "copyToClipboard": "Transcriptie naar klembord kopiëren",
@@ -1425,6 +1436,10 @@
         "regex": "Reguliere expressies (beide velden)",
         "caseSensitive": "Hoofdlettergevoelig",
         "wholeWord": "Alleen hele woorden",
+        "filters": "Filters",
+        "filterSaved": "Alleen items waarvan de opname bewaard wordt",
+        "filterPostProcessed": "Alleen naverwerkte items",
+        "filterInstruction": "Alleen items met een instructie",
         "invalidPattern": "Geen geldige reguliere expressie",
         "noMatches": "Geen items komen overeen met de zoekopdracht.",
         "clear": "Wissen"

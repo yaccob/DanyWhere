@@ -1361,6 +1361,17 @@
     "history": {
       "title": "Historik",
       "openFolder": "Åbn optagelsesmappe",
+      "view": {
+        "label": "Visning",
+        "compact": "Kompakt: én linje pr. post",
+        "detailed": "Detaljeret: alle poster foldet ud"
+      },
+      "dayCount_zero": "{{count}} poster",
+      "dayCount_one": "{{count}} post",
+      "dayCount_two": "{{count}} poster",
+      "dayCount_few": "{{count}} poster",
+      "dayCount_many": "{{count}} poster",
+      "dayCount_other": "{{count}} poster",
       "loading": "Indlæser historik...",
       "empty": "Ingen transskriptioner endnu. Start optagelse for at opbygge din historik!",
       "copyToClipboard": "Kopiér transskription til udklipsholder",
@@ -1425,6 +1436,10 @@
         "regex": "Regulære udtryk (begge felter)",
         "caseSensitive": "Forskel på store og små bogstaver",
         "wholeWord": "Kun hele ord",
+        "filters": "Filtre",
+        "filterSaved": "Kun poster, hvis optagelse beholdes",
+        "filterPostProcessed": "Kun efterbehandlede poster",
+        "filterInstruction": "Kun poster med en instruktion",
         "invalidPattern": "Ikke et gyldigt regulært udtryk",
         "noMatches": "Ingen poster matcher søgningen.",
         "clear": "Ryd"

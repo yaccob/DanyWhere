@@ -40,9 +40,20 @@ export const SpokenInstructionLine: React.FC<SpokenInstructionLineProps> = ({
 
   if (instruction === null || instruction === undefined) return null;
 
+  // DanyWhere (V5): its audio as a play button before the text; the slider
+  // shows only while it plays.
   return (
-    <div className="w-full flex flex-col gap-1">
-      <p className="text-sm">
+    <div className="w-full flex items-start gap-1">
+      {playable && (
+        <div
+          role="group"
+          aria-label={t("settings.history.spokenInstruction.audio")}
+          className="-ms-1.5 shrink-0"
+        >
+          <AudioPlayer onLoadRequest={loadAudio} variant="inline" />
+        </div>
+      )}
+      <p className="text-sm py-1 min-w-0">
         <span className="font-medium text-ink-2">
           {t("settings.history.spokenInstruction.label")}
         </span>{" "}
@@ -56,14 +67,6 @@ export const SpokenInstructionLine: React.FC<SpokenInstructionLineProps> = ({
           </span>
         )}
       </p>
-      {playable && (
-        <div
-          role="group"
-          aria-label={t("settings.history.spokenInstruction.audio")}
-        >
-          <AudioPlayer onLoadRequest={loadAudio} className="w-full" />
-        </div>
-      )}
     </div>
   );
 };

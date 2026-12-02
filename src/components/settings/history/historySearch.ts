@@ -12,13 +12,18 @@ import {
   type WindowFilter,
 } from "../dictation-context/dictationContext";
 
-/** What the search fields and their toggles hold. */
+/** What the search fields and their toggles hold, and (V5) History's
+ * filters ★, ✨ and "with an instruction", which the backend applies over
+ * the whole history like the text. */
 export type SearchFields = {
   text: string;
   window: string;
   regex: boolean;
   case_sensitive: boolean;
   whole_word: boolean;
+  saved: boolean;
+  post_processed: boolean;
+  with_instruction: boolean;
 };
 
 export const EMPTY_SEARCH: SearchFields = {
@@ -27,14 +32,22 @@ export const EMPTY_SEARCH: SearchFields = {
   regex: false,
   case_sensitive: false,
   whole_word: false,
+  saved: false,
+  post_processed: false,
+  with_instruction: false,
 };
 
 /** How long typing has to pause before History searches. */
 export const SEARCH_DELAY_MS = 250;
 
-/** Whether the fields ask for anything: the toggles alone don't. */
+/** Whether the fields or a filter ask for anything: the toggles of the
+ * fields (regex, case, whole words) alone don't. */
 export const isSearchActive = (fields: SearchFields): boolean =>
-  fields.text.length > 0 || fields.window.length > 0;
+  fields.text.length > 0 ||
+  fields.window.length > 0 ||
+  fields.saved ||
+  fields.post_processed ||
+  fields.with_instruction;
 
 /** The backend's query: the fields, within the "same window" filter if one
  * is set. */

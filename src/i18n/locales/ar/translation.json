@@ -1361,6 +1361,17 @@
     "history": {
       "title": "السجل",
       "openFolder": "فتح مجلد التسجيلات",
+      "view": {
+        "label": "العرض",
+        "compact": "مضغوط: سطر واحد لكل إدخال",
+        "detailed": "مفصّل: كل الإدخالات مفتوحة"
+      },
+      "dayCount_zero": "لا إدخالات",
+      "dayCount_one": "إدخال واحد",
+      "dayCount_two": "إدخالان",
+      "dayCount_few": "{{count}} إدخالات",
+      "dayCount_many": "{{count}} إدخالًا",
+      "dayCount_other": "{{count}} إدخال",
       "loading": "جاري تحميل السجل...",
       "empty": "!لا يوجد تفريغ صوتي بعد. ابدأ التسجيل لبناء سجلك",
       "copyToClipboard": "نسخ التفريغ إلى الحافظة",
@@ -1425,6 +1436,10 @@
         "regex": "تعبيرات نمطية (كلا الحقلين)",
         "caseSensitive": "مطابقة حالة الأحرف",
         "wholeWord": "كلمات كاملة فقط",
+        "filters": "عوامل التصفية",
+        "filterSaved": "الإدخالات ذات التسجيل المحفوظ فقط",
+        "filterPostProcessed": "الإدخالات التي تمت معالجتها لاحقًا فقط",
+        "filterInstruction": "الإدخالات ذات التعليمات فقط",
         "invalidPattern": "تعبير نمطي غير صالح",
         "noMatches": "لا توجد إدخالات تطابق البحث.",
         "clear": "مسح"

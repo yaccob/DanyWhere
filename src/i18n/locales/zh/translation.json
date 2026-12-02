@@ -1361,6 +1361,17 @@
     "history": {
       "title": "历史记录",
       "openFolder": "打开录音文件夹",
+      "view": {
+        "label": "视图",
+        "compact": "紧凑：每个条目一行",
+        "detailed": "详细：展开所有条目"
+      },
+      "dayCount_zero": "{{count}} 个条目",
+      "dayCount_one": "{{count}} 个条目",
+      "dayCount_two": "{{count}} 个条目",
+      "dayCount_few": "{{count}} 个条目",
+      "dayCount_many": "{{count}} 个条目",
+      "dayCount_other": "{{count}} 个条目",
       "loading": "加载历史记录中...",
       "empty": "还没有转录记录。开始录制以建立您的历史记录！",
       "copyToClipboard": "复制转录到剪贴板",
@@ -1425,6 +1436,10 @@
         "regex": "正则表达式（两个字段）",
         "caseSensitive": "区分大小写",
         "wholeWord": "仅全字匹配",
+        "filters": "筛选",
+        "filterSaved": "仅显示保留录音的条目",
+        "filterPostProcessed": "仅显示已后处理的条目",
+        "filterInstruction": "仅显示带指令的条目",
         "invalidPattern": "不是有效的正则表达式",
         "noMatches": "没有与搜索匹配的条目。",
         "clear": "清除"

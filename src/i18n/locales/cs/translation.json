@@ -1361,6 +1361,17 @@
     "history": {
       "title": "Historie",
       "openFolder": "Otevřít složku nahrávek",
+      "view": {
+        "label": "Zobrazení",
+        "compact": "Kompaktní: jeden řádek na záznam",
+        "detailed": "Podrobné: všechny záznamy rozbalené"
+      },
+      "dayCount_zero": "{{count}} záznamů",
+      "dayCount_one": "{{count}} záznam",
+      "dayCount_two": "{{count}} záznamy",
+      "dayCount_few": "{{count}} záznamy",
+      "dayCount_many": "{{count}} záznamu",
+      "dayCount_other": "{{count}} záznamů",
       "loading": "Načítám historii...",
       "empty": "Zatím žádné přepisy. Začněte nahrávat a vytvořte si historii!",
       "copyToClipboard": "Kopírovat přepis do schránky",
@@ -1425,6 +1436,10 @@
         "regex": "Regulární výrazy (obě pole)",
         "caseSensitive": "Rozlišovat velká a malá písmena",
         "wholeWord": "Jen celá slova",
+        "filters": "Filtry",
+        "filterSaved": "Jen záznamy s ponechanou nahrávkou",
+        "filterPostProcessed": "Jen následně zpracované záznamy",
+        "filterInstruction": "Jen záznamy s pokynem",
         "invalidPattern": "Neplatný regulární výraz",
         "noMatches": "Hledání neodpovídá žádný záznam.",
         "clear": "Vymazat"

@@ -1361,6 +1361,17 @@
     "history": {
       "title": "Zgodovina",
       "openFolder": "Odpri mapo s posnetki",
+      "view": {
+        "label": "Pogled",
+        "compact": "Kompaktno: ena vrstica na vnos",
+        "detailed": "Podrobno: vsi vnosi odprti"
+      },
+      "dayCount_zero": "{{count}} vnosov",
+      "dayCount_one": "{{count}} vnos",
+      "dayCount_two": "{{count}} vnosa",
+      "dayCount_few": "{{count}} vnosi",
+      "dayCount_many": "{{count}} vnosov",
+      "dayCount_other": "{{count}} vnosov",
       "loading": "Nalaganje zgodovine...",
       "empty": "Prepisov še ni. Začnite snemati in zgodovina se bo začela polniti!",
       "copyToClipboard": "Kopiraj prepis v odložišče",
@@ -1425,6 +1436,10 @@
         "regex": "Regularni izrazi (obe polji)",
         "caseSensitive": "Razlikuj velike in male črke",
         "wholeWord": "Samo cele besede",
+        "filters": "Filtri",
+        "filterSaved": "Samo vnosi s trajno ohranjenim posnetkom",
+        "filterPostProcessed": "Samo naknadno obdelani vnosi",
+        "filterInstruction": "Samo vnosi z navodilom",
         "invalidPattern": "Neveljaven regularni izraz",
         "noMatches": "Iskanju ne ustreza noben vnos.",
         "clear": "Počisti"

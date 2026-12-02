@@ -1361,6 +1361,17 @@
     "history": {
       "title": "Előzmények",
       "openFolder": "Felvételmappa megnyitása",
+      "view": {
+        "label": "Nézet",
+        "compact": "Tömör: bejegyzésenként egy sor",
+        "detailed": "Részletes: minden bejegyzés kinyitva"
+      },
+      "dayCount_zero": "{{count}} bejegyzés",
+      "dayCount_one": "{{count}} bejegyzés",
+      "dayCount_two": "{{count}} bejegyzés",
+      "dayCount_few": "{{count}} bejegyzés",
+      "dayCount_many": "{{count}} bejegyzés",
+      "dayCount_other": "{{count}} bejegyzés",
       "loading": "Előzmények betöltése...",
       "empty": "Még nincs átirat. Indítson egy felvételt, és itt megjelennek az előzményei!",
       "copyToClipboard": "Átirat másolása a vágólapra",
@@ -1425,6 +1436,10 @@
         "regex": "Reguláris kifejezések (mindkét mező)",
         "caseSensitive": "Kis- és nagybetűk megkülönböztetése",
         "wholeWord": "Csak teljes szavak",
+        "filters": "Szűrők",
+        "filterSaved": "Csak a megtartott felvételű bejegyzések",
+        "filterPostProcessed": "Csak az utófeldolgozott bejegyzések",
+        "filterInstruction": "Csak az utasítással készült bejegyzések",
         "invalidPattern": "Nem érvényes reguláris kifejezés",
         "noMatches": "Nincs a keresésnek megfelelő bejegyzés.",
         "clear": "Kiürítés"

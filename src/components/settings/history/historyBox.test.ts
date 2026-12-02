@@ -39,8 +39,10 @@ const check = (name: string, run: () => void) => {
 // 20 px lines, 6 px padding and a 1 px border at top and bottom.
 const metrics = { lineHeight: 20, chrome: 14 };
 
-check("the newest entry shows 15 lines, the others 4", () => {
-  assert.equal(DEFAULT_BOX_LINES.newest, 15);
+// DanyWhere (V5, 2026-12-03): 8 lines instead of 15 for the newest entry, so
+// the open newest entry leaves room for the rows under it.
+check("the newest entry shows 8 lines, the others 4", () => {
+  assert.equal(DEFAULT_BOX_LINES.newest, 8);
   assert.equal(DEFAULT_BOX_LINES.other, 4);
   assert.equal(MIN_BOX_LINES, 2);
 });
@@ -73,7 +75,7 @@ check("a box of n lines is n line heights plus padding and border", () => {
 });
 
 check("without a dragged height a kind grows to its default lines", () => {
-  assert.equal(maxBoxHeight("newest", null, metrics), 314);
+  assert.equal(maxBoxHeight("newest", null, metrics), 174);
   assert.equal(maxBoxHeight("other", null, metrics), 94);
   assert.equal(maxBoxHeight("other", undefined, metrics), 94);
 });

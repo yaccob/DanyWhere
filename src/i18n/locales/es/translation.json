@@ -1361,6 +1361,17 @@
     "history": {
       "title": "Historial",
       "openFolder": "Abrir carpeta de grabaciones",
+      "view": {
+        "label": "Vista",
+        "compact": "Compacta: una línea por entrada",
+        "detailed": "Detallada: todas las entradas abiertas"
+      },
+      "dayCount_zero": "{{count}} entradas",
+      "dayCount_one": "{{count}} entrada",
+      "dayCount_two": "{{count}} entradas",
+      "dayCount_few": "{{count}} entradas",
+      "dayCount_many": "{{count}} entradas",
+      "dayCount_other": "{{count}} entradas",
       "loading": "Cargando historial...",
       "empty": "Aún no hay transcripciones. ¡Comienza a grabar para crear tu historial!",
       "copyToClipboard": "Copiar transcripción al portapapeles",
@@ -1425,6 +1436,10 @@
         "regex": "Expresiones regulares (ambos campos)",
         "caseSensitive": "Distinguir mayúsculas y minúsculas",
         "wholeWord": "Solo palabras completas",
+        "filters": "Filtros",
+        "filterSaved": "Solo entradas con la grabación conservada",
+        "filterPostProcessed": "Solo entradas post procesadas",
+        "filterInstruction": "Solo entradas con una instrucción",
         "invalidPattern": "No es una expresión regular válida",
         "noMatches": "Ninguna entrada coincide con la búsqueda.",
         "clear": "Borrar"

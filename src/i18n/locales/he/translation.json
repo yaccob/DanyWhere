@@ -1361,6 +1361,17 @@
     "history": {
       "title": "היסטוריה",
       "openFolder": "פתח את תיקיית ההקלטות",
+      "view": {
+        "label": "תצוגה",
+        "compact": "מצומצמת: שורה אחת לכל רשומה",
+        "detailed": "מפורטת: כל הרשומות פתוחות"
+      },
+      "dayCount_zero": "{{count}} רשומות",
+      "dayCount_one": "רשומה אחת",
+      "dayCount_two": "שתי רשומות",
+      "dayCount_few": "{{count}} רשומות",
+      "dayCount_many": "{{count}} רשומות",
+      "dayCount_other": "{{count}} רשומות",
       "loading": "טוען היסטוריה...",
       "empty": "עדיין אין תמלולים. התחל להקליט כדי לבנות את ההיסטוריה שלך!",
       "copyToClipboard": "העתק תמלול ללוח",
@@ -1425,6 +1436,10 @@
         "regex": "ביטויים רגולריים (שני השדות)",
         "caseSensitive": "התאמת רישיות",
         "wholeWord": "מילים שלמות בלבד",
+        "filters": "מסננים",
+        "filterSaved": "רק רשומות שההקלטה שלהן נשמרת",
+        "filterPostProcessed": "רק רשומות שעברו עיבוד משלים",
+        "filterInstruction": "רק רשומות עם הוראה",
         "invalidPattern": "ביטוי רגולרי לא תקין",
         "noMatches": "אין רשומות שתואמות לחיפוש.",
         "clear": "נקה"
