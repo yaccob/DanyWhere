@@ -1,5 +1,4 @@
 // Re-export all utility modules for easy access
-// pub use crate::audio_feedback::*;
 pub use crate::clipboard::*;
 
 /// DanyWhere: in the core since the dictation ports were cleaned
@@ -480,9 +479,13 @@ mod tests {
             r#"|: &str = "HANDY_[A-Z0-9]"#,
         ))
         .unwrap();
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        // The app's package (`src-tauri`) with every crate of the workspace.
+        let root = &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .unwrap();
         let mut files = vec![root.join("build.rs")];
-        let mut dirs = vec![root.join("src")];
+        let mut dirs = vec![root.join("src"), root.join("crates")];
         while let Some(dir) = dirs.pop() {
             for entry in std::fs::read_dir(&dir).unwrap().flatten() {
                 let path = entry.path();

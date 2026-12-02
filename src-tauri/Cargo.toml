@@ -63,10 +63,8 @@ serde = { version = "1", features = ["derive"] }
 
 [dependencies]
 danywhere-core = { path = "crates/danywhere-core" }
+danywhere-platform = { path = "crates/danywhere-platform" }
 once_cell = { workspace = true }
-# The OS's preferred languages (macOS, Linux; Windows' fallback). Already
-# pulled in by tauri-plugin-os.
-sys-locale = "0.3"
 tauri = { version = "2.11.5", features = [
   "protocol-asset",
   "macos-private-api",
@@ -97,7 +95,6 @@ env_filter = "0.1.0"
 # Tauri's default one is.
 tokio = { workspace = true, features = ["process", "rt-multi-thread"] }
 earshot = "1.2.2"
-enigo = "0.6.1"
 # Feedback sounds. No `recording`: microphone capture is handy-recorder's.
 rodio = { version = "0.23.0", default-features = false, features = ["playback", "wav", "flac", "mp3", "vorbis"] }
 # Decodes files for transcription. rodio's version, plus the M4A/MP4 (AAC,
@@ -227,8 +224,8 @@ transcribe-cpp = { version = "0.4.2", default-features = false }
 # DanyWhere's fork of ahkohd/tauri-nspanel, pinned to the commit the branch v2.1
 # had (tag danywhere-pin-da9c9a8d).
 tauri-nspanel = { git = "https://github.com/yaccob/tauri-nspanel", rev = "da9c9a8d4eb7f0524a2508988df1a7d9585b4904" }
-# Used by the receipt-sequenced ("reliable") paste path for lazy NSPasteboard
-# promises. Versions track what Tauri already pulls in.
+# The app's own calls into AppKit; the platform adapters' are
+# danywhere-platform's. Versions track what Tauri already pulls in.
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
@@ -236,19 +233,9 @@ objc2-service-management = "0.3.2"
 # DanyWhere: the block for the observer of the application in front
 # (`shortcut::profile_sync`); already in the tree through objc2.
 block2 = "0.6"
-# DanyWhere: an app's Info.plist and scripting definition (.sdef) tell how to
-# ask it for its window title without Accessibility (`title_query`). Both are
-# already in the tree through Tauri.
-plist = "1.8"
-quick-xml = "0.38"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-# PRIMARY selection access for Shift+Insert paste (already in the tree via the clipboard plugin).
-arboard = { version = "3.6.1", default-features = false }
 gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
-# Renderer policy in src/webkit_renderer.rs compares the linked WebKitGTK
-# version against the release that introduced damage-based compositing.
-webkit2gtk-sys = "2.0"
 gtk = "0.18"
 transcribe-cpp = { version = "0.4.2", default-features = false, features = [
   "dynamic-backends",
@@ -281,8 +268,10 @@ tao = { git = "https://github.com/yaccob/tao", rev = "c3bee28c1d446d95f08c95c3b6
 tao-macros = { git = "https://github.com/yaccob/tao", rev = "c3bee28c1d446d95f08c95c3b6f8d4bde052b876" }
 
 [dev-dependencies]
-# The core's fakes and test helpers for the app's tests.
+# The fakes and test helpers of the core and the platform adapters for the
+# app's tests.
 danywhere-core = { path = "crates/danywhere-core", features = ["test-support"] }
+danywhere-platform = { path = "crates/danywhere-platform", features = ["test-support"] }
 tempfile = { workspace = true }
 # DanyWhere: the fake microphone (`handy_recorder::testing::FakeMic`) for
 # tests of the recording and the start of a dictation; release builds stay

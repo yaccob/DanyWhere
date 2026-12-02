@@ -24,7 +24,7 @@ static PASTE_LOCK: Mutex<()> = Mutex::new(());
 /// selection (`selected_text`): it must not save, change and put back the
 /// clipboard while a paste has the transcript on it.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn paste_lock() -> &'static Mutex<()> {
+pub fn paste_lock() -> &'static Mutex<()> {
     &PASTE_LOCK
 }
 
@@ -850,10 +850,7 @@ const KEY_GAP: std::time::Duration = std::time::Duration::from_millis(30);
 
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
 /// `append_text`).
-pub(crate) fn send_keys(
-    enigo: &mut Enigo,
-    keys: &[crate::append_text::AppendKey],
-) -> Result<(), String> {
+pub fn send_keys(enigo: &mut Enigo, keys: &[crate::append_text::AppendKey]) -> Result<(), String> {
     for (index, key) in keys.iter().enumerate() {
         if index > 0 {
             std::thread::sleep(KEY_GAP);
@@ -891,7 +888,7 @@ fn tap(enigo: &mut Enigo, key: Key) -> Result<(), String> {
         .map_err(|e| format!("Failed to release {key:?}: {e}"))
 }
 
-pub(crate) fn send_return_key(enigo: &mut Enigo, key_type: AutoSubmitKey) -> Result<(), String> {
+pub fn send_return_key(enigo: &mut Enigo, key_type: AutoSubmitKey) -> Result<(), String> {
     match key_type {
         AutoSubmitKey::Enter => {
             enigo

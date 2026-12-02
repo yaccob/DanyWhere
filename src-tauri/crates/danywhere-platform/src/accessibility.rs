@@ -130,7 +130,7 @@ fn platform_trusted() -> bool {
 
 /// Setting both parts of the state in tests, without the real permission
 /// (in the core, so that core tests can use it too).
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub use crate::accessibility_choice::testing;
 
 #[cfg(test)]

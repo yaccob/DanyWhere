@@ -168,7 +168,7 @@ mod macos {
 /// included), for the copy that reads a selection (`selected_text`). Must
 /// run on the main thread (TIS).
 #[cfg(target_os = "macos")]
-pub(crate) fn command_c_keycode() -> u16 {
+pub fn command_c_keycode() -> u16 {
     macos::command_c_keycode()
 }
 

@@ -10,6 +10,7 @@
 use std::sync::Arc;
 
 use crate::input::EnigoState;
+#[cfg(target_os = "macos")]
 use crate::insert_service::ServiceKind;
 use crate::overlay_look::DictationSelection;
 use crate::settings_access::SettingsAccess;
@@ -55,7 +56,9 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
 
     /// Answers a call of one of DanyWhere's services (`insert_service`):
     /// the text to insert, or `None`. `pump` lets the main thread's other
-    /// work run while the answer waits for a dictation.
+    /// work run while the answer waits for a dictation. The services exist
+    /// on macOS only.
+    #[cfg(target_os = "macos")]
     fn answer_service(&self, kind: ServiceKind, pump: &mut dyn FnMut()) -> Option<String>;
 }
 
@@ -69,6 +72,7 @@ pub mod testing {
 
     use super::{ClipboardImage, Host, PlatformHost};
     use crate::input::EnigoState;
+    #[cfg(target_os = "macos")]
     use crate::insert_service::ServiceKind;
     use crate::overlay_look::DictationSelection;
     use crate::settings::testing::MemoryFile;
@@ -196,6 +200,7 @@ pub mod testing {
             self.shown.lock().unwrap().push((session, shown));
         }
 
+        #[cfg(target_os = "macos")]
         fn answer_service(&self, _kind: ServiceKind, _pump: &mut dyn FnMut()) -> Option<String> {
             self.answer.clone()
         }

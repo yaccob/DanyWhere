@@ -7,6 +7,8 @@
 pub(crate) mod cancel;
 pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
+// The answers to DanyWhere's services, which exist on macOS only.
+#[cfg(target_os = "macos")]
 pub(crate) mod insert_service;
 pub(crate) mod main_window;
 pub(crate) mod platform;

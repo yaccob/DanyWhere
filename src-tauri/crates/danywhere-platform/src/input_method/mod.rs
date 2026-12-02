@@ -21,7 +21,7 @@ pub mod platform;
 
 use std::sync::{Arc, OnceLock};
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub use crate::insertion::testing;
 /// DanyWhere: the port and its values live in the core since the dictation
 /// ports were cleaned (`insertion`); kept here so their old paths hold.

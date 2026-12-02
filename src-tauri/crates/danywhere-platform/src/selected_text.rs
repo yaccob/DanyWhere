@@ -31,7 +31,7 @@ use crate::platform_host::Host;
 
 use crate::settings::AppSettings;
 
-pub(crate) use crate::text_selection::AnchorHandle;
+pub use crate::text_selection::AnchorHandle;
 /// DanyWhere: the values and decisions of a selection, in the core since
 /// the dictation ports were cleaned (`text_selection`).
 pub use crate::text_selection::{
@@ -470,8 +470,8 @@ pub fn read_app_in_front(anchor: Option<&SelectionAnchor>) -> bool {
 mod tests {
     use super::*;
     use crate::accessibility::testing::with_system_trusted;
-    use crate::end_keys::EndKey;
     use crate::settings::{get_default_settings, PostProcessMode};
+    use danywhere_core::end_keys::EndKey;
     use std::sync::Arc;
 
     fn read(raw: &str) -> Option<SelectedText> {

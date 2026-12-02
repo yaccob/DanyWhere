@@ -1319,6 +1319,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "danywhere-platform"
+version = "0.7.3"
+dependencies = [
+ "arboard",
+ "danywhere-core",
+ "enigo",
+ "handy-keys",
+ "libc",
+ "log",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "once_cell",
+ "plist",
+ "quick-xml",
+ "regex",
+ "serde",
+ "serde_json",
+ "specta",
+ "sys-locale",
+ "tempfile",
+ "webkit2gtk-sys",
+ "windows 0.61.3",
+]
+
+[[package]]
 name = "darling"
 version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2552,15 +2578,14 @@ name = "handy"
 version = "0.7.3"
 dependencies = [
  "anyhow",
- "arboard",
  "base64 0.22.1",
  "block2",
  "chrono",
  "clap",
  "cpal",
  "danywhere-core",
+ "danywhere-platform",
  "earshot",
- "enigo",
  "env_filter",
  "ferrous-opencc",
  "futures-util",
@@ -2582,8 +2607,6 @@ dependencies = [
  "once_cell",
  "opusic-c",
  "opusic-sys",
- "plist",
- "quick-xml",
  "regex",
  "reqwest 0.12.28",
  "rodio",
@@ -2600,7 +2623,6 @@ dependencies = [
  "specta-typescript",
  "symphonia",
  "symphonia-adapter-libopus",
- "sys-locale",
  "tauri",
  "tauri-build",
  "tauri-nspanel",
@@ -2622,7 +2644,6 @@ dependencies = [
  "tokio",
  "toml 0.9.12+spec-1.1.0",
  "transcribe-cpp",
- "webkit2gtk-sys",
  "webview2-com",
  "whatlang",
  "windows 0.61.3",

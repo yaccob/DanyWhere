@@ -1188,8 +1188,12 @@ mod tests {
         );
     }
 
+    /// A file of the app's package (`src-tauri`, two folders above this
+    /// crate's).
     fn read_manifest_file(relative: &str) -> String {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(relative);
         std::fs::read_to_string(&path).unwrap_or_default()
     }
 

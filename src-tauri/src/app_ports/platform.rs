@@ -12,6 +12,7 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use super::AppSide;
 use crate::input::EnigoState;
+#[cfg(target_os = "macos")]
 use crate::insert_service::ServiceKind;
 use crate::overlay_look::DictationSelection;
 use crate::platform_host::{ClipboardImage, Host, PlatformHost};
@@ -72,6 +73,7 @@ impl PlatformHost for AppSide {
         }
     }
 
+    #[cfg(target_os = "macos")]
     fn answer_service(&self, kind: ServiceKind, pump: &mut dyn FnMut()) -> Option<String> {
         super::insert_service::answer_service(&self.0, kind, pump)
     }

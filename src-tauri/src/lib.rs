@@ -1,4 +1,3 @@
-mod accessibility;
 mod actions;
 mod app_delivery;
 mod app_dictation_keys;
@@ -16,16 +15,12 @@ mod audio_feedback;
 pub mod audio_toolkit;
 mod autostart;
 pub mod cli;
-mod clipboard;
 mod commands;
 mod coordinator_effects;
 #[cfg(test)]
 mod dictation_tests;
 pub mod engine_supervisor;
 mod helpers;
-mod input;
-mod input_method;
-mod insert_service;
 mod language_detection;
 mod last_dictation;
 mod license_notices;
@@ -40,17 +35,10 @@ mod memory;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod overlay;
-mod paste_tx;
-mod platform_host;
 pub mod portable;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
-#[cfg(target_os = "linux")]
-mod primary_selection;
-mod secure_input;
-// DanyWhere: the selected text as context for post-processing.
-mod selected_text;
 // DanyWhere: History's columns of the selection (with History into
 // danywhere-storage, strand A1).
 mod selection_history;
@@ -58,16 +46,17 @@ mod settings_store;
 mod shortcut;
 mod signal_handle;
 mod sound_file;
-mod system_languages;
-mod system_memory;
 mod theme_file;
-#[cfg(target_os = "macos")]
-mod title_query;
 mod tray;
 mod update_checks;
-mod utils;
-pub mod webkit_renderer;
-mod window_capture;
+
+// Modules that moved into danywhere-platform keep their old paths (strand
+// A4); these bridges go in phase 4 with the core's.
+pub use danywhere_platform::webkit_renderer;
+use danywhere_platform::{
+    accessibility, clipboard, input, input_method, insert_service, platform_host, secure_input,
+    selected_text, system_languages, system_memory, utils, window_capture,
+};
 
 // Modules that moved into the core crate keep their old paths
 // (`crate::<module>`), so code that has not moved yet compiles unchanged.
@@ -79,16 +68,16 @@ pub use danywhere_core::transcript_text;
 use danywhere_core::{
     accessibility_choice, app_paths, app_profiles, append_text, catalog, chinese_script,
     decode_policy, delivery, dictation_context, dictation_flow, dictation_key_inserts,
-    dictation_microphone, dictation_snapshot, dictation_start, end_keys, env_vars, events,
-    field_dictation, history_box, history_entry, history_search, history_versions, insertion,
-    instruction_keys, key_combo, key_sides, language_decision, language_guess, languages,
-    llm_timeouts, machinery, model_spec, notice_board, notices, overlay_look, post_process_effort,
-    post_process_failure, post_process_mode, post_process_providers, post_process_setup,
-    post_processing, profile_effects, profile_layers, profile_redo, profile_transfer, profiles,
-    prompt_frame, prompt_library, redaction, reply_check, runtime, send_context, setting_choices,
-    settings_access, sound_queue, sound_type, start_keys, surface, text_selection,
-    transcription_coordinator, transcription_hook, transcription_result, tray_i18n, tray_state,
-    variant, word_list_check, word_lists,
+    dictation_microphone, dictation_snapshot, dictation_start, end_keys, events, field_dictation,
+    history_box, history_entry, history_search, history_versions, insertion, instruction_keys,
+    key_combo, key_sides, language_decision, language_guess, languages, llm_timeouts, machinery,
+    model_spec, notice_board, notices, overlay_look, post_process_effort, post_process_failure,
+    post_process_mode, post_process_providers, post_process_setup, post_processing,
+    profile_effects, profile_layers, profile_redo, profile_transfer, profiles, prompt_frame,
+    prompt_library, reply_check, runtime, send_context, setting_choices, settings_access,
+    sound_queue, sound_type, start_keys, surface, text_selection, transcription_coordinator,
+    transcription_hook, transcription_result, tray_i18n, tray_state, variant, word_list_check,
+    word_lists,
 };
 
 /// The core's settings, plus the three functions of the app's store that

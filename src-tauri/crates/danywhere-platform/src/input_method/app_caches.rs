@@ -194,7 +194,6 @@ pub mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
     const SOURCE: &str = "com.yaccob.danywhere.inputmethod.DanyWhere";
 
@@ -332,7 +331,7 @@ mod tests {
     fn remove_stale_never_follows_a_symbolic_link() {
         let root = root_with(&[]);
         let elsewhere = root_with(&[("target", Some(false))]);
-        let linked: PathBuf = root.path().join("com.example.Linked");
+        let linked: std::path::PathBuf = root.path().join("com.example.Linked");
         std::os::unix::fs::symlink(elsewhere.path().join("target"), &linked).expect("folder link");
         let app = root.path().join("com.example.FileLinks");
         fs::create_dir_all(&app).expect("folder");
