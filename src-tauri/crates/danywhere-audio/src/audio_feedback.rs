@@ -1,7 +1,7 @@
-use crate::app_paths::AppPaths;
 use crate::audio_toolkit::audio::{output_device_name, OutputHost, SystemOutputHost};
-use crate::settings::{AppSettings, SoundTheme};
-use crate::sound_queue::SoundQueue;
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::settings::{AppSettings, SoundTheme};
+use danywhere_core::sound_queue::SoundQueue;
 use log::{debug, error, warn};
 use rodio::cpal::{traits::DeviceTrait, BufferSize, FrameCount, SupportedBufferSize};
 use rodio::{
@@ -15,7 +15,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 /// The events a feedback sound marks (`sound_type`, in the core).
-pub use crate::sound_type::SoundType;
+pub use danywhere_core::sound_type::SoundType;
 
 /// DanyWhere: the bundled sound `theme` plays for `sound_type`, in
 /// `resources/`. The files are named after their pitch, not their role, so a
@@ -612,8 +612,8 @@ mod tests {
         sound_choice, SoundChoice, SoundEnd, SoundLocation, SoundQueue, SoundTimeLimit, SoundType,
     };
     use crate::audio_toolkit::audio::fake_output::{FakeOutput, FakeOutputs, Running};
-    use crate::settings::SoundTheme;
     use crate::sound_file::{Entry, FileRef};
+    use danywhere_core::settings::SoundTheme;
     use rodio::cpal::{BufferSize, ErrorKind, SupportedBufferSize};
     use std::path::{Path, PathBuf};
     use std::sync::mpsc;
@@ -623,7 +623,7 @@ mod tests {
     /// found through the app's folders alone, without the app.
     #[test]
     fn the_custom_theme_finds_its_files_through_the_apps_folders() {
-        use crate::app_paths::{AppPaths, SystemDirs};
+        use danywhere_core::app_paths::{AppPaths, SystemDirs};
         let root = tempfile::tempdir().unwrap();
         let data = root.path().join("data");
         let home = root.path().join("home");
@@ -637,7 +637,7 @@ mod tests {
             None,
             None,
         );
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         assert!(!super::custom_sound_exists(
             &paths,
             &settings,
@@ -677,7 +677,7 @@ mod tests {
     /// The bundled start sound, a fraction of a second long.
     fn sound() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("resources")
+            .join("../../resources")
             .join(bundled(SoundTheme::Marimba, SoundType::Start))
     }
 
@@ -1513,7 +1513,7 @@ mod tests {
     /// sample rate.
     fn read_bundled(name: &str) -> (Vec<f64>, u32) {
         let file = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("resources")
+            .join("../../resources")
             .join(name);
         let mut reader =
             hound::WavReader::open(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));

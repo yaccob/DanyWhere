@@ -15,9 +15,9 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::app_paths::{AppPaths, UnknownPath};
 use crate::audio_feedback::SoundType;
-use crate::settings::SoundTheme;
+use danywhere_core::app_paths::{AppPaths, UnknownPath};
+use danywhere_core::settings::SoundTheme;
 
 /// The sound file's name in the app's data folder.
 pub const FILE_NAME: &str = "sounds.toml";
@@ -387,8 +387,8 @@ pub fn init(paths: &AppPaths) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app_paths::SystemDirs;
     use crate::audio_feedback::default_written;
+    use danywhere_core::app_paths::SystemDirs;
 
     /// The folders of an app under `root`: its data in `data`, its home in
     /// `home`.

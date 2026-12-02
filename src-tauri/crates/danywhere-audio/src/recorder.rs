@@ -1,4 +1,3 @@
-use crate::app_paths::AppPaths;
 use crate::audio_toolkit::{
     audio::{AudioFrameCallback, LevelCallback, MicrophoneDevice, RecordingSections},
     vad::{
@@ -7,14 +6,15 @@ use crate::audio_toolkit::{
     },
     CaptureSink, CaptureVad, SileroVad, SpeechScorer, VadPolicy, VoiceActivityDetector,
 };
-use crate::dictation_microphone::MicrophoneChoice;
-use crate::events::{CoreEvent, EventSink};
 use crate::helpers::clamshell;
-use crate::notices::NoticeCode;
-use crate::profiles::ProfileValues;
-use crate::settings::{AppSettings, SettingsFile, VadBackend};
-use crate::surface::Surface;
+use danywhere_core::app_paths::AppPaths;
 use danywhere_core::audio_stream::LiveFrames;
+use danywhere_core::dictation_microphone::MicrophoneChoice;
+use danywhere_core::events::{CoreEvent, EventSink};
+use danywhere_core::notices::NoticeCode;
+use danywhere_core::profiles::ProfileValues;
+use danywhere_core::settings::{AppSettings, SettingsFile, VadBackend};
+use danywhere_core::surface::Surface;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -548,7 +548,7 @@ fn forget_microphone(
     events: &dyn EventSink,
     unavailable_name: &str,
 ) {
-    let forgot = crate::settings::update(settings_file, |settings| {
+    let forgot = danywhere_core::settings::update(settings_file, |settings| {
         if settings.selected_microphone.as_deref() != Some(unavailable_name) {
             // Chosen anew meanwhile: nothing to write.
             return Err("another microphone".to_string());
@@ -580,7 +580,7 @@ pub struct RecordedSection {
 
 /// DanyWhere: a recording's first-sample notification, a value of the core
 /// since the dictation ports were cleaned (`dictation_start`).
-pub use crate::dictation_start::RecordingReadiness;
+pub use danywhere_core::dictation_start::RecordingReadiness;
 
 #[derive(Clone)]
 pub struct AudioRecordingManager {
@@ -662,7 +662,7 @@ impl AudioRecordingManager {
         let forget_settings = Arc::clone(&settings);
         let vad_paths = paths.clone();
         let host = AudioHost {
-            settings: Arc::new(move || crate::settings::load(&*settings)),
+            settings: Arc::new(move || danywhere_core::settings::load(&*settings)),
             forget_microphone: Arc::new(move |name: &str| {
                 forget_microphone(&*forget_settings, &*events, name)
             }),
@@ -754,7 +754,7 @@ impl AudioRecordingManager {
     /// has one (`recording_values`), else the settings in use with the
     /// channel and headset option held here (`dictation_microphone::choose`).
     fn wanted_microphone(&self) -> (AppSettings, MicrophoneChoice) {
-        crate::dictation_microphone::choose(
+        danywhere_core::dictation_microphone::choose(
             &(self.host.settings)(),
             *self.selected_channel.lock().unwrap(),
             self.airpods_mode.load(Ordering::Acquire),
@@ -943,7 +943,7 @@ impl AudioRecordingManager {
     /// switch of the recording's own profile, if it has one, else the
     /// stored one.
     fn mutes_while_recording(&self) -> bool {
-        crate::app_profiles::with_values(
+        danywhere_core::app_profiles::with_values(
             &(self.host.settings)(),
             self.recording_values.lock().unwrap().as_ref(),
         )
@@ -1640,24 +1640,57 @@ impl AudioRecordingManager {
     }
 }
 
+/// The core's microphone port of a dictation's start
+/// (`dictation_start::Microphone`): the recorder itself. Moved here from the
+/// app's `app_ports::dictation_start` with the recorder (strand A2), since
+/// only the crate that owns the type may implement the core's trait for it.
+impl danywhere_core::dictation_start::Microphone for AudioRecordingManager {
+    fn preload_vad_in_background(&self) {
+        // A clone shares every piece of state with this manager.
+        let rm = self.clone();
+        std::thread::spawn(move || {
+            if let Err(e) = rm.preload_vad() {
+                debug!("VAD pre-load failed: {}", e);
+            }
+        });
+    }
+
+    fn try_start(
+        &self,
+        binding_id: &str,
+        vad_policy: VadPolicy,
+        own_values: Option<ProfileValues>,
+    ) -> Result<RecordingReadiness, danywhere_core::dictation_start::MicrophoneFailure> {
+        self.try_start_recording(binding_id, vad_policy, own_values)
+            .map_err(|e| danywhere_core::dictation_start::MicrophoneFailure {
+                code: recording_notice_code(&e),
+                detail: format!("{e:#}"),
+            })
+    }
+
+    fn readiness_current(&self, generation: u64) -> bool {
+        self.is_recording_readiness_current(generation)
+    }
+}
+
 /// DanyWhere: a manager over handy-recorder's fake microphone, for the tests
 /// here and those of the start of a dictation (`dictation_start`).
-#[cfg(test)]
-pub(crate) mod fake_microphone {
+#[cfg(any(test, feature = "test-support"))]
+pub mod fake_microphone {
     use super::*;
     use handy_recorder::testing::FakeMic;
 
     /// A device at the rate and channels a recording delivers, so its
     /// samples come through unchanged.
-    pub(crate) fn mic() -> FakeMic {
+    pub fn mic() -> FakeMic {
         FakeMic::new(WHISPER_SAMPLE_RATE as u32, 1)
     }
 
     /// Settings with nothing that reaches past the fake microphone: the
     /// default device, opened on demand and closed at once, the system's
     /// sound left alone, Earshot as the VAD (no model file).
-    pub(crate) fn settings() -> AppSettings {
-        let mut settings = crate::settings::get_default_settings();
+    pub fn settings() -> AppSettings {
+        let mut settings = danywhere_core::settings::get_default_settings();
         settings.selected_microphone = None;
         settings.clamshell_microphone = None;
         settings.always_on_microphone = false;
@@ -1669,14 +1702,14 @@ pub(crate) mod fake_microphone {
     }
 
     /// A manager recording from `mic`, with `settings`.
-    pub(crate) fn manager(mic: &FakeMic, settings: AppSettings) -> AudioRecordingManager {
+    pub fn manager(mic: &FakeMic, settings: AppSettings) -> AudioRecordingManager {
         AudioRecordingManager::with_host(host(mic, settings), Arc::new(|_| {}))
             .expect("a manager over the fake microphone")
     }
 
     /// The host of [`manager`]: `mic` is the system default and the only
     /// device opened; no microphone is listed, and the lid is open.
-    pub(crate) fn host(mic: &FakeMic, settings: AppSettings) -> AudioHost {
+    pub fn host(mic: &FakeMic, settings: AppSettings) -> AudioHost {
         let mic = mic.clone();
         AudioHost {
             settings: Arc::new(move || settings.clone()),
@@ -1708,7 +1741,7 @@ pub(crate) mod fake_microphone {
     /// down every open, every listing, every question about the lid and
     /// every microphone forgotten. Clones share everything.
     #[derive(Clone)]
-    pub(crate) struct Microphones {
+    pub struct Microphones {
         default: FakeMic,
         plugged: Arc<Mutex<Vec<Plugged>>>,
         list_fails: Arc<AtomicBool>,
@@ -1721,7 +1754,7 @@ pub(crate) mod fake_microphone {
 
     impl Microphones {
         /// The system default microphone, listed with `id` and `name`.
-        pub(crate) fn with_default(id: &str, name: &str) -> Self {
+        pub fn with_default(id: &str, name: &str) -> Self {
             let default = mic();
             let microphones = Self {
                 default: default.clone(),
@@ -1741,13 +1774,13 @@ pub(crate) mod fake_microphone {
             microphones
         }
 
-        pub(crate) fn default_mic(&self) -> FakeMic {
+        pub fn default_mic(&self) -> FakeMic {
             self.default.clone()
         }
 
         /// Plugs in a microphone with one channel, which the list says has
         /// `listed_channels`.
-        pub(crate) fn plug(&self, id: &str, name: &str, listed_channels: u16) -> FakeMic {
+        pub fn plug(&self, id: &str, name: &str, listed_channels: u16) -> FakeMic {
             let plugged = mic();
             self.plugged
                 .lock()
@@ -1758,48 +1791,48 @@ pub(crate) mod fake_microphone {
 
         /// Unplugs the microphone named `name`: it leaves the list, and its
         /// id no longer opens.
-        pub(crate) fn unplug(&self, name: &str) {
+        pub fn unplug(&self, name: &str) {
             self.plugged
                 .lock()
                 .unwrap()
                 .retain(|(device, _)| device.name != name);
         }
 
-        pub(crate) fn fail_listing(&self) {
+        pub fn fail_listing(&self) {
             self.list_fails.store(true, Ordering::Release);
         }
 
-        pub(crate) fn close_lid(&self) {
+        pub fn close_lid(&self) {
             self.lid_closed.store(true, Ordering::Release);
         }
 
         /// The device id every open asked for (`None`: the default).
-        pub(crate) fn opened(&self) -> Vec<Option<String>> {
+        pub fn opened(&self) -> Vec<Option<String>> {
             let opened = self.opened.lock().unwrap();
             opened.iter().map(|(device, _)| device.clone()).collect()
         }
 
         /// The channels every open asked for.
-        pub(crate) fn channels_asked(&self) -> Vec<Channels> {
+        pub fn channels_asked(&self) -> Vec<Channels> {
             let opened = self.opened.lock().unwrap();
             opened.iter().map(|(_, channels)| *channels).collect()
         }
 
         /// The selected microphones the default stood in for.
-        pub(crate) fn forgotten(&self) -> Vec<String> {
+        pub fn forgotten(&self) -> Vec<String> {
             self.forgotten.lock().unwrap().clone()
         }
 
-        pub(crate) fn times_listed(&self) -> u64 {
+        pub fn times_listed(&self) -> u64 {
             self.listed.load(Ordering::Acquire)
         }
 
-        pub(crate) fn times_lid_asked(&self) -> u64 {
+        pub fn times_lid_asked(&self) -> u64 {
             self.lid_asked.load(Ordering::Acquire)
         }
 
         /// A manager over these microphones, with `settings`.
-        pub(crate) fn manager(&self, settings: AppSettings) -> AudioRecordingManager {
+        pub fn manager(&self, settings: AppSettings) -> AudioRecordingManager {
             let mut host = host(&self.default, settings);
             let this = self.clone();
             host.open_recorder = Arc::new(move |config, handler| this.open(config, handler));
@@ -1872,7 +1905,7 @@ pub(crate) mod fake_microphone {
     }
 
     /// `len` samples that are neither silence nor all alike.
-    pub(crate) fn speech(len: usize) -> Vec<f32> {
+    pub fn speech(len: usize) -> Vec<f32> {
         (0..len)
             .map(|i| (i % 1000) as f32 / 1000.0 - 0.4995)
             .collect()
@@ -1880,7 +1913,7 @@ pub(crate) mod fake_microphone {
 
     /// Delivers `samples` in blocks of 10 ms, as the device's audio thread
     /// would.
-    pub(crate) fn play(mic: &FakeMic, samples: &[f32]) {
+    pub fn play(mic: &FakeMic, samples: &[f32]) {
         for block in samples.chunks(160) {
             assert!(mic.push(block), "the fake microphone is streaming");
         }
@@ -1890,11 +1923,7 @@ pub(crate) mod fake_microphone {
     /// a stop asks the stream to pause and waits for the next callback,
     /// which belongs to the recording. An empty block is one that adds no
     /// audio. Returns what `stop_recording` gives back.
-    pub(crate) fn stop(
-        rm: &AudioRecordingManager,
-        mic: &FakeMic,
-        binding: &str,
-    ) -> Option<Vec<f32>> {
+    pub fn stop(rm: &AudioRecordingManager, mic: &FakeMic, binding: &str) -> Option<Vec<f32>> {
         let stopped = AtomicBool::new(false);
         std::thread::scope(|scope| {
             scope.spawn(|| {

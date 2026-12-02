@@ -63,6 +63,8 @@ serde = { version = "1", features = ["derive"] }
 
 [dependencies]
 danywhere-core = { path = "crates/danywhere-core" }
+# The audio adapter: microphone, voice detection, decoding, feedback sounds
+# (rodio, symphonia, handy-recorder and the rest are its dependencies now).
 danywhere-audio = { path = "crates/danywhere-audio" }
 once_cell = { workspace = true }
 # The OS's preferred languages (macOS, Linux; Windows' fallback). Already
@@ -100,28 +102,10 @@ env_filter = "0.1.0"
 # `rt-multi-thread`: the process's async runtime (`runtime.rs`), built as
 # Tauri's default one is.
 tokio = { workspace = true, features = ["process", "rt-multi-thread"] }
-earshot = "1.2.2"
 enigo = "0.6.1"
-# Feedback sounds. No `recording`: microphone capture is handy-recorder's.
-rodio = { version = "0.23.0", default-features = false, features = ["playback", "wav", "flac", "mp3", "vorbis"] }
-# Decodes files for transcription. rodio's version, plus the M4A/MP4 (AAC,
-# ALAC) and AIFF support rodio leaves out.
-symphonia = { version = "0.5.5", features = ["aac", "alac", "isomp4", "mp3", "aiff"] }
-# Opus (most .ogg/.opus/.webm voice notes), which symphonia can't decode.
-# Builds libopus from source with cmake. 0.2 is the last for symphonia 0.5;
-# 0.2.3 and older drop 120 ms stereo packets (too small a buffer).
-symphonia-adapter-libopus = "0.2.9"
-# Resamples a decoded file to 16 kHz; the version handy-recorder already uses.
-rubato = "5"
-handy-recorder = "0.1.1"
 reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
 futures-util = "0.3"
-rustfft = "6.4.0"
 regex = { workspace = true }
-# Text-based language ID (filler-word removal fallback); isolang bridges the
-# ISO 639-1 codes in model metadata to whatlang's 639-3 codes.
-whatlang = "0.16"
-isolang = { workspace = true }
 chrono = "0.4"
 rusqlite = { version = "0.37", features = ["bundled"] }
 sha2 = "0.10"
@@ -287,17 +271,14 @@ tao-macros = { git = "https://github.com/yaccob/tao", rev = "c3bee28c1d446d95f08
 [dev-dependencies]
 # The core's fakes and test helpers for the app's tests.
 danywhere-core = { path = "crates/danywhere-core", features = ["test-support"] }
-# The audio adapter's fake output devices for the feedback sounds' tests.
+# The audio adapter's fakes (output devices, a recorder over a fake
+# microphone) for the app's tests.
 danywhere-audio = { path = "crates/danywhere-audio", features = ["test-support"] }
 tempfile = { workspace = true }
 # DanyWhere: the fake microphone (`handy_recorder::testing::FakeMic`) for
 # tests of the recording and the start of a dictation; release builds stay
 # without it.
 handy-recorder = { version = "0.1.1", features = ["test-backend"] }
-# DanyWhere: rodio's cpal with its `custom` host, for fake output devices in
-# tests of the feedback sounds (`audio_toolkit::audio::fake_output`); release
-# builds stay without it. Code uses it as `rodio::cpal`.
-cpal = { version = "0.18.2", features = ["custom"] }
 # Test-only tokio features for the local socket servers exercising the
 # resumable HTTP downloader; normal builds keep the leaner feature set.
 tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread"] }

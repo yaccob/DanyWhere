@@ -13,10 +13,11 @@ publish = false
 # its frames to the core's port audio_stream::LiveFrames).
 
 [features]
-# Makes the fake output devices (`audio_toolkit::audio::fake_output`) visible
-# to the tests of other crates, where `cfg(test)` of this crate is off. Only
+# Makes the fakes (`audio_toolkit::audio::fake_output`, the output devices;
+# `recorder::fake_microphone`, handy-recorder's fake microphone) visible to
+# the tests of other crates, where `cfg(test)` of this crate is off. Only
 # dev-dependencies turn it on.
-test-support = ["dep:cpal"]
+test-support = ["dep:cpal", "handy-recorder/test-backend"]
 
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
@@ -24,6 +25,8 @@ anyhow = { workspace = true }
 log = { workspace = true }
 once_cell = { workspace = true }
 regex = { workspace = true }
+# The user's sound file (`sound_file`).
+toml = { workspace = true }
 # Microphone capture: device selection, resampling to 16 kHz, failures.
 handy-recorder = "0.1.1"
 earshot = "1.2.2"
@@ -34,6 +37,8 @@ rodio = { version = "0.23.0", default-features = false, features = ["playback", 
 # ALAC) and AIFF support rodio leaves out.
 symphonia = { version = "0.5.5", features = ["aac", "alac", "isomp4", "mp3", "aiff"] }
 # Opus (most .ogg/.opus/.webm voice notes), which symphonia can't decode.
+# Builds libopus from source with cmake. 0.2 is the last for symphonia 0.5;
+# 0.2.3 and older drop 120 ms stereo packets (too small a buffer).
 symphonia-adapter-libopus = "0.2.9"
 # Resamples a decoded file to 16 kHz; the version handy-recorder already uses.
 rubato = "5"
@@ -50,9 +55,20 @@ transcribe-cpp = { version = "0.4.2", default-features = false }
 # `test-support`. Code uses it as `rodio::cpal`.
 cpal = { version = "0.18.2", features = ["custom"], optional = true }
 
+# The recorder mutes and unmutes the system's output while recording.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61.3", features = [
+  "Win32_Foundation",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_System_Com",
+] }
+
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+# handy-recorder's fake microphone for the recorder's tests.
+handy-recorder = { version = "0.1.1", features = ["test-backend"] }
 tempfile = { workspace = true }
-# The decoder's tests write WAV files.
+# The decoder's and the feedback sounds' tests write WAV files.
 hound = "3.5.1"
 cpal = { version = "0.18.2", features = ["custom"] }

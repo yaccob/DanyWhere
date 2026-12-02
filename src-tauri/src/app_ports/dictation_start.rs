@@ -6,22 +6,19 @@
 use crate::app_ports::AppSide;
 use std::sync::Arc;
 
-use log::debug;
 use tauri::{AppHandle, Manager};
 
 use crate::app_profiles::{CurrentDictation, OverlayProfile};
 use crate::audio_feedback::{play_feedback_sound_blocking, SoundType};
-use crate::decode_policy::VadPolicy;
 use crate::dictation_start::{
-    start_dictation, Microphone, MicrophoneFailure, ProfileStart, RecordingReadiness, StartModel,
-    StartNotice, StartOutcome, StartOverlay, StartPorts, StartProfile, StartReport, StartSession,
+    start_dictation, ProfileStart, StartModel, StartNotice, StartOutcome, StartOverlay, StartPorts,
+    StartProfile, StartReport, StartSession,
 };
 use crate::insertion::InputMethod;
-use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
+use crate::managers::audio::AudioRecordingManager;
 use crate::managers::model::ModelManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::notices::{self, Notice, NoticeSource};
-use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
 use crate::tray::set_tray_state;
 use crate::tray_state::TrayIconState;
@@ -208,34 +205,5 @@ impl StartReport for AppReport {
                 Notice::new(code, NoticeSource::Dictation).with_detail(detail),
             ),
         }
-    }
-}
-
-impl Microphone for AudioRecordingManager {
-    fn preload_vad_in_background(&self) {
-        // A clone shares every piece of state with this manager.
-        let rm = self.clone();
-        std::thread::spawn(move || {
-            if let Err(e) = rm.preload_vad() {
-                debug!("VAD pre-load failed: {}", e);
-            }
-        });
-    }
-
-    fn try_start(
-        &self,
-        binding_id: &str,
-        vad_policy: VadPolicy,
-        own_values: Option<ProfileValues>,
-    ) -> Result<RecordingReadiness, MicrophoneFailure> {
-        self.try_start_recording(binding_id, vad_policy, own_values)
-            .map_err(|e| MicrophoneFailure {
-                code: recording_notice_code(&e),
-                detail: format!("{e:#}"),
-            })
-    }
-
-    fn readiness_current(&self, generation: u64) -> bool {
-        self.is_recording_readiness_current(generation)
     }
 }
