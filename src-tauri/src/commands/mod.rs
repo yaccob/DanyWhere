@@ -1,8 +1,10 @@
 pub mod audio;
 pub mod history;
 pub mod input_method;
+pub mod key_lists;
 pub mod local_llm;
 pub mod models;
+pub mod post_process_mode;
 pub mod transcription;
 
 use crate::app_paths::AppPaths;

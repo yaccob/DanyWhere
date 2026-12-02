@@ -12,14 +12,12 @@
 //! read (`end_keys::EndKey` has none any more).
 
 use serde_json::Value;
-use tauri::AppHandle;
 
-use crate::events::{CoreEvent, EventSink};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, PostProcessMode};
 
 /// The serde name of the mode.
-const MODE: &str = "post_process_mode";
+pub const MODE: &str = "post_process_mode";
 /// The serde name of the switch it replaces.
 const SWITCH: &str = "post_process_enabled";
 
@@ -117,23 +115,6 @@ pub fn prepare_import(stored: &serde_json::Map<String, Value>, values: &mut Prof
     if let Some(enabled) = stored.get(SWITCH).and_then(Value::as_bool) {
         values.post_process_mode = of_switch(enabled);
     }
-}
-
-/// Stores the active profile's mode of post-processing. The instruction
-/// shortcuts follow it (`instruction_keys::taken`).
-#[tauri::command]
-#[specta::specta]
-pub fn change_post_process_mode_setting(
-    app: AppHandle,
-    mode: PostProcessMode,
-) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
-        settings.post_process_mode = mode;
-        Ok(())
-    })?;
-    app.send(CoreEvent::SettingsChanged { setting: MODE });
-    crate::shortcut::profile_sync::sync_now(&app);
-    Ok(())
 }
 
 #[cfg(test)]

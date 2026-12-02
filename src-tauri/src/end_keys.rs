@@ -28,10 +28,8 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::append_text::KeyPlatform;
-use crate::events::{CoreEvent, EventSink};
 use crate::profiles::ProfileValues;
 use crate::settings::{self, AppSettings, ShortcutBinding};
 use crate::start_keys::{OldHold, LEGACY_START_BINDINGS};
@@ -81,7 +79,7 @@ pub fn builtin_for_keys(keys: (&str, &str), append_text: &str, send_context: boo
 
 /// This system's factory combinations.
 fn factory_keys() -> (&'static str, &'static str) {
-    crate::start_keys::factory_combinations_on(KeyPlatform::current())
+    crate::start_keys::factory_combinations_on(crate::settings::system_platform())
 }
 
 /// [`builtin_for_keys`] with this system's factory combinations (tests).
@@ -623,7 +621,7 @@ pub fn check_layers(before: &AppSettings, after: &AppSettings) -> Result<(), Str
 /// Run on every read of the store (`settings_value` is the stored JSON),
 /// with this system's key names; see [`migrate_on`].
 pub fn migrate(settings: &mut AppSettings, settings_value: &serde_json::Value) -> bool {
-    migrate_on(settings, settings_value, KeyPlatform::current())
+    migrate_on(settings, settings_value, crate::settings::system_platform())
 }
 
 /// For the settings, the defaults and every stored profile:
@@ -1108,7 +1106,7 @@ fn drop_retired_bindings(bindings: &mut HashMap<String, ShortcutBinding>) -> boo
 /// For an import (`file_text` is the file as read), with this system's key
 /// names; see [`prepare_import_on`].
 pub fn prepare_import(file_text: &str, values: &mut ProfileValues) {
-    prepare_import_on(file_text, values, KeyPlatform::current());
+    prepare_import_on(file_text, values, crate::settings::system_platform());
 }
 
 /// For an import, as [`migrate_on`] for one layer: a profile file from
@@ -1192,10 +1190,11 @@ pub fn check_end_keys(
 ) -> Result<(), String> {
     validate(&values.end_keys)?;
     for end in values.end_keys.iter_mut() {
-        end.append_text = crate::append_text::localize(&end.append_text, KeyPlatform::current());
+        end.append_text =
+            crate::append_text::localize(&end.append_text, crate::settings::system_platform());
     }
     for end in &values.end_keys {
-        crate::shortcut::validate_shortcut_for_implementation(&end.shortcut, implementation)?;
+        implementation.check_shortcut(&end.shortcut)?;
         crate::start_keys::check_combination(
             &end.shortcut,
             crate::start_keys::KeyList::End,
@@ -1205,25 +1204,22 @@ pub fn check_end_keys(
     Ok(())
 }
 
-/// Stores the active profile's end shortcuts (the whole list, as the editor
-/// holds it). A running recording takes the new ones at once.
-#[tauri::command]
-#[specta::specta]
-pub fn change_end_keys_setting(app: AppHandle, end_keys: Vec<EndKey>) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        let before = ProfileValues::from_settings(settings);
-        let mut after = before.clone();
-        after.end_keys = end_keys;
-        check_end_keys(&mut after, settings.keyboard_implementation)?;
-        still_ends(&before, &after)?;
-        crate::start_keys::still_starts(&before, &after, cfg!(target_os = "linux"))?;
-        settings.end_keys = after.end_keys;
-        Ok(())
-    })?;
-    app.send(CoreEvent::SettingsChanged {
-        setting: "end_keys",
-    });
-    crate::shortcut::profile_sync::sync_now(&app);
+/// The active profile's end shortcuts replaced by `end_keys` (the whole
+/// list, as the editor holds it), if they are valid, a recording can still
+/// end ([`still_ends`]) and still start on `platform`
+/// (`start_keys::still_starts`).
+pub fn set_end_keys(
+    settings: &mut AppSettings,
+    end_keys: Vec<EndKey>,
+    platform: KeyPlatform,
+) -> Result<(), String> {
+    let before = ProfileValues::from_settings(settings);
+    let mut after = before.clone();
+    after.end_keys = end_keys;
+    check_end_keys(&mut after, settings.keyboard_implementation)?;
+    still_ends(&before, &after)?;
+    crate::start_keys::still_starts(&before, &after, platform == KeyPlatform::Linux)?;
+    settings.end_keys = after.end_keys;
     Ok(())
 }
 
@@ -1308,6 +1304,24 @@ mod tests {
     use crate::settings::get_default_settings;
     use crate::start_keys::{KeyList, StartKey, HOLD_DIRECT_ID, HOLD_POST_ID};
 
+    #[test]
+    fn storing_end_keys_refuses_to_leave_none_and_keeps_the_old_list() {
+        let mut settings = get_default_settings();
+        let before = settings.end_keys.clone();
+        assert_eq!(
+            set_end_keys(&mut settings, Vec::new(), KeyPlatform::Macos),
+            Err("end-key-last".to_string())
+        );
+        assert_eq!(settings.end_keys, before);
+        let mut fewer = before.clone();
+        fewer.truncate(fewer.len() - 1);
+        assert_eq!(
+            set_end_keys(&mut settings, fewer.clone(), KeyPlatform::Macos),
+            Ok(())
+        );
+        assert_eq!(settings.end_keys, fewer);
+    }
+
     fn end(id: &str, name: &str, shortcut: &str, append: &str, ctx: bool) -> EndKey {
         EndKey {
             id: id.to_string(),
@@ -1359,9 +1373,11 @@ mod tests {
 
     /// Variante 2 (user, 2026-11-24): a new installation writes the names
     /// once, in its language (the system's, as `app_language` starts).
-    #[cfg(target_os = "macos")]
     #[test]
     fn on_macos_a_new_installation_names_its_ends_in_its_language() {
+        if crate::settings::system_platform() != KeyPlatform::Macos {
+            return;
+        }
         let settings = get_default_settings();
         assert_eq!(
             names_of(&settings.end_keys),
@@ -1394,9 +1410,11 @@ mod tests {
     /// The first two macOS ends are what a second press of the factory
     /// start and hold combinations does, so a recording started with
     /// ⌃Space ends with it.
-    #[cfg(target_os = "macos")]
     #[test]
     fn on_macos_the_factory_combinations_end_without_post_processing() {
+        if crate::settings::system_platform() != KeyPlatform::Macos {
+            return;
+        }
         let values = ProfileValues::from_settings(&get_default_settings());
         let (start, post) = start_keys();
         assert_eq!(

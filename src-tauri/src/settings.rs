@@ -321,6 +321,17 @@ pub enum KeyboardImplementation {
 }
 
 impl KeyboardImplementation {
+    /// Whether this implementation can register `raw`
+    /// ([`crate::key_combo::rules`]); without built-in shortcuts every
+    /// combination is fine.
+    pub fn check_shortcut(self, raw: &str) -> Result<(), String> {
+        match self {
+            KeyboardImplementation::Tauri => crate::key_combo::rules::check_for_tauri(raw),
+            KeyboardImplementation::HandyKeys => crate::key_combo::rules::check_for_handy_keys(raw),
+            KeyboardImplementation::None => Ok(()),
+        }
+    }
+
     /// The factory choice on `platform`: Tauri's shortcuts on Linux, handy-keys
     /// elsewhere.
     pub fn factory_on(platform: KeyPlatform) -> Self {

@@ -33,11 +33,9 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{EndChoice, EndKey};
-use crate::events::{CoreEvent, EventSink};
 use crate::key_sides::identical_press;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ShortcutBinding};
@@ -147,12 +145,12 @@ pub fn replace_old_factory_holds(hold_keys: &mut Vec<EndKey>, platform: KeyPlatf
 
 /// A new installation's start shortcuts on this system.
 pub fn default_start_keys() -> Vec<StartKey> {
-    factory_start_keys_on(KeyPlatform::current())
+    factory_start_keys_on(crate::settings::system_platform())
 }
 
 /// A new installation's hold shortcuts on this system.
 pub fn default_hold_keys() -> Vec<EndKey> {
-    factory_hold_keys_on(KeyPlatform::current())
+    factory_hold_keys_on(crate::settings::system_platform())
 }
 
 /// The binding id start shortcut `id` is registered under.
@@ -288,10 +286,11 @@ pub fn roles_for(values: &ProfileValues, keys: &str, instruction_taken: bool) ->
     }
 }
 
-/// [`roles_of`] in the profile that applies now (`app_profiles::profile_now`).
-pub fn roles_now(settings: &AppSettings, binding_id: &str) -> Roles {
-    let frontmost = crate::app_profiles::frontmost_if_choosing(settings);
-    let now = crate::app_profiles::settings_now(settings, frontmost.as_deref());
+/// [`roles_of`] in the profile that applies now (`app_profiles::profile_now`)
+/// with `frontmost_app` in front (`None` when the profile isn't chosen by
+/// application).
+pub fn roles_now(settings: &AppSettings, frontmost_app: Option<&str>, binding_id: &str) -> Roles {
+    let now = crate::app_profiles::settings_now(settings, frontmost_app);
     roles_of(
         &ProfileValues::from_settings(&now),
         binding_id,
@@ -556,7 +555,7 @@ pub fn check_start_keys(
 ) -> Result<(), String> {
     validate_start_keys(&values.start_keys)?;
     for key in &values.start_keys {
-        crate::shortcut::validate_shortcut_for_implementation(&key.shortcut, implementation)?;
+        implementation.check_shortcut(&key.shortcut)?;
         check_combination(&key.shortcut, KeyList::Start, values)?;
     }
     Ok(())
@@ -570,10 +569,11 @@ pub fn check_hold_keys(
 ) -> Result<(), String> {
     validate_hold_keys(&values.hold_keys)?;
     for hold in values.hold_keys.iter_mut() {
-        hold.append_text = crate::append_text::localize(&hold.append_text, KeyPlatform::current());
+        hold.append_text =
+            crate::append_text::localize(&hold.append_text, crate::settings::system_platform());
     }
     for hold in &values.hold_keys {
-        crate::shortcut::validate_shortcut_for_implementation(&hold.shortcut, implementation)?;
+        implementation.check_shortcut(&hold.shortcut)?;
         check_combination(&hold.shortcut, KeyList::Hold, values)?;
     }
     Ok(())
@@ -625,7 +625,7 @@ pub fn still_starts(
 
 /// [`still_starts`] for the defaults and every profile (`profile_layers::commit`).
 pub fn check_layers(before: &AppSettings, after: &AppSettings) -> Result<(), String> {
-    let linux = cfg!(target_os = "linux");
+    let linux = crate::settings::system_platform() == KeyPlatform::Linux;
     still_starts(
         &crate::profiles::default_values(before),
         &crate::profiles::default_values(after),
@@ -688,47 +688,36 @@ pub fn reset_invalid_keys(settings: &mut AppSettings, valid: impl Fn(&str) -> bo
         .collect()
 }
 
-/// Stores the active profile's start shortcuts (the whole list, as the
-/// editor holds it).
-#[tauri::command]
-#[specta::specta]
-pub fn change_start_keys_setting(app: AppHandle, start_keys: Vec<StartKey>) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
-        let before = ProfileValues::from_settings(settings);
-        let mut after = before.clone();
-        after.start_keys = start_keys;
-        check_start_keys(&after, settings.keyboard_implementation)?;
-        still_starts(&before, &after, cfg!(target_os = "linux"))?;
-        settings.start_keys = after.start_keys;
-        Ok(())
-    })?;
-    announce(&app, "start_keys");
+/// The active profile's start shortcuts replaced by `start_keys` (the whole
+/// list, as the editor holds it), if they are valid and a recording can
+/// still start on `platform` ([`still_starts`]).
+pub fn set_start_keys(
+    settings: &mut AppSettings,
+    start_keys: Vec<StartKey>,
+    platform: KeyPlatform,
+) -> Result<(), String> {
+    let before = ProfileValues::from_settings(settings);
+    let mut after = before.clone();
+    after.start_keys = start_keys;
+    check_start_keys(&after, settings.keyboard_implementation)?;
+    still_starts(&before, &after, platform == KeyPlatform::Linux)?;
+    settings.start_keys = after.start_keys;
     Ok(())
 }
 
-/// Stores the active profile's hold shortcuts (the whole list).
-#[tauri::command]
-#[specta::specta]
-pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Result<(), String> {
-    crate::settings::update_settings(&app, |settings| {
-        let before = ProfileValues::from_settings(settings);
-        let mut after = before.clone();
-        after.hold_keys = hold_keys;
-        check_hold_keys(&mut after, settings.keyboard_implementation)?;
-        still_starts(&before, &after, cfg!(target_os = "linux"))?;
-        settings.hold_keys = after.hold_keys;
-        Ok(())
-    })?;
-    announce(&app, "hold_keys");
+/// [`set_start_keys`] for the hold shortcuts.
+pub fn set_hold_keys(
+    settings: &mut AppSettings,
+    hold_keys: Vec<EndKey>,
+    platform: KeyPlatform,
+) -> Result<(), String> {
+    let before = ProfileValues::from_settings(settings);
+    let mut after = before.clone();
+    after.hold_keys = hold_keys;
+    check_hold_keys(&mut after, settings.keyboard_implementation)?;
+    still_starts(&before, &after, platform == KeyPlatform::Linux)?;
+    settings.hold_keys = after.hold_keys;
     Ok(())
-}
-
-/// After a change of `setting`: tells the windows, registers what differs
-/// and gives the services their shortcuts.
-fn announce(app: &AppHandle, setting: &'static str) {
-    app.send(CoreEvent::SettingsChanged { setting });
-    crate::shortcut::profile_sync::sync_now(app);
-    crate::insert_service::sync_dictation_service_shortcuts(app);
 }
 
 // ---- The step from a store before 2026-11-26 ------------------------------
@@ -775,7 +764,7 @@ pub struct OldHold {
 /// The combinations of the two start shortcuts in an older store's
 /// `bindings`, else a new installation's.
 pub fn legacy_combinations(bindings: &HashMap<String, ShortcutBinding>) -> (String, String) {
-    let (first, second) = factory_combinations_on(KeyPlatform::current());
+    let (first, second) = factory_combinations_on(crate::settings::system_platform());
     let of = |id: &str, factory: &str| {
         bindings
             .get(id)
@@ -1002,6 +991,41 @@ mod tests {
             id: id.to_string(),
             shortcut: shortcut.to_string(),
         }
+    }
+
+    // ---- Storing a list (the commands' core) ---------------------------------
+
+    #[test]
+    fn storing_start_keys_refuses_to_leave_none_and_keeps_the_old_list() {
+        let mut settings = get_default_settings();
+        settings.hold_keys.clear();
+        let before = settings.start_keys.clone();
+        assert_eq!(
+            set_start_keys(&mut settings, Vec::new(), MAC),
+            Err("start-key-last".to_string())
+        );
+        assert_eq!(settings.start_keys, before);
+    }
+
+    #[test]
+    fn storing_start_keys_holds_them_to_an_end_only_on_linux() {
+        let mut settings = get_default_settings();
+        let mine = vec![start("mine", "f15")];
+        assert_eq!(
+            set_start_keys(&mut settings.clone(), mine.clone(), KeyPlatform::Linux),
+            Err("start-key-cannot-end:mine".to_string())
+        );
+        assert_eq!(set_start_keys(&mut settings, mine.clone(), MAC), Ok(()));
+        assert_eq!(settings.start_keys, mine);
+    }
+
+    #[test]
+    fn storing_hold_keys_refuses_an_invalid_combination() {
+        let mut settings = get_default_settings();
+        let before = settings.hold_keys.clone();
+        let result = set_hold_keys(&mut settings, vec![key("mine", "ctrl+nokey")], MAC);
+        assert!(result.is_err(), "{result:?}");
+        assert_eq!(settings.hold_keys, before);
     }
 
     fn key(id: &str, shortcut: &str) -> EndKey {
@@ -1525,7 +1549,7 @@ mod tests {
         );
         // Accepted entries are entries of their own in a profile (not on
         // Linux, where F15 would need an end shortcut of its own).
-        if cfg!(target_os = "linux") {
+        if crate::settings::system_platform() == KeyPlatform::Linux {
             return;
         }
         let work = Scope::Profile {

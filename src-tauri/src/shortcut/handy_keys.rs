@@ -455,19 +455,6 @@ fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
     result
 }
 
-/// Validate a shortcut string for the HandyKeys implementation.
-/// HandyKeys is more permissive: allows modifier-only combos and the fn key.
-pub(super) fn validate_shortcut(raw: &str) -> Result<(), String> {
-    if raw.trim().is_empty() {
-        return Err("Shortcut cannot be empty".into());
-    }
-    // HandyKeys accepts modifier-only, key-only, and modifier+key combos
-    // Just verify the string is parseable
-    raw.parse::<Hotkey>()
-        .map(|_| ())
-        .map_err(|e| format!("Invalid shortcut for HandyKeys: {}", e))
-}
-
 /// DanyWhere: a combination handy-keys reported, as the core's copy of its
 /// types (`key_combo`): the same modifier bits, the key by its name. `None`
 /// only for a key the copy doesn't know, which the tests below rule out.

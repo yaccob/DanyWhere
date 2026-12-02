@@ -1,5 +1,7 @@
 //! Key combinations as DanyWhere stores them ("ctrl+option_left+space"):
-//! parsing, the modifier sides and writing them back.
+//! parsing, the modifier sides and writing them back, and whether each
+//! keyboard implementation can register one ([`rules`], with the accelerator
+//! syntax of Tauri's plugin in [`accelerator`]).
 //!
 //! A copy of the plain value types of handy-keys 0.3.5 (`Key`, `Modifiers`,
 //! `Hotkey`), the library that registers the shortcuts in the app. The core
@@ -11,7 +13,8 @@
 //! name alike (`shortcut::handy_keys`, tests), so an update of handy-keys
 //! that changes the names fails there.
 //!
-//! The copied code is under handy-keys' licence:
+//! The code copied from handy-keys (`hotkey`, `key`, `modifiers`) is under
+//! its licence:
 //!
 //! MIT License
 //!
@@ -37,9 +40,11 @@
 
 use std::fmt;
 
+pub mod accelerator;
 mod hotkey;
 mod key;
 mod modifiers;
+pub mod rules;
 
 pub use hotkey::Hotkey;
 pub use key::Key;
