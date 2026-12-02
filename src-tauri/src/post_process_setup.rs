@@ -1825,4 +1825,23 @@ mod tests {
         assert_eq!(unknown.reason, "unknown");
         assert_eq!(unknown.detail, None);
     }
+
+    /// The setup's reasons of the two failures that
+    /// `post_process_failure::tests::the_new_reasons_read_as_the_frontend_expects`
+    /// checks the detail of (moved here so post_process_failure's tests need
+    /// no setup).
+    #[test]
+    fn the_setup_names_the_new_reasons_as_the_frontend_expects() {
+        use crate::post_process_failure::{FailureReason, PostProcessFailure};
+        let new_install = crate::settings::get_default_settings();
+        let not_set_up = PostProcessFailure::new(&new_install, FailureReason::NotSetUp);
+        assert_eq!(FailureDto::from_failure(&not_set_up).reason, "not-set-up");
+
+        let mut plan = crate::settings::get_default_settings();
+        plan.post_process_provider_id = "chatgpt".to_string();
+        plan.post_process_models
+            .insert("chatgpt".to_string(), "gpt-6.2-sol".to_string());
+        let no_sign_in = PostProcessFailure::new(&plan, FailureReason::NoSignIn);
+        assert_eq!(FailureDto::from_failure(&no_sign_in).reason, "no-sign-in");
+    }
 }
