@@ -7,10 +7,10 @@
 use crate::surface::Surface;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::events::{CoreEvent, EventSink};
-use crate::settings::{self, AppSettings};
+use crate::settings::AppSettings;
+use crate::settings_access::{self, SettingsAccess};
 
 /// How long the overlay shows which list the shortcut switched to.
 const SWITCH_NOTICE: std::time::Duration = std::time::Duration::from_millis(2000);
@@ -146,20 +146,21 @@ pub fn set_active(settings: &mut AppSettings, id: Option<&str>) -> Result<(), St
 }
 
 /// Tell the settings window and the tray that the lists changed.
-fn changed(app: &AppHandle) {
+fn changed<A: EventSink + Surface>(app: &A) {
     app.send(CoreEvent::SettingsChanged {
         setting: "word_lists",
     });
     app.rebuild_tray_menu();
 }
 
-/// Apply `change` to the stored settings and save them if it succeeds.
-fn change<T>(
-    app: &AppHandle,
+/// Apply `change` to the stored settings and save them if it succeeds; the
+/// window and the tray hear of it.
+pub fn change<A: SettingsAccess + EventSink + Surface, T>(
+    app: &A,
     change: impl FnOnce(&mut AppSettings) -> Result<T, String>,
 ) -> Result<T, String> {
     let mut result = None;
-    settings::update_settings(app, |settings| {
+    settings_access::update(app, |settings| {
         result = Some(change(settings)?);
         Ok(())
     })?;
@@ -170,8 +171,8 @@ fn change<T>(
 /// The switch shortcut: activate the next additional list and say which one
 /// is now in use. While a recording or transcription owns the overlay, only
 /// the settings and the tray change.
-pub fn switch_to_next(app: &AppHandle) {
-    let Ok((_, settings)) = settings::update_settings(app, |settings| {
+pub fn switch_to_next<A: SettingsAccess + EventSink + Surface>(app: &A) {
+    let Ok((_, settings)) = settings_access::update(app, |settings| {
         settings.active_word_list_id = next_active_id(
             &settings.word_lists,
             settings.active_word_list_id.as_deref(),
@@ -198,47 +199,17 @@ pub fn announce_switch(surface: &dyn Surface, name: Option<String>) {
 }
 
 /// Switch on list `id` (`None`: only the global list) from the tray.
-pub fn select_from_tray(app: &AppHandle, id: Option<&str>) -> Result<(), String> {
+pub fn select_from_tray<A: SettingsAccess + EventSink + Surface>(
+    app: &A,
+    id: Option<&str>,
+) -> Result<(), String> {
     change(app, |settings| set_active(settings, id))
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn add_word_list(app: AppHandle, name: String) -> Result<WordList, String> {
-    let now = chrono::Utc::now().timestamp_millis();
-    change(&app, |settings| add_list(settings, &name, now))
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn rename_word_list(app: AppHandle, id: String, name: String) -> Result<(), String> {
-    change(&app, |settings| rename_list(settings, &id, &name))
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn set_word_list_words(app: AppHandle, id: String, words: Vec<String>) -> Result<(), String> {
-    change(&app, |settings| set_words(settings, &id, words))
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn delete_word_list(app: AppHandle, id: String) -> Result<(), String> {
-    change(&app, |settings| remove_list(settings, &id))
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn set_active_word_list(app: AppHandle, id: Option<String>) -> Result<(), String> {
-    change(&app, |settings| set_active(settings, id.as_deref()))
 }
 
 /// DanyWhere: replaces the active profile's own word list, which always
 /// applies in that profile, before `custom_words`.
-#[tauri::command]
-#[specta::specta]
-pub fn update_profile_words(app: AppHandle, words: Vec<String>) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+pub fn set_profile_words(app: &impl SettingsAccess, words: Vec<String>) -> Result<(), String> {
+    settings_access::update(app, |settings| {
         settings.profile_words = words;
         Ok(())
     })?;
@@ -249,6 +220,57 @@ pub fn update_profile_words(app: AppHandle, words: Vec<String>) -> Result<(), St
 mod tests {
     use super::*;
     use crate::surface::testing::{RecordingSurface, SurfaceCall};
+
+    fn two_lists() -> AppSettings {
+        let mut settings = AppSettings::default();
+        add_list(&mut settings, "Work", 1).expect("added");
+        add_list(&mut settings, "Home", 2).expect("added");
+        settings.active_word_list_id = None;
+        settings
+    }
+
+    // DanyWhere: the switch goes through the ports (strand W4b): it stores
+    // the next list, tells the window and the tray, and names the list.
+    #[test]
+    fn the_switch_stores_the_next_list_and_names_it() {
+        use crate::surface::testing::SurfaceCall;
+        let app = crate::fake_app::FakeApp::with(&two_lists());
+        switch_to_next(&app);
+        let stored = app.settings();
+        let work = stored.word_lists[0].clone();
+        assert_eq!(
+            stored.active_word_list_id.as_deref(),
+            Some(work.id.as_str())
+        );
+        assert!(matches!(
+            app.sink.take().as_slice(),
+            [CoreEvent::SettingsChanged {
+                setting: "word_lists"
+            }]
+        ));
+        assert_eq!(
+            app.surface.take(),
+            vec![
+                SurfaceCall::RebuildTrayMenu,
+                SurfaceCall::WordListNotice(Some(work.name), SWITCH_NOTICE),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_refused_change_stores_nothing_and_tells_no_one() {
+        let app = crate::fake_app::FakeApp::with(&two_lists());
+        // The first read completes the stored settings and writes them back.
+        app.settings();
+        let writes = app.file.writes();
+        assert!(change(&app, |settings| set_active(settings, Some("gone"))).is_err());
+        assert_eq!(app.file.writes(), writes);
+        assert!(app.sink.take().is_empty());
+        assert!(app.surface.take().is_empty());
+        let landed = change(&app, |settings| add_list(settings, "Travel", 3));
+        assert_eq!(landed.expect("added").name, "Travel");
+        assert_eq!(app.sink.take().len(), 1);
+    }
 
     // DanyWhere: the switch's notice goes through the `Surface` port (1d2).
     #[test]

@@ -42,6 +42,22 @@ use specta::Type;
 
 use crate::settings::{AutoSubmitKey, PasteMethod};
 
+/// Whether `a` and `b` are the same text, at compile time.
+const fn same_text(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
 /// The system whose key names and key presses the field uses.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -54,9 +70,15 @@ pub enum KeyPlatform {
 impl KeyPlatform {
     /// This build's system; every other one names keys as Linux does.
     pub const fn current() -> Self {
-        if cfg!(target_os = "macos") {
+        Self::named(std::env::consts::OS)
+    }
+
+    /// The system Rust names `os` (`std::env::consts::OS`); every other one
+    /// names keys as Linux does.
+    pub const fn named(os: &str) -> Self {
+        if same_text(os, "macos") {
             Self::Macos
-        } else if cfg!(target_os = "windows") {
+        } else if same_text(os, "windows") {
             Self::Windows
         } else {
             Self::Linux
@@ -572,6 +594,20 @@ mod tests {
     use crate::profiles::ProfileValues;
     use crate::settings::{get_default_settings, AppSettings};
     use AppendKey::*;
+
+    // DanyWhere: the system comes from Rust's name for it, without `cfg`
+    // (strand W4b); every other system names keys as Linux does.
+    #[test]
+    fn the_system_is_the_one_rust_names() {
+        assert_eq!(KeyPlatform::named("macos"), KeyPlatform::Macos);
+        assert_eq!(KeyPlatform::named("windows"), KeyPlatform::Windows);
+        assert_eq!(KeyPlatform::named("linux"), KeyPlatform::Linux);
+        assert_eq!(KeyPlatform::named("freebsd"), KeyPlatform::Linux);
+        assert_eq!(
+            KeyPlatform::current(),
+            KeyPlatform::named(std::env::consts::OS)
+        );
+    }
 
     fn text(text: &str) -> AppendPart {
         AppendPart::Text {
@@ -1281,7 +1317,7 @@ mod tests {
         // shortcut took its combination (2026-11-28), a change of its own.
         assert_eq!(
             crate::end_keys::migrate(&mut settings, &stored),
-            cfg!(target_os = "linux")
+            KeyPlatform::current() == KeyPlatform::Linux
         );
         assert_eq!(settings.end_keys[0].append_text, "");
     }

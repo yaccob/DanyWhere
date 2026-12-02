@@ -64,6 +64,12 @@ impl SettingsFile for StoreFile<'_> {
     }
 }
 
+impl crate::settings_access::SettingsAccess for AppHandle {
+    fn settings_file(&self) -> Box<dyn SettingsFile + '_> {
+        Box::new(StoreFile(self))
+    }
+}
+
 /// The app's settings ([`settings::load`] from its [`StoreFile`]).
 pub fn get_settings(app: &AppHandle) -> AppSettings {
     settings::load(&StoreFile(app))

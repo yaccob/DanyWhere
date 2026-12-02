@@ -420,7 +420,7 @@ impl HistoryManager {
                 .and_then(LanguageSource::parse),
             transcription_model: row.get("transcription_model")?,
             recording_removed: row.get::<_, Option<String>>("recording_removed")?.is_some(),
-            versions: crate::history_versions::StackColumns::from_row(row)?.versions(),
+            versions: super::history_stack::stack_columns(row)?.versions(),
             window_context: crate::dictation_context::window_context_from_row(row)?,
             spoken_instruction: row.get("spoken_instruction")?,
             spoken_instruction_file: row.get("spoken_instruction_file")?,

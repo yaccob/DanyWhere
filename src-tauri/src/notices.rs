@@ -12,7 +12,6 @@ use crate::tray_i18n::TrayStrings;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use tauri::{AppHandle, Manager, State};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "lowercase")]
@@ -305,60 +304,50 @@ pub fn clear_matching_in(
     cleared
 }
 
+/// Where a notice goes: the store of active notices, the window (events)
+/// and the overlay and the tray (surface). A port (strand W4b): the app
+/// gives its state, a test its fakes.
+pub trait NoticeStoreHost: EventSink + Surface {
+    fn notice_store(&self) -> &NoticeStore;
+}
+
 /// Replaces the source's previous notice. A dictation notice also replaces the
 /// overlay.
-pub fn raise(app: &AppHandle, notice: Notice) {
-    raise_in(&app.state::<NoticeStore>(), app, app, notice);
+pub fn raise<A: NoticeStoreHost>(app: &A, notice: Notice) {
+    raise_in(app.notice_store(), app, app, notice);
 }
 
 /// [`raise`] for a failure that isn't the session on the overlay, such as a
 /// late paste from an earlier one.
-pub fn raise_without_overlay(app: &AppHandle, notice: Notice) {
-    raise_without_overlay_in(&app.state::<NoticeStore>(), app, app, notice);
+pub fn raise_without_overlay<A: NoticeStoreHost>(app: &A, notice: Notice) {
+    raise_without_overlay_in(app.notice_store(), app, app, notice);
 }
 
 /// DanyWhere: updates the active notice with the same source and code in
 /// place, without popping it up again. Nothing happens without one, e.g.
 /// after the user dismissed it.
-pub fn update_if_active(app: &AppHandle, notice: Notice) {
-    update_if_active_in(&app.state::<NoticeStore>(), app, app, notice);
+pub fn update_if_active<A: NoticeStoreHost>(app: &A, notice: Notice) {
+    update_if_active_in(app.notice_store(), app, app, notice);
 }
 
 /// Call when `source` next succeeds, before raising anything about that run.
-pub fn clear(app: &AppHandle, source: NoticeSource) {
+pub fn clear<A: NoticeStoreHost>(app: &A, source: NoticeSource) {
     clear_matching(app, source, None);
 }
 
 /// Clears the source's notice, but only if it has `code` when one is given.
-pub fn clear_matching(app: &AppHandle, source: NoticeSource, code: Option<NoticeCode>) {
-    clear_matching_in(&app.state::<NoticeStore>(), app, app, source, code);
+pub fn clear_matching<A: NoticeStoreHost>(app: &A, source: NoticeSource, code: Option<NoticeCode>) {
+    clear_matching_in(app.notice_store(), app, app, source, code);
 }
 
-pub fn tray_headline(app: &AppHandle) -> Option<Notice> {
-    let store = app.state::<NoticeStore>();
-    let active = store.lock();
-    headline(&active).cloned()
+/// The notice the tray names: the newest at the highest level.
+pub fn tray_headline(store: &NoticeStore) -> Option<Notice> {
+    headline(&store.lock()).cloned()
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn get_active_notices(store: State<'_, NoticeStore>) -> Vec<Notice> {
+/// The active notices, newest first.
+pub fn active(store: &NoticeStore) -> Vec<Notice> {
     store.lock().clone()
-}
-
-/// The user is done with a notice. Matching the code leaves alone a newer
-/// notice that replaced it after the user's view was drawn.
-#[tauri::command]
-#[specta::specta]
-pub fn dismiss_notice(app: AppHandle, source: NoticeSource, code: NoticeCode) {
-    clear_matching(&app, source, Some(code));
-}
-
-/// Hides the overlay notice; it stays active in the tray and footer.
-#[tauri::command]
-#[specta::specta]
-pub fn dismiss_overlay_notice(app: AppHandle) {
-    Surface::dismiss_overlay_notice(&app);
 }
 
 #[cfg(test)]

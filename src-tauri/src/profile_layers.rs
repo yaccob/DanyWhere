@@ -851,10 +851,7 @@ fn validate(
                 if shortcut.is_empty() {
                     continue;
                 }
-                crate::shortcut::validate_shortcut_for_implementation(
-                    shortcut,
-                    settings.keyboard_implementation,
-                )?;
+                settings.keyboard_implementation.check_shortcut(shortcut)?;
                 let mut others = values.bindings.clone();
                 others.remove(&id);
                 crate::end_keys::check_against_bindings(shortcut, &others)?;
@@ -1335,7 +1332,7 @@ mod tests {
     /// combination, which a check of the end shortcuts refuses.
     fn migrated_without_linux_instruction_key() -> AppSettings {
         let mut s = migrated();
-        if cfg!(target_os = "linux") {
+        if crate::append_text::KeyPlatform::current() == crate::append_text::KeyPlatform::Linux {
             s.instruction_keys.clear();
             if let Some(defaults) = s.default_values.as_mut() {
                 defaults.instruction_keys.clear();
@@ -2337,8 +2334,10 @@ mod tests {
     /// first removal is refused as `start-key-cannot-end`, tested in
     /// `start_keys` (CI on Linux, 2026-11-27).
     #[test]
-    #[cfg(not(target_os = "linux"))]
     fn the_last_end_shortcut_of_a_layer_cannot_go() {
+        if crate::append_text::KeyPlatform::current() == crate::append_text::KeyPlatform::Linux {
+            return;
+        }
         let mut s = migrated();
         let arbeit = profile_scope("arbeit");
         let ids: Vec<String> = profile(&s, "arbeit")
