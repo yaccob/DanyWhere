@@ -83,14 +83,14 @@ fn factory_keys() -> (&'static str, &'static str) {
 }
 
 /// [`builtin_for_keys`] with this system's factory combinations (tests).
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn builtin(append_text: &str, send_context: bool) -> Vec<EndKey> {
     builtin_for_keys(factory_keys(), append_text, send_context)
 }
 
 /// This system's factory hold shortcuts with `append_text` and
 /// `send_context` (tests).
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn builtin_hold_keys(append_text: &str, send_context: bool) -> Vec<EndKey> {
     crate::start_keys::default_hold_keys()
         .into_iter()
@@ -107,7 +107,7 @@ pub fn builtin_hold_keys(append_text: &str, send_context: bool) -> Vec<EndKey> {
 /// and still on Windows and Linux. The dictation tests are written against
 /// them (two ends, `plain` and `post_process`), whatever this system's
 /// factory ends are.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn with_builtin_ends(mut settings: AppSettings) -> AppSettings {
     settings.end_keys = builtin("", false);
     settings.hold_keys = builtin_hold_keys("", false);
@@ -1225,7 +1225,7 @@ pub fn set_end_keys(
 
 /// The twelve ends macOS had out of the box until 2026-11-26, as a store
 /// holds them, named in German.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn twelve_stored() -> serde_json::Value {
     let six = [
         (
@@ -1288,7 +1288,7 @@ pub fn twelve_stored() -> serde_json::Value {
 
 /// The hold shortcuts macOS had out of the box from 2026-11-26 until
 /// variant b, as a store holds them.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn r_holds_stored() -> serde_json::Value {
     serde_json::json!([
         { "id": "hold_direct", "name": "", "shortcut": "ctrl+space",

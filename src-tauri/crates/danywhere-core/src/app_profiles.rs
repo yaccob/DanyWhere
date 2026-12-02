@@ -564,7 +564,7 @@ pub fn set_apps_stored<A: AutoPorts>(app: &A, id: &str, apps: Vec<String>) -> Re
 }
 
 /// A [`FrontmostApp`] for tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use std::sync::atomic::{AtomicUsize, Ordering};
 

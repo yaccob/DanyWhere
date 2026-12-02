@@ -264,42 +264,41 @@ impl Search {
 }
 
 /// The most entries one page of results holds.
-pub(crate) const MAX_PAGE: usize = 100;
+pub const MAX_PAGE: usize = 100;
 
-#[cfg(test)]
-pub(crate) mod tests {
+// Helpers shared with the app's tests (`test-support`); the tests
+// themselves run only in this crate's own test build.
+#[cfg(any(test, feature = "test-support"))]
+#[cfg_attr(not(test), allow(unused_imports, dead_code))]
+pub mod tests {
     use super::*;
 
-    pub(crate) fn query(text: &str) -> HistorySearchQuery {
+    pub fn query(text: &str) -> HistorySearchQuery {
         HistorySearchQuery {
             text: text.to_string(),
             ..Default::default()
         }
     }
 
-    pub(crate) fn window_query(window: &str) -> HistorySearchQuery {
+    pub fn window_query(window: &str) -> HistorySearchQuery {
         HistorySearchQuery {
             window: window.to_string(),
             ..Default::default()
         }
     }
 
-    pub(crate) fn texts<'a>(texts: &[&'a str]) -> Vec<Cow<'a, str>> {
+    pub fn texts<'a>(texts: &[&'a str]) -> Vec<Cow<'a, str>> {
         texts.iter().map(|t| Cow::Borrowed(*t)).collect()
     }
 
-    pub(crate) fn text(text: &str) -> Searched<'_> {
+    pub fn text(text: &str) -> Searched<'_> {
         Searched {
             texts: texts(&[text]),
             ..Default::default()
         }
     }
 
-    pub(crate) fn in_window<'a>(
-        app_id: &'a str,
-        app_name: &'a str,
-        title: &'a str,
-    ) -> Searched<'a> {
+    pub fn in_window<'a>(app_id: &'a str, app_name: &'a str, title: &'a str) -> Searched<'a> {
         Searched {
             texts: texts(&["words"]),
             app_id: Some(app_id),
@@ -309,7 +308,7 @@ pub(crate) mod tests {
         }
     }
 
-    pub(crate) fn from_file(name: &str) -> Searched<'_> {
+    pub fn from_file(name: &str) -> Searched<'_> {
         Searched {
             texts: texts(&["words"]),
             file: Some(name),
@@ -317,7 +316,7 @@ pub(crate) mod tests {
         }
     }
 
-    pub(crate) fn matches(query: &HistorySearchQuery, entry: &Searched<'_>) -> bool {
+    pub fn matches(query: &HistorySearchQuery, entry: &Searched<'_>) -> bool {
         Search::new(query).expect("query compiles").matches(entry)
     }
 
