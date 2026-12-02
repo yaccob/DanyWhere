@@ -17,6 +17,7 @@ import { EndKeysEditor } from "./EndKeysEditor";
 // or a profile, each with its chain.
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
 import { useKeyListSave } from "./useKeyListSave";
+import { useCardDescription, useRowProblems } from "./keyRows";
 
 interface EndKeysSettingsProps {
   /** Rows below the list, e.g. the cancel shortcut. */
@@ -33,7 +34,10 @@ interface EndKeysSettingsProps {
  * says so: tapping those during a recording ends this way. One with an
  * instruction shortcut's keys the backend refuses (both are taken only
  * during a recording; "Schnittstelle Phase 2"). No end says whether it
- * post-processes any more.
+ * post-processes any more. Each end is a compact row that opens to its
+ * editor, and the card says one sentence with the rest behind an info
+ * button (sidecar qa 2026-12-02_2350_einstellungen-struktur-vorschlaege,
+ * V2).
  */
 export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
   const { t } = useTranslation();
@@ -43,6 +47,11 @@ export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
   const holdKeys = getSetting("hold_keys") ?? [];
   const isLinux = type() === "linux";
   const insertions = useEndKeyInsertions();
+  const problemsOf = useRowProblems("end");
+  const { description, infoButton } = useCardDescription(
+    "settings.endKeys.summary",
+    "settings.endKeys.description",
+  );
   const { busy, save } = useKeyListSave<EndKey>(
     "end_keys",
     commands.changeEndKeysSetting,
@@ -73,12 +82,15 @@ export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
   return (
     <SettingsGroup
       title={t("settings.endKeys.title")}
-      description={t("settings.endKeys.description")}
+      description={description}
       titleAction={
-        <ManualHelpButton
-          page={MANUAL_PAGES.startAndEndShortcuts}
-          chapter={t("manual.chapters.startAndEndShortcuts")}
-        />
+        <>
+          {infoButton}
+          <ManualHelpButton
+            page={MANUAL_PAGES.startAndEndShortcuts}
+            chapter={t("manual.chapters.startAndEndShortcuts")}
+          />
+        </>
       }
     >
       {isLinux && (
@@ -90,6 +102,7 @@ export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
         <EndKeysEditor
           value={endKeys}
           hintsOf={hintsOf}
+          problemsOf={problemsOf}
           disabled={busy}
           onChange={save}
         />

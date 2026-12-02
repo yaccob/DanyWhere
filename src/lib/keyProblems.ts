@@ -1,0 +1,93 @@
+import type { EndKey, StartKey } from "../bindings";
+import { sameKeys } from "./endKeys";
+import { hasCombination, type KeyKind } from "./startKeys";
+
+/** The four lists of one layer: the defaults', a profile's or the values in
+ * use. */
+export interface KeyLists {
+  start: readonly StartKey[];
+  hold: readonly EndKey[];
+  instruction: readonly EndKey[];
+  end: readonly EndKey[];
+}
+
+/** A problem of one entry, as the code the backend refuses it with
+ * (`keyRefusal`, `shortcutRefusalText`), so the row words it as the
+ * refusal's notice does. An error keeps the entry from working or from
+ * being saved; a warning means it is stored but not taken. */
+export interface KeyProblem {
+  code: string;
+  level: "error" | "warning";
+}
+
+const LIST: Record<KeyKind, keyof KeyLists> = {
+  start: "start",
+  hold: "hold",
+  instruction: "instruction",
+  end: "end",
+};
+
+/**
+ * DanyWhere: what is wrong with `entry` of the `kind` list, for its row to
+ * show even while it is collapsed (sidecar qa
+ * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2: problems are never
+ * hidden). The same rules the backend checks before it stores a list (qa
+ * 2026-11-26_1810, "Prüfung und Garantien", "Schnittstelle Phase 2"): every
+ * entry needs a combination, two entries of one list can't share one, an end
+ * and an instruction shortcut can't share one (both are taken only during a
+ * recording); and on Linux, where nothing is taken only during a recording,
+ * an instruction shortcut without a start or hold shortcut's combination
+ * isn't taken at all (`profile_sync.rs`). A side of the keys
+ * (`ctrl_left`) is another combination.
+ */
+export const keyProblems = (
+  kind: KeyKind,
+  entry: { id: string; shortcut: string },
+  lists: KeyLists,
+  os: string,
+): KeyProblem[] => {
+  if (entry.shortcut.trim() === "") {
+    return [{ code: `${kind}-key-needs-shortcut:${entry.id}`, level: "error" }];
+  }
+  const problems: KeyProblem[] = [];
+  const twice = lists[LIST[kind]].some(
+    (other) =>
+      other.id !== entry.id &&
+      other.shortcut.trim() !== "" &&
+      sameKeys(other.shortcut, entry.shortcut),
+  );
+  if (twice) {
+    problems.push({
+      code: `${kind}-key-shortcut-twice:${entry.id}`,
+      level: "error",
+    });
+  }
+  const crossing =
+    kind === "end"
+      ? { list: lists.instruction, ref: "instruction_key" }
+      : kind === "instruction"
+        ? { list: lists.end, ref: "end_key" }
+        : null;
+  const holder = crossing?.list.find(
+    (other) =>
+      other.shortcut.trim() !== "" && sameKeys(other.shortcut, entry.shortcut),
+  );
+  if (crossing && holder) {
+    problems.push({
+      code: `conflict:${crossing.ref}:${holder.id}`,
+      level: "error",
+    });
+  }
+  if (
+    kind === "instruction" &&
+    os === "linux" &&
+    !hasCombination(lists.start, entry.shortcut) &&
+    !hasCombination(lists.hold, entry.shortcut)
+  ) {
+    problems.push({
+      code: `instruction-key-needs-start-or-hold:${entry.id}`,
+      level: "warning",
+    });
+  }
+  return problems;
+};

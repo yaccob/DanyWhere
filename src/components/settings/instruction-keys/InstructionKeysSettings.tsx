@@ -12,6 +12,7 @@ import { ScopedSetting } from "../profiles/scope/ScopedSetting";
 import { useSettingsScope } from "../profiles/scope/SettingsScope";
 import { EndKeysEditor } from "../end-keys/EndKeysEditor";
 import { useKeyListSave } from "../end-keys/useKeyListSave";
+import { useCardDescription, useRowProblems } from "../end-keys/keyRows";
 
 /** What the card says above the list of a scope: its post-processing mode
  * is "never", so the instruction shortcuts aren't taken; or post-processing
@@ -66,7 +67,10 @@ const useScopeReadiness = (): Readiness => {
  * is taken only during a recording (`profile_sync.rs`), an instruction
  * shortcut works only with a start or hold shortcut's combination (user,
  * 2026-11-28): the card says so, and an entry without one says that Linux
- * doesn't take it.
+ * doesn't take it, as a warning under its row. Each entry is a compact row
+ * whose hints wait behind its info icon, and the card says one sentence
+ * with the rest behind an info button (sidecar qa
+ * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2).
  */
 export const InstructionKeysSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -76,6 +80,11 @@ export const InstructionKeysSettings: React.FC = () => {
   const instructionKeys = getSetting("instruction_keys") ?? [];
   const isLinux = type() === "linux";
   const note = instructionKeysNote(settings, useScopeReadiness());
+  const problemsOf = useRowProblems("instruction");
+  const { description, infoButton } = useCardDescription(
+    "settings.instructionKeys.summary",
+    "settings.instructionKeys.description",
+  );
   const { busy, save } = useKeyListSave<EndKey>(
     "instruction_keys",
     commands.changeInstructionKeysSetting,
@@ -85,7 +94,8 @@ export const InstructionKeysSettings: React.FC = () => {
   return (
     <SettingsGroup
       title={t("settings.instructionKeys.title")}
-      description={t("settings.instructionKeys.description")}
+      description={description}
+      titleAction={infoButton}
     >
       {isLinux && (
         <p className="px-4 py-2 text-xs text-ink-3">
@@ -119,11 +129,11 @@ export const InstructionKeysSettings: React.FC = () => {
               ...(onStartOrHold
                 ? [t("settings.instructionKeys.sameAsStartOrHold")]
                 : []),
-              ...(isLinux && !onStartOrHold
-                ? [t("settings.instructionKeys.linuxNotTaken")]
-                : []),
             ];
           }}
+          // On Linux an entry without a start or hold shortcut's keys isn't
+          // taken: a warning under its row (`keyProblems`), not a hint.
+          problemsOf={problemsOf}
           disabled={busy}
           onChange={save}
         />

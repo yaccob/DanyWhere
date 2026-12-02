@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Atajos de mantener",
       "description": "Mantén pulsado para grabar. Al soltar, la grabación termina de esta manera: qué se añade y si los dictados anteriores y el texto seleccionado se envían como contexto.",
+      "summary": "Mantén pulsado para grabar; al soltar, la grabación termina.",
       "shortcutHint": "Mantener pulsada esta combinación graba; soltarla termina la grabación de esta manera.",
       "alsoStart": "También atajo de inicio: un toque breve inicia una grabación que sigue en marcha.",
       "holdOnly": "Solo atajo de mantener: un toque breve no hace nada.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Atajos de instrucción",
       "description": "Durante una grabación, un atajo de instrucción cambia del texto a una instrucción: lo que digas después no se inserta, sino que le dice al posprocesamiento qué hacer con el texto, por ejemplo «tradúcelo al polaco». Tócalo, y un atajo de fin envía el dictado; mantenlo pulsado, y al soltarlo se envía el dictado tal como se configura aquí. Un dictado así siempre se posprocesa.",
+      "summary": "Durante una grabación, cambia del texto a una instrucción hablada para el posprocesamiento.",
       "shortcutHint": "Durante una grabación, pulsar esta combinación cambia del texto a la instrucción. Solo se ocupa mientras se graba.",
       "onlyWhileRecording": "Solo se ocupa durante una grabación.",
       "sameAsStartOrHold": "La misma combinación que un atajo de inicio o de mantener: sin grabación inicia una, durante una grabación cambia a la instrucción.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Atajos de fin",
       "description": "Cómo termina una grabación y qué sigue. Cada atajo de fin tiene su propia combinación de teclas, que solo se ocupa mientras se graba, e indica qué se añade y si los dictados anteriores y el texto seleccionado se envían como contexto. Un atajo de fin puede tener la combinación de un atajo de inicio o de mantener: tocarla durante una grabación termina entonces de esta manera.",
+      "summary": "Cómo termina una grabación y qué sigue.",
       "name": "Nombre",
       "shortcutHint": "Pulsar esta combinación durante una grabación la termina de esta manera. Solo se ocupa mientras se graba.",
       "sameAsStart": "La misma combinación que un atajo de inicio: volver a tocarla durante una grabación la termina de esta manera.",
@@ -556,6 +559,7 @@
       "append": "Añadir al final",
       "appendDescription": "Se añade a un dictado que termina de esta manera: el texto y luego la pulsación de tecla que elijas. En el texto, \\s es un espacio, \\n un salto de línea, \\t una tabulación y \\\\ una barra invertida; todo lo demás se añade tal como está escrito. La pulsación de tecla solo se envía cuando se pega el texto.",
       "sendContext": "Enviar contexto",
+      "contextShort": "Contexto",
       "sendContextHint": "Los dictados anteriores de la misma ventana y el texto seleccionado al empezar se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
       "sendContextHintWithoutAccessibility": "Los dictados anteriores de la misma ventana se envían como contexto. Sin Accesibilidad, DanyWhere lee el texto seleccionado de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2. Solo cuenta cuando el dictado se posprocesa.",
       "sendContextHintWithoutSelection": "Los dictados anteriores de la misma ventana se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",

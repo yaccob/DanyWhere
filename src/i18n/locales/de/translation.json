@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Haltetasten",
       "description": "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen.",
+      "summary": "Gedrückt halten nimmt auf, Loslassen beendet die Aufnahme.",
       "shortcutHint": "Gedrückt halten dieser Tastenkombination nimmt auf; das Loslassen beendet die Aufnahme so.",
       "alsoStart": "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
       "holdOnly": "Nur Haltetaste: kurzes Antippen tut nichts.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Anweisungstasten",
       "description": "Während einer Aufnahme schaltet eine Anweisungstaste vom Text zur Anweisung: Was du danach sprichst, wird nicht eingefügt, sondern sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. Antippen: Eine Endtaste schickt das Diktat ab. Halten: Das Loslassen schickt es ab, so wie hier eingestellt. Nachbearbeitet wird dann immer.",
+      "summary": "Schaltet während einer Aufnahme vom Text auf eine gesprochene Anweisung für die Nachbearbeitung um.",
       "shortcutHint": "Während einer Aufnahme schaltet diese Tastenkombination vom Text zur Anweisung. Sie ist nur während einer Aufnahme belegt.",
       "onlyWhileRecording": "Nur während einer Aufnahme belegt.",
       "sameAsStartOrHold": "Dieselbe Tastenkombination wie eine Start- oder Haltetaste: Ohne Aufnahme startet sie eine, während einer Aufnahme schaltet sie zur Anweisung.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Endtasten",
       "description": "Wie eine Aufnahme endet und was folgt. Jede Endtaste hat eine eigene Tastenkombination, die nur während einer Aufnahme belegt ist, und legt fest, was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen. Eine Endtaste darf die Tastenkombination einer Start- oder Haltetaste haben: Antippen dieser Tastenkombination während einer Aufnahme beendet dann so.",
+      "summary": "Wie eine Aufnahme endet und was folgt.",
       "name": "Name",
       "shortcutHint": "Diese Tastenkombination beendet eine laufende Aufnahme auf diese Weise. Sie ist nur während einer Aufnahme belegt.",
       "sameAsStart": "Dieselbe Tastenkombination wie eine Starttaste: Erneutes Antippen während einer Aufnahme beendet so.",
@@ -556,6 +559,7 @@
       "append": "Anhängen",
       "appendDescription": "Wird an ein Diktat angehängt, das so endet: der Text, dann der gewählte Tastendruck. Im Text ist \\s ein Leerzeichen, \\n ein Zeilenumbruch, \\t ein Tabulator und \\\\ ein Backslash; alles andere wird angehängt, wie es dasteht. Der Tastendruck wird nur gesendet, wenn der Text eingefügt wird.",
       "sendContext": "Kontext senden",
+      "contextShort": "Kontext",
       "sendContextHint": "Frühere Diktate aus demselben Fenster und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutAccessibility": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutSelection": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",

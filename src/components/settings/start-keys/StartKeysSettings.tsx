@@ -7,6 +7,7 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
 import { useKeyListSave } from "../end-keys/useKeyListSave";
 import { StartKeysEditor } from "./StartKeysEditor";
+import { useRowProblems } from "../end-keys/keyRows";
 
 /**
  * DanyWhere: the card Start Shortcuts on General (qa 2026-11-26_1713,
@@ -24,6 +25,7 @@ export const StartKeysSettings: React.FC = () => {
   const startKeys = getSetting("start_keys") ?? [];
   const holdKeys = getSetting("hold_keys") ?? [];
   const instructionKeys = getSetting("instruction_keys") ?? [];
+  const problemsOf = useRowProblems("start");
   const { busy, save } = useKeyListSave<StartKey>(
     "start_keys",
     commands.changeStartKeysSetting,
@@ -50,6 +52,7 @@ export const StartKeysSettings: React.FC = () => {
             ];
             return hints.length > 0 ? hints.join(" · ") : null;
           }}
+          problemsOf={problemsOf}
           disabled={busy}
           onChange={save}
         />

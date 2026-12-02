@@ -214,7 +214,7 @@ const openWindow = async (
     ([lang, mode]) =>
       document.documentElement.lang === lang &&
       document.documentElement.dataset.theme === mode &&
-      document.querySelector('[id^="end-key-name-"]') !== null,
+      document.querySelector('[id^="end-key-row-"]') !== null,
     [language, theme],
   );
   await page.waitForLoadState("networkidle");
@@ -442,24 +442,14 @@ const prepareShot = (
         cut = bottom;
       }
       if (shown !== null) {
-        // A row of the list: the element around one entry's name field
-        // (`<kind>-key-name-<id>`: an end, hold or instruction shortcut)
-        // whose parent holds the others too.
-        const NAME_FIELD = '[id*="-key-name-"]';
-        const names = group.querySelectorAll(NAME_FIELD);
-        const rowOf = (field: Element) => {
-          let row = field;
-          while (
-            row.parentElement &&
-            row.parentElement.querySelectorAll(NAME_FIELD).length === 1
-          ) {
-            row = row.parentElement;
-          }
-          return row;
-        };
-        const last = names[shown - 1];
-        if (!last) throw new Error(`"${wanted}" has fewer than ${shown} rows`);
-        const lastRow = rowOf(last);
+        // A row of the list: one entry's compact row (`<kind>-key-row-<id>`:
+        // a start, end, hold or instruction shortcut), with its editor when
+        // it is open.
+        const rows = group.querySelectorAll('li[id*="-key-row-"]');
+        const lastRow = rows[shown - 1];
+        if (!lastRow) {
+          throw new Error(`"${wanted}" has fewer than ${shown} rows`);
+        }
         cut = lastRow.getBoundingClientRect().bottom;
         // Of what follows, only the next row stays, to fade out.
         let following = lastRow.nextElementSibling?.nextElementSibling;

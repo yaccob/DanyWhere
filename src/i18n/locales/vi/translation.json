@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Phím tắt giữ",
       "description": "Giữ để ghi âm. Khi thả ra, bản ghi kết thúc theo cách này: thêm gì và có gửi các lần đọc chính tả trước và văn bản đã chọn làm ngữ cảnh không.",
+      "summary": "Giữ để ghi âm; thả ra thì bản ghi kết thúc.",
       "shortcutHint": "Giữ tổ hợp phím này sẽ ghi âm; thả ra sẽ kết thúc bản ghi theo cách này.",
       "alsoStart": "Cũng là phím tắt bắt đầu: nhấn nhanh sẽ bắt đầu một bản ghi tiếp tục chạy.",
       "holdOnly": "Chỉ là phím tắt giữ: nhấn nhanh không làm gì cả.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Phím tắt hướng dẫn",
       "description": "Trong khi ghi, phím tắt hướng dẫn chuyển từ văn bản sang hướng dẫn: những gì bạn nói sau đó không được chèn vào mà cho bước xử lý sau biết cần làm gì với văn bản, ví dụ “dịch đoạn này sang tiếng Ba Lan”. Nhấn nhanh, rồi một phím tắt kết thúc sẽ gửi bản đọc chính tả đi; giữ phím, rồi khi thả ra bản đọc chính tả được gửi đi theo cài đặt ở đây. Bản đọc chính tả như vậy luôn được xử lý sau.",
+      "summary": "Trong khi ghi, chuyển từ văn bản sang hướng dẫn bằng lời cho bước xử lý sau.",
       "shortcutHint": "Trong khi ghi, nhấn tổ hợp phím này sẽ chuyển từ văn bản sang hướng dẫn. Tổ hợp chỉ được chiếm trong khi ghi.",
       "onlyWhileRecording": "Chỉ được chiếm trong khi ghi.",
       "sameAsStartOrHold": "Cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi không ghi, tổ hợp này bắt đầu ghi; trong khi ghi, nó chuyển sang hướng dẫn.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Phím tắt kết thúc",
       "description": "Cách một bản ghi kết thúc và điều gì tiếp theo. Mỗi phím tắt kết thúc có tổ hợp phím riêng, chỉ được chiếm trong khi ghi, và quyết định thêm gì và có gửi các lần đọc chính tả trước và văn bản đã chọn làm ngữ cảnh không. Một phím tắt kết thúc có thể dùng tổ hợp phím của một phím tắt bắt đầu hoặc phím tắt giữ: khi đó nhấn nhanh tổ hợp này trong khi ghi sẽ kết thúc theo cách này.",
+      "summary": "Cách một bản ghi kết thúc và điều gì tiếp theo.",
       "name": "Tên",
       "shortcutHint": "Nhấn tổ hợp phím này trong khi ghi sẽ kết thúc bản ghi theo cách này. Tổ hợp chỉ được chiếm trong khi ghi.",
       "sameAsStart": "Cùng tổ hợp phím với một phím tắt bắt đầu: nhấn nhanh lại trong khi ghi sẽ kết thúc theo cách này.",
@@ -556,6 +559,7 @@
       "append": "Thêm vào cuối",
       "appendDescription": "Được thêm vào lần đọc chính tả kết thúc theo cách này: văn bản, rồi đến phím bạn chọn. Trong văn bản, \\s là dấu cách, \\n là xuống dòng, \\t là tab và \\\\ là dấu gạch chéo ngược; mọi thứ khác được thêm đúng như đã viết. Phím chỉ được gửi khi văn bản được dán.",
       "sendContext": "Gửi ngữ cảnh",
+      "contextShort": "Ngữ cảnh",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ và văn bản được chọn lúc bắt đầu được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "sendContextHintWithoutAccessibility": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Khi không có Trợ năng, DanyWhere đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào (khi đã thêm nguồn đầu vào DanyWhere) và trong iTerm2. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "sendContextHintWithoutSelection": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",

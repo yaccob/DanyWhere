@@ -7,6 +7,7 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
 import { EndKeysEditor } from "../end-keys/EndKeysEditor";
 import { useKeyListSave } from "../end-keys/useKeyListSave";
+import { useCardDescription, useRowProblems } from "../end-keys/keyRows";
 
 /**
  * DanyWhere: the card Hold Shortcuts on General (qa 2026-11-26_1713,
@@ -17,7 +18,10 @@ import { useKeyListSave } from "../end-keys/useKeyListSave";
  * shortcut it starts a recording that keeps running, else nothing; with the
  * keys of an instruction shortcut, that one switches to the instruction
  * during a recording. No hold shortcut says whether it post-processes since
- * Phase 2 ("Schnittstelle Phase 2"), so every one is always taken.
+ * Phase 2 ("Schnittstelle Phase 2"), so every one is always taken. Each
+ * is a compact row whose hints wait behind its info icon, and the card says
+ * one sentence with the rest behind an info button (sidecar qa
+ * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2).
  */
 export const HoldKeysSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -25,6 +29,11 @@ export const HoldKeysSettings: React.FC = () => {
   const startKeys = getSetting("start_keys") ?? [];
   const holdKeys = getSetting("hold_keys") ?? [];
   const instructionKeys = getSetting("instruction_keys") ?? [];
+  const problemsOf = useRowProblems("hold");
+  const { description, infoButton } = useCardDescription(
+    "settings.holdKeys.summary",
+    "settings.holdKeys.description",
+  );
   const { busy, save } = useKeyListSave<EndKey>(
     "hold_keys",
     commands.changeHoldKeysSetting,
@@ -34,7 +43,8 @@ export const HoldKeysSettings: React.FC = () => {
   return (
     <SettingsGroup
       title={t("settings.holdKeys.title")}
-      description={t("settings.holdKeys.description")}
+      description={description}
+      titleAction={infoButton}
     >
       <ScopedSetting field="hold_keys">
         <EndKeysEditor
@@ -49,6 +59,7 @@ export const HoldKeysSettings: React.FC = () => {
               ? [t("settings.holdKeys.alsoInstruction")]
               : []),
           ]}
+          problemsOf={problemsOf}
           disabled={busy}
           onChange={save}
         />
