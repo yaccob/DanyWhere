@@ -17,12 +17,12 @@ use crate::surface::Surface;
 use std::thread;
 use std::time::Duration;
 
-use crate::audio_toolkit::{decode_audio_file, recording_file_name, save_recording};
+use crate::audio_toolkit::decode_audio_file;
 use crate::dictation_context::ContextQuery;
 pub use crate::events::TranscriptionJobStatus;
 use crate::events::{CoreEvent, EventSink};
+use crate::history_entry::HistoryEntry;
 use crate::history_versions::{NewTranscription, PostProcessTarget, PostProcessed, VersionError};
-use crate::managers::history::{HistoryEntry, HistoryManager};
 use crate::managers::transcription::{
     panic_payload_message, ChunkControl, Transcription, TranscriptionManager,
 };
@@ -31,6 +31,8 @@ use crate::notices::{Notice, NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::post_processing::ProcessedTranscription;
 use crate::settings::{AppSettings, PostProcessMode, SettingsFile};
+use danywhere_storage::history::HistoryManager;
+use danywhere_storage::recording::{recording_file_name, save_recording};
 
 /// How often a waiting chunk checks whether dictation has finished.
 const DICTATION_POLL: Duration = Duration::from_millis(200);
@@ -271,7 +273,7 @@ fn instruction_samples(entry: &HistoryEntry, recordings_dir: &Path) -> Option<Ve
     if entry.recording_removed {
         return None;
     }
-    match crate::audio_toolkit::read_recording_samples(recordings_dir.join(file)) {
+    match danywhere_storage::recording::read_recording_samples(recordings_dir.join(file)) {
         Ok(samples) if !samples.is_empty() => Some(samples),
         Ok(_) => None,
         Err(e) => {
@@ -1131,7 +1133,7 @@ mod tests {
         assert!(query.window.is_some());
         let selection = query.selection.expect("the selection");
         assert_eq!(selection.text, "Hättest du Donnerstag Zeit?");
-        assert_eq!(selection.used, crate::selected_text::SelectionUse::Context);
+        assert_eq!(selection.used, crate::prompt_frame::SelectionUse::Context);
         // With an instruction typed in History, still as context.
         let query = post_process_again_query(
             &entry,
@@ -1141,7 +1143,7 @@ mod tests {
         );
         assert_eq!(
             query.selection.map(|selection| selection.used),
-            Some(crate::selected_text::SelectionUse::Context)
+            Some(crate::prompt_frame::SelectionUse::Context)
         );
     }
 
@@ -1230,7 +1232,7 @@ mod tests {
         let query = post_process_again_query(&entry, "", Vec::new(), Some("mach das höflicher"));
         assert_eq!(
             query.selection.map(|selection| selection.used),
-            Some(crate::selected_text::SelectionUse::Rework)
+            Some(crate::prompt_frame::SelectionUse::Rework)
         );
         // Without one, or without a selection, nothing.
         assert!(nothing_to_post_process(&entry, "  ", None));
@@ -1389,11 +1391,13 @@ mod tests {
     /// instruction whose audio is `instruction` (its file and samples; no
     /// samples: the file isn't there).
     fn entry_with_audio(dir: &Path, instruction: Option<(&str, usize)>) -> HistoryEntry {
-        crate::audio_toolkit::save_opus_file(dir.join("handy-1.opus"), &tone(16_000)).unwrap();
+        danywhere_storage::recording::save_opus_file(dir.join("handy-1.opus"), &tone(16_000))
+            .unwrap();
         let mut entry = test_entry(vec![HistoryVersion::transcription("old words")]);
         if let Some((file, samples)) = instruction {
             if samples > 0 {
-                crate::audio_toolkit::save_opus_file(dir.join(file), &tone(samples)).unwrap();
+                danywhere_storage::recording::save_opus_file(dir.join(file), &tone(samples))
+                    .unwrap();
             }
             entry.spoken_instruction = Some("old instruction".into());
             entry.spoken_instruction_file = Some(file.into());
@@ -1646,7 +1650,7 @@ mod tests {
         // Its recording is empty (F5 i): only the instruction is heard.
         let dir = tempfile::tempdir().unwrap();
         let mut entry = entry_with_audio(dir.path(), Some(("handy-1-instruction.opus", 4_000)));
-        crate::audio_toolkit::save_opus_file(dir.path().join("handy-1.opus"), &[]).unwrap();
+        danywhere_storage::recording::save_opus_file(dir.path().join("handy-1.opus"), &[]).unwrap();
         entry.versions = vec![HistoryVersion::transcription("")];
 
         let (again, calls) = hear(&entry, dir.path(), None);
@@ -1661,7 +1665,7 @@ mod tests {
     fn an_empty_recording_without_an_instruction_still_fails() {
         let dir = tempfile::tempdir().unwrap();
         let entry = entry_with_audio(dir.path(), None);
-        crate::audio_toolkit::save_opus_file(dir.path().join("handy-1.opus"), &[]).unwrap();
+        danywhere_storage::recording::save_opus_file(dir.path().join("handy-1.opus"), &[]).unwrap();
         assert!(hear_again(&entry, dir.path(), &mut |_, _| unreachable!()).is_err());
     }
 

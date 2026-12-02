@@ -17,10 +17,6 @@ pub use crate::overlay::{
     show_streaming_overlay, show_transcribing_overlay,
 };
 
-/// DanyWhere: in the core since the dictation ports were cleaned
-/// (`redaction`).
-pub use crate::redaction::redact_text;
-
 /// Main window's opening and minimum page size, in logical pixels.
 pub const MAIN_WINDOW_SIZE: (f64, f64) = (720.0, 600.0);
 
@@ -35,65 +31,6 @@ pub fn measure_title_bar(window: &tauri::WebviewWindow) -> f64 {
     // on the main thread.
     let ns_window = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
     (ns_window.frame().size.height - ns_window.contentLayoutRect().size.height).max(0.0)
-}
-
-#[cfg(any(test, all(target_os = "windows", target_arch = "x86_64")))]
-const IMAGE_FILE_MACHINE_ARM64: u16 = 0xaa64;
-
-#[cfg(any(test, all(target_os = "windows", target_arch = "x86_64")))]
-fn native_machine_is_arm64(native_machine: Option<u16>) -> bool {
-    native_machine == Some(IMAGE_FILE_MACHINE_ARM64)
-}
-
-/// Whether this is the x64 Windows build running under emulation on Windows ARM64.
-///
-/// Only that exact process/host pairing disables the transcribe.cpp GPU path.
-/// Detection is deliberately fail-open: a native x64 host, an older Windows
-/// version without `IsWow64Process2`, or any API error leaves existing behavior
-/// unchanged.
-pub fn is_windows_x64_emulated_on_arm64() -> bool {
-    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-    {
-        use std::sync::OnceLock;
-
-        static DETECTED: OnceLock<bool> = OnceLock::new();
-        *DETECTED.get_or_init(|| native_machine_is_arm64(native_windows_machine()))
-    }
-
-    #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
-    {
-        false
-    }
-}
-
-#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-fn native_windows_machine() -> Option<u16> {
-    use windows::core::{s, w, BOOL};
-    use windows::Win32::Foundation::HANDLE;
-    use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
-    use windows::Win32::System::Threading::GetCurrentProcess;
-
-    type IsWow64Process2 = unsafe extern "system" fn(HANDLE, *mut u16, *mut u16) -> BOOL;
-
-    // Resolve IsWow64Process2 dynamically so merely starting Handy never raises
-    // the minimum Windows version. Windows-on-ARM versions provide this API,
-    // while a missing symbol or failed query safely preserves the x64 behavior.
-    unsafe {
-        let kernel32 = GetModuleHandleW(w!("kernel32.dll")).ok()?;
-        let address = GetProcAddress(kernel32, s!("IsWow64Process2"))?;
-        // SAFETY: GetProcAddress returned the documented IsWow64Process2 symbol;
-        // function pointers have the same representation on supported Windows.
-        let is_wow64_process2: IsWow64Process2 = std::mem::transmute(address);
-        let mut process_machine = 0u16;
-        let mut native_machine = 0u16;
-        is_wow64_process2(
-            GetCurrentProcess(),
-            &mut process_machine,
-            &mut native_machine,
-        )
-        .as_bool()
-        .then_some(native_machine)
-    }
 }
 
 /// What Windows said about the integrity level of the focused window's process.
@@ -335,7 +272,7 @@ pub fn is_gnome_wayland() -> bool {
 /// DanyWhere: DanyWhere's environment variables, in the core since the
 /// dictation ports were cleaned (`env_vars`), so the core and the adapters
 /// read them too.
-pub use crate::env_vars::{env_flag_enabled, env_var, env_var_os};
+pub use crate::env_vars::{env_flag_enabled, env_var};
 
 #[cfg(target_os = "linux")]
 static GAMESCOPE_WSI_DISABLED_BY_HANDY: std::sync::atomic::AtomicBool =
@@ -435,7 +372,7 @@ static GDK_BACKEND_SET_BY: std::sync::OnceLock<&'static str> = std::sync::OnceLo
 /// reaches Handy. The hook cannot overwrite a variable it does not know about,
 /// so `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere.AppImage` keeps X11 and
 /// `DANYWHERE_GDK_BACKEND=wayland` forces Wayland (cjpais/Handy#1729, #2034;
-/// Handy's `HANDY_GDK_BACKEND`, which still counts, see [`env_var_os`]).
+/// Handy's `HANDY_GDK_BACKEND`, which still counts, see [`crate::env_vars::env_var_os`]).
 /// Must run before GTK initializes.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn apply_handy_gdk_backend() {
@@ -568,16 +505,8 @@ mod tests {
         assert_eq!(gdk_backend_override(None, None, false, WAYLAND), None);
     }
 
-    #[test]
-    fn arm64_native_machine_is_the_only_match() {
-        assert!(native_machine_is_arm64(Some(IMAGE_FILE_MACHINE_ARM64)));
-        assert!(!native_machine_is_arm64(Some(0x8664))); // AMD64
-        assert!(!native_machine_is_arm64(Some(0x014c))); // I386
-        assert!(!native_machine_is_arm64(None)); // API unavailable or failed
-    }
-
     /// Every place that reads or sets one of DanyWhere's variables uses its
-    /// `DANYWHERE_*` name and goes through [`env_var_os`] (or build.rs's own
+    /// `DANYWHERE_*` name and goes through [`crate::env_vars::env_var_os`] (or build.rs's own
     /// fallback); a read of a `HANDY_*` name would skip the new name.
     #[test]
     fn no_code_reads_a_variable_by_its_old_name() {

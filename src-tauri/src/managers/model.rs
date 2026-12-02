@@ -17,10 +17,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-mod download;
+pub mod download;
 mod local_model;
 
 pub use local_model::download_id as local_model_download_id;
+pub(crate) use local_model::LocalModelDownloads;
 
 use download::{
     HttpDownloadOutcome, RateMeter, DOWNLOAD_STALL_TIMEOUT, PROGRESS_THROTTLE, PROGRESS_TICK,
@@ -327,7 +328,7 @@ pub const LANGUAGE_DETECTOR_ID: &str = "language-detector";
 /// counted from `offset`, out of `total` (default: `offset` + the file's own
 /// size). Lets two files (the language detector, then a model) fill one bar.
 #[derive(Clone)]
-pub(super) struct ProgressTarget {
+pub struct ProgressTarget {
     pub model_id: String,
     pub offset: u64,
     pub total: Option<u64>,
@@ -335,7 +336,7 @@ pub(super) struct ProgressTarget {
 
 impl ProgressTarget {
     /// A file reporting on its own.
-    fn own(model_id: &str) -> Self {
+    pub fn own(model_id: &str) -> Self {
         Self {
             model_id: model_id.to_string(),
             offset: 0,
@@ -344,7 +345,7 @@ impl ProgressTarget {
     }
 
     /// The event for `downloaded` of this file's `total` bytes.
-    pub(super) fn progress(
+    pub fn progress(
         &self,
         downloaded: u64,
         total: u64,
@@ -2325,6 +2326,26 @@ impl ModelManager {
         })
     }
 
+    /// Where the models are; the local post-processing model's folder is
+    /// inside it.
+    pub fn models_dir(&self) -> &Path {
+        &self.models_dir
+    }
+
+    /// The cancel tokens of the running downloads, by download id. A
+    /// download of the app's own (the local post-processing model, which
+    /// stays in the app) registers its token here, so
+    /// [`Self::cancel_download`] stops it like a speech model's.
+    pub fn download_tokens(&self) -> &Mutex<HashMap<String, CancellationToken>> {
+        &self.cancel_flags
+    }
+
+    /// Where the models' state and downloads are told; the app's own
+    /// download reports there too.
+    pub fn event_sink(&self) -> Arc<dyn EventSink> {
+        self.events.clone()
+    }
+
     pub fn cancel_download(&self, model_id: &str) -> Result<()> {
         debug!("ModelManager: cancel_download called for: {}", model_id);
 
@@ -2415,6 +2436,41 @@ mod tests {
         };
         let p = model.progress(350, 700, Some(1.0));
         assert_eq!((p.downloaded, p.total), (395, 745));
+    }
+
+    /// The seam to the local post-processing model (strand A3): the app's
+    /// own download registers its token in `download_tokens`, and
+    /// `cancel_download` with its id stops it like a speech model's.
+    #[test]
+    fn cancel_download_stops_a_download_the_app_registered() {
+        use crate::app_paths::SystemDirs;
+        use crate::settings::testing::MemoryFile;
+
+        let data = TempDir::new().unwrap();
+        let paths = AppPaths::new(
+            SystemDirs {
+                app_data: Some(data.path().to_path_buf()),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        );
+        let manager = ModelManager::new(
+            &paths,
+            Arc::new(RecordingSink::default()),
+            Arc::new(MemoryFile::default()),
+        )
+        .unwrap();
+        let token = CancellationToken::new();
+        manager
+            .download_tokens()
+            .lock()
+            .unwrap()
+            .insert("local-llm:a-model".to_string(), token.clone());
+
+        manager.cancel_download("local-llm:a-model").unwrap();
+
+        assert!(token.is_cancelled());
     }
 
     /// DanyWhere (layer rework, step 1e-a): the manager is built without the

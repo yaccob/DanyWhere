@@ -363,7 +363,7 @@ fn load(
 /// the worker is CPU-only), so recovery on CPU can succeed.
 #[cfg(debug_assertions)]
 fn inject_fault(stage: &str, on_gpu: bool) -> bool {
-    let Some(spec) = crate::utils::env_var("DANYWHERE_WORKER_FAULT") else {
+    let Some(spec) = crate::env_vars::env_var("DANYWHERE_WORKER_FAULT") else {
         return false;
     };
     let Some((kind, at)) = spec.split_once('@') else {
@@ -372,10 +372,10 @@ fn inject_fault(stage: &str, on_gpu: bool) -> bool {
     if at != stage {
         return false;
     }
-    if !on_gpu && crate::utils::env_var_os("DANYWHERE_WORKER_FAULT_GPU_ONLY").is_some() {
+    if !on_gpu && crate::env_vars::env_var_os("DANYWHERE_WORKER_FAULT_GPU_ONLY").is_some() {
         return false;
     }
-    if let Some(marker) = crate::utils::env_var_os("DANYWHERE_WORKER_FAULT_ONCE") {
+    if let Some(marker) = crate::env_vars::env_var_os("DANYWHERE_WORKER_FAULT_ONCE") {
         if std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -445,7 +445,7 @@ impl Log for StderrLogger {
 
 fn init_logger() {
     static LOGGER: StderrLogger = StderrLogger;
-    let level = crate::utils::env_var(LOG_LEVEL_ENV)
+    let level = crate::env_vars::env_var(LOG_LEVEL_ENV)
         .and_then(|v| v.parse::<LevelFilter>().ok())
         .unwrap_or(LevelFilter::Info);
     if log::set_logger(&LOGGER).is_ok() {

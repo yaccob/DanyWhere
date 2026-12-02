@@ -2,7 +2,7 @@
 //! its state for the setup and Storage, its download, cancel and delete.
 
 use crate::local_llm::{self, catalog, Unavailable};
-use crate::managers::model::{local_model_download_id, ModelManager};
+use crate::managers::model::{local_model_download_id, LocalModelDownloads, ModelManager};
 use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;

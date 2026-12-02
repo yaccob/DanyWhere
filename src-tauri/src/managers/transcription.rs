@@ -37,6 +37,7 @@ use std::time::{Duration, Instant, SystemTime};
 use transcribe_cpp::{Backend, RunOptions, Task, Transcript};
 
 mod chunked;
+mod emulation;
 mod job;
 mod live;
 pub mod policy;
@@ -1048,7 +1049,7 @@ impl TranscriptionManager {
         settings: &AppSettings,
     ) -> Result<Transcription> {
         #[cfg(debug_assertions)]
-        if crate::utils::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
+        if crate::env_vars::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
             return Err(anyhow::anyhow!(
                 "Simulated transcription failure (DANYWHERE_FORCE_TRANSCRIPTION_FAILURE)"
             ));
@@ -1102,7 +1103,7 @@ impl TranscriptionManager {
         } else {
             info!(
                 "Transcription result: {}",
-                crate::utils::redact_text(&final_result)
+                crate::redaction::redact_text(&final_result)
             );
         }
 
@@ -2032,7 +2033,7 @@ pub struct GpuDeviceOption {
 }
 
 fn transcribe_gpu_disabled_for_host() -> bool {
-    crate::utils::is_windows_x64_emulated_on_arm64()
+    emulation::is_windows_x64_emulated_on_arm64()
 }
 
 fn effective_transcribe_accelerator(

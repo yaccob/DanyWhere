@@ -1198,7 +1198,7 @@ pub fn run(cli_args: CliArgs) {
             log::info!(
                 "GTK backend: GDK_BACKEND={:?}, DANYWHERE_GDK_BACKEND={:?} (set from: {})",
                 std::env::var_os("GDK_BACKEND"),
-                utils::env_var_os("DANYWHERE_GDK_BACKEND"),
+                env_vars::env_var_os("DANYWHERE_GDK_BACKEND"),
                 utils::gdk_backend_set_by(),
             );
             #[cfg(target_os = "linux")]

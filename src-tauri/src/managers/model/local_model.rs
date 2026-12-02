@@ -149,35 +149,46 @@ async fn run_local_model_download(
     }
 }
 
-impl ModelManager {
-    /// Where the models are, the local model's folder inside it.
-    pub fn models_dir(&self) -> &Path {
-        &self.models_dir
-    }
-
+/// The local model's download on the [`ModelManager`]. A trait, since the
+/// manager lives in danywhere-transcription and the local model in the app,
+/// which can't add methods to another crate's type; it goes with the local
+/// model into its own crate later.
+pub(crate) trait LocalModelDownloads {
     /// Bytes of `model`'s interrupted download (0 when there is none).
-    pub fn local_model_partial_bytes(&self, model: &LocalModel) -> u64 {
-        partial_path(&self.models_dir, model)
+    fn local_model_partial_bytes(&self, model: &LocalModel) -> u64;
+
+    /// Whether `model`'s download runs now.
+    fn is_local_model_downloading(&self, model: &LocalModel) -> bool;
+
+    /// Downloads `model`; [`ModelManager::cancel_download`] with its
+    /// [`download_id`] stops it and keeps the partial.
+    async fn download_local_model(&self, model: &'static LocalModel) -> Result<()>;
+
+    /// Deletes `model`'s file and any partial; the server running it stops
+    /// first (`local_llm::shutdown_for_delete` in the command).
+    fn delete_local_model(&self, model: &LocalModel) -> Result<()>;
+}
+
+impl LocalModelDownloads for ModelManager {
+    fn local_model_partial_bytes(&self, model: &LocalModel) -> u64 {
+        partial_path(self.models_dir(), model)
             .metadata()
             .map(|metadata| metadata.len())
             .unwrap_or(0)
     }
 
-    /// Whether `model`'s download runs now.
-    pub fn is_local_model_downloading(&self, model: &LocalModel) -> bool {
-        self.cancel_flags
+    fn is_local_model_downloading(&self, model: &LocalModel) -> bool {
+        self.download_tokens()
             .lock()
             .unwrap()
             .contains_key(&download_id(model))
     }
 
-    /// Downloads `model`; [`ModelManager::cancel_download`] with its
-    /// [`download_id`] stops it and keeps the partial.
-    pub async fn download_local_model(&self, model: &'static LocalModel) -> Result<()> {
-        let events = self.events.clone();
+    async fn download_local_model(&self, model: &'static LocalModel) -> Result<()> {
+        let events = self.event_sink();
         run_local_model_download(
-            &self.models_dir,
-            &self.cancel_flags,
+            self.models_dir(),
+            self.download_tokens(),
             model,
             &model.url(),
             &move |event| events.send(CoreEvent::Download(event)),
@@ -185,10 +196,8 @@ impl ModelManager {
         .await
     }
 
-    /// Deletes `model`'s file and any partial; the server running it stops
-    /// first (`local_llm::shutdown_for_delete` in the command).
-    pub fn delete_local_model(&self, model: &LocalModel) -> Result<()> {
-        remove_local_model(&self.models_dir, model)
+    fn delete_local_model(&self, model: &LocalModel) -> Result<()> {
+        remove_local_model(self.models_dir(), model)
     }
 }
 
