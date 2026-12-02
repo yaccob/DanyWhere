@@ -13,19 +13,17 @@
 use anyhow::Result;
 use rusqlite::{params, Connection};
 
-use super::EntrySelection;
-use crate::managers::history::HistoryManager;
+use crate::history::HistoryManager;
+use danywhere_core::history_entry::EntrySelection;
 
 /// The column with the selection as JSON, without the time it was sent.
-pub(crate) const TEXT_COLUMN: &str = "selected_text";
+pub const TEXT_COLUMN: &str = "selected_text";
 /// The column with the time it was sent.
-pub(crate) const SENT_COLUMN: &str = "selected_text_sent";
+pub const SENT_COLUMN: &str = "selected_text_sent";
 
 /// An entry's selection from its row (`HistoryManager::map_history_entry`);
 /// `None` without one, or with one this build can't read.
-pub(crate) fn selection_from_row(
-    row: &rusqlite::Row<'_>,
-) -> rusqlite::Result<Option<EntrySelection>> {
+pub fn selection_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<EntrySelection>> {
     let Some(json) = row.get::<_, Option<String>>(TEXT_COLUMN)? else {
         return Ok(None);
     };
@@ -55,7 +53,7 @@ struct Stored {
 }
 
 /// Stores `selection` with entry `id`, and when it was sent.
-pub(crate) fn record_entry_selection(
+pub fn record_entry_selection(
     conn: &Connection,
     id: i64,
     selection: &EntrySelection,
@@ -76,7 +74,7 @@ pub(crate) fn record_entry_selection(
 }
 
 /// Marks the selection of entry `id` as sent at `now`; whether it has one.
-pub(crate) fn mark_selection_sent(conn: &Connection, id: i64, now: i64) -> Result<bool> {
+pub fn mark_selection_sent(conn: &Connection, id: i64, now: i64) -> Result<bool> {
     let updated = conn.execute(
         &format!(
             "UPDATE transcription_history SET {SENT_COLUMN} = ?1 WHERE id = ?2 AND {TEXT_COLUMN} IS NOT NULL"
@@ -203,12 +201,12 @@ mod tests {
         let id = insert(&conn, "ja Donnerstag passt mir");
         record_entry_selection(&conn, id, &coffee(Some(5))).expect("record");
         let search = |text: &str| {
-            let query = crate::history_search::HistorySearchQuery {
+            let query = danywhere_core::history_search::HistorySearchQuery {
                 text: text.to_string(),
                 ..Default::default()
             };
-            let search = crate::history_search::Search::new(&query).expect("compiles");
-            crate::managers::history_query::search_entries(&conn, &search, None, 30)
+            let search = danywhere_core::history_search::Search::new(&query).expect("compiles");
+            crate::history_query::search_entries(&conn, &search, None, 30)
                 .expect("search")
                 .entries
                 .iter()
@@ -218,13 +216,12 @@ mod tests {
         assert_eq!(search("Donnerstag"), vec![id]);
         assert!(search("Ortrun").is_empty());
         // The entries a search finds carry it.
-        let query = crate::history_search::HistorySearchQuery {
+        let query = danywhere_core::history_search::HistorySearchQuery {
             text: "passt".to_string(),
             ..Default::default()
         };
-        let search = crate::history_search::Search::new(&query).unwrap();
-        let page =
-            crate::managers::history_query::search_entries(&conn, &search, None, 30).unwrap();
+        let search = danywhere_core::history_search::Search::new(&query).unwrap();
+        let page = crate::history_query::search_entries(&conn, &search, None, 30).unwrap();
         assert_eq!(page.entries[0].selection, Some(coffee(Some(5))));
     }
 }

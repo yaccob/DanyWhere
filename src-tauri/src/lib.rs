@@ -88,29 +88,15 @@ use danywhere_core::{
 use danywhere_audio::{audio_feedback, helpers, sound_file};
 
 /// The audio toolkit of danywhere-audio, plus the History's recording files
-/// (Ogg Opus, old WAV), which stay here until strand A1 moves them into the
-/// storage adapter; `crate::audio_toolkit::…` keeps naming all of it (bridge until
-/// phase 4).
+/// (Ogg Opus, old WAV) of danywhere-storage, under the one old path
+/// `crate::audio_toolkit::…` (bridge until phase 4).
 pub mod audio_toolkit {
     pub use danywhere_audio::audio_toolkit::*;
-
-    #[path = "audio/opus_file.rs"]
-    mod opus_file;
-    #[path = "audio/recording.rs"]
-    mod recording;
-    // Hides the toolkit's own `utils` (cpal's host, reached as
-    // `get_cpal_host`), since the recording files name the WAV helpers as
-    // their sibling `utils`.
-    #[allow(hidden_glob_reexports)]
-    #[path = "audio/utils.rs"]
-    mod utils;
-
-    pub use opus_file::{read_opus_samples, save_opus_file};
-    pub use recording::{
-        read_recording_samples, recording_file_name, save_recording, verify_recording,
+    pub use danywhere_storage::recording::{
+        read_opus_samples, read_recording_samples, read_wav_samples, recording_file_name,
+        save_opus_file, save_recording, save_wav_file, verify_recording, verify_wav_file,
         write_playback_wav, RECORDING_EXTENSION,
     };
-    pub use utils::{read_wav_samples, save_wav_file, verify_wav_file};
 }
 
 /// The core's settings, plus the three functions of the app's store that

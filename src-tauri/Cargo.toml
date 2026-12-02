@@ -66,6 +66,8 @@ danywhere-core = { path = "crates/danywhere-core" }
 # The audio adapter: microphone, voice detection, decoding, feedback sounds
 # (rodio, symphonia, handy-recorder and the rest are its dependencies now).
 danywhere-audio = { path = "crates/danywhere-audio" }
+# The History and its recording files (strand A1).
+danywhere-storage = { path = "crates/danywhere-storage" }
 once_cell = { workspace = true }
 # The OS's preferred languages (macOS, Linux; Windows' fallback). Already
 # pulled in by tauri-plugin-os.
@@ -274,6 +276,7 @@ danywhere-core = { path = "crates/danywhere-core", features = ["test-support"] }
 # The audio adapter's fakes (output devices, a recorder over a fake
 # microphone) for the app's tests.
 danywhere-audio = { path = "crates/danywhere-audio", features = ["test-support"] }
+danywhere-storage = { path = "crates/danywhere-storage", features = ["test-support"] }
 tempfile = { workspace = true }
 # DanyWhere: the fake microphone (`handy_recorder::testing::FakeMic`) for
 # tests of the recording and the start of a dictation; release builds stay
