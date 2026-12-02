@@ -14,6 +14,7 @@
 //! carry no input method, [`NotAvailable`] answers: never added, so rule 1
 //! never applies and everything stays as before.
 
+#[cfg(any(target_os = "macos", test))]
 pub mod app_caches;
 #[cfg(target_os = "macos")]
 pub mod platform;
@@ -34,6 +35,7 @@ pub use crate::insertion::{InsertFailure, Inserted};
 static INSTALLED: OnceLock<Arc<dyn InputMethod>> = OnceLock::new();
 
 /// Makes `input_method` the one [`current`] answers with, once, at startup.
+#[cfg(target_os = "macos")]
 pub fn install(input_method: Arc<dyn InputMethod>) {
     if INSTALLED.set(input_method).is_err() {
         log::warn!("The input method was installed twice; keeping the first");

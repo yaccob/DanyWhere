@@ -160,8 +160,8 @@ fn remove_if_lacking(folder: &Path, source_id: &str) -> bool {
     gone
 }
 
-/// Caches for tests of what uses this module.
-#[cfg(test)]
+/// Caches for tests of what uses this module (the macOS input method).
+#[cfg(all(test, target_os = "macos"))]
 pub mod testing {
     use super::{CACHE_FILES, INDEX_FILE};
     use std::fs;

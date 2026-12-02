@@ -85,9 +85,6 @@ tauri-plugin-fs = "2.4.4"
 serde = { workspace = true }
 toml = { workspace = true }
 serde_json = { workspace = true }
-# DanyWhere's fork of rustdesk-org/rdev, pinned to the commit the lockfile
-# had (tag danywhere-pin-a90dbe11), so that no change upstream breaks a fresh build.
-rdev = { git = "https://github.com/yaccob/rdev", rev = "a90dbe1172f8832f54c97c62e823c5a34af5fdfe" }
 anyhow = { workspace = true }
 hound = "3.5.1"
 # History recordings as Ogg Opus: libopus (bundled, built with cmake) for the

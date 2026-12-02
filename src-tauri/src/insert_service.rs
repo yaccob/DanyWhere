@@ -21,11 +21,13 @@ use crate::platform_host::{Host, PlatformHost};
 
 /// The Objective-C message named by `NSMessage` in `Info.plist`; the
 /// provider's method is `insertLastDictation:userData:error:`.
+#[cfg(any(target_os = "macos", test))]
 pub const SERVICE_MESSAGE: &str = "insertLastDictation";
 
 /// ⌃⌥⌘V, in the notation of `NSServicesStatus` (`@` ⌘, `~` ⌥, `^` ⌃, `$` ⇧):
 /// the service's shortcut up to 0.1.6, still given once where "Paste Last
 /// Transcript" can't be the service's shortcut ([`insert_service_shortcut_plan`]).
+#[cfg(any(target_os = "macos", test))]
 pub const DEFAULT_KEY_EQUIVALENT: &str = "@~^v";
 
 /// The services DanyWhere declares in `Info.plist`, all answered the same
@@ -42,7 +44,8 @@ pub const DEFAULT_KEY_EQUIVALENT: &str = "@~^v";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ServiceKind {
     /// "Insert Last Dictation", with the shortcut of "Paste Last Transcript"
-    /// (⌃⇧V) since 2026-11-14, ⌃⌥⌘V before.
+    /// (⌃⇧V) since 2026-11-14, ⌃⌥⌘V before. Called only on macOS.
+    #[cfg(any(target_os = "macos", test))]
     InsertLastDictation,
     /// The dictation shortcut's service.
     EndDictation,
@@ -61,6 +64,7 @@ impl ServiceKind {
     ];
 
     /// The Objective-C message `NSMessage` names in `Info.plist`.
+    #[cfg(any(target_os = "macos", test))]
     pub fn message(self) -> &'static str {
         match self {
             ServiceKind::InsertLastDictation => SERVICE_MESSAGE,
@@ -84,6 +88,7 @@ impl ServiceKind {
     /// that the mode without Accessibility (parked) still ends as before.
     pub fn post_processes(self) -> Option<bool> {
         match self {
+            #[cfg(any(target_os = "macos", test))]
             ServiceKind::InsertLastDictation => None,
             ServiceKind::EndDictation => Some(false),
             ServiceKind::EndDictationWithPostProcess => Some(true),
@@ -361,6 +366,7 @@ pub fn next_waiting_call_step(dictation_in_progress: bool, deadline_passed: bool
 /// any of them has one now. Settings from before this was kept get, once,
 /// the time the services settings last changed (`services_file_modified`,
 /// at most later than the real write, which errs on the safe side), or `now`.
+#[cfg(any(target_os = "macos", test))]
 pub fn shortcuts_written_at(
     stored: Option<u64>,
     wrote_shortcut: bool,
@@ -436,6 +442,7 @@ pub fn display_key_equivalent(key_equivalent: &str) -> Option<String> {
 
 /// Whether DanyWhere should give the service its default shortcut now: only
 /// once, and never over an entry the user (or System Settings) made.
+#[cfg(any(target_os = "macos", test))]
 pub fn should_set_default_shortcut(already_set_once: bool, entry_exists: bool) -> bool {
     !already_set_once && !entry_exists
 }
@@ -531,6 +538,7 @@ fn function_key_character(key: &str) -> Option<char> {
 /// [`service_bindings`]) when `enabled` (the setting "Dictation shortcut
 /// also inserts"), else none. A shortcut that can't be a key equivalent, or
 /// isn't there, leaves its service without one.
+#[cfg(any(target_os = "macos", test))]
 pub fn dictation_service_shortcuts(
     services: &[(ServiceKind, Option<crate::settings::ShortcutBinding>)],
     enabled: bool,
@@ -726,6 +734,7 @@ pub fn conflicting_binding(
 /// AppKit's function-key characters, are written as `\UXXXX` escapes, the
 /// way the old-style plist syntax `defaults` reads takes them; an empty key
 /// equivalent means no shortcut.
+#[cfg(any(target_os = "macos", test))]
 pub fn status_entry_value(key_equivalent: &str) -> String {
     let escaped: String = key_equivalent
         .chars()
