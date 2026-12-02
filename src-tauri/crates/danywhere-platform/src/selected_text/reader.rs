@@ -31,11 +31,11 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use super::{
-    Collapsed, CursorAtEnd, ReadId, SelectedText, SelectionAnchor, SelectionSlot, SelectionSource,
-    TextRange,
+use super::{ReadId, SelectionSlot};
+use danywhere_core::settings::AppSettings;
+use danywhere_core::text_selection::{
+    Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, SelectionSource, TextRange,
 };
-use crate::settings::AppSettings;
 
 /// Whether DanyWhere copies a selection with ⌘C at all: as the last way to
 /// read it at the start, and to look at it again at the end. Off for 0.7.0
@@ -161,7 +161,7 @@ pub struct CopyPlan {
     pub app: FrontApp,
 }
 
-/// What the platform keeps in a selection's [`super::AnchorHandle`]: the
+/// What the platform keeps in a selection's [`danywhere_core::text_selection::AnchorHandle`]: the
 /// element it was read from, how, and its text, to tell at the end whether
 /// it is still selected. Its last look ([`look_with`]) tells the collapse
 /// whether the arrow key may be pressed.
@@ -540,12 +540,14 @@ fn anchor_for<E: Clone + Send + Sync + 'static>(
     SelectionAnchor {
         pid,
         range,
-        handle: Some(super::AnchorHandle::new(Anchored {
-            source,
-            element,
-            text_hash: text_hash(text),
-            last_look: Mutex::new(None),
-        })),
+        handle: Some(danywhere_core::text_selection::AnchorHandle::new(
+            Anchored {
+                source,
+                element,
+                text_hash: text_hash(text),
+                last_look: Mutex::new(None),
+            },
+        )),
     }
 }
 
@@ -608,7 +610,7 @@ pub fn read_selection<P: SelectionPlatform>(
     if front.pid == rules.own_pid {
         return None;
     }
-    if crate::dictation_context::is_excluded_app(&front.id, &front.name, rules.excluded) {
+    if danywhere_core::dictation_context::is_excluded_app(&front.id, &front.name, rules.excluded) {
         log::debug!("Selection: the app in front is excluded; not read");
         return None;
     }
@@ -635,7 +637,7 @@ pub fn read_selection<P: SelectionPlatform>(
                         source,
                         (
                             &front.id,
-                            &crate::dictation_context::clean_app_name(&front.name),
+                            &danywhere_core::dictation_context::clean_app_name(&front.name),
                         ),
                         Some(anchor),
                     );
@@ -852,7 +854,7 @@ pub fn copy_with<P: SelectionPlatform>(
                 SelectionSource::CopyKeys,
                 (
                     &plan.app.id,
-                    &crate::dictation_context::clean_app_name(&plan.app.name),
+                    &danywhere_core::dictation_context::clean_app_name(&plan.app.name),
                 ),
                 Some(anchor),
             )
@@ -1060,9 +1062,9 @@ fn not_possible(why: &str) -> Collapsed {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::accessibility::testing::with_system_trusted;
-    use crate::settings::{get_default_settings, PostProcessMode};
+    use danywhere_core::accessibility_choice::testing::with_system_trusted;
     use danywhere_core::end_keys::EndKey;
+    use danywhere_core::settings::{get_default_settings, PostProcessMode};
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
 
@@ -1885,7 +1887,7 @@ mod tests {
             .focus(40, 1)
             .node(1, selected("hunter2"))
             .copying(Some("hunter2"));
-        let excluded = crate::dictation_context::default_excluded_apps();
+        let excluded = danywhere_core::dictation_context::default_excluded_apps();
         let memory = Memory::new();
         let rules = ReadRules {
             own_pid: OWN,

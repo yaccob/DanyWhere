@@ -1,21 +1,10 @@
-use crate::app_paths::AppPaths;
-use crate::chinese_script::{chinese_variety_for_text, convert_chinese_script};
 use crate::engine_supervisor::{
     CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
     Unloading,
 };
-use crate::events::{CoreEvent, EventSink, ModelState, ModelStateKind};
 use crate::language_detection::speech::speech_head;
-use crate::language_detection::{
-    IdentifyError, LanguageDecision, LanguageDetector, LanguageSource, Plan,
-};
+use crate::language_detection::{IdentifyError, LanguageDetector, Plan};
 use crate::model::ModelManager;
-use crate::notice_board::NoticeBoard;
-use crate::notices::{Notice, NoticeCode, NoticeSource};
-use crate::settings::{
-    AppSettings, ChineseScript, ModelUnloadTimeout, SettingsFile, TranscribeAcceleratorSetting,
-};
-use crate::surface::Surface;
 use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
 use danywhere_audio::audio_toolkit::chunking;
@@ -24,10 +13,20 @@ use danywhere_audio::audio_toolkit::{
     OutputLanguageEvidence,
 };
 use danywhere_audio::recorder::create_smoothed_detector;
+use danywhere_core::app_paths::AppPaths;
 use danywhere_core::audio_stream::LiveFrames;
+use danywhere_core::chinese_script::{chinese_variety_for_text, convert_chinese_script};
+use danywhere_core::decode_policy::{batch_decode, live_decode, BatchDecode};
+use danywhere_core::events::{CoreEvent, EventSink, ModelState, ModelStateKind};
+use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
+use danywhere_core::notice_board::NoticeBoard;
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
+use danywhere_core::settings::{
+    AppSettings, ChineseScript, ModelUnloadTimeout, SettingsFile, TranscribeAcceleratorSetting,
+};
+use danywhere_core::surface::Surface;
 use live::LiveSession;
 use log::{debug, error, info, warn};
-use policy::{batch_decode, live_decode, BatchDecode};
 use serde::Serialize;
 use specta::Type;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -43,7 +42,7 @@ mod job;
 mod live;
 pub mod policy;
 
-pub use crate::events::{StreamPhase, StreamWorkKind};
+use danywhere_core::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
 
 const STREAM_PERF_LOG_INTERVAL: Duration = Duration::from_secs(5);
@@ -307,7 +306,7 @@ impl TranscriptionManager {
                         break;
                     }
 
-                    let settings = crate::settings::load(&*host.settings);
+                    let settings = danywhere_core::settings::load(&*host.settings);
                     let timeout = settings.model_unload_timeout;
 
                     // Skip Immediately — that variant is handled by
@@ -486,7 +485,7 @@ impl TranscriptionManager {
     /// thread, including the event loop.
     /// DanyWhere: the stored settings, read through the host's file.
     fn stored_settings(&self) -> AppSettings {
-        crate::settings::load(&*self.host.settings)
+        danywhere_core::settings::load(&*self.host.settings)
     }
 
     pub fn maybe_unload_immediately(&self, context: &str) {
@@ -814,7 +813,7 @@ impl TranscriptionManager {
     /// frames pushed via [`StreamRouter::feed`] (captured directly by the
     /// audio recorder) are streamed, with preview text emitted to the overlay
     /// as `stream-text-event` ([`CoreEvent::StreamText`]), or cut into long-form chunks decoded as the
-    /// recording goes; [`policy::live_decode`] picks which.
+    /// recording goes; [`danywhere_core::decode_policy::live_decode`] picks which.
     ///
     /// Non-blocking: spawns a worker that waits for any in-progress model load,
     /// then begins the live decode the loaded model calls for. With none, the
@@ -1053,7 +1052,7 @@ impl TranscriptionManager {
         settings: &AppSettings,
     ) -> Result<Transcription> {
         #[cfg(debug_assertions)]
-        if crate::env_vars::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
+        if danywhere_core::env_vars::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
             return Err(anyhow::anyhow!(
                 "Simulated transcription failure (DANYWHERE_FORCE_TRANSCRIPTION_FAILURE)"
             ));
@@ -1107,7 +1106,7 @@ impl TranscriptionManager {
         } else {
             info!(
                 "Transcription result: {}",
-                crate::redaction::redact_text(&final_result)
+                danywhere_core::redaction::redact_text(&final_result)
             );
         }
 
@@ -1307,9 +1306,9 @@ struct BatchContext {
     setup: RunSetup,
 }
 
-/// DanyWhere: a finished transcription, a value of the core since the
-/// dictation ports were cleaned (`transcription_result`).
-pub use crate::transcription_result::Transcription;
+// DanyWhere: a finished transcription, a value of the core since the
+// dictation ports were cleaned (`transcription_result`).
+use danywhere_core::transcription_result::Transcription;
 
 /// What one transcription decoded (live or in batch), with how its runs were
 /// set up, which post-processing needs to know.
@@ -1327,7 +1326,10 @@ struct RunOutcome {
 fn finish_text(
     outcome: RunOutcome,
     settings: &AppSettings,
-) -> (String, Vec<crate::dictation_context::WordReplacement>) {
+) -> (
+    String,
+    Vec<danywhere_core::dictation_context::WordReplacement>,
+) {
     let RunOutcome {
         setup,
         text,
@@ -1633,8 +1635,8 @@ fn resolve_output_language_evidence(
             return OutputLanguageEvidence::Detected(language.to_string());
         }
         if settings.selected_language != "auto"
-            && crate::model::canonical_language_code(&settings.selected_language)
-                == crate::model::canonical_language_code(language)
+            && danywhere_core::model_spec::canonical_language_code(&settings.selected_language)
+                == danywhere_core::model_spec::canonical_language_code(language)
         {
             return OutputLanguageEvidence::UserSelected(language.to_string());
         }
@@ -1696,7 +1698,7 @@ pub(crate) fn needs_model_load(
 /// fuzzy correction instead.
 fn vocabulary_for_model(supports_vocabulary: bool, settings: &AppSettings) -> Vec<String> {
     if supports_vocabulary {
-        crate::word_lists::merged_vocabulary(settings)
+        danywhere_core::word_lists::merged_vocabulary(settings)
     } else {
         Vec::new()
     }
@@ -1792,7 +1794,10 @@ pub(crate) fn post_process_transcription_text_reporting(
     settings: &AppSettings,
     output_language: &OutputLanguageEvidence,
     supported_languages: &[String],
-) -> (String, Vec<crate::dictation_context::WordReplacement>) {
+) -> (
+    String,
+    Vec<danywhere_core::dictation_context::WordReplacement>,
+) {
     let text =
         post_process_transcription_text_inner(raw, settings, output_language, supported_languages);
     (text, Vec::new())
@@ -2568,7 +2573,7 @@ mod tests {
         AppSettings {
             selected_language: "en".to_string(),
             custom_words: global.iter().map(|w| w.to_string()).collect(),
-            word_lists: vec![crate::word_lists::WordList {
+            word_lists: vec![danywhere_core::word_lists::WordList {
                 id: "work".to_string(),
                 name: "Work".to_string(),
                 words: work.iter().map(|w| w.to_string()).collect(),
@@ -2796,12 +2801,12 @@ mod model_load_tests {
 #[cfg(test)]
 pub(crate) mod testing {
     use super::{TranscriptionHost, TranscriptionManager};
-    use crate::app_paths::{AppPaths, SystemDirs};
-    use crate::events::testing::RecordingSink;
     use crate::model::ModelManager;
-    use crate::notice_board::testing::RecordingNotices;
-    use crate::settings::testing::MemoryFile;
-    use crate::surface::testing::RecordingSurface;
+    use danywhere_core::app_paths::{AppPaths, SystemDirs};
+    use danywhere_core::events::testing::RecordingSink;
+    use danywhere_core::notice_board::testing::RecordingNotices;
+    use danywhere_core::settings::testing::MemoryFile;
+    use danywhere_core::surface::testing::RecordingSurface;
     use std::path::Path;
     use std::sync::Arc;
 
@@ -2853,8 +2858,8 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod without_the_app_tests {
     use super::testing::manager;
-    use crate::notice_board::testing::NoticeCall;
-    use crate::notices::{Notice, NoticeCode, NoticeSource};
+    use danywhere_core::notice_board::testing::NoticeCall;
+    use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 
     #[test]
     fn a_model_notice_keeps_the_overlay_while_it_shows_a_dictation() {

@@ -38,7 +38,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::settings::{self, get_settings, KeyboardImplementation, ShortcutBinding};
+use crate::settings_store::get_settings;
+use danywhere_core::settings;
+use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
 use super::backend::ShortcutBackend;
 use super::handler::handle_shortcut_event;
@@ -287,9 +289,9 @@ impl HandyKeysState {
                         .ok()
                         .and_then(to_core)
                         .map(|hotkey| {
-                            crate::key_sides::recorded_string(
+                            danywhere_core::key_sides::recorded_string(
                                 hotkey,
-                                crate::append_text::KeyPlatform::current(),
+                                danywhere_core::append_text::KeyPlatform::current(),
                             )
                         })
                         .unwrap_or_default(),
@@ -458,13 +460,17 @@ fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
 /// DanyWhere: a combination handy-keys reported, as the core's copy of its
 /// types (`key_combo`): the same modifier bits, the key by its name. `None`
 /// only for a key the copy doesn't know, which the tests below rule out.
-fn to_core(hotkey: Hotkey) -> Option<crate::key_combo::Hotkey> {
+fn to_core(hotkey: Hotkey) -> Option<danywhere_core::key_combo::Hotkey> {
     let key = match hotkey.key {
-        Some(key) => Some(key.to_string().parse::<crate::key_combo::Key>().ok()?),
+        Some(key) => Some(
+            key.to_string()
+                .parse::<danywhere_core::key_combo::Key>()
+                .ok()?,
+        ),
         None => None,
     };
-    Some(crate::key_combo::Hotkey {
-        modifiers: crate::key_combo::Modifiers::from_bits_retain(hotkey.modifiers.bits()),
+    Some(danywhere_core::key_combo::Hotkey {
+        modifiers: danywhere_core::key_combo::Modifiers::from_bits_retain(hotkey.modifiers.bits()),
         key,
     })
 }
@@ -496,7 +502,7 @@ pub fn start_recording_for(app: AppHandle, binding_id: String) -> Result<(), Str
     // binding with it (issue #1578). Refuse instead; the frontend maps this
     // marker to a localized explanation, and the noted impact makes the
     // warning banner appear with the full story.
-    if crate::secure_input::is_enabled_now() {
+    if danywhere_platform::secure_input::is_enabled_now() {
         crate::app_ports::secure_input::note_recorder_blocked(&app);
         return Err("secure-input-active".into());
     }
@@ -566,7 +572,7 @@ mod tests {
         assert!(names.len() > 100, "too few key names read: {}", names.len());
         for name in names {
             let theirs = handy_keys::Key::from_str(&name).map(|key| key.to_string());
-            let ours = crate::key_combo::Key::from_str(&name).map(|key| key.to_string());
+            let ours = danywhere_core::key_combo::Key::from_str(&name).map(|key| key.to_string());
             assert_eq!(theirs.ok(), ours.ok(), "key name {name}");
         }
     }
@@ -582,7 +588,7 @@ mod tests {
         for name in names {
             let theirs = handy_keys::Hotkey::from_str(&format!("{name}+k"))
                 .map(|hotkey| hotkey.modifiers.bits());
-            let ours = crate::key_combo::Hotkey::from_str(&format!("{name}+k"))
+            let ours = danywhere_core::key_combo::Hotkey::from_str(&format!("{name}+k"))
                 .map(|hotkey| hotkey.modifiers.bits());
             assert_eq!(theirs.ok(), ours.ok(), "modifier name {name}");
         }
@@ -590,8 +596,8 @@ mod tests {
 
     #[test]
     fn the_core_copy_writes_combinations_as_handy_keys_does_here() {
-        let macos =
-            crate::append_text::KeyPlatform::current() == crate::append_text::KeyPlatform::Macos;
+        let macos = danywhere_core::append_text::KeyPlatform::current()
+            == danywhere_core::append_text::KeyPlatform::Macos;
         for raw in [
             "ctrl+space",
             "option_left+shift+k",

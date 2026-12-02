@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::{CoreEvent, EventSink, HistoryChange};
-pub use danywhere_core::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
+use danywhere_core::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
 use danywhere_core::settings::RecordingStorageLimit;
 

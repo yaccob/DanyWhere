@@ -13,24 +13,25 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-use crate::surface::Surface;
+use danywhere_core::surface::Surface;
 use std::thread;
 use std::time::Duration;
 
-use crate::dictation_context::ContextQuery;
-pub use crate::events::TranscriptionJobStatus;
-use crate::events::{CoreEvent, EventSink};
-use crate::history_entry::HistoryEntry;
-use crate::history_versions::{NewTranscription, PostProcessTarget, PostProcessed, VersionError};
-use crate::notice_board::NoticeBoard;
-use crate::notices::{Notice, NoticeCode, NoticeSource};
-use crate::post_process_failure::PostProcessFailure;
-use crate::post_processing::ProcessedTranscription;
-use crate::settings::{AppSettings, PostProcessMode, SettingsFile};
-use crate::transcription::{
-    panic_payload_message, ChunkControl, Transcription, TranscriptionManager,
-};
+use crate::transcription::{panic_payload_message, ChunkControl, TranscriptionManager};
 use danywhere_audio::audio_toolkit::decode_audio_file;
+use danywhere_core::dictation_context::ContextQuery;
+use danywhere_core::events::TranscriptionJobStatus;
+use danywhere_core::events::{CoreEvent, EventSink};
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_versions::{
+    NewTranscription, PostProcessTarget, PostProcessed, VersionError,
+};
+use danywhere_core::notice_board::NoticeBoard;
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
+use danywhere_core::post_process_failure::PostProcessFailure;
+use danywhere_core::post_processing::ProcessedTranscription;
+use danywhere_core::settings::{AppSettings, PostProcessMode, SettingsFile};
+use danywhere_core::transcription_result::Transcription;
 use danywhere_storage::history::HistoryManager;
 use danywhere_storage::recording::{recording_file_name, save_recording};
 
@@ -77,9 +78,16 @@ impl ReprocessMode {
 fn post_process_input(
     entry: &HistoryEntry,
     version: Option<u32>,
-) -> std::result::Result<(&str, Vec<crate::dictation_context::WordReplacement>), VersionError> {
-    let input = crate::history_versions::post_processing_input(&entry.versions, version)?;
-    let as_transcribed = crate::history_versions::transcript_index(&entry.versions) == Some(input)
+) -> std::result::Result<
+    (
+        &str,
+        Vec<danywhere_core::dictation_context::WordReplacement>,
+    ),
+    VersionError,
+> {
+    let input = danywhere_core::history_versions::post_processing_input(&entry.versions, version)?;
+    let as_transcribed = danywhere_core::history_versions::transcript_index(&entry.versions)
+        == Some(input)
         && !entry.versions[input].edited_by_user();
     let hint = if as_transcribed {
         entry.window_context.word_replacements.clone()
@@ -214,10 +222,10 @@ fn nothing_to_work_on(text: &str, instruction: Option<&str>) -> bool {
 fn post_process_again_query(
     entry: &HistoryEntry,
     transcript: &str,
-    replacements: Vec<crate::dictation_context::WordReplacement>,
+    replacements: Vec<danywhere_core::dictation_context::WordReplacement>,
     instruction: Option<&str>,
-) -> crate::dictation_context::ContextQuery {
-    crate::dictation_context::redo_query(
+) -> danywhere_core::dictation_context::ContextQuery {
+    danywhere_core::dictation_context::redo_query(
         entry,
         replacements,
         entry.window_context.context_requested,
@@ -263,7 +271,7 @@ fn nothing_to_post_process(
 ) -> bool {
     transcript.trim().is_empty()
         && !(entry.selection.is_some()
-            && crate::prompt_frame::spoken_instruction_text(instruction).is_some())
+            && danywhere_core::prompt_frame::spoken_instruction_text(instruction).is_some())
 }
 
 /// DanyWhere: the samples of the entry's spoken instruction, when its audio
@@ -321,7 +329,7 @@ impl Work {
 
     /// The instruction typed for this job, trimmed, unless it is blank.
     fn typed_instruction(&self) -> Option<&str> {
-        crate::prompt_frame::spoken_instruction_text(self.instruction.as_deref())
+        danywhere_core::prompt_frame::spoken_instruction_text(self.instruction.as_deref())
     }
 }
 
@@ -539,8 +547,8 @@ impl TranscriptionJobManager {
     /// with a profile of its own runs).
     fn in_profile_in_use(
         &self,
-        details: crate::history_versions::AiStepDetails,
-    ) -> crate::history_versions::AiStepDetails {
+        details: danywhere_core::history_versions::AiStepDetails,
+    ) -> danywhere_core::history_versions::AiStepDetails {
         let stored = self.stored_settings();
         details.in_profile(&stored.profiles, &stored.active_profile_id)
     }
@@ -592,7 +600,7 @@ impl TranscriptionJobManager {
 
     /// The stored settings, read through the host's file.
     fn stored_settings(&self) -> AppSettings {
-        crate::settings::load(&*self.host.settings)
+        danywhere_core::settings::load(&*self.host.settings)
     }
 
     fn emit(&self, entry_id: i64, status: TranscriptionJobStatus) {
@@ -689,7 +697,7 @@ impl TranscriptionJobManager {
 
     fn run_job(&self, entry_id: i64, work: Work, cancelled: &AtomicBool) -> Result<JobEnd> {
         let hm = Arc::clone(&self.host.history);
-        let entry = crate::runtime::block_on(hm.get_entry_by_id(entry_id))?
+        let entry = danywhere_core::runtime::block_on(hm.get_entry_by_id(entry_id))?
             .ok_or_else(|| anyhow!("History entry {} not found", entry_id))?;
         let prompts = work.prompt_ids.as_deref();
         // DanyWhere: an instruction typed in History runs instead of the
@@ -775,7 +783,7 @@ impl TranscriptionJobManager {
         // as context when it was dictated with context (`dictation_context`),
         // and the selection it was dictated with (`selected_text`).
         let with_context = post_process && entry.window_context.context_requested;
-        let context_query = crate::dictation_context::redo_query(
+        let context_query = danywhere_core::dictation_context::redo_query(
             &entry,
             word_replacements.clone(),
             with_context,
@@ -1011,7 +1019,9 @@ impl ChunkControl for Quiet<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::history_versions::{test_entry, test_version, HistoryVersion, VersionAuthor};
+    use danywhere_core::history_versions::{
+        test_entry, test_version, HistoryVersion, VersionAuthor,
+    };
     use ReprocessMode::{PostProcess, Transcribe, TranscribeAndPostProcess};
 
     fn work(mode: ReprocessMode, version: Option<u32>) -> Option<Work> {
@@ -1098,10 +1108,11 @@ mod tests {
 
     fn entry_with_hint(versions: Vec<HistoryVersion>) -> HistoryEntry {
         let mut entry = test_entry(versions);
-        entry.window_context.word_replacements = vec![crate::dictation_context::WordReplacement {
-            original: "Bild".into(),
-            replacement: "Build".into(),
-        }];
+        entry.window_context.word_replacements =
+            vec![danywhere_core::dictation_context::WordReplacement {
+                original: "Bild".into(),
+                replacement: "Build".into(),
+            }];
         entry
     }
 
@@ -1116,7 +1127,7 @@ mod tests {
         entry.window_context.window_app_name = Some("Mail".to_string());
         entry.window_context.window_title = Some("Kaffee".to_string());
         entry.window_context.context_requested = context;
-        entry.selection = Some(crate::history_entry::EntrySelection {
+        entry.selection = Some(danywhere_core::history_entry::EntrySelection {
             text: "Hättest du Donnerstag Zeit?".to_string(),
             chars: 27,
             truncated: false,
@@ -1133,7 +1144,10 @@ mod tests {
         assert!(query.window.is_some());
         let selection = query.selection.expect("the selection");
         assert_eq!(selection.text, "Hättest du Donnerstag Zeit?");
-        assert_eq!(selection.used, crate::prompt_frame::SelectionUse::Context);
+        assert_eq!(
+            selection.used,
+            danywhere_core::prompt_frame::SelectionUse::Context
+        );
         // With an instruction typed in History, still as context.
         let query = post_process_again_query(
             &entry,
@@ -1143,7 +1157,7 @@ mod tests {
         );
         assert_eq!(
             query.selection.map(|selection| selection.used),
-            Some(crate::prompt_frame::SelectionUse::Context)
+            Some(danywhere_core::prompt_frame::SelectionUse::Context)
         );
     }
 
@@ -1153,8 +1167,8 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let hm = HistoryManager::open(
             dir.path(),
-            Arc::new(crate::events::testing::RecordingSink::default()),
-            Arc::new(|| crate::settings::RecordingStorageLimit::Unlimited),
+            Arc::new(danywhere_core::events::testing::RecordingSink::default()),
+            Arc::new(|| danywhere_core::settings::RecordingStorageLimit::Unlimited),
         )
         .expect("open history");
         let entry = hm
@@ -1170,7 +1184,7 @@ mod tests {
             .expect("context");
         hm.record_entry_selection(
             entry.id,
-            &crate::history_entry::EntrySelection {
+            &danywhere_core::history_entry::EntrySelection {
                 text: "Hättest du Donnerstag Zeit?".to_string(),
                 chars: 27,
                 truncated: false,
@@ -1183,7 +1197,7 @@ mod tests {
     }
 
     fn entry_in(hm: &HistoryManager, id: i64) -> HistoryEntry {
-        crate::runtime::block_on(hm.get_entry_by_id(id))
+        danywhere_core::runtime::block_on(hm.get_entry_by_id(id))
             .expect("read")
             .expect("the entry")
     }
@@ -1232,7 +1246,7 @@ mod tests {
         let query = post_process_again_query(&entry, "", Vec::new(), Some("mach das höflicher"));
         assert_eq!(
             query.selection.map(|selection| selection.used),
-            Some(crate::prompt_frame::SelectionUse::Rework)
+            Some(danywhere_core::prompt_frame::SelectionUse::Rework)
         );
         // Without one, or without a selection, nothing.
         assert!(nothing_to_post_process(&entry, "  ", None));
@@ -1286,18 +1300,20 @@ mod tests {
         assert_eq!(post_process_input(&again, Some(1)).unwrap().1.len(), 1);
         // The user changed it: not what the word list replaced in.
         let mut edited = HistoryVersion::transcription("raw, mine");
-        edited.steps.push(crate::history_versions::VersionStep {
-            by: VersionAuthor::User,
-            at: Some(2),
-            prompt_name: None,
-            model: None,
-            spoken_instruction: false,
-            prompts: Vec::new(),
-            profile: None,
-            provider: None,
-            instruction: None,
-            selection: None,
-        });
+        edited
+            .steps
+            .push(danywhere_core::history_versions::VersionStep {
+                by: VersionAuthor::User,
+                at: Some(2),
+                prompt_name: None,
+                model: None,
+                spoken_instruction: false,
+                prompts: Vec::new(),
+                profile: None,
+                provider: None,
+                instruction: None,
+                selection: None,
+            });
         let edited = entry_with_hint(vec![edited]);
         assert!(post_process_input(&edited, None).unwrap().1.is_empty());
     }
@@ -1332,13 +1348,13 @@ mod tests {
     /// DanyWhere: both notices name the reason, as a dictation's does.
     #[test]
     fn a_failed_post_processing_of_an_entry_names_its_reason() {
-        let mut settings = crate::settings::get_default_settings();
+        let mut settings = danywhere_core::settings::get_default_settings();
         settings
             .post_process_models
             .insert("openai".to_string(), "gpt-9".to_string());
         let failure = PostProcessFailure::new(
             &settings,
-            crate::post_process_failure::FailureReason::ModelNotFound,
+            danywhere_core::post_process_failure::FailureReason::ModelNotFound,
         );
         let detail = serde_json::json!({
             "reason": "model-not-found",
@@ -1687,11 +1703,11 @@ mod tests {
 #[cfg(test)]
 mod without_the_app_tests {
     use super::*;
-    use crate::events::testing::RecordingSink;
-    use crate::notice_board::testing::NoticeCall;
-    use crate::settings::RecordingStorageLimit;
-    use crate::surface::testing::SurfaceCall;
     use crate::transcription::testing::{manager, Fakes};
+    use danywhere_core::events::testing::RecordingSink;
+    use danywhere_core::notice_board::testing::NoticeCall;
+    use danywhere_core::settings::RecordingStorageLimit;
+    use danywhere_core::surface::testing::SurfaceCall;
     use std::time::Instant;
     use TranscriptionJobStatus::{Finished, PostProcessing, Queued};
 
@@ -1817,7 +1833,7 @@ mod without_the_app_tests {
     }
 
     fn top_text(history: &HistoryManager, id: i64) -> String {
-        let entry = crate::runtime::block_on(history.get_entry_by_id(id))
+        let entry = danywhere_core::runtime::block_on(history.get_entry_by_id(id))
             .expect("read")
             .expect("the entry");
         entry.versions.last().expect("a version").text.clone()

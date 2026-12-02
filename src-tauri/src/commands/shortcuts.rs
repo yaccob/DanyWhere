@@ -4,8 +4,8 @@
 
 use tauri::AppHandle;
 
-use crate::settings;
 use crate::shortcut::{self, BindingResponse, ImplementationChangeResult};
+use danywhere_core::settings;
 
 #[tauri::command]
 #[specta::specta]
@@ -20,7 +20,7 @@ pub fn change_binding(
 #[tauri::command]
 #[specta::specta]
 pub fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, String> {
-    let binding = settings::get_stored_binding(&settings::get_settings(&app), &id)?;
+    let binding = settings::get_stored_binding(&crate::settings_store::get_settings(&app), &id)?;
     shortcut::change_binding_to(app, id, binding.default_binding)
 }
 
@@ -59,7 +59,7 @@ pub fn change_keyboard_implementation_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.hold_threshold_ms = ms;
         Ok(())
     })?;
@@ -70,8 +70,8 @@ pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), S
 #[tauri::command]
 #[specta::specta]
 pub fn get_keyboard_implementation(app: AppHandle) -> String {
-    let settings = settings::get_settings(&app);
-    crate::setting_choices::keyboard_implementation_name(settings.keyboard_implementation)
+    let settings = crate::settings_store::get_settings(&app);
+    danywhere_core::setting_choices::keyboard_implementation_name(settings.keyboard_implementation)
         .to_string()
 }
 

@@ -7,9 +7,6 @@
 //! below it. The core reaches the outside world only through ports (traits)
 //! that the layers above implement.
 //!
-//! The app crate re-exports each module at its old path (`crate::<module>`),
-//! so code that has not moved yet keeps its paths.
-//!
 //! Test helpers of this crate (fakes, `testing` modules) are compiled with
 //! `cfg(any(test, feature = "test-support"))`; other crates' tests turn the
 //! feature on through their dev-dependency.

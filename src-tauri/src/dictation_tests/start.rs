@@ -7,17 +7,17 @@ use std::sync::{Arc, Mutex};
 
 use handy_recorder::testing::{FakeError, FakeMic};
 
-use crate::app_profiles::OverlayProfile;
-use crate::app_profiles::StartChoice;
-use crate::delivery::InputSourceHold;
-use crate::dictation_start::*;
-use crate::insertion::testing::{inserted, FakeInputMethod, ImCall};
-use crate::insertion::InputMethod;
-use crate::managers::audio::{fake_microphone, AudioRecordingManager};
-use crate::notices::NoticeCode;
-use crate::profiles::ProfileValues;
-use crate::settings::{AppSettings, OverlayStyle};
-use crate::tray_state::TrayIconState;
+use danywhere_audio::recorder::{fake_microphone, AudioRecordingManager};
+use danywhere_core::app_profiles::OverlayProfile;
+use danywhere_core::app_profiles::StartChoice;
+use danywhere_core::delivery::InputSourceHold;
+use danywhere_core::dictation_start::*;
+use danywhere_core::insertion::testing::{inserted, FakeInputMethod, ImCall};
+use danywhere_core::insertion::InputMethod;
+use danywhere_core::notices::NoticeCode;
+use danywhere_core::profiles::ProfileValues;
+use danywhere_core::settings::{AppSettings, OverlayStyle};
+use danywhere_core::tray_state::TrayIconState;
 
 const MODEL: &str = "parakeet-tdt-0.6b-v3";
 /// The factory start shortcut and hold shortcuts (`start_keys`).
@@ -86,13 +86,12 @@ impl StartProfile for FakeApp {
         ProfileStart::new(
             &self.settings,
             StartChoice {
-                own: self
-                    .own
-                    .clone()
-                    .map(|values| crate::app_profiles::DictationProfile {
+                own: self.own.clone().map(|values| {
+                    danywhere_core::app_profiles::DictationProfile {
                         id: "mail".to_string(),
                         values,
-                    }),
+                    }
+                }),
                 shown: None,
             },
         )
@@ -210,7 +209,7 @@ struct Bench {
 /// The stored settings of a bench.
 fn bench_settings() -> AppSettings {
     // The two built-in ends these tests are written against.
-    let mut settings = crate::end_keys::with_builtin_ends(fake_microphone::settings());
+    let mut settings = danywhere_core::end_keys::with_builtin_ends(fake_microphone::settings());
     settings.selected_model = MODEL.to_string();
     settings.vad_enabled = false;
     settings.overlay_style = OverlayStyle::Minimal;
@@ -389,7 +388,7 @@ fn a_streaming_model_starts_its_worker_and_the_live_overlay_before_the_microphon
     let mut bench = Bench::new(fake_microphone::mic());
     bench.app.streams = true;
     bench.app.settings.overlay_style = OverlayStyle::Live;
-    bench.app.settings.post_process_mode = crate::settings::PostProcessMode::Always;
+    bench.app.settings.post_process_mode = danywhere_core::settings::PostProcessMode::Always;
     let outcome = bench.start(HOLD_NO_SPACE);
     assert!(matches!(outcome, StartOutcome::Recording(_)));
     assert_eq!(
@@ -479,8 +478,11 @@ fn a_start_in_the_profile_in_use_runs_with_the_stored_settings() {
 #[test]
 fn a_recording_reads_the_selection_after_its_plan_and_before_the_overlay() {
     for (sends, mode) in [
-        (false, crate::settings::PostProcessMode::WithInstructionKey),
-        (true, crate::settings::PostProcessMode::Always),
+        (
+            false,
+            danywhere_core::settings::PostProcessMode::WithInstructionKey,
+        ),
+        (true, danywhere_core::settings::PostProcessMode::Always),
     ] {
         let mut bench = Bench::new(fake_microphone::mic());
         bench.app.streams = true;
@@ -559,7 +561,7 @@ fn a_recording_whose_text_goes_through_the_input_method_selects_its_source() {
     for skipped in [false, true] {
         let mut bench = Bench::new(fake_microphone::mic());
         bench.app.input_method_added = true;
-        bench.app.settings.paste_method = crate::settings::PasteMethod::CtrlV;
+        bench.app.settings.paste_method = danywhere_core::settings::PasteMethod::CtrlV;
         bench.app.settings.accessibility_skipped = skipped;
         let outcome = bench.start(START);
         fake_microphone::play(&bench.mic, &fake_microphone::speech(24_000));
@@ -608,10 +610,10 @@ fn without_accessibility_the_mode_s_own_settings_select_an_added_source() {
     // "None", set by the mode (found in the first real run, 2026-11-24).
     let mut bench = Bench::new(fake_microphone::mic());
     bench.app.input_method_added = true;
-    crate::shortcut::apply_no_accessibility_mode(&mut bench.app.settings);
+    danywhere_core::accessibility_choice::apply_no_accessibility_mode(&mut bench.app.settings);
     assert_eq!(
         bench.app.settings.paste_method,
-        crate::settings::PasteMethod::None
+        danywhere_core::settings::PasteMethod::None
     );
     let outcome = bench.start(START);
     fake_microphone::play(&bench.mic, &fake_microphone::speech(24_000));
@@ -629,7 +631,7 @@ fn without_accessibility_the_mode_s_own_settings_select_an_added_source() {
 
 #[test]
 fn a_recording_whose_text_does_not_go_through_the_input_method_leaves_the_source_alone() {
-    use crate::settings::PasteMethod;
+    use danywhere_core::settings::PasteMethod;
     for (added, method) in [
         (false, PasteMethod::CtrlV),
         (true, PasteMethod::None),
@@ -659,7 +661,7 @@ fn a_start_that_does_not_record_leaves_the_source_alone() {
     // No model.
     let mut bench = Bench::new(fake_microphone::mic());
     bench.app.input_method_added = true;
-    bench.app.settings.paste_method = crate::settings::PasteMethod::CtrlV;
+    bench.app.settings.paste_method = danywhere_core::settings::PasteMethod::CtrlV;
     bench.app.settings.selected_model = String::new();
     bench.app.loaded = None;
     assert!(matches!(bench.start(START), StartOutcome::NoModel));
@@ -669,7 +671,7 @@ fn a_start_that_does_not_record_leaves_the_source_alone() {
     mic.fail_next_open(FakeError::PermissionDenied);
     let mut bench = Bench::new(mic);
     bench.app.input_method_added = true;
-    bench.app.settings.paste_method = crate::settings::PasteMethod::CtrlV;
+    bench.app.settings.paste_method = danywhere_core::settings::PasteMethod::CtrlV;
     assert!(matches!(bench.start(START), StartOutcome::RecordingFailed));
     assert_eq!(input_method_calls(&bench.log()), Vec::new());
 }

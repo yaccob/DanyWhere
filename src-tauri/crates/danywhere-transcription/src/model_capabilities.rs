@@ -22,7 +22,7 @@ use super::gguf_meta::{self, GgufError, GgufMetadata};
 
 // DanyWhere: the probe's values and the architectures transcribe-cpp loads are
 // value types in the core (`model_spec`); reading them from a header stays here.
-pub use crate::model_spec::{
+use danywhere_core::model_spec::{
     vocabulary_by_architecture, CapabilityProbe, Compatibility, KNOWN_ARCHES,
 };
 

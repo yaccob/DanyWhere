@@ -6,14 +6,14 @@
 //! the overlay shows and its timers stay where they were.
 
 use crate::app_ports::AppSide;
-use crate::app_profiles::OverlayProfile;
-use crate::notices::Notice;
 use crate::overlay;
-use crate::overlay_look::DictationSelection;
-use crate::settings::AppSettings;
-use crate::surface::Surface;
 use crate::tray;
-use crate::tray_state::TrayIconState;
+use danywhere_core::app_profiles::OverlayProfile;
+use danywhere_core::notices::Notice;
+use danywhere_core::overlay_look::DictationSelection;
+use danywhere_core::settings::AppSettings;
+use danywhere_core::surface::Surface;
+use danywhere_core::tray_state::TrayIconState;
 use std::time::Duration;
 use tauri::AppHandle;
 

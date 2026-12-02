@@ -7,9 +7,9 @@
 
 use std::time::Duration;
 
-use crate::post_process_failure::PostProcessFailure;
-use crate::post_process_setup::SetupProbe;
-use crate::settings::{AppSettings, PostProcessProvider};
+use danywhere_core::post_process_failure::PostProcessFailure;
+use danywhere_core::post_process_setup::SetupProbe;
+use danywhere_core::settings::{AppSettings, PostProcessProvider};
 
 /// How the core learns whether a model of DanyWhere's own is on this
 /// computer (`post_process_setup::set_local_model_check`): the engine's
@@ -116,8 +116,8 @@ impl SetupProbe for NetworkProbe {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::post_process_setup::{check_key, run_sample, FailureDto, KeyCheck};
-    use crate::settings::{get_default_settings, PostProcessMode};
+    use danywhere_core::post_process_setup::{check_key, run_sample, FailureDto, KeyCheck};
+    use danywhere_core::settings::{get_default_settings, PostProcessMode};
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::sync::mpsc;
@@ -208,7 +208,7 @@ mod tests {
     }
 
     fn check(settings: &AppSettings, id: &str, key: &str) -> Result<KeyCheck, FailureDto> {
-        crate::runtime::block_on(check_key(&NetworkProbe, settings, id, key))
+        danywhere_core::runtime::block_on(check_key(&NetworkProbe, settings, id, key))
     }
 
     #[test]
@@ -315,14 +315,14 @@ mod tests {
             .post_process_models
             .insert("custom".to_string(), "model".to_string());
         settings.post_process_mode = PostProcessMode::Never;
-        crate::profiles::ensure_profiles(&mut settings);
+        danywhere_core::profiles::ensure_profiles(&mut settings);
         settings
     }
 
     #[test]
     fn the_sample_runs_with_the_defaults_even_when_they_never_post_process() {
         let (url, requests) = serve_in_turn(vec![("200 OK", POLISHED)]);
-        let result = crate::runtime::block_on(run_sample(
+        let result = danywhere_core::runtime::block_on(run_sample(
             &NetworkProbe,
             &sample_settings(&url),
             "hello there",
@@ -343,8 +343,11 @@ mod tests {
             "404 Not Found",
             r#"{"error":{"message":"model 'model' not found","type":"not_found_error","param":null,"code":null}}"#,
         )]);
-        let result =
-            crate::runtime::block_on(run_sample(&NetworkProbe, &sample_settings(&url), "hello"));
+        let result = danywhere_core::runtime::block_on(run_sample(
+            &NetworkProbe,
+            &sample_settings(&url),
+            "hello",
+        ));
         let failure = result.expect_err("fails");
         assert_eq!(failure.reason, "model-not-found");
         let detail: serde_json::Value =
@@ -352,7 +355,8 @@ mod tests {
         assert_eq!(detail["model"], "model");
         // Not set up: no request.
         let not_set_up = with_provider("groq", "model");
-        let result = crate::runtime::block_on(run_sample(&NetworkProbe, &not_set_up, "hello"));
+        let result =
+            danywhere_core::runtime::block_on(run_sample(&NetworkProbe, &not_set_up, "hello"));
         assert_eq!(result.expect_err("not set up").reason, "no-api-key");
     }
 }

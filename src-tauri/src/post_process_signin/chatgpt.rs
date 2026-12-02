@@ -496,7 +496,7 @@ pub fn names_dead_client(error: &ChatGptError) -> bool {
     match error {
         ChatGptError::SignInExpired(code) => code == DEAD_CLIENT,
         ChatGptError::Http(text) => text
-            .strip_prefix(crate::llm_client::STATUS_ERROR_PREFIX)
+            .strip_prefix(danywhere_core::post_process_failure::STATUS_ERROR_PREFIX)
             .and_then(|answer| answer.split_once(": "))
             .and_then(|(_, body)| error_code(body))
             .is_some_and(|code| code == DEAD_CLIENT),

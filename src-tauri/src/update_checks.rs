@@ -69,7 +69,8 @@ pub fn forced_disabled() -> bool {
     use std::sync::OnceLock;
     static IS_UPDATER_DISABLED: OnceLock<bool> = OnceLock::new();
     *IS_UPDATER_DISABLED.get_or_init(|| {
-        crate::utils::env_flag_enabled("DANYWHERE_DISABLE_UPDATER") || !self_update_possible()
+        danywhere_core::env_vars::env_flag_enabled("DANYWHERE_DISABLE_UPDATER")
+            || !self_update_possible()
     })
 }
 
@@ -77,7 +78,7 @@ pub fn forced_disabled() -> bool {
 /// while `DANYWHERE_DISABLE_UPDATER` is set. Callers deciding whether to actually
 /// check for updates must use this rather than reading `update_checks_enabled`
 /// directly, so the forced-off state never leaks into the persisted setting.
-pub fn effectively_enabled(settings: &crate::settings::AppSettings) -> bool {
+pub fn effectively_enabled(settings: &danywhere_core::settings::AppSettings) -> bool {
     settings.update_checks_enabled && !forced_disabled()
 }
 

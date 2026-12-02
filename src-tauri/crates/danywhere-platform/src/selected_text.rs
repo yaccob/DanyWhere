@@ -29,18 +29,13 @@ use std::time::{Duration, Instant};
 
 use crate::platform_host::Host;
 
-use crate::settings::AppSettings;
+use danywhere_core::settings::AppSettings;
 
-pub use crate::text_selection::AnchorHandle;
-/// DanyWhere: the values and decisions of a selection, in the core since
-/// the dictation ports were cleaned (`text_selection`).
-pub use crate::text_selection::{
-    Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, SelectionSource, TextRange, TAKE_LIMIT,
+// DanyWhere: the values and decisions of a selection, in the core since
+// the dictation ports were cleaned (`text_selection`).
+use danywhere_core::text_selection::{
+    Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, TAKE_LIMIT,
 };
-
-/// What a post-processing does with the selection; defined with the
-/// frame's blocks for it (`prompt_frame::selected_text_block`).
-pub use crate::prompt_frame::SelectionUse;
 
 /// Whether a recording with `settings` (the dictation's, its profile's
 /// values over the stored ones) reads the selection at its start:
@@ -73,7 +68,7 @@ fn wanted_on(os: &str, settings: &AppSettings) -> bool {
     // Apple event read it (`without_accessibility`).
     let access = crate::accessibility::state(settings);
     some_end_sends_context
-        && crate::app_profiles::post_processing_reachable(settings)
+        && danywhere_core::app_profiles::post_processing_reachable(settings)
         && (access.runs_without_accessibility() || access.can_read_windows())
 }
 
@@ -253,7 +248,7 @@ pub fn begin_read(host: &Host, settings: &AppSettings, session: u64, sends: bool
         // Apple event.
         let excluded = settings.dictation_context.excluded_apps.clone();
         let platform = macos::FieldMac {
-            field_reads: crate::delivery::inserts_through_input_method(
+            field_reads: danywhere_core::delivery::inserts_through_input_method(
                 settings,
                 crate::input_method::current().added(),
             ),
@@ -336,7 +331,7 @@ fn deliver(
 ) {
     let shown = selection
         .as_ref()
-        .map(|s| crate::overlay_look::DictationSelection {
+        .map(|s| danywhere_core::overlay_look::DictationSelection {
             chars: s.chars,
             truncated: s.truncated,
         });
@@ -475,9 +470,10 @@ pub fn read_app_in_front(anchor: Option<&SelectionAnchor>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::accessibility::testing::with_system_trusted;
-    use crate::settings::{get_default_settings, PostProcessMode};
+    use danywhere_core::accessibility_choice::testing::with_system_trusted;
     use danywhere_core::end_keys::EndKey;
+    use danywhere_core::settings::{get_default_settings, PostProcessMode};
+    use danywhere_core::text_selection::SelectionSource;
     use std::sync::Arc;
 
     fn read(raw: &str) -> Option<SelectedText> {

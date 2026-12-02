@@ -27,7 +27,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSArray, NSData, NSString};
 
 use super::reader::{FrontApp, SelectionPlatform, PASTE_LOCK_WAIT, POLL};
-use super::TextRange;
+use danywhere_core::text_selection::TextRange;
 
 type CFTypeRef = *const c_void;
 type AXUIElementRef = *const c_void;
@@ -683,7 +683,7 @@ impl super::without_accessibility::FieldPlatform for FieldMac {
         MacPlatform::new().clipboard_text()
     }
 
-    fn field_selection(&self) -> Option<crate::input_method::FieldSelection> {
+    fn field_selection(&self) -> Option<danywhere_core::insertion::FieldSelection> {
         if !self.field_reads {
             log::debug!("Selection: the recording doesn't hold DanyWhere's input source; not read");
             return None;

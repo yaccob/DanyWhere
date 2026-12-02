@@ -21,17 +21,9 @@ pub mod platform;
 
 use std::sync::{Arc, OnceLock};
 
-#[cfg(any(test, feature = "test-support"))]
-pub use crate::insertion::testing;
-/// DanyWhere: the port and its values live in the core since the dictation
-/// ports were cleaned (`insertion`); kept here so their old paths hold.
-pub use crate::insertion::{
-    app_to_restart, FieldSelection, InputMethod, InputMethodStatus, NotAvailable,
-};
-// Named through this module only by the macOS input method and by tests,
-// the app's among them.
-#[cfg(any(target_os = "macos", test, feature = "test-support"))]
-pub use crate::insertion::{InsertFailure, Inserted};
+// DanyWhere: the port and its values live in the core since the dictation
+// ports were cleaned (`insertion`).
+use danywhere_core::insertion::{InputMethod, NotAvailable};
 
 static INSTALLED: OnceLock<Arc<dyn InputMethod>> = OnceLock::new();
 

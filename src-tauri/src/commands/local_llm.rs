@@ -2,7 +2,8 @@
 //! its state for the setup and Storage, its download, cancel and delete.
 
 use crate::local_llm::{self, catalog, Unavailable};
-use crate::managers::model::{local_model_download_id, LocalModelDownloads, ModelManager};
+use crate::managers::model::{local_model_download_id, LocalModelDownloads};
+use danywhere_transcription::model::ModelManager;
 use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;
@@ -63,7 +64,7 @@ fn status(model_manager: &ModelManager) -> LocalModelStatus {
         unavailable: local_llm::availability(
             local_llm::on_apple_silicon(),
             helper_present,
-            crate::system_memory::system_memory_bytes(),
+            danywhere_platform::system_memory::system_memory_bytes(),
             model,
         )
         .err()

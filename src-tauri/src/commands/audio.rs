@@ -1,10 +1,10 @@
-use crate::app_paths::AppPaths;
-use crate::audio_feedback;
-use crate::audio_toolkit::audio::{
+use crate::settings_store::{get_settings, update_settings};
+use danywhere_audio::audio_feedback;
+use danywhere_audio::audio_toolkit::audio::{
     list_microphones, list_output_devices, MicrophoneDevice, OutputDeviceInfo,
 };
-use crate::managers::audio::{AudioRecordingManager, MicrophoneMode};
-use crate::settings::{get_settings, update_settings};
+use danywhere_audio::recorder::{AudioRecordingManager, MicrophoneMode};
+use danywhere_core::app_paths::AppPaths;
 use log::warn;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -34,12 +34,12 @@ pub fn check_custom_sounds(app: AppHandle) -> CustomSounds {
         start: audio_feedback::custom_sound_exists(
             &paths,
             &settings,
-            audio_feedback::SoundType::Start,
+            danywhere_core::sound_type::SoundType::Start,
         ),
         stop: audio_feedback::custom_sound_exists(
             &paths,
             &settings,
-            audio_feedback::SoundType::Stop,
+            danywhere_core::sound_type::SoundType::Stop,
         ),
     }
 }
@@ -340,14 +340,14 @@ pub async fn play_test_sound(app: AppHandle, sound_type: String) {
 }
 
 /// The sound the Sound page's preview asks for by its name.
-fn test_sound(name: &str) -> Option<audio_feedback::SoundType> {
+fn test_sound(name: &str) -> Option<danywhere_core::sound_type::SoundType> {
     match name {
-        "start" => Some(audio_feedback::SoundType::Start),
-        "instruction" => Some(audio_feedback::SoundType::Instruction),
-        "stop" => Some(audio_feedback::SoundType::Stop),
-        "clipboard" => Some(audio_feedback::SoundType::Clipboard),
-        "done" => Some(audio_feedback::SoundType::Done),
-        "cancel" => Some(audio_feedback::SoundType::Cancel),
+        "start" => Some(danywhere_core::sound_type::SoundType::Start),
+        "instruction" => Some(danywhere_core::sound_type::SoundType::Instruction),
+        "stop" => Some(danywhere_core::sound_type::SoundType::Stop),
+        "clipboard" => Some(danywhere_core::sound_type::SoundType::Clipboard),
+        "done" => Some(danywhere_core::sound_type::SoundType::Done),
+        "cancel" => Some(danywhere_core::sound_type::SoundType::Cancel),
         _ => None,
     }
 }
@@ -453,7 +453,7 @@ mod tests {
 
     #[test]
     fn the_preview_plays_every_event_by_its_name() {
-        use audio_feedback::SoundType;
+        use danywhere_core::sound_type::SoundType;
         assert_eq!(
             [
                 "start",

@@ -12,8 +12,8 @@ use std::sync::Arc;
 use crate::input::EnigoState;
 #[cfg(target_os = "macos")]
 use crate::insert_service::ServiceKind;
-use crate::overlay_look::DictationSelection;
-use crate::settings_access::SettingsAccess;
+use danywhere_core::overlay_look::DictationSelection;
+use danywhere_core::settings_access::SettingsAccess;
 
 /// An image on the clipboard: RGBA pixels, row by row.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,10 +74,10 @@ pub mod testing {
     use crate::input::EnigoState;
     #[cfg(target_os = "macos")]
     use crate::insert_service::ServiceKind;
-    use crate::overlay_look::DictationSelection;
-    use crate::settings::testing::MemoryFile;
-    use crate::settings::{AppSettings, SettingsFile};
-    use crate::settings_access::SettingsAccess;
+    use danywhere_core::overlay_look::DictationSelection;
+    use danywhere_core::settings::testing::MemoryFile;
+    use danywhere_core::settings::{AppSettings, SettingsFile};
+    use danywhere_core::settings_access::SettingsAccess;
 
     /// What the fake clipboard holds.
     #[derive(Clone, Debug, Default, PartialEq, Eq)]

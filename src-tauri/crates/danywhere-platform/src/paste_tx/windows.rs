@@ -25,10 +25,10 @@ use windows::Win32::Foundation::{
 };
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::append_text::AppendKey;
 use crate::clipboard::send_keys;
 use crate::platform_host::Host;
-use crate::settings::{ClipboardHandling, PasteMethod};
+use danywhere_core::append_text::AppendKey;
+use danywhere_core::settings::{ClipboardHandling, PasteMethod};
 use windows::Win32::Foundation::GlobalFree;
 use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, EnumClipboardFormats, GetClipboardData, GetClipboardOwner,

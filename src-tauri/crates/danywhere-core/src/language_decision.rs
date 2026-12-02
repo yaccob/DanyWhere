@@ -1,6 +1,5 @@
 //! DanyWhere: the language a transcription runs in and how it was chosen,
-//! as History stores it. Value types only; `language_detection` decides
-//! and re-exports them.
+//! as History stores it. Value types only; `language_detection` decides.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;

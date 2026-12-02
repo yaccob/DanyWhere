@@ -12,13 +12,13 @@ use std::time::Duration;
 pub use detector::LanguageDetector;
 pub use policy::{DetectFallback, LanguageStatus, Plan};
 
-use crate::model::ModelInfo;
-use crate::settings::AppSettings;
+use danywhere_core::model_spec::ModelInfo;
+use danywhere_core::settings::AppSettings;
 use policy::ModelLanguages;
 
 /// The detector's labels, from the catalog.
 fn detector_labels() -> &'static [String] {
-    crate::catalog::LANGUAGE_DETECTOR
+    danywhere_core::catalog::LANGUAGE_DETECTOR
         .as_ref()
         .map(|detector| detector.labels.as_slice())
         .unwrap_or_default()
@@ -70,9 +70,9 @@ const MIN_SPEECH_SAMPLES: usize = 16_000 / 2;
 /// uncertain (with two languages: p < 0.6). It is used either way.
 const UNSURE_RATIO: f32 = 1.5;
 
-/// How a transcription's language was chosen, and the language it runs in;
-/// value types in the core (`language_decision`).
-pub use crate::language_decision::{LanguageDecision, LanguageSource};
+// How a transcription's language was chosen, and the language it runs in;
+// value types in the core (`language_decision`).
+use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
 
 /// A detector run: `(label, p)` ranked by `p`, over the allowed labels.
 pub struct Identified {

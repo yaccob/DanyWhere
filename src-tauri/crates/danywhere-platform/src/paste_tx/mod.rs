@@ -177,9 +177,9 @@ const CHORD_HOLD_MS: u64 = 100;
 /// Sends the platform paste chord for the configured method.
 pub fn send_chord(
     enigo: &mut enigo::Enigo,
-    paste_method: &crate::settings::PasteMethod,
+    paste_method: &danywhere_core::settings::PasteMethod,
 ) -> Result<(), String> {
-    use crate::settings::PasteMethod;
+    use danywhere_core::settings::PasteMethod;
     match paste_method {
         PasteMethod::CtrlV => crate::input::send_paste_ctrl_v(enigo, CHORD_HOLD_MS),
         PasteMethod::CtrlShiftV => crate::input::send_paste_ctrl_shift_v(enigo, CHORD_HOLD_MS),
@@ -200,11 +200,11 @@ pub fn send_chord(
 pub fn try_reliable_paste(
     text: &str,
     host: &crate::platform_host::Host,
-    paste_method: &crate::settings::PasteMethod,
+    paste_method: &danywhere_core::settings::PasteMethod,
     enigo: &mut enigo::Enigo,
     // DanyWhere: the "Append" field's key presses instead of auto submit.
-    append_keys: Vec<crate::append_text::AppendKey>,
-    clipboard_handling: crate::settings::ClipboardHandling,
+    append_keys: Vec<danywhere_core::append_text::AppendKey>,
+    clipboard_handling: danywhere_core::settings::ClipboardHandling,
 ) -> Result<(), String> {
     platform::run(
         text,

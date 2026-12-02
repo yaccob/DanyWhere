@@ -3,43 +3,44 @@
 //! against a local server. Moved here from `dictation_flow`'s tests in step
 //! 1g of the backend rework, unchanged but for their paths.
 
-use super::fakes::{
-    llm_server, no_server, CancelAt, Event, FakePorts, Script, MODEL, POLISHED, SAMPLES,
+use super::fakes::{CancelAt, Event, FakePorts, Script, MODEL, SAMPLES};
+use danywhere_audio::audio_toolkit::WordListMatch;
+use danywhere_core::delivery::{DictationEnd, DictationNotice};
+use danywhere_core::dictation_context::{CapturedApp, CapturedWindow, WordReplacement};
+use danywhere_core::dictation_flow::ports::{Overlay, Recording};
+use danywhere_core::dictation_flow::TranscriptionOutcome;
+use danywhere_core::dictation_flow::{
+    finish_dictation, pasted_dictation_notice, stopped, Dictation,
 };
-use crate::audio_toolkit::WordListMatch;
-use crate::delivery::{DictationEnd, DictationNotice};
-use crate::dictation_context::{CapturedApp, CapturedWindow, WordReplacement};
-use crate::dictation_flow::ports::{Overlay, Recording};
-use crate::dictation_flow::TranscriptionOutcome;
-use crate::dictation_flow::{finish_dictation, pasted_dictation_notice, stopped, Dictation};
-use crate::dictation_key_inserts::ClipboardReason;
-use crate::dictation_snapshot::{build, DictationSnapshot, SnapshotInputs};
-use crate::end_keys::{EndChoice, EndKey, POST_PROCESS_ID};
-use crate::start_keys::FACTORY_START_ID;
+use danywhere_core::dictation_key_inserts::ClipboardReason;
+use danywhere_core::dictation_snapshot::{build, DictationSnapshot, SnapshotInputs};
+use danywhere_core::end_keys::{EndChoice, EndKey, POST_PROCESS_ID};
+use danywhere_core::llm_test_server::{llm_server, no_server, POLISHED};
+use danywhere_core::start_keys::FACTORY_START_ID;
 
 /// The factory start shortcut as registered (`start_keys`).
 const START: &str = "start_key:start";
-use crate::notices::{Notice, NoticeCode, NoticeSource};
-use crate::post_process_failure::{FailureReason, PostProcessFailure};
-use crate::profile_redo::{ForInsert, Working};
-use crate::profiles::{ensure_profiles, ProfileValues, DEFAULT_PROFILE_ID};
-use crate::settings::{AppSettings, ClipboardHandling, PasteMethod};
-use crate::tray::TrayIconState;
-use crate::utils::PasteOutcome;
+use danywhere_core::insertion::PasteOutcome;
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
+use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
+use danywhere_core::profile_redo::{ForInsert, Working};
+use danywhere_core::profiles::{ensure_profiles, ProfileValues, DEFAULT_PROFILE_ID};
+use danywhere_core::settings::{AppSettings, ClipboardHandling, PasteMethod};
+use danywhere_core::tray_state::TrayIconState;
 use std::time::{Duration, Instant};
 
 /// A new installation's settings with the two built-in ends these tests
 /// are written against (`end_keys::with_builtin_ends`): macOS has other
 /// factory ends since 2026-11-24.
 fn get_default_settings() -> AppSettings {
-    crate::end_keys::with_builtin_ends(crate::settings::get_default_settings())
+    danywhere_core::end_keys::with_builtin_ends(danywhere_core::settings::get_default_settings())
 }
 
 /// [`get_default_settings`] as onboarding's "Continue without
 /// Accessibility" leaves them.
 fn settings_without_accessibility() -> AppSettings {
-    crate::end_keys::with_builtin_ends(
-        crate::accessibility::testing::settings_without_accessibility(),
+    danywhere_core::end_keys::with_builtin_ends(
+        danywhere_core::accessibility_choice::testing::settings_without_accessibility(),
     )
 }
 
@@ -68,7 +69,8 @@ fn snapshot_of(
     ensure_profiles(&mut stored);
     build(SnapshotInputs {
         stored: &stored,
-        own_profile: own.map(|(id, values)| crate::app_profiles::DictationProfile { id, values }),
+        own_profile: own
+            .map(|(id, values)| danywhere_core::app_profiles::DictationProfile { id, values }),
         end: &end,
         binding_id: START,
         transcribed_with_end_values: false,
@@ -106,7 +108,7 @@ fn with_end(
 /// `base_url`, without structured output, after an instruction key.
 fn post_process_settings(base_url: &str) -> AppSettings {
     let mut settings = get_default_settings();
-    settings.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
+    settings.post_process_mode = danywhere_core::settings::PostProcessMode::WithInstructionKey;
     let provider = settings
         .post_process_providers
         .iter_mut()
@@ -123,7 +125,7 @@ fn post_process_settings(base_url: &str) -> AppSettings {
         .post_process_api_keys
         .insert(provider_id, "sk-test".to_string());
     settings.post_process_prompt_order =
-        crate::prompt_library::default_order(&settings.post_process_prompts);
+        danywhere_core::prompt_library::default_order(&settings.post_process_prompts);
     if let Some(first) = settings.post_process_prompt_order.first_mut() {
         first.active = true;
     }
@@ -222,7 +224,8 @@ fn saved_first(end_id: &str) -> Vec<Event> {
 /// input source when its text is to go through it, as `dictation_start`
 /// does (`delivery::begin_input_source`).
 fn finish(ports: &FakePorts, snapshot: DictationSnapshot) {
-    let held = crate::delivery::begin_input_source(&snapshot.settings, &ports.input_method());
+    let held =
+        danywhere_core::delivery::begin_input_source(&snapshot.settings, &ports.input_method());
     finish_with(ports, snapshot, held);
 }
 
@@ -230,10 +233,10 @@ fn finish(ports: &FakePorts, snapshot: DictationSnapshot) {
 fn finish_with(
     ports: &FakePorts,
     snapshot: DictationSnapshot,
-    input_source: Option<crate::delivery::InputSourceHold>,
+    input_source: Option<danywhere_core::delivery::InputSourceHold>,
 ) {
     stopped(&snapshot, ports);
-    crate::runtime::block_on(finish_dictation(
+    danywhere_core::runtime::block_on(finish_dictation(
         Dictation {
             snapshot,
             binding_id: START.to_string(),
@@ -276,7 +279,7 @@ impl Access {
     fn settings(self, mut settings: AppSettings) -> AppSettings {
         if self != Access::With {
             let paste_method = settings.paste_method;
-            crate::shortcut::apply_no_accessibility_mode(&mut settings);
+            danywhere_core::accessibility_choice::apply_no_accessibility_mode(&mut settings);
             settings.paste_method = paste_method;
         }
         settings
@@ -305,7 +308,7 @@ impl Access {
             Access::With => vec![Event::RedoLookedAt(1), paste(text, values, append_text)],
             Access::WithoutForService => Vec::new(),
             Access::WithoutOnClipboard => vec![Event::LeftOnClipboard(
-                crate::append_text::text_to_paste(text.to_string(), append_text),
+                danywhere_core::append_text::text_to_paste(text.to_string(), append_text),
             )],
         }
     }
@@ -559,8 +562,9 @@ fn a_post_processed_dictation_keeps_both_versions_and_pastes_with_its_append_tex
     assert!(snapshot.post_process);
     assert!(!snapshot.with_context);
     let values = snapshot.values.clone();
-    let prompt_name =
-        crate::prompt_library::request_names(&crate::prompt_library::requested(&snapshot.settings));
+    let prompt_name = danywhere_core::prompt_library::request_names(
+        &danywhere_core::prompt_library::requested(&snapshot.settings),
+    );
     assert!(prompt_name.is_some());
     let ports = FakePorts::new(Script::default());
     finish(&ports, snapshot);
@@ -608,14 +612,19 @@ fn a_post_processed_dictation_keeps_both_versions_and_pastes_with_its_append_tex
         .post_process_prompt
         .as_deref()
         .is_some_and(|prompt| !prompt.trim().is_empty()));
-    assert_eq!(crate::history_versions::entry_text(entry), "polished");
-    assert!(crate::history_versions::has_ai_step(&entry.versions));
+    assert_eq!(
+        danywhere_core::history_versions::entry_text(entry),
+        "polished"
+    );
+    assert!(danywhere_core::history_versions::has_ai_step(
+        &entry.versions
+    ));
     // Its ✨ step names the prompt, as History's tooltip shows it.
     let ai_steps: Vec<_> = entry
         .versions
         .iter()
         .flat_map(|version| &version.steps)
-        .filter(|step| step.by == crate::history_versions::VersionAuthor::Ai)
+        .filter(|step| step.by == danywhere_core::history_versions::VersionAuthor::Ai)
         .map(|step| step.prompt_name.clone())
         .collect();
     assert_eq!(ai_steps, vec![prompt_name]);
@@ -722,7 +731,7 @@ fn with_post_processing_off_the_post_processing_end_delivers_the_transcript() {
     // transcript with its "Append" text, no notice, and an entry that
     // wasn't post-processed.
     let mut factory = with_end(get_default_settings(), POST_PROCESS_ID, " (sent)", true);
-    factory.post_process_mode = crate::settings::PostProcessMode::Never;
+    factory.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
     // Set up, never post-processing: nothing goes to the provider.
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let mut set_up = with_end(
@@ -731,7 +740,7 @@ fn with_post_processing_off_the_post_processing_end_delivers_the_transcript() {
         " (sent)",
         true,
     );
-    set_up.post_process_mode = crate::settings::PostProcessMode::Never;
+    set_up.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
     for (case, settings) in [("factory", factory), ("set up", set_up)] {
         let snapshot = snapshot_of(settings, None, post_processing());
         let values = snapshot.values.clone();
@@ -747,7 +756,7 @@ fn with_post_processing_off_the_post_processing_end_delivers_the_transcript() {
         assert!(!entry.post_process_requested, "{case}");
         assert_eq!(entry.post_processed_text, None, "{case}");
         assert!(
-            !crate::history_versions::has_ai_step(&entry.versions),
+            !danywhere_core::history_versions::has_ai_step(&entry.versions),
             "{case}"
         );
     }
@@ -819,7 +828,7 @@ fn pair(heard: &str, term: &str) -> WordListMatch {
 
 /// The candidates of [`HEARD`] with `settings`, both pairs among them.
 fn candidates_of_heard(settings: &AppSettings) -> Vec<WordListMatch> {
-    let found = crate::word_list_check::candidates(settings, HEARD, false);
+    let found = danywhere_core::word_list_check::candidates(settings, HEARD, false);
     assert!(found.contains(&pair("Deniware", "DanyWhere")), "{found:?}");
     assert!(found.contains(&pair("Bild", "Build")), "{found:?}");
     found
@@ -1483,7 +1492,7 @@ fn a_delivery_that_is_blocked_or_fails_says_so() {
                 Access::WithoutForService => vec![
                     Event::RedoLookedAt(1),
                     Event::ClearNotice,
-                    Event::ServiceInserted(crate::append_text::text_to_paste(
+                    Event::ServiceInserted(danywhere_core::append_text::text_to_paste(
                         "hello".to_string(),
                         &append_text,
                     )),
@@ -1940,7 +1949,7 @@ fn a_paste_thread_that_cannot_start_ends_the_dictation_as_failed() {
 fn the_live_overlay_and_the_end_profiles_model_follow_the_snapshot() {
     // Set, not taken from the defaults: Linux hides the overlay.
     let mut stored = post_process_settings(&no_server());
-    stored.overlay_style = crate::settings::OverlayStyle::Live;
+    stored.overlay_style = danywhere_core::settings::OverlayStyle::Live;
     ensure_profiles(&mut stored);
     let snapshot = build(SnapshotInputs {
         stored: &stored,
@@ -1985,7 +1994,9 @@ fn the_live_overlay_and_the_end_profiles_model_follow_the_snapshot() {
 // once the profile is settled: snapshot, `stopped`, `finish_dictation`
 // on the async runtime.
 
-use crate::transcription_coordinator::{EffectRunner, RecordingPhase, TranscriptionCoordinator};
+use danywhere_core::transcription_coordinator::{
+    EffectRunner, RecordingPhase, TranscriptionCoordinator,
+};
 
 /// Ends each recording through the flow with `ports`, `settings` as
 /// stored.
@@ -1994,14 +2005,17 @@ struct FlowRunner {
     settings: AppSettings,
     /// The running recording's hold on DanyWhere's input source, as the
     /// app keeps it (`delivery::RecordingHold::keep`).
-    hold: Option<crate::delivery::InputSourceHold>,
+    hold: Option<danywhere_core::delivery::InputSourceHold>,
 }
 
 impl EffectRunner for FlowRunner {
     /// Selects the input source as `dictation_start` does once the
     /// recording runs, and keeps the hold.
     fn start(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
-        self.hold = crate::delivery::begin_input_source(&self.settings, &self.ports.input_method());
+        self.hold = danywhere_core::delivery::begin_input_source(
+            &self.settings,
+            &self.ports.input_method(),
+        );
         true
     }
 
@@ -2017,7 +2031,7 @@ impl EffectRunner for FlowRunner {
             cancel_generation: 0,
         });
         stopped(&snapshot, &self.ports);
-        crate::runtime::spawn(finish_dictation(
+        danywhere_core::runtime::spawn(finish_dictation(
             Dictation {
                 snapshot,
                 binding_id: binding_id.to_string(),
@@ -2038,12 +2052,12 @@ impl EffectRunner for FlowRunner {
 
     /// The combination's roles, as a start shortcut alone: these tests
     /// press it as a toggle.
-    fn roles(&mut self, binding_id: &str) -> crate::start_keys::Roles {
+    fn roles(&mut self, binding_id: &str) -> danywhere_core::start_keys::Roles {
         let values = ProfileValues::from_settings(&self.settings);
-        let taken = crate::instruction_keys::taken(&self.settings);
-        crate::start_keys::Roles {
+        let taken = danywhere_core::instruction_keys::taken(&self.settings);
+        danywhere_core::start_keys::Roles {
             hold: None,
-            ..crate::start_keys::roles_of(&values, binding_id, taken)
+            ..danywhere_core::start_keys::roles_of(&values, binding_id, taken)
         }
     }
 
@@ -2125,7 +2139,7 @@ fn a_profile_that_always_post_processes_post_processes_an_end_shortcuts_dictatio
         " (sent)",
         false,
     );
-    settings.post_process_mode = crate::settings::PostProcessMode::Always;
+    settings.post_process_mode = danywhere_core::settings::PostProcessMode::Always;
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
     coordinator.finish_with_end_key(POST_PROCESS_ID);
@@ -2165,16 +2179,16 @@ fn never_post_processing_no_shortcut_post_processes() {
             " (sent)",
             false,
         ),
-        crate::end_keys::PLAIN_ID,
+        danywhere_core::end_keys::PLAIN_ID,
         " (sent)",
         false,
     );
-    settings.post_process_mode = crate::settings::PostProcessMode::Never;
+    settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
     // `--toggle-post-process` ends as a press of the first start
     // shortcut (`start_keys::remote_toggle`): the end with its
     // combination, which appends the same.
     let (remote_binding, remote_end) =
-        crate::start_keys::remote_toggle(&ProfileValues::from_settings(&settings), true)
+        danywhere_core::start_keys::remote_toggle(&ProfileValues::from_settings(&settings), true)
             .expect("a start shortcut");
     assert!(remote_end.after_instruction_key());
 
@@ -2250,10 +2264,10 @@ fn a_refused_effort_is_a_warning_unless_post_processing_failed() {
 // pasted with keys goes through it, with Accessibility or without,
 // without the clipboard (`delivery::insertion`).
 
-use crate::append_text::AppendKey;
-use crate::dictation_flow::ports::Deliver;
-use crate::input_method::testing::{inserted, ImCall};
-use crate::input_method::{InsertFailure, Inserted};
+use danywhere_core::append_text::AppendKey;
+use danywhere_core::dictation_flow::ports::Deliver;
+use danywhere_core::insertion::testing::{inserted, ImCall};
+use danywhere_core::insertion::{InsertFailure, Inserted};
 
 fn im(call: ImCall) -> Event {
     Event::InputMethod(call)
@@ -2345,8 +2359,8 @@ fn without_accessibility_the_mode_s_own_settings_insert_through_an_added_source(
     // As "Continue without Accessibility" leaves them, paste method
     // "None" included (Access::settings keeps a paste method of its own).
     let settings = with_end(
-        crate::end_keys::with_builtin_ends(
-            crate::accessibility::testing::settings_without_accessibility(),
+        danywhere_core::end_keys::with_builtin_ends(
+            danywhere_core::accessibility_choice::testing::settings_without_accessibility(),
         ),
         PLAIN,
         " (sent)",

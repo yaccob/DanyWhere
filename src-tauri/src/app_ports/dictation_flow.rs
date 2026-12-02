@@ -12,38 +12,44 @@ use std::time::Instant;
 
 use tauri::{AppHandle, Manager};
 
-use crate::app_paths::AppPaths;
-use crate::append_text::AppendKey;
-use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
-use crate::delivery::DictationEnd;
-use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
-use crate::dictation_flow::instruction::{self, Cut};
-use crate::dictation_flow::ports::{
+use danywhere_audio::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking};
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::append_text::AppendKey;
+use danywhere_core::delivery::DictationEnd;
+use danywhere_core::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use danywhere_core::dictation_flow::instruction;
+use danywhere_core::dictation_flow::instruction::Cut;
+use danywhere_core::dictation_flow::ports::{
     CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
 };
-use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
-use crate::dictation_key_inserts::ClipboardReason;
-use crate::dictation_snapshot::DictationSnapshot;
-use crate::history_entry::{EntrySelection, HistoryEntry, SpokenInstruction, TranscribedWith};
-use crate::history_versions::PostProcessed;
-use crate::insertion::{InputMethod, PasteOutcome};
-use crate::managers::audio::AudioRecordingManager;
-use crate::managers::history::HistoryManager;
+use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
+use danywhere_core::dictation_key_inserts::ClipboardReason;
+use danywhere_core::dictation_snapshot::DictationSnapshot;
+use danywhere_core::history_entry::{
+    EntrySelection, HistoryEntry, SpokenInstruction, TranscribedWith,
+};
+use danywhere_core::history_versions::PostProcessed;
+use danywhere_core::insertion::{InputMethod, PasteOutcome};
+use danywhere_core::sound_type::SoundType;
+use danywhere_storage::history::HistoryManager;
 // The History's half of the port History (strand A1).
-use crate::managers::transcription::{StreamWorkKind, TranscriptionManager};
-use crate::notices::{self, Notice, NoticeSource};
-use crate::post_processing::ProcessedTranscription;
-use crate::profile_redo::{ForInsert, MadeWith, Working};
-use crate::profiles::ProfileValues;
-use crate::settings::AppSettings;
-use crate::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
-use crate::transcript_text::WordListMatch;
-use crate::transcription_result::Transcription;
 use crate::tray::set_tray_state;
-use crate::tray_state::TrayIconState;
-use crate::utils;
-use crate::TranscriptionCoordinator;
-pub(crate) use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
+use danywhere_core::events::StreamWorkKind;
+use danywhere_core::notices;
+use danywhere_core::notices::{Notice, NoticeSource};
+use danywhere_core::post_processing::ProcessedTranscription;
+use danywhere_core::profile_redo::{ForInsert, MadeWith, Working};
+use danywhere_core::profiles::ProfileValues;
+use danywhere_core::settings::AppSettings;
+use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
+use danywhere_core::transcript_text::WordListMatch;
+use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
+use danywhere_core::transcription_result::Transcription;
+use danywhere_core::tray_state::TrayIconState;
+use danywhere_platform::utils;
+use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
+use danywhere_transcription::transcription::TranscriptionManager;
 
 /// The ports of one dictation in the app: its session, cancel generation
 /// and settings from the snapshot, the managers from the app's state.
@@ -182,7 +188,7 @@ impl CheckWordList for AppPorts {
         text: &str,
         candidates: &[WordListMatch],
     ) -> impl std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send {
-        crate::word_list_check::check(
+        danywhere_core::word_list_check::check(
             &crate::app_ports::word_list_check::LlmProvider,
             settings,
             text,
@@ -247,7 +253,7 @@ impl History for AppPorts {
 
 impl Deliver for AppPorts {
     fn insert_service_available(&self) -> bool {
-        crate::delivery::INSERT_SERVICE_AVAILABLE
+        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE
     }
 
     fn copies_instead_of_pasting(&self, session: u64) -> bool {
@@ -255,7 +261,7 @@ impl Deliver for AppPorts {
     }
 
     fn call_waiting(&self) -> bool {
-        crate::insert_service::call_waiting()
+        danywhere_platform::insert_service::call_waiting()
     }
 
     fn redo_for_app_in_front(
@@ -263,12 +269,17 @@ impl Deliver for AppPorts {
         entry: &HistoryEntry,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
-        crate::profile_redo::for_insert(&AppSide::of(&self.app), entry, &self.settings, show)
+        danywhere_core::profile_redo::for_insert(
+            &AppSide::of(&self.app),
+            entry,
+            &self.settings,
+            show,
+        )
     }
 
     fn apply_hook(&self, text: String) -> impl std::future::Future<Output = String> + Send {
         let data_dir = self.app.state::<AppPaths>().data_dir().ok();
-        crate::transcription_hook::apply(data_dir, text)
+        danywhere_core::transcription_hook::apply(data_dir, text)
     }
 
     fn paste(
@@ -281,11 +292,11 @@ impl Deliver for AppPorts {
     }
 
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
-        crate::clipboard::leave_on_clipboard(&AppSide::of(&self.app), text)
+        danywhere_platform::clipboard::leave_on_clipboard(&AppSide::of(&self.app), text)
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {
-        crate::insert_service::deliver_to_waiting_call(text)
+        danywhere_platform::insert_service::deliver_to_waiting_call(text)
     }
 
     fn field_waiting(&self) -> bool {
@@ -303,30 +314,33 @@ impl Deliver for AppPorts {
     }
 
     fn input_method(&self) -> Arc<dyn InputMethod> {
-        crate::input_method::current()
+        danywhere_platform::input_method::current()
     }
 
     fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
-        crate::clipboard::press_keys(&super::platform::host(&self.app), keys)
+        danywhere_platform::clipboard::press_keys(&super::platform::host(&self.app), keys)
     }
 
     fn app_to_restart_for_input_method(&self) -> Option<String> {
-        crate::input_method::app_to_restart(
+        danywhere_core::insertion::app_to_restart(
             &*self.input_method(),
-            crate::window_capture::frontmost_app(),
+            danywhere_platform::window_capture::frontmost_app(),
         )
     }
 
     fn cursor_at_end(&self, anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
-        crate::selected_text::cursor_at_end(anchor)
+        danywhere_platform::selected_text::cursor_at_end(anchor)
     }
 
     fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed {
-        crate::selected_text::collapse_to_end(&super::platform::host(&self.app), anchor)
+        danywhere_platform::selected_text::collapse_to_end(
+            &super::platform::host(&self.app),
+            anchor,
+        )
     }
 
     fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool {
-        crate::selected_text::read_app_in_front(anchor)
+        danywhere_platform::selected_text::read_app_in_front(anchor)
     }
 }
 
@@ -380,7 +394,7 @@ impl Report for AppPorts {
     }
 
     fn instruction_sound(&self) {
-        if !crate::audio_feedback::feedback_on(&self.settings) {
+        if !danywhere_audio::audio_feedback::feedback_on(&self.settings) {
             return;
         }
         let paths = self.app.state::<AppPaths>().inner().clone();
@@ -401,7 +415,7 @@ impl Report for AppPorts {
     }
 
     fn sends_context(&self, sends: bool) {
-        crate::send_context::decide_at_stop(&AppSide::of(&self.app), sends);
+        danywhere_core::send_context::decide_at_stop(&AppSide::of(&self.app), sends);
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {
@@ -409,7 +423,7 @@ impl Report for AppPorts {
     }
 
     fn after_text_inserted(&self) {
-        crate::window_capture::ask_pending_consent();
+        danywhere_platform::window_capture::ask_pending_consent();
     }
 
     fn raise(&self, notice: Notice) {
@@ -431,7 +445,7 @@ impl Report for AppPorts {
 
 impl Session for AppPorts {
     fn can_read_windows(&self, settings: &AppSettings) -> bool {
-        crate::accessibility::state(settings).can_read_windows()
+        danywhere_platform::accessibility::state(settings).can_read_windows()
     }
 
     fn warm_up_post_processing(&self) {
@@ -447,11 +461,11 @@ impl Session for AppPorts {
     }
 
     fn begin_window_capture(&self, settings: &AppSettings) {
-        crate::window_capture::begin_capture(settings, self.session);
+        danywhere_platform::window_capture::begin_capture(settings, self.session);
     }
 
     fn take_window(&self) -> Option<CapturedApp> {
-        crate::window_capture::take_capture(self.session)
+        danywhere_platform::window_capture::take_capture(self.session)
     }
 
     fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
@@ -459,17 +473,19 @@ impl Session for AppPorts {
         async move {
             // It waits up to `selected_text::TAKE_LIMIT`: not on a worker of
             // the async runtime.
-            crate::runtime::spawn_blocking(move || crate::selected_text::take(session))
-                .await
-                .unwrap_or_else(|e| {
-                    log::warn!("Taking the dictation's selection failed: {e}");
-                    None
-                })
+            danywhere_core::runtime::spawn_blocking(move || {
+                danywhere_platform::selected_text::take(session)
+            })
+            .await
+            .unwrap_or_else(|e| {
+                log::warn!("Taking the dictation's selection failed: {e}");
+                None
+            })
         }
     }
 
     fn discard_selection(&self) {
-        crate::selected_text::done_with(self.session);
+        danywhere_platform::selected_text::done_with(self.session);
     }
 
     fn spawn_paste(&self, run: Box<dyn FnOnce() + Send>) -> std::io::Result<()> {
@@ -485,7 +501,7 @@ impl Session for AppPorts {
         // DanyWhere: the dictation's own profile ends with it, before the
         // coordinator may start the next one.
         self.app
-            .state::<crate::app_profiles::CurrentDictation>()
+            .state::<danywhere_core::app_profiles::CurrentDictation>()
             .end();
         // DanyWhere: a field that still waits (cancelled, nothing recorded)
         // hears that nothing came, so its button doesn't stay on.
@@ -499,7 +515,7 @@ impl Session for AppPorts {
         // The pipeline just freed its large transient buffers (captured PCM,
         // WAV copy, engine scratch); hand the cached pages back to the OS so
         // they don't sit in malloc arenas until they get swapped out (#1792).
-        crate::memory::trim_freed_memory();
+        danywhere_transcription::memory::trim_freed_memory();
     }
 }
 
@@ -521,8 +537,8 @@ pub(crate) async fn post_process_dictation(
         post_process,
         &context.misheard,
         |instructions| {
-            crate::dictation_context::context_from(
-                Some(history as &dyn crate::dictation_context::EarlierDictations),
+            danywhere_core::dictation_context::context_from(
+                Some(history as &dyn danywhere_core::dictation_context::EarlierDictations),
                 settings,
                 instructions,
                 context,
@@ -545,7 +561,7 @@ pub fn begin_instruction(
     instruction_key_id: &str,
 ) -> bool {
     let streaming = app
-        .state::<Arc<crate::managers::transcription::TranscriptionManager>>()
+        .state::<Arc<danywhere_transcription::transcription::TranscriptionManager>>()
         .is_streaming();
     let ports = AppPorts::for_recording(app, settings.clone());
     let values = ProfileValues::from_settings(&settings);
@@ -558,7 +574,7 @@ pub fn begin_instruction(
             session,
             binding_id,
             key_id: instruction_key_id,
-            use_streaming_overlay: crate::dictation_snapshot::should_use_streaming_overlay(
+            use_streaming_overlay: danywhere_core::dictation_snapshot::should_use_streaming_overlay(
                 settings.overlay_style,
                 streaming,
             ),
@@ -569,7 +585,7 @@ pub fn begin_instruction(
     // DanyWhere: a copy with ⌘C put off at the start comes now, while the
     // same application is in front; only when the selection goes along.
     if cut && sends_context {
-        crate::selected_text::cut_came(session);
+        danywhere_platform::selected_text::cut_came(session);
     }
     cut
 }

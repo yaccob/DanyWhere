@@ -18,8 +18,8 @@
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 use super::reader::FrontApp;
-use super::{SelectedText, SelectionAnchor, SelectionSource, TextRange};
-use crate::input_method::FieldSelection;
+use danywhere_core::insertion::FieldSelection;
+use danywhere_core::text_selection::{SelectedText, SelectionAnchor, SelectionSource, TextRange};
 
 /// iTerm2's bundle id. The same as `title_query::ITERM2`, which exists on
 /// macOS only, while this module compiles on every system.
@@ -110,7 +110,7 @@ pub fn read<P: FieldPlatform>(
     if front.pid == own_pid {
         return None;
     }
-    if crate::dictation_context::is_excluded_app(&front.id, &front.name, excluded) {
+    if danywhere_core::dictation_context::is_excluded_app(&front.id, &front.name, excluded) {
         log::debug!("Selection: the app in front is excluded; not read");
         return None;
     }
@@ -118,7 +118,7 @@ pub fn read<P: FieldPlatform>(
         log::debug!("Selection: Secure Input is on; not read");
         return None;
     }
-    let name = crate::dictation_context::clean_app_name(&front.name);
+    let name = danywhere_core::dictation_context::clean_app_name(&front.name);
     let app = (front.id.as_str(), name.as_str());
     if front.id == ITERM2 {
         let text = iterm2_text(platform, platform.iterm2_selection()?)?;

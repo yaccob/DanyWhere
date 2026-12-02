@@ -38,7 +38,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::accessibility::AccessibilityState;
-use crate::dictation_context::{self, CapturedApp};
+use danywhere_core::dictation_context;
+use danywhere_core::dictation_context::CapturedApp;
 // The title query by Apple event exists on macOS only (`title_query`), and
 // with it everything below that asks for a title that way.
 #[cfg(target_os = "macos")]
@@ -166,7 +167,7 @@ static SLOT: CaptureSlot = CaptureSlot::new();
 /// context from earlier dictations is in use. `settings` are the
 /// dictation's (`dictation_snapshot`), with its profile's excluded
 /// applications.
-pub fn begin_capture(settings: &crate::settings::AppSettings, session: u64) {
+pub fn begin_capture(settings: &danywhere_core::settings::AppSettings, session: u64) {
     if !dictation_context::capture_wanted(settings) {
         return;
     }
@@ -213,7 +214,7 @@ pub fn frontmost_app() -> Option<(String, String)> {
 /// (`app_profiles::FrontmostApp`), asking the system ([`frontmost_app`]).
 pub struct SystemFrontmost;
 
-impl crate::app_profiles::FrontmostApp for SystemFrontmost {
+impl danywhere_core::app_profiles::FrontmostApp for SystemFrontmost {
     fn frontmost_app(&self) -> Option<String> {
         frontmost_app().map(|(id, _)| id)
     }
@@ -412,7 +413,7 @@ impl WindowTitleAccess {
 /// DanyWhere: finds out in the background which apps can tell their window
 /// title (macOS without Accessibility), so a dictation finds the answer in a
 /// cache instead of reading the app's scripting definition.
-pub fn warm_up(settings: &crate::settings::AppSettings) {
+pub fn warm_up(settings: &danywhere_core::settings::AppSettings) {
     platform::warm_up(crate::accessibility::state(settings));
 }
 
@@ -481,7 +482,7 @@ fn prime_front(
 /// title once in the background, if it never answered one (macOS without
 /// Accessibility only), so its answer when the recording ends comes in time.
 /// `settings` are the dictation's: its profile's excluded applications.
-pub fn prime_title_query(settings: &crate::settings::AppSettings) {
+pub fn prime_title_query(settings: &danywhere_core::settings::AppSettings) {
     if !dictation_context::capture_wanted(settings) {
         return;
     }
@@ -841,8 +842,8 @@ mod platform {
         AccessibilityState, AutomationApp, AutomationStatus, ListedWindow, ScreenRect, ScriptRun,
         TitlePort, TitleSource, WantsTitle, WindowTitleAccess, ANSWERED, LOGGED_REASONS,
     };
-    use crate::dictation_context;
     use crate::title_query::{self, Bundle, TitleQuery};
+    use danywhere_core::dictation_context;
 
     /// How long a capture's Apple event may take.
     const TITLE_LIMIT: Duration = Duration::from_millis(700);
@@ -1699,7 +1700,7 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::accessibility::testing::{with_choice, with_system_trusted};
+    use danywhere_core::accessibility_choice::testing::{with_choice, with_system_trusted};
     use std::cell::Cell;
 
     /// The app in front as `capture_front` gets it: it records whether its
@@ -1721,7 +1722,7 @@ mod tests {
     /// [`title_source`] for the user's choice `skipped` and macOS answering
     /// `trusted`.
     fn source_for(skipped: bool, trusted: bool) -> TitleSource {
-        let settings = with_choice(crate::settings::get_default_settings(), skipped);
+        let settings = with_choice(danywhere_core::settings::get_default_settings(), skipped);
         with_system_trusted(trusted, || {
             title_source(&crate::accessibility::state(&settings))
         })

@@ -25,8 +25,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::app_paths::AppPaths;
 use crate::platform_host::Host;
+use danywhere_core::app_paths::AppPaths;
 
 use app::{AppInputMethod, Timeouts};
 use install::MacHost;

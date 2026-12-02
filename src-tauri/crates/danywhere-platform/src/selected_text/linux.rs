@@ -5,7 +5,7 @@
 //! go out without the checks for excluded applications and password fields.
 
 use super::reader::PrimaryMemory;
-use super::{SelectedText, SelectionSource};
+use danywhere_core::text_selection::{SelectedText, SelectionSource};
 
 /// The primary selection the last dictation saw.
 static PRIMARY: PrimaryMemory = PrimaryMemory::new();

@@ -6,12 +6,15 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, State};
 
-use crate::dictation_context::{self, DictationContextSettings};
-use crate::history_box::{self, HistoryBoxKind};
-use crate::history_search::HistorySearchQuery;
-use crate::history_versions::SaveVersionMode;
-use crate::managers::history::{HistoryEntry, HistoryManager, PaginatedHistory};
-use crate::settings::update_settings;
+use crate::settings_store::update_settings;
+use danywhere_core::dictation_context;
+use danywhere_core::dictation_context::DictationContextSettings;
+use danywhere_core::history_box;
+use danywhere_core::history_box::HistoryBoxKind;
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_search::HistorySearchQuery;
+use danywhere_core::history_versions::SaveVersionMode;
+use danywhere_storage::history::{HistoryManager, PaginatedHistory};
 
 /// Sets the height a History text box of `kind` may grow to, in pixels;
 /// `None` puts the kind back to its default.
@@ -98,7 +101,7 @@ pub fn get_history_entries_in_window(
     app_id: String,
     title: String,
 ) -> Result<Vec<HistoryEntry>, String> {
-    crate::managers::history_context::history_in_window(&history, &app_id, &title)
+    danywhere_storage::history_context::history_in_window(&history, &app_id, &title)
 }
 
 /// The entries that went along as context, for the History to show them.
@@ -108,7 +111,7 @@ pub fn get_history_entries_by_ids(
     history: State<'_, Arc<HistoryManager>>,
     ids: Vec<i64>,
 ) -> Result<Vec<HistoryEntry>, String> {
-    crate::managers::history_context::history_by_ids(&history, &ids)
+    danywhere_storage::history_context::history_by_ids(&history, &ids)
 }
 
 /// One page of History's entries that match `query`, newest first, older
@@ -124,8 +127,8 @@ pub async fn search_history_entries(
     limit: usize,
 ) -> Result<PaginatedHistory, String> {
     let history = Arc::clone(&history);
-    crate::runtime::spawn_blocking(move || {
-        crate::managers::history_query::search_page(&history, &query, cursor, limit)
+    danywhere_core::runtime::spawn_blocking(move || {
+        danywhere_storage::history_query::search_page(&history, &query, cursor, limit)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -141,5 +144,5 @@ pub async fn history_entry_matches_search(
     id: i64,
     query: HistorySearchQuery,
 ) -> Result<bool, String> {
-    crate::managers::history_query::entry_matches_query(&history, id, &query)
+    danywhere_storage::history_query::entry_matches_query(&history, id, &query)
 }

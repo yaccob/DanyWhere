@@ -8,12 +8,13 @@ use transcribe_cpp::Transcript;
 
 use super::{
     agreed_language, engine_error, post_process_transcription_text_reporting, real_time_factor,
-    BatchContext, Transcription, TranscriptionManager,
+    BatchContext, TranscriptionManager,
 };
 use crate::engine_supervisor::EngineError;
-use crate::settings::AppSettings;
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
+use danywhere_core::settings::AppSettings;
+use danywhere_core::transcription_result::Transcription;
 
 /// Tries per chunk when a dictation's cancel interrupts it.
 const MAX_CHUNK_ATTEMPTS: usize = 3;
@@ -112,7 +113,8 @@ impl TranscriptionManager {
         debug!("Transcribed {} chunks in the background", transcripts.len());
         let language = setup.spoken_language(agreed_language(&transcripts).as_deref());
         // DanyWhere: also collect what the word list replaced in each chunk.
-        let mut word_replacements: Vec<crate::dictation_context::WordReplacement> = Vec::new();
+        let mut word_replacements: Vec<danywhere_core::dictation_context::WordReplacement> =
+            Vec::new();
         let paragraphs: Vec<String> = transcripts
             .into_iter()
             .map(|t| {

@@ -1,14 +1,17 @@
+use crate::audio_toolkit::audio::{
+    AudioFrameCallback, LevelCallback, MicrophoneDevice, RecordingSections,
+};
+use crate::audio_toolkit::vad::{
+    frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
+    VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
+};
 use crate::audio_toolkit::{
-    audio::{AudioFrameCallback, LevelCallback, MicrophoneDevice, RecordingSections},
-    vad::{
-        frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
-        VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
-    },
-    CaptureSink, CaptureVad, SileroVad, SpeechScorer, VadPolicy, VoiceActivityDetector,
+    CaptureSink, CaptureVad, SileroVad, SpeechScorer, VoiceActivityDetector,
 };
 use crate::helpers::clamshell;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::audio_stream::LiveFrames;
+use danywhere_core::decode_policy::VadPolicy;
 use danywhere_core::dictation_microphone::MicrophoneChoice;
 use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::notices::NoticeCode;
@@ -578,9 +581,9 @@ pub struct RecordedSection {
     pub speech: bool,
 }
 
-/// DanyWhere: a recording's first-sample notification, a value of the core
-/// since the dictation ports were cleaned (`dictation_start`).
-pub use danywhere_core::dictation_start::RecordingReadiness;
+// DanyWhere: a recording's first-sample notification, a value of the core
+// since the dictation ports were cleaned (`dictation_start`).
+use danywhere_core::dictation_start::RecordingReadiness;
 
 #[derive(Clone)]
 pub struct AudioRecordingManager {

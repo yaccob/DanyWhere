@@ -4,10 +4,11 @@
 use serde::Serialize;
 use specta::Type;
 
-use crate::model::{canonical_language_code, effective_language, supported_code};
-use crate::settings::LanguageDetectionMode;
+use crate::model::{effective_language, supported_code};
+use danywhere_core::model_spec::canonical_language_code;
+use danywhere_core::settings::LanguageDetectionMode;
 
-use super::LanguageSource;
+use danywhere_core::language_decision::LanguageSource;
 
 /// What a model does with languages, from its catalog or probed capabilities.
 pub struct ModelLanguages<'a> {

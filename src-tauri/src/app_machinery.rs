@@ -11,10 +11,10 @@ use tauri::Manager;
 use crate::app_ports::AppSide;
 
 use crate::app_surface::SurfaceExt;
-use crate::machinery::{Machinery, MicrophoneStep};
-use crate::managers::audio::{AudioRecordingManager, MicrophoneMode};
-use crate::notices::{NoticeStore, NoticeStoreHost};
-use crate::settings::AppSettings;
+use danywhere_audio::recorder::{AudioRecordingManager, MicrophoneMode};
+use danywhere_core::machinery::{Machinery, MicrophoneStep};
+use danywhere_core::notices::{NoticeStore, NoticeStoreHost};
+use danywhere_core::settings::AppSettings;
 
 impl NoticeStoreHost for AppSide {
     fn notice_store(&self) -> &NoticeStore {

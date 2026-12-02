@@ -11,8 +11,8 @@
 pub mod catalog;
 pub mod server;
 
-use crate::settings::PostProcessProvider;
 use catalog::LocalModel;
+use danywhere_core::settings::PostProcessProvider;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -227,7 +227,7 @@ async fn resolve_with(
 mod tests {
     use super::server::testing::{Behaviour, FakeLauncher};
     use super::*;
-    use crate::settings::PostProcessApiFormat;
+    use danywhere_core::settings::PostProcessApiFormat;
     use std::time::Duration;
 
     const GIB: u64 = 1024 * 1024 * 1024;

@@ -6,15 +6,16 @@
 use crate::app_events::EventSinkExt;
 use tauri::{AppHandle, Manager};
 
-use crate::events::CoreEvent;
-use crate::settings::{self, ChineseScript, LanguageDetectionMode, VadBackend};
 use crate::tray;
+use danywhere_core::events::CoreEvent;
+use danywhere_core::settings;
+use danywhere_core::settings::{ChineseScript, LanguageDetectionMode, VadBackend};
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_language_detection_window_setting(app: AppHandle, secs: u32) -> Result<(), String> {
-    let secs = crate::setting_choices::language_detection_window_secs(secs);
-    settings::update_settings(&app, |settings| {
+    let secs = danywhere_core::setting_choices::language_detection_window_secs(secs);
+    crate::settings_store::update_settings(&app, |settings| {
         settings.language_detection_window_secs = secs;
         Ok(())
     })?;
@@ -24,7 +25,7 @@ pub fn change_language_detection_window_setting(app: AppHandle, secs: u32) -> Re
 #[tauri::command]
 #[specta::specta]
 pub fn change_translate_to_english_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.translate_to_english = enabled;
         Ok(())
     })?;
@@ -34,7 +35,7 @@ pub fn change_translate_to_english_setting(app: AppHandle, enabled: bool) -> Res
 #[tauri::command]
 #[specta::specta]
 pub fn change_selected_language_setting(app: AppHandle, language: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.selected_language = language.clone();
         Ok(())
     })?;
@@ -53,7 +54,7 @@ pub fn change_spoken_languages_setting(
     app: AppHandle,
     languages: Vec<String>,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.spoken_languages = languages;
         Ok(())
     })?;
@@ -64,7 +65,7 @@ pub fn change_spoken_languages_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.custom_words = words;
         Ok(())
     })?;
@@ -77,7 +78,7 @@ pub fn change_language_detection_setting(
     app: AppHandle,
     mode: LanguageDetectionMode,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.language_detection = mode;
         Ok(())
     })?;
@@ -88,7 +89,7 @@ pub fn change_language_detection_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn change_extra_recording_buffer_setting(app: AppHandle, ms: u64) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.extra_recording_buffer_ms = ms;
         Ok(())
     })?;
@@ -98,7 +99,7 @@ pub fn change_extra_recording_buffer_setting(app: AppHandle, ms: u64) -> Result<
 #[tauri::command]
 #[specta::specta]
 pub fn change_lazy_stream_close_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.lazy_stream_close = enabled;
         Ok(())
     })?;
@@ -108,7 +109,7 @@ pub fn change_lazy_stream_close_setting(app: AppHandle, enabled: bool) -> Result
 #[tauri::command]
 #[specta::specta]
 pub fn change_vad_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.vad_enabled = enabled;
         Ok(())
     })?;
@@ -118,7 +119,7 @@ pub fn change_vad_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), S
 #[tauri::command]
 #[specta::specta]
 pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.long_form_chunking = enabled;
         Ok(())
     })?;
@@ -128,7 +129,7 @@ pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Resul
 #[tauri::command]
 #[specta::specta]
 pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {
-    if settings::get_settings(&app).vad_backend == backend {
+    if crate::settings_store::get_settings(&app).vad_backend == backend {
         return Ok(());
     }
 
@@ -136,7 +137,7 @@ pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> 
     // the webview thread. Persist only after the runtime change succeeds so a
     // rejected in-progress switch or failed microphone reopen rolls back cleanly.
     let manager = app
-        .state::<std::sync::Arc<crate::managers::audio::AudioRecordingManager>>()
+        .state::<std::sync::Arc<danywhere_audio::recorder::AudioRecordingManager>>()
         .inner()
         .clone();
     tokio::task::spawn_blocking(move || manager.update_vad_backend(backend))
@@ -144,7 +145,7 @@ pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> 
         .map_err(|e| format!("audio task join failed: {e}"))?
         .map_err(|e| format!("Failed to update VAD backend: {e}"))?;
 
-    settings::update_settings(&app, |current_settings| {
+    crate::settings_store::update_settings(&app, |current_settings| {
         current_settings.vad_backend = backend;
         Ok(())
     })?;
@@ -157,7 +158,7 @@ pub fn change_filler_word_removal_enabled_setting(
     app: AppHandle,
     enabled: bool,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.filler_word_removal_enabled = enabled;
         Ok(())
     })?;
@@ -168,7 +169,7 @@ pub fn change_filler_word_removal_enabled_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn change_word_list_llm_check_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.word_list_llm_check = enabled;
         Ok(())
     })?;
@@ -178,7 +179,7 @@ pub fn change_word_list_llm_check_setting(app: AppHandle, enabled: bool) -> Resu
 #[tauri::command]
 #[specta::specta]
 pub fn change_chinese_script_setting(app: AppHandle, script: ChineseScript) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
+    crate::settings_store::update_settings(&app, |settings| {
         settings.chinese_script = script;
         Ok(())
     })?;
@@ -191,12 +192,13 @@ fn save_accelerator_and_reload_next_use(
     app: &AppHandle,
     change: impl FnOnce(&mut settings::AppSettings),
 ) -> Result<(), String> {
-    settings::update_settings(app, |s| {
+    crate::settings_store::update_settings(app, |s| {
         change(s);
         Ok(())
     })?;
 
-    let tm = app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
+    let tm =
+        app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>();
     tm.reload_model_on_next_use();
     Ok(())
 }
@@ -208,7 +210,7 @@ pub fn change_transcribe_accelerator_setting(
     accelerator: settings::TranscribeAcceleratorSetting,
 ) -> Result<(), String> {
     save_accelerator_and_reload_next_use(&app, |s| s.transcribe_accelerator = accelerator)?;
-    app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
+    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
         .retry_transcribe_gpu("the transcribe.cpp accelerator setting changed");
     Ok(())
 }
@@ -217,7 +219,7 @@ pub fn change_transcribe_accelerator_setting(
 #[specta::specta]
 pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> Result<(), String> {
     save_accelerator_and_reload_next_use(&app, |s| s.transcribe_gpu_device = device)?;
-    app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
+    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
         .retry_transcribe_gpu("the transcribe.cpp GPU device setting changed");
     Ok(())
 }
@@ -232,11 +234,12 @@ pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> R
 #[specta::specta]
 pub async fn get_available_accelerators(
     app: AppHandle,
-) -> crate::managers::transcription::AvailableAccelerators {
-    crate::runtime::spawn_blocking(move || {
-        let tm =
-            app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
-        crate::managers::transcription::get_available_accelerators(&tm)
+) -> danywhere_transcription::transcription::AvailableAccelerators {
+    danywhere_core::runtime::spawn_blocking(move || {
+        let tm = app
+            .state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>(
+            );
+        danywhere_transcription::transcription::get_available_accelerators(&tm)
     })
     .await
     .expect("get_available_accelerators panicked")

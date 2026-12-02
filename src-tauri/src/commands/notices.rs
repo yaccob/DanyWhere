@@ -4,8 +4,9 @@
 use crate::app_ports::AppSide;
 use tauri::{AppHandle, State};
 
-use crate::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStore};
-use crate::surface::Surface;
+use danywhere_core::notices;
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource, NoticeStore};
+use danywhere_core::surface::Surface;
 
 #[tauri::command]
 #[specta::specta]

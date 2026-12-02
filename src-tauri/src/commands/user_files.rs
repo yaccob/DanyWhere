@@ -4,8 +4,9 @@
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::app_paths::AppPaths;
-use crate::{sound_file, theme_file};
+use crate::theme_file;
+use danywhere_audio::sound_file;
+use danywhere_core::app_paths::AppPaths;
 
 /// The theme file's CSS, or `null` while it is missing or unreadable (the
 /// built-in styles alone). Never an error: a bad file must not break the UI.

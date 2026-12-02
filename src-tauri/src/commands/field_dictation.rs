@@ -6,8 +6,8 @@
 use crate::app_surface::SurfaceExt;
 use tauri::{AppHandle, Manager};
 
-use crate::field_dictation;
-use crate::transcription_coordinator::TranscriptionCoordinator;
+use danywhere_core::field_dictation;
+use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 
 /// Starts a dictation whose text goes into the instruction field, with the
 /// profile in use, as `--toggle-transcription` starts one. Errors: `busy`
@@ -22,7 +22,7 @@ pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
     if app.try_state::<TranscriptionCoordinator>().is_none() {
         return Err("not ready".to_string());
     }
-    crate::runtime::spawn_blocking(move || {
+    danywhere_core::runtime::spawn_blocking(move || {
         crate::app_ports::dictation_state(&app).field().start(
             || app.dictation_in_progress(),
             || crate::signal_handle::send_transcription_input(&app, false, "instruction field"),

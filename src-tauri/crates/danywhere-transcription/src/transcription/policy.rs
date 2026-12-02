@@ -3,7 +3,7 @@
 
 use crate::engine_supervisor::LoadedInfo;
 
-pub use crate::decode_policy::{batch_decode, live_decode, BatchDecode, LiveDecode, ModelTraits};
+use danywhere_core::decode_policy::ModelTraits;
 
 /// The loaded model's own traits: the authority once a model is loaded.
 pub fn traits_of(info: &LoadedInfo) -> ModelTraits {

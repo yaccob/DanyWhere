@@ -1,16 +1,27 @@
 //! DanyWhere: the app's side of the browser sign-in
-//! (`post_process_signin::commands::SignInAppPorts`): the effects of changed
-//! settings, the sign-in's event and the window in front. The app keeps it
+//! (`post_process_signin::commands::SignInAppPorts`): the stored settings,
+//! the effects of changed settings, the sign-in's event and the window in front. The app keeps it
 //! in Tauri's state from the start (`lib.rs`).
 
 use crate::app_ports::AppSide;
-use crate::events::{CoreEvent, EventSink, SignInFinished};
-use crate::post_process_signin::commands::SignInAppPorts;
-use crate::settings::AppSettings;
+use crate::post_process_signin::commands::{SettingsChange, SignInAppPorts};
+use danywhere_core::events::{CoreEvent, EventSink, SignInFinished};
+use danywhere_core::settings::AppSettings;
 
 impl SignInAppPorts for AppSide {
+    fn settings(&self) -> AppSettings {
+        crate::settings_store::get_settings(&self.0)
+    }
+
+    fn update_settings(
+        &self,
+        change: SettingsChange<'_>,
+    ) -> Result<(AppSettings, AppSettings), String> {
+        crate::settings_store::update_settings(&self.0, change)
+    }
+
     fn settings_changed(&self, before: &AppSettings, after: &AppSettings) {
-        crate::profile_effects::apply(self, before, after);
+        danywhere_core::profile_effects::apply(self, before, after);
     }
 
     fn sign_in_finished(&self, event: SignInFinished) {
@@ -18,7 +29,7 @@ impl SignInAppPorts for AppSide {
     }
 
     fn show_main_window(&self) {
-        crate::show_main_window(&self.0);
+        crate::app_ports::main_window::show_main_window(&self.0);
     }
 }
 
@@ -28,14 +39,15 @@ impl SignInAppPorts for AppSide {
 // M1).
 #[cfg(test)]
 mod tests {
-    use crate::post_process_setup::with_defaults;
     use crate::post_process_signin::commands::{
         apply_openrouter_sign_in, openrouter_model, OpenRouterSignedIn, OpenRouterState,
         SignInIntent,
     };
     use crate::post_process_signin::openrouter::{self, KeyInfo};
-    use crate::profile_layers::{self, Scope};
-    use crate::settings::{get_default_settings, AppSettings, PostProcessMode};
+    use danywhere_core::post_process_setup::with_defaults;
+    use danywhere_core::profile_layers;
+    use danywhere_core::profile_layers::Scope;
+    use danywhere_core::settings::{get_default_settings, AppSettings, PostProcessMode};
     use serde_json::{json, Value};
     use std::io::{Read, Write};
     use std::net::TcpListener;
@@ -52,7 +64,7 @@ mod tests {
     /// tier or with credit.
     fn signed_in(intent: SignInIntent, free_tier: bool) -> AppSettings {
         let mut settings = get_default_settings();
-        crate::profiles::ensure_profiles(&mut settings);
+        danywhere_core::profiles::ensure_profiles(&mut settings);
         profile_layers::set_value(
             &mut settings,
             &Scope::Defaults,
@@ -138,7 +150,7 @@ mod tests {
             .expect("OpenRouter is a provider")
             .base_url = format!("{chat}/api/v1");
         let processed =
-            crate::runtime::block_on(crate::actions::process_transcription_with_settings(
+            danywhere_core::runtime::block_on(crate::actions::process_transcription_with_settings(
                 &layer,
                 "hello there",
                 None,

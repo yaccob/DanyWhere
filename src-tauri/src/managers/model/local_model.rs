@@ -7,11 +7,11 @@
 //! id ([`download_id`]) with the speech models' events, so the frontend's
 //! download store shows it the same way.
 
-use super::download::{HttpDownloadEvent, HttpDownloadOutcome};
-use super::{ModelManager, ProgressTarget};
-use crate::events::{CoreEvent, DownloadEvent};
 use crate::local_llm::catalog::LocalModel;
 use anyhow::Result;
+use danywhere_core::events::{CoreEvent, DownloadEvent};
+use danywhere_transcription::model::download::{HttpDownloadEvent, HttpDownloadOutcome};
+use danywhere_transcription::model::{ModelManager, ProgressTarget};
 use hf_hub::api::tokio::CancellationToken;
 use log::{error, info};
 use std::collections::HashMap;

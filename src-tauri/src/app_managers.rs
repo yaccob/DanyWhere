@@ -9,19 +9,19 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
 
-use crate::app_paths::AppPaths;
 use crate::app_ports::AppSide;
-use crate::dictation_context::ContextQuery;
-use crate::events::EventSink;
-use crate::managers::audio::AudioRecordingManager;
-use crate::managers::history::HistoryManager;
-use crate::managers::transcription::{TranscriptionHost, TranscriptionManager};
-use crate::managers::transcription_jobs::{JobHost, JobPostProcessing};
-use crate::notice_board::NoticeBoard;
-use crate::post_processing::ProcessedTranscription;
-use crate::settings::{AppSettings, SettingsFile};
 use crate::settings_store::StoreFile;
-use crate::surface::Surface;
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::dictation_context::ContextQuery;
+use danywhere_core::events::EventSink;
+use danywhere_core::notice_board::NoticeBoard;
+use danywhere_core::post_processing::ProcessedTranscription;
+use danywhere_core::settings::{AppSettings, SettingsFile};
+use danywhere_core::surface::Surface;
+use danywhere_storage::history::HistoryManager;
+use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
+use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
 
 /// The app's settings file (`settings_store.json`), kept by a manager:
 /// [`StoreFile`] only borrows the handle.
@@ -66,7 +66,7 @@ impl JobPostProcessing for AppSide {
         prompt_ids: Option<&[String]>,
         spoken_instruction: Option<&str>,
     ) -> ProcessedTranscription {
-        crate::runtime::block_on(crate::actions::process_transcription_output_with(
+        danywhere_core::runtime::block_on(crate::actions::process_transcription_output_with(
             &self.0,
             settings,
             transcription,

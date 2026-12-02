@@ -9,7 +9,7 @@
 /// architecture and can claim features the model was never trained for.
 /// Variants the catalog does not know keep the engine's answer.
 pub fn reconcile_capabilities(variant: &str, caps: &mut transcribe_cpp::Capabilities) {
-    if let Some(known) = crate::catalog::known_capabilities(variant) {
+    if let Some(known) = danywhere_core::catalog::known_capabilities(variant) {
         caps.supports_translate = known.translate;
         caps.supports_streaming = known.streaming;
         caps.supports_language_detect = known.language_detection;

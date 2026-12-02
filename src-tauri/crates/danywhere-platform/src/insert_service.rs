@@ -100,13 +100,16 @@ impl ServiceKind {
 /// the profile that applies in `settings` (`start_keys::service_binding`),
 /// if any.
 pub fn service_bindings(
-    settings: &crate::settings::AppSettings,
-) -> Vec<(ServiceKind, Option<crate::settings::ShortcutBinding>)> {
-    let frontmost = crate::app_profiles::frontmost_if_choosing(
+    settings: &danywhere_core::settings::AppSettings,
+) -> Vec<(
+    ServiceKind,
+    Option<danywhere_core::settings::ShortcutBinding>,
+)> {
+    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
         settings,
         &crate::window_capture::SystemFrontmost,
     );
-    let (_, values) = crate::app_profiles::profile_now(settings, frontmost.as_deref());
+    let (_, values) = danywhere_core::app_profiles::profile_now(settings, frontmost.as_deref());
     [
         ServiceKind::EndDictation,
         ServiceKind::EndDictationWithPostProcess,
@@ -116,7 +119,7 @@ pub fn service_bindings(
         let post_process = kind == ServiceKind::EndDictationWithPostProcess;
         (
             kind,
-            crate::start_keys::service_binding(&values, post_process),
+            danywhere_core::start_keys::service_binding(&values, post_process),
         )
     })
     .collect()
@@ -165,8 +168,11 @@ pub enum CallPlan {
 /// Decides how to answer a call. `waits_for_service` is whether finished
 /// dictations wait for this service (no Accessibility); otherwise a call
 /// during a dictation keeps inserting nothing, as before.
-pub fn plan_call(waits_for_service: bool, phase: crate::tray_state::TrayIconState) -> CallPlan {
-    use crate::tray_state::TrayIconState;
+pub fn plan_call(
+    waits_for_service: bool,
+    phase: danywhere_core::tray_state::TrayIconState,
+) -> CallPlan {
+    use danywhere_core::tray_state::TrayIconState;
     match (waits_for_service, phase) {
         (true, TrayIconState::Recording) => CallPlan::StopAndWait,
         (true, TrayIconState::Transcribing) => CallPlan::Wait,
@@ -192,11 +198,11 @@ pub enum EndCallPlan {
 /// Decides how an "end dictation" service answers a call.
 pub fn plan_end_call(
     waits_for_service: bool,
-    phase: crate::tray_state::TrayIconState,
-    when_idle: crate::settings::DictationServiceWhenIdle,
+    phase: danywhere_core::tray_state::TrayIconState,
+    when_idle: danywhere_core::settings::DictationServiceWhenIdle,
 ) -> EndCallPlan {
-    use crate::settings::DictationServiceWhenIdle;
-    use crate::tray_state::TrayIconState;
+    use danywhere_core::settings::DictationServiceWhenIdle;
+    use danywhere_core::tray_state::TrayIconState;
     match (waits_for_service, phase, when_idle) {
         (true, TrayIconState::Recording, _) => EndCallPlan::StopAndWait,
         (true, TrayIconState::Transcribing, _) => EndCallPlan::Wait,
@@ -540,7 +546,10 @@ fn function_key_character(key: &str) -> Option<char> {
 /// isn't there, leaves its service without one.
 #[cfg(any(target_os = "macos", test))]
 pub fn dictation_service_shortcuts(
-    services: &[(ServiceKind, Option<crate::settings::ShortcutBinding>)],
+    services: &[(
+        ServiceKind,
+        Option<danywhere_core::settings::ShortcutBinding>,
+    )],
     enabled: bool,
 ) -> Vec<(ServiceKind, Option<String>)> {
     services
@@ -614,7 +623,7 @@ pub fn insert_service_shortcut_plan(
 pub fn check_paste_last_binding(
     without_accessibility: bool,
     binding: &str,
-    bindings: &std::collections::HashMap<String, crate::settings::ShortcutBinding>,
+    bindings: &std::collections::HashMap<String, danywhere_core::settings::ShortcutBinding>,
     service_available: bool,
 ) -> Result<(), String> {
     if !(service_available && without_accessibility) {
@@ -623,11 +632,12 @@ pub fn check_paste_last_binding(
     if key_equivalent_from_binding(binding).is_err() {
         return Err(SERVICE_SHORTCUT_INVALID.to_string());
     }
-    let others: std::collections::HashMap<String, crate::settings::ShortcutBinding> = bindings
-        .iter()
-        .filter(|(id, _)| id.as_str() != PASTE_LAST_BINDING)
-        .map(|(id, b)| (id.clone(), b.clone()))
-        .collect();
+    let others: std::collections::HashMap<String, danywhere_core::settings::ShortcutBinding> =
+        bindings
+            .iter()
+            .filter(|(id, _)| id.as_str() != PASTE_LAST_BINDING)
+            .map(|(id, b)| (id.clone(), b.clone()))
+            .collect();
     match conflicting_binding(binding, &others) {
         Some(id) => Err(format!("conflict:{id}")),
         None => Ok(()),
@@ -637,7 +647,7 @@ pub fn check_paste_last_binding(
 /// [`check_paste_last_binding`] for a new combination `binding` of "Paste
 /// Last Transcript" in `settings`, by DanyWhere's mode (`accessibility`).
 pub fn check_paste_last_change(
-    settings: &crate::settings::AppSettings,
+    settings: &danywhere_core::settings::AppSettings,
     binding: &str,
     service_available: bool,
 ) -> Result<(), String> {
@@ -653,7 +663,7 @@ pub fn check_paste_last_change(
 /// (`accessibility`) and the combination of "Paste Last Transcript".
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn insert_service_shortcut_plan_for(
-    settings: &crate::settings::AppSettings,
+    settings: &danywhere_core::settings::AppSettings,
 ) -> InsertServiceShortcutPlan {
     let paste_last = settings
         .bindings
@@ -669,7 +679,7 @@ pub fn insert_service_shortcut_plan_for(
 /// in the mode without Accessibility, while "Dictation shortcut also
 /// inserts" is on.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn dictation_services_take_shortcuts(settings: &crate::settings::AppSettings) -> bool {
+pub fn dictation_services_take_shortcuts(settings: &danywhere_core::settings::AppSettings) -> bool {
     crate::accessibility::state(settings).runs_without_accessibility()
         && settings.dictation_key_inserts
 }
@@ -679,7 +689,7 @@ pub fn dictation_services_take_shortcuts(settings: &crate::settings::AppSettings
 /// gave it a shortcut once ([`should_set_default_shortcut`] decides the
 /// rest).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn default_shortcut_due(settings: &crate::settings::AppSettings) -> bool {
+pub fn default_shortcut_due(settings: &danywhere_core::settings::AppSettings) -> bool {
     crate::accessibility::state(settings).runs_without_accessibility()
         && !settings.insert_service_shortcut_set
 }
@@ -711,7 +721,7 @@ fn split_binding(binding: &str) -> (Vec<char>, Vec<String>) {
 /// shortcut would take the keypress before the app could see it.
 pub fn conflicting_binding(
     binding: &str,
-    bindings: &std::collections::HashMap<String, crate::settings::ShortcutBinding>,
+    bindings: &std::collections::HashMap<String, danywhere_core::settings::ShortcutBinding>,
 ) -> Option<String> {
     let normalized = |binding: &str| {
         let (mut modifiers, mut keys) = split_binding(binding);
@@ -968,7 +978,7 @@ mod macos {
     pub fn sync_dictation_service_shortcuts(host: &dyn PlatformHost) {
         sync_insert_service_shortcut(host);
         clear_retired_context_service(host);
-        let settings = crate::settings_access::read(host);
+        let settings = danywhere_core::settings_access::read(host);
         let enabled = dictation_services_take_shortcuts(&settings);
         let mut wrote_shortcut = false;
         let mut has_shortcuts = false;
@@ -1009,7 +1019,7 @@ mod macos {
         );
         if written_at != settings.dictation_service_shortcuts_written_at {
             info!("The services got their shortcuts at {written_at:?} (Unix time); apps launched before know them after a restart.");
-            let _ = crate::settings_access::update(host, |settings| {
+            let _ = danywhere_core::settings_access::update(host, |settings| {
                 settings.dictation_service_shortcuts_written_at = written_at;
                 Ok(())
             });
@@ -1079,7 +1089,7 @@ mod macos {
     /// "end dictation" services' shortcuts: apps that know those keep
     /// inserting with the second press.
     fn sync_insert_service_shortcut(host: &dyn PlatformHost) {
-        let settings = crate::settings_access::read(host);
+        let settings = danywhere_core::settings_access::read(host);
         match insert_service_shortcut_plan_for(&settings) {
             InsertServiceShortcutPlan::Follow(wanted) => {
                 let Some(key) = this_status_key(host) else {
@@ -1099,7 +1109,7 @@ mod macos {
     }
 
     fn ensure_default_shortcut(host: &dyn PlatformHost) {
-        let settings = crate::settings_access::read(host);
+        let settings = danywhere_core::settings_access::read(host);
         if !default_shortcut_due(&settings) {
             return;
         }
@@ -1116,7 +1126,7 @@ mod macos {
         } else {
             info!("Insert Last Dictation: keeping the shortcut found in the services settings.");
         }
-        let _ = crate::settings_access::update(host, |settings| {
+        let _ = danywhere_core::settings_access::update(host, |settings| {
             settings.insert_service_shortcut_set = true;
             Ok(())
         });
@@ -1156,7 +1166,7 @@ mod macos {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::accessibility::testing::{with_choice, with_system_trusted, STATES};
+    use danywhere_core::accessibility_choice::testing::{with_choice, with_system_trusted, STATES};
 
     /// The menu title in `Info.plist` (`NSMenuItem` → `default`); the code
     /// reads it from the bundle, because the test builds (`DanyWhere Dev`,
@@ -1210,7 +1220,7 @@ mod tests {
     // a dictation stops the recording and inserts the text once it's ready.
     // -----------------------------------------------------------------
 
-    use crate::tray_state::TrayIconState;
+    use danywhere_core::tray_state::TrayIconState;
 
     #[test]
     fn a_call_while_recording_ends_the_recording_and_waits() {
@@ -1540,7 +1550,7 @@ mod tests {
 
     #[test]
     fn finds_a_danywhere_shortcut_that_already_uses_the_combination() {
-        let mut bindings = crate::settings::get_default_settings().bindings;
+        let mut bindings = danywhere_core::settings::get_default_settings().bindings;
         bindings
             .get_mut("paste_last_transcript")
             .unwrap()
@@ -1572,10 +1582,10 @@ mod tests {
     // services carry the dictation shortcuts as their key equivalents.
     // -----------------------------------------------------------------
 
-    fn binding(id: &str, keys: &str) -> (String, crate::settings::ShortcutBinding) {
+    fn binding(id: &str, keys: &str) -> (String, danywhere_core::settings::ShortcutBinding) {
         (
             id.to_string(),
-            crate::settings::ShortcutBinding {
+            danywhere_core::settings::ShortcutBinding {
                 id: id.to_string(),
                 name: id.to_string(),
                 description: String::new(),
@@ -1585,7 +1595,7 @@ mod tests {
         )
     }
 
-    use crate::settings::DictationServiceWhenIdle;
+    use danywhere_core::settings::DictationServiceWhenIdle;
 
     #[test]
     fn an_end_service_ends_a_recording_or_waits_for_its_text() {
@@ -1644,12 +1654,14 @@ mod tests {
 
     #[test]
     fn settings_from_before_the_choice_start_a_recording() {
-        let mut value = serde_json::to_value(crate::settings::get_default_settings()).unwrap();
+        let mut value =
+            serde_json::to_value(danywhere_core::settings::get_default_settings()).unwrap();
         value
             .as_object_mut()
             .unwrap()
             .remove("dictation_service_when_idle");
-        let settings: crate::settings::AppSettings = serde_json::from_value(value).unwrap();
+        let settings: danywhere_core::settings::AppSettings =
+            serde_json::from_value(value).unwrap();
         assert_eq!(
             settings.dictation_service_when_idle,
             DictationServiceWhenIdle::StartRecording
@@ -1690,7 +1702,7 @@ mod tests {
 
     #[test]
     fn the_end_services_stand_for_the_first_start_and_post_processing_hold_shortcut() {
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         let services = service_bindings(&settings);
         let ids: Vec<(ServiceKind, Option<String>)> = services
             .into_iter()
@@ -1716,8 +1728,8 @@ mod tests {
     /// own, whatever the profile's mode (later for NoAX).
     #[test]
     fn the_post_processing_service_stands_for_the_first_hold_shortcut_of_its_own() {
-        let mut settings = crate::settings::get_default_settings();
-        settings.post_process_mode = crate::settings::PostProcessMode::Never;
+        let mut settings = danywhere_core::settings::get_default_settings();
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         let services = service_bindings(&settings);
         let ids: Vec<(ServiceKind, Option<String>)> = services
             .into_iter()
@@ -1732,7 +1744,10 @@ mod tests {
                 ),
                 (
                     ServiceKind::EndDictationWithPostProcess,
-                    Some(format!("hold_key:{}", crate::start_keys::HOLD_NO_SPACE_ID))
+                    Some(format!(
+                        "hold_key:{}",
+                        danywhere_core::start_keys::HOLD_NO_SPACE_ID
+                    ))
                 ),
             ]
         );
@@ -1742,7 +1757,10 @@ mod tests {
     fn services(
         plain: &str,
         post: &str,
-    ) -> Vec<(ServiceKind, Option<crate::settings::ShortcutBinding>)> {
+    ) -> Vec<(
+        ServiceKind,
+        Option<danywhere_core::settings::ShortcutBinding>,
+    )> {
         vec![
             (
                 ServiceKind::EndDictation,
@@ -2095,8 +2113,8 @@ mod tests {
 
     /// Default settings with "Paste Last Transcript" on `keys` and the
     /// user's choice set to `skipped`, nothing else changed.
-    fn paste_last_on(keys: &str, skipped: bool) -> crate::settings::AppSettings {
-        let mut settings = with_choice(crate::settings::get_default_settings(), skipped);
+    fn paste_last_on(keys: &str, skipped: bool) -> danywhere_core::settings::AppSettings {
+        let mut settings = with_choice(danywhere_core::settings::get_default_settings(), skipped);
         settings
             .bindings
             .get_mut(PASTE_LAST_BINDING)
@@ -2147,7 +2165,8 @@ mod tests {
     fn the_end_services_take_the_dictation_shortcuts_when_the_user_chose_to_go_without() {
         for (skipped, trusted) in STATES {
             for inserts in [true, false] {
-                let mut settings = with_choice(crate::settings::get_default_settings(), skipped);
+                let mut settings =
+                    with_choice(danywhere_core::settings::get_default_settings(), skipped);
                 settings.dictation_key_inserts = inserts;
                 assert_eq!(
                     with_system_trusted(trusted, || dictation_services_take_shortcuts(&settings)),
@@ -2162,7 +2181,8 @@ mod tests {
     fn the_default_shortcut_is_due_once_when_the_user_chose_to_go_without() {
         for (skipped, trusted) in STATES {
             for set_once in [false, true] {
-                let mut settings = with_choice(crate::settings::get_default_settings(), skipped);
+                let mut settings =
+                    with_choice(danywhere_core::settings::get_default_settings(), skipped);
                 settings.insert_service_shortcut_set = set_once;
                 assert_eq!(
                     with_system_trusted(trusted, || default_shortcut_due(&settings)),

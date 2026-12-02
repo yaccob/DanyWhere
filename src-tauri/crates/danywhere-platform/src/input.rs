@@ -179,7 +179,7 @@ pub struct EnigoState(pub Mutex<Enigo>);
 /// Whether input simulation should be set up at all. Not when the user chose
 /// to run without Accessibility: creating Enigo would make macOS prompt for
 /// that permission again on every launch.
-pub fn enigo_wanted(settings: &crate::settings::AppSettings) -> bool {
+pub fn enigo_wanted(settings: &danywhere_core::settings::AppSettings) -> bool {
     crate::accessibility::state(settings).can_simulate_input()
 }
 
@@ -313,10 +313,10 @@ pub fn paste_text_direct(enigo: &mut Enigo, text: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::enigo_wanted;
-    use crate::accessibility::testing::{
+    use danywhere_core::accessibility_choice::testing::{
         settings_without_accessibility, with_choice, with_system_trusted, STATES,
     };
-    use crate::settings::get_default_settings;
+    use danywhere_core::settings::get_default_settings;
 
     #[test]
     fn enigo_is_set_up_by_default() {

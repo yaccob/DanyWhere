@@ -10,9 +10,6 @@
 //! of the app comes through the port [`platform_host::PlatformHost`] (and
 //! `secure_input::SecureInputHost`), which the app implements.
 //!
-//! The app re-exports each module at its old path (`crate::<module>`), so
-//! code that has not moved keeps its paths.
-//!
 //! Test helpers of this crate (fakes, `testing` modules) are compiled with
 //! `cfg(any(test, feature = "test-support"))`; the app's tests turn the
 //! feature on through their dev-dependency.
@@ -35,15 +32,3 @@ pub mod title_query;
 pub mod utils;
 pub mod webkit_renderer;
 pub mod window_capture;
-
-// The core's modules at the paths the moved code names them by
-// (`crate::<module>`), as the app names them. These bridges go in phase 4 of
-// the backend rework, with the app's.
-use danywhere_core::{
-    accessibility_choice, app_profiles, append_text, delivery, dictation_context, env_vars, events,
-    insertion, overlay_look, profiles, prompt_frame, redaction, settings, settings_access,
-    start_keys, text_selection, tray_state,
-};
-// Named only by the macOS input method and the Secure Input monitor.
-#[cfg(target_os = "macos")]
-use danywhere_core::{app_paths, runtime};

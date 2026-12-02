@@ -8,14 +8,14 @@ use log::{debug, error, info};
 use transcribe_cpp::StreamOptions;
 
 use super::chunked::{ChunkSetup, ChunkedDecode, PendingSetup};
-use super::policy::LiveDecode;
 use super::{
     emit_stream_text, join_chunks, lock_perf, PreviewScript, RunOutcome, RunSetup,
     StreamFinalizeReply, StreamPerf, TranscriptionManager,
 };
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
-use crate::settings::AppSettings;
 use danywhere_audio::audio_toolkit::OutputLanguageEvidence;
+use danywhere_core::decode_policy::LiveDecode;
+use danywhere_core::settings::AppSettings;
 
 /// One recording's live decode.
 pub(super) struct LiveSession<'a> {

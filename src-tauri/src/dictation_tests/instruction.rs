@@ -6,11 +6,11 @@
 use std::sync::Arc;
 
 use super::fakes::{Event, FakePorts, Gate, Script, SAMPLES};
-use crate::dictation_flow::instruction::*;
-use crate::dictation_flow::ports::{Recording, Transcribe};
-use crate::language_detection::{LanguageDecision, LanguageSource};
-use crate::settings::AppSettings;
-use crate::transcription_result::Transcription;
+use danywhere_core::dictation_flow::instruction::*;
+use danywhere_core::dictation_flow::ports::{Recording, Transcribe};
+use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
+use danywhere_core::settings::AppSettings;
+use danywhere_core::transcription_result::Transcription;
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
 
@@ -87,7 +87,7 @@ fn the_text_section_is_transcribed_in_the_background_without_sound_or_overlay() 
     gate.open();
     ready.recv_timeout(LONG).expect("its end is reported");
     assert!(text.is_ready());
-    let done = crate::runtime::block_on(text.wait());
+    let done = danywhere_core::runtime::block_on(text.wait());
     assert_eq!(done.transcription.expect("a transcript").text, "hello");
     assert_eq!(done.recording, recording(SAMPLES));
     assert_eq!(
@@ -119,7 +119,7 @@ fn an_empty_text_section_ends_the_live_stream_and_is_ready_at_once() {
     let text = split_dictation(&ports, BINDING, AppSettings::default(), on_ready).expect("a cut");
     assert!(text.is_ready());
     ready.recv_timeout(LONG).expect("its end is reported");
-    let done = crate::runtime::block_on(text.wait());
+    let done = danywhere_core::runtime::block_on(text.wait());
     assert_eq!(done.transcription.expect("no error").text, "");
     assert_eq!(
         ports.take_events(),
@@ -165,7 +165,7 @@ fn the_instruction_is_transcribed_only_after_the_text() {
     let finishing = {
         let ports = ports.clone();
         std::thread::spawn(move || {
-            crate::runtime::block_on(finish_split(
+            danywhere_core::runtime::block_on(finish_split(
                 &ports,
                 text,
                 recording(8_000),
@@ -212,7 +212,7 @@ fn a_cancel_while_the_text_is_transcribed_transcribes_no_instruction() {
     let finishing = {
         let ports = ports.clone();
         std::thread::spawn(move || {
-            let _ = crate::runtime::block_on(finish_split(
+            let _ = danywhere_core::runtime::block_on(finish_split(
                 &ports,
                 text,
                 recording(8_000),
@@ -244,7 +244,7 @@ fn the_instruction_keeps_the_language_it_was_heard_in() {
         ..Default::default()
     });
     let text = split_dictation(&ports, BINDING, AppSettings::default(), || {}).expect("a cut");
-    let done = crate::runtime::block_on(finish_split(
+    let done = danywhere_core::runtime::block_on(finish_split(
         &ports,
         text,
         recording(8_000),
@@ -273,7 +273,7 @@ fn an_instruction_without_audio_is_not_transcribed() {
         ..Default::default()
     });
     let text = split_dictation(&ports, BINDING, AppSettings::default(), || {}).expect("a cut");
-    let done = crate::runtime::block_on(finish_split(
+    let done = danywhere_core::runtime::block_on(finish_split(
         &ports,
         text,
         recording(0),
@@ -381,10 +381,10 @@ impl Transcribe for ValuesSeen {
 
 #[test]
 fn the_text_is_transcribed_with_the_settings_that_applied_at_the_cut() {
-    let mut settings = crate::settings::get_default_settings();
+    let mut settings = danywhere_core::settings::get_default_settings();
     settings.selected_language = "pl".to_string();
     let ports = ValuesSeen::default();
     let text = split_dictation(&ports, BINDING, settings, || {}).expect("a cut");
-    let _ = crate::runtime::block_on(text.wait());
+    let _ = danywhere_core::runtime::block_on(text.wait());
     assert_eq!(*ports.0.lock().unwrap(), ["pl"]);
 }

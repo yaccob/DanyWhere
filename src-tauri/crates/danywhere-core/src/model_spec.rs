@@ -2,7 +2,7 @@
 //! catalog (`ModelDescriptor`, `QuantFile`), what a probe of its GGUF header
 //! says (`CapabilityProbe`), and the entry the frontend lists (`ModelInfo`).
 //! Moved here from `managers::model` and `managers::model_capabilities`,
-//! which re-export them and keep the downloading and the header reading.
+//! which keep the downloading and the header reading.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;

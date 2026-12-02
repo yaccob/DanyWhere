@@ -158,10 +158,10 @@ pub fn is_gnome_wayland() -> bool {
     is_wayland() && is_gnome()
 }
 
-/// DanyWhere: DanyWhere's environment variables, in the core since the
-/// dictation ports were cleaned (`env_vars`), so the core and the adapters
-/// read them too.
-pub use crate::env_vars::{env_flag_enabled, env_var};
+// DanyWhere: DanyWhere's environment variables, in the core since the
+// dictation ports were cleaned (`env_vars`), so the core and the adapters
+// read them too.
+use danywhere_core::env_vars::env_var;
 
 #[cfg(target_os = "linux")]
 static GAMESCOPE_WSI_DISABLED_BY_HANDY: std::sync::atomic::AtomicBool =
@@ -261,7 +261,7 @@ static GDK_BACKEND_SET_BY: std::sync::OnceLock<&'static str> = std::sync::OnceLo
 /// reaches Handy. The hook cannot overwrite a variable it does not know about,
 /// so `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere.AppImage` keeps X11 and
 /// `DANYWHERE_GDK_BACKEND=wayland` forces Wayland (cjpais/Handy#1729, #2034;
-/// Handy's `HANDY_GDK_BACKEND`, which still counts, see [`crate::env_vars::env_var_os`]).
+/// Handy's `HANDY_GDK_BACKEND`, which still counts, see [`danywhere_core::env_vars::env_var_os`]).
 /// Must run before GTK initializes.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn apply_handy_gdk_backend() {
@@ -395,7 +395,7 @@ mod tests {
     }
 
     /// Every place that reads or sets one of DanyWhere's variables uses its
-    /// `DANYWHERE_*` name and goes through [`crate::env_vars::env_var_os`] (or build.rs's own
+    /// `DANYWHERE_*` name and goes through [`danywhere_core::env_vars::env_var_os`] (or build.rs's own
     /// fallback); a read of a `HANDY_*` name would skip the new name.
     #[test]
     fn no_code_reads_a_variable_by_its_old_name() {

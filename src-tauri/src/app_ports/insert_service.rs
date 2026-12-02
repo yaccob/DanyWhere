@@ -5,11 +5,12 @@
 //! calling application's profile, and shows the overlay's notices. The
 //! service itself, its registration and its shortcuts, stays with the
 //! platform adapter; it asks the app through
-//! [`crate::platform_host::PlatformHost::answer_service`].
+//! [`danywhere_platform::platform_host::PlatformHost::answer_service`].
 
 use crate::app_ports::AppSide;
-use crate::insert_service::{
-    self, plan_call, plan_end_call, service_reply, shows_not_ready_notice, CallPlan, EndCallPlan,
+use danywhere_platform::insert_service;
+use danywhere_platform::insert_service::{
+    plan_call, plan_end_call, service_reply, shows_not_ready_notice, CallPlan, EndCallPlan,
     ServiceKind, ServiceReply, WaitStep, WAIT_FOR_DICTATION,
 };
 
@@ -18,7 +19,7 @@ const NOT_READY_NOTICE: std::time::Duration = std::time::Duration::from_millis(1
 
 /// How long redoing the last dictation for the calling application took.
 enum Redone {
-    Done(Option<Box<crate::profile_redo::ForInsert>>),
+    Done(Option<Box<danywhere_core::profile_redo::ForInsert>>),
     /// Longer than [`WAIT_FOR_DICTATION`]: the redo goes on and stores its
     /// result; the call inserts nothing.
     GaveUp,
@@ -28,7 +29,7 @@ enum Redone {
 /// its own (`profile_redo`), while `pump` keeps the main thread going.
 fn redo_for_caller(
     app: &tauri::AppHandle,
-    entry: crate::history_entry::HistoryEntry,
+    entry: danywhere_core::history_entry::HistoryEntry,
     mut pump: impl FnMut(),
 ) -> Redone {
     let (sender, receiver) = std::sync::mpsc::channel();
@@ -36,7 +37,7 @@ fn redo_for_caller(
     let spawned = std::thread::Builder::new()
         .name("insert-redo".into())
         .spawn(move || {
-            let _ = sender.send(crate::profile_redo::for_insert_outside_dictation(
+            let _ = sender.send(danywhere_core::profile_redo::for_insert_outside_dictation(
                 &AppSide::of(&worker_app),
                 &entry,
             ));
@@ -65,8 +66,8 @@ fn redo_for_caller(
 /// that differs from the dictation's, and gets its "Append" text
 /// (`profile_redo`).
 fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
-    let settings = crate::settings::get_settings(app);
-    let in_progress = crate::surface::Surface::dictation_in_progress(&AppSide::of(app));
+    let settings = crate::settings_store::get_settings(app);
+    let in_progress = danywhere_core::surface::Surface::dictation_in_progress(&AppSide::of(app));
     let (latest, values, end) = match (!in_progress)
         .then(|| crate::last_dictation::latest_entry_and_text(app))
         .flatten()
@@ -96,24 +97,27 @@ fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
     };
     // DanyWhere: with the "Append" text of the end shortcut it ended with
     // (`end_keys`).
-    let settings = crate::app_profiles::with_values(&settings, values.as_ref());
-    let append = crate::delivery::append_of_last(&settings, end.as_ref());
+    let settings = danywhere_core::app_profiles::with_values(&settings, values.as_ref());
+    let append = danywhere_core::delivery::append_of_last(&settings, end.as_ref());
     match service_reply(
         in_progress,
         latest.as_deref(),
-        &crate::append_text::for_value(&append).text,
+        &danywhere_core::append_text::for_value(&append).text,
     ) {
         ServiceReply::Insert(text) => {
             log::info!("Insert Last Dictation: handing over the last dictation.");
-            crate::surface::Surface::hide_ready_notice(&AppSide::of(app));
+            danywhere_core::surface::Surface::hide_ready_notice(&AppSide::of(app));
             Some(text)
         }
         ServiceReply::NotReady => {
             log::info!("Insert Last Dictation: a dictation is still in progress.");
-            if shows_not_ready_notice(crate::surface::Surface::overlay_session_showing(
+            if shows_not_ready_notice(danywhere_core::surface::Surface::overlay_session_showing(
                 &AppSide::of(app),
             )) {
-                crate::surface::Surface::show_not_ready_notice(&AppSide::of(app), NOT_READY_NOTICE);
+                danywhere_core::surface::Surface::show_not_ready_notice(
+                    &AppSide::of(app),
+                    NOT_READY_NOTICE,
+                );
             }
             None
         }
@@ -133,7 +137,7 @@ fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
 fn answer_waiting_call(
     app: &tauri::AppHandle,
     plan: CallPlan,
-    finish_as: Option<crate::end_keys::EndChoice>,
+    finish_as: Option<danywhere_core::end_keys::EndChoice>,
     mut pump: impl FnMut(),
 ) -> Option<String> {
     use tauri::Manager;
@@ -146,7 +150,9 @@ fn answer_waiting_call(
         log::info!(
             "Insert Last Dictation: ending the recording ({finish_as:?}) and waiting for its text."
         );
-        if let Some(coordinator) = app.try_state::<crate::TranscriptionCoordinator>() {
+        if let Some(coordinator) =
+            app.try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+        {
             coordinator.finish_recording_as(finish_as);
         }
     } else {
@@ -155,7 +161,7 @@ fn answer_waiting_call(
     let started = std::time::Instant::now();
     loop {
         let step = insert_service::next_waiting_call_step(
-            crate::surface::Surface::dictation_in_progress(&AppSide::of(app)),
+            danywhere_core::surface::Surface::dictation_in_progress(&AppSide::of(app)),
             started.elapsed() >= WAIT_FOR_DICTATION,
         );
         match step {
@@ -165,7 +171,7 @@ fn answer_waiting_call(
                     "Insert Last Dictation: handing over the dictation after {:?}.",
                     started.elapsed()
                 );
-                crate::surface::Surface::hide_ready_notice(&AppSide::of(app));
+                danywhere_core::surface::Surface::hide_ready_notice(&AppSide::of(app));
                 // DanyWhere: the dictation's text arrives with its end
                 // shortcut's "Append" text (`actions::stop_transcription`).
                 return match service_reply(false, Some(&text), "") {
@@ -200,23 +206,24 @@ pub(crate) fn answer_service(
     kind: ServiceKind,
     pump: &mut dyn FnMut(),
 ) -> Option<String> {
-    let settings = crate::settings::get_settings(app);
-    let waits_for_service =
-        crate::delivery::dictation_target(&settings, crate::delivery::INSERT_SERVICE_AVAILABLE)
-            == crate::delivery::DictationTarget::InsertService;
-    let phase = crate::surface::Surface::dictation_phase(&AppSide::of(app));
+    let settings = crate::settings_store::get_settings(app);
+    let waits_for_service = danywhere_core::delivery::dictation_target(
+        &settings,
+        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+    ) == danywhere_core::delivery::DictationTarget::InsertService;
+    let phase = danywhere_core::surface::Surface::dictation_phase(&AppSide::of(app));
     let Some(post_process) = kind.post_processes() else {
         return match plan_call(waits_for_service, phase) {
             CallPlan::AnswerNow => answer_call(app, pump),
             plan => answer_waiting_call(app, plan, None, pump),
         };
     };
-    let frontmost = crate::app_profiles::frontmost_if_choosing(
+    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
         &settings,
-        &crate::window_capture::SystemFrontmost,
+        &danywhere_platform::window_capture::SystemFrontmost,
     );
-    let (_, values) = crate::app_profiles::profile_now(&settings, frontmost.as_deref());
-    let end = crate::start_keys::service_end(&values, post_process);
+    let (_, values) = danywhere_core::app_profiles::profile_now(&settings, frontmost.as_deref());
+    let end = danywhere_core::start_keys::service_end(&values, post_process);
     match plan_end_call(
         waits_for_service,
         phase,
@@ -225,7 +232,8 @@ pub(crate) fn answer_service(
         EndCallPlan::StopAndWait => answer_waiting_call(app, CallPlan::StopAndWait, end, pump),
         EndCallPlan::Wait => answer_waiting_call(app, CallPlan::Wait, end, pump),
         EndCallPlan::StartRecording => {
-            let Some(binding_id) = crate::start_keys::service_start_binding(&values, post_process)
+            let Some(binding_id) =
+                danywhere_core::start_keys::service_start_binding(&values, post_process)
             else {
                 log::info!("{kind:?}: called while nothing records, but no key to start with.");
                 return None;
@@ -258,7 +266,7 @@ fn start_recording_when_ready(app: &tauri::AppHandle, binding_id: String) {
         .spawn(move || {
             let started = std::time::Instant::now();
             loop {
-                if let Some(coordinator) = app.try_state::<crate::TranscriptionCoordinator>() {
+                if let Some(coordinator) = app.try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>() {
                     coordinator.start_locked_recording(&binding_id);
                     log::info!(
                         "Started a recording for '{binding_id}' through its service after {:?}.",

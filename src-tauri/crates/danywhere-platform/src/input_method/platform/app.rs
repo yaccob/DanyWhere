@@ -13,7 +13,7 @@ use super::link::{ImLink, InsertAnswer, LinkError, SelectionAnswer};
 use super::paths::BundledInputMethod;
 use super::sources::InputSources;
 use crate::input_method::app_caches::{self, CacheState};
-use crate::input_method::{
+use danywhere_core::insertion::{
     FieldSelection, InputMethod, InputMethodStatus, InsertFailure, Inserted,
 };
 

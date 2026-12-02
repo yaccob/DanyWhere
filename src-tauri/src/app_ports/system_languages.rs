@@ -5,9 +5,9 @@
 
 use serde::Serialize;
 
-use crate::language_guess::{suggested_chinese_script, suggested_languages};
-use crate::settings::ChineseScript;
-use crate::system_languages::system_languages;
+use danywhere_core::language_guess::{suggested_chinese_script, suggested_languages};
+use danywhere_core::settings::ChineseScript;
+use danywhere_platform::system_languages::system_languages;
 
 /// What onboarding suggests, from the OS's languages.
 #[derive(Serialize)]

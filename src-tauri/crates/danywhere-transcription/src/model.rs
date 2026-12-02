@@ -1,10 +1,9 @@
-use super::model_capabilities::{
-    CapabilityProbe, CapabilityProber, Compatibility, GgufHeaderProber,
-};
-use crate::app_paths::AppPaths;
-use crate::events::{CoreEvent, DownloadEvent, EventSink};
-use crate::settings::SettingsFile;
+use super::model_capabilities::{CapabilityProber, GgufHeaderProber};
 use anyhow::Result;
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::events::{CoreEvent, DownloadEvent, EventSink};
+use danywhere_core::model_spec::{CapabilityProbe, Compatibility};
+use danywhere_core::settings::SettingsFile;
 use hf_hub::api::tokio::{ApiBuilder, CancellationToken, Progress};
 use hf_hub::{Cache, Repo, RepoType};
 use log::{debug, error, info, warn};
@@ -25,9 +24,11 @@ use download::{
 
 // DanyWhere: the model's spec and the frontend's model entry are value types
 // in the core (`model_spec`), which the catalog builds as well.
-pub(crate) use crate::model_spec::canonical_language_code;
-use crate::model_spec::{base_language, canonicalize_supported_languages, recognition_language};
-pub use crate::model_spec::{DiskStatus, DownloadProgress, ModelInfo, ModelSource};
+use danywhere_core::model_spec::canonical_language_code;
+use danywhere_core::model_spec::{
+    base_language, canonicalize_supported_languages, recognition_language,
+};
+use danywhere_core::model_spec::{DiskStatus, DownloadProgress, ModelInfo, ModelSource};
 
 /// Resolve the user's persisted language *intent* (`"auto"` or a language code)
 /// into the language a given model will actually use.
@@ -370,7 +371,7 @@ struct FileTransfer<'a> {
     repo_id: &'a str,
     revision: &'a str,
     filename: &'a str,
-    mirrors: Vec<crate::catalog::MirrorFile>,
+    mirrors: Vec<danywhere_core::catalog::MirrorFile>,
     progress: ProgressTarget,
 }
 
@@ -896,8 +897,8 @@ impl ModelManager {
         // and name. `ModelInfo` doesn't carry rank, so resolve it by id from the
         // catalog here.
         list.sort_by(|a, b| {
-            crate::catalog::rank_of(&a.id)
-                .cmp(&crate::catalog::rank_of(&b.id))
+            danywhere_core::catalog::rank_of(&a.id)
+                .cmp(&danywhere_core::catalog::rank_of(&b.id))
                 .then((!a.is_recommended).cmp(&(!b.is_recommended)))
                 .then(b.accuracy_score.total_cmp(&a.accuracy_score))
                 .then(b.speed_score.total_cmp(&a.speed_score))
@@ -917,7 +918,7 @@ impl ModelManager {
     fn seed_catalog_models(available_models: &mut HashMap<String, ModelInfo>) {
         use std::collections::hash_map::Entry;
         let mut added = 0usize;
-        for desc in crate::catalog::CATALOG.iter() {
+        for desc in danywhere_core::catalog::CATALOG.iter() {
             if let Entry::Vacant(slot) = available_models.entry(desc.id.clone()) {
                 slot.insert(desc.to_model_info(&DiskStatus::default()));
                 added += 1;
@@ -1182,10 +1183,12 @@ impl ModelManager {
     /// Whether `filename` is a catalog-listed quant of `repo_id` other than
     /// the default — the only quant the catalog seeds and offers for download.
     fn is_catalog_alternate_quant(repo_id: &str, filename: &str) -> bool {
-        crate::catalog::file_in_catalog(filename, Some(repo_id)).is_some_and(|(desc, file)| {
-            desc.default_file()
-                .is_some_and(|d| d.filename != file.filename)
-        })
+        danywhere_core::catalog::file_in_catalog(filename, Some(repo_id)).is_some_and(
+            |(desc, file)| {
+                desc.default_file()
+                    .is_some_and(|d| d.filename != file.filename)
+            },
+        )
     }
 
     /// Entries discovered exclusively from disk should disappear with their
@@ -1254,7 +1257,7 @@ impl ModelManager {
     }
 
     fn auto_select_model_if_needed(&self) -> Result<()> {
-        let mut settings = crate::settings::load(&*self.settings);
+        let mut settings = danywhere_core::settings::load(&*self.settings);
 
         // A model cannot remain selected after its files disappear. Catalog
         // entries stay in the registry so they can be downloaded again, so
@@ -1277,7 +1280,7 @@ impl ModelManager {
                     settings.selected_model
                 );
                 let gone = std::mem::take(&mut settings.selected_model);
-                let _ = crate::settings::update(&*self.settings, |stored| {
+                let _ = danywhere_core::settings::update(&*self.settings, |stored| {
                     if stored.selected_model == gone {
                         stored.selected_model = String::new();
                     }
@@ -1308,7 +1311,7 @@ impl ModelManager {
                 );
 
                 // Update settings with the selected model
-                let _ = crate::settings::update(&*self.settings, |stored| {
+                let _ = danywhere_core::settings::update(&*self.settings, |stored| {
                     stored.selected_model = available_model.id.clone();
                     Ok(())
                 });
@@ -1380,7 +1383,7 @@ impl ModelManager {
             // Skip predefined model files, and the language detector (a mirror
             // download lands here), which isn't a transcription model.
             if predefined_filenames.contains(&filename)
-                || crate::catalog::LANGUAGE_DETECTOR
+                || danywhere_core::catalog::LANGUAGE_DETECTOR
                     .as_ref()
                     .is_some_and(|detector| detector.filename == filename)
             {
@@ -1391,7 +1394,9 @@ impl ModelManager {
             // model — full name/description/scores, quant-suffixed name for
             // non-defaults — instead of as an anonymous custom entry. (Default
             // quants never reach here: they're in `predefined_filenames`.)
-            if let Some((desc, quant_file)) = crate::catalog::file_in_catalog(&filename, None) {
+            if let Some((desc, quant_file)) =
+                danywhere_core::catalog::file_in_catalog(&filename, None)
+            {
                 let info = desc.to_model_info_for_file(
                     quant_file,
                     &DiskStatus {
@@ -1563,7 +1568,7 @@ impl ModelManager {
                     // the header probe (the catalog is authoritative for its own
                     // models). Everything else keeps the generic probed path.
                     if let Some((desc, quant_file)) =
-                        crate::catalog::file_in_catalog(&fname, Some(&repo_id))
+                        danywhere_core::catalog::file_in_catalog(&fname, Some(&repo_id))
                     {
                         let info = desc.to_model_info_for_file(
                             quant_file,
@@ -1684,7 +1689,7 @@ impl ModelManager {
             let model_bytes = if model_present {
                 0
             } else {
-                crate::catalog::file_in_catalog(&filename, Some(&repo_id))
+                danywhere_core::catalog::file_in_catalog(&filename, Some(&repo_id))
                     .map(|(_, file)| file.size_bytes)
                     .unwrap_or(model_info.size_mb * 1024 * 1024)
             };
@@ -1715,7 +1720,7 @@ impl ModelManager {
                 repo_id: &repo_id,
                 revision: &revision,
                 filename: &filename,
-                mirrors: crate::catalog::mirror_fallbacks(&model_id),
+                mirrors: danywhere_core::catalog::mirror_fallbacks(&model_id),
                 progress: ProgressTarget {
                     model_id: model_id.clone(),
                     offset,
@@ -1743,7 +1748,7 @@ impl ModelManager {
     fn missing_detector_for(
         &self,
         model: &ModelInfo,
-    ) -> Option<&'static crate::catalog::LanguageDetectorFile> {
+    ) -> Option<&'static danywhere_core::catalog::LanguageDetectorFile> {
         let languages = crate::language_detection::policy::ModelLanguages {
             languages: &model.supported_languages,
             detects: model.supports_language_detection,
@@ -1754,7 +1759,7 @@ impl ModelManager {
         {
             return None;
         }
-        crate::catalog::LANGUAGE_DETECTOR.as_ref()
+        danywhere_core::catalog::LANGUAGE_DETECTOR.as_ref()
     }
 
     /// Download the language detector on its own, tracked and cancelled under
@@ -1789,7 +1794,7 @@ impl ModelManager {
         progress: ProgressTarget,
         cancel_token: &CancellationToken,
     ) -> Result<bool> {
-        let detector = crate::catalog::LANGUAGE_DETECTOR
+        let detector = danywhere_core::catalog::LANGUAGE_DETECTOR
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("The catalog names no language detector"))?;
         let _single = tokio::select! {
@@ -1804,7 +1809,7 @@ impl ModelManager {
             repo_id: &detector.repo_id,
             revision: &detector.revision,
             filename: &detector.filename,
-            mirrors: crate::catalog::language_detector_mirrors(),
+            mirrors: danywhere_core::catalog::language_detector_mirrors(),
             progress,
         };
         self.fetch_hf_file(&transfer, cancel_token).await
@@ -2037,7 +2042,7 @@ impl ModelManager {
         &self,
         progress: &ProgressTarget,
         filename: &str,
-        mirror: &crate::catalog::MirrorFile,
+        mirror: &danywhere_core::catalog::MirrorFile,
         cancel_token: CancellationToken,
     ) -> Result<bool> {
         fs::create_dir_all(&self.models_dir)?;
@@ -2309,7 +2314,7 @@ impl ModelManager {
     /// The spoken-language detector's file, when it is fully on disk: in the
     /// HF cache, or in the models dir (mirror fallback / manual drop-in).
     pub fn language_detector_path(&self) -> Option<PathBuf> {
-        let detector = crate::catalog::LANGUAGE_DETECTOR.as_ref()?;
+        let detector = danywhere_core::catalog::LANGUAGE_DETECTOR.as_ref()?;
         hf_cached_path(
             &self.paths,
             &detector.repo_id,
@@ -2383,8 +2388,8 @@ impl ModelManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::events::testing::RecordingSink;
-    use crate::model_spec::{default_quant_file, ModelDescriptor, QuantFile};
+    use danywhere_core::events::testing::RecordingSink;
+    use danywhere_core::model_spec::{default_quant_file, ModelDescriptor, QuantFile};
 
     // hf-hub's progress goes to the sink under the transfer's target: the
     // resume offset at once, the end with every byte.
@@ -2439,8 +2444,8 @@ mod tests {
     /// `cancel_download` with its id stops it like a speech model's.
     #[test]
     fn cancel_download_stops_a_download_the_app_registered() {
-        use crate::app_paths::SystemDirs;
-        use crate::settings::testing::MemoryFile;
+        use danywhere_core::app_paths::SystemDirs;
+        use danywhere_core::settings::testing::MemoryFile;
 
         let data = TempDir::new().unwrap();
         let paths = AppPaths::new(
@@ -2474,8 +2479,8 @@ mod tests {
     /// model whose files are gone is cleared in that file.
     #[test]
     fn a_manager_without_the_app_clears_a_selection_whose_files_are_gone() {
-        use crate::app_paths::SystemDirs;
-        use crate::settings::testing::MemoryFile;
+        use danywhere_core::app_paths::SystemDirs;
+        use danywhere_core::settings::testing::MemoryFile;
 
         let data = TempDir::new().unwrap();
         let paths = AppPaths::new(
@@ -2486,14 +2491,14 @@ mod tests {
             None,
             None,
         );
-        let mut stored = crate::settings::get_default_settings();
+        let mut stored = danywhere_core::settings::get_default_settings();
         stored.selected_model = "a-model-never-downloaded".to_string();
         let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
 
         let manager =
             ModelManager::new(&paths, Arc::new(RecordingSink::default()), file.clone()).unwrap();
 
-        let after: crate::settings::AppSettings =
+        let after: danywhere_core::settings::AppSettings =
             serde_json::from_value(file.stored().unwrap()).unwrap();
         assert_eq!(after.selected_model, "");
         assert_eq!(manager.models_dir(), data.path().join("models").as_path());
@@ -2591,7 +2596,7 @@ mod tests {
     }
 
     fn catalog_model(id_prefix: &str) -> &'static ModelDescriptor {
-        crate::catalog::CATALOG
+        danywhere_core::catalog::CATALOG
             .iter()
             .find(|d| d.id.starts_with(id_prefix))
             .unwrap_or_else(|| panic!("catalog has {id_prefix}"))
@@ -2613,7 +2618,7 @@ mod tests {
         let mut registry = HashMap::new();
         ModelManager::seed_catalog_models(&mut registry);
         let offered_repo = |repo: &str| {
-            crate::catalog::CATALOG.iter().any(|d| {
+            danywhere_core::catalog::CATALOG.iter().any(|d| {
                 matches!(&d.source, ModelSource::HuggingFace { repo_id, .. } if repo_id == repo)
             })
         };
@@ -2634,7 +2639,7 @@ mod tests {
                     )
                 });
             assert!(
-                !crate::catalog::mirror_fallbacks(&replacement.id).is_empty(),
+                !danywhere_core::catalog::mirror_fallbacks(&replacement.id).is_empty(),
                 "{}: replacement {} has no mirror fallback",
                 retired.id,
                 replacement.id
@@ -3013,7 +3018,7 @@ mod tests {
     #[test]
     fn a_mirrored_language_detector_is_not_a_custom_model() {
         let temp_dir = TempDir::new().unwrap();
-        let detector = crate::catalog::LANGUAGE_DETECTOR.as_ref().unwrap();
+        let detector = danywhere_core::catalog::LANGUAGE_DETECTOR.as_ref().unwrap();
         fs::write(temp_dir.path().join(&detector.filename), b"gguf").unwrap();
 
         let mut models = HashMap::new();
@@ -3107,7 +3112,7 @@ mod tests {
     #[test]
     fn test_discover_catalog_alternate_quant_in_models_dir() {
         // A real catalog model with more than one quant.
-        let desc = crate::catalog::CATALOG
+        let desc = danywhere_core::catalog::CATALOG
             .iter()
             .find(|d| d.files.len() > 1)
             .expect("catalog offers multi-quant models");
@@ -3186,7 +3191,7 @@ mod tests {
         // carries them instead; the property under test is the same.)
         let filename = "whisper-large-v3-turbo-Q8_0.gguf";
         let folder_repo = "handy-computer/Whisper-Large-V3-Turbo-gguf";
-        assert!(crate::catalog::file_in_catalog(
+        assert!(danywhere_core::catalog::file_in_catalog(
             filename,
             Some("handy-computer/whisper-large-v3-turbo-gguf")
         )

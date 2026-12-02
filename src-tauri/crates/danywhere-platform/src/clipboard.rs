@@ -1,8 +1,8 @@
 use crate::input;
 use crate::platform_host::{Host, PlatformHost};
 #[cfg(target_os = "linux")]
-use crate::settings::TypingTool;
-use crate::settings::{AppSettings, AutoSubmitKey, PasteMethod};
+use danywhere_core::settings::TypingTool;
+use danywhere_core::settings::{AppSettings, AutoSubmitKey, PasteMethod};
 use enigo::{Direction, Enigo, Key, Keyboard};
 use log::info;
 use std::process::Command;
@@ -835,10 +835,10 @@ fn paste_direct(
 /// DanyWhere: `append_text::keys_after_paste` for a dictation's `settings`: their paste method,
 /// and whether DanyWhere may simulate key presses (`accessibility`).
 fn keys_after_paste_for(
-    append: &crate::append_text::Append,
+    append: &danywhere_core::append_text::Append,
     settings: &AppSettings,
-) -> Vec<crate::append_text::AppendKey> {
-    crate::append_text::keys_after_paste(
+) -> Vec<danywhere_core::append_text::AppendKey> {
+    danywhere_core::append_text::keys_after_paste(
         append,
         settings.paste_method,
         !crate::accessibility::state(settings).can_simulate_input(),
@@ -850,21 +850,26 @@ const KEY_GAP: std::time::Duration = std::time::Duration::from_millis(30);
 
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
 /// `append_text`).
-pub fn send_keys(enigo: &mut Enigo, keys: &[crate::append_text::AppendKey]) -> Result<(), String> {
+pub fn send_keys(
+    enigo: &mut Enigo,
+    keys: &[danywhere_core::append_text::AppendKey],
+) -> Result<(), String> {
     for (index, key) in keys.iter().enumerate() {
         if index > 0 {
             std::thread::sleep(KEY_GAP);
         }
         match key {
-            crate::append_text::AppendKey::Enter => send_return_key(enigo, AutoSubmitKey::Enter)?,
-            crate::append_text::AppendKey::CtrlEnter => {
+            danywhere_core::append_text::AppendKey::Enter => {
+                send_return_key(enigo, AutoSubmitKey::Enter)?
+            }
+            danywhere_core::append_text::AppendKey::CtrlEnter => {
                 send_return_key(enigo, AutoSubmitKey::CtrlEnter)?
             }
-            crate::append_text::AppendKey::CmdEnter => {
+            danywhere_core::append_text::AppendKey::CmdEnter => {
                 send_return_key(enigo, AutoSubmitKey::CmdEnter)?
             }
-            crate::append_text::AppendKey::Tab => tap(enigo, Key::Tab)?,
-            crate::append_text::AppendKey::ShiftEnter => {
+            danywhere_core::append_text::AppendKey::Tab => tap(enigo, Key::Tab)?,
+            danywhere_core::append_text::AppendKey::ShiftEnter => {
                 enigo
                     .key(Key::Shift, Direction::Press)
                     .map_err(|e| format!("Failed to press Shift key: {e}"))?;
@@ -935,10 +940,10 @@ fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool
     auto_submit && paste_method != PasteMethod::None
 }
 
-/// DanyWhere: what [`paste_with_values`] did with the text, and whether a
-/// paste method sends keystrokes; in the core since the dictation ports were
-/// cleaned (`insertion`).
-pub use crate::insertion::{sends_keys, PasteOutcome};
+// DanyWhere: what [`paste_with_values`] did with the text, and whether a
+// paste method sends keystrokes; in the core since the dictation ports were
+// cleaned (`insertion`).
+use danywhere_core::insertion::{sends_keys, PasteOutcome};
 
 /// Pastes `text` into the focused app. Call from a worker thread, never the main
 /// thread: it sleeps between steps (input injection hops via `with_enigo`).
@@ -950,12 +955,14 @@ pub use crate::insertion::{sends_keys, PasteOutcome};
 pub fn paste_with_values(
     text: String,
     host: Host,
-    values: Option<crate::profiles::ProfileValues>,
+    values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
 ) -> Result<PasteOutcome, String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-    let settings =
-        crate::app_profiles::with_values(&crate::settings_access::read(&*host), values.as_ref());
+    let settings = danywhere_core::app_profiles::with_values(
+        &danywhere_core::settings_access::read(&*host),
+        values.as_ref(),
+    );
 
     // Windows drops the keystrokes Handy sends to an elevated window and may
     // not say so, so ask before pasting instead of trusting the result. The
@@ -986,7 +993,10 @@ pub fn leave_on_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), Str
 /// was inserted through DanyWhere's input method, as `paste_as_configured`
 /// sends them after a paste. Needs Accessibility (Enigo). Call from a worker
 /// thread.
-pub fn press_keys(host: &Host, keys: Vec<crate::append_text::AppendKey>) -> Result<(), String> {
+pub fn press_keys(
+    host: &Host,
+    keys: Vec<danywhere_core::append_text::AppendKey>,
+) -> Result<(), String> {
     if keys.is_empty() {
         return Ok(());
     }
@@ -1006,7 +1016,7 @@ fn paste_as_configured(
 
     // DanyWhere: the "Append" field instead of the trailing space; its key
     // presses replace auto submit (below).
-    let append = crate::append_text::for_value(append_text);
+    let append = danywhere_core::append_text::for_value(append_text);
     let append_keys = keys_after_paste_for(&append, &settings);
     let text = text + &append.text;
 
@@ -1085,9 +1095,9 @@ fn paste_as_configured(
 
     // After pasting, optionally copy to clipboard based on settings. DanyWhere:
     // not while the dictation waits for the "Insert Last Dictation" service.
-    if crate::delivery::copies_dictation_to_clipboard(
+    if danywhere_core::delivery::copies_dictation_to_clipboard(
         &settings,
-        crate::delivery::INSERT_SERVICE_AVAILABLE,
+        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
     ) {
         write_text_to_clipboard(&*host, &text)?;
     }
@@ -1110,27 +1120,27 @@ For example: alt+r Alt+F4 CTRL+alt+f3 aLT+1+2+3 ctrl+Backspace
     // DanyWhere: moved here from `append_text` with `keys_after_paste_for`.
     #[test]
     fn a_dictation_sends_its_key_presses_unless_the_user_chose_to_go_without() {
-        let append = crate::append_text::for_value(r"\s{Enter}");
-        for (skipped, trusted) in crate::accessibility::testing::STATES {
-            let mut settings = crate::accessibility::testing::with_choice(
-                crate::settings::get_default_settings(),
+        let append = danywhere_core::append_text::for_value(r"\s{Enter}");
+        for (skipped, trusted) in danywhere_core::accessibility_choice::testing::STATES {
+            let mut settings = danywhere_core::accessibility_choice::testing::with_choice(
+                danywhere_core::settings::get_default_settings(),
                 skipped,
             );
             settings.paste_method = PasteMethod::CtrlV;
             let expected = if skipped {
                 vec![]
             } else {
-                vec![crate::append_text::AppendKey::Enter]
+                vec![danywhere_core::append_text::AppendKey::Enter]
             };
             assert_eq!(
-                crate::accessibility::testing::with_system_trusted(trusted, || {
+                danywhere_core::accessibility_choice::testing::with_system_trusted(trusted, || {
                     keys_after_paste_for(&append, &settings)
                 }),
                 expected,
                 "skipped {skipped}, trusted {trusted}"
             );
         }
-        let mut settings = crate::settings::get_default_settings();
+        let mut settings = danywhere_core::settings::get_default_settings();
         settings.paste_method = PasteMethod::None;
         assert!(keys_after_paste_for(&append, &settings).is_empty());
     }
@@ -1294,10 +1304,11 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
     // A4: the clipboard and the shared Enigo come from the app's host
     // (`platform_host`), not from the `AppHandle`.
     mod through_the_host {
-        use super::super::{leave_on_clipboard, paste_with_values, press_keys, PasteOutcome};
-        use crate::append_text::AppendKey;
+        use super::super::{leave_on_clipboard, paste_with_values, press_keys};
         use crate::platform_host::testing::{Clip, FakeHost};
-        use crate::settings::{get_default_settings, ClipboardHandling, PasteMethod};
+        use danywhere_core::append_text::AppendKey;
+        use danywhere_core::insertion::PasteOutcome;
+        use danywhere_core::settings::{get_default_settings, ClipboardHandling, PasteMethod};
 
         #[test]
         fn a_text_left_on_the_clipboard_goes_through_the_host() {

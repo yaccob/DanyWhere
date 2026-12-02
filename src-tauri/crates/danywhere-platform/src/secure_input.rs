@@ -22,8 +22,8 @@ use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;
 
-pub use crate::events::SecureInputStatus;
-use crate::settings::{KeyboardImplementation, ShortcutBinding};
+use danywhere_core::events::SecureInputStatus;
+use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
 /// What the monitor needs of the app (rest R2 of strand W4b, strand W4c):
 /// whether the shortcuts are set up yet, the Carbon-backed registration of
@@ -32,7 +32,7 @@ use crate::settings::{KeyboardImplementation, ShortcutBinding};
 /// the start ([`init`]), so this adapter names neither the commands, nor the
 /// shortcut module, nor the app's events and tray. Only macOS has a monitor.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub trait SecureInputHost: crate::settings_access::SettingsAccess + Send + Sync {
+pub trait SecureInputHost: danywhere_core::settings_access::SettingsAccess + Send + Sync {
     /// Whether the app has set up its shortcuts (`initialize_shortcuts`).
     fn shortcuts_initialized(&self) -> bool;
     /// Registers `binding` through Carbon.
@@ -140,7 +140,7 @@ pub fn tray_warning_active(monitor: &SecureInput) -> bool {
 #[cfg(target_os = "macos")]
 mod imp {
     use super::*;
-    use crate::settings::ShortcutBinding;
+    use danywhere_core::settings::ShortcutBinding;
     use log::{debug, info, warn};
     use std::process::Command;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -479,7 +479,7 @@ mod imp {
             std::mem::take(&mut *fallback)
         };
 
-        let settings = crate::settings_access::read(&*state.host);
+        let settings = danywhere_core::settings_access::read(&*state.host);
         let initialized = state.host.shortcuts_initialized();
         let eligible = fallback_eligible(
             state.is_sustained(),
@@ -493,8 +493,10 @@ mod imp {
         if eligible {
             // DanyWhere: the start and hold shortcuts (`start_keys`) too, as
             // they are registered.
-            let dictation =
-                crate::start_keys::bindings_to_register(&settings.start_keys, &settings.hold_keys);
+            let dictation = danywhere_core::start_keys::bindings_to_register(
+                &settings.start_keys,
+                &settings.hold_keys,
+            );
             let all = settings
                 .bindings
                 .iter()
@@ -614,7 +616,7 @@ mod imp {
 
     fn schedule_reconcile(state: &Arc<SecureInputState>) {
         let state = state.clone();
-        crate::runtime::spawn(async move {
+        danywhere_core::runtime::spawn(async move {
             reconcile_fallback(&state);
         });
     }
@@ -642,7 +644,7 @@ mod imp {
     /// inspected beyond the mouse/keyboard distinction, and nothing about
     /// individual events is logged or returned.
     pub async fn run_diagnostic(duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {
-        crate::runtime::spawn_blocking(move || {
+        danywhere_core::runtime::spawn_blocking(move || {
             let listener = handy_keys::KeyboardListener::new()
                 .map_err(|e| format!("Failed to create keyboard listener: {e}"))?;
 

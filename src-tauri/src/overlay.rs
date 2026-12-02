@@ -1,8 +1,9 @@
-use crate::app_profiles::OverlayProfile;
-use crate::input;
-use crate::notices::Notice;
-use crate::settings::{OverlayPosition, OverlayStyle};
-use crate::window_capture::{self, ScreenRect};
+use danywhere_core::app_profiles::OverlayProfile;
+use danywhere_core::notices::Notice;
+use danywhere_core::settings::{OverlayPosition, OverlayStyle};
+use danywhere_platform::input;
+use danywhere_platform::window_capture;
+use danywhere_platform::window_capture::ScreenRect;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
@@ -20,7 +21,7 @@ use tauri::WebviewUrl;
 use tauri_nspanel::{tauri_panel, CollectionBehavior, PanelBuilder, PanelLevel, StyleMask};
 
 #[cfg(target_os = "linux")]
-use crate::utils;
+use danywhere_platform::utils;
 
 #[cfg(target_os = "linux")]
 use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -152,7 +153,7 @@ fn configure_layer_shell_surface(
 /// Returns true if layer shell was successfully initialized, false otherwise
 #[cfg(target_os = "linux")]
 fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool {
-    if utils::env_flag_enabled("DANYWHERE_NO_GTK_LAYER_SHELL") {
+    if danywhere_core::env_vars::env_flag_enabled("DANYWHERE_NO_GTK_LAYER_SHELL") {
         debug!("Skipping GTK layer shell init (DANYWHERE_NO_GTK_LAYER_SHELL is enabled)");
         return false;
     }
@@ -170,7 +171,7 @@ fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool 
 
         let overlay_position = crate::app_ports::dictation_state(overlay_window.app_handle())
             .overlay_look()
-            .current(|| crate::settings::get_settings(overlay_window.app_handle()))
+            .current(|| crate::settings_store::get_settings(overlay_window.app_handle()))
             .position;
         configure_layer_shell_surface(&gtk_window, overlay_position, OVERLAY_WIDTH, OVERLAY_HEIGHT);
 
@@ -349,7 +350,7 @@ fn calculate_overlay_position(
     let x = monitor_x + (monitor_width - width) / 2.0;
     let y = match crate::app_ports::dictation_state(app_handle)
         .overlay_look()
-        .current(|| crate::settings::get_settings(app_handle))
+        .current(|| crate::settings_store::get_settings(app_handle))
         .position
     {
         OverlayPosition::Top => monitor_y + OVERLAY_TOP_OFFSET,
@@ -450,7 +451,7 @@ fn place_windows_overlay(
         logical_height,
         crate::app_ports::dictation_state(app_handle)
             .overlay_look()
-            .current(|| crate::settings::get_settings(app_handle))
+            .current(|| crate::settings_store::get_settings(app_handle))
             .position,
     );
     let hwnd = overlay_window
@@ -605,7 +606,7 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
     // DanyWhere: the dictation's profile's style (`overlay_look`).
     if crate::app_ports::dictation_state(app_handle)
         .overlay_look()
-        .current(|| crate::settings::get_settings(app_handle))
+        .current(|| crate::settings_store::get_settings(app_handle))
         .style
         == OverlayStyle::None
     {
@@ -639,7 +640,7 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
         let shown_with_layer_shell = if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
             let position = crate::app_ports::dictation_state(app_handle)
                 .overlay_look()
-                .current(|| crate::settings::get_settings(app_handle))
+                .current(|| crate::settings_store::get_settings(app_handle))
                 .position;
             match overlay_window.gtk_window() {
                 Ok(gtk_window) => {
@@ -814,7 +815,7 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
         if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
             let position = crate::app_ports::dictation_state(app_handle)
                 .overlay_look()
-                .current(|| crate::settings::get_settings(app_handle))
+                .current(|| crate::settings_store::get_settings(app_handle))
                 .position;
             match overlay_window.gtk_window() {
                 Ok(gtk_window) => configure_layer_shell_position(&gtk_window, position),
@@ -945,7 +946,7 @@ pub fn show_profile_notice(
 /// profile's values over the stored ones.
 pub fn set_dictation_profile(
     app_handle: &AppHandle,
-    settings: &crate::settings::AppSettings,
+    settings: &danywhere_core::settings::AppSettings,
     profile: Option<OverlayProfile>,
 ) {
     // Its pills take its profile's position and style from here on.
@@ -1009,9 +1010,9 @@ pub fn set_dictation_instruction(
     }
 }
 
-/// DanyWhere: the text selected when the dictation in progress started, as
-/// the overlay shows it; a value type in the core (`overlay_look`).
-pub use crate::overlay_look::DictationSelection;
+// DanyWhere: the text selected when the dictation in progress started, as
+// the overlay shows it; a value type in the core (`overlay_look`).
+use danywhere_core::overlay_look::DictationSelection;
 
 /// DanyWhere: shows the selection read for the dictation in progress;
 /// `None` shows none. Reset at the start of every dictation

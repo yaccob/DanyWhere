@@ -21,13 +21,13 @@ pub(crate) mod word_list_check;
 use tauri::AppHandle;
 
 /// The app as the core's ports (decision N11 of the backend rework), for
-/// the `AppHandle` it holds: [`crate::events::EventSink`] (`app_events`),
-/// [`crate::surface::Surface`] (`app_surface`),
-/// [`crate::settings_access::SettingsAccess`] (`settings_store`),
-/// [`crate::settings::SettingsFile`] and
-/// [`crate::managers::transcription_jobs::JobPostProcessing`]
-/// (`app_managers`), [`crate::notices::NoticeStoreHost`] and with it
-/// [`crate::notice_board::NoticeBoard`], and [`crate::machinery::Machinery`]
+/// the `AppHandle` it holds: [`danywhere_core::events::EventSink`] (`app_events`),
+/// [`danywhere_core::surface::Surface`] (`app_surface`),
+/// [`danywhere_core::settings_access::SettingsAccess`] (`settings_store`),
+/// [`danywhere_core::settings::SettingsFile`] and
+/// [`danywhere_transcription::transcription_jobs::JobPostProcessing`]
+/// (`app_managers`), [`danywhere_core::notices::NoticeStoreHost`] and with it
+/// [`danywhere_core::notice_board::NoticeBoard`], and [`danywhere_core::machinery::Machinery`]
 /// (`app_machinery`). The ports can't be implemented on `AppHandle` itself
 /// once they live in the core crate: trait and type would both be foreign
 /// to the app crate (Rust's orphan rule). Code that holds an `AppHandle`

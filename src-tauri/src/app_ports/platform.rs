@@ -1,5 +1,5 @@
 //! DanyWhere: the app's side of the platform adapters' port
-//! ([`crate::platform_host::PlatformHost`], strand A4 of the backend
+//! ([`danywhere_platform::platform_host::PlatformHost`], strand A4 of the backend
 //! rework): the main thread, the shared Enigo and the clipboard plugin of
 //! Tauri, the app's identifier, and what only the app does with a read
 //! selection or a service call.
@@ -11,11 +11,11 @@ use tauri::Manager;
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use super::AppSide;
-use crate::input::EnigoState;
+use danywhere_core::overlay_look::DictationSelection;
+use danywhere_platform::input::EnigoState;
 #[cfg(target_os = "macos")]
-use crate::insert_service::ServiceKind;
-use crate::overlay_look::DictationSelection;
-use crate::platform_host::{ClipboardImage, Host, PlatformHost};
+use danywhere_platform::insert_service::ServiceKind;
+use danywhere_platform::platform_host::{ClipboardImage, Host, PlatformHost};
 
 /// The app as the platform adapters' [`Host`].
 pub fn host(app: &tauri::AppHandle) -> Host {
@@ -69,7 +69,7 @@ impl PlatformHost for AppSide {
 
     fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
         if crate::actions::current_recording_session(&self.0) == session {
-            crate::surface::Surface::set_dictation_selection(self, shown);
+            danywhere_core::surface::Surface::set_dictation_selection(self, shown);
         }
     }
 

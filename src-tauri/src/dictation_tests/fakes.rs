@@ -11,36 +11,35 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use crate::actions::ProcessedTranscription;
-use crate::app_ports::dictation_flow::{
-    entry_in, post_process_dictation, save_recording_in_background,
-};
-use crate::append_text::AppendKey;
-use crate::audio_toolkit::WordListMatch;
-use crate::delivery::DictationEnd;
-use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
-use crate::dictation_flow::ports::{
+use crate::app_ports::dictation_flow::post_process_dictation;
+use danywhere_audio::audio_toolkit::WordListMatch;
+use danywhere_core::append_text::AppendKey;
+use danywhere_core::delivery::DictationEnd;
+use danywhere_core::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use danywhere_core::dictation_flow::ports::{
     CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
 };
-use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
-use crate::dictation_key_inserts::ClipboardReason;
-use crate::events::{CoreEvent, EventSink, HistoryChange};
-use crate::history_entry::{EntrySelection, SpokenInstruction, TranscribedWith};
-use crate::history_versions::PostProcessed;
-use crate::input_method::testing::{inserted, FakeInputMethod, ImCall};
-use crate::input_method::{InputMethod, InsertFailure, Inserted};
-use crate::language_detection::LanguageDecision;
-/// A provider on this computer, for the flow's tests (`llm_test_server`).
-pub use crate::llm_test_server::{llm_server, no_server, POLISHED};
-use crate::managers::history::{HistoryEntry, HistoryManager};
-use crate::managers::transcription::Transcription;
-use crate::notices::Notice;
-use crate::profile_redo::{ForInsert, MadeWith, Working};
-use crate::profiles::ProfileValues;
-use crate::selected_text::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, SelectionUse};
-use crate::settings::{AppSettings, RecordingStorageLimit};
-use crate::tray::TrayIconState;
-use crate::utils::PasteOutcome;
+use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
+use danywhere_core::dictation_key_inserts::ClipboardReason;
+use danywhere_core::events::{CoreEvent, EventSink, HistoryChange};
+use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_entry::{EntrySelection, SpokenInstruction, TranscribedWith};
+use danywhere_core::history_versions::PostProcessed;
+use danywhere_core::insertion::testing::{inserted, FakeInputMethod, ImCall};
+use danywhere_core::insertion::PasteOutcome;
+use danywhere_core::insertion::{InputMethod, InsertFailure, Inserted};
+use danywhere_core::language_decision::LanguageDecision;
+use danywhere_core::notices::Notice;
+use danywhere_core::post_processing::ProcessedTranscription;
+use danywhere_core::profile_redo::{ForInsert, MadeWith, Working};
+use danywhere_core::profiles::ProfileValues;
+use danywhere_core::prompt_frame::SelectionUse;
+use danywhere_core::settings::{AppSettings, RecordingStorageLimit};
+use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
+use danywhere_core::transcription_result::Transcription;
+use danywhere_core::tray_state::TrayIconState;
+use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
+use danywhere_storage::history::HistoryManager;
 
 /// The number of samples a scripted recording has: one second.
 pub const SAMPLES: usize = 16_000;
@@ -754,7 +753,7 @@ impl Deliver for FakePorts {
     ) -> Result<PasteOutcome, String> {
         let sends_keys = values
             .as_ref()
-            .is_some_and(|values| crate::clipboard::sends_keys(values.paste_method));
+            .is_some_and(|values| danywhere_core::insertion::sends_keys(values.paste_method));
         self.record(Event::Paste {
             text,
             values,
@@ -888,7 +887,7 @@ impl Report for FakePorts {
 
 impl Session for FakePorts {
     fn can_read_windows(&self, settings: &AppSettings) -> bool {
-        crate::accessibility::state(settings).can_read_windows()
+        danywhere_platform::accessibility::state(settings).can_read_windows()
     }
 
     fn cancelled(&self) -> bool {

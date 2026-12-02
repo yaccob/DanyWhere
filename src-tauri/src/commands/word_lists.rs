@@ -5,7 +5,8 @@
 use crate::app_ports::AppSide;
 use tauri::AppHandle;
 
-use crate::word_lists::{self, WordList};
+use danywhere_core::word_lists;
+use danywhere_core::word_lists::WordList;
 
 #[tauri::command]
 #[specta::specta]

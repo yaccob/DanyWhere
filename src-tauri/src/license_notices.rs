@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::app_paths::AppPaths;
+use danywhere_core::app_paths::AppPaths;
 
 /// The notices inside the app's resources, as `BaseDirectory::Resource`
 /// resolves them.

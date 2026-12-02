@@ -12,16 +12,16 @@ use tauri::{AppHandle, Manager};
 
 use crate::app_ports::AppSide;
 use crate::app_surface::SurfaceExt;
-use crate::dictation_key_inserts::{
+use danywhere_core::dictation_key_inserts::{
     bindings_to_release, copy_last_plan, paste_last_plan, releases_dictation_keys, second_press,
     waits_for_service, ClipboardReason, CopyLastPlan, FrontApp, PasteLastPlan, SecondPress,
 };
-use crate::settings::ShortcutBinding;
+use danywhere_core::settings::ShortcutBinding;
 
 /// Whether `keys` can be a service's key equivalent, so that their press in
 /// an app calls the "end dictation" service (`insert_service`).
 pub fn can_call_a_service(keys: &str) -> bool {
-    crate::insert_service::dictation_key_equivalent(keys).is_ok()
+    danywhere_platform::insert_service::dictation_key_equivalent(keys).is_ok()
 }
 
 // ---------------------------------------------------------------------------
@@ -75,7 +75,7 @@ pub fn recording_locked_changed(app: &AppHandle, locked: bool) {
 /// Decides what the next press does and applies it; returns the app in
 /// front when DanyWhere looked (a locked recording without Accessibility).
 fn decide(app: &AppHandle, locked: bool, session: u64) -> Option<FrontApp> {
-    let settings = crate::settings::get_settings(app);
+    let settings = crate::settings_store::get_settings(app);
     let release_wanted = releases_dictation_keys(
         waits_for_service(&settings),
         settings.dictation_key_inserts,
@@ -173,7 +173,7 @@ pub fn dictation_went_idle(app: &AppHandle) {
 fn request_release(app: &AppHandle, release: bool) {
     RELEASE_REQUESTED.store(release, Ordering::SeqCst);
     let app = app.clone();
-    crate::runtime::spawn(async move {
+    danywhere_core::runtime::spawn(async move {
         reconcile_release(&app);
     });
 }
@@ -189,11 +189,12 @@ fn reconcile_release(app: &AppHandle) {
     let bindings = match released.take() {
         Some(released) => released,
         None => {
-            let settings = crate::settings::get_settings(app);
-            let services: Vec<ShortcutBinding> = crate::insert_service::service_bindings(&settings)
-                .into_iter()
-                .filter_map(|(_, binding)| binding)
-                .collect();
+            let settings = crate::settings_store::get_settings(app);
+            let services: Vec<ShortcutBinding> =
+                danywhere_platform::insert_service::service_bindings(&settings)
+                    .into_iter()
+                    .filter_map(|(_, binding)| binding)
+                    .collect();
             bindings_to_release(&services, can_call_a_service)
         }
     };
@@ -235,7 +236,7 @@ pub fn copy_last_transcript(app: &AppHandle, session: u64) {
             crate::app_ports::dictation_state(app)
                 .clipboard_request()
                 .request(session);
-            if let Some(coordinator) = app.try_state::<crate::TranscriptionCoordinator>() {
+            if let Some(coordinator) = app.try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>() {
                 coordinator.finish_recording();
             }
         }
@@ -253,7 +254,7 @@ pub fn copy_last_transcript(app: &AppHandle, session: u64) {
 /// service's shortcut, and it copies as before; otherwise it delivers the
 /// last dictation as always.
 pub fn paste_last_transcript(app: &AppHandle, session: u64) {
-    let settings = crate::settings::get_settings(app);
+    let settings = crate::settings_store::get_settings(app);
     match paste_last_plan(waits_for_service(&settings)) {
         PasteLastPlan::Deliver => crate::app_delivery::deliver_last_transcript(app),
         PasteLastPlan::Copy => copy_last_transcript(app, session),
@@ -301,23 +302,23 @@ pub fn put_on_clipboard_if_requested(
 /// dictation's (its profile's notice).
 pub fn show_on_clipboard_notice(
     app: &AppHandle,
-    settings: &crate::settings::AppSettings,
+    settings: &danywhere_core::settings::AppSettings,
     reason: &ClipboardReason,
 ) {
     match reason {
         // DanyWhere: a text kept from replacing the selection shows the same
         // "On the clipboard" notice.
         ClipboardReason::CopyLast | ClipboardReason::SelectionKept => {
-            match crate::delivery::clipboard_notice_duration(settings) {
+            match danywhere_core::delivery::clipboard_notice_duration(settings) {
                 Some(duration) => app.show_clipboard_notice(duration),
                 None => app.hide_overlay(),
             }
         }
-        ClipboardReason::AppMissedShortcut { app: name } => crate::notices::raise(
+        ClipboardReason::AppMissedShortcut { app: name } => danywhere_core::notices::raise(
             &AppSide::of(app),
-            crate::notices::Notice::new(
-                crate::notices::NoticeCode::AppMissedShortcut,
-                crate::notices::NoticeSource::Dictation,
+            danywhere_core::notices::Notice::new(
+                danywhere_core::notices::NoticeCode::AppMissedShortcut,
+                danywhere_core::notices::NoticeSource::Dictation,
             )
             .with_detail(name.clone()),
         ),
@@ -365,7 +366,7 @@ mod tests {
     fn the_macos_defaults_use_control_instead_of_option() {
         // ⌥ shortcuts can't insert without Accessibility (user, 2026-11-13:
         // "Überall, wo jetzt Option ist, einfach Control nehmen").
-        let settings = crate::settings::get_default_settings();
+        let settings = danywhere_core::settings::get_default_settings();
         for (id, binding) in &settings.bindings {
             assert!(
                 !binding.default_binding.contains("option"),
@@ -394,11 +395,12 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn every_default_dictation_shortcut_can_insert() {
-        let settings = crate::settings::get_default_settings();
-        let services: Vec<ShortcutBinding> = crate::insert_service::service_bindings(&settings)
-            .into_iter()
-            .filter_map(|(_, binding)| binding)
-            .collect();
+        let settings = danywhere_core::settings::get_default_settings();
+        let services: Vec<ShortcutBinding> =
+            danywhere_platform::insert_service::service_bindings(&settings)
+                .into_iter()
+                .filter_map(|(_, binding)| binding)
+                .collect();
         assert_eq!(services.len(), 2);
         assert_eq!(bindings_to_release(&services, can_call_a_service).len(), 2);
     }

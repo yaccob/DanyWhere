@@ -5,10 +5,10 @@
 //! the app's, not a platform adapter's.
 
 use crate::app_surface::SurfaceExt;
-use crate::managers::audio::AudioRecordingManager;
-use crate::managers::transcription::TranscriptionManager;
 use crate::shortcut;
-use crate::TranscriptionCoordinator;
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
+use danywhere_transcription::transcription::TranscriptionManager;
 use log::info;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
@@ -43,7 +43,7 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
     audio_manager.cancel_recording();
     // DanyWhere: a spoken instruction the recording went on to goes with it
     // (`dictation_flow::instruction`), its text's transcription too.
-    crate::dictation_flow::instruction::discard_pending(
+    danywhere_core::dictation_flow::instruction::discard_pending(
         app.state::<danywhere_core::dictation_state::DictationState>()
             .instruction(),
     );
@@ -57,11 +57,11 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
         audio_manager.remove_mute();
         if notify_coordinator {
             info!("Cancelled; playing the cancel sound.");
-            crate::audio_feedback::play_feedback_sound(
-                &app.state::<crate::app_paths::AppPaths>(),
-                &app.state::<crate::app_profiles::CurrentDictation>()
-                    .settings(&crate::settings::get_settings(app)),
-                crate::audio_feedback::SoundType::Cancel,
+            danywhere_audio::audio_feedback::play_feedback_sound(
+                &app.state::<danywhere_core::app_paths::AppPaths>(),
+                &app.state::<danywhere_core::app_profiles::CurrentDictation>()
+                    .settings(&crate::settings_store::get_settings(app)),
+                danywhere_core::sound_type::SoundType::Cancel,
             );
         }
     }
@@ -73,10 +73,11 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
     tm.cancel_transcription();
 
     // DanyWhere: the dictation's own profile ends with it.
-    app.state::<crate::app_profiles::CurrentDictation>().end();
+    app.state::<danywhere_core::app_profiles::CurrentDictation>()
+        .end();
 
     // Update tray icon and hide overlay
-    app.set_tray_state(crate::tray_state::TrayIconState::Idle);
+    app.set_tray_state(danywhere_core::tray_state::TrayIconState::Idle);
     app.hide_overlay();
 
     // Unload model if immediate unload is enabled. Done before notifying the

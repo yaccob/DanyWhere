@@ -22,8 +22,8 @@
 //! Tests replace macOS's answer with [`testing::with_system_trusted`], so
 //! both states run without the real permission.
 
-use crate::accessibility_choice::AccessibilityChoice;
-use crate::settings::AppSettings;
+use danywhere_core::accessibility_choice::AccessibilityChoice;
+use danywhere_core::settings::AppSettings;
 
 /// What DanyWhere may do about Accessibility, from the user's choice and
 /// macOS's answer. macOS is only asked by a question that needs its answer,
@@ -106,7 +106,7 @@ fn system_trusted() -> bool {
 
 #[cfg(test)]
 fn system_trusted() -> bool {
-    crate::accessibility_choice::testing::answer()
+    danywhere_core::accessibility_choice::testing::answer()
 }
 
 /// Asks the system: `AXIsProcessTrusted` on macOS, which never shows a
@@ -128,18 +128,13 @@ fn platform_trusted() -> bool {
     }
 }
 
-/// Setting both parts of the state in tests, without the real permission
-/// (in the core, so that core tests can use it too).
-#[cfg(any(test, feature = "test-support"))]
-pub use crate::accessibility_choice::testing;
-
 #[cfg(test)]
 mod tests {
-    use super::testing::{
+    use super::{state, AccessibilityState};
+    use danywhere_core::accessibility_choice::testing::{
         settings_without_accessibility, times_asked, with_choice, with_system_trusted, STATES,
     };
-    use super::{state, AccessibilityState};
-    use crate::settings::get_default_settings;
+    use danywhere_core::settings::get_default_settings;
 
     #[test]
     fn by_default_danywhere_runs_with_accessibility() {

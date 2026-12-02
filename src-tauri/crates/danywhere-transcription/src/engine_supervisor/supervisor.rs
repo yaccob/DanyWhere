@@ -1169,7 +1169,7 @@ impl Worker {
         // this at the built app instead.
         #[cfg(test)]
         let exe = PathBuf::from(
-            crate::env_vars::env_var_os("DANYWHERE_TRANSCRIBE_WORKER_EXE")
+            danywhere_core::env_vars::env_var_os("DANYWHERE_TRANSCRIBE_WORKER_EXE")
                 .expect("set DANYWHERE_TRANSCRIBE_WORKER_EXE"),
         );
         #[cfg(not(test))]
@@ -1555,7 +1555,9 @@ mod tests {
     use super::*;
 
     fn env_path(name: &str) -> PathBuf {
-        PathBuf::from(crate::env_vars::env_var_os(name).unwrap_or_else(|| panic!("set {name}")))
+        PathBuf::from(
+            danywhere_core::env_vars::env_var_os(name).unwrap_or_else(|| panic!("set {name}")),
+        )
     }
 
     fn test_pcm() -> Vec<f32> {

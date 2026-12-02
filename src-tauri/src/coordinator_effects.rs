@@ -11,10 +11,12 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use crate::app_events::RecordingStateEvent;
-use crate::end_keys::EndChoice;
-use crate::managers::audio::AudioRecordingManager;
-use crate::start_keys::Roles;
-use crate::transcription_coordinator::{EffectRunner, RecordingPhase, TranscriptionCoordinator};
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::end_keys::EndChoice;
+use danywhere_core::start_keys::Roles;
+use danywhere_core::transcription_coordinator::{
+    EffectRunner, RecordingPhase, TranscriptionCoordinator,
+};
 
 /// The coordinator with the app as its executor. A function, not an
 /// associated `TranscriptionCoordinator::new`: once the coordinator lives in
@@ -55,12 +57,12 @@ impl EffectRunner for AppEffects {
     }
 
     fn roles(&mut self, binding_id: &str) -> Roles {
-        let settings = crate::settings::get_settings(&self.0);
-        let frontmost = crate::app_profiles::frontmost_if_choosing(
+        let settings = crate::settings_store::get_settings(&self.0);
+        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &settings,
-            &crate::window_capture::SystemFrontmost,
+            &danywhere_platform::window_capture::SystemFrontmost,
         );
-        crate::start_keys::roles_now(&settings, frontmost.as_deref(), binding_id)
+        danywhere_core::start_keys::roles_now(&settings, frontmost.as_deref(), binding_id)
     }
 
     fn recording_cancelled(&mut self) {
@@ -70,7 +72,7 @@ impl EffectRunner for AppEffects {
                 .take(),
         );
         // DanyWhere: no late ⌘C for the selection of a dropped recording.
-        crate::selected_text::discard();
+        danywhere_platform::selected_text::discard();
     }
 
     /// DanyWhere: cuts the recording for its instruction (strand Z1,
@@ -80,12 +82,16 @@ impl EffectRunner for AppEffects {
     /// registration follows: a press that came through just before a change
     /// cuts nothing.
     fn begin_instruction(&mut self, binding_id: &str, instruction_id: &str) -> bool {
-        let settings = crate::settings::get_settings(&self.0);
-        let frontmost = crate::app_profiles::frontmost_if_choosing(
+        let settings = crate::settings_store::get_settings(&self.0);
+        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &settings,
-            &crate::window_capture::SystemFrontmost,
+            &danywhere_platform::window_capture::SystemFrontmost,
         );
-        if !crate::instruction_keys::is_taken_now(&settings, frontmost.as_deref(), instruction_id) {
+        if !danywhere_core::instruction_keys::is_taken_now(
+            &settings,
+            frontmost.as_deref(),
+            instruction_id,
+        ) {
             debug!("Instruction key '{instruction_id}': the profile now takes it not; no cut");
             return false;
         }
@@ -93,7 +99,7 @@ impl EffectRunner for AppEffects {
         // over the stored ones.
         let dictation = self
             .0
-            .state::<crate::app_profiles::CurrentDictation>()
+            .state::<danywhere_core::app_profiles::CurrentDictation>()
             .settings(&settings);
         crate::app_ports::dictation_flow::begin_instruction(
             &self.0,
@@ -123,7 +129,7 @@ fn start(app: &AppHandle, binding_id: &str, _hotkey_string: &str) -> bool {
                 .recording_hold()
                 .take(),
         );
-        crate::selected_text::discard();
+        danywhere_platform::selected_text::discard();
     }
     recording
 }

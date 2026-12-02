@@ -3,9 +3,10 @@
 //! Both legacy URL models and Hugging Face mirror fallbacks use this module;
 //! source-specific orchestration and finalization remain in the parent module.
 
-use super::{DownloadProgress, ModelManager, ProgressTarget};
-use crate::events::{CoreEvent, DownloadEvent};
+use super::{ModelManager, ProgressTarget};
 use anyhow::Result;
+use danywhere_core::events::{CoreEvent, DownloadEvent};
+use danywhere_core::model_spec::DownloadProgress;
 use futures_util::StreamExt;
 use hf_hub::api::tokio::CancellationToken;
 use log::{info, warn};

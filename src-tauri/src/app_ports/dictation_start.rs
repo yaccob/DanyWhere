@@ -8,26 +8,30 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
 
-use crate::app_profiles::{CurrentDictation, OverlayProfile};
-use crate::audio_feedback::{play_feedback_sound_blocking, SoundType};
-use crate::dictation_start::{
+use crate::tray::set_tray_state;
+use danywhere_audio::audio_feedback::play_feedback_sound_blocking;
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::app_profiles::{CurrentDictation, OverlayProfile};
+use danywhere_core::dictation_start::{
     start_dictation, ProfileStart, StartModel, StartNotice, StartOutcome, StartOverlay, StartPorts,
     StartProfile, StartReport, StartSession,
 };
-use crate::insertion::InputMethod;
-use crate::managers::audio::AudioRecordingManager;
-use crate::managers::model::ModelManager;
-use crate::managers::transcription::TranscriptionManager;
-use crate::notices::{self, Notice, NoticeSource};
-use crate::settings::AppSettings;
-use crate::tray::set_tray_state;
-use crate::tray_state::TrayIconState;
+use danywhere_core::insertion::InputMethod;
+use danywhere_core::notices;
+use danywhere_core::notices::{Notice, NoticeSource};
+use danywhere_core::settings::AppSettings;
+use danywhere_core::sound_type::SoundType;
+use danywhere_core::tray_state::TrayIconState;
+use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::transcription::TranscriptionManager;
 
 /// Starts a dictation with start shortcut `binding_id` in the app.
 pub(crate) fn start(app: &AppHandle, binding_id: &str) -> StartOutcome {
     // DanyWhere: a spoken instruction left from an earlier recording that
     // never ended goes; this one starts without (`dictation_flow::instruction`).
-    crate::dictation_flow::instruction::discard_pending(super::dictation_state(app).instruction());
+    danywhere_core::dictation_flow::instruction::discard_pending(
+        super::dictation_state(app).instruction(),
+    );
     let rm = Arc::clone(app.state::<Arc<AudioRecordingManager>>().inner());
     let tm = Arc::clone(app.state::<Arc<TranscriptionManager>>().inner());
     let ports = AppStart {
@@ -61,12 +65,12 @@ impl StartProfile for AppStart {
     /// The profile of the application in front, chosen from the stored
     /// settings, and kept as the dictation's until it ends.
     fn begin(&self) -> ProfileStart {
-        let stored = crate::settings::get_settings(&self.app);
-        let frontmost = crate::app_profiles::frontmost_if_choosing(
+        let stored = crate::settings_store::get_settings(&self.app);
+        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &stored,
-            &crate::window_capture::SystemFrontmost,
+            &danywhere_platform::window_capture::SystemFrontmost,
         );
-        let choice = crate::app_profiles::choose_at_start(&stored, frontmost.as_deref());
+        let choice = danywhere_core::app_profiles::choose_at_start(&stored, frontmost.as_deref());
         self.app.state::<CurrentDictation>().set(choice.own.clone());
         ProfileStart::new(&stored, choice)
     }
@@ -118,11 +122,11 @@ impl StartSession for AppStart {
     }
 
     fn prime_title_query(&self, settings: &AppSettings) {
-        crate::window_capture::prime_title_query(settings);
+        danywhere_platform::window_capture::prime_title_query(settings);
     }
 
     fn read_selection(&self, settings: &AppSettings, sends: bool) {
-        crate::selected_text::begin_read(
+        danywhere_platform::selected_text::begin_read(
             &super::platform::host(&self.app),
             settings,
             crate::actions::current_recording_session(&self.app),
@@ -140,10 +144,10 @@ impl StartSession for AppStart {
     }
 
     fn input_method(&self) -> Arc<dyn InputMethod> {
-        crate::input_method::current()
+        danywhere_platform::input_method::current()
     }
 
-    fn keep_input_source(&self, hold: crate::delivery::InputSourceHold) {
+    fn keep_input_source(&self, hold: danywhere_core::delivery::InputSourceHold) {
         super::dictation_state(&self.app)
             .recording_hold()
             .keep(hold);
@@ -167,7 +171,7 @@ impl StartReport for AppReport {
     }
 
     fn context_bubble(&self, sends: bool) {
-        crate::send_context::begin_dictation(&AppSide::of(&self.app), sends);
+        danywhere_core::send_context::begin_dictation(&AppSide::of(&self.app), sends);
     }
 
     fn overlay(&self, overlay: StartOverlay) {
@@ -185,7 +189,7 @@ impl StartReport for AppReport {
     fn start_sound(&self, settings: &AppSettings) {
         // The helper returns immediately when feedback is disabled.
         play_feedback_sound_blocking(
-            &self.app.state::<crate::app_paths::AppPaths>(),
+            &self.app.state::<danywhere_core::app_paths::AppPaths>(),
             settings,
             SoundType::Start,
         );

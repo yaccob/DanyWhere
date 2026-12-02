@@ -23,10 +23,10 @@ use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::{NSArray, NSInteger, NSObject, NSString};
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::append_text::AppendKey;
 use crate::clipboard::send_keys;
 use crate::platform_host::{ClipboardImage, Host};
-use crate::settings::{ClipboardHandling, PasteMethod};
+use danywhere_core::append_text::AppendKey;
+use danywhere_core::settings::{ClipboardHandling, PasteMethod};
 
 /// Concealment marker types declared alongside the text so that well-behaved
 /// third-party clipboard managers (Maccy, Paste, ...) skip the transcript.
