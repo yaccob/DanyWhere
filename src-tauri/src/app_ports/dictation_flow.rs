@@ -18,7 +18,7 @@ use crate::append_text::AppendKey;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::delivery::DictationEnd;
 use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
-use crate::dictation_flow::instruction::{self, Cut, PENDING};
+use crate::dictation_flow::instruction::{self, Cut};
 use crate::dictation_flow::ports::{
     CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
 };
@@ -86,7 +86,7 @@ impl AppPorts {
             rm,
             tm: Arc::clone(&app.state::<Arc<TranscriptionManager>>()),
             hm: Arc::clone(&app.state::<Arc<HistoryManager>>()),
-            session: crate::actions::current_recording_session(),
+            session: crate::actions::current_recording_session(app),
             settings,
         }
     }
@@ -238,7 +238,9 @@ impl History for AppPorts {
     }
 
     fn remember(&self, made: MadeWith) {
-        crate::profile_redo::remember(made);
+        super::dictation_state(&self.app)
+            .last_dictation()
+            .remember(made);
     }
 }
 
@@ -248,7 +250,7 @@ impl Deliver for AppPorts {
     }
 
     fn copies_instead_of_pasting(&self, session: u64) -> bool {
-        crate::app_dictation_keys::copies_instead_of_pasting(session)
+        crate::app_dictation_keys::copies_instead_of_pasting(&self.app, session)
     }
 
     fn call_waiting(&self) -> bool {
@@ -286,11 +288,13 @@ impl Deliver for AppPorts {
     }
 
     fn field_waiting(&self) -> bool {
-        crate::field_dictation::waiting()
+        super::dictation_state(&self.app).field().waiting()
     }
 
     fn deliver_to_field(&self, text: Option<String>) {
-        crate::field_dictation::deliver(&AppSide::of(&self.app), text);
+        super::dictation_state(&self.app)
+            .field()
+            .deliver(&AppSide::of(&self.app), text);
     }
 
     fn put_on_clipboard_if_requested(&self, session: u64, text: &str) -> Option<ClipboardReason> {
@@ -434,7 +438,7 @@ impl Session for AppPorts {
     }
 
     fn owns_ui(&self) -> bool {
-        crate::actions::current_recording_session() == self.session
+        crate::actions::current_recording_session(&self.app) == self.session
     }
 
     fn begin_window_capture(&self, settings: &AppSettings) {
@@ -480,7 +484,9 @@ impl Session for AppPorts {
             .end();
         // DanyWhere: a field that still waits (cancelled, nothing recorded)
         // hears that nothing came, so its button doesn't stay on.
-        crate::field_dictation::end_unanswered(&AppSide::of(&self.app));
+        super::dictation_state(&self.app)
+            .field()
+            .end_unanswered(&AppSide::of(&self.app));
         self.tm.maybe_unload_immediately("transcription session");
         if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
             c.notify_processing_finished();
@@ -570,11 +576,11 @@ pub fn begin_instruction(
         .is_streaming();
     let ports = AppPorts::for_recording(app, settings.clone());
     let values = ProfileValues::from_settings(&settings);
-    let session = crate::actions::current_recording_session();
+    let session = crate::actions::current_recording_session(app);
     let sends_context = instruction::sends_context_at_the_cut(&values, instruction_key_id);
     let cut = instruction::begin(
         &ports,
-        &PENDING,
+        super::dictation_state(app).instruction(),
         Cut {
             session,
             binding_id,

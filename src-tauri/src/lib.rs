@@ -1187,6 +1187,7 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`app_profiles::CurrentDictation`).
         .manage(app_profiles::CurrentDictation::default())
+        .manage(danywhere_core::dictation_state::DictationState::default())
         .setup(move |app| {
             #[cfg(target_os = "windows")]
             log::info!(
@@ -1360,6 +1361,9 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: the browser sign-in in progress, and ChatGPT's
             // session for the requests through its plan.
             app.manage(post_process_signin::commands::SignIns::default());
+            app.manage(post_process_signin::commands::SignInApp(
+                std::sync::Arc::new(app_ports::AppSide::of(&app_handle)),
+            ));
             post_process_signin::session::install(
                 std::sync::Arc::new(post_process_signin::commands::AppSessionStore::new(
                     app_handle.clone(),

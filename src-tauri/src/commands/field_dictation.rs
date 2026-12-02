@@ -23,7 +23,7 @@ pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
         return Err("not ready".to_string());
     }
     crate::runtime::spawn_blocking(move || {
-        field_dictation::start(
+        crate::app_ports::dictation_state(&app).field().start(
             || app.dictation_in_progress(),
             || crate::signal_handle::send_transcription_input(&app, false, "instruction field"),
         )
@@ -35,8 +35,8 @@ pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
 /// The field closed: a dictation that ends later goes its usual way.
 #[tauri::command]
 #[specta::specta]
-pub fn release_field_dictation() {
-    field_dictation::release();
+pub fn release_field_dictation(app: AppHandle) {
+    crate::app_ports::dictation_state(&app).field().release();
 }
 
 /// Ends the field's dictation, which then hands its text to the field. Does
@@ -44,7 +44,9 @@ pub fn release_field_dictation() {
 #[tauri::command]
 #[specta::specta]
 pub fn stop_field_dictation(app: AppHandle) {
-    field_dictation::stop(app.dictation_in_progress(), || {
-        crate::signal_handle::send_transcription_input(&app, false, "instruction field")
-    });
+    crate::app_ports::dictation_state(&app)
+        .field()
+        .stop(app.dictation_in_progress(), || {
+            crate::signal_handle::send_transcription_input(&app, false, "instruction field")
+        });
 }

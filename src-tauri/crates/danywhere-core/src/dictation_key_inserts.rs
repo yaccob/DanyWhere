@@ -195,7 +195,7 @@ pub enum ClipboardReason {
 }
 
 /// The text of the dictation recorded in this session
-/// (`actions::RECORDING_SESSION`) is to go on the clipboard. Keyed by
+/// (`dictation_state::RecordingSessions`) is to go on the clipboard. Keyed by
 /// session, so a request whose dictation ended without text never takes a
 /// later dictation's text.
 #[derive(Debug, Default)]

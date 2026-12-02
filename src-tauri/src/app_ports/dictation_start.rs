@@ -30,7 +30,7 @@ use crate::tray_state::TrayIconState;
 pub(crate) fn start(app: &AppHandle, binding_id: &str) -> StartOutcome {
     // DanyWhere: a spoken instruction left from an earlier recording that
     // never ended goes; this one starts without (`dictation_flow::instruction`).
-    crate::dictation_flow::instruction::discard_pending();
+    crate::dictation_flow::instruction::discard_pending(super::dictation_state(app).instruction());
     let rm = Arc::clone(app.state::<Arc<AudioRecordingManager>>().inner());
     let tm = Arc::clone(app.state::<Arc<TranscriptionManager>>().inner());
     let ports = AppStart {
@@ -117,7 +117,7 @@ impl StartModel for AppStart {
 
 impl StartSession for AppStart {
     fn begin(&self) {
-        crate::actions::begin_recording_session();
+        crate::actions::begin_recording_session(&self.app);
     }
 
     fn prime_title_query(&self, settings: &AppSettings) {
@@ -128,7 +128,7 @@ impl StartSession for AppStart {
         crate::selected_text::begin_read(
             &self.app,
             settings,
-            crate::actions::current_recording_session(),
+            crate::actions::current_recording_session(&self.app),
             sends,
         );
     }
@@ -147,7 +147,9 @@ impl StartSession for AppStart {
     }
 
     fn keep_input_source(&self, hold: crate::delivery::InputSourceHold) {
-        crate::delivery::keep_recording_hold(hold);
+        super::dictation_state(&self.app)
+            .recording_hold()
+            .keep(hold);
     }
 }
 

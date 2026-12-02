@@ -52,11 +52,15 @@ impl RedoPorts for AppSide {
     }
 
     fn made_with(&self, entry_id: i64) -> Option<MadeWith> {
-        crate::profile_redo::made_with(entry_id)
+        super::dictation_state(&self.0)
+            .last_dictation()
+            .made_with(entry_id)
     }
 
     fn remember(&self, made: MadeWith) {
-        crate::profile_redo::remember(made);
+        super::dictation_state(&self.0)
+            .last_dictation()
+            .remember(made);
     }
 
     fn post_process(

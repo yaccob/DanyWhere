@@ -43,21 +43,6 @@ impl OverlayLook {
     }
 }
 
-/// The look of the dictation the overlay shows; `None`: the settings in use.
-static SESSION_LOOK: Mutex<Option<OverlayLook>> = Mutex::new(None);
-
-fn session_look() -> Option<OverlayLook> {
-    *SESSION_LOOK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-fn set_session_look(look: Option<OverlayLook>) {
-    *SESSION_LOOK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner()) = look;
-}
-
 /// The look in effect: the dictation's (`session`) while the overlay shows
 /// one, else the settings in use (`in_use`, read only then).
 pub fn look_in_effect(
@@ -73,28 +58,50 @@ pub fn enabled_in_effect(session: Option<OverlayLook>, in_use: bool) -> bool {
     session.map_or(in_use, |look| look.style != OverlayStyle::None)
 }
 
-/// The dictation the overlay shows now has the values of `settings` (its
-/// profile's): its pills take their look.
-pub fn begin_session(settings: &AppSettings) {
-    set_session_look(Some(OverlayLook::of(settings)));
-}
+/// The look of the dictation the overlay shows; none: the settings in use.
+/// The app's dictation state owns one (`dictation_state::DictationState`);
+/// tests make their own.
+#[derive(Default)]
+pub struct SessionLook(Mutex<Option<OverlayLook>>);
 
-/// The overlay hid: what it shows next follows the settings in use, until a
-/// dictation names its profile again.
-pub fn end_session() {
-    set_session_look(None);
-}
+impl SessionLook {
+    fn look(&self) -> Option<OverlayLook> {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
 
-/// The look in effect now; `settings` reads the settings in use, only
-/// when no dictation has named its profile's look.
-pub fn current(settings: impl FnOnce() -> AppSettings) -> OverlayLook {
-    look_in_effect(session_look(), || OverlayLook::of(&settings()))
-}
+    fn set(&self, look: Option<OverlayLook>) {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = look;
+    }
 
-/// Whether the overlay shows now; `in_use` is the overlay's cached flag for
-/// the settings in use.
-pub fn enabled(in_use: bool) -> bool {
-    enabled_in_effect(session_look(), in_use)
+    /// The dictation the overlay shows now has the values of `settings` (its
+    /// profile's): its pills take their look.
+    pub fn begin(&self, settings: &AppSettings) {
+        self.set(Some(OverlayLook::of(settings)));
+    }
+
+    /// The overlay hid: what it shows next follows the settings in use,
+    /// until a dictation names its profile again.
+    pub fn end(&self) {
+        self.set(None);
+    }
+
+    /// The look in effect now; `settings` reads the settings in use, only
+    /// when no dictation has named its profile's look.
+    pub fn current(&self, settings: impl FnOnce() -> AppSettings) -> OverlayLook {
+        look_in_effect(self.look(), || OverlayLook::of(&settings()))
+    }
+
+    /// Whether the overlay shows now; `in_use` is the overlay's cached flag
+    /// for the settings in use.
+    pub fn enabled(&self, in_use: bool) -> bool {
+        enabled_in_effect(self.look(), in_use)
+    }
 }
 
 #[cfg(test)]
@@ -134,5 +141,31 @@ mod tests {
             OverlayLook::of(&settings),
             look(OverlayPosition::Top, OverlayStyle::Minimal)
         );
+    }
+
+    #[test]
+    fn two_owners_keep_their_own_dictation_look() {
+        let dictation = AppSettings {
+            overlay_position: OverlayPosition::Top,
+            overlay_style: OverlayStyle::Minimal,
+            ..Default::default()
+        };
+        let in_use = AppSettings {
+            overlay_position: OverlayPosition::Bottom,
+            overlay_style: OverlayStyle::None,
+            ..Default::default()
+        };
+        let one = SessionLook::default();
+        let other = SessionLook::default();
+        one.begin(&dictation);
+        assert_eq!(one.current(|| in_use.clone()), OverlayLook::of(&dictation));
+        assert_eq!(
+            other.current(|| in_use.clone()),
+            OverlayLook::of(&in_use),
+            "the other owner follows the settings in use"
+        );
+        assert!(!other.enabled(false), "the other owner shows no dictation");
+        one.end();
+        assert_eq!(one.current(|| in_use.clone()), OverlayLook::of(&in_use));
     }
 }

@@ -77,7 +77,10 @@ fn put_on_clipboard_with_notice(app: &AppHandle, text: String) {
 /// for "Copy Last Transcript".
 pub fn copy_last_transcript_now(app: &AppHandle) {
     if let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(app) {
-        let ended_with = crate::profile_redo::made_with(entry.id).map(|made| made.end);
+        let ended_with = crate::app_ports::dictation_state(app)
+            .last_dictation()
+            .made_with(entry.id)
+            .map(|made| made.end);
         put_on_clipboard_with_notice(
             app,
             text_to_copy(text, &get_settings(app), ended_with.as_ref()),
@@ -106,7 +109,10 @@ impl PasteLastPorts for AppPasteLast {
     }
 
     fn ended_with(&self, entry_id: i64) -> Option<EndKey> {
-        crate::profile_redo::made_with(entry_id).map(|made| made.end)
+        crate::app_ports::dictation_state(&self.app)
+            .last_dictation()
+            .made_with(entry_id)
+            .map(|made| made.end)
     }
 
     fn paste(
