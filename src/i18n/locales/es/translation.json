@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "vinculado: sigue los ajustes básicos",
         "own": "valor propio: se mantiene cuando cambia el valor básico",
-        "hint": "Cambiar un valor lo desvincula. Un clic en la cadena lo desvincula sin cambiarlo. Restablecer lo vuelve a vincular."
+        "hint": "Cambiar un valor lo desvincula. Un clic en la cadena lo desvincula sin cambiarlo. Restablecer lo vuelve a vincular.",
+        "label": "Valores vinculados y propios"
       },
       "page": {
         "reset": "Página a ajustes básicos",
@@ -1756,7 +1757,9 @@
         "allFollow": "Todos los perfiles siguen",
         "add": "+ Perfil",
         "openIn": "Abrir en {{name}}",
-        "resetFor": "Volver a vincular «{{name}}» al valor básico"
+        "resetFor": "Volver a vincular «{{name}}» al valor básico",
+        "deviateFor": "Otro valor para un perfil…",
+        "pageHint": "Se aplica a todos los perfiles, salvo donde se indica uno."
       },
       "summary": {
         "active": "activas: {{names}}",

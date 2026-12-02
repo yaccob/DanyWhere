@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "gekoppeld: volgt de basisinstellingen",
         "own": "eigen waarde: blijft als de basiswaarde verandert",
-        "hint": "Een waarde wijzigen ontkoppelt haar. Een klik op de ketting ontkoppelt haar zonder haar te wijzigen. Herstellen koppelt weer."
+        "hint": "Een waarde wijzigen ontkoppelt haar. Een klik op de ketting ontkoppelt haar zonder haar te wijzigen. Herstellen koppelt weer.",
+        "label": "Gekoppelde en eigen waarden"
       },
       "page": {
         "reset": "Pagina naar basisinstellingen",
@@ -1756,7 +1757,9 @@
         "allFollow": "Alle profielen volgen",
         "add": "+ Profiel",
         "openIn": "Openen in {{name}}",
-        "resetFor": "„{{name}}” weer aan de basiswaarde koppelen"
+        "resetFor": "„{{name}}” weer aan de basiswaarde koppelen",
+        "deviateFor": "Andere waarde voor een profiel…",
+        "pageHint": "Geldt voor alle profielen, behalve waar er een wordt genoemd."
       },
       "summary": {
         "active": "actief: {{names}}",

@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "gekoppelt: folgt den Grundeinstellungen",
         "own": "eigener Wert: bleibt, wenn sich der Grundwert ändert",
-        "hint": "Ändern löst die Kopplung. Ein Klick auf die Kette löst sie, ohne den Wert zu ändern. Zurücksetzen koppelt wieder."
+        "hint": "Ändern löst die Kopplung. Ein Klick auf die Kette löst sie, ohne den Wert zu ändern. Zurücksetzen koppelt wieder.",
+        "label": "Gekoppelte und eigene Werte"
       },
       "page": {
         "reset": "Seite auf Grundeinstellungen",
@@ -1756,7 +1757,9 @@
         "allFollow": "Alle Profile folgen",
         "add": "+ Profil",
         "openIn": "In {{name}} öffnen",
-        "resetFor": "„{{name}}“ wieder an den Grundwert koppeln"
+        "resetFor": "„{{name}}“ wieder an den Grundwert koppeln",
+        "deviateFor": "Für ein Profil abweichen …",
+        "pageHint": "Gilt für alle Profile, außer wo eines genannt ist."
       },
       "summary": {
         "active": "aktiv: {{names}}",

@@ -1,9 +1,12 @@
-// DanyWhere: the state line under a setting in a profile and the profiles
-// under a default (qa 2026-11-22_0107 B2, B3, B5, B7, B9 and errors 1 to
-// 3): coupled, own, own and equal, each with the default's value in words;
-// a list's own entries by name; nothing under a setting this device doesn't
-// show; under the defaults the deviating profiles by name with their own
-// control, the others in one line, "+ Profile" offering them by name.
+// DanyWhere: what a profile adds to a setting (qa 2026-11-22_0107 B2, B3,
+// B5, B7, B9 and errors 1 to 3; quieter since V3 of qa
+// 2026-12-02_2350): in a profile, a coupled value shows nothing but its
+// chain at the row's start, an own value says so in its row with the
+// default's value in words and a reset; a list's own entries by name;
+// nothing under a setting this device doesn't show; under the defaults the
+// deviating profiles by name with their own control, no line while all
+// follow, and a button at the end of the row that offers the others by
+// name.
 import { describe, expect, test } from "bun:test";
 import { screen, within } from "@testing-library/react";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
@@ -20,7 +23,7 @@ import {
   wordList,
   type ProfileSpec,
 } from "@/test/fixtures";
-import { press, renderPage } from "@/test/render";
+import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 
 const WORK = "profile_1795300000001";
@@ -31,6 +34,7 @@ const IN_WORK: Scope = { kind: "profile", id: WORK };
 const CHAIN_HOLD =
   "Follows the defaults. Click to keep this value even when the default changes.";
 const CHAIN_COUPLE = "Own value. Click to follow the defaults again.";
+const DEVIATE = "Different value for a profile …";
 
 const bindingsWith = (keys: string) => ({
   ...(defaultValues().bindings as Record<string, unknown>),
@@ -46,8 +50,17 @@ const render = (
   defaults: Record<string, unknown> = {},
 ) => renderPage(ui, { settings: settingsWith({ defaults, profiles }), scope });
 
-describe("the state line in a profile", () => {
-  test("a coupled value says Default, and its chain keeps it as the profile's own", async () => {
+/** The row of the setting called `title`: the smallest element around its
+ * title that holds `control` too. */
+const rowOf = (title: string, control: Element): HTMLElement => {
+  let node: HTMLElement | null = screen.getByRole("heading", { name: title });
+  while (node && !node.contains(control)) node = node.parentElement;
+  if (!node) throw new Error(`no row holds “${title}” and its control`);
+  return node;
+};
+
+describe("a setting in a profile", () => {
+  test("a coupled value shows no state line, and its chain keeps it as the profile's own", async () => {
     await render(
       <ScopedSetting field="done_sound">
         <DoneSound />
@@ -56,9 +69,31 @@ describe("the state line in a profile", () => {
       IN_WORK,
     );
 
-    expect(visibleText()).toContain("Sound When Done Default");
+    expect(visibleText()).toBe("Sound When Done");
     await press(screen.getByRole("button", { name: CHAIN_HOLD }));
     expect(callsOf("holdProfileValue")).toEqual([[WORK, "done_sound"]]);
+  });
+
+  test("an own value says so in the setting's own row, with the default and a reset", async () => {
+    await render(
+      <ScopedSetting field="done_sound">
+        <DoneSound />
+      </ScopedSetting>,
+      [
+        {
+          id: WORK,
+          name: "Work",
+          own: ["done_sound"],
+          values: { done_sound: false },
+        },
+      ],
+      IN_WORK,
+    );
+
+    const row = rowOf("Sound When Done", screen.getByRole("checkbox"));
+    expect(visibleText(row)).toContain("Own value Default: on");
+    await press(within(row).getByRole("button", { name: "Reset" }));
+    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
   });
 
   test("an own shortcut names the default's combination, not a count", async () => {
@@ -77,7 +112,10 @@ describe("the state line in a profile", () => {
       IN_WORK,
     );
 
-    expect(visibleText()).toContain("Own value · Default: ⌃⇧V Reset");
+    const text = visibleText();
+    expect(text).toContain("Own value Default: ⌃⇧V");
+    // The reset is a small icon, its name for the screen reader.
+    expect(text).not.toContain("Reset");
     expect(rawTextIn()).toEqual([]);
 
     await press(screen.getByRole("button", { name: CHAIN_COUPLE }));
@@ -97,7 +135,7 @@ describe("the state line in a profile", () => {
       IN_WORK,
     );
 
-    expect(visibleText()).toContain("Own value · same as the default");
+    expect(visibleText()).toContain("Own value same as the default");
   });
 
   test("a list shows its own and switched-off entries by name", async () => {
@@ -124,6 +162,19 @@ describe("the state line in a profile", () => {
     expect(text).toContain("GListe off");
     expect(screen.getByRole("button", { name: "Reset GListe" })).toBeTruthy();
     expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a wrapper that stands for a control elsewhere keeps its state in words", async () => {
+    // The speech model's wrapper under the Models page's title.
+    await render(
+      <ScopedSetting field="selected_model">{null}</ScopedSetting>,
+      [{ id: WORK, name: "Work" }],
+      IN_WORK,
+    );
+
+    expect(visibleText()).toBe("Default");
+    await press(screen.getByRole("button", { name: CHAIN_HOLD }));
+    expect(callsOf("holdProfileValue")).toEqual([[WORK, "selected_model"]]);
   });
 });
 
@@ -196,40 +247,102 @@ describe("the profiles under a default", () => {
     expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
   });
 
-  test("the profiles that follow are named in one line", async () => {
+  test("the profiles that follow are not named", async () => {
     await render(page, profiles, DEFAULTS_SCOPE);
 
     const text = visibleText();
     expect(text).toContain("Work");
-    expect(text).toContain("Private, Neutest follow");
+    expect(text).not.toContain("Private");
+    expect(text).not.toContain("follow");
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("one that follows alone says so in the singular", async () => {
-    await render(page, profiles.slice(0, 2), DEFAULTS_SCOPE);
-    expect(visibleText()).toContain("Private follows");
-  });
-
-  test("without deviations, all profiles follow", async () => {
+  test("while all profiles follow, the setting shows alone", async () => {
     await render(page, profiles.slice(1), DEFAULTS_SCOPE);
-    expect(visibleText()).toContain("All profiles follow");
+
+    expect(visibleText()).toBe("Sound When Done");
   });
 
-  test("+ Profile offers the following profiles by name and gives one its own value", async () => {
+  test("a button at the end of the row offers the following profiles by name and gives one its own value", async () => {
     await render(page, profiles, DEFAULTS_SCOPE);
 
-    const trigger = screen.getByRole("button", { name: "+ Profile" });
+    const row = rowOf("Sound When Done", screen.getAllByRole("checkbox")[0]);
+    const trigger = within(row).getByRole("button", { name: DEVIATE });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+    expect(trigger.textContent?.trim()).toBe("");
+
     await press(trigger);
-    // The menu's entries are the buttons beside the trigger.
-    const options = within(trigger.parentElement as HTMLElement)
-      .getAllByRole("button")
-      .filter((button) => button !== trigger);
-    expect(options.map((option) => option.textContent?.trim())).toEqual([
+    const menu = screen.getByRole("menu", { name: DEVIATE });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
       "Private",
       "Neutest",
     ]);
-    await press(options[1]);
+    await press(items[1]);
 
     expect(callsOf("holdProfileValue")).toEqual([[NEUTEST, "done_sound"]]);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  test("Escape closes the menu and gives the focus back to its button", async () => {
+    await render(page, profiles, DEFAULTS_SCOPE);
+
+    const trigger = screen.getByRole("button", { name: DEVIATE });
+    await press(trigger);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    await pressKeys("Escape");
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(callsOf("holdProfileValue")).toEqual([]);
+  });
+
+  test("a setting that isn't one row gets the button too", async () => {
+    await render(
+      <ScopedSetting field="word_lists">
+        <div data-testid="word-lists" />
+      </ScopedSetting>,
+      profiles.slice(1),
+      DEFAULTS_SCOPE,
+    );
+
+    expect(visibleText()).toBe("");
+    await press(screen.getByRole("button", { name: DEVIATE }));
+    expect(
+      within(screen.getByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent?.trim()),
+    ).toEqual(["Private", "Neutest"]);
+  });
+
+  test("no button once every profile has its own value", async () => {
+    await render(
+      page,
+      profiles.map((profile) => ({
+        ...profile,
+        own: ["done_sound"],
+        values: { done_sound: false },
+      })),
+      DEFAULTS_SCOPE,
+    );
+
+    expect(screen.queryByRole("button", { name: DEVIATE })).toBeNull();
+  });
+
+  test("a wrapper that stands for a control elsewhere offers it in words", async () => {
+    await render(
+      <ScopedSetting field="selected_model">{null}</ScopedSetting>,
+      profiles.slice(1),
+      DEFAULTS_SCOPE,
+    );
+
+    expect(visibleText()).toBe(DEVIATE);
+    await press(screen.getByRole("button", { name: DEVIATE }));
+    await press(
+      within(screen.getByRole("menu")).getByRole("menuitem", {
+        name: "Private",
+      }),
+    );
+    expect(callsOf("holdProfileValue")).toEqual([[PRIVATE, "selected_model"]]);
   });
 });

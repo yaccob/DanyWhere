@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "liên kết: theo cài đặt cơ bản",
         "own": "giá trị riêng: giữ nguyên khi giá trị cơ bản thay đổi",
-        "hint": "Thay đổi giá trị sẽ bỏ liên kết. Nhấp vào dây xích để bỏ liên kết mà không đổi giá trị. Đặt lại sẽ liên kết lại."
+        "hint": "Thay đổi giá trị sẽ bỏ liên kết. Nhấp vào dây xích để bỏ liên kết mà không đổi giá trị. Đặt lại sẽ liên kết lại.",
+        "label": "Giá trị liên kết và giá trị riêng"
       },
       "page": {
         "reset": "Trang về cài đặt cơ bản",
@@ -1756,7 +1757,9 @@
         "allFollow": "Tất cả hồ sơ đều theo",
         "add": "+ Hồ sơ",
         "openIn": "Mở trong {{name}}",
-        "resetFor": "Liên kết lại “{{name}}” với giá trị cơ bản"
+        "resetFor": "Liên kết lại “{{name}}” với giá trị cơ bản",
+        "deviateFor": "Giá trị khác cho một hồ sơ…",
+        "pageHint": "Áp dụng cho mọi hồ sơ, trừ nơi có nêu tên một hồ sơ."
       },
       "summary": {
         "active": "đang bật: {{names}}",

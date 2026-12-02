@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "bağlı: temel ayarları izler",
         "own": "kendi değeri: temel değer değişince de kalır",
-        "hint": "Bir değeri değiştirmek bağı çözer. Zincire tıklamak değeri değiştirmeden bağı çözer. Sıfırla yeniden bağlar."
+        "hint": "Bir değeri değiştirmek bağı çözer. Zincire tıklamak değeri değiştirmeden bağı çözer. Sıfırla yeniden bağlar.",
+        "label": "Bağlı ve kendi değerleri"
       },
       "page": {
         "reset": "Sayfayı temel ayarlara",
@@ -1756,7 +1757,9 @@
         "allFollow": "Tüm profiller izliyor",
         "add": "+ Profil",
         "openIn": "{{name}} içinde aç",
-        "resetFor": "“{{name}}” profilini yeniden temel değere bağla"
+        "resetFor": "“{{name}}” profilini yeniden temel değere bağla",
+        "deviateFor": "Bir profil için farklı değer…",
+        "pageHint": "Adı geçen profiller dışında tüm profiller için geçerlidir."
       },
       "summary": {
         "active": "etkin: {{names}}",

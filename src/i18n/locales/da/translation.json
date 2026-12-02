@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "koblet: følger grundindstillingerne",
         "own": "egen værdi: bliver, når grundværdien ændres",
-        "hint": "At ændre en værdi løsner koblingen. Et klik på kæden løsner den uden at ændre værdien. Nulstil kobler igen."
+        "hint": "At ændre en værdi løsner koblingen. Et klik på kæden løsner den uden at ændre værdien. Nulstil kobler igen.",
+        "label": "Koblede og egne værdier"
       },
       "page": {
         "reset": "Siden til grundindstillinger",
@@ -1756,7 +1757,9 @@
         "allFollow": "Alle profiler følger",
         "add": "+ Profil",
         "openIn": "Åbn i {{name}}",
-        "resetFor": "Kobl »{{name}}« til grundværdien igen"
+        "resetFor": "Kobl »{{name}}« til grundværdien igen",
+        "deviateFor": "Anden værdi for en profil …",
+        "pageHint": "Gælder for alle profiler, undtagen hvor en profil er nævnt."
       },
       "summary": {
         "active": "aktive: {{names}}",

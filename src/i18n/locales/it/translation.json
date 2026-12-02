@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "collegato: segue le impostazioni di base",
         "own": "valore proprio: resta quando il valore di base cambia",
-        "hint": "Modificare un valore lo scollega. Un clic sulla catena lo scollega senza modificarlo. Ripristina lo ricollega."
+        "hint": "Modificare un valore lo scollega. Un clic sulla catena lo scollega senza modificarlo. Ripristina lo ricollega.",
+        "label": "Valori collegati e propri"
       },
       "page": {
         "reset": "Pagina alle impostazioni di base",
@@ -1756,7 +1757,9 @@
         "allFollow": "Tutti i profili seguono",
         "add": "+ Profilo",
         "openIn": "Apri in {{name}}",
-        "resetFor": "Ricollega «{{name}}» al valore di base"
+        "resetFor": "Ricollega «{{name}}» al valore di base",
+        "deviateFor": "Un valore diverso per un profilo…",
+        "pageHint": "Vale per tutti i profili, tranne dove ne è indicato uno."
       },
       "summary": {
         "active": "attive: {{names}}",

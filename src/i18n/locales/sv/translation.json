@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "kopplat: följer grundinställningarna",
         "own": "eget värde: blir kvar när grundvärdet ändras",
-        "hint": "Att ändra ett värde lossar kopplingen. Ett klick på kedjan lossar den utan att ändra värdet. Återställ kopplar igen."
+        "hint": "Att ändra ett värde lossar kopplingen. Ett klick på kedjan lossar den utan att ändra värdet. Återställ kopplar igen.",
+        "label": "Kopplade och egna värden"
       },
       "page": {
         "reset": "Sidan till grundinställningar",
@@ -1756,7 +1757,9 @@
         "allFollow": "Alla profiler följer",
         "add": "+ Profil",
         "openIn": "Öppna i {{name}}",
-        "resetFor": "Koppla ”{{name}}” till grundvärdet igen"
+        "resetFor": "Koppla ”{{name}}” till grundvärdet igen",
+        "deviateFor": "Annat värde för en profil …",
+        "pageHint": "Gäller alla profiler, utom där en profil nämns."
       },
       "summary": {
         "active": "aktiva: {{names}}",

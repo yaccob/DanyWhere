@@ -1,8 +1,13 @@
 import React from "react";
 import { InfoTooltip } from "./InfoTooltip";
 // DanyWhere: a deviating profile's row under a default (P7.1) shows the
-// profile's name instead of the setting's title.
-import { useSettingRowOverride } from "@/components/settings/profiles/scope/SettingsScope";
+// profile's name instead of the setting's title; a profile wrapper's slots
+// (V3 of qa 2026-12-02_2350) go into the row: its action after the
+// control, its note under the title.
+import {
+  useScopedRowSlots,
+  useSettingRowOverride,
+} from "@/components/settings/profiles/scope/SettingsScope";
 
 interface SettingContainerProps {
   title: string;
@@ -29,6 +34,10 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   grow = false,
 }) => {
   const override = useSettingRowOverride();
+  // A deviating profile's copy of the row draws no slots of the wrapper.
+  const slots = useScopedRowSlots(override === null);
+  const note = slots?.note ?? null;
+  const action = slots?.action ?? null;
   if (override) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 min-h-10 py-1">
@@ -52,14 +61,29 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
     if (descriptionMode === "tooltip") {
       return (
         <div className={containerClasses}>
-          <div className="flex items-center gap-2 mb-2">
-            <h3
-              className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
-            >
-              {title}
-            </h3>
-            {info}
-          </div>
+          {note || action ? (
+            <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <div className="flex items-center gap-2">
+                <h3
+                  className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
+                >
+                  {title}
+                </h3>
+                {info}
+              </div>
+              {note}
+              {action && <div className="ms-auto">{action}</div>}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 mb-2">
+              <h3
+                className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
+              >
+                {title}
+              </h3>
+              {info}
+            </div>
+          )}
           <div className="w-full">{children}</div>
         </div>
       );
@@ -67,13 +91,19 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
 
     return (
       <div className={containerClasses}>
-        <div className="mb-2">
-          <h3 className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}>
-            {title}
-          </h3>
-          <p className={`text-sm ${disabled ? "opacity-50" : ""}`}>
-            {description}
-          </p>
+        <div className={action ? "mb-2 flex items-start gap-2" : "mb-2"}>
+          <div className={action ? "min-w-0 flex-1" : undefined}>
+            <h3
+              className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
+            >
+              {title}
+            </h3>
+            <p className={`text-sm ${disabled ? "opacity-50" : ""}`}>
+              {description}
+            </p>
+            {note}
+          </div>
+          {action}
         </div>
         <div className="w-full">{children}</div>
       </div>
@@ -90,6 +120,16 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   const controlClasses = grow
     ? "relative flex min-w-0 flex-1 justify-end"
     : "relative";
+  // DanyWhere: the wrapper's action follows the control at the row's end.
+  const control = <div className={controlClasses}>{children}</div>;
+  const end = action ? (
+    <div className={`flex items-center gap-1 ${grow ? "min-w-0 flex-1" : ""}`}>
+      {control}
+      {action}
+    </div>
+  ) : (
+    control
+  );
 
   if (descriptionMode === "tooltip") {
     return (
@@ -103,8 +143,9 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
             </h3>
             {info}
           </div>
+          {note}
         </div>
-        <div className={controlClasses}>{children}</div>
+        {end}
       </div>
     );
   }
@@ -118,8 +159,9 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <p className={`text-sm ${disabled ? "opacity-50" : ""}`}>
           {description}
         </p>
+        {note}
       </div>
-      <div className={controlClasses}>{children}</div>
+      {end}
     </div>
   );
 };

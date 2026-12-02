@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "csatolva: az alapbeállításokat követi",
         "own": "saját érték: megmarad, ha az alapérték változik",
-        "hint": "Egy érték módosítása megszünteti a csatolást. A láncra kattintva az érték módosítása nélkül szüntetheti meg. A Visszaállítás újra csatolja."
+        "hint": "Egy érték módosítása megszünteti a csatolást. A láncra kattintva az érték módosítása nélkül szüntetheti meg. A Visszaállítás újra csatolja.",
+        "label": "Csatolt és saját értékek"
       },
       "page": {
         "reset": "Oldal az alapbeállításokra",
@@ -1756,7 +1757,9 @@
         "allFollow": "Minden profil ezt követi",
         "add": "+ Profil",
         "openIn": "Megnyitás itt: {{name}}",
-        "resetFor": "A(z) „{{name}}” profil újracsatolása az alapértékhez"
+        "resetFor": "A(z) „{{name}}” profil újracsatolása az alapértékhez",
+        "deviateFor": "Eltérő érték egy profilhoz…",
+        "pageHint": "Minden profilra érvényes, kivéve, ahol egy profil meg van nevezve."
       },
       "summary": {
         "active": "aktív: {{names}}",

@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "povezano: sledi osnovnim nastavitvam",
         "own": "lastna vrednost: ostane, ko se privzeta vrednost spremeni",
-        "hint": "Če vrednost spremenite, se povezava prekine. Klik na verigo jo prekine, ne da bi spremenil vrednost. »Ponastavi« jo znova vzpostavi."
+        "hint": "Če vrednost spremenite, se povezava prekine. Klik na verigo jo prekine, ne da bi spremenil vrednost. »Ponastavi« jo znova vzpostavi.",
+        "label": "Povezane in lastne vrednosti"
       },
       "page": {
         "reset": "Stran na osnovne nastavitve",
@@ -1756,7 +1757,9 @@
         "allFollow": "Velja za vse profile",
         "add": "+ profil",
         "openIn": "Odpri v profilu {{name}}",
-        "resetFor": "Profil »{{name}}« znova poveži s privzeto vrednostjo"
+        "resetFor": "Profil »{{name}}« znova poveži s privzeto vrednostjo",
+        "deviateFor": "Drugačna vrednost za profil …",
+        "pageHint": "Velja za vse profile, razen kjer je kateri naveden."
       },
       "summary": {
         "active": "v uporabi: {{names}}",

@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "enllaçat: segueix la configuració bàsica",
         "own": "valor propi: es manté quan canvia el valor bàsic",
-        "hint": "Canviar un valor el desenllaça. Un clic a la cadena el desenllaça sense canviar-lo. Restableix el torna a enllaçar."
+        "hint": "Canviar un valor el desenllaça. Un clic a la cadena el desenllaça sense canviar-lo. Restableix el torna a enllaçar.",
+        "label": "Valors enllaçats i propis"
       },
       "page": {
         "reset": "Pàgina a la configuració bàsica",
@@ -1756,7 +1757,9 @@
         "allFollow": "Tots els perfils segueixen",
         "add": "+ Perfil",
         "openIn": "Obre a {{name}}",
-        "resetFor": "Torna a enllaçar «{{name}}» amb el valor bàsic"
+        "resetFor": "Torna a enllaçar «{{name}}» amb el valor bàsic",
+        "deviateFor": "Un valor diferent per a un perfil…",
+        "pageHint": "S'aplica a tots els perfils, excepte on se n'indica un."
       },
       "summary": {
         "active": "actives: {{names}}",
