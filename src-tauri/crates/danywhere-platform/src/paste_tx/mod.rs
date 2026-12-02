@@ -88,6 +88,12 @@ pub struct TxState {
     pub logged_receipt: bool,
 }
 
+impl Default for TxState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TxState {
     pub fn new() -> Self {
         Self {

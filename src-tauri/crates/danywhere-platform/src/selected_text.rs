@@ -115,6 +115,12 @@ pub struct SelectionSlot {
     ready: Condvar,
 }
 
+impl Default for SelectionSlot {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SelectionSlot {
     pub const fn new() -> Self {
         Self {
