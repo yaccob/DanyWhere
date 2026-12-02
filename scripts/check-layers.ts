@@ -13,7 +13,8 @@
 //     Windows, which is fine).
 //   - every adapter crate: no Tauri anywhere in its normal dependencies.
 //   - every crate under crates/: no other workspace crate except
-//     danywhere-core, and danywhere-audio for danywhere-transcription.
+//     danywhere-core, and danywhere-audio and danywhere-storage for
+//     danywhere-transcription.
 //   - no `AppHandle` in the code under crates/ (comments don't count).
 //
 // Run with:
@@ -28,7 +29,7 @@ export const CORE = "danywhere-core";
 
 /** Workspace crates an adapter crate may name besides the core. */
 export const ALLOWED_ADAPTER_EDGES: Record<string, string[]> = {
-  "danywhere-transcription": ["danywhere-audio"],
+  "danywhere-transcription": ["danywhere-audio", "danywhere-storage"],
 };
 
 /** Crates the core must not reach at any depth. */

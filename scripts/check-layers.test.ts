@@ -132,6 +132,26 @@ const crate = (
   ]);
 }
 
+// transcription → storage is allowed too (its background jobs write the
+// History); storage → transcription stays forbidden
+{
+  const transcription = crate("danywhere-transcription", [
+    "1danywhere-audio v0.1.0",
+    "2danywhere-core v0.1.0",
+    "1danywhere-storage v0.1.0",
+    "2danywhere-core v0.1.0",
+    "1danywhere-core v0.1.0",
+  ]);
+  assert.deepEqual(findViolations([transcription], MEMBERS), []);
+
+  const storageUp = crate("danywhere-storage", [
+    "1danywhere-transcription v0.1.0",
+  ]);
+  assert.deepEqual(findViolations([storageUp], MEMBERS), [
+    "danywhere-storage depends on the workspace crate danywhere-transcription (danywhere-storage -> danywhere-transcription)",
+  ]);
+}
+
 // AppHandle in code fails, in comments it doesn't
 {
   assert.deepEqual(
