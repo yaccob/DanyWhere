@@ -105,12 +105,12 @@ regex = { workspace = true }
 chrono = "0.4"
 rusqlite = { version = "0.37", features = ["bundled"] }
 sha2 = "0.10"
-# DanyWhere: profile files are YAML; the encryption of the API key in an
-# exported profile (Argon2id, XChaCha20-Poly1305) lives in
+# DanyWhere: the sign-in's and the local server's random keys (base64,
+# getrandom) and an exported profile's password kept out of memory
+# (zeroize). Profile files' YAML and their encryption live in
 # danywhere-core's profile_export.
 base64 = { workspace = true }
 getrandom = { workspace = true }
-serde-saphyr = { workspace = true }
 zeroize = { workspace = true }
 libc = "0.2"
 # Every model runs through transcribe-cpp (GGUF/ggml, native backends).
@@ -120,7 +120,6 @@ transcribe-cpp = { version = "0.4.2", default-features = false, features = [
   "serde",
 ] }
 handy-keys = "0.3.5"
-ferrous-opencc = "0.2.3"
 clap = { version = "4", features = ["derive"] }
 specta = { workspace = true }
 specta-typescript = "0.0.9"
