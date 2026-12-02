@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useOsType } from "@/hooks/useOsType";
@@ -15,6 +15,11 @@ interface EndKeyShortcutProps {
   /** What the combination does, as the button's tooltip. */
   hint: string;
   disabled?: boolean;
+  /** DanyWhere: told when a capture starts and ends, e.g. so that Escape
+   * goes to the capture and doesn't close the row around it. */
+  onCapturingChange?: (capturing: boolean) => void;
+  /** DanyWhere: the smaller look of the compact rows (V2). */
+  compact?: boolean;
 }
 
 /**
@@ -30,6 +35,8 @@ export const EndKeyShortcut: React.FC<EndKeyShortcutProps> = ({
   onChange,
   hint,
   disabled = false,
+  onCapturingChange,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const osType = useOsType();
@@ -40,12 +47,21 @@ export const EndKeyShortcut: React.FC<EndKeyShortcutProps> = ({
   );
   const ref = useRef<HTMLDivElement | null>(null);
   usePressAway(capturing, ref, cancel);
+  const reported = useRef(onCapturingChange);
+  reported.current = onCapturingChange;
+  useEffect(() => {
+    reported.current?.(capturing);
+    if (!capturing) return;
+    // Ended by going away, too.
+    return () => reported.current?.(false);
+  }, [capturing]);
+  const size = compact ? "px-1.5 py-0.5 text-xs" : "px-2 py-1 text-sm";
 
   if (capturing) {
     return (
       <div
         ref={ref}
-        className="px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md"
+        className={`${size} font-semibold border border-logo-primary bg-logo-primary/20 rounded-md`}
       >
         {partial
           ? formatKeyCombination(partial, osType, t)
@@ -59,7 +75,7 @@ export const EndKeyShortcut: React.FC<EndKeyShortcutProps> = ({
       disabled={disabled}
       onClick={() => void start()}
       title={hint}
-      className="min-w-12 px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary disabled:opacity-50 disabled:cursor-not-allowed"
+      className={`${compact ? "min-w-10" : "min-w-12"} ${size} font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary disabled:opacity-50 disabled:cursor-not-allowed`}
     >
       {formatKeyCombination(value, osType, t)}
     </button>

@@ -7,7 +7,13 @@
 // post-processing: no "Post-process", only "Send Context", which counts
 // when the dictation is post-processed.
 import { describe, expect, test } from "bun:test";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { EndKey } from "@/bindings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { EndKeysSettings } from "./EndKeysSettings";
@@ -71,18 +77,35 @@ const storedEnds = (): EndKey[] => {
 
 const nameFields = () => screen.getAllByLabelText("Name") as HTMLInputElement[];
 
+/** Opens the compact row of the end called `name`: its editor shows below
+ * it (V2 of sidecar qa 2026-12-02_2350_einstellungen-struktur-vorschlaege). */
+const openRow = (name: string) =>
+  press(screen.getByRole("button", { name, expanded: false }));
+
+/** Opens the row at `index`, whatever its name is written like. */
+const openRowAt = (index: number) =>
+  press(document.querySelectorAll("li button[aria-expanded]")[index]);
+
+/** The names of the ends' rows, top to bottom. */
+const rowNames = () =>
+  Array.from(document.querySelectorAll("li button[aria-expanded]")).map(
+    (button) =>
+      document.getElementById(button.getAttribute("aria-labelledby") ?? "")
+        ?.textContent,
+  );
+
 describe("End Shortcuts under the defaults", () => {
-  test("each end shows its own name, or else its combination, under the label Name", async () => {
+  test("each end shows its own name, or else its combination, in its row and under the label Name", async () => {
     await renderEnds([PLAIN, SEND, UNNAMED]);
 
-    expect(nameFields().map((field) => field.value)).toEqual([
-      "⌃ Space",
-      "Senden",
-      "⌥⌃J",
-    ]);
-    // The combinations on their buttons, written as macOS does.
+    expect(rowNames()).toEqual(["⌃ Space", "Senden", "⌥⌃J"]);
+    // The combinations in their rows, written as macOS does.
     for (const keys of ["⌃ Space", "⌃↩", "⌥⌃J"]) {
       expect(screen.getAllByText(keys).length).toBeGreaterThan(0);
+    }
+    for (const name of ["⌃ Space", "Senden", "⌥⌃J"]) {
+      await openRow(name);
+      expect(nameFields().map((field) => field.value)).toEqual([name]);
     }
     expect(rawTextIn()).toEqual([]);
   });
@@ -92,26 +115,34 @@ describe("End Shortcuts under the defaults", () => {
   // when it is tapped during a recording.
   test("an end with a start or hold shortcut's combination says so", async () => {
     await renderEnds([PLAIN, endKey("post_process", "ctrl+shift+space"), SEND]);
-
-    const text = visibleText();
     const START_HINT =
       "Same combination as a start shortcut: tapping it again during a recording ends this way.";
     const HOLD_HINT =
       "Same combination as a hold shortcut: tapping it during a recording ends this way.";
+
+    // Each in its open editor (and behind its row's info icon).
+    await openRow("⌃ Space");
+    let text = visibleText();
     expect(text.split(START_HINT).length - 1).toBe(1);
+    expect(text).not.toContain(HOLD_HINT);
+    await openRow("⌃⇧ Space");
+    text = visibleText();
     expect(text.split(HOLD_HINT).length - 1).toBe(1);
-    expect(text.indexOf(START_HINT)).toBeLessThan(text.indexOf(HOLD_HINT));
-    expect(text.match(/Same combination as/g)?.length).toBe(2);
+    expect(text).not.toContain(START_HINT);
+    await openRow("Senden");
+    expect(visibleText()).not.toContain("Same combination as");
   });
 
   test("a side of a start shortcut's keys is another combination", async () => {
     await renderEnds([endKey("plain", "ctrl_left+space"), SEND]);
+    await openRowAt(0);
 
     expect(visibleText()).not.toContain("Same combination as");
   });
 
   test("the last end can't be deleted, and its button says why", async () => {
     await renderEnds([SEND]);
+    await openRow("Senden");
 
     const remove = screen.getByRole("button", { name: "Delete Senden" });
     expect((remove as HTMLButtonElement).disabled).toBe(true);
@@ -122,6 +153,7 @@ describe("End Shortcuts under the defaults", () => {
 
   test("deleting an end stores the list without it", async () => {
     await renderEnds([PLAIN, SEND, UNNAMED]);
+    await openRow("Senden");
 
     const remove = screen.getByRole("button", { name: "Delete Senden" });
     expect((remove as HTMLButtonElement).disabled).toBe(false);
@@ -135,8 +167,9 @@ describe("End Shortcuts under the defaults", () => {
 
   test("a typed name is stored when the field loses focus", async () => {
     await renderEnds([PLAIN, SEND, UNNAMED]);
+    await openRow("⌥⌃J");
 
-    const field = nameFields()[2];
+    const field = nameFields()[0];
     fireEvent.change(field, { target: { value: "Absenden" } });
     fireEvent.blur(field);
     await settle();
@@ -148,20 +181,22 @@ describe("End Shortcuts under the defaults", () => {
 
   test("a blank name stores no name, and the field shows the combination again", async () => {
     await renderEnds([PLAIN, SEND]);
+    await openRow("Senden");
 
-    const field = nameFields()[1];
+    const field = nameFields()[0];
     fireEvent.change(field, { target: { value: "  " } });
     fireEvent.blur(field);
     await settle();
 
     expect(storedEnds().find((end) => end.id === SEND.id)?.name).toBe("");
-    expect(nameFields()[1].value).toBe("⌃↩");
+    expect(nameFields()[0].value).toBe("⌃↩");
   });
 
   test("typing the combination itself as the name stores nothing", async () => {
     await renderEnds([PLAIN, UNNAMED]);
+    await openRow("⌥⌃J");
 
-    const field = nameFields()[1];
+    const field = nameFields()[0];
     fireEvent.change(field, { target: { value: "⌥⌃J" } });
     fireEvent.blur(field);
     await settle();
@@ -172,21 +207,22 @@ describe("End Shortcuts under the defaults", () => {
   test("no Post-process; Send Context is usable on each end and stored", async () => {
     await renderEnds([PLAIN, WITH_CONTEXT]);
 
-    expect(screen.queryAllByRole("checkbox", { name: "Post-process" })).toEqual(
-      [],
-    );
-    const context = screen.getAllByRole("checkbox", {
-      name: "Send Context",
-    }) as HTMLInputElement[];
-    expect(context.map((box) => [box.checked, box.disabled])).toEqual([
-      [false, false],
-      [true, false],
-    ]);
-    expect(context[0].closest("label")?.getAttribute("title")).toBe(
+    expect(
+      screen.queryAllByRole("checkbox", { name: "Post-process" }).length,
+    ).toBe(0);
+    const box = () =>
+      screen.getByRole("checkbox", {
+        name: "Send Context",
+      }) as HTMLInputElement;
+    await openRow("⌥⌃K");
+    expect([box().checked, box().disabled]).toEqual([true, false]);
+    await openRow("⌃ Space");
+    expect([box().checked, box().disabled]).toEqual([false, false]);
+    expect(box().closest("label")?.getAttribute("title")).toBe(
       "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
     );
 
-    await press(context[0]);
+    await press(box());
     expect(storedEnds()[0]).toEqual({ ...PLAIN, send_context: true });
   });
 
@@ -202,6 +238,7 @@ describe("End Shortcuts under the defaults", () => {
     await renderEnds([WITH_CONTEXT], DEFAULTS_SCOPE, {
       app: { accessibility_skipped: true },
     });
+    await openRow("⌥⌃K");
 
     expect(contextHint()).toBe(
       "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
@@ -212,6 +249,7 @@ describe("End Shortcuts under the defaults", () => {
     for (const os of ["linux", "windows"] as const) {
       setOsType(os);
       await renderEnds([WITH_CONTEXT]);
+      await openRowAt(0);
 
       expect(contextHint()).toBe(
         "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
@@ -303,6 +341,7 @@ describe("recording key by key, as without Accessibility", () => {
 
   test("an end's own combination takes a modifier with Enter", async () => {
     await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, TAURI);
+    await openRow("Senden");
 
     await press(screen.getByRole("button", { name: "⌃↩" }));
     await typeKeys("ShiftLeft", "Enter");
@@ -318,6 +357,7 @@ describe("refusals of the backend", () => {
   const refuse = async (error: string) => {
     mockCommand("setProfileValue", async () => err(error));
     await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, {}, false);
+    await openRow("Senden");
     await press(screen.getByRole("button", { name: "Delete Senden" }));
     return raisedNotices();
   };
@@ -416,6 +456,10 @@ describe("End Shortcuts and the post-processing mode", () => {
 
   test("the description says nothing of post-processing", async () => {
     await renderEnds([PLAIN]);
+    // The whole description, behind the info button next to the title.
+    await press(
+      screen.getByRole("button", { name: "More information", expanded: false }),
+    );
 
     expect(visibleText()).toContain(
       "says what is appended and whether earlier dictations and the selected text go along as context",
@@ -533,10 +577,16 @@ describe("How each end inserts without Accessibility", () => {
     await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, WITHOUT);
     await settle();
 
-    const text = visibleText();
+    // Each in its open editor (and behind its row's info icon).
+    await openRow("⌃ Space");
+    let text = visibleText();
     expect(text).toContain(SERVICE);
-    expect(text).toContain(INPUT_SOURCE);
+    expect(text).not.toContain(INPUT_SOURCE);
     expect(text).not.toContain(WAITS);
+    await openRow("Senden");
+    text = visibleText();
+    expect(text).toContain(INPUT_SOURCE);
+    expect(text).not.toContain(SERVICE);
     expect(callsOf("getEndKeyInsertions")[0]).toEqual([DEFAULTS_SCOPE]);
     expect(rawTextIn()).toEqual([]);
   });
@@ -549,8 +599,11 @@ describe("How each end inserts without Accessibility", () => {
     await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, WITHOUT);
     await settle();
 
+    await openRow("⌃ Space");
+    expect(visibleText().split(WAITS).length - 1).toBe(1);
+    await openRow("Senden");
     const text = visibleText();
-    expect(text.split(WAITS).length - 1).toBe(1);
+    expect(text).not.toContain(WAITS);
     expect(text).not.toContain(SERVICE);
     expect(text).not.toContain(INPUT_SOURCE);
   });
@@ -558,6 +611,7 @@ describe("How each end inserts without Accessibility", () => {
   test("with Accessibility the list asks nothing and says nothing of it", async () => {
     await renderEnds([PLAIN, SEND]);
     await settle();
+    await openRow("⌃ Space");
 
     expect(callsOf("getEndKeyInsertions")).toEqual([]);
     expect(visibleText()).not.toContain("Inserts through");
@@ -572,13 +626,230 @@ describe("How each end inserts without Accessibility", () => {
     await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, WITHOUT);
     await settle();
 
-    const text = visibleText();
-    expect(text).toContain(
+    await openRow("⌃ Leertaste");
+    expect(visibleText()).toContain(
       "Fügt über den macOS-Dienst ein: Die App fügt den Text selbst ein, ersetzt eine Markierung und sendet danach keinen Tastendruck.",
     );
-    expect(text).toContain(
+    await openRow("Senden");
+    expect(visibleText()).toContain(
       "Der Text wartet auf „Letzte Transkription einfügen“.",
     );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: each end is one compact row (sidecar qa
+// 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): its name, its
+// combination, what follows in words and whether it sends context; a click
+// opens today's editor below it, one at a time. Hints wait behind an info
+// icon, problems show in the collapsed row.
+describe("End Shortcuts as compact rows", () => {
+  const toggle = (name: string, expanded = false) =>
+    screen.getByRole("button", { name, expanded });
+  const rowOf = (name: string, expanded = false) => {
+    const row = toggle(name, expanded).closest("li");
+    if (!(row instanceof HTMLElement)) throw new Error(`no row ${name}`);
+    return row;
+  };
+  const editorOf = (name: string) => screen.getByRole("group", { name });
+  const START_HINT =
+    "Same combination as a start shortcut: tapping it again during a recording ends this way.";
+
+  test("each end is one row: name, combination, what follows and Context; no editor until one opens", async () => {
+    mockCommand("splitAppendText", async (value) => ({
+      text: value as string,
+      keys: [],
+      kept: false,
+    }));
+    mockCommand("composeAppendText", async (text) => ({
+      value: text as string,
+      parts: text === "\\s" ? [{ kind: "space" as const }] : [],
+    }));
+    await renderEnds([PLAIN, { ...SEND, append_text: "\\s" }, WITH_CONTEXT]);
+    await settle();
+
+    expect(screen.queryAllByLabelText("Name").length).toBe(0);
+    const plain = visibleText(rowOf("⌃ Space"));
+    expect(plain).toContain("⌃ Space");
+    expect(plain).toContain("Nothing is appended");
+    expect(plain).not.toContain("Context");
+    const send = visibleText(rowOf("Senden"));
+    expect(send).toContain("⌃↩");
+    expect(send).toContain("Space");
+    expect(visibleText(rowOf("⌥⌃K"))).toContain("Context");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a click on a row opens its editor below it, a second click closes it", async () => {
+    await renderEnds([PLAIN, SEND]);
+
+    await press(toggle("Senden"));
+
+    const editor = editorOf("Senden");
+    expect(
+      (within(editor).getByLabelText("Name") as HTMLInputElement).value,
+    ).toBe("Senden");
+    expect(within(editor).getByRole("button", { name: "⌃↩" })).toBeTruthy();
+    expect(within(editor).getByLabelText("Append")).toBeTruthy();
+    expect(
+      within(editor).getByRole("checkbox", { name: "Send Context" }),
+    ).toBeTruthy();
+    expect(
+      within(editor).getByRole("button", { name: "Delete Senden" }),
+    ).toBeTruthy();
+    expect(toggle("Senden", true).getAttribute("aria-controls")).toBe(
+      editor.id,
+    );
+
+    await press(toggle("Senden", true));
+
+    expect(screen.queryAllByLabelText("Name").length).toBe(0);
+    expect(toggle("Senden")).toBeTruthy();
+  });
+
+  test("a click anywhere on the row opens it too", async () => {
+    await renderEnds([PLAIN, SEND]);
+
+    await press(within(rowOf("Senden")).getByText("Nothing is appended"));
+
+    expect(toggle("Senden", true)).toBeTruthy();
+    expect(screen.getAllByLabelText("Name").length).toBe(1);
+  });
+
+  test("one row is open at a time", async () => {
+    await renderEnds([PLAIN, SEND]);
+
+    await press(toggle("Senden"));
+    await press(toggle("⌃ Space"));
+
+    expect(toggle("Senden")).toBeTruthy();
+    expect(toggle("⌃ Space", true)).toBeTruthy();
+    expect(nameFields().map((field) => field.value)).toEqual(["⌃ Space"]);
+  });
+
+  test("Escape closes the open row and gives the focus back to it", async () => {
+    await renderEnds([PLAIN, SEND]);
+
+    await press(toggle("Senden"));
+    nameFields()[0].focus();
+    await pressKeys("Escape");
+
+    expect(screen.queryAllByLabelText("Name").length).toBe(0);
+    expect(document.activeElement === toggle("Senden")).toBe(true);
+  });
+
+  test("Escape while recording a combination is recorded, and the row stays open", async () => {
+    await renderEnds([PLAIN, SEND], DEFAULTS_SCOPE, {
+      app: { keyboard_implementation: "tauri" },
+    });
+
+    await press(toggle("Senden"));
+    await press(
+      within(editorOf("Senden")).getByRole("button", { name: "⌃↩" }),
+    );
+    await typeKeys("Escape");
+
+    expect(storedEnds().find((end) => end.id === SEND.id)?.shortcut).toBe(
+      "esc",
+    );
+    expect(toggle("Senden", true)).toBeTruthy();
+  });
+
+  test("a new end opens right away, with its name field focused", async () => {
+    await renderEnds([PLAIN, SEND]);
+
+    await press(screen.getByRole("button", { name: "Add End Shortcut" }));
+    await pressKeys("ControlLeft", "KeyE");
+    await settle();
+
+    const editor = editorOf("⌃E");
+    expect(toggle("⌃E", true)).toBeTruthy();
+    expect(
+      document.activeElement === within(editor).getByLabelText("Name"),
+    ).toBe(true);
+  });
+
+  test("a hint waits behind the row's info icon and shows in the open editor", async () => {
+    await renderEnds([PLAIN, SEND]);
+
+    expect(visibleText()).not.toContain(START_HINT);
+    expect(
+      within(rowOf("Senden")).queryAllByRole("button", {
+        name: "More information",
+      }).length,
+    ).toBe(0);
+    const info = within(rowOf("⌃ Space")).getByRole("button", {
+      name: "More information",
+    });
+    await act(async () => {
+      fireEvent.pointerDown(info);
+    });
+    expect(screen.getByRole("tooltip").textContent).toContain(START_HINT);
+    // The icon explains; it doesn't open the row.
+    await press(info);
+    expect(toggle("⌃ Space")).toBeTruthy();
+
+    await press(toggle("⌃ Space"));
+
+    expect(visibleText(editorOf("⌃ Space"))).toContain(START_HINT);
+  });
+
+  test("an end with an instruction shortcut's combination shows the conflict in its collapsed row", async () => {
+    const TABBED = endKey("end_1795307822222", "tab", { name: "Tabulator" });
+    await renderEnds([PLAIN, TABBED]);
+
+    const conflict = "Instruction shortcut ⇥ already uses this shortcut";
+    expect(visibleText(rowOf("Tabulator"))).toContain(conflict);
+    expect(visibleText(rowOf("⌃ Space"))).not.toContain(conflict);
+    expect(
+      rowOf("Tabulator").querySelector("[data-problem='error']"),
+    ).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("an end without a combination says in its row that it needs one", async () => {
+    await renderEnds([
+      PLAIN,
+      endKey("end_1795307844444", "", { name: "Leer" }),
+    ]);
+
+    expect(visibleText(rowOf("Leer"))).toContain(
+      "Every end shortcut needs a key combination.",
+    );
+  });
+});
+
+// DanyWhere: the card says one sentence; the whole description waits behind
+// an info button next to its title (V2).
+describe("End Shortcuts: the card's description", () => {
+  const SUMMARY = "How a recording ends and what follows.";
+  const MORE = "Each end shortcut has a key combination of its own";
+  const infoButton = (expanded: boolean) =>
+    within(
+      screen.getByRole("heading", { name: "End Shortcuts" })
+        .parentElement as HTMLElement,
+    ).getByRole("button", { name: "More information", expanded });
+
+  test("one sentence; the info button next to the title shows the whole description and hides it again", async () => {
+    await renderEnds([PLAIN, SEND]);
+
+    expect(visibleText()).toContain(SUMMARY);
+    expect(visibleText()).not.toContain(MORE);
+
+    await press(infoButton(false));
+    expect(visibleText()).toContain(MORE);
+
+    await press(infoButton(true));
+    expect(visibleText()).not.toContain(MORE);
+    expect(visibleText()).toContain(SUMMARY);
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await renderEnds([PLAIN, SEND]);
+
+    expect(visibleText()).toContain("Wie eine Aufnahme endet und was folgt.");
+    expect(visibleText()).not.toContain("Jede Endtaste hat eine eigene");
     expect(rawTextIn()).toEqual([]);
   });
 });

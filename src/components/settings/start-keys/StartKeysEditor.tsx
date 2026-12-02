@@ -4,6 +4,8 @@ import { Trash2 } from "lucide-react";
 import type { StartKey } from "@/bindings";
 import { EndKeyShortcut } from "../end-keys/EndKeyShortcut";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
+import { KEY_ROW_FRAME, KEY_ROW_SLOT, ProblemLines } from "../end-keys/keyRows";
+import type { ShownProblem } from "../end-keys/describeEndKeyError";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useOsType } from "@/hooks/useOsType";
 import { removeEndKey, updateEndKey } from "@/lib/endKeys";
@@ -18,6 +20,8 @@ interface StartKeysEditorProps {
   removable: boolean;
   /** The grey line beside an entry ("Also a hold shortcut"), if any. */
   hintOf?: (entry: StartKey) => string | null;
+  /** What is wrong with an entry, shown under its row. */
+  problemsOf?: (entry: StartKey) => ShownProblem[];
   disabled?: boolean;
 }
 
@@ -26,13 +30,18 @@ interface StartKeysEditorProps {
  * "Konzeptvorschlag"; 2026-11-26_1810): each only a key combination, since
  * a start shortcut has no values; click it to record another one. "Add
  * Start Shortcut" records a combination first. A controlled component, as
- * the end shortcuts' editor is.
+ * the end shortcuts' editor is. Each is one row in the frame of the other
+ * lists' compact rows (sidecar qa
+ * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): its combination
+ * where they show a name, since it has none, its hint beside it, its delete
+ * button where they have their chevron; a problem shows under it.
  */
 export const StartKeysEditor: React.FC<StartKeysEditorProps> = ({
   value,
   onChange,
   removable,
   hintOf,
+  problemsOf,
   disabled = false,
 }) => {
   const { t } = useTranslation();
@@ -40,35 +49,54 @@ export const StartKeysEditor: React.FC<StartKeysEditorProps> = ({
 
   return (
     <div className="flex flex-col divide-y divide-line">
-      {value.map((start) => {
-        const keys = formatKeyCombination(start.shortcut, osType, t);
-        const hint = hintOf?.(start) ?? null;
-        const remove = t("settings.startKeys.delete", { shortcut: keys });
-        return (
-          <div key={start.id} className="flex items-center gap-3 px-4 py-3">
-            <EndKeyShortcut
-              captureId={`start_key:${start.id}`}
-              value={start.shortcut}
-              onChange={(shortcut) =>
-                onChange(updateEndKey(value, start.id, { shortcut }))
-              }
-              hint={t("settings.startKeys.shortcutHint")}
-              disabled={disabled}
-            />
-            <span className="min-w-0 flex-1 text-xs text-ink-3">{hint}</span>
-            <button
-              type="button"
-              disabled={disabled || !removable}
-              onClick={() => void onChange(removeEndKey(value, start.id))}
-              aria-label={remove}
-              title={removable ? remove : t("settings.startKeys.lastOne")}
-              className="p-1 rounded-md text-ink-3 hover:text-text hover:bg-logo-primary/10 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
-        );
-      })}
+      {value.length > 0 && (
+        <ul className="flex flex-col divide-y divide-line">
+          {value.map((start) => {
+            const keys = formatKeyCombination(start.shortcut, osType, t);
+            const hint = hintOf?.(start) ?? null;
+            const remove = t("settings.startKeys.delete", { shortcut: keys });
+            return (
+              <li key={start.id} id={`start-key-row-${start.id}`}>
+                <div className={KEY_ROW_FRAME}>
+                  <div className="flex min-w-0 flex-1 items-center gap-3 py-1">
+                    <span className="shrink-0">
+                      <EndKeyShortcut
+                        captureId={`start_key:${start.id}`}
+                        value={start.shortcut}
+                        onChange={(shortcut) =>
+                          onChange(updateEndKey(value, start.id, { shortcut }))
+                        }
+                        hint={t("settings.startKeys.shortcutHint")}
+                        compact
+                        disabled={disabled}
+                      />
+                    </span>
+                    <span className="min-w-0 text-xs text-ink-3">{hint}</span>
+                  </div>
+                  <span className={KEY_ROW_SLOT} />
+                  <span className={KEY_ROW_SLOT}>
+                    <button
+                      type="button"
+                      disabled={disabled || !removable}
+                      onClick={() =>
+                        void onChange(removeEndKey(value, start.id))
+                      }
+                      aria-label={remove}
+                      title={
+                        removable ? remove : t("settings.startKeys.lastOne")
+                      }
+                      className="p-1 rounded-md text-ink-3 hover:text-text hover:bg-logo-primary/10 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </span>
+                </div>
+                <ProblemLines problems={problemsOf?.(start) ?? []} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <div className="px-4 py-3">
         <AddKeyButton
           captureId={(now) => `start_key:start_${now}`}

@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Atalhos de Segurar",
       "description": "Segure para gravar. Soltar termina a gravação desta forma: o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto.",
+      "summary": "Segure para gravar; soltar termina a gravação.",
       "shortcutHint": "Segurar esta combinação grava; soltá-la termina a gravação desta forma.",
       "alsoStart": "Também atalho de início: um toque breve inicia uma gravação que continua.",
       "holdOnly": "Só atalho de segurar: um toque breve não faz nada.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Atalhos de Instrução",
       "description": "Durante uma gravação, um atalho de instrução muda do texto para uma instrução: o que disser a seguir não é inserido, mas diz ao pós-processamento o que fazer com o texto, por exemplo “traduza isto para o polonês”. Toque nele, e um atalho de fim envia o ditado; segure-o, e soltá-lo envia o ditado como definido aqui. Um ditado assim é sempre pós-processado.",
+      "summary": "Durante uma gravação, muda do texto para uma instrução falada para o pós-processamento.",
       "shortcutHint": "Durante uma gravação, pressionar esta combinação muda do texto para a instrução. Só fica ocupada durante a gravação.",
       "onlyWhileRecording": "Ocupada só durante uma gravação.",
       "sameAsStartOrHold": "A mesma combinação que um atalho de início ou de segurar: sem gravação, inicia uma; durante uma gravação, muda para a instrução.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Atalhos de fim",
       "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma.",
+      "summary": "Como uma gravação termina e o que se segue.",
       "name": "Nome",
       "shortcutHint": "Pressionar esta combinação durante uma gravação termina-a desta forma. Só fica ocupada durante a gravação.",
       "sameAsStart": "A mesma combinação que um atalho de início: tocar nela de novo durante uma gravação termina-a desta forma.",
@@ -556,6 +559,7 @@
       "append": "Acrescentar",
       "appendDescription": "Acrescentado a um ditado que termina desta forma: o texto e depois a tecla que escolher. No texto, \\s é um espaço, \\n uma nova linha, \\t uma tabulação e \\\\ uma barra invertida; todo o resto é acrescentado como está escrito. A tecla só é enviada quando o texto é colado.",
       "sendContext": "Enviar contexto",
+      "contextShort": "Contexto",
       "sendContextHint": "Os ditados anteriores da mesma janela e o texto selecionado no início são enviados como contexto. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutAccessibility": "Os ditados anteriores da mesma janela são enviados como contexto. Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutSelection": "Os ditados anteriores da mesma janela são enviados como contexto. Só conta quando o ditado é pós-processado.",

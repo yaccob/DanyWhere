@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Holdegenveje",
       "description": "Hold nede for at optage. Når du slipper, afsluttes optagelsen på denne måde: hvad der tilføjes, og om tidligere dikteringer og den markerede tekst sendes med som kontekst.",
+      "summary": "Hold nede for at optage; når du slipper, afsluttes optagelsen.",
       "shortcutHint": "Når du holder denne tastekombination nede, optages der; når du slipper den, afsluttes optagelsen på denne måde.",
       "alsoStart": "Også en startgenvej: et kort tryk starter en optagelse, der kører videre.",
       "holdOnly": "Kun holdegenvej: et kort tryk gør ingenting.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Instruktionsgenveje",
       "description": "Under en optagelse skifter en instruktionsgenvej fra teksten til en instruktion: det, du siger derefter, indsættes ikke, men fortæller efterbehandlingen, hvad den skal gøre med teksten, fx »oversæt det til polsk«. Tryk kort på den, så sender en afslutningsgenvej dikteringen af; hold den nede, så sender det at slippe den dikteringen af som indstillet her. En sådan diktering efterbehandles altid.",
+      "summary": "Under en optagelse skifter den fra teksten til en talt instruktion til efterbehandlingen.",
       "shortcutHint": "Under en optagelse skifter et tryk på denne tastekombination fra teksten til instruktionen. Den er kun optaget under en optagelse.",
       "onlyWhileRecording": "Kun optaget under en optagelse.",
       "sameAsStartOrHold": "Samme tastekombination som en start- eller holdegenvej: uden optagelse starter den en, under en optagelse skifter den til instruktionen.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Afslutningsgenveje",
       "description": "Hvordan en optagelse slutter, og hvad der følger. Hver afslutningsgenvej har sin egen tastekombination, som kun er optaget under en optagelse, og bestemmer, hvad der tilføjes, og om tidligere dikteringer og den markerede tekst sendes med som kontekst. En afslutningsgenvej må have en start- eller holdegenvejs tastekombination: et kort tryk på den under en optagelse afslutter så på denne måde.",
+      "summary": "Hvordan en optagelse slutter, og hvad der følger.",
       "name": "Navn",
       "shortcutHint": "Et tryk på denne tastekombination under en optagelse afslutter den på denne måde. Den er kun optaget under en optagelse.",
       "sameAsStart": "Samme tastekombination som en startgenvej: et nyt kort tryk under en optagelse afslutter på denne måde.",
@@ -556,6 +559,7 @@
       "append": "Tilføj",
       "appendDescription": "Tilføjes til en diktering, der slutter på denne måde: teksten og derefter det tastetryk, du vælger. I teksten er \\s et mellemrum, \\n en ny linje, \\t en tabulator og \\\\ en omvendt skråstreg; alt andet tilføjes, som det står. Tastetrykket sendes kun, når teksten indsættes.",
       "sendContext": "Send kontekst",
+      "contextShort": "Kontekst",
       "sendContextHint": "Tidligere dikteringer fra samme vindue og den tekst, der er markeret ved start, sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
       "sendContextHintWithoutAccessibility": "Tidligere dikteringer fra samme vindue sendes med som kontekst. Uden Tilgængelighed læser DanyWhere markeret tekst fra felter, du kan skrive i (med indtastningsenheden DanyWhere tilføjet), og fra iTerm2. Det gælder kun, når dikteringen efterbehandles.",
       "sendContextHintWithoutSelection": "Tidligere dikteringer fra samme vindue sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",

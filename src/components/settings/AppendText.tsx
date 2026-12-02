@@ -20,6 +20,37 @@ import {
 /** How long typing pauses before the preview follows the text. */
 const PREVIEW_DELAY_MS = 250;
 
+/**
+ * DanyWhere: a stored "Append" value in words, as the field's preview says
+ * it ("Space", "New line, then new line", "The ↩ key"), for a collapsed
+ * shortcut row (sidecar qa 2026-12-02_2350_einstellungen-struktur-
+ * vorschlaege, V2). Rust splits and composes the value, as for the field;
+ * null until it has answered.
+ */
+export const useAppendWords = (value: string): string | null => {
+  const { t, i18n } = useTranslation();
+  const os = useOsType();
+  const [parts, setParts] = useState<AppendPart[] | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    commands
+      .splitAppendText(value)
+      .then((split) => commands.composeAppendText(split.text, split.keys))
+      .then((composed) => {
+        if (current) setParts(composed.parts);
+      })
+      .catch((error) => {
+        console.warn("Failed to read an Append value:", error);
+      });
+    return () => {
+      current = false;
+    };
+  }, [value]);
+
+  return parts ? describeAppend(parts, t, os, i18n.language) : null;
+};
+
 interface AppendTextInputProps {
   /** The stored value, in the "Append" syntax (append_text.rs). */
   value: string;

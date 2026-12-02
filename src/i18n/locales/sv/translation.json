@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Hållkortkommandon",
       "description": "Håll nere för att spela in. När du släpper avslutas inspelningen på det här sättet: vad som läggs till och om tidigare dikteringar och den markerade texten skickas med som kontext.",
+      "summary": "Håll nere för att spela in; när du släpper avslutas inspelningen.",
       "shortcutHint": "Så länge du håller den här tangentkombinationen nere spelas det in; när du släpper den avslutas inspelningen på det här sättet.",
       "alsoStart": "Även ett startkortkommando: ett kort tryck startar en inspelning som fortsätter.",
       "holdOnly": "Bara hållkortkommando: ett kort tryck gör ingenting.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Instruktionskortkommandon",
       "description": "Under en inspelning växlar ett instruktionskortkommando från texten till en instruktion: det du säger sedan infogas inte utan talar om för efterbearbetningen vad den ska göra med texten, till exempel ”översätt det här till polska”. Tryck kort på det, så skickar ett avslutningskortkommando iväg dikteringen; håll det nere, så skickar släppet iväg dikteringen som det är inställt här. En sådan diktering efterbearbetas alltid.",
+      "summary": "Växlar under en inspelning från texten till en talad instruktion för efterbearbetningen.",
       "shortcutHint": "Under en inspelning växlar ett tryck på den här tangentkombinationen från texten till instruktionen. Den är bara upptagen under en inspelning.",
       "onlyWhileRecording": "Bara upptagen under en inspelning.",
       "sameAsStartOrHold": "Samma tangentkombination som ett start- eller hållkortkommando: utan inspelning startar den en, under en inspelning växlar den till instruktionen.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Avslutningskortkommandon",
       "description": "Hur en inspelning slutar och vad som följer. Varje avslutningskortkommando har en egen tangentkombination, som bara är upptagen under en inspelning, och bestämmer vad som läggs till och om tidigare dikteringar och den markerade texten skickas med som kontext. Ett avslutningskortkommando får ha ett start- eller hållkortkommandos tangentkombination: ett kort tryck på den under en inspelning avslutar då på det här sättet.",
+      "summary": "Hur en inspelning slutar och vad som följer.",
       "name": "Namn",
       "shortcutHint": "Ett tryck på den här tangentkombinationen under en inspelning avslutar den på det här sättet. Den är bara upptagen under en inspelning.",
       "sameAsStart": "Samma tangentkombination som ett startkortkommando: ett nytt kort tryck under en inspelning avslutar på det här sättet.",
@@ -556,6 +559,7 @@
       "append": "Lägg till",
       "appendDescription": "Läggs till i en diktering som slutar på det här sättet: texten och sedan den tangenttryckning du väljer. I texten är \\s ett mellanslag, \\n en ny rad, \\t en tabb och \\\\ ett omvänt snedstreck; allt annat läggs till som det står. Tangenttryckningen skickas bara när texten klistras in.",
       "sendContext": "Skicka kontext",
+      "contextShort": "Kontext",
       "sendContextHint": "Tidigare dikteringar från samma fönster och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutSelection": "Tidigare dikteringar från samma fönster skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",

@@ -91,6 +91,27 @@ const card = (title = TITLE): HTMLElement => {
 const nameFields = (title = TITLE) =>
   within(card(title)).queryAllByLabelText("Name") as HTMLInputElement[];
 
+/** The compact rows' toggles of a card, top to bottom (V2 of sidecar qa
+ * 2026-12-02_2350_einstellungen-struktur-vorschlaege). */
+const toggles = (title = TITLE) =>
+  Array.from(card(title).querySelectorAll("li button[aria-expanded]"));
+
+/** The names of a card's rows, top to bottom. */
+const rowNames = (title = TITLE) =>
+  toggles(title).map(
+    (button) =>
+      document.getElementById(button.getAttribute("aria-labelledby") ?? "")
+        ?.textContent,
+  );
+
+/** Opens the row called `name`: its editor shows below it. */
+const openRow = (name: string, title = TITLE) =>
+  press(within(card(title)).getByRole("button", { name, expanded: false }));
+
+/** Opens the row at `index`, whatever its name is written like. */
+const openRowAt = (index: number, title = TITLE) =>
+  press(toggles(title)[index]);
+
 /** The instruction shortcuts the page last asked the backend to store. */
 const storedInstructions = (): EndKey[] => {
   const calls = callsOf("setProfileValue").filter(
@@ -112,6 +133,13 @@ describe("Instruction Shortcuts: where and what", () => {
       TITLE,
       "End Shortcuts",
     ]);
+    // The whole description, behind the info button next to the title.
+    await press(
+      within(card()).getByRole("button", {
+        name: "More information",
+        expanded: false,
+      }),
+    );
     expect(visibleText(card())).toContain(DESCRIPTION);
     expect(rawTextIn()).toEqual([]);
   });
@@ -119,19 +147,27 @@ describe("Instruction Shortcuts: where and what", () => {
   test("out of the box: ⇥, named “⇥”, taken only during a recording", async () => {
     await renderGeneral({ defaults: READY });
 
+    expect(rowNames()).toEqual(["⇥"]);
+    await openRow("⇥");
     expect(nameFields().map((field) => field.value)).toEqual(["⇥"]);
-    expect(within(card()).getByRole("button", { name: "⇥" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("group", { name: "⇥" })).getByRole("button", {
+        name: "⇥",
+      }),
+    ).toBeTruthy();
     expect(visibleText(card())).toContain(ONLY_WHILE);
     expect(rawTextIn()).toEqual([]);
   });
 
   test("each entry has Append and Send Context, but no Post-process", async () => {
     await renderGeneral({ defaults: READY });
+    await openRow("⇥");
 
-    expect(within(card()).getAllByRole("checkbox")).toHaveLength(1);
+    expect(within(card()).getAllByRole("checkbox").length).toBe(1);
     expect(
-      within(card()).queryAllByRole("checkbox", { name: "Post-process" }),
-    ).toEqual([]);
+      within(card()).queryAllByRole("checkbox", { name: "Post-process" })
+        .length,
+    ).toBe(0);
     const context = within(card()).getByRole("checkbox", {
       name: "Send Context",
     }) as HTMLInputElement;
@@ -144,6 +180,7 @@ describe("Instruction Shortcuts: where and what", () => {
 
   test("a typed name is stored when the field loses focus", async () => {
     await renderGeneral({ defaults: READY });
+    await openRow("⇥");
 
     const field = nameFields()[0];
     fireEvent.change(field, { target: { value: "Übersetzen" } });
@@ -164,13 +201,20 @@ describe("Instruction Shortcuts: where and what", () => {
       },
     });
 
-    const text = visibleText(card());
+    // Each says it in its open editor (and behind its row's info icon).
+    await openRow("⇥");
+    let text = visibleText(card());
+    expect(text).not.toContain(SAME_AS_START_OR_HOLD);
+    expect(text.split(ONLY_WHILE).length - 1).toBe(1);
+    await openRow("⌃ Space");
+    text = visibleText(card());
     expect(text.split(SAME_AS_START_OR_HOLD).length - 1).toBe(1);
-    expect(text.split(ONLY_WHILE).length - 1).toBe(2);
+    expect(text.split(ONLY_WHILE).length - 1).toBe(1);
     // And the start and hold shortcuts with those keys say it too.
     expect(visibleText(card("Start Shortcuts"))).toContain(
       "Also an instruction shortcut",
     );
+    await openRow("⌃ Space held", "Hold Shortcuts");
     expect(visibleText(card("Hold Shortcuts"))).toContain(
       "Also an instruction shortcut: during a recording it switches to the instruction.",
     );
@@ -220,13 +264,15 @@ describe("Instruction Shortcuts: adding and deleting", () => {
 
   test("the list may become empty: the last one can be deleted, and added again", async () => {
     await renderGeneral({ defaults: READY });
+    await openRow("⇥");
 
     const remove = screen.getByRole("button", { name: "Delete ⇥" });
     expect((remove as HTMLButtonElement).disabled).toBe(false);
     await press(remove);
 
     expect(storedInstructions()).toEqual([]);
-    expect(nameFields()).toEqual([]);
+    expect(nameFields().length).toBe(0);
+    expect(toggles().length).toBe(0);
     expect(
       screen.getByRole("button", { name: "Add Instruction Shortcut" }),
     ).toBeTruthy();
@@ -236,7 +282,7 @@ describe("Instruction Shortcuts: adding and deleting", () => {
   test("an empty list shows only the button to add one", async () => {
     await renderGeneral({ defaults: { ...READY, instruction_keys: [] } });
 
-    expect(nameFields()).toEqual([]);
+    expect(nameFields().length).toBe(0);
     expect(visibleText(card())).not.toContain(ONLY_WHILE);
     expect(
       screen.getByRole("button", { name: "Add Instruction Shortcut" }),
@@ -373,8 +419,9 @@ describe("Instruction Shortcuts on Linux", () => {
       TITLE,
       "End Shortcuts",
     ]);
+    expect(visibleText(card())).toContain(LINUX_NOTE);
+    await openRowAt(0);
     const text = visibleText(card());
-    expect(text).toContain(LINUX_NOTE);
     expect(text).toContain(SAME_AS_START_OR_HOLD);
     expect(text).not.toContain(NOT_TAKEN);
     expect(rawTextIn()).toEqual([]);
@@ -408,6 +455,7 @@ describe("Instruction Shortcuts on Linux", () => {
       DEFAULTS_SCOPE,
       false,
     );
+    await openRow("Tab");
     await press(screen.getByRole("button", { name: "Delete Tab" }));
 
     expect(raisedNotices()).toEqual([
@@ -453,6 +501,7 @@ describe("refusals of the backend for instruction shortcuts", () => {
   const refuse = async (error: string) => {
     mockCommand("setProfileValue", async () => err(error));
     await renderGeneral({ defaults: READY }, DEFAULTS_SCOPE, false);
+    await openRow("⇥");
     await press(screen.getByRole("button", { name: "Delete ⇥" }));
     return raisedNotices();
   };
@@ -507,10 +556,21 @@ describe("Instruction Shortcuts in German", () => {
       "Anweisungstasten",
       "Endtasten",
     ]);
+    expect(rowNames("Anweisungstasten")).toEqual(["⇥", "⌃ Leertaste"]);
+    await openRow("⌃ Leertaste", "Anweisungstasten");
     expect(nameFields("Anweisungstasten").map((field) => field.value)).toEqual([
-      "⇥",
       "⌃ Leertaste",
     ]);
+    expect(visibleText(card("Anweisungstasten"))).toContain(
+      "Schaltet während einer Aufnahme vom Text auf eine gesprochene Anweisung für die Nachbearbeitung um.",
+    );
+    // The whole description, behind the info button next to the title.
+    await press(
+      within(card("Anweisungstasten")).getByRole("button", {
+        name: "Weitere Informationen",
+        expanded: false,
+      }),
+    );
     const text = visibleText(card("Anweisungstasten"));
     expect(text).toContain(
       "Während einer Aufnahme schaltet eine Anweisungstaste vom Text zur Anweisung",
@@ -548,10 +608,92 @@ describe("Instruction Shortcuts in German", () => {
       err("conflict:instruction_key:instruction_tab"),
     );
     await renderGeneral({ defaults: READY }, DEFAULTS_SCOPE, false);
+    await openRow("⇥", "Anweisungstasten");
     await press(screen.getByRole("button", { name: "⇥ löschen" }));
 
     expect(raisedNotices()).toEqual([
       "„Anweisungstaste ⇥“ verwendet dieses Kürzel schon",
     ]);
+  });
+});
+
+// DanyWhere: compact rows (sidecar qa
+// 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): an instruction
+// shortcut is one row until it is opened; its hints wait behind the row's
+// info icon, a problem shows in the collapsed row, and the card says one
+// sentence with the rest behind an info button next to its title.
+describe("Instruction Shortcuts as compact rows", () => {
+  const toggle = (name: string, expanded = false) =>
+    within(card()).getByRole("button", { name, expanded });
+  const NOT_TAKEN =
+    "Not taken on Linux: no start or hold shortcut has this combination.";
+
+  test("one row per instruction shortcut; what it does shows when it is opened", async () => {
+    await renderGeneral({ defaults: READY });
+
+    expect(nameFields().length).toBe(0);
+    expect(visibleText(card())).not.toContain(ONLY_WHILE);
+
+    await press(toggle("⇥"));
+
+    expect(visibleText(card())).toContain(ONLY_WHILE);
+    expect(nameFields().map((field) => field.value)).toEqual(["⇥"]);
+  });
+
+  test("on Linux, an entry Linux doesn't take says so in its collapsed row, as a warning", async () => {
+    setOsType("linux");
+    await renderGeneral({
+      defaults: {
+        ...READY,
+        start_keys: [startKey("start", "ctrl+alt+space")],
+        hold_keys: [endKey("hold_space", "ctrl+alt+space")],
+        instruction_keys: [TAB],
+        end_keys: [endKey("plain", "ctrl+alt+space")],
+      },
+    });
+
+    const row = toggle("Tab").closest("li") as HTMLElement;
+    expect(nameFields().length).toBe(0);
+    expect(visibleText(row)).toContain(NOT_TAKEN);
+    expect(row.querySelector("[data-problem='warning']")).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("an instruction shortcut with an end shortcut's combination shows the conflict in its row", async () => {
+    await renderGeneral({
+      defaults: {
+        ...READY,
+        end_keys: [
+          endKey("plain", "ctrl+space"),
+          endKey("end_1795307822222", "tab", { name: "Tabulator" }),
+        ],
+      },
+    });
+
+    const row = toggle("⇥").closest("li") as HTMLElement;
+    expect(visibleText(row)).toContain(
+      "End shortcut Tabulator already uses this shortcut",
+    );
+    expect(row.querySelector("[data-problem='error']")).toBeTruthy();
+  });
+
+  test("one sentence; the info button next to the title shows the whole description", async () => {
+    await renderGeneral({ defaults: READY });
+    const SUMMARY =
+      "During a recording, switches from the text to a spoken instruction for post-processing.";
+
+    expect(visibleText(card())).toContain(SUMMARY);
+    expect(visibleText(card())).not.toContain(DESCRIPTION);
+
+    const heading = screen.getByRole("heading", { name: TITLE });
+    await press(
+      within(heading.parentElement as HTMLElement).getByRole("button", {
+        name: "More information",
+        expanded: false,
+      }),
+    );
+
+    expect(visibleText(card())).toContain(DESCRIPTION);
+    expect(rawTextIn()).toEqual([]);
   });
 });

@@ -1,0 +1,137 @@
+import React, { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { useSettings } from "@/hooks/useSettings";
+import { useOsType } from "@/hooks/useOsType";
+import { keyProblems, type KeyLists } from "@/lib/keyProblems";
+import type { KeyKind } from "@/lib/startKeys";
+import { InfoTooltip } from "../../ui/InfoTooltip";
+import {
+  useDescribeKeyProblems,
+  type ShownProblem,
+} from "./describeEndKeyError";
+
+/**
+ * DanyWhere: the pieces of the compact rows of the start, hold, instruction
+ * and end shortcuts on General (sidecar qa
+ * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): one row per
+ * shortcut with its name, combination, what follows and whether it sends
+ * context, in columns that line up across the four cards; its hints behind
+ * an info icon, its problems right under it.
+ */
+
+/** The columns of a row's summary: the name with what follows under it,
+ * the combination, context. Fixed where the cards must line up. In the
+ * window's default width (720 px) four columns left a name about 80 px and
+ * cut most names, so what follows went under the name. */
+export const KEY_ROW_COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)_6.5rem_4.75rem] items-center gap-x-3";
+
+/** The row's frame: the summary, then the slots for the info icon and the
+ * chevron (or a start shortcut's delete button). */
+export const KEY_ROW_FRAME = "flex min-h-11 items-center gap-1 px-4 py-1.5";
+
+/** A slot at the row's end, as wide in every card. */
+export const KEY_ROW_SLOT = "grid w-6 shrink-0 place-items-center";
+
+/** A combination as the rows show it: the look of the shortcut button,
+ * smaller, not a control. */
+export const KeyCap: React.FC<{ keys: string }> = ({ keys }) => (
+  <span
+    className="max-w-full justify-self-start truncate rounded-md border border-line-strong bg-wash px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap"
+    title={keys}
+  >
+    {keys}
+  </span>
+);
+
+/** The problems of an entry, under its row, collapsed or open: red for one
+ * that keeps it from working, amber for one that is stored but not taken. */
+export const ProblemLines: React.FC<{ problems: ShownProblem[] }> = ({
+  problems,
+}) => {
+  if (problems.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-0.5 px-4 pb-2">
+      {problems.map((problem) => {
+        const Icon = problem.level === "error" ? CircleAlert : TriangleAlert;
+        return (
+          <li
+            key={problem.text}
+            data-problem={problem.level}
+            className={`flex items-start gap-1.5 text-xs ${
+              problem.level === "error" ? "text-error" : "text-warning"
+            }`}
+          >
+            <Icon className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+            <span>{problem.text}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
+/** The info icon of a row with hints; the hints in its tooltip. A press on
+ * it explains and doesn't open the row. */
+export const HintIcon: React.FC<{ hints: string[] }> = ({ hints }) => {
+  if (hints.length === 0) return null;
+  return (
+    // The row opens on a click anywhere else; the icon only explains.
+    <span className="grid" onClick={(event) => event.stopPropagation()}>
+      <InfoTooltip
+        text={hints.map((hint) => (
+          <span key={hint} className="block not-first:mt-1">
+            {hint}
+          </span>
+        ))}
+      />
+    </span>
+  );
+};
+
+/** A function giving each entry of the `kind` list its problems in words,
+ * checked against the four lists of the page's scope (`keyProblems`). */
+export const useRowProblems = (kind: KeyKind) => {
+  const { getSetting } = useSettings();
+  const os = useOsType();
+  const describe = useDescribeKeyProblems();
+  const lists: KeyLists = {
+    start: getSetting("start_keys") ?? [],
+    hold: getSetting("hold_keys") ?? [],
+    instruction: getSetting("instruction_keys") ?? [],
+    end: getSetting("end_keys") ?? [],
+  };
+  return (entry: { id: string; shortcut: string }): ShownProblem[] =>
+    describe(keyProblems(kind, entry, lists, os));
+};
+
+/**
+ * A card's description as one sentence (`summaryKey`), with an info button
+ * for the card's title that shows the whole description (`fullKey`) in its
+ * place and hides it again (V2). The button sits before the manual's "?",
+ * where a card has one.
+ */
+export const useCardDescription = (summaryKey: string, fullKey: string) => {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const toggle = useCallback(() => setOpen((was) => !was), []);
+  const label = t("common.moreInformation");
+  return {
+    description: t(open ? fullKey : summaryKey),
+    infoButton: (
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        title={label}
+        onClick={toggle}
+        className={`grid size-[18px] shrink-0 cursor-pointer place-items-center rounded-full transition-colors hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${
+          open ? "text-logo-primary" : "text-ink-3"
+        }`}
+      >
+        <Info className="size-[14px]" aria-hidden="true" />
+      </button>
+    ),
+  };
+};

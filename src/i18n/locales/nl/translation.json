@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Vasthoudsneltoetsen",
       "description": "Houd ingedrukt om op te nemen. Loslaten beëindigt de opname op deze manier: wat er wordt toegevoegd en of eerdere dictaten en de geselecteerde tekst als context worden meegestuurd.",
+      "summary": "Houd ingedrukt om op te nemen; loslaten beëindigt de opname.",
       "shortcutHint": "Deze toetsencombinatie vasthouden neemt op; loslaten beëindigt de opname op deze manier.",
       "alsoStart": "Ook startsneltoets: kort tikken start een opname die blijft doorlopen.",
       "holdOnly": "Alleen vasthoudsneltoets: kort tikken doet niets.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Instructiesneltoetsen",
       "description": "Tijdens een opname schakelt een instructiesneltoets van de tekst naar een instructie: wat je daarna zegt, wordt niet ingevoegd, maar vertelt de naverwerking wat ze met de tekst moet doen, bijvoorbeeld „vertaal dit naar het Pools”. Tik erop, en een eindsneltoets verstuurt het dictaat; houd hem ingedrukt, en loslaten verstuurt het dictaat zoals hier ingesteld. Zo'n dictaat wordt altijd nabewerkt.",
+      "summary": "Schakelt tijdens een opname van de tekst naar een gesproken instructie voor de naverwerking.",
       "shortcutHint": "Tijdens een opname schakelt deze toetsencombinatie van de tekst naar de instructie. Ze is alleen bezet tijdens een opname.",
       "onlyWhileRecording": "Alleen bezet tijdens een opname.",
       "sameAsStartOrHold": "Dezelfde toetsencombinatie als een start- of vasthoudsneltoets: zonder opname start ze er een, tijdens een opname schakelt ze naar de instructie.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Eindsneltoetsen",
       "description": "Hoe een opname eindigt en wat er volgt. Elke eindsneltoets heeft een eigen toetsencombinatie, die alleen tijdens een opname bezet is, en bepaalt wat er wordt toegevoegd en of eerdere dictaten en de geselecteerde tekst als context worden meegestuurd. Een eindsneltoets mag de toetsencombinatie van een start- of vasthoudsneltoets hebben: tikken op die toetsencombinatie tijdens een opname beëindigt de opname dan op deze manier.",
+      "summary": "Hoe een opname eindigt en wat er volgt.",
       "name": "Naam",
       "shortcutHint": "Op deze toetsencombinatie drukken tijdens een opname beëindigt die op deze manier. Ze is alleen bezet tijdens een opname.",
       "sameAsStart": "Dezelfde toetsencombinatie als een startsneltoets: opnieuw tikken tijdens een opname beëindigt die op deze manier.",
@@ -556,6 +559,7 @@
       "append": "Toevoegen",
       "appendDescription": "Wordt toegevoegd aan een dictaat dat zo eindigt: de tekst en daarna de toetsaanslag die je kiest. In de tekst is \\s een spatie, \\n een nieuwe regel, \\t een tab en \\\\ een backslash; al het andere wordt toegevoegd zoals het er staat. De toetsaanslag wordt alleen verstuurd als de tekst wordt geplakt.",
       "sendContext": "Context meesturen",
+      "contextShort": "Context",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster en de tekst die bij de start geselecteerd is, worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutAccessibility": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutSelection": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",

@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Zkratky pro podržení",
       "description": "Podržením nahráváte. Uvolnění ukončí nahrávání tímto způsobem: co se připojí a zda se předchozí diktáty a označený text pošlou jako kontext.",
+      "summary": "Podržením nahráváte, uvolnění nahrávání ukončí.",
       "shortcutHint": "Podržení této kombinace kláves nahrává; její uvolnění ukončí nahrávání tímto způsobem.",
       "alsoStart": "Také spouštěcí zkratka: krátké klepnutí spustí nahrávání, které pokračuje.",
       "holdOnly": "Jen zkratka pro podržení: krátké klepnutí nic neudělá.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Zkratky pro pokyn",
       "description": "Během nahrávání přepne zkratka pro pokyn z textu na pokyn: co řeknete potom, se nevloží, ale řekne následnému zpracování, co má s textem udělat, třeba „přelož to do polštiny“. Klepněte na ni a diktát odešle ukončovací zkratka; podržte ji a diktát odešle její uvolnění, jak je nastaveno zde. Takový diktát se vždy následně zpracuje.",
+      "summary": "Během nahrávání přepne z textu na vyslovený pokyn pro následné zpracování.",
       "shortcutHint": "Během nahrávání stisknutí této kombinace kláves přepne z textu na pokyn. Je obsazena jen během nahrávání.",
       "onlyWhileRecording": "Obsazena jen během nahrávání.",
       "sameAsStartOrHold": "Stejná kombinace kláves jako spouštěcí zkratka nebo zkratka pro podržení: bez nahrávání ho spustí, během nahrávání přepne na pokyn.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Ukončovací zkratky",
       "description": "Jak nahrávání skončí a co následuje. Každá ukončovací zkratka má vlastní kombinaci kláves, obsazenou jen během nahrávání, a určuje, co se připojí a zda se předchozí diktáty a označený text pošlou jako kontext. Ukončovací zkratka smí mít kombinaci kláves spouštěcí zkratky nebo zkratky pro podržení: klepnutí na ni během nahrávání ho pak ukončí tímto způsobem.",
+      "summary": "Jak nahrávání skončí a co následuje.",
       "name": "Název",
       "shortcutHint": "Stisknutí této kombinace kláves během nahrávání ho ukončí tímto způsobem. Je obsazena jen během nahrávání.",
       "sameAsStart": "Stejná kombinace kláves jako spouštěcí zkratka: opětovné klepnutí na ni během nahrávání ho ukončí tímto způsobem.",
@@ -556,6 +559,7 @@
       "append": "Připojit",
       "appendDescription": "Připojí se k diktátu, který skončí tímto způsobem: text a potom zvolený stisk klávesy. V textu je \\s mezera, \\n nový řádek, \\t tabulátor a \\\\ zpětné lomítko; vše ostatní se připojí tak, jak je napsáno. Stisk klávesy se odešle, jen když se text vkládá.",
       "sendContext": "Posílat kontext",
+      "contextShort": "Kontext",
       "sendContextHint": "Předchozí diktáty ze stejného okna a text označený při spuštění se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
       "sendContextHintWithoutAccessibility": "Předchozí diktáty ze stejného okna se pošlou jako kontext. Bez zpřístupnění čte DanyWhere označený text z polí, do kterých můžete psát (s přidaným vstupním zdrojem DanyWhere), a z iTerm2. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
       "sendContextHintWithoutSelection": "Předchozí diktáty ze stejného okna se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",

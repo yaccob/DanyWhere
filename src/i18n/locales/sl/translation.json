@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Bližnjice za držanje",
       "description": "Pridržite za snemanje. Ko spustite, se snemanje konča takole: kaj se pripne in ali se prejšnji nareki in označeno besedilo pošljejo zraven kot kontekst.",
+      "summary": "Pridržite za snemanje; ko spustite, se snemanje konča.",
       "shortcutHint": "Med držanjem te kombinacije poteka snemanje; ko jo spustite, se snemanje konča takole.",
       "alsoStart": "Tudi bližnjica za začetek: kratek pritisk začne snemanje, ki se nadaljuje.",
       "holdOnly": "Samo bližnjica za držanje: kratek pritisk ne naredi ničesar.",
@@ -526,6 +527,7 @@
     "instructionKeys": {
       "title": "Bližnjice za navodila",
       "description": "Med snemanjem bližnjica za navodilo preklopi z besedila na navodilo: kar poveste zatem, se ne vstavi, ampak naknadni obdelavi pove, kaj naj naredi z besedilom, na primer »prevedi to v poljščino«. Če jo pritisnete na kratko, narek odpošlje bližnjica za konec; če jo pridržite, ga ob spustu odpošlje tako, kot je nastavljeno tukaj. Tak narek se vedno naknadno obdela.",
+      "summary": "Med snemanjem preklopi z besedila na izgovorjeno navodilo za naknadno obdelavo.",
       "shortcutHint": "Če to kombinacijo tipk pritisnete med snemanjem, preklopite z besedila na navodilo. Zasedena je samo med snemanjem.",
       "onlyWhileRecording": "Zasedena samo med snemanjem.",
       "sameAsStartOrHold": "Ista kombinacija tipk kot bližnjica za začetek ali za držanje: zunaj snemanja začne snemanje, med snemanjem preklopi na navodilo.",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Bližnjice za konec",
       "description": "Kako se snemanje konča in kaj sledi. Vsaka bližnjica za konec ima svojo kombinacijo tipk, ki je zasedena samo med snemanjem, in določa, kaj se doda na konec in ali se prejšnji nareki in označeno besedilo pošljejo zraven kot kontekst. Bližnjica za konec ima lahko kombinacijo bližnjice za začetek ali za držanje: če jo med snemanjem na kratko pritisnete, se snemanje tedaj konča na ta način.",
+      "summary": "Kako se snemanje konča in kaj sledi.",
       "name": "Ime",
       "shortcutHint": "Če to kombinacijo tipk pritisnete med snemanjem, se snemanje konča na ta način. Zasedena je samo med snemanjem.",
       "sameAsStart": "Ista kombinacija tipk kot bližnjica za začetek: če jo med snemanjem znova na kratko pritisnete, se snemanje konča na ta način.",
@@ -556,6 +559,7 @@
       "append": "Dodaj na konec",
       "appendDescription": "Doda se na konec nareka, ki se konča na ta način: besedilo, nato pritisk tipke, ki ga izberete. V besedilu je \\s presledek, \\n nova vrstica, \\t tabulator in \\\\ leva poševnica; vse drugo se doda tako, kot je zapisano. Pritisk tipke se pošlje samo, kadar se besedilo prilepi.",
       "sendContext": "Pošlji kontekst",
+      "contextShort": "Kontekst",
       "sendContextHint": "Prejšnji nareki iz istega okna in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
