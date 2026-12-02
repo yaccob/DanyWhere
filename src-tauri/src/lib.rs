@@ -7,6 +7,7 @@ mod app_machinery;
 mod app_managers;
 mod app_ports;
 mod app_profiles;
+mod app_setup_probe;
 mod app_surface;
 mod append_text;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -857,6 +858,9 @@ pub fn run(cli_args: CliArgs) {
     // post-processing offered here and the app's version, for the settings'
     // defaults and migrations, before anything reads the settings.
     settings::set_system_facts(settings_store::system_facts_here());
+    // Whether a model of DanyWhere's own is on this computer, for the
+    // post-processing's readiness (the core names no engine; strand W4c).
+    post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
@@ -1415,7 +1419,10 @@ pub fn run(cli_args: CliArgs) {
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.
-            secure_input::init(&app_handle);
+            secure_input::init(
+                &app_handle,
+                Box::new(shortcut::SecureInputShortcuts::new(&app_handle)),
+            );
 
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts
             // the last dictation without Accessibility (insert_service.rs).

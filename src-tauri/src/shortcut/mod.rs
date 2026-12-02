@@ -297,6 +297,33 @@ pub fn switch_keyboard_implementation(
     lifecycle::switch(&lifecycle::AppHost(app), implementation)
 }
 
+/// The app's shortcuts as the Secure Input fallback needs them
+/// (`secure_input::FallbackShortcuts`): set up once `initialize_shortcuts`
+/// ran, and registered with Carbon through the Tauri backend.
+pub struct SecureInputShortcuts(AppHandle);
+
+impl SecureInputShortcuts {
+    pub fn new(app: &AppHandle) -> Self {
+        Self(app.clone())
+    }
+}
+
+impl crate::secure_input::FallbackShortcuts for SecureInputShortcuts {
+    fn initialized(&self) -> bool {
+        self.0
+            .try_state::<crate::commands::ShortcutsInitialized>()
+            .is_some()
+    }
+
+    fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
+        backend::for_implementation(&self.0, KeyboardImplementation::Tauri).register(binding)
+    }
+
+    fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
+        backend::for_implementation(&self.0, KeyboardImplementation::Tauri).unregister(binding)
+    }
+}
+
 /// Unregister every binding while the user is recording a new shortcut in
 /// the UI, so no existing shortcut can fire — or swallow the keystrokes —
 /// mid-capture. The "cancel" binding is untouched: it is managed dynamically

@@ -4,6 +4,7 @@
 
 use tauri::{AppHandle, State};
 
+use crate::app_setup_probe::NetworkProbe;
 use crate::post_process_setup::{
     apply_setup_choice, check_key, run_sample, status, FailureDto, KeyCheck, OpenRouterConnection,
     PostProcessSetupState, SampleResult, SetupAnswers, SetupChoice, SetupStatus,
@@ -72,7 +73,7 @@ pub async fn check_post_process_key(
     api_key: String,
 ) -> Result<KeyCheck, FailureDto> {
     let settings = settings::get_settings(&app);
-    check_key(&settings, &provider_id, &api_key).await
+    check_key(&NetworkProbe, &settings, &provider_id, &api_key).await
 }
 
 /// Post-processes a sample text with the defaults ([`run_sample`]).
@@ -83,7 +84,7 @@ pub async fn run_post_process_sample(
     text: String,
 ) -> Result<SampleResult, FailureDto> {
     let settings = settings::get_settings(&app);
-    run_sample(&settings, &text).await
+    run_sample(&NetworkProbe, &settings, &text).await
 }
 
 /// Starts signing in through the browser: binds the loopback listener and
