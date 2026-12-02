@@ -256,7 +256,7 @@ mod tests {
             "none"
         );
         assert_eq!(
-            keyboard_implementation("rdev"),
+            keyboard_implementation("keyhook"),
             KeyboardImplementation::Tauri
         );
     }
