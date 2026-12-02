@@ -2136,6 +2136,15 @@ mod tests {
             .expect("the recording starts");
     }
 
+    /// Waits until `done` holds, for 5 s at most.
+    fn wait_until(what: &str, done: impl Fn() -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !done() {
+            assert!(Instant::now() < deadline, "timed out waiting: {what}");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
     /// Sends speech from `mic` and stops the recording: whether what came
     /// out is what `mic` sent.
     fn finish(rm: &AudioRecordingManager, mic: &FakeMic) -> bool {
@@ -2366,22 +2375,46 @@ mod tests {
         assert!(finish(&rm, &usb));
     }
 
+    /// A manager over `microphones` that keeps the USB microphone open.
+    fn always_on_usb(microphones: &fake_microphone::Microphones) -> AudioRecordingManager {
+        let mut settings = selecting(Some(USB));
+        settings.always_on_microphone = true;
+        microphones.manager(settings)
+    }
+
+    /// Records speech from `mic`, fails `mic` and stops: what the stop gives
+    /// back. The speech is `fake_microphone::speech(24_000)`.
+    ///
+    /// handy-recorder applies a start on its delivery thread; a failure
+    /// recorded before that ends the recording at once, empty (`late_start`).
+    /// So the failure comes once the recording has its first audio, and the
+    /// stop once the failed stream is released: a stop ahead of the failure
+    /// would end the recording as usual and leave the next start a stream
+    /// that is about to fail.
+    fn fail_while_recording(rm: &AudioRecordingManager, mic: &FakeMic) -> Option<Vec<f32>> {
+        let readiness = rm
+            .try_start_recording("transcribe", VadPolicy::Disabled, None)
+            .expect("the recording starts");
+        fake_microphone::play(mic, &fake_microphone::speech(24_000));
+        assert!(readiness.wait(), "the recording got the audio");
+        assert!(mic.report_error(FakeError::DeviceNotAvailable));
+        wait_until("the failed stream is released", || !mic.is_streaming());
+        fake_microphone::stop(rm, mic, "transcribe")
+    }
+
     #[test]
     fn a_microphone_that_fails_while_recording_keeps_the_audio_before_it_and_opens_again() {
         let (microphones, _, usb) = built_in_and_usb();
-        let mut settings = selecting(Some(USB));
-        settings.always_on_microphone = true;
-        let rm = microphones.manager(settings);
+        let rm = always_on_usb(&microphones);
         assert_eq!(
             microphones.opened(),
             ids(&[Some("usb-7")]),
             "always on: opened at once"
         );
-        start(&rm);
-        let speech = fake_microphone::speech(24_000);
-        fake_microphone::play(&usb, &speech);
-        assert!(usb.report_error(FakeError::DeviceNotAvailable));
-        assert_eq!(fake_microphone::stop(&rm, &usb, "transcribe"), Some(speech));
+        assert_eq!(
+            fail_while_recording(&rm, &usb),
+            Some(fake_microphone::speech(24_000))
+        );
         start(&rm);
         assert_eq!(
             microphones.opened(),
@@ -2430,14 +2463,6 @@ mod tests {
         /// written down.
         fn manager(mic: &FakeMic) -> (AudioRecordingManager, Arc<Mutex<Vec<f32>>>) {
             feeding(fake_microphone::host(mic, fake_microphone::settings()))
-        }
-
-        fn wait_until(what: &str, done: impl Fn() -> bool) {
-            let deadline = Instant::now() + Duration::from_secs(5);
-            while !done() {
-                assert!(Instant::now() < deadline, "timed out waiting: {what}");
-                std::thread::sleep(Duration::from_millis(1));
-            }
         }
 
         /// Waits until the live feed has `samples` samples: the sink has
@@ -2753,4 +2778,6 @@ mod tests {
             assert!(!rm.last_input_silent(), "the instruction had sound");
         }
     }
+
+    mod late_start;
 }
