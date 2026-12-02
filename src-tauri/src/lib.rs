@@ -1394,7 +1394,7 @@ pub fn run(cli_args: CliArgs) {
             // would otherwise re-enter spawn() mid-init and deadlock.
             WEBVIEW_LOG_STREAMING.store(settings.debug_mode, Ordering::Relaxed);
             let app_handle = app.handle().clone();
-            app.manage(TranscriptionCoordinator::new(app_handle.clone()));
+            app.manage(coordinator_effects::app_coordinator(app_handle.clone()));
             // DanyWhere: the browser sign-in in progress, and ChatGPT's
             // session for the requests through its plan.
             app.manage(post_process_signin::commands::SignIns::default());
