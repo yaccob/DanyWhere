@@ -8,16 +8,9 @@ use crate::audio_toolkit::{
     vad::{VadFrame, VoiceActivityDetector},
 };
 
-/// How 16 kHz mono frames should be filtered for one recording session.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VadPolicy {
-    /// Bypass VAD and forward every frame.
-    Disabled,
-    /// Current offline-tuned VAD profile.
-    Offline,
-    /// VAD profile with a longer post-speech tail for streaming-capable models.
-    Streaming,
-}
+/// DanyWhere: how frames are filtered for one recording, a value of the core
+/// since the dictation ports were cleaned (`decode_policy`).
+pub use crate::decode_policy::VadPolicy;
 
 /// A single VAD engine plus the two hangover-tail lengths its smoothing wrapper
 /// should use. The offline and streaming policies are never active

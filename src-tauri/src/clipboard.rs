@@ -947,24 +947,10 @@ fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool
     auto_submit && paste_method != PasteMethod::None
 }
 
-/// What [`paste_with_values`] did with the text.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PasteOutcome {
-    Pasted,
-    /// The focused window takes no input from Handy, so nothing arrived.
-    Blocked,
-}
-
-/// Whether `paste_method` works by sending keystrokes to the focused window.
-pub(crate) fn sends_keys(paste_method: PasteMethod) -> bool {
-    match paste_method {
-        PasteMethod::Direct
-        | PasteMethod::CtrlV
-        | PasteMethod::CtrlShiftV
-        | PasteMethod::ShiftInsert => true,
-        PasteMethod::None | PasteMethod::ExternalScript => false,
-    }
-}
+/// DanyWhere: what [`paste_with_values`] did with the text, and whether a
+/// paste method sends keystrokes; in the core since the dictation ports were
+/// cleaned (`insertion`).
+pub use crate::insertion::{sends_keys, PasteOutcome};
 
 /// Pastes `text` into the focused app. Call from a worker thread, never the main
 /// thread: it sleeps between steps (input injection hops via `with_enigo`).

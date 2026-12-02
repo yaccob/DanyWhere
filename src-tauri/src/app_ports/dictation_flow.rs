@@ -1,36 +1,46 @@
-//! DanyWhere: the app's side of the ports (`ports`), over the `AppHandle`
-//! and its managers. Each method is what the end of a dictation called
-//! inline before it went through ports.
+//! DanyWhere: the app's side of the ports of a dictation's end
+//! (`dictation_flow::ports`), over the `AppHandle` and its managers. Each
+//! method is what the end of a dictation called inline before it went
+//! through ports. Moved here from `dictation_flow` in step 1g of the backend
+//! rework, with what else the flow needs of the app: post-processing with
+//! History as context, saving a recording, and the cut for a spoken
+//! instruction (`begin_instruction`).
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
 use tauri::{AppHandle, Manager};
 
-use super::ports::{
-    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
-};
-use crate::actions::ProcessedTranscription;
 use crate::app_paths::AppPaths;
 use crate::append_text::AppendKey;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
-use crate::audio_toolkit::WordListMatch;
 use crate::delivery::DictationEnd;
-use crate::dictation_context::{CapturedApp, ContextQuery};
-use crate::dictation_flow::TranscriptionOutcome;
+use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use crate::dictation_flow::instruction::{self, Cut, PENDING};
+use crate::dictation_flow::ports::{
+    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
+};
+use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::dictation_snapshot::DictationSnapshot;
-use crate::input_method::InputMethod;
+use crate::history_entry::{EntrySelection, HistoryEntry, SpokenInstruction, TranscribedWith};
+use crate::history_versions::PostProcessed;
+use crate::insertion::{InputMethod, PasteOutcome};
 use crate::managers::audio::AudioRecordingManager;
-use crate::managers::history::{HistoryEntry, HistoryManager};
-use crate::managers::transcription::{StreamWorkKind, Transcription, TranscriptionManager};
+use crate::managers::history::HistoryManager;
+use crate::managers::transcription::{StreamWorkKind, TranscriptionManager};
 use crate::notices::{self, Notice, NoticeSource};
+use crate::post_processing::ProcessedTranscription;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
-use crate::selected_text::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use crate::settings::AppSettings;
-use crate::tray::{set_tray_state, TrayIconState};
-use crate::utils::{self, PasteOutcome};
+use crate::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
+use crate::transcript_text::WordListMatch;
+use crate::transcription_result::Transcription;
+use crate::tray::set_tray_state;
+use crate::tray_state::TrayIconState;
+use crate::utils;
 use crate::TranscriptionCoordinator;
 
 /// The ports of one dictation in the app: its session, cancel generation
@@ -64,7 +74,7 @@ impl AppPorts {
 
     /// DanyWhere: the ports of the dictation recording now, before its end
     /// took a snapshot: at the cut for a spoken instruction
-    /// (`instruction::begin_instruction`), with its `settings` then. Its
+    /// ([`begin_instruction`]), with its `settings` then. Its
     /// session and cancel generation are the current ones, so a cancel or a
     /// newer dictation after the cut counts.
     pub fn for_recording(app: &AppHandle, settings: AppSettings) -> Self {
@@ -152,7 +162,7 @@ impl PostProcess for AppPorts {
         post_process: bool,
         context: &ContextQuery,
     ) -> impl std::future::Future<Output = ProcessedTranscription> + Send {
-        super::post_process_dictation(
+        post_process_dictation(
             &self.hm,
             settings,
             transcription,
@@ -175,8 +185,50 @@ impl CheckWordList for AppPorts {
 }
 
 impl History for AppPorts {
-    fn history(&self) -> &HistoryManager {
-        &self.hm
+    fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave) {
+        save_recording_in_background(self.hm.recordings_dir(), samples)
+    }
+
+    fn save_entry(
+        &self,
+        file_name: String,
+        transcription_text: String,
+        post_process_requested: bool,
+        post_processed: Option<PostProcessed>,
+        made_with: TranscribedWith,
+        instruction: Option<SpokenInstruction>,
+    ) -> anyhow::Result<HistoryEntry> {
+        self.hm.save_entry_with_instruction(
+            file_name,
+            transcription_text,
+            post_process_requested,
+            post_processed,
+            made_with,
+            instruction,
+        )
+    }
+
+    fn record_entry_context(
+        &self,
+        entry_id: i64,
+        window: Option<&CapturedApp>,
+        word_replacements: &[WordReplacement],
+        context_entry_ids: Option<&[i64]>,
+    ) -> anyhow::Result<()> {
+        self.hm
+            .record_entry_context(entry_id, window, word_replacements, context_entry_ids)
+    }
+
+    fn record_entry_selection(
+        &self,
+        entry_id: i64,
+        selection: &EntrySelection,
+    ) -> anyhow::Result<()> {
+        self.hm.record_entry_selection(entry_id, selection)
+    }
+
+    fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
+        entry_in(&self.hm, entry_id)
     }
 
     fn remember(&self, made: MadeWith) {
@@ -363,6 +415,10 @@ impl Report for AppPorts {
 }
 
 impl Session for AppPorts {
+    fn can_read_windows(&self, settings: &AppSettings) -> bool {
+        crate::accessibility::state(settings).can_read_windows()
+    }
+
     fn warm_up_post_processing(&self) {
         crate::model_warmup::start(&self.settings, true);
     }
@@ -428,4 +484,102 @@ impl Session for AppPorts {
         // they don't sit in malloc arenas until they get swapped out (#1792).
         crate::memory::trim_freed_memory();
     }
+}
+
+/// Post-processes a dictation's transcription with `settings`, with earlier
+/// dictations from `history` as context when `context` asks for them. The
+/// app's post-processing port; it needs no app.
+pub(crate) async fn post_process_dictation(
+    history: &HistoryManager,
+    settings: &AppSettings,
+    transcription: &str,
+    spoken_instruction: Option<&str>,
+    post_process: bool,
+    context: &ContextQuery,
+) -> ProcessedTranscription {
+    crate::actions::process_transcription_with_settings(
+        settings,
+        transcription,
+        spoken_instruction,
+        post_process,
+        &context.misheard,
+        |instructions| {
+            crate::dictation_context::context_from(history, settings, instructions, context)
+        },
+    )
+    .await
+}
+
+/// Starts saving a dictation's recording `samples` in `recordings_dir`
+/// (History's) and checking it by decoding it, in the background; its file
+/// name ([`History::save_recording`]).
+pub(crate) fn save_recording_in_background(
+    recordings_dir: &Path,
+    samples: Vec<f32>,
+) -> (String, RecordingSave) {
+    let sample_count = samples.len();
+    let file_name = crate::audio_toolkit::recording_file_name(&format!(
+        "handy-{}",
+        chrono::Utc::now().timestamp()
+    ));
+    let wav_path = recordings_dir.join(&file_name);
+    let saving = crate::runtime::spawn_blocking(move || {
+        crate::audio_toolkit::save_recording(&wav_path, &samples)
+            .map_err(|e| (false, e))
+            .and_then(|()| {
+                crate::audio_toolkit::verify_recording(&wav_path, sample_count)
+                    .map_err(|e| (true, e))
+            })
+    });
+    (file_name, saving)
+}
+
+/// The entry `entry_id` of `history` ([`History::entry`]); `None` when it is
+/// gone or can't be read.
+pub(crate) fn entry_in(history: &HistoryManager, entry_id: i64) -> Option<HistoryEntry> {
+    crate::runtime::block_on(history.get_entry_by_id(entry_id))
+        .ok()
+        .flatten()
+}
+
+/// For strand Z2's coordinator, when an instruction key is pressed during a
+/// recording (see the module's head): cuts the recording of `binding_id`
+/// (the running recording's start binding) for the instruction of
+/// `instruction_key_id`. `settings` are the dictation's now
+/// (`app_profiles::CurrentDictation`). `false`: nothing to cut. Never on
+/// Linux for now.
+pub fn begin_instruction(
+    app: &tauri::AppHandle,
+    settings: AppSettings,
+    binding_id: &str,
+    instruction_key_id: &str,
+) -> bool {
+    let streaming = app
+        .state::<Arc<crate::managers::transcription::TranscriptionManager>>()
+        .is_streaming();
+    let ports = AppPorts::for_recording(app, settings.clone());
+    let values = ProfileValues::from_settings(&settings);
+    let session = crate::actions::current_recording_session();
+    let sends_context = instruction::sends_context_at_the_cut(&values, instruction_key_id);
+    let cut = instruction::begin(
+        &ports,
+        &PENDING,
+        Cut {
+            session,
+            binding_id,
+            key_id: instruction_key_id,
+            use_streaming_overlay: crate::dictation_snapshot::should_use_streaming_overlay(
+                settings.overlay_style,
+                streaming,
+            ),
+            settings,
+            sends_context,
+        },
+    );
+    // DanyWhere: a copy with ⌘C put off at the start comes now, while the
+    // same application is in front; only when the selection goes along.
+    if cut && sends_context {
+        crate::selected_text::cut_came(session);
+    }
+    cut
 }

@@ -28,7 +28,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 
-use crate::managers::history::{HistoryEntry, HistoryManager};
+use crate::history_entry::HistoryEntry;
+use crate::managers::history::HistoryManager;
 use crate::settings::AppSettings;
 
 /// The user's settings for context from earlier dictations.
@@ -208,7 +209,7 @@ pub struct ContextQuery {
     /// after a speech model that didn't take the lists: a hint in the known
     /// terms block (`word_list_check`, `prompt_frame`). Only a new
     /// dictation has them; a redo passes none.
-    pub misheard: Vec<crate::audio_toolkit::WordListMatch>,
+    pub misheard: Vec<crate::transcript_text::WordListMatch>,
     /// DanyWhere: the text selected when the dictation started, when it
     /// goes along (`selected_text`); `None`: no selection.
     pub selection: Option<PromptSelection>,
@@ -217,10 +218,10 @@ pub struct ContextQuery {
 /// DanyWhere: a selection as a post-processing gets it (`selected_text`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PromptSelection {
-    /// At most `selected_text::CHAR_LIMIT` characters.
+    /// At most `text_selection::CHAR_LIMIT` characters.
     pub text: String,
     /// Context for the dictation, or the text a spoken instruction reworks.
-    pub used: crate::selected_text::SelectionUse,
+    pub used: crate::prompt_frame::SelectionUse,
     /// It was cut to fit the limit.
     pub truncated: bool,
 }
@@ -229,15 +230,15 @@ impl PromptSelection {
     /// For a dictation that sends context, with the selection `text`
     /// (`truncated` or not), its `transcript` and its `spoken_instruction`:
     /// reworked when the instruction stands alone, context otherwise
-    /// (`selected_text::selection_use`).
+    /// (`text_selection::selection_use`).
     pub fn for_run(
         text: &str,
         truncated: bool,
         transcript: &str,
         spoken_instruction: Option<&str>,
     ) -> Self {
-        let used = crate::selected_text::selection_use(true, transcript, spoken_instruction)
-            .unwrap_or(crate::selected_text::SelectionUse::Context);
+        let used = crate::text_selection::selection_use(true, transcript, spoken_instruction)
+            .unwrap_or(crate::prompt_frame::SelectionUse::Context);
         Self {
             text: text.to_string(),
             used,
@@ -264,7 +265,7 @@ impl ContextQuery {
 
     /// This query with `misheard` as the dictation's possibly misheard
     /// words.
-    pub fn with_misheard(self, misheard: Vec<crate::audio_toolkit::WordListMatch>) -> Self {
+    pub fn with_misheard(self, misheard: Vec<crate::transcript_text::WordListMatch>) -> Self {
         Self { misheard, ..self }
     }
 
@@ -655,7 +656,7 @@ pub struct ContextBlock {
     pub entry_ids: Vec<i64>,
     /// DanyWhere: the selection in it, and what it is for
     /// (`selected_text`); `None` without one.
-    pub selection: Option<crate::selected_text::SelectionUse>,
+    pub selection: Option<crate::prompt_frame::SelectionUse>,
     /// DanyWhere: that selection's text, which goes in its tags into the
     /// message, before the transcript (`prompt_frame::tagged_selection`);
     /// `system` and `legacy` end with its explanation.
@@ -754,7 +755,7 @@ fn with_selection(
     let Some(selection) = &query.selection else {
         return earlier();
     };
-    let earlier = if selection.used == crate::selected_text::SelectionUse::Rework {
+    let earlier = if selection.used == crate::prompt_frame::SelectionUse::Rework {
         None
     } else {
         earlier()
@@ -1583,7 +1584,7 @@ mod tests {
 
     fn selecting(
         window: Option<CapturedWindow>,
-        used: crate::selected_text::SelectionUse,
+        used: crate::prompt_frame::SelectionUse,
     ) -> ContextQuery {
         ContextQuery {
             selection: Some(PromptSelection {
@@ -1600,7 +1601,7 @@ mod tests {
         use crate::prompt_frame::SELECTED_TEXT_CONTEXT_TEXT;
         let selected = selecting(
             Some(window("Notes", "Notes.txt")),
-            crate::selected_text::SelectionUse::Context,
+            crate::prompt_frame::SelectionUse::Context,
         );
         let block = with_selection(|| Some(earlier_block()), &selected).expect("a block");
         assert_eq!(
@@ -1614,7 +1615,7 @@ mod tests {
         assert_eq!(block.entry_ids, vec![7, 8]);
         assert_eq!(
             block.selection,
-            Some(crate::selected_text::SelectionUse::Context)
+            Some(crate::prompt_frame::SelectionUse::Context)
         );
         assert_eq!(
             block.selected_text.as_deref(),
@@ -1632,7 +1633,7 @@ mod tests {
 
     #[test]
     fn a_selection_goes_along_without_a_window() {
-        let selected = selecting(None, crate::selected_text::SelectionUse::Context);
+        let selected = selecting(None, crate::prompt_frame::SelectionUse::Context);
         let block = with_selection(|| None, &selected).expect("a block for the selection alone");
         assert_eq!(
             block.system,
@@ -1658,7 +1659,7 @@ mod tests {
     fn a_rework_sends_no_earlier_dictations() {
         let selected = selecting(
             Some(window("Notes", "Notes.txt")),
-            crate::selected_text::SelectionUse::Rework,
+            crate::prompt_frame::SelectionUse::Rework,
         );
         let block = with_selection(
             || panic!("a rework doesn't look for earlier dictations"),
@@ -1669,7 +1670,7 @@ mod tests {
         assert!(block.entry_ids.is_empty());
         assert_eq!(
             block.selection,
-            Some(crate::selected_text::SelectionUse::Rework)
+            Some(crate::prompt_frame::SelectionUse::Rework)
         );
     }
 

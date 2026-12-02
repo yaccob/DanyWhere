@@ -7,8 +7,8 @@
 //! and real post-processing against a local server.
 
 use super::*;
-use crate::dictation_flow::fakes::Gate;
 use crate::dictation_flow::instruction::{begin, Cut, InstructionSlot};
+use crate::dictation_tests::fakes::Gate;
 
 const LONG: Duration = Duration::from_secs(10);
 

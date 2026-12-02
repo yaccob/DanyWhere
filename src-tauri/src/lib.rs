@@ -1,6 +1,7 @@
 mod accessibility;
 mod actions;
 mod app_events;
+mod app_ports;
 mod app_profiles;
 mod app_surface;
 mod append_text;
@@ -9,11 +10,13 @@ mod apple_intelligence;
 mod audio_feedback;
 pub mod audio_toolkit;
 mod autostart;
+mod cancellation;
 mod chinese_script;
 pub mod cli;
 mod clipboard;
 mod commands;
 mod coordinator_effects;
+mod decode_policy;
 mod delivery;
 mod dictation_key_inserts;
 mod dictation_microphone;
@@ -22,8 +25,11 @@ mod dictation_flow;
 // DanyWhere: what the end of a dictation runs with, read once.
 mod dictation_snapshot;
 mod dictation_start;
+#[cfg(test)]
+mod dictation_tests;
 mod end_keys;
 pub mod engine_supervisor;
+mod env_vars;
 mod events;
 mod field_dictation;
 mod helpers;
@@ -38,12 +44,15 @@ mod history_box;
 mod input;
 mod input_method;
 mod insert_service;
+mod insertion;
 mod instruction_keys;
 mod key_sides;
 mod language_detection;
 mod language_guess;
 mod license_notices;
 mod llm_client;
+#[cfg(test)]
+mod llm_test_server;
 mod local_llm;
 mod log_file;
 // DanyWhere: the Responses API for ChatGPT's plan (`llm_client` sends the
@@ -66,6 +75,7 @@ mod post_process_setup;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
+mod post_processing;
 #[cfg(target_os = "linux")]
 mod primary_selection;
 mod profile_effects;
@@ -75,6 +85,7 @@ mod profile_transfer;
 mod profiles;
 mod prompt_frame;
 mod prompt_library;
+mod redaction;
 mod reply_check;
 mod secure_input;
 // DanyWhere: the selected text as context for post-processing.
@@ -90,10 +101,12 @@ mod start_keys;
 mod surface;
 mod system_languages;
 mod system_memory;
+mod text_selection;
 mod theme_file;
 #[cfg(target_os = "macos")]
 mod title_query;
 mod transcription_coordinator;
+mod transcription_result;
 mod tray;
 mod tray_i18n;
 mod update_checks;

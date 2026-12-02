@@ -12,7 +12,7 @@ use tauri::AppHandle;
 
 use crate::app_paths::AppPaths;
 use crate::events::{CoreEvent, EventSink, HistoryChange};
-pub use crate::history_entry::HistoryEntry;
+pub use crate::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
 use crate::language_detection::{LanguageDecision, LanguageSource};
 use crate::settings::RecordingStorageLimit;
 
@@ -88,17 +88,6 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
 pub struct PaginatedHistory {
     pub entries: Vec<HistoryEntry>,
     pub has_more: bool,
-}
-
-/// DanyWhere: an instruction spoken for a dictation's post-processing, as
-/// the dictation hands it to History
-/// ([`HistoryManager::save_entry_with_instruction`]).
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct SpokenInstruction {
-    /// What was heard; empty when nothing was.
-    pub text: String,
-    /// Its audio (16 kHz mono, as a recording's); empty: none is kept.
-    pub samples: Vec<f32>,
 }
 
 /// One recording as the storage limit sees it.
@@ -183,15 +172,6 @@ pub struct HistoryManager {
     /// Decoded WAV copies of Opus recordings for the player.
     playback_dir: PathBuf,
     db_path: PathBuf,
-}
-
-/// DanyWhere: what a transcription ran with, as History keeps it.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct TranscribedWith {
-    /// The language it ran in and how that was chosen.
-    pub language: Option<LanguageDecision>,
-    /// The id of the speech model that ran; `None` when none did.
-    pub model: Option<String>,
 }
 
 /// A transcription's language as its two columns.

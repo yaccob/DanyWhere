@@ -113,7 +113,7 @@ impl HistoryManager {
 /// its own window and, as its dictation did, its selection, when the redo
 /// sends context (`with_context`); used as context, or reworked when
 /// `transcript` is empty and a spoken `instruction` came
-/// (`selected_text::selection_use`). Without context, neither.
+/// (`text_selection::selection_use`). Without context, neither.
 pub(crate) fn redo_query(
     entry: &HistoryEntry,
     replacements: Vec<WordReplacement>,

@@ -1,27 +1,29 @@
 //! DanyWhere: the app as the ports of a dictation's start
-//! ([`super::StartPorts`]): each port does what Handy's
-//! `TranscribeAction::start` did there.
+//! (`dictation_start::StartPorts`): each port does what Handy's
+//! `TranscribeAction::start` did there. Moved here from `dictation_start` in
+//! step 1g of the backend rework.
 
 use std::sync::Arc;
 
 use log::debug;
 use tauri::{AppHandle, Manager};
 
-use super::{
-    start_dictation, Microphone, ProfileStart, StartModel, StartNotice, StartOutcome, StartOverlay,
-    StartPorts, StartProfile, StartReport, StartSession,
-};
 use crate::app_profiles::{CurrentDictation, OverlayProfile};
 use crate::audio_feedback::{play_feedback_sound_blocking, SoundType};
-use crate::audio_toolkit::VadPolicy;
-use crate::input_method::InputMethod;
-use crate::managers::audio::{AudioRecordingManager, RecordingReadiness};
+use crate::decode_policy::VadPolicy;
+use crate::dictation_start::{
+    start_dictation, Microphone, MicrophoneFailure, ProfileStart, RecordingReadiness, StartModel,
+    StartNotice, StartOutcome, StartOverlay, StartPorts, StartProfile, StartReport, StartSession,
+};
+use crate::insertion::InputMethod;
+use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::model::ModelManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::notices::{self, Notice, NoticeSource};
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
-use crate::tray::{set_tray_state, TrayIconState};
+use crate::tray::set_tray_state;
+use crate::tray_state::TrayIconState;
 
 /// Starts a dictation with start shortcut `binding_id` in the app.
 pub(crate) fn start(app: &AppHandle, binding_id: &str) -> StartOutcome {
@@ -217,8 +219,12 @@ impl Microphone for AudioRecordingManager {
         binding_id: &str,
         vad_policy: VadPolicy,
         own_values: Option<ProfileValues>,
-    ) -> anyhow::Result<RecordingReadiness> {
+    ) -> Result<RecordingReadiness, MicrophoneFailure> {
         self.try_start_recording(binding_id, vad_policy, own_values)
+            .map_err(|e| MicrophoneFailure {
+                code: recording_notice_code(&e),
+                detail: format!("{e:#}"),
+            })
     }
 
     fn readiness_current(&self, generation: u64) -> bool {

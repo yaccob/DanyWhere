@@ -1,7 +1,8 @@
 //! DanyWhere: what the end of a dictation needs from the app, as small
 //! traits. [`super::finish_dictation`] reaches the app only through them:
-//! the app's adapters are in `app_ports`, tests put fakes in their place
-//! and run a dictation as a whole, without the app.
+//! the app's adapters are in the app module `app_ports::dictation_flow`,
+//! tests (`dictation_tests`) put fakes in their place and run a dictation
+//! as a whole, without the app.
 //!
 //! The ports hold no decisions. Each method does one thing the app did
 //! inline before (a manager call, an overlay, a sound, a notice), so the
@@ -11,23 +12,23 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crate::actions::ProcessedTranscription;
 use crate::append_text::AppendKey;
-use crate::audio_toolkit::WordListMatch;
 use crate::delivery::{DictationEnd, DictationNotice};
-use crate::dictation_context::{CapturedApp, ContextQuery};
-use crate::dictation_flow::TranscriptionOutcome;
+use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
+use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use crate::dictation_key_inserts::ClipboardReason;
-use crate::input_method::InputMethod;
-use crate::managers::history::{HistoryEntry, HistoryManager};
-use crate::managers::transcription::Transcription;
+use crate::history_entry::{EntrySelection, HistoryEntry, SpokenInstruction, TranscribedWith};
+use crate::history_versions::PostProcessed;
+use crate::insertion::{InputMethod, PasteOutcome};
 use crate::notices::Notice;
+use crate::post_processing::ProcessedTranscription;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
-use crate::selected_text::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use crate::settings::AppSettings;
-use crate::tray::TrayIconState;
-use crate::utils::PasteOutcome;
+use crate::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
+use crate::transcript_text::WordListMatch;
+use crate::transcription_result::Transcription;
+use crate::tray_state::TrayIconState;
 
 /// A stopped recording.
 #[derive(Debug, Clone, PartialEq)]
@@ -128,11 +129,44 @@ pub trait CheckWordList {
     ) -> impl Future<Output = Result<Vec<WordListMatch>, String>> + Send;
 }
 
-/// History.
+/// History: the dictation is saved there, and its earlier entries go along
+/// as context (through [`PostProcess`]).
 pub trait History {
-    /// The History the dictation is saved in, and whose earlier entries go
-    /// along as context.
-    fn history(&self) -> &HistoryManager;
+    /// Starts saving the recording `samples` as a new recording file next
+    /// to History and checking it by reading it back, in the background;
+    /// the file's name and the wait for that (`super::recording_saved`).
+    fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave);
+    /// Saves the dictation as a new entry, with the spoken `instruction`'s
+    /// text and audio, if any
+    /// (`HistoryManager::save_entry_with_instruction`).
+    fn save_entry(
+        &self,
+        file_name: String,
+        transcription_text: String,
+        post_process_requested: bool,
+        post_processed: Option<PostProcessed>,
+        made_with: TranscribedWith,
+        instruction: Option<SpokenInstruction>,
+    ) -> anyhow::Result<HistoryEntry>;
+    /// Stores the entry's window, word replacements and the entries sent
+    /// along as context (`None`: none were asked for), and marks those as
+    /// sent (`HistoryManager::record_entry_context`).
+    fn record_entry_context(
+        &self,
+        entry_id: i64,
+        window: Option<&CapturedApp>,
+        word_replacements: &[WordReplacement],
+        context_entry_ids: Option<&[i64]>,
+    ) -> anyhow::Result<()>;
+    /// Stores what the entry keeps of the selection
+    /// (`HistoryManager::record_entry_selection`).
+    fn record_entry_selection(
+        &self,
+        entry_id: i64,
+        selection: &EntrySelection,
+    ) -> anyhow::Result<()>;
+    /// The entry `entry_id`; `None` when it is gone or can't be read.
+    fn entry(&self, entry_id: i64) -> Option<HistoryEntry>;
     /// Remembers what a saved dictation was made with, for redoing it for
     /// another profile (`profile_redo::remember`).
     fn remember(&self, made: MadeWith);
@@ -227,7 +261,7 @@ pub enum Overlay {
     },
     Hide,
     /// DanyWhere: the recording went on to a spoken instruction
-    /// (`instruction::begin_instruction`): the pill says "Instruction" while
+    /// (`app_ports::dictation_flow::begin_instruction`): the pill says "Instruction" while
     /// the waveform goes on; `text_ready`: the text's transcription has
     /// finished (a check mark); `heard`: the instruction as heard, once it
     /// is (the line under the live overlay's text).
@@ -279,6 +313,9 @@ pub trait Report {
 
 /// The dictation's session.
 pub trait Session {
+    /// DanyWhere: whether DanyWhere may read other applications with
+    /// `settings`, the dictation's (`AccessibilityState::can_read_windows`).
+    fn can_read_windows(&self, settings: &AppSettings) -> bool;
     /// Escape was pressed since the recording ended.
     fn cancelled(&self) -> bool;
     /// No newer dictation has taken the overlay and tray since.

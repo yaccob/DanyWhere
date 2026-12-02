@@ -15,7 +15,8 @@
 //! # How strand Z2's coordinator uses it
 //!
 //! - **The instruction key is pressed during a recording** (tapped or held,
-//!   the same call): [`begin_instruction`]`(app, binding_id, key_id)`, with
+//!   the same call): `app_ports::dictation_flow::begin_instruction`
+//!   `(app, settings, binding_id, key_id)`, with
 //!   the start binding of the running recording and the id of the
 //!   instruction key pressed. It cuts the recording (no sound, the
 //!   microphone goes on), starts the text's transcription in the
@@ -48,9 +49,9 @@ use std::time::Instant;
 use log::debug;
 
 use super::ports::{Overlay, Recording, Report, Session, Transcribe};
-use crate::managers::transcription::Transcription;
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
+use crate::transcription_result::Transcription;
 
 /// A section of a cut recording and what transcribing it gave.
 pub struct TranscribedSection {
@@ -474,49 +475,6 @@ where
     true
 }
 
-/// For strand Z2's coordinator, when an instruction key is pressed during a
-/// recording (see the module's head): cuts the recording of `binding_id`
-/// (the running recording's start binding) for the instruction of
-/// `instruction_key_id`. `settings` are the dictation's now
-/// (`app_profiles::CurrentDictation`). `false`: nothing to cut. Never on
-/// Linux for now.
-pub fn begin_instruction(
-    app: &tauri::AppHandle,
-    settings: AppSettings,
-    binding_id: &str,
-    instruction_key_id: &str,
-) -> bool {
-    use tauri::Manager;
-    let streaming = app
-        .state::<Arc<crate::managers::transcription::TranscriptionManager>>()
-        .is_streaming();
-    let ports = super::app_ports::AppPorts::for_recording(app, settings.clone());
-    let values = ProfileValues::from_settings(&settings);
-    let session = crate::actions::current_recording_session();
-    let sends_context = sends_context_at_the_cut(&values, instruction_key_id);
-    let cut = begin(
-        &ports,
-        &PENDING,
-        Cut {
-            session,
-            binding_id,
-            key_id: instruction_key_id,
-            use_streaming_overlay: crate::dictation_snapshot::should_use_streaming_overlay(
-                settings.overlay_style,
-                streaming,
-            ),
-            settings,
-            sends_context,
-        },
-    );
-    // DanyWhere: a copy with ⌘C put off at the start comes now, while the
-    // same application is in front; only when the selection goes along.
-    if cut && sends_context {
-        crate::selected_text::cut_came(session);
-    }
-    cut
-}
-
 /// DanyWhere: whether a dictation with `values` sends context when the
 /// instruction key `key_id` it was cut with ends it: while the key is down
 /// the end is its (`end_keys::EndChoice::Instruction`), and an instruction
@@ -527,410 +485,24 @@ pub(crate) fn sends_context_at_the_cut(values: &ProfileValues, key_id: &str) -> 
             .is_some_and(|end| end.send_context)
 }
 
-/// The waiting instruction of the recording `binding_id` that ends now, for
-/// `actions::stop_transcription`.
-pub fn take_pending(binding_id: &str) -> Option<PendingInstruction> {
-    PENDING.take(crate::actions::current_recording_session(), binding_id)
+/// The waiting instruction of the recording `binding_id` of `session` (the
+/// recording session, `actions::current_recording_session`) that ends now,
+/// for `actions::stop_transcription`.
+pub fn take_pending(session: u64, binding_id: &str) -> Option<PendingInstruction> {
+    PENDING.take(session, binding_id)
 }
 
 /// Which instruction key the recording in progress went on to its
 /// instruction with, if any: the release of that key, held, ends the
-/// dictation with its values (strand Z2).
-pub fn key_of_pending() -> Option<String> {
-    PENDING.key_of(crate::actions::current_recording_session())
+/// dictation with its values (strand Z2). `session`: the recording session
+/// (`actions::current_recording_session`).
+pub fn key_of_pending(session: u64) -> Option<String> {
+    PENDING.key_of(session)
 }
 
 /// Throws the waiting instruction away: Escape, or a new recording starts.
 pub fn discard_pending() {
     if PENDING.discard() {
         debug!("The spoken instruction of the dictation was thrown away");
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dictation_flow::fakes::{Event, FakePorts, Gate, Script, SAMPLES};
-    use crate::language_detection::{LanguageDecision, LanguageSource};
-    use std::sync::{mpsc, Mutex};
-    use std::time::Duration;
-
-    const BINDING: &str = "transcribe";
-    const LONG: Duration = Duration::from_secs(5);
-
-    fn recording(len: usize) -> Recording {
-        Recording {
-            samples: vec![0.1; len],
-            input_silent: false,
-            speech: len > 0,
-        }
-    }
-
-    fn detected(language: &str) -> Option<LanguageDecision> {
-        Some(LanguageDecision {
-            language: Some(language.to_string()),
-            source: LanguageSource::Detected,
-        })
-    }
-
-    /// A text section of a second, whose transcription waits for `gate`.
-    fn held(gate: &Gate) -> FakePorts {
-        FakePorts::new(Script {
-            split: Some(recording(SAMPLES)),
-            hold_text_section: Some(gate.clone()),
-            ..Default::default()
-        })
-    }
-
-    /// An `on_ready` that reports on the returned channel.
-    fn reporting() -> (impl FnOnce() + Send + 'static, mpsc::Receiver<()>) {
-        let (tx, rx) = mpsc::channel();
-        (
-            move || {
-                let _ = tx.send(());
-            },
-            rx,
-        )
-    }
-
-    /// Cuts on a thread of its own: a cut that waited for the
-    /// transcription fails the test instead of hanging it.
-    fn split_in_time(
-        ports: &FakePorts,
-        on_ready: impl FnOnce() + Send + 'static,
-    ) -> TextTranscription {
-        let (tx, rx) = mpsc::channel();
-        let ports = ports.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(split_dictation(
-                &ports,
-                BINDING,
-                AppSettings::default(),
-                on_ready,
-            ));
-        });
-        rx.recv_timeout(LONG)
-            .expect("the cut returns without waiting for the transcription")
-            .expect("there was a recording to cut")
-    }
-
-    #[test]
-    fn the_text_section_is_transcribed_in_the_background_without_sound_or_overlay() {
-        let gate = Gate::default();
-        let ports = held(&gate);
-        let (on_ready, ready) = reporting();
-        let text = split_in_time(&ports, on_ready);
-
-        assert!(
-            ports.wait_for(&Event::TranscribeTextSection { samples: SAMPLES }, LONG),
-            "the transcription started"
-        );
-        assert!(!text.is_ready(), "the transcription is held");
-        assert!(ready.try_recv().is_err());
-
-        gate.open();
-        ready.recv_timeout(LONG).expect("its end is reported");
-        assert!(text.is_ready());
-        let done = crate::runtime::block_on(text.wait());
-        assert_eq!(done.transcription.expect("a transcript").text, "hello");
-        assert_eq!(done.recording, recording(SAMPLES));
-        assert_eq!(
-            ports.take_events(),
-            [
-                Event::SplitRecording,
-                Event::TranscribeTextSection { samples: SAMPLES },
-            ],
-            "no stop sound, no tray, no overlay, the live stream left to the transcription"
-        );
-    }
-
-    #[test]
-    fn nothing_to_cut_starts_no_transcription() {
-        let ports = FakePorts::new(Script::default());
-        let (on_ready, ready) = reporting();
-        assert!(split_dictation(&ports, BINDING, AppSettings::default(), on_ready).is_none());
-        assert_eq!(ports.take_events(), [Event::SplitRecording]);
-        assert!(ready.recv_timeout(Duration::from_millis(200)).is_err());
-    }
-
-    #[test]
-    fn an_empty_text_section_ends_the_live_stream_and_is_ready_at_once() {
-        let ports = FakePorts::new(Script {
-            split: Some(recording(0)),
-            ..Default::default()
-        });
-        let (on_ready, ready) = reporting();
-        let text =
-            split_dictation(&ports, BINDING, AppSettings::default(), on_ready).expect("a cut");
-        assert!(text.is_ready());
-        ready.recv_timeout(LONG).expect("its end is reported");
-        let done = crate::runtime::block_on(text.wait());
-        assert_eq!(done.transcription.expect("no error").text, "");
-        assert_eq!(
-            ports.take_events(),
-            [Event::SplitRecording, Event::CancelStream]
-        );
-    }
-
-    #[test]
-    fn a_discarded_text_transcription_neither_waits_nor_reports() {
-        let gate = Gate::default();
-        let ports = held(&gate);
-        let (on_ready, ready) = reporting();
-        let text = split_in_time(&ports, on_ready);
-        assert!(ports.wait_for(&Event::TranscribeTextSection { samples: SAMPLES }, LONG));
-
-        let (tx, discarded) = mpsc::channel();
-        std::thread::spawn(move || {
-            text.discard();
-            let _ = tx.send(());
-        });
-        discarded
-            .recv_timeout(LONG)
-            .expect("discarding doesn't wait for the transcription");
-
-        // The transcription runs to its end; its result goes nowhere.
-        gate.open();
-        assert!(
-            ready.recv_timeout(Duration::from_millis(300)).is_err(),
-            "a discarded text is never reported ready"
-        );
-    }
-
-    #[test]
-    fn the_instruction_is_transcribed_only_after_the_text() {
-        let gate = Gate::default();
-        let ports = held(&gate);
-        let text = split_in_time(&ports, || {});
-        let instruction = Event::TranscribeInstruction {
-            samples: 8_000,
-            load_end_model: true,
-        };
-
-        let finishing = {
-            let ports = ports.clone();
-            std::thread::spawn(move || {
-                crate::runtime::block_on(finish_split(
-                    &ports,
-                    text,
-                    recording(8_000),
-                    &AppSettings::default(),
-                    true,
-                ))
-                .expect("not cancelled")
-            })
-        };
-        assert!(
-            !ports.wait_for(&instruction, Duration::from_millis(300)),
-            "the model is busy with the text"
-        );
-        gate.open();
-        let done = finishing.join().expect("finishing");
-
-        assert_eq!(done.text.transcription.expect("the text").text, "hello");
-        assert_eq!(
-            done.instruction
-                .transcription
-                .expect("the instruction")
-                .text,
-            "translate it into Polish"
-        );
-        assert_eq!(done.instruction.recording, recording(8_000));
-        assert_eq!(
-            ports.take_events(),
-            [
-                Event::SplitRecording,
-                Event::TranscribeTextSection { samples: SAMPLES },
-                instruction,
-            ]
-        );
-    }
-
-    /// DanyWhere (review of 2026-11-26, finding 7): ✕ or Escape while the
-    /// end waits for the text: the instruction isn't transcribed any more.
-    #[test]
-    fn a_cancel_while_the_text_is_transcribed_transcribes_no_instruction() {
-        let gate = Gate::default();
-        let ports = held(&gate);
-        let text = split_in_time(&ports, || {});
-        assert!(ports.wait_for(&Event::TranscribeTextSection { samples: SAMPLES }, LONG));
-        let finishing = {
-            let ports = ports.clone();
-            std::thread::spawn(move || {
-                let _ = crate::runtime::block_on(finish_split(
-                    &ports,
-                    text,
-                    recording(8_000),
-                    &AppSettings::default(),
-                    false,
-                ));
-            })
-        };
-        ports.cancel();
-        gate.open();
-        finishing.join().expect("finishing");
-        assert_eq!(
-            ports.take_events(),
-            [
-                Event::SplitRecording,
-                Event::TranscribeTextSection { samples: SAMPLES },
-            ],
-            "no instruction transcribed after the cancel"
-        );
-    }
-
-    #[test]
-    fn the_instruction_keeps_the_language_it_was_heard_in() {
-        // Language "automatic": a German text, an English instruction.
-        let ports = FakePorts::new(Script {
-            split: Some(recording(SAMPLES)),
-            text_language: detected("de"),
-            instruction_language: detected("en"),
-            ..Default::default()
-        });
-        let text = split_dictation(&ports, BINDING, AppSettings::default(), || {}).expect("a cut");
-        let done = crate::runtime::block_on(finish_split(
-            &ports,
-            text,
-            recording(8_000),
-            &AppSettings::default(),
-            false,
-        ))
-        .expect("not cancelled");
-        assert_eq!(
-            done.text.transcription.expect("the text").language,
-            detected("de")
-        );
-        assert_eq!(
-            done.instruction
-                .transcription
-                .expect("the instruction")
-                .language,
-            detected("en"),
-            "not the text's language"
-        );
-    }
-
-    #[test]
-    fn an_instruction_without_audio_is_not_transcribed() {
-        let ports = FakePorts::new(Script {
-            split: Some(recording(SAMPLES)),
-            ..Default::default()
-        });
-        let text = split_dictation(&ports, BINDING, AppSettings::default(), || {}).expect("a cut");
-        let done = crate::runtime::block_on(finish_split(
-            &ports,
-            text,
-            recording(0),
-            &AppSettings::default(),
-            false,
-        ))
-        .expect("not cancelled");
-        assert_eq!(done.text.transcription.expect("the text").text, "hello");
-        assert_eq!(done.instruction.transcription.expect("no error").text, "");
-        assert_eq!(
-            ports.take_events(),
-            [
-                Event::SplitRecording,
-                Event::TranscribeTextSection { samples: SAMPLES },
-            ]
-        );
-    }
-
-    /// DanyWhere (strand Z1): only the hangover of the text, or a cough:
-    /// Whisper would make a sentence up from it, and the model follow it.
-    #[test]
-    fn an_instruction_in_which_no_speech_was_heard_is_not_transcribed() {
-        let ports = FakePorts::new(Script::default());
-        let quiet = Recording {
-            speech: false,
-            ..recording(8_000)
-        };
-        let done = transcribe_instruction(&ports, quiet.clone(), &AppSettings::default(), false);
-        assert_eq!(done.transcription.expect("no error").text, "");
-        assert_eq!(done.recording, quiet, "its audio stays with it");
-        assert_eq!(ports.take_events(), []);
-    }
-
-    #[test]
-    fn the_instruction_never_comes_from_the_live_decode() {
-        let ports = FakePorts::new(Script::default());
-        let done = transcribe_instruction(&ports, recording(8_000), &AppSettings::default(), false);
-        assert_eq!(
-            done.transcription.expect("the instruction").text,
-            "translate it into Polish"
-        );
-        assert_eq!(
-            ports.take_events(),
-            [Event::TranscribeInstruction {
-                samples: 8_000,
-                load_end_model: false,
-            }]
-        );
-    }
-
-    #[test]
-    fn a_failed_instruction_transcription_is_reported_with_its_audio() {
-        let ports = FakePorts::new(Script {
-            instruction: Err("the model failed".to_string()),
-            ..Default::default()
-        });
-        let done = transcribe_instruction(&ports, recording(8_000), &AppSettings::default(), false);
-        let error = done.transcription.err().expect("an error");
-        assert!(error.to_string().contains("the model failed"));
-        assert_eq!(done.recording, recording(8_000));
-    }
-
-    /// Writes down the dictation's values its text section was
-    /// transcribed with: the language of its settings.
-    #[derive(Clone, Default)]
-    struct ValuesSeen(Arc<Mutex<Vec<String>>>);
-
-    impl Transcribe for ValuesSeen {
-        fn stop_recording(&self, _binding_id: &str) -> Option<Recording> {
-            None
-        }
-        fn cancel_stream(&self) {}
-        fn transcribe(
-            &self,
-            _samples: Vec<f32>,
-            _settings: &AppSettings,
-            _load: bool,
-        ) -> anyhow::Result<Transcription> {
-            anyhow::bail!("not here")
-        }
-        fn split_recording(&self, _binding_id: &str) -> Option<Recording> {
-            Some(recording(SAMPLES))
-        }
-        fn transcribe_text_section(
-            &self,
-            _samples: Vec<f32>,
-            settings: &AppSettings,
-        ) -> anyhow::Result<Transcription> {
-            self.0
-                .lock()
-                .unwrap()
-                .push(settings.selected_language.clone());
-            anyhow::bail!("values written down")
-        }
-        fn transcribe_instruction(
-            &self,
-            _samples: Vec<f32>,
-            _settings: &AppSettings,
-            _load: bool,
-        ) -> anyhow::Result<Transcription> {
-            anyhow::bail!("not here")
-        }
-        fn release_model(&self) {}
-    }
-
-    #[test]
-    fn the_text_is_transcribed_with_the_settings_that_applied_at_the_cut() {
-        let mut settings = crate::settings::get_default_settings();
-        settings.selected_language = "pl".to_string();
-        let ports = ValuesSeen::default();
-        let text = split_dictation(&ports, BINDING, settings, || {}).expect("a cut");
-        let _ = crate::runtime::block_on(text.wait());
-        assert_eq!(*ports.0.lock().unwrap(), ["pl"]);
     }
 }

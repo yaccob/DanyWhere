@@ -18,7 +18,7 @@
 //!
 //! Since step 1b of the backend rework the helpers the end calls get the
 //! snapshot's settings passed: the transcription, the stop sound and the
-//! sounds and notices on the paste thread (`dictation_flow::app_ports`
+//! sounds and notices on the paste thread (`app_ports::dictation_flow`
 //! carries them). The paste still reads values no profile holds (e.g. the
 //! paste delays) when it runs.
 

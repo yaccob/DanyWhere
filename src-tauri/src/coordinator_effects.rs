@@ -84,7 +84,7 @@ impl EffectRunner for AppEffects {
             .0
             .state::<crate::app_profiles::CurrentDictation>()
             .settings(&settings);
-        crate::dictation_flow::instruction::begin_instruction(
+        crate::app_ports::dictation_flow::begin_instruction(
             &self.0,
             dictation,
             binding_id,
@@ -98,7 +98,7 @@ impl EffectRunner for AppEffects {
 fn start(app: &AppHandle, binding_id: &str, _hotkey_string: &str) -> bool {
     // DanyWhere: decided and done through ports (`dictation_start`), so
     // tests run it without the app.
-    crate::dictation_start::app_ports::start(app, binding_id);
+    crate::app_ports::dictation_start::start(app, binding_id);
     let recording = app
         .try_state::<Arc<AudioRecordingManager>>()
         .is_some_and(|a| a.is_recording());

@@ -573,22 +573,9 @@ pub struct RecordedSection {
     pub speech: bool,
 }
 
-/// One recording session's first-sample notification. Waiting on this never
-/// blocks the shortcut coordinator: callers hand it to a dedicated worker.
-pub struct RecordingReadiness {
-    receiver: mpsc::Receiver<()>,
-    generation: u64,
-}
-
-impl RecordingReadiness {
-    pub fn wait(self) -> bool {
-        self.receiver.recv().is_ok()
-    }
-
-    pub fn generation(&self) -> u64 {
-        self.generation
-    }
-}
+/// DanyWhere: a recording's first-sample notification, a value of the core
+/// since the dictation ports were cleaned (`dictation_start`).
+pub use crate::dictation_start::RecordingReadiness;
 
 #[derive(Clone)]
 pub struct AudioRecordingManager {
@@ -1340,10 +1327,7 @@ impl AudioRecordingManager {
                         },
                     );
                     debug!("Recording requested for binding {binding_id}");
-                    return Ok(RecordingReadiness {
-                        receiver,
-                        generation,
-                    });
+                    return Ok(RecordingReadiness::new(receiver, generation));
                 }
                 Err(StartError { error, sink }) => {
                     self.return_vad(sink.into_vad());
