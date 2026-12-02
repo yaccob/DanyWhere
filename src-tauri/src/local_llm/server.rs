@@ -14,6 +14,7 @@
 use super::engine::{HEALTH_PATH, SHARPLIGHT_HOST};
 use super::prepare::{PrepareSpec, Preparer, RunEnd};
 use super::prewarm::Warmed;
+use super::read_ahead::ReadAhead;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -403,6 +404,7 @@ pub struct LocalServer {
     health_timeout: Duration,
     preparer: Option<std::sync::Arc<dyn Preparer>>,
     preparing: std::sync::Arc<std::sync::Mutex<Option<Preparing>>>,
+    read_ahead: Option<std::sync::Arc<dyn ReadAhead>>,
 }
 
 impl LocalServer {
@@ -413,7 +415,15 @@ impl LocalServer {
             health_timeout,
             preparer: None,
             preparing: std::sync::Arc::new(std::sync::Mutex::new(None)),
+            read_ahead: None,
         }
+    }
+
+    /// This server with `reader` reading the model's file while a helper
+    /// loads it ([`super::read_ahead`]).
+    pub fn with_read_ahead(mut self, reader: Box<dyn ReadAhead>) -> Self {
+        self.read_ahead = Some(std::sync::Arc::from(reader));
+        self
     }
 
     /// This server with `preparer` for its preparations ([`Self::prepare`]).
@@ -461,6 +471,11 @@ impl LocalServer {
             slot: &self.preparing,
             ends,
         };
+        // Read alongside the load; dropped with the run, it stops.
+        let _reading = self
+            .read_ahead
+            .clone()
+            .map(|reader| super::read_ahead::begin(reader, spec.model.clone()));
         PrepareRun::Ran(super::prepare::run(process, cancelled, grace).await)
     }
 
@@ -526,9 +541,14 @@ impl LocalServer {
         self.end_preparation().await;
         let launcher = self.launcher.clone();
         let health_timeout = self.health_timeout;
+        let read_ahead = self.read_ahead.clone();
         let (binary, model) = (binary.to_path_buf(), model.to_path_buf());
         tokio::spawn(async move {
-            let started = start(launcher.as_ref(), &binary, &model, health_timeout).await?;
+            // Read alongside the load; dropped, it stops, ready or not.
+            let reading = read_ahead.map(|reader| super::read_ahead::begin(reader, model.clone()));
+            let started = start(launcher.as_ref(), &binary, &model, health_timeout).await;
+            drop(reading);
+            let started = started?;
             let endpoint = started.endpoint.clone();
             *running = Some(started);
             Ok(endpoint)
@@ -1027,6 +1047,75 @@ mod tests {
         assert!(alive.lock().unwrap()[0].load(Ordering::SeqCst));
         assert!(server.is_running().await);
         assert!(endpoint.base_url.starts_with("http://127.0.0.1:"));
+    }
+
+    // Befund 2 with Sharplight 0.5: a later start took 10–14 s while the
+    // helper faulted the model's file in page by page; read in one go it
+    // takes about 1.5 s (sidecar note 2026-12-01_0914, 2026-12-02).
+    #[tokio::test]
+    async fn a_start_reads_the_model_ahead_until_the_server_is_ready() {
+        use crate::local_llm::read_ahead::testing::FakeReadAhead;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(2));
+        let reader = FakeReadAhead::default();
+        let server =
+            server(launcher, Duration::from_secs(10)).with_read_ahead(Box::new(reader.clone()));
+        let model = Path::new("/m/a.gguf");
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        assert!(
+            reader.until_stopped(),
+            "the read stops once the server is ready"
+        );
+        assert_eq!(*reader.files.lock().unwrap(), vec![model.to_path_buf()]);
+
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        assert_eq!(
+            reader.files.lock().unwrap().len(),
+            1,
+            "a running server reads nothing again"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_start_that_fails_stops_its_read() {
+        use crate::local_llm::read_ahead::testing::FakeReadAhead;
+        let launcher = FakeLauncher::new(Behaviour::Exits);
+        let reader = FakeReadAhead::default();
+        let server =
+            server(launcher, Duration::from_secs(10)).with_read_ahead(Box::new(reader.clone()));
+        assert!(server
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
+            .await
+            .is_err());
+        assert!(reader.until_stopped());
+        assert_eq!(reader.files.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_preparation_reads_the_model_ahead_too() {
+        use crate::local_llm::prepare::testing::Behaviour as Prep;
+        use crate::local_llm::read_ahead::testing::FakeReadAhead;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let reader = FakeReadAhead::default();
+        let mut preparer = crate::local_llm::prepare::testing::FakePreparer::new(Prep::EndsAfter(
+            3,
+            crate::local_llm::prepare::testing::success(),
+        ));
+        preparer.record.events = launcher.events.clone();
+        let server = server(launcher, Duration::from_secs(10))
+            .with_preparer(Box::new(preparer))
+            .with_read_ahead(Box::new(reader.clone()));
+        let run = server
+            .prepare(&prepare_spec(), Duration::from_secs(1))
+            .await;
+        assert!(matches!(run, PrepareRun::Ran(_)), "{run:?}");
+        assert!(
+            reader.until_stopped(),
+            "the read stops with the preparation"
+        );
+        assert_eq!(
+            *reader.files.lock().unwrap(),
+            vec![PathBuf::from("/m/a.gguf")]
+        );
     }
 
     fn prepare_spec() -> PrepareSpec {

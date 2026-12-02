@@ -22,8 +22,10 @@ pub const SHARPLIGHT_HOST_ENV: &str = "DANYWHERE_LLM_HOST";
 pub const SHARPLIGHT_HOST_VERSION: &str = "0.1.0";
 
 /// The path that answers 200 once the model is loaded: the helper loads the
-/// model before it listens, so its `/health/live` answering means ready (its
-/// `/health/ready` says 200 for an unloaded model too).
+/// model before it listens, so its `/health/live` answering means ready.
+/// (Since Sharplight 0.5 `/health/ready` answers 200 only while the model is
+/// resident, so after the helper's idle unload it says 503 although the next
+/// request loads the model again.)
 pub const HEALTH_PATH: &str = "/health/live";
 
 /// Whether DanyWhere runs a local model on `os` and `arch` (as in

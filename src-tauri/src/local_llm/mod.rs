@@ -18,6 +18,7 @@ pub mod engine;
 pub mod fit;
 pub mod prepare;
 pub mod prewarm;
+pub mod read_ahead;
 pub mod server;
 
 use catalog::LocalModel;
@@ -241,7 +242,8 @@ pub fn init(paths: Paths, log_dir: &Path) {
     }));
     let _ = SERVER.set(
         server::LocalServer::new(Box::new(launcher), server::HEALTH_TIMEOUT)
-            .with_preparer(Box::new(preparer)),
+            .with_preparer(Box::new(preparer))
+            .with_read_ahead(Box::new(read_ahead::FileReadAhead)),
     );
     let _ = PATHS.set(paths);
 }
