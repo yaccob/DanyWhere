@@ -31,7 +31,7 @@
 //! combination as an end shortcut is a conflict (both are taken only during
 //! a recording); an empty list is fine.
 
-use handy_keys::{Hotkey, Modifiers};
+use crate::key_combo::{Hotkey, Modifiers};
 use tauri::AppHandle;
 
 use crate::append_text::KeyPlatform;
@@ -215,7 +215,7 @@ pub fn bindings_while_holding_on(
                 },
                 platform,
             );
-            let combination = combined.to_handy_string();
+            let combination = combined.to_handy_string_for(platform == KeyPlatform::Macos);
             if crate::key_sides::identical_press(&combination, own) {
                 continue;
             }
@@ -223,7 +223,7 @@ pub fn bindings_while_holding_on(
                 modifiers: combined.modifiers,
                 key: None,
             }
-            .to_handy_string();
+            .to_handy_string_for(platform == KeyPlatform::Macos);
             let id = format!("{}{HELD_MARKER}{held_modifiers}", binding_id(&key.id));
             if bindings.iter().any(|binding| binding.id == id) {
                 continue;

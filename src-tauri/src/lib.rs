@@ -110,7 +110,7 @@ mod word_lists;
 // danywhere_core directly.
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
-    app_paths, language_decision, model_spec, profile_export, runtime, sound_queue,
+    app_paths, key_combo, language_decision, model_spec, profile_export, runtime, sound_queue,
     transcription_hook, variant,
 };
 

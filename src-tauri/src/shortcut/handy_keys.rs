@@ -284,7 +284,14 @@ impl HandyKeysState {
                     // modifier (`key_sides`).
                     hotkey_string: key_event
                         .as_hotkey()
-                        .map(crate::key_sides::recorded_string)
+                        .ok()
+                        .and_then(to_core)
+                        .map(|hotkey| {
+                            crate::key_sides::recorded_string(
+                                hotkey,
+                                crate::append_text::KeyPlatform::current(),
+                            )
+                        })
                         .unwrap_or_default(),
                 };
 
@@ -461,6 +468,20 @@ pub(super) fn validate_shortcut(raw: &str) -> Result<(), String> {
         .map_err(|e| format!("Invalid shortcut for HandyKeys: {}", e))
 }
 
+/// DanyWhere: a combination handy-keys reported, as the core's copy of its
+/// types (`key_combo`): the same modifier bits, the key by its name. `None`
+/// only for a key the copy doesn't know, which the tests below rule out.
+fn to_core(hotkey: Hotkey) -> Option<crate::key_combo::Hotkey> {
+    let key = match hotkey.key {
+        Some(key) => Some(key.to_string().parse::<crate::key_combo::Key>().ok()?),
+        None => None,
+    };
+    Some(crate::key_combo::Hotkey {
+        modifiers: crate::key_combo::Modifiers::from_bits_retain(hotkey.modifiers.bits()),
+        key,
+    })
+}
+
 /// DanyWhere: starts the manager; `register` registers the start shortcuts
 /// with it before the app keeps it (`lifecycle::start`). Fails when the
 /// manager can't start (e.g. without Accessibility).
@@ -528,4 +549,80 @@ pub fn stop_handy_keys_recording(app: AppHandle) -> Result<(), String> {
     let result = state.stop_recording();
     super::resume_all_shortcuts(&app);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::str::FromStr;
+
+    /// Every quoted name in the parser of the core's copy of a handy-keys
+    /// type (`key_combo`), read from its source.
+    fn names_in(source: &str, parser: &str) -> Vec<String> {
+        let start = source.find(parser).expect("the parser in the copy");
+        let body = &source[start..];
+        let end = body.find("\n}\n").expect("the end of the parser");
+        body[..end]
+            .split('"')
+            .skip(1)
+            .step_by(2)
+            .filter(|name| !name.is_empty() && !name.contains(' '))
+            .map(str::to_string)
+            .collect()
+    }
+
+    const KEY_SOURCE: &str = include_str!("../../crates/danywhere-core/src/key_combo/key.rs");
+    const MODIFIER_SOURCE: &str =
+        include_str!("../../crates/danywhere-core/src/key_combo/modifiers.rs");
+
+    #[test]
+    fn the_core_copy_parses_every_key_name_as_handy_keys_does() {
+        let names = names_in(KEY_SOURCE, "impl FromStr for Key");
+        assert!(names.len() > 100, "too few key names read: {}", names.len());
+        for name in names {
+            let theirs = handy_keys::Key::from_str(&name).map(|key| key.to_string());
+            let ours = crate::key_combo::Key::from_str(&name).map(|key| key.to_string());
+            assert_eq!(theirs.ok(), ours.ok(), "key name {name}");
+        }
+    }
+
+    #[test]
+    fn the_core_copy_parses_every_modifier_name_as_handy_keys_does() {
+        let names = names_in(MODIFIER_SOURCE, "fn parse_single");
+        assert!(
+            names.len() > 40,
+            "too few modifier names read: {}",
+            names.len()
+        );
+        for name in names {
+            let theirs = handy_keys::Hotkey::from_str(&format!("{name}+k"))
+                .map(|hotkey| hotkey.modifiers.bits());
+            let ours = crate::key_combo::Hotkey::from_str(&format!("{name}+k"))
+                .map(|hotkey| hotkey.modifiers.bits());
+            assert_eq!(theirs.ok(), ours.ok(), "modifier name {name}");
+        }
+    }
+
+    #[test]
+    fn the_core_copy_writes_combinations_as_handy_keys_does_here() {
+        let macos =
+            crate::append_text::KeyPlatform::current() == crate::append_text::KeyPlatform::Macos;
+        for raw in [
+            "ctrl+space",
+            "option_left+shift+k",
+            "command_right+ctrl_left+enter",
+            "fn+f5",
+            "super+alt+tab",
+            "shift_right",
+            "ctrl+option+command+shift",
+        ] {
+            let theirs: Hotkey = raw.parse().expect("handy-keys parses it");
+            let ours = to_core(theirs).expect("the copy knows the key");
+            assert_eq!(
+                ours.to_handy_string_for(macos),
+                theirs.to_handy_string(),
+                "{raw}"
+            );
+        }
+    }
 }

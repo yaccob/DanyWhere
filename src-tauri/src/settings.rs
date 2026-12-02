@@ -1015,6 +1015,12 @@ pub fn set_system_facts(facts: SystemFacts) {
     }
 }
 
+/// The system DanyWhere runs on, as the app's facts name it; without facts
+/// (tests) this build's.
+pub fn system_platform() -> KeyPlatform {
+    system_facts().platform()
+}
+
 fn system_facts() -> &'static SystemFacts {
     static UNSET: SystemFacts = SystemFacts {
         locale: None,
@@ -1960,7 +1966,7 @@ fn apply_settings_migrations_with(
     // DanyWhere: key combinations recorded with one side of a modifier
     // (`ctrl_left+space`) fire with either side; on every read, as it also
     // covers profiles imported since.
-    if crate::key_sides::migrate(settings) {
+    if crate::key_sides::migrate_on(settings, facts.platform()) {
         updated = true;
     }
 
@@ -2889,7 +2895,7 @@ mod tests {
 
     /// DanyWhere: a combination recorded with one side (`ctrl_left+space`)
     /// loses it when the store is read, in the flat values, the defaults and
-    /// every profile (`key_sides::migrate`); modifiers alone keep theirs, and
+    /// every profile (`key_sides::migrate_on`); modifiers alone keep theirs, and
     /// the defaults and the profiles stay coupled.
     #[test]
     fn reading_the_store_takes_the_sides_off_key_combinations() {
