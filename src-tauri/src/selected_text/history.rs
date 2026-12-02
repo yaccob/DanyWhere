@@ -238,7 +238,7 @@ mod tests {
                 ..Default::default()
             };
             let search = crate::history_search::Search::new(&query).expect("compiles");
-            crate::history_search::search_entries(&conn, &search, None, 30)
+            crate::managers::history_query::search_entries(&conn, &search, None, 30)
                 .expect("search")
                 .entries
                 .iter()
@@ -253,7 +253,8 @@ mod tests {
             ..Default::default()
         };
         let search = crate::history_search::Search::new(&query).unwrap();
-        let page = crate::history_search::search_entries(&conn, &search, None, 30).unwrap();
+        let page =
+            crate::managers::history_query::search_entries(&conn, &search, None, 30).unwrap();
         assert_eq!(page.entries[0].selection, Some(coffee(Some(5))));
     }
 

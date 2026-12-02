@@ -22,14 +22,11 @@
 //! any of this (`app_profiles::choose_at_start`); its microphone is opened
 //! for its recording (`AudioRecordingManager::try_start_recording`).
 
-use std::sync::Arc;
-
-use tauri::{AppHandle, Manager};
-
-use crate::events::{CoreEvent, EventSink};
-use crate::managers::audio::{AudioRecordingManager, MicrophoneMode};
+use crate::events::CoreEvent;
+use crate::machinery::{Machinery, MicrophoneStep};
+use crate::notices::NoticeStoreHost;
 use crate::settings::{AppSettings, OverlayStyle};
-use crate::surface::Surface;
+use crate::settings_access::SettingsAccess;
 
 /// What a change from `before` to `after` (both as stored, the flat fields
 /// holding the values in use) needs beyond storing: load the speech model,
@@ -38,19 +35,16 @@ use crate::surface::Surface;
 /// (`shortcut::profile_sync::sync_profile_shortcuts`, which also covers the
 /// post-processing shortcuts), tell the window, the tray and the prompts'
 /// warning. Call it after the settings are written.
-pub fn apply(app: &AppHandle, before: &AppSettings, after: &AppSettings) {
-    if model_to_load(before, after).is_some() {
-        let app = app.clone();
-        let model_id = after.selected_model.clone();
-        std::thread::spawn(move || {
-            if let Err(e) = crate::commands::models::switch_active_model(&app, &model_id) {
-                log::warn!("Profile values: could not load model {model_id}: {e}");
-            }
-            app.refresh_tray();
-        });
+pub fn apply<A: Machinery + NoticeStoreHost + SettingsAccess>(
+    app: &A,
+    before: &AppSettings,
+    after: &AppSettings,
+) {
+    if let Some(model_id) = model_to_load(before, after) {
+        app.load_model(model_id);
     }
     apply_profile_value_effects(app, before, after);
-    crate::shortcut::profile_sync::sync_profile_shortcuts(app, before, after);
+    app.sync_profile_shortcuts(before, after);
     app.send(CoreEvent::SettingsChanged {
         setting: "profiles",
     });
@@ -105,7 +99,11 @@ pub fn effects_of(before: &AppSettings, after: &AppSettings) -> ProfileValueEffe
 /// needs. The microphone is reopened on a thread of its own, since opening
 /// a device can take seconds; a dictation is never running then (a profile
 /// switch waits for it).
-pub fn apply_profile_value_effects(app: &AppHandle, before: &AppSettings, after: &AppSettings) {
+pub fn apply_profile_value_effects<A: Machinery + NoticeStoreHost>(
+    app: &A,
+    before: &AppSettings,
+    after: &AppSettings,
+) {
     let effects = effects_of(before, after);
     if effects.is_empty() {
         return;
@@ -117,34 +115,29 @@ pub fn apply_profile_value_effects(app: &AppHandle, before: &AppSettings, after:
     if effects.place_overlay {
         app.update_overlay_position();
     }
-    if effects.microphone_mode.is_none() && !effects.microphone {
-        return;
+    let steps = microphone_steps(&effects, after);
+    if !steps.is_empty() {
+        app.run_microphone_steps(steps);
     }
-    let rm = app.state::<Arc<AudioRecordingManager>>().inner().clone();
-    let (channel, take_headset) = (after.selected_channel, after.airpods_mode);
-    let spawned = std::thread::Builder::new()
-        .name("profile-microphone".into())
-        .spawn(move || {
-            // Closing first and opening last opens the stream only once.
-            if effects.microphone_mode == Some(false) {
-                if let Err(e) = rm.update_mode(MicrophoneMode::OnDemand) {
-                    log::warn!("Profile switch: microphone mode not changed: {e}");
-                }
-            }
-            if effects.microphone {
-                if let Err(e) = rm.use_profile_microphone(channel, take_headset) {
-                    log::warn!("Profile switch: microphone not reopened: {e}");
-                }
-            }
-            if effects.microphone_mode == Some(true) {
-                if let Err(e) = rm.update_mode(MicrophoneMode::AlwaysOn) {
-                    log::warn!("Profile switch: microphone mode not changed: {e}");
-                }
-            }
+}
+
+/// What the microphone does for `effects`, with the values in use `after`:
+/// closing first and opening last opens the stream only once.
+pub fn microphone_steps(effects: &ProfileValueEffects, after: &AppSettings) -> Vec<MicrophoneStep> {
+    let mut steps = Vec::new();
+    if effects.microphone_mode == Some(false) {
+        steps.push(MicrophoneStep::OnDemand);
+    }
+    if effects.microphone {
+        steps.push(MicrophoneStep::Reopen {
+            channel: after.selected_channel,
+            take_headset: after.airpods_mode,
         });
-    if let Err(e) = spawned {
-        log::warn!("Profile switch: could not start the microphone thread: {e}");
     }
+    if effects.microphone_mode == Some(true) {
+        steps.push(MicrophoneStep::AlwaysOn);
+    }
+    steps
 }
 
 /// Whether the overlay is shown with `style`.
@@ -257,6 +250,103 @@ mod tests {
                 place_overlay: true,
                 ..Default::default()
             }
+        );
+    }
+
+    // DanyWhere: the effects go through the ports (strand W4b): the
+    // machinery loads the model, runs the microphone's steps and registers
+    // the shortcuts; the window and the tray hear of it.
+    #[test]
+    fn a_change_runs_through_the_machinery_and_tells_the_window_and_the_tray() {
+        use crate::events::CoreEvent;
+        use crate::machinery::testing::MachineryCall;
+        use crate::surface::testing::SurfaceCall;
+        let before = settings();
+        let app = crate::fake_app::FakeApp::with(&before);
+        let mut after = before.clone();
+        after.selected_model = "canary".to_string();
+        after.always_on_microphone = !before.always_on_microphone;
+        after.selected_channel = Some(2);
+        after.overlay_position = if before.overlay_position == OverlayPosition::Top {
+            OverlayPosition::Bottom
+        } else {
+            OverlayPosition::Top
+        };
+        apply(&app, &before, &after);
+        let steps = microphone_steps(&effects_of(&before, &after), &after);
+        assert_eq!(
+            app.machinery.take(),
+            vec![
+                MachineryCall::LoadModel("canary".to_string()),
+                MachineryCall::Microphone(steps),
+                MachineryCall::SyncProfileShortcuts(
+                    before.selected_model.clone(),
+                    "canary".to_string()
+                ),
+            ]
+        );
+        assert_eq!(
+            app.surface.take(),
+            vec![
+                SurfaceCall::UpdateOverlayPosition,
+                SurfaceCall::RebuildTrayMenu
+            ]
+        );
+        assert!(matches!(
+            app.sink.take().as_slice(),
+            [CoreEvent::SettingsChanged {
+                setting: "profiles"
+            }]
+        ));
+    }
+
+    #[test]
+    fn nothing_to_do_for_the_values_asks_nothing_of_the_machinery_but_the_shortcuts() {
+        use crate::machinery::testing::MachineryCall;
+        let before = settings();
+        let app = crate::fake_app::FakeApp::with(&before);
+        apply(&app, &before, &before.clone());
+        assert_eq!(
+            app.machinery.take(),
+            vec![MachineryCall::SyncProfileShortcuts(
+                before.selected_model.clone(),
+                before.selected_model.clone()
+            )]
+        );
+    }
+
+    #[test]
+    fn the_microphone_closes_first_and_opens_last() {
+        let mut after = settings();
+        after.selected_channel = Some(1);
+        after.airpods_mode = true;
+        let reopen = MicrophoneStep::Reopen {
+            channel: Some(1),
+            take_headset: true,
+        };
+        let effects = |mode| ProfileValueEffects {
+            microphone_mode: mode,
+            microphone: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            microphone_steps(&effects(Some(false)), &after),
+            vec![MicrophoneStep::OnDemand, reopen]
+        );
+        assert_eq!(
+            microphone_steps(&effects(Some(true)), &after),
+            vec![reopen, MicrophoneStep::AlwaysOn]
+        );
+        assert_eq!(microphone_steps(&effects(None), &after), vec![reopen]);
+        assert_eq!(
+            microphone_steps(
+                &ProfileValueEffects {
+                    microphone_mode: Some(true),
+                    ..Default::default()
+                },
+                &after
+            ),
+            vec![MicrophoneStep::AlwaysOn]
         );
     }
 

@@ -1,0 +1,462 @@
+//! DanyWhere: History's search in the database (layer rework, strand W4b).
+//! What matches is the core's (`history_search`); this reads the rows, one
+//! by one, and asks it about each.
+
+use std::borrow::Cow;
+
+use anyhow::Result;
+use rusqlite::{types::ValueRef, Connection, Row};
+
+use super::history::{HistoryManager, PaginatedHistory};
+use crate::history_search::{HistorySearchQuery, Search, Searched, MAX_PAGE};
+
+/// The text of `column`, without copying it; `None` for NULL or a text that
+/// isn't UTF-8.
+pub(crate) fn text_ref<'a>(row: &'a Row<'_>, column: &str) -> rusqlite::Result<Option<&'a str>> {
+    Ok(match row.get_ref(column)? {
+        ValueRef::Text(bytes) => std::str::from_utf8(bytes).ok(),
+        _ => None,
+    })
+}
+
+/// What a search looks at in a row read with the entry's columns.
+fn searched_row<'a>(row: &'a Row<'_>) -> rusqlite::Result<Searched<'a>> {
+    // The same versions the entry read from this row has, and its spoken
+    // instruction.
+    let mut texts = super::history_stack::stack_columns(row)?.texts();
+    texts.extend(text_ref(row, "spoken_instruction")?.map(Cow::Borrowed));
+    Ok(Searched {
+        texts,
+        app_id: text_ref(row, "window_app_id")?,
+        app_name: text_ref(row, "window_app_name")?,
+        title: text_ref(row, "window_title")?,
+        file: text_ref(row, "source_name")?,
+    })
+}
+
+/// One page of the entries `search` matches, newest first: at most `limit`
+/// with an id below `cursor` (`None`: from the newest), and whether more
+/// follow. Reads the rows one by one and stops at the first match past the
+/// page, so a page costs as many rows as it takes to fill it.
+pub(crate) fn search_entries(
+    conn: &Connection,
+    search: &Search,
+    cursor: Option<i64>,
+    limit: usize,
+) -> Result<PaginatedHistory> {
+    let mut conditions: Vec<&str> = Vec::new();
+    let mut values: Vec<rusqlite::types::Value> = Vec::new();
+    if let Some(cursor) = cursor {
+        conditions.push("id < ?");
+        values.push(cursor.into());
+    }
+    // The "same window" filter is exact, so SQLite applies it.
+    if let Some(same) = search.same_window() {
+        conditions.push("window_app_id = ? AND window_title = ?");
+        values.push(same.app_id.clone().into());
+        values.push(same.title.clone().into());
+    }
+    let filter = if conditions.is_empty() {
+        String::new()
+    } else {
+        format!("WHERE {}", conditions.join(" AND "))
+    };
+    let mut statement = conn.prepare(&format!(
+        "SELECT {} FROM transcription_history {filter} ORDER BY id DESC",
+        HistoryManager::entry_columns()
+    ))?;
+    let mut rows = statement.query(rusqlite::params_from_iter(values))?;
+    let mut entries = Vec::new();
+    let mut has_more = false;
+    while let Some(row) = rows.next()? {
+        let matched = search.matches(&searched_row(row)?);
+        if !matched {
+            continue;
+        }
+        if entries.len() >= limit {
+            has_more = true;
+            break;
+        }
+        entries.push(HistoryManager::map_entry_row(row)?);
+    }
+    Ok(PaginatedHistory { entries, has_more })
+}
+
+/// Whether the entry `id` matches `search`, for an entry that changed while
+/// History shows a search.
+pub(crate) fn entry_matches(conn: &Connection, id: i64, search: &Search) -> Result<bool> {
+    let entry = HistoryManager::entry_with_conn(conn, id)?;
+    Ok(search.matches_entry(&entry))
+}
+
+/// One page of History's entries that match `query`, newest first, older
+/// than the entry `cursor` (`None`: from the newest), at most `limit` (1 to
+/// 100). Reads the database: run it off the async threads. Errors:
+/// `invalid_text_pattern` / `invalid_window_pattern` when that field's
+/// regular expression doesn't compile, or the database's message.
+pub fn search_page(
+    history: &HistoryManager,
+    query: &HistorySearchQuery,
+    cursor: Option<i64>,
+    limit: usize,
+) -> std::result::Result<PaginatedHistory, String> {
+    let search = Search::new(query).map_err(|field| field.code().to_string())?;
+    let conn = history.get_connection().map_err(|e| e.to_string())?;
+    search_entries(&conn, &search, cursor, limit.clamp(1, MAX_PAGE)).map_err(|e| e.to_string())
+}
+
+/// Whether the entry `id` matches `query`. Errors as for [`search_page`].
+pub fn entry_matches_query(
+    history: &HistoryManager,
+    id: i64,
+    query: &HistorySearchQuery,
+) -> std::result::Result<bool, String> {
+    let search = Search::new(query).map_err(|field| field.code().to_string())?;
+    let conn = history.get_connection().map_err(|e| e.to_string())?;
+    entry_matches(&conn, id, &search).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::history_search::tests::*;
+    use crate::history_search::*;
+    use rusqlite::params;
+
+    // ---- The database ---------------------------------------------------
+
+    fn database() -> Connection {
+        let mut conn = Connection::open_in_memory().expect("open in-memory db");
+        HistoryManager::apply_migrations(&mut conn).expect("migrate");
+        conn
+    }
+
+    fn insert(conn: &Connection, text: &str, window: Option<(&str, &str, &str)>) -> i64 {
+        conn.execute(
+            "INSERT INTO transcription_history (
+                file_name, timestamp, saved, title, transcription_text,
+                window_app_id, window_app_name, window_title
+            ) VALUES ('a.opus', 1, 0, 't', ?1, ?2, ?3, ?4)",
+            params![
+                text,
+                window.map(|w| w.0),
+                window.map(|w| w.1),
+                window.map(|w| w.2)
+            ],
+        )
+        .expect("insert entry");
+        conn.last_insert_rowid()
+    }
+
+    fn compiled(query: &HistorySearchQuery) -> Search {
+        Search::new(query).expect("query compiles")
+    }
+
+    /// A transcribed file's entry, as `save_file_entry` makes it: no window,
+    /// the file's name in `source_name`.
+    fn insert_file(conn: &Connection, text: &str, source_name: &str) -> i64 {
+        conn.execute(
+            "INSERT INTO transcription_history (
+                file_name, timestamp, saved, title, transcription_text, source_name
+            ) VALUES ('handy-file-1.opus', 1, 0, 't', ?1, ?2)",
+            params![text, source_name],
+        )
+        .expect("insert file entry");
+        conn.last_insert_rowid()
+    }
+
+    #[test]
+    fn a_search_finds_transcribed_files_by_their_name() {
+        let conn = database();
+        let interview = insert_file(&conn, "questions and answers", "Interview.m4a");
+        insert_file(&conn, "a lecture", "Lecture.mp3");
+        let dictation = insert(
+            &conn,
+            "dictated about the interview",
+            Some(("com.apple.Notes", "Notes", "Interview prep")),
+        );
+        let by_name = compiled(&window_query("interview"));
+        let page = search_entries(&conn, &by_name, None, 30).expect("search");
+        let ids: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
+        assert_eq!(ids, vec![dictation, interview]);
+
+        let by_regex = compiled(&HistorySearchQuery {
+            regex: true,
+            ..window_query(r"\.m4a$")
+        });
+        let page = search_entries(&conn, &by_regex, None, 30).expect("search");
+        let ids: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
+        assert_eq!(ids, vec![interview]);
+        assert!(entry_matches(&conn, interview, &by_regex).expect("check"));
+        assert!(!entry_matches(&conn, dictation, &by_regex).expect("check"));
+    }
+
+    #[test]
+    fn a_search_pages_through_the_matches_of_the_whole_history() {
+        let conn = database();
+        let mut expected = Vec::new();
+        for i in 0..250 {
+            let id = if i % 7 == 0 {
+                insert(&conn, &format!("entry {i} with the Needle"), None)
+            } else {
+                insert(&conn, &format!("entry {i}"), None)
+            };
+            if i % 7 == 0 {
+                expected.push(id);
+            }
+        }
+        expected.reverse();
+        let search = compiled(&query("needle"));
+
+        let mut found = Vec::new();
+        let mut cursor = None;
+        let mut pages = 0;
+        loop {
+            let page = search_entries(&conn, &search, cursor, 10).expect("search");
+            pages += 1;
+            assert!(page.entries.len() <= 10);
+            found.extend(page.entries.iter().map(|e| e.id));
+            if !page.has_more {
+                break;
+            }
+            assert_eq!(page.entries.len(), 10, "a page with more after it is full");
+            cursor = page.entries.last().map(|e| e.id);
+        }
+        assert_eq!(found, expected);
+        assert_eq!(pages, 4);
+    }
+
+    #[test]
+    fn a_search_without_matches_finds_nothing_more() {
+        let conn = database();
+        for i in 0..50 {
+            insert(&conn, &format!("entry {i}"), None);
+        }
+        let page = search_entries(&conn, &compiled(&query("missing")), None, 30).expect("search");
+        assert!(page.entries.is_empty());
+        assert!(!page.has_more);
+    }
+
+    #[test]
+    fn a_search_stays_in_the_same_window() {
+        let conn = database();
+        let safari = Some(("com.apple.Safari", "Safari", "CI"));
+        let other = Some(("com.apple.Safari", "Safari", "Mail"));
+        let a = insert(&conn, "build one", safari);
+        insert(&conn, "build two", other);
+        insert(&conn, "nothing", safari);
+        let b = insert(&conn, "build three", safari);
+        let q = HistorySearchQuery {
+            same_window: Some(SameWindow {
+                app_id: "com.apple.Safari".to_string(),
+                title: "CI".to_string(),
+            }),
+            ..query("build")
+        };
+        let page = search_entries(&conn, &compiled(&q), None, 30).expect("search");
+        let ids: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
+        assert_eq!(ids, vec![b, a]);
+    }
+
+    fn set(conn: &Connection, id: i64, column: &str, value: &str) {
+        conn.execute(
+            &format!("UPDATE transcription_history SET {column} = ?1 WHERE id = ?2"),
+            params![value, id],
+        )
+        .expect("set column");
+    }
+
+    /// The ids `text` finds, newest first, checked against `entry_matches`.
+    fn found(conn: &Connection, text: &str, ids: &[i64]) -> Vec<i64> {
+        let search = compiled(&query(text));
+        let page = search_entries(conn, &search, None, 30).expect("search");
+        let found: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
+        for id in ids {
+            assert_eq!(
+                entry_matches(conn, *id, &search).expect("check"),
+                found.contains(id),
+                "entry {id} for {text:?}"
+            );
+        }
+        found
+    }
+
+    // DanyWhere: the spoken instruction is text of the entry too (F6).
+    #[test]
+    fn a_search_finds_the_text_of_the_spoken_instruction() {
+        let conn = database();
+        let id = insert(&conn, "Dzień dobry", None);
+        let other = insert(&conn, "hay", None);
+        set(&conn, id, "spoken_instruction", "translate it into Polish");
+        let ids = [id, other];
+        assert_eq!(found(&conn, "polish", &ids), vec![id]);
+        assert_eq!(found(&conn, "dzień", &ids), vec![id]);
+        assert!(found(&conn, "formal", &ids).is_empty());
+    }
+
+    #[test]
+    fn an_entry_matches_by_its_spoken_instruction() {
+        use crate::history_versions::{test_entry, HistoryVersion};
+        let mut entry = test_entry(vec![HistoryVersion::transcription("Dzień dobry")]);
+        entry.spoken_instruction = Some("translate it into Polish".into());
+        assert!(compiled(&query("polish")).matches_entry(&entry));
+        entry.spoken_instruction = None;
+        assert!(!compiled(&query("polish")).matches_entry(&entry));
+    }
+
+    #[test]
+    fn a_search_finds_every_version_of_a_stored_stack() {
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+        let other = insert(&conn, "hay", None);
+        set(
+            &conn,
+            id,
+            "versions",
+            r#"[{"text":"Clean words.","steps":[{"by":"ai","at":1,"prompt_name":null}]},{"text":"Clean words, mine.","steps":[{"by":"user","at":2,"prompt_name":null}]}]"#,
+        );
+        let ids = [id, other];
+        assert_eq!(found(&conn, "raw", &ids), vec![id]);
+        assert_eq!(found(&conn, "clean words.", &ids), vec![id]);
+        assert_eq!(found(&conn, "mine", &ids), vec![id]);
+        assert_eq!(found(&conn, "hay", &ids), vec![other]);
+    }
+
+    #[test]
+    fn a_search_finds_the_versions_derived_from_the_columns_of_before() {
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+        set(&conn, id, "post_processed_text", "Clean words.");
+        set(&conn, id, "post_processed_correction", "Clean words, mine.");
+        assert_eq!(found(&conn, "clean words.", &[id]), vec![id]);
+        assert_eq!(found(&conn, "mine", &[id]), vec![id]);
+    }
+
+    #[test]
+    fn a_correction_left_out_of_the_stack_is_not_found() {
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+        set(&conn, id, "post_processed_text", "Clean words.");
+        set(&conn, id, "transcription_correction", "corrected after it");
+        assert_eq!(found(&conn, "corrected", &[id]), Vec::<i64>::new());
+        assert_eq!(found(&conn, "clean", &[id]), vec![id]);
+    }
+
+    #[test]
+    fn once_stored_the_corrections_of_before_are_not_found() {
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+        set(&conn, id, "transcription_correction", "old correction");
+        set(&conn, id, "versions", "[]");
+        assert_eq!(found(&conn, "old correction", &[id]), Vec::<i64>::new());
+        assert_eq!(found(&conn, "raw", &[id]), vec![id]);
+    }
+
+    #[test]
+    fn a_deleted_version_is_not_found_any_more() {
+        use crate::history_versions::{PostProcessTarget, PostProcessed};
+        use crate::managers::history_stack::{
+            delete_version_with_conn, store_post_processing_with_conn,
+        };
+        let conn = database();
+        let id = insert(&conn, "raw words", None);
+        store_post_processing_with_conn(
+            &conn,
+            id,
+            PostProcessTarget::OnTop,
+            PostProcessed {
+                text: "Clean words.".into(),
+                ..Default::default()
+            },
+            1,
+        )
+        .expect("post-process");
+        assert_eq!(found(&conn, "raw", &[id]), vec![id]);
+
+        delete_version_with_conn(&conn, id, 0).expect("delete the transcription");
+
+        assert_eq!(found(&conn, "raw", &[id]), Vec::<i64>::new());
+        assert_eq!(found(&conn, "clean", &[id]), vec![id]);
+    }
+
+    #[test]
+    fn a_whole_stack_is_searched_without_the_transcription_column() {
+        let conn = database();
+        let id = insert(&conn, "stale words", None);
+        set(
+            &conn,
+            id,
+            "versions",
+            r#"{"stack":[{"text":"Clean words.","steps":[{"by":"ai","at":1,"prompt_name":null}]}]}"#,
+        );
+        assert_eq!(found(&conn, "stale", &[id]), Vec::<i64>::new());
+        assert_eq!(found(&conn, "clean", &[id]), vec![id]);
+    }
+
+    #[test]
+    fn a_changed_entry_is_checked_against_the_search() {
+        let conn = database();
+        let yes = insert(&conn, "the needle", Some(("m", "Mail", "Inbox")));
+        let no = insert(&conn, "hay", Some(("m", "Mail", "Inbox")));
+        let search = compiled(&query("needle"));
+        assert!(entry_matches(&conn, yes, &search).expect("check"));
+        assert!(!entry_matches(&conn, no, &search).expect("check"));
+        assert!(entry_matches(&conn, 999, &search).is_err());
+    }
+
+    /// How long a search takes that reads every row: 20,000 entries of
+    /// about 600 characters each, with a post-processed text. Run with
+    /// `cargo test --lib history_search -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn timing_of_a_search_through_a_large_history() {
+        let conn = database();
+        let words =
+            "und dann habe ich gesagt dass wir das morgen machen können wenn der Build durchläuft ";
+        let long = words.repeat(7);
+        conn.execute_batch("BEGIN").unwrap();
+        for i in 0..20_000 {
+            conn.execute(
+                "INSERT INTO transcription_history (
+                    file_name, timestamp, saved, title, transcription_text,
+                    post_processed_text, window_app_id, window_app_name, window_title
+                ) VALUES ('a.opus', 1, 0, 't', ?1, ?2, 'com.apple.Safari', 'Safari', ?3)",
+                params![
+                    format!("{i} {long}"),
+                    format!("{i} {long}."),
+                    format!("Tab {i}")
+                ],
+            )
+            .unwrap();
+        }
+        conn.execute_batch("COMMIT").unwrap();
+        for (name, q) in [
+            ("substring, no match", query("zzzz")),
+            (
+                "whole word, no match",
+                HistorySearchQuery {
+                    whole_word: true,
+                    ..query("Buil")
+                },
+            ),
+            (
+                "regex, no match",
+                HistorySearchQuery {
+                    regex: true,
+                    ..query(r"\bBuild\s+\d{4}")
+                },
+            ),
+            ("window, no match", window_query("chrome")),
+            ("substring, page of 30", query("build")),
+        ] {
+            let search = compiled(&q);
+            let start = std::time::Instant::now();
+            let page = search_entries(&conn, &search, None, 30).unwrap();
+            println!(
+                "{name}: {} found in {:?}",
+                page.entries.len(),
+                start.elapsed()
+            );
+        }
+    }
+}

@@ -22,15 +22,17 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::events::{CoreEvent, EventSink};
+use crate::machinery::Machinery;
+use crate::notices::NoticeStoreHost;
 use crate::profile_layers::OwnEntries;
 use crate::prompt_library::PromptOrderEntry;
 use crate::settings::{
     self, AppSettings, ChineseScript, ClipboardHandling, LanguageDetectionMode, OverlayPosition,
     OverlayStyle, PasteMethod, PostProcessProvider, SecretMap, SoundTheme, TypingTool,
 };
+use crate::settings_access::{self, SettingsAccess};
 use crate::word_lists::WordList;
 
 /// The id that names the defaults where a profile id is expected (in use,
@@ -668,12 +670,18 @@ pub fn default_profile_name(settings: &AppSettings) -> String {
     crate::tray_i18n::get_tray_translations(Some(settings.app_language.clone())).default_settings
 }
 
+/// The ports a change of the stored profiles goes through: the settings,
+/// the window, the overlay and the tray, the notices and the machinery.
+pub trait ProfilePorts: SettingsAccess + NoticeStoreHost + Machinery {}
+
+impl<A: SettingsAccess + NoticeStoreHost + Machinery> ProfilePorts for A {}
+
 /// What putting a profile (or the defaults) in use needs beyond storing:
 /// everything a change of the values in use needs (`profile_effects::apply`:
 /// model, post-processing shortcuts, microphone, overlay, window, tray),
 /// and the name, with the glyph of choosing the profile by application, in
 /// the overlay unless a dictation owns it.
-fn after_switch(app: &AppHandle, before: &AppSettings, settings: &AppSettings) {
+fn after_switch<A: ProfilePorts>(app: &A, before: &AppSettings, settings: &AppSettings) {
     crate::profile_effects::apply(app, before, settings);
     announce_profile(app, settings);
 }
@@ -694,86 +702,71 @@ pub fn announce_profile(surface: &dyn Surface, settings: &AppSettings) {
 }
 
 /// Tell the settings window and the tray that the profiles changed.
-fn changed(app: &AppHandle) {
+pub fn changed<A: EventSink + Surface>(app: &A) {
     app.send(CoreEvent::SettingsChanged {
         setting: "profiles",
     });
     app.rebuild_tray_menu();
 }
 
-/// Puts profile `id` (or the defaults) in use with everything that goes
-/// with it.
-fn switch_with_effects(app: &AppHandle, id: &str) -> Result<(), String> {
+/// Puts profile `id` (or the defaults, P2) in use with everything that goes
+/// with it; refused while a dictation runs.
+pub fn switch_stored<A: ProfilePorts>(app: &A, id: &str) -> Result<(), String> {
     let busy = app.dictation_in_progress();
     let (before, settings) =
-        settings::update_settings(app, |settings| switch_to(settings, id, busy).map(|_| ()))?;
+        settings_access::update(app, |settings| switch_to(settings, id, busy).map(|_| ()))?;
     log::info!("Switched to profile {id}");
     after_switch(app, &before, &settings);
     Ok(())
 }
 
 /// Puts profile `id` (or the defaults) in use from the tray.
-pub fn select_from_tray(app: &AppHandle, id: &str) -> Result<(), String> {
-    switch_with_effects(app, id)
+pub fn select_from_tray<A: ProfilePorts>(app: &A, id: &str) -> Result<(), String> {
+    switch_stored(app, id)
 }
 
-/// Puts profile `id` in use, or the defaults for `"default"` (P2).
-#[tauri::command]
-#[specta::specta]
-pub fn switch_profile(app: AppHandle, id: String) -> Result<(), String> {
-    switch_with_effects(&app, &id)
-}
-
-/// A copy of profile `source_id` that keeps its own values and their
-/// coupling, or, from `"default"`, a new profile that follows the defaults
-/// (P9). It isn't put in use.
-#[tauri::command]
-#[specta::specta]
-pub fn duplicate_profile(
-    app: AppHandle,
-    source_id: String,
-    name: String,
+/// Stores a copy of profile `source_id` named `name` ([`duplicate`]) and
+/// tells the window and the tray.
+pub fn duplicate_stored<A: SettingsAccess + EventSink + Surface>(
+    app: &A,
+    source_id: &str,
+    name: &str,
+    now_millis: i64,
 ) -> Result<Profile, String> {
-    let now = chrono::Utc::now().timestamp_millis();
     let mut profile = None;
-    settings::update_settings(&app, |settings| {
-        profile = Some(duplicate(settings, &source_id, &name, now)?);
+    settings_access::update(app, |settings| {
+        profile = Some(duplicate(settings, source_id, name, now_millis)?);
         Ok(())
     })?;
-    changed(&app);
+    changed(app);
     Ok(profile.expect("a profile that landed"))
 }
 
-/// A new profile named `name` that follows the defaults in everything (P9).
-/// It isn't put in use.
-#[tauri::command]
-#[specta::specta]
-pub fn create_profile(app: AppHandle, name: String) -> Result<Profile, String> {
-    duplicate_profile(app, DEFAULT_PROFILE_ID.to_string(), name)
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn rename_profile(app: AppHandle, id: String, name: String) -> Result<(), String> {
-    settings::update_settings(&app, |settings| rename(settings, &id, &name))?;
-    changed(&app);
+/// Renames profile `id` in the stored settings and tells the window and the
+/// tray.
+pub fn rename_stored<A: SettingsAccess + EventSink + Surface>(
+    app: &A,
+    id: &str,
+    name: &str,
+) -> Result<(), String> {
+    settings_access::update(app, |settings| rename(settings, id, name))?;
+    changed(app);
     Ok(())
 }
 
-/// Deletes profile `id`; deleting the one in use puts the defaults in use.
-#[tauri::command]
-#[specta::specta]
-pub fn delete_profile(app: AppHandle, id: String) -> Result<(), String> {
+/// Deletes profile `id` from the stored settings; deleting the one in use
+/// puts the defaults in use, with everything that goes with it.
+pub fn delete_stored<A: ProfilePorts>(app: &A, id: &str) -> Result<(), String> {
     let busy = app.dictation_in_progress();
     let mut switched = None;
-    let (before, settings) = settings::update_settings(&app, |settings| {
-        switched = delete(settings, &id, busy)?;
+    let (before, settings) = settings_access::update(app, |settings| {
+        switched = delete(settings, id, busy)?;
         Ok(())
     })?;
     if switched.is_some() {
-        after_switch(&app, &before, &settings);
+        after_switch(app, &before, &settings);
     } else {
-        crate::profile_effects::apply(&app, &before, &settings);
+        crate::profile_effects::apply(app, &before, &settings);
     }
     Ok(())
 }
@@ -805,6 +798,64 @@ mod tests {
     use super::testing::{value_of, values_with};
     use super::*;
     use crate::surface::testing::{RecordingSurface, SurfaceCall};
+
+    /// The defaults in use and a profile "Work"; the app holding them.
+    fn app_with_work() -> (crate::fake_app::FakeApp, Profile) {
+        let mut settings = crate::settings::get_default_settings();
+        ensure_profiles(&mut settings);
+        settings.active_profile_id = DEFAULT_PROFILE_ID.to_string();
+        let work = duplicate(&mut settings, DEFAULT_PROFILE_ID, "Work", 1).expect("added");
+        (crate::fake_app::FakeApp::with(&settings), work)
+    }
+
+    // DanyWhere: a switch goes through the ports (strand W4b): it stores the
+    // profile in use, runs the effects of its values and names it.
+    #[test]
+    fn a_switch_stores_the_profile_in_use_runs_its_effects_and_names_it() {
+        use crate::machinery::testing::MachineryCall;
+        let (app, work) = app_with_work();
+        switch_stored(&app, &work.id).expect("switched");
+        assert_eq!(app.settings().active_profile_id, work.id);
+        assert!(app
+            .machinery
+            .take()
+            .iter()
+            .any(|call| matches!(call, MachineryCall::SyncProfileShortcuts(..))));
+        let surface = app.surface.take();
+        assert!(surface.contains(&SurfaceCall::RebuildTrayMenu));
+        assert!(surface
+            .iter()
+            .any(|call| matches!(call, SurfaceCall::ProfileNotice(..))));
+    }
+
+    #[test]
+    fn a_switch_is_refused_while_a_dictation_runs() {
+        let (app, work) = app_with_work();
+        app.surface
+            .set_phase(crate::tray_state::TrayIconState::Recording);
+        assert!(switch_stored(&app, &work.id).is_err());
+        assert_eq!(app.settings().active_profile_id, DEFAULT_PROFILE_ID);
+        assert!(app.machinery.take().is_empty());
+        assert!(app.sink.take().is_empty());
+    }
+
+    #[test]
+    fn deleting_the_profile_in_use_puts_the_defaults_in_use_with_their_effects() {
+        use crate::machinery::testing::MachineryCall;
+        let (app, work) = app_with_work();
+        switch_stored(&app, &work.id).expect("switched");
+        app.machinery.take();
+        app.surface.take();
+        delete_stored(&app, &work.id).expect("deleted");
+        let stored = app.settings();
+        assert_eq!(stored.active_profile_id, DEFAULT_PROFILE_ID);
+        assert!(stored.profiles.iter().all(|profile| profile.id != work.id));
+        assert!(app
+            .machinery
+            .take()
+            .iter()
+            .any(|call| matches!(call, MachineryCall::SyncProfileShortcuts(..))));
+    }
 
     // DanyWhere: the switch's notice goes through the `Surface` port (1d2).
     #[test]

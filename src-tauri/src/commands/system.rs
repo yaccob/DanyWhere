@@ -43,3 +43,17 @@ pub async fn request_window_title_access(bundle_id: String) -> AutomationStatus 
         .await
         .unwrap_or(AutomationStatus::Unknown)
 }
+
+#[tauri::command]
+#[specta::specta]
+pub fn get_secure_input_status(app: AppHandle) -> crate::secure_input::SecureInputStatus {
+    crate::secure_input::status(&app)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn run_keyboard_diagnostic(
+    duration_secs: Option<u32>,
+) -> Result<crate::secure_input::KeyboardDiagnosticReport, String> {
+    crate::secure_input::run_diagnostic(duration_secs).await
+}

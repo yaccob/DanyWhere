@@ -18,15 +18,14 @@
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
-use zeroize::Zeroizing;
 
-use crate::events::{CoreEvent, EventSink};
+use crate::notices::NoticeStoreHost;
 use crate::profile_export::{
     self, EncryptedSecret, ExportError, ExportedApiKey, ProfileExportFile,
 };
 use crate::profiles::{self, Profile, ProfileValues};
-use crate::settings::{self, AppSettings, LLMPrompt};
+use crate::settings::{AppSettings, LLMPrompt};
+use crate::settings_access::{self, SettingsAccess};
 
 /// Export files are small; anything bigger is not one.
 const MAX_FILE_BYTES: u64 = 1024 * 1024;
@@ -511,11 +510,14 @@ pub fn with_yaml_extension(path: &str) -> String {
     }
 }
 
-fn io_error(error: std::io::Error) -> TransferError {
+/// A file's error as the frontend gets it.
+pub fn io_error(error: std::io::Error) -> TransferError {
     TransferError::with_detail(TransferErrorCode::Io, error.to_string())
 }
 
-fn read_file(path: &str) -> Result<String, TransferError> {
+/// The text of the profile file at `path`, refused when it is too big for
+/// one.
+pub fn read_file(path: &str) -> Result<String, TransferError> {
     let size = std::fs::metadata(path).map_err(io_error)?.len();
     if size > MAX_FILE_BYTES {
         return Err(TransferError::with_detail(
@@ -526,107 +528,67 @@ fn read_file(path: &str) -> Result<String, TransferError> {
     std::fs::read_to_string(path).map_err(io_error)
 }
 
-fn join_error(error: impl std::fmt::Display) -> TransferError {
+/// A task that did not finish, as the frontend gets it.
+pub fn join_error(error: impl std::fmt::Display) -> TransferError {
     TransferError::with_detail(TransferErrorCode::Internal, error.to_string())
 }
 
-/// Whether exporting profile `id` asks for a password, i.e. whether it
-/// carries an API key.
-#[tauri::command]
-#[specta::specta]
-pub fn profile_export_needs_password(app: AppHandle, id: String) -> Result<bool, TransferError> {
-    needs_password(&settings::get_settings(&app), &id)
+/// The file text of profile `id` of `settings`, the defaults under their
+/// shown name ([`build_export`]).
+pub fn export_text(
+    settings: &AppSettings,
+    id: &str,
+    password: Option<&str>,
+) -> Result<String, TransferError> {
+    let default_name = profiles::default_profile_name(settings);
+    build_export(settings, id, &default_name, password)
 }
 
-/// Writes profile `id` to `path` (`.yaml` is appended when it has no
-/// extension). The key derivation takes about a second, so it runs off the
-/// main thread; the password is wiped afterwards.
-#[tauri::command]
-#[specta::specta]
-pub async fn export_profile(
-    app: AppHandle,
-    id: String,
-    path: String,
-    password: Option<String>,
-) -> Result<(), TransferError> {
-    let password = password.map(Zeroizing::new);
-    crate::runtime::spawn_blocking(move || {
-        let settings = settings::get_settings(&app);
-        let default_name = profiles::default_profile_name(&settings);
-        let yaml = build_export(
-            &settings,
-            &id,
-            &default_name,
-            password.as_deref().map(String::as_str),
-        )?;
-        let path = with_yaml_extension(&path);
-        std::fs::write(&path, yaml).map_err(io_error)?;
-        log::info!("Exported profile {id} to {path}");
-        Ok(())
-    })
-    .await
-    .map_err(join_error)?
-}
-
-/// What the import dialog shows about the file at `path`, before asking for
-/// a password.
-#[tauri::command]
-#[specta::specta]
-pub fn inspect_profile_import(path: String) -> Result<ImportPreview, TransferError> {
-    preview(&read_file(&path)?)
-}
-
-/// Imports the profile at `path` as a new profile, without switching to it.
-/// With a password the file's key is decrypted and stored as `key_conflict`
-/// says; without one the key is left out. The password is wiped afterwards.
-#[tauri::command]
-#[specta::specta]
-pub async fn import_profile(
-    app: AppHandle,
-    path: String,
-    password: Option<String>,
+/// Imports the profile in `text` (a profile file's content) as a new
+/// profile of the stored settings, without switching to it, and tells the
+/// window, the tray and the prompts' warning (its prompts, now in the
+/// library, may still contain `${output}`). With a password the file's key
+/// is decrypted and stored as `key_conflict` says; without one the key is
+/// left out. Nothing is written when no profile came in.
+pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
+    app: &A,
+    text: &str,
+    password: Option<&str>,
     key_conflict: KeyConflictChoice,
+    now_millis: i64,
 ) -> Result<ImportResult, TransferError> {
-    let password = password.map(Zeroizing::new);
-    crate::runtime::spawn_blocking(move || {
-        let text = read_file(&path)?;
-        // The slow part first, so the settings are read and written in one go.
-        let (mut profile, key) = read_import(&text, password.as_deref().map(String::as_str))?;
-        let now = chrono::Utc::now().timestamp_millis();
-        let mut result = None;
-        // Nothing is written when no profile came in.
-        let _ = settings::update_settings(&app, |settings| {
-            prepare_import_values(&text, &mut profile.values, settings);
-            let default_name = profiles::default_profile_name(settings);
-            let imported = apply_import(settings, profile, key, key_conflict, &default_name, now);
-            let landed = imported.profile.is_some();
-            result = Some(imported);
-            if landed {
-                Ok(())
-            } else {
-                Err("no profile imported".to_string())
-            }
-        });
-        let result = result.ok_or_else(|| {
-            TransferError::with_detail(TransferErrorCode::Internal, "settings change refused")
-        })?;
-        if let Some(profile) = &result.profile {
-            log::info!(
-                "Imported profile {} from {path} (key: {:?})",
-                profile.id,
-                result.key
-            );
-            app.send(CoreEvent::SettingsChanged {
-                setting: "profiles",
-            });
-            crate::surface::Surface::rebuild_tray_menu(&app);
-            // Its prompts, now in the library, may still contain ${output}.
-            crate::prompt_frame::prompts_changed(&app);
+    // The slow part first, so the settings are read and written in one go.
+    let (mut profile, key) = read_import(text, password)?;
+    let mut result = None;
+    // Nothing is written when no profile came in.
+    let _ = settings_access::update(app, |settings| {
+        prepare_import_values(text, &mut profile.values, settings);
+        let default_name = profiles::default_profile_name(settings);
+        let imported = apply_import(
+            settings,
+            profile,
+            key,
+            key_conflict,
+            &default_name,
+            now_millis,
+        );
+        let landed = imported.profile.is_some();
+        result = Some(imported);
+        if landed {
+            Ok(())
+        } else {
+            Err("no profile imported".to_string())
         }
-        Ok(result)
-    })
-    .await
-    .map_err(join_error)?
+    });
+    let result = result.ok_or_else(|| {
+        TransferError::with_detail(TransferErrorCode::Internal, "settings change refused")
+    })?;
+    if result.profile.is_some() {
+        profiles::changed(app);
+        // Its prompts, now in the library, may still contain ${output}.
+        crate::prompt_frame::prompts_changed(app);
+    }
+    Ok(result)
 }
 
 #[cfg(test)]
@@ -935,7 +897,7 @@ mod tests {
         let mut expected = crate::end_keys::builtin(r"\n\n", true);
         // Linux keeps the first of the two, which did the same, as its
         // instruction shortcut takes the second one's combination (2026-11-28).
-        if cfg!(target_os = "linux") {
+        if crate::append_text::KeyPlatform::current() == crate::append_text::KeyPlatform::Linux {
             expected.truncate(1);
         }
         assert_eq!(profile.values.end_keys, expected);
@@ -1012,6 +974,50 @@ mod tests {
             read_import(&newer, None).map_err(|e| e.code),
             Err(TransferErrorCode::UnsupportedFormat)
         );
+    }
+
+    // DanyWhere: an import goes through the ports (strand W4b): the new
+    // profile lands in the stored settings, and the window and the tray
+    // hear of it.
+    #[test]
+    fn an_import_lands_in_the_stored_settings_and_tells_the_window_and_the_tray() {
+        use crate::events::CoreEvent;
+        use crate::surface::testing::SurfaceCall;
+        let s = settings();
+        let yaml = export(&s, "work", None).expect("export");
+        let app = crate::fake_app::FakeApp::with(&s);
+        let before = app.settings().profiles.len();
+        let result = import_stored(
+            &app,
+            &yaml,
+            None,
+            KeyConflictChoice::Keep,
+            1_795_300_000_001,
+        )
+        .expect("imported");
+        let profile = result.profile.expect("a profile");
+        let stored = app.settings();
+        assert_eq!(stored.profiles.len(), before + 1);
+        assert!(stored.profiles.iter().any(|p| p.id == profile.id));
+        assert!(matches!(
+            app.sink.take().first(),
+            Some(CoreEvent::SettingsChanged {
+                setting: "profiles"
+            })
+        ));
+        assert!(app.surface.take().contains(&SurfaceCall::RebuildTrayMenu));
+    }
+
+    #[test]
+    fn a_file_without_a_profile_writes_nothing() {
+        let s = settings();
+        let app = crate::fake_app::FakeApp::with(&s);
+        // The first read completes the stored settings and writes them back.
+        app.settings();
+        let writes = app.file.writes();
+        assert!(import_stored(&app, "not: a profile", None, KeyConflictChoice::Keep, 1).is_err());
+        assert_eq!(app.file.writes(), writes);
+        assert!(app.sink.take().is_empty());
     }
 
     #[test]

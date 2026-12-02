@@ -374,6 +374,12 @@ const INSERT_TITLE_SUFFIX: &str = "Insert Last Dictation";
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const RETIRED_SERVICE_TITLE: &str = "End Dictation with Context and Insert";
 
+/// The message of the macOS service that ended a dictation with context up
+/// to 0.1.6 (its services entry: [`retired_service_status_key`]). Moved here
+/// from `send_context` in strand W4b: only the services know it.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub const RETIRED_SERVICE_MESSAGE: &str = "endDictationWithContextAndInsert";
+
 /// The `NSServicesStatus` key of the retired context service, from the
 /// menu title of "Insert Last Dictation" (`insert_title`), which carries the
 /// same prefix in every build ("DanyWhere: ", "DanyWhere Dev: "). Only macOS
@@ -384,7 +390,7 @@ pub fn retired_service_status_key(bundle_id: &str, insert_title: &str) -> Option
     Some(status_key(
         bundle_id,
         &format!("{prefix}{RETIRED_SERVICE_TITLE}"),
-        crate::send_context::RETIRED_SERVICE_MESSAGE,
+        RETIRED_SERVICE_MESSAGE,
     ))
 }
 
@@ -1895,7 +1901,7 @@ mod tests {
         // The context service is gone (2026-11-15).
         assert!(ServiceKind::ALL
             .iter()
-            .all(|kind| kind.message() != crate::send_context::RETIRED_SERVICE_MESSAGE));
+            .all(|kind| kind.message() != RETIRED_SERVICE_MESSAGE));
         for kind in ServiceKind::ALL {
             assert_eq!(ServiceKind::from_message(kind.message()), Some(kind));
         }
@@ -2179,7 +2185,7 @@ mod tests {
         assert!(plist
             .contains("<string>DanyWhere: End Dictation with Post-processing and Insert</string>"));
         // The context service is gone (2026-11-15).
-        assert!(!plist.contains(crate::send_context::RETIRED_SERVICE_MESSAGE));
+        assert!(!plist.contains(RETIRED_SERVICE_MESSAGE));
         assert!(!plist.contains("End Dictation with Context"));
         // Every service waits as long as the first one.
         assert_eq!(plist.matches("<key>NSTimeout</key>").count(), 3);
