@@ -22,8 +22,6 @@ test-support = ["danywhere-core/test-support"]
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
 enigo = "0.6.1"
-# `secure_input`: the Carbon equivalent of a keyed shortcut.
-handy-keys = "0.3.5"
 log = { workspace = true }
 once_cell = { workspace = true }
 regex = { workspace = true }
@@ -37,6 +35,8 @@ sys-locale = "0.3"
 libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+# `secure_input`: the Carbon equivalent of a keyed shortcut.
+handy-keys = "0.3.5"
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"

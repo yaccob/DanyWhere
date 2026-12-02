@@ -28,8 +28,9 @@ pub use crate::insertion::testing;
 pub use crate::insertion::{
     app_to_restart, FieldSelection, InputMethod, InputMethodStatus, NotAvailable,
 };
-// Named through this module only by the macOS input method and by tests.
-#[cfg(any(target_os = "macos", test))]
+// Named through this module only by the macOS input method and by tests,
+// the app's among them.
+#[cfg(any(target_os = "macos", test, feature = "test-support"))]
 pub use crate::insertion::{InsertFailure, Inserted};
 
 static INSTALLED: OnceLock<Arc<dyn InputMethod>> = OnceLock::new();
