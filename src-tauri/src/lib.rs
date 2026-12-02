@@ -1,11 +1,15 @@
 mod accessibility;
+mod accessibility_choice;
 mod actions;
+mod app_delivery;
+mod app_dictation_keys;
 mod app_events;
 // DanyWhere: the app's side of the notice and machinery ports (strand W4b).
 mod app_machinery;
 // DanyWhere: the app's side of the managers' ports (step 1e-a).
 mod app_managers;
 mod app_ports;
+mod app_setup_probe;
 mod app_surface;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
@@ -33,6 +37,7 @@ mod input;
 mod input_method;
 mod insert_service;
 mod language_detection;
+mod last_dictation;
 mod license_notices;
 mod llm_client;
 mod local_llm;
@@ -61,6 +66,7 @@ mod settings_store;
 mod shortcut;
 mod signal_handle;
 mod sound_file;
+mod sound_type;
 mod system_languages;
 mod system_memory;
 mod theme_file;
@@ -820,6 +826,9 @@ pub fn run(cli_args: CliArgs) {
     // post-processing offered here and the app's version, for the settings'
     // defaults and migrations, before anything reads the settings.
     settings::set_system_facts(settings_store::system_facts_here());
+    // Whether a model of DanyWhere's own is on this computer, for the
+    // post-processing's readiness (the core names no engine; strand W4c).
+    post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
@@ -1378,7 +1387,10 @@ pub fn run(cli_args: CliArgs) {
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.
-            secure_input::init(&app_handle);
+            secure_input::init(
+                &app_handle,
+                Box::new(app_ports::AppSide::of(&app_handle)),
+            );
 
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts
             // the last dictation without Accessibility (insert_service.rs).

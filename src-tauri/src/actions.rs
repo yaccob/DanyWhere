@@ -1008,7 +1008,7 @@ impl ShortcutAction for PasteLastTranscriptAction {
         // DanyWhere: without Accessibility it reaches DanyWhere only where it
         // can't be the "Insert Last Dictation" service's shortcut; it copies
         // then.
-        crate::dictation_key_inserts::paste_last_transcript(
+        crate::app_dictation_keys::paste_last_transcript(
             app,
             RECORDING_SESSION.load(Ordering::SeqCst),
         );
@@ -1026,7 +1026,7 @@ impl ShortcutAction for CopyLastTranscriptAction {
     fn stop(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
         // During a dictation it ends the dictation and puts its text on the
         // clipboard once it's ready.
-        crate::dictation_key_inserts::copy_last_transcript(
+        crate::app_dictation_keys::copy_last_transcript(
             app,
             RECORDING_SESSION.load(Ordering::SeqCst),
         );
