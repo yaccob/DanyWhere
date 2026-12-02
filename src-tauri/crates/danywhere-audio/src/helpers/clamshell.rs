@@ -60,6 +60,7 @@ pub fn is_laptop() -> Result<bool, String> {
 // Its checks run on macOS only, the one system with a clamshell mode.
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
+    #[cfg(target_os = "macos")]
     use super::*;
 
     #[test]

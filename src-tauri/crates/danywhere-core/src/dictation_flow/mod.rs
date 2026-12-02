@@ -46,9 +46,9 @@ use crate::tray_state::TrayIconState;
 // instruction shortcut is pressed (strand Z2). Some blocks serve only the
 // tests so far (`split_dictation`, `key_of_pending`, `is_ready`).
 #[allow(dead_code)]
-pub(crate) mod instruction;
+pub mod instruction;
 // DanyWhere: why a spoken instruction alone had no selected text to rework.
-pub(crate) mod missing_selection;
+pub mod missing_selection;
 pub mod ports;
 
 use ports::{Deliver, DictationPorts, Overlay, Recording, Report, Session};
@@ -86,7 +86,7 @@ pub struct Dictation {
 
 /// What the user sees and hears right when the recording of `snapshot`'s
 /// dictation stops, before it is finished in the background.
-pub(crate) fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
+pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
     ports.tray(TrayIconState::Transcribing);
     // Stop should give immediate visual feedback. Live streaming can keep
     // the larger panel, but it still switches from listening to a working
@@ -233,7 +233,7 @@ fn apply_word_list_check(
 /// words that resemble a word list's term are checked before
 /// post-processing (`word_list_check`). A dictation whose recording went on
 /// to a spoken instruction takes its own way ([`finish_with_instruction`]).
-pub(crate) async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P) {
+pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P) {
     let Dictation {
         snapshot,
         binding_id,
@@ -423,7 +423,7 @@ fn finish_into_field<P: DictationPorts>(
 
 /// Saving and checking a recording in the background: `Err((true, _))`
 /// when it was saved but reads back otherwise.
-pub(crate) type RecordingSave = crate::runtime::JoinHandle<Result<(), (bool, anyhow::Error)>>;
+pub type RecordingSave = crate::runtime::JoinHandle<Result<(), (bool, anyhow::Error)>>;
 
 /// Whether the recording [`ports::History::save_recording`] saves was saved
 /// and checked.
@@ -795,7 +795,7 @@ struct TranscriptionFailure {
 /// stays as it was. DanyWhere: when only its spoken instruction failed, the
 /// text before it is saved as the entry's transcript, so it is the last
 /// transcript that "Paste Last Transcript" and "Copy Last Transcript" reach
-/// (`delivery::latest_entry_and_text`), and the notice says so (user,
+/// (`last_dictation::latest_entry_and_text`), and the notice says so (user,
 /// 2026-11-26).
 fn fail_transcription<P: DictationPorts>(
     ports: &P,
@@ -1061,7 +1061,7 @@ fn redo_for_app_in_front<P: DictationPorts>(
 /// DanyWhere: the notice a pasted dictation gets: a failed post-processing,
 /// else a refused effort (the text came, but at the model's default). The
 /// failure's notice names its reason (`post_process_failure`).
-pub(crate) fn pasted_dictation_notice(
+pub fn pasted_dictation_notice(
     post_process_failure: Option<&PostProcessFailure>,
     effort_refused_by: Option<&str>,
 ) -> Option<Notice> {

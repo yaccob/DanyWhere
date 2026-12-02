@@ -323,7 +323,7 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
                 RECORDING.load(Ordering::SeqCst),
                 crate::delivery::INSERT_SERVICE_AVAILABLE,
             ),
-            frozen: crate::dictation_key_inserts::released_bindings(),
+            frozen: crate::app_dictation_keys::released_bindings(),
             label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
         }
     });
