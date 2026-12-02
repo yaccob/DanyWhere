@@ -81,7 +81,7 @@ A Mac runs the model on its graphics chip. Windows and Linux run it on the graph
 
 The model loads when a recording starts in a profile that uses it, and earlier where it can: when DanyWhere starts in such a profile, and when you switch to one, by hand or through the app in front. It unloads after 30 minutes without a request, so the first answer after a pause takes a few seconds longer.
 
-On a computer with less than 16 GB of memory, **Nowhere** leads to **Not possible on this computer**. On Windows and Linux, it does the same when DanyWhere finds after the download that the model doesn't fit the memory and the graphics memory. For Intel Macs, DanyWhere brings no model of its own. A server you run works instead, such as Ollama or LM Studio, or your company's: **Set up a server of your own** opens the group **API** with the provider **Custom**.
+On a computer with less than 16 GB of memory, **Nowhere** leads to **Not possible on this computer**. On Windows and Linux, it does the same when DanyWhere finds after the download that the model doesn't fit the memory and the graphics memory, and on a PC whose processor lacks AVX2, as some older or low-cost ones do. For Intel Macs, DanyWhere brings no model of its own. A server you run works instead, such as Ollama or LM Studio, or your company's: **Set up a server of your own** opens the group **API** with the provider **Custom**.
 
 ## When a way ends
 
