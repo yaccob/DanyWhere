@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Hanya dipakai selama rekaman.",
       "sameAsStartOrHold": "Kombinasi yang sama dengan sebuah pintasan mulai atau pintasan tahan: tanpa rekaman, kombinasi ini memulai rekaman; selama rekaman, kombinasi ini beralih ke instruksi.",
       "linuxNotTaken": "Tidak dipakai di Linux: tidak ada pintasan mulai atau pintasan tahan dengan kombinasi ini.",
-      "notTakenNever": "Pascaproses diatur ke “{{mode}}”: pintasan instruksi tidak dipakai. Pilih pengaturan lain untuk “{{setting}}” di Lanjutan.",
+      "notTakenNever": "Pascaproses diatur ke “{{mode}}”: pintasan instruksi tidak dipakai. Pilih pengaturan lain di bagian “Kapan” pada halaman Pascaproses.",
       "notSetUp": "Pascaproses belum disiapkan: setelah pintasan instruksi, teks disisipkan seperti yang terdengar, tanpa instruksi, dan sebuah pemberitahuan menawarkan untuk menyiapkannya.",
       "linuxNote": "Di Linux, DanyWhere tidak dapat memakai kombinasi hanya selama rekaman, jadi pintasan instruksi di sana memerlukan kombinasi sebuah pintasan mulai atau pintasan tahan: ditekan selama rekaman, pintasan itu beralih ke instruksi.",
       "add": "Tambah Pintasan Instruksi",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Kapan",
+        "withWhat": "Dengan apa",
+        "limits": "Batas"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Hapus Prompt?",
           "deleteActiveIn": "“{{name}}” aktif di profil berikut: {{profiles}}. Menghapusnya akan mengeluarkannya dari semua profil itu.",
           "runsAlone": "Prompt ini masih berisi ${output}, jadi ia berjalan sendiri: selama aktif, prompt aktif lainnya tidak diikutkan.",
+          "runsAloneBadge": "Berjalan sendiri",
+          "length_zero": "{{count}} karakter",
+          "length_one": "{{count}} karakter",
+          "length_two": "{{count}} karakter",
+          "length_few": "{{count}} karakter",
+          "length_many": "{{count}} karakter",
+          "length_other": "{{count}} karakter",
           "saveFailed": "Prompt Tidak Tersimpan",
           "deleteFailed": "Prompt Tidak Terhapus"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Masukkan bilangan bulat dari {{min}} sampai {{max}}.",
         "excludedApps": "Aplikasi yang dikecualikan",
         "excludedAppsDescription": "Jendela aplikasi ini tidak pernah dicatat, jadi diktenya tidak pernah menjadi konteks. Satu aplikasi per baris: namanya atau ID bundle (Windows: nama program).",
+        "exceptions": "Pengecualian dan judul jendela",
         "windowTitles": "Judul jendela",
         "windowTitlesAvailable": "DanyWhere membaca judul jendela tempat Anda mendikte.",
         "windowTitlesUnsupported": "DanyWhere belum mengetahui judul jendela di sistem ini, jadi di sini tidak ada konteks.",
@@ -1130,6 +1143,11 @@
           "never": "Tidak pernah",
           "withInstructionKey": "Dengan pintasan instruksi",
           "always": "Selalu"
+        },
+        "hints": {
+          "never": "Tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai.",
+          "withInstructionKey": "Hanya dikte yang di dalamnya Anda menekan pintasan instruksi yang dikirim ke penyedia.",
+          "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Model: {{model}}",
           "picksModel": "DanyWhere memilih modelnya.",
           "tryIt": "Coba",
+          "change": "Ubah …",
           "manageUsage": "Kelola penggunaan",
           "credit": "Kredit",
           "topUp": "Isi ulang",

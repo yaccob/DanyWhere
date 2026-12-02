@@ -9,8 +9,6 @@ import { PasteMethodSetting } from "../PasteMethod";
 import { TypingToolSetting } from "../TypingTool";
 import { ClipboardHandlingSetting } from "../ClipboardHandling";
 import { ClipboardNoticeSetting } from "../ClipboardNotice";
-import { PostProcessModeSetting } from "../PostProcessMode";
-import { PostProcessTimeout } from "../PostProcessTimeouts";
 import { VoiceActivityDetection } from "../VoiceActivityDetection";
 import { LongFormChunking } from "../LongFormChunking";
 import { FillerWordRemoval } from "../FillerWordRemoval";
@@ -73,18 +71,9 @@ export const AdvancedSettings: React.FC = () => {
         >
           <FillerWordRemoval descriptionMode="tooltip" grouped={true} />
         </ScopedSetting>
-        {/* DanyWhere: post-processing is used daily, so its choice is not
-            hidden behind the experimental features. Since qa
-            2026-11-26_1841 (variant b) it is a choice of three, where the
-            switch was: never, with an instruction shortcut, always. */}
-        <ScopedSetting field="post_process_mode">
-          <PostProcessModeSetting descriptionMode="tooltip" grouped={true} />
-        </ScopedSetting>
-        {/* DanyWhere: the model list's time limit is an application
-            setting, on Application Settings › Debug. */}
-        <ScopedSetting field="post_process_timeout_secs">
-          <PostProcessTimeout descriptionMode="tooltip" grouped={true} />
-        </ScopedSetting>
+        {/* DanyWhere: the post-processing mode and its time limit moved
+            to the top and the end of the Post Process page (sidecar qa
+            2026-12-02_2350, V4). */}
       </SettingsGroup>
 
       {/* DanyWhere: the word lists in their three tiers: for all profiles,

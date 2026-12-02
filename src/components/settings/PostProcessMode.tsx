@@ -1,16 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { PostProcessMode } from "@/bindings";
-import { Dropdown } from "../ui/Dropdown";
-import { SettingContainer } from "../ui/SettingContainer";
 import { useSettings } from "../../hooks/useSettings";
+import { useSettingRowOverride } from "./profiles/scope/SettingsScope";
 
-interface PostProcessModeProps {
-  descriptionMode?: "inline" | "tooltip";
-  grouped?: boolean;
-}
-
-/** The choices in their order, by the key of their label. */
+/** The choices in their order, by the key of their label and sentence. */
 const MODES: ReadonlyArray<[PostProcessMode, string]> = [
   ["never", "never"],
   ["with_instruction_key", "withInstructionKey"],
@@ -26,31 +20,68 @@ const MODES: ReadonlyArray<[PostProcessMode, string]> = [
  * pressed. Always: every dictation; an instruction shortcut adds an
  * instruction. A mode not known shows as Never, which is what the backend
  * treats it as.
+ *
+ * Since sidecar qa 2026-12-02_2350 (V4) it is the section "When" at the
+ * top of the Post Process page: three buttons instead of a drop-down, with
+ * one sentence on the chosen one; the section's title carries the whole
+ * description. A deviating profile's row under the defaults shows the
+ * profile's name and its buttons, as `SettingContainer` does.
  */
-export const PostProcessModeSetting: React.FC<PostProcessModeProps> =
-  React.memo(({ descriptionMode = "tooltip", grouped = false }) => {
-    const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating } = useSettings();
-    const mode = getSetting("post_process_mode") ?? "never";
+export const PostProcessModeSetting: React.FC = React.memo(() => {
+  const { t } = useTranslation();
+  const { getSetting, updateSetting, isUpdating } = useSettings();
+  const override = useSettingRowOverride();
+  const stored = getSetting("post_process_mode");
+  const mode: PostProcessMode = MODES.some(([value]) => value === stored)
+    ? (stored as PostProcessMode)
+    : "never";
+  const busy = isUpdating("post_process_mode");
+  const hintKey = MODES.find(([value]) => value === mode)?.[1] ?? "never";
 
+  const buttons = (
+    <div
+      role="group"
+      aria-label={t("settings.postProcessing.mode.title")}
+      className="inline-flex flex-wrap gap-0.5 rounded-lg border border-line bg-wash p-0.5"
+    >
+      {MODES.map(([value, key]) => {
+        const chosen = value === mode;
+        return (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={chosen}
+            disabled={busy}
+            onClick={() => {
+              if (!chosen) void updateSetting("post_process_mode", value);
+            }}
+            className={`rounded-md px-3 py-1 text-sm transition-colors cursor-pointer disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${
+              chosen
+                ? "bg-background-ui font-medium text-on-accent shadow-sm"
+                : "text-ink-2 hover:bg-background hover:text-text"
+            }`}
+          >
+            {t(`settings.postProcessing.mode.options.${key}`)}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  if (override) {
     return (
-      <SettingContainer
-        title={t("settings.postProcessing.mode.title")}
-        description={t("settings.postProcessing.mode.description")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
-      >
-        <Dropdown
-          options={MODES.map(([value, key]) => ({
-            value,
-            label: t(`settings.postProcessing.mode.options.${key}`),
-          }))}
-          selectedValue={mode}
-          onSelect={(value) =>
-            updateSetting("post_process_mode", value as PostProcessMode)
-          }
-          disabled={isUpdating("post_process_mode")}
-        />
-      </SettingContainer>
+      <div className="flex flex-wrap items-center justify-between gap-2 min-h-10 py-1">
+        <div className="min-w-0 text-sm">{override.title}</div>
+        {buttons}
+      </div>
     );
-  });
+  }
+  return (
+    <div className="space-y-2 px-4 py-3">
+      {buttons}
+      <p className="m-0 text-xs text-pretty text-ink-3">
+        {t(`settings.postProcessing.mode.hints.${hintKey}`)}
+      </p>
+    </div>
+  );
+});

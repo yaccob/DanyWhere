@@ -4,7 +4,6 @@ import { Input } from "../ui/Input";
 import { SettingContainer } from "../ui/SettingContainer";
 import { useSettings } from "../../hooks/useSettings";
 import { parseWholeSeconds } from "@/lib/utils/seconds";
-import { postProcessingOn } from "@/lib/endKeys";
 
 // The same limits as `llm_timeouts.rs`; there is no 0 for "no limit".
 const MIN_SECONDS = 5;
@@ -97,23 +96,18 @@ interface TimeoutProps {
 /*
  * DanyWhere: the two time limits Handy fixes at 60 s and 15 s, how long
  * post-processing and a provider's model list may take. The first is a
- * profile value (the defaults' and a profile's Advanced page), the second
+ * profile value (the section "Limits" at the end of the defaults' and a
+ * profile's Post Process page, sidecar qa 2026-12-02_2350, V4), the second
  * an application setting (Application Settings › Debug; plan
  * 2026-11-19_1910, qa 2026-11-22_1603).
  */
 
-/** How long post-processing may take; shown only while post-processing is
- * on in the page's scope, since nothing else waits for it. */
+/** How long post-processing may take. Shown with every mode: with "Never"
+ * the Post Process page dims its sections but keeps them. */
 export const PostProcessTimeout: React.FC<TimeoutProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
-    const { getSetting } = useSettings();
     const range = { min: MIN_SECONDS, max: MAX_SECONDS };
-
-    if (
-      !postProcessingOn({ post_process_mode: getSetting("post_process_mode") })
-    )
-      return null;
 
     return (
       <TimeoutSetting

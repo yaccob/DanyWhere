@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Zasedena samo med snemanjem.",
       "sameAsStartOrHold": "Ista kombinacija tipk kot bližnjica za začetek ali za držanje: zunaj snemanja začne snemanje, med snemanjem preklopi na navodilo.",
       "linuxNotTaken": "V Linuxu ni zasedena: nobena bližnjica za začetek ali za držanje nima te kombinacije tipk.",
-      "notTakenNever": "Naknadna obdelava je nastavljena na »{{mode}}«: bližnjice za navodila niso zasedene. Pod Napredno izberite drugo nastavitev za »{{setting}}«.",
+      "notTakenNever": "Naknadna obdelava je nastavljena na »{{mode}}«: bližnjice za navodila niso zasedene. Na strani Naknadna obdelava pod »Kdaj« izberite drugo nastavitev.",
       "notSetUp": "Naknadna obdelava še ni nastavljena: po bližnjici za navodilo se besedilo vstavi tako, kot je bilo slišano, brez navodila, obvestilo pa ponudi nastavitev.",
       "linuxNote": "V Linuxu DanyWhere kombinacije tipk ne more zasesti samo med snemanjem, zato bližnjica za navodilo tam potrebuje kombinacijo tipk bližnjice za začetek ali za držanje: pritisnjena med snemanjem preklopi na navodilo.",
       "add": "Dodaj bližnjico za navodilo",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Kdaj",
+        "withWhat": "S čim",
+        "limits": "Omejitve"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Želite izbrisati poziv?",
           "deleteActiveIn": "»{{name}}« je aktiven v teh profilih: {{profiles}}. Z izbrisom ga odstranite iz vseh.",
           "runsAlone": "Ta poziv še vsebuje ${output}, zato se izvaja sam: dokler je aktiven, drugi aktivni pozivi niso upoštevani.",
+          "runsAloneBadge": "Izvaja se sam",
+          "length_zero": "{{count}} znakov",
+          "length_one": "{{count}} znak",
+          "length_two": "{{count}} znaka",
+          "length_few": "{{count}} znaki",
+          "length_many": "{{count}} znakov",
+          "length_other": "{{count}} znakov",
           "saveFailed": "Poziv ni bil shranjen",
           "deleteFailed": "Poziv ni bil izbrisan"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Vnesite celo število od {{min}} do {{max}}.",
         "excludedApps": "Izključene aplikacije",
         "excludedAppsDescription": "Okna teh aplikacij se nikoli ne zajamejo, zato njihovi nareki nikoli ne služijo kot kontekst. Ena aplikacija na vrstico: njeno ime ali ID paketa (bundle ID; v sistemu Windows: ime programa).",
+        "exceptions": "Izjeme in naslovi oken",
         "windowTitles": "Naslovi oken",
         "windowTitlesAvailable": "DanyWhere prebere naslov okna, v katero narekujete.",
         "windowTitlesUnsupported": "DanyWhere v tem sistemu še ne zna prebrati naslovov oken, zato tu ni konteksta.",
@@ -1130,6 +1143,11 @@
           "never": "Nikoli",
           "withInstructionKey": "Z bližnjico za navodilo",
           "always": "Vedno"
+        },
+        "hints": {
+          "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
+          "withInstructionKey": "K ponudniku gre samo narek, med katerim pritisnete bližnjico za navodilo.",
+          "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Model: {{model}}",
           "picksModel": "Model izbere DanyWhere.",
           "tryIt": "Preizkusi",
+          "change": "Spremeni …",
           "manageUsage": "Upravljaj uporabo",
           "credit": "Dobroimetje",
           "topUp": "Napolni",

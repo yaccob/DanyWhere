@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Nur während einer Aufnahme belegt.",
       "sameAsStartOrHold": "Dieselbe Tastenkombination wie eine Start- oder Haltetaste: Ohne Aufnahme startet sie eine, während einer Aufnahme schaltet sie zur Anweisung.",
       "linuxNotTaken": "Unter Linux nicht belegt: Keine Start- oder Haltetaste hat diese Tastenkombination.",
-      "notTakenNever": "Die Nachbearbeitung steht auf „{{mode}}“: Anweisungstasten sind nicht belegt. Wähle unter Erweitert bei „{{setting}}“ eine andere Einstellung.",
+      "notTakenNever": "Die Nachbearbeitung steht auf „{{mode}}“: Anweisungstasten sind nicht belegt. Wähle auf der Seite Nachbearbeitung unter „Wann“ eine andere Einstellung.",
       "notSetUp": "Die Nachbearbeitung ist noch nicht eingerichtet: Nach einer Anweisungstaste wird der Text so eingefügt, wie er gehört wurde, ohne die Anweisung, und ein Hinweis bietet an, sie einzurichten.",
       "linuxNote": "Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Eine Anweisungstaste braucht dort deshalb die Tastenkombination einer Start- oder Haltetaste: Während einer Aufnahme gedrückt, schaltet diese zur Anweisung.",
       "add": "Anweisungstaste hinzufügen",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Wann",
+        "withWhat": "Womit",
+        "limits": "Grenzen"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Prompt löschen?",
           "deleteActiveIn": "„{{name}}“ ist in diesen Profilen aktiv: {{profiles}}. Löschen nimmt ihn aus allen heraus.",
           "runsAlone": "Dieser Prompt enthält noch ${output} und läuft deshalb allein: Solange er aktiv ist, bleiben die anderen aktiven Prompts unberücksichtigt.",
+          "runsAloneBadge": "Läuft allein",
+          "length_zero": "{{count}} Zeichen",
+          "length_one": "{{count}} Zeichen",
+          "length_two": "{{count}} Zeichen",
+          "length_few": "{{count}} Zeichen",
+          "length_many": "{{count}} Zeichen",
+          "length_other": "{{count}} Zeichen",
           "saveFailed": "Prompt nicht gespeichert",
           "deleteFailed": "Prompt nicht gelöscht"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
         "excludedApps": "Ausgenommene Apps",
         "excludedAppsDescription": "Die Fenster dieser Apps werden nie erfasst, ihre Diktate dienen also nie als Kontext. Eine App pro Zeile: ihr Name oder ihre Bundle-ID (Windows: der Programmname).",
+        "exceptions": "Ausnahmen und Fenstertitel",
         "windowTitles": "Fenstertitel",
         "windowTitlesAvailable": "DanyWhere liest den Titel des Fensters, in das du diktierst.",
         "windowTitlesUnsupported": "Auf diesem System kennt DanyWhere noch keine Fenstertitel, daher gibt es hier keinen Kontext.",
@@ -1130,6 +1143,11 @@
           "never": "Nie",
           "withInstructionKey": "Mit Anweisungstaste",
           "always": "Immer"
+        },
+        "hints": {
+          "never": "Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt.",
+          "withInstructionKey": "Nur ein Diktat, in dem du eine Anweisungstaste drückst, geht an den Anbieter.",
+          "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Modell: {{model}}",
           "picksModel": "DanyWhere wählt das Modell.",
           "tryIt": "Ausprobieren",
+          "change": "Ändern …",
           "manageUsage": "Nutzung verwalten",
           "credit": "Guthaben",
           "topUp": "Aufladen",

@@ -9,7 +9,6 @@ import { DEFAULT_PROFILE_ID } from "./utils/profiles";
 // DanyWhere (strand E2): the counts of own values per profile and page (P5).
 import { ownValues, type OwnEntriesLike, type Scope } from "./profileScope";
 import { pageOfValue } from "./profileFields";
-import { postProcessingOn, type PostProcessSwitch } from "./endKeys";
 
 /** The pages of the defaults: today's pages minus the application settings. */
 export const DEFAULTS_PAGES = [
@@ -66,22 +65,16 @@ export interface NavSettings {
   profiles?:
     | readonly {
         id: string;
-        values?: PostProcessSwitch | null;
         own?: readonly string[] | null;
         own_entries?: Partial<Record<string, OwnEntriesLike>> | null;
       }[]
     | null;
-  /** The defaults' own values; the flat fields hold what is in use. */
-  default_values?: PostProcessSwitch | null;
-  post_process_mode?: PostProcessSwitch["post_process_mode"];
   debug_mode?: boolean | null;
 }
 
 /** A profile as the tree needs it. */
 export interface NavProfile {
   id: string;
-  /** It may post-process: its mode isn't "never". */
-  postProcessEnabled: boolean;
   /** How many own values it has (P5), entries of lists one by one. */
   ownCount: number;
   /** How many of them are on each page; pages without any are missing. */
@@ -95,9 +88,6 @@ export interface NavContext {
   profilesEnabled: boolean;
   /** The profiles listed under the profile settings, in stored order. */
   profiles: NavProfile[];
-  /** The settings the defaults' pages edit may post-process: their mode
-   * isn't "never" (`postProcessingOn`, qa 2026-11-26_1810, Phase 2). */
-  postProcessEnabled: boolean;
   debugMode: boolean;
 }
 
@@ -152,35 +142,26 @@ export const navContext = (
         }
         return {
           id: profile.id,
-          postProcessEnabled: postProcessingOn(profile.values ?? {}),
           ownCount: own.length,
           pageCounts,
         };
       }),
-    // The defaults' pages edit the defaults, so their Post Process page
-    // follows the defaults' value; the flat field (what is in use) only
-    // stands in while the settings have no defaults yet.
-    postProcessEnabled: postProcessingOn(
-      (settings?.default_values ?? settings ?? {}) as PostProcessSwitch,
-    ),
     debugMode: settings?.debug_mode === true,
   };
 };
 
-/** The defaults' pages; Post Process only while the defaults may
- * post-process (mode other than "never"), as the sidebar did with the
- * switch before. */
-export const defaultsPages = (ctx: NavContext): DefaultsPage[] =>
-  DEFAULTS_PAGES.filter(
-    (page) => page !== "postprocessing" || ctx.postProcessEnabled,
-  );
+/** The defaults' pages. DanyWhere (sidecar qa 2026-12-02_2350, V4): Post
+ * Process is listed with every post-processing mode, since the mode is set
+ * at its top; until then it went away with "Never", and only a choice on
+ * Advanced brought it back. */
+export const defaultsPages = (_ctx: NavContext): DefaultsPage[] => [
+  ...DEFAULTS_PAGES,
+];
 
-/** A profile's pages; its Post Process only while it may post-process
- * itself. */
-export const profilePages = (profile: NavProfile): ProfilePage[] =>
-  PROFILE_PAGES.filter(
-    (page) => page !== "postprocessing" || profile.postProcessEnabled,
-  );
+/** A profile's pages: all of them, Post Process with every mode too. */
+export const profilePages = (_profile: NavProfile): ProfilePage[] => [
+  ...PROFILE_PAGES,
+];
 
 /** The application settings' pages; Debug only in debug mode, as before. */
 export const applicationPages = (ctx: NavContext): ApplicationPage[] =>
@@ -275,9 +256,8 @@ export const selectProfile = (
   };
 };
 
-/** What the window shows for `location` now. A page that is gone (Post
- * Process without post-processing, Debug without debug mode) gives way to
- * its area's first page; a removed profile to the overview of all profiles;
+/** What the window shows for `location` now. A page that is gone (Debug
+ * without debug mode) gives way to its area's first page; a removed profile to the overview of all profiles;
  * the profile settings without profiles to the start. */
 export const resolveLocation = (
   location: NavLocation,

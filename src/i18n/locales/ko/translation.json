@@ -530,7 +530,7 @@
       "onlyWhileRecording": "녹음 중에만 사용됩니다.",
       "sameAsStartOrHold": "시작 단축키나 길게 누르기 단축키와 같은 키 조합입니다. 녹음 중이 아니면 녹음을 시작하고, 녹음 중에는 지시로 전환합니다.",
       "linuxNotTaken": "Linux에서는 사용되지 않습니다. 이 키 조합을 가진 시작 단축키나 길게 누르기 단축키가 없습니다.",
-      "notTakenNever": "후처리가 ‘{{mode}}’(으)로 설정되어 있어 지시 단축키가 사용되지 않습니다. 고급에서 ‘{{setting}}’에 다른 설정을 선택하세요.",
+      "notTakenNever": "후처리가 ‘{{mode}}’(으)로 설정되어 있어 지시 단축키가 사용되지 않습니다. 후처리 페이지의 ‘언제’에서 다른 설정을 선택하세요.",
       "notSetUp": "후처리가 아직 설정되지 않았습니다. 지시 단축키를 누르면 텍스트가 지시 없이 들린 그대로 삽입되고, 알림에서 후처리를 설정할 수 있습니다.",
       "linuxNote": "Linux에서는 DanyWhere가 녹음하는 동안에만 키 조합을 사용할 수 없으므로, 지시 단축키에는 시작 단축키나 길게 누르기 단축키와 같은 키 조합이 필요합니다. 녹음 중에 누르면 지시로 전환합니다.",
       "add": "지시 단축키 추가",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "언제",
+        "withWhat": "무엇으로",
+        "limits": "제한"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "프롬프트를 삭제할까요?",
           "deleteActiveIn": "“{{name}}”은(는) 다음 프로필에서 활성 상태입니다: {{profiles}}. 삭제하면 모든 프로필에서 빠집니다.",
           "runsAlone": "이 프롬프트에는 아직 ${output}이 들어 있어 단독으로 실행됩니다. 활성 상태인 동안 다른 활성 프롬프트는 제외됩니다.",
+          "runsAloneBadge": "단독 실행",
+          "length_zero": "{{count}}자",
+          "length_one": "{{count}}자",
+          "length_two": "{{count}}자",
+          "length_few": "{{count}}자",
+          "length_many": "{{count}}자",
+          "length_other": "{{count}}자",
           "saveFailed": "프롬프트를 저장하지 못했습니다",
           "deleteFailed": "프롬프트를 삭제하지 못했습니다"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "{{min}}에서 {{max}} 사이의 정수를 입력하세요.",
         "excludedApps": "제외된 앱",
         "excludedAppsDescription": "이 앱들의 창은 기록되지 않으므로 그 받아쓰기는 컨텍스트로 쓰이지 않습니다. 한 줄에 앱 하나: 이름 또는 번들 ID (Windows: 프로그램 이름).",
+        "exceptions": "예외 및 창 제목",
         "windowTitles": "창 제목",
         "windowTitlesAvailable": "DanyWhere는 받아쓰기하는 창의 제목을 읽습니다.",
         "windowTitlesUnsupported": "이 시스템에서는 DanyWhere가 아직 창 제목을 알 수 없으므로 여기서는 컨텍스트가 없습니다.",
@@ -1130,6 +1143,11 @@
           "never": "안 함",
           "withInstructionKey": "지시 단축키 사용 시",
           "always": "항상"
+        },
+        "hints": {
+          "never": "제공자에게 아무것도 보내지 않으며 지시 단축키도 사용되지 않습니다.",
+          "withInstructionKey": "지시 단축키를 누른 받아쓰기만 제공자에게 보냅니다.",
+          "always": "모든 받아쓰기를 제공자에게 보냅니다. 지시 단축키를 누르면 지시가 추가됩니다."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "모델: {{model}}",
           "picksModel": "모델은 DanyWhere가 고릅니다.",
           "tryIt": "사용해 보기",
+          "change": "변경…",
           "manageUsage": "사용량 관리",
           "credit": "크레딧",
           "topUp": "충전",

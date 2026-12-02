@@ -120,7 +120,15 @@ export const PROFILE_FIELDS = {
     large: true,
   },
 
-  // Post-processing.
+  // Post-processing. Its mode is the section "When" at the top of the
+  // page, its time limit the section "Limits" at the end (sidecar qa
+  // 2026-12-02_2350, V4; on Advanced before). The mode replaced the switch
+  // "Post Processing" (qa 2026-11-26_1841, variant b); its labels follow
+  // the generic rule ("settings.postProcessing.mode.options.withInstructionKey").
+  post_process_mode: {
+    page: "postprocessing",
+    label: "settings.postProcessing.mode.title",
+  },
   post_process_provider_id: {
     page: "postprocessing",
     label: "settings.postProcessing.api.provider.title",
@@ -165,6 +173,10 @@ export const PROFILE_FIELDS = {
   context_excluded_apps: {
     page: "postprocessing",
     label: "settings.postProcessing.context.excludedApps",
+  },
+  post_process_timeout_secs: {
+    page: "postprocessing",
+    label: "settings.advanced.llmTimeouts.postProcessTitle",
   },
 
   // Advanced: output, transcription, word lists, experimental.
@@ -219,17 +231,6 @@ export const PROFILE_FIELDS = {
   custom_filler_words: {
     page: "advanced",
     label: `${FIELDS}.customFillerWords`,
-  },
-  // The choice that replaced the switch "Post Processing" (qa
-  // 2026-11-26_1841, variant b); its labels follow the generic rule
-  // ("settings.postProcessing.mode.options.withInstructionKey").
-  post_process_mode: {
-    page: "advanced",
-    label: "settings.postProcessing.mode.title",
-  },
-  post_process_timeout_secs: {
-    page: "advanced",
-    label: "settings.advanced.llmTimeouts.postProcessTitle",
   },
   custom_words: { page: "advanced", label: `${FIELDS}.customWords` },
   profile_words: { page: "advanced", label: `${FIELDS}.profileWords` },

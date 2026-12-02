@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Zajęta tylko podczas nagrywania.",
       "sameAsStartOrHold": "Ta sama kombinacja co skrót rozpoczynający lub przytrzymywany: bez nagrania rozpoczyna nagranie, podczas nagrywania przełącza na instrukcję.",
       "linuxNotTaken": "Niezajęty w systemie Linux: żaden skrót rozpoczynający ani przytrzymywany nie ma tej kombinacji.",
-      "notTakenNever": "Postprocess jest ustawiony na „{{mode}}”: skróty instrukcji nie są zajęte. Wybierz inne ustawienie dla „{{setting}}” w sekcji Zaawansowane.",
+      "notTakenNever": "Postprocess jest ustawiony na „{{mode}}”: skróty instrukcji nie są zajęte. Wybierz inne ustawienie w sekcji „Kiedy” na stronie Postproces.",
       "notSetUp": "Postproces nie jest jeszcze skonfigurowany: po skrócie instrukcji tekst zostaje wstawiony tak, jak go usłyszano, bez instrukcji, a powiadomienie proponuje konfigurację.",
       "linuxNote": "W systemie Linux DanyWhere nie może zajmować kombinacji tylko na czas nagrania, dlatego skrót instrukcji potrzebuje tam kombinacji skrótu rozpoczynającego lub przytrzymywanego: naciśnięty podczas nagrania przełącza na instrukcję.",
       "add": "Dodaj skrót instrukcji",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Kiedy",
+        "withWhat": "Czym",
+        "limits": "Limity"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Usunąć prompt?",
           "deleteActiveIn": "„{{name}}” jest aktywny w tych profilach: {{profiles}}. Usunięcie zabierze go ze wszystkich.",
           "runsAlone": "Ten prompt nadal zawiera ${output}, więc działa sam: dopóki jest aktywny, pozostałe aktywne prompty są pomijane.",
+          "runsAloneBadge": "Działa sam",
+          "length_zero": "{{count}} znaków",
+          "length_one": "{{count}} znak",
+          "length_two": "{{count}} znaki",
+          "length_few": "{{count}} znaki",
+          "length_many": "{{count}} znaków",
+          "length_other": "{{count}} znaku",
           "saveFailed": "Nie zapisano promptu",
           "deleteFailed": "Nie usunięto promptu"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Wpisz liczbę całkowitą od {{min}} do {{max}}.",
         "excludedApps": "Wykluczone aplikacje",
         "excludedAppsDescription": "Okna tych aplikacji nigdy nie są rejestrowane, więc ich dyktowania nigdy nie służą jako kontekst. Jedna aplikacja w wierszu: jej nazwa lub identyfikator pakietu (Windows: nazwa programu).",
+        "exceptions": "Wyjątki i tytuły okien",
         "windowTitles": "Tytuły okien",
         "windowTitlesAvailable": "DanyWhere odczytuje tytuł okna, w którym dyktujesz.",
         "windowTitlesUnsupported": "DanyWhere nie zna jeszcze tytułów okien w tym systemie, więc nie ma tu kontekstu.",
@@ -1130,6 +1143,11 @@
           "never": "Nigdy",
           "withInstructionKey": "Ze skrótem instrukcji",
           "always": "Zawsze"
+        },
+        "hints": {
+          "never": "Nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte.",
+          "withInstructionKey": "Do dostawcy trafia tylko dyktowanie, w którym naciśniesz skrót instrukcji.",
+          "always": "Każde dyktowanie trafia do dostawcy; skrót instrukcji dodaje instrukcję."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Model: {{model}}",
           "picksModel": "Model wybiera DanyWhere.",
           "tryIt": "Wypróbuj",
+          "change": "Zmień …",
           "manageUsage": "Zarządzaj użyciem",
           "credit": "Środki",
           "topUp": "Doładuj",

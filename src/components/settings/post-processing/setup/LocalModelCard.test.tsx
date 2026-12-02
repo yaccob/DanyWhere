@@ -52,6 +52,13 @@ const renderLocal = async (
   });
 };
 
+/** Opens the connected card, folded to one line on the page (sidecar qa
+ * 2026-12-02_2350, V4); `label` is "Change …" in the test's language. */
+const openCard = async (label = "Change …") => {
+  const change = button(label);
+  if (change?.getAttribute("aria-expanded") === "false") await press(change);
+};
+
 /** A promise a test resolves itself, for a download that runs meanwhile. */
 const deferred = <T,>() => {
   let resolve: (value: T) => void = () => {};
@@ -420,6 +427,7 @@ describe("the model on this computer: connected", () => {
       () => local,
       () => status,
     );
+    await openCard();
 
     const text = visibleText();
     expect(text).toContain("On this computer: Gemma 4 12B");
@@ -461,6 +469,7 @@ describe("the model on this computer in German", () => {
   test("the connected card", async () => {
     await switchTestLanguage("de");
     await renderLocal(localModel({ downloaded: true }), readyLocal());
+    await openCard("Ändern …");
     expect(visibleText()).toContain("Auf diesem Computer: Gemma 4 12B");
     expect(button("Modell löschen")).not.toBeNull();
   });

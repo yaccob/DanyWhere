@@ -1,7 +1,8 @@
 // DanyWhere: the prompt library as an editable list (idea 1, E2). Each
-// prompt shows its name and part of its text in a box that scrolls and opens
-// for editing; "Active" decides whether it runs, and the active ones carry
-// their number (1, 2, 3 …), the order they run in. Entries move by dragging
+// prompt is one row (sidecar qa 2026-12-02_2350, V4): its name, the length
+// of its text and a pencil that opens the editor under the row; a prompt
+// that runs alone says so in a badge. "Active" decides whether it runs, and
+// the active ones carry their number (1, 2, 3 …), the order they run in. Entries move by dragging
 // their handle (pointer events: Tauri's file drop, on by default, turns
 // HTML5 drag and drop off on Windows) or with ↑/↓ while the handle has the
 // focus.
@@ -11,12 +12,13 @@
 // defaults'); the library itself changes through the callbacks.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Pencil } from "lucide-react";
 import type { LLMPrompt, PromptOrderEntry } from "@/bindings";
 import { Textarea } from "@/components/ui";
 import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
+import { Tooltip } from "../../ui/Tooltip";
 import { PromptFrameText, PromptFrameTip } from "./PromptFrame";
 import { followPointer } from "@/lib/dragCancel";
 import { cancelOnEscape } from "@/lib/escapeLayers";
@@ -272,11 +274,11 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
               ref={(element) => {
                 rowRefs.current[index] = element;
               }}
-              className={`rounded-md border border-line p-2 space-y-2 ${
+              className={`rounded-md border border-line px-2 py-1 space-y-2 ${
                 draggedId === prompt.id ? "opacity-60 bg-wash" : ""
               }`}
             >
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 min-h-8">
                 <button
                   type="button"
                   className="touch-none cursor-grab active:cursor-grabbing rounded p-1 text-ink-3 hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
@@ -318,33 +320,53 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                   />
                   {t("settings.postProcessing.prompts.library.active")}
                 </label>
-                <span className="truncate text-sm font-semibold">
+                <span className="min-w-0 truncate text-sm font-semibold">
                   {prompt.name}
                 </span>
-              </div>
-              {isEditing ? (
-                editor(prompt)
-              ) : (
+                <span className="ms-auto shrink-0 text-xs text-ink-3 tabular-nums">
+                  {t("settings.postProcessing.prompts.library.length", {
+                    count: prompt.prompt.length,
+                  })}
+                </span>
+                {runsAlone(prompts, fullOrder, prompt.id) && (
+                  <Tooltip
+                    text={t(
+                      "settings.postProcessing.prompts.library.runsAlone",
+                    )}
+                    showOnPress
+                  >
+                    <span
+                      tabIndex={0}
+                      className="shrink-0 cursor-help rounded-full bg-warning-wash px-2 py-0.5 text-xs font-medium text-warning focus:outline-none focus-visible:ring-1 focus-visible:ring-warning"
+                    >
+                      {t(
+                        "settings.postProcessing.prompts.library.runsAloneBadge",
+                      )}
+                    </span>
+                  </Tooltip>
+                )}
                 <button
                   type="button"
-                  onClick={() => startEdit(prompt)}
+                  onClick={() => (isEditing ? stopEdit() : startEdit(prompt))}
                   disabled={busy}
+                  aria-expanded={isEditing}
                   aria-label={t(
                     "settings.postProcessing.prompts.library.edit",
                     {
                       name: prompt.name,
                     },
                   )}
-                  className="block w-full max-h-24 overflow-y-auto rounded border border-line bg-wash p-2 text-start text-xs text-ink-3 whitespace-pre-wrap cursor-text"
+                  title={t("settings.postProcessing.prompts.library.edit", {
+                    name: prompt.name,
+                  })}
+                  className={`shrink-0 rounded p-1 hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary cursor-pointer disabled:cursor-not-allowed ${
+                    isEditing ? "text-logo-primary" : "text-ink-3"
+                  }`}
                 >
-                  {prompt.prompt}
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
                 </button>
-              )}
-              {runsAlone(prompts, fullOrder, prompt.id) && (
-                <Alert variant="warning">
-                  {t("settings.postProcessing.prompts.library.runsAlone")}
-                </Alert>
-              )}
+              </div>
+              {isEditing && <div className="pb-2">{editor(prompt)}</div>}
             </li>
           );
         })}

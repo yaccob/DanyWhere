@@ -530,7 +530,7 @@
       "onlyWhileRecording": "録音中だけ割り当てられます。",
       "sameAsStartOrHold": "開始ショートカットまたは長押しショートカットと同じキーの組み合わせです。録音していないときは録音を開始し、録音中は指示に切り替えます。",
       "linuxNotTaken": "Linux では割り当てられません。このキーの組み合わせを持つ開始ショートカットも長押しショートカットもありません。",
-      "notTakenNever": "後処理が「{{mode}}」に設定されているため、指示ショートカットは割り当てられません。「詳細設定」で「{{setting}}」に別の設定を選んでください。",
+      "notTakenNever": "後処理が「{{mode}}」に設定されているため、指示ショートカットは割り当てられません。「後処理」ページの「タイミング」で別の設定を選んでください。",
       "notSetUp": "後処理はまだ設定されていません。指示ショートカットを押すと、テキストは聞き取ったまま指示なしで挿入され、設定を促す通知が表示されます。",
       "linuxNote": "Linux では、DanyWhere は録音中だけキーの組み合わせを割り当てることができないため、指示ショートカットには開始ショートカットまたは長押しショートカットと同じキーの組み合わせが必要です。録音中に押すと指示に切り替わります。",
       "add": "指示ショートカットを追加",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "タイミング",
+        "withWhat": "接続先",
+        "limits": "制限"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "プロンプトを削除しますか？",
           "deleteActiveIn": "「{{name}}」は次のプロファイルで有効です：{{profiles}}。削除すると、そのすべてから外れます。",
           "runsAlone": "このプロンプトにはまだ ${output} が含まれているため、単独で実行されます。有効な間は、ほかの有効なプロンプトは使われません。",
+          "runsAloneBadge": "単独で実行",
+          "length_zero": "{{count}} 文字",
+          "length_one": "{{count}} 文字",
+          "length_two": "{{count}} 文字",
+          "length_few": "{{count}} 文字",
+          "length_many": "{{count}} 文字",
+          "length_other": "{{count}} 文字",
           "saveFailed": "プロンプトを保存できませんでした",
           "deleteFailed": "プロンプトを削除できませんでした"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "{{min}}から{{max}}までの整数を入力してください。",
         "excludedApps": "除外するアプリ",
         "excludedAppsDescription": "これらのアプリのウインドウは記録されないため、その音声入力がコンテキストになることはありません。1行に1つのアプリ：名前またはバンドルID（Windows：プログラム名）。",
+        "exceptions": "例外とウインドウのタイトル",
         "windowTitles": "ウインドウのタイトル",
         "windowTitlesAvailable": "DanyWhereは音声入力先のウインドウのタイトルを読み取ります。",
         "windowTitlesUnsupported": "このシステムではDanyWhereはまだウインドウのタイトルを取得できないため、ここではコンテキストはありません。",
@@ -1130,6 +1143,11 @@
           "never": "しない",
           "withInstructionKey": "指示ショートカット使用時",
           "always": "常に"
+        },
+        "hints": {
+          "never": "プロバイダーには何も送られず、指示ショートカットも割り当てられません。",
+          "withInstructionKey": "指示ショートカットを押した音声入力だけがプロバイダーに送られます。",
+          "always": "すべての音声入力がプロバイダーに送られます。指示ショートカットを押すと指示が加わります。"
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "モデル：{{model}}",
           "picksModel": "モデルは DanyWhere が選びます。",
           "tryIt": "試してみる",
+          "change": "変更…",
           "manageUsage": "利用状況を管理",
           "credit": "クレジット",
           "topUp": "チャージ",

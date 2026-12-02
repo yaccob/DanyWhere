@@ -4,7 +4,12 @@ import { RefreshCcw } from "lucide-react";
 import type { PostProcessApiFormat, PromptOrderEntry } from "@/bindings";
 
 import { Alert } from "../../ui/Alert";
-import { Dropdown, SettingContainer, SettingsGroup } from "@/components/ui";
+import {
+  Dropdown,
+  InfoTooltip,
+  SettingContainer,
+  SettingsGroup,
+} from "@/components/ui";
 import { ResetButton } from "../../ui/ResetButton";
 
 import { ProviderSelect } from "../PostProcessingSettingsApi/ProviderSelect";
@@ -30,6 +35,17 @@ import { useSettingsScope } from "../profiles/scope/SettingsScope";
 import { PostProcessSetup } from "./setup/PostProcessSetup";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
+import { providerName } from "@/lib/displayNames";
+// DanyWhere (sidecar qa 2026-12-02_2350, V4): the mode at the top of the
+// page and the time limit at its end, both on Advanced before.
+import { PostProcessModeSetting } from "../PostProcessMode";
+import { PostProcessTimeout } from "../PostProcessTimeouts";
+import {
+  CollapsibleGroup,
+  DisclosureRow,
+  useOpenByItself,
+  useOwnHere,
+} from "./Collapsible";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
   const { t } = useTranslation();
@@ -246,6 +262,69 @@ PostProcessingSettingsApi.displayName = "PostProcessingSettingsApi";
 export const PostProcessingSettingsPrompts = React.memo(PromptLibrary);
 PostProcessingSettingsPrompts.displayName = "PostProcessingSettingsPrompts";
 
+/** The profile values of the provider settings. */
+const PROVIDER_FIELDS = [
+  "post_process_provider_id",
+  "post_process_providers",
+  "post_process_api_keys",
+  "post_process_models",
+  "post_process_efforts",
+] as const;
+
+/** DanyWhere (sidecar qa 2026-12-02_2350, V4): a profile's provider
+ * settings, folded with the provider and model beside them while the
+ * profile follows the defaults', open where it has one of its own. */
+const ProfileProvider: React.FC = () => {
+  const { t } = useTranslation();
+  const { getSetting } = useSettings();
+  const [open, toggle] = useOpenByItself(useOwnHere(PROVIDER_FIELDS));
+  const id = getSetting("post_process_provider_id") ?? "";
+  const provider = (getSetting("post_process_providers") ?? []).find(
+    (candidate) => candidate.id === id,
+  );
+  const model = getSetting("post_process_models")?.[id] ?? "";
+  const summary = [provider ? providerName(provider, t) : id, model]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <DisclosureRow
+      label={t("settings.postProcessing.api.provider.title")}
+      summary={summary}
+      open={open}
+      onToggle={toggle}
+    >
+      <PostProcessingSettingsApi />
+    </DisclosureRow>
+  );
+};
+
+/** DanyWhere (sidecar qa 2026-12-02_2350, V4): the post-processing time
+ * limit, folded at the end of the page with its value beside the title. */
+const Limits: React.FC = () => {
+  const { t } = useTranslation();
+  const { getSetting } = useSettings();
+  const [open, toggle] = useOpenByItself(
+    useOwnHere(["post_process_timeout_secs"]),
+  );
+  const seconds = getSetting("post_process_timeout_secs");
+  return (
+    <CollapsibleGroup
+      title={t("settings.postProcessing.sections.limits")}
+      summary={
+        seconds != null
+          ? `${seconds} ${t("settings.advanced.llmTimeouts.unit")}`
+          : undefined
+      }
+      open={open}
+      onToggle={toggle}
+    >
+      <ScopedSetting field="post_process_timeout_secs">
+        <PostProcessTimeout descriptionMode="tooltip" grouped={true} />
+      </ScopedSetting>
+    </CollapsibleGroup>
+  );
+};
+
 export const PostProcessingSettings: React.FC = () => {
   const { t } = useTranslation();
   // DanyWhere (strand E2): a deviating profile's prompts under the
@@ -265,58 +344,95 @@ export const PostProcessingSettings: React.FC = () => {
       : t("settings.profileView.summary.noneActive");
   };
 
-  // DanyWhere: the setup writes into the defaults, so it is at the top of
-  // their page; a profile's page shows its provider settings as before.
-  // Under the defaults they wait under "All providers …" or "Advanced".
+  // DanyWhere: the setup writes into the defaults, so it is on their page;
+  // a profile's page shows its provider settings, folded while they follow
+  // the defaults'. Under the defaults they wait under "All providers …" or
+  // "Advanced".
   const scope = useSettingsScope();
   const inDefaults = scope?.kind === "defaults";
   const [providersOpen, setProvidersOpen] = useState(false);
 
+  // DanyWhere (sidecar qa 2026-12-02_2350, V4): the page in the order
+  // When, With What, Prompts, Context, Limits. With "Never" it stays, and
+  // what follows "When" is dimmed but can still be changed.
+  const never = getSetting("post_process_mode") === "never";
+
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
-      {inDefaults && (
-        <SettingsGroup
-          title={t("settings.postProcessing.setup.title")}
-          titleAction={
-            <ManualHelpButton
-              page={MANUAL_PAGES.postProcessingSetup}
-              chapter={t("manual.chapters.postProcessingSetup")}
-            />
-          }
-        >
-          <PostProcessSetup
-            place="settings"
-            providersOpen={providersOpen}
-            onToggleProviders={() => setProvidersOpen((open) => !open)}
-            onOpenProviders={(providerId) => {
-              setProvidersOpen(true);
-              // As choosing it in the form below does (qa 2026-11-26_2250,
-              // D, N9).
-              if (providerId) void setPostProcessProvider(providerId);
-            }}
-          />
-        </SettingsGroup>
-      )}
-
-      {(!inDefaults || providersOpen) && (
-        <SettingsGroup title={t("settings.postProcessing.api.title")}>
-          <PostProcessingSettingsApi />
-        </SettingsGroup>
-      )}
-
-      <SettingsGroup title={t("settings.postProcessing.prompts.title")}>
-        <ScopedSetting
-          field="post_process_prompt_order"
-          summary={promptSummary}
-        >
-          <PostProcessingSettingsPrompts />
+      <SettingsGroup
+        title={t("settings.postProcessing.sections.when")}
+        titleAction={
+          <InfoTooltip text={t("settings.postProcessing.mode.description")} />
+        }
+      >
+        <ScopedSetting field="post_process_mode">
+          <PostProcessModeSetting />
         </ScopedSetting>
       </SettingsGroup>
 
-      {/* DanyWhere: each of its rows has its own wrapper. */}
-      <SettingsGroup title={t("settings.postProcessing.context.title")}>
-        <DictationContextSettings />
-      </SettingsGroup>
+      <div
+        data-dimmed={never ? "true" : "false"}
+        className={`space-y-6 motion-safe:transition-opacity ${
+          never ? "opacity-60 hover:opacity-100 focus-within:opacity-100" : ""
+        }`}
+      >
+        <SettingsGroup
+          title={t("settings.postProcessing.sections.withWhat")}
+          titleAction={
+            inDefaults ? (
+              <ManualHelpButton
+                page={MANUAL_PAGES.postProcessingSetup}
+                chapter={t("manual.chapters.postProcessingSetup")}
+              />
+            ) : undefined
+          }
+        >
+          {inDefaults ? (
+            <PostProcessSetup
+              place="settings"
+              providersOpen={providersOpen}
+              onToggleProviders={() => setProvidersOpen((open) => !open)}
+              onOpenProviders={(providerId) => {
+                setProvidersOpen(true);
+                // As choosing it in the form below does (qa
+                // 2026-11-26_2250, D, N9).
+                if (providerId) void setPostProcessProvider(providerId);
+              }}
+            />
+          ) : (
+            <ProfileProvider />
+          )}
+          {inDefaults && providersOpen && <PostProcessingSettingsApi />}
+        </SettingsGroup>
+
+        <SettingsGroup
+          title={t("settings.postProcessing.prompts.library.title")}
+          titleAction={
+            <InfoTooltip
+              text={t("settings.postProcessing.prompts.library.description")}
+            />
+          }
+        >
+          <ScopedSetting
+            field="post_process_prompt_order"
+            summary={promptSummary}
+          >
+            <PostProcessingSettingsPrompts />
+          </ScopedSetting>
+        </SettingsGroup>
+
+        {/* DanyWhere: each of its values has its own wrapper. */}
+        <SettingsGroup
+          title={t("settings.postProcessing.context.title")}
+          titleAction={
+            <InfoTooltip text={t("settings.postProcessing.context.privacy")} />
+          }
+        >
+          <DictationContextSettings />
+        </SettingsGroup>
+
+        <Limits />
+      </div>
     </div>
   );
 };

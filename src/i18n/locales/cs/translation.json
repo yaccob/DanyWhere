@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Obsazena jen během nahrávání.",
       "sameAsStartOrHold": "Stejná kombinace kláves jako spouštěcí zkratka nebo zkratka pro podržení: bez nahrávání ho spustí, během nahrávání přepne na pokyn.",
       "linuxNotTaken": "V Linuxu neobsazeno: žádná spouštěcí zkratka ani zkratka pro podržení nemá tuto kombinaci kláves.",
-      "notTakenNever": "Následné zpracování je nastaveno na „{{mode}}“: zkratky pro pokyn nejsou obsazené. Zvolte v sekci Pokročilé jiné nastavení pro „{{setting}}“.",
+      "notTakenNever": "Následné zpracování je nastaveno na „{{mode}}“: zkratky pro pokyn nejsou obsazené. Na stránce Následné zpracování zvolte v části „Kdy“ jiné nastavení.",
       "notSetUp": "Následné zpracování ještě není nastavené: po zkratce pro pokyn se text vloží tak, jak zazněl, bez pokynu, a oznámení nabídne jeho nastavení.",
       "linuxNote": "V Linuxu nemůže DanyWhere obsadit kombinaci kláves jen během nahrávání, proto zkratka pro pokyn potřebuje kombinaci kláves spouštěcí zkratky nebo zkratky pro podržení: stisknutá během nahrávání přepne na pokyn.",
       "add": "Přidat zkratku pro pokyn",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Kdy",
+        "withWhat": "Čím",
+        "limits": "Limity"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Smazat prompt?",
           "deleteActiveIn": "„{{name}}“ je aktivní v těchto profilech: {{profiles}}. Smazáním zmizí ze všech.",
           "runsAlone": "Tento prompt stále obsahuje ${output}, proto běží sám: dokud je aktivní, ostatní aktivní prompty se vynechají.",
+          "runsAloneBadge": "Běží sám",
+          "length_zero": "{{count}} znaků",
+          "length_one": "{{count}} znak",
+          "length_two": "{{count}} znaky",
+          "length_few": "{{count}} znaky",
+          "length_many": "{{count}} znaku",
+          "length_other": "{{count}} znaků",
           "saveFailed": "Prompt nebyl uložen",
           "deleteFailed": "Prompt nebyl smazán"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Zadej celé číslo od {{min}} do {{max}}.",
         "excludedApps": "Vyloučené aplikace",
         "excludedAppsDescription": "Okna těchto aplikací se nikdy nezaznamenávají, takže jejich diktáty nikdy neslouží jako kontext. Jedna aplikace na řádek: její název nebo ID balíčku (Windows: název programu).",
+        "exceptions": "Výjimky a názvy oken",
         "windowTitles": "Názvy oken",
         "windowTitlesAvailable": "DanyWhere čte název okna, do kterého diktuješ.",
         "windowTitlesUnsupported": "DanyWhere na tomto systému zatím nezná názvy oken, takže zde žádný kontext není.",
@@ -1130,6 +1143,11 @@
           "never": "Nikdy",
           "withInstructionKey": "Se zkratkou pro pokyn",
           "always": "Vždy"
+        },
+        "hints": {
+          "never": "Nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené.",
+          "withInstructionKey": "K poskytovateli jde jen diktát, ve kterém stisknete zkratku pro pokyn.",
+          "always": "Každý diktát jde k poskytovateli; zkratka pro pokyn přidá pokyn."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Model: {{model}}",
           "picksModel": "Model vybírá DanyWhere.",
           "tryIt": "Vyzkoušet",
+          "change": "Změnit …",
           "manageUsage": "Spravovat využití",
           "credit": "Kredit",
           "topUp": "Dobít",

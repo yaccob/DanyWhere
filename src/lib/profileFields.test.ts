@@ -119,7 +119,7 @@ check(
 // profile that replaces the switch (qa 2026-11-26_1810, "Schnittstelle
 // Phase 2").
 check(
-  "instruction shortcuts are on General, the post-processing mode on Advanced",
+  "instruction shortcuts are on General, the post-processing mode on Post Process",
   () => {
     assert.equal(pageOfValue("instruction_keys"), "general");
     assert.equal(fieldInfo("instruction_keys")?.large, true);
@@ -127,7 +127,10 @@ check(
       lookup(fieldInfo("instruction_keys")!.label),
       "Instruction Shortcuts",
     );
-    assert.equal(pageOfValue("post_process_mode"), "advanced");
+    // DanyWhere (sidecar qa 2026-12-02_2350, V4): the mode and the time
+    // limit moved from Advanced to the top and the end of Post Process.
+    assert.equal(pageOfValue("post_process_mode"), "postprocessing");
+    assert.equal(pageOfValue("post_process_timeout_secs"), "postprocessing");
     // The name the switch had (docs/manual/STYLE.md, glossary).
     assert.equal(
       lookup(fieldInfo("post_process_mode")!.label),

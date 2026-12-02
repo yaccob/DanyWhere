@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Yalnızca kayıt sırasında kullanılır.",
       "sameAsStartOrHold": "Bir başlatma veya basılı tutma kısayoluyla aynı kombinasyon: kayıt yokken bir kayıt başlatır, kayıt sırasında talimata geçer.",
       "linuxNotTaken": "Linux'ta kullanılmaz: hiçbir başlatma veya basılı tutma kısayolu bu kombinasyona sahip değil.",
-      "notTakenNever": "Son işlem “{{mode}}” olarak ayarlı: talimat kısayolları kullanılmaz. Gelişmiş altında “{{setting}}” için başka bir ayar seçin.",
+      "notTakenNever": "Son işlem “{{mode}}” olarak ayarlı: talimat kısayolları kullanılmaz. Son İşlem sayfasında “Ne zaman” altında başka bir ayar seçin.",
       "notSetUp": "Son işlem henüz ayarlanmadı: bir talimat kısayolundan sonra metin duyulduğu gibi, talimat olmadan eklenir ve bir bildirim son işlemi ayarlamayı önerir.",
       "linuxNote": "Linux'ta DanyWhere bir tuş kombinasyonunu yalnızca kayıt sırasında kullanamaz; bu yüzden orada bir talimat kısayolunun bir başlatma veya basılı tutma kısayoluyla aynı kombinasyona sahip olması gerekir: kayıt sırasında basıldığında talimata geçer.",
       "add": "Talimat Kısayolu Ekle",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Ne zaman",
+        "withWhat": "Ne ile",
+        "limits": "Sınırlar"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Prompt silinsin mi?",
           "deleteActiveIn": "“{{name}}” şu profillerde etkin: {{profiles}}. Silmek onu hepsinden çıkarır.",
           "runsAlone": "Bu prompt hâlâ ${output} içeriyor, bu yüzden tek başına çalışır: etkin olduğu sürece diğer etkin promptlar dışarıda kalır.",
+          "runsAloneBadge": "Tek başına çalışır",
+          "length_zero": "{{count}} karakter",
+          "length_one": "{{count}} karakter",
+          "length_two": "{{count}} karakter",
+          "length_few": "{{count}} karakter",
+          "length_many": "{{count}} karakter",
+          "length_other": "{{count}} karakter",
           "saveFailed": "Prompt Kaydedilmedi",
           "deleteFailed": "Prompt Silinmedi"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "{{min}} ile {{max}} arasında bir tam sayı girin.",
         "excludedApps": "Hariç tutulan uygulamalar",
         "excludedAppsDescription": "Bu uygulamaların pencereleri hiçbir zaman kaydedilmez, bu yüzden dikteleri asla bağlam olmaz. Her satıra bir uygulama: adı veya paket kimliği (Windows: programın adı).",
+        "exceptions": "İstisnalar ve pencere başlıkları",
         "windowTitles": "Pencere başlıkları",
         "windowTitlesAvailable": "DanyWhere, dikte ettiğiniz pencerenin başlığını okur.",
         "windowTitlesUnsupported": "DanyWhere bu sistemde henüz pencere başlıklarını bilmiyor, bu yüzden burada bağlam yok.",
@@ -1130,6 +1143,11 @@
           "never": "Asla",
           "withInstructionKey": "Talimat kısayoluyla",
           "always": "Her zaman"
+        },
+        "hints": {
+          "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
+          "withInstructionKey": "Sağlayıcıya yalnızca içinde bir talimat kısayoluna bastığınız dikte gider.",
+          "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Model: {{model}}",
           "picksModel": "Modeli DanyWhere seçer.",
           "tryIt": "Dene",
+          "change": "Değiştir …",
           "manageUsage": "Kullanımı yönet",
           "credit": "Kredi",
           "topUp": "Kredi yükle",

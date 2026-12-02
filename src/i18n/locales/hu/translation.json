@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Csak felvétel közben van lefoglalva.",
       "sameAsStartOrHold": "Ugyanaz a billentyűkombináció, mint egy indító- vagy nyomva tartott billentyűé: felvétel nélkül elindít egyet, felvétel közben az utasításra vált.",
       "linuxNotTaken": "Linuxon nincs lefoglalva: egyik indító- vagy nyomva tartott billentyűnek sincs ez a billentyűkombinációja.",
-      "notTakenNever": "Az utófeldolgozás beállítása: „{{mode}}”, ezért az utasításbillentyűk nincsenek lefoglalva. A Haladó oldalon válasszon másik értéket ennél: „{{setting}}”.",
+      "notTakenNever": "Az utófeldolgozás beállítása: „{{mode}}”, ezért az utasításbillentyűk nincsenek lefoglalva. Az Utófeldolgozás oldalon a „Mikor” résznél válasszon másik értéket.",
       "notSetUp": "Az utófeldolgozás még nincs beállítva: utasításbillentyű után a szöveg az utasítás nélkül, úgy kerül be, ahogy elhangzott, és egy értesítés felajánlja az utófeldolgozás beállítását.",
       "linuxNote": "Linuxon a DanyWhere nem tud egy billentyűkombinációt csak a felvétel idejére lefoglalni, ezért ott az utasításbillentyűhöz egy indító- vagy nyomva tartott billentyű kombinációja kell: ha felvétel közben megnyomja, az utasításra vált.",
       "add": "Utasításbillentyű hozzáadása",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Mikor",
+        "withWhat": "Mivel",
+        "limits": "Korlátok"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Törli a promptot?",
           "deleteActiveIn": "A(z) „{{name}}” prompt ezekben a profilokban aktív: {{profiles}}. Ha törli, mindegyikből kikerül.",
           "runsAlone": "Ez a prompt még tartalmazza a ${output} helyőrzőt, ezért egyedül fut: amíg aktív, a többi aktív prompt kimarad.",
+          "runsAloneBadge": "Egyedül fut",
+          "length_zero": "{{count}} karakter",
+          "length_one": "{{count}} karakter",
+          "length_two": "{{count}} karakter",
+          "length_few": "{{count}} karakter",
+          "length_many": "{{count}} karakter",
+          "length_other": "{{count}} karakter",
           "saveFailed": "A prompt mentése nem sikerült",
           "deleteFailed": "A prompt törlése nem sikerült"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Adjon meg egy egész számot {{min}} és {{max}} között.",
         "excludedApps": "Kizárt appok",
         "excludedAppsDescription": "Ezeknek az appoknak az ablakai mindig kimaradnak a rögzítésből, így az ott diktált szövegek soha nem szolgálnak kontextusként. Soronként egy app: a neve vagy a csomagazonosítója (bundle ID; Windows: a program neve).",
+        "exceptions": "Kivételek és ablakcímek",
         "windowTitles": "Ablakcímek",
         "windowTitlesAvailable": "A DanyWhere beolvassa annak az ablaknak a címét, amelybe diktál.",
         "windowTitlesUnsupported": "Ezen a rendszeren a DanyWhere még nem tudja megállapítani az ablakcímeket, ezért itt nincs kontextus.",
@@ -1130,6 +1143,11 @@
           "never": "Soha",
           "withInstructionKey": "Utasításbillentyűvel",
           "always": "Mindig"
+        },
+        "hints": {
+          "never": "Semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva.",
+          "withInstructionKey": "Csak az a diktálás kerül a szolgáltatóhoz, amely közben megnyom egy utasításbillentyűt.",
+          "always": "Minden diktálás a szolgáltatóhoz kerül; az utasításbillentyű utasítást ad hozzá."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Modell: {{model}}",
           "picksModel": "A modellt a DanyWhere választja.",
           "tryIt": "Kipróbálás",
+          "change": "Módosítás …",
           "manageUsage": "Használat kezelése",
           "credit": "Egyenleg",
           "topUp": "Feltöltés",

@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Chỉ được chiếm trong khi ghi.",
       "sameAsStartOrHold": "Cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi không ghi, tổ hợp này bắt đầu ghi; trong khi ghi, nó chuyển sang hướng dẫn.",
       "linuxNotTaken": "Không được chiếm trên Linux: không có phím tắt bắt đầu hoặc phím tắt giữ nào có tổ hợp phím này.",
-      "notTakenNever": "Xử lý sau đang đặt là “{{mode}}”: các phím tắt hướng dẫn không được chiếm. Hãy chọn cài đặt khác cho “{{setting}}” trong mục Nâng cao.",
+      "notTakenNever": "Xử lý sau đang đặt là “{{mode}}”: các phím tắt hướng dẫn không được chiếm. Hãy chọn cài đặt khác trong mục “Khi nào” ở trang Xử lý sau.",
       "notSetUp": "Xử lý sau chưa được thiết lập: sau phím tắt hướng dẫn, văn bản được chèn đúng như đã nghe, không kèm hướng dẫn, và một thông báo đề nghị thiết lập.",
       "linuxNote": "Trên Linux, DanyWhere không thể chiếm một tổ hợp phím chỉ trong lúc ghi, nên phím tắt hướng dẫn ở đó cần có cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi được nhấn trong lúc ghi, phím đó chuyển sang hướng dẫn.",
       "add": "Thêm phím tắt hướng dẫn",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Khi nào",
+        "withWhat": "Dùng gì",
+        "limits": "Giới hạn"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Xóa câu lệnh?",
           "deleteActiveIn": "“{{name}}” đang bật trong các hồ sơ này: {{profiles}}. Xóa nó sẽ gỡ nó khỏi tất cả các hồ sơ đó.",
           "runsAlone": "Câu lệnh này vẫn chứa ${output}, nên nó chạy một mình: khi nó đang bật, các câu lệnh đang bật khác bị bỏ qua.",
+          "runsAloneBadge": "Chạy một mình",
+          "length_zero": "{{count}} ký tự",
+          "length_one": "{{count}} ký tự",
+          "length_two": "{{count}} ký tự",
+          "length_few": "{{count}} ký tự",
+          "length_many": "{{count}} ký tự",
+          "length_other": "{{count}} ký tự",
           "saveFailed": "Chưa lưu được câu lệnh",
           "deleteFailed": "Chưa xóa được câu lệnh"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Nhập một số nguyên từ {{min}} đến {{max}}.",
         "excludedApps": "Ứng dụng bị loại trừ",
         "excludedAppsDescription": "Cửa sổ của các ứng dụng này không bao giờ được ghi nhận, nên các lần đọc chính tả trong đó không bao giờ làm ngữ cảnh. Mỗi dòng một ứng dụng: tên hoặc bundle ID (Windows: tên chương trình).",
+        "exceptions": "Ngoại lệ và tiêu đề cửa sổ",
         "windowTitles": "Tiêu đề cửa sổ",
         "windowTitlesAvailable": "DanyWhere đọc tiêu đề của cửa sổ bạn đang đọc chính tả vào.",
         "windowTitlesUnsupported": "DanyWhere chưa biết tiêu đề cửa sổ trên hệ thống này, nên ở đây không có ngữ cảnh.",
@@ -1130,6 +1143,11 @@
           "never": "Không bao giờ",
           "withInstructionKey": "Khi có phím tắt hướng dẫn",
           "always": "Luôn luôn"
+        },
+        "hints": {
+          "never": "Không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm.",
+          "withInstructionKey": "Chỉ bản đọc chính tả mà bạn nhấn phím tắt hướng dẫn mới được gửi đến nhà cung cấp.",
+          "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp; phím tắt hướng dẫn thêm một hướng dẫn."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Mô hình: {{model}}",
           "picksModel": "DanyWhere chọn mô hình.",
           "tryIt": "Dùng thử",
+          "change": "Thay đổi …",
           "manageUsage": "Quản lý mức sử dụng",
           "credit": "Số dư",
           "topUp": "Nạp tiền",

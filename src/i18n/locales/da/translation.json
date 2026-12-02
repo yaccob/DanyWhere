@@ -530,7 +530,7 @@
       "onlyWhileRecording": "Kun optaget under en optagelse.",
       "sameAsStartOrHold": "Samme tastekombination som en start- eller holdegenvej: uden optagelse starter den en, under en optagelse skifter den til instruktionen.",
       "linuxNotTaken": "Optages ikke på Linux: ingen start- eller holdegenvej har denne tastekombination.",
-      "notTakenNever": "Efterbehandling er sat til »{{mode}}«: instruktionsgenveje er ikke optaget. Vælg en anden indstilling for »{{setting}}« under Avanceret.",
+      "notTakenNever": "Efterbehandling er sat til »{{mode}}«: instruktionsgenveje er ikke optaget. Vælg en anden indstilling under »Hvornår« på siden Efterbehandling.",
       "notSetUp": "Efterbehandlingen er ikke sat op endnu: efter en instruktionsgenvej indsættes teksten, som den blev hørt, uden instruktionen, og en meddelelse tilbyder at sætte den op.",
       "linuxNote": "På Linux kan DanyWhere ikke optage en tastekombination kun under en optagelse, så en instruktionsgenvej skal dér have tastekombinationen fra en start- eller holdegenvej: trykket under en optagelse skifter den til instruktionen.",
       "add": "Tilføj instruktionsgenvej",
@@ -989,6 +989,11 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Hvornår",
+        "withWhat": "Med hvad",
+        "limits": "Grænser"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -1093,6 +1098,13 @@
           "deleteTitle": "Slet prompt?",
           "deleteActiveIn": "»{{name}}« er aktiv i disse profiler: {{profiles}}. Sletter du den, forsvinder den fra dem alle.",
           "runsAlone": "Denne prompt indeholder stadig ${output}, så den kører alene: mens den er aktiv, udelades de andre aktive prompts.",
+          "runsAloneBadge": "Kører alene",
+          "length_zero": "{{count}} tegn",
+          "length_one": "{{count}} tegn",
+          "length_two": "{{count}} tegn",
+          "length_few": "{{count}} tegn",
+          "length_many": "{{count}} tegn",
+          "length_other": "{{count}} tegn",
           "saveFailed": "Prompten blev ikke gemt",
           "deleteFailed": "Prompten blev ikke slettet"
         }
@@ -1110,6 +1122,7 @@
         "invalid": "Indtast et helt tal fra {{min}} til {{max}}.",
         "excludedApps": "Undtagne apps",
         "excludedAppsDescription": "Vinduer fra disse apps registreres aldrig, så deres dikteringer bruges aldrig som kontekst. Én app pr. linje: dens navn eller bundle-ID (Windows: programmets navn).",
+        "exceptions": "Undtagelser og vinduestitler",
         "windowTitles": "Vinduestitler",
         "windowTitlesAvailable": "DanyWhere læser titlen på det vindue, du dikterer i.",
         "windowTitlesUnsupported": "DanyWhere kender endnu ikke vinduestitler på dette system, så her er der ingen kontekst.",
@@ -1130,6 +1143,11 @@
           "never": "Aldrig",
           "withInstructionKey": "Med instruktionsgenvej",
           "always": "Altid"
+        },
+        "hints": {
+          "never": "Intet sendes til en udbyder, og instruktionsgenveje er ikke optaget.",
+          "withInstructionKey": "Kun en diktering, hvor du trykker på en instruktionsgenvej, sendes til udbyderen.",
+          "always": "Hver diktering sendes til udbyderen; en instruktionsgenvej tilføjer en instruktion."
         }
       },
       "setup": {
@@ -1310,6 +1328,7 @@
           "model": "Model: {{model}}",
           "picksModel": "DanyWhere vælger modellen.",
           "tryIt": "Prøv det",
+          "change": "Skift …",
           "manageUsage": "Administrer brug",
           "credit": "Kredit",
           "topUp": "Fyld op",
