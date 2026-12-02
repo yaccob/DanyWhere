@@ -9,10 +9,7 @@ use std::time::Duration;
 const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 
 /// `operation`'s output, or `None` as soon as `is_cancelled` says so.
-pub(crate) async fn complete_unless_cancelled<F, C>(
-    operation: F,
-    is_cancelled: C,
-) -> Option<F::Output>
+pub async fn complete_unless_cancelled<F, C>(operation: F, is_cancelled: C) -> Option<F::Output>
 where
     F: Future,
     C: Fn() -> bool,

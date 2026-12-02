@@ -15,14 +15,20 @@
 //! feature on through their dev-dependency.
 
 pub mod app_paths;
+pub mod cancellation;
 pub mod catalog;
+pub mod decode_policy;
+pub mod env_vars;
 pub mod key_combo;
 pub mod language_decision;
 pub mod languages;
+#[cfg(any(test, feature = "test-support"))]
+pub mod llm_test_server;
 pub mod model_selection;
 pub mod model_spec;
 pub mod post_process_stored;
 pub mod profile_export;
+pub mod redaction;
 pub mod runtime;
 pub mod sound_queue;
 pub mod transcript_text;

@@ -14,13 +14,11 @@ mod apple_intelligence;
 mod audio_feedback;
 pub mod audio_toolkit;
 mod autostart;
-mod cancellation;
 mod chinese_script;
 pub mod cli;
 mod clipboard;
 mod commands;
 mod coordinator_effects;
-mod decode_policy;
 mod delivery;
 mod dictation_key_inserts;
 mod dictation_microphone;
@@ -33,7 +31,6 @@ mod dictation_start;
 mod dictation_tests;
 mod end_keys;
 pub mod engine_supervisor;
-mod env_vars;
 mod events;
 #[cfg(test)]
 mod fake_app;
@@ -57,8 +54,6 @@ mod language_detection;
 mod language_guess;
 mod license_notices;
 mod llm_client;
-#[cfg(test)]
-mod llm_test_server;
 mod local_llm;
 mod log_file;
 mod machinery;
@@ -95,7 +90,6 @@ mod profile_transfer;
 mod profiles;
 mod prompt_frame;
 mod prompt_library;
-mod redaction;
 mod reply_check;
 mod secure_input;
 // DanyWhere: the selected text as context for post-processing.
@@ -132,13 +126,16 @@ mod word_lists;
 // (`crate::<module>`), so code that has not moved yet compiles unchanged.
 // These bridges go in phase 4 of the backend rework, when the paths name
 // danywhere_core directly.
-use crate::app_ports::AppSide;
+#[cfg(test)]
+use danywhere_core::llm_test_server;
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
-    app_paths, catalog, key_combo, language_decision, languages, model_spec, post_process_stored,
-    profile_export, runtime, sound_queue, transcription_hook, tray_state, variant,
+    app_paths, cancellation, catalog, decode_policy, env_vars, key_combo, language_decision,
+    languages, model_spec, post_process_stored, profile_export, redaction, runtime, sound_queue,
+    transcription_hook, tray_state, variant,
 };
 
+use crate::app_ports::AppSide;
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]
 use specta_typescript::{BigIntExportBehavior, Typescript};
@@ -1397,7 +1394,7 @@ pub fn run(cli_args: CliArgs) {
             // would otherwise re-enter spawn() mid-init and deadlock.
             WEBVIEW_LOG_STREAMING.store(settings.debug_mode, Ordering::Relaxed);
             let app_handle = app.handle().clone();
-            app.manage(TranscriptionCoordinator::new(app_handle.clone()));
+            app.manage(coordinator_effects::app_coordinator(app_handle.clone()));
             // DanyWhere: the browser sign-in in progress, and ChatGPT's
             // session for the requests through its plan.
             app.manage(post_process_signin::commands::SignIns::default());

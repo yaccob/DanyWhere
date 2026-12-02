@@ -16,10 +16,11 @@ use crate::managers::audio::AudioRecordingManager;
 use crate::start_keys::Roles;
 use crate::transcription_coordinator::{EffectRunner, RecordingPhase, TranscriptionCoordinator};
 
-impl TranscriptionCoordinator {
-    pub fn new(app: AppHandle) -> Self {
-        Self::with_runner(AppEffects(app))
-    }
+/// The coordinator with the app as its executor. A function, not an
+/// associated `TranscriptionCoordinator::new`: once the coordinator lives in
+/// the core crate, the app can't add inherent methods to it (E0116).
+pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
+    TranscriptionCoordinator::with_runner(AppEffects(app))
 }
 
 fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {
