@@ -11,7 +11,7 @@
 //! The tests below fail when the notices no longer match the program, so the
 //! CI needs no license tool of its own.
 //!
-//! The About page opens the notices with [`open_license_notices`].
+//! The About page opens the notices with [`open_notices`].
 
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
@@ -50,11 +50,9 @@ fn copy_for_viewing(source: &Path, dir: &Path) -> std::io::Result<PathBuf> {
     Ok(copy)
 }
 
-/// Opens the license notices in the system's default app for text files
-/// (About page).
-#[tauri::command]
-#[specta::specta]
-pub fn open_license_notices(app: AppHandle) -> Result<(), String> {
+/// Opens the license notices in the system's default app for text files;
+/// the work of the command `open_license_notices` (`commands::app_settings`).
+pub fn open_notices(app: AppHandle) -> Result<(), String> {
     let paths = app.state::<AppPaths>();
     let source = paths
         .resource(NOTICES_RESOURCE)

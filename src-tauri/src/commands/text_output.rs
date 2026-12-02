@@ -1,0 +1,193 @@
+//! The commands of how a dictation's text gets out: pasting and its delays,
+//! the typing tool, an external script, the clipboard and its notice,
+//! submitting after inserting, a trailing space, and what the dictation
+//! shortcuts insert.
+
+use log::warn;
+use tauri::AppHandle;
+
+use crate::dictation_key_inserts::{end_key_insertions, values_of_scope, EndKeyInsertionOf};
+use crate::settings;
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_paste_method_setting(app: AppHandle, method: String) -> Result<(), String> {
+    let parsed = crate::setting_choices::paste_method(&method);
+    settings::update_settings(&app, |settings| {
+        settings.paste_method = parsed;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_typing_tool_setting(app: AppHandle, tool: String) -> Result<(), String> {
+    let parsed = crate::setting_choices::typing_tool(&tool);
+    settings::update_settings(&app, |settings| {
+        settings.typing_tool = parsed;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_clipboard_handling_setting(app: AppHandle, handling: String) -> Result<(), String> {
+    let parsed = crate::setting_choices::clipboard_handling(&handling);
+    settings::update_settings(&app, |settings| {
+        settings.clipboard_handling = parsed;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_auto_submit_key_setting(app: AppHandle, key: String) -> Result<(), String> {
+    let parsed = crate::setting_choices::auto_submit_key(&key);
+    settings::update_settings(&app, |settings| {
+        settings.auto_submit_key = parsed;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_paste_delay_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.paste_delay_ms = ms;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_paste_delay_after_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.paste_delay_after_ms = ms;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_reliable_paste_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.reliable_paste = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn get_available_typing_tools() -> Vec<String> {
+    #[cfg(target_os = "linux")]
+    {
+        crate::clipboard::get_available_typing_tools()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        vec!["auto".to_string()]
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_external_script_path_setting(
+    app: AppHandle,
+    path: Option<String>,
+) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.external_script_path = path;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_auto_submit_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.auto_submit = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_append_trailing_space_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.append_trailing_space = enabled;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// How long the "on the clipboard" notice stays visible; 0 switches it off.
+#[tauri::command]
+#[specta::specta]
+pub fn change_clipboard_notice_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
+    settings::update_settings(&app, |settings| {
+        settings.clipboard_notice_ms = ms;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// What the dictation shortcuts' services do when nothing records: start a
+/// recording or nothing.
+#[tauri::command]
+#[specta::specta]
+pub fn change_dictation_service_when_idle_setting(
+    app: AppHandle,
+    choice: crate::settings::DictationServiceWhenIdle,
+) -> Result<(), String> {
+    crate::settings::update_settings(&app, |settings| {
+        settings.dictation_service_when_idle = choice;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// Switches "Dictation shortcut also inserts" on or off and gives the "end
+/// dictation" services their shortcuts, or takes them away.
+#[tauri::command]
+#[specta::specta]
+pub fn change_dictation_key_inserts_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::settings::update_settings(&app, |settings| {
+        settings.dictation_key_inserts = enabled;
+        Ok(())
+    })?;
+    crate::insert_service::sync_dictation_service_shortcuts(&app);
+    Ok(())
+}
+
+/// How each end shortcut of `scope` (none: the values in use) inserts now
+/// ([`end_key_insertions`]), for the end shortcuts' list.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_end_key_insertions(
+    app: AppHandle,
+    scope: Option<crate::profile_layers::Scope>,
+) -> Vec<EndKeyInsertionOf> {
+    let settings = crate::settings::get_settings(&app);
+    let values = values_of_scope(&settings, scope.as_ref());
+    let added = crate::runtime::spawn_blocking(|| crate::input_method::current().added())
+        .await
+        .unwrap_or_else(|e| {
+            warn!("Asking whether the input source is added stopped: {e}");
+            false
+        });
+    end_key_insertions(
+        &settings,
+        &values,
+        crate::delivery::INSERT_SERVICE_AVAILABLE,
+        added,
+    )
+}

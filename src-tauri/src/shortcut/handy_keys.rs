@@ -483,10 +483,9 @@ pub(super) fn start(
     Ok(())
 }
 
-/// Start key recording mode
-#[tauri::command]
-#[specta::specta]
-pub fn start_handy_keys_recording(app: AppHandle, binding_id: String) -> Result<(), String> {
+/// Starts recording a shortcut for `binding_id`; the work of the command
+/// `start_handy_keys_recording` (`commands::shortcuts`).
+pub fn start_recording_for(app: AppHandle, binding_id: String) -> Result<(), String> {
     let settings = get_settings(&app);
     if settings.keyboard_implementation != settings::KeyboardImplementation::HandyKeys {
         return Err("handy-keys is not the active keyboard implementation".into());
@@ -517,10 +516,9 @@ pub fn start_handy_keys_recording(app: AppHandle, binding_id: String) -> Result<
     result
 }
 
-/// Stop key recording mode
-#[tauri::command]
-#[specta::specta]
-pub fn stop_handy_keys_recording(app: AppHandle) -> Result<(), String> {
+/// Stops recording a shortcut; the work of the command
+/// `stop_handy_keys_recording` (`commands::shortcuts`).
+pub fn stop_recording_for(app: AppHandle) -> Result<(), String> {
     let settings = get_settings(&app);
     if settings.keyboard_implementation != settings::KeyboardImplementation::HandyKeys {
         return Err("handy-keys is not the active keyboard implementation".into());

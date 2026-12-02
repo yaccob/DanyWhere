@@ -182,7 +182,7 @@ pub(crate) fn switch(
     implementation: &str,
 ) -> Result<ImplementationChangeResult, String> {
     let current_impl = host.settings().keyboard_implementation;
-    let new_impl = super::parse_keyboard_implementation(implementation);
+    let new_impl = crate::setting_choices::keyboard_implementation(implementation);
 
     // If same implementation, nothing to do
     if current_impl == new_impl {

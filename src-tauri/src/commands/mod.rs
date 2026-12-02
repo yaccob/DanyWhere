@@ -1,3 +1,4 @@
+pub mod app_settings;
 pub mod append_text;
 pub mod audio;
 pub mod field_dictation;
@@ -9,11 +10,17 @@ pub mod local_llm;
 pub mod models;
 pub mod notices;
 pub mod post_process_mode;
+pub mod post_process_settings;
+pub mod post_process_setup;
 pub mod post_processing;
 pub mod profile_values;
 pub mod profiles;
+pub mod shortcuts;
+pub mod sound;
 pub mod system;
+pub mod text_output;
 pub mod transcription;
+pub mod transcription_settings;
 pub mod user_files;
 pub mod word_lists;
 
