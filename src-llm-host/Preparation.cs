@@ -153,8 +153,9 @@ internal static class Preparation
     }
 
     /// <summary>
-    /// Ends the process on <paramref name="signal"/>. Loading does not stop on cancellation (the kernel compilers run to their end), and
-    /// nothing needs finishing: Sharplight writes every cache entry to a temporary file that then atomically replaces it.
+    /// Ends the process on <paramref name="signal"/>, at once, instead of cancelling the load (which Sharplight 0.5 could:
+    /// <c>IModelHostManager.CancelLoad</c>): nothing needs finishing, Sharplight writes every cache entry to a temporary file that then
+    /// atomically replaces it.
     /// </summary>
     private static PosixSignalRegistration ExitOn(PosixSignal signal) => PosixSignalRegistration.Create(signal, context =>
     {

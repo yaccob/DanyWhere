@@ -6,13 +6,14 @@
   -->
 
   <!--
-    How it is published: the one switch build.sh, the sidecar's scripts and the CI share. "jit": self-contained with the .NET
-    runtime and ReadyToRun code (the JIT compiles the rest at run time, so on macOS the hardened runtime needs the entitlement
-    allow-jit). "aot": Native AOT, one native executable without JIT and without .NET runtime files. Override per build with
-    -p:DanyWhereHostPublish=aot (build.sh: publish or DANYWHERE_LLM_HOST_PUBLISH).
+    How it is published: the one switch build.sh, the sidecar's scripts and the CI share. "aot" (the default since Sharplight 0.5,
+    whose libraries are all Native AOT compatible): one native executable without JIT and without .NET runtime files, so the
+    hardened runtime on macOS needs no entitlement. "jit": self-contained with the .NET runtime and ReadyToRun code (the JIT
+    compiles the rest at run time, so on macOS the hardened runtime needs the entitlement allow-jit). Override per build with
+    -p:DanyWhereHostPublish=jit (build.sh: publish or DANYWHERE_LLM_HOST_PUBLISH).
   -->
   <PropertyGroup>
-    <DanyWhereHostPublish Condition="'$(DanyWhereHostPublish)' == ''">jit</DanyWhereHostPublish>
+    <DanyWhereHostPublish Condition="'$(DanyWhereHostPublish)' == ''">aot</DanyWhereHostPublish>
   </PropertyGroup>
   <PropertyGroup Condition="'$(DanyWhereHostPublish)' == 'jit' and '$(RuntimeIdentifier)' != ''">
     <SelfContained>true</SelfContained>
@@ -48,17 +49,17 @@
 
   <!--
     Sharplight is pinned to one published version: every minor version breaks its API, so an update is a deliberate step with a new
-    measurement. Only what a text model needs: the GGUF importer, the Metal (macOS), Vulkan (Windows, Linux) and CPU providers,
-    hosting (device choice, fit planning) and the OpenAI endpoints. Not the umbrella package "Sharplight", which brings every
-    importer, FFmpeg and the audio library; not MoltenVK; not CUDA.
+    measurement (and new licence entries: licenses/config.json checks this pin). Only what a text model needs: the GGUF importer, the
+    Metal (macOS), Vulkan (Windows, Linux) and CPU providers, hosting (device choice, fit planning) and the OpenAI endpoints. Not the
+    umbrella package "Sharplight", which brings every importer, FFmpeg and the audio library; not MoltenVK; not CUDA.
   -->
   <ItemGroup>
-    <PackageReference Include="Sharplight.Core" Version="[0.3.3]" />
-    <PackageReference Include="Sharplight.Import.Gguf" Version="[0.3.3]" />
-    <PackageReference Include="Sharplight.Metal" Version="[0.3.3]" />
-    <PackageReference Include="Sharplight.Vulkan" Version="[0.3.3]" />
-    <PackageReference Include="Sharplight.Cpu" Version="[0.3.3]" />
-    <PackageReference Include="Sharplight.Hosting" Version="[0.3.3]" />
-    <PackageReference Include="Sharplight.AspNetCore" Version="[0.3.3]" />
+    <PackageReference Include="Sharplight.Core" Version="[0.5.0]" />
+    <PackageReference Include="Sharplight.Import.Gguf" Version="[0.5.0]" />
+    <PackageReference Include="Sharplight.Metal" Version="[0.5.0]" />
+    <PackageReference Include="Sharplight.Vulkan" Version="[0.5.0]" />
+    <PackageReference Include="Sharplight.Cpu" Version="[0.5.0]" />
+    <PackageReference Include="Sharplight.Hosting" Version="[0.5.0]" />
+    <PackageReference Include="Sharplight.AspNetCore" Version="[0.5.0]" />
   </ItemGroup>
 </Project>
