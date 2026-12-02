@@ -1,5 +1,5 @@
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::app_ports::AppSide;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
 use crate::audio_toolkit::WordListMatch;
 use crate::managers::audio::AudioRecordingManager;
