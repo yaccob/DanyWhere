@@ -9,16 +9,20 @@ internal sealed record HostArguments
         Usage:
           danywhere-llm-host --model <file.gguf> --listen http://127.0.0.1:<port> --api-key <key>
                              [--ctx 8192] [--slots 2] [--kv-tokens 8192] [--kv-type q8_0]
-                             [--idle-timeout 1800] [--provider auto|metal|vulkan|cpu] [--exit-on-stdin-eof]
-          danywhere-llm-host --prepare --model <file.gguf> [--ctx …] [--slots …] [--kv-tokens …] [--kv-type …] [--provider …]
+                             [--idle-timeout 1800] [--provider auto|metal|vulkan|cpu] [--cpu-offload on|off]
                              [--exit-on-stdin-eof]
+          danywhere-llm-host --prepare --model <file.gguf> [--ctx …] [--slots …] [--kv-tokens …] [--kv-type …] [--provider …]
+                             [--cpu-offload …] [--exit-on-stdin-eof]
           danywhere-llm-host --plan-fit --model <file.gguf> [--ctx …] [--slots …] [--kv-tokens …] [--kv-type …] [--provider …]
+                             [--cpu-offload …]
           danywhere-llm-host --version
 
         Serving: loads the model, then listens; GET /health/live answering 200 means ready. OpenAI API at /v1/chat/completions
         (Bearer key required), Prometheus counters at /metrics. --idle-timeout unloads the model after that many idle seconds
         (0: never); the next request loads it again. --exit-on-stdin-eof exits when standard input closes (the parent is gone).
         Storage (compiled kernels, logs): $SHARPLIGHT_HOME, else a per-user folder of this helper.
+        --cpu-offload on lets a model too large for the GPU's free memory run its remaining layers on the CPU (slower) instead of
+        failing to load; default on, except on macOS, where the GPU shares the system's memory and offloading would gain nothing.
         Exit codes: 0 stopped (or stdin closed), 1 the model could not be loaded or served, 2 invalid command line.
 
         --prepare loads the model exactly as serving does (same options, same device), so that the kernels it compiles are kept
@@ -33,11 +37,13 @@ internal sealed record HostArguments
         not fit or no usable device.
 
         --plan-fit prints one JSON line: {"verdict":"Fits|FitsAfterUnloading|NeedsOffload|DoesNotFit","provider":…,"device":…,
-        "required_bytes":…,"free_bytes":…} and exits 0.
+        "required_bytes":…,"free_bytes":…,"loads":true|false,"cpu_share":0..1} and exits 0. "loads": a load with these options
+        (--cpu-offload included) succeeds now; NeedsOffload loads only with --cpu-offload on, "cpu_share" of it then runs on the CPU.
         """;
 
     private static readonly string[] KvTypes = ["f16", "f32", "q8_0", "q4_0"];
     private static readonly string[] Providers = ["auto", "metal", "vulkan", "cpu"];
+    private static readonly string[] Switch = ["on", "off"];
 
     public string Model { get; private init; } = "";
     public string? Listen { get; private init; }
@@ -53,6 +59,13 @@ internal sealed record HostArguments
     /// of a GPU provider (<c>metal:0</c>, <c>vulkan:0</c>).
     /// </summary>
     public string Device { get; private init; } = "auto";
+
+    /// <summary>
+    /// Layers that do not fit the GPU run on the CPU instead of the load failing (Sharplight's <c>CpuOffload</c>). On by default where a
+    /// GPU has memory of its own (Windows, Linux: a graphics card with 4 to 8 GB is common, and the model needs about 8 GB); off on
+    /// macOS, where Metal and the CPU share one memory.
+    /// </summary>
+    public bool CpuOffload { get; private init; } = !OperatingSystem.IsMacOS();
 
     public bool ExitOnStdinEof { get; private init; }
     public bool Prepare { get; private init; }
@@ -80,6 +93,7 @@ internal sealed record HostArguments
                 "--kv-type" => parsed with { KvType = OneOf(args, ref i, KvTypes) },
                 "--idle-timeout" => parsed with { IdleTimeoutSeconds = Number(args, ref i, 0, 1L << 31) },
                 "--provider" => parsed with { Device = DeviceOf(OneOf(args, ref i, Providers)) },
+                "--cpu-offload" => parsed with { CpuOffload = OneOf(args, ref i, Switch) == "on" },
                 "--exit-on-stdin-eof" => parsed with { ExitOnStdinEof = true },
                 "--prepare" => parsed with { Prepare = true },
                 "--plan-fit" => parsed with { PlanFit = true },

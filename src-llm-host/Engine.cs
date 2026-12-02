@@ -79,12 +79,14 @@ internal static class Engine
         defaults.Slots = args.Slots;
         defaults.KvCacheTokens = args.KvTokens;
         defaults.KvCacheType = args.KvType;
+        defaults.CpuOffload = args.CpuOffload;
         hosting.Models.Add(new HostedModelOptions { Name = args.ModelName, Path = args.Model });
     }
 
     /// <summary>
     /// <c>--plan-fit</c>: estimates the model's footprint from its file (weights, the paged KV cache, activations; nothing goes to a
-    /// device) and asks hosting whether it fits the device <c>auto</c> (or <c>--provider</c>) picks, against its free memory now.
+    /// device) and asks hosting whether it fits the device <c>auto</c> (or <c>--provider</c>) picks, against its free memory now, with
+    /// the CPU offload serving would use: the verdict <c>NeedsOffload</c> loads only with it (<c>loads</c>).
     /// </summary>
     public static async Task<int> PlanFitAsync(HostArguments args, StorageLayout storage)
     {
@@ -101,7 +103,7 @@ internal static class Engine
         };
         using var model = LlmModel.Load(provider.GetRequiredService<ModelLoader>(), args.Model, options);
         var footprint = model.EstimateFootprint(args.Slots, args.Context, args.KvTokens);
-        var report = provider.GetRequiredService<IModelHostManager>().PlanFit(footprint, args.Device);
+        var report = provider.GetRequiredService<IModelHostManager>().PlanFit(footprint, args.Device, args.CpuOffload);
         var device = report.Devices.FirstOrDefault()?.Device;
 
         using var buffer = new MemoryStream();
@@ -113,6 +115,8 @@ internal static class Engine
             json.WriteString("device", device?.Name ?? "");
             json.WriteNumber("required_bytes", footprint.Total);
             json.WriteNumber("free_bytes", device?.FreeBytes ?? 0);
+            json.WriteBoolean("loads", report.LoadsAsConfigured);
+            json.WriteNumber("cpu_share", Math.Round(report.CpuShare, 3));
             json.WriteEndObject();
         }
 
