@@ -30,9 +30,7 @@ use specta::Type;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager};
 
-use crate::settings::{
-    self, ClipboardHandling, KeyboardImplementation, PasteMethod, ShortcutBinding,
-};
+use crate::settings::{self, KeyboardImplementation, ShortcutBinding};
 
 // Note: Commands are accessed via shortcut::handy_keys:: in lib.rs
 
@@ -297,33 +295,6 @@ pub fn switch_keyboard_implementation(
     lifecycle::switch(&lifecycle::AppHost(app), implementation)
 }
 
-/// The app's shortcuts as the Secure Input fallback needs them
-/// (`secure_input::FallbackShortcuts`): set up once `initialize_shortcuts`
-/// ran, and registered with Carbon through the Tauri backend.
-pub struct SecureInputShortcuts(AppHandle);
-
-impl SecureInputShortcuts {
-    pub fn new(app: &AppHandle) -> Self {
-        Self(app.clone())
-    }
-}
-
-impl crate::secure_input::FallbackShortcuts for SecureInputShortcuts {
-    fn initialized(&self) -> bool {
-        self.0
-            .try_state::<crate::commands::ShortcutsInitialized>()
-            .is_some()
-    }
-
-    fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        backend::for_implementation(&self.0, KeyboardImplementation::Tauri).register(binding)
-    }
-
-    fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        backend::for_implementation(&self.0, KeyboardImplementation::Tauri).unregister(binding)
-    }
-}
-
 /// Unregister every binding while the user is recording a new shortcut in
 /// the UI, so no existing shortcut can fire — or swallow the keystrokes —
 /// mid-capture. The "cancel" binding is untouched: it is managed dynamically
@@ -367,46 +338,8 @@ pub(crate) fn validate_shortcut_for_implementation(
     implementation.check_shortcut(raw)
 }
 
-/// Configure `settings` to work without the macOS Accessibility permission.
-///
-/// Without it, handy-keys' event tap receives no key events and simulated
-/// paste is blocked. The Tauri backend registers hotkeys through Carbon,
-/// which needs no permission, and the transcript is left on the clipboard
-/// for the user to paste. Shortcuts the Tauri backend can't register (e.g.
-/// `fn`) are reset to their defaults. The factory end shortcuts that press a
-/// key lose those ends, as nothing can press it
-/// (`end_keys::drop_factory_key_presses`); a list of the user's own stays.
-///
-/// Returns the IDs of bindings that were reset to their defaults.
-pub fn apply_no_accessibility_mode(settings: &mut settings::AppSettings) -> Vec<String> {
-    settings.accessibility_skipped = true;
-    settings.paste_method = PasteMethod::None;
-    settings.clipboard_handling = ClipboardHandling::CopyToClipboard;
-    settings.keyboard_implementation = KeyboardImplementation::Tauri;
-    crate::end_keys::drop_factory_key_presses(&mut settings.end_keys);
-
-    let defaults = settings::get_default_settings().bindings;
-    // DanyWhere: the start and hold shortcuts, too (`start_keys`).
-    let mut reset = crate::start_keys::reset_invalid_keys(settings, |keys| {
-        validate_shortcut_for_implementation(keys, KeyboardImplementation::Tauri).is_ok()
-    });
-    for (id, binding) in settings.bindings.iter_mut() {
-        let Some(default) = defaults.get(id) else {
-            continue;
-        };
-        if validate_shortcut_for_implementation(
-            &binding.current_binding,
-            KeyboardImplementation::Tauri,
-        )
-        .is_err()
-        {
-            binding.current_binding = default.current_binding.clone();
-            reset.push(id.clone());
-        }
-    }
-    reset.sort();
-    reset
-}
+/// "Continue without Accessibility" (`accessibility_choice`).
+pub use crate::accessibility_choice::apply_no_accessibility_mode;
 
 // ============================================================================
 // General Settings Commands

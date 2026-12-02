@@ -788,7 +788,7 @@ fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
     let settings = crate::settings::get_settings(app);
     let in_progress = crate::surface::Surface::dictation_in_progress(&AppSide::of(app));
     let (latest, values, end) = match (!in_progress)
-        .then(|| crate::delivery::latest_entry_and_text(app))
+        .then(|| crate::last_dictation::latest_entry_and_text(app))
         .flatten()
     {
         Some((entry, text)) => {

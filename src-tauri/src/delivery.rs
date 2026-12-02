@@ -23,24 +23,20 @@
 //! which is also the way to get it into apps where the service doesn't work,
 //! such as the Finder.
 
-use crate::app_ports::AppSide;
-use crate::app_surface::SurfaceExt;
 use crate::surface::Surface;
 use std::sync::Arc;
 
 use log::{error, info, warn};
-use tauri::{AppHandle, Manager};
-use tauri_plugin_clipboard_manager::ClipboardExt;
 
-use crate::append_text::AppendKey;
-use crate::audio_feedback::{play_feedback_sound, SoundType};
+use crate::accessibility_choice::AccessibilityChoice;
+use crate::append_text::{AppendKey, KeyPlatform};
 use crate::end_keys::EndKey;
-use crate::input_method::InputMethod;
-use crate::managers::history::{HistoryEntry, HistoryManager};
+use crate::history_entry::HistoryEntry;
+use crate::insertion::{InputMethod, PasteOutcome};
 use crate::profile_redo::ForInsert;
 use crate::profiles::ProfileValues;
-use crate::settings::{get_settings, AppSettings, ClipboardHandling, PasteMethod};
-use crate::utils::PasteOutcome;
+use crate::settings::{AppSettings, ClipboardHandling, PasteMethod};
+use crate::sound_type::SoundType;
 
 /// How the last transcript reaches the user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,9 +52,9 @@ pub fn delivery_for(settings: &AppSettings) -> Delivery {
     // Without Accessibility the paste keystroke cannot be simulated, even if
     // a paste method was configured again later. DanyWhere: an external
     // script pastes by its own means, so it runs either way.
-    let needs_keys = crate::clipboard::sends_keys(settings.paste_method);
+    let needs_keys = crate::insertion::sends_keys(settings.paste_method);
     if settings.paste_method == PasteMethod::None
-        || (needs_keys && !crate::accessibility::state(settings).can_simulate_input())
+        || (needs_keys && !AccessibilityChoice::of(settings).can_simulate_input())
     {
         Delivery::Clipboard
     } else {
@@ -68,7 +64,7 @@ pub fn delivery_for(settings: &AppSettings) -> Delivery {
 
 /// Whether this build offers the "Insert Last Dictation" service, a macOS
 /// service the user calls with a shortcut of its own (see `insert_service`).
-pub const INSERT_SERVICE_AVAILABLE: bool = cfg!(target_os = "macos");
+pub const INSERT_SERVICE_AVAILABLE: bool = matches!(KeyPlatform::current(), KeyPlatform::Macos);
 
 /// Where a finished dictation ends up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,7 +92,7 @@ pub fn dictation_target(settings: &AppSettings, service_available: bool) -> Dict
     // The user's decision (2026-11-11): without Accessibility the dictation
     // no longer replaces what the user copied. Older installations stored
     // CopyToClipboard with this mode, so that setting doesn't count here.
-    if crate::accessibility::state(settings).runs_without_accessibility() && service_available {
+    if AccessibilityChoice::of(settings).runs_without_accessibility() && service_available {
         DictationTarget::InsertService
     } else if delivery_for(settings) == Delivery::Paste {
         DictationTarget::Pasted
@@ -165,9 +161,9 @@ pub enum Insertion {
 /// own means.
 pub fn inserts_through_input_method(settings: &AppSettings, input_method_added: bool) -> bool {
     input_method_added
-        && (crate::clipboard::sends_keys(settings.paste_method)
+        && (crate::insertion::sends_keys(settings.paste_method)
             || (settings.paste_method == PasteMethod::None
-                && crate::accessibility::state(settings).runs_without_accessibility()))
+                && AccessibilityChoice::of(settings).runs_without_accessibility()))
 }
 
 /// The rule for inserting a text that goes with `settings`
@@ -181,7 +177,7 @@ pub fn insertion(settings: &AppSettings, context: InsertionContext) -> Insertion
     // arrive twice. The key presses after it need Accessibility, and without
     // it a dictation never replaces the clipboard (user, 2026-11-11).
     if !context.call_waiting && inserts_through_input_method(settings, context.input_method_added) {
-        let with_accessibility = crate::accessibility::state(settings).can_simulate_input();
+        let with_accessibility = AccessibilityChoice::of(settings).can_simulate_input();
         return Insertion::InputMethod {
             then_keys: with_accessibility,
             then_copy: with_accessibility
@@ -333,83 +329,6 @@ pub fn clipboard_notice_duration(settings: &AppSettings) -> Option<std::time::Du
         .then(|| std::time::Duration::from_millis(settings.clipboard_notice_ms))
 }
 
-/// The most recent completed dictation and its text (the post-processed
-/// text if there is one), or `None` when there is none or it is empty:
-/// what "Paste Last Transcript", "Copy Last Transcript" and the "Insert
-/// Last Dictation" service deliver ([`latest_entry_and_text_in`]).
-pub fn latest_entry_and_text(app: &AppHandle) -> Option<(HistoryEntry, String)> {
-    latest_entry_and_text_in(&app.state::<Arc<HistoryManager>>())
-}
-
-/// [`latest_entry_and_text`] from `history`.
-pub fn latest_entry_and_text_in(history: &HistoryManager) -> Option<(HistoryEntry, String)> {
-    let entry = match history.get_latest_completed_entry() {
-        Ok(Some(entry)) => entry,
-        Ok(None) => {
-            warn!("No transcript to deliver yet.");
-            return None;
-        }
-        Err(err) => {
-            error!("Failed to fetch the last transcript: {}", err);
-            return None;
-        }
-    };
-    let text = crate::history_versions::entry_text(&entry).to_string();
-    if text.trim().is_empty() {
-        warn!("Last transcript is empty; nothing to deliver.");
-        return None;
-    }
-    Some((entry, text))
-}
-
-/// Puts `text` on the clipboard with the clipboard sound and, if `notice`,
-/// the "on the clipboard" notice, both as the stored settings with `values`
-/// in them say (`app_profiles::with_values`); without `values` the sound
-/// follows the dictation in progress, if any (`app_profiles::CurrentDictation`).
-fn put_on_clipboard_with(
-    app: &AppHandle,
-    text: String,
-    values: Option<ProfileValues>,
-    sound: bool,
-    notice: bool,
-) -> Result<(), String> {
-    app.clipboard()
-        .write_text(text)
-        .map_err(|err| err.to_string())?;
-    let stored = get_settings(app);
-    let settings = crate::app_profiles::with_values(&stored, values.as_ref());
-    if sound {
-        match values {
-            Some(_) => play_feedback_sound(app, &settings, SoundType::Clipboard),
-            // The dictation in progress, if any.
-            None => play_feedback_sound(
-                app,
-                &app.state::<crate::app_profiles::CurrentDictation>()
-                    .settings(&stored),
-                SoundType::Clipboard,
-            ),
-        }
-    }
-    if notice {
-        if let Some(duration) = clipboard_notice_duration(&settings) {
-            app.show_clipboard_notice(duration);
-        }
-    }
-    Ok(())
-}
-
-/// Puts `text` on the clipboard with the clipboard sound and the "on the
-/// clipboard" notice.
-fn put_on_clipboard_with_notice(app: &AppHandle, text: String) {
-    match put_on_clipboard_with(app, text, None, true, true) {
-        Ok(()) => info!("Put the last transcript on the clipboard."),
-        Err(err) => error!(
-            "Failed to put the last transcript on the clipboard: {}",
-            err
-        ),
-    }
-}
-
 /// The "Append" text the last dictation gets outside a dictation: that of
 /// the end shortcut it ended with (`ended_with`), when DanyWhere knows it
 /// (`profile_redo::made_with`); else that of the end a text takes that no
@@ -440,18 +359,6 @@ pub fn text_to_copy(
     crate::append_text::text_to_paste(latest, &append_of_last(settings, ended_with))
 }
 
-/// DanyWhere: puts the most recent completed transcript on the clipboard,
-/// for "Copy Last Transcript".
-pub fn copy_last_transcript_now(app: &AppHandle) {
-    if let Some((entry, text)) = latest_entry_and_text(app) {
-        let ended_with = crate::profile_redo::made_with(entry.id).map(|made| made.end);
-        put_on_clipboard_with_notice(
-            app,
-            text_to_copy(text, &get_settings(app), ended_with.as_ref()),
-        );
-    }
-}
-
 /// What "Paste Last Transcript" did with the last transcript ([`paste_last`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PasteLastOutcome {
@@ -466,7 +373,7 @@ pub enum PasteLastOutcome {
     Failed(String),
 }
 
-/// What "Paste Last Transcript" needs from the app (`AppPasteLast`); tests
+/// What "Paste Last Transcript" needs from the app (`app_delivery::AppPasteLast`); tests
 /// put a fake in its place.
 pub trait PasteLastPorts {
     /// The settings as stored.
@@ -511,62 +418,6 @@ pub trait PasteLastPorts {
     fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String>;
 }
 
-/// [`PasteLastPorts`] of the running app.
-struct AppPasteLast {
-    app: AppHandle,
-}
-
-impl PasteLastPorts for AppPasteLast {
-    fn settings(&self) -> AppSettings {
-        get_settings(&self.app)
-    }
-
-    fn dictation_values(&self) -> Option<ProfileValues> {
-        self.app
-            .state::<crate::app_profiles::CurrentDictation>()
-            .values()
-    }
-
-    fn for_app_in_front(&self, entry: &HistoryEntry) -> Option<ForInsert> {
-        crate::profile_redo::for_insert_outside_dictation(&self.app, entry)
-    }
-
-    fn ended_with(&self, entry_id: i64) -> Option<EndKey> {
-        crate::profile_redo::made_with(entry_id).map(|made| made.end)
-    }
-
-    fn paste(
-        &self,
-        text: String,
-        values: Option<ProfileValues>,
-        append_text: &str,
-    ) -> Result<PasteOutcome, String> {
-        crate::utils::paste_with_values(text, self.app.clone(), values, append_text)
-    }
-
-    fn put_on_clipboard(
-        &self,
-        text: String,
-        values: Option<ProfileValues>,
-        sound: bool,
-        notice: bool,
-    ) -> Result<(), String> {
-        put_on_clipboard_with(&self.app, text, values, sound, notice)
-    }
-
-    fn dictating(&self) -> bool {
-        self.app.dictation_in_progress()
-    }
-
-    fn input_method(&self) -> Arc<dyn InputMethod> {
-        crate::input_method::current()
-    }
-
-    fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
-        crate::clipboard::press_keys(&self.app, keys)
-    }
-}
-
 /// Delivers `entry`'s `text` for "Paste Last Transcript": pasted, or left on
 /// the clipboard with its sound and notice, as `delivery_for` says for the
 /// values the text goes with. Those are the values of the profile of the
@@ -591,7 +442,7 @@ pub fn paste_last<P: PasteLastPorts>(
     // DanyWhere: without Accessibility nothing is pasted, whatever the
     // values say (C3), so the application in front isn't looked at and
     // nothing is redone for it.
-    let insert = if crate::accessibility::state(&stored).can_simulate_input() {
+    let insert = if AccessibilityChoice::of(&stored).can_simulate_input() {
         ports.for_app_in_front(entry)
     } else {
         None
@@ -747,25 +598,6 @@ pub(crate) fn press_append_keys(
     }
 }
 
-/// Delivers the most recent completed transcript (the post-processed text if
-/// there is one) as [`paste_last`] says, on a thread of its own: a paste
-/// sleeps between steps and must not run on the main thread (see
-/// `clipboard::paste`).
-pub fn deliver_last_transcript(app: &AppHandle) {
-    let Some((entry, text)) = latest_entry_and_text(app) else {
-        return;
-    };
-    let ports = AppPasteLast { app: app.clone() };
-    let spawned = std::thread::Builder::new()
-        .name("paste-last".into())
-        .spawn(move || {
-            paste_last(&ports, &entry, text);
-        });
-    if let Err(err) = spawned {
-        error!("Failed to start the paste thread: {:?}", err);
-    }
-}
-
 /// Whether the waiting sound plays after a finished dictation while the done
 /// sound is off: when the user still has to paste or insert it, which
 /// includes a dictation that "Copy Last Transcript" put on the clipboard
@@ -836,23 +668,6 @@ pub fn sound_after_dictation(
     }
 }
 
-/// Plays the sound that ends a dictation (`sound_after_dictation`), as its
-/// `settings` (its profile's values over the stored ones) say. Call once
-/// the dictation's text is where it goes, after post-processing.
-pub fn play_sound_after_dictation(app: &AppHandle, settings: &AppSettings, end: DictationEnd) {
-    match sound_after_dictation(settings, INSERT_SERVICE_AVAILABLE, end) {
-        Some(SoundType::Done) => {
-            info!("Dictation done; playing the done sound.");
-            play_feedback_sound(app, settings, SoundType::Done);
-        }
-        Some(sound) => {
-            info!("Dictation waits for the user; playing the waiting sound.");
-            play_feedback_sound(app, settings, sound);
-        }
-        None => {}
-    }
-}
-
 /// What the overlay shows after a finished dictation: where its text waits
 /// when it was not pasted, and for how long. `None`: the overlay just hides
 /// (pasted, kept only in the History, or the notice switched off).
@@ -873,7 +688,8 @@ pub fn overlay_after(
 }
 
 /// Ends the overlay after a finished dictation as `after` says
-/// ([`overlay_after_dictation`]); `ready_keys` gives the "Insert Last
+/// ([`overlay_after_dictation`]; in the app
+/// `app_delivery::finish_overlay_after_dictation`); `ready_keys` gives the "Insert Last
 /// Dictation" shortcut, asked only for the "ready" notice.
 pub fn show_overlay_after(
     surface: &dyn Surface,
@@ -889,17 +705,6 @@ pub fn show_overlay_after(
     }
 }
 
-/// Ends the overlay after a finished dictation as `after` says
-/// ([`overlay_after_dictation`]).
-pub fn finish_overlay_after_dictation(
-    app: &AppHandle,
-    after: Option<(DictationNotice, std::time::Duration)>,
-) {
-    show_overlay_after(&AppSide::of(app), after, || {
-        crate::insert_service::current_shortcut(app)
-    });
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
@@ -911,19 +716,19 @@ mod tests {
         DictationNotice, DictationTarget, InputSourceHold, Insertion, InsertionContext,
         PasteLastOutcome, PasteLastPorts,
     };
-    use crate::accessibility::testing::{with_choice, with_system_trusted, STATES};
+    use crate::accessibility_choice::testing::{with_choice, with_system_trusted, STATES};
     use crate::append_text::AppendKey;
-    use crate::audio_feedback::SoundType;
     use crate::dictation_flow::TranscriptionOutcome;
     use crate::end_keys::EndKey;
-    use crate::input_method::testing::{inserted, FakeInputMethod, ImCall};
-    use crate::input_method::{InputMethod, InsertFailure, Inserted};
-    use crate::managers::history::HistoryEntry;
+    use crate::history_entry::HistoryEntry;
+    use crate::insertion::testing::{inserted, FakeInputMethod, ImCall};
+    use crate::insertion::PasteOutcome;
+    use crate::insertion::{InputMethod, InsertFailure, Inserted};
     use crate::profile_redo::ForInsert;
     use crate::profiles::ProfileValues;
     use crate::settings::{AppSettings, ClipboardHandling, PasteMethod};
+    use crate::sound_type::SoundType;
     use crate::surface::testing::{RecordingSurface, SurfaceCall};
-    use crate::utils::PasteOutcome;
     use std::cell::Cell;
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
@@ -939,7 +744,7 @@ mod tests {
     /// Accessibility" leaves them.
     fn settings_without_accessibility() -> AppSettings {
         crate::end_keys::with_builtin_ends(
-            crate::accessibility::testing::settings_without_accessibility(),
+            crate::accessibility_choice::testing::settings_without_accessibility(),
         )
     }
 
@@ -2293,7 +2098,7 @@ mod tests {
             );
             assert_eq!(
                 inserts_through_input_method(&settings, true),
-                crate::clipboard::sends_keys(method),
+                crate::insertion::sends_keys(method),
                 "{method:?}, added"
             );
         }
@@ -2487,7 +2292,7 @@ mod tests {
                     // Without Accessibility "None" is the mode's own paste
                     // method, not pasting turned off.
                     let goes_through = added
-                        && (crate::clipboard::sends_keys(method)
+                        && (crate::insertion::sends_keys(method)
                             || (method == PasteMethod::None && skipped));
                     assert_eq!(hold.is_some(), goes_through, "{case}");
                     let begun = if goes_through {

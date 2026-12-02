@@ -243,7 +243,7 @@ impl Deliver for AppPorts {
     }
 
     fn copies_instead_of_pasting(&self, session: u64) -> bool {
-        crate::dictation_key_inserts::copies_instead_of_pasting(session)
+        crate::app_dictation_keys::copies_instead_of_pasting(session)
     }
 
     fn call_waiting(&self) -> bool {
@@ -289,7 +289,7 @@ impl Deliver for AppPorts {
     }
 
     fn put_on_clipboard_if_requested(&self, session: u64, text: &str) -> Option<ClipboardReason> {
-        crate::dictation_key_inserts::put_on_clipboard_if_requested(&self.app, session, text)
+        crate::app_dictation_keys::put_on_clipboard_if_requested(&self.app, session, text)
     }
 
     fn input_method(&self) -> Arc<dyn InputMethod> {
@@ -350,9 +350,9 @@ impl Report for AppPorts {
                 )
             }
             Overlay::AfterDictation(after) => {
-                crate::delivery::finish_overlay_after_dictation(&self.app, after)
+                crate::app_delivery::finish_overlay_after_dictation(&self.app, after)
             }
-            Overlay::OnClipboard(reason) => crate::dictation_key_inserts::show_on_clipboard_notice(
+            Overlay::OnClipboard(reason) => crate::app_dictation_keys::show_on_clipboard_notice(
                 &self.app,
                 &self.settings,
                 &reason,
@@ -391,7 +391,7 @@ impl Report for AppPorts {
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {
-        crate::delivery::play_sound_after_dictation(&self.app, &self.settings, end);
+        crate::app_delivery::play_sound_after_dictation(&self.app, &self.settings, end);
     }
 
     fn after_text_inserted(&self) {

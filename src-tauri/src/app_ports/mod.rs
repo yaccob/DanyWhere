@@ -6,6 +6,7 @@
 
 pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
+pub(crate) mod secure_input;
 
 use tauri::AppHandle;
 

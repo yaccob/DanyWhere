@@ -1,5 +1,8 @@
 mod accessibility;
+mod accessibility_choice;
 mod actions;
+mod app_delivery;
+mod app_dictation_keys;
 mod app_events;
 // DanyWhere: the app's side of the notice and machinery ports (strand W4b).
 mod app_machinery;
@@ -56,6 +59,7 @@ mod instruction_keys;
 mod key_sides;
 mod language_detection;
 mod language_guess;
+mod last_dictation;
 mod license_notices;
 mod llm_client;
 #[cfg(test)]
@@ -110,6 +114,7 @@ mod settings_store;
 mod shortcut;
 mod signal_handle;
 mod sound_file;
+mod sound_type;
 mod start_keys;
 mod surface;
 mod system_languages;
@@ -1422,7 +1427,7 @@ pub fn run(cli_args: CliArgs) {
             // the Carbon fallback. See secure_input.rs and issue #1578.
             secure_input::init(
                 &app_handle,
-                Box::new(shortcut::SecureInputShortcuts::new(&app_handle)),
+                Box::new(app_ports::AppSide::of(&app_handle)),
             );
 
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts

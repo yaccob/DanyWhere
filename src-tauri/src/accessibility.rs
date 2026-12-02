@@ -1,13 +1,15 @@
 //! DanyWhere: the one place that answers whether DanyWhere has the macOS
 //! Accessibility permission, and so what it may do. Every question about it
-//! goes through [`state`] and the questions of [`AccessibilityState`]; no
-//! other code reads `AppSettings::accessibility_skipped` or asks macOS
-//! (sidecar rule of 2026-10-24: one replaceable check, both states tested).
+//! goes through [`state`] and the questions of [`AccessibilityState`], or,
+//! for what the user's choice alone decides, through `accessibility_choice`
+//! in the core, which these questions ask too; no other code reads
+//! `AppSettings::accessibility_skipped` or asks macOS (sidecar rule of
+//! 2026-10-24: one replaceable check, both states tested).
 //!
 //! Two things decide it:
 //!
 //! - **The user's choice.** "Continue without Accessibility" in onboarding
-//!   (`shortcut::apply_no_accessibility_mode`) stores
+//!   (`accessibility_choice::apply_no_accessibility_mode`) stores
 //!   `accessibility_skipped`; nothing resets it. It switches on the mode
 //!   without the permission: Tauri shortcuts, the clipboard, and on macOS the
 //!   "Insert Last Dictation" service.
@@ -20,6 +22,7 @@
 //! Tests replace macOS's answer with [`testing::with_system_trusted`], so
 //! both states run without the real permission.
 
+use crate::accessibility_choice::AccessibilityChoice;
 use crate::settings::AppSettings;
 
 /// What DanyWhere may do about Accessibility, from the user's choice and
@@ -27,8 +30,8 @@ use crate::settings::AppSettings;
 /// so the decisions that follow the choice alone never ask it.
 #[derive(Clone, Copy)]
 pub struct AccessibilityState {
-    /// The user chose to continue without Accessibility.
-    skipped: bool,
+    /// The user's choice (`accessibility_choice`).
+    choice: AccessibilityChoice,
     /// Asks macOS whether DanyWhere has the permission.
     ask_system: fn() -> bool,
 }
@@ -36,7 +39,7 @@ pub struct AccessibilityState {
 impl std::fmt::Debug for AccessibilityState {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AccessibilityState")
-            .field("skipped", &self.skipped)
+            .field("skipped", &self.choice.runs_without_accessibility())
             .finish_non_exhaustive()
     }
 }
@@ -47,7 +50,7 @@ impl AccessibilityState {
     pub fn fixed(skipped: bool, trusted: bool) -> Self {
         let ask_system: fn() -> bool = if trusted { || true } else { || false };
         Self {
-            skipped,
+            choice: AccessibilityChoice::from_skipped(skipped),
             ask_system,
         }
     }
@@ -57,7 +60,7 @@ impl AccessibilityState {
     /// a dictation waits for the "Insert Last Dictation" service, whose
     /// shortcut is the one of "Paste Last Transcript".
     pub fn runs_without_accessibility(&self) -> bool {
-        self.skipped
+        self.choice.runs_without_accessibility()
     }
 
     /// Whether DanyWhere may simulate key presses (Enigo): the paste
@@ -67,7 +70,7 @@ impl AccessibilityState {
     /// the user choosing the mode still tries, and the paste fails
     /// (`NoticeCode::PasteFailed`).
     pub fn can_simulate_input(&self) -> bool {
-        !self.skipped
+        self.choice.can_simulate_input()
     }
 
     /// Whether DanyWhere reads window titles through the Accessibility API:
@@ -75,7 +78,7 @@ impl AccessibilityState {
     /// without it titles come by Apple event, also once macOS grants the
     /// permission, like the rest of the mode.
     pub fn can_read_windows(&self) -> bool {
-        !self.skipped && self.trusted()
+        !self.choice.runs_without_accessibility() && self.trusted()
     }
 
     /// macOS's own answer (`AXIsProcessTrusted`), asked now; always `true`
@@ -90,7 +93,7 @@ impl AccessibilityState {
 /// question needs it.
 pub fn state(settings: &AppSettings) -> AccessibilityState {
     AccessibilityState {
-        skipped: settings.accessibility_skipped,
+        choice: AccessibilityChoice::of(settings),
         ask_system: system_trusted,
     }
 }
@@ -103,7 +106,7 @@ fn system_trusted() -> bool {
 
 #[cfg(test)]
 fn system_trusted() -> bool {
-    testing::answer()
+    crate::accessibility_choice::testing::answer()
 }
 
 /// Asks the system: `AXIsProcessTrusted` on macOS, which never shows a
@@ -125,64 +128,10 @@ fn platform_trusted() -> bool {
     }
 }
 
-/// Setting both parts of the state in tests, without the real permission.
+/// Setting both parts of the state in tests, without the real permission
+/// (in the core, so that core tests can use it too).
 #[cfg(test)]
-pub mod testing {
-    use std::cell::Cell;
-
-    use crate::settings::{get_default_settings, AppSettings};
-
-    thread_local! {
-        static TRUSTED: Cell<bool> = const { Cell::new(true) };
-        static ASKED: Cell<usize> = const { Cell::new(0) };
-    }
-
-    /// Every combination of the user's choice and macOS's answer, as
-    /// `(skipped, trusted)`.
-    pub const STATES: [(bool, bool); 4] =
-        [(false, true), (false, false), (true, true), (true, false)];
-
-    /// macOS's answer in this test thread, counted.
-    pub(super) fn answer() -> bool {
-        ASKED.with(|asked| asked.set(asked.get() + 1));
-        TRUSTED.with(Cell::get)
-    }
-
-    /// Runs `f` with macOS answering `trusted` in this thread (`true`
-    /// otherwise, as on systems without the permission).
-    pub fn with_system_trusted<R>(trusted: bool, f: impl FnOnce() -> R) -> R {
-        struct Restore(bool);
-        impl Drop for Restore {
-            fn drop(&mut self) {
-                TRUSTED.with(|answer| answer.set(self.0));
-            }
-        }
-        let _restore = Restore(TRUSTED.with(|answer| answer.replace(trusted)));
-        f()
-    }
-
-    /// `f`'s result and how often it asked macOS.
-    pub fn times_asked<R>(f: impl FnOnce() -> R) -> (R, usize) {
-        let before = ASKED.with(Cell::get);
-        let result = f();
-        (result, ASKED.with(Cell::get) - before)
-    }
-
-    /// `settings` with only the stored choice set to `skipped`: everything
-    /// else, the paste method included, stays as it is.
-    pub fn with_choice(mut settings: AppSettings, skipped: bool) -> AppSettings {
-        settings.accessibility_skipped = skipped;
-        settings
-    }
-
-    /// The default settings as onboarding leaves them after "Continue
-    /// without Accessibility".
-    pub fn settings_without_accessibility() -> AppSettings {
-        let mut settings = get_default_settings();
-        crate::shortcut::apply_no_accessibility_mode(&mut settings);
-        settings
-    }
-}
+pub use crate::accessibility_choice::testing;
 
 #[cfg(test)]
 mod tests {
