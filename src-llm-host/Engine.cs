@@ -15,9 +15,10 @@ internal static class Engine
 {
     /// <summary>
     /// Points every Sharplight path (configuration, compiled kernels, logs) at one root: <c>SHARPLIGHT_HOME</c>, else a per-user folder
-    /// of this helper. The variable is also set in this process: devices opened by hosting find their kernel cache through the process
-    /// layout (<c>ArtifactStore.For</c> without a kernel cache directory), which would otherwise follow the <c>storage.json</c> of an
-    /// installed Sharplight Studio. A relocated compilation cache from the environment is dropped for the same reason.
+    /// of this helper. Since Sharplight 0.5 the devices hosting opens take the layout registered with <c>AddSharplightStorage</c>
+    /// (#644); the variable is still set in this process, and a relocated compilation cache from the environment still dropped,
+    /// because code that is given no layout falls back to the process's own (Metal's temporary archive files, the extracted shader
+    /// sources), which would otherwise follow the <c>storage.json</c> of an installed Sharplight Studio.
     /// </summary>
     public static StorageLayout UseOwnStorage()
     {
