@@ -18,6 +18,8 @@
 //! - exposes a count-only keyboard diagnostic for the debug window. Only
 //!   event *kinds* are counted — key identity is never logged or returned.
 
+use crate::app_events::EventSinkExt;
+use crate::app_ports::AppSide;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -127,7 +129,7 @@ pub fn tray_warning_active(app: &AppHandle) -> bool {
 #[cfg(target_os = "macos")]
 mod imp {
     use super::*;
-    use crate::events::{CoreEvent, EventSink};
+    use crate::events::CoreEvent;
     use crate::settings::{self, ShortcutBinding};
     use log::{debug, info, warn};
     use std::process::Command;
@@ -295,7 +297,7 @@ mod imp {
     fn refresh_tray(app: &AppHandle) {
         // No-op before the tray is built; otherwise a diffed, coalesced,
         // main-thread apply that never blocks this thread.
-        crate::surface::Surface::refresh_tray(app);
+        crate::surface::Surface::refresh_tray(&AppSide::of(app));
     }
 
     pub fn start_monitor(app: &AppHandle) {

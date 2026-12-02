@@ -2,6 +2,7 @@
 //! warning about prompts with old parts. Each takes what it needs from the
 //! app and calls the core function that does the work.
 
+use crate::app_ports::AppSide;
 use tauri::AppHandle;
 
 use crate::notices::{self, NoticeSource};
@@ -66,7 +67,7 @@ pub fn change_post_process_prompt_order_setting(
         Ok(())
     })?;
     // A prompt with ${output} may now leave others out, or no longer.
-    prompt_frame::prompts_changed(&app);
+    prompt_frame::prompts_changed(&AppSide::of(&app));
     Ok(())
 }
 
@@ -91,8 +92,8 @@ pub fn check_prompts_for_old_parts(app: AppHandle) {
                 "Prompts with ${{output}} or <transcript> tags: {}",
                 notice.detail.as_deref().unwrap_or_default()
             );
-            notices::raise(&app, notice);
+            notices::raise(&AppSide::of(&app), notice);
         }
-        None => notices::clear(&app, NoticeSource::Prompts),
+        None => notices::clear(&AppSide::of(&app), NoticeSource::Prompts),
     }
 }

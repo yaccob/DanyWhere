@@ -1,4 +1,5 @@
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+use crate::app_ports::AppSide;
 use crate::apple_intelligence;
 use crate::audio_toolkit::WordListMatch;
 use crate::managers::audio::AudioRecordingManager;
@@ -1028,7 +1029,7 @@ impl ShortcutAction for CycleWordListAction {
     }
 
     fn stop(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
-        crate::word_lists::switch_to_next(app);
+        crate::word_lists::switch_to_next(&AppSide::of(app));
     }
 }
 
@@ -1045,7 +1046,7 @@ impl ShortcutAction for ToggleProfileAutoAction {
         // thread itself serves: off that thread, or it waits for itself.
         let app = app.clone();
         crate::shortcut::off_handler_thread(move || {
-            crate::app_profiles::toggle_from_shortcut(&app);
+            crate::app_profiles::toggle_from_shortcut(&AppSide::of(&app));
         });
     }
 }

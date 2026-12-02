@@ -6,3 +6,29 @@
 
 pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
+
+use tauri::AppHandle;
+
+/// The app as the core's ports (decision N11 of the backend rework), for
+/// the `AppHandle` it holds: [`crate::events::EventSink`] (`app_events`),
+/// [`crate::surface::Surface`] (`app_surface`),
+/// [`crate::settings_access::SettingsAccess`] (`settings_store`),
+/// [`crate::settings::SettingsFile`] and
+/// [`crate::managers::transcription_jobs::JobPostProcessing`]
+/// (`app_managers`), [`crate::notices::NoticeStoreHost`] and with it
+/// [`crate::notice_board::NoticeBoard`], and [`crate::machinery::Machinery`]
+/// (`app_machinery`). The ports can't be implemented on `AppHandle` itself
+/// once they live in the core crate: trait and type would both be foreign
+/// to the app crate (Rust's orphan rule). Code that holds an `AppHandle`
+/// keeps calling the ports' methods it uses on it through the app's
+/// extension traits (`app_events::EventSinkExt`, `app_surface::SurfaceExt`),
+/// and passes `&AppSide::of(&app)` where a port is asked for.
+#[derive(Clone)]
+pub struct AppSide(pub AppHandle);
+
+impl AppSide {
+    /// The app's side of `app`.
+    pub fn of(app: &AppHandle) -> Self {
+        Self(app.clone())
+    }
+}

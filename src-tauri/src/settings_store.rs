@@ -64,9 +64,9 @@ impl SettingsFile for StoreFile<'_> {
     }
 }
 
-impl crate::settings_access::SettingsAccess for AppHandle {
+impl crate::settings_access::SettingsAccess for crate::app_ports::AppSide {
     fn settings_file(&self) -> Box<dyn SettingsFile + '_> {
-        Box::new(StoreFile(self))
+        Box::new(StoreFile(&self.0))
     }
 }
 

@@ -27,13 +27,14 @@
 //! shortcut that can't be a service's key equivalent at all (⌥ without ⌘ or
 //! ⌃, which types a character) is never released either.
 
+use crate::app_ports::AppSide;
+use crate::app_surface::SurfaceExt;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use log::{info, warn};
 use tauri::{AppHandle, Manager};
 
 use crate::settings::ShortcutBinding;
-use crate::surface::Surface;
 use crate::tray_state::TrayIconState;
 
 /// The dictation shortcuts to release and take back: the keys the two "end
@@ -564,7 +565,7 @@ pub fn show_on_clipboard_notice(
             }
         }
         ClipboardReason::AppMissedShortcut { app: name } => crate::notices::raise(
-            app,
+            &AppSide::of(app),
             crate::notices::Notice::new(
                 crate::notices::NoticeCode::AppMissedShortcut,
                 crate::notices::NoticeSource::Dictation,

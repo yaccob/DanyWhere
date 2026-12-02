@@ -3,9 +3,10 @@
 //! interface's language, the tray icon, the experimental switch, the main
 //! window and the license notices.
 
+use crate::app_events::EventSinkExt;
 use tauri::{AppHandle, Emitter};
 
-use crate::events::{CoreEvent, EventSink};
+use crate::events::CoreEvent;
 use crate::settings::{self, OverlayStyle};
 use crate::tray;
 

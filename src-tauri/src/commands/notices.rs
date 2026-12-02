@@ -1,6 +1,7 @@
 //! Commands of the notices: the active ones, and the user dismissing one.
 //! The store and its rules are the core's (`notices`).
 
+use crate::app_ports::AppSide;
 use tauri::{AppHandle, State};
 
 use crate::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStore};
@@ -17,12 +18,12 @@ pub fn get_active_notices(store: State<'_, NoticeStore>) -> Vec<Notice> {
 #[tauri::command]
 #[specta::specta]
 pub fn dismiss_notice(app: AppHandle, source: NoticeSource, code: NoticeCode) {
-    notices::clear_matching(&app, source, Some(code));
+    notices::clear_matching(&AppSide::of(&app), source, Some(code));
 }
 
 /// Hides the overlay notice; it stays active in the tray and footer.
 #[tauri::command]
 #[specta::specta]
 pub fn dismiss_overlay_notice(app: AppHandle) {
-    Surface::dismiss_overlay_notice(&app);
+    Surface::dismiss_overlay_notice(&AppSide::of(&app));
 }

@@ -1,4 +1,6 @@
-use crate::events::{CoreEvent, DownloadEvent, EventSink, ModelState, ModelStateKind};
+use crate::app_events::EventSinkExt;
+use crate::app_ports::AppSide;
+use crate::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
 use crate::managers::model::{ModelInfo, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
 use crate::managers::transcription::TranscriptionManager;
 use crate::notices::{self, NoticeSource};
@@ -203,7 +205,7 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
     // Load the model. On failure, revert the persisted selection.
     if let Err(e) = transcription_manager.load_model(model_id) {
         notices::raise(
-            app,
+            &AppSide::of(app),
             transcription_manager.model_load_notice(model_id, &e, NoticeSource::Model),
         );
         update_settings(app, |settings| {
