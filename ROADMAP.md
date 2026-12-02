@@ -4,6 +4,20 @@ Planned work on DanyWhere, roughly in priority order within each section. Since 
 
 ## Features and improvements
 
+### Settings and History: easier to overview
+
+**Idea (user, 2026-12-02):** the settings' menus need a better structure, above all the General page and the Post Process page; and History should be easier to overview: nearly every dictation takes half to a whole screen, which is hard to read with many dictations. Other pages may gain too.
+
+**Proposed (2026-12-03, to be decided):** sidecar note `qa/2026-12-02_2350_einstellungen-struktur-vorschlaege.md`, with sketches. Measured on today's pages: General is about six window heights tall, mainly from the end shortcuts' four-level cards and the line "All profiles follow / + Profile" under every setting; History entries are 150–490px each (a text box up to 15 lines for the newest, a full-width player per entry). Six proposals:
+- V5: History grouped by day, one compact row per dictation, opened by a click.
+- V3: profile lines only where a profile deviates.
+- V2: the shortcut lists as one table.
+- V4: Post Process ordered by when, with what, prompts, context and limits, with the mode moved there from Advanced.
+- V1: pages ordered by task.
+- V6: smaller items, among them a search over all settings.
+
+Suggested order: V5, V3 and V2 first, then V4, then V1 and V6.
+
 ### Architecture: the backend in clean layers
 
 Decided (2026-12-01): the Rust backend is reworked step by step into layers that crate boundaries enforce, and the work goes on until it is clean. Today 68 of its 90 modules form one dependency cycle, mainly because logic fetches settings, managers and events from the `AppHandle` instead of getting them passed in; the GUI is already separate. Target: a core crate with the domain logic and ports (no Tauri, no OS, no network, no engines), adapter crates for the platform, audio, transcription, LLM and storage, and the app crate with the Tauri commands (the API to the GUI), windows, tray and wiring. First seams inside the current crate without moving files, then the crates are moved out right after releases, with the behaviour and `bindings.ts` unchanged. New code follows the layering rules from now on (no `AppHandle` in new logic, settings written only under the lock, typed events, no logic in commands, platform code behind traits). A side effect: tests of the core compile and link without the app.
