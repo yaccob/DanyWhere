@@ -610,7 +610,7 @@ fn deliver(app: &AppHandle, id: ReadId, selection: Option<SelectedText>) {
     let waited_for = SLOT.waiting_for(id);
     SLOT.finish(id, selection);
     if waited_for && shown.is_some() && crate::actions::current_recording_session() == id.session {
-        crate::overlay::set_dictation_selection(app, shown);
+        crate::surface::Surface::set_dictation_selection(app, shown);
     }
 }
 

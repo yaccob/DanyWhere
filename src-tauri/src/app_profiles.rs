@@ -24,6 +24,7 @@ use tauri::AppHandle;
 use crate::events::{CoreEvent, EventSink};
 use crate::profiles::{Profile, ProfileValues};
 use crate::settings::{self, AppSettings};
+use crate::surface::Surface;
 
 /// The shortcut that turns choosing the profile by application on and off.
 pub const TOGGLE_BINDING: &str = "toggle_profile_auto";
@@ -483,7 +484,7 @@ fn after_change(app: &AppHandle, settings: &AppSettings) {
     app.send(CoreEvent::SettingsChanged {
         setting: "profiles",
     });
-    crate::tray::rebuild_tray_menu(app);
+    app.rebuild_tray_menu();
 }
 
 fn set_auto(app: &AppHandle, change: impl FnOnce(&mut AppSettings) -> bool) -> bool {
@@ -509,7 +510,7 @@ fn set_auto(app: &AppHandle, change: impl FnOnce(&mut AppSettings) -> bool) -> b
 /// outside the settings store.
 pub fn toggle_from_shortcut(app: &AppHandle) {
     set_auto(app, toggle_auto);
-    if crate::overlay::is_session_showing() {
+    if app.overlay_session_showing() {
         return;
     }
     let settings = settings::get_settings(app);
@@ -519,7 +520,7 @@ pub fn toggle_from_shortcut(app: &AppHandle) {
         frontmost.as_deref(),
         &crate::profiles::default_profile_name(&settings),
     ) {
-        crate::overlay::show_profile_notice(app, shown, TOGGLE_NOTICE);
+        app.show_profile_notice(shown, TOGGLE_NOTICE);
     }
 }
 

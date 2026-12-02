@@ -14,7 +14,7 @@ use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
 use crate::profiles::ProfileValues;
 use crate::settings::{get_settings, update_settings, AppSettings, VadBackend};
-use crate::utils;
+use crate::surface::Surface;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -675,7 +675,7 @@ impl AudioRecordingManager {
             }),
             list_microphones: Arc::new(crate::audio_toolkit::audio::list_microphones),
             is_clamshell: Arc::new(|| clamshell::is_clamshell().unwrap_or(false)),
-            on_levels: Arc::new(move |levels| utils::emit_levels(&levels_app, &levels)),
+            on_levels: Arc::new(move |levels| levels_app.show_levels(&levels)),
         };
         Self::with_host(host, Arc::new(move |frame| stream_router.feed(frame)))
     }

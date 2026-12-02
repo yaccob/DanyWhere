@@ -3,6 +3,7 @@ mod actions;
 mod app_events;
 mod app_paths;
 mod app_profiles;
+mod app_surface;
 mod append_text;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
@@ -94,6 +95,7 @@ mod signal_handle;
 mod sound_file;
 mod sound_queue;
 mod start_keys;
+mod surface;
 mod system_languages;
 mod system_memory;
 mod theme_file;
@@ -104,6 +106,7 @@ mod transcription_coordinator;
 mod transcription_hook;
 mod tray;
 mod tray_i18n;
+mod tray_state;
 mod update_checks;
 mod utils;
 mod variant;
@@ -526,7 +529,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     autostart::apply_autostart(app_handle, settings.autostart_enabled);
 
     // Create the recording overlay window (hidden by default)
-    utils::create_recording_overlay(app_handle);
+    overlay::create_recording_overlay(app_handle);
 }
 
 #[tauri::command]
@@ -1470,7 +1473,7 @@ pub fn run(cli_args: CliArgs) {
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);
                 // Re-apply the current tray state with the new theme's icon set
-                utils::refresh_tray_icon(window.app_handle());
+                tray::refresh_tray_icon(window.app_handle());
             }
             _ => {}
         })

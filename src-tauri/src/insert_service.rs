@@ -155,8 +155,8 @@ pub enum CallPlan {
 /// Decides how to answer a call. `waits_for_service` is whether finished
 /// dictations wait for this service (no Accessibility); otherwise a call
 /// during a dictation keeps inserting nothing, as before.
-pub fn plan_call(waits_for_service: bool, phase: crate::tray::TrayIconState) -> CallPlan {
-    use crate::tray::TrayIconState;
+pub fn plan_call(waits_for_service: bool, phase: crate::tray_state::TrayIconState) -> CallPlan {
+    use crate::tray_state::TrayIconState;
     match (waits_for_service, phase) {
         (true, TrayIconState::Recording) => CallPlan::StopAndWait,
         (true, TrayIconState::Transcribing) => CallPlan::Wait,
@@ -182,11 +182,11 @@ pub enum EndCallPlan {
 /// Decides how an "end dictation" service answers a call.
 pub fn plan_end_call(
     waits_for_service: bool,
-    phase: crate::tray::TrayIconState,
+    phase: crate::tray_state::TrayIconState,
     when_idle: crate::settings::DictationServiceWhenIdle,
 ) -> EndCallPlan {
     use crate::settings::DictationServiceWhenIdle;
-    use crate::tray::TrayIconState;
+    use crate::tray_state::TrayIconState;
     match (waits_for_service, phase, when_idle) {
         (true, TrayIconState::Recording, _) => EndCallPlan::StopAndWait,
         (true, TrayIconState::Transcribing, _) => EndCallPlan::Wait,
@@ -778,7 +778,7 @@ fn redo_for_caller(
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
     let settings = crate::settings::get_settings(app);
-    let in_progress = crate::tray::dictation_in_progress(app);
+    let in_progress = crate::surface::Surface::dictation_in_progress(app);
     let (latest, values, end) = match (!in_progress)
         .then(|| crate::delivery::latest_entry_and_text(app))
         .flatten()
@@ -813,13 +813,13 @@ fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
     ) {
         ServiceReply::Insert(text) => {
             log::info!("Insert Last Dictation: handing over the last dictation.");
-            crate::overlay::hide_ready_notice(app);
+            crate::surface::Surface::hide_ready_notice(app);
             Some(text)
         }
         ServiceReply::NotReady => {
             log::info!("Insert Last Dictation: a dictation is still in progress.");
-            if shows_not_ready_notice(crate::overlay::session_showing()) {
-                crate::overlay::show_not_ready_notice(app, NOT_READY_NOTICE);
+            if shows_not_ready_notice(crate::surface::Surface::overlay_session_showing(app)) {
+                crate::surface::Surface::show_not_ready_notice(app, NOT_READY_NOTICE);
             }
             None
         }
@@ -863,7 +863,7 @@ fn answer_waiting_call(
     loop {
         let step = next_wait_step(
             &WAITING_CALL,
-            crate::tray::dictation_in_progress(app),
+            crate::surface::Surface::dictation_in_progress(app),
             started.elapsed() >= WAIT_FOR_DICTATION,
         );
         match step {
@@ -873,7 +873,7 @@ fn answer_waiting_call(
                     "Insert Last Dictation: handing over the dictation after {:?}.",
                     started.elapsed()
                 );
-                crate::overlay::hide_ready_notice(app);
+                crate::surface::Surface::hide_ready_notice(app);
                 // DanyWhere: the dictation's text arrives with its end
                 // shortcut's "Append" text (`actions::stop_transcription`).
                 return match service_reply(false, Some(&text), "") {
@@ -909,7 +909,7 @@ fn answer_service(app: &tauri::AppHandle, kind: ServiceKind, pump: impl FnMut())
     let waits_for_service =
         crate::delivery::dictation_target(&settings, crate::delivery::INSERT_SERVICE_AVAILABLE)
             == crate::delivery::DictationTarget::InsertService;
-    let phase = crate::tray::dictation_phase(app);
+    let phase = crate::surface::Surface::dictation_phase(app);
     let Some(post_process) = kind.post_processes() else {
         return match plan_call(waits_for_service, phase) {
             CallPlan::AnswerNow => answer_call(app, pump),
@@ -1434,7 +1434,7 @@ mod tests {
     // a dictation stops the recording and inserts the text once it's ready.
     // -----------------------------------------------------------------
 
-    use crate::tray::TrayIconState;
+    use crate::tray_state::TrayIconState;
 
     #[test]
     fn a_call_while_recording_ends_the_recording_and_waits() {

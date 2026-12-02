@@ -7,8 +7,7 @@
 //! [`raise_without_overlay`].
 
 use crate::events::{CoreEvent, EventSink};
-use crate::overlay;
-use crate::tray;
+use crate::surface::Surface;
 use crate::tray_i18n::TrayStrings;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -250,29 +249,79 @@ fn publish(events: &dyn EventSink, active: &[Notice], raised: Option<Notice>) {
     });
 }
 
+/// [`raise`] with the store, the event sink and the surface passed in.
+pub fn raise_in(
+    store: &NoticeStore,
+    events: &dyn EventSink,
+    surface: &dyn Surface,
+    notice: Notice,
+) {
+    if notice.source == NoticeSource::Dictation {
+        surface.show_overlay_notice(&notice);
+    }
+    raise_without_overlay_in(store, events, surface, notice);
+}
+
+/// [`raise_without_overlay`] with the store, the event sink and the surface
+/// passed in.
+pub fn raise_without_overlay_in(
+    store: &NoticeStore,
+    events: &dyn EventSink,
+    surface: &dyn Surface,
+    notice: Notice,
+) {
+    store.raise(events, notice);
+    surface.refresh_tray();
+}
+
+/// [`update_if_active`] with the store, the event sink and the surface
+/// passed in; whether a notice was updated.
+pub fn update_if_active_in(
+    store: &NoticeStore,
+    events: &dyn EventSink,
+    surface: &dyn Surface,
+    notice: Notice,
+) -> bool {
+    let updated = store.update(events, notice);
+    if updated {
+        surface.refresh_tray();
+    }
+    updated
+}
+
+/// [`clear_matching`] with the store, the event sink and the surface passed
+/// in; whether a notice was cleared.
+pub fn clear_matching_in(
+    store: &NoticeStore,
+    events: &dyn EventSink,
+    surface: &dyn Surface,
+    source: NoticeSource,
+    code: Option<NoticeCode>,
+) -> bool {
+    let cleared = store.clear(events, source, code);
+    if cleared {
+        surface.refresh_tray();
+    }
+    cleared
+}
+
 /// Replaces the source's previous notice. A dictation notice also replaces the
 /// overlay.
 pub fn raise(app: &AppHandle, notice: Notice) {
-    if notice.source == NoticeSource::Dictation {
-        overlay::show_overlay_notice(app, &notice);
-    }
-    raise_without_overlay(app, notice);
+    raise_in(&app.state::<NoticeStore>(), app, app, notice);
 }
 
 /// [`raise`] for a failure that isn't the session on the overlay, such as a
 /// late paste from an earlier one.
 pub fn raise_without_overlay(app: &AppHandle, notice: Notice) {
-    app.state::<NoticeStore>().raise(app, notice);
-    tray::refresh_tray_icon(app);
+    raise_without_overlay_in(&app.state::<NoticeStore>(), app, app, notice);
 }
 
 /// DanyWhere: updates the active notice with the same source and code in
 /// place, without popping it up again. Nothing happens without one, e.g.
 /// after the user dismissed it.
 pub fn update_if_active(app: &AppHandle, notice: Notice) {
-    if app.state::<NoticeStore>().update(app, notice) {
-        tray::refresh_tray_icon(app);
-    }
+    update_if_active_in(&app.state::<NoticeStore>(), app, app, notice);
 }
 
 /// Call when `source` next succeeds, before raising anything about that run.
@@ -282,9 +331,7 @@ pub fn clear(app: &AppHandle, source: NoticeSource) {
 
 /// Clears the source's notice, but only if it has `code` when one is given.
 pub fn clear_matching(app: &AppHandle, source: NoticeSource, code: Option<NoticeCode>) {
-    if app.state::<NoticeStore>().clear(app, source, code) {
-        tray::refresh_tray_icon(app);
-    }
+    clear_matching_in(&app.state::<NoticeStore>(), app, app, source, code);
 }
 
 pub fn tray_headline(app: &AppHandle) -> Option<Notice> {
@@ -311,14 +358,98 @@ pub fn dismiss_notice(app: AppHandle, source: NoticeSource, code: NoticeCode) {
 #[tauri::command]
 #[specta::specta]
 pub fn dismiss_overlay_notice(app: AppHandle) {
-    overlay::dismiss_overlay_notice(&app);
+    Surface::dismiss_overlay_notice(&app);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::events::testing::RecordingSink;
+    use crate::surface::testing::{RecordingSurface, SurfaceCall};
     use std::sync::Arc;
+
+    // DanyWhere: the overlay and the tray go through the `Surface` port
+    // (step 1d2): a dictation notice replaces the overlay, any other
+    // doesn't, and every change the store takes redraws the tray.
+    #[test]
+    fn a_dictation_notice_replaces_the_overlay_and_redraws_the_tray() {
+        let (store, sink, surface) = (
+            NoticeStore::default(),
+            RecordingSink::default(),
+            RecordingSurface::default(),
+        );
+        let notice = dictation(NoticeCode::PasteFailed);
+        raise_in(&store, &sink, &surface, notice.clone());
+        assert_eq!(
+            surface.take(),
+            vec![SurfaceCall::OverlayNotice(notice), SurfaceCall::RefreshTray]
+        );
+    }
+
+    #[test]
+    fn a_notice_from_elsewhere_leaves_the_overlay_alone() {
+        let (store, sink, surface) = (
+            NoticeStore::default(),
+            RecordingSink::default(),
+            RecordingSurface::default(),
+        );
+        raise_in(
+            &store,
+            &sink,
+            &surface,
+            file(NoticeCode::FileTranscriptionFailed),
+        );
+        assert_eq!(surface.take(), vec![SurfaceCall::RefreshTray]);
+    }
+
+    #[test]
+    fn a_notice_raised_without_overlay_only_redraws_the_tray() {
+        let (store, sink, surface) = (
+            NoticeStore::default(),
+            RecordingSink::default(),
+            RecordingSurface::default(),
+        );
+        raise_without_overlay_in(&store, &sink, &surface, dictation(NoticeCode::PasteFailed));
+        assert_eq!(surface.take(), vec![SurfaceCall::RefreshTray]);
+    }
+
+    #[test]
+    fn an_update_or_clear_redraws_the_tray_only_when_it_found_its_notice() {
+        let (store, sink, surface) = (
+            NoticeStore::default(),
+            RecordingSink::default(),
+            RecordingSurface::default(),
+        );
+        let pasted = dictation(NoticeCode::PasteFailed);
+        assert!(!update_if_active_in(
+            &store,
+            &sink,
+            &surface,
+            pasted.clone()
+        ));
+        assert!(!clear_matching_in(
+            &store,
+            &sink,
+            &surface,
+            NoticeSource::Dictation,
+            None
+        ));
+        assert_eq!(surface.take(), vec![]);
+
+        store.raise(&sink, pasted.clone());
+        assert!(update_if_active_in(&store, &sink, &surface, pasted));
+        assert!(clear_matching_in(
+            &store,
+            &sink,
+            &surface,
+            NoticeSource::Dictation,
+            None
+        ));
+        assert_eq!(
+            surface.take(),
+            vec![SurfaceCall::RefreshTray, SurfaceCall::RefreshTray]
+        );
+    }
 
     fn dictation(code: NoticeCode) -> Notice {
         Notice::new(code, NoticeSource::Dictation)

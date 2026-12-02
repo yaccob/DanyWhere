@@ -1,6 +1,7 @@
 use crate::managers::audio::AudioRecordingManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::shortcut;
+use crate::surface::Surface;
 use crate::TranscriptionCoordinator;
 use log::info;
 use std::sync::Arc;
@@ -9,8 +10,12 @@ use tauri::{AppHandle, Manager};
 // Re-export all utility modules for easy access
 // pub use crate::audio_feedback::*;
 pub use crate::clipboard::*;
-pub use crate::overlay::*;
-pub use crate::tray::*;
+// DanyWhere: only for the dictation ports' app side (`dictation_flow` and
+// `dictation_start`, `app_ports.rs`), until it lives in the app layer.
+pub use crate::overlay::{
+    emit_recording_ready, hide_recording_overlay, show_processing_overlay, show_recording_overlay,
+    show_streaming_overlay, show_transcribing_overlay,
+};
 
 /// Preserve diagnostic text in development builds, but redact it in releases.
 /// Do not use for secrets such as API keys, which must always be redacted.
@@ -242,7 +247,7 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
     let recording_was_active = audio_manager.is_recording();
     // DanyWhere: whether a dictation was running at all (the tray records
     // every start, finish and cancel), for the cancel sound below.
-    let dictation_was_running = recording_was_active || crate::tray::dictation_in_progress(app);
+    let dictation_was_running = recording_was_active || app.dictation_in_progress();
     audio_manager.cancel_recording();
     // DanyWhere: a spoken instruction the recording went on to goes with it
     // (`dictation_flow::instruction`), its text's transcription too.
@@ -276,8 +281,8 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
     app.state::<crate::app_profiles::CurrentDictation>().end();
 
     // Update tray icon and hide overlay
-    set_tray_state(app, crate::tray::TrayIconState::Idle);
-    hide_recording_overlay(app);
+    app.set_tray_state(crate::tray_state::TrayIconState::Idle);
+    app.hide_overlay();
 
     // Unload model if immediate unload is enabled. Done before notifying the
     // coordinator, so a recording started next always loads afresh; it

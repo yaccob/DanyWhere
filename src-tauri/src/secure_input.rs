@@ -265,7 +265,7 @@ mod imp {
     fn refresh_tray(app: &AppHandle) {
         // No-op before the tray is built; otherwise a diffed, coalesced,
         // main-thread apply that never blocks this thread.
-        crate::tray::refresh_tray_icon(app);
+        crate::surface::Surface::refresh_tray(app);
     }
 
     pub fn start_monitor(app: &AppHandle) {

@@ -33,7 +33,8 @@ use log::{info, warn};
 use tauri::{AppHandle, Manager};
 
 use crate::settings::ShortcutBinding;
-use crate::tray::TrayIconState;
+use crate::surface::Surface;
+use crate::tray_state::TrayIconState;
 
 /// The dictation shortcuts to release and take back: the keys the two "end
 /// dictation" services stand for (`services`, from
@@ -485,7 +486,7 @@ static CLIPBOARD_REQUEST: ClipboardRequest = ClipboardRequest::new();
 /// on the clipboard once it's ready, instead of pasted or kept for a
 /// service; otherwise it puts the last dictation on the clipboard.
 pub fn copy_last_transcript(app: &AppHandle, session: u64) {
-    match copy_last_plan(crate::tray::dictation_phase(app)) {
+    match copy_last_plan(app.dictation_phase()) {
         CopyLastPlan::CopyNow => crate::delivery::copy_last_transcript_now(app),
         CopyLastPlan::EndAndPutOnClipboard => {
             info!("Copy Last Transcript: ending the recording; its text goes on the clipboard.");
@@ -558,8 +559,8 @@ pub fn show_on_clipboard_notice(
         // "On the clipboard" notice.
         ClipboardReason::CopyLast | ClipboardReason::SelectionKept => {
             match crate::delivery::clipboard_notice_duration(settings) {
-                Some(duration) => crate::overlay::show_clipboard_notice(app, duration),
-                None => crate::overlay::hide_recording_overlay(app),
+                Some(duration) => app.show_clipboard_notice(duration),
+                None => app.hide_overlay(),
             }
         }
         ClipboardReason::AppMissedShortcut { app: name } => crate::notices::raise(

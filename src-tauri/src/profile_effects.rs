@@ -29,6 +29,7 @@ use tauri::{AppHandle, Manager};
 use crate::events::{CoreEvent, EventSink};
 use crate::managers::audio::{AudioRecordingManager, MicrophoneMode};
 use crate::settings::{AppSettings, OverlayStyle};
+use crate::surface::Surface;
 
 /// What a change from `before` to `after` (both as stored, the flat fields
 /// holding the values in use) needs beyond storing: load the speech model,
@@ -45,7 +46,7 @@ pub fn apply(app: &AppHandle, before: &AppSettings, after: &AppSettings) {
             if let Err(e) = crate::commands::models::switch_active_model(&app, &model_id) {
                 log::warn!("Profile values: could not load model {model_id}: {e}");
             }
-            crate::tray::update_tray_menu(&app);
+            app.refresh_tray();
         });
     }
     apply_profile_value_effects(app, before, after);
@@ -53,7 +54,7 @@ pub fn apply(app: &AppHandle, before: &AppSettings, after: &AppSettings) {
     app.send(CoreEvent::SettingsChanged {
         setting: "profiles",
     });
-    crate::tray::rebuild_tray_menu(app);
+    app.rebuild_tray_menu();
     crate::prompt_frame::prompts_changed(app);
 }
 
@@ -111,10 +112,10 @@ pub fn apply_profile_value_effects(app: &AppHandle, before: &AppSettings, after:
     }
     log::debug!("Profile values in use changed: {effects:?}");
     if let Some(enabled) = effects.overlay_enabled {
-        crate::overlay::update_overlay_enabled_cache(enabled);
+        app.set_overlay_enabled(enabled);
     }
     if effects.place_overlay {
-        crate::utils::update_overlay_position(app);
+        app.update_overlay_position();
     }
     if effects.microphone_mode.is_none() && !effects.microphone {
         return;

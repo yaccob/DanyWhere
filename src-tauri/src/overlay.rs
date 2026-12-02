@@ -885,11 +885,6 @@ pub fn show_not_ready_notice(app_handle: &AppHandle, duration: std::time::Durati
     show_timed_state(app_handle, "not_ready", duration);
 }
 
-/// Whether the overlay shows a recording or transcribing session right now.
-pub fn session_showing() -> bool {
-    OVERLAY_SESSION_SHOWING.load(Ordering::SeqCst)
-}
-
 /// Shows which additional word list is now in use (`None`: only the global
 /// list) for `duration`, like the clipboard notice. The caller skips it while
 /// a recording or transcription owns the overlay.
