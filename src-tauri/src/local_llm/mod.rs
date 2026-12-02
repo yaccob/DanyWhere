@@ -427,6 +427,10 @@ impl prewarm::Port for AppPort {
             crate::model_warmup::send(warmup);
         })
     }
+
+    fn has_model(&self, warmup: &crate::model_warmup::Warmup) -> bool {
+        model_on_disk(&warmup.model)
+    }
 }
 
 /// The helper that is here now (in the paths [`init`] was given).

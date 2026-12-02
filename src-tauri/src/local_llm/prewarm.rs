@@ -143,6 +143,9 @@ pub trait Port: Send + Sync + 'static {
     /// Warms the local model up with `warmup`, unless the server has read
     /// its prompt recently.
     fn warm_up(&self, warmup: Warmup) -> BoxFuture<'static, ()>;
+    /// Whether the model `warmup` names is downloaded: without it a warm-up
+    /// only fails.
+    fn has_model(&self, warmup: &Warmup) -> bool;
 }
 
 /// The worker's waits.
@@ -238,6 +241,9 @@ struct Work {
     profile_since: Option<Instant>,
     /// The key the profile was warmed up for since it applies.
     warmed: Option<u64>,
+    /// The profile's model wasn't downloaded when its warm-up was due: it
+    /// waits for a download or another profile.
+    model_missing: bool,
 }
 
 impl Work {
@@ -247,7 +253,10 @@ impl Work {
                 self.start_at = Some(now + timing.start_delay);
                 self.queue(models);
             }
-            Message::Event(Event::Downloaded { models }) => self.queue(models),
+            Message::Event(Event::Downloaded { models }) => {
+                self.model_missing = false;
+                self.queue(models);
+            }
             Message::Event(Event::ProfileNow(warmup)) => {
                 let keyed = warmup.map(|warmup| {
                     let key = prompt_key(&warmup);
@@ -258,6 +267,7 @@ impl Work {
                     self.profile = keyed;
                     self.profile_since = Some(now);
                     self.warmed = None;
+                    self.model_missing = false;
                 }
             }
             Message::Prepared(model, end) => {
@@ -312,7 +322,11 @@ impl Work {
             return;
         }
         if let (Some((warmup, key)), Some(since)) = (&self.profile, self.profile_since) {
-            if self.warmed != Some(*key) && now >= since + timing.settle {
+            if self.warmed != Some(*key) && !self.model_missing && now >= since + timing.settle {
+                if !port.has_model(warmup) {
+                    self.model_missing = true;
+                    return;
+                }
                 self.warmed = Some(*key);
                 tokio::spawn(port.warm_up(warmup.clone()));
             }
@@ -331,7 +345,7 @@ impl Work {
             return Some(self.not_before.unwrap_or_else(Instant::now));
         }
         match (&self.profile, self.profile_since) {
-            (Some((_, key)), Some(since)) if self.warmed != Some(*key) => {
+            (Some((_, key)), Some(since)) if self.warmed != Some(*key) && !self.model_missing => {
                 Some(since + timing.settle)
             }
             _ => None,
@@ -499,6 +513,8 @@ mod tests {
         busy: AtomicBool,
         prepare_time: Duration,
         calls: Arc<Mutex<Vec<String>>>,
+        /// Whether the model is downloaded.
+        present: AtomicBool,
     }
 
     impl Port for FakePort {
@@ -524,6 +540,9 @@ mod tests {
                     .push(format!("warm {}", warmup.system.unwrap_or_default()));
             })
         }
+        fn has_model(&self, _warmup: &Warmup) -> bool {
+            self.present.load(Ordering::SeqCst)
+        }
     }
 
     const TIMING: Timing = Timing {
@@ -537,6 +556,7 @@ mod tests {
             busy: AtomicBool::new(busy),
             prepare_time,
             calls: Arc::new(Mutex::new(Vec::new())),
+            present: AtomicBool::new(true),
         });
         (Background::start(port.clone(), TIMING), port)
     }
@@ -629,6 +649,33 @@ mod tests {
             "settled, but preparing"
         );
         after(600).await;
+        assert_eq!(
+            calls(&port),
+            vec!["prepare gemma-4-12b", "prepared gemma-4-12b", "warm A"]
+        );
+    }
+
+    // Found in the Dev check of 2026-12-02 (sidecar report
+    // dev-pruefung-0.5.md): without the model file every start tried a
+    // warm-up, logged a warning and took the profile for warmed, so after
+    // the download it got none until the profile changed.
+    #[tokio::test]
+    async fn a_profile_whose_model_is_missing_is_warmed_up_after_its_download() {
+        let (background, port) = worker(false, Duration::ZERO);
+        port.present.store(false, Ordering::SeqCst);
+        background.tell(Event::ProfileNow(Some(warmup("A"))));
+        after(400).await;
+        assert!(
+            calls(&port).is_empty(),
+            "no model, no warm-up: {:?}",
+            calls(&port)
+        );
+
+        port.present.store(true, Ordering::SeqCst);
+        background.tell(Event::Downloaded {
+            models: vec![MODEL.to_string()],
+        });
+        after(400).await;
         assert_eq!(
             calls(&port),
             vec!["prepare gemma-4-12b", "prepared gemma-4-12b", "warm A"]
