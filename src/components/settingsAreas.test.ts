@@ -191,14 +191,14 @@ check("the areas carry the user's names", () =>
   assert.deepEqual(de.sidebar?.areas, {
     defaults: "Grundeinstellungen",
     profiles: "Profileinstellungen",
-    application: "Applikationseinstellungen",
+    application: "App-Einstellungen",
   }),
 );
 check("the English areas", () =>
   assert.deepEqual(en.sidebar?.areas, {
     defaults: "Defaults",
     profiles: "Profile Settings",
-    application: "Application Settings",
+    application: "App Settings",
   }),
 );
 check("the box and the new pages carry the user's names", () => {
