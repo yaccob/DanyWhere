@@ -12,7 +12,7 @@ import {
 } from "./check-layers";
 
 const MEMBERS = [
-  "handy",
+  "danywhere",
   "danywhere-core",
   "danywhere-storage",
   "danywhere-audio",
@@ -126,9 +126,9 @@ const crate = (
   ]);
   assert.deepEqual(findViolations([transcription], MEMBERS), []);
 
-  const appBack = crate("danywhere-audio", ["1handy v0.7.3"]);
+  const appBack = crate("danywhere-audio", ["1danywhere v0.7.3"]);
   assert.deepEqual(findViolations([appBack], MEMBERS), [
-    "danywhere-audio depends on the workspace crate handy (danywhere-audio -> handy)",
+    "danywhere-audio depends on the workspace crate danywhere (danywhere-audio -> danywhere)",
   ]);
 }
 

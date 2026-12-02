@@ -81,8 +81,8 @@ mod tests {
 
     #[test]
     fn shipped_binary_has_danywheres_own_name() {
-        // Named after the crate, DanyWhere's process is "handy": Activity
-        // Monitor, pkill and UI scripting can't tell it apart from Handy.
+        // The process carries this name in Activity Monitor, pkill and UI
+        // scripting; Handy's is "handy", so the two must differ.
         assert_eq!(shipped_binary_name(), "danywhere");
     }
 

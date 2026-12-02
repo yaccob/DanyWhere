@@ -752,7 +752,7 @@ Next steps:
 - **Docs and templates** send no one to Handy; the manual has chapters of its own on Secure Input and on setting up Linux (released with 0.6.2).
 - **Builds** fetch `hf-hub`, `tao`, `rdev` and `tauri-nspanel` from forks under `yaccob/`, each pinned to the commit it had, with a tag; the Nix CI no longer uses Handy's Cachix cache, and the Nix package starts `danywhere`; the legacy Whisper entries carry no download address any more.
 - **Internal names, in part:** `danywhere.log` (an old `handy.log` is renamed on the first start), `DANYWHERE_*` variables (the `HANDY_*` names still work), "DanyWhere" written into the locale files, the keyboard implementation options named by what they do, Handy's old release notes gone.
-- **Kept on purpose:** the crate name `handy`, the test builds' bundle ids, the resource and recording file names, CJ Pais' libraries on crates.io and npm.
+- **Kept on purpose:** the test builds' bundle ids, the resource and recording file names, CJ Pais' libraries on crates.io and npm.
 
 ## Distribution
 

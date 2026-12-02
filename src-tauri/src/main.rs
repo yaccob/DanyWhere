@@ -2,7 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use clap::Parser;
-use handy_app_lib::CliArgs;
+use danywhere_app_lib::CliArgs;
 
 fn main() {
     // Let users pick GTK's display backend even inside the AppImage, whose
@@ -38,5 +38,5 @@ fn main() {
     }
 
     let cli_args = CliArgs::parse();
-    handy_app_lib::run(cli_args)
+    danywhere_app_lib::run(cli_args)
 }

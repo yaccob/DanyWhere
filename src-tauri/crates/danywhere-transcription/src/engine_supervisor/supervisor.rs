@@ -1547,7 +1547,7 @@ mod unit_tests {
 /// need a debug worker exe (fault injection is compiled out of release), and
 /// the stream tests a model that can stream.
 /// Run with:
-/// `DANYWHERE_TRANSCRIBE_WORKER_EXE=target/debug/handy DANYWHERE_TEST_MODEL=<gguf>
+/// `DANYWHERE_TRANSCRIBE_WORKER_EXE=target/debug/danywhere DANYWHERE_TEST_MODEL=<gguf>
 ///  DANYWHERE_TEST_WAV=<16 kHz mono wav> cargo test --lib engine_supervisor --
 ///  --ignored --nocapture --test-threads=1`
 #[cfg(test)]
