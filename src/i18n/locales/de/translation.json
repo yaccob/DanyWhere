@@ -29,7 +29,7 @@
     "areas": {
       "defaults": "Grundeinstellungen",
       "profiles": "Profileinstellungen",
-      "application": "Applikationseinstellungen"
+      "application": "App-Einstellungen"
     },
     "inUse": "In Verwendung",
     "updates": "Updates",
@@ -121,7 +121,7 @@
       "notAdded": "Noch nicht hinzugefügt",
       "added": "Hinzugefügt. Deine Diktate kommen jetzt direkt ins Textfeld.",
       "later": "Später",
-      "laterHint": "Du kannst sie später unter Applikationseinstellungen › Bedienungshilfen hinzufügen."
+      "laterHint": "Du kannst sie später unter App-Einstellungen › Bedienungshilfen hinzufügen."
     },
     "shell": {
       "back": "Zurück",

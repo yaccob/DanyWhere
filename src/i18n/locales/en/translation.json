@@ -29,7 +29,7 @@
     "areas": {
       "defaults": "Defaults",
       "profiles": "Profile Settings",
-      "application": "Application Settings"
+      "application": "App Settings"
     },
     "inUse": "In Use",
     "updates": "Updates",
@@ -121,7 +121,7 @@
       "notAdded": "Not added yet",
       "added": "Added. Your dictations now go straight into the text field.",
       "later": "Later",
-      "laterHint": "You can add it later under Application Settings › Accessibility."
+      "laterHint": "You can add it later under App Settings › Accessibility."
     },
     "shell": {
       "back": "Back",
