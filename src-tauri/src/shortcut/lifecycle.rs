@@ -84,7 +84,7 @@ impl ShortcutHost for AppHost<'_> {
     }
 
     fn reconcile_fallback(&self) {
-        crate::secure_input::reconcile_fallback(self.0);
+        crate::app_ports::secure_input::reconcile_fallback(self.0);
     }
 
     fn note_registered(&self, binding: &ShortcutBinding) {

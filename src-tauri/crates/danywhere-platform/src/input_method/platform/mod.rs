@@ -25,9 +25,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager};
-
 use crate::app_paths::AppPaths;
+use crate::platform_host::Host;
 
 use app::{AppInputMethod, Timeouts};
 use install::MacHost;
@@ -49,8 +48,10 @@ const LINK_RECHECK: Duration = Duration::from_secs(60);
 /// quit) and undoing a selection left over after a crash, follow on a
 /// thread of its own ([`AppInputMethod::install_then_prepare`]). A build
 /// without one installs nothing, so `current()` stays `NotAvailable`.
-pub fn start(app: &AppHandle) {
-    let app_id = app.config().identifier.clone();
+/// `host`: the app, whose main thread asks the input sources;
+/// `paths`: its folders.
+pub fn start(host: &Host, paths: &AppPaths) {
+    let app_id = host.app_identifier();
     let bundled = std::env::current_exe()
         .ok()
         .and_then(|exe| paths::helpers_dir(&exe))
@@ -59,7 +60,7 @@ pub fn start(app: &AppHandle) {
         log::info!("Input method: this build carries none; inserting as before");
         return;
     };
-    let home = match app.state::<AppPaths>().home_dir() {
+    let home = match paths.home_dir() {
         Ok(home) => home,
         Err(e) => {
             log::warn!("Input method: no home folder ({e}); not started");
@@ -72,14 +73,14 @@ pub fn start(app: &AppHandle) {
         bundled.version,
         bundled.file_name
     );
-    let input_method = app_input_method(app.clone(), &app_id, &home, bundled);
+    let input_method = app_input_method(host.clone(), &app_id, &home, bundled);
     Arc::new(input_method).install_then_prepare(crate::input_method::install);
 }
 
 /// The app's input method: its link listening (binding the socket and
 /// reading the app's own signature, no input sources) and its parts.
 fn app_input_method(
-    app: AppHandle,
+    host: Host,
     app_id: &str,
     home: &Path,
     bundled: BundledInputMethod,
@@ -91,7 +92,7 @@ fn app_input_method(
     AppInputMethod::new(
         Some(bundled),
         installed,
-        Arc::new(CarbonInputSources::new(app)),
+        Arc::new(CarbonInputSources::new(host)),
         link,
         Arc::new(MacHost),
         Timeouts::default(),

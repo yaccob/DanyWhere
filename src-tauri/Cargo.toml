@@ -66,6 +66,7 @@ danywhere-core = { path = "crates/danywhere-core" }
 # The audio adapter: microphone, voice detection, decoding, feedback sounds
 # (rodio, symphonia, handy-recorder and the rest are its dependencies now).
 danywhere-audio = { path = "crates/danywhere-audio" }
+danywhere-platform = { path = "crates/danywhere-platform" }
 # The History and its recording files (strand A1).
 danywhere-storage = { path = "crates/danywhere-storage" }
 # The speech models, their engine, language detection and the
@@ -73,9 +74,6 @@ danywhere-storage = { path = "crates/danywhere-storage" }
 # the build script needs them (DEP_TRANSCRIBE_CPP_*, the Linux rpath).
 danywhere-transcription = { path = "crates/danywhere-transcription" }
 once_cell = { workspace = true }
-# The OS's preferred languages (macOS, Linux; Windows' fallback). Already
-# pulled in by tauri-plugin-os.
-sys-locale = "0.3"
 tauri = { version = "2.11.5", features = [
   "protocol-asset",
   "macos-private-api",
@@ -94,9 +92,6 @@ tauri-plugin-fs = "2.4.4"
 serde = { workspace = true }
 toml = { workspace = true }
 serde_json = { workspace = true }
-# DanyWhere's fork of rustdesk-org/rdev, pinned to the commit the lockfile
-# had (tag danywhere-pin-a90dbe11), so that no change upstream breaks a fresh build.
-rdev = { git = "https://github.com/yaccob/rdev", rev = "a90dbe1172f8832f54c97c62e823c5a34af5fdfe" }
 anyhow = { workspace = true }
 hound = "3.5.1"
 # History recordings as Ogg Opus: libopus (bundled, built with cmake) for the
@@ -108,19 +103,18 @@ env_filter = "0.1.0"
 # `rt-multi-thread`: the process's async runtime (`runtime.rs`), built as
 # Tauri's default one is.
 tokio = { workspace = true, features = ["process", "rt-multi-thread"] }
-enigo = "0.6.1"
 reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
 futures-util = "0.3"
 regex = { workspace = true }
 chrono = "0.4"
 rusqlite = { version = "0.37", features = ["bundled"] }
 sha2 = "0.10"
-# DanyWhere: profile files are YAML; the encryption of the API key in an
-# exported profile (Argon2id, XChaCha20-Poly1305) lives in
+# DanyWhere: the sign-in's and the local server's random keys (base64,
+# getrandom) and an exported profile's password kept out of memory
+# (zeroize). Profile files' YAML and their encryption live in
 # danywhere-core's profile_export.
 base64 = { workspace = true }
 getrandom = { workspace = true }
-serde-saphyr = { workspace = true }
 zeroize = { workspace = true }
 libc = "0.2"
 # Every model runs through transcribe-cpp (GGUF/ggml, native backends).
@@ -130,7 +124,6 @@ transcribe-cpp = { version = "0.4.2", default-features = false, features = [
   "serde",
 ] }
 handy-keys = "0.3.5"
-ferrous-opencc = "0.2.3"
 clap = { version = "4", features = ["derive"] }
 specta = { workspace = true }
 specta-typescript = "0.0.9"
@@ -221,8 +214,8 @@ transcribe-cpp = { version = "0.4.2", default-features = false }
 # DanyWhere's fork of ahkohd/tauri-nspanel, pinned to the commit the branch v2.1
 # had (tag danywhere-pin-da9c9a8d).
 tauri-nspanel = { git = "https://github.com/yaccob/tauri-nspanel", rev = "da9c9a8d4eb7f0524a2508988df1a7d9585b4904" }
-# Used by the receipt-sequenced ("reliable") paste path for lazy NSPasteboard
-# promises. Versions track what Tauri already pulls in.
+# The app's own calls into AppKit; the platform adapters' are
+# danywhere-platform's. Versions track what Tauri already pulls in.
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
@@ -230,19 +223,9 @@ objc2-service-management = "0.3.2"
 # DanyWhere: the block for the observer of the application in front
 # (`shortcut::profile_sync`); already in the tree through objc2.
 block2 = "0.6"
-# DanyWhere: an app's Info.plist and scripting definition (.sdef) tell how to
-# ask it for its window title without Accessibility (`title_query`). Both are
-# already in the tree through Tauri.
-plist = "1.8"
-quick-xml = "0.38"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-# PRIMARY selection access for Shift+Insert paste (already in the tree via the clipboard plugin).
-arboard = { version = "3.6.1", default-features = false }
 gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
-# Renderer policy in src/webkit_renderer.rs compares the linked WebKitGTK
-# version against the release that introduced damage-based compositing.
-webkit2gtk-sys = "2.0"
 gtk = "0.18"
 transcribe-cpp = { version = "0.4.2", default-features = false, features = [
   "dynamic-backends",
@@ -275,11 +258,13 @@ tao = { git = "https://github.com/yaccob/tao", rev = "c3bee28c1d446d95f08c95c3b6
 tao-macros = { git = "https://github.com/yaccob/tao", rev = "c3bee28c1d446d95f08c95c3b6f8d4bde052b876" }
 
 [dev-dependencies]
-# The core's fakes and test helpers for the app's tests.
+# The fakes and test helpers of the core and the platform adapters for the
+# app's tests.
 danywhere-core = { path = "crates/danywhere-core", features = ["test-support"] }
 # The audio adapter's fakes (output devices, a recorder over a fake
 # microphone) for the app's tests.
 danywhere-audio = { path = "crates/danywhere-audio", features = ["test-support"] }
+danywhere-platform = { path = "crates/danywhere-platform", features = ["test-support"] }
 danywhere-storage = { path = "crates/danywhere-storage", features = ["test-support"] }
 tempfile = { workspace = true }
 # DanyWhere: the fake microphone (`handy_recorder::testing::FakeMic`) for

@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use tauri::AppHandle;
+use crate::platform_host::Host;
 
 /// What the input method asks of macOS's input sources (a fake in tests).
 pub trait InputSources: Send + Sync {
@@ -42,12 +42,12 @@ const MAIN_THREAD_WAIT: Duration = Duration::from_secs(2);
 /// thread's answer, at most [`MAIN_THREAD_WAIT`]; on the main thread itself
 /// the call runs inline.
 pub struct CarbonInputSources {
-    app: AppHandle,
+    host: Host,
 }
 
 impl CarbonInputSources {
-    pub fn new(app: AppHandle) -> Self {
-        CarbonInputSources { app }
+    pub fn new(host: Host) -> Self {
+        CarbonInputSources { host }
     }
 
     fn on_main<T: Send + 'static>(
@@ -56,9 +56,9 @@ impl CarbonInputSources {
         call: impl FnOnce() -> T + Send + 'static,
     ) -> Option<T> {
         let (tx, rx) = mpsc::sync_channel(1);
-        if let Err(e) = self.app.run_on_main_thread(move || {
+        if let Err(e) = self.host.run_on_main_thread(Box::new(move || {
             let _ = tx.send(call());
-        }) {
+        })) {
             log::warn!("Input sources: {what} not run on the main thread: {e}");
             return None;
         }

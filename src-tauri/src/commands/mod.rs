@@ -25,8 +25,8 @@ pub mod user_files;
 pub mod word_lists;
 
 use crate::app_paths::AppPaths;
+use crate::app_ports::cancel::cancel_current_operation;
 use crate::settings::{get_settings, update_settings, AppSettings, LogLevel};
-use crate::utils::cancel_current_operation;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
@@ -219,7 +219,7 @@ pub fn skip_accessibility_permission(app: AppHandle) -> Vec<String> {
     // DanyWhere: the dictation now waits for "Insert Last Dictation", whose
     // shortcut is the one of "Paste Last Transcript", and the dictation
     // shortcut's second press inserts it.
-    crate::insert_service::sync_dictation_service_shortcuts(&app);
+    crate::insert_service::sync_dictation_service_shortcuts(&crate::app_ports::AppSide::of(&app));
     log::info!(
         "Continuing without Accessibility permission; reset bindings: {:?}",
         reset_bindings
@@ -247,7 +247,7 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
 
     // Mark as initialized before reconciling the macOS Secure Input fallback.
     app.manage(ShortcutsInitialized);
-    crate::secure_input::reconcile_fallback(&app);
+    crate::app_ports::secure_input::reconcile_fallback(&app);
 
     log::info!("Shortcuts initialized successfully");
     Ok(())

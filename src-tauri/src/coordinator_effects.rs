@@ -43,7 +43,7 @@ impl EffectRunner for AppEffects {
 
     fn discard(&mut self, binding_id: &str) {
         debug!("Discarding the recording of '{binding_id}'");
-        crate::utils::discard_current_recording(&self.0);
+        crate::app_ports::cancel::discard_current_recording(&self.0);
     }
 
     fn phase(&mut self, phase: RecordingPhase) {

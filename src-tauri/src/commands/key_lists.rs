@@ -20,7 +20,7 @@ pub fn change_start_keys_setting(app: AppHandle, start_keys: Vec<StartKey>) -> R
         crate::start_keys::set_start_keys(settings, start_keys, system_platform())
     })?;
     announce(&app, "start_keys");
-    crate::insert_service::sync_dictation_service_shortcuts(&app);
+    crate::insert_service::sync_dictation_service_shortcuts(&crate::app_ports::AppSide::of(&app));
     Ok(())
 }
 
@@ -32,7 +32,7 @@ pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Resul
         crate::start_keys::set_hold_keys(settings, hold_keys, system_platform())
     })?;
     announce(&app, "hold_keys");
-    crate::insert_service::sync_dictation_service_shortcuts(&app);
+    crate::insert_service::sync_dictation_service_shortcuts(&crate::app_ports::AppSide::of(&app));
     Ok(())
 }
 

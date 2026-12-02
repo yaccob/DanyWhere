@@ -100,6 +100,12 @@ pub struct CaptureSlot {
     ready: Condvar,
 }
 
+impl Default for CaptureSlot {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CaptureSlot {
     pub const fn new() -> Self {
         Self {

@@ -331,7 +331,7 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
     let Some(failures) = failures else {
         return Vec::new();
     };
-    crate::secure_input::reconcile_fallback(app);
+    crate::app_ports::secure_input::reconcile_fallback(app);
     failures
 }
 

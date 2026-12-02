@@ -1,37 +1,5 @@
-use crate::app_surface::SurfaceExt;
-use crate::managers::audio::AudioRecordingManager;
-use crate::managers::transcription::TranscriptionManager;
-use crate::shortcut;
-use crate::TranscriptionCoordinator;
-use log::info;
-use std::sync::Arc;
-use tauri::{AppHandle, Manager};
-
 // Re-export all utility modules for easy access
-// pub use crate::audio_feedback::*;
 pub use crate::clipboard::*;
-// DanyWhere: only for the dictation ports' app side (`dictation_flow` and
-// `dictation_start`, `app_ports.rs`), until it lives in the app layer.
-pub use crate::overlay::{
-    emit_recording_ready, hide_recording_overlay, show_processing_overlay, show_recording_overlay,
-    show_streaming_overlay, show_transcribing_overlay,
-};
-
-/// Main window's opening and minimum page size, in logical pixels.
-pub const MAIN_WINDOW_SIZE: (f64, f64) = (720.0, 600.0);
-
-/// Title bar height in logical pixels (macOS draws it inside the inner size).
-/// Call on the main thread.
-#[cfg(target_os = "macos")]
-pub fn measure_title_bar(window: &tauri::WebviewWindow) -> f64 {
-    let Ok(ptr) = window.ns_window() else {
-        return 0.0;
-    };
-    // SAFETY: `ns_window` is the live NSWindow behind `window`, and this runs
-    // on the main thread.
-    let ns_window = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
-    (ns_window.frame().size.height - ns_window.contentLayoutRect().size.height).max(0.0)
-}
 
 /// What Windows said about the integrity level of the focused window's process.
 #[cfg(any(test, target_os = "windows"))]
@@ -150,88 +118,6 @@ unsafe fn process_integrity_level(
     let sid = (*buffer.as_ptr().cast::<TOKEN_MANDATORY_LABEL>()).Label.Sid;
     let count = u32::from(*GetSidSubAuthorityCount(sid));
     Ok(*GetSidSubAuthority(sid, count.saturating_sub(1)))
-}
-
-/// Centralized cancellation function that can be called from anywhere in the app.
-/// Handles cancelling both recording and transcription operations and updates UI state.
-pub fn cancel_current_operation(app: &AppHandle) {
-    cancel_operation(app, true);
-}
-
-/// DanyWhere: drops the running recording as a cancel does, for the
-/// transcription coordinator itself (a hold shortcut alone released before
-/// the hold threshold, `start_keys`): it already went idle, so it is not
-/// told again.
-pub fn discard_current_recording(app: &AppHandle) {
-    cancel_operation(app, false);
-}
-
-/// The cancel; `notify_coordinator` tells the transcription coordinator.
-fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
-    info!("Initiating operation cancellation...");
-
-    // Unregister the cancel shortcut asynchronously
-    shortcut::unregister_cancel_shortcut(app);
-
-    // Cancel any ongoing recording
-    let audio_manager = app.state::<Arc<AudioRecordingManager>>();
-    let recording_was_active = audio_manager.is_recording();
-    // DanyWhere: whether a dictation was running at all (the tray records
-    // every start, finish and cancel), for the cancel sound below.
-    let dictation_was_running = recording_was_active || app.dictation_in_progress();
-    audio_manager.cancel_recording();
-    // DanyWhere: a spoken instruction the recording went on to goes with it
-    // (`dictation_flow::instruction`), its text's transcription too.
-    crate::dictation_flow::instruction::discard_pending(
-        app.state::<danywhere_core::dictation_state::DictationState>()
-            .instruction(),
-    );
-
-    // DanyWhere: a cancel the user asked for sounds, the lowest of the
-    // sounds (user, 2026-11-27): after the output muted while recording is
-    // back, as the stop sound, and with the dictation's profile's sounds,
-    // before its profile ends below. A hold shortcut released too early
-    // (`discard_current_recording`) is no cancel and stays silent.
-    if dictation_was_running {
-        audio_manager.remove_mute();
-        if notify_coordinator {
-            info!("Cancelled; playing the cancel sound.");
-            crate::audio_feedback::play_feedback_sound(
-                &app.state::<crate::app_paths::AppPaths>(),
-                &app.state::<crate::app_profiles::CurrentDictation>()
-                    .settings(&crate::settings::get_settings(app)),
-                crate::audio_feedback::SoundType::Cancel,
-            );
-        }
-    }
-
-    // Abandon any live streaming transcription, and stop a transcription
-    // already in progress
-    let tm = app.state::<Arc<TranscriptionManager>>();
-    tm.cancel_stream();
-    tm.cancel_transcription();
-
-    // DanyWhere: the dictation's own profile ends with it.
-    app.state::<crate::app_profiles::CurrentDictation>().end();
-
-    // Update tray icon and hide overlay
-    app.set_tray_state(crate::tray_state::TrayIconState::Idle);
-    app.hide_overlay();
-
-    // Unload model if immediate unload is enabled. Done before notifying the
-    // coordinator, so a recording started next always loads afresh; it
-    // doesn't wait for the cancelled work, so it never blocks this thread.
-    tm.maybe_unload_immediately("cancellation");
-
-    // Notify coordinator so it can keep lifecycle state coherent.
-    if let (true, Some(coordinator)) = (
-        notify_coordinator,
-        app.try_state::<TranscriptionCoordinator>(),
-    ) {
-        coordinator.notify_cancel(recording_was_active);
-    }
-
-    info!("Operation cancellation completed - returned to idle state");
 }
 
 /// Check if using the Wayland display server protocol
@@ -522,9 +408,13 @@ mod tests {
             r#"|: &str = "HANDY_[A-Z0-9]"#,
         ))
         .unwrap();
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        // The app's package (`src-tauri`) with every crate of the workspace.
+        let root = &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .unwrap();
         let mut files = vec![root.join("build.rs")];
-        let mut dirs = vec![root.join("src")];
+        let mut dirs = vec![root.join("src"), root.join("crates")];
         while let Some(dir) = dirs.pop() {
             for entry in std::fs::read_dir(&dir).unwrap().flatten() {
                 let path = entry.path();

@@ -4,11 +4,18 @@
 //! layer implements them here, so the core's folders hold no app code
 //! (step 1g of the backend rework).
 
+pub(crate) mod cancel;
 pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
+// The answers to DanyWhere's services, which exist on macOS only.
+#[cfg(target_os = "macos")]
+pub(crate) mod insert_service;
+pub(crate) mod main_window;
+pub(crate) mod platform;
 pub(crate) mod redo;
 pub(crate) mod secure_input;
 pub(crate) mod sign_in;
+pub(crate) mod system_languages;
 pub(crate) mod word_list_check;
 
 use tauri::AppHandle;

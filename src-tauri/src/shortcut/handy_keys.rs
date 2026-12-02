@@ -497,7 +497,7 @@ pub fn start_recording_for(app: AppHandle, binding_id: String) -> Result<(), Str
     // marker to a localized explanation, and the noted impact makes the
     // warning banner appear with the full story.
     if crate::secure_input::is_enabled_now() {
-        crate::secure_input::note_recorder_blocked(&app);
+        crate::app_ports::secure_input::note_recorder_blocked(&app);
         return Err("secure-input-active".into());
     }
 

@@ -27,7 +27,7 @@ const ITERM2: &str = "com.googlecode.iterm2";
 
 /// What reading a selection without Accessibility needs (macOS: NSWorkspace,
 /// Secure Input, an Apple event to iTerm2, DanyWhere's input method).
-pub(crate) trait FieldPlatform {
+pub trait FieldPlatform {
     /// The application in front.
     fn front_app(&self) -> Option<FrontApp>;
     /// Secure Input is on (a password field somewhere).
@@ -46,7 +46,7 @@ pub(crate) trait FieldPlatform {
 /// length, and its session variable `selection`, which iTerm2 cuts after
 /// 100 characters (NoAX, 2026-12-01: 100 of 275).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ITerm2Selection {
+pub struct ITerm2Selection {
     /// `selectionLength`, in characters.
     pub length: usize,
     /// `selection`: the selection, or only its start.
@@ -56,7 +56,7 @@ pub(crate) struct ITerm2Selection {
 impl ITerm2Selection {
     /// From the answer of `title_query::iterm2_selection_script`: the
     /// length on the first line, the text after it.
-    pub(crate) fn parse(answer: &str) -> Option<Self> {
+    pub fn parse(answer: &str) -> Option<Self> {
         let (length, start) = answer.split_once('\n').unwrap_or((answer, ""));
         Some(Self {
             length: length.trim().parse().ok()?,
@@ -101,7 +101,7 @@ fn iterm2_text<P: FieldPlatform>(platform: &P, told: ITerm2Selection) -> Option<
 /// The selection in the application in front, read without Accessibility;
 /// `None` for DanyWhere itself (`own_pid`), an `excluded` application,
 /// while Secure Input is on, and where nothing is selected or can be read.
-pub(crate) fn read<P: FieldPlatform>(
+pub fn read<P: FieldPlatform>(
     platform: &P,
     own_pid: i32,
     excluded: &[String],

@@ -17,15 +17,17 @@
 //! without Accessibility DanyWhere leaves that combination to the app in
 //! front, so ⌃⇧V inserts with Accessibility and without.
 
-use crate::app_ports::AppSide;
+use crate::platform_host::{Host, PlatformHost};
 
 /// The Objective-C message named by `NSMessage` in `Info.plist`; the
 /// provider's method is `insertLastDictation:userData:error:`.
+#[cfg(any(target_os = "macos", test))]
 pub const SERVICE_MESSAGE: &str = "insertLastDictation";
 
 /// ⌃⌥⌘V, in the notation of `NSServicesStatus` (`@` ⌘, `~` ⌥, `^` ⌃, `$` ⇧):
 /// the service's shortcut up to 0.1.6, still given once where "Paste Last
 /// Transcript" can't be the service's shortcut ([`insert_service_shortcut_plan`]).
+#[cfg(any(target_os = "macos", test))]
 pub const DEFAULT_KEY_EQUIVALENT: &str = "@~^v";
 
 /// The services DanyWhere declares in `Info.plist`, all answered the same
@@ -42,7 +44,8 @@ pub const DEFAULT_KEY_EQUIVALENT: &str = "@~^v";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ServiceKind {
     /// "Insert Last Dictation", with the shortcut of "Paste Last Transcript"
-    /// (⌃⇧V) since 2026-11-14, ⌃⌥⌘V before.
+    /// (⌃⇧V) since 2026-11-14, ⌃⌥⌘V before. Called only on macOS.
+    #[cfg(any(target_os = "macos", test))]
     InsertLastDictation,
     /// The dictation shortcut's service.
     EndDictation,
@@ -61,6 +64,7 @@ impl ServiceKind {
     ];
 
     /// The Objective-C message `NSMessage` names in `Info.plist`.
+    #[cfg(any(target_os = "macos", test))]
     pub fn message(self) -> &'static str {
         match self {
             ServiceKind::InsertLastDictation => SERVICE_MESSAGE,
@@ -84,6 +88,7 @@ impl ServiceKind {
     /// that the mode without Accessibility (parked) still ends as before.
     pub fn post_processes(self) -> Option<bool> {
         match self {
+            #[cfg(any(target_os = "macos", test))]
             ServiceKind::InsertLastDictation => None,
             ServiceKind::EndDictation => Some(false),
             ServiceKind::EndDictationWithPostProcess => Some(true),
@@ -343,12 +348,25 @@ pub fn call_waiting() -> bool {
     WAITING_CALL.is_waiting()
 }
 
+/// A service call starts waiting for the dictation it ended or found
+/// running. `false` when another call already waits.
+pub fn begin_waiting_call() -> bool {
+    WAITING_CALL.begin()
+}
+
+/// One round of the call waiting for its dictation ([`next_wait_step`] of
+/// the one call that may wait).
+pub fn next_waiting_call_step(dictation_in_progress: bool, deadline_passed: bool) -> WaitStep {
+    next_wait_step(&WAITING_CALL, dictation_in_progress, deadline_passed)
+}
+
 /// When the "end dictation" services last got a shortcut, as DanyWhere keeps
 /// it (`dictation_service_shortcuts_written_at`) after syncing them:
 /// `wrote_shortcut` is whether this sync wrote one, `has_shortcuts` whether
 /// any of them has one now. Settings from before this was kept get, once,
 /// the time the services settings last changed (`services_file_modified`,
 /// at most later than the real write, which errs on the safe side), or `now`.
+#[cfg(any(target_os = "macos", test))]
 pub fn shortcuts_written_at(
     stored: Option<u64>,
     wrote_shortcut: bool,
@@ -424,6 +442,7 @@ pub fn display_key_equivalent(key_equivalent: &str) -> Option<String> {
 
 /// Whether DanyWhere should give the service its default shortcut now: only
 /// once, and never over an entry the user (or System Settings) made.
+#[cfg(any(target_os = "macos", test))]
 pub fn should_set_default_shortcut(already_set_once: bool, entry_exists: bool) -> bool {
     !already_set_once && !entry_exists
 }
@@ -519,6 +538,7 @@ fn function_key_character(key: &str) -> Option<char> {
 /// [`service_bindings`]) when `enabled` (the setting "Dictation shortcut
 /// also inserts"), else none. A shortcut that can't be a key equivalent, or
 /// isn't there, leaves its service without one.
+#[cfg(any(target_os = "macos", test))]
 pub fn dictation_service_shortcuts(
     services: &[(ServiceKind, Option<crate::settings::ShortcutBinding>)],
     enabled: bool,
@@ -714,6 +734,7 @@ pub fn conflicting_binding(
 /// AppKit's function-key characters, are written as `\UXXXX` escapes, the
 /// way the old-style plist syntax `defaults` reads takes them; an empty key
 /// equivalent means no shortcut.
+#[cfg(any(target_os = "macos", test))]
 pub fn status_entry_value(key_equivalent: &str) -> String {
     let escaped: String = key_equivalent
         .chars()
@@ -733,276 +754,6 @@ pub fn shows_not_ready_notice(overlay_shows_session: bool) -> bool {
     !overlay_shows_session
 }
 
-/// How long the "Not ready yet" notice stays.
-const NOT_READY_NOTICE: std::time::Duration = std::time::Duration::from_millis(1500);
-
-/// How long redoing the last dictation for the calling application took.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-enum Redone {
-    Done(Option<Box<crate::profile_redo::ForInsert>>),
-    /// Longer than [`WAIT_FOR_DICTATION`]: the redo goes on and stores its
-    /// result; the call inserts nothing.
-    GaveUp,
-}
-
-/// Looks at inserting `entry` into the calling application on a thread of
-/// its own (`profile_redo`), while `pump` keeps the main thread going.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn redo_for_caller(
-    app: &tauri::AppHandle,
-    entry: crate::managers::history::HistoryEntry,
-    mut pump: impl FnMut(),
-) -> Redone {
-    let (sender, receiver) = std::sync::mpsc::channel();
-    let worker_app = app.clone();
-    let spawned = std::thread::Builder::new()
-        .name("insert-redo".into())
-        .spawn(move || {
-            let _ = sender.send(crate::profile_redo::for_insert_outside_dictation(
-                &AppSide::of(&worker_app),
-                &entry,
-            ));
-        });
-    if let Err(err) = spawned {
-        log::error!("Couldn't start the thread that looks at the insert: {err}");
-        return Redone::Done(None);
-    }
-    let started = std::time::Instant::now();
-    loop {
-        match receiver.try_recv() {
-            Ok(insert) => return Redone::Done(insert.map(Box::new)),
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => return Redone::Done(None),
-            Err(std::sync::mpsc::TryRecvError::Empty)
-                if started.elapsed() >= WAIT_FOR_DICTATION =>
-            {
-                return Redone::GaveUp
-            }
-            Err(std::sync::mpsc::TryRecvError::Empty) => pump(),
-        }
-    }
-}
-
-/// Answers a call of the service: the text to insert, or `None`. DanyWhere:
-/// the last dictation is redone for the calling application's profile when
-/// that differs from the dictation's, and gets its "Append" text
-/// (`profile_redo`).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
-    let settings = crate::settings::get_settings(app);
-    let in_progress = crate::surface::Surface::dictation_in_progress(&AppSide::of(app));
-    let (latest, values, end) = match (!in_progress)
-        .then(|| crate::last_dictation::latest_entry_and_text(app))
-        .flatten()
-    {
-        Some((entry, text)) => {
-            let ended_with =
-                tauri::Manager::state::<danywhere_core::dictation_state::DictationState>(app)
-                    .last_dictation()
-                    .made_with(entry.id)
-                    .map(|made| made.end);
-            match redo_for_caller(app, entry, pump) {
-                Redone::Done(Some(insert)) => (
-                    Some(insert.text.unwrap_or(text)),
-                    Some(insert.values),
-                    Some(insert.end),
-                ),
-                Redone::Done(None) => (Some(text), None, ended_with),
-                Redone::GaveUp => {
-                    log::info!(
-                        "Insert Last Dictation: redoing the last dictation for this application took too long; inserting nothing."
-                    );
-                    return None;
-                }
-            }
-        }
-        None => (None, None, None),
-    };
-    // DanyWhere: with the "Append" text of the end shortcut it ended with
-    // (`end_keys`).
-    let settings = crate::app_profiles::with_values(&settings, values.as_ref());
-    let append = crate::delivery::append_of_last(&settings, end.as_ref());
-    match service_reply(
-        in_progress,
-        latest.as_deref(),
-        &crate::append_text::for_value(&append).text,
-    ) {
-        ServiceReply::Insert(text) => {
-            log::info!("Insert Last Dictation: handing over the last dictation.");
-            crate::surface::Surface::hide_ready_notice(&AppSide::of(app));
-            Some(text)
-        }
-        ServiceReply::NotReady => {
-            log::info!("Insert Last Dictation: a dictation is still in progress.");
-            if shows_not_ready_notice(crate::surface::Surface::overlay_session_showing(
-                &AppSide::of(app),
-            )) {
-                crate::surface::Surface::show_not_ready_notice(&AppSide::of(app), NOT_READY_NOTICE);
-            }
-            None
-        }
-        ServiceReply::Nothing => {
-            log::info!("Insert Last Dictation: no dictation to insert.");
-            None
-        }
-    }
-}
-
-/// Answers a call made during a dictation, as `plan` says: ends the
-/// recording if needed (with `finish_as`, as the key the service stands for
-/// would, `start_keys::service_end`), then waits for its text and returns
-/// it. `pump` lets the main thread's other work run for a moment between
-/// two checks; the service is answered on the main thread, which the
-/// dictation may need.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn answer_waiting_call(
-    app: &tauri::AppHandle,
-    plan: CallPlan,
-    finish_as: Option<crate::end_keys::EndChoice>,
-    mut pump: impl FnMut(),
-) -> Option<String> {
-    use tauri::Manager;
-
-    if !WAITING_CALL.begin() {
-        log::info!("Insert Last Dictation: another call already waits for this dictation.");
-        return None;
-    }
-    if plan == CallPlan::StopAndWait {
-        log::info!(
-            "Insert Last Dictation: ending the recording ({finish_as:?}) and waiting for its text."
-        );
-        if let Some(coordinator) = app.try_state::<crate::TranscriptionCoordinator>() {
-            coordinator.finish_recording_as(finish_as);
-        }
-    } else {
-        log::info!("Insert Last Dictation: waiting for the dictation's text.");
-    }
-    let started = std::time::Instant::now();
-    loop {
-        let step = next_wait_step(
-            &WAITING_CALL,
-            crate::surface::Surface::dictation_in_progress(&AppSide::of(app)),
-            started.elapsed() >= WAIT_FOR_DICTATION,
-        );
-        match step {
-            WaitStep::KeepWaiting => pump(),
-            WaitStep::Insert(text) => {
-                log::info!(
-                    "Insert Last Dictation: handing over the dictation after {:?}.",
-                    started.elapsed()
-                );
-                crate::surface::Surface::hide_ready_notice(&AppSide::of(app));
-                // DanyWhere: the dictation's text arrives with its end
-                // shortcut's "Append" text (`actions::stop_transcription`).
-                return match service_reply(false, Some(&text), "") {
-                    ServiceReply::Insert(text) => Some(text),
-                    ServiceReply::NotReady | ServiceReply::Nothing => None,
-                };
-            }
-            WaitStep::EndedWithoutText => {
-                log::info!("Insert Last Dictation: the dictation ended without text.");
-                return None;
-            }
-            WaitStep::GaveUp => {
-                log::info!(
-                    "Insert Last Dictation: gave up after {:?}; the dictation waits as usual.",
-                    started.elapsed()
-                );
-                return None;
-            }
-        }
-    }
-}
-
-/// Answers a call of one of DanyWhere's services. During a dictation without
-/// Accessibility it ends the recording (with post-processing for the
-/// post-process shortcut's service) and answers once the text is ready.
-/// Otherwise "Insert Last Dictation" answers with the last dictation, while
-/// the two "end dictation" services never insert an earlier dictation: they
-/// answer with nothing and, as the user chose, start a recording or do
-/// nothing (user, 2026-11-12).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn answer_service(app: &tauri::AppHandle, kind: ServiceKind, pump: impl FnMut()) -> Option<String> {
-    let settings = crate::settings::get_settings(app);
-    let waits_for_service =
-        crate::delivery::dictation_target(&settings, crate::delivery::INSERT_SERVICE_AVAILABLE)
-            == crate::delivery::DictationTarget::InsertService;
-    let phase = crate::surface::Surface::dictation_phase(&AppSide::of(app));
-    let Some(post_process) = kind.post_processes() else {
-        return match plan_call(waits_for_service, phase) {
-            CallPlan::AnswerNow => answer_call(app, pump),
-            plan => answer_waiting_call(app, plan, None, pump),
-        };
-    };
-    let frontmost = crate::app_profiles::frontmost_if_choosing(
-        &settings,
-        &crate::window_capture::SystemFrontmost,
-    );
-    let (_, values) = crate::app_profiles::profile_now(&settings, frontmost.as_deref());
-    let end = crate::start_keys::service_end(&values, post_process);
-    match plan_end_call(
-        waits_for_service,
-        phase,
-        settings.dictation_service_when_idle,
-    ) {
-        EndCallPlan::StopAndWait => answer_waiting_call(app, CallPlan::StopAndWait, end, pump),
-        EndCallPlan::Wait => answer_waiting_call(app, CallPlan::Wait, end, pump),
-        EndCallPlan::StartRecording => {
-            let Some(binding_id) = crate::start_keys::service_start_binding(&values, post_process)
-            else {
-                log::info!("{kind:?}: called while nothing records, but no key to start with.");
-                return None;
-            };
-            log::info!("{kind:?}: called while nothing records; starting a recording.");
-            start_recording_when_ready(app, binding_id);
-            None
-        }
-        EndCallPlan::Nothing => {
-            log::info!("{kind:?}: called while nothing records; doing nothing.");
-            None
-        }
-    }
-}
-
-/// How long a service-started recording waits for DanyWhere to finish
-/// starting (macOS may have launched DanyWhere just to answer the service).
-const START_WHEN_READY: std::time::Duration = std::time::Duration::from_secs(15);
-
-/// Starts a locked recording for `binding_id` off the main thread, so the
-/// calling app gets its (empty) answer at once. Waits for the transcription
-/// coordinator if DanyWhere is still starting, and gives up with a log line
-/// after [`START_WHEN_READY`].
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn start_recording_when_ready(app: &tauri::AppHandle, binding_id: String) {
-    use tauri::Manager;
-
-    let app = app.clone();
-    let spawned = std::thread::Builder::new()
-        .name("service-start".into())
-        .spawn(move || {
-            let started = std::time::Instant::now();
-            loop {
-                if let Some(coordinator) = app.try_state::<crate::TranscriptionCoordinator>() {
-                    coordinator.start_locked_recording(&binding_id);
-                    log::info!(
-                        "Started a recording for '{binding_id}' through its service after {:?}.",
-                        started.elapsed()
-                    );
-                    return;
-                }
-                if started.elapsed() >= START_WHEN_READY {
-                    log::warn!(
-                        "Not starting a recording for '{binding_id}': DanyWhere wasn't ready after {START_WHEN_READY:?}."
-                    );
-                    return;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(100));
-            }
-        });
-    if let Err(err) = spawned {
-        log::error!("Couldn't start the thread for a service-started recording: {err}");
-    }
-}
-
 /// Gives the two "end dictation" services the dictation shortcuts as their
 /// own while DanyWhere runs without Accessibility and "Dictation shortcut
 /// also inserts" is on, and takes them away otherwise; and gives "Insert
@@ -1011,29 +762,29 @@ fn start_recording_when_ready(app: &tauri::AppHandle, binding_id: String) {
 /// dictation shortcut, "Paste Last Transcript", the setting or the mode
 /// changes. Apps that are already open learn a changed shortcut only after a
 /// restart.
-pub fn sync_dictation_service_shortcuts(app: &tauri::AppHandle) {
+pub fn sync_dictation_service_shortcuts(host: &dyn PlatformHost) {
     #[cfg(target_os = "macos")]
-    macos::sync_dictation_service_shortcuts(app);
+    macos::sync_dictation_service_shortcuts(host);
     #[cfg(not(target_os = "macos"))]
-    let _ = app;
+    let _ = host;
 }
 
 /// Offers the service to other apps. Call once on the main thread at startup.
-pub fn register(app: &tauri::AppHandle) {
+pub fn register(host: Host) {
     #[cfg(target_os = "macos")]
-    macos::register(app);
+    macos::register(host);
     #[cfg(not(target_os = "macos"))]
-    let _ = app;
+    let _ = host;
 }
 
 /// The service's current shortcut as macOS shows it (e.g. `⌃⌥⌘V`), or
 /// `None` when it has none or the platform has no services.
-pub fn current_shortcut(app: &tauri::AppHandle) -> Option<String> {
+pub fn current_shortcut(host: &dyn PlatformHost) -> Option<String> {
     #[cfg(target_os = "macos")]
-    let key_equivalent = macos::current_key_equivalent(app);
+    let key_equivalent = macos::current_key_equivalent(host);
     #[cfg(not(target_os = "macos"))]
     let key_equivalent: Option<String> = {
-        let _ = app;
+        let _ = host;
         None
     };
     key_equivalent.as_deref().and_then(display_key_equivalent)
@@ -1041,6 +792,7 @@ pub fn current_shortcut(app: &tauri::AppHandle) -> Option<String> {
 
 #[cfg(target_os = "macos")]
 mod macos {
+    use crate::platform_host::{Host, PlatformHost};
     use log::{error, info, warn};
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
@@ -1052,17 +804,16 @@ mod macos {
         NSBundle, NSDate, NSDefaultRunLoopMode, NSDictionary, NSObject, NSRunLoop, NSString,
         NSUserDefaults,
     };
-    use tauri::AppHandle;
 
     use super::{
-        answer_service, default_shortcut_due, dictation_service_shortcuts,
-        dictation_services_take_shortcuts, insert_service_shortcut_plan_for, shortcuts_written_at,
-        should_set_default_shortcut, status_entry_value, status_key, InsertServiceShortcutPlan,
-        ServiceKind, DEFAULT_KEY_EQUIVALENT,
+        default_shortcut_due, dictation_service_shortcuts, dictation_services_take_shortcuts,
+        insert_service_shortcut_plan_for, shortcuts_written_at, should_set_default_shortcut,
+        status_entry_value, status_key, InsertServiceShortcutPlan, ServiceKind,
+        DEFAULT_KEY_EQUIVALENT,
     };
 
     pub struct ProviderIvars {
-        app: AppHandle,
+        host: Host,
     }
 
     define_class!(
@@ -1111,7 +862,8 @@ mod macos {
     impl InsertServiceProvider {
         /// Answers a call of `kind` on the service's own pasteboard.
         fn reply(&self, pasteboard: &NSPasteboard, kind: ServiceKind) {
-            let Some(text) = answer_service(&self.ivars().app, kind, pump_main_run_loop) else {
+            let mut pump = pump_main_run_loop;
+            let Some(text) = self.ivars().host.answer_service(kind, &mut pump) else {
                 return;
             };
             pasteboard.clearContents();
@@ -1138,8 +890,8 @@ mod macos {
     const PUMP_INTERVAL_SECONDS: f64 = 0.02;
 
     impl InsertServiceProvider {
-        fn new(app: AppHandle) -> Retained<Self> {
-            let this = Self::alloc().set_ivars(ProviderIvars { app });
+        fn new(host: Host) -> Retained<Self> {
+            let this = Self::alloc().set_ivars(ProviderIvars { host });
             unsafe { msg_send![super(this), init] }
         }
     }
@@ -1174,16 +926,16 @@ mod macos {
     }
 
     /// The `NSServicesStatus` key of one of this app's services.
-    fn status_key_for(app: &AppHandle, kind: ServiceKind) -> Option<String> {
+    fn status_key_for(host: &dyn PlatformHost, kind: ServiceKind) -> Option<String> {
         let (title, message) = declared_services()
             .into_iter()
             .find(|(_, message)| message == kind.message())?;
-        Some(status_key(&app.config().identifier, &title, &message))
+        Some(status_key(&host.app_identifier(), &title, &message))
     }
 
     /// The `NSServicesStatus` key of "Insert Last Dictation".
-    fn this_status_key(app: &AppHandle) -> Option<String> {
-        status_key_for(app, ServiceKind::InsertLastDictation)
+    fn this_status_key(host: &dyn PlatformHost) -> Option<String> {
+        status_key_for(host, ServiceKind::InsertLastDictation)
     }
 
     /// The services settings of the current user (`defaults read pbs`).
@@ -1201,8 +953,8 @@ mod macos {
             .ok()
     }
 
-    pub fn current_key_equivalent(app: &AppHandle) -> Option<String> {
-        key_equivalent_of(&this_status_key(app)?)
+    pub fn current_key_equivalent(host: &dyn PlatformHost) -> Option<String> {
+        key_equivalent_of(&this_status_key(host)?)
     }
 
     /// The key equivalent stored for a service, if any.
@@ -1213,17 +965,17 @@ mod macos {
         Some(value.to_string())
     }
 
-    pub fn sync_dictation_service_shortcuts(app: &AppHandle) {
-        sync_insert_service_shortcut(app);
-        clear_retired_context_service(app);
-        let settings = crate::settings::get_settings(app);
+    pub fn sync_dictation_service_shortcuts(host: &dyn PlatformHost) {
+        sync_insert_service_shortcut(host);
+        clear_retired_context_service(host);
+        let settings = crate::settings_access::read(host);
         let enabled = dictation_services_take_shortcuts(&settings);
         let mut wrote_shortcut = false;
         let mut has_shortcuts = false;
         for (kind, wanted) in
             dictation_service_shortcuts(&super::service_bindings(&settings), enabled)
         {
-            let Some(key) = status_key_for(app, kind) else {
+            let Some(key) = status_key_for(host, kind) else {
                 continue;
             };
             has_shortcuts |= wanted.is_some();
@@ -1257,7 +1009,7 @@ mod macos {
         );
         if written_at != settings.dictation_service_shortcuts_written_at {
             info!("The services got their shortcuts at {written_at:?} (Unix time); apps launched before know them after a restart.");
-            let _ = crate::settings::update_settings(app, |settings| {
+            let _ = crate::settings_access::update(host, |settings| {
                 settings.dictation_service_shortcuts_written_at = written_at;
                 Ok(())
             });
@@ -1267,7 +1019,7 @@ mod macos {
     /// DanyWhere: takes the shortcut away from the context service that 0.1.5
     /// and 0.1.6 declared (gone since 2026-11-15, `send_context`), so its
     /// entry in the services settings holds no combination any more.
-    fn clear_retired_context_service(app: &AppHandle) {
+    fn clear_retired_context_service(host: &dyn PlatformHost) {
         let Some(insert_title) = declared_services()
             .into_iter()
             .find(|(_, message)| message == ServiceKind::InsertLastDictation.message())
@@ -1275,7 +1027,7 @@ mod macos {
         else {
             return;
         };
-        let Some(key) = super::retired_service_status_key(&app.config().identifier, &insert_title)
+        let Some(key) = super::retired_service_status_key(&host.app_identifier(), &insert_title)
         else {
             return;
         };
@@ -1299,7 +1051,7 @@ mod macos {
             .map(|elapsed| elapsed.as_secs())
     }
 
-    pub fn register(app: &AppHandle) {
+    pub fn register(host: Host) {
         let Some(mtm) = MainThreadMarker::new() else {
             warn!("Insert Last Dictation: not on the main thread; service not offered.");
             return;
@@ -1310,7 +1062,7 @@ mod macos {
             return;
         }
         let titles: Vec<&str> = services.iter().map(|(title, _)| title.as_str()).collect();
-        let provider = InsertServiceProvider::new(app.clone());
+        let provider = InsertServiceProvider::new(host);
         let provider_object: &AnyObject = &provider;
         // SAFETY: the provider implements the method Info.plist names, and it
         // is kept alive for the app's lifetime below.
@@ -1326,11 +1078,11 @@ mod macos {
     /// where that one can't be a service's. Not counted as a write of the
     /// "end dictation" services' shortcuts: apps that know those keep
     /// inserting with the second press.
-    fn sync_insert_service_shortcut(app: &AppHandle) {
-        let settings = crate::settings::get_settings(app);
+    fn sync_insert_service_shortcut(host: &dyn PlatformHost) {
+        let settings = crate::settings_access::read(host);
         match insert_service_shortcut_plan_for(&settings) {
             InsertServiceShortcutPlan::Follow(wanted) => {
-                let Some(key) = this_status_key(app) else {
+                let Some(key) = this_status_key(host) else {
                     return;
                 };
                 if key_equivalent_of(&key).as_deref() == Some(wanted.as_str()) {
@@ -1341,17 +1093,17 @@ mod macos {
                     Err(err) => error!("Insert Last Dictation: could not set the shortcut: {err}"),
                 }
             }
-            InsertServiceShortcutPlan::DefaultOnce => ensure_default_shortcut(app),
+            InsertServiceShortcutPlan::DefaultOnce => ensure_default_shortcut(host),
             InsertServiceShortcutPlan::Leave => {}
         }
     }
 
-    fn ensure_default_shortcut(app: &AppHandle) {
-        let settings = crate::settings::get_settings(app);
+    fn ensure_default_shortcut(host: &dyn PlatformHost) {
+        let settings = crate::settings_access::read(host);
         if !default_shortcut_due(&settings) {
             return;
         }
-        let Some(key) = this_status_key(app) else {
+        let Some(key) = this_status_key(host) else {
             return;
         };
         let entry_exists = status_entry(&key).is_some();
@@ -1364,7 +1116,7 @@ mod macos {
         } else {
             info!("Insert Last Dictation: keeping the shortcut found in the services settings.");
         }
-        let _ = crate::settings::update_settings(app, |settings| {
+        let _ = crate::settings_access::update(host, |settings| {
             settings.insert_service_shortcut_set = true;
             Ok(())
         });
@@ -1436,8 +1188,12 @@ mod tests {
         );
     }
 
+    /// A file of the app's package (`src-tauri`, two folders above this
+    /// crate's).
     fn read_manifest_file(relative: &str) -> String {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(relative);
         std::fs::read_to_string(&path).unwrap_or_default()
     }
 

@@ -1,4 +1,3 @@
-mod accessibility;
 mod actions;
 mod app_delivery;
 mod app_dictation_keys;
@@ -14,14 +13,10 @@ mod app_surface;
 mod apple_intelligence;
 mod autostart;
 pub mod cli;
-mod clipboard;
 mod commands;
 mod coordinator_effects;
 #[cfg(test)]
 mod dictation_tests;
-mod input;
-mod input_method;
-mod insert_service;
 mod last_dictation;
 mod license_notices;
 mod llm_client;
@@ -34,29 +29,24 @@ mod managers;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod overlay;
-mod paste_tx;
 pub mod portable;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
-#[cfg(target_os = "linux")]
-mod primary_selection;
-mod secure_input;
-// DanyWhere: the selected text as context for post-processing.
-mod selected_text;
 mod settings_store;
 mod shortcut;
 mod signal_handle;
-mod system_languages;
-mod system_memory;
 mod theme_file;
-#[cfg(target_os = "macos")]
-mod title_query;
 mod tray;
 mod update_checks;
-mod utils;
-pub mod webkit_renderer;
-mod window_capture;
+
+// Modules that moved into danywhere-platform keep their old paths (strand
+// A4); these bridges go in phase 4 with the core's.
+pub use danywhere_platform::webkit_renderer;
+use danywhere_platform::{
+    accessibility, clipboard, input, input_method, insert_service, platform_host, secure_input,
+    selected_text, system_languages, system_memory, utils, window_capture,
+};
 
 // Modules that moved into the core crate keep their old paths
 // (`crate::<module>`), so code that has not moved yet compiles unchanged.
@@ -68,7 +58,7 @@ pub use danywhere_core::transcript_text;
 use danywhere_core::{
     accessibility_choice, app_paths, app_profiles, append_text, catalog, delivery,
     dictation_context, dictation_flow, dictation_key_inserts, dictation_snapshot, dictation_start,
-    end_keys, env_vars, events, field_dictation, history_box, history_entry, history_search,
+    end_keys, events, field_dictation, history_box, history_entry, history_search,
     history_versions, insertion, instruction_keys, key_combo, key_sides, language_guess, languages,
     llm_timeouts, machinery, notice_board, notices, overlay_look, post_process_effort,
     post_process_failure, post_process_mode, post_process_providers, post_process_setup,
@@ -444,7 +434,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 log::info!("Model unloaded via tray.");
             }
             "cancel" => {
-                use crate::utils::cancel_current_operation;
+                use crate::app_ports::cancel::cancel_current_operation;
 
                 // Use centralized cancellation that handles all operations
                 cancel_current_operation(app);
@@ -1165,7 +1155,7 @@ pub fn run(cli_args: CliArgs) {
             } else if args.iter().any(|a| a == "--toggle-post-process") {
                 signal_handle::send_transcription_input(app, true, "CLI");
             } else if args.iter().any(|a| a == "--cancel") {
-                crate::utils::cancel_current_operation(app);
+                crate::app_ports::cancel::cancel_current_operation(app);
             } else {
                 // A second process was launched without remote-control flags
                 // (e.g. the binary run from a shell). On macOS, relaunching the
@@ -1186,7 +1176,7 @@ pub fn run(cli_args: CliArgs) {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_os::init())
-        .plugin(system_languages::init())
+        .plugin(app_ports::system_languages::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_macos_permissions::init())
         .plugin(tauri_plugin_opener::init())
@@ -1213,7 +1203,7 @@ pub fn run(cli_args: CliArgs) {
             log::info!(
                 "GTK backend: GDK_BACKEND={:?}, DANYWHERE_GDK_BACKEND={:?} (set from: {})",
                 std::env::var_os("GDK_BACKEND"),
-                env_vars::env_var_os("DANYWHERE_GDK_BACKEND"),
+                danywhere_core::env_vars::env_var_os("DANYWHERE_GDK_BACKEND"),
                 utils::gdk_backend_set_by(),
             );
             #[cfg(target_os = "linux")]
@@ -1290,8 +1280,14 @@ pub fn run(cli_args: CliArgs) {
             let mut win_builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
                     .title(variant::main_window_title(&app.package_info().name))
-                    .inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
-                    .min_inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
+                    .inner_size(
+                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                    )
+                    .min_inner_size(
+                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                    )
                     .resizable(true)
                     .maximizable(true)
                     .visible(false);
@@ -1311,9 +1307,9 @@ pub fn run(cli_args: CliArgs) {
             // macOS draws the title bar inside the inner size; grow the window to fit it.
             #[cfg(target_os = "macos")]
             {
-                let bar = utils::measure_title_bar(&main_window);
+                let bar = app_ports::main_window::measure_title_bar(&main_window);
                 if bar > 0.0 {
-                    let (width, height) = utils::MAIN_WINDOW_SIZE;
+                    let (width, height) = app_ports::main_window::MAIN_WINDOW_SIZE;
                     let size = tauri::LogicalSize::new(width, height + bar);
                     let _ = main_window.set_min_size(Some(size));
                     let _ = main_window.set_size(size);
@@ -1393,20 +1389,20 @@ pub fn run(cli_args: CliArgs) {
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.
-            secure_input::init(
-                &app_handle,
-                Box::new(app_ports::AppSide::of(&app_handle)),
-            );
+            app_ports::secure_input::init(&app_handle);
 
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts
             // the last dictation without Accessibility (insert_service.rs).
-            insert_service::register(&app_handle);
-            insert_service::sync_dictation_service_shortcuts(&app_handle);
+            insert_service::register(app_ports::platform::host(&app_handle));
+            insert_service::sync_dictation_service_shortcuts(&app_ports::AppSide::of(&app_handle));
 
             // DanyWhere: an input method of DanyWhere's own, macOS's way of
             // inserting once its source is added (input_method/platform).
             #[cfg(target_os = "macos")]
-            input_method::platform::start(&app_handle);
+            input_method::platform::start(
+                &app_ports::platform::host(&app_handle),
+                &app_handle.state::<app_paths::AppPaths>(),
+            );
 
             // Populate the overlay-enabled cache from initial settings so the
             // audio path (overlay::emit_levels, called ~24 Hz during recording)

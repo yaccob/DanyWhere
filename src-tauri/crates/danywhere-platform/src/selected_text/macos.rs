@@ -18,13 +18,13 @@ use std::ptr::NonNull;
 use std::sync::{mpsc, OnceLock, TryLockError};
 use std::time::{Duration, Instant};
 
+use crate::platform_host::Host;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{
     NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting, NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSData, NSString};
-use tauri::AppHandle;
 
 use super::reader::{FrontApp, SelectionPlatform, PASTE_LOCK_WAIT, POLL};
 use super::TextRange;
@@ -146,18 +146,18 @@ extern "C" {
     ) -> CFTypeRef;
 }
 
-/// The app, for resolving the layout's C on the main thread; set by every
-/// read, so the copy at the end has it too.
-static APP: OnceLock<AppHandle> = OnceLock::new();
+/// The app's host, for resolving the layout's C on the main thread; set by
+/// every read, so the copy at the end has it too.
+static HOST: OnceLock<Host> = OnceLock::new();
 
-/// Keeps `app` for the main-thread calls of later copies.
-pub(super) fn remember_app(app: &AppHandle) {
-    let _ = APP.set(app.clone());
+/// Keeps `host` for the main-thread calls of later copies.
+pub(super) fn remember_host(host: &Host) {
+    let _ = HOST.set(host.clone());
 }
 
-/// The app kept by [`remember_app`].
-pub(super) fn app() -> Option<AppHandle> {
-    APP.get().cloned()
+/// The host kept by [`remember_host`].
+pub(super) fn host() -> Option<Host> {
+    HOST.get().cloned()
 }
 
 /// A CF object this side owns (+1), released once when it goes; every CF
@@ -371,13 +371,13 @@ fn post_key(key: u16, flags: u64) -> bool {
 /// The key of C in the active layout, resolved on the main thread (TIS
 /// needs it); ANSI C when that can't be done in time.
 fn resolve_copy_key() -> u16 {
-    let Some(app) = APP.get() else {
+    let Some(host) = HOST.get() else {
         return ANSI_C;
     };
     let (sender, receiver) = mpsc::sync_channel(1);
-    let asked = app.run_on_main_thread(move || {
+    let asked = host.run_on_main_thread(Box::new(move || {
         let _ = sender.send(crate::input::command_c_keycode());
-    });
+    }));
     if asked.is_err() {
         return ANSI_C;
     }
