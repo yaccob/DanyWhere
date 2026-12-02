@@ -176,7 +176,7 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
 }
 
 /// Whether the overlay of `style` shows a stream's working states.
-pub(crate) fn should_use_streaming_overlay(style: OverlayStyle, is_streaming: bool) -> bool {
+pub fn should_use_streaming_overlay(style: OverlayStyle, is_streaming: bool) -> bool {
     style == OverlayStyle::Live && is_streaming
 }
 

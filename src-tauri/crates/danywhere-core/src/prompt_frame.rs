@@ -106,7 +106,7 @@ pub fn outdated_prompts_notice_for(settings: &crate::settings::AppSettings) -> O
 
 /// The warning about the prompts with old parts, naming them; `None` while
 /// no prompt has any.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn outdated_prompts_notice(prompts: &[LLMPrompt]) -> Option<Notice> {
     notice_naming(outdated_prompt_names(prompts))
 }
@@ -139,7 +139,7 @@ fn defuse_tags(text: &str) -> String {
 
 /// `<tag` and `</tag` in any case, wherever they start, become `< tag` and
 /// `< /tag`.
-pub(crate) fn defuse_named_tags(text: &str, tag: &str) -> String {
+pub fn defuse_named_tags(text: &str, tag: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find('<') {
@@ -228,7 +228,7 @@ fn attribute_value(value: &str) -> String {
 
 /// The one message for a provider without a system prompt: the framed
 /// instructions, then the tagged transcript.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn framed_message(
     instructions: &str,
     context: Option<&str>,
@@ -1266,9 +1266,10 @@ mod tests {
 
     #[test]
     fn the_editor_shows_the_frame_that_is_sent_in_english() {
-        let translation: serde_json::Value =
-            serde_json::from_str(include_str!("../../src/i18n/locales/en/translation.json"))
-                .unwrap();
+        let translation: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../src/i18n/locales/en/translation.json"
+        ))
+        .unwrap();
         assert_eq!(
             translation["settings"]["postProcessing"]["prompts"]["frame"]["text"],
             FRAME_TEXT

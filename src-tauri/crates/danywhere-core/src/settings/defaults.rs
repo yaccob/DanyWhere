@@ -200,12 +200,12 @@ pub(super) fn default_post_process_provider_id() -> String {
     "openai".to_string()
 }
 
-pub(crate) fn default_post_process_providers() -> Vec<PostProcessProvider> {
+pub fn default_post_process_providers() -> Vec<PostProcessProvider> {
     default_post_process_providers_for(system_facts())
 }
 
 /// The factory providers where `facts` hold.
-pub(crate) fn default_post_process_providers_for(facts: &SystemFacts) -> Vec<PostProcessProvider> {
+pub fn default_post_process_providers_for(facts: &SystemFacts) -> Vec<PostProcessProvider> {
     let mut providers = vec![
         PostProcessProvider {
             id: "openai".to_string(),
@@ -380,7 +380,7 @@ pub(super) fn default_post_process_api_keys_for(facts: &SystemFacts) -> SecretMa
     SecretMap(map)
 }
 
-pub(crate) fn default_model_for_provider(provider_id: &str) -> String {
+pub fn default_model_for_provider(provider_id: &str) -> String {
     default_model_for_provider_with(system_facts(), provider_id)
 }
 
@@ -453,7 +453,7 @@ pub(super) fn default_typing_tool() -> TypingTool {
     TypingTool::Auto
 }
 
-pub(crate) fn ensure_post_process_defaults(settings: &mut AppSettings) -> bool {
+pub fn ensure_post_process_defaults(settings: &mut AppSettings) -> bool {
     let mut changed = false;
     for provider in default_post_process_providers() {
         // Use match to do a single lookup - either sync existing or add new
@@ -538,7 +538,7 @@ pub(crate) fn ensure_post_process_defaults(settings: &mut AppSettings) -> bool {
 /// DanyWhere: [`ensure_post_process_defaults`] for the flat values and
 /// every profile, since the providers, their keys and models are profile
 /// values: a provider a new version brings reaches every profile.
-pub(crate) fn ensure_post_process_defaults_everywhere(settings: &mut AppSettings) -> bool {
+pub fn ensure_post_process_defaults_everywhere(settings: &mut AppSettings) -> bool {
     let flat = ensure_post_process_defaults(settings);
     let profiles = crate::profiles::ensure_in_every_profile(settings, ensure_post_process_defaults);
     flat || profiles

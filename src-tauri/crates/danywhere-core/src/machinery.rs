@@ -38,7 +38,7 @@ pub trait Machinery: Send + Sync {
 }
 
 /// A fake for tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::{Machinery, MicrophoneStep};
     use crate::settings::AppSettings;

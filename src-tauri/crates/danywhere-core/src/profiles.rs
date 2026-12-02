@@ -502,7 +502,7 @@ pub fn values_of(settings: &AppSettings, id: &str) -> Option<ProfileValues> {
 /// Test fixtures elsewhere: profile `id` named `name` with the defaults'
 /// values changed by `change`, holding what then differs as its own (as the
 /// switch and an import couple it).
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn profile_for_test(
     settings: &AppSettings,
     id: &str,
@@ -773,8 +773,8 @@ pub fn delete_stored<A: ProfilePorts>(app: &A, id: &str) -> Result<(), String> {
 
 /// Helpers for tests elsewhere that set profile values by their serde
 /// names.
-#[cfg(test)]
-pub(crate) mod testing {
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing {
     use super::ProfileValues;
 
     /// `base` with the values of `extra` (a JSON object of serde names)

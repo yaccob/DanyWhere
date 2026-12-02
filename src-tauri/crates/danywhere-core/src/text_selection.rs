@@ -55,15 +55,15 @@ pub struct TextRange {
 /// ([`AnchorHandle::new`]) and takes it out again ([`AnchorHandle::get`]);
 /// that type releases what it holds when the last clone goes.
 #[derive(Clone)]
-pub(crate) struct AnchorHandle(Arc<dyn Any + Send + Sync>);
+pub struct AnchorHandle(Arc<dyn Any + Send + Sync>);
 
 impl AnchorHandle {
-    pub(crate) fn new<T: Any + Send + Sync>(handle: T) -> Self {
+    pub fn new<T: Any + Send + Sync>(handle: T) -> Self {
         Self(Arc::new(handle))
     }
 
     /// The platform's handle, if it is a `T`.
-    pub(crate) fn get<T: Any>(&self) -> Option<&T> {
+    pub fn get<T: Any>(&self) -> Option<&T> {
         self.0.downcast_ref()
     }
 }
@@ -83,7 +83,7 @@ pub struct SelectionAnchor {
     /// a copy with ⌘C, Linux).
     pub range: Option<TextRange>,
     /// The platform's handle on the element; `None` in tests.
-    pub(crate) handle: Option<AnchorHandle>,
+    pub handle: Option<AnchorHandle>,
 }
 
 /// A selection as read when a recording started.
@@ -137,7 +137,7 @@ impl SelectedText {
 
     /// A selection `text` in TextEdit, read through Accessibility, at
     /// `range`.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn for_test(text: &str, range: Option<TextRange>) -> Self {
         Self::new(
             text,

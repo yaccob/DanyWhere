@@ -42,7 +42,7 @@ impl<H: NoticeStoreHost> NoticeBoard for H {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::NoticeBoard;
     use crate::notices::{Notice, NoticeCode, NoticeSource};

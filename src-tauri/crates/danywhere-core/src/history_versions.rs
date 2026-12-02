@@ -135,7 +135,7 @@ pub struct StepProfile {
 /// DanyWhere: what made an AI step, beyond its prompt's name and its time
 /// (see the fields of [`VersionStep`] of the same names).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct AiStepDetails {
+pub struct AiStepDetails {
     pub prompts: Vec<StepPrompt>,
     pub profile: Option<StepProfile>,
     pub provider: Option<String>,
@@ -146,7 +146,7 @@ pub(crate) struct AiStepDetails {
 
 impl AiStepDetails {
     /// The details with the profile `id` of `profiles`, as it is named now.
-    pub(crate) fn in_profile(mut self, profiles: &[crate::profiles::Profile], id: &str) -> Self {
+    pub fn in_profile(mut self, profiles: &[crate::profiles::Profile], id: &str) -> Self {
         self.profile = Some(StepProfile {
             id: id.to_string(),
             name: profiles
@@ -217,7 +217,7 @@ impl fmt::Display for VersionError {
 impl std::error::Error for VersionError {}
 
 impl VersionStep {
-    pub(crate) fn new(by: VersionAuthor, at: Option<i64>) -> Self {
+    pub fn new(by: VersionAuthor, at: Option<i64>) -> Self {
         Self {
             by,
             at,
@@ -233,7 +233,7 @@ impl VersionStep {
     }
 
     /// DanyWhere: the AI step of `result`, made at `at`.
-    pub(crate) fn ai(at: Option<i64>, result: &PostProcessed) -> Self {
+    pub fn ai(at: Option<i64>, result: &PostProcessed) -> Self {
         let mut step = Self::new(VersionAuthor::Ai, at);
         step.prompt_name = result.prompt_name.clone();
         step.spoken_instruction = result.spoken_instruction;
@@ -262,14 +262,14 @@ impl HistoryVersion {
     }
 
     /// A transcription by a model not known, for tests.
-    #[cfg(test)]
-    pub(crate) fn transcribed(text: &str, at: Option<i64>) -> Self {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn transcribed(text: &str, at: Option<i64>) -> Self {
         Self::transcribed_by(text, at, None)
     }
 
     /// A transcription without a time, for tests.
-    #[cfg(test)]
-    pub(crate) fn transcription(text: &str) -> Self {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn transcription(text: &str) -> Self {
         Self::transcribed(text, None)
     }
 
@@ -314,7 +314,7 @@ struct WholeStack<'a> {
 
 /// The columns an entry's stack is read from.
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct StackColumns<'a> {
+pub struct StackColumns<'a> {
     pub transcription: &'a str,
     /// The stack as stored; `None` (NULL): derived from the rest.
     pub versions: Option<&'a str>,
@@ -446,7 +446,7 @@ pub fn versions_of_new_entry(
 /// DanyWhere: names the prompt `prompt_name` in the ✨ steps of a new
 /// entry's `versions`, made by its own post-processing, as a
 /// post-processing made later in History names it.
-pub(crate) fn name_the_prompt(versions: &mut [HistoryVersion], prompt_name: Option<&str>) {
+pub fn name_the_prompt(versions: &mut [HistoryVersion], prompt_name: Option<&str>) {
     let Some(name) = prompt_name.filter(|name| !name.trim().is_empty()) else {
         return;
     };
@@ -461,7 +461,7 @@ pub(crate) fn name_the_prompt(versions: &mut [HistoryVersion], prompt_name: Opti
 
 /// DanyWhere: marks the ✨ steps of a new entry's `versions`, made by its own
 /// post-processing, as run with the instruction spoken for the dictation.
-pub(crate) fn mark_spoken_instruction(versions: &mut [HistoryVersion]) {
+pub fn mark_spoken_instruction(versions: &mut [HistoryVersion]) {
     for step in versions
         .iter_mut()
         .flat_map(|version| version.steps.iter_mut())
@@ -473,7 +473,7 @@ pub(crate) fn mark_spoken_instruction(versions: &mut [HistoryVersion]) {
 
 /// DanyWhere: gives the ✨ steps of a new entry's `versions`, made by its
 /// own post-processing, the `details` of what made them.
-pub(crate) fn describe_ai_steps(versions: &mut [HistoryVersion], details: &AiStepDetails) {
+pub fn describe_ai_steps(versions: &mut [HistoryVersion], details: &AiStepDetails) {
     for step in versions
         .iter_mut()
         .flat_map(|version| version.steps.iter_mut())
@@ -487,7 +487,7 @@ pub(crate) fn describe_ai_steps(versions: &mut [HistoryVersion], details: &AiSte
 /// (NULL) while its other columns give its stack back, as for every entry
 /// made before; else the whole stack, such as one whose ✨ step names its
 /// prompt ([`name_the_prompt`]), which those columns don't hold.
-pub(crate) fn column_of_new_entry(entry: &HistoryEntry) -> Result<Option<String>> {
+pub fn column_of_new_entry(entry: &HistoryEntry) -> Result<Option<String>> {
     let derived = StackColumns {
         transcription: &entry.transcription_text,
         post_processed: entry.post_processed_text.as_deref(),
@@ -540,7 +540,7 @@ pub fn transcript(versions: &[HistoryVersion]) -> Option<&HistoryVersion> {
 
 /// What `transcription_text` holds for a stack: its transcript, or the top
 /// version's text once no transcription is left.
-pub(crate) fn transcript_column(versions: &[HistoryVersion]) -> &str {
+pub fn transcript_column(versions: &[HistoryVersion]) -> &str {
     transcript(versions)
         .or_else(|| versions.last())
         .map_or("", |version| version.text.as_str())
@@ -680,13 +680,13 @@ pub fn apply_post_processing(
 }
 
 /// The whole stack as the column `versions` stores it.
-pub(crate) fn stored_json(versions: &[HistoryVersion]) -> Result<String> {
+pub fn stored_json(versions: &[HistoryVersion]) -> Result<String> {
     Ok(serde_json::to_string(&WholeStack { stack: versions })?)
 }
 
 /// What a post-processing came back with.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct PostProcessed {
+pub struct PostProcessed {
     pub text: String,
     /// The prompt's text, for Handy's `post_process_prompt`.
     pub prompt: Option<String>,
@@ -703,7 +703,7 @@ pub(crate) struct PostProcessed {
 
 /// What storing a post-processing did.
 #[derive(Clone, Debug)]
-pub(crate) struct StoredPostProcessing {
+pub struct StoredPostProcessing {
     /// The entry as it is now.
     pub entry: HistoryEntry,
     /// Whether the stack stayed as it was: the result equals the top's text
@@ -714,7 +714,7 @@ pub(crate) struct StoredPostProcessing {
 /// A transcription made again from History ("Transcribe Again"), or a
 /// file's first one.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct NewTranscription {
+pub struct NewTranscription {
     pub text: String,
     pub language: Option<LanguageDecision>,
     /// Its post-processing, when one ran and came back with text.
@@ -735,7 +735,7 @@ pub(crate) struct NewTranscription {
 /// Handy's `post_processed_text` and `post_process_prompt` for `versions`
 /// stored as the stack of `entry`: a new post-processing's text and prompt,
 /// else the latest one only while the stack still has its text.
-pub(crate) fn post_processed_columns<'a>(
+pub fn post_processed_columns<'a>(
     entry: &'a HistoryEntry,
     versions: &[HistoryVersion],
     post_processed: Option<(&'a str, Option<&'a str>)>,
@@ -756,7 +756,7 @@ pub(crate) fn post_processed_columns<'a>(
 /// `before` is deleted, leaving `after`: when the version deleted had a ✨
 /// step, only while another version with one stays, so transcribing it
 /// again post-processes only then; `None` leaves the mark as it is.
-pub(crate) fn requested_after_delete(
+pub fn requested_after_delete(
     before: &[HistoryVersion],
     index: u32,
     after: &[HistoryVersion],
@@ -770,7 +770,7 @@ pub(crate) fn requested_after_delete(
 /// Refuses a new transcription without text and without a post-processing.
 /// DanyWhere: an entry made of a spoken instruction alone (F5 i) has no
 /// text; its post-processing still goes on top.
-pub(crate) fn refuse_blank(new: &NewTranscription) -> std::result::Result<(), VersionError> {
+pub fn refuse_blank(new: &NewTranscription) -> std::result::Result<(), VersionError> {
     if new.text.trim().is_empty() && new.post_processed.is_none() {
         Err(VersionError::Blank)
     } else {
@@ -783,7 +783,7 @@ pub(crate) fn refuse_blank(new: &NewTranscription) -> std::result::Result<(), Ve
 /// an empty transcription (of an entry not transcribed yet: a file, a
 /// dictation whose transcription failed). A text equal to the top's adds
 /// nothing.
-pub(crate) fn with_new_transcription(
+pub fn with_new_transcription(
     versions: &[HistoryVersion],
     new: &NewTranscription,
     at: i64,
@@ -817,8 +817,8 @@ pub(crate) fn with_new_transcription(
 }
 
 /// An entry with `versions` and nothing else of note, for tests.
-#[cfg(test)]
-pub(crate) fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
+#[cfg(any(test, feature = "test-support"))]
+pub fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
     HistoryEntry {
         id: 1,
         file_name: "handy-1.opus".to_string(),
@@ -843,23 +843,26 @@ pub(crate) fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
 }
 
 /// A version made by `by` alone, without a time, for tests.
-#[cfg(test)]
-pub(crate) fn test_version(text: &str, by: VersionAuthor) -> HistoryVersion {
+#[cfg(any(test, feature = "test-support"))]
+pub fn test_version(text: &str, by: VersionAuthor) -> HistoryVersion {
     HistoryVersion::made_of(text, VersionStep::new(by, None))
 }
 
-#[cfg(test)]
-pub(crate) mod tests {
+// Helpers shared with the app's tests (`test-support`); the tests
+// themselves run only in this crate's own test build.
+#[cfg(any(test, feature = "test-support"))]
+#[cfg_attr(not(test), allow(unused_imports, dead_code))]
+pub mod tests {
 
     use super::*;
 
     use VersionAuthor::{Ai, Transcription, User};
 
-    pub(crate) fn v(text: &str, by: VersionAuthor) -> HistoryVersion {
+    pub fn v(text: &str, by: VersionAuthor) -> HistoryVersion {
         test_version(text, by)
     }
 
-    pub(crate) fn step(by: VersionAuthor, at: i64) -> VersionStep {
+    pub fn step(by: VersionAuthor, at: i64) -> VersionStep {
         VersionStep {
             by,
             at: Some(at),
@@ -874,25 +877,25 @@ pub(crate) mod tests {
         }
     }
 
-    pub(crate) fn texts(versions: &[HistoryVersion]) -> Vec<&str> {
+    pub fn texts(versions: &[HistoryVersion]) -> Vec<&str> {
         versions.iter().map(|v| v.text.as_str()).collect()
     }
 
-    pub(crate) fn authors(versions: &[HistoryVersion]) -> Vec<Vec<VersionAuthor>> {
+    pub fn authors(versions: &[HistoryVersion]) -> Vec<Vec<VersionAuthor>> {
         versions
             .iter()
             .map(|v| v.steps.iter().map(|s| s.by).collect())
             .collect()
     }
 
-    pub(crate) fn times(versions: &[HistoryVersion]) -> Vec<Vec<Option<i64>>> {
+    pub fn times(versions: &[HistoryVersion]) -> Vec<Vec<Option<i64>>> {
         versions
             .iter()
             .map(|v| v.steps.iter().map(|s| s.at).collect())
             .collect()
     }
 
-    pub(crate) fn old<'a>(
+    pub fn old<'a>(
         transcription: &'a str,
         transcription_correction: Option<&'a str>,
         post_processed: Option<&'a str>,
@@ -1074,7 +1077,7 @@ pub(crate) mod tests {
     }
 
     /// The versions above the transcription as DanyWhere 0.2 stored them.
-    pub(crate) fn above_json(versions: &[HistoryVersion]) -> String {
+    pub fn above_json(versions: &[HistoryVersion]) -> String {
         serde_json::to_string(versions).unwrap()
     }
 
@@ -1251,7 +1254,7 @@ pub(crate) mod tests {
 
     // ---- Saving the user's edit ------------------------------------------
 
-    pub(crate) fn stack() -> Vec<HistoryVersion> {
+    pub fn stack() -> Vec<HistoryVersion> {
         vec![
             HistoryVersion::transcription("raw"),
             v("Clean.", Ai),
@@ -1569,7 +1572,7 @@ pub(crate) mod tests {
     }
 
     /// What made a post-processing, as the request carried it.
-    pub(crate) fn details() -> AiStepDetails {
+    pub fn details() -> AiStepDetails {
         AiStepDetails {
             prompts: vec![
                 StepPrompt {

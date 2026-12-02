@@ -1099,7 +1099,7 @@ impl TranscriptionCoordinator {
     /// DanyWhere: the coordinator thread with `runner` as its executor: the
     /// app's is `coordinator_effects::AppEffects` (with `new`), a test's
     /// records what it was asked to do.
-    pub(crate) fn with_runner(mut runner: impl EffectRunner) -> Self {
+    pub fn with_runner(mut runner: impl EffectRunner) -> Self {
         let (tx, rx) = mpsc::channel();
 
         thread::spawn(move || {
@@ -1348,7 +1348,7 @@ impl TranscriptionCoordinator {
 /// DanyWhere: everything the coordinator thread does to the app, so tests
 /// can run the real thread with a fake (`coordinator_effects::AppEffects` in
 /// the app).
-pub(crate) trait EffectRunner: Send + 'static {
+pub trait EffectRunner: Send + 'static {
     /// Start recording for `binding_id`; whether it began.
     fn start(&mut self, binding_id: &str, hotkey: &str) -> bool;
     /// Stop the recording of `binding_id`, ending it with `end`.

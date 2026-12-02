@@ -152,7 +152,7 @@ pub fn end_in(target: &ProfileValues, made_end: &EndKey) -> EndKey {
 /// with `made_end`, goes into an application whose profile has `target`,
 /// where it ends with `target_end` ([`end_in`]). The app redoes through
 /// [`redo_from_with_instruction`], which knows the dictation's.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub fn redo_from(
     base: &AppSettings,
     made_with: &ProfileValues,
@@ -804,7 +804,7 @@ fn transcribe_again(
 }
 
 /// A [`RedoPorts`] for tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing;
 
 #[cfg(test)]

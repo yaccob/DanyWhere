@@ -417,7 +417,7 @@ impl KeyList {
 
 /// The shared check of a list: `what` is `start`, `hold` or `instruction`
 /// (`instruction_keys`).
-pub(crate) fn validate_list<'a>(
+pub fn validate_list<'a>(
     entries: impl Iterator<Item = (&'a str, &'a str)>,
     what: &str,
 ) -> Result<(), String> {
