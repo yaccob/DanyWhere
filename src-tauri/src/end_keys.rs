@@ -1306,8 +1306,14 @@ mod tests {
 
     #[test]
     fn storing_end_keys_refuses_to_leave_none_and_keeps_the_old_list() {
-        let mut settings = get_default_settings();
+        // The macOS defaults on every system: Linux has a single factory end.
+        let mut settings =
+            crate::settings::get_default_settings_for(&crate::settings::SystemFacts {
+                platform: Some(KeyPlatform::Macos),
+                ..crate::settings::SystemFacts::default()
+            });
         let before = settings.end_keys.clone();
+        assert!(before.len() > 1, "{before:?}");
         assert_eq!(
             set_end_keys(&mut settings, Vec::new(), KeyPlatform::Macos),
             Err("end-key-last".to_string())
