@@ -193,7 +193,7 @@ impl InputMethod for NotAvailable {
 
 /// An input method for tests, without macOS: added or not, inserting as a
 /// test says, and telling the test each call in order.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};

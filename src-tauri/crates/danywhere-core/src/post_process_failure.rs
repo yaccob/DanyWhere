@@ -960,17 +960,14 @@ mod tests {
 
     /// Review of 2026-11-27, M2 and M7, as the setup's frontend reads them
     /// (`src/lib/postProcessFailure.ts`): "not set up" names no provider
-    /// (nothing the user chose), "no sign-in" names ChatGPT's plan.
+    /// (nothing the user chose), "no sign-in" names ChatGPT's plan. The
+    /// setup's `FailureDto` of both is checked in `post_process_setup`.
     #[test]
     fn the_new_reasons_read_as_the_frontend_expects() {
         let new_install = get_default_settings();
         assert!(new_install.active_post_process_provider().is_some());
         let not_set_up = PostProcessFailure::new(&new_install, FailureReason::NotSetUp);
         assert_eq!(detail_of(&not_set_up), json!({ "reason": "not-set-up" }));
-        assert_eq!(
-            crate::post_process_setup::FailureDto::from_failure(&not_set_up).reason,
-            "not-set-up"
-        );
 
         let mut plan = get_default_settings();
         plan.post_process_provider_id = "chatgpt".to_string();
@@ -985,10 +982,6 @@ mod tests {
                 "provider": "ChatGPT (subscription)",
                 "model": "gpt-6.2-sol"
             })
-        );
-        assert_eq!(
-            crate::post_process_setup::FailureDto::from_failure(&no_sign_in).reason,
-            "no-sign-in"
         );
     }
 

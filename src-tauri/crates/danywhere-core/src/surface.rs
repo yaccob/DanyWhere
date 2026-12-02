@@ -71,7 +71,7 @@ pub trait Surface: Send + Sync {
     fn show_levels(&self, levels: &[f32]);
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::Surface;
     use crate::app_profiles::OverlayProfile;

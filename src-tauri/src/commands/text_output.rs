@@ -189,5 +189,6 @@ pub async fn get_end_key_insertions(
         &values,
         crate::delivery::INSERT_SERVICE_AVAILABLE,
         added,
+        crate::app_dictation_keys::can_call_a_service,
     )
 }

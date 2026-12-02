@@ -51,7 +51,7 @@ impl EffectRunner for AppEffects {
     }
 
     fn recording_locked_changed(&mut self, locked: bool) {
-        crate::dictation_key_inserts::recording_locked_changed(&self.0, locked);
+        crate::app_dictation_keys::recording_locked_changed(&self.0, locked);
     }
 
     fn roles(&mut self, binding_id: &str) -> Roles {

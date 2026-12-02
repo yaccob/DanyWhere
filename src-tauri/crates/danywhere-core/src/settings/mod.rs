@@ -11,7 +11,6 @@ use crate::append_text::KeyPlatform;
 // the app layer (`settings_store`); they are passed on from here until the
 // settings move into the core crate, where a facade of the app takes this
 // over (layer rework, step S1).
-pub use crate::settings_store::{get_settings, load_or_create_app_settings, update_settings};
 
 // DanyWhere: the settings, split by responsibility (layer rework, strand
 // I2). Every item keeps its path `crate::settings::<item>`.
@@ -492,7 +491,7 @@ pub fn get_stored_binding(settings: &AppSettings, id: &str) -> Result<ShortcutBi
 }
 
 /// Fakes of this module's ports, for tests here and elsewhere.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::SettingsFile;
     use std::sync::Mutex;

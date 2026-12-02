@@ -795,7 +795,7 @@ struct TranscriptionFailure {
 /// stays as it was. DanyWhere: when only its spoken instruction failed, the
 /// text before it is saved as the entry's transcript, so it is the last
 /// transcript that "Paste Last Transcript" and "Copy Last Transcript" reach
-/// (`delivery::latest_entry_and_text`), and the notice says so (user,
+/// (`last_dictation::latest_entry_and_text`), and the notice says so (user,
 /// 2026-11-26).
 fn fail_transcription<P: DictationPorts>(
     ports: &P,

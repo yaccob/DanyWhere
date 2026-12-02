@@ -239,7 +239,7 @@ pub struct SecureInputStatus {
     pub recorder_blocked: bool,
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::{CoreEvent, EventSink};
     use std::sync::{Mutex, PoisonError};

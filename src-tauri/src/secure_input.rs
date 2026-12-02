@@ -18,13 +18,45 @@
 //! - exposes a count-only keyboard diagnostic for the debug window. Only
 //!   event *kinds* are counted — key identity is never logged or returned.
 
-use crate::app_events::EventSinkExt;
-use crate::app_ports::AppSide;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 
 pub use crate::events::SecureInputStatus;
+use crate::settings::{KeyboardImplementation, ShortcutBinding};
+
+/// What the monitor needs of the app (rest R2 of strand W4b, strand W4c):
+/// whether the shortcuts are set up yet, the Carbon-backed registration of
+/// the Tauri plugin that the shadows go through, whatever backend is
+/// active, and telling the windows and the tray. The app hands it over at
+/// the start ([`init`]), so this adapter names neither the commands, nor the
+/// shortcut module, nor the app's events and tray. Only macOS has a monitor.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub trait SecureInputHost: Send + Sync {
+    /// Whether the app has set up its shortcuts (`initialize_shortcuts`).
+    fn shortcuts_initialized(&self) -> bool;
+    /// Registers `binding` through Carbon.
+    fn register(&self, binding: &ShortcutBinding) -> Result<(), String>;
+    /// Unregisters `binding` from Carbon.
+    fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String>;
+    /// Tells the windows the status ([`status`]).
+    fn publish(&self, status: SecureInputStatus);
+    /// Has the tray show the warning as it stands now; nothing before the
+    /// tray is built.
+    fn refresh_tray(&self);
+}
+
+/// Whether the Carbon fallback shadows the shortcuts: Secure Input is held
+/// (`sustained`), the app has set its shortcuts up, and they run through
+/// handy-keys' event tap, which Secure Input silences.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn fallback_eligible(
+    sustained: bool,
+    shortcuts_initialized: bool,
+    implementation: KeyboardImplementation,
+) -> bool {
+    sustained && shortcuts_initialized && implementation == KeyboardImplementation::HandyKeys
+}
 
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct KeyboardDiagnosticReport {
@@ -82,9 +114,10 @@ pub fn reconcile_fallback(app: &AppHandle) {
 }
 
 /// Managed state + monitor startup. On non-macOS platforms the state exists
-/// but the monitor never runs and everything reports disabled.
-pub fn init(app: &AppHandle) {
-    app.manage(imp::SecureInputState::new());
+/// but the monitor never runs and everything reports disabled. `host` is
+/// the app as the monitor needs it.
+pub fn init(app: &AppHandle, host: Box<dyn SecureInputHost>) {
+    app.manage(imp::SecureInputState::new(host));
     imp::start_monitor(app);
 }
 
@@ -102,8 +135,7 @@ pub fn tray_warning_active(app: &AppHandle) -> bool {
 #[cfg(target_os = "macos")]
 mod imp {
     use super::*;
-    use crate::events::CoreEvent;
-    use crate::settings::{self, KeyboardImplementation, ShortcutBinding};
+    use crate::settings::{self, ShortcutBinding};
     use log::{debug, info, warn};
     use std::process::Command;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -158,11 +190,14 @@ mod imp {
         recorder_blocked: AtomicBool,
         cancel_requested: AtomicBool,
         monitor_started: AtomicBool,
+        /// The app, as the monitor needs it.
+        host: Box<dyn SecureInputHost>,
     }
 
     impl SecureInputState {
-        pub fn new() -> Self {
+        pub fn new(host: Box<dyn SecureInputHost>) -> Self {
             Self {
+                host,
                 enabled: AtomicBool::new(false),
                 sustained: AtomicBool::new(false),
                 enabled_since: Mutex::new(None),
@@ -261,13 +296,13 @@ mod imp {
     }
 
     fn emit_status(app: &AppHandle) {
-        app.send(CoreEvent::SecureInput(status(app)));
+        app.state::<SecureInputState>().host.publish(status(app));
     }
 
     fn refresh_tray(app: &AppHandle) {
         // No-op before the tray is built; otherwise a diffed, coalesced,
         // main-thread apply that never blocks this thread.
-        crate::surface::Surface::refresh_tray(&AppSide::of(app));
+        app.state::<SecureInputState>().host.refresh_tray();
     }
 
     pub fn start_monitor(app: &AppHandle) {
@@ -445,11 +480,12 @@ mod imp {
         };
 
         let settings = settings::get_settings(app);
-        let eligible = state.is_sustained()
-            && app
-                .try_state::<crate::commands::ShortcutsInitialized>()
-                .is_some()
-            && settings.keyboard_implementation == KeyboardImplementation::HandyKeys;
+        let initialized = state.host.shortcuts_initialized();
+        let eligible = fallback_eligible(
+            state.is_sustained(),
+            initialized,
+            settings.keyboard_implementation,
+        );
 
         let mut next = FallbackState::default();
         let mut immune = 0usize;
@@ -499,8 +535,7 @@ mod imp {
             );
         }
         // The shadows are Tauri registrations (Carbon), whatever the backend.
-        let carbon =
-            crate::shortcut::backend::for_implementation(app, KeyboardImplementation::Tauri);
+        let carbon = &state.host;
         for binding in stale {
             if let Err(e) = carbon.unregister(&binding) {
                 warn!(
@@ -563,11 +598,7 @@ mod imp {
                 immune,
                 !next.degraded.is_empty() || !next.uncovered.is_empty()
             );
-        } else if state.is_sustained()
-            && app
-                .try_state::<crate::commands::ShortcutsInitialized>()
-                .is_none()
-        {
+        } else if state.is_sustained() && !initialized {
             debug!("SecureInput fallback deferred until shortcuts are initialized");
         }
 
@@ -664,7 +695,7 @@ mod imp {
     pub struct SecureInputState;
 
     impl SecureInputState {
-        pub fn new() -> Self {
+        pub fn new(_host: Box<dyn SecureInputHost>) -> Self {
             Self
         }
         pub fn warning_active(&self) -> bool {
@@ -702,5 +733,31 @@ mod imp {
 
     pub async fn run_diagnostic(_duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {
         Err("The keyboard diagnostic is only supported on macOS".to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_fallback_shadows_only_handy_keys_shortcuts_set_up_under_held_secure_input() {
+        assert!(fallback_eligible(
+            true,
+            true,
+            KeyboardImplementation::HandyKeys
+        ));
+        for (sustained, initialized) in [(false, true), (true, false), (false, false)] {
+            assert!(
+                !fallback_eligible(sustained, initialized, KeyboardImplementation::HandyKeys),
+                "{sustained} {initialized}"
+            );
+        }
+        for implementation in [KeyboardImplementation::Tauri, KeyboardImplementation::None] {
+            assert!(
+                !fallback_eligible(true, true, implementation),
+                "{implementation:?}"
+            );
+        }
     }
 }

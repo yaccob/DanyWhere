@@ -179,28 +179,24 @@ fn reasoning_rejections() -> &'static Mutex<HashSet<String>> {
     REJECTED.get_or_init(|| Mutex::new(HashSet::new()))
 }
 
-pub(crate) fn endpoint_key(provider: &PostProcessProvider, model: &str) -> String {
+pub fn endpoint_key(provider: &PostProcessProvider, model: &str) -> String {
     format!("{}|{}", provider.base_url.trim_end_matches('/'), model)
 }
 
 /// DanyWhere: the key under which a refused effort is remembered.
-pub(crate) fn effort_rejection_key(
-    provider: &PostProcessProvider,
-    model: &str,
-    level: &str,
-) -> String {
+pub fn effort_rejection_key(provider: &PostProcessProvider, model: &str, level: &str) -> String {
     format!("{}|effort:{}", endpoint_key(provider, model), level)
 }
 
 /// DanyWhere: remembers that the endpoint refused `level` for `model`; in
 /// the app, `llm_client::post_until_accepted` does this.
-#[cfg(test)]
-pub(crate) fn remember_effort_rejection(provider: &PostProcessProvider, model: &str, level: &str) {
+#[cfg(any(test, feature = "test-support"))]
+pub fn remember_effort_rejection(provider: &PostProcessProvider, model: &str, level: &str) {
     remember_rejection(effort_rejection_key(provider, model, level));
 }
 
 /// DanyWhere: the levels the endpoint refused for `model` while the app runs.
-pub(crate) fn rejected_efforts(provider: &PostProcessProvider, model: &str) -> Vec<String> {
+pub fn rejected_efforts(provider: &PostProcessProvider, model: &str) -> Vec<String> {
     LEVELS
         .iter()
         .filter(|level| is_known_rejected(&effort_rejection_key(provider, model, level)))
@@ -208,14 +204,14 @@ pub(crate) fn rejected_efforts(provider: &PostProcessProvider, model: &str) -> V
         .collect()
 }
 
-pub(crate) fn is_known_rejected(key: &str) -> bool {
+pub fn is_known_rejected(key: &str) -> bool {
     reasoning_rejections()
         .lock()
         .map(|set| set.contains(key))
         .unwrap_or(false)
 }
 
-pub(crate) fn remember_rejection(key: String) {
+pub fn remember_rejection(key: String) {
     if let Ok(mut set) = reasoning_rejections().lock() {
         set.insert(key);
     }

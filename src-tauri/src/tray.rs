@@ -279,7 +279,7 @@ pub fn set_tray_state(app: &AppHandle, state: TrayIconState) {
     // DanyWhere: a finished dictation gives the dictation shortcuts back,
     // should a path have ended it without the coordinator noticing.
     if state == TrayIconState::Idle {
-        crate::dictation_key_inserts::dictation_went_idle(app);
+        crate::app_dictation_keys::dictation_went_idle(app);
     }
 }
 

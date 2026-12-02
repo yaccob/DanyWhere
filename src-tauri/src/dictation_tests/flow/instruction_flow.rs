@@ -806,7 +806,7 @@ fn an_end_profile_with_another_model_transcribes_the_text_again() {
 /// DanyWhere (user, 2026-11-26 22:15): a failed instruction pastes nothing
 /// and leaves the clipboard alone, but its text is the last transcript:
 /// "Paste Last Transcript" and "Copy Last Transcript" deliver it
-/// (`delivery::latest_entry_and_text`), and the notice says so.
+/// (`last_dictation::latest_entry_and_text`), and the notice says so.
 #[test]
 fn a_failed_instruction_keeps_its_text_ready_for_paste_last_and_pastes_nothing() {
     let ports = FakePorts::new(Script {
@@ -847,7 +847,7 @@ fn a_failed_instruction_keeps_its_text_ready_for_paste_last_and_pastes_nothing()
     assert_eq!(entry.spoken_instruction.as_deref(), Some(""));
     assert!(entry.spoken_instruction_file.is_some());
     // What "Paste Last Transcript" and "Copy Last Transcript" deliver.
-    let (last, text) = crate::delivery::latest_entry_and_text_in(ports.history())
+    let (last, text) = crate::last_dictation::latest_entry_and_text_in(ports.history())
         .expect("the text is the last transcript");
     assert_eq!((last.id, text.as_str()), (entry.id, "hello"));
 }
@@ -918,7 +918,7 @@ fn a_failed_instruction_without_a_text_leaves_nothing_to_paste() {
         );
         assert_eq!(ports.entries().len(), 1, "{case}: kept to transcribe again");
         assert!(
-            crate::delivery::latest_entry_and_text_in(ports.history()).is_none(),
+            crate::last_dictation::latest_entry_and_text_in(ports.history()).is_none(),
             "{case}: nothing to paste"
         );
     }
