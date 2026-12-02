@@ -19,11 +19,12 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::events::{CoreEvent, EventSink};
+use crate::machinery::Machinery;
 use crate::profiles::{Profile, ProfileValues};
-use crate::settings::{self, AppSettings};
+use crate::settings::AppSettings;
+use crate::settings_access::{self, SettingsAccess};
 use crate::surface::Surface;
 
 /// The shortcut that turns choosing the profile by application on and off.
@@ -479,17 +480,25 @@ impl CurrentDictation {
 /// Everything that follows a change of the assignments or of the switch:
 /// shortcuts (those of the profile that applies now), the window, the tray
 /// menu and icon.
-fn after_change(app: &AppHandle, settings: &AppSettings) {
-    crate::shortcut::sync_post_process_shortcuts(app, settings);
+fn after_change<A: Machinery + EventSink + Surface>(app: &A, settings: &AppSettings) {
+    app.sync_post_process_shortcuts(settings);
     app.send(CoreEvent::SettingsChanged {
         setting: "profiles",
     });
     app.rebuild_tray_menu();
 }
 
-fn set_auto(app: &AppHandle, change: impl FnOnce(&mut AppSettings) -> bool) -> bool {
+/// The ports a change of choosing the profile by application goes through.
+pub trait AutoPorts: SettingsAccess + Machinery + EventSink + Surface {}
+
+impl<A: SettingsAccess + Machinery + EventSink + Surface> AutoPorts for A {}
+
+/// Switches choosing by application with `change` (which says whether it
+/// is on now) in the stored settings, with everything that follows; whether
+/// it is on.
+pub fn set_auto<A: AutoPorts>(app: &A, change: impl FnOnce(&mut AppSettings) -> bool) -> bool {
     let mut on = false;
-    let Ok((_, settings)) = settings::update_settings(app, |settings| {
+    let Ok((_, settings)) = settings_access::update(app, |settings| {
         on = change(settings);
         Ok(())
     }) else {
@@ -508,12 +517,12 @@ fn set_auto(app: &AppHandle, change: impl FnOnce(&mut AppSettings) -> bool) -> b
 /// application in front gets now. Runs off the shortcut thread (see
 /// `ToggleProfileAutoAction`), and the application in front is looked up
 /// outside the settings store.
-pub fn toggle_from_shortcut(app: &AppHandle) {
+pub fn toggle_from_shortcut<A: AutoPorts>(app: &A) {
     set_auto(app, toggle_auto);
     if app.overlay_session_showing() {
         return;
     }
-    let settings = settings::get_settings(app);
+    let settings = settings_access::read(app);
     let frontmost = frontmost_if_choosing(&settings);
     if let Some(shown) = toggle_notice_profile(
         &settings,
@@ -525,39 +534,16 @@ pub fn toggle_from_shortcut(app: &AppHandle) {
 }
 
 /// The tray's check item.
-pub fn toggle_from_tray(app: &AppHandle) {
+pub fn toggle_from_tray<A: AutoPorts>(app: &A) {
     set_auto(app, toggle_auto);
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn set_profile_auto_by_app(app: AppHandle, enabled: bool) -> Result<(), String> {
-    set_auto(&app, |settings| {
-        settings.profile_auto_by_app = enabled;
-        enabled
-    });
+/// Assigns `apps` to profile `id` in the stored settings ([`set_apps`]),
+/// with everything that follows.
+pub fn set_apps_stored<A: AutoPorts>(app: &A, id: &str, apps: Vec<String>) -> Result<(), String> {
+    let (_, settings) = settings_access::update(app, |settings| set_apps(settings, id, apps))?;
+    after_change(app, &settings);
     Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn set_profile_apps(app: AppHandle, id: String, apps: Vec<String>) -> Result<(), String> {
-    let (_, settings) = settings::update_settings(&app, |settings| set_apps(settings, &id, apps))?;
-    after_change(&app, &settings);
-    Ok(())
-}
-
-/// The applications that can be assigned, running ones first. Only macOS
-/// lists them; elsewhere the list is empty and ids are typed in.
-#[tauri::command]
-#[specta::specta]
-pub fn list_applications(app: AppHandle) -> Vec<ApplicationInfo> {
-    let own_id = app.config().identifier.clone();
-    merge_applications(
-        crate::window_capture::running_applications(),
-        crate::window_capture::installed_applications(),
-        &own_id,
-    )
 }
 
 #[cfg(test)]
@@ -567,6 +553,38 @@ mod tests {
 
     fn strings(words: &[&str]) -> Vec<String> {
         words.iter().map(|w| w.to_string()).collect()
+    }
+
+    // DanyWhere: the switch goes through the ports (strand W4b): it stores
+    // the state, registers the post-processing shortcuts of the profile that
+    // applies now and tells the window and the tray.
+    #[test]
+    fn choosing_by_application_is_stored_with_its_shortcuts_window_and_tray() {
+        use crate::machinery::testing::MachineryCall;
+        use crate::surface::testing::SurfaceCall;
+        let mut settings = AppSettings::default();
+        crate::profiles::ensure_profiles(&mut settings);
+        settings.profile_auto_by_app = false;
+        let app = crate::fake_app::FakeApp::with(&settings);
+        assert!(set_auto(&app, |settings| {
+            settings.profile_auto_by_app = true;
+            true
+        }));
+        let stored = app.settings();
+        assert!(stored.profile_auto_by_app);
+        assert_eq!(
+            app.machinery.take(),
+            vec![MachineryCall::SyncPostProcessShortcuts(
+                stored.active_profile_id.clone()
+            )]
+        );
+        assert!(matches!(
+            app.sink.take().as_slice(),
+            [CoreEvent::SettingsChanged {
+                setting: "profiles"
+            }]
+        ));
+        assert_eq!(app.surface.take(), vec![SurfaceCall::RebuildTrayMenu]);
     }
 
     /// The defaults (in use, Parakeet, no post-processing) and "mail"

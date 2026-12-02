@@ -1,16 +1,21 @@
 pub mod append_text;
 pub mod audio;
+pub mod field_dictation;
 pub mod history;
 pub mod history_view;
 pub mod input_method;
 pub mod key_lists;
 pub mod local_llm;
 pub mod models;
+pub mod notices;
 pub mod post_process_mode;
 pub mod post_processing;
 pub mod profile_values;
+pub mod profiles;
 pub mod system;
 pub mod transcription;
+pub mod user_files;
+pub mod word_lists;
 
 use crate::app_paths::AppPaths;
 use crate::settings::{get_settings, update_settings, AppSettings, LogLevel};

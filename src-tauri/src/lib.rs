@@ -1,6 +1,7 @@
 mod accessibility;
 mod actions;
 mod app_events;
+mod app_machinery;
 mod app_ports;
 mod app_profiles;
 mod app_surface;
@@ -31,6 +32,8 @@ mod end_keys;
 pub mod engine_supervisor;
 mod env_vars;
 mod events;
+#[cfg(test)]
+mod fake_app;
 mod field_dictation;
 mod helpers;
 mod history_entry;
@@ -55,6 +58,7 @@ mod llm_client;
 mod llm_test_server;
 mod local_llm;
 mod log_file;
+mod machinery;
 // DanyWhere: the Responses API for ChatGPT's plan (`llm_client` sends the
 // provider format `Responses` there).
 mod llm_responses;
@@ -93,6 +97,7 @@ mod selected_text;
 mod send_context;
 mod setting_classes;
 mod settings;
+mod settings_access;
 mod settings_store;
 mod shortcut;
 mod signal_handle;
@@ -919,17 +924,17 @@ pub fn run(cli_args: CliArgs) {
             commands::post_processing::change_post_process_prompt_order_setting,
             commands::post_processing::profiles_using_prompt,
             shortcut::update_custom_words,
-            word_lists::add_word_list,
-            word_lists::rename_word_list,
-            word_lists::set_word_list_words,
-            word_lists::delete_word_list,
-            word_lists::set_active_word_list,
-            word_lists::update_profile_words,
-            profiles::switch_profile,
-            profiles::duplicate_profile,
-            profiles::create_profile,
-            profiles::rename_profile,
-            profiles::delete_profile,
+            commands::word_lists::add_word_list,
+            commands::word_lists::rename_word_list,
+            commands::word_lists::set_word_list_words,
+            commands::word_lists::delete_word_list,
+            commands::word_lists::set_active_word_list,
+            commands::word_lists::update_profile_words,
+            commands::profiles::switch_profile,
+            commands::profiles::duplicate_profile,
+            commands::profiles::create_profile,
+            commands::profiles::rename_profile,
+            commands::profiles::delete_profile,
             commands::profile_values::get_profile_fields,
             commands::profile_values::set_profile_value,
             commands::profile_values::hold_profile_value,
@@ -939,13 +944,13 @@ pub fn run(cli_args: CliArgs) {
             commands::profile_values::set_profile_entry,
             commands::profile_values::remove_profile_entry,
             commands::profile_values::reset_profile_entry,
-            profile_transfer::profile_export_needs_password,
-            profile_transfer::export_profile,
-            profile_transfer::inspect_profile_import,
-            profile_transfer::import_profile,
-            app_profiles::set_profile_apps,
-            app_profiles::set_profile_auto_by_app,
-            app_profiles::list_applications,
+            commands::profiles::profile_export_needs_password,
+            commands::profiles::export_profile,
+            commands::profiles::inspect_profile_import,
+            commands::profiles::import_profile,
+            commands::profiles::set_profile_apps,
+            commands::profiles::set_profile_auto_by_app,
+            commands::profiles::list_applications,
             commands::key_lists::change_end_keys_setting,
             commands::key_lists::change_start_keys_setting,
             commands::key_lists::change_hold_keys_setting,
@@ -976,8 +981,8 @@ pub fn run(cli_args: CliArgs) {
             shortcut::get_available_accelerators,
             shortcut::handy_keys::start_handy_keys_recording,
             shortcut::handy_keys::stop_handy_keys_recording,
-            secure_input::get_secure_input_status,
-            secure_input::run_keyboard_diagnostic,
+            commands::system::get_secure_input_status,
+            commands::system::run_keyboard_diagnostic,
             trigger_update_check,
             show_main_window_command,
             commands::cancel_operation,
@@ -1047,9 +1052,9 @@ pub fn run(cli_args: CliArgs) {
             commands::history::delete_history_entry,
             commands::history::retry_history_entry_transcription,
             commands::history::reprocess_history_entry,
-            field_dictation::dictate_into_field,
-            field_dictation::stop_field_dictation,
-            field_dictation::release_field_dictation,
+            commands::field_dictation::dictate_into_field,
+            commands::field_dictation::stop_field_dictation,
+            commands::field_dictation::release_field_dictation,
             // DanyWhere: versions of History entries.
             commands::history_view::save_history_version,
             commands::history_view::delete_history_version,
@@ -1069,13 +1074,13 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_recording_storage_usage,
             commands::history::update_recording_storage_limit,
             commands::system::is_laptop,
-            notices::get_active_notices,
-            notices::dismiss_notice,
-            notices::dismiss_overlay_notice,
+            commands::notices::get_active_notices,
+            commands::notices::dismiss_notice,
+            commands::notices::dismiss_overlay_notice,
             commands::post_processing::check_prompts_for_old_parts,
-            theme_file::get_user_theme,
-            theme_file::open_theme_file,
-            sound_file::open_sound_file,
+            commands::user_files::get_user_theme,
+            commands::user_files::open_theme_file,
+            commands::user_files::open_sound_file,
             // DanyWhere: the About page's open-source licenses.
             license_notices::open_license_notices,
         ])

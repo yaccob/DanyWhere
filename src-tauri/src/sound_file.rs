@@ -16,7 +16,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
-use tauri_plugin_opener::OpenerExt;
 
 use crate::app_paths::{AppPaths, UnknownPath};
 use crate::audio_feedback::SoundType;
@@ -384,18 +383,6 @@ pub fn init(app: &AppHandle) {
         Ok(false) => log::debug!("Sound file {}", path.display()),
         Err(error) => log::warn!("Can't write the sound file {}: {error}", path.display()),
     }
-}
-
-/// Opens the sound file in the system's default app for it, writing it
-/// first if it is missing (Debug page).
-#[tauri::command]
-#[specta::specta]
-pub fn open_sound_file(app: AppHandle) -> Result<(), String> {
-    let path = path(&app).map_err(|e| format!("Failed to find the sound file: {e}"))?;
-    ensure_exists(&path).map_err(|e| format!("Failed to write the sound file: {e}"))?;
-    app.opener()
-        .open_path(path.to_string_lossy().to_string(), None::<String>)
-        .map_err(|e| format!("Failed to open the sound file: {e}"))
 }
 
 #[cfg(test)]

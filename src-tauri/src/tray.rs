@@ -400,7 +400,7 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     let settings = settings::get_settings(app);
     let theme = get_current_theme(app);
     let secure_input = crate::secure_input::tray_warning_active(app);
-    let notice = notices::tray_headline(app);
+    let notice = notices::tray_headline(&app.state::<notices::NoticeStore>());
     let badge = secure_input || notice.is_some();
     let tm = app.state::<Arc<TranscriptionManager>>();
     let model_loaded = tm.is_model_loaded();

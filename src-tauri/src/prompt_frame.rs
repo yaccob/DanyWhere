@@ -29,12 +29,12 @@
 //! context block can open or close such a block, and the instruction can't
 //! open the transcript.
 
-use crate::notices::{self, Notice, NoticeCode, NoticeSource};
+use crate::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
 use crate::settings::LLMPrompt;
+use crate::settings_access::SettingsAccess;
 use crate::transcript_text::WordListMatch;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 
 /// Sent before the prompt's instructions, always in English: one text that
 /// is checked once, in the language models follow best. "Keep the language"
@@ -124,8 +124,8 @@ fn notice_naming(names: Vec<String>) -> Option<Notice> {
 /// After the prompts changed: the warning ends once no prompt has old parts,
 /// and an active one names the prompts that still have them, without popping
 /// up again. A dismissed one stays away until the next start.
-pub fn prompts_changed(app: &AppHandle) {
-    let settings = crate::settings::get_settings(app);
+pub fn prompts_changed<A: NoticeStoreHost + SettingsAccess>(app: &A) {
+    let settings = crate::settings_access::read(app);
     match outdated_prompts_notice_for(&settings) {
         Some(notice) => notices::update_if_active(app, notice),
         None => notices::clear(app, NoticeSource::Prompts),

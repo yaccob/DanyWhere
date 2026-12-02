@@ -37,15 +37,15 @@ pub struct KeyboardDiagnosticReport {
     pub duration_ms: u32,
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn get_secure_input_status(app: AppHandle) -> SecureInputStatus {
-    imp::status(&app)
+/// Whether secure input is on, who holds it and whether DanyWhere warns of
+/// it (always off outside macOS).
+pub fn status(app: &AppHandle) -> SecureInputStatus {
+    imp::status(app)
 }
 
-#[tauri::command]
-#[specta::specta]
-pub async fn run_keyboard_diagnostic(
+/// Counts the key and mouse events macOS lets through for `duration_secs`
+/// seconds (3 to 30, 10 when not given).
+pub async fn run_diagnostic(
     duration_secs: Option<u32>,
 ) -> Result<KeyboardDiagnosticReport, String> {
     imp::run_diagnostic(duration_secs.unwrap_or(10).clamp(3, 30)).await
