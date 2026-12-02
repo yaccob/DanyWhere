@@ -6,6 +6,8 @@
 
 pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
+pub(crate) mod redo;
+pub(crate) mod word_list_check;
 
 use tauri::AppHandle;
 

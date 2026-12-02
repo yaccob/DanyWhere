@@ -203,6 +203,16 @@ pub fn frontmost_app() -> Option<(String, String)> {
     platform::frontmost_app()
 }
 
+/// The core's port for the application in front
+/// (`app_profiles::FrontmostApp`), asking the system ([`frontmost_app`]).
+pub struct SystemFrontmost;
+
+impl crate::app_profiles::FrontmostApp for SystemFrontmost {
+    fn frontmost_app(&self) -> Option<String> {
+        frontmost_app().map(|(id, _)| id)
+    }
+}
+
 /// The text selected in iTerm2's focused session, by Apple event, if
 /// DanyWhere may ask iTerm2 (never with a dialog: the permission is the one
 /// for its window titles) and it answers within `limit`; `None` otherwise.

@@ -1,0 +1,189 @@
+//! DanyWhere: the app's side of a redo's ports (`profile_redo::RedoPorts`,
+//! layer rework, strand W6): the stored settings, the application in front,
+//! the overlay and the tray, the notices, the last dictation, the
+//! post-processing with the app's providers, History and the speech model,
+//! on [`AppSide`] as the core's other ports (N11).
+
+use std::sync::Arc;
+
+use tauri::Manager;
+
+use crate::app_ports::AppSide;
+use crate::app_profiles::FrontmostApp;
+use crate::dictation_context::{ContextQuery, WordReplacement};
+use crate::history_entry::{HistoryEntry, TranscribedWith};
+use crate::history_versions::{PostProcessTarget, PostProcessed};
+use crate::managers::history::HistoryManager;
+use crate::managers::transcription::TranscriptionManager;
+use crate::notice_board::NoticeBoard;
+use crate::post_processing::ProcessedTranscription;
+use crate::profile_redo::{MadeWith, RedoPorts};
+use crate::settings::AppSettings;
+use crate::surface::Surface;
+use crate::transcription_result::Transcription;
+
+impl AppSide {
+    fn history(&self) -> tauri::State<'_, Arc<HistoryManager>> {
+        self.0.state::<Arc<HistoryManager>>()
+    }
+}
+
+impl RedoPorts for AppSide {
+    fn stored_settings(&self) -> AppSettings {
+        crate::settings_store::get_settings(&self.0)
+    }
+
+    fn frontmost(&self) -> &dyn FrontmostApp {
+        &crate::window_capture::SystemFrontmost
+    }
+
+    fn dictation_look(&self, stored: &AppSettings) -> AppSettings {
+        self.0
+            .state::<crate::app_profiles::CurrentDictation>()
+            .settings(stored)
+    }
+
+    fn surface(&self) -> &dyn Surface {
+        self
+    }
+
+    fn notices(&self) -> &dyn NoticeBoard {
+        self
+    }
+
+    fn made_with(&self, entry_id: i64) -> Option<MadeWith> {
+        crate::profile_redo::made_with(entry_id)
+    }
+
+    fn remember(&self, made: MadeWith) {
+        crate::profile_redo::remember(made);
+    }
+
+    fn post_process(
+        &self,
+        settings: &AppSettings,
+        transcription: &str,
+        post_process: bool,
+        query: &ContextQuery,
+        instruction: Option<&str>,
+    ) -> ProcessedTranscription {
+        crate::runtime::block_on(crate::actions::process_transcription_output_with(
+            &self.0,
+            settings,
+            transcription,
+            post_process,
+            query,
+            None,
+            instruction,
+        ))
+    }
+
+    fn store_post_processing(
+        &self,
+        entry_id: i64,
+        target: PostProcessTarget,
+        result: PostProcessed,
+    ) -> anyhow::Result<()> {
+        self.history()
+            .store_post_processing(entry_id, target, result)
+            .map(|_| ())
+    }
+
+    fn record_entry_context(
+        &self,
+        entry_id: i64,
+        word_replacements: &[WordReplacement],
+        context_entry_ids: Option<&[i64]>,
+    ) -> anyhow::Result<()> {
+        self.history()
+            .record_entry_context(entry_id, None, word_replacements, context_entry_ids)
+    }
+
+    fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()> {
+        self.history().mark_selection_sent(entry_id)
+    }
+
+    fn recording_samples(&self, entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {
+        HistoryManager::recording_samples_in(entry, self.history().recordings_dir())
+    }
+
+    fn transcribe(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+    ) -> anyhow::Result<Transcription> {
+        let transcription = self.0.state::<Arc<TranscriptionManager>>();
+        transcription.load_wanted_model_after_current(&settings.selected_model, false);
+        transcription.transcribe_batch(samples, settings)
+    }
+
+    fn update_transcription(
+        &self,
+        entry_id: i64,
+        transcription: String,
+        post_processed: Option<String>,
+        prompt: Option<String>,
+        made_with: TranscribedWith,
+        post_process_requested: bool,
+    ) -> anyhow::Result<()> {
+        self.history()
+            .update_transcription(
+                entry_id,
+                transcription,
+                post_processed,
+                prompt,
+                made_with,
+                post_process_requested,
+            )
+            .map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// DanyWhere (review of 2026-11-26, finding 1), the app's half: a redo
+    /// that asks for no post-processing (`profile_redo`'s
+    /// `transcribing_again_for_a_profile_set_to_never_sends_nothing`) sends
+    /// nothing to the provider, the entry's spoken instruction neither.
+    #[test]
+    fn a_redo_without_post_processing_sends_nothing_with_an_instruction() {
+        use crate::llm_test_server::{llm_server, POLISHED};
+        let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+        let mut settings = crate::settings::get_default_settings();
+        settings.selected_model = "whisper".to_string();
+        settings.post_process_mode = crate::settings::PostProcessMode::Never;
+        settings.post_process_provider_id = "openai".to_string();
+        let provider = settings
+            .post_process_providers
+            .iter_mut()
+            .find(|provider| provider.id == "openai")
+            .expect("the provider exists");
+        provider.base_url = url;
+        provider.supports_structured_output = false;
+        settings
+            .post_process_models
+            .insert("openai".to_string(), "model".to_string());
+        // The provider needs a key (`post_process_setup`).
+        settings
+            .post_process_api_keys
+            .insert("openai".to_string(), "sk-test".to_string());
+        let processed =
+            crate::runtime::block_on(crate::actions::process_transcription_with_settings(
+                &settings,
+                "hallo",
+                Some("translate it into Polish"),
+                false,
+                &[],
+                |_| None,
+            ));
+        assert_eq!(processed.final_text, "hallo");
+        assert_eq!(processed.post_processed_text, None);
+        assert_eq!(processed.post_process_failure, None);
+        assert!(
+            requests
+                .recv_timeout(std::time::Duration::from_millis(500))
+                .is_err(),
+            "no request left the computer"
+        );
+    }
+}

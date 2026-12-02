@@ -65,7 +65,10 @@ impl StartProfile for AppStart {
     /// settings, and kept as the dictation's until it ends.
     fn begin(&self) -> ProfileStart {
         let stored = crate::settings::get_settings(&self.app);
-        let frontmost = crate::app_profiles::frontmost_if_choosing(&stored);
+        let frontmost = crate::app_profiles::frontmost_if_choosing(
+            &stored,
+            &crate::window_capture::SystemFrontmost,
+        );
         let choice = crate::app_profiles::choose_at_start(&stored, frontmost.as_deref());
         self.app.state::<CurrentDictation>().set(choice.own.clone());
         ProfileStart::new(&stored, choice)

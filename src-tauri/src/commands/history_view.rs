@@ -98,7 +98,7 @@ pub fn get_history_entries_in_window(
     app_id: String,
     title: String,
 ) -> Result<Vec<HistoryEntry>, String> {
-    dictation_context::history_in_window(&history, &app_id, &title)
+    crate::managers::history_context::history_in_window(&history, &app_id, &title)
 }
 
 /// The entries that went along as context, for the History to show them.
@@ -108,7 +108,7 @@ pub fn get_history_entries_by_ids(
     history: State<'_, Arc<HistoryManager>>,
     ids: Vec<i64>,
 ) -> Result<Vec<HistoryEntry>, String> {
-    dictation_context::history_by_ids(&history, &ids)
+    crate::managers::history_context::history_by_ids(&history, &ids)
 }
 
 /// One page of History's entries that match `query`, newest first, older

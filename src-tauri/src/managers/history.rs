@@ -421,7 +421,7 @@ impl HistoryManager {
             transcription_model: row.get("transcription_model")?,
             recording_removed: row.get::<_, Option<String>>("recording_removed")?.is_some(),
             versions: super::history_stack::stack_columns(row)?.versions(),
-            window_context: crate::dictation_context::window_context_from_row(row)?,
+            window_context: crate::managers::history_context::window_context_from_row(row)?,
             spoken_instruction: row.get("spoken_instruction")?,
             spoken_instruction_file: row.get("spoken_instruction_file")?,
             selection: crate::selected_text::history::selection_from_row(row)?,

@@ -35,21 +35,22 @@
 //! dictation itself made, while the stack is still that, so nothing of the
 //! user's goes. The transcript is found by its step, not by its place.
 
-use crate::app_ports::AppSide;
-use crate::app_surface::SurfaceExt;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use log::{info, warn};
-use tauri::{AppHandle, Manager};
 
+use crate::dictation_context::{ContextQuery, WordReplacement};
 use crate::end_keys::EndKey;
+use crate::history_entry::{HistoryEntry, TranscribedWith};
 use crate::history_versions::{HistoryVersion, PostProcessTarget, PostProcessed, VersionAuthor};
-use crate::managers::history::{HistoryEntry, HistoryManager};
-use crate::managers::transcription::TranscriptionManager;
+use crate::notice_board::NoticeBoard;
 use crate::notices::{NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
+use crate::post_processing::ProcessedTranscription;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, LLMPrompt};
+use crate::surface::Surface;
+use crate::transcription_result::Transcription;
 
 /// The first step of a dictation whose settings differ between the profile
 /// it was made with and the profile of the application it goes into.
@@ -207,11 +208,10 @@ pub fn post_processes_in(values: &ProfileValues, instruction_key: bool) -> bool 
 }
 
 /// DanyWhere: whether an instruction key was pressed during the recording
-/// of `entry`: it has a spoken instruction, or the dictation remembered
-/// says so (remote control's post-processing toggle has none).
-fn instruction_key_of(entry: &HistoryEntry) -> bool {
-    entry.spoken_instruction.is_some()
-        || made_with(entry.id).is_some_and(|made| made.instruction_key)
+/// of `entry`: it has a spoken instruction, or `made`, what its dictation
+/// remembered, says so (remote control's post-processing toggle has none).
+fn instruction_key_of(entry: &HistoryEntry, made: Option<&MadeWith>) -> bool {
+    entry.spoken_instruction.is_some() || made.is_some_and(|made| made.instruction_key)
 }
 
 /// DanyWhere: the spoken instruction a redo of `entry` takes along: it
@@ -224,14 +224,14 @@ fn instruction_of(entry: &HistoryEntry) -> Option<&str> {
 /// with: its window and its selection when `with_context` (the target's
 /// end sends context), the selection reworked again when nothing was
 /// transcribed and the entry has a spoken instruction
-/// (`selected_text::history::redo_query`).
+/// (`dictation_context::redo_query`).
 fn redo_query(
     entry: &HistoryEntry,
     transcription: &str,
-    replacements: Vec<crate::dictation_context::WordReplacement>,
+    replacements: Vec<WordReplacement>,
     with_context: bool,
-) -> crate::dictation_context::ContextQuery {
-    crate::selected_text::history::redo_query(
+) -> ContextQuery {
+    crate::dictation_context::redo_query(
         entry,
         replacements,
         with_context,
@@ -253,7 +253,7 @@ pub fn target_for(
     settings: &AppSettings,
     frontmost: Option<&str>,
 ) -> Option<(String, ProfileValues)> {
-    if !(settings.profile_auto_by_app && crate::app_profiles::has_assignments(settings)) {
+    if !crate::app_profiles::chooses_by_app(settings) {
         return None;
     }
     let id = crate::app_profiles::profile_for_dictation(
@@ -385,26 +385,110 @@ pub struct ForInsert {
     pub post_process_failure: Option<PostProcessFailure>,
 }
 
+/// DanyWhere: what a redo needs from the app (layer rework, strand W6): the
+/// stored settings, the application in front, the overlay and the tray,
+/// the notices, the last dictation, post-processing, History and the speech
+/// model. Each method does one thing the redo did inline before, so the
+/// decisions stay here. The app's side is `app_redo::AppRedo`; tests put
+/// [`testing::FakeRedo`] in its place.
+pub trait RedoPorts {
+    /// The settings as stored now.
+    fn stored_settings(&self) -> AppSettings;
+    /// The application in front (`app_profiles::FrontmostApp`).
+    fn frontmost(&self) -> &dyn crate::app_profiles::FrontmostApp;
+    /// The settings whose look the overlay's pills keep: those of a
+    /// dictation in progress, else `stored` (`app_profiles::CurrentDictation`).
+    fn dictation_look(&self, stored: &AppSettings) -> AppSettings;
+    /// The overlay and the tray.
+    fn surface(&self) -> &dyn Surface;
+    /// The notices.
+    fn notices(&self) -> &dyn NoticeBoard;
+    /// What entry `entry_id` was made with, when it is the last dictation
+    /// ([`made_with`]).
+    fn made_with(&self, entry_id: i64) -> Option<MadeWith>;
+    /// Remembers what a redo made ([`remember`]).
+    fn remember(&self, made: MadeWith);
+    /// `transcription` post-processed with `settings` when `post_process`
+    /// asks for it, with the context of `query` and the spoken
+    /// `instruction` (`actions::process_transcription_output_with`), waited
+    /// for.
+    fn post_process(
+        &self,
+        settings: &AppSettings,
+        transcription: &str,
+        post_process: bool,
+        query: &ContextQuery,
+        instruction: Option<&str>,
+    ) -> ProcessedTranscription;
+    /// Stores a post-processing of entry `entry_id` where `target` says
+    /// (`HistoryManager::store_post_processing`).
+    fn store_post_processing(
+        &self,
+        entry_id: i64,
+        target: PostProcessTarget,
+        result: PostProcessed,
+    ) -> anyhow::Result<()>;
+    /// Stores the entry's word replacements and, when asked for
+    /// (`context_entry_ids`), the entries sent along as context; its window
+    /// stays (`HistoryManager::record_entry_context`).
+    fn record_entry_context(
+        &self,
+        entry_id: i64,
+        word_replacements: &[WordReplacement],
+        context_entry_ids: Option<&[i64]>,
+    ) -> anyhow::Result<()>;
+    /// Marks the entry's selection as sent
+    /// (`HistoryManager::mark_selection_sent`).
+    fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()>;
+    /// The entry's recording (`HistoryManager::recording_samples_in`).
+    fn recording_samples(&self, entry: &HistoryEntry) -> anyhow::Result<Vec<f32>>;
+    /// Transcribes `samples` with `settings`, after loading their model once
+    /// the current work is done
+    /// (`TranscriptionManager::load_wanted_model_after_current`,
+    /// `transcribe_batch`).
+    fn transcribe(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+    ) -> anyhow::Result<Transcription>;
+    /// Replaces the entry's stack with a new transcription and its
+    /// post-processing, if any (`HistoryManager::update_transcription`).
+    fn update_transcription(
+        &self,
+        entry_id: i64,
+        transcription: String,
+        post_processed: Option<String>,
+        prompt: Option<String>,
+        made_with: TranscribedWith,
+        post_process_requested: bool,
+    ) -> anyhow::Result<()>;
+}
+
+/// Where a redo goes: the target profile, its values, the end it takes
+/// there, and whether an instruction key was pressed during the
+/// dictation's recording.
+struct RedoTarget<'a> {
+    id: &'a str,
+    values: &'a ProfileValues,
+    end: &'a EndKey,
+    instruction_key: bool,
+}
+
 /// Looks at inserting `entry` into the application in front now: redoes it
 /// for that application's profile when needed (`show` tells the overlay
 /// what runs; its pills keep the look of `look`, the settings of the
 /// dictation they show or of the one in progress). `None` while choosing
 /// by application is off or the application is unknown: insert as before.
 pub fn for_insert(
-    app: &AppHandle,
+    ports: &dyn RedoPorts,
     entry: &HistoryEntry,
-    look: &crate::settings::AppSettings,
+    look: &AppSettings,
     show: &dyn Fn(Working),
 ) -> Option<ForInsert> {
-    let settings = crate::settings::get_settings(app);
-    let frontmost =
-        if settings.profile_auto_by_app && crate::app_profiles::has_assignments(&settings) {
-            crate::window_capture::frontmost_app().map(|(id, _)| id)
-        } else {
-            None
-        };
+    let settings = ports.stored_settings();
+    let frontmost = crate::app_profiles::frontmost_if_choosing(&settings, ports.frontmost());
     let (target_id, target_values) = target_for(&settings, frontmost.as_deref())?;
-    let Some(made) = made_with(entry.id) else {
+    let Some(made) = ports.made_with(entry.id) else {
         return Some(ForInsert {
             text: None,
             end: crate::end_keys::fallback_end(&target_values),
@@ -416,7 +500,7 @@ pub fn for_insert(
     // DanyWhere: after an instruction key a dictation post-processes
     // wherever it goes, with its spoken instruction, unless the target never
     // post-processes.
-    let instruction_key = entry.spoken_instruction.is_some() || made.instruction_key;
+    let instruction_key = instruction_key_of(entry, Some(&made));
     let from = redo_from_with_instruction(
         &settings,
         &made.values,
@@ -433,7 +517,7 @@ pub fn for_insert(
             frontmost.as_deref().unwrap_or("?"),
             made.profile_id
         );
-        app.set_dictation_profile(
+        ports.surface().set_dictation_profile(
             look,
             crate::app_profiles::dictation_overlay_profile(
                 &settings,
@@ -442,15 +526,13 @@ pub fn for_insert(
             ),
         );
     }
-    let (text, post_process_failure) = run(
-        app,
-        entry,
-        &target_id,
-        &target_values,
-        &target_end,
-        plan,
-        show,
-    );
+    let target = RedoTarget {
+        id: &target_id,
+        values: &target_values,
+        end: &target_end,
+        instruction_key,
+    };
+    let (text, post_process_failure) = run(ports, entry, &target, plan, show);
     Some(ForInsert {
         text,
         values: target_values,
@@ -463,57 +545,56 @@ pub fn for_insert(
 /// Transcript", the "Insert Last Dictation" service): the overlay shows a
 /// redo while it runs and goes away after it, unless a dictation started
 /// meanwhile; a failed post-processing raises its notice instead.
-pub fn for_insert_outside_dictation(app: &AppHandle, entry: &HistoryEntry) -> Option<ForInsert> {
+pub fn for_insert_outside_dictation(
+    ports: &dyn RedoPorts,
+    entry: &HistoryEntry,
+) -> Option<ForInsert> {
     let shown = std::cell::Cell::new(false);
     let show = |working: Working| {
         shown.set(true);
         match working {
-            Working::Transcribing => app.show_transcribing_overlay(),
-            Working::PostProcessing => app.show_processing_overlay(),
+            Working::Transcribing => ports.surface().show_transcribing_overlay(),
+            Working::PostProcessing => ports.surface().show_processing_overlay(),
         }
     };
     // The pills keep the look of a dictation in progress, if any.
-    let look = app
-        .state::<crate::app_profiles::CurrentDictation>()
-        .settings(&crate::settings::get_settings(app));
-    let insert = for_insert(app, entry, &look, &show)?;
-    let dictating = app.dictation_in_progress();
+    let look = ports.dictation_look(&ports.stored_settings());
+    let insert = for_insert(ports, entry, &look, &show)?;
+    let dictating = ports.surface().dictation_in_progress();
     if let Some(failure) = &insert.post_process_failure {
         // DanyWhere: naming why (`post_process_failure`).
         let notice = failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
         if dictating {
-            crate::notices::raise_without_overlay(&AppSide::of(app), notice);
+            ports.notices().raise_without_overlay(notice);
         } else {
-            crate::notices::raise(&AppSide::of(app), notice);
+            ports.notices().raise(notice);
         }
     } else if shown.get() && !dictating {
-        app.hide_overlay();
+        ports.surface().hide_overlay();
     }
     Some(insert)
 }
 
 /// Carries out `plan` for `entry` with the target profile's values (over
-/// the stored settings, worked out once and passed on); returns the new
-/// text, if any, and why its post-processing failed, if it did.
+/// the stored settings, read when it runs); returns the new text, if any,
+/// and why its post-processing failed, if it did.
 fn run(
-    app: &AppHandle,
+    ports: &dyn RedoPorts,
     entry: &HistoryEntry,
-    target_id: &str,
-    target: &ProfileValues,
-    target_end: &EndKey,
+    target: &RedoTarget<'_>,
     plan: RedoPlan,
     show: &dyn Fn(Working),
 ) -> (Option<String>, Option<PostProcessFailure>) {
     // The settings the redo runs with: the target profile's values over the
     // stored ones.
     let target_settings =
-        || crate::app_profiles::with_values(&crate::settings::get_settings(app), Some(target));
+        || crate::app_profiles::with_values(&ports.stored_settings(), Some(target.values));
     let redone = || MadeWith {
         entry_id: entry.id,
-        profile_id: target_id.to_string(),
-        values: target.clone(),
-        end: target_end.clone(),
-        instruction_key: instruction_key_of(entry),
+        profile_id: target.id.to_string(),
+        values: target.values.clone(),
+        end: target.end.clone(),
+        instruction_key: target.instruction_key,
     };
     match plan {
         RedoPlan::Keep => (None, None),
@@ -522,22 +603,22 @@ fn run(
             show(Working::PostProcessing);
             let transcription = transcript_text(entry);
             match post_process_again(
-                app,
+                ports,
                 &target_settings(),
                 entry,
                 transcription,
                 where_to,
-                target_end.send_context,
-                target_id,
+                target.end.send_context,
+                target.id,
             ) {
                 Ok(text) => {
-                    remember(redone());
+                    ports.remember(redone());
                     (Some(text), None)
                 }
                 Err(failure) => {
                     warn!(
-                        "Post-processing entry {} for profile {target_id} failed: {:?}",
-                        entry.id, failure.reason
+                        "Post-processing entry {} for profile {} failed: {:?}",
+                        entry.id, target.id, failure.reason
                     );
                     (Some(transcription.to_string()), Some(failure))
                 }
@@ -545,10 +626,13 @@ fn run(
         }
         RedoPlan::Transcribe => {
             show(Working::Transcribing);
-            let (post_process, with_context) =
-                post_processing_after_transcribing_again(target, entry, target_end);
+            let (post_process, with_context) = post_processing_after_transcribing_again(
+                target.values,
+                target.instruction_key,
+                target.end,
+            );
             match transcribe_again(
-                app,
+                ports,
                 &target_settings(),
                 entry,
                 post_process,
@@ -556,13 +640,13 @@ fn run(
                 show,
             ) {
                 Ok((text, failure)) => {
-                    remember(redone());
+                    ports.remember(redone());
                     (Some(text), failure)
                 }
                 Err(e) => {
                     warn!(
-                        "Transcribing entry {} for profile {target_id} failed: {e}",
-                        entry.id
+                        "Transcribing entry {} for profile {} failed: {e}",
+                        entry.id, target.id
                     );
                     (None, None)
                 }
@@ -571,18 +655,19 @@ fn run(
     }
 }
 
-/// DanyWhere: whether a redo that transcribes `entry` again for the profile
-/// with `target`, where it ends with `target_end`, post-processes the new
-/// transcript: as the dictation decides there ([`post_processes_in`]), so
-/// never in a profile set to "never", spoken instruction or not; and
-/// whether earlier dictations go along as context (only then, and as the
-/// end says).
+/// DanyWhere: whether a redo that transcribes a dictation again for the
+/// profile with `target`, where it ends with `target_end`, post-processes
+/// the new transcript: as the dictation decides there
+/// ([`post_processes_in`], with `instruction_key`, whether an instruction
+/// key was pressed during its recording), so never in a profile set to
+/// "never", spoken instruction or not; and whether earlier dictations go
+/// along as context (only then, and as the end says).
 fn post_processing_after_transcribing_again(
     target: &ProfileValues,
-    entry: &HistoryEntry,
+    instruction_key: bool,
     target_end: &EndKey,
 ) -> (bool, bool) {
-    let post_process = post_processes_in(target, instruction_key_of(entry));
+    let post_process = post_processes_in(target, instruction_key);
     (post_process, post_process && target_end.send_context)
 }
 
@@ -592,8 +677,8 @@ fn post_processing_after_transcribing_again(
 /// the reason when no text came out; a result that can't be stored fails
 /// for no known reason.
 fn post_process_again(
-    app: &AppHandle,
-    settings: &crate::settings::AppSettings,
+    ports: &dyn RedoPorts,
+    settings: &AppSettings,
     entry: &HistoryEntry,
     transcription: &str,
     where_to: PostProcessTarget,
@@ -610,45 +695,36 @@ fn post_process_again(
     );
     // DanyWhere: the dictation's spoken instruction goes along.
     let instruction = instruction_of(entry);
-    let processed = crate::runtime::block_on(crate::actions::process_transcription_output_with(
-        app,
-        settings,
-        transcription,
-        true,
-        &query,
-        None,
-        instruction,
-    ));
+    let processed = ports.post_process(settings, transcription, true, &query, instruction);
     let Some(text) = processed.post_processed_text else {
         return Err(processed
             .post_process_failure
             .unwrap_or_else(PostProcessFailure::unknown));
     };
-    let hm = app.state::<Arc<HistoryManager>>();
-    hm.store_post_processing(
-        entry.id,
-        where_to,
-        PostProcessed {
-            text: text.clone(),
-            prompt: processed.post_process_prompt,
-            prompt_name: processed.post_process_prompt_name,
-            spoken_instruction: instruction.is_some_and(|text| !text.trim().is_empty()),
-            details: processed
-                .post_process_details
-                .in_profile(&crate::settings::get_settings(app).profiles, profile_id),
-        },
-    )
-    .map_err(|e| {
-        warn!(
-            "Failed to store the post-processing of entry {}: {e}",
-            entry.id
-        );
-        PostProcessFailure::unknown()
-    })?;
-    if with_context {
-        if let Err(e) = hm.record_entry_context(
+    ports
+        .store_post_processing(
             entry.id,
-            None,
+            where_to,
+            PostProcessed {
+                text: text.clone(),
+                prompt: processed.post_process_prompt,
+                prompt_name: processed.post_process_prompt_name,
+                spoken_instruction: instruction.is_some_and(|text| !text.trim().is_empty()),
+                details: processed
+                    .post_process_details
+                    .in_profile(&ports.stored_settings().profiles, profile_id),
+            },
+        )
+        .map_err(|e| {
+            warn!(
+                "Failed to store the post-processing of entry {}: {e}",
+                entry.id
+            );
+            PostProcessFailure::unknown()
+        })?;
+    if with_context {
+        if let Err(e) = ports.record_entry_context(
+            entry.id,
             &entry.window_context.word_replacements,
             Some(&processed.context_entry_ids),
         ) {
@@ -656,7 +732,7 @@ fn post_process_again(
         }
     }
     if processed.selection_sent.is_some() {
-        if let Err(e) = hm.mark_selection_sent(entry.id) {
+        if let Err(e) = ports.mark_selection_sent(entry.id) {
             warn!("Failed to mark the entry's selection as sent: {e}");
         }
     }
@@ -669,21 +745,18 @@ fn post_process_again(
 /// "Transcribe Again" does. Returns the text and why the post-processing
 /// failed, if it did.
 fn transcribe_again(
-    app: &AppHandle,
-    settings: &crate::settings::AppSettings,
+    ports: &dyn RedoPorts,
+    settings: &AppSettings,
     entry: &HistoryEntry,
     post_process: bool,
     with_context: bool,
     show: &dyn Fn(Working),
 ) -> anyhow::Result<(String, Option<PostProcessFailure>)> {
-    let hm = app.state::<Arc<HistoryManager>>();
-    let tm = app.state::<Arc<TranscriptionManager>>();
-    let samples = HistoryManager::recording_samples_in(entry, hm.recordings_dir())?;
+    let samples = ports.recording_samples(entry)?;
     if samples.is_empty() {
         anyhow::bail!("the recording has no audio");
     }
-    tm.load_wanted_model_after_current(&settings.selected_model, false);
-    let transcription = tm.transcribe_batch(samples, settings)?;
+    let transcription = ports.transcribe(samples, settings)?;
     if transcription.text.trim().is_empty() {
         anyhow::bail!("the recording contains no speech for this profile");
     }
@@ -697,41 +770,42 @@ fn transcribe_again(
         with_context,
     );
     // DanyWhere: the dictation's spoken instruction goes along.
-    let processed = crate::runtime::block_on(crate::actions::process_transcription_output_with(
-        app,
+    let processed = ports.post_process(
         settings,
         &transcription.text,
         post_process,
         &query,
-        None,
         instruction_of(entry),
-    ));
-    hm.update_transcription(
+    );
+    ports.update_transcription(
         entry.id,
         transcription.text,
         processed.post_processed_text,
         processed.post_process_prompt,
-        crate::managers::history::TranscribedWith {
+        TranscribedWith {
             language: transcription.language,
             model: transcription.model_id,
         },
         post_process,
     )?;
-    if let Err(e) = hm.record_entry_context(
+    if let Err(e) = ports.record_entry_context(
         entry.id,
-        None,
         &transcription.word_replacements,
         with_context.then_some(processed.context_entry_ids.as_slice()),
     ) {
         warn!("Failed to store the entry's context: {e}");
     }
     if processed.selection_sent.is_some() {
-        if let Err(e) = hm.mark_selection_sent(entry.id) {
+        if let Err(e) = ports.mark_selection_sent(entry.id) {
             warn!("Failed to mark the entry's selection as sent: {e}");
         }
     }
     Ok((processed.final_text, processed.post_process_failure))
 }
+
+/// A [`RedoPorts`] for tests.
+#[cfg(test)]
+pub mod testing;
 
 #[cfg(test)]
 mod tests {
@@ -918,75 +992,239 @@ mod tests {
         );
     }
 
+    // DanyWhere (strand W6): a redo runs through its ports, without the app.
+
+    /// Settings with "mail" assigned to Mail and choosing by application on;
+    /// `change` changes mail's values.
+    fn choosing_mail(change: impl FnOnce(&mut ProfileValues)) -> AppSettings {
+        let mut settings = settings_with_mail();
+        settings.profile_auto_by_app = true;
+        let mail = settings
+            .profiles
+            .iter_mut()
+            .find(|profile| profile.id == "mail")
+            .expect("mail");
+        change(&mut mail.values);
+        settings
+    }
+
+    /// The last dictation, `entry_id`, made in the defaults with `end`.
+    fn made_in_defaults(
+        settings: &AppSettings,
+        entry_id: i64,
+        end: EndKey,
+        instruction_key: bool,
+    ) -> MadeWith {
+        MadeWith {
+            entry_id,
+            profile_id: DEFAULT_PROFILE_ID.to_string(),
+            values: default_values(settings),
+            end,
+            instruction_key,
+        }
+    }
+
+    /// What `show` was told, in order.
+    fn shown_while(run: impl FnOnce(&dyn Fn(Working))) -> Vec<Working> {
+        let shown = std::cell::RefCell::new(Vec::new());
+        run(&|working| shown.borrow_mut().push(working));
+        shown.into_inner()
+    }
+
+    #[test]
+    fn a_redo_post_processes_again_for_the_profile_of_the_application_in_front() {
+        use testing::{FakeRedo, RedoCall};
+        let settings = choosing_mail(formal);
+        let e = entry(vec![
+            transcription("hallo"),
+            test_version("Hallo.", VersionAuthor::Ai),
+        ]);
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        let mut insert = None;
+        let shown = shown_while(|show| insert = for_insert(&ports, &e, &settings, show));
+        let first = insert.take().expect("choosing by application");
+        assert_eq!(first.text.as_deref(), Some("POLISHED"));
+        assert_eq!(first.post_process_failure, None);
+        assert_eq!(shown, vec![Working::PostProcessing]);
+        assert_eq!(ports.front.asked(), 1);
+        let calls = ports.take();
+        assert!(
+            matches!(
+                calls.as_slice(),
+                [
+                    RedoCall::PostProcess { transcription, post_process: true, instruction: None, .. },
+                    RedoCall::Store { text, .. },
+                    RedoCall::Remember { profile_id, .. },
+                ] if transcription == "hallo" && text == "POLISHED" && profile_id == "mail"
+            ),
+            "{calls:?}"
+        );
+        // The overlay's pills show the profile it goes to.
+        assert!(ports.surface.take().iter().any(|call| matches!(
+            call,
+            crate::surface::testing::SurfaceCall::DictationProfile(Some(_))
+        )));
+        // What it made is remembered: inserting it there again redoes nothing.
+        let shown = shown_while(|show| insert = for_insert(&ports, &e, &settings, show));
+        assert_eq!(insert.expect("choosing").text, None);
+        assert!(shown.is_empty());
+        assert!(ports.take().is_empty());
+    }
+
+    #[test]
+    fn the_profile_it_was_made_in_redoes_nothing() {
+        use testing::FakeRedo;
+        let settings = choosing_mail(formal);
+        let e = entry(vec![transcription("hallo")]);
+        let made = made_in_defaults(&settings, e.id, end_with(false), false);
+        // An application without a profile of its own: the defaults.
+        let ports = FakeRedo::new(settings.clone(), Some("com.example.notes"), Some(made));
+        let insert = for_insert(&ports, &e, &settings, &|_| panic!("nothing runs"))
+            .expect("choosing by application");
+        assert_eq!(insert.text, None);
+        assert!(ports.take().is_empty());
+        assert!(ports.surface.take().is_empty());
+    }
+
+    #[test]
+    fn without_choosing_by_application_the_application_in_front_is_not_asked() {
+        use testing::FakeRedo;
+        let mut settings = choosing_mail(formal);
+        settings.profile_auto_by_app = false;
+        let e = entry(vec![transcription("hallo")]);
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        assert_eq!(for_insert(&ports, &e, &settings, &|_| {}), None);
+        assert_eq!(ports.front.asked(), 0);
+        assert!(ports.take().is_empty());
+    }
+
+    #[test]
+    fn an_unknown_dictation_takes_the_targets_end_and_redoes_nothing() {
+        use testing::FakeRedo;
+        let settings = choosing_mail(formal);
+        let e = entry(vec![transcription("hallo")]);
+        // After a restart the last dictation is unknown.
+        let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), None);
+        let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+        assert_eq!(insert.text, None);
+        let mail = values_of(&settings, "mail").expect("mail");
+        assert_eq!(insert.end, crate::end_keys::fallback_end(&mail));
+        assert!(ports.take().is_empty());
+    }
+
+    #[test]
+    fn outside_a_dictation_the_overlay_shows_the_redo_and_goes_away() {
+        use crate::surface::testing::SurfaceCall;
+        use testing::FakeRedo;
+        let settings = choosing_mail(formal);
+        let e = entry(vec![
+            transcription("hallo"),
+            test_version("Hallo.", VersionAuthor::Ai),
+        ]);
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let ports = FakeRedo::new(settings, Some("com.apple.mail"), Some(made));
+        let insert = for_insert_outside_dictation(&ports, &e).expect("choosing");
+        assert_eq!(insert.text.as_deref(), Some("POLISHED"));
+        let surface = ports.surface.take();
+        assert!(
+            surface.contains(&SurfaceCall::ShowProcessing),
+            "{surface:?}"
+        );
+        assert_eq!(surface.last(), Some(&SurfaceCall::HideOverlay));
+        assert!(ports.notices.take().is_empty());
+    }
+
+    #[test]
+    fn outside_a_dictation_a_failed_post_processing_raises_its_notice() {
+        use crate::notice_board::testing::NoticeCall;
+        use crate::surface::testing::SurfaceCall;
+        use testing::FakeRedo;
+        let settings = choosing_mail(formal);
+        let e = entry(vec![
+            transcription("hallo"),
+            test_version("Hallo.", VersionAuthor::Ai),
+        ]);
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let mut ports = FakeRedo::new(settings, Some("com.apple.mail"), Some(made.clone()));
+        ports.post_processed = Err(PostProcessFailure::unknown());
+        let insert = for_insert_outside_dictation(&ports, &e).expect("choosing");
+        // The transcript goes in, and the notice says why.
+        assert_eq!(insert.text.as_deref(), Some("hallo"));
+        let notice = PostProcessFailure::unknown()
+            .notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
+        assert_eq!(
+            ports.notices.take(),
+            vec![NoticeCall::Raise(notice.clone())]
+        );
+        assert!(!ports.surface.take().contains(&SurfaceCall::HideOverlay));
+        // Nothing redone is remembered.
+        assert!(!ports
+            .take()
+            .iter()
+            .any(|call| matches!(call, testing::RedoCall::Remember { .. })));
+        // While a dictation runs, the notice leaves its overlay alone.
+        ports
+            .surface
+            .set_phase(crate::tray_state::TrayIconState::Recording);
+        for_insert_outside_dictation(&ports, &e).expect("choosing");
+        assert_eq!(
+            ports.notices.take(),
+            vec![NoticeCall::RaiseWithoutOverlay(notice)]
+        );
+    }
+
     /// DanyWhere (review of 2026-11-26, finding 1): an entry with a spoken
     /// instruction, inserted into an application whose profile has another
     /// model and never post-processes: it is transcribed again, and nothing
-    /// goes to a provider, its instruction neither. The redo's decisions,
-    /// then the post-processing `transcribe_again` asks for with them.
+    /// is asked of a provider, its instruction neither. That nothing then
+    /// leaves the computer is the app's half (`app_ports::redo`).
     #[test]
     fn transcribing_again_for_a_profile_set_to_never_sends_nothing() {
-        use crate::llm_test_server::{llm_server, POLISHED};
-        let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
-        let settings = settings_with_mail();
-        let made = default_values(&settings);
-        let mut target = made.clone();
-        target.selected_model = "whisper".to_string();
-        target.post_process_mode = crate::settings::PostProcessMode::Never;
-        target.post_process_provider_id = "openai".to_string();
-        let provider = target
-            .post_process_providers
-            .iter_mut()
-            .find(|provider| provider.id == "openai")
-            .expect("the provider exists");
-        provider.base_url = url;
-        provider.supports_structured_output = false;
-        target
-            .post_process_models
-            .insert("openai".to_string(), "model".to_string());
-        // The provider needs a key (`post_process_setup`).
-        target
-            .post_process_api_keys
-            .insert("openai".to_string(), "sk-test".to_string());
+        use testing::{FakeRedo, RedoCall};
+        let settings = choosing_mail(|mail| {
+            mail.selected_model = "whisper".to_string();
+            mail.post_process_mode = crate::settings::PostProcessMode::Never;
+        });
         let mut made_end = end_with(false);
         made_end.send_context = true;
-        let target_end = end_in(&target, &made_end);
         let mut e = entry(vec![transcription("hallo")]);
         e.spoken_instruction = Some("translate it into Polish".to_string());
-
-        let instruction_key = instruction_key_of(&e);
-        let from = redo_from_with_instruction(
-            &settings,
-            &made,
-            &target,
-            &made_end,
-            &target_end,
-            instruction_key,
-        );
+        let made = made_in_defaults(&settings, e.id, made_end, false);
+        let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        let mut insert = None;
+        let shown = shown_while(|show| insert = for_insert(&ports, &e, &settings, show));
+        assert_eq!(insert.expect("choosing").text.as_deref(), Some("hallo"));
+        assert_eq!(shown, vec![Working::Transcribing]);
+        let calls = ports.take();
         assert_eq!(
-            plan(from, &e, post_processes_in(&target, instruction_key)),
-            RedoPlan::Transcribe
+            calls[..4],
+            [
+                RedoCall::Transcribe("whisper".to_string()),
+                RedoCall::PostProcess {
+                    transcription: "hallo".to_string(),
+                    post_process: false,
+                    with_context: false,
+                    instruction: Some("translate it into Polish".to_string()),
+                },
+                RedoCall::UpdateTranscription {
+                    entry_id: e.id,
+                    transcription: "hallo".to_string(),
+                    post_processed: None,
+                    post_process_requested: false,
+                },
+                RedoCall::RecordContext {
+                    entry_id: e.id,
+                    context_entry_ids: None,
+                },
+            ],
+            "{calls:?}"
         );
-        let (post_process, with_context) =
-            post_processing_after_transcribing_again(&target, &e, &target_end);
-        assert!(!with_context, "no context without post-processing");
-        let processed =
-            crate::runtime::block_on(crate::actions::process_transcription_with_settings(
-                &applied(&settings, &target),
-                "hallo",
-                instruction_of(&e),
-                post_process,
-                &[],
-                |_| None,
-            ));
-        assert_eq!(processed.final_text, "hallo");
-        assert_eq!(processed.post_processed_text, None);
-        assert_eq!(processed.post_process_failure, None);
-        assert!(
-            requests
-                .recv_timeout(std::time::Duration::from_millis(500))
-                .is_err(),
-            "no request left the computer"
-        );
+        assert!(matches!(
+            &calls[4..],
+            [RedoCall::Remember { profile_id, .. }] if profile_id == "mail"
+        ));
     }
 
     /// DanyWhere: an entry dictated with context and a selection, from
@@ -999,7 +1237,7 @@ mod tests {
         entry.window_context.window_title = Some("Kaffee".to_string());
         entry.window_context.context_requested = true;
         entry.spoken_instruction = instruction.map(str::to_string);
-        entry.selection = Some(crate::selected_text::EntrySelection {
+        entry.selection = Some(crate::history_entry::EntrySelection {
             text: "Hättest du Donnerstag Zeit?".to_string(),
             chars: 27,
             truncated: false,
@@ -1011,7 +1249,7 @@ mod tests {
 
     #[test]
     fn the_redo_for_another_profile_sends_the_selection() {
-        use crate::selected_text::SelectionUse;
+        use crate::prompt_frame::SelectionUse;
         let entry = selected_entry("ja Donnerstag passt mir", None);
         // The target's end sends context: the selection goes along again.
         let query = redo_query(&entry, "ja Donnerstag passt mir", Vec::new(), true);

@@ -20,16 +20,10 @@
 //! The prompt block is the variant that won the test of 2026-11-08 (sidecar
 //! note `qa/2026-11-08_2106_history-context-for-post-processing.md`).
 
-use std::sync::Arc;
-
-use anyhow::Result;
-use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Manager};
 
 use crate::history_entry::HistoryEntry;
-use crate::managers::history::HistoryManager;
 use crate::settings::AppSettings;
 
 /// The user's settings for context from earlier dictations.
@@ -520,128 +514,6 @@ pub fn prompt_with_context(prompt: &str, block: Option<&str>) -> String {
     }
 }
 
-/// Entries from the same window between `since` and the query's bound,
-/// newest first, with what each "is" (`history_versions::entry_text`).
-/// Entries of apps on the exclusion list never count, also when they were
-/// excluded only later.
-pub(crate) fn context_candidates(
-    conn: &Connection,
-    query: &ContextQuery,
-    since: i64,
-    excluded: &[String],
-) -> Result<Vec<(i64, String)>> {
-    let Some(window) = &query.window else {
-        return Ok(Vec::new());
-    };
-    let mut statement = conn.prepare(&format!(
-        "SELECT {} FROM transcription_history
-         WHERE window_app_id = ?1 AND window_title = ?2
-           AND timestamp >= ?3
-           AND (timestamp < ?4 OR (timestamp = ?4 AND id < ?5))
-         ORDER BY timestamp DESC, id DESC
-         LIMIT 100",
-        HistoryManager::entry_columns()
-    ))?;
-    let entries = statement.query_map(
-        params![
-            window.app_id,
-            window.title,
-            since,
-            query.before_timestamp,
-            query.before_id
-        ],
-        HistoryManager::map_entry_row,
-    )?;
-    let mut found = Vec::new();
-    for entry in entries {
-        let entry = entry?;
-        let context = &entry.window_context;
-        if is_excluded_app(
-            context.window_app_id.as_deref().unwrap_or_default(),
-            context.window_app_name.as_deref().unwrap_or_default(),
-            excluded,
-        ) {
-            continue;
-        }
-        found.push((
-            entry.id,
-            crate::history_versions::entry_text(&entry).to_string(),
-        ));
-    }
-    Ok(found)
-}
-
-/// Stores the entry's window, word replacements and context, and marks the
-/// context entries as sent at `now`. Returns the ids it changed besides `id`.
-pub(crate) fn record_entry_context(
-    conn: &Connection,
-    id: i64,
-    window: Option<&CapturedApp>,
-    replacements: &[WordReplacement],
-    context_ids: Option<&[i64]>,
-    now: i64,
-) -> Result<Vec<i64>> {
-    let replacements_json = serde_json::to_string(replacements)?;
-    conn.execute(
-        "UPDATE transcription_history SET word_replacements = ?1 WHERE id = ?2",
-        params![replacements_json, id],
-    )?;
-    if let Some(window) = window {
-        conn.execute(
-            "UPDATE transcription_history
-             SET window_app_id = ?1, window_app_name = ?2, window_title = ?3
-             WHERE id = ?4",
-            params![window.app_id, window.app_name, window.title, id],
-        )?;
-    }
-    // `None`: not asked for this time, so whatever it had stays (a NULL
-    // column means it never asked).
-    let Some(context_ids) = context_ids else {
-        return Ok(Vec::new());
-    };
-    conn.execute(
-        "UPDATE transcription_history SET context_entry_ids = ?1 WHERE id = ?2",
-        params![serde_json::to_string(context_ids)?, id],
-    )?;
-    let mut changed = Vec::new();
-    for context_id in context_ids {
-        if *context_id == id {
-            continue;
-        }
-        let updated = conn.execute(
-            "UPDATE transcription_history SET sent_as_context = ?1 WHERE id = ?2",
-            params![now.to_string(), context_id],
-        )?;
-        if updated > 0 {
-            changed.push(*context_id);
-        }
-    }
-    Ok(changed)
-}
-
-/// Reads an entry's window and context from its row (see
-/// `HistoryManager::map_history_entry`).
-pub(crate) fn window_context_from_row(
-    row: &rusqlite::Row<'_>,
-) -> rusqlite::Result<EntryWindowContext> {
-    let json_list = |column: &str| -> rusqlite::Result<Option<String>> { row.get(column) };
-    Ok(EntryWindowContext {
-        window_app_id: row.get("window_app_id")?,
-        window_app_name: row.get("window_app_name")?,
-        window_title: row.get("window_title")?,
-        context_requested: json_list("context_entry_ids")?.is_some(),
-        context_entry_ids: json_list("context_entry_ids")?
-            .and_then(|json| serde_json::from_str(&json).ok())
-            .unwrap_or_default(),
-        sent_as_context_at: row
-            .get::<_, Option<String>>("sent_as_context")?
-            .and_then(|at| at.parse().ok()),
-        word_replacements: json_list("word_replacements")?
-            .and_then(|json| serde_json::from_str(&json).ok())
-            .unwrap_or_default(),
-    })
-}
-
 /// The context for one post-processing, in the two forms its paths need.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContextBlock {
@@ -663,52 +535,49 @@ pub struct ContextBlock {
     pub selected_text: Option<String>,
 }
 
-/// Builds the context for a post-processing with `prompt`. `None` when the
-/// query has no window (no context asked for, or none captured) or no earlier
-/// entry matches. DanyWhere: and no selection goes along
-/// ([`with_selection`]).
-pub fn context_for(
-    app: &AppHandle,
-    settings: &AppSettings,
-    prompt: &str,
-    query: &ContextQuery,
-) -> Option<ContextBlock> {
-    with_selection(
-        || {
-            query.window.as_ref()?;
-            let history = app.try_state::<Arc<HistoryManager>>()?;
-            earlier_dictations(&history, settings, prompt, query)
-        },
-        query,
-    )
+/// History as the source of earlier dictations (layer rework, strand W6):
+/// the adapter `managers::history_context` asks the database, the choice
+/// stays here.
+pub trait EarlierDictations {
+    /// Entries from the window of `query` between `since` and the query's
+    /// bound, newest first, with what each "is"
+    /// (`history_versions::entry_text`); none of an app in `excluded`, also
+    /// when it was excluded only later.
+    fn earlier_in_window(
+        &self,
+        query: &ContextQuery,
+        since: i64,
+        excluded: &[String],
+    ) -> anyhow::Result<Vec<(i64, String)>>;
 }
 
-/// [`context_for`] from `history` itself, without the app (the end of a
-/// dictation, `dictation_flow`).
+/// Builds the context for a post-processing with `prompt`. `None` when the
+/// query has no window (no context asked for, or none captured), there is
+/// no `history` (a run without one) or no earlier entry matches.
+/// DanyWhere: and no selection goes along ([`with_selection`]).
 pub fn context_from(
-    history: &HistoryManager,
+    history: Option<&dyn EarlierDictations>,
     settings: &AppSettings,
     prompt: &str,
     query: &ContextQuery,
 ) -> Option<ContextBlock> {
     with_selection(
-        || earlier_dictations(history, settings, prompt, query),
+        || earlier_dictations(history?, settings, prompt, query),
         query,
     )
 }
 
 /// The block of the earlier dictations from the query's window, if any.
 fn earlier_dictations(
-    history: &HistoryManager,
+    history: &dyn EarlierDictations,
     settings: &AppSettings,
     prompt: &str,
     query: &ContextQuery,
 ) -> Option<ContextBlock> {
     query.window.as_ref()?;
-    let conn = history.get_connection().ok()?;
     let ctx = &settings.dictation_context;
     let since = since_timestamp(query.before_timestamp, ctx.age_limit_minutes);
-    let candidates = match context_candidates(&conn, query, since, &ctx.excluded_apps) {
+    let candidates = match history.earlier_in_window(query, since, &ctx.excluded_apps) {
         Ok(candidates) => candidates,
         Err(e) => {
             log::warn!("Could not read earlier dictations for context: {e}");
@@ -802,88 +671,32 @@ pub fn blocks_for_prompt(
     )
 }
 
-impl HistoryManager {
-    /// See [`record_entry_context`]; tells the frontend about every entry it
-    /// changed.
-    pub fn record_entry_context(
-        &self,
-        id: i64,
-        window: Option<&CapturedApp>,
-        replacements: &[WordReplacement],
-        context_ids: Option<&[i64]>,
-    ) -> Result<()> {
-        let conn = self.get_connection()?;
-        let now = chrono::Utc::now().timestamp();
-        let changed = record_entry_context(&conn, id, window, replacements, context_ids, now)?;
-        for changed_id in std::iter::once(id).chain(changed) {
-            match HistoryManager::entry_with_conn(&conn, changed_id) {
-                Ok(entry) => self.emit_entry(&entry),
-                Err(e) => log::warn!("Could not reload history entry {changed_id}: {e}"),
-            }
-        }
-        Ok(())
+/// The query a redo of `entry` post-processes `transcript` with (History's
+/// wand, "Transcribe Again", the redo for another application's profile):
+/// its own window and, as its dictation did, its selection, when the redo
+/// sends context (`with_context`); used as context, or reworked when
+/// `transcript` is empty and a spoken `instruction` came
+/// (`text_selection::selection_use`). Without context, neither.
+pub fn redo_query(
+    entry: &HistoryEntry,
+    replacements: Vec<WordReplacement>,
+    with_context: bool,
+    transcript: &str,
+    instruction: Option<&str>,
+) -> ContextQuery {
+    let query = ContextQuery::for_entry(entry, replacements);
+    if !with_context {
+        return query.without_context();
     }
-}
-
-/// The entries dictated in the window `app_id` + `title`, newest first, at
-/// most `limit`: what the History shows when filtered to one window.
-pub(crate) fn entries_in_window(
-    conn: &Connection,
-    app_id: &str,
-    title: &str,
-    limit: usize,
-) -> Result<Vec<HistoryEntry>> {
-    let mut statement = conn.prepare(&format!(
-        "SELECT {} FROM transcription_history
-         WHERE window_app_id = ?1 AND window_title = ?2
-         ORDER BY timestamp DESC, id DESC
-         LIMIT ?3",
-        HistoryManager::entry_columns()
-    ))?;
-    let entries = statement
-        .query_map(
-            params![app_id, title, limit as i64],
-            HistoryManager::map_entry_row,
-        )?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(entries)
-}
-
-/// The entries with these ids, oldest first; ids that no longer exist are
-/// left out.
-pub(crate) fn entries_by_ids(conn: &Connection, ids: &[i64]) -> Result<Vec<HistoryEntry>> {
-    let mut entries = Vec::new();
-    for id in ids {
-        match HistoryManager::entry_with_conn(conn, *id) {
-            Ok(entry) => entries.push(entry),
-            Err(e) => log::debug!("History entry {id} is gone: {e}"),
-        }
-    }
-    entries.sort_by_key(|entry| (entry.timestamp, entry.id));
-    Ok(entries)
-}
-
-/// How many entries the History shows at most for one window.
-const WINDOW_FILTER_LIMIT: usize = 500;
-
-/// The History filtered to one window (the criterion context is chosen by),
-/// at most [`WINDOW_FILTER_LIMIT`] entries.
-pub fn history_in_window(
-    history: &HistoryManager,
-    app_id: &str,
-    title: &str,
-) -> std::result::Result<Vec<HistoryEntry>, String> {
-    let conn = history.get_connection().map_err(|e| e.to_string())?;
-    entries_in_window(&conn, app_id, title, WINDOW_FILTER_LIMIT).map_err(|e| e.to_string())
-}
-
-/// The entries `ids` (those still there), oldest first.
-pub fn history_by_ids(
-    history: &HistoryManager,
-    ids: &[i64],
-) -> std::result::Result<Vec<HistoryEntry>, String> {
-    let conn = history.get_connection().map_err(|e| e.to_string())?;
-    entries_by_ids(&conn, ids).map_err(|e| e.to_string())
+    let selection = entry.selection.as_ref().map(|selection| {
+        PromptSelection::for_run(
+            &selection.text,
+            selection.truncated,
+            transcript,
+            instruction,
+        )
+    });
+    query.with_selection(selection)
 }
 
 /// Stores the settings for context from earlier dictations, the excluded
@@ -1046,34 +859,6 @@ mod tests {
                 title: "Notiz an mich".to_string(),
             })
         );
-    }
-
-    #[test]
-    fn an_app_without_a_title_is_stored_with_the_entry() {
-        let conn = database();
-        let id = insert(&conn, 100, "eins", None);
-        record_entry_context(&conn, id, Some(&signal(None)), &[], None, 1_000).expect("record");
-        let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
-        let window = &entry.window_context;
-        assert_eq!(
-            window.window_app_id.as_deref(),
-            Some("org.whispersystems.signal-desktop")
-        );
-        assert_eq!(window.window_app_name.as_deref(), Some("Signal"));
-        assert_eq!(window.window_title, None);
-        assert_eq!(window.window(), None, "no window for context");
-    }
-
-    #[test]
-    fn entries_of_an_app_without_a_title_are_no_context() {
-        let conn = database();
-        let earlier = insert(&conn, 100, "eins", None);
-        record_entry_context(&conn, earlier, Some(&signal(None)), &[], None, 1_000)
-            .expect("record");
-        // A later dictation in Signal: no window for context, so nothing.
-        let later = signal(None).window();
-        let found = context_candidates(&conn, &query(later, 200, i64::MAX), 0, &[]).expect("query");
-        assert!(found.is_empty());
     }
 
     #[test]
@@ -1268,32 +1053,6 @@ mod tests {
         assert_eq!(prompt_with_context("Prompt", None), "Prompt");
     }
 
-    // --- the database ---
-
-    fn database() -> Connection {
-        let mut conn = Connection::open_in_memory().expect("open in-memory db");
-        HistoryManager::apply_migrations(&mut conn).expect("migrate");
-        conn
-    }
-
-    fn insert(conn: &Connection, timestamp: i64, text: &str, win: Option<&CapturedWindow>) -> i64 {
-        conn.execute(
-            "INSERT INTO transcription_history (
-                file_name, timestamp, saved, title, transcription_text,
-                window_app_id, window_app_name, window_title
-            ) VALUES ('a.opus', ?1, 0, 't', ?2, ?3, ?4, ?5)",
-            params![
-                timestamp,
-                text,
-                win.map(|w| w.app_id.clone()),
-                win.map(|w| w.app_name.clone()),
-                win.map(|w| w.title.clone()),
-            ],
-        )
-        .expect("insert entry");
-        conn.last_insert_rowid()
-    }
-
     fn query(win: Option<CapturedWindow>, before: i64, before_id: i64) -> ContextQuery {
         ContextQuery {
             window: win,
@@ -1305,266 +1064,179 @@ mod tests {
         }
     }
 
-    #[test]
-    fn candidates_come_from_the_same_window_newest_first() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let other = window("com.googlecode.iterm2", "Wortliste");
-        let a = insert(&conn, 100, "eins", Some(&iterm));
-        let _ = insert(&conn, 110, "anderes Fenster", Some(&other));
-        let b = insert(&conn, 120, "zwei", Some(&iterm));
-        let _ = insert(&conn, 130, "ohne Fenster", None);
+    // DanyWhere (strand W6): History comes through the port
+    // `EarlierDictations`; the database's side is tested in
+    // `managers::history_context`.
 
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
-        assert_eq!(found, candidates(&[(b, "zwei"), (a, "eins")]));
+    /// History as a list: answers `found` and keeps what it was asked.
+    struct FakeHistory {
+        found: anyhow::Result<Vec<(i64, String)>>,
+        asked: std::sync::Mutex<Vec<(i64, Vec<String>)>>,
+    }
+
+    impl FakeHistory {
+        fn answering(found: &[(i64, &str)]) -> Self {
+            Self {
+                found: Ok(candidates(found)),
+                asked: std::sync::Mutex::new(Vec::new()),
+            }
+        }
+
+        fn asked(&self) -> Vec<(i64, Vec<String>)> {
+            self.asked.lock().unwrap().clone()
+        }
+    }
+
+    impl EarlierDictations for FakeHistory {
+        fn earlier_in_window(
+            &self,
+            _query: &ContextQuery,
+            since: i64,
+            excluded: &[String],
+        ) -> anyhow::Result<Vec<(i64, String)>> {
+            self.asked.lock().unwrap().push((since, excluded.to_vec()));
+            match &self.found {
+                Ok(found) => Ok(found.clone()),
+                Err(e) => Err(anyhow::anyhow!("{e}")),
+            }
+        }
     }
 
     #[test]
-    fn candidates_respect_the_age_limit_and_come_only_from_before() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let _old = insert(&conn, 100, "alt", Some(&iterm));
-        let fresh = insert(&conn, 500, "frisch", Some(&iterm));
-        let current = insert(&conn, 600, "jetzt", Some(&iterm));
-        let _later = insert(&conn, 700, "später", Some(&iterm));
-        let same_second = insert(&conn, 600, "gleiche Sekunde, danach", Some(&iterm));
-
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 600, current), 400, &[]).expect("query");
-        assert_eq!(found, candidates(&[(fresh, "frisch")]));
-        assert!(!found.iter().any(|(id, _)| *id == same_second));
-    }
-
-    #[test]
-    fn candidates_use_what_the_entry_is_now() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let id = insert(&conn, 100, "das Bild ist fertig", Some(&iterm));
-        conn.execute(
-            "UPDATE transcription_history SET transcription_correction = 'der Build ist fertig' WHERE id = ?1",
-            params![id],
+    fn earlier_dictations_come_from_history_within_the_age_limit() {
+        let settings = AppSettings::default();
+        let history = FakeHistory::answering(&[(3, "drei"), (2, "zwei"), (1, "eins")]);
+        let win = Some(window("com.apple.mail", "Kaffee"));
+        let block = context_from(
+            Some(&history),
+            &settings,
+            "Clean it up.",
+            &query(win, 10_000, 9),
         )
-        .expect("correct");
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
-        assert_eq!(found, candidates(&[(id, "der Build ist fertig")]));
-    }
-
-    #[test]
-    fn candidates_use_the_top_version() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let id = insert(&conn, 100, "das Bild ist fertig", Some(&iterm));
-        conn.execute(
-            "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
-            params![
-                r#"[{"text":"Der Build ist fertig.","steps":[{"by":"ai","at":null,"prompt_name":null}]},{"text":"Der Build ist durch.","steps":[{"by":"user","at":5,"prompt_name":null}]}]"#,
-                id
-            ],
-        )
-        .expect("store versions");
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
-        assert_eq!(found, candidates(&[(id, "Der Build ist durch.")]));
-    }
-
-    // DanyWhere: an instruction spoken for an earlier dictation ("translate
-    // it into Polish") must never act on a later one (sidecar
-    // qa/2026-11-26_1720_nachbearbeitung-gesprochene-anweisung.md).
-    #[test]
-    fn the_spoken_instruction_never_goes_along_as_context() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let id = insert(&conn, 100, "Dzień dobry", Some(&iterm));
-        conn.execute(
-            "UPDATE transcription_history
-             SET spoken_instruction = 'translate it into Polish',
-                 spoken_instruction_file = 'a-instruction.opus'
-             WHERE id = ?1",
-            params![id],
-        )
-        .expect("set the instruction");
-
-        let found =
-            context_candidates(&conn, &query(Some(iterm), 200, i64::MAX), 0, &[]).expect("query");
-        assert_eq!(found, candidates(&[(id, "Dzień dobry")]));
-        let sent: Vec<String> = found.into_iter().map(|(_, text)| text).collect();
-        let block = build_context_block(&sent, &[], false);
-        assert!(block.contains("Dzień dobry"), "{block}");
-        assert!(!block.contains("Polish"), "{block}");
-    }
-
-    #[test]
-    fn candidates_of_an_app_excluded_later_never_count() {
-        let conn = database();
-        let vault = window("com.1password.1password", "Vault");
-        let _ = insert(&conn, 100, "geheim", Some(&vault));
-        let found = context_candidates(
-            &conn,
-            &query(Some(vault), 200, i64::MAX),
-            0,
-            &default_excluded_apps(),
-        )
-        .expect("query");
-        assert!(found.is_empty());
-    }
-
-    #[test]
-    fn without_a_window_there_are_no_candidates() {
-        let conn = database();
-        let _ = insert(&conn, 100, "ohne Fenster", None);
-        let found = context_candidates(&conn, &query(None, 200, i64::MAX), 0, &[]).expect("query");
-        assert!(found.is_empty());
-    }
-
-    #[test]
-    fn recording_the_context_stores_it_and_marks_the_entries_sent() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let a = insert(&conn, 100, "eins", Some(&iterm));
-        let b = insert(&conn, 110, "zwei", Some(&iterm));
-        let current = insert(&conn, 120, "drei", None);
-
-        let changed = record_entry_context(
-            &conn,
-            current,
-            Some(&iterm.clone().into()),
-            &[replacement("Bild", "Build")],
-            Some(&[a, b]),
-            1_000,
-        )
-        .expect("record");
-        assert_eq!(changed, vec![a, b]);
-
-        let entry = HistoryManager::entry_with_conn(&conn, current).expect("entry");
-        assert_eq!(entry.window_context.window(), Some(iterm.clone()));
-        assert!(entry.window_context.context_requested);
-        assert_eq!(entry.window_context.context_entry_ids, vec![a, b]);
+        .expect("a block");
+        assert_eq!(block.entry_ids, vec![1, 2, 3], "oldest first");
+        assert!(block.system.contains("eins"), "{}", block.system);
+        assert_eq!(block.selection, None);
+        let ctx = &settings.dictation_context;
         assert_eq!(
-            entry.window_context.word_replacements,
-            vec![replacement("Bild", "Build")]
+            history.asked(),
+            vec![(
+                since_timestamp(10_000, ctx.age_limit_minutes),
+                ctx.excluded_apps.clone()
+            )]
         );
-        assert_eq!(entry.window_context.sent_as_context_at, None);
-        let sent = HistoryManager::entry_with_conn(&conn, a).expect("entry");
-        assert_eq!(sent.window_context.sent_as_context_at, Some(1_000));
     }
 
     #[test]
-    fn recording_without_a_window_keeps_the_stored_one() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let id = insert(&conn, 100, "eins", Some(&iterm));
-        record_entry_context(&conn, id, None, &[], Some(&[]), 1_000).expect("record");
-        let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
-        assert_eq!(entry.window_context.window(), Some(iterm));
-        assert!(entry.window_context.context_entry_ids.is_empty());
-        assert!(entry.window_context.context_requested);
+    fn without_a_window_or_history_no_earlier_dictations_go_along() {
+        let settings = AppSettings::default();
+        let history = FakeHistory::answering(&[(1, "eins")]);
+        assert_eq!(
+            context_from(Some(&history), &settings, "p", &query(None, 10_000, 9)),
+            None
+        );
+        assert!(history.asked().is_empty(), "no window, no question");
+        let win = Some(window("com.apple.mail", "Kaffee"));
+        assert_eq!(
+            context_from(None, &settings, "p", &query(win.clone(), 10_000, 9)),
+            None
+        );
+        // Nothing found, or History can't be read: no block.
+        let empty = FakeHistory::answering(&[]);
+        assert_eq!(
+            context_from(Some(&empty), &settings, "p", &query(win.clone(), 10_000, 9)),
+            None
+        );
+        let broken = FakeHistory {
+            found: Err(anyhow::anyhow!("the database is locked")),
+            asked: std::sync::Mutex::new(Vec::new()),
+        };
+        assert_eq!(
+            context_from(Some(&broken), &settings, "p", &query(win, 10_000, 9)),
+            None
+        );
     }
 
     #[test]
-    fn a_dictation_without_the_context_shortcut_didnt_ask_for_context() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let id = insert(&conn, 100, "eins", None);
-        let changed =
-            record_entry_context(&conn, id, Some(&iterm.clone().into()), &[], None, 1_000)
-                .expect("record");
-        assert!(changed.is_empty());
-        let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
-        assert_eq!(entry.window_context.window(), Some(iterm));
-        assert!(!entry.window_context.context_requested);
-        assert!(entry.window_context.context_entry_ids.is_empty());
+    fn a_selection_goes_along_without_history() {
+        let selected = selecting(None, crate::prompt_frame::SelectionUse::Context);
+        let block = context_from(None, &AppSettings::default(), "p", &selected).expect("a block");
+        assert_eq!(
+            block.selected_text.as_deref(),
+            Some("Hättest du Donnerstag Zeit?")
+        );
+        assert!(block.entry_ids.is_empty());
     }
 
-    /// By hand, against a copy of a real `history.db` (never the original):
-    /// `DANYWHERE_CONTEXT_DB=<copy> cargo test --lib -- --ignored real_history`
-    /// (sidecar `qa/skripte/2026-11-12_2215_context-trial_check.sh`). Migrates
-    /// the copy, adds three entries in a test window and checks that exactly
-    /// they come back as context. Prints counts and ids only, never texts.
-    #[test]
-    #[ignore]
-    fn real_history_migrates_and_selects_context() {
-        let path = std::env::var("DANYWHERE_CONTEXT_DB").expect("DANYWHERE_CONTEXT_DB");
-        let mut conn = Connection::open(&path).expect("open the copy");
-        HistoryManager::apply_migrations(&mut conn).expect("migrate the copy");
-        let total: i64 = conn
-            .query_row("SELECT COUNT(*) FROM transcription_history", [], |r| {
-                r.get(0)
-            })
-            .expect("count");
-        let with_window: i64 = conn
-            .query_row(
-                "SELECT COUNT(*) FROM transcription_history WHERE window_title IS NOT NULL",
-                [],
-                |r| r.get(0),
-            )
-            .expect("count windows");
-        let windows: i64 = conn
-            .query_row(
-                "SELECT COUNT(DISTINCT window_app_id || '|' || window_title) FROM transcription_history WHERE window_title IS NOT NULL",
-                [],
-                |r| r.get(0),
-            )
-            .expect("count distinct windows");
-        println!("entries: {total}, with a window: {with_window}, distinct windows: {windows}");
+    // ---- What a redo sends (moved from `selected_text::history`) --------
 
-        let now = chrono::Utc::now().timestamp();
-        let test_window = window("com.example.context-check", "Context check");
-        let ids: Vec<i64> = (0..3)
-            .map(|i| {
-                insert(
-                    &conn,
-                    now - 300 + i * 60,
-                    "synthetic check text",
-                    Some(&test_window),
-                )
-            })
-            .collect();
-        let found = context_candidates(
-            &conn,
-            &query(Some(test_window), now, i64::MAX),
-            since_timestamp(now, 60),
-            &default_excluded_apps(),
-        )
-        .expect("query");
-        let chosen = select_context(found, 5, 4000);
-        let chosen_ids: Vec<i64> = chosen.iter().map(|(id, _)| *id).collect();
-        println!("synthetic entries {ids:?} chosen as {chosen_ids:?}");
-        assert_eq!(chosen_ids, ids);
+    fn coffee(sent_at: Option<i64>) -> crate::history_entry::EntrySelection {
+        crate::history_entry::EntrySelection {
+            text: "Hättest du Donnerstag Zeit? Liebe Grüße, Ortrun".to_string(),
+            chars: 47,
+            truncated: false,
+            app_name: Some("Mail".to_string()),
+            sent_at,
+        }
+    }
+
+    /// An entry dictated with context and `selection`, from `transcript`.
+    fn dictated_with(
+        transcript: &str,
+        selection: Option<crate::history_entry::EntrySelection>,
+    ) -> HistoryEntry {
+        let mut entry = crate::history_versions::test_entry(vec![
+            crate::history_versions::HistoryVersion::transcribed(transcript, None),
+        ]);
+        entry.window_context.window_app_id = Some("com.apple.mail".to_string());
+        entry.window_context.window_app_name = Some("Mail".to_string());
+        entry.window_context.window_title = Some("Kaffee".to_string());
+        entry.window_context.context_requested = true;
+        entry.selection = selection;
+        entry
     }
 
     #[test]
-    fn the_history_filtered_to_a_window_shows_its_entries_newest_first() {
-        let conn = database();
-        let iterm = window("com.googlecode.iterm2", "Release");
-        let other = window("com.googlecode.iterm2", "Wortliste");
-        let a = insert(&conn, 100, "eins", Some(&iterm));
-        let _ = insert(&conn, 110, "anders", Some(&other));
-        let b = insert(&conn, 120, "zwei", Some(&iterm));
-        let _ = insert(&conn, 130, "ohne", None);
-        let ids: Vec<i64> = entries_in_window(&conn, &iterm.app_id, &iterm.title, 10)
-            .expect("query")
-            .iter()
-            .map(|e| e.id)
-            .collect();
-        assert_eq!(ids, vec![b, a]);
-        let limited = entries_in_window(&conn, &iterm.app_id, &iterm.title, 1).expect("query");
-        assert_eq!(limited.len(), 1);
+    fn a_redo_with_context_sends_the_selection_its_dictation_had() {
+        use crate::prompt_frame::SelectionUse;
+        let entry = dictated_with("ja Donnerstag passt mir", Some(coffee(Some(5))));
+        let query = redo_query(&entry, Vec::new(), true, "ja Donnerstag passt mir", None);
+        assert!(query.window.is_some());
+        let selection = query.selection.expect("the selection");
+        assert_eq!(selection.text, coffee(None).text);
+        assert_eq!(selection.used, SelectionUse::Context);
+        assert!(!selection.truncated);
+        // Without context, neither the window nor the selection.
+        let query = redo_query(&entry, Vec::new(), false, "ja Donnerstag passt mir", None);
+        assert_eq!(query.window, None);
+        assert_eq!(query.selection, None);
+        // An entry without one sends none.
+        let plain = dictated_with("ja", None);
+        assert_eq!(
+            redo_query(&plain, Vec::new(), true, "ja", None).selection,
+            None
+        );
     }
 
     #[test]
-    fn context_entries_are_fetched_oldest_first_without_missing_ones() {
-        let conn = database();
-        let a = insert(&conn, 100, "eins", None);
-        let b = insert(&conn, 120, "zwei", None);
-        let ids: Vec<i64> = entries_by_ids(&conn, &[b, 9999, a])
-            .expect("query")
-            .iter()
-            .map(|e| e.id)
-            .collect();
-        assert_eq!(ids, vec![a, b]);
-        assert!(entries_by_ids(&conn, &[]).expect("query").is_empty());
+    fn a_redo_of_a_rework_reworks_again_and_a_cut_selection_stays_cut() {
+        use crate::prompt_frame::SelectionUse;
+        let mut cut = coffee(Some(5));
+        cut.truncated = true;
+        let entry = dictated_with("", Some(cut));
+        let query = redo_query(&entry, Vec::new(), true, "", Some("mach das höflicher"));
+        let selection = query.selection.expect("the selection");
+        assert_eq!(selection.used, SelectionUse::Rework);
+        assert!(selection.truncated);
+        // With a dictation after all (transcribed again), as context.
+        let query = redo_query(
+            &entry,
+            Vec::new(),
+            true,
+            "doch noch was",
+            Some("mach das höflicher"),
+        );
+        assert_eq!(query.selection.unwrap().used, SelectionUse::Context);
     }
 
     // DanyWhere: the selected text (`selected_text`). Its explanation goes
@@ -1672,13 +1344,5 @@ mod tests {
             block.selection,
             Some(crate::prompt_frame::SelectionUse::Rework)
         );
-    }
-
-    #[test]
-    fn an_old_database_gets_the_context_columns() {
-        let conn = database();
-        let id = insert(&conn, 100, "eins", None);
-        let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
-        assert_eq!(entry.window_context, EntryWindowContext::default());
     }
 }

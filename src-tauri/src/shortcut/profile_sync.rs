@@ -312,7 +312,10 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
     let settings = crate::settings::get_settings(app);
     let backend = super::backend::for_implementation(app, settings.keyboard_implementation);
     let failures = following.sync(backend.as_ref(), || {
-        let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
+        let frontmost = crate::app_profiles::frontmost_if_choosing(
+            &settings,
+            &crate::window_capture::SystemFrontmost,
+        );
         let now = crate::app_profiles::settings_now(&settings, frontmost.as_deref());
         Target {
             wanted: desired(

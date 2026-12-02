@@ -208,14 +208,14 @@ fn nothing_to_work_on(text: &str, instruction: Option<&str>) -> bool {
 /// `entry` with: its window and its selection (`selected_text`) when it was
 /// dictated with context, as the dictation sent them; the selection
 /// reworked again when `transcript` is empty and a spoken `instruction`
-/// comes (`selected_text::history::redo_query`).
+/// comes (`dictation_context::redo_query`).
 fn post_process_again_query(
     entry: &HistoryEntry,
     transcript: &str,
     replacements: Vec<crate::dictation_context::WordReplacement>,
     instruction: Option<&str>,
 ) -> crate::dictation_context::ContextQuery {
-    crate::selected_text::history::redo_query(
+    crate::dictation_context::redo_query(
         entry,
         replacements,
         entry.window_context.context_requested,
@@ -773,7 +773,7 @@ impl TranscriptionJobManager {
         // as context when it was dictated with context (`dictation_context`),
         // and the selection it was dictated with (`selected_text`).
         let with_context = post_process && entry.window_context.context_requested;
-        let context_query = crate::selected_text::history::redo_query(
+        let context_query = crate::dictation_context::redo_query(
             &entry,
             word_replacements.clone(),
             with_context,

@@ -528,7 +528,7 @@ impl PasteLastPorts for AppPasteLast {
     }
 
     fn for_app_in_front(&self, entry: &HistoryEntry) -> Option<ForInsert> {
-        crate::profile_redo::for_insert_outside_dictation(&self.app, entry)
+        crate::profile_redo::for_insert_outside_dictation(&AppSide::of(&self.app), entry)
     }
 
     fn ended_with(&self, entry_id: i64) -> Option<EndKey> {

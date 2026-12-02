@@ -97,7 +97,10 @@ impl ServiceKind {
 pub fn service_bindings(
     settings: &crate::settings::AppSettings,
 ) -> Vec<(ServiceKind, Option<crate::settings::ShortcutBinding>)> {
-    let frontmost = crate::app_profiles::frontmost_if_choosing(settings);
+    let frontmost = crate::app_profiles::frontmost_if_choosing(
+        settings,
+        &crate::window_capture::SystemFrontmost,
+    );
     let (_, values) = crate::app_profiles::profile_now(settings, frontmost.as_deref());
     [
         ServiceKind::EndDictation,
@@ -756,7 +759,7 @@ fn redo_for_caller(
         .name("insert-redo".into())
         .spawn(move || {
             let _ = sender.send(crate::profile_redo::for_insert_outside_dictation(
-                &worker_app,
+                &AppSide::of(&worker_app),
                 &entry,
             ));
         });
@@ -926,7 +929,10 @@ fn answer_service(app: &tauri::AppHandle, kind: ServiceKind, pump: impl FnMut())
             plan => answer_waiting_call(app, plan, None, pump),
         };
     };
-    let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
+    let frontmost = crate::app_profiles::frontmost_if_choosing(
+        &settings,
+        &crate::window_capture::SystemFrontmost,
+    );
     let (_, values) = crate::app_profiles::profile_now(&settings, frontmost.as_deref());
     let end = crate::start_keys::service_end(&values, post_process);
     match plan_end_call(

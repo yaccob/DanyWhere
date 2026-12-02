@@ -181,7 +181,12 @@ impl CheckWordList for AppPorts {
         text: &str,
         candidates: &[WordListMatch],
     ) -> impl std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send {
-        crate::word_list_check::check(settings, text, candidates)
+        crate::word_list_check::check(
+            &crate::app_ports::word_list_check::LlmProvider,
+            settings,
+            text,
+            candidates,
+        )
     }
 }
 
@@ -255,7 +260,7 @@ impl Deliver for AppPorts {
         entry: &HistoryEntry,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
-        crate::profile_redo::for_insert(&self.app, entry, &self.settings, show)
+        crate::profile_redo::for_insert(&AppSide::of(&self.app), entry, &self.settings, show)
     }
 
     fn apply_hook(&self, text: String) -> impl std::future::Future<Output = String> + Send {
@@ -505,7 +510,12 @@ pub(crate) async fn post_process_dictation(
         post_process,
         &context.misheard,
         |instructions| {
-            crate::dictation_context::context_from(history, settings, instructions, context)
+            crate::dictation_context::context_from(
+                Some(history as &dyn crate::dictation_context::EarlierDictations),
+                settings,
+                instructions,
+                context,
+            )
         },
     )
     .await

@@ -299,13 +299,29 @@ pub struct DictationProfile {
     pub values: ProfileValues,
 }
 
-/// The application in front, looked up only while it can choose the profile.
-/// A dictation's start and end and the shortcuts that follow the profile
-/// (`shortcut::profile_sync`) all look it up here, so the registered
-/// shortcuts are those of the profile the next dictation gets.
-pub fn frontmost_if_choosing(settings: &AppSettings) -> Option<String> {
-    if settings.profile_auto_by_app && has_assignments(settings) {
-        crate::window_capture::frontmost_app().map(|(id, _)| id)
+/// The application in front, as the system names it (layer rework, strand
+/// W6): the adapter `window_capture::SystemFrontmost` asks the system, tests
+/// give one of their own ([`testing::FixedFrontmost`]).
+pub trait FrontmostApp: Send + Sync {
+    /// The id of the application in front; `None` for DanyWhere itself and
+    /// where the system doesn't say.
+    fn frontmost_app(&self) -> Option<String>;
+}
+
+/// Whether the application in front chooses a dictation's profile: choosing
+/// by application is on and does something (an application is assigned).
+pub fn chooses_by_app(settings: &AppSettings) -> bool {
+    settings.profile_auto_by_app && has_assignments(settings)
+}
+
+/// The application in front, asked of `front` only while it can choose the
+/// profile ([`chooses_by_app`]). A dictation's start and end and the
+/// shortcuts that follow the profile (`shortcut::profile_sync`) all look it
+/// up here, so the registered shortcuts are those of the profile the next
+/// dictation gets.
+pub fn frontmost_if_choosing(settings: &AppSettings, front: &dyn FrontmostApp) -> Option<String> {
+    if chooses_by_app(settings) {
+        front.frontmost_app()
     } else {
         None
     }
@@ -517,13 +533,14 @@ pub fn set_auto<A: AutoPorts>(app: &A, change: impl FnOnce(&mut AppSettings) -> 
 /// application in front gets now. Runs off the shortcut thread (see
 /// `ToggleProfileAutoAction`), and the application in front is looked up
 /// outside the settings store.
-pub fn toggle_from_shortcut<A: AutoPorts>(app: &A) {
+/// `front` names the application in front.
+pub fn toggle_from_shortcut<A: AutoPorts>(app: &A, front: &dyn FrontmostApp) {
     set_auto(app, toggle_auto);
     if app.overlay_session_showing() {
         return;
     }
     let settings = settings_access::read(app);
-    let frontmost = frontmost_if_choosing(&settings);
+    let frontmost = frontmost_if_choosing(&settings, front);
     if let Some(shown) = toggle_notice_profile(
         &settings,
         frontmost.as_deref(),
@@ -544,6 +561,43 @@ pub fn set_apps_stored<A: AutoPorts>(app: &A, id: &str, apps: Vec<String>) -> Re
     let (_, settings) = settings_access::update(app, |settings| set_apps(settings, id, apps))?;
     after_change(app, &settings);
     Ok(())
+}
+
+/// A [`FrontmostApp`] for tests.
+#[cfg(test)]
+pub mod testing {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use super::FrontmostApp;
+
+    /// Names one application, or none, and counts how often it was asked.
+    #[derive(Default)]
+    pub struct FixedFrontmost {
+        app: Option<String>,
+        asked: AtomicUsize,
+    }
+
+    impl FixedFrontmost {
+        /// `app` in front (its id).
+        pub fn new(app: Option<&str>) -> Self {
+            Self {
+                app: app.map(str::to_string),
+                asked: AtomicUsize::new(0),
+            }
+        }
+
+        /// How often the application in front was asked for.
+        pub fn asked(&self) -> usize {
+            self.asked.load(Ordering::SeqCst)
+        }
+    }
+
+    impl FrontmostApp for FixedFrontmost {
+        fn frontmost_app(&self) -> Option<String> {
+            self.asked.fetch_add(1, Ordering::SeqCst);
+            self.app.clone()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -605,6 +659,67 @@ mod tests {
         mail.apps = strings(&["com.apple.mail"]);
         settings.profiles.push(mail);
         settings
+    }
+
+    // DanyWhere (strand W6): the application in front comes through the
+    // port `FrontmostApp`, and is asked for only while it chooses.
+    #[test]
+    fn the_application_in_front_is_asked_only_while_it_chooses() {
+        use testing::FixedFrontmost;
+        let mut settings = with_mail_profile();
+        settings.profile_auto_by_app = true;
+        let front = FixedFrontmost::new(Some("com.apple.mail"));
+        assert!(chooses_by_app(&settings));
+        assert_eq!(
+            frontmost_if_choosing(&settings, &front).as_deref(),
+            Some("com.apple.mail")
+        );
+        assert_eq!(front.asked(), 1);
+        // Switched off: not asked.
+        settings.profile_auto_by_app = false;
+        assert!(!chooses_by_app(&settings));
+        assert_eq!(frontmost_if_choosing(&settings, &front), None);
+        // On, but no application assigned: not asked either.
+        settings.profile_auto_by_app = true;
+        for profile in &mut settings.profiles {
+            profile.apps.clear();
+        }
+        assert!(!chooses_by_app(&settings));
+        assert_eq!(frontmost_if_choosing(&settings, &front), None);
+        assert_eq!(front.asked(), 1);
+    }
+
+    #[test]
+    fn the_shortcut_shows_the_profile_of_the_application_in_front() {
+        use crate::surface::testing::SurfaceCall;
+        use testing::FixedFrontmost;
+        let mut settings = with_mail_profile();
+        settings.profile_auto_by_app = false;
+        let app = crate::fake_app::FakeApp::with(&settings);
+        let front = FixedFrontmost::new(Some("com.apple.mail"));
+        toggle_from_shortcut(&app, &front);
+        assert!(app.settings().profile_auto_by_app);
+        assert_eq!(front.asked(), 1);
+        let shown: Vec<_> = app
+            .surface
+            .take()
+            .into_iter()
+            .filter_map(|call| match call {
+                SurfaceCall::ProfileNotice(profile, duration) => Some((profile, duration)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(shown.len(), 1, "one notice of the profile: {shown:?}");
+        assert_eq!(shown[0].1, TOGGLE_NOTICE);
+        // While a dictation's overlay shows, no notice and no question.
+        app.surface.set_session_showing(true);
+        toggle_from_shortcut(&app, &front);
+        assert_eq!(front.asked(), 1);
+        assert!(!app
+            .surface
+            .take()
+            .iter()
+            .any(|call| matches!(call, SurfaceCall::ProfileNotice(..))));
     }
 
     #[test]

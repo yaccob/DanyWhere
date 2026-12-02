@@ -678,7 +678,17 @@ pub(crate) async fn process_transcription_output_with(
         spoken_instruction,
         post_process,
         &context.misheard,
-        |instructions| crate::dictation_context::context_for(app, &settings, instructions, context),
+        |instructions| {
+            let history = app.try_state::<Arc<crate::managers::history::HistoryManager>>();
+            crate::dictation_context::context_from(
+                history.as_deref().map(|history| {
+                    history.as_ref() as &dyn crate::dictation_context::EarlierDictations
+                }),
+                &settings,
+                instructions,
+                context,
+            )
+        },
     )
     .await
 }
@@ -686,7 +696,7 @@ pub(crate) async fn process_transcription_output_with(
 /// DanyWhere: [`process_transcription_output_with`] with the `settings`
 /// given (a dictation's, `dictation_snapshot`) instead of read through the
 /// app. `context_for` builds the context block for the instructions it is
-/// given (`dictation_context::context_for`); it is asked only when the
+/// given (`dictation_context::context_from`); it is asked only when the
 /// transcription is post-processed and has speech or a spoken instruction.
 /// `misheard` go with the known terms as a hint (`word_list_check`).
 ///
@@ -910,7 +920,10 @@ pub fn stop_transcription(
         // go with the end's values, its model loading meanwhile.
         let transcribed_with_end_values = {
             let stored = crate::settings::get_settings(app);
-            let frontmost = crate::app_profiles::frontmost_if_choosing(&stored);
+            let frontmost = crate::app_profiles::frontmost_if_choosing(
+                &stored,
+                &crate::window_capture::SystemFrontmost,
+            );
             let current = app.state::<crate::app_profiles::CurrentDictation>();
             match crate::app_profiles::choose_at_end(
                 &stored,
@@ -1046,7 +1059,10 @@ impl ShortcutAction for ToggleProfileAutoAction {
         // thread itself serves: off that thread, or it waits for itself.
         let app = app.clone();
         crate::shortcut::off_handler_thread(move || {
-            crate::app_profiles::toggle_from_shortcut(&AppSide::of(&app));
+            crate::app_profiles::toggle_from_shortcut(
+                &AppSide::of(&app),
+                &crate::window_capture::SystemFrontmost,
+            );
         });
     }
 }

@@ -25,11 +25,8 @@ pub trait SurfaceExt {
     fn dictation_phase(&self) -> TrayIconState;
     fn set_tray_state(&self, state: TrayIconState);
     fn refresh_tray(&self);
-    fn show_transcribing_overlay(&self);
-    fn show_processing_overlay(&self);
     fn hide_overlay(&self);
     fn show_clipboard_notice(&self, duration: Duration);
-    fn set_dictation_profile(&self, settings: &AppSettings, profile: Option<OverlayProfile>);
 }
 
 impl Surface for AppSide {
@@ -117,19 +114,10 @@ impl SurfaceExt for AppHandle {
     fn refresh_tray(&self) {
         Surface::refresh_tray(&AppSide::of(self))
     }
-    fn show_transcribing_overlay(&self) {
-        Surface::show_transcribing_overlay(&AppSide::of(self))
-    }
-    fn show_processing_overlay(&self) {
-        Surface::show_processing_overlay(&AppSide::of(self))
-    }
     fn hide_overlay(&self) {
         Surface::hide_overlay(&AppSide::of(self))
     }
     fn show_clipboard_notice(&self, duration: Duration) {
         Surface::show_clipboard_notice(&AppSide::of(self), duration)
-    }
-    fn set_dictation_profile(&self, settings: &AppSettings, profile: Option<OverlayProfile>) {
-        Surface::set_dictation_profile(&AppSide::of(self), settings, profile)
     }
 }

@@ -14,8 +14,7 @@ use anyhow::Result;
 use rusqlite::{params, Connection};
 
 use super::EntrySelection;
-use crate::dictation_context::{ContextQuery, PromptSelection, WordReplacement};
-use crate::managers::history::{HistoryEntry, HistoryManager};
+use crate::managers::history::HistoryManager;
 
 /// The column with the selection as JSON, without the time it was sent.
 pub(crate) const TEXT_COLUMN: &str = "selected_text";
@@ -108,38 +107,9 @@ impl HistoryManager {
     }
 }
 
-/// The query a redo of `entry` post-processes `transcript` with (History's
-/// wand, "Transcribe Again", the redo for another application's profile):
-/// its own window and, as its dictation did, its selection, when the redo
-/// sends context (`with_context`); used as context, or reworked when
-/// `transcript` is empty and a spoken `instruction` came
-/// (`text_selection::selection_use`). Without context, neither.
-pub(crate) fn redo_query(
-    entry: &HistoryEntry,
-    replacements: Vec<WordReplacement>,
-    with_context: bool,
-    transcript: &str,
-    instruction: Option<&str>,
-) -> ContextQuery {
-    let query = ContextQuery::for_entry(entry, replacements);
-    if !with_context {
-        return query.without_context();
-    }
-    let selection = entry.selection.as_ref().map(|selection| {
-        PromptSelection::for_run(
-            &selection.text,
-            selection.truncated,
-            transcript,
-            instruction,
-        )
-    });
-    query.with_selection(selection)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::selected_text::SelectionUse;
 
     fn database() -> Connection {
         let mut conn = Connection::open_in_memory().expect("open in-memory db");
@@ -256,61 +226,5 @@ mod tests {
         let page =
             crate::managers::history_query::search_entries(&conn, &search, None, 30).unwrap();
         assert_eq!(page.entries[0].selection, Some(coffee(Some(5))));
-    }
-
-    // ---- What a redo sends ----------------------------------------------
-
-    /// An entry dictated with context and `selection`, from `transcript`.
-    fn dictated_with(transcript: &str, selection: Option<EntrySelection>) -> HistoryEntry {
-        let mut entry = crate::history_versions::test_entry(vec![
-            crate::history_versions::HistoryVersion::transcribed(transcript, None),
-        ]);
-        entry.window_context.window_app_id = Some("com.apple.mail".to_string());
-        entry.window_context.window_app_name = Some("Mail".to_string());
-        entry.window_context.window_title = Some("Kaffee".to_string());
-        entry.window_context.context_requested = true;
-        entry.selection = selection;
-        entry
-    }
-
-    #[test]
-    fn a_redo_with_context_sends_the_selection_its_dictation_had() {
-        let entry = dictated_with("ja Donnerstag passt mir", Some(coffee(Some(5))));
-        let query = redo_query(&entry, Vec::new(), true, "ja Donnerstag passt mir", None);
-        assert!(query.window.is_some());
-        let selection = query.selection.expect("the selection");
-        assert_eq!(selection.text, coffee(None).text);
-        assert_eq!(selection.used, SelectionUse::Context);
-        assert!(!selection.truncated);
-        // Without context, neither the window nor the selection.
-        let query = redo_query(&entry, Vec::new(), false, "ja Donnerstag passt mir", None);
-        assert_eq!(query.window, None);
-        assert_eq!(query.selection, None);
-        // An entry without one sends none.
-        let plain = dictated_with("ja", None);
-        assert_eq!(
-            redo_query(&plain, Vec::new(), true, "ja", None).selection,
-            None
-        );
-    }
-
-    #[test]
-    fn a_redo_of_a_rework_reworks_again_and_a_cut_selection_stays_cut() {
-        let mut cut = coffee(Some(5));
-        cut.truncated = true;
-        let entry = dictated_with("", Some(cut));
-        let query = redo_query(&entry, Vec::new(), true, "", Some("mach das höflicher"));
-        let selection = query.selection.expect("the selection");
-        assert_eq!(selection.used, SelectionUse::Rework);
-        assert!(selection.truncated);
-        // With a dictation after all (transcribed again), as context.
-        let query = redo_query(
-            &entry,
-            Vec::new(),
-            true,
-            "doch noch was",
-            Some("mach das höflicher"),
-        );
-        assert_eq!(query.selection.unwrap().used, SelectionUse::Context);
     }
 }

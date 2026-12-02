@@ -18,7 +18,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use log::{debug, info, warn};
 
-use crate::llm_client::{Completion, ReasoningRequest};
 use crate::settings::{AppSettings, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::transcript_text::{word_list_candidates, WordListMatch};
 
@@ -121,7 +120,7 @@ fn candidate_text(text: &str) -> String {
 /// The request's user content: the transcript in `<transcript>` tags (a tag
 /// in it can't close them, as in post-processing) and the candidates, one
 /// numbered line each.
-fn user_content(text: &str, candidates: &[WordListMatch]) -> String {
+pub(crate) fn user_content(text: &str, candidates: &[WordListMatch]) -> String {
     let lines: Vec<String> = candidates
         .iter()
         .enumerate()
@@ -142,7 +141,7 @@ fn user_content(text: &str, candidates: &[WordListMatch]) -> String {
 }
 
 /// The JSON schema of the answer, for a provider with structured output.
-fn answer_schema() -> serde_json::Value {
+pub(crate) fn answer_schema() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
         "properties": {
@@ -187,12 +186,46 @@ fn confirmed_numbers(content: &str, count: usize) -> Result<Vec<usize>, String> 
     Ok(numbers)
 }
 
-/// Asks the post-processing provider of `settings` which `candidates` the
-/// sentence `text` means, within post-processing's time limit
-/// (`llm_timeouts::post_process_timeout`). The confirmed ones, in the
-/// order of `candidates`; an error when the provider can't be asked or its
-/// answer can't be read. Logs counts only, never text.
-pub async fn check(
+/// One request of the check to the post-processing provider (layer rework,
+/// strand W6), as [`AskProvider`] sends it.
+pub struct CheckRequest<'a> {
+    pub provider: &'a PostProcessProvider,
+    pub model: &'a str,
+    pub api_key: &'a str,
+    /// With structured output, the instructions as the system prompt and
+    /// [`CheckRequest::schema`] the answer's JSON schema; without, `None`
+    /// and the instructions are in [`CheckRequest::user`].
+    pub system: Option<&'a str>,
+    pub schema: Option<serde_json::Value>,
+    /// The message.
+    pub user: String,
+    /// Ask the endpoint to skip reasoning, as post-processing asks these
+    /// providers (custom endpoints and OpenRouter); a yes or no per
+    /// candidate needs none, so no effort either.
+    pub skip_reasoning: bool,
+}
+
+/// The provider the check asks (layer rework, strand W6): in the app
+/// `llm_client` with the provider's sign-in (`app_ports::word_list_check`),
+/// in tests a fake.
+pub trait AskProvider: Sync {
+    /// The content of the provider's answer to `request` (`settings` give
+    /// the provider's sign-in); `Ok(None)` when the answer had none, an
+    /// error when the provider can't be asked.
+    fn ask(
+        &self,
+        settings: &AppSettings,
+        request: CheckRequest<'_>,
+    ) -> impl std::future::Future<Output = Result<Option<String>, String>> + Send;
+}
+
+/// Asks the post-processing provider of `settings`, through `provider_port`,
+/// which `candidates` the sentence `text` means, within post-processing's
+/// time limit (`llm_timeouts::post_process_timeout`). The confirmed ones,
+/// in the order of `candidates`; an error when the provider can't be asked
+/// or its answer can't be read. Logs counts only, never text.
+pub async fn check<A: AskProvider>(
+    provider_port: &A,
     settings: &AppSettings,
     text: &str,
     candidates: &[WordListMatch],
@@ -220,16 +253,6 @@ pub async fn check(
         .get(&provider.id)
         .cloned()
         .unwrap_or_default();
-    // As post-processing asks these providers to skip reasoning; a yes or
-    // no per candidate needs none, so no effort either.
-    let reasoning = ReasoningRequest {
-        disable_by_default: matches!(provider.id.as_str(), "custom" | "openrouter"),
-        effort: None,
-        extra_fields: crate::post_process_signin::commands::openrouter_request_fields(
-            settings,
-            &provider.id,
-        ),
-    };
     let limit = crate::llm_timeouts::post_process_timeout(settings);
     info!(
         "Checking {} word list candidate(s) with provider '{}' (model: {})",
@@ -239,7 +262,15 @@ pub async fn check(
     );
     let content = tokio::time::timeout(
         limit,
-        ask(&provider, api_key, &model, text, candidates, &reasoning),
+        ask(
+            provider_port,
+            settings,
+            &provider,
+            &api_key,
+            &model,
+            text,
+            candidates,
+        ),
     )
     .await
     .map_err(|_| format!("no answer within {limit:?}"))??;
@@ -261,34 +292,30 @@ pub async fn check(
 /// the instructions as the system prompt and the answer's schema, falling
 /// back to one message if that fails; without, one message (which also
 /// reaches providers with Anthropic's API).
-async fn ask(
+async fn ask<A: AskProvider>(
+    provider_port: &A,
+    settings: &AppSettings,
     provider: &PostProcessProvider,
-    api_key: String,
+    api_key: &str,
     model: &str,
     text: &str,
     candidates: &[WordListMatch],
-    reasoning: &ReasoningRequest,
 ) -> Result<String, String> {
     let user = user_content(text, candidates);
+    let skip_reasoning = matches!(provider.id.as_str(), "custom" | "openrouter");
     if provider.supports_structured_output {
-        match crate::llm_client::send_chat_completion_with_schema(
+        let structured = CheckRequest {
             provider,
-            api_key.clone(),
             model,
-            user.clone(),
-            Some(SYSTEM_PROMPT.to_string()),
-            Some(answer_schema()),
-            reasoning,
-        )
-        .await
-        {
-            Ok(Completion {
-                content: Some(content),
-                ..
-            }) => return Ok(content),
-            Ok(Completion { content: None, .. }) => {
-                return Err("the provider's answer has no content".to_string())
-            }
+            api_key,
+            system: Some(SYSTEM_PROMPT),
+            schema: Some(answer_schema()),
+            user: user.clone(),
+            skip_reasoning,
+        };
+        match provider_port.ask(settings, structured).await {
+            Ok(Some(content)) => return Ok(content),
+            Ok(None) => return Err("the provider's answer has no content".to_string()),
             Err(e) => warn!(
                 "The word list check with structured output failed for provider '{}': {}; \
                  asking in one message",
@@ -296,45 +323,45 @@ async fn ask(
             ),
         }
     }
-    match crate::llm_client::send_chat_completion(
+    let one_message = CheckRequest {
         provider,
-        api_key,
         model,
-        format!("{SYSTEM_PROMPT}\n\n{user}"),
-        reasoning,
-    )
-    .await?
-    {
-        Completion {
-            content: Some(content),
-            ..
-        } => Ok(content),
-        Completion { content: None, .. } => Err("the provider's answer has no content".to_string()),
-    }
+        api_key,
+        system: None,
+        schema: None,
+        user: format!("{SYSTEM_PROMPT}\n\n{user}"),
+        skip_reasoning,
+    };
+    provider_port
+        .ask(settings, one_message)
+        .await?
+        .ok_or_else(|| "the provider's answer has no content".to_string())
 }
 
+/// An [`AskProvider`] for tests, and the settings the tests check with.
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::llm_test_server::{llm_server, no_server};
-    use crate::settings::{get_default_settings, APPLE_INTELLIGENCE_PROVIDER_ID};
-    use std::time::Duration;
+pub mod testing {
+    use std::sync::{Mutex, PoisonError};
 
-    fn pair(heard: &str, term: &str) -> WordListMatch {
+    use super::{AskProvider, CheckRequest};
+    use crate::settings::{get_default_settings, AppSettings};
+    use crate::transcript_text::WordListMatch;
+
+    pub fn pair(heard: &str, term: &str) -> WordListMatch {
         WordListMatch {
             heard: heard.to_string(),
             term: term.to_string(),
         }
     }
 
-    fn words(list: &[&str]) -> Vec<String> {
+    pub fn words(list: &[&str]) -> Vec<String> {
         list.iter().map(|word| word.to_string()).collect()
     }
 
     /// Settings that check with the default provider at `base_url`, with
     /// the model "model", structured output as `structured` says, the
     /// switch on and "DanyWhere" and "Build" in the global word list.
-    fn check_settings(base_url: &str, structured: bool) -> AppSettings {
+    pub fn check_settings(base_url: &str, structured: bool) -> AppSettings {
         let mut settings = get_default_settings();
         settings.word_list_llm_check = true;
         settings.custom_words = words(&["DanyWhere", "Build"]);
@@ -354,6 +381,77 @@ mod tests {
             .insert(provider_id, "test-key".to_string());
         settings
     }
+
+    /// A request as a [`FakeProvider`] keeps it.
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Asked {
+        pub provider_id: String,
+        pub model: String,
+        pub api_key: String,
+        pub system: Option<String>,
+        pub schema: bool,
+        pub user: String,
+        pub skip_reasoning: bool,
+    }
+
+    /// A provider that gives its answers in order (then an error) and keeps
+    /// every request.
+    pub struct FakeProvider {
+        answers: Mutex<Vec<Result<Option<String>, String>>>,
+        asked: Mutex<Vec<Asked>>,
+    }
+
+    impl FakeProvider {
+        pub fn answering(answers: Vec<Result<Option<String>, String>>) -> Self {
+            Self {
+                answers: Mutex::new(answers),
+                asked: Mutex::new(Vec::new()),
+            }
+        }
+
+        /// The requests, in order.
+        pub fn asked(&self) -> Vec<Asked> {
+            self.asked
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        }
+    }
+
+    impl AskProvider for FakeProvider {
+        fn ask(
+            &self,
+            _settings: &AppSettings,
+            request: CheckRequest<'_>,
+        ) -> impl std::future::Future<Output = Result<Option<String>, String>> + Send {
+            self.asked
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(Asked {
+                    provider_id: request.provider.id.clone(),
+                    model: request.model.to_string(),
+                    api_key: request.api_key.to_string(),
+                    system: request.system.map(str::to_string),
+                    schema: request.schema.is_some(),
+                    user: request.user,
+                    skip_reasoning: request.skip_reasoning,
+                });
+            let mut answers = self.answers.lock().unwrap_or_else(PoisonError::into_inner);
+            let answer = if answers.is_empty() {
+                Err("no answer left".to_string())
+            } else {
+                answers.remove(0)
+            };
+            std::future::ready(answer)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testing::{check_settings, pair, words, Asked, FakeProvider};
+    use super::*;
+    use crate::settings::APPLE_INTELLIGENCE_PROVIDER_ID;
 
     // ---- Candidates --------------------------------------------------------
 
@@ -564,103 +662,129 @@ mod tests {
         assert!(confirmed_numbers("", 2).is_err());
     }
 
-    // ---- Against a provider ------------------------------------------------
+    // ---- Through the port (strand W6) ----------------------------------------
+    // The same against a local server, with `llm_client`:
+    // `app_ports::word_list_check`.
 
-    /// The messages of a request body, as (role, content).
-    fn messages(request: &serde_json::Value) -> Vec<(String, String)> {
-        request["messages"]
-            .as_array()
-            .expect("messages")
-            .iter()
-            .map(|message| {
-                (
-                    message["role"].as_str().unwrap_or_default().to_string(),
-                    message["content"].as_str().unwrap_or_default().to_string(),
-                )
-            })
-            .collect()
+    /// The default provider's id in [`check_settings`].
+    fn default_provider() -> String {
+        check_settings("", true).post_process_provider_id
     }
 
     #[test]
-    fn with_structured_output_the_schema_goes_along_and_a_confirmed_pair_comes_back() {
-        let (url, requests) = llm_server(vec![(
-            "200 OK",
-            r#"{"choices":[{"message":{"content":"{\"replace\":[1]}"}}]}"#,
-        )]);
-        let settings = check_settings(&url, true);
+    fn with_structured_output_the_instructions_and_the_schema_go_on_their_own() {
+        let settings = check_settings("", true);
+        let provider = FakeProvider::answering(vec![Ok(Some(r#"{"replace":[1]}"#.to_string()))]);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed = crate::runtime::block_on(check(&settings, text, &found));
+        let confirmed = crate::runtime::block_on(check(&provider, &settings, text, &found));
         assert_eq!(confirmed, Ok(vec![pair("Deniware", "DanyWhere")]));
-
-        let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!(request["model"], "model");
         assert_eq!(
-            request["response_format"]["json_schema"]["schema"],
-            answer_schema()
-        );
-        assert_eq!(
-            messages(&request),
-            vec![
-                ("system".to_string(), SYSTEM_PROMPT.to_string()),
-                ("user".to_string(), user_content(text, &found)),
-            ]
+            provider.asked(),
+            vec![Asked {
+                provider_id: default_provider(),
+                model: "model".to_string(),
+                api_key: "test-key".to_string(),
+                system: Some(SYSTEM_PROMPT.to_string()),
+                schema: true,
+                user: user_content(text, &found),
+                skip_reasoning: matches!(default_provider().as_str(), "custom" | "openrouter"),
+            }]
         );
     }
 
     #[test]
-    fn without_structured_output_one_message_asks_and_prose_around_the_answer_is_read() {
-        let (url, requests) = llm_server(vec![(
-            "200 OK",
-            r#"{"choices":[{"message":{"content":"Sure: {\"replace\":[2]}"}}]}"#,
-        )]);
-        let settings = check_settings(&url, false);
+    fn a_failed_structured_request_asks_again_in_one_message() {
+        let settings = check_settings("", true);
+        let provider = FakeProvider::answering(vec![
+            Err("400 response_format".to_string()),
+            Ok(Some(r#"Sure: {"replace":[2]}"#.to_string())),
+        ]);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed = crate::runtime::block_on(check(&settings, text, &found));
+        let confirmed = crate::runtime::block_on(check(&provider, &settings, text, &found));
         assert_eq!(confirmed, Ok(vec![pair("Bild", "Build")]));
-
-        let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert!(request.get("response_format").is_none(), "{request}");
+        let asked = provider.asked();
+        assert_eq!(asked.len(), 2);
+        assert_eq!(asked[1].system, None);
+        assert!(!asked[1].schema);
         assert_eq!(
-            messages(&request),
-            vec![(
-                "user".to_string(),
-                format!("{SYSTEM_PROMPT}\n\n{}", user_content(text, &found))
-            )]
+            asked[1].user,
+            format!("{SYSTEM_PROMPT}\n\n{}", user_content(text, &found))
         );
     }
 
     #[test]
-    fn a_provider_that_cannot_be_reached_or_answers_nonsense_is_an_error() {
+    fn without_structured_output_one_message_asks_at_once() {
+        let settings = check_settings("", false);
+        let provider = FakeProvider::answering(vec![Ok(Some(r#"{"replace":[]}"#.to_string()))]);
+        let found = vec![pair("Bild", "Build")];
+        let confirmed = crate::runtime::block_on(check(&provider, &settings, "das Bild", &found));
+        assert_eq!(confirmed, Ok(Vec::new()));
+        let asked = provider.asked();
+        assert_eq!(asked.len(), 1);
+        assert_eq!(asked[0].system, None);
+        assert!(!asked[0].schema);
+    }
+
+    #[test]
+    fn an_answer_without_content_or_its_json_is_an_error() {
         let found = vec![pair("Deniware", "DanyWhere")];
-        let unreachable = check_settings(&no_server(), true);
-        assert!(crate::runtime::block_on(check(&unreachable, "Deniware", &found)).is_err());
-        let (url, _requests) = llm_server(vec![(
-            "200 OK",
-            r#"{"choices":[{"message":{"content":"I can't tell."}}]}"#,
-        )]);
-        let nonsense = check_settings(&url, false);
-        assert!(crate::runtime::block_on(check(&nonsense, "Deniware", &found)).is_err());
+        // No content with structured output: no second request.
+        let provider = FakeProvider::answering(vec![Ok(None)]);
+        let settings = check_settings("", true);
+        assert!(crate::runtime::block_on(check(&provider, &settings, "Deniware", &found)).is_err());
+        assert_eq!(provider.asked().len(), 1);
+        // Prose without the JSON.
+        let provider = FakeProvider::answering(vec![Ok(Some("I can't tell.".to_string()))]);
+        let settings = check_settings("", false);
+        assert!(crate::runtime::block_on(check(&provider, &settings, "Deniware", &found)).is_err());
+        // The provider can't be asked.
+        let provider = FakeProvider::answering(vec![Err("connection refused".to_string())]);
+        assert!(crate::runtime::block_on(check(&provider, &settings, "Deniware", &found)).is_err());
+    }
+
+    #[test]
+    fn openrouter_and_custom_endpoints_are_asked_to_skip_reasoning() {
+        let found = vec![pair("Deniware", "DanyWhere")];
+        for (provider_id, skip) in [("openrouter", true), ("custom", true), ("openai", false)] {
+            let mut settings = check_settings("", false);
+            settings.post_process_provider_id = provider_id.to_string();
+            settings
+                .post_process_models
+                .insert(provider_id.to_string(), "model".to_string());
+            let provider =
+                FakeProvider::answering(vec![Ok(Some(r#"{"replace":[1]}"#.to_string()))]);
+            let _ = crate::runtime::block_on(check(&provider, &settings, "Deniware", &found));
+            let asked = provider.asked();
+            assert_eq!(asked.len(), 1, "{provider_id}");
+            assert_eq!(asked[0].skip_reasoning, skip, "{provider_id}");
+        }
     }
 
     #[test]
     fn without_a_provider_or_model_there_is_no_one_to_ask() {
         let found = vec![pair("Deniware", "DanyWhere")];
+        let provider = FakeProvider::answering(Vec::new());
         let mut no_model = check_settings("http://localhost", true);
         no_model.post_process_models.clear();
-        assert!(crate::runtime::block_on(check(&no_model, "Deniware", &found)).is_err());
+        assert!(crate::runtime::block_on(check(&provider, &no_model, "Deniware", &found)).is_err());
         let mut no_provider = check_settings("http://localhost", true);
         no_provider.post_process_provider_id = "gone".to_string();
-        assert!(crate::runtime::block_on(check(&no_provider, "Deniware", &found)).is_err());
+        assert!(
+            crate::runtime::block_on(check(&provider, &no_provider, "Deniware", &found)).is_err()
+        );
+        assert!(provider.asked().is_empty());
     }
 
     #[test]
     fn no_candidates_need_no_request() {
-        let settings = check_settings(&no_server(), true);
+        let settings = check_settings("http://localhost", true);
+        let provider = FakeProvider::answering(Vec::new());
         assert_eq!(
-            crate::runtime::block_on(check(&settings, "hello", &[])),
+            crate::runtime::block_on(check(&provider, &settings, "hello", &[])),
             Ok(Vec::new())
         );
+        assert!(provider.asked().is_empty());
     }
 }

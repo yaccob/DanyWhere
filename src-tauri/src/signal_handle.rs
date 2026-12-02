@@ -24,7 +24,10 @@ pub fn send_transcription_input(app: &AppHandle, post_process: bool, source: &st
         return;
     };
     let settings = crate::settings::get_settings(app);
-    let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
+    let frontmost = crate::app_profiles::frontmost_if_choosing(
+        &settings,
+        &crate::window_capture::SystemFrontmost,
+    );
     let (_, values) = crate::app_profiles::profile_now(&settings, frontmost.as_deref());
     match crate::start_keys::remote_toggle(&values, post_process) {
         Some((binding_id, end)) => c.send_external_input(&binding_id, source, end),

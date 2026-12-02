@@ -55,7 +55,10 @@ impl EffectRunner for AppEffects {
 
     fn roles(&mut self, binding_id: &str) -> Roles {
         let settings = crate::settings::get_settings(&self.0);
-        let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
+        let frontmost = crate::app_profiles::frontmost_if_choosing(
+            &settings,
+            &crate::window_capture::SystemFrontmost,
+        );
         crate::start_keys::roles_now(&settings, frontmost.as_deref(), binding_id)
     }
 
@@ -73,7 +76,10 @@ impl EffectRunner for AppEffects {
     /// cuts nothing.
     fn begin_instruction(&mut self, binding_id: &str, instruction_id: &str) -> bool {
         let settings = crate::settings::get_settings(&self.0);
-        let frontmost = crate::app_profiles::frontmost_if_choosing(&settings);
+        let frontmost = crate::app_profiles::frontmost_if_choosing(
+            &settings,
+            &crate::window_capture::SystemFrontmost,
+        );
         if !crate::instruction_keys::is_taken_now(&settings, frontmost.as_deref(), instruction_id) {
             debug!("Instruction key '{instruction_id}': the profile now takes it not; no cut");
             return false;
