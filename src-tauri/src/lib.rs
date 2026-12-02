@@ -96,7 +96,6 @@ mod title_query;
 mod transcription_coordinator;
 mod tray;
 mod tray_i18n;
-mod tray_state;
 mod update_checks;
 mod utils;
 pub mod webkit_renderer;
@@ -111,7 +110,7 @@ mod word_lists;
 pub use danywhere_core::transcript_text;
 use danywhere_core::{
     app_paths, catalog, key_combo, language_decision, languages, model_spec, post_process_stored,
-    profile_export, runtime, sound_queue, transcription_hook, variant,
+    profile_export, runtime, sound_queue, transcription_hook, tray_state, variant,
 };
 
 pub use cli::CliArgs;

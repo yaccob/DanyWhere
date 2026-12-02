@@ -27,4 +27,5 @@ pub mod runtime;
 pub mod sound_queue;
 pub mod transcript_text;
 pub mod transcription_hook;
+pub mod tray_state;
 pub mod variant;
