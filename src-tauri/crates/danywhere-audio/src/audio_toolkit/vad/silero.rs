@@ -120,7 +120,7 @@ mod tests {
     fn scores_the_same_in_pieces_and_frame_by_frame() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/resources/models/silero-vad-v6.2-F32.gguf"
+            "/../../resources/models/silero-vad-v6.2-F32.gguf"
         );
         let mut vad = SileroVad::new(path, 0.3).unwrap();
         let frame = vad.frame_samples();

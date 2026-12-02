@@ -10,7 +10,7 @@ use crate::audio_toolkit::{
 
 /// DanyWhere: how frames are filtered for one recording, a value of the core
 /// since the dictation ports were cleaned (`decode_policy`).
-pub use crate::decode_policy::VadPolicy;
+pub use danywhere_core::decode_policy::VadPolicy;
 
 /// A single VAD engine plus the two hangover-tail lengths its smoothing wrapper
 /// should use. The offline and streaming policies are never active

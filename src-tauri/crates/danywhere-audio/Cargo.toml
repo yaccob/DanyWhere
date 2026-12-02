@@ -1,0 +1,58 @@
+[package]
+name = "danywhere-audio"
+version = "0.7.3"
+description = "DanyWhere's audio adapter: microphone capture, voice detection, decoding and the feedback sounds' devices"
+authors = ["yaccob"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# An adapter of the backend: core < adapters < app. It depends on the core
+# and on audio libraries, never on tauri or on another adapter; the
+# transcription depends on it, not the other way round (the recorder hands
+# its frames to the core's port audio_stream::LiveFrames).
+
+[features]
+# Makes the fake output devices (`audio_toolkit::audio::fake_output`) visible
+# to the tests of other crates, where `cfg(test)` of this crate is off. Only
+# dev-dependencies turn it on.
+test-support = ["dep:cpal"]
+
+[dependencies]
+danywhere-core = { path = "../danywhere-core" }
+anyhow = { workspace = true }
+log = { workspace = true }
+once_cell = { workspace = true }
+regex = { workspace = true }
+# Microphone capture: device selection, resampling to 16 kHz, failures.
+handy-recorder = "0.1.1"
+earshot = "1.2.2"
+# Output devices of the feedback sounds. No `recording`: capture is
+# handy-recorder's.
+rodio = { version = "0.23.0", default-features = false, features = ["playback", "wav", "flac", "mp3", "vorbis"] }
+# Decodes files for transcription. rodio's version, plus the M4A/MP4 (AAC,
+# ALAC) and AIFF support rodio leaves out.
+symphonia = { version = "0.5.5", features = ["aac", "alac", "isomp4", "mp3", "aiff"] }
+# Opus (most .ogg/.opus/.webm voice notes), which symphonia can't decode.
+symphonia-adapter-libopus = "0.2.9"
+# Resamples a decoded file to 16 kHz; the version handy-recorder already uses.
+rubato = "5"
+rustfft = "6.4.0"
+# Text-based language ID of a transcript (`lang_id`); isolang bridges the
+# ISO 639-1 codes in model metadata to whatlang's 639-3 codes.
+whatlang = "0.16"
+isolang = { workspace = true }
+# The Silero voice detector runs on transcribe-cpp's CPU backend. No backend
+# features here: the app names them per platform, and its build script
+# needs every transcribe-cpp entry for itself (DEP_TRANSCRIBE_CPP_*).
+transcribe-cpp = { version = "0.4.2", default-features = false }
+# rodio's cpal with its `custom` host for the fake output devices; only with
+# `test-support`. Code uses it as `rodio::cpal`.
+cpal = { version = "0.18.2", features = ["custom"], optional = true }
+
+[dev-dependencies]
+danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+tempfile = { workspace = true }
+# The decoder's tests write WAV files.
+hound = "3.5.1"
+cpal = { version = "0.18.2", features = ["custom"] }

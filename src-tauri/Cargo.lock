@@ -1351,6 +1351,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "danywhere-audio"
+version = "0.7.3"
+dependencies = [
+ "anyhow",
+ "cpal",
+ "danywhere-core",
+ "earshot",
+ "handy-recorder",
+ "hound",
+ "isolang",
+ "log",
+ "once_cell",
+ "regex",
+ "rodio",
+ "rubato",
+ "rustfft",
+ "symphonia",
+ "symphonia-adapter-libopus",
+ "tempfile",
+ "transcribe-cpp",
+ "whatlang",
+]
+
+[[package]]
 name = "danywhere-core"
 version = "0.7.3"
 dependencies = [
@@ -2654,6 +2678,7 @@ dependencies = [
  "chrono",
  "clap",
  "cpal",
+ "danywhere-audio",
  "danywhere-core",
  "earshot",
  "enigo",

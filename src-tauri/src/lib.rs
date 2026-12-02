@@ -10,7 +10,6 @@ mod app_surface;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
 mod audio_feedback;
-pub mod audio_toolkit;
 mod autostart;
 pub mod cli;
 mod clipboard;
@@ -25,7 +24,6 @@ mod dictation_start;
 #[cfg(test)]
 mod dictation_tests;
 pub mod engine_supervisor;
-mod helpers;
 // DanyWhere: versions of History entries.
 // DanyWhere: searching History.
 // DanyWhere: the height of History's text boxes.
@@ -92,6 +90,36 @@ use danywhere_core::{
     settings_access, sound_queue, start_keys, surface, text_selection, transcription_coordinator,
     transcription_hook, transcription_result, tray_i18n, tray_state, variant, word_lists,
 };
+
+// Modules that moved into the audio adapter (danywhere-audio) keep their
+// old paths too (bridges until phase 4).
+use danywhere_audio::helpers;
+
+/// The audio toolkit of danywhere-audio, plus the History's recording files
+/// (Ogg Opus, old WAV), which stay here until strand A1 moves them into the
+/// storage adapter; `crate::audio_toolkit::…` keeps naming all of it (bridge until
+/// phase 4).
+pub mod audio_toolkit {
+    pub use danywhere_audio::audio_toolkit::*;
+
+    #[path = "audio/opus_file.rs"]
+    mod opus_file;
+    #[path = "audio/recording.rs"]
+    mod recording;
+    // Hides the toolkit's own `utils` (cpal's host, reached as
+    // `get_cpal_host`), since the recording files name the WAV helpers as
+    // their sibling `utils`.
+    #[allow(hidden_glob_reexports)]
+    #[path = "audio/utils.rs"]
+    mod utils;
+
+    pub use opus_file::{read_opus_samples, save_opus_file};
+    pub use recording::{
+        read_recording_samples, recording_file_name, save_recording, verify_recording,
+        write_playback_wav, RECORDING_EXTENSION,
+    };
+    pub use utils::{read_wav_samples, save_wav_file, verify_wav_file};
+}
 
 /// The core's settings, plus the three functions of the app's store that
 /// code calls as `crate::settings::…` (bridge until phase 4).

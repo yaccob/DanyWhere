@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 
 /// What a device does while its stream plays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Running {
+pub enum Running {
     /// Asks for audio again and again, much faster than in real time.
     Pulls,
     /// Never asks for audio.
@@ -75,7 +75,7 @@ struct Seen {
 
 /// One fake output device. Clones share the device.
 #[derive(Clone)]
-pub(crate) struct FakeOutput {
+pub struct FakeOutput {
     id: String,
     behaviour: Arc<Mutex<Behaviour>>,
     seen: Arc<Mutex<Seen>>,
@@ -84,7 +84,7 @@ pub(crate) struct FakeOutput {
 impl FakeOutput {
     /// A device named `name` that offers 44.1 kHz stereo f32 with any
     /// buffer size and plays whatever it gets.
-    pub(crate) fn new(name: &str) -> Self {
+    pub fn new(name: &str) -> Self {
         Self {
             id: name.to_string(),
             behaviour: Arc::new(Mutex::new(Behaviour {
@@ -112,7 +112,7 @@ impl FakeOutput {
     }
 
     /// Offers `rate` and `channels` in f32 with `buffers` as its format.
-    pub(crate) fn offering(self, rate: u32, channels: u16, buffers: SupportedBufferSize) -> Self {
+    pub fn offering(self, rate: u32, channels: u16, buffers: SupportedBufferSize) -> Self {
         self.change(|b| {
             b.offers = Some(SupportedStreamConfig::new(
                 channels,
@@ -124,52 +124,52 @@ impl FakeOutput {
     }
 
     /// Accepts only buffer sizes in `range`, whatever it offers.
-    pub(crate) fn accepting_buffers(self, range: RangeInclusive<FrameCount>) -> Self {
+    pub fn accepting_buffers(self, range: RangeInclusive<FrameCount>) -> Self {
         self.change(|b| b.accepts_buffers = Some(range))
     }
 
     /// Accepts only `rate`, whatever it offers.
-    pub(crate) fn accepting_only_rate(self, rate: u32) -> Self {
+    pub fn accepting_only_rate(self, rate: u32) -> Self {
         self.change(|b| b.accepts_rate = Some(rate))
     }
 
     /// Its name can no longer be read.
-    pub(crate) fn nameless(self) -> Self {
+    pub fn nameless(self) -> Self {
         self.change(|b| b.name = None)
     }
 
     /// Asking for its format fails, as for a device that has gone.
-    pub(crate) fn without_format(self) -> Self {
+    pub fn without_format(self) -> Self {
         self.change(|b| b.offers = None)
     }
 
     /// A microphone, not an output.
-    pub(crate) fn input_only(self) -> Self {
+    pub fn input_only(self) -> Self {
         self.change(|b| b.input_only = true)
     }
 
     /// Building a stream fails with `kind`.
-    pub(crate) fn failing_to_open(self, kind: ErrorKind) -> Self {
+    pub fn failing_to_open(self, kind: ErrorKind) -> Self {
         self.change(|b| b.open_fails = Some(kind))
     }
 
     /// Starting a built stream fails with `kind`.
-    pub(crate) fn failing_to_start(self, kind: ErrorKind) -> Self {
+    pub fn failing_to_start(self, kind: ErrorKind) -> Self {
         self.change(|b| b.start_fails = Some(kind))
     }
 
     /// Behaves as `running` says while it plays.
-    pub(crate) fn running(self, running: Running) -> Self {
+    pub fn running(self, running: Running) -> Self {
         self.change(|b| b.running = running)
     }
 
     /// Changes what it does while it plays, also in the middle of a sound.
-    pub(crate) fn set_running(&self, running: Running) {
+    pub fn set_running(&self, running: Running) {
         self.behaviour.lock().unwrap().running = running;
     }
 
     /// The buffer size of every stream asked for, refused ones included.
-    pub(crate) fn asked_buffers(&self) -> Vec<BufferSize> {
+    pub fn asked_buffers(&self) -> Vec<BufferSize> {
         self.seen
             .lock()
             .unwrap()
@@ -180,7 +180,7 @@ impl FakeOutput {
     }
 
     /// The sample rate of every stream asked for.
-    pub(crate) fn asked_rates(&self) -> Vec<u32> {
+    pub fn asked_rates(&self) -> Vec<u32> {
         self.seen
             .lock()
             .unwrap()
@@ -191,18 +191,18 @@ impl FakeOutput {
     }
 
     /// Streams built and not yet dropped.
-    pub(crate) fn open_streams(&self) -> usize {
+    pub fn open_streams(&self) -> usize {
         self.seen.lock().unwrap().open_streams
     }
 
     /// The loudest sample it got.
-    pub(crate) fn peak(&self) -> f32 {
+    pub fn peak(&self) -> f32 {
         self.seen.lock().unwrap().peak
     }
 
     /// The first channel of what it got, at the rate of the stream asked
     /// for last, from the first sample above silence to the last.
-    pub(crate) fn heard(&self) -> (Vec<f32>, u32) {
+    pub fn heard(&self) -> (Vec<f32>, u32) {
         let seen = self.seen.lock().unwrap();
         let rate = seen.asked.last().map_or(0, |config| config.sample_rate);
         let loud = |s: &&f32| s.abs() > 1e-4;
@@ -215,7 +215,7 @@ impl FakeOutput {
         (seen.heard[start..end.max(start)].to_vec(), rate)
     }
 
-    pub(crate) fn errors_reported(&self) -> usize {
+    pub fn errors_reported(&self) -> usize {
         self.seen.lock().unwrap().errors_reported
     }
 
@@ -374,7 +374,7 @@ impl DeviceTrait for FakeOutput {
 }
 
 /// A fake device's stream: a thread that plays the device's audio thread.
-pub(crate) struct FakeStream {
+pub struct FakeStream {
     device: FakeOutput,
     playing: Arc<AtomicBool>,
     exit: Arc<AtomicBool>,
@@ -509,7 +509,7 @@ impl Drop for FakeStream {
 
 /// A fake host with fake output devices. Clones share the count of listings.
 #[derive(Clone)]
-pub(crate) struct FakeOutputs {
+pub struct FakeOutputs {
     devices: Vec<FakeOutput>,
     default: Option<FakeOutput>,
     list_fails: Option<ErrorKind>,
@@ -518,7 +518,7 @@ pub(crate) struct FakeOutputs {
 
 impl FakeOutputs {
     /// A host with `devices`, in this order, and no default device.
-    pub(crate) fn new(devices: &[&FakeOutput]) -> Self {
+    pub fn new(devices: &[&FakeOutput]) -> Self {
         Self {
             devices: devices.iter().map(|&device| device.clone()).collect(),
             default: None,
@@ -528,24 +528,24 @@ impl FakeOutputs {
     }
 
     /// `device` is the system's default output.
-    pub(crate) fn with_default(mut self, device: &FakeOutput) -> Self {
+    pub fn with_default(mut self, device: &FakeOutput) -> Self {
         self.default = Some(device.clone());
         self
     }
 
     /// Listing the devices fails with `kind`.
-    pub(crate) fn failing_to_list(mut self, kind: ErrorKind) -> Self {
+    pub fn failing_to_list(mut self, kind: ErrorKind) -> Self {
         self.list_fails = Some(kind);
         self
     }
 
     /// How often the devices were listed.
-    pub(crate) fn times_listed(&self) -> usize {
+    pub fn times_listed(&self) -> usize {
         self.listed.load(Ordering::Acquire)
     }
 
     /// This host as cpal's own type, as `cpal::default_host` would give it.
-    pub(crate) fn host(&self) -> cpal::Host {
+    pub fn host(&self) -> cpal::Host {
         cpal::Host::from(CustomHost::from_host(self.clone()))
     }
 }
