@@ -247,7 +247,7 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
 
     // Mark as initialized before reconciling the macOS Secure Input fallback.
     app.manage(ShortcutsInitialized);
-    crate::secure_input::reconcile_fallback(&app);
+    crate::app_ports::secure_input::reconcile_fallback(&app);
 
     log::info!("Shortcuts initialized successfully");
     Ok(())

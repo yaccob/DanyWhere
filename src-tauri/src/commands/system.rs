@@ -47,7 +47,7 @@ pub async fn request_window_title_access(bundle_id: String) -> AutomationStatus 
 #[tauri::command]
 #[specta::specta]
 pub fn get_secure_input_status(app: AppHandle) -> crate::secure_input::SecureInputStatus {
-    crate::secure_input::status(&app)
+    crate::app_ports::secure_input::status(&app)
 }
 
 #[tauri::command]

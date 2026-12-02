@@ -1394,10 +1394,7 @@ pub fn run(cli_args: CliArgs) {
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.
-            secure_input::init(
-                &app_handle,
-                Box::new(app_ports::AppSide::of(&app_handle)),
-            );
+            app_ports::secure_input::init(&app_handle);
 
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts
             // the last dictation without Accessibility (insert_service.rs).
