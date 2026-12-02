@@ -181,6 +181,26 @@ impl Paths {
             .find(|helper| helper.is_file())
             .cloned()
     }
+
+    /// What [`init`] logs about the helper: which one DanyWhere found, or
+    /// every place it looked, so a check or a user's log shows whether it
+    /// came from the variable, the app or a download.
+    pub fn helper_report(&self, offered: bool) -> String {
+        if !offered {
+            return "DanyWhere runs no local model on this platform".to_string();
+        }
+        match self.helper() {
+            Some(helper) => format!("The local model's helper is {}", helper.display()),
+            None => format!(
+                "No helper for the local model; looked for it at {}",
+                self.sharplight
+                    .iter()
+                    .map(|place| place.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    }
 }
 
 /// Sharplight's storage in DanyWhere's data folder `app_data`, never an
@@ -197,6 +217,7 @@ static PLANNER: OnceLock<fit::CachedFitPlanner<fit::ProcessFitPlanner>> = OnceLo
 /// files are, the server's log and process id in `log_dir`, and ends a
 /// server a DanyWhere that was killed left running.
 pub fn init(paths: Paths, log_dir: &Path) {
+    log::info!("{}", paths.helper_report(engine::offered_here()));
     let launcher = server::ProcessLauncher {
         log_dir: log_dir.to_path_buf(),
         sharplight_home: paths.sharplight_home.clone(),
@@ -711,6 +732,37 @@ mod tests {
             paths.sharplight_home,
             dir.path().join("sharplight"),
             "its own storage in DanyWhere's data folder"
+        );
+    }
+
+    #[test]
+    fn the_log_names_the_helper_found_or_where_it_was_looked_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let env = dir.path().join("env/danywhere-llm-host");
+        let bundled = dir.path().join("app/danywhere-llm-host");
+        let paths = Paths {
+            sharplight: vec![env.clone(), bundled.clone()],
+            models_dir: dir.path().to_path_buf(),
+            sharplight_home: sharplight_home(dir.path()),
+        };
+        assert_eq!(
+            paths.helper_report(true),
+            format!(
+                "No helper for the local model; looked for it at {}, {}",
+                env.display(),
+                bundled.display()
+            )
+        );
+        std::fs::create_dir_all(bundled.parent().unwrap()).unwrap();
+        std::fs::write(&bundled, b"").unwrap();
+        assert_eq!(
+            paths.helper_report(true),
+            format!("The local model's helper is {}", bundled.display())
+        );
+        assert_eq!(
+            paths.helper_report(false),
+            "DanyWhere runs no local model on this platform",
+            "a helper on an Intel Mac would never run"
         );
     }
 
