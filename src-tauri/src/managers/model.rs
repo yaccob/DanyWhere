@@ -3,7 +3,7 @@ use super::model_capabilities::{
 };
 use crate::app_paths::AppPaths;
 use crate::events::{CoreEvent, DownloadEvent, EventSink};
-use crate::settings::{get_settings, update_settings};
+use crate::settings::SettingsFile;
 use anyhow::Result;
 use hf_hub::api::tokio::{ApiBuilder, CancellationToken, Progress};
 use hf_hub::{Cache, Repo, RepoType};
@@ -16,7 +16,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::AppHandle;
 
 mod download;
 mod local_model;
@@ -662,7 +661,9 @@ pub struct RetiredModel {
 }
 
 pub struct ModelManager {
-    app_handle: AppHandle,
+    /// The settings: the selected model is cleared when its files are gone,
+    /// and set to the first downloaded one when none is.
+    settings: Arc<dyn SettingsFile + Send + Sync>,
     /// Where the models' state and downloads are told.
     events: Arc<dyn EventSink>,
     /// The app's folders: the models dir's parent, the bundled models and
@@ -831,10 +832,13 @@ impl ModelManager {
         available_models
     }
 
+    /// The models in the app's folders (`paths`): their state and downloads
+    /// go to `events`, the selected model is read from and written to
+    /// `settings`. Needs no app (layer rework, step 1e-a).
     pub fn new(
-        app_handle: &AppHandle,
         paths: &AppPaths,
         events: Arc<dyn EventSink>,
+        settings: Arc<dyn SettingsFile + Send + Sync>,
     ) -> Result<Self> {
         // Create models directory in app data
         let models_dir = paths
@@ -863,7 +867,7 @@ impl ModelManager {
         Self::discover_hf_cache_models(paths, &mut available_models);
 
         let manager = Self {
-            app_handle: app_handle.clone(),
+            settings,
             events,
             paths: paths.clone(),
             models_dir,
@@ -1253,7 +1257,7 @@ impl ModelManager {
     }
 
     fn auto_select_model_if_needed(&self) -> Result<()> {
-        let mut settings = get_settings(&self.app_handle);
+        let mut settings = crate::settings::load(&*self.settings);
 
         // A model cannot remain selected after its files disappear. Catalog
         // entries stay in the registry so they can be downloaded again, so
@@ -1276,7 +1280,7 @@ impl ModelManager {
                     settings.selected_model
                 );
                 let gone = std::mem::take(&mut settings.selected_model);
-                let _ = update_settings(&self.app_handle, |stored| {
+                let _ = crate::settings::update(&*self.settings, |stored| {
                     if stored.selected_model == gone {
                         stored.selected_model = String::new();
                     }
@@ -1307,7 +1311,7 @@ impl ModelManager {
                 );
 
                 // Update settings with the selected model
-                let _ = update_settings(&self.app_handle, |stored| {
+                let _ = crate::settings::update(&*self.settings, |stored| {
                     stored.selected_model = available_model.id.clone();
                     Ok(())
                 });
@@ -2411,6 +2415,37 @@ mod tests {
         };
         let p = model.progress(350, 700, Some(1.0));
         assert_eq!((p.downloaded, p.total), (395, 745));
+    }
+
+    /// DanyWhere (layer rework, step 1e-a): the manager is built without the
+    /// app, from its folders, an event sink and a settings file; a selected
+    /// model whose files are gone is cleared in that file.
+    #[test]
+    fn a_manager_without_the_app_clears_a_selection_whose_files_are_gone() {
+        use crate::app_paths::SystemDirs;
+        use crate::settings::testing::MemoryFile;
+
+        let data = TempDir::new().unwrap();
+        let paths = AppPaths::new(
+            SystemDirs {
+                app_data: Some(data.path().to_path_buf()),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        );
+        let mut stored = crate::settings::get_default_settings();
+        stored.selected_model = "a-model-never-downloaded".to_string();
+        let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
+
+        let manager =
+            ModelManager::new(&paths, Arc::new(RecordingSink::default()), file.clone()).unwrap();
+
+        let after: crate::settings::AppSettings =
+            serde_json::from_value(file.stored().unwrap()).unwrap();
+        assert_eq!(after.selected_model, "");
+        assert_eq!(manager.models_dir(), data.path().join("models").as_path());
+        assert!(manager.models_dir().is_dir());
     }
     use std::fs::File;
     use std::io::Write;

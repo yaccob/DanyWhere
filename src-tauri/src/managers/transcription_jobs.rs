@@ -16,10 +16,9 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use crate::surface::Surface;
 use std::thread;
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
 
-use crate::actions::process_transcription_output_with;
 use crate::audio_toolkit::{decode_audio_file, recording_file_name, save_recording};
+use crate::dictation_context::ContextQuery;
 pub use crate::events::TranscriptionJobStatus;
 use crate::events::{CoreEvent, EventSink};
 use crate::history_versions::{NewTranscription, PostProcessTarget, PostProcessed, VersionError};
@@ -27,9 +26,11 @@ use crate::managers::history::{HistoryEntry, HistoryManager};
 use crate::managers::transcription::{
     panic_payload_message, ChunkControl, Transcription, TranscriptionManager,
 };
-use crate::notices::{self, Notice, NoticeCode, NoticeSource};
+use crate::notice_board::NoticeBoard;
+use crate::notices::{Notice, NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
-use crate::settings::PostProcessMode;
+use crate::post_processing::ProcessedTranscription;
+use crate::settings::{AppSettings, PostProcessMode, SettingsFile};
 
 /// How often a waiting chunk checks whether dictation has finished.
 const DICTATION_POLL: Duration = Duration::from_millis(200);
@@ -375,22 +376,57 @@ impl Jobs {
     }
 }
 
-pub struct TranscriptionJobManager {
-    app: AppHandle,
+/// DanyWhere: the post-processing a job runs, with History as context. The
+/// app's runs `actions::process_transcription_output_with` with its
+/// providers (`app_managers`); a test answers by itself (layer rework, step
+/// 1e-a). Called on the job thread; it returns once the answer is there.
+pub trait JobPostProcessing: Send + Sync {
+    /// `transcription` after post-processing with `settings`, if
+    /// `post_process` asks for it; `context` says which earlier entries go
+    /// along, `prompt_ids` which prompts of the library run instead of the
+    /// profile's (`None`: the profile's), `spoken_instruction` the
+    /// instruction that goes with it.
+    fn post_process(
+        &self,
+        settings: &AppSettings,
+        transcription: &str,
+        post_process: bool,
+        context: &ContextQuery,
+        prompt_ids: Option<&[String]>,
+        spoken_instruction: Option<&str>,
+    ) -> ProcessedTranscription;
+}
+
+/// DanyWhere: what the jobs take from outside the manager, so that it is
+/// built without the app (layer rework, step 1e-a).
+pub struct JobHost {
+    /// The entries the jobs work on.
+    pub history: Arc<HistoryManager>,
+    /// The model the jobs transcribe with; held while any job is queued.
+    pub transcription: Arc<TranscriptionManager>,
+    /// The stored settings: a job runs with them, in the profile in use.
+    pub settings: Arc<dyn SettingsFile + Send + Sync>,
     /// Where each job's state is told.
-    events: Arc<dyn EventSink>,
+    pub events: Arc<dyn EventSink>,
+    /// The tray, and whether a dictation runs, which goes first.
+    pub surface: Arc<dyn Surface>,
+    /// Where a failed job's notice goes.
+    pub notices: Arc<dyn NoticeBoard>,
+    /// The post-processing with History as context.
+    pub post_processing: Arc<dyn JobPostProcessing>,
+}
+
+pub struct TranscriptionJobManager {
+    host: JobHost,
     jobs: Mutex<Jobs>,
     wake: Condvar,
 }
 
 impl TranscriptionJobManager {
-    /// Starts the thread that runs the jobs. They tell their state on the
-    /// app's event bus (`app` as the sink: the line that builds the manager
-    /// in `lib.rs` stays as it was until the app's handle goes, step 1e).
-    pub fn new(app: &AppHandle) -> Arc<Self> {
+    /// Starts the thread that runs the jobs, with what `host` gives them.
+    pub fn new(host: JobHost) -> Arc<Self> {
         let manager = Arc::new(Self {
-            app: app.clone(),
-            events: Arc::new(app.clone()),
+            host,
             jobs: Mutex::new(Jobs::default()),
             wake: Condvar::new(),
         });
@@ -424,7 +460,7 @@ impl TranscriptionJobManager {
             return Err(anyhow!("The file has no audio"));
         }
 
-        let hm = self.app.state::<Arc<HistoryManager>>();
+        let hm = &self.host.history;
         let file_name = recording_file_name(&format!(
             "handy-file-{}",
             chrono::Utc::now().timestamp_millis()
@@ -503,7 +539,7 @@ impl TranscriptionJobManager {
         &self,
         details: crate::history_versions::AiStepDetails,
     ) -> crate::history_versions::AiStepDetails {
-        let stored = crate::settings::get_settings(&self.app);
+        let stored = self.stored_settings();
         details.in_profile(&stored.profiles, &stored.active_profile_id)
     }
 
@@ -518,7 +554,7 @@ impl TranscriptionJobManager {
             self.sync_job_active(&jobs);
         }
         self.emit(entry_id, TranscriptionJobStatus::Queued);
-        self.app.refresh_tray();
+        self.host.surface.refresh_tray();
         self.wake.notify_one();
     }
 
@@ -537,25 +573,29 @@ impl TranscriptionJobManager {
         // A running job reports its own end from the job loop; a queued one
         // never reaches it, so it is reported here.
         if was_queued {
-            if idle && !self.app.dictation_in_progress() {
-                self.app
-                    .state::<Arc<TranscriptionManager>>()
+            if idle && !self.host.surface.dictation_in_progress() {
+                self.host
+                    .transcription
                     .maybe_unload_immediately("background transcription");
             }
-            self.app.refresh_tray();
+            self.host.surface.refresh_tray();
             self.emit(entry_id, TranscriptionJobStatus::Finished);
         }
     }
 
     /// Keeps the model held for as long as any job is queued or running.
     fn sync_job_active(&self, jobs: &Jobs) {
-        self.app
-            .state::<Arc<TranscriptionManager>>()
-            .set_job_active(!jobs.is_idle());
+        self.host.transcription.set_job_active(!jobs.is_idle());
+    }
+
+    /// The stored settings, read through the host's file.
+    fn stored_settings(&self) -> AppSettings {
+        crate::settings::load(&*self.host.settings)
     }
 
     fn emit(&self, entry_id: i64, status: TranscriptionJobStatus) {
-        self.events
+        self.host
+            .events
             .send(CoreEvent::TranscriptionJob { entry_id, status });
     }
 
@@ -602,13 +642,13 @@ impl TranscriptionJobManager {
                 self.sync_job_active(&jobs);
                 jobs.is_idle()
             };
-            let tm = self.app.state::<Arc<TranscriptionManager>>();
+            let tm = &self.host.transcription;
             if idle {
                 // A dictation under way unloads the model itself when it ends.
-                if !self.app.dictation_in_progress() {
+                if !self.host.surface.dictation_in_progress() {
                     tm.maybe_unload_immediately("background transcription");
                 }
-                self.app.refresh_tray();
+                self.host.surface.refresh_tray();
             }
             let status = match result {
                 Err(e) if !cancelled.load(Ordering::Acquire) => {
@@ -618,10 +658,9 @@ impl TranscriptionJobManager {
                         ("Post-processing", NoticeCode::HistoryPostProcessFailed)
                     };
                     warn!("{} of history entry {} failed: {}", what, entry_id, e);
-                    notices::raise(
-                        &self.app,
-                        Notice::new(code, NoticeSource::File).with_detail(e.to_string()),
-                    );
+                    self.host
+                        .notices
+                        .raise(Notice::new(code, NoticeSource::File).with_detail(e.to_string()));
                     TranscriptionJobStatus::Failed {
                         error: e.to_string(),
                     }
@@ -632,12 +671,11 @@ impl TranscriptionJobManager {
                     unchanged,
                 }) => {
                     // Clear first, so the warning about this job survives it.
-                    notices::clear(&self.app, NoticeSource::File);
+                    self.host.notices.clear(NoticeSource::File);
                     if let Some(failure) = &post_process_failure {
-                        notices::raise(
-                            &self.app,
-                            post_process_failure_notice(failure, transcribed),
-                        );
+                        self.host
+                            .notices
+                            .raise(post_process_failure_notice(failure, transcribed));
                     }
                     finished_status(unchanged)
                 }
@@ -648,7 +686,7 @@ impl TranscriptionJobManager {
     }
 
     fn run_job(&self, entry_id: i64, work: Work, cancelled: &AtomicBool) -> Result<JobEnd> {
-        let hm = Arc::clone(&self.app.state::<Arc<HistoryManager>>());
+        let hm = Arc::clone(&self.host.history);
         let entry = crate::runtime::block_on(hm.get_entry_by_id(entry_id))?
             .ok_or_else(|| anyhow!("History entry {} not found", entry_id))?;
         let prompts = work.prompt_ids.as_deref();
@@ -658,7 +696,7 @@ impl TranscriptionJobManager {
         // DanyWhere: the job runs with the stored settings, the profile in
         // use (also while a dictation into an application with a profile of
         // its own runs): with its mode "never" nothing goes to a provider.
-        let stored = crate::settings::get_settings(&self.app);
+        let stored = self.stored_settings();
         let profile_mode = stored.post_process_mode;
         if !work.mode.transcribes() {
             let instruction = instruction_for(&entry, None, &work);
@@ -675,7 +713,7 @@ impl TranscriptionJobManager {
             return self.post_process_again(&hm, &entry, &work, cancelled, instruction.as_deref());
         }
 
-        let tm = Arc::clone(&self.app.state::<Arc<TranscriptionManager>>());
+        let tm = Arc::clone(&self.host.transcription);
         let control = Control {
             manager: self,
             entry_id: entry.id,
@@ -742,15 +780,14 @@ impl TranscriptionJobManager {
             &text,
             instruction.as_deref(),
         );
-        let processed = crate::runtime::block_on(process_transcription_output_with(
-            &self.app,
+        let processed = self.host.post_processing.post_process(
             &stored,
             &text,
             post_process,
             &context_query,
             prompts,
             instruction.as_deref(),
-        ));
+        );
         let instruction_applied = processed.post_processed_text.is_some()
             && instruction
                 .as_deref()
@@ -829,15 +866,14 @@ impl TranscriptionJobManager {
         // DanyWhere: the entries made before it in the same window go along
         // as context when it was dictated with context, and its selection.
         let context_query = post_process_again_query(entry, transcript, replacements, instruction);
-        let processed = crate::runtime::block_on(process_transcription_output_with(
-            &self.app,
-            &crate::settings::get_settings(&self.app),
+        let processed = self.host.post_processing.post_process(
+            &self.stored_settings(),
             transcript,
             true,
             &context_query,
             prompts,
             instruction,
-        ));
+        );
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
         }
@@ -936,7 +972,7 @@ impl ChunkControl for Control<'_> {
             if self.cancelled.load(Ordering::Acquire) {
                 return false;
             }
-            if !self.manager.app.dictation_in_progress() {
+            if !self.manager.host.surface.dictation_in_progress() {
                 return true;
             }
             thread::sleep(DICTATION_POLL);
@@ -1637,6 +1673,201 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&TranscriptionJobStatus::Unchanged).unwrap(),
             r#"{"state":"unchanged"}"#
+        );
+    }
+}
+
+/// DanyWhere: the jobs without the app (layer rework, step 1e-a): a real
+/// History in a folder of its own, a transcription manager over no models,
+/// and fakes for the rest.
+#[cfg(test)]
+mod without_the_app_tests {
+    use super::*;
+    use crate::events::testing::RecordingSink;
+    use crate::managers::transcription::testing::{manager, Fakes};
+    use crate::notice_board::testing::NoticeCall;
+    use crate::settings::RecordingStorageLimit;
+    use crate::surface::testing::SurfaceCall;
+    use std::time::Instant;
+    use TranscriptionJobStatus::{Finished, PostProcessing, Queued};
+
+    /// A post-processing that answers `answer` (`None`: it fails) and keeps
+    /// the texts it was given.
+    struct FakePostProcessing {
+        answer: Option<String>,
+        given: Mutex<Vec<String>>,
+    }
+
+    impl FakePostProcessing {
+        fn answering(answer: Option<&str>) -> Arc<Self> {
+            Arc::new(Self {
+                answer: answer.map(str::to_string),
+                given: Mutex::default(),
+            })
+        }
+    }
+
+    impl JobPostProcessing for FakePostProcessing {
+        fn post_process(
+            &self,
+            _settings: &AppSettings,
+            transcription: &str,
+            _post_process: bool,
+            _context: &ContextQuery,
+            _prompt_ids: Option<&[String]>,
+            _spoken_instruction: Option<&str>,
+        ) -> ProcessedTranscription {
+            self.given.lock().unwrap().push(transcription.to_string());
+            ProcessedTranscription {
+                final_text: self
+                    .answer
+                    .clone()
+                    .unwrap_or_else(|| transcription.to_string()),
+                post_processed_text: self.answer.clone(),
+                post_process_prompt: self.answer.as_ref().map(|_| "Fix it.".to_string()),
+                post_process_prompt_name: self.answer.as_ref().map(|_| "Fix".to_string()),
+                post_process_details: Default::default(),
+                post_process_failure: self.answer.is_none().then(PostProcessFailure::unknown),
+                post_process_effort_refused_by: None,
+                context_entry_ids: Vec::new(),
+                selection_sent: None,
+            }
+        }
+    }
+
+    /// What [`jobs_without_the_app`] built.
+    struct Jobs {
+        jobs: Arc<TranscriptionJobManager>,
+        history: Arc<HistoryManager>,
+        entry_id: i64,
+        events: Arc<RecordingSink>,
+        fakes: Fakes,
+    }
+
+    /// A job manager without the app over a History in `dir` that holds one
+    /// dictation, "hello world".
+    fn jobs_without_the_app(dir: &Path, post_processing: Arc<FakePostProcessing>) -> Jobs {
+        let history = Arc::new(
+            HistoryManager::open(
+                &dir.join("history"),
+                Arc::new(RecordingSink::default()),
+                Arc::new(|| RecordingStorageLimit::Unlimited),
+            )
+            .expect("open history"),
+        );
+        let entry = history
+            .save_entry(
+                "a.opus".to_string(),
+                "hello world".to_string(),
+                false,
+                None,
+                Default::default(),
+            )
+            .expect("save");
+        let (transcription, fakes) = manager(&dir.join("app"));
+        let events = Arc::new(RecordingSink::default());
+        let jobs = TranscriptionJobManager::new(JobHost {
+            history: Arc::clone(&history),
+            transcription: Arc::new(transcription),
+            settings: fakes.settings.clone(),
+            events: events.clone(),
+            surface: fakes.surface.clone(),
+            notices: fakes.notices.clone(),
+            post_processing,
+        });
+        Jobs {
+            jobs,
+            history,
+            entry_id: entry.id,
+            events,
+            fakes,
+        }
+    }
+
+    /// The states of `entry_id`'s job told to `events` until it ended (at
+    /// most 10 s).
+    fn states_until_done(events: &RecordingSink, entry_id: i64) -> Vec<TranscriptionJobStatus> {
+        let mut states = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            for event in events.take() {
+                if let CoreEvent::TranscriptionJob {
+                    entry_id: id,
+                    status,
+                } = event
+                {
+                    if id == entry_id {
+                        states.push(status);
+                    }
+                }
+            }
+            if states
+                .last()
+                .is_some_and(|state| !matches!(state, Queued | PostProcessing))
+            {
+                return states;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("the job didn't end: {states:?}");
+    }
+
+    fn top_text(history: &HistoryManager, id: i64) -> String {
+        let entry = crate::runtime::block_on(history.get_entry_by_id(id))
+            .expect("read")
+            .expect("the entry");
+        entry.versions.last().expect("a version").text.clone()
+    }
+
+    #[test]
+    fn a_post_processing_job_puts_its_text_on_top_without_the_app() {
+        let dir = tempfile::tempdir().unwrap();
+        let post = FakePostProcessing::answering(Some("Hello, world."));
+        let built = jobs_without_the_app(dir.path(), post.clone());
+
+        built
+            .jobs
+            .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+
+        assert_eq!(
+            states_until_done(&built.events, built.entry_id),
+            vec![Queued, PostProcessing, Finished]
+        );
+        assert_eq!(*post.given.lock().unwrap(), vec!["hello world"]);
+        assert_eq!(top_text(&built.history, built.entry_id), "Hello, world.");
+        assert_eq!(
+            built.fakes.notices.take(),
+            vec![NoticeCall::Clear(NoticeSource::File, None)]
+        );
+        assert!(built
+            .fakes
+            .surface
+            .take()
+            .contains(&SurfaceCall::RefreshTray));
+    }
+
+    #[test]
+    fn a_failed_post_processing_job_raises_its_notice_without_the_app() {
+        let dir = tempfile::tempdir().unwrap();
+        let built = jobs_without_the_app(dir.path(), FakePostProcessing::answering(None));
+
+        built
+            .jobs
+            .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+
+        assert_eq!(
+            states_until_done(&built.events, built.entry_id),
+            vec![Queued, PostProcessing, Finished]
+        );
+        assert_eq!(top_text(&built.history, built.entry_id), "hello world");
+        let raised = post_process_failure_notice(&PostProcessFailure::unknown(), false);
+        assert_eq!(raised.code, NoticeCode::HistoryPostProcessFailed);
+        assert_eq!(
+            built.fakes.notices.take(),
+            vec![
+                NoticeCall::Clear(NoticeSource::File, None),
+                NoticeCall::Raise(raised)
+            ]
         );
     }
 }

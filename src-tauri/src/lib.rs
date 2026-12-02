@@ -1,7 +1,10 @@
 mod accessibility;
 mod actions;
 mod app_events;
+// DanyWhere: the app's side of the notice and machinery ports (strand W4b).
 mod app_machinery;
+// DanyWhere: the app's side of the managers' ports (step 1e-a).
+mod app_managers;
 mod app_ports;
 mod app_profiles;
 mod app_surface;
@@ -67,6 +70,8 @@ mod managers;
 mod memory;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
+// DanyWhere: the port through which the adapters raise notices (step 1e-a).
+mod notice_board;
 mod notices;
 mod overlay;
 mod overlay_look;
@@ -306,8 +311,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // frontend what changed through the app's event sink.
     let events = app_events::sink(app_handle);
     let paths = app_handle.state::<app_paths::AppPaths>();
+    let settings = app_managers::settings_file(app_handle);
     let model_manager = Arc::new(
-        ModelManager::new(app_handle, &paths, events.clone())
+        ModelManager::new(&paths, events.clone(), settings.clone())
             .expect("Failed to initialize model manager"),
     );
     // DanyWhere: the local post-processing model's helper and files
@@ -322,15 +328,25 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         &paths.log_dir().unwrap_or_else(|_| std::env::temp_dir()),
     );
     let transcription_manager = Arc::new(
-        TranscriptionManager::new(app_handle, model_manager.clone(), events.clone())
-            .expect("Failed to initialize transcription manager"),
+        TranscriptionManager::new(
+            model_manager.clone(),
+            events.clone(),
+            app_managers::transcription_host(app_handle, &paths),
+        )
+        .expect("Failed to initialize transcription manager"),
     );
     let recording_manager = Arc::new(
-        AudioRecordingManager::new(app_handle, &paths, transcription_manager.stream_router())
-            .expect("Failed to initialize recording manager"),
+        AudioRecordingManager::new(
+            &paths,
+            transcription_manager.stream_router(),
+            settings.clone(),
+            events.clone(),
+            app_managers::surface(app_handle),
+        )
+        .expect("Failed to initialize recording manager"),
     );
     let history_manager = Arc::new(
-        HistoryManager::new(app_handle, &paths, events)
+        HistoryManager::new(&paths, events.clone(), settings)
             .expect("Failed to initialize history manager"),
     );
 
@@ -340,7 +356,12 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
-    app_handle.manage(TranscriptionJobManager::new(app_handle));
+    app_handle.manage(TranscriptionJobManager::new(app_managers::job_host(
+        app_handle,
+        history_manager.clone(),
+        transcription_manager.clone(),
+        events,
+    )));
 
     // Recordings from before Opus are converted once, in the background, and
     // the storage limit is applied to what they take afterwards.
@@ -1257,17 +1278,22 @@ pub fn run(cli_args: CliArgs) {
             if headless_mode {
                 let app_handle = app.handle().clone();
                 let events = app_events::sink(&app_handle);
+                let paths = app_handle.state::<app_paths::AppPaths>();
                 let model_manager = Arc::new(
                     ModelManager::new(
-                        &app_handle,
-                        &app_handle.state::<app_paths::AppPaths>(),
+                        &paths,
                         events.clone(),
+                        app_managers::settings_file(&app_handle),
                     )
                     .expect("Failed to initialize model manager"),
                 );
                 let transcription_manager = Arc::new(
-                    TranscriptionManager::new(&app_handle, model_manager.clone(), events)
-                        .expect("Failed to initialize transcription manager"),
+                    TranscriptionManager::new(
+                        model_manager.clone(),
+                        events,
+                        app_managers::transcription_host(&app_handle, &paths),
+                    )
+                    .expect("Failed to initialize transcription manager"),
                 );
                 managers::transcription::report_compute_devices(&transcription_manager);
                 app_handle.manage(model_manager);

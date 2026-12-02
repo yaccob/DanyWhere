@@ -8,7 +8,6 @@ use specta::Type;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tauri::AppHandle;
 
 use crate::app_paths::AppPaths;
 use crate::events::{CoreEvent, EventSink, HistoryChange};
@@ -163,7 +162,8 @@ pub fn storage_usage(recordings: &[StoredRecording]) -> RecordingStorageUsage {
 pub type StorageLimit = Arc<dyn Fn() -> RecordingStorageLimit + Send + Sync>;
 
 /// DanyWhere: holds no `AppHandle`, so a test can open it in a folder of its
-/// own ([`HistoryManager::open`]); [`HistoryManager::new`] wires it to the app.
+/// own ([`HistoryManager::open`]); [`HistoryManager::new`] opens it in the
+/// app's data folder with the storage limit of the settings file.
 pub struct HistoryManager {
     /// Where History tells the frontend that entries changed.
     events: Arc<dyn EventSink>,
@@ -210,18 +210,18 @@ fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
 impl HistoryManager {
     /// History in the app's data folder (`paths`): changes go to `events`
     /// (the frontend's `history-update-payload`), and the storage limit is
-    /// the setting's.
+    /// the one in `settings`, read whenever it is applied. Needs no app
+    /// (layer rework, step 1e-a).
     pub fn new(
-        app_handle: &AppHandle,
         paths: &AppPaths,
         events: Arc<dyn EventSink>,
+        settings: Arc<dyn crate::settings::SettingsFile + Send + Sync>,
     ) -> Result<Self> {
         let app_data_dir = paths.data_dir()?;
-        let settings_app = app_handle.clone();
         Self::open(
             &app_data_dir,
             events,
-            Arc::new(move || crate::settings::get_settings(&settings_app).recording_storage_limit),
+            Arc::new(move || crate::settings::load(&*settings).recording_storage_limit),
         )
     }
 
@@ -2058,6 +2058,55 @@ mod tests {
         assert!(open.entry(b.id).unwrap().recording_removed);
         assert!(!open.entry(c.id).unwrap().recording_removed);
         assert_eq!(open.entry(a.id).unwrap().transcription_text, "first");
+    }
+
+    /// DanyWhere (layer rework, step 1e-a): History in the app's data folder
+    /// is built without the app; its storage limit is the one in the settings
+    /// file, read whenever it is applied.
+    #[test]
+    fn history_in_the_apps_folder_takes_its_limit_from_the_settings_file() {
+        use crate::app_paths::SystemDirs;
+        use crate::settings::testing::MemoryFile;
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let paths = AppPaths::new(
+            SystemDirs {
+                app_data: Some(dir.path().to_path_buf()),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        );
+        let mut stored = crate::settings::get_default_settings();
+        stored.recording_storage_limit = RecordingStorageLimit::Unlimited;
+        let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
+        let announced = Arc::new(RecordingSink::default());
+        let open = OpenHistory {
+            history: HistoryManager::new(&paths, announced.clone(), file.clone())
+                .expect("history in the app's folder"),
+            dir,
+            announced,
+            limit: Arc::new(Mutex::new(RecordingStorageLimit::Unlimited)),
+        };
+        assert_eq!(
+            open.history.recordings_dir(),
+            open.dir.path().join("recordings")
+        );
+
+        let a_path = open.recording("a.opus", 60 * MB);
+        open.save("a.opus", "first");
+        assert!(a_path.exists());
+
+        crate::settings::update(&*file, |settings| {
+            settings.recording_storage_limit = RecordingStorageLimit::Mb100;
+            Ok(())
+        })
+        .unwrap();
+        let b_path = open.recording("b.opus", 60 * MB);
+        open.save("b.opus", "second");
+
+        // 120 MB in 100 MB: the older recording goes.
+        assert!(!a_path.exists() && b_path.exists());
     }
 
     #[test]

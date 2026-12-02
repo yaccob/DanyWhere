@@ -75,7 +75,10 @@ pub enum CoreEvent {
         notices: Vec<Notice>,
         raised: Option<Notice>,
     },
-    /// Secure input's state (`secure-input-changed`).
+    /// Secure input's state (`secure-input-changed`). Only macOS has
+    /// secure input, so the app sends it only there; the allow keeps this
+    /// core module free of `target_os`.
+    #[allow(dead_code)]
     SecureInput(SecureInputStatus),
     /// A sign-in for post-processing ended
     /// (`post-process-sign-in-finished`).

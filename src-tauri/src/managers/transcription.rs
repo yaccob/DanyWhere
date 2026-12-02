@@ -14,11 +14,12 @@ use crate::language_detection::speech::speech_head;
 use crate::language_detection::{
     IdentifyError, LanguageDecision, LanguageDetector, LanguageSource, Plan,
 };
-use crate::managers::audio::{create_smoothed_detector, AudioRecordingManager};
+use crate::managers::audio::create_smoothed_detector;
 use crate::managers::model::ModelManager;
-use crate::notices::{self, Notice, NoticeCode, NoticeSource};
+use crate::notice_board::NoticeBoard;
+use crate::notices::{Notice, NoticeCode, NoticeSource};
 use crate::settings::{
-    get_settings, AppSettings, ChineseScript, ModelUnloadTimeout, TranscribeAcceleratorSetting,
+    AppSettings, ChineseScript, ModelUnloadTimeout, SettingsFile, TranscribeAcceleratorSetting,
 };
 use crate::surface::Surface;
 use anyhow::Result;
@@ -33,7 +34,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
-use tauri::{AppHandle, Manager};
 use transcribe_cpp::{Backend, RunOptions, Task, Transcript};
 
 mod chunked;
@@ -197,13 +197,34 @@ impl Drop for StreamWorkerGuard {
     }
 }
 
+/// DanyWhere: what the manager takes from outside the transcription, so that
+/// it is built without the app (layer rework, step 1e-a): the app's host
+/// wraps its handle (`app_managers`), a test passes fakes.
+#[derive(Clone)]
+pub struct TranscriptionHost {
+    /// The stored settings, read each time they are needed.
+    pub settings: Arc<dyn SettingsFile + Send + Sync>,
+    /// The app's folders: the VAD model among its resources.
+    pub paths: AppPaths,
+    /// Whether the overlay shows a dictation, which keeps it when a model
+    /// notice comes.
+    pub surface: Arc<dyn Surface>,
+    /// Where the model's notices are raised and cleared.
+    pub notices: Arc<dyn NoticeBoard>,
+    /// Whether the microphone records: the idle watcher keeps the model
+    /// meanwhile. A function, as the microphone is set up after this
+    /// manager (and not at all in a headless run).
+    pub is_recording: Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
 #[derive(Clone)]
 pub struct TranscriptionManager {
     /// The transcribe-cpp engine: owns the worker process, its model, and
     /// recovery from crashes and hangs.
     engine: EngineSupervisor,
     model_manager: Arc<ModelManager>,
-    app_handle: AppHandle,
+    /// DanyWhere: the settings, folders, overlay, notices and microphone.
+    host: TranscriptionHost,
     /// Where the model's state and the live text are told.
     events: Arc<dyn EventSink>,
     current_model_id: Arc<Mutex<Option<String>>>,
@@ -239,15 +260,17 @@ pub struct TranscriptionManager {
 }
 
 impl TranscriptionManager {
+    /// The transcription with `model_manager`'s models: the model's state
+    /// and the live text go to `events`, the rest comes from `host`.
     pub fn new(
-        app_handle: &AppHandle,
         model_manager: Arc<ModelManager>,
         events: Arc<dyn EventSink>,
+        host: TranscriptionHost,
     ) -> Result<Self> {
         let manager = Self {
             engine: EngineSupervisor::new(!transcribe_gpu_disabled_for_host()),
             model_manager,
-            app_handle: app_handle.clone(),
+            host,
             events,
             current_model_id: Arc::new(Mutex::new(None)),
             last_activity: Arc::new(AtomicU64::new(Self::now_ms())),
@@ -266,7 +289,7 @@ impl TranscriptionManager {
 
         // Start the idle watcher
         {
-            let app_handle_cloned = app_handle.clone();
+            let host = manager.host.clone();
             let manager_cloned = manager.clone();
             let shutdown_signal = manager.shutdown_signal.clone();
             let handle = thread::spawn(move || {
@@ -279,7 +302,7 @@ impl TranscriptionManager {
                         break;
                     }
 
-                    let settings = get_settings(&app_handle_cloned);
+                    let settings = crate::settings::load(&*host.settings);
                     let timeout = settings.model_unload_timeout;
 
                     // Skip Immediately — that variant is handled by
@@ -291,9 +314,7 @@ impl TranscriptionManager {
 
                     // While recording or transcribing a file, keep the idle
                     // timer fresh so the model is never unloaded mid-session.
-                    let is_recording = app_handle_cloned
-                        .try_state::<Arc<AudioRecordingManager>>()
-                        .is_some_and(|a| a.is_recording());
+                    let is_recording = (host.is_recording)();
                     if is_recording || manager_cloned.job_active() {
                         manager_cloned.touch_activity();
                         continue;
@@ -458,13 +479,18 @@ impl TranscriptionManager {
     /// Unloads the model immediately if the setting is enabled and the model
     /// is loaded. Never waits for the worker to exit, so it is safe on any
     /// thread, including the event loop.
+    /// DanyWhere: the stored settings, read through the host's file.
+    fn stored_settings(&self) -> AppSettings {
+        crate::settings::load(&*self.host.settings)
+    }
+
     pub fn maybe_unload_immediately(&self, context: &str) {
         // A file job keeps the model for its remaining chunks; it unloads
         // the model itself when it ends.
         if self.job_active() {
             return;
         }
-        let settings = get_settings(&self.app_handle);
+        let settings = self.stored_settings();
         if settings.model_unload_timeout == ModelUnloadTimeout::Immediately
             && self.is_model_loaded()
         {
@@ -551,7 +577,7 @@ impl TranscriptionManager {
         let (backend, device) = match device_index {
             Some(index) => (Backend::Auto, DeviceSelector::Index(index)),
             None => {
-                let settings = get_settings(&self.app_handle);
+                let settings = self.stored_settings();
                 let accelerator = settings.transcribe_accelerator;
                 match resolve_gpu_device(accelerator, settings.transcribe_gpu_device.as_deref()) {
                     // Backend::Auto accepts an exact GPU device.
@@ -625,7 +651,7 @@ impl TranscriptionManager {
         // Only this code: the source's other notices aren't about the model.
         for source in [NoticeSource::Dictation, NoticeSource::Model] {
             for code in [NoticeCode::ModelLoadFailed, NoticeCode::NoModelSelected] {
-                notices::clear_matching(&self.app_handle, source, Some(code));
+                self.host.notices.clear_matching(source, Some(code));
             }
         }
 
@@ -731,10 +757,10 @@ impl TranscriptionManager {
     fn raise_dictation_notice(&self, notice: Notice) {
         // A recording in progress keeps the overlay; its transcription fails
         // next and reports that itself.
-        if self.app_handle.overlay_session_showing() {
-            notices::raise_without_overlay(&self.app_handle, notice);
+        if self.host.surface.overlay_session_showing() {
+            self.host.notices.raise_without_overlay(notice);
         } else {
-            notices::raise(&self.app_handle, notice);
+            self.host.notices.raise(notice);
         }
     }
 
@@ -1185,7 +1211,7 @@ impl TranscriptionManager {
     /// The first window of speech in `audio`: silence is always cut out by
     /// VAD first, whatever `vad_enabled` says, so the window is all speech.
     fn detection_speech(&self, settings: &AppSettings, audio: &[f32]) -> Vec<f32> {
-        create_smoothed_detector(settings.vad_backend, &self.app_handle.state::<AppPaths>())
+        create_smoothed_detector(settings.vad_backend, &self.host.paths)
             .and_then(|mut vad| {
                 speech_head(
                     &mut vad,
@@ -2734,5 +2760,91 @@ mod model_load_tests {
             true
         ));
         assert!(!needs_model_load("", Some("parakeet"), true, false, false));
+    }
+}
+
+/// DanyWhere: a manager without the app, for tests here and of the
+/// background jobs (layer rework, step 1e-a).
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::{TranscriptionHost, TranscriptionManager};
+    use crate::app_paths::{AppPaths, SystemDirs};
+    use crate::events::testing::RecordingSink;
+    use crate::managers::model::ModelManager;
+    use crate::notice_board::testing::RecordingNotices;
+    use crate::settings::testing::MemoryFile;
+    use crate::surface::testing::RecordingSurface;
+    use std::path::Path;
+    use std::sync::Arc;
+
+    /// What a [`manager`] was given, to look at in a test.
+    pub(crate) struct Fakes {
+        pub settings: Arc<MemoryFile>,
+        pub surface: Arc<RecordingSurface>,
+        pub notices: Arc<RecordingNotices>,
+    }
+
+    /// A manager over the models in the data folder `data` (none
+    /// downloaded) with fresh fakes as its host; no microphone records.
+    pub(crate) fn manager(data: &Path) -> (TranscriptionManager, Fakes) {
+        let paths = AppPaths::new(
+            SystemDirs {
+                app_data: Some(data.to_path_buf()),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        );
+        let fakes = Fakes {
+            settings: Arc::new(MemoryFile::default()),
+            surface: Arc::new(RecordingSurface::default()),
+            notices: Arc::new(RecordingNotices::default()),
+        };
+        let events = Arc::new(RecordingSink::default());
+        let models = Arc::new(
+            ModelManager::new(&paths, events.clone(), fakes.settings.clone())
+                .expect("models in a folder of their own"),
+        );
+        let manager = TranscriptionManager::new(
+            models,
+            events,
+            TranscriptionHost {
+                settings: fakes.settings.clone(),
+                paths,
+                surface: fakes.surface.clone(),
+                notices: fakes.notices.clone(),
+                is_recording: Arc::new(|| false),
+            },
+        )
+        .expect("a transcription manager without the app");
+        (manager, fakes)
+    }
+}
+
+/// DanyWhere: the manager without the app (layer rework, step 1e-a).
+#[cfg(test)]
+mod without_the_app_tests {
+    use super::testing::manager;
+    use crate::notice_board::testing::NoticeCall;
+    use crate::notices::{Notice, NoticeCode, NoticeSource};
+
+    #[test]
+    fn a_model_notice_keeps_the_overlay_while_it_shows_a_dictation() {
+        let data = tempfile::tempdir().unwrap();
+        let (manager, fakes) = manager(data.path());
+        let notice = Notice::new(NoticeCode::NoModelSelected, NoticeSource::Dictation);
+
+        manager.raise_no_model_selected();
+        fakes.surface.set_session_showing(true);
+        manager.raise_no_model_selected();
+
+        assert_eq!(
+            fakes.notices.take(),
+            vec![
+                NoticeCall::Raise(notice.clone()),
+                NoticeCall::RaiseWithoutOverlay(notice)
+            ]
+        );
+        assert!(!manager.is_model_loaded());
     }
 }
