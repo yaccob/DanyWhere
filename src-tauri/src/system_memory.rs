@@ -67,14 +67,6 @@ fn mem_total_from_meminfo(meminfo: &str) -> Option<u64> {
     kilobytes.checked_mul(1024)
 }
 
-/// The computer's physical memory in bytes, as the post-processing setup
-/// shows it (`get_post_process_setup_status` has it too).
-#[tauri::command]
-#[specta::specta]
-pub fn get_system_memory_bytes() -> u64 {
-    system_memory_bytes()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

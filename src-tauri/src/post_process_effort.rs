@@ -17,10 +17,9 @@ use std::sync::{Mutex, OnceLock};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
-use tauri::AppHandle;
 
 use crate::settings::{
-    self, AppSettings, PostProcessApiFormat, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID,
+    AppSettings, PostProcessApiFormat, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID,
 };
 
 /// Every level DanyWhere knows, from least to most effort. Providers name
@@ -484,30 +483,24 @@ fn find_provider<'a>(
         .ok_or_else(|| format!("Provider '{provider_id}' not found"))
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn get_post_process_effort_options(
-    app: AppHandle,
-    provider_id: String,
-    model: String,
+/// The effort levels `model` of provider `provider_id` offers.
+pub fn options_for(
+    settings: &AppSettings,
+    provider_id: &str,
+    model: &str,
 ) -> Result<EffortOptions, String> {
-    let settings = settings::get_settings(&app);
-    let provider = find_provider(&settings, &provider_id)?;
+    let provider = find_provider(settings, provider_id)?;
     Ok(options(provider, model.trim()))
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn change_post_process_effort_setting(
-    app: AppHandle,
-    provider_id: String,
-    effort: Option<String>,
+/// [`set`] for a provider that must exist.
+pub fn set_for_provider(
+    settings: &mut AppSettings,
+    provider_id: &str,
+    effort: Option<&str>,
 ) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        find_provider(settings, &provider_id)?;
-        set(settings, &provider_id, effort.as_deref())?;
-        Ok(())
-    })?;
+    find_provider(settings, provider_id)?;
+    set(settings, provider_id, effort)?;
     Ok(())
 }
 
@@ -842,7 +835,7 @@ mod tests {
     }
 
     fn settings_with(provider_id: &str, model: &str, effort: &str) -> AppSettings {
-        let mut settings = settings::get_default_settings();
+        let mut settings = crate::settings::get_default_settings();
         settings
             .post_process_models
             .insert(provider_id.to_string(), model.to_string());
@@ -887,7 +880,7 @@ mod tests {
 
     #[test]
     fn setting_an_effort_checks_the_level_and_none_clears_it() {
-        let mut settings = settings::get_default_settings();
+        let mut settings = crate::settings::get_default_settings();
         set(&mut settings, "anthropic", Some("xhigh")).unwrap();
         assert_eq!(stored(&settings, "anthropic").as_deref(), Some("xhigh"));
         assert!(set(&mut settings, "anthropic", Some("turbo")).is_err());

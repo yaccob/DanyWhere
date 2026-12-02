@@ -185,7 +185,7 @@ fn accuracy_score(model: &CatalogModel, results: Option<&ModelResults>) -> f32 {
 
 /// The package's language identity (its `languageIdentity`): base code, with
 /// the aliases its benchmark keys use.
-pub(crate) fn language_identity(language: &str) -> String {
+pub fn language_identity(language: &str) -> String {
     crate::model_spec::canonical_language_code(&language.to_ascii_lowercase()).to_string()
 }
 
@@ -674,7 +674,8 @@ mod tests {
     #[test]
     fn catalog_matches_the_engine_handy_ships() {
         // Every model must be loadable by the transcribe-cpp crate we link.
-        let cargo = include_str!("../../Cargo.toml");
+        // The app crate links it, so its Cargo.toml pins the version.
+        let cargo = include_str!("../../../../Cargo.toml");
         let engine = cargo
             .lines()
             .find_map(|line| {

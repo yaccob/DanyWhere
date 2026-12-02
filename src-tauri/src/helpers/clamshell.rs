@@ -30,8 +30,6 @@ pub fn is_clamshell() -> Result<bool, String> {
 /// This uses pmset to check for battery information.
 /// Returns true if a battery is detected (laptop), false otherwise (desktop)
 #[cfg(target_os = "macos")]
-#[tauri::command]
-#[specta::specta]
 pub fn is_laptop() -> Result<bool, String> {
     let output = Command::new("pmset")
         .arg("-g")
@@ -55,8 +53,6 @@ pub fn is_clamshell() -> Result<bool, String> {
 /// Stub implementation for non-macOS platforms
 /// Always returns false since laptop detection is macOS-specific
 #[cfg(not(target_os = "macos"))]
-#[tauri::command]
-#[specta::specta]
 pub fn is_laptop() -> Result<bool, String> {
     Ok(false)
 }

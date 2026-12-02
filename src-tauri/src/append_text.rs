@@ -558,30 +558,10 @@ pub fn stored_value(
     localize(&value, platform)
 }
 
-// ---------------------------------------------------------------------------
-// Commands
-// ---------------------------------------------------------------------------
-
-/// The key presses the selection offers on this system, in its order.
-#[tauri::command]
-#[specta::specta]
-pub fn append_key_options() -> Vec<AppendKey> {
-    KeyPlatform::current().offered_keys().to_vec()
-}
-
-/// The stored value as the text field and the selection show it.
-#[tauri::command]
-#[specta::specta]
-pub fn split_append_text(value: String) -> AppendChoice {
-    split(&value, KeyPlatform::current())
-}
-
 /// The value to store for the text field's `text` and the selection's
-/// `keys`, and its parts for the preview.
-#[tauri::command]
-#[specta::specta]
-pub fn compose_append_text(text: String, keys: Vec<AppendKey>) -> AppendComposed {
-    let value = compose(&text, &keys, KeyPlatform::current());
+/// `keys` on `platform`, with its parts for the preview.
+pub fn composed(text: &str, keys: &[AppendKey], platform: KeyPlatform) -> AppendComposed {
+    let value = compose(text, keys, platform);
     let parts = parse(&value);
     AppendComposed { value, parts }
 }
@@ -695,14 +675,6 @@ mod tests {
                 "{platform:?}"
             );
         }
-    }
-
-    #[test]
-    fn the_command_offers_this_systems_key_presses() {
-        assert_eq!(
-            append_key_options(),
-            KeyPlatform::current().offered_keys().to_vec()
-        );
     }
 
     #[test]
@@ -856,8 +828,8 @@ mod tests {
     }
 
     #[test]
-    fn the_command_gives_the_value_and_its_parts() {
-        let composed = compose_append_text(r"\s{x}".to_string(), vec![Enter]);
+    fn the_composition_gives_the_value_and_its_parts() {
+        let composed = composed(r"\s{x}", &[Enter], KeyPlatform::current());
         assert_eq!(composed.value, r"\s\{x\}{Enter}");
         assert_eq!(
             composed.parts,

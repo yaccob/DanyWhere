@@ -13,7 +13,10 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const source = require.resolve("@handy-computer/models/catalog.json");
 const target = fileURLToPath(
-  new URL("../src-tauri/src/catalog/catalog.json", import.meta.url),
+  new URL(
+    "../src-tauri/crates/danywhere-core/src/catalog/catalog.json",
+    import.meta.url,
+  ),
 );
 // The package's exports don't expose package.json; it sits beside the catalog.
 const { version } = JSON.parse(
@@ -34,7 +37,7 @@ if (current?.equals(expected)) {
   console.log(`catalog.json matches @handy-computer/models@${version}`);
 } else if (process.argv.includes("--check")) {
   console.error(
-    `src-tauri/src/catalog/catalog.json differs from @handy-computer/models@${version}; run \`bun run sync:catalog\``,
+    `src-tauri/crates/danywhere-core/src/catalog/catalog.json differs from @handy-computer/models@${version}; run \`bun run sync:catalog\``,
   );
   process.exit(1);
 } else {

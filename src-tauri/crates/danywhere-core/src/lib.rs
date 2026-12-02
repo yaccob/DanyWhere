@@ -15,7 +15,10 @@
 //! feature on through their dev-dependency.
 
 pub mod app_paths;
+pub mod catalog;
 pub mod language_decision;
+pub mod languages;
+pub mod model_selection;
 pub mod model_spec;
 pub mod profile_export;
 pub mod runtime;
