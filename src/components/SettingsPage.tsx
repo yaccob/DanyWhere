@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Layers } from "lucide-react";
 import {
   AboutSettings,
   AdvancedSettings,
@@ -34,7 +34,6 @@ import type { OnboardingStep } from "./onboarding/onboardingStore";
 import { useProfiles } from "@/hooks/useProfiles";
 import {
   PROFILE_PAGES,
-  fillsWindow,
   navPath,
   selectArea,
   showsPath,
@@ -55,14 +54,18 @@ interface SettingsPageProps {
 
 /** DanyWhere: the path above a page ("Defaults › General"), since pages of
  * the same name are in several areas. For every page of an area, the
- * overview of the profiles too (`showsPath`). */
+ * overview of the profiles too (`showsPath`). On a defaults page while
+ * profiles exist, across from it, the one hint that its values apply to
+ * every profile not named under them (V3 of qa 2026-12-02_2350), with the
+ * layers icon of the button that names one. */
 const PagePath: React.FC<{ location: NavLocation }> = ({ location }) => {
   const { t } = useTranslation();
   const { profiles, displayName } = useProfiles();
   if (!showsPath(location)) return null;
   const path = navPath(location);
+  const hint = location.kind === "defaults" && profiles.length > 0;
   return (
-    <div className="max-w-3xl w-full mx-auto px-4 flex flex-none flex-wrap items-center gap-1 text-xs text-ink-3">
+    <div className="max-w-3xl w-full mx-auto px-4 flex flex-none flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-ink-3">
       {path.map((part, index) => {
         let text: string;
         if ("key" in part) {
@@ -87,6 +90,12 @@ const PagePath: React.FC<{ location: NavLocation }> = ({ location }) => {
           </React.Fragment>
         );
       })}
+      {hint && (
+        <span className="ms-auto inline-flex items-center gap-1 ps-3">
+          <Layers className="size-3.5 shrink-0" aria-hidden="true" />
+          {t("settings.profileView.deviations.pageHint")}
+        </span>
+      )}
     </div>
   );
 };
@@ -140,7 +149,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <ProfileScopedPage
             profileId={location.profileId}
             page={location.page}
-            fills={fillsWindow(location)}
           >
             {defaultsPage(location.page, {
               kind: "profile",

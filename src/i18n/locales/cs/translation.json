@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "propojená: řídí se základním nastavením",
         "own": "vlastní hodnota: zůstane, když se základní hodnota změní",
-        "hint": "Změna hodnoty zruší propojení. Kliknutí na řetěz ho zruší bez změny hodnoty. Obnovit hodnotu znovu propojí."
+        "hint": "Změna hodnoty zruší propojení. Kliknutí na řetěz ho zruší bez změny hodnoty. Obnovit hodnotu znovu propojí.",
+        "label": "Propojené a vlastní hodnoty"
       },
       "page": {
         "reset": "Stránku na základní nastavení",
@@ -1756,7 +1757,9 @@
         "allFollow": "Všechny profily se řídí",
         "add": "+ Profil",
         "openIn": "Otevřít v {{name}}",
-        "resetFor": "Znovu propojit „{{name}}“ se základní hodnotou"
+        "resetFor": "Znovu propojit „{{name}}“ se základní hodnotou",
+        "deviateFor": "Jiná hodnota pro profil…",
+        "pageHint": "Platí pro všechny profily kromě míst, kde je některý uveden."
       },
       "summary": {
         "active": "aktivní: {{names}}",

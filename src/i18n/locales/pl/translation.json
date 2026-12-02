@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "powiązana: podąża za ustawieniami podstawowymi",
         "own": "własna wartość: zostaje, gdy zmienia się wartość podstawowa",
-        "hint": "Zmiana wartości zrywa powiązanie. Kliknięcie łańcucha zrywa je bez zmiany wartości. Reset wiąże ją ponownie."
+        "hint": "Zmiana wartości zrywa powiązanie. Kliknięcie łańcucha zrywa je bez zmiany wartości. Reset wiąże ją ponownie.",
+        "label": "Wartości powiązane i własne"
       },
       "page": {
         "reset": "Strona na ustawienia podstawowe",
@@ -1756,7 +1757,9 @@
         "allFollow": "Wszystkie profile podążają",
         "add": "+ Profil",
         "openIn": "Otwórz w {{name}}",
-        "resetFor": "Powiąż „{{name}}” ponownie z wartością podstawową"
+        "resetFor": "Powiąż „{{name}}” ponownie z wartością podstawową",
+        "deviateFor": "Inna wartość dla profilu…",
+        "pageHint": "Dotyczy wszystkich profili poza miejscami, gdzie wymieniono któryś z nich."
       },
       "summary": {
         "active": "aktywne: {{names}}",

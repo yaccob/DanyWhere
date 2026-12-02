@@ -393,7 +393,7 @@ describe("End Shortcuts in a profile", () => {
 
     const text = visibleText();
     expect(text).toContain("Work own: PEnde · off: Senden");
-    expect(text).toContain("Private follows");
+    expect(text).not.toContain("Private");
     expect(rawTextIn()).toEqual([]);
   });
 });

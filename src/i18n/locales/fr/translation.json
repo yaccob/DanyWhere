@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "lié : suit les réglages de base",
         "own": "valeur propre : reste quand la valeur de base change",
-        "hint": "Modifier une valeur la délie. Un clic sur la chaîne la délie sans la modifier. Réinitialiser la relie."
+        "hint": "Modifier une valeur la délie. Un clic sur la chaîne la délie sans la modifier. Réinitialiser la relie.",
+        "label": "Valeurs liées et propres"
       },
       "page": {
         "reset": "Page aux réglages de base",
@@ -1756,7 +1757,9 @@
         "allFollow": "Tous les profils suivent",
         "add": "+ Profil",
         "openIn": "Ouvrir dans {{name}}",
-        "resetFor": "Relier « {{name}} » à la valeur de base"
+        "resetFor": "Relier « {{name}} » à la valeur de base",
+        "deviateFor": "Autre valeur pour un profil…",
+        "pageHint": "S'applique à tous les profils, sauf là où l'un d'eux est nommé."
       },
       "summary": {
         "active": "actives : {{names}}",

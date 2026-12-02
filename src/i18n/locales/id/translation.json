@@ -1736,7 +1736,8 @@
       "legend": {
         "coupled": "terkait: mengikuti pengaturan dasar",
         "own": "nilai sendiri: tetap saat nilai dasar berubah",
-        "hint": "Mengubah nilai melepas kaitannya. Klik pada rantai melepasnya tanpa mengubah nilai. Atur ulang mengaitkannya kembali."
+        "hint": "Mengubah nilai melepas kaitannya. Klik pada rantai melepasnya tanpa mengubah nilai. Atur ulang mengaitkannya kembali.",
+        "label": "Nilai terkait dan nilai sendiri"
       },
       "page": {
         "reset": "Halaman ke pengaturan dasar",
@@ -1756,7 +1757,9 @@
         "allFollow": "Semua profil mengikuti",
         "add": "+ Profil",
         "openIn": "Buka di {{name}}",
-        "resetFor": "Kaitkan “{{name}}” kembali ke nilai dasar"
+        "resetFor": "Kaitkan “{{name}}” kembali ke nilai dasar",
+        "deviateFor": "Nilai lain untuk sebuah profil…",
+        "pageHint": "Berlaku untuk semua profil, kecuali yang disebutkan namanya."
       },
       "summary": {
         "active": "aktif: {{names}}",
