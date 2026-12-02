@@ -237,8 +237,10 @@ fn overlay_monitor(app_handle: &AppHandle) -> Option<tauri::Monitor> {
         })
         .collect();
     let window = window_capture::frontmost_window_frame();
-    let cursor = window_capture::cursor_location()
-        .or_else(|| input::get_cursor_position(app_handle).map(|(x, y)| (x as f64, y as f64)));
+    let cursor = window_capture::cursor_location().or_else(|| {
+        input::get_cursor_position(&crate::app_ports::AppSide::of(app_handle))
+            .map(|(x, y)| (x as f64, y as f64))
+    });
     let choice = choose_overlay_screen(window, cursor, &screens);
     // Only how the screen was chosen, never anything about the window.
     log::debug!(

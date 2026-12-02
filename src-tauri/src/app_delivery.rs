@@ -124,7 +124,12 @@ impl PasteLastPorts for AppPasteLast {
         values: Option<ProfileValues>,
         append_text: &str,
     ) -> Result<PasteOutcome, String> {
-        crate::utils::paste_with_values(text, self.app.clone(), values, append_text)
+        crate::utils::paste_with_values(
+            text,
+            crate::app_ports::platform::host(&self.app),
+            values,
+            append_text,
+        )
     }
 
     fn put_on_clipboard(
@@ -146,7 +151,7 @@ impl PasteLastPorts for AppPasteLast {
     }
 
     fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
-        crate::clipboard::press_keys(&self.app, keys)
+        crate::clipboard::press_keys(&crate::app_ports::platform::host(&self.app), keys)
     }
 }
 
@@ -193,7 +198,7 @@ pub fn finish_overlay_after_dictation(
     after: Option<(DictationNotice, std::time::Duration)>,
 ) {
     show_overlay_after(&AppSide::of(app), after, || {
-        crate::insert_service::current_shortcut(app)
+        crate::insert_service::current_shortcut(&AppSide::of(app))
     });
 }
 

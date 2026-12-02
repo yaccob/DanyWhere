@@ -277,11 +277,11 @@ impl Deliver for AppPorts {
         values: Option<ProfileValues>,
         append_text: &str,
     ) -> Result<PasteOutcome, String> {
-        utils::paste_with_values(text, self.app.clone(), values, append_text)
+        utils::paste_with_values(text, super::platform::host(&self.app), values, append_text)
     }
 
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
-        crate::clipboard::leave_on_clipboard(&self.app, text)
+        crate::clipboard::leave_on_clipboard(&AppSide::of(&self.app), text)
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {
@@ -307,7 +307,7 @@ impl Deliver for AppPorts {
     }
 
     fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
-        crate::clipboard::press_keys(&self.app, keys)
+        crate::clipboard::press_keys(&super::platform::host(&self.app), keys)
     }
 
     fn app_to_restart_for_input_method(&self) -> Option<String> {
@@ -322,7 +322,7 @@ impl Deliver for AppPorts {
     }
 
     fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed {
-        crate::selected_text::collapse_to_end(&self.app, anchor)
+        crate::selected_text::collapse_to_end(&super::platform::host(&self.app), anchor)
     }
 
     fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool {
@@ -347,12 +347,12 @@ impl Report for AppPorts {
             Overlay::Working {
                 working: Working::Transcribing,
                 streaming: false,
-            } => utils::show_transcribing_overlay(&self.app),
+            } => crate::overlay::show_transcribing_overlay(&self.app),
             Overlay::Working {
                 working: Working::PostProcessing,
                 streaming: false,
-            } => utils::show_processing_overlay(&self.app),
-            Overlay::Hide => utils::hide_recording_overlay(&self.app),
+            } => crate::overlay::show_processing_overlay(&self.app),
+            Overlay::Hide => crate::overlay::hide_recording_overlay(&self.app),
             Overlay::Instruction { text_ready, heard } => {
                 crate::overlay::set_dictation_instruction(
                     &self.app,

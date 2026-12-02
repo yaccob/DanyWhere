@@ -50,21 +50,21 @@ use windows as platform;
 /// How long after the *last* observed read the transcript stays on the
 /// clipboard before restoring. Covers applications that read the clipboard
 /// several times per paste (e.g. Chromium probe-then-read).
-pub(crate) const QUIET_PERIOD: Duration = Duration::from_millis(200);
+pub const QUIET_PERIOD: Duration = Duration::from_millis(200);
 
 /// Upper bound on how long the transcript may occupy the clipboard before we
 /// restore regardless of receipts. Long enough that a realistically loaded
 /// target always gets to read first; short enough that a lost keystroke does
 /// not strand the transcript on the clipboard for long.
-pub(crate) const RESTORE_TIMEOUT: Duration = Duration::from_secs(8);
+pub const RESTORE_TIMEOUT: Duration = Duration::from_secs(8);
 
 /// When the chord could not be injected at all, no legitimate receipt can
 /// arrive, so restore quickly instead of waiting out the full timeout.
-pub(crate) const FAILED_INJECTION_TIMEOUT: Duration = Duration::from_millis(500);
+pub const FAILED_INJECTION_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// Shared, cross-thread record of one paste transaction.
 #[derive(Debug)]
-pub(crate) struct TxState {
+pub struct TxState {
     /// When the transcript was published to the clipboard.
     pub published_at: Instant,
     /// When the paste chord was injected. Only receipts *after* this count as
@@ -86,6 +86,12 @@ pub(crate) struct TxState {
     pub auto_submit_sent: bool,
     /// First post-injection receipt has been logged.
     pub logged_receipt: bool,
+}
+
+impl Default for TxState {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl TxState {
@@ -128,7 +134,7 @@ impl TxState {
     }
 }
 
-pub(crate) enum WaitDecision {
+pub enum WaitDecision {
     KeepWaiting,
     /// Stop waiting; settle the transaction (auto-submit + guarded restore).
     Finish,
@@ -136,7 +142,7 @@ pub(crate) enum WaitDecision {
 
 /// Pure decision: given the current transaction state, keep waiting for the
 /// target to read, or finish now. Both platform event loops call this.
-pub(crate) fn evaluate(state: &TxState, now: Instant) -> WaitDecision {
+pub fn evaluate(state: &TxState, now: Instant) -> WaitDecision {
     if state.ownership_lost || state.cancelled {
         return WaitDecision::Finish;
     }
@@ -169,7 +175,7 @@ pub(crate) fn evaluate(state: &TxState, now: Instant) -> WaitDecision {
 const CHORD_HOLD_MS: u64 = 100;
 
 /// Sends the platform paste chord for the configured method.
-pub(crate) fn send_chord(
+pub fn send_chord(
     enigo: &mut enigo::Enigo,
     paste_method: &crate::settings::PasteMethod,
 ) -> Result<(), String> {
@@ -191,9 +197,9 @@ pub(crate) fn send_chord(
 /// and chord injection have completed and the guarded restore (plus
 /// auto-submit) finishes asynchronously.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(crate) fn try_reliable_paste(
+pub fn try_reliable_paste(
     text: &str,
-    app_handle: &tauri::AppHandle,
+    host: &crate::platform_host::Host,
     paste_method: &crate::settings::PasteMethod,
     enigo: &mut enigo::Enigo,
     // DanyWhere: the "Append" field's key presses instead of auto submit.
@@ -202,7 +208,7 @@ pub(crate) fn try_reliable_paste(
 ) -> Result<(), String> {
     platform::run(
         text,
-        app_handle,
+        host,
         paste_method,
         enigo,
         append_keys,

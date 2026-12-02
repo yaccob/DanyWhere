@@ -7,7 +7,6 @@ use crate::managers::transcription::TranscriptionManager;
 use crate::post_process_failure::{FailureReason, PostProcessFailure};
 use crate::settings::{AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::shortcut;
-use crate::utils;
 use log::{debug, error, warn};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
@@ -987,7 +986,7 @@ struct CancelAction;
 
 impl ShortcutAction for CancelAction {
     fn start(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
-        utils::cancel_current_operation(app);
+        crate::app_ports::cancel::cancel_current_operation(app);
     }
 
     fn stop(&self, _app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {

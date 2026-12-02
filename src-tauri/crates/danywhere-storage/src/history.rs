@@ -52,7 +52,7 @@ static MIGRATIONS: &[M] = &[
 /// instruction spoken for a dictation's post-processing and the file of its
 /// audio (see [`HistoryEntry::spoken_instruction`]); `selected_text` and
 /// `selected_text_sent` the text selected when it was dictated, when it went
-/// along, and when it left the computer (`selected_text::history`).
+/// along, and when it left the computer (`selection_history`).
 const ADDED_COLUMNS: &[&str] = &[
     "source_name",
     "language",

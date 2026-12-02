@@ -14,26 +14,29 @@
 //! carry no input method, [`NotAvailable`] answers: never added, so rule 1
 //! never applies and everything stays as before.
 
+#[cfg(any(target_os = "macos", test))]
 pub mod app_caches;
 #[cfg(target_os = "macos")]
 pub mod platform;
 
 use std::sync::{Arc, OnceLock};
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub use crate::insertion::testing;
 /// DanyWhere: the port and its values live in the core since the dictation
 /// ports were cleaned (`insertion`); kept here so their old paths hold.
 pub use crate::insertion::{
     app_to_restart, FieldSelection, InputMethod, InputMethodStatus, NotAvailable,
 };
-// Named through this module only by the macOS input method and by tests.
-#[cfg(any(target_os = "macos", test))]
+// Named through this module only by the macOS input method and by tests,
+// the app's among them.
+#[cfg(any(target_os = "macos", test, feature = "test-support"))]
 pub use crate::insertion::{InsertFailure, Inserted};
 
 static INSTALLED: OnceLock<Arc<dyn InputMethod>> = OnceLock::new();
 
 /// Makes `input_method` the one [`current`] answers with, once, at startup.
+#[cfg(target_os = "macos")]
 pub fn install(input_method: Arc<dyn InputMethod>) {
     if INSTALLED.set(input_method).is_err() {
         log::warn!("The input method was installed twice; keeping the first");

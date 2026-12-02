@@ -20,7 +20,7 @@
 
 use serde::Serialize;
 use specta::Type;
-use tauri::{AppHandle, Manager};
+use std::sync::Arc;
 
 pub use crate::events::SecureInputStatus;
 use crate::settings::{KeyboardImplementation, ShortcutBinding};
@@ -32,7 +32,7 @@ use crate::settings::{KeyboardImplementation, ShortcutBinding};
 /// the start ([`init`]), so this adapter names neither the commands, nor the
 /// shortcut module, nor the app's events and tray. Only macOS has a monitor.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub trait SecureInputHost: Send + Sync {
+pub trait SecureInputHost: crate::settings_access::SettingsAccess + Send + Sync {
     /// Whether the app has set up its shortcuts (`initialize_shortcuts`).
     fn shortcuts_initialized(&self) -> bool;
     /// Registers `binding` through Carbon.
@@ -71,10 +71,16 @@ pub struct KeyboardDiagnosticReport {
     pub duration_ms: u32,
 }
 
+/// The monitor's state with the app it reports to (strand A4): made once at
+/// the start ([`init`]), kept by the app and handed to every call, instead
+/// of being looked up in the `AppHandle`.
+#[derive(Clone)]
+pub struct SecureInput(Arc<imp::SecureInputState>);
+
 /// Whether secure input is on, who holds it and whether DanyWhere warns of
 /// it (always off outside macOS).
-pub fn status(app: &AppHandle) -> SecureInputStatus {
-    imp::status(app)
+pub fn status(monitor: &SecureInput) -> SecureInputStatus {
+    imp::status(&monitor.0)
 }
 
 /// Counts the key and mouse events macOS lets through for `duration_secs`
@@ -93,32 +99,33 @@ pub fn is_enabled_now() -> bool {
 /// Record that a shortcut-recording attempt was refused because secure input
 /// is active. Flips the warning state so the banner/tray explain the refusal
 /// even when every registered binding is covered by the fallback.
-pub fn note_recorder_blocked(app: &AppHandle) {
-    imp::note_recorder_blocked(app)
+pub fn note_recorder_blocked(monitor: &SecureInput) {
+    imp::note_recorder_blocked(&monitor.0)
 }
 
 /// Register/unregister the dynamic Cancel binding through the Carbon fallback
 /// while a recording and sustained Secure Input overlap.
-pub fn register_cancel_fallback(app: &AppHandle) {
-    imp::register_cancel_fallback(app)
+pub fn register_cancel_fallback(monitor: &SecureInput) {
+    imp::register_cancel_fallback(&monitor.0)
 }
 
-pub fn unregister_cancel_fallback(app: &AppHandle) {
-    imp::unregister_cancel_fallback(app)
+pub fn unregister_cancel_fallback(monitor: &SecureInput) {
+    imp::unregister_cancel_fallback(&monitor.0)
 }
 
 /// Synchronize Carbon fallback registrations with current settings and
 /// lifecycle state while preserving unchanged registrations.
-pub fn reconcile_fallback(app: &AppHandle) {
-    imp::reconcile_fallback(app)
+pub fn reconcile_fallback(monitor: &SecureInput) {
+    imp::reconcile_fallback(&monitor.0)
 }
 
-/// Managed state + monitor startup. On non-macOS platforms the state exists
-/// but the monitor never runs and everything reports disabled. `host` is
-/// the app as the monitor needs it.
-pub fn init(app: &AppHandle, host: Box<dyn SecureInputHost>) {
-    app.manage(imp::SecureInputState::new(host));
-    imp::start_monitor(app);
+/// The monitor's state, its monitor started. On non-macOS platforms the
+/// state exists but the monitor never runs and everything reports disabled.
+/// `host` is the app as the monitor needs it; the app keeps the result.
+pub fn init(host: Box<dyn SecureInputHost>) -> SecureInput {
+    let monitor = SecureInput(Arc::new(imp::SecureInputState::new(host)));
+    imp::start_monitor(&monitor.0);
+    monitor
 }
 
 /// Whether the tray should show the warning badge / menu entry.
@@ -126,16 +133,14 @@ pub fn init(app: &AppHandle, host: Box<dyn SecureInputHost>) {
 /// Only when the user is actually impacted: a binding is degraded or dead.
 /// When every affected binding is covered transparently by the fallback (or
 /// none are affected), the experience is seamless and nothing is shown.
-pub fn tray_warning_active(app: &AppHandle) -> bool {
-    app.try_state::<imp::SecureInputState>()
-        .map(|s| s.warning_active())
-        .unwrap_or(false)
+pub fn tray_warning_active(monitor: &SecureInput) -> bool {
+    monitor.0.warning_active()
 }
 
 #[cfg(target_os = "macos")]
 mod imp {
     use super::*;
-    use crate::settings::{self, ShortcutBinding};
+    use crate::settings::ShortcutBinding;
     use log::{debug, info, warn};
     use std::process::Command;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -264,9 +269,8 @@ mod imp {
         Some(Culprit { pid, name })
     }
 
-    pub fn status(app: &AppHandle) -> SecureInputStatus {
+    pub fn status(state: &Arc<SecureInputState>) -> SecureInputStatus {
         let enabled = is_enabled();
-        let state = app.state::<SecureInputState>();
 
         // Culprit discovery shells out to ioreg and is intentionally performed
         // only by the monitor (or the blocking diagnostic), never by this
@@ -286,37 +290,34 @@ mod imp {
         }
     }
 
-    pub fn note_recorder_blocked(app: &AppHandle) {
-        let state = app.state::<SecureInputState>();
+    pub fn note_recorder_blocked(state: &Arc<SecureInputState>) {
         if !state.recorder_blocked.swap(true, Ordering::SeqCst) {
             warn!("SecureInput: shortcut recording attempt blocked — surfacing warning");
-            refresh_tray(app);
-            emit_status(app);
+            refresh_tray(state);
+            emit_status(state);
         }
     }
 
-    fn emit_status(app: &AppHandle) {
-        app.state::<SecureInputState>().host.publish(status(app));
+    fn emit_status(state: &Arc<SecureInputState>) {
+        state.host.publish(status(state));
     }
 
-    fn refresh_tray(app: &AppHandle) {
+    fn refresh_tray(state: &Arc<SecureInputState>) {
         // No-op before the tray is built; otherwise a diffed, coalesced,
         // main-thread apply that never blocks this thread.
-        app.state::<SecureInputState>().host.refresh_tray();
+        state.host.refresh_tray();
     }
 
-    pub fn start_monitor(app: &AppHandle) {
-        let state = app.state::<SecureInputState>();
+    pub fn start_monitor(state: &Arc<SecureInputState>) {
         if state.monitor_started.swap(true, Ordering::SeqCst) {
             return;
         }
 
-        let app = app.clone();
+        let state = state.clone();
         std::thread::spawn(move || {
             info!("secure-input monitor started");
             loop {
                 std::thread::sleep(POLL_INTERVAL);
-                let state = app.state::<SecureInputState>();
                 let now_enabled = is_enabled();
                 let was_enabled = state.enabled.swap(now_enabled, Ordering::SeqCst);
 
@@ -344,10 +345,10 @@ mod imp {
                     }
 
                     if state.sustained.swap(false, Ordering::SeqCst) {
-                        reconcile_fallback(&app);
+                        reconcile_fallback(&state);
                     } else if was_enabled || was_blocked {
-                        refresh_tray(&app);
-                        emit_status(&app);
+                        refresh_tray(&state);
+                        emit_status(&state);
                     }
                     continue;
                 }
@@ -366,7 +367,7 @@ mod imp {
                             SUSTAIN_THRESHOLD.as_secs()
                         );
                         state.sustained.store(true, Ordering::SeqCst);
-                        reconcile_fallback(&app);
+                        reconcile_fallback(&state);
                     }
                 }
             }
@@ -470,8 +471,7 @@ mod imp {
     ///
     /// Carbon sends a release only to the registration that received the press.
     /// Replacing a held push-to-talk registration loses its release. See #1999.
-    pub fn reconcile_fallback(app: &AppHandle) {
-        let state = app.state::<SecureInputState>();
+    pub fn reconcile_fallback(state: &Arc<SecureInputState>) {
         let _operation = state.fallback_operation.lock().unwrap();
 
         let previous = {
@@ -479,7 +479,7 @@ mod imp {
             std::mem::take(&mut *fallback)
         };
 
-        let settings = settings::get_settings(app);
+        let settings = crate::settings_access::read(&*state.host);
         let initialized = state.host.shortcuts_initialized();
         let eligible = fallback_eligible(
             state.is_sustained(),
@@ -608,34 +608,32 @@ mod imp {
         // The tray sync diffs against what is displayed, so this is free when
         // the warning state did not change. Lock is released first: the sync
         // reads app state and must not nest under the operation mutex.
-        refresh_tray(app);
-        emit_status(app);
+        refresh_tray(state);
+        emit_status(state);
     }
 
-    fn schedule_reconcile(app: &AppHandle) {
-        let app = app.clone();
+    fn schedule_reconcile(state: &Arc<SecureInputState>) {
+        let state = state.clone();
         crate::runtime::spawn(async move {
-            reconcile_fallback(&app);
+            reconcile_fallback(&state);
         });
     }
 
-    pub fn register_cancel_fallback(app: &AppHandle) {
-        let state = app.state::<SecureInputState>();
+    pub fn register_cancel_fallback(state: &Arc<SecureInputState>) {
         state.cancel_requested.store(true, Ordering::SeqCst);
         // Without sustained Secure Input there are no Carbon shadows to
         // update. The monitor performs reconciliation when sustained mode is
         // entered or left, so spawning here would only race the normal tray
         // state transition for every recording start.
         if state.is_sustained() {
-            schedule_reconcile(app);
+            schedule_reconcile(state);
         }
     }
 
-    pub fn unregister_cancel_fallback(app: &AppHandle) {
-        let state = app.state::<SecureInputState>();
+    pub fn unregister_cancel_fallback(state: &Arc<SecureInputState>) {
         state.cancel_requested.store(false, Ordering::SeqCst);
         if state.is_sustained() {
-            schedule_reconcile(app);
+            schedule_reconcile(state);
         }
     }
 
@@ -707,9 +705,9 @@ mod imp {
         false
     }
 
-    pub fn start_monitor(_app: &AppHandle) {}
+    pub fn start_monitor(_state: &Arc<SecureInputState>) {}
 
-    pub fn status(_app: &AppHandle) -> SecureInputStatus {
+    pub fn status(_state: &Arc<SecureInputState>) -> SecureInputStatus {
         SecureInputStatus {
             enabled: false,
             sustained: false,
@@ -723,13 +721,13 @@ mod imp {
         }
     }
 
-    pub fn note_recorder_blocked(_app: &AppHandle) {}
+    pub fn note_recorder_blocked(_state: &Arc<SecureInputState>) {}
 
-    pub fn register_cancel_fallback(_app: &AppHandle) {}
+    pub fn register_cancel_fallback(_state: &Arc<SecureInputState>) {}
 
-    pub fn unregister_cancel_fallback(_app: &AppHandle) {}
+    pub fn unregister_cancel_fallback(_state: &Arc<SecureInputState>) {}
 
-    pub fn reconcile_fallback(_app: &AppHandle) {}
+    pub fn reconcile_fallback(_state: &Arc<SecureInputState>) {}
 
     pub async fn run_diagnostic(_duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {
         Err("The keyboard diagnostic is only supported on macOS".to_string())

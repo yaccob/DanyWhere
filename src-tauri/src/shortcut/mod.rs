@@ -61,7 +61,7 @@ static CANCEL_REGISTERED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 pub fn register_cancel_shortcut(app: &AppHandle) {
     // Track recording lifecycle independently of the current implementation so
     // switching implementations mid-recording cannot leave stale fallback state.
-    crate::secure_input::register_cancel_fallback(app);
+    crate::app_ports::secure_input::register_cancel_fallback(app);
 
     CANCEL_REQUESTED.store(true, Ordering::SeqCst);
     schedule_cancel_reconcile(app);
@@ -71,7 +71,7 @@ pub fn register_cancel_shortcut(app: &AppHandle) {
 
 /// Unregister the cancel shortcut (called when recording stops)
 pub fn unregister_cancel_shortcut(app: &AppHandle) {
-    crate::secure_input::unregister_cancel_fallback(app);
+    crate::app_ports::secure_input::unregister_cancel_fallback(app);
 
     CANCEL_REQUESTED.store(false, Ordering::SeqCst);
     schedule_cancel_reconcile(app);
@@ -201,7 +201,7 @@ pub fn change_binding_to(
                 settings.bindings.insert(id.clone(), b.clone());
                 Ok(())
             })?;
-            crate::secure_input::reconcile_fallback(&app);
+            crate::app_ports::secure_input::reconcile_fallback(&app);
             return Ok(BindingResponse {
                 success: true,
                 binding: Some(b.clone()),
@@ -272,11 +272,13 @@ pub fn change_binding_to(
     }
 
     // Synchronize any active Secure Input shadows.
-    crate::secure_input::reconcile_fallback(&app);
+    crate::app_ports::secure_input::reconcile_fallback(&app);
     // DanyWhere: "Insert Last Dictation" carries "Paste Last Transcript"
     // (the start and hold shortcuts' services follow their own commands).
     if id == crate::insert_service::PASTE_LAST_BINDING {
-        crate::insert_service::sync_dictation_service_shortcuts(&app);
+        crate::insert_service::sync_dictation_service_shortcuts(&crate::app_ports::AppSide::of(
+            &app,
+        ));
     }
 
     // Return the updated binding

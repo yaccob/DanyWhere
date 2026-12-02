@@ -123,7 +123,7 @@ impl StartSession for AppStart {
 
     fn read_selection(&self, settings: &AppSettings, sends: bool) {
         crate::selected_text::begin_read(
-            &self.app,
+            &super::platform::host(&self.app),
             settings,
             crate::actions::current_recording_session(&self.app),
             sends,
@@ -172,14 +172,14 @@ impl StartReport for AppReport {
 
     fn overlay(&self, overlay: StartOverlay) {
         match overlay {
-            StartOverlay::Streaming => crate::utils::show_streaming_overlay(&self.app),
-            StartOverlay::Recording => crate::utils::show_recording_overlay(&self.app),
+            StartOverlay::Streaming => crate::overlay::show_streaming_overlay(&self.app),
+            StartOverlay::Recording => crate::overlay::show_recording_overlay(&self.app),
             StartOverlay::Hidden => {} // show_overlay_state no-ops on None anyway
         }
     }
 
     fn ready(&self) {
-        crate::utils::emit_recording_ready(&self.app);
+        crate::overlay::emit_recording_ready(&self.app);
     }
 
     fn start_sound(&self, settings: &AppSettings) {

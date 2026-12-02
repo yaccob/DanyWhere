@@ -44,33 +44,33 @@ use crate::settings::AppSettings;
 /// was inserted). With it off, an application that gives its selection
 /// neither through Accessibility nor its text markers, such as VS Code,
 /// sends none, as without the feature; the code stays for a later release.
-pub(crate) const COPY_FALLBACK_ENABLED: bool = false;
+pub const COPY_FALLBACK_ENABLED: bool = false;
 
 /// How long the look at the cursor when the text goes in (its ⌘C) and its
 /// → wait for the modifiers to go up: held, ⌘C would arrive as e.g. ⌃⌘C,
 /// → as ⇧→ (Dev, 2026-11-30: 400 ms weren't enough). A read's copy waits as
 /// long as the recording waits for it ([`ModifierWait::WhileWanted`]).
-pub(crate) const MODIFIER_WAIT: Duration = Duration::from_millis(1000);
+pub const MODIFIER_WAIT: Duration = Duration::from_millis(1000);
 /// How often the waits below look again.
-pub(crate) const POLL: Duration = Duration::from_millis(20);
+pub const POLL: Duration = Duration::from_millis(20);
 /// How long a copy waits for the clipboard to change.
-pub(crate) const COPY_WAIT: Duration = Duration::from_millis(500);
+pub const COPY_WAIT: Duration = Duration::from_millis(500);
 /// After the clipboard changed, how long the application may go on writing
 /// its copy before it counts as done.
-pub(crate) const COPY_SETTLE: Duration = Duration::from_millis(40);
+pub const COPY_SETTLE: Duration = Duration::from_millis(40);
 /// How long a copy waits for a paste under way (`clipboard::paste_lock`).
-pub(crate) const PASTE_LOCK_WAIT: Duration = Duration::from_millis(200);
+pub const PASTE_LOCK_WAIT: Duration = Duration::from_millis(200);
 /// After asking an application for its accessibility tree, how long its
 /// focused element is waited for, while the recording waits for the read,
 /// and how long apart it is asked for again: Chrome needed 1.5 to 2 s after
 /// `AXEnhancedUserInterface` in the measurement, and the 400 ms before sent
 /// it to ⌘C in Dev (2026-11-30). The read is off the start's path.
-pub(crate) const TREE_WAIT: Duration = Duration::from_millis(2000);
-pub(crate) const TREE_PAUSE: Duration = Duration::from_millis(100);
+pub const TREE_WAIT: Duration = Duration::from_millis(2000);
+pub const TREE_PAUSE: Duration = Duration::from_millis(100);
 
 /// The application in front.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct FrontApp {
+pub struct FrontApp {
     pub id: String,
     pub name: String,
     pub pid: i32,
@@ -79,7 +79,7 @@ pub(crate) struct FrontApp {
 /// What a platform does for reading a selection and for the cursor at the
 /// end (macOS: Accessibility, Core Graphics events, NSPasteboard). Every
 /// call is answered at once or within the platform's own short time limit.
-pub(crate) trait SelectionPlatform {
+pub trait SelectionPlatform {
     /// An element of an application's accessibility tree.
     type Element: Clone + Send + Sync + 'static;
     /// The clipboard's contents, as saved before a copy.
@@ -140,7 +140,7 @@ pub(crate) trait SelectionPlatform {
 }
 
 /// What a read at the start of a recording follows.
-pub(crate) struct ReadRules<'a> {
+pub struct ReadRules<'a> {
     /// DanyWhere's own process: never read.
     pub own_pid: i32,
     /// The dictation's excluded applications
@@ -157,7 +157,7 @@ pub(crate) struct ReadRules<'a> {
 
 /// A copy with ⌘C that was put off, or is to come now: in this application.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CopyPlan {
+pub struct CopyPlan {
     pub app: FrontApp,
 }
 
@@ -165,7 +165,7 @@ pub(crate) struct CopyPlan {
 /// element it was read from, how, and its text, to tell at the end whether
 /// it is still selected. Its last look ([`look_with`]) tells the collapse
 /// whether the arrow key may be pressed.
-pub(crate) struct Anchored<E> {
+pub struct Anchored<E> {
     pub source: SelectionSource,
     /// The element the selection was read from; `None` for a copy with ⌘C.
     pub element: Option<E>,
@@ -178,7 +178,7 @@ pub(crate) struct Anchored<E> {
 /// asked for their tree (once each), the Chromium browsers whose
 /// `AXEnhancedUserInterface` is on for a recording, and a copy put off for
 /// an instruction shortcut.
-pub(crate) struct Memory {
+pub struct Memory {
     asked_for_tree: Mutex<Vec<i32>>,
     /// The recording that uses the flag, and the browser's process.
     enhanced: Mutex<Vec<(u64, i32)>>,
@@ -337,7 +337,7 @@ impl Default for Memory {
 /// last dictation; it can hold a highlight made long ago, in another
 /// window. Here, without `cfg`, so every system's tests run it.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub(crate) struct PrimaryMemory(Mutex<Option<u64>>);
+pub struct PrimaryMemory(Mutex<Option<u64>>);
 
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 impl PrimaryMemory {
@@ -431,14 +431,14 @@ fn text_hash(text: &str) -> u64 {
 /// Whether a recording with `settings` reads the selection on this system
 /// (`super::wanted`: macOS only for now): begins its read in `slot` for
 /// `session` if so.
-pub(crate) fn begins(slot: &SelectionSlot, settings: &AppSettings, session: u64) -> Option<ReadId> {
+pub fn begins(slot: &SelectionSlot, settings: &AppSettings, session: u64) -> Option<ReadId> {
     super::wanted(settings).then(|| slot.begin(session))
 }
 
 /// An instruction shortcut cut the recording `session`: the copy put off
 /// for it ([`Memory::cut_came`]), as a new read of `slot` that the start's
 /// read, should it end late, can't end; `None` when nothing was put off.
-pub(crate) fn copy_after_cut(
+pub fn copy_after_cut(
     slot: &SelectionSlot,
     memory: &Memory,
     session: u64,
@@ -598,7 +598,7 @@ fn focused<P: SelectionPlatform>(
 /// The selection in the application in front, as `rules` allow; a copy
 /// with ⌘C waits in `memory` for an instruction shortcut unless
 /// `rules.copy_at_start`.
-pub(crate) fn read_selection<P: SelectionPlatform>(
+pub fn read_selection<P: SelectionPlatform>(
     platform: &P,
     rules: &ReadRules,
     memory: &Memory,
@@ -688,11 +688,7 @@ enum ModifierWait {
 /// get it back off, since it slows window managers and animations down and
 /// keeps the browser's tree alive (review of 2026-11-30). Electron apps keep
 /// `AXManualAccessibility`.
-pub(crate) fn restore_with<P: SelectionPlatform>(
-    platform: &P,
-    memory: &Memory,
-    session: Option<u64>,
-) {
+pub fn restore_with<P: SelectionPlatform>(platform: &P, memory: &Memory, session: Option<u64>) {
     for pid in memory.take_enhanced(session) {
         log::debug!("Selection: AXEnhancedUserInterface of process {pid} back off");
         platform.reset_enhanced(pid);
@@ -830,7 +826,7 @@ fn copy_locked<P: SelectionPlatform>(
 /// The selection copied with ⌘C in the application of `plan`, the clipboard
 /// put back; nothing when another application is in front, a modifier stays
 /// held, a paste is under way, or the read is no longer `still_wanted`.
-pub(crate) fn copy_with<P: SelectionPlatform>(
+pub fn copy_with<P: SelectionPlatform>(
     platform: &P,
     plan: &CopyPlan,
     still_wanted: &dyn Fn() -> bool,
@@ -867,10 +863,7 @@ pub(crate) fn copy_with<P: SelectionPlatform>(
 
 /// Whether the application the selection at `anchor` was read in is in
 /// front now; `false` without an anchor.
-pub(crate) fn same_app_with<P: SelectionPlatform>(
-    platform: &P,
-    anchor: Option<&SelectionAnchor>,
-) -> bool {
+pub fn same_app_with<P: SelectionPlatform>(platform: &P, anchor: Option<&SelectionAnchor>) -> bool {
     anchor.is_some_and(|anchor| {
         platform
             .front_app()
@@ -885,7 +878,7 @@ fn anchored<P: SelectionPlatform>(
 }
 
 /// Where the cursor is now, compared with the selection at `anchor`.
-pub(crate) fn look_with<P: SelectionPlatform>(
+pub fn look_with<P: SelectionPlatform>(
     platform: &P,
     anchor: Option<&SelectionAnchor>,
     own_pid: i32,
@@ -963,7 +956,7 @@ fn look_now<P: SelectionPlatform>(
 /// terminal; after ⌘C also for another selection the second copy found).
 /// Uses the last [`look_with`] to tell whether that selection is still
 /// there, and looks itself when there was none.
-pub(crate) fn collapse_with<P: SelectionPlatform>(
+pub fn collapse_with<P: SelectionPlatform>(
     platform: &P,
     anchor: Option<&SelectionAnchor>,
     own_pid: i32,
@@ -1068,8 +1061,8 @@ fn not_possible(why: &str) -> Collapsed {
 mod tests {
     use super::*;
     use crate::accessibility::testing::with_system_trusted;
-    use crate::end_keys::EndKey;
     use crate::settings::{get_default_settings, PostProcessMode};
+    use danywhere_core::end_keys::EndKey;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
 
