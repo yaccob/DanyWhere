@@ -1417,6 +1417,10 @@
         "regex": "Biểu thức chính quy (cả hai ô)",
         "caseSensitive": "Phân biệt hoa thường",
         "wholeWord": "Chỉ toàn bộ từ",
+        "filters": "Bộ lọc",
+        "filterSaved": "Chỉ các mục có bản ghi âm được giữ",
+        "filterPostProcessed": "Chỉ các mục đã xử lý sau",
+        "filterInstruction": "Chỉ các mục có hướng dẫn",
         "invalidPattern": "Không phải biểu thức chính quy hợp lệ",
         "noMatches": "Không có mục nào khớp với tìm kiếm.",
         "clear": "Xóa"

@@ -54,6 +54,29 @@ check("either field searches", () => {
   assert.equal(isSearchActive(fields({ window: "Safari" })), true);
 });
 
+// DanyWhere (V5): History's filters ★, ✨ and "with an instruction" are
+// searches of their own, over the whole history in the backend.
+check("each filter searches, alone or with the fields", () => {
+  assert.equal(isSearchActive(fields({ saved: true })), true);
+  assert.equal(isSearchActive(fields({ post_processed: true })), true);
+  assert.equal(isSearchActive(fields({ with_instruction: true })), true);
+  assert.equal(
+    isSearchActive(fields({ saved: false, post_processed: false })),
+    false,
+  );
+});
+
+check("the query carries the filters to the backend", () => {
+  const query = searchQuery(
+    fields({ text: "build", saved: true, with_instruction: true }),
+    null,
+  );
+  assert.equal(query.saved, true);
+  assert.equal(query.post_processed, false);
+  assert.equal(query.with_instruction, true);
+  assert.equal(searchQuery(EMPTY_SEARCH, null).saved, false);
+});
+
 check("the query carries the same-window filter when one is set", () => {
   const search = fields({ text: "build", whole_word: true });
   assert.deepEqual(searchQuery(search, null), {

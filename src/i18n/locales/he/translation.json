@@ -1417,6 +1417,10 @@
         "regex": "ביטויים רגולריים (שני השדות)",
         "caseSensitive": "התאמת רישיות",
         "wholeWord": "מילים שלמות בלבד",
+        "filters": "מסננים",
+        "filterSaved": "רק רשומות שההקלטה שלהן נשמרת",
+        "filterPostProcessed": "רק רשומות שעברו עיבוד משלים",
+        "filterInstruction": "רק רשומות עם הוראה",
         "invalidPattern": "ביטוי רגולרי לא תקין",
         "noMatches": "אין רשומות שתואמות לחיפוש.",
         "clear": "נקה"

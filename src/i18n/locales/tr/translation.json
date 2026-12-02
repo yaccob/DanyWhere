@@ -1417,6 +1417,10 @@
         "regex": "Düzenli ifadeler (iki alan da)",
         "caseSensitive": "Büyük/küçük harf duyarlı",
         "wholeWord": "Yalnızca tam sözcükler",
+        "filters": "Filtreler",
+        "filterSaved": "Yalnızca ses kaydı saklanan kayıtlar",
+        "filterPostProcessed": "Yalnızca son işlem uygulanan kayıtlar",
+        "filterInstruction": "Yalnızca talimatlı kayıtlar",
         "invalidPattern": "Geçerli bir düzenli ifade değil",
         "noMatches": "Aramayla eşleşen kayıt yok.",
         "clear": "Temizle"

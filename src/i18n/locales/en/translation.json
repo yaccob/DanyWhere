@@ -1417,6 +1417,10 @@
         "regex": "Regular expressions (both fields)",
         "caseSensitive": "Match case",
         "wholeWord": "Match whole words only",
+        "filters": "Filters",
+        "filterSaved": "Only entries whose recording is kept",
+        "filterPostProcessed": "Only post-processed entries",
+        "filterInstruction": "Only entries with an instruction",
         "invalidPattern": "Not a valid regular expression",
         "noMatches": "No entries match the search.",
         "clear": "Clear"

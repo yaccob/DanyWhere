@@ -1417,6 +1417,10 @@
         "regex": "規則運算式（兩個欄位）",
         "caseSensitive": "區分大小寫",
         "wholeWord": "僅全字相符",
+        "filters": "篩選",
+        "filterSaved": "僅顯示保留錄音的項目",
+        "filterPostProcessed": "僅顯示已後處理的項目",
+        "filterInstruction": "僅顯示附帶指令的項目",
         "invalidPattern": "不是有效的規則運算式",
         "noMatches": "沒有符合搜尋的項目。",
         "clear": "清除"

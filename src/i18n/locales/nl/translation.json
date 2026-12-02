@@ -1417,6 +1417,10 @@
         "regex": "Reguliere expressies (beide velden)",
         "caseSensitive": "Hoofdlettergevoelig",
         "wholeWord": "Alleen hele woorden",
+        "filters": "Filters",
+        "filterSaved": "Alleen items waarvan de opname bewaard wordt",
+        "filterPostProcessed": "Alleen naverwerkte items",
+        "filterInstruction": "Alleen items met een instructie",
         "invalidPattern": "Geen geldige reguliere expressie",
         "noMatches": "Geen items komen overeen met de zoekopdracht.",
         "clear": "Wissen"

@@ -1417,6 +1417,10 @@
         "regex": "Reguláris kifejezések (mindkét mező)",
         "caseSensitive": "Kis- és nagybetűk megkülönböztetése",
         "wholeWord": "Csak teljes szavak",
+        "filters": "Szűrők",
+        "filterSaved": "Csak a megtartott felvételű bejegyzések",
+        "filterPostProcessed": "Csak az utófeldolgozott bejegyzések",
+        "filterInstruction": "Csak az utasítással készült bejegyzések",
         "invalidPattern": "Nem érvényes reguláris kifejezés",
         "noMatches": "Nincs a keresésnek megfelelő bejegyzés.",
         "clear": "Kiürítés"

@@ -1417,6 +1417,10 @@
         "regex": "Wyrażenia regularne (oba pola)",
         "caseSensitive": "Uwzględniaj wielkość liter",
         "wholeWord": "Tylko całe słowa",
+        "filters": "Filtry",
+        "filterSaved": "Tylko wpisy z zachowanym nagraniem",
+        "filterPostProcessed": "Tylko wpisy po postprocesie",
+        "filterInstruction": "Tylko wpisy z instrukcją",
         "invalidPattern": "Nieprawidłowe wyrażenie regularne",
         "noMatches": "Żaden wpis nie pasuje do wyszukiwania.",
         "clear": "Wyczyść"

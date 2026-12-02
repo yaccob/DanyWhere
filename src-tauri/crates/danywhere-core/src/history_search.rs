@@ -10,7 +10,10 @@
 //! match case and whole words only, and both can be regular expressions (the
 //! `regex` crate's syntax, which runs in linear time whatever is typed). The
 //! two fields combine with each other and with History's "same window"
-//! filter.
+//! filter, and (DanyWhere V5, 2026-12-03) with History's filters by what an
+//! entry is: kept permanently (★), its result post-processed (✨), and made
+//! with an instruction. The filters decide over the whole history, as the
+//! text does, never over the pages History has loaded.
 //!
 //! The adapter `managers::history_query` reads the rows from the database
 //! and asks [`Search::matches`] about each (layer rework, strand W4b).
@@ -23,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::history_entry::HistoryEntry;
+use crate::history_versions::{HistoryVersion, VersionAuthor};
 
 /// What History is searched for. An empty field asks for nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -41,6 +45,18 @@ pub struct HistorySearchQuery {
     /// Only entries dictated in exactly this window (History's "same
     /// window" filter).
     pub same_window: Option<SameWindow>,
+    /// DanyWhere (V5): only entries kept permanently (★).
+    #[serde(default)]
+    pub saved: bool,
+    /// DanyWhere (V5): only entries whose result, the top version, an AI
+    /// step made (✨), whatever the user changed on it afterwards.
+    #[serde(default)]
+    pub post_processed: bool,
+    /// DanyWhere (V5): only entries an instruction shaped: one spoken for
+    /// the dictation, or one a post-processing of any of its versions ran
+    /// with (spoken, or typed in History).
+    #[serde(default)]
+    pub with_instruction: bool,
 }
 
 /// One window, as History's "same window" filter names it.
@@ -79,6 +95,16 @@ pub struct Searched<'a> {
     /// The name of the file a transcribed file's entry was made from (its
     /// `source_name`, which History shows in place of a window).
     pub file: Option<&'a str>,
+    /// DanyWhere (V5): kept permanently (★).
+    pub saved: bool,
+    /// DanyWhere (V5): its result was post-processed
+    /// ([`result_post_processed`]). Only read with [`Search::reads_steps`];
+    /// a reader may leave it false otherwise.
+    pub post_processed: bool,
+    /// DanyWhere (V5): an instruction shaped it: a spoken one, or one a
+    /// post-processing ran with ([`ran_with_instruction`]). Only read with
+    /// [`Search::reads_steps`]; a reader may leave it false otherwise.
+    pub instructed: bool,
 }
 
 impl<'a> Searched<'a> {
@@ -96,6 +122,9 @@ impl<'a> Searched<'a> {
             app_name: window.window_app_name.as_deref(),
             title: window.window_title.as_deref(),
             file: entry.source_name.as_deref(),
+            saved: entry.saved,
+            post_processed: result_post_processed(&entry.versions),
+            instructed: entry.spoken_instruction.is_some() || ran_with_instruction(&entry.versions),
         }
     }
 }
@@ -107,6 +136,9 @@ pub struct Search {
     whole_word: bool,
     window: Option<Regex>,
     same_window: Option<SameWindow>,
+    saved: bool,
+    post_processed: bool,
+    with_instruction: bool,
 }
 
 /// `needle` as a regex: as typed with `regex`, else literally.
@@ -206,11 +238,20 @@ impl Search {
             whole_word: query.whole_word,
             window,
             same_window: query.same_window.clone(),
+            saved: query.saved,
+            post_processed: query.post_processed,
+            with_instruction: query.with_instruction,
         })
     }
 
     /// Whether `entry` matches every field of the query.
     pub fn matches(&self, entry: &Searched<'_>) -> bool {
+        if (self.saved && !entry.saved)
+            || (self.post_processed && !entry.post_processed)
+            || (self.with_instruction && !entry.instructed)
+        {
+            return false;
+        }
         if let Some(same) = &self.same_window {
             if entry.app_id != Some(same.app_id.as_str())
                 || entry.title != Some(same.title.as_str())
@@ -232,6 +273,19 @@ impl Search {
     /// History's "same window" filter, which the database applies.
     pub fn same_window(&self) -> Option<&SameWindow> {
         self.same_window.as_ref()
+    }
+
+    /// DanyWhere (V5): whether only entries kept permanently match, which
+    /// the database can apply too.
+    pub fn saved_only(&self) -> bool {
+        self.saved
+    }
+
+    /// DanyWhere (V5): whether the search filters by what made the
+    /// versions, so a reader has to fill [`Searched::post_processed`] and
+    /// [`Searched::instructed`].
+    pub fn reads_steps(&self) -> bool {
+        self.post_processed || self.with_instruction
     }
 
     pub fn matches_entry(&self, entry: &HistoryEntry) -> bool {
@@ -261,6 +315,32 @@ impl Search {
             _ => false,
         }
     }
+}
+
+/// DanyWhere (V5): whether the result of `versions`, the top one, was
+/// post-processed: an AI step made it, also when the user edited it later
+/// (History marks it ✨).
+pub fn result_post_processed(versions: &[HistoryVersion]) -> bool {
+    versions
+        .last()
+        .is_some_and(|result| result.steps.iter().any(|step| step.by == VersionAuthor::Ai))
+}
+
+/// DanyWhere (V5): whether a post-processing of any of `versions` ran with
+/// an instruction, the one spoken for the dictation or one typed in
+/// History.
+pub fn ran_with_instruction(versions: &[HistoryVersion]) -> bool {
+    versions
+        .iter()
+        .flat_map(|version| &version.steps)
+        .any(|step| {
+            step.by == VersionAuthor::Ai
+                && (step.spoken_instruction
+                    || step
+                        .instruction
+                        .as_deref()
+                        .is_some_and(|instruction| !instruction.trim().is_empty()))
+        })
 }
 
 /// The most entries one page of results holds.
@@ -304,7 +384,7 @@ pub mod tests {
             app_id: Some(app_id),
             app_name: Some(app_name),
             title: Some(title),
-            file: None,
+            ..Default::default()
         }
     }
 
@@ -555,7 +635,7 @@ pub mod tests {
             app_id: Some("com.apple.Safari"),
             app_name: Some("Safari"),
             title: Some("CI"),
-            file: None,
+            ..Default::default()
         };
         let both = HistorySearchQuery {
             window: "safari".to_string(),
@@ -576,5 +656,152 @@ pub mod tests {
         };
         assert!(matches(&same("com.apple.Safari", "CI"), &entry));
         assert!(!matches(&same("com.apple.Safari", "Other"), &entry));
+    }
+
+    // ---- DanyWhere (V5): the filters by what an entry is ----------------
+
+    fn flagged(saved: bool, post_processed: bool, instructed: bool) -> Searched<'static> {
+        Searched {
+            texts: texts(&["the build hangs"]),
+            saved,
+            post_processed,
+            instructed,
+            ..Default::default()
+        }
+    }
+
+    fn filters(saved: bool, post_processed: bool, with_instruction: bool) -> HistorySearchQuery {
+        HistorySearchQuery {
+            saved,
+            post_processed,
+            with_instruction,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn each_filter_keeps_only_the_entries_it_names() {
+        let plain = flagged(false, false, false);
+        let kept = flagged(true, false, false);
+        let processed = flagged(false, true, false);
+        let instructed = flagged(false, false, true);
+        assert!(matches(&filters(true, false, false), &kept));
+        assert!(!matches(&filters(true, false, false), &plain));
+        assert!(!matches(&filters(true, false, false), &processed));
+        assert!(matches(&filters(false, true, false), &processed));
+        assert!(!matches(&filters(false, true, false), &plain));
+        assert!(!matches(&filters(false, true, false), &instructed));
+        assert!(matches(&filters(false, false, true), &instructed));
+        assert!(!matches(&filters(false, false, true), &plain));
+        assert!(!matches(&filters(false, false, true), &kept));
+        // Without a filter every one of them matches.
+        for entry in [&plain, &kept, &processed, &instructed] {
+            assert!(matches(&filters(false, false, false), entry));
+        }
+    }
+
+    #[test]
+    fn the_filters_combine_with_each_other_and_with_the_text() {
+        let all = flagged(true, true, true);
+        let kept_processed = flagged(true, true, false);
+        assert!(matches(&filters(true, true, true), &all));
+        assert!(!matches(&filters(true, true, true), &kept_processed));
+        assert!(matches(&filters(true, true, false), &kept_processed));
+        let with_text = |text: &str| HistorySearchQuery {
+            saved: true,
+            ..query(text)
+        };
+        assert!(matches(&with_text("build"), &kept_processed));
+        assert!(!matches(&with_text("holiday"), &kept_processed));
+        assert!(!matches(&with_text("build"), &flagged(false, true, true)));
+    }
+
+    #[test]
+    fn only_the_filters_by_steps_need_the_steps_read() {
+        let compiled = |q: HistorySearchQuery| Search::new(&q).expect("compiles");
+        assert!(!compiled(filters(false, false, false)).reads_steps());
+        assert!(!compiled(filters(true, false, false)).reads_steps());
+        assert!(compiled(filters(false, true, false)).reads_steps());
+        assert!(compiled(filters(false, false, true)).reads_steps());
+        assert!(compiled(filters(true, false, false)).saved_only());
+        assert!(!compiled(filters(false, true, true)).saved_only());
+    }
+
+    fn ai(text: &str, instruction: Option<&str>, spoken: bool) -> HistoryVersion {
+        use crate::history_versions::{VersionAuthor, VersionStep};
+        let mut step = VersionStep::new(VersionAuthor::Ai, Some(2));
+        step.instruction = instruction.map(str::to_string);
+        step.spoken_instruction = spoken;
+        HistoryVersion {
+            text: text.to_string(),
+            steps: vec![step],
+        }
+    }
+
+    fn edited(mut version: HistoryVersion, text: &str) -> HistoryVersion {
+        use crate::history_versions::{VersionAuthor, VersionStep};
+        version.text = text.to_string();
+        version
+            .steps
+            .push(VersionStep::new(VersionAuthor::User, Some(3)));
+        version
+    }
+
+    #[test]
+    fn a_result_counts_as_post_processed_while_an_ai_step_made_it() {
+        let raw = HistoryVersion::transcription("raw words");
+        assert!(!result_post_processed(std::slice::from_ref(&raw)));
+        assert!(!result_post_processed(&[]));
+        let clean = ai("Clean words.", None, false);
+        assert!(result_post_processed(&[raw.clone(), clean.clone()]));
+        // Edited by the user afterwards: still made by post-processing.
+        let mine = edited(clean.clone(), "Clean words, mine.");
+        assert!(result_post_processed(&[raw.clone(), mine]));
+        // The transcription moved back on top: the result isn't.
+        assert!(!result_post_processed(&[clean, raw.clone()]));
+        // An edit of the transcription alone isn't either.
+        assert!(!result_post_processed(&[raw.clone(), edited(raw, "fixed")]));
+    }
+
+    #[test]
+    fn a_post_processing_with_an_instruction_counts_in_any_version() {
+        let raw = HistoryVersion::transcription("raw words");
+        let plain = ai("Clean words.", None, false);
+        assert!(!ran_with_instruction(&[raw.clone(), plain.clone()]));
+        let typed = ai("Formal words.", Some("make it formal"), false);
+        assert!(ran_with_instruction(&[raw.clone(), typed.clone()]));
+        // Below the result too.
+        assert!(ran_with_instruction(&[raw.clone(), typed, plain.clone()]));
+        let spoken = ai("Polish words.", None, true);
+        assert!(ran_with_instruction(&[raw.clone(), spoken]));
+        // A blank instruction is none.
+        assert!(!ran_with_instruction(&[
+            raw.clone(),
+            ai("x", Some("  "), false)
+        ]));
+        // A user's edit carries no instruction.
+        assert!(!ran_with_instruction(&[raw.clone(), edited(raw, "fixed")]));
+    }
+
+    #[test]
+    fn an_entry_is_read_for_the_filters() {
+        use crate::history_versions::test_entry;
+        let raw = HistoryVersion::transcription("raw words");
+        let mut entry = test_entry(vec![raw.clone()]);
+        let read = |entry: &HistoryEntry| {
+            let searched = Searched::of_entry(entry);
+            (searched.saved, searched.post_processed, searched.instructed)
+        };
+        assert_eq!(read(&entry), (false, false, false));
+        entry.saved = true;
+        assert_eq!(read(&entry), (true, false, false));
+        entry.saved = false;
+        entry.spoken_instruction = Some("translate it into Polish".into());
+        assert_eq!(read(&entry), (false, false, true));
+        entry.spoken_instruction = None;
+        entry.versions = vec![raw, ai("Formal.", Some("make it formal"), false)];
+        assert_eq!(read(&entry), (false, true, true));
+        let search = Search::new(&filters(false, true, true)).expect("compiles");
+        assert!(search.matches_entry(&entry));
     }
 }

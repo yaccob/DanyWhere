@@ -1417,6 +1417,10 @@
         "regex": "正则表达式（两个字段）",
         "caseSensitive": "区分大小写",
         "wholeWord": "仅全字匹配",
+        "filters": "筛选",
+        "filterSaved": "仅显示保留录音的条目",
+        "filterPostProcessed": "仅显示已后处理的条目",
+        "filterInstruction": "仅显示带指令的条目",
         "invalidPattern": "不是有效的正则表达式",
         "noMatches": "没有与搜索匹配的条目。",
         "clear": "清除"

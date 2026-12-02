@@ -1417,6 +1417,10 @@
         "regex": "Reguläre Ausdrücke (beide Felder)",
         "caseSensitive": "Groß-/Kleinschreibung beachten",
         "wholeWord": "Nur ganze Wörter",
+        "filters": "Filter",
+        "filterSaved": "Nur Einträge mit dauerhaft behaltener Aufnahme",
+        "filterPostProcessed": "Nur nachbearbeitete Einträge",
+        "filterInstruction": "Nur Einträge mit Anweisung",
         "invalidPattern": "Kein gültiger regulärer Ausdruck",
         "noMatches": "Keine Einträge passen zur Suche.",
         "clear": "Leeren"

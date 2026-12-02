@@ -1417,6 +1417,10 @@
         "regex": "Regularni izrazi (obe polji)",
         "caseSensitive": "Razlikuj velike in male črke",
         "wholeWord": "Samo cele besede",
+        "filters": "Filtri",
+        "filterSaved": "Samo vnosi s trajno ohranjenim posnetkom",
+        "filterPostProcessed": "Samo naknadno obdelani vnosi",
+        "filterInstruction": "Samo vnosi z navodilom",
         "invalidPattern": "Neveljaven regularni izraz",
         "noMatches": "Iskanju ne ustreza noben vnos.",
         "clear": "Počisti"

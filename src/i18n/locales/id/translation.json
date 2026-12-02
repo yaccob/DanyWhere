@@ -1417,6 +1417,10 @@
         "regex": "Ekspresi reguler (kedua kolom)",
         "caseSensitive": "Cocokkan huruf besar/kecil",
         "wholeWord": "Hanya kata utuh",
+        "filters": "Filter",
+        "filterSaved": "Hanya entri yang rekamannya disimpan",
+        "filterPostProcessed": "Hanya entri yang dipascaproses",
+        "filterInstruction": "Hanya entri dengan instruksi",
         "invalidPattern": "Bukan ekspresi reguler yang valid",
         "noMatches": "Tidak ada entri yang cocok dengan pencarian.",
         "clear": "Hapus"

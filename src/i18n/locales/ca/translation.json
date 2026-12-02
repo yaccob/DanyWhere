@@ -1417,6 +1417,10 @@
         "regex": "Expressions regulars (tots dos camps)",
         "caseSensitive": "Distingeix majúscules i minúscules",
         "wholeWord": "Només paraules senceres",
+        "filters": "Filtres",
+        "filterSaved": "Només entrades amb l'enregistrament conservat",
+        "filterPostProcessed": "Només entrades postprocessades",
+        "filterInstruction": "Només entrades amb una instrucció",
         "invalidPattern": "No és una expressió regular vàlida",
         "noMatches": "Cap entrada coincideix amb la cerca.",
         "clear": "Esborra"

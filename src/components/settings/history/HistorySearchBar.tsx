@@ -1,13 +1,17 @@
 // DanyWhere: the search fields above History (`history_search.rs`): the
 // text, the window it was dictated in, and the toggles for regular
-// expressions, case and whole words.
+// expressions, case and whole words; since V5 (2026-12-03) also the filters
+// ★, ✨ and "with an instruction", which the backend applies too.
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   AppWindow,
   CaseSensitive,
+  MessageSquareText,
   Regex,
   Search,
+  Sparkles,
+  Star,
   WholeWord,
   X,
 } from "lucide-react";
@@ -141,6 +145,33 @@ export const HistorySearchBar: React.FC<{
           invalid={invalid === "window"}
           icon={<AppWindow width={14} height={14} />}
         />
+        <div
+          role="group"
+          aria-label={t("settings.history.search.filters")}
+          className="flex items-center gap-0.5"
+        >
+          <Toggle
+            active={fields.saved}
+            onClick={() => set({ saved: !fields.saved })}
+            title={t("settings.history.search.filterSaved")}
+          >
+            <Star width={16} height={16} />
+          </Toggle>
+          <Toggle
+            active={fields.post_processed}
+            onClick={() => set({ post_processed: !fields.post_processed })}
+            title={t("settings.history.search.filterPostProcessed")}
+          >
+            <Sparkles width={16} height={16} />
+          </Toggle>
+          <Toggle
+            active={fields.with_instruction}
+            onClick={() => set({ with_instruction: !fields.with_instruction })}
+            title={t("settings.history.search.filterInstruction")}
+          >
+            <MessageSquareText width={16} height={16} />
+          </Toggle>
+        </div>
       </div>
       {invalid !== null && (
         <p role="alert" className="text-xs text-error">

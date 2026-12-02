@@ -1417,6 +1417,10 @@
         "regex": "Reguljära uttryck (båda fälten)",
         "caseSensitive": "Matcha versaler/gemener",
         "wholeWord": "Endast hela ord",
+        "filters": "Filter",
+        "filterSaved": "Endast poster vars inspelning behålls",
+        "filterPostProcessed": "Endast efterbearbetade poster",
+        "filterInstruction": "Endast poster med en instruktion",
         "invalidPattern": "Inte ett giltigt reguljärt uttryck",
         "noMatches": "Inga poster matchar sökningen.",
         "clear": "Rensa"

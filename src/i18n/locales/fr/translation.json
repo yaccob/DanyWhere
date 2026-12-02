@@ -1417,6 +1417,10 @@
         "regex": "Expressions régulières (les deux champs)",
         "caseSensitive": "Respecter la casse",
         "wholeWord": "Mots entiers uniquement",
+        "filters": "Filtres",
+        "filterSaved": "Uniquement les entrées dont l'enregistrement est conservé",
+        "filterPostProcessed": "Uniquement les entrées post-traitées",
+        "filterInstruction": "Uniquement les entrées avec une instruction",
         "invalidPattern": "Expression régulière non valide",
         "noMatches": "Aucune entrée ne correspond à la recherche.",
         "clear": "Effacer"

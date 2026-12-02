@@ -1417,6 +1417,10 @@
         "regex": "Regulære udtryk (begge felter)",
         "caseSensitive": "Forskel på store og små bogstaver",
         "wholeWord": "Kun hele ord",
+        "filters": "Filtre",
+        "filterSaved": "Kun poster, hvis optagelse beholdes",
+        "filterPostProcessed": "Kun efterbehandlede poster",
+        "filterInstruction": "Kun poster med en instruktion",
         "invalidPattern": "Ikke et gyldigt regulært udtryk",
         "noMatches": "Ingen poster matcher søgningen.",
         "clear": "Ryd"

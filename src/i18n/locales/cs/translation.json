@@ -1417,6 +1417,10 @@
         "regex": "Regulární výrazy (obě pole)",
         "caseSensitive": "Rozlišovat velká a malá písmena",
         "wholeWord": "Jen celá slova",
+        "filters": "Filtry",
+        "filterSaved": "Jen záznamy s ponechanou nahrávkou",
+        "filterPostProcessed": "Jen následně zpracované záznamy",
+        "filterInstruction": "Jen záznamy s pokynem",
         "invalidPattern": "Neplatný regulární výraz",
         "noMatches": "Hledání neodpovídá žádný záznam.",
         "clear": "Vymazat"

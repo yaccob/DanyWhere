@@ -1417,6 +1417,10 @@
         "regex": "Expressões regulares (ambos os campos)",
         "caseSensitive": "Diferenciar maiúsculas e minúsculas",
         "wholeWord": "Somente palavras inteiras",
+        "filters": "Filtros",
+        "filterSaved": "Somente entradas com a gravação mantida",
+        "filterPostProcessed": "Somente entradas pós-processadas",
+        "filterInstruction": "Somente entradas com uma instrução",
         "invalidPattern": "Expressão regular inválida",
         "noMatches": "Nenhuma entrada corresponde à pesquisa.",
         "clear": "Limpar"

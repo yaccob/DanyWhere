@@ -17,7 +17,7 @@ import type {
 import { HistorySettings } from "./HistorySettings";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { formatDateTime } from "@/utils/dateFormat";
-import { emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
@@ -478,5 +478,87 @@ describe("Compact | Detailed", () => {
     expect(headings()[0]).toBe("Today 2 entries");
     const fullDate = formatDateTime(String(E7.timestamp), "en");
     expect(visibleText(entryElement(7))).not.toContain(fullDate);
+  });
+});
+
+// ---- filters -----------------------------------------------------------------
+
+describe("the filters ★, ✨ and with an instruction", () => {
+  const pause = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+
+  test("ask the backend's search, which decides over the whole history", async () => {
+    // The backend answers with an entry that isn't kept: the page shows what
+    // it found and filters nothing itself.
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E5], has_more: false }),
+    );
+    await showHistory();
+    const kept = screen.getByRole("button", {
+      name: "Only entries whose recording is kept",
+    });
+    expect(kept.getAttribute("aria-pressed")).toBe("false");
+    await press(kept);
+    await pause();
+    await settle();
+    expect(kept.getAttribute("aria-pressed")).toBe("true");
+    const calls = callsOf("searchHistoryEntries");
+    expect(calls.length).toBeGreaterThan(0);
+    const [query] = calls[calls.length - 1];
+    expect(query.saved).toBe(true);
+    expect(query.post_processed).toBe(false);
+    expect(query.with_instruction).toBe(false);
+    expect(document.getElementById("history-entry-5")).not.toBeNull();
+    expect(document.getElementById("history-entry-7")).toBeNull();
+    expect(headings()).toEqual(["Yesterday 1 entry"]);
+  });
+
+  test("combine with each other and with the text", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E6], has_more: false }),
+    );
+    await showHistory();
+    await press(
+      screen.getByRole("button", { name: "Only post-processed entries" }),
+    );
+    await press(
+      screen.getByRole("button", { name: "Only entries with an instruction" }),
+    );
+    fireEvent.change(screen.getByPlaceholderText("Search History"), {
+      target: { value: "formal" },
+    });
+    await pause();
+    await settle();
+    const calls = callsOf("searchHistoryEntries");
+    const [query] = calls[calls.length - 1];
+    expect(query).toMatchObject({
+      text: "formal",
+      saved: false,
+      post_processed: true,
+      with_instruction: true,
+    });
+    expect(document.getElementById("history-entry-6")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("switched off again, History lists every entry", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E5], has_more: false }),
+    );
+    await showHistory();
+    const filter = screen.getByRole("button", {
+      name: "Only entries with an instruction",
+    });
+    await press(filter);
+    await pause();
+    await settle();
+    expect(document.getElementById("history-entry-7")).toBeNull();
+    await press(filter);
+    await pause();
+    await settle();
+    expect(document.getElementById("history-entry-7")).not.toBeNull();
+    expect(document.getElementById("history-entry-2")).not.toBeNull();
   });
 });
