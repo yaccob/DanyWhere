@@ -8,17 +8,17 @@ use rusqlite::{params, Connection, Row};
 
 use super::history::{HistoryEntry, HistoryManager};
 use super::history_query::text_ref;
-use crate::history_versions::{
+use danywhere_core::history_versions::{
     apply_post_processing, delete_version, move_version, post_processed_columns, refuse_blank,
     requested_after_delete, save_version, stored_json, transcript_column, with_new_transcription,
     HistoryVersion, NewTranscription, PostProcessTarget, PostProcessed, SaveVersionMode,
     StackColumns, StoredPostProcessing, VersionStep,
 };
-use crate::language_decision::LanguageSource;
+use danywhere_core::language_decision::LanguageSource;
 
 /// The columns of a row read with the entry's columns, without copying
 /// them.
-pub(crate) fn stack_columns<'a>(row: &'a Row<'_>) -> rusqlite::Result<StackColumns<'a>> {
+pub fn stack_columns<'a>(row: &'a Row<'_>) -> rusqlite::Result<StackColumns<'a>> {
     Ok(StackColumns {
         transcription: text_ref(row, "transcription_text")?.unwrap_or_default(),
         versions: text_ref(row, "versions")?,
@@ -78,7 +78,7 @@ fn store_stack(
 
 /// See [`save_version`]; stores the stack and returns the entry as it is
 /// now. Errors: [`VersionError`], or the database's.
-pub(crate) fn save_version_with_conn(
+pub fn save_version_with_conn(
     conn: &Connection,
     id: i64,
     base: u32,
@@ -97,11 +97,7 @@ pub(crate) fn save_version_with_conn(
 /// See [`delete_version`]. When the version deleted had a ✨ step, the
 /// entry counts as post-processed only while another version with one
 /// stays, so transcribing it again post-processes only then.
-pub(crate) fn delete_version_with_conn(
-    conn: &Connection,
-    id: i64,
-    index: u32,
-) -> Result<HistoryEntry> {
+pub fn delete_version_with_conn(conn: &Connection, id: i64, index: u32) -> Result<HistoryEntry> {
     let entry = HistoryManager::entry_with_conn(conn, id)?;
     let versions = delete_version(&entry.versions, index)?;
     let requested = requested_after_delete(&entry.versions, index, &versions);
@@ -110,7 +106,7 @@ pub(crate) fn delete_version_with_conn(
 }
 
 /// See [`move_version`].
-pub(crate) fn move_version_with_conn(
+pub fn move_version_with_conn(
     conn: &Connection,
     id: i64,
     from: u32,
@@ -128,7 +124,7 @@ pub(crate) fn move_version_with_conn(
 /// [`apply_post_processing`]) at `at` (Unix milliseconds). Handy's
 /// `post_processed_text` and `post_process_prompt` get the result, and the
 /// entry counts as post-processed from now on, even when the stack stays.
-pub(crate) fn store_post_processing_with_conn(
+pub fn store_post_processing_with_conn(
     conn: &Connection,
     id: i64,
     target: PostProcessTarget,
@@ -160,7 +156,7 @@ pub(crate) fn store_post_processing_with_conn(
 /// adds nothing. The entry's language and speech model become the new
 /// transcription's, and its spoken instruction the one heard again, if any.
 /// Errors: `blank` for an empty transcription, or the database's.
-pub(crate) fn add_transcription_with_conn(
+pub fn add_transcription_with_conn(
     conn: &Connection,
     id: i64,
     new: NewTranscription,
@@ -237,7 +233,7 @@ impl HistoryManager {
     }
 
     /// See [`store_post_processing_with_conn`]; tells the frontend.
-    pub(crate) fn store_post_processing(
+    pub fn store_post_processing(
         &self,
         id: i64,
         target: PostProcessTarget,
@@ -250,7 +246,7 @@ impl HistoryManager {
     }
 
     /// See [`add_transcription_with_conn`]; tells the frontend.
-    pub(crate) fn add_transcription(&self, id: i64, new: NewTranscription) -> Result<HistoryEntry> {
+    pub fn add_transcription(&self, id: i64, new: NewTranscription) -> Result<HistoryEntry> {
         let conn = self.get_connection()?;
         let entry = add_transcription_with_conn(&conn, id, new, now_millis())?;
         self.emit_entry(&entry);
@@ -261,9 +257,9 @@ impl HistoryManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::history_versions::tests::*;
-    use crate::history_versions::*;
-    use crate::language_decision::LanguageDecision;
+    use danywhere_core::history_versions::tests::*;
+    use danywhere_core::history_versions::*;
+    use danywhere_core::language_decision::LanguageDecision;
     use PostProcessTarget::{InPlaceOfAiTop, OnTop};
     use VersionAuthor::{Ai, Transcription, User};
 
@@ -1062,7 +1058,7 @@ mod tests {
             "new words".into(),
             Some("New words.".into()),
             None,
-            crate::managers::history::TranscribedWith::default(),
+            crate::history::TranscribedWith::default(),
             true,
         )
         .expect("transcribe again");

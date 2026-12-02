@@ -8,18 +8,18 @@
 use anyhow::Result;
 use rusqlite::{params, Connection};
 
-use crate::dictation_context::{
+use crate::history::HistoryManager;
+use danywhere_core::dictation_context::{
     is_excluded_app, CapturedApp, ContextQuery, EarlierDictations, EntryWindowContext,
     WordReplacement,
 };
-use crate::history_entry::HistoryEntry;
-use crate::managers::history::HistoryManager;
+use danywhere_core::history_entry::HistoryEntry;
 
 /// Entries from the same window between `since` and the query's bound,
 /// newest first, with what each "is" (`history_versions::entry_text`).
 /// Entries of apps on the exclusion list never count, also when they were
 /// excluded only later.
-pub(crate) fn context_candidates(
+pub fn context_candidates(
     conn: &Connection,
     query: &ContextQuery,
     since: i64,
@@ -60,7 +60,7 @@ pub(crate) fn context_candidates(
         }
         found.push((
             entry.id,
-            crate::history_versions::entry_text(&entry).to_string(),
+            danywhere_core::history_versions::entry_text(&entry).to_string(),
         ));
     }
     Ok(found)
@@ -68,7 +68,7 @@ pub(crate) fn context_candidates(
 
 /// Stores the entry's window, word replacements and context, and marks the
 /// context entries as sent at `now`. Returns the ids it changed besides `id`.
-pub(crate) fn record_entry_context(
+pub fn record_entry_context(
     conn: &Connection,
     id: i64,
     window: Option<&CapturedApp>,
@@ -116,9 +116,7 @@ pub(crate) fn record_entry_context(
 
 /// Reads an entry's window and context from its row (see
 /// `HistoryManager::map_history_entry`).
-pub(crate) fn window_context_from_row(
-    row: &rusqlite::Row<'_>,
-) -> rusqlite::Result<EntryWindowContext> {
+pub fn window_context_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<EntryWindowContext> {
     let json_list = |column: &str| -> rusqlite::Result<Option<String>> { row.get(column) };
     Ok(EntryWindowContext {
         window_app_id: row.get("window_app_id")?,
@@ -174,7 +172,7 @@ impl HistoryManager {
 
 /// The entries dictated in the window `app_id` + `title`, newest first, at
 /// most `limit`: what the History shows when filtered to one window.
-pub(crate) fn entries_in_window(
+pub fn entries_in_window(
     conn: &Connection,
     app_id: &str,
     title: &str,
@@ -198,7 +196,7 @@ pub(crate) fn entries_in_window(
 
 /// The entries with these ids, oldest first; ids that no longer exist are
 /// left out.
-pub(crate) fn entries_by_ids(conn: &Connection, ids: &[i64]) -> Result<Vec<HistoryEntry>> {
+pub fn entries_by_ids(conn: &Connection, ids: &[i64]) -> Result<Vec<HistoryEntry>> {
     let mut entries = Vec::new();
     for id in ids {
         match HistoryManager::entry_with_conn(conn, *id) {
@@ -236,7 +234,7 @@ pub fn history_by_ids(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dictation_context::{
+    use danywhere_core::dictation_context::{
         build_context_block, default_excluded_apps, select_context, since_timestamp, CapturedWindow,
     };
 

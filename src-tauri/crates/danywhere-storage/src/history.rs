@@ -9,11 +9,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::app_paths::AppPaths;
-use crate::events::{CoreEvent, EventSink, HistoryChange};
-pub use crate::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
-use crate::language_detection::{LanguageDecision, LanguageSource};
-use crate::settings::RecordingStorageLimit;
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::events::{CoreEvent, EventSink, HistoryChange};
+pub use danywhere_core::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
+use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
+use danywhere_core::settings::RecordingStorageLimit;
 
 /// Database migrations for transcription history.
 /// Each migration is applied in order. The library tracks which migrations
@@ -190,7 +190,7 @@ pub fn spoken_instruction_file_name(recording: &str) -> String {
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or(recording);
-    crate::audio_toolkit::recording_file_name(&format!("{stem}-instruction"))
+    crate::recording::recording_file_name(&format!("{stem}-instruction"))
 }
 
 /// DanyWhere: deletes the recording file `file_name` in `recordings_dir`,
@@ -215,13 +215,13 @@ impl HistoryManager {
     pub fn new(
         paths: &AppPaths,
         events: Arc<dyn EventSink>,
-        settings: Arc<dyn crate::settings::SettingsFile + Send + Sync>,
+        settings: Arc<dyn danywhere_core::settings::SettingsFile + Send + Sync>,
     ) -> Result<Self> {
         let app_data_dir = paths.data_dir()?;
         Self::open(
             &app_data_dir,
             events,
-            Arc::new(move || crate::settings::load(&*settings).recording_storage_limit),
+            Arc::new(move || danywhere_core::settings::load(&*settings).recording_storage_limit),
         )
     }
 
@@ -295,8 +295,8 @@ impl HistoryManager {
 
     /// Bring the schema up to date. A newer Handy's database opens as is:
     /// migrations only add columns, and every query names its columns.
-    // DanyWhere: pub(crate) so `history_versions` can test on a real schema.
-    pub(crate) fn apply_migrations(conn: &mut Connection) -> Result<()> {
+    // DanyWhere: pub so `history_versions` can test on a real schema.
+    pub fn apply_migrations(conn: &mut Connection) -> Result<()> {
         match Migrations::new(MIGRATIONS.to_vec()).to_latest(conn) {
             Err(rusqlite_migration::Error::MigrationDefinition(
                 MigrationDefinitionError::DatabaseTooFarAhead,
@@ -386,18 +386,18 @@ impl HistoryManager {
         Ok(())
     }
 
-    // DanyWhere: pub(crate) for `history_versions`.
-    pub(crate) fn get_connection(&self) -> Result<Connection> {
+    // DanyWhere: pub for `history_versions`.
+    pub fn get_connection(&self) -> Result<Connection> {
         Ok(Connection::open(&self.db_path)?)
     }
 
     /// DanyWhere: the columns an entry is read from, and reading one, for
     /// `dictation_context`'s own queries.
-    pub(crate) fn entry_columns() -> &'static str {
+    pub fn entry_columns() -> &'static str {
         ENTRY_COLUMNS
     }
 
-    pub(crate) fn map_entry_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
+    pub fn map_entry_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
         Self::map_history_entry(row)
     }
 
@@ -421,7 +421,7 @@ impl HistoryManager {
             transcription_model: row.get("transcription_model")?,
             recording_removed: row.get::<_, Option<String>>("recording_removed")?.is_some(),
             versions: super::history_stack::stack_columns(row)?.versions(),
-            window_context: crate::managers::history_context::window_context_from_row(row)?,
+            window_context: crate::history_context::window_context_from_row(row)?,
             spoken_instruction: row.get("spoken_instruction")?,
             spoken_instruction_file: row.get("spoken_instruction_file")?,
             selection: crate::selection_history::selection_from_row(row)?,
@@ -438,13 +438,13 @@ impl HistoryManager {
     /// post-processing came back with, its prompt's name included. The
     /// dictation flow saves with [`Self::save_entry_with_instruction`];
     /// tests save without one.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn save_entry(
         &self,
         file_name: String,
         transcription_text: String,
         post_process_requested: bool,
-        post_processed: Option<crate::history_versions::PostProcessed>,
+        post_processed: Option<danywhere_core::history_versions::PostProcessed>,
         made_with: TranscribedWith,
     ) -> Result<HistoryEntry> {
         self.save_entry_with_instruction(
@@ -466,7 +466,7 @@ impl HistoryManager {
         file_name: String,
         transcription_text: String,
         post_process_requested: bool,
-        post_processed: Option<crate::history_versions::PostProcessed>,
+        post_processed: Option<danywhere_core::history_versions::PostProcessed>,
         made_with: TranscribedWith,
         instruction: Option<SpokenInstruction>,
     ) -> Result<HistoryEntry> {
@@ -491,22 +491,22 @@ impl HistoryManager {
         };
         // DanyWhere: as reading it back gives it (`history_versions`), with
         // the prompt's name on its ✨ step.
-        let mut versions = crate::history_versions::versions_of_new_entry(
+        let mut versions = danywhere_core::history_versions::versions_of_new_entry(
             &transcription_text,
             post_processed_text.as_deref(),
             Some(timestamp.saturating_mul(1000)),
             made_with.model.as_deref(),
         );
-        crate::history_versions::name_the_prompt(&mut versions, prompt_name.as_deref());
+        danywhere_core::history_versions::name_the_prompt(&mut versions, prompt_name.as_deref());
         // DanyWhere: and what else made it (user, 2026-11-29).
-        crate::history_versions::describe_ai_steps(&mut versions, &details);
+        danywhere_core::history_versions::describe_ai_steps(&mut versions, &details);
         // DanyWhere: its ✨ step ran with the instruction; one heard as
         // nothing went to no model.
         if spoken_instruction
             .as_deref()
             .is_some_and(|text| !text.is_empty())
         {
-            crate::history_versions::mark_spoken_instruction(&mut versions);
+            danywhere_core::history_versions::mark_spoken_instruction(&mut versions);
         }
         let inserted = self.insert_entry(HistoryEntry {
             id: 0,
@@ -565,7 +565,7 @@ impl HistoryManager {
             language_source: None,
             transcription_model: None,
             recording_removed: false,
-            versions: crate::history_versions::versions_of_new_entry(
+            versions: danywhere_core::history_versions::versions_of_new_entry(
                 "",
                 None,
                 Some(timestamp.saturating_mul(1000)),
@@ -598,8 +598,8 @@ impl HistoryManager {
         let file_name = spoken_instruction_file_name(recording);
         let path = self.recordings_dir.join(&file_name);
         let partial = self.recordings_dir.join(format!("{file_name}.partial"));
-        let written = crate::audio_toolkit::save_recording(&partial, samples).and_then(|()| {
-            let decoded = crate::audio_toolkit::read_opus_samples(&partial)?.len();
+        let written = crate::recording::save_recording(&partial, samples).and_then(|()| {
+            let decoded = crate::recording::read_opus_samples(&partial)?.len();
             if decoded != samples.len() {
                 return Err(anyhow!(
                     "decoded {} samples instead of {}",
@@ -637,7 +637,7 @@ impl HistoryManager {
     }
 
     /// Insert the row of `entry` (its id aside) and return its id.
-    pub(crate) fn insert_with_conn(conn: &Connection, entry: &HistoryEntry) -> Result<i64> {
+    pub fn insert_with_conn(conn: &Connection, entry: &HistoryEntry) -> Result<i64> {
         conn.execute(
             "INSERT INTO transcription_history (
                 file_name,
@@ -670,7 +670,7 @@ impl HistoryManager {
                 entry.language_source.map(LanguageSource::as_str),
                 &entry.transcription_model,
                 // DanyWhere: only what the other columns don't hold.
-                crate::history_versions::column_of_new_entry(entry)?,
+                danywhere_core::history_versions::column_of_new_entry(entry)?,
                 &entry.spoken_instruction,
                 &entry.spoken_instruction_file,
             ],
@@ -705,7 +705,7 @@ impl HistoryManager {
         Ok(entry)
     }
 
-    pub(crate) fn update_transcription_with_conn(
+    pub fn update_transcription_with_conn(
         conn: &Connection,
         id: i64,
         transcription_text: String,
@@ -750,8 +750,8 @@ impl HistoryManager {
         Self::entry_with_conn(conn, id)
     }
 
-    // DanyWhere: pub(crate) for `history_versions`.
-    pub(crate) fn entry_with_conn(conn: &Connection, id: i64) -> Result<HistoryEntry> {
+    // DanyWhere: pub for `history_versions`.
+    pub fn entry_with_conn(conn: &Connection, id: i64) -> Result<HistoryEntry> {
         Ok(conn.query_row(
             &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
             params![id],
@@ -760,8 +760,8 @@ impl HistoryManager {
     }
 
     /// Tell the frontend that `entry` changed.
-    // DanyWhere: pub(crate) for `history_versions`.
-    pub(crate) fn emit_entry(&self, entry: &HistoryEntry) {
+    // DanyWhere: pub for `history_versions`.
+    pub fn emit_entry(&self, entry: &HistoryEntry) {
         self.announce(HistoryChange::Updated {
             entry: Box::new(entry.clone()),
         });
@@ -825,7 +825,7 @@ impl HistoryManager {
 
     /// A WAV of the recording `file_name` for the history player.
     pub fn playback_wav_path(&self, file_name: &str) -> Result<PathBuf> {
-        crate::audio_toolkit::write_playback_wav(
+        crate::recording::write_playback_wav(
             &self.get_audio_file_path(file_name),
             &self.playback_dir,
         )
@@ -1153,16 +1153,16 @@ impl HistoryManager {
             .file_stem()
             .and_then(|s| s.to_str())
             .ok_or_else(|| anyhow!("no file name"))?;
-        let opus_name = crate::audio_toolkit::recording_file_name(stem);
+        let opus_name = crate::recording::recording_file_name(stem);
         let opus = recordings_dir.join(&opus_name);
         if opus.exists() {
             return Err(anyhow!("{} already exists", opus_name));
         }
 
-        let samples = crate::audio_toolkit::read_wav_samples(&wav)?;
+        let samples = crate::recording::read_wav_samples(&wav)?;
         let partial = recordings_dir.join(format!("{opus_name}.partial"));
-        let written = crate::audio_toolkit::save_recording(&partial, &samples).and_then(|()| {
-            let decoded = crate::audio_toolkit::read_opus_samples(&partial)?.len();
+        let written = crate::recording::save_recording(&partial, &samples).and_then(|()| {
+            let decoded = crate::recording::read_opus_samples(&partial)?.len();
             if decoded != samples.len() {
                 return Err(anyhow!(
                     "decoded {} samples instead of {}",
@@ -1198,7 +1198,7 @@ impl HistoryManager {
                 "The recording was removed to stay within the storage limit"
             ));
         }
-        crate::audio_toolkit::read_recording_samples(recordings_dir.join(&entry.file_name))
+        crate::recording::read_recording_samples(recordings_dir.join(&entry.file_name))
     }
 
     fn format_timestamp_title(&self, timestamp: i64) -> String {
@@ -1616,7 +1616,7 @@ mod tests {
     fn converts_wav_recordings_to_opus() {
         let conn = setup_conn();
         let dir = tempfile::tempdir().unwrap();
-        crate::audio_toolkit::save_wav_file(dir.path().join("handy-1.wav"), &tone(16_000)).unwrap();
+        crate::recording::save_wav_file(dir.path().join("handy-1.wav"), &tone(16_000)).unwrap();
         let id = insert_recording(&conn, 1, "handy-1.wav", false, None);
 
         let converted = HistoryManager::convert_wav_recordings_with_conn(&conn, dir.path())
@@ -1626,7 +1626,7 @@ mod tests {
         let entry = entry_by_id(&conn, id).unwrap();
         assert_eq!(entry.file_name, "handy-1.opus");
         assert!(!dir.path().join("handy-1.wav").exists(), "WAV deleted");
-        let samples = crate::audio_toolkit::read_opus_samples(dir.path().join("handy-1.opus"))
+        let samples = crate::recording::read_opus_samples(dir.path().join("handy-1.opus"))
             .expect("read converted recording");
         assert_eq!(samples.len(), 16_000);
         let leftovers: Vec<_> = std::fs::read_dir(dir.path())
@@ -1659,8 +1659,8 @@ mod tests {
     fn conversion_leaves_opus_missing_and_removed_recordings_alone() {
         let conn = setup_conn();
         let dir = tempfile::tempdir().unwrap();
-        crate::audio_toolkit::save_opus_file(dir.path().join("new.opus"), &tone(800)).unwrap();
-        crate::audio_toolkit::save_wav_file(dir.path().join("old.wav"), &tone(800)).unwrap();
+        crate::recording::save_opus_file(dir.path().join("new.opus"), &tone(800)).unwrap();
+        crate::recording::save_wav_file(dir.path().join("old.wav"), &tone(800)).unwrap();
         insert_recording(&conn, 1, "new.opus", false, None);
         insert_recording(&conn, 2, "missing.wav", false, None);
         let removed = insert_recording(&conn, 3, "old.wav", false, None);
@@ -1681,8 +1681,8 @@ mod tests {
     fn reads_the_samples_of_opus_and_wav_recordings() {
         let conn = setup_conn();
         let dir = tempfile::tempdir().unwrap();
-        crate::audio_toolkit::save_opus_file(dir.path().join("a.opus"), &tone(5_000)).unwrap();
-        crate::audio_toolkit::save_wav_file(dir.path().join("b.wav"), &tone(3_000)).unwrap();
+        crate::recording::save_opus_file(dir.path().join("a.opus"), &tone(5_000)).unwrap();
+        crate::recording::save_wav_file(dir.path().join("b.wav"), &tone(3_000)).unwrap();
         let a = insert_recording(&conn, 1, "a.opus", false, None);
         let b = insert_recording(&conn, 2, "b.wav", false, None);
 
@@ -1699,7 +1699,7 @@ mod tests {
     fn a_removed_recording_has_no_samples() {
         let conn = setup_conn();
         let dir = tempfile::tempdir().unwrap();
-        crate::audio_toolkit::save_wav_file(dir.path().join("a.wav"), &tone(3_000)).unwrap();
+        crate::recording::save_wav_file(dir.path().join("a.wav"), &tone(3_000)).unwrap();
         let id = insert_recording(&conn, 1, "a.wav", false, None);
         conn.execute(
             "UPDATE transcription_history SET recording_removed = '5' WHERE id = ?1",
@@ -1795,7 +1795,7 @@ mod tests {
             language_source: None,
             transcription_model: model.map(str::to_string),
             recording_removed: false,
-            versions: crate::history_versions::versions_of_new_entry(
+            versions: danywhere_core::history_versions::versions_of_new_entry(
                 "seven words",
                 None,
                 Some(7_000),
@@ -1851,13 +1851,13 @@ mod tests {
         // Its post-processing's prompt has a name those columns don't hold.
         let mut named = entry_made_by(None);
         named.post_processed_text = Some("Seven words.".to_string());
-        named.versions = crate::history_versions::versions_of_new_entry(
+        named.versions = danywhere_core::history_versions::versions_of_new_entry(
             "seven words",
             Some("Seven words."),
             Some(7_000),
             None,
         );
-        crate::history_versions::name_the_prompt(&mut named.versions, Some("E-Mail"));
+        danywhere_core::history_versions::name_the_prompt(&mut named.versions, Some("E-Mail"));
         let id = HistoryManager::insert_with_conn(&conn, &named).expect("insert entry");
         assert!(versions_column(&conn, id).is_some());
         let read = entry_by_id(&conn, id).unwrap();
@@ -1907,7 +1907,7 @@ mod tests {
 
     // ---- History without the app (DanyWhere) -----------------------------
 
-    use crate::events::testing::RecordingSink;
+    use danywhere_core::events::testing::RecordingSink;
     use std::sync::Mutex;
 
     /// History opened in a folder of its own, with what it announced and a
@@ -1989,7 +1989,7 @@ mod tests {
         }
 
         fn entry(&self, id: i64) -> Option<HistoryEntry> {
-            crate::runtime::block_on(self.history.get_entry_by_id(id)).expect("read entry")
+            danywhere_core::runtime::block_on(self.history.get_entry_by_id(id)).expect("read entry")
         }
     }
 
@@ -2065,8 +2065,8 @@ mod tests {
     /// file, read whenever it is applied.
     #[test]
     fn history_in_the_apps_folder_takes_its_limit_from_the_settings_file() {
-        use crate::app_paths::SystemDirs;
-        use crate::settings::testing::MemoryFile;
+        use danywhere_core::app_paths::SystemDirs;
+        use danywhere_core::settings::testing::MemoryFile;
 
         let dir = tempfile::tempdir().expect("temp dir");
         let paths = AppPaths::new(
@@ -2077,7 +2077,7 @@ mod tests {
             None,
             None,
         );
-        let mut stored = crate::settings::get_default_settings();
+        let mut stored = danywhere_core::settings::get_default_settings();
         stored.recording_storage_limit = RecordingStorageLimit::Unlimited;
         let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
         let announced = Arc::new(RecordingSink::default());
@@ -2097,7 +2097,7 @@ mod tests {
         open.save("a.opus", "first");
         assert!(a_path.exists());
 
-        crate::settings::update(&*file, |settings| {
+        danywhere_core::settings::update(&*file, |settings| {
             settings.recording_storage_limit = RecordingStorageLimit::Mb100;
             Ok(())
         })
@@ -2118,7 +2118,7 @@ mod tests {
         let current = open.save("b.opus", "current");
         open.take_announced();
 
-        let window = crate::dictation_context::CapturedApp {
+        let window = danywhere_core::dictation_context::CapturedApp {
             app_id: "com.apple.TextEdit".into(),
             app_name: "TextEdit".into(),
             title: Some("Notes".into()),
@@ -2150,9 +2150,11 @@ mod tests {
         let entry = open.save("a.opus", "keep me");
         open.take_announced();
 
-        crate::runtime::block_on(open.history.toggle_saved_status(entry.id)).expect("toggle");
+        danywhere_core::runtime::block_on(open.history.toggle_saved_status(entry.id))
+            .expect("toggle");
         assert!(open.entry(entry.id).unwrap().saved);
-        crate::runtime::block_on(open.history.toggle_saved_status(entry.id)).expect("toggle back");
+        danywhere_core::runtime::block_on(open.history.toggle_saved_status(entry.id))
+            .expect("toggle back");
         assert!(!open.entry(entry.id).unwrap().saved);
 
         assert_eq!(
@@ -2168,7 +2170,7 @@ mod tests {
         let entry = open.save("a.opus", "gone soon");
         open.take_announced();
 
-        crate::runtime::block_on(open.history.delete_entry(entry.id)).expect("delete");
+        danywhere_core::runtime::block_on(open.history.delete_entry(entry.id)).expect("delete");
 
         assert!(!path.exists());
         assert!(open.entry(entry.id).is_none());
@@ -2296,7 +2298,7 @@ mod tests {
                     file_name.into(),
                     text.into(),
                     post_processed.is_some(),
-                    post_processed.map(|text| crate::history_versions::PostProcessed {
+                    post_processed.map(|text| danywhere_core::history_versions::PostProcessed {
                         text: text.into(),
                         prompt: Some("Fix it".into()),
                         prompt_name: Some("Dictation".into()),
@@ -2344,7 +2346,7 @@ mod tests {
             .history
             .recordings_dir()
             .join("handy-5-instruction.opus");
-        let samples = crate::audio_toolkit::read_recording_samples(&audio).expect("read audio");
+        let samples = crate::recording::read_recording_samples(&audio).expect("read audio");
         assert_eq!(samples.len(), 8_000);
         let stored = open.entry(saved.id).expect("stored");
         assert_eq!(stored.spoken_instruction, saved.spoken_instruction);
@@ -2371,7 +2373,9 @@ mod tests {
     // it, in the column, as one made in History does.
     #[test]
     fn saving_a_post_processed_dictation_keeps_what_made_it() {
-        use crate::history_versions::{AiStepDetails, PostProcessed, StepProfile, StepPrompt};
+        use danywhere_core::history_versions::{
+            AiStepDetails, PostProcessed, StepProfile, StepPrompt,
+        };
         let open = open_history(RecordingStorageLimit::Unlimited);
         open.recording("handy-8.opus", 1_000);
         let details = AiStepDetails {
@@ -2526,7 +2530,7 @@ mod tests {
         );
         assert_eq!(open.files().len(), 2);
 
-        crate::runtime::block_on(open.history.delete_entry(saved.id)).expect("delete");
+        danywhere_core::runtime::block_on(open.history.delete_entry(saved.id)).expect("delete");
 
         assert!(open.files().is_empty(), "{:?}", open.files());
         assert!(open.entry(saved.id).is_none());

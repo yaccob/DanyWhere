@@ -8,11 +8,11 @@ use anyhow::Result;
 use rusqlite::{types::ValueRef, Connection, Row};
 
 use super::history::{HistoryManager, PaginatedHistory};
-use crate::history_search::{HistorySearchQuery, Search, Searched, MAX_PAGE};
+use danywhere_core::history_search::{HistorySearchQuery, Search, Searched, MAX_PAGE};
 
 /// The text of `column`, without copying it; `None` for NULL or a text that
 /// isn't UTF-8.
-pub(crate) fn text_ref<'a>(row: &'a Row<'_>, column: &str) -> rusqlite::Result<Option<&'a str>> {
+pub fn text_ref<'a>(row: &'a Row<'_>, column: &str) -> rusqlite::Result<Option<&'a str>> {
     Ok(match row.get_ref(column)? {
         ValueRef::Text(bytes) => std::str::from_utf8(bytes).ok(),
         _ => None,
@@ -38,7 +38,7 @@ fn searched_row<'a>(row: &'a Row<'_>) -> rusqlite::Result<Searched<'a>> {
 /// with an id below `cursor` (`None`: from the newest), and whether more
 /// follow. Reads the rows one by one and stops at the first match past the
 /// page, so a page costs as many rows as it takes to fill it.
-pub(crate) fn search_entries(
+pub fn search_entries(
     conn: &Connection,
     search: &Search,
     cursor: Option<i64>,
@@ -84,7 +84,7 @@ pub(crate) fn search_entries(
 
 /// Whether the entry `id` matches `search`, for an entry that changed while
 /// History shows a search.
-pub(crate) fn entry_matches(conn: &Connection, id: i64, search: &Search) -> Result<bool> {
+pub fn entry_matches(conn: &Connection, id: i64, search: &Search) -> Result<bool> {
     let entry = HistoryManager::entry_with_conn(conn, id)?;
     Ok(search.matches_entry(&entry))
 }
@@ -119,8 +119,8 @@ pub fn entry_matches_query(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::history_search::tests::*;
-    use crate::history_search::*;
+    use danywhere_core::history_search::tests::*;
+    use danywhere_core::history_search::*;
     use rusqlite::params;
 
     // ---- The database ---------------------------------------------------
@@ -296,7 +296,7 @@ mod tests {
 
     #[test]
     fn an_entry_matches_by_its_spoken_instruction() {
-        use crate::history_versions::{test_entry, HistoryVersion};
+        use danywhere_core::history_versions::{test_entry, HistoryVersion};
         let mut entry = test_entry(vec![HistoryVersion::transcription("Dzień dobry")]);
         entry.spoken_instruction = Some("translate it into Polish".into());
         assert!(compiled(&query("polish")).matches_entry(&entry));
@@ -354,10 +354,8 @@ mod tests {
 
     #[test]
     fn a_deleted_version_is_not_found_any_more() {
-        use crate::history_versions::{PostProcessTarget, PostProcessed};
-        use crate::managers::history_stack::{
-            delete_version_with_conn, store_post_processing_with_conn,
-        };
+        use crate::history_stack::{delete_version_with_conn, store_post_processing_with_conn};
+        use danywhere_core::history_versions::{PostProcessTarget, PostProcessed};
         let conn = database();
         let id = insert(&conn, "raw words", None);
         store_post_processing_with_conn(

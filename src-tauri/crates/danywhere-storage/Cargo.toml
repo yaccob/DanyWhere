@@ -1,0 +1,42 @@
+[package]
+name = "danywhere-storage"
+version = "0.7.3"
+description = "DanyWhere's storage adapter: the History database and the recording files it keeps"
+authors = ["yaccob"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# An adapter of the backend (core < adapters < app): it depends on
+# danywhere-core and on storage libraries only, never on tauri, the
+# operating system's APIs, the network, the microphone or a speech engine.
+# The app reaches its modules through bridges under their old paths
+# (crate::managers::history, crate::audio_toolkit::save_recording, ...).
+
+[features]
+# Makes the core's fakes visible to this crate's own tests' helpers and
+# passes them on; only dev-dependencies turn it on.
+test-support = ["danywhere-core/test-support"]
+
+[dependencies]
+danywhere-core = { path = "../danywhere-core" }
+anyhow = { workspace = true }
+# `history`: the entries' timestamps.
+chrono = "0.4"
+# `recording::wav_file`: older recordings and the playback copy.
+hound = "3.5.1"
+log = { workspace = true }
+# `recording::opus_file`: new recordings are Ogg Opus.
+ogg = "0.9.2"
+opusic-c = "1.6.1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite_migration = "2.3"
+serde = { workspace = true }
+# The window and selection columns are JSON.
+serde_json = { workspace = true }
+# The derive for the types the app exports to bindings.ts.
+specta = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+tempfile = { workspace = true }

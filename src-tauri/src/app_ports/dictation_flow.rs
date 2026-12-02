@@ -7,7 +7,6 @@
 //! instruction (`begin_instruction`).
 
 use crate::app_ports::AppSide;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -30,6 +29,7 @@ use crate::history_versions::PostProcessed;
 use crate::insertion::{InputMethod, PasteOutcome};
 use crate::managers::audio::AudioRecordingManager;
 use crate::managers::history::HistoryManager;
+// The History's half of the port History (strand A1).
 use crate::managers::transcription::{StreamWorkKind, TranscriptionManager};
 use crate::notices::{self, Notice, NoticeSource};
 use crate::post_processing::ProcessedTranscription;
@@ -43,6 +43,7 @@ use crate::tray::set_tray_state;
 use crate::tray_state::TrayIconState;
 use crate::utils;
 use crate::TranscriptionCoordinator;
+pub(crate) use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
 
 /// The ports of one dictation in the app: its session, cancel generation
 /// and settings from the snapshot, the managers from the app's state.
@@ -519,38 +520,6 @@ pub(crate) async fn post_process_dictation(
         },
     )
     .await
-}
-
-/// Starts saving a dictation's recording `samples` in `recordings_dir`
-/// (History's) and checking it by decoding it, in the background; its file
-/// name ([`History::save_recording`]).
-pub(crate) fn save_recording_in_background(
-    recordings_dir: &Path,
-    samples: Vec<f32>,
-) -> (String, RecordingSave) {
-    let sample_count = samples.len();
-    let file_name = crate::audio_toolkit::recording_file_name(&format!(
-        "handy-{}",
-        chrono::Utc::now().timestamp()
-    ));
-    let wav_path = recordings_dir.join(&file_name);
-    let saving = crate::runtime::spawn_blocking(move || {
-        crate::audio_toolkit::save_recording(&wav_path, &samples)
-            .map_err(|e| (false, e))
-            .and_then(|()| {
-                crate::audio_toolkit::verify_recording(&wav_path, sample_count)
-                    .map_err(|e| (true, e))
-            })
-    });
-    (file_name, saving)
-}
-
-/// The entry `entry_id` of `history` ([`History::entry`]); `None` when it is
-/// gone or can't be read.
-pub(crate) fn entry_in(history: &HistoryManager, entry_id: i64) -> Option<HistoryEntry> {
-    crate::runtime::block_on(history.get_entry_by_id(entry_id))
-        .ok()
-        .flatten()
 }
 
 /// For strand Z2's coordinator, when an instruction key is pressed during a

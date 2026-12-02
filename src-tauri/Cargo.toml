@@ -64,6 +64,8 @@ serde = { version = "1", features = ["derive"] }
 [dependencies]
 danywhere-core = { path = "crates/danywhere-core" }
 danywhere-platform = { path = "crates/danywhere-platform" }
+# The History and its recording files (strand A1).
+danywhere-storage = { path = "crates/danywhere-storage" }
 once_cell = { workspace = true }
 tauri = { version = "2.11.5", features = [
   "protocol-asset",
@@ -272,6 +274,7 @@ tao-macros = { git = "https://github.com/yaccob/tao", rev = "c3bee28c1d446d95f08
 # app's tests.
 danywhere-core = { path = "crates/danywhere-core", features = ["test-support"] }
 danywhere-platform = { path = "crates/danywhere-platform", features = ["test-support"] }
+danywhere-storage = { path = "crates/danywhere-storage", features = ["test-support"] }
 tempfile = { workspace = true }
 # DanyWhere: the fake microphone (`handy_recorder::testing::FakeMic`) for
 # tests of the recording and the start of a dictation; release builds stay

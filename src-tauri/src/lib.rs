@@ -39,9 +39,6 @@ pub mod portable;
 // DanyWhere: the browser sign-in of OpenRouter and ChatGPT, its commands,
 // its file and ChatGPT's session.
 mod post_process_signin;
-// DanyWhere: History's columns of the selection (with History into
-// danywhere-storage, strand A1).
-mod selection_history;
 mod settings_store;
 mod shortcut;
 mod signal_handle;

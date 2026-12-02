@@ -5,8 +5,11 @@
 use anyhow::{anyhow, bail, Result};
 use std::path::{Path, PathBuf};
 
-use super::opus_file::{read_opus_samples, save_opus_file};
-use super::utils::{read_wav_samples, save_wav_file};
+mod opus_file;
+mod wav_file;
+
+pub use self::opus_file::{read_opus_samples, save_opus_file};
+pub use self::wav_file::{read_wav_samples, save_wav_file, verify_wav_file};
 
 /// Extension of new recordings.
 pub const RECORDING_EXTENSION: &str = "opus";
@@ -92,7 +95,7 @@ fn remove_stale_playback_copies(cache_dir: &Path, max_age: std::time::Duration) 
 
 #[cfg(test)]
 mod tests {
-    use super::super::opus_file::save_opus_file;
+    use super::opus_file::save_opus_file;
     use super::*;
 
     fn tone(n: usize) -> Vec<f32> {
