@@ -1342,6 +1342,17 @@
     "history": {
       "title": "歷史紀錄",
       "openFolder": "開啟錄音資料夾",
+      "view": {
+        "label": "檢視",
+        "compact": "精簡：每個項目一行",
+        "detailed": "詳細：展開所有項目"
+      },
+      "dayCount_zero": "{{count}} 個項目",
+      "dayCount_one": "{{count}} 個項目",
+      "dayCount_two": "{{count}} 個項目",
+      "dayCount_few": "{{count}} 個項目",
+      "dayCount_many": "{{count}} 個項目",
+      "dayCount_other": "{{count}} 個項目",
       "loading": "載入歷史紀錄中...",
       "empty": "還沒有轉錄紀錄。開始錄製以建立您的歷史紀錄！",
       "copyToClipboard": "複製轉錄到剪貼簿",

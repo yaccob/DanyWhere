@@ -1342,6 +1342,17 @@
     "history": {
       "title": "היסטוריה",
       "openFolder": "פתח את תיקיית ההקלטות",
+      "view": {
+        "label": "תצוגה",
+        "compact": "מצומצמת: שורה אחת לכל רשומה",
+        "detailed": "מפורטת: כל הרשומות פתוחות"
+      },
+      "dayCount_zero": "{{count}} רשומות",
+      "dayCount_one": "רשומה אחת",
+      "dayCount_two": "שתי רשומות",
+      "dayCount_few": "{{count}} רשומות",
+      "dayCount_many": "{{count}} רשומות",
+      "dayCount_other": "{{count}} רשומות",
       "loading": "טוען היסטוריה...",
       "empty": "עדיין אין תמלולים. התחל להקליט כדי לבנות את ההיסטוריה שלך!",
       "copyToClipboard": "העתק תמלול ללוח",

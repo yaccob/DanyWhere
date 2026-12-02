@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Historial",
       "openFolder": "Abrir carpeta de grabaciones",
+      "view": {
+        "label": "Vista",
+        "compact": "Compacta: una línea por entrada",
+        "detailed": "Detallada: todas las entradas abiertas"
+      },
+      "dayCount_zero": "{{count}} entradas",
+      "dayCount_one": "{{count}} entrada",
+      "dayCount_two": "{{count}} entradas",
+      "dayCount_few": "{{count}} entradas",
+      "dayCount_many": "{{count}} entradas",
+      "dayCount_other": "{{count}} entradas",
       "loading": "Cargando historial...",
       "empty": "Aún no hay transcripciones. ¡Comienza a grabar para crear tu historial!",
       "copyToClipboard": "Copiar transcripción al portapapeles",

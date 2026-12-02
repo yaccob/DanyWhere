@@ -1342,6 +1342,17 @@
     "history": {
       "title": "السجل",
       "openFolder": "فتح مجلد التسجيلات",
+      "view": {
+        "label": "العرض",
+        "compact": "مضغوط: سطر واحد لكل إدخال",
+        "detailed": "مفصّل: كل الإدخالات مفتوحة"
+      },
+      "dayCount_zero": "لا إدخالات",
+      "dayCount_one": "إدخال واحد",
+      "dayCount_two": "إدخالان",
+      "dayCount_few": "{{count}} إدخالات",
+      "dayCount_many": "{{count}} إدخالًا",
+      "dayCount_other": "{{count}} إدخال",
       "loading": "جاري تحميل السجل...",
       "empty": "!لا يوجد تفريغ صوتي بعد. ابدأ التسجيل لبناء سجلك",
       "copyToClipboard": "نسخ التفريغ إلى الحافظة",

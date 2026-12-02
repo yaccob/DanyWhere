@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Cronologia",
       "openFolder": "Apri la cartella delle registrazioni",
+      "view": {
+        "label": "Vista",
+        "compact": "Compatta: una riga per elemento",
+        "detailed": "Dettagliata: tutti gli elementi aperti"
+      },
+      "dayCount_zero": "{{count}} elementi",
+      "dayCount_one": "{{count}} elemento",
+      "dayCount_two": "{{count}} elementi",
+      "dayCount_few": "{{count}} elementi",
+      "dayCount_many": "{{count}} elementi",
+      "dayCount_other": "{{count}} elementi",
       "loading": "Caricamento cronologia...",
       "empty": "Non ci sono ancora trascrizioni. Comincia a registrare per costruire la tua cronologia!",
       "copyToClipboard": "Copia la trascrizione negli appunti",

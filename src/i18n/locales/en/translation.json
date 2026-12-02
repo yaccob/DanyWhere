@@ -1342,6 +1342,17 @@
     "history": {
       "title": "History",
       "openFolder": "Open Recordings Folder",
+      "view": {
+        "label": "View",
+        "compact": "Compact: one line per entry",
+        "detailed": "Detailed: every entry open"
+      },
+      "dayCount_zero": "{{count}} entries",
+      "dayCount_one": "{{count}} entry",
+      "dayCount_two": "{{count}} entries",
+      "dayCount_few": "{{count}} entries",
+      "dayCount_many": "{{count}} entries",
+      "dayCount_other": "{{count}} entries",
       "loading": "Loading history...",
       "empty": "No transcriptions yet. Start recording to build your history!",
       "copyToClipboard": "Copy transcription to clipboard",

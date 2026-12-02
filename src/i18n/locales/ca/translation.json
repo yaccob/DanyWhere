@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Historial",
       "openFolder": "Obriu la carpeta d'enregistraments",
+      "view": {
+        "label": "Visualització",
+        "compact": "Compacta: una línia per entrada",
+        "detailed": "Detallada: totes les entrades obertes"
+      },
+      "dayCount_zero": "{{count}} entrades",
+      "dayCount_one": "{{count}} entrada",
+      "dayCount_two": "{{count}} entrades",
+      "dayCount_few": "{{count}} entrades",
+      "dayCount_many": "{{count}} entrades",
+      "dayCount_other": "{{count}} entrades",
       "loading": "S'està carregant l'historial...",
       "empty": "Encara no hi ha transcripcions. Comenceu a enregistrar per crear l'historial!",
       "copyToClipboard": "Copia la transcripció al porta-retalls",

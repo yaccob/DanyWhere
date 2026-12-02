@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Historique",
       "openFolder": "Ouvrir le dossier des enregistrements",
+      "view": {
+        "label": "Affichage",
+        "compact": "Compact : une ligne par entrée",
+        "detailed": "Détaillé : toutes les entrées ouvertes"
+      },
+      "dayCount_zero": "{{count}} entrées",
+      "dayCount_one": "{{count}} entrée",
+      "dayCount_two": "{{count}} entrées",
+      "dayCount_few": "{{count}} entrées",
+      "dayCount_many": "{{count}} entrées",
+      "dayCount_other": "{{count}} entrées",
       "loading": "Chargement de l'historique...",
       "empty": "Pas encore de transcriptions. Commencez à enregistrer pour créer votre historique !",
       "copyToClipboard": "Copier la transcription dans le presse-papiers",

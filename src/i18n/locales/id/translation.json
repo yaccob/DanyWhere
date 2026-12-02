@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Riwayat",
       "openFolder": "Buka Folder Rekaman",
+      "view": {
+        "label": "Tampilan",
+        "compact": "Ringkas: satu baris per entri",
+        "detailed": "Terperinci: semua entri terbuka"
+      },
+      "dayCount_zero": "{{count}} entri",
+      "dayCount_one": "{{count}} entri",
+      "dayCount_two": "{{count}} entri",
+      "dayCount_few": "{{count}} entri",
+      "dayCount_many": "{{count}} entri",
+      "dayCount_other": "{{count}} entri",
       "loading": "Memuat riwayat...",
       "empty": "Belum ada transkripsi. Mulai merekam untuk mengisi riwayat Anda!",
       "copyToClipboard": "Salin transkripsi ke papan klip",

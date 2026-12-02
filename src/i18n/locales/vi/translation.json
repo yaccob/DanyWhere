@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Lịch sử",
       "openFolder": "Mở thư mục ghi âm",
+      "view": {
+        "label": "Chế độ xem",
+        "compact": "Thu gọn: mỗi mục một dòng",
+        "detailed": "Chi tiết: mở mọi mục"
+      },
+      "dayCount_zero": "{{count}} mục",
+      "dayCount_one": "{{count}} mục",
+      "dayCount_two": "{{count}} mục",
+      "dayCount_few": "{{count}} mục",
+      "dayCount_many": "{{count}} mục",
+      "dayCount_other": "{{count}} mục",
       "loading": "Đang tải lịch sử...",
       "empty": "Chưa có bản ghi nào. Bắt đầu ghi âm để xây dựng lịch sử của bạn!",
       "copyToClipboard": "Sao chép bản ghi vào clipboard",

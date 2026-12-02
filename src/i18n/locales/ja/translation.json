@@ -1342,6 +1342,17 @@
     "history": {
       "title": "履歴",
       "openFolder": "録音フォルダを開く",
+      "view": {
+        "label": "表示",
+        "compact": "コンパクト：1 エントリーにつき 1 行",
+        "detailed": "詳細：すべてのエントリーを展開"
+      },
+      "dayCount_zero": "{{count}} 件",
+      "dayCount_one": "{{count}} 件",
+      "dayCount_two": "{{count}} 件",
+      "dayCount_few": "{{count}} 件",
+      "dayCount_many": "{{count}} 件",
+      "dayCount_other": "{{count}} 件",
       "loading": "履歴を読み込み中…",
       "empty": "まだ文字起こしがありません。録音を開始して履歴を作成しましょう!",
       "copyToClipboard": "文字起こしをクリップボードにコピー",

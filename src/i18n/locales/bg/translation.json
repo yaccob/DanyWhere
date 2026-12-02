@@ -1342,6 +1342,17 @@
     "history": {
       "title": "История",
       "openFolder": "Отваряне на папката с записи",
+      "view": {
+        "label": "Изглед",
+        "compact": "Компактен: един ред на запис",
+        "detailed": "Подробен: всички записи разгънати"
+      },
+      "dayCount_zero": "{{count}} записа",
+      "dayCount_one": "{{count}} запис",
+      "dayCount_two": "{{count}} записа",
+      "dayCount_few": "{{count}} записа",
+      "dayCount_many": "{{count}} записа",
+      "dayCount_other": "{{count}} записа",
       "loading": "Зареждане на историята...",
       "empty": "Все още няма транскрипции. Започнете запис, за да изградите история!",
       "copyToClipboard": "Копиране на транскрипцията в клипборда",

@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Historik",
       "openFolder": "Öppna mapp för inspelningar",
+      "view": {
+        "label": "Vy",
+        "compact": "Kompakt: en rad per post",
+        "detailed": "Detaljerad: alla poster utfällda"
+      },
+      "dayCount_zero": "{{count}} poster",
+      "dayCount_one": "{{count}} post",
+      "dayCount_two": "{{count}} poster",
+      "dayCount_few": "{{count}} poster",
+      "dayCount_many": "{{count}} poster",
+      "dayCount_other": "{{count}} poster",
       "loading": "Laddar historik...",
       "empty": "Inga transkriptioner ännu. Börja spela in för att bygga upp din historik!",
       "copyToClipboard": "Kopiera transkription till urklipp",

@@ -1342,6 +1342,17 @@
     "history": {
       "title": "히스토리",
       "openFolder": "녹음 폴더 열기",
+      "view": {
+        "label": "보기",
+        "compact": "간단히: 항목당 한 줄",
+        "detailed": "자세히: 모든 항목 펼치기"
+      },
+      "dayCount_zero": "항목 {{count}}개",
+      "dayCount_one": "항목 {{count}}개",
+      "dayCount_two": "항목 {{count}}개",
+      "dayCount_few": "항목 {{count}}개",
+      "dayCount_many": "항목 {{count}}개",
+      "dayCount_other": "항목 {{count}}개",
       "loading": "히스토리 로딩 중...",
       "empty": "아직 변환된 내용이 없습니다. 녹음을 시작하여 히스토리를 만드세요!",
       "copyToClipboard": "녹음 내용을 클립보드에 복사",

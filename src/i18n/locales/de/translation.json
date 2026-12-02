@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Verlauf",
       "openFolder": "Aufnahmeordner öffnen",
+      "view": {
+        "label": "Ansicht",
+        "compact": "Kompakt: eine Zeile je Eintrag",
+        "detailed": "Ausführlich: jeder Eintrag aufgeklappt"
+      },
+      "dayCount_zero": "{{count}} Einträge",
+      "dayCount_one": "{{count}} Eintrag",
+      "dayCount_two": "{{count}} Einträge",
+      "dayCount_few": "{{count}} Einträge",
+      "dayCount_many": "{{count}} Einträge",
+      "dayCount_other": "{{count}} Einträge",
       "loading": "Verlauf wird geladen...",
       "empty": "Noch keine Transkriptionen. Starte eine Aufnahme, um deinen Verlauf aufzubauen!",
       "copyToClipboard": "Transkription in Zwischenablage kopieren",

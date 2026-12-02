@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Historia",
       "openFolder": "Otwórz folder nagrań",
+      "view": {
+        "label": "Widok",
+        "compact": "Kompaktowy: jeden wiersz na wpis",
+        "detailed": "Szczegółowy: każdy wpis rozwinięty"
+      },
+      "dayCount_zero": "{{count}} wpisów",
+      "dayCount_one": "{{count}} wpis",
+      "dayCount_two": "{{count}} wpisów",
+      "dayCount_few": "{{count}} wpisy",
+      "dayCount_many": "{{count}} wpisów",
+      "dayCount_other": "{{count}} wpisu",
       "loading": "Wczytywanie historii...",
       "empty": "Brak transkrypcji. Rozpocznij nagrywanie, aby zbudować historię!",
       "copyToClipboard": "Kopiuj transkrypcję do schowka",

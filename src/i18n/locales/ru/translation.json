@@ -1342,6 +1342,17 @@
     "history": {
       "title": "История",
       "openFolder": "Открыть папку с записями",
+      "view": {
+        "label": "Вид",
+        "compact": "Компактный: одна строка на запись",
+        "detailed": "Подробный: все записи раскрыты"
+      },
+      "dayCount_zero": "{{count}} записей",
+      "dayCount_one": "{{count}} запись",
+      "dayCount_two": "{{count}} записи",
+      "dayCount_few": "{{count}} записи",
+      "dayCount_many": "{{count}} записей",
+      "dayCount_other": "{{count}} записи",
       "loading": "Загрузка истории...",
       "empty": "Транскрипций пока нет. Начните запись, чтобы создать свою историю!",
       "copyToClipboard": "Скопировать транскрипцию в буфер обмена",

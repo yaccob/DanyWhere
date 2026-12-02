@@ -34,7 +34,7 @@ export interface HistoryTextBoxProps {
   /** Where the search matches `text` (`matchRanges`); the box scrolls the
    * first match into view when it is hidden. */
   highlights: [number, number][];
-  /** The first entry of the list shown: its own default (15 lines instead
+  /** The first entry of the list shown: its own default (8 lines instead
    * of 4) and its own dragged height. */
   newest: boolean;
   /** Edit mode: a textarea in the same box, at the box's height. */

@@ -1,0 +1,852 @@
+// DanyWhere: one History entry (moved here from `HistorySettings.tsx`).
+// V5 of the sidecar's qa/2026-12-02_2350_einstellungen-struktur-vorschlaege.md:
+// a line with the time, the app (or the transcribed file), one line of the
+// shown version's text, its badges, a play button and the copy button; the
+// star, ✨, transcribing again and deleting show on hover or keyboard focus.
+// A click on the line opens the entry in place to its full view, a click on
+// its head closes it again: the window line, the text box to correct it, the
+// versions, what made the version, the spoken instruction, the context and
+// every action. The players show their slider only while they play.
+import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
+import {
+  Check,
+  ChevronRight,
+  Copy,
+  FileAudio,
+  Mic,
+  Paperclip,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useOsType } from "../../../hooks/useOsType";
+import { notify } from "@/stores/noticeStore";
+import { useModelStore } from "@/stores/modelStore";
+import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
+import type { HistoryEntry, Result, SaveVersionMode } from "@/bindings";
+import type { ActiveJobStatus } from "@/stores/transcriptionJobsStore";
+import { formatDateTime } from "@/utils/dateFormat";
+import { AudioPlayer } from "../../ui/AudioPlayer";
+import { Button } from "../../ui/Button";
+import {
+  retranscribeMode,
+  retranscribeTitleKey,
+  type PostProcessAvailability,
+  type ReprocessMode,
+} from "./postProcessEntry";
+// DanyWhere: the window a dictation was made in, and its context.
+import {
+  EntryContextInfo,
+  EntryWindowLine,
+  type ShowWindow,
+} from "../dictation-context/EntryContext";
+import { matchRanges, type TextMatcher } from "./historySearch";
+import { Highlighted } from "./HistorySearchBar";
+// DanyWhere: the text in a box that scrolls and can be resized.
+import { HistoryTextBox } from "./HistoryTextBox";
+import { SpokenInstructionLine } from "./SpokenInstructionLine";
+import { MadeWithLine } from "./MadeWithLine";
+import { InstructionField } from "./InstructionField";
+// DanyWhere: the star's tooltip says it keeps the recording.
+import { keepRecordingTooltip } from "./keepRecording";
+// DanyWhere: the versions of an entry: what shows, the track, ✨.
+import { PostProcessButton } from "./PostProcessButton";
+// DanyWhere (H6, strand E2): the wand's menu with every prompt by name.
+import type { PromptMenuItem } from "./promptMenu";
+import { VersionTrack } from "./VersionTrack";
+import {
+  defaultSaveMode,
+  hasText,
+  indexAfterDelete,
+  indexAfterMove,
+  isSaveShortcut,
+  matchingVersions,
+  modelName,
+  saveModes,
+  shownVersion,
+  topIndex,
+  versionText,
+} from "./versions";
+// DanyWhere (V5): the compact row and the days.
+import { rowBadges, rowSnippet, rowSource, type RowBadge } from "./historyRow";
+import { timeOfDay } from "./historyDays";
+
+export const IconButton: React.FC<{
+  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  title: string;
+  disabled?: boolean;
+  /** Greyed out and inert like `disabled`, but still shows its tooltip,
+   * which says why. */
+  unavailable?: boolean;
+  active?: boolean;
+  children: React.ReactNode;
+}> = ({ onClick, title, disabled, unavailable, active, children }) => (
+  <button
+    type="button"
+    onClick={unavailable ? undefined : onClick}
+    disabled={disabled}
+    aria-disabled={unavailable || undefined}
+    className={`p-1.5 rounded-md flex items-center justify-center transition-colors disabled:cursor-not-allowed disabled:text-text/20 ${
+      unavailable
+        ? "cursor-not-allowed text-text/20"
+        : active
+          ? "cursor-pointer text-logo-primary hover:text-logo-primary"
+          : "cursor-pointer text-ink-3 hover:text-logo-primary"
+    }`}
+    title={title}
+  >
+    {children}
+  </button>
+);
+
+// The pulse of an entry's text while it's being transcribed.
+export const TRANSCRIBE_PULSE = {
+  animation: "transcribe-pulse 3s ease-in-out infinite",
+};
+
+export const TranscribePulseKeyframes: React.FC = () => (
+  <style>{`
+    @keyframes transcribe-pulse {
+      0%, 100% { color: var(--color-ink-3); }
+      50% { color: var(--color-text); }
+    }
+  `}</style>
+);
+
+// What a click on the line leaves to the control it hit, instead of
+// opening or closing the entry.
+const INTERACTIVE =
+  "button, a, input, textarea, select, audio, [role='menu'], [role='menuitem'], [role='separator']";
+
+const BADGE_ICON = 13;
+
+/** The badges of a closed entry's row (`rowBadges`), each an icon named by
+ * its tooltip. An open entry says all of it in full (what made the version,
+ * the spoken instruction, the context, the star button), so it has none. */
+const RowBadges: React.FC<{
+  entry: HistoryEntry;
+  shown: number;
+}> = ({ entry, shown }) => {
+  const { t } = useTranslation();
+  const badges = rowBadges(entry, shown);
+  if (badges.length === 0) return null;
+
+  const label = (badge: RowBadge): string => {
+    switch (badge) {
+      case "post_processed":
+        return t("settings.history.versions.step.ai");
+      case "spoken_instruction": {
+        const text = entry.spoken_instruction?.trim();
+        return `${t("settings.history.spokenInstruction.label")} ${
+          text || t("settings.history.spokenInstruction.nothingHeard")
+        }`;
+      }
+      case "context": {
+        const context = entry.window_context;
+        const app = entry.selection?.app_name?.trim();
+        return [
+          context?.context_requested
+            ? t("settings.history.contextUsed", {
+                count: context.context_entry_ids.length,
+              })
+            : null,
+          (context?.sent_as_context_at ?? null) !== null
+            ? t("settings.history.contextSent")
+            : null,
+          entry.selection
+            ? app
+              ? t("settings.history.selection.inApp", { app })
+              : t("settings.history.selection.title")
+            : null,
+        ]
+          .filter((line) => line !== null)
+          .join("\n");
+      }
+      case "saved":
+        return t("settings.history.keepRecording.keptLabel");
+    }
+  };
+
+  const icon = (badge: RowBadge): React.ReactNode => {
+    switch (badge) {
+      case "post_processed":
+        return <Sparkles width={BADGE_ICON} height={BADGE_ICON} />;
+      case "spoken_instruction":
+        return <Mic width={BADGE_ICON} height={BADGE_ICON} />;
+      case "context":
+        return <Paperclip width={BADGE_ICON} height={BADGE_ICON} />;
+      case "saved":
+        return (
+          <Star width={BADGE_ICON} height={BADGE_ICON} fill="currentColor" />
+        );
+    }
+  };
+
+  return (
+    <span className="flex shrink-0 items-center gap-1.5">
+      {badges.map((badge) => (
+        <span
+          key={badge}
+          role="img"
+          aria-label={label(badge)}
+          title={label(badge)}
+          className={`flex items-center ${
+            badge === "post_processed" || badge === "saved"
+              ? "text-logo-primary"
+              : "text-ink-3"
+          } ${
+            // On hover the star button takes over from the star badge.
+            badge === "saved"
+              ? "group-hover/row:hidden group-has-[:focus-visible]/row:hidden"
+              : ""
+          }`}
+        >
+          {icon(badge)}
+        </span>
+      ))}
+    </span>
+  );
+};
+
+export interface HistoryEntryItemProps {
+  entry: HistoryEntry;
+  // DanyWhere: the first entry of the list shown, whose text box has a
+  // height of its own.
+  newest: boolean;
+  // DanyWhere (V5): whether the entry shows in full; a click on its line
+  // toggles it, ✨ "With an Instruction …" opens it for its field.
+  expanded: boolean;
+  onToggle: () => void;
+  onOpen: () => void;
+  // DanyWhere: shows the History of one window.
+  onShowWindow: ShowWindow;
+  // DanyWhere: what the search highlights in the text, and in the window
+  // line and the file name.
+  highlight: TextMatcher | null;
+  windowHighlight: TextMatcher | null;
+  job?: ActiveJobStatus;
+  onToggleSaved: () => void;
+  onCopyText: (text: string) => Promise<boolean>;
+  getAudioUrl: (fileName: string) => Promise<string | null>;
+  deleteAudio: (id: number) => Promise<void>;
+  postProcess: PostProcessAvailability;
+  // DanyWhere: `version` is the version a post-processing starts from
+  // (null: the top); `promptIds` the prompts to run instead of the active
+  // ones (null), from the wand's menu; `useInstruction` false: without the
+  // entry's spoken instruction (the wand's menu); `instruction` one typed
+  // for this post-processing, which runs instead of it.
+  reprocess: (
+    id: number,
+    mode: ReprocessMode,
+    version: number | null,
+    promptIds: string[] | null,
+    useInstruction: boolean,
+    instruction?: string | null,
+  ) => Promise<void>;
+  // DanyWhere (H6): the wand's menu.
+  promptItems: PromptMenuItem[];
+  promptMenuUsable: boolean;
+  // DanyWhere: the providers of the settings, for what made a version.
+  providers: { id: string; label: string }[];
+  cancelTranscription: (id: number) => Promise<void>;
+  // DanyWhere: the entry's versions (`history_versions`).
+  saveVersion: (
+    id: number,
+    base: number,
+    text: string,
+    mode: SaveVersionMode,
+  ) => Promise<Result<HistoryEntry, string>>;
+  moveVersion: (
+    id: number,
+    from: number,
+    to: number,
+  ) => Promise<Result<HistoryEntry, string>>;
+  deleteVersion: (
+    id: number,
+    index: number,
+  ) => Promise<Result<HistoryEntry, string>>;
+}
+
+const VERSIONS = "settings.history.versions";
+
+export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
+  entry,
+  newest,
+  expanded,
+  onToggle,
+  onOpen,
+  onShowWindow,
+  highlight,
+  windowHighlight,
+  job,
+  onToggleSaved,
+  onCopyText,
+  getAudioUrl,
+  deleteAudio,
+  postProcess,
+  reprocess,
+  promptItems,
+  promptMenuUsable,
+  providers,
+  cancelTranscription,
+  saveVersion,
+  moveVersion,
+  deleteVersion,
+}) => {
+  const { t, i18n } = useTranslation();
+  const osType = useOsType();
+  const models = useModelStore((s) => s.models);
+  const detailsId = useId();
+  const [showCopied, setShowCopied] = useState(false);
+  // Pressed cancel: a running job stops after its current chunk.
+  const [cancelling, setCancelling] = useState(false);
+  // DanyWhere: the version the user chose on the track (null: the top), and
+  // the search during which they chose it; during that search the entry
+  // keeps their choice instead of showing the version that matches.
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [switchedIn, setSwitchedIn] = useState<TextMatcher | null>(null);
+  // DanyWhere: the version being edited, and the text typed so far.
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  // Queued, or being transcribed or post-processed in the background.
+  const retrying = job !== undefined;
+  useEffect(() => {
+    if (!retrying) setCancelling(false);
+  }, [retrying]);
+  // DanyWhere: the entry's result, the top version, whichever made it: the
+  // transcription may be deleted (`history_versions`).
+  const hasTranscription = hasText(entry);
+  // DanyWhere: the version shown; during a search the one that matches.
+  const shown = shownVersion(
+    entry,
+    highlight,
+    chosen,
+    highlight !== null && switchedIn === highlight,
+  );
+  const text = versionText(entry, shown);
+  const matching = useMemo(
+    () => matchingVersions(entry, highlight),
+    [entry, highlight],
+  );
+  // DanyWhere: where the search matches the shown text, and the app or file
+  // the row names.
+  const highlights = useMemo(
+    () => matchRanges(text, highlight),
+    [text, highlight],
+  );
+  const snippet = useMemo(
+    () => rowSnippet(text, highlights),
+    [text, highlights],
+  );
+  const source = rowSource(entry);
+  const sourceLabel = source?.label ?? null;
+  const sourceHighlights = useMemo(
+    () => (sourceLabel ? matchRanges(sourceLabel, windowHighlight) : []),
+    [sourceLabel, windowHighlight],
+  );
+
+  /** Shows version `index` (null: the top) as the user's choice. */
+  const show = (index: number | null) => {
+    setChosen(index);
+    setSwitchedIn(highlight);
+  };
+
+  const handleLoadAudio = useCallback(
+    () => getAudioUrl(entry.file_name),
+    [getAudioUrl, entry.file_name],
+  );
+
+  const handleCopyText = async () => {
+    if (!hasTranscription) {
+      return;
+    }
+
+    const copied = await onCopyText(text);
+    if (!copied) {
+      notify({ title: t("settings.history.copyError") });
+      return;
+    }
+
+    setShowCopied(true);
+    setTimeout(() => setShowCopied(false), 2000);
+  };
+
+  // DanyWhere: an edit of a version below the top is saved on top as a new
+  // version; nothing goes, so nothing asks.
+  const startEditing = (base: number) => {
+    if (retrying || editing !== null || saving) return;
+    setDraft(versionText(entry, base));
+    setEditing(base);
+  };
+
+  const saveModesOfEdit = editing === null ? [] : saveModes(entry, editing);
+  const defaultMode = editing === null ? null : defaultSaveMode(entry, editing);
+
+  const saveEdit = async (mode: SaveVersionMode) => {
+    if (editing === null || saving || draft.trim().length === 0) return;
+    // Unchanged: nothing to save, and nothing above it goes.
+    if (draft.trim() === versionText(entry, editing).trim()) {
+      setEditing(null);
+      return;
+    }
+    setSaving(true);
+    try {
+      const result = await saveVersion(entry.id, editing, draft, mode);
+      if (result.status !== "ok") throw new Error(String(result.error));
+      setEditing(null);
+      // What was saved is the top now.
+      show(null);
+    } catch (error) {
+      console.error("Failed to save the version:", error);
+      notify({ title: t(`${VERSIONS}.saveError`) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEditKeyDown = (
+    event: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setEditing(null);
+    } else if (isSaveShortcut(event) && defaultMode !== null) {
+      event.preventDefault();
+      void saveEdit(defaultMode);
+    }
+  };
+
+  // DanyWhere: moving or deleting a version, without asking. The version
+  // shown stays in view: it follows a move, and when it is the one deleted
+  // the entry shows its top (`follow` null).
+  const changeVersions = async (
+    change: () => Promise<Result<HistoryEntry, string>>,
+    follow: number | null,
+    topAfter: number,
+  ) => {
+    setSaving(true);
+    try {
+      const result = await change();
+      if (result.status !== "ok") throw new Error(String(result.error));
+      show(follow === null || follow === topAfter ? null : follow);
+    } catch (error) {
+      console.error("Failed to move or delete a version:", error);
+      notify({ title: t(`${VERSIONS}.changeError`) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const moveVersionTo = (from: number, to: number) =>
+    void changeVersions(
+      () => moveVersion(entry.id, from, to),
+      indexAfterMove(shown, from, to),
+      topIndex(entry),
+    );
+
+  const deleteVersionAt = (index: number) =>
+    void changeVersions(
+      () => deleteVersion(entry.id, index),
+      indexAfterDelete(shown, index),
+      topIndex(entry) - 1,
+    );
+
+  // DanyWhere: ✨ post-processes the current version, the one shown; the
+  // result goes on top, where the entry then shows it. Every version stays.
+  // With the entry's spoken instruction, if it has one, as it was dictated.
+  const runPostProcess = () => {
+    void reprocess(entry.id, "post_process", shown, null, true);
+    show(null);
+  };
+
+  // DanyWhere (strand Z1): the same without the spoken instruction.
+  const runWithoutInstruction = () => {
+    void reprocess(entry.id, "post_process", shown, null, false);
+    show(null);
+  };
+
+  // DanyWhere (user, 2026-11-29): the same with an instruction of one's
+  // own, typed or dictated in its field, instead of the spoken one. The
+  // field lives in the open entry, so a closed one opens for it.
+  const [instructing, setInstructing] = useState(false);
+  const closeInstruction = useCallback(() => setInstructing(false), []);
+  const openInstruction = () => {
+    setInstructing(true);
+    onOpen();
+  };
+  const runWithInstruction = (instruction: string) => {
+    setInstructing(false);
+    void reprocess(entry.id, "post_process", shown, null, true, instruction);
+    show(null);
+  };
+  const hasSpokenInstruction =
+    (entry.spoken_instruction ?? "").trim().length > 0;
+
+  // DanyWhere (H6): one prompt of the library, chosen by name, on the
+  // version shown; its result goes on top too.
+  const runPrompt = (promptId: string) => {
+    void reprocess(entry.id, "post_process", shown, [promptId], true);
+    show(null);
+  };
+
+  // DanyWhere: the new transcription goes on top; every version stays.
+  const runRetranscribe = (mode: ReprocessMode) => {
+    void reprocess(entry.id, mode, null, null, true);
+    show(null);
+  };
+
+  const handleDeleteEntry = async () => {
+    try {
+      await deleteAudio(entry.id);
+    } catch (error) {
+      console.error("Failed to delete entry:", error);
+      notify({ title: t("settings.history.deleteError") });
+    }
+  };
+
+  // DanyWhere (V5): the row shows the time, its tooltip the full date and
+  // the speech model of its latest transcription, when known.
+  const formattedDate = formatDateTime(String(entry.timestamp), i18n.language);
+  const transcribedWith = entry.transcription_model?.trim()
+    ? t("settings.history.versions.step.transcriptionModel", {
+        model: modelName(entry.transcription_model, models, (m) =>
+          getTranslatedModelName(m, t),
+        ),
+      })
+    : undefined;
+  const timeTitle = transcribedWith
+    ? `${formattedDate}\n${transcribedWith}`
+    : formattedDate;
+  const saveKeys = osType === "macos" ? "⌘↩" : "Ctrl+Enter";
+
+  let progressText = t("settings.history.transcribing");
+  if (job?.state === "queued") {
+    progressText = t("settings.history.waiting");
+  } else if (job?.state === "post_processing") {
+    progressText = t("settings.history.postProcessing");
+  } else if (job?.state === "running" && job.percent > 0) {
+    progressText = t("settings.history.transcribingPercent", {
+      percent: job.percent,
+    });
+  }
+  // Cancelled, interrupted by a quit, or failed.
+  const missingText = entry.source_name
+    ? t("settings.history.notTranscribed")
+    : t("settings.history.transcriptionFailed");
+
+  // A click on the line, but on none of its controls, opens or closes it.
+  const handleLineClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if ((event.target as Element).closest(INTERACTIVE)) return;
+    onToggle();
+  };
+
+  // The star, ✨, transcribing again and deleting: on hover, while the
+  // keyboard is in the row, while ✨'s menu is open, and in the open entry.
+  const actionsClass = expanded
+    ? "flex items-center"
+    : "hidden items-center group-hover/row:flex group-has-[:focus-visible]/row:flex has-[[aria-expanded=true]]:flex";
+
+  return (
+    <div
+      id={`history-entry-${entry.id}`}
+      className={`group/row ${expanded ? "pb-3" : ""}`}
+    >
+      <div
+        onClick={handleLineClick}
+        className="flex items-center gap-1 px-2 cursor-pointer transition-colors hover:bg-wash"
+      >
+        <button
+          type="button"
+          data-history-row
+          aria-expanded={expanded}
+          aria-controls={expanded ? detailsId : undefined}
+          onClick={onToggle}
+          className="flex flex-1 min-w-0 items-center gap-2 py-2.5 ps-1 rounded-md text-start text-sm cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+        >
+          <ChevronRight
+            width={14}
+            height={14}
+            aria-hidden="true"
+            className={`shrink-0 text-ink-3 transition-transform ${
+              expanded ? "rotate-90" : "rtl:rotate-180"
+            }`}
+          />
+          <time
+            dateTime={new Date(entry.timestamp * 1000).toISOString()}
+            title={timeTitle}
+            className="shrink-0 tabular-nums text-ink-2"
+          >
+            {timeOfDay(entry.timestamp, i18n.language)}
+          </time>
+          <span
+            className={`flex shrink-0 items-center gap-1 min-w-0 text-ink-2 ${
+              expanded ? "max-w-[60%]" : "w-20"
+            }`}
+            title={source?.label}
+          >
+            {source?.kind === "file" && (
+              <FileAudio
+                width={13}
+                height={13}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+            )}
+            {source && (
+              <span className="truncate font-medium">
+                <Highlighted text={source.label} ranges={sourceHighlights} />
+              </span>
+            )}
+          </span>
+          <span className="min-w-0 flex-1 truncate">
+            {!expanded &&
+              (retrying ? (
+                <span className="italic" style={TRANSCRIBE_PULSE}>
+                  {progressText}
+                </span>
+              ) : hasTranscription ? (
+                <Highlighted text={snippet.text} ranges={snippet.ranges} />
+              ) : (
+                <span className="italic text-ink-3">{missingText}</span>
+              ))}
+          </span>
+          {!expanded && <RowBadges entry={entry} shown={shown} />}
+        </button>
+        <div className="flex shrink-0 items-center">
+          <div className={actionsClass}>
+            <IconButton
+              onClick={onToggleSaved}
+              active={entry.saved}
+              title={keepRecordingTooltip(entry.saved, (key) => t(key))}
+            >
+              <Star
+                width={16}
+                height={16}
+                fill={entry.saved ? "currentColor" : "none"}
+              />
+            </IconButton>
+            {!retrying && (
+              <>
+                {/* DanyWhere: ✨ on the version shown. */}
+                {hasTranscription && (
+                  <PostProcessButton
+                    availability={postProcess}
+                    onRun={runPostProcess}
+                    prompts={promptItems}
+                    onRunPrompt={runPrompt}
+                    menuUsable={promptMenuUsable}
+                    disabled={editing !== null || saving}
+                    onRunWithoutInstruction={
+                      hasSpokenInstruction ? runWithoutInstruction : undefined
+                    }
+                    onRunWithInstruction={openInstruction}
+                  />
+                )}
+                {!entry.recording_removed && (
+                  <IconButton
+                    onClick={(event) =>
+                      runRetranscribe(
+                        retranscribeMode(event.shiftKey, postProcess),
+                      )
+                    }
+                    disabled={editing !== null || saving}
+                    title={t(
+                      retranscribeTitleKey(
+                        entry.post_process_requested,
+                        postProcess,
+                      ),
+                    )}
+                  >
+                    <RotateCcw width={16} height={16} />
+                  </IconButton>
+                )}
+              </>
+            )}
+            <IconButton
+              onClick={handleDeleteEntry}
+              title={t("settings.history.delete")}
+            >
+              <Trash2 width={16} height={16} />
+            </IconButton>
+          </div>
+          {/* A running job can always be cancelled. */}
+          {retrying && (
+            <IconButton
+              onClick={() => {
+                setCancelling(true);
+                void cancelTranscription(entry.id);
+              }}
+              disabled={cancelling}
+              title={t("settings.history.cancelTranscription")}
+            >
+              <X width={16} height={16} />
+            </IconButton>
+          )}
+          {entry.recording_removed ? (
+            <span
+              role="img"
+              aria-label={t("settings.history.recordingRemoved")}
+              title={t("settings.history.recordingRemoved")}
+              className="p-1.5 text-text/20"
+            >
+              <Play width={14} height={14} />
+            </span>
+          ) : (
+            <AudioPlayer
+              onLoadRequest={handleLoadAudio}
+              variant={expanded ? "inline" : "compact"}
+            />
+          )}
+          <IconButton
+            onClick={handleCopyText}
+            disabled={!hasTranscription || retrying}
+            title={t("settings.history.copyToClipboard")}
+          >
+            {showCopied ? (
+              <Check width={16} height={16} />
+            ) : (
+              <Copy width={16} height={16} />
+            )}
+          </IconButton>
+        </div>
+      </div>
+
+      {expanded && (
+        <div id={detailsId} className="flex flex-col gap-2 ps-9 pe-4">
+          {/* DanyWhere: the window it was dictated in; shows that window. */}
+          <EntryWindowLine
+            entry={entry}
+            onShowWindow={onShowWindow}
+            highlight={windowHighlight}
+          />
+
+          <div className="flex flex-col items-start gap-1">
+            {/* DanyWhere: the text in a box that scrolls and can be resized;
+                a click into it, or its hidden edit button (Tab, then Enter
+                or Space), edits the version shown (no pencil since the user
+                found it superfluous, 2026-11-16). */}
+            {hasTranscription && !retrying && (
+              <HistoryTextBox
+                text={text}
+                highlights={highlights}
+                newest={newest}
+                editing={editing !== null}
+                draft={draft}
+                onDraftChange={setDraft}
+                onKeyDown={handleEditKeyDown}
+                onActivate={
+                  editing === null && !saving
+                    ? () => startEditing(shown)
+                    : undefined
+                }
+                editLabel={t("settings.history.edit")}
+                className="italic"
+              />
+            )}
+            {(retrying || !hasTranscription) && (
+              <p
+                className={`italic text-sm w-full ${retrying ? "" : "text-ink-3"}`}
+                style={retrying ? TRANSCRIBE_PULSE : undefined}
+              >
+                {retrying ? progressText : missingText}
+              </p>
+            )}
+            {/* DanyWhere: the saves the version allows; the default one is
+                highlighted and on ⌘↩. */}
+            {editing !== null && !retrying && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {saveModesOfEdit.map((mode) => {
+                  const label =
+                    mode === "replace"
+                      ? t(`${VERSIONS}.save`)
+                      : t(`${VERSIONS}.saveAsNew`);
+                  const hint =
+                    mode === "replace"
+                      ? t(`${VERSIONS}.saveHint`)
+                      : t(`${VERSIONS}.saveAsNewHint`);
+                  return (
+                    <Button
+                      key={mode}
+                      size="sm"
+                      variant={mode === defaultMode ? "primary" : "secondary"}
+                      onClick={() => void saveEdit(mode)}
+                      disabled={saving || draft.trim().length === 0}
+                      title={
+                        mode === defaultMode
+                          ? t(`${VERSIONS}.withShortcut`, {
+                              hint,
+                              keys: saveKeys,
+                            })
+                          : hint
+                      }
+                    >
+                      {label}
+                    </Button>
+                  );
+                })}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setEditing(null)}
+                >
+                  {t(`${VERSIONS}.cancel`)}
+                </Button>
+              </div>
+            )}
+            {/* DanyWhere: an instruction of one's own for ✨. */}
+            {instructing && !retrying && editing === null && (
+              <InstructionField
+                onRun={runWithInstruction}
+                onCancel={closeInstruction}
+              />
+            )}
+            {/* DanyWhere: the versions, when there is more than one. */}
+            {hasTranscription && !retrying && editing === null && (
+              <VersionTrack
+                entry={entry}
+                shown={shown}
+                matching={matching}
+                onShow={show}
+                onMove={moveVersionTo}
+                onDelete={deleteVersionAt}
+                disabled={saving}
+              />
+            )}
+            {/* DanyWhere: what made the version shown, when post-processing
+                made it (user, 2026-11-29). */}
+            {hasTranscription && !retrying && editing === null && (
+              <MadeWithLine entry={entry} shown={shown} providers={providers} />
+            )}
+            {/* DanyWhere: the instruction spoken for its post-processing,
+                with its audio (F6). */}
+            {!retrying && editing === null && (
+              <SpokenInstructionLine
+                instruction={entry.spoken_instruction}
+                audioFile={entry.spoken_instruction_file}
+                recordingRemoved={entry.recording_removed}
+                highlight={highlight}
+                getAudioUrl={getAudioUrl}
+              />
+            )}
+            {/* DanyWhere: its context, and whether it went out as context. */}
+            {!retrying && editing === null && (
+              <EntryContextInfo entry={entry} onShowWindow={onShowWindow} />
+            )}
+          </div>
+
+          {entry.recording_removed && (
+            <p className="text-xs text-ink-3">
+              {t("settings.history.recordingRemoved")}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

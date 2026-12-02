@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Historik",
       "openFolder": "Åbn optagelsesmappe",
+      "view": {
+        "label": "Visning",
+        "compact": "Kompakt: én linje pr. post",
+        "detailed": "Detaljeret: alle poster foldet ud"
+      },
+      "dayCount_zero": "{{count}} poster",
+      "dayCount_one": "{{count}} post",
+      "dayCount_two": "{{count}} poster",
+      "dayCount_few": "{{count}} poster",
+      "dayCount_many": "{{count}} poster",
+      "dayCount_other": "{{count}} poster",
       "loading": "Indlæser historik...",
       "empty": "Ingen transskriptioner endnu. Start optagelse for at opbygge din historik!",
       "copyToClipboard": "Kopiér transskription til udklipsholder",

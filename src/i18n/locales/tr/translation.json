@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Geçmiş",
       "openFolder": "Kayıtlar Klasörünü Aç",
+      "view": {
+        "label": "Görünüm",
+        "compact": "Kompakt: kayıt başına bir satır",
+        "detailed": "Ayrıntılı: tüm kayıtlar açık"
+      },
+      "dayCount_zero": "{{count}} kayıt",
+      "dayCount_one": "{{count}} kayıt",
+      "dayCount_two": "{{count}} kayıt",
+      "dayCount_few": "{{count}} kayıt",
+      "dayCount_many": "{{count}} kayıt",
+      "dayCount_other": "{{count}} kayıt",
       "loading": "Geçmiş yükleniyor...",
       "empty": "Henüz transkripsiyon yok. Geçmişinizi oluşturmak için kayda başlayın!",
       "copyToClipboard": "Transkripsiyonu panoya kopyala",

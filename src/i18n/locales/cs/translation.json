@@ -1342,6 +1342,17 @@
     "history": {
       "title": "Historie",
       "openFolder": "Otevřít složku nahrávek",
+      "view": {
+        "label": "Zobrazení",
+        "compact": "Kompaktní: jeden řádek na záznam",
+        "detailed": "Podrobné: všechny záznamy rozbalené"
+      },
+      "dayCount_zero": "{{count}} záznamů",
+      "dayCount_one": "{{count}} záznam",
+      "dayCount_two": "{{count}} záznamy",
+      "dayCount_few": "{{count}} záznamy",
+      "dayCount_many": "{{count}} záznamu",
+      "dayCount_other": "{{count}} záznamů",
       "loading": "Načítám historii...",
       "empty": "Zatím žádné přepisy. Začněte nahrávat a vytvořte si historii!",
       "copyToClipboard": "Kopírovat přepis do schránky",
