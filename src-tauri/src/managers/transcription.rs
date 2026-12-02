@@ -25,7 +25,7 @@ use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
 use live::LiveSession;
 use log::{debug, error, info, warn};
-use policy::{batch_decode, live_decode, BatchDecode, ModelTraits};
+use policy::{batch_decode, live_decode, BatchDecode};
 use serde::Serialize;
 use specta::Type;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -861,7 +861,7 @@ impl TranscriptionManager {
             caps.languages,
         );
         let mode = live_decode(
-            ModelTraits::of(&info),
+            policy::traits_of(&info),
             // DanyWhere: the dictation's profile's switch.
             settings.long_form_chunking,
         );
@@ -1214,7 +1214,7 @@ impl TranscriptionManager {
         // `mark` covers every chunk, so a cancel between two stops the rest.
         // A failed chunk fails the whole transcription.
         let (transcripts, setup) =
-            match batch_decode(ModelTraits::of(&info), settings.long_form_chunking) {
+            match batch_decode(policy::traits_of(&info), settings.long_form_chunking) {
                 BatchDecode::Chunked => ChunkedDecode::decode_clip(
                     self,
                     mark,
@@ -1276,23 +1276,9 @@ struct BatchContext {
     setup: RunSetup,
 }
 
-/// A finished transcription.
-pub struct Transcription {
-    pub text: String,
-    /// The language it ran in and how that was chosen; `None` when there was
-    /// no audio to run.
-    pub language: Option<LanguageDecision>,
-    /// DanyWhere: what the word list replaced in `text`
-    /// (`dictation_context`).
-    pub word_replacements: Vec<crate::dictation_context::WordReplacement>,
-    /// DanyWhere: the id of the speech model that made `text`; `None` when
-    /// there was no audio to run.
-    pub model_id: Option<String>,
-    /// DanyWhere: whether that model took the word lists as vocabulary;
-    /// false when there was no audio to run. Without it, words that resemble
-    /// a list's term are candidates for `word_list_check`.
-    pub takes_vocabulary: bool,
-}
+/// DanyWhere: a finished transcription, a value of the core since the
+/// dictation ports were cleaned (`transcription_result`).
+pub use crate::transcription_result::Transcription;
 
 /// What one transcription decoded (live or in batch), with how its runs were
 /// set up, which post-processing needs to know.

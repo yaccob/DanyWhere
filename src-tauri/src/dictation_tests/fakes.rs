@@ -11,20 +11,27 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use super::ports::{
-    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
-};
 use crate::actions::ProcessedTranscription;
+use crate::app_ports::dictation_flow::{
+    entry_in, post_process_dictation, save_recording_in_background,
+};
 use crate::append_text::AppendKey;
 use crate::audio_toolkit::WordListMatch;
 use crate::delivery::DictationEnd;
 use crate::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
-use crate::dictation_flow::TranscriptionOutcome;
+use crate::dictation_flow::ports::{
+    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
+};
+use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::events::{CoreEvent, EventSink, HistoryChange};
+use crate::history_entry::{EntrySelection, SpokenInstruction, TranscribedWith};
+use crate::history_versions::PostProcessed;
 use crate::input_method::testing::{inserted, FakeInputMethod, ImCall};
 use crate::input_method::{InputMethod, InsertFailure, Inserted};
 use crate::language_detection::LanguageDecision;
+/// A provider on this computer, for the flow's tests (`llm_test_server`).
+pub use crate::llm_test_server::{llm_server, no_server, POLISHED};
 use crate::managers::history::{HistoryEntry, HistoryManager};
 use crate::managers::transcription::Transcription;
 use crate::notices::Notice;
@@ -592,7 +599,7 @@ impl PostProcess for FakePorts {
             if pend {
                 std::future::pending::<()>().await;
             }
-            let processed = super::post_process_dictation(
+            let processed = post_process_dictation(
                 &self.0.history,
                 settings,
                 transcription,
@@ -633,9 +640,60 @@ impl CheckWordList for FakePorts {
     }
 }
 
-impl History for FakePorts {
-    fn history(&self) -> &HistoryManager {
+impl FakePorts {
+    /// The History the dictation is saved in: a real one, in a folder of
+    /// its own.
+    pub fn history(&self) -> &HistoryManager {
         &self.0.history
+    }
+}
+
+impl History for FakePorts {
+    fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave) {
+        save_recording_in_background(self.0.history.recordings_dir(), samples)
+    }
+
+    fn save_entry(
+        &self,
+        file_name: String,
+        transcription_text: String,
+        post_process_requested: bool,
+        post_processed: Option<PostProcessed>,
+        made_with: TranscribedWith,
+        instruction: Option<SpokenInstruction>,
+    ) -> anyhow::Result<HistoryEntry> {
+        self.0.history.save_entry_with_instruction(
+            file_name,
+            transcription_text,
+            post_process_requested,
+            post_processed,
+            made_with,
+            instruction,
+        )
+    }
+
+    fn record_entry_context(
+        &self,
+        entry_id: i64,
+        window: Option<&CapturedApp>,
+        word_replacements: &[WordReplacement],
+        context_entry_ids: Option<&[i64]>,
+    ) -> anyhow::Result<()> {
+        self.0
+            .history
+            .record_entry_context(entry_id, window, word_replacements, context_entry_ids)
+    }
+
+    fn record_entry_selection(
+        &self,
+        entry_id: i64,
+        selection: &EntrySelection,
+    ) -> anyhow::Result<()> {
+        self.0.history.record_entry_selection(entry_id, selection)
+    }
+
+    fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
+        entry_in(&self.0.history, entry_id)
     }
 
     fn remember(&self, made: MadeWith) {
@@ -829,6 +887,10 @@ impl Report for FakePorts {
 }
 
 impl Session for FakePorts {
+    fn can_read_windows(&self, settings: &AppSettings) -> bool {
+        crate::accessibility::state(settings).can_read_windows()
+    }
+
     fn cancelled(&self) -> bool {
         self.0.cancelled.load(Ordering::SeqCst)
     }
@@ -877,66 +939,3 @@ impl Session for FakePorts {
         self.record(Event::WarmUpPostProcessing);
     }
 }
-
-/// A post-processing provider on this computer: answers one request per
-/// entry of `responses` (status line, body), in turn, and hands over each
-/// request's JSON body. Returns its URL and the bodies.
-pub fn llm_server(
-    responses: Vec<(&'static str, &'static str)>,
-) -> (String, std::sync::mpsc::Receiver<serde_json::Value>) {
-    use std::io::{Read, Write};
-
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        for (status, body) in responses {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = Vec::new();
-            let mut buffer = [0; 8192];
-            loop {
-                let n = stream.read(&mut buffer).unwrap_or(0);
-                if n == 0 {
-                    break;
-                }
-                request.extend_from_slice(&buffer[..n]);
-                let text = String::from_utf8_lossy(&request).to_string();
-                if let Some(end) = text.find("\r\n\r\n") {
-                    let length = text[..end]
-                        .lines()
-                        .find_map(|line| {
-                            line.to_ascii_lowercase()
-                                .strip_prefix("content-length:")
-                                .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                        })
-                        .unwrap_or(0);
-                    if request.len() >= end + 4 + length {
-                        let _ = tx.send(
-                            serde_json::from_str(&text[end + 4..])
-                                .unwrap_or(serde_json::Value::Null),
-                        );
-                        break;
-                    }
-                }
-            }
-            let response = format!(
-                "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
-                body.len(),
-                body
-            );
-            stream.write_all(response.as_bytes()).unwrap();
-        }
-    });
-    (format!("http://{address}"), rx)
-}
-
-/// A URL where no provider listens: every request fails at once.
-pub fn no_server() -> String {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    drop(listener);
-    format!("http://{address}")
-}
-
-/// A provider's reply "polished", without structured output.
-pub const POLISHED: &str = r#"{"choices":[{"message":{"content":"polished"}}]}"#;

@@ -10,10 +10,9 @@ use crate::utils;
 use log::{debug, error, warn};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
-use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
@@ -36,8 +35,6 @@ pub(crate) fn emit_transcription_complete(
         warn!("Failed to emit transcription complete: {e}");
     }
 }
-
-const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 
 /// Bumped per recording session, so a late paste from an earlier session
 /// doesn't reset the tray or hide the overlay of a newer one.
@@ -191,29 +188,6 @@ fn non_blank_post_processed_text(text: String) -> Option<String> {
         None
     } else {
         Some(text)
-    }
-}
-
-pub(crate) async fn complete_unless_cancelled<F, C>(
-    operation: F,
-    is_cancelled: C,
-) -> Option<F::Output>
-where
-    F: Future,
-    C: Fn() -> bool,
-{
-    tokio::pin!(operation);
-
-    loop {
-        if is_cancelled() {
-            return None;
-        }
-
-        if let Ok(result) =
-            tokio::time::timeout(CANCELLATION_POLL_INTERVAL, operation.as_mut()).await
-        {
-            return Some(result);
-        }
     }
 }
 
@@ -663,35 +637,9 @@ async fn post_process_outcome(
     }
 }
 
-// DanyWhere: `pub`, not `pub(crate)`: the public `dictation_flow::ports`
-// traits return it, and the Linux CI's compiler refuses a crate-private type
-// there (E0446), though the local one accepts it. `actions` itself stays a
-// private module.
-pub struct ProcessedTranscription {
-    pub final_text: String,
-    pub post_processed_text: Option<String>,
-    pub post_process_prompt: Option<String>,
-    /// DanyWhere: the name of that prompt, for History's versions
-    /// (`history_versions`).
-    pub post_process_prompt_name: Option<String>,
-    /// DanyWhere: what else made `post_processed_text`, for History's ✨
-    /// step: the prompts with their texts, the provider, its model and the
-    /// instruction, as sent; the profile is the caller's to add
-    /// (`AiStepDetails::in_profile`). Empty without a post-processed text.
-    pub post_process_details: crate::history_versions::AiStepDetails,
-    /// `final_text` is the bare transcript because post-processing failed;
-    /// DanyWhere: why, for the notice (`post_process_failure`).
-    pub post_process_failure: Option<PostProcessFailure>,
-    /// DanyWhere: the model that refused the profile's effort, so the text
-    /// came at its default (`post_process_effort`).
-    pub post_process_effort_refused_by: Option<String>,
-    /// DanyWhere: the earlier entries sent along as context
-    /// (`dictation_context`).
-    pub context_entry_ids: Vec<i64>,
-    /// DanyWhere: the selected text went along, and what for
-    /// (`selected_text`); `None`: it didn't, or there was none.
-    pub selection_sent: Option<crate::selected_text::SelectionUse>,
-}
+/// DanyWhere: a post-processing's result, a value of the core since the
+/// dictation ports were cleaned (`post_processing`).
+pub use crate::post_processing::ProcessedTranscription;
 
 /// DanyWhere: the transcription after post-processing with the settings of
 /// the dictation's profile, if `post_process` asks for it; `context` says
@@ -946,7 +894,10 @@ pub fn stop_transcription(
         // DanyWhere: the spoken instruction this recording went on to, if
         // any (`dictation_flow::instruction`): the recording stopped now is
         // its section, and the dictation post-processes with it.
-        let instruction = crate::dictation_flow::instruction::take_pending(binding_id);
+        let instruction = crate::dictation_flow::instruction::take_pending(
+            current_recording_session(),
+            binding_id,
+        );
 
         let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
 
@@ -992,7 +943,7 @@ pub fn stop_transcription(
         // DanyWhere: the rest of the dictation goes through its ports
         // (`dictation_flow`): what shows and sounds now that the recording
         // stopped, then the task that finishes it.
-        let ports = crate::dictation_flow::app_ports::AppPorts::new(app, &snapshot);
+        let ports = crate::app_ports::dictation_flow::AppPorts::new(app, &snapshot);
         crate::dictation_flow::stopped(&snapshot, &ports);
 
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
@@ -1155,17 +1106,14 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 #[cfg(test)]
 mod tests {
     use super::{
-        complete_unless_cancelled, is_blank_transcription, non_blank_post_processed_text,
-        post_process_transcription, post_process_within_time_limit, strip_invisible_chars,
-        strip_think_block, PostProcessOutcome, PostProcessReport,
+        is_blank_transcription, non_blank_post_processed_text, post_process_transcription,
+        post_process_within_time_limit, strip_invisible_chars, strip_think_block,
+        PostProcessOutcome, PostProcessReport,
     };
     use crate::post_process_failure::{FailureReason, PostProcessFailure};
     use crate::settings::{get_default_settings, AppSettings};
-    use std::future;
     use std::io::{Read, Write};
     use std::net::TcpListener;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::Arc;
     use std::thread;
     use std::time::Duration;
     // DanyWhere: the shortcuts that sent context up to 0.2.5
@@ -3410,32 +3358,6 @@ mod tests {
                 Some(text.to_string())
             );
         }
-    }
-
-    #[test]
-    fn completed_operation_returns_its_output() {
-        let result =
-            crate::runtime::block_on(complete_unless_cancelled(future::ready("done"), || false));
-
-        assert_eq!(result, Some("done"));
-    }
-
-    #[test]
-    fn pending_operation_stops_after_cancellation() {
-        let cancelled = Arc::new(AtomicBool::new(false));
-        let cancelled_for_thread = Arc::clone(&cancelled);
-        let cancel_thread = thread::spawn(move || {
-            thread::sleep(Duration::from_millis(10));
-            cancelled_for_thread.store(true, Ordering::Release);
-        });
-
-        let result =
-            crate::runtime::block_on(complete_unless_cancelled(future::pending::<()>(), || {
-                cancelled.load(Ordering::Acquire)
-            }));
-
-        cancel_thread.join().unwrap();
-        assert_eq!(result, None);
     }
 
     #[test]

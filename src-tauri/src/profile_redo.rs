@@ -924,7 +924,7 @@ mod tests {
     /// then the post-processing `transcribe_again` asks for with them.
     #[test]
     fn transcribing_again_for_a_profile_set_to_never_sends_nothing() {
-        use crate::dictation_flow::fakes::{llm_server, POLISHED};
+        use crate::llm_test_server::{llm_server, POLISHED};
         let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
         let settings = settings_with_mail();
         let made = default_values(&settings);

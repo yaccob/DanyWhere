@@ -38,20 +38,9 @@ use tauri::tray::TrayIcon;
 use tauri::{AppHandle, Manager, Theme};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TrayIconState {
-    Idle,
-    Recording,
-    Transcribing,
-}
-
-impl TrayIconState {
-    /// Recording and Transcribing share the same menu ("Cancel" instead of the
-    /// model submenu), so only the idle/busy distinction matters for the menu.
-    fn is_busy(self) -> bool {
-        self != TrayIconState::Idle
-    }
-}
+/// DanyWhere: a value of the core since the dictation ports were cleaned
+/// (`tray_state`); kept here so its old path holds.
+pub use crate::tray_state::TrayIconState;
 
 /// Everything the tray *menu* (and tooltip) depends on. When two snapshots
 /// compare equal the menu is not rebuilt.

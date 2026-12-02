@@ -1,7 +1,7 @@
 //! DanyWhere: why a spoken instruction alone had no selected text to rework
 //! (sidecar note `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
 //! way D). An instruction spoken with nothing dictated reworks the text
-//! selected when the recording started (`selected_text::selection_use`); with
+//! selected when the recording started (`text_selection::selection_use`); with
 //! no selection it asks the model for a text of its own (F5 i), and an answer
 //! of nothing, or no text, may be a rework that found no selection. Then the
 //! dictation ends with the notice `InstructionGaveNoText` instead of
@@ -21,7 +21,6 @@
 //! 4. otherwise nothing was selected, or it couldn't be read.
 
 use crate::post_process_failure::{FailureReason, PostProcessFailure};
-use crate::settings::AppSettings;
 
 /// Why no selection went along with a spoken instruction alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,15 +48,21 @@ impl MissingSelection {
     }
 }
 
-/// Why a dictation with `settings` (the dictation's) on the system `os`
-/// (`std::env::consts::OS`) had no selection, when its end sends context if
-/// `with_context`.
-pub(crate) fn why(os: &str, with_context: bool, settings: &AppSettings) -> MissingSelection {
+/// Why a dictation on the system `os` (`std::env::consts::OS`) had no
+/// selection, when its end sends context if `with_context`.
+/// `can_read_windows`: whether DanyWhere may read other applications with
+/// the dictation's settings (`AccessibilityState::can_read_windows`), asked
+/// only on macOS with context.
+pub(crate) fn why(
+    os: &str,
+    with_context: bool,
+    can_read_windows: impl FnOnce() -> bool,
+) -> MissingSelection {
     if !with_context {
         MissingSelection::EndSendsNoContext
     } else if os != "macos" {
         MissingSelection::NotReadHere
-    } else if !crate::accessibility::state(settings).can_read_windows() {
+    } else if !can_read_windows() {
         MissingSelection::WithoutAccessibility
     } else {
         MissingSelection::NothingSelected
@@ -80,72 +85,45 @@ pub(crate) fn got_nothing_back(failure: Option<&PostProcessFailure>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::accessibility::testing::{settings_without_accessibility, with_system_trusted};
-    use crate::settings::get_default_settings;
 
     #[test]
     fn the_reason_is_checked_in_its_order() {
-        let with = get_default_settings();
-        let without = settings_without_accessibility();
-        for (os, with_context, settings, trusted, expected) in [
+        for (os, with_context, can_read, expected) in [
             // The end comes first, on every system.
-            (
-                "macos",
-                false,
-                &with,
-                true,
-                MissingSelection::EndSendsNoContext,
-            ),
-            (
-                "windows",
-                false,
-                &with,
-                true,
-                MissingSelection::EndSendsNoContext,
-            ),
-            (
-                "macos",
-                false,
-                &without,
-                false,
-                MissingSelection::EndSendsNoContext,
-            ),
+            ("macos", false, true, MissingSelection::EndSendsNoContext),
+            ("windows", false, true, MissingSelection::EndSendsNoContext),
+            ("macos", false, false, MissingSelection::EndSendsNoContext),
             // Then the system.
-            ("windows", true, &with, true, MissingSelection::NotReadHere),
-            ("linux", true, &with, true, MissingSelection::NotReadHere),
-            ("linux", true, &without, true, MissingSelection::NotReadHere),
+            ("windows", true, true, MissingSelection::NotReadHere),
+            ("linux", true, true, MissingSelection::NotReadHere),
+            ("linux", true, false, MissingSelection::NotReadHere),
             // Then Accessibility on macOS: chosen to go without, or not
-            // granted.
-            (
-                "macos",
-                true,
-                &without,
-                true,
-                MissingSelection::WithoutAccessibility,
-            ),
-            (
-                "macos",
-                true,
-                &with,
-                false,
-                MissingSelection::WithoutAccessibility,
-            ),
+            // granted (`AccessibilityState::can_read_windows`).
+            ("macos", true, false, MissingSelection::WithoutAccessibility),
             // Else nothing was selected, or it couldn't be read.
-            (
-                "macos",
-                true,
-                &with,
-                true,
-                MissingSelection::NothingSelected,
-            ),
+            ("macos", true, true, MissingSelection::NothingSelected),
         ] {
-            let found = with_system_trusted(trusted, || why(os, with_context, settings));
+            let found = why(os, with_context, || can_read);
             assert_eq!(
                 found, expected,
-                "{os}, context {with_context}, skipped {}, trusted {trusted}",
-                settings.accessibility_skipped
+                "{os}, context {with_context}, can read {can_read}"
             );
         }
+    }
+
+    #[test]
+    fn accessibility_is_asked_only_on_macos_with_context() {
+        for (os, with_context) in [("macos", false), ("windows", true), ("linux", true)] {
+            why(os, with_context, || {
+                panic!("asked on {os}, context {with_context}")
+            });
+        }
+        let asked = std::cell::Cell::new(false);
+        why("macos", true, || {
+            asked.set(true);
+            true
+        });
+        assert!(asked.get());
     }
 
     #[test]

@@ -517,7 +517,7 @@ impl CoordinatorState {
     }
 
     /// DanyWhere: whether the recording was cut for its instruction
-    /// (`dictation_flow::instruction::begin_instruction`). Not cut, it stays
+    /// (`app_ports::dictation_flow::begin_instruction`). Not cut, it stays
     /// a recording of its text, as before the press.
     fn on_instruction_result(&mut self, began: bool) {
         if began {

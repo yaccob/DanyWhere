@@ -22,7 +22,7 @@ use crate::settings::{AppSettings, OverlayPosition, OverlayStyle};
 pub struct DictationSelection {
     /// Its length in characters, before it was cut.
     pub chars: usize,
-    /// It was cut to `selected_text::CHAR_LIMIT` characters.
+    /// It was cut to `text_selection::CHAR_LIMIT` characters.
     pub truncated: bool,
 }
 

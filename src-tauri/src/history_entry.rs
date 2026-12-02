@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::language_decision::LanguageSource;
+use crate::language_decision::{LanguageDecision, LanguageSource};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
 pub struct HistoryEntry {
@@ -70,4 +70,24 @@ pub struct EntrySelection {
     pub app_name: Option<String>,
     /// When it left the computer (Unix seconds); `None` while it hasn't.
     pub sent_at: Option<i64>,
+}
+
+/// DanyWhere: an instruction spoken for a dictation's post-processing, as
+/// the dictation hands it to History
+/// (`managers::history::HistoryManager::save_entry_with_instruction`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpokenInstruction {
+    /// What was heard; empty when nothing was.
+    pub text: String,
+    /// Its audio (16 kHz mono, as a recording's); empty: none is kept.
+    pub samples: Vec<f32>,
+}
+
+/// DanyWhere: what a transcription ran with, as History keeps it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TranscribedWith {
+    /// The language it ran in and how that was chosen.
+    pub language: Option<LanguageDecision>,
+    /// The id of the speech model that ran; `None` when none did.
+    pub model: Option<String>,
 }

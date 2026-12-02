@@ -8,12 +8,13 @@
 
 use super::*;
 use crate::dictation_flow::instruction::{begin, sends_context_at_the_cut, Cut, InstructionSlot};
+use crate::history_entry::EntrySelection;
 use crate::prompt_frame::{
     frame_text, FRAME_EMPTY_DICTATION_RULE, REWORK_EMPTY_DICTATION_RULE,
     SELECTED_TEXT_CONTEXT_TEXT, SELECTED_TEXT_REWORK_TEXT,
 };
-use crate::selected_text::{
-    Collapsed, CursorAtEnd, EntrySelection, SelectedText, SelectionUse, TextRange, CHAR_LIMIT,
+use crate::text_selection::{
+    Collapsed, CursorAtEnd, SelectedText, SelectionUse, TextRange, CHAR_LIMIT,
 };
 
 const LONG: Duration = Duration::from_secs(10);
@@ -1052,9 +1053,9 @@ fn the_overlay_shows_at_the_cut_whether_the_selection_goes_along() {
 fn read_by_input_method(text: &str) -> SelectedText {
     SelectedText::new(
         text,
-        crate::selected_text::SelectionSource::InputMethod,
+        crate::text_selection::SelectionSource::InputMethod,
         ("com.apple.TextEdit", "TextEdit"),
-        Some(crate::selected_text::SelectionAnchor {
+        Some(crate::text_selection::SelectionAnchor {
             pid: 4242,
             range: Some(TextRange {
                 location: 0,

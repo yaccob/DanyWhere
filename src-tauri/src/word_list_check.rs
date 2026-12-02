@@ -316,7 +316,7 @@ async fn ask(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dictation_flow::fakes::{llm_server, no_server};
+    use crate::llm_test_server::{llm_server, no_server};
     use crate::settings::{get_default_settings, APPLE_INTELLIGENCE_PROVIDER_ID};
     use std::time::Duration;
 
