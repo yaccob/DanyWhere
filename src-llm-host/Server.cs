@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Sharplight.AspNetCore;
+using Sharplight.Llm;
 using Sharplight.Llm.Serving;
 using Sharplight.Storage;
 
@@ -36,20 +37,25 @@ internal static class Server
         builder.Services.AddHostedModel(storage, args);
         builder.Services.AddSharplightServer(server =>
         {
-            server.OpenAi = true;
-            server.Anthropic = false;
-            server.Admin = false;
             server.ApiKeys.Add(args.ApiKey!);
             server.UnknownModelFallsBackToDefault = true;
             // Requests that set no temperature (DanyWhere's do not): what Sharplight's own `serve` uses, and what was measured.
-            server.DefaultSampling = new SamplingParams { Temperature = 0.7f };
+            server.DefaultSampling = new SamplingOptions { Temperature = 0.7f };
             // A stop comes from DanyWhere quitting or its process being gone: no reason to wait long for running requests.
             server.DrainTimeout = TimeSpan.FromSeconds(5);
         });
 
         await using var app = builder.Build();
         app.UseSharplightServer();
-        app.MapSharplightServer(endpoints => endpoints.Resolver = new RequestDefaults());
+        // DanyWhere calls the OpenAI-compatible API and /health/live; /metrics stays for measurements. The media, retrieval,
+        // classification and time-series APIs map only when such models are registered, and this helper registers none.
+        app.MapSharplightServer(endpoints =>
+        {
+            endpoints.OpenAi = true;
+            endpoints.Anthropic = false;
+            endpoints.Admin = false;
+            endpoints.Resolver = new RequestDefaults();
+        });
 
         // Load before listening, so that /health/live answering means the model is ready.
         try

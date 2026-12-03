@@ -54,12 +54,12 @@
     umbrella package "Sharplight", which brings every importer, FFmpeg and the audio library; not MoltenVK; not CUDA.
   -->
   <ItemGroup>
-    <PackageReference Include="Sharplight.Core" Version="[0.5.0]" />
-    <PackageReference Include="Sharplight.Import.Gguf" Version="[0.5.0]" />
-    <PackageReference Include="Sharplight.Metal" Version="[0.5.0]" />
-    <PackageReference Include="Sharplight.Vulkan" Version="[0.5.0]" />
-    <PackageReference Include="Sharplight.Cpu" Version="[0.5.0]" />
-    <PackageReference Include="Sharplight.Hosting" Version="[0.5.0]" />
-    <PackageReference Include="Sharplight.AspNetCore" Version="[0.5.0]" />
+    <PackageReference Include="Sharplight.Core" Version="[0.6.0-local.g478ee094a]" />
+    <PackageReference Include="Sharplight.Import.Gguf" Version="[0.6.0-local.g478ee094a]" />
+    <PackageReference Include="Sharplight.Metal" Version="[0.6.0-local.g478ee094a]" />
+    <PackageReference Include="Sharplight.Vulkan" Version="[0.6.0-local.g478ee094a]" />
+    <PackageReference Include="Sharplight.Cpu" Version="[0.6.0-local.g478ee094a]" />
+    <PackageReference Include="Sharplight.Hosting" Version="[0.6.0-local.g478ee094a]" />
+    <PackageReference Include="Sharplight.AspNetCore" Version="[0.6.0-local.g478ee094a]" />
   </ItemGroup>
 </Project>

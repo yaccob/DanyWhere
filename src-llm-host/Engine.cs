@@ -33,10 +33,11 @@ internal static class Engine
         return StorageLayout.Create(StorageMode.Custom, root, StorageEnvironment.Process);
     }
 
-    /// <summary>The GGUF importer, the providers and the task layer; nothing for other model formats, audio or video.</summary>
+    /// <summary>The GGUF importer, the providers and the task layer; nothing for other model formats. Since Sharplight 0.6 the
+    /// task layer also registers Sharplight's WAV and video codecs, which this helper never uses.</summary>
     public static IServiceCollection AddEngine(this IServiceCollection services, StorageLayout storage)
     {
-        services.AddSharplightStorage(storage).AddBuiltinArchitectures().AddGgufImporter().AddSharplightTasks();
+        services.AddSharplightStorage(storage).AddSharplightArchitectures().AddGgufImporter().AddSharplightTasks();
 
         // "auto" places the model on the GPU with the most free memory, else on the CPU. One GPU provider per platform: Metal on
         // macOS (Vulkan there would need MoltenVK and offer the same GPU a second time), Vulkan elsewhere. No CUDA for now.
