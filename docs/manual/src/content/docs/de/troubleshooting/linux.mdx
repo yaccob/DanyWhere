@@ -51,7 +51,7 @@ Leg in den Einstellungen deines Desktops eine Tastenkombination auf einen der Be
 - `danywhere --toggle-post-process` tut dasselbe, bearbeitet das Diktat aber mit den aktiven Prompts nach, außer **Nachbearbeitung** steht auf **Nie**;
 - `danywhere --cancel` bricht das laufende Diktat ab.
 
-Für das AppImage schreibst du statt `danywhere` den Pfad der AppImage-Datei. Jeder Druck startet oder beendet ein Diktat; eine Taste zu halten, während du sprichst, geht auf diesem Weg nicht. Stell dann **Applikationseinstellungen › Bedienungshilfen › Tastatur-Implementierung** auf **Keine**, damit DanyWhere nicht zusätzlich selbst auf seine Tastenkombinationen lauscht. Dann reagiert keine Tastenkombination von DanyWhere mehr, auch nicht **Letzte Transkription einfügen**, und die Kommandozeile kennt nur die drei Befehle oben. **Letzte Transkription kopieren** bleibt im Tray-Menü.
+Für das AppImage schreibst du statt `danywhere` den Pfad der AppImage-Datei. Jeder Druck startet oder beendet ein Diktat; eine Taste zu halten, während du sprichst, geht auf diesem Weg nicht. Stell dann **App-Einstellungen › Bedienungshilfen › Tastatur-Implementierung** auf **Keine**, damit DanyWhere nicht zusätzlich selbst auf seine Tastenkombinationen lauscht. Dann reagiert keine Tastenkombination von DanyWhere mehr, auch nicht **Letzte Transkription einfügen**, und die Kommandozeile kennt nur die drei Befehle oben. **Letzte Transkription kopieren** bleibt im Tray-Menü.
 
 Wo du die Tasten belegst:
 
@@ -62,7 +62,7 @@ Wo du die Tasten belegst:
 
 ### Lass DanyWhere die Tastatur selbst lesen
 
-Stell **Applikationseinstellungen › Bedienungshilfen › Tastatur-Implementierung** auf **Tastatur direkt lesen**. Die Tastenkombinationen funktionieren dann unter Wayland wie unter X11, und du kannst eine Taste halten, während du sprichst. Dafür muss dein Benutzer in der Gruppe `input` sein, wie oben, und DanyWhere sieht so jede Taste, die du drückst, nicht nur seine Tastenkombinationen.
+Stell **App-Einstellungen › Bedienungshilfen › Tastatur-Implementierung** auf **Tastatur direkt lesen**. Die Tastenkombinationen funktionieren dann unter Wayland wie unter X11, und du kannst eine Taste halten, während du sprichst. Dafür muss dein Benutzer in der Gruppe `input` sein, wie oben, und DanyWhere sieht so jede Taste, die du drückst, nicht nur seine Tastenkombinationen.
 
 Kann DanyWhere die Tastatur nicht lesen, etwa weil dein Benutzer noch nicht in der Gruppe `input` ist, geht es zurück auf **Tastenkombinationen des Systems** und bleibt dabei. Passiert das beim Start von DanyWhere, sagt es dir nichts davon. Reagieren die Tastenkombinationen also wieder nur in manchen Apps, sieh dir die Einstellung an und wähl **Tastatur direkt lesen** noch einmal, sobald dein Benutzer in der Gruppe ist.
 
@@ -80,4 +80,4 @@ Manches, was DanyWhere auf dem Mac oder unter Windows tut, gibt es unter Linux n
 - **Das Fenster des AppImage macht unter Wayland Probleme:** Starte es stattdessen über Xwayland, mit `DANYWHERE_GDK_BACKEND=x11` vor dem Pfad des AppImage.
 - **Es stürzt gleich nach dem Start ab, oder das Fenster bleibt leer:** Das Repository von DanyWhere nennt weitere Abhilfen in seinen [Hinweisen zur Fehlerbehebung](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md) (auf Englisch).
 
-Hilft nichts davon, nenn uns in den [Issues](https://github.com/yaccob/DanyWhere/issues) des Repositorys deine Version von DanyWhere, deine Distribution, deinen Desktop und deinen Sitzungstyp, und füg den Teil des Logs von DanyWhere bei, in dem das Problem steht. **Applikationseinstellungen › Speicher › Log-Verzeichnis** zeigt den Ordner, in dem es liegt, und **Öffnen** öffnet ihn; das Log ist die Datei `danywhere.log`. Nimm vorher diktierten Text heraus, den du nicht teilen willst. Wie ein Diktat vom ersten Tastendruck bis zum eingefügten Text abläuft, erklärt [Ein Diktat von Anfang bis Ende](../../how-it-works/dictation-from-start-to-end/).
+Hilft nichts davon, nenn uns in den [Issues](https://github.com/yaccob/DanyWhere/issues) des Repositorys deine Version von DanyWhere, deine Distribution, deinen Desktop und deinen Sitzungstyp, und füg den Teil des Logs von DanyWhere bei, in dem das Problem steht. **App-Einstellungen › Speicher › Log-Verzeichnis** zeigt den Ordner, in dem es liegt, und **Öffnen** öffnet ihn; das Log ist die Datei `danywhere.log`. Nimm vorher diktierten Text heraus, den du nicht teilen willst. Wie ein Diktat vom ersten Tastendruck bis zum eingefügten Text abläuft, erklärt [Ein Diktat von Anfang bis Ende](../../how-it-works/dictation-from-start-to-end/).

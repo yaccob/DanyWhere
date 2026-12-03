@@ -13,11 +13,11 @@ Post-processing lets a language model tidy up a dictation: punctuation, filler w
 
 Out of the box, only a dictation in which you press an instruction shortcut is post-processed. Every other one arrives as the speech model heard it, even once post-processing is set up. The setup connects a provider, turns **Post Processing** from **Never** to **With Instruction Shortcut** if it was at **Never**, and ticks the prompt **Improve Transcriptions** if no prompt was active. It never chooses **Always**.
 
-To have every dictation tidied up, set **Post Processing** to **Always**: under **Defaults › Advanced** in the group **Transcription**, or only in a profile, such as the one for your email ([Defaults and profiles](../defaults-and-profiles/)).
+To have every dictation tidied up, click **Always** under **When**, at the top of **Defaults › Post Process**, or only in a profile, such as the one for your email ([Defaults and profiles](../defaults-and-profiles/)).
 
 ## The questions
 
-The questions come on the screen **Improve your texts** near the end of the first setup ([Getting started](../../getting-started/)), at any time under **Defaults › Post Process › Improve Your Texts**, and from the notice **Post-Processing Not Set Up** with **Set up**. The suggestion under them changes with your answers.
+The questions come on the screen **Improve your texts** near the end of the first setup ([Getting started](../../getting-started/)), at any time under **Defaults › Post Process › With What**, and from the notice **Post-Processing Not Set Up** with **Set up**. The suggestion under them changes with your answers.
 
 **1. Where may your texts go?**
 
@@ -31,7 +31,7 @@ The questions come on the screen **Improve your texts** near the end of the firs
 
 <Screenshot
   name="post-processing-questions"
-  alt="The group Improve Your Texts on the page Post Process. Question 1, Where may your texts go?, is answered with Also to free services; question 2, Do you already have one of these subscriptions?, with None of these. Under them, the suggestion OpenRouter, free, with the question Do you already have an account at OpenRouter? and the buttons Yes, connect and No, create one. Below, I know my way around: with All providers … and Later."
+  alt="The section With What on the page Post Process. Question 1, Where may your texts go?, is answered with Also to free services; question 2, Do you already have one of these subscriptions?, with None of these. Under them, the suggestion OpenRouter, free, with the question Do you already have an account at OpenRouter? and the buttons Yes, connect and No, create one. Below, I know my way around: with All providers … and Later."
   caption="The quick way: two answers, and the suggestion under them."
 />
 
@@ -61,23 +61,23 @@ With credit, DanyWhere sends nothing until you top up, not even to a free model.
 
 ## Connected
 
-Once a way works, the card **Connected to …** takes the place of the questions, and DanyWhere tries the way with a sample sentence. **Try it** sends it again and shows the result, the time and the model; it always post-processes, even where your dictations don't. **Manage usage**, **Credit** or **Top up** opens the provider's page. **Disconnect** forgets the sign-in or the key; OpenRouter keeps the key **DanyWhere** until you delete it there.
+Once a way works, the card **Connected to …** takes the place of the questions, and DanyWhere tries the way with a sample sentence. On the page **Post Process**, the card is folded to one line with the model, **Try it** and **Change …**, which opens the rest. **Try it** sends it again and shows the result, the time and the model; it always post-processes, even where your dictations don't. **Manage usage**, **Credit** or **Top up** opens the provider's page. **Disconnect** forgets the sign-in or the key; OpenRouter keeps the key **DanyWhere** until you delete it there.
 
 <Screenshot
   name="post-processing-connected"
-  alt="The card Connected to OpenRouter: free models, up to 50 dictations a day; the key's spending limit of $10.00; DanyWhere picks the model. The buttons Try it, Credit and Disconnect; under them, that OpenRouter keeps the key DanyWhere until you delete it there, and the sample: the spoken sentence and the result, with the time and the model. Below the card, Answer the questions again and Advanced."
+  alt="The card Connected to OpenRouter, opened with Change … next to its title: free models, up to 50 dictations a day; the key's spending limit of $10.00; DanyWhere picks the model. The buttons Try it, Credit and Disconnect; under them, that OpenRouter keeps the key DanyWhere until you delete it there, and the sample: the spoken sentence and the result, with the time and the model. Below the card, Answer the questions again and Advanced."
   caption="Connected to OpenRouter for free, after Try it."
 />
 
-**Answer the questions again** brings the questions back. **Advanced** shows the group **API** with **Provider**, **API Key**, **Model** and **Effort**, for a provider the questions don't lead to, such as your company's server; before a connection, it's behind **All providers …**. The setup always sets up the defaults; a profile's page **Post Process** shows the same group for a provider of its own.
+**Answer the questions again** brings the questions back. **Advanced** shows **Provider**, **API Key**, **Model** and **Effort** under the card, for a provider the questions don't lead to, such as your company's server; before a connection, they're behind **All providers …**. The setup always sets up the defaults. On a profile's page **Post Process**, the row **Provider** under **With What** names the profile's provider and model and opens the same settings, for a provider of its own.
 
 **Effort** sets how much the model thinks before it answers: more is more thorough, but slower and more expensive. **Model Default** sends no level. If the model refuses the level you chose, the text comes at its default, and the notice **Effort Not Accepted** says so.
 
 ## A model on this computer
 
-**Nowhere** and **On this computer (slower, from 16 GB of memory)** lead to a model that runs on your computer. On a Mac with Apple silicon and 16 GB of memory or more, that is Gemma 4 12B. **Download and set up** fetches it (6.5 GB) and sets it up, with nothing else to install. Then the card **On this computer: Gemma 4 12B** says **Your texts stay on this computer.**, with **Delete model**, which deletes it after a second click; **Application Settings › Storage** lists it too. The model loads when a recording starts in a profile that uses it and unloads after 30 minutes without a request, so the first answer after a pause takes a few seconds longer.
+**Nowhere** and **On this computer (slower, from 16 GB of memory)** lead to a model that runs on your computer. On a Mac with Apple silicon and 16 GB of memory or more, that is Gemma 4 12B. **Download and set up** fetches it (6.5 GB) and sets it up, with nothing else to install. Then the card **On this computer: Gemma 4 12B** says **Your texts stay on this computer.**, with **Delete model**, which deletes it after a second click; **App Settings › Storage** lists it too. The model loads when a recording starts in a profile that uses it and unloads after 30 minutes without a request, so the first answer after a pause takes a few seconds longer.
 
-On a computer with less than 16 GB of memory, **Nowhere** leads to **Not possible on this computer**. On Intel Macs, Windows and Linux, the model comes with a later version. A server you run works instead, such as Ollama or LM Studio, or your company's: **Set up a server of your own** opens the group **API** with the provider **Custom**.
+On a computer with less than 16 GB of memory, **Nowhere** leads to **Not possible on this computer**. On Intel Macs, Windows and Linux, the model comes with a later version. A server you run works instead, such as Ollama or LM Studio, or your company's: **Set up a server of your own** opens the provider settings with the provider **Custom**.
 
 ## When a way ends
 
@@ -92,7 +92,7 @@ When post-processing fails, you still get your words. DanyWhere inserts the tran
 | the key's spending limit reached | **Change limit** |
 | your plan's usage limit reached for now | **Manage usage** |
 | your plan doesn't include use in other apps | **Change setup** |
-| no answer within **Post-Processing Time Limit**, 60 seconds out of the box (**Defaults › Advanced › Transcription**) | none |
+| no answer within **Post-Processing Time Limit**, 60 seconds out of the box (**Limits**, at the end of **Defaults › Post Process**) | none |
 
 When the free models are busy or a provider limits how much may go per minute, the notice says to wait a moment and dictate again. DanyWhere also checks each answer before inserting it: one that is no text, such as “placeholder” or a lone code word, counts as a failure, and the notice adds **The model sent back no usable text.**
 
@@ -102,7 +102,7 @@ Text you've selected when you start a recording goes along as context when the d
 
 - **When it's read:** as the recording starts, so you can click elsewhere afterwards. Up to 8000 characters go along; of a longer selection, its beginning. The overlay shows a small text glyph with its length, such as 342 or 1.2K, crossed out while the dictation won't send it.
 - **Where the text goes:** a dictation that sends the selection never replaces it. The text goes right after it, or wherever you've clicked meanwhile. Where DanyWhere can't put the cursor after the selection, the text waits on the clipboard, and the overlay says so. A dictation that doesn't send the selection replaces it as typing does.
-- **What isn't read:** apps listed in **Excluded Apps** under **Defaults › Post Process › Context from Earlier Dictations**, password fields and DanyWhere itself. With **Accessibility**, an app that doesn't share its selection through it, such as VS Code, sends none; without it, DanyWhere reads the selection from fields you can type into (with the DanyWhere input source added) and from iTerm2. Windows and Linux don't read it yet.
+- **What isn't read:** apps listed in **Excluded Apps**, under **Exceptions and Window Titles** in **Defaults › Post Process › Context from Earlier Dictations**, password fields and DanyWhere itself. With **Accessibility**, an app that doesn't share its selection through it, such as VS Code, sends none; without it, DanyWhere reads the selection from fields you can type into (with the DanyWhere input source added) and from iTerm2. Windows and Linux don't read it yet.
 
 The History keeps the selection with the entry ([History](../history/)). The selection goes where the dictation goes: on the free way to a free model that may keep it.
 

@@ -51,7 +51,7 @@ Bind a key combination in your desktop's settings to one of DanyWhere's commands
 - `danywhere --toggle-post-process` does the same, but post-processes the dictation with the active prompts, unless **Post Processing** is **Never**;
 - `danywhere --cancel` cancels the current dictation.
 
-For the AppImage, write the path of the AppImage file instead of `danywhere`. Each press starts or ends a dictation; holding a key while you speak isn't possible this way. Then set **Application Settings › Accessibility › Keyboard Implementation** to **None**, so DanyWhere doesn't listen for its own shortcuts as well. None of DanyWhere's shortcuts reacts then, not even **Paste Last Transcript**, and the command line knows only the three commands above. **Copy Last Transcript** stays in the tray menu.
+For the AppImage, write the path of the AppImage file instead of `danywhere`. Each press starts or ends a dictation; holding a key while you speak isn't possible this way. Then set **App Settings › Accessibility › Keyboard Implementation** to **None**, so DanyWhere doesn't listen for its own shortcuts as well. None of DanyWhere's shortcuts reacts then, not even **Paste Last Transcript**, and the command line knows only the three commands above. **Copy Last Transcript** stays in the tray menu.
 
 Where to bind the keys:
 
@@ -62,7 +62,7 @@ Where to bind the keys:
 
 ### Let DanyWhere read the keyboard itself
 
-Set **Application Settings › Accessibility › Keyboard Implementation** to **Read the keyboard directly**. DanyWhere's shortcuts then work on Wayland as on X11, and holding a key while you speak works. This needs your user in the group `input`, as above, and it lets DanyWhere see every key you press, not only its shortcuts.
+Set **App Settings › Accessibility › Keyboard Implementation** to **Read the keyboard directly**. DanyWhere's shortcuts then work on Wayland as on X11, and holding a key while you speak works. This needs your user in the group `input`, as above, and it lets DanyWhere see every key you press, not only its shortcuts.
 
 If DanyWhere can't read the keyboard, for example because your user isn't in the group `input` yet, it goes back to **System shortcuts** and stays there. When that happens as DanyWhere starts, it doesn't tell you. So if the shortcuts react only in some apps again, look at the setting, and choose **Read the keyboard directly** again once your user is in the group.
 
@@ -80,4 +80,4 @@ Some things DanyWhere does on a Mac or on Windows don't exist on Linux yet:
 - **The AppImage's window misbehaves on Wayland:** start it through Xwayland instead, with `DANYWHERE_GDK_BACKEND=x11` in front of the AppImage's path.
 - **It crashes right after the start, or the window stays blank:** DanyWhere's repository lists further workarounds in its [troubleshooting notes](https://github.com/yaccob/DanyWhere/blob/main/docs/troubleshooting/README.md).
 
-If none of this helps, tell us your DanyWhere version, distribution, desktop and session type in the repository's [issues](https://github.com/yaccob/DanyWhere/issues), and add the part of DanyWhere's log around the problem. **Application Settings › Storage › Log Directory** shows the folder it's in, and **Open** opens it; the log is the file `danywhere.log`. Remove any dictated text you don't want to share first. How a dictation runs from the first key press to the inserted text is explained in [A dictation from start to end](../../how-it-works/dictation-from-start-to-end/).
+If none of this helps, tell us your DanyWhere version, distribution, desktop and session type in the repository's [issues](https://github.com/yaccob/DanyWhere/issues), and add the part of DanyWhere's log around the problem. **App Settings › Storage › Log Directory** shows the folder it's in, and **Open** opens it; the log is the file `danywhere.log`. Remove any dictated text you don't want to share first. How a dictation runs from the first key press to the inserted text is explained in [A dictation from start to end](../../how-it-works/dictation-from-start-to-end/).

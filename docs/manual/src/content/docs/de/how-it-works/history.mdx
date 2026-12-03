@@ -9,16 +9,20 @@ Jedes Diktat landet im **Verlauf**, auch wenn beim Einfügen etwas schiefging. D
 
 ## Was ein Eintrag festhält
 
-Öffne **Verlauf** in der Seitenleiste. Der neueste Eintrag steht oben, und jeder zeigt:
+Öffne **Verlauf** in der Seitenleiste. Die Einträge sind nach Tagen gruppiert, unter **Heute**, **Gestern** und den Daten davor, der neueste oben. Die Überschrift eines Tages bleibt beim Scrollen stehen und sagt, sobald der ganze Tag geladen ist, wie viele Einträge er hat.
 
-- **Das Datum.** Zeig mit der Maus darauf, und du siehst das Sprachmodell: **Transkribiert mit …**.
+Jeder Eintrag ist eine Zeile: die Uhrzeit, die App, der Anfang des Textes und kleine Symbole für das, was er enthält: ✨ für einen nachbearbeiteten Text, ein Mikrofon für eine gesprochene Anweisung, eine Büroklammer für Kontext und der Stern für eine dauerhaft behaltene Aufnahme. Abspielen und Kopieren stehen immer am Ende der Zeile; zeigst du mit der Maus auf sie, kommen Stern, Zauberstab, **Erneut transkribieren** und Papierkorb dazu. Ein Klick auf die Zeile klappt den Eintrag an Ort und Stelle auf, ein Klick auf seine erste Zeile klappt ihn wieder zu. Der neueste Eintrag ist aufgeklappt, und mehrere dürfen gleichzeitig offen sein. Die beiden Knöpfe neben dem Titel **Verlauf** wechseln zwischen **Kompakt: eine Zeile je Eintrag** und **Ausführlich: jeder Eintrag aufgeklappt**; DanyWhere merkt sich die Wahl.
+
+Ein aufgeklappter Eintrag zeigt:
+
+- **Die Uhrzeit.** Zeig mit der Maus darauf, und du siehst das Datum und das Sprachmodell: **Transkribiert mit …**.
 - **Die App und das Fenster,** in die du diktiert hast, etwa Mail und den Betreff deiner E-Mail. Ein Klick auf diese Zeile zeigt nur die Diktate aus diesem Fenster; **Alle anzeigen** holt den Rest zurück.
-- **Den Text** und **die Aufnahme,** mit einem Player.
+- **Den Text** und **die Aufnahme,** mit einem Abspielknopf und der Länge der Aufnahme; beim Abspielen zeigt ein Regler, wo sie gerade ist.
 - **Gesprochene Anweisung:** mit ihrem eigenen Ton, wenn du eine Anweisungstaste benutzt hast ([Die gesprochene Anweisung](../spoken-instruction/)).
 - **Markierter Text in …**, wenn deine Markierung als Kontext mitging, mit **Gesendet am …** oder **Noch nicht gesendet**.
 - **Frühere Diktate als Kontext:**, wenn frühere Diktate aus demselben Fenster mitgingen; ein Klick listet sie auf. **Als Kontext gesendet** markiert einen Eintrag, der mit einem späteren Diktat mitging.
 
-App und Fenster kennt DanyWhere auf dem Mac und unter Windows, unter Linux noch nicht. Apps, deren Fenster nur ihren eigenen Namen tragen, etwa Signal und WhatsApp, zeigen nur die App, und diese Zeile lässt sich nicht anklicken. Apps unter **Ausgenommene Apps** in **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**, ab Werk die gängigen Passwortmanager, zeigen gar keine. Auf einem Mac ohne Bedienungshilfen nennen nur die Apps ihren Fenstertitel, die du dort unter **Fenstertitel** erlaubst.
+App und Fenster kennt DanyWhere auf dem Mac und unter Windows, unter Linux noch nicht. Apps, deren Fenster nur ihren eigenen Namen tragen, etwa Signal und WhatsApp, zeigen nur die App, und diese Zeile lässt sich nicht anklicken. Apps unter **Ausgenommene Apps**, in **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten › Ausnahmen und Fenstertitel**, ab Werk die gängigen Passwortmanager, zeigen gar keine. Auf einem Mac ohne Bedienungshilfen nennen nur die Apps ihren Fenstertitel, die du dort unter **Fenstertitel** erlaubst.
 
 ## Fassungen, eine über der anderen
 
@@ -58,11 +62,13 @@ Der runde Pfeil, **Erneut transkribieren**, lässt das jetzt gewählte Sprachmod
 
 ## Suchen
 
-**Verlauf durchsuchen** über der Liste durchsucht jede Fassung jedes Eintrags und die gesprochenen Anweisungen. Die Knöpfe daneben grenzen die Suche ein: **Groß-/Kleinschreibung beachten**, **Nur ganze Wörter** und **Reguläre Ausdrücke (beide Felder)**. Das zweite Feld, **App, Fenstertitel oder Datei**, behält die Einträge aus passenden Apps und Fenstern oder aus Dateien mit passendem Namen. Treffer sind hervorgehoben, und ein Eintrag zeigt die Fassung, die passt.
+**Verlauf durchsuchen** über der Liste durchsucht jede Fassung jedes Eintrags und die gesprochenen Anweisungen. Die Knöpfe daneben grenzen die Suche ein: **Groß-/Kleinschreibung beachten**, **Nur ganze Wörter** und **Reguläre Ausdrücke (beide Felder)**. Das zweite Feld, **App, Fenstertitel oder Datei**, behält die Einträge aus passenden Apps und Fenstern oder aus Dateien mit passendem Namen. Treffer sind hervorgehoben: Eine zugeklappte Zeile zeigt den Text um den ersten Treffer, ein aufgeklappter Eintrag die Fassung, die passt.
+
+Drei Knöpfe neben diesem Feld lassen nur bestimmte Einträge stehen: der Stern, **Nur Einträge mit dauerhaft behaltener Aufnahme**; ✨, **Nur nachbearbeitete Einträge**, deren Ergebnis aus einer Nachbearbeitung stammt; und **Nur Einträge mit Anweisung**, gesprochen oder getippt. Sie wirken allein oder zusammen mit der Suche. Solange eine Suche oder ein Filter aktiv ist, zählt die Überschrift eines Tages seine Treffer, und der oberste Treffer ist aufgeklappt.
 
 ## Speicher und der Stern
 
-Aufnahmen werden komprimiert gespeichert. **Speicherplatz für Aufnahmen** unter **Applikationseinstellungen › Speicher** begrenzt ihren Platz: 500 MB bei einer neuen Installation, Platz für etwa 54 Stunden Diktat. Darüber hinaus werden die ältesten Aufnahmen gelöscht; ihre Einträge und Texte bleiben, markiert mit **Aufnahme gelöscht, um im Speicherlimit zu bleiben**.
+Aufnahmen werden komprimiert gespeichert. **Speicherplatz für Aufnahmen** unter **App-Einstellungen › Speicher** begrenzt ihren Platz: 500 MB bei einer neuen Installation, Platz für etwa 54 Stunden Diktat. Darüber hinaus werden die ältesten Aufnahmen gelöscht; ihre Einträge und Texte bleiben, markiert mit **Aufnahme gelöscht, um im Speicherlimit zu bleiben**.
 
 Der Stern, **Aufnahme dauerhaft behalten**, behält eine Aufnahme für immer, und Aufnahmen transkribierter Dateien werden nie automatisch gelöscht. Der Papierkorb löscht einen Eintrag samt Aufnahme sofort, ohne nachzufragen.
 

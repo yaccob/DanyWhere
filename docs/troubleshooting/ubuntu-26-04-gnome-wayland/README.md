@@ -48,7 +48,7 @@ The service should show `active (running)` and the test should type into the foc
 
 ## 3. Configure DanyWhere
 
-1. Open **Application Settings → Accessibility** and set **Keyboard Implementation** to **Read the keyboard directly** (up to 0.6.2: **Handy Keys**).
+1. Open **App Settings → Accessibility** and set **Keyboard Implementation** to **Read the keyboard directly** (up to 0.6.2: **Handy Keys**).
 2. Only if you use the **Direct** paste method: open **Defaults → Advanced → Output** and set **Typing Tool** to `ydotool`.
 
 Restart DanyWhere:
@@ -60,7 +60,7 @@ danywhere --start-hidden &
 
 For the AppImage, run the AppImage file with `--start-hidden` instead of `danywhere`.
 
-Check DanyWhere's log (**Application Settings → Storage → Log Directory** shows where it is) for:
+Check DanyWhere's log (**App Settings → Storage → Log Directory** shows where it is) for:
 
 ```text
 handy-keys manager thread started

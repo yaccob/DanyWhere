@@ -13,29 +13,31 @@ Not every app wants your words the same way. In a terminal you want exactly what
 
 ## The Defaults hold everything, a profile only what differs
 
-Under **Defaults** in the sidebar you find the settings that shape a dictation, on the pages **General**, **Models**, **Post Process** and **Advanced**. **Post Process** shows only while **Post Processing** isn't set to **Never**. A new installation dictates with the Defaults alone; you need a profile only once something should be different.
+Under **Defaults** in the sidebar you find the settings that shape a dictation, on the pages **General**, **Models**, **Post Process** and **Advanced**. A new installation dictates with the Defaults alone; you need a profile only once something should be different.
 
 A profile lies on top of the Defaults. Its pages look exactly like theirs, but it holds only its own values, and everywhere else the default shows through. Change a default, and every profile without its own value there follows at once. Change a value inside a profile, and only that profile changes.
 
-A profile can differ in almost every setting on these pages. In short: on **General** the shortcuts, the languages you speak, the microphone and the sounds; on **Models** the [speech model](../speech-models-and-word-lists/); on **Post Process** the provider with its model and key, which prompts run, and the context from earlier dictations; on **Advanced**, among others, **Post Processing**, the overlay, how the text gets into the app, and the word lists.
+A profile can differ in almost every setting on these pages. In short: on **General** the shortcuts, the languages you speak, the microphone and the sounds; on **Models** the [speech model](../speech-models-and-word-lists/); on **Post Process** when a dictation is post-processed, the provider with its model and key, which prompts run, the context from earlier dictations and the time limit; on **Advanced**, among others, the overlay, how the text gets into the app, and the word lists.
 
 <Diagram
   name="defaults-and-profiles"
   caption="The Defaults and the profiles on top of them"
-  alt="Layers. In the middle, the Defaults hold a value for every setting: With Instruction Shortcut for Post Processing, the two hold shortcuts ⌃ Space held and ⌃⇧ Space held, and everything else, such as the speech model, the microphone and the paste method. Above them, the profile Chat holds only its own version of the hold shortcut ⌃ Space held; its other hold shortcut and every other setting follow the Defaults. Below them, the profile Terminal holds only Never for Post Processing. Profiles take nothing from each other. Application settings, such as the interface language, are not part of the layers and are the same for every dictation."
+  alt="Layers. In the middle, the Defaults hold a value for every setting: With Instruction Shortcut for Post Processing, the two hold shortcuts ⌃ Space held and ⌃⇧ Space held, and everything else, such as the speech model, the microphone and the paste method. Above them, the profile Chat holds only its own version of the hold shortcut ⌃ Space held; its other hold shortcut and every other setting follow the Defaults. Below them, the profile Terminal holds only Never for Post Processing. Profiles take nothing from each other. App settings, such as the interface language, are not part of the layers and are the same for every dictation."
 />
 
 ## A profile's own values
 
-Open a profile under **Profile Settings** in the sidebar, for example **Profile Settings › Terminal › Advanced**. Under every setting, a line says where its value comes from:
+Open a profile under **Profile Settings** in the sidebar, for example **Profile Settings › Terminal › Post Process**. Only the profile's own values are marked:
 
-- A whole chain and a grey **Default**: the setting follows the Defaults.
-- A broken chain and **Own value** in petrol: the profile keeps this value, whatever happens to the default. **Default: …** names the value of the Defaults, or **same as the default** says that the two happen to agree. **Reset** lets the setting follow the Defaults again.
+- A setting that follows the Defaults looks as it does under **Defaults**. Point at it, and a whole chain appears on its left edge.
+- A setting with a value of its own has a petrol edge, with a broken chain on it while you point at it. Under its title, **Own value** in petrol says that the profile keeps this value, whatever happens to the default; its round arrow lets the setting follow the Defaults again. **Default: …** names the value of the Defaults, or **same as the default** says that the two happen to agree.
+
+The info button next to **Page to Defaults** at the top of the page sums this up: **Coupled and own values**.
 
 <Screenshot
   name="profile-own-values"
-  alt="The group Transcription on the page Advanced of the profile Terminal. Under each setting is a state line. Three settings show a whole chain and the grey word Default: they follow the Defaults. Post Processing, set to Never, shows a broken chain, Own value in petrol, Default: With Instruction Shortcut, and a Reset button."
-  caption="Inside a profile, every setting says whether it follows the Defaults."
+  alt="The section When on the page Post Process of the profile Terminal, with a petrol edge on its left. Of the three buttons Never, With Instruction Shortcut and Always, Never is chosen, and under them: Nothing goes to a provider, and instruction shortcuts aren't taken. Below that, Own value with a round arrow in petrol, and Default: With Instruction Shortcut."
+  caption="Inside a profile, a value of its own is marked; everything else follows the Defaults."
 />
 
 Change a setting that follows the default, and it becomes the profile's own value. A bar at the bottom says so, for example **“Post Processing” now applies only to “Terminal”.** If you meant every profile, click **Change the Default Instead**: the Defaults take the new value, and the profile follows them again. **Undo** puts the default back.
@@ -43,16 +45,16 @@ Change a setting that follows the default, and it becomes the profile's own valu
 **Page to Defaults** at the top of a page resets all its own values. The profile's first page, **Profile**, lists everything it holds of its own under **Own Values**: a click on a row opens that setting, the round arrow resets just that one, and **Whole Profile to Defaults** resets them all, keeping the profile's name and apps. Before resetting more than one value, DanyWhere asks and names them. In the sidebar, a number next to a profile and its pages counts their own values.
 
 :::tip[Keep a value that happens to be the same]
-To keep a value that the Defaults have too, such as **Never** under **Post Processing** for your terminal, click the whole chain. The value becomes the profile's own without changing, and it stays when you change the default later. A click on the broken chain lets it follow again.
+To keep a value that the Defaults have too, such as **Never** under **Post Processing** for your terminal, point at the setting and click the whole chain on its left edge. The value becomes the profile's own without changing, and it stays when you change the default later. A click on the broken chain lets it follow again.
 :::
 
 ## Seen from the Defaults
 
-You can also work the other way round, one setting at a time. On the pages under **Defaults**, a setting that a profile does differently lists that profile underneath, with its own control and a round arrow that resets it. For larger settings, such as the prompts, the word lists or the end shortcuts, a summary stands in for the control, and **Open in Terminal** takes you to the setting inside the profile. A grey line names the profiles that follow, or says **All profiles follow**, and **+ Profile** gives one more profile its own value, starting from the default.
+You can also work the other way round, one setting at a time. On the pages under **Defaults**, a setting that a profile does differently lists that profile underneath, with its own control and a round arrow that resets it. For larger settings, such as the prompts, the word lists or the end shortcuts, a summary stands in for the control, and **Open in Terminal** takes you to the setting inside the profile. Profiles that follow the default aren't named: once you have profiles, the top of each page says **Applies to all profiles, except where one is named.** To give one more profile its own value, point at the setting. A layers icon appears at the end of its row; it opens **Different value for a profile …** with the profiles that still follow, and the one you choose starts from the default.
 
 <Screenshot
   name="defaults-with-profiles"
-  alt="The setting Post Processing on the page Advanced of the Defaults, set to With Instruction Shortcut. Under it, the profile Terminal with a broken chain, its own choice, Never, and a round arrow to reset it. Below that, a grey line with a whole chain says Chat follows, and a menu + Profile sits next to it."
+  alt="The section When on the page Post Process of the Defaults: of the three buttons Never, With Instruction Shortcut and Always, With Instruction Shortcut is chosen, and under them: Only a dictation in which you press an instruction shortcut goes to the provider. Below, the profile Terminal with a broken chain and its own three buttons, Never chosen, and a round arrow to reset it."
   caption="Under the Defaults, each setting shows the profiles that differ."
 />
 
@@ -60,7 +62,7 @@ The pages under **Defaults** always show and change the Defaults, whichever prof
 
 ## Lists, entry by entry
 
-Some settings are lists: the start, hold, instruction and end shortcuts and the other shortcuts, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. The state line marks each of them **own** or **off**, with a reset of its own. All other entries keep following the Defaults, including entries you add there later. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd> this way: it changes only the hold shortcut **⌃ Space held**, so that it appends Enter instead of a space.
+Some settings are lists: the start, hold, instruction and end shortcuts and the other shortcuts, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. A line under the list marks each of them **own** or **off**, with a round arrow of its own. All other entries keep following the Defaults, including entries you add there later. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd> this way: it changes only the hold shortcut **⌃ Space held**, so that it appends Enter instead of a space.
 
 Words and prompts work a little differently. The **Word List** of the Defaults applies in every profile; a profile can replace it as a whole, but usually it adds **Additional Words** in front of it, which only it uses. The prompts belong to all profiles, and which of them are **Active**, in what order, belongs to the profile.
 
@@ -106,7 +108,7 @@ On Linux, DanyWhere can't tell yet which app is in front, so apps you give a pro
 
 ## What is the same for every profile
 
-Some settings concern DanyWhere itself rather than a single dictation. They're under **Application Settings** and stay the same whatever profile applies: on **General** starting with your computer, the tray icon, and the language and look of the interface; on **Updates** the updates; on **Storage** how much space the recordings may take and when the speech model is unloaded; on **Accessibility** how DanyWhere reads the keyboard and, on a Mac, inserting without the clipboard. The last two pages touch your dictations too, but the same way in every profile. The **History** is shared as well: it keeps the dictations of all profiles together.
+Some settings concern DanyWhere itself rather than a single dictation. They're under **App Settings** and stay the same whatever profile applies: on **General** starting with your computer, the tray icon, and the language and look of the interface; on **Updates** the updates; on **Storage** how much space the recordings may take and when the speech model is unloaded; on **Accessibility** how DanyWhere reads the keyboard and, on a Mac, inserting without the clipboard. The last two pages touch your dictations too, but the same way in every profile. The **History** is shared as well: it keeps the dictations of all profiles together.
 
 ## New, duplicate, rename, delete, share
 
@@ -137,9 +139,9 @@ If the profile may post-process, so **Post Processing** isn't **Never**, and its
 
 3. Check that **Choose Profile by Application** is on.
 
-4. Open **Profile Settings › Terminal › Advanced**, find **Post Processing** and choose **Never**. Nothing you dictate into the terminal then goes to a provider, and <kbd>⇥</kbd> stays Tab there, even during a recording. The line under the setting now says **Own value**.
+4. Open **Profile Settings › Terminal › Post Process** and, under **When**, click **Never**. Nothing you dictate into the terminal then goes to a provider, and <kbd>⇥</kbd> stays Tab there, even during a recording. **Own value** now appears under the buttons.
 
-5. On a Mac, open **Profile Settings › Terminal › General**, scroll to **End Shortcuts** and, under **Send Enter**, choose **No key press** next to **Append**. <kbd>↩</kbd> then ends a dictation in the terminal without pressing Enter.
+5. On a Mac, open **Profile Settings › Terminal › General**, scroll to **End Shortcuts**, click the row **Send Enter** to open it and choose **No key press** next to **Append**. <kbd>↩</kbd> then ends a dictation in the terminal without pressing Enter.
 
 6. Try it: in the terminal, start a dictation, say a command and end it with <kbd>↩</kbd>. The overlay names **Terminal**, and the command appears as you said it, waiting for you to run it.
 

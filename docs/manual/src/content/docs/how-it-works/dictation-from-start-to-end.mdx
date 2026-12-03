@@ -46,7 +46,7 @@ Names and technical terms come out right more often when they're on a word list.
 
 If you pressed an instruction shortcut during the recording, or the profile post-processes every dictation, a language model works on the text before it arrives. It gets the prompts marked **Active** on the page **Post Process**, in their order, and your spoken instruction last. DanyWhere tells it that it has a transcript to work on, not a question to answer, and that the text keeps its language unless your instruction asks otherwise. The overlay shows **Processing...**.
 
-**Post Processing**, under **Defaults › Advanced** or in the profile, decides which of the two applies: **Never**, **With Instruction Shortcut** (the factory setting) or **Always**. With **Never**, instruction shortcuts aren't taken, and their keys do what they always do. Until a provider is set up on the page **Post Process**, an instruction shortcut still switches to the instruction, but the text arrives as you said it, and the notice **Post-Processing Not Set Up** offers to set it up. [Setting up post-processing](../post-processing/) shows how a few questions find a provider for you.
+**When**, at the top of the page **Post Process** of the Defaults or of the profile, decides which of the two applies: **Never**, **With Instruction Shortcut** (the factory setting) or **Always**. With **Never**, instruction shortcuts aren't taken, and their keys do what they always do. Until a provider is set up on the page **Post Process**, an instruction shortcut still switches to the instruction, but the text arrives as you said it, and the notice **Post-Processing Not Set Up** offers to set it up. [Setting up post-processing](../post-processing/) shows how a few questions find a provider for you.
 
 With **Send Context**, earlier dictations from the same window go along, so the model knows what you've been writing about: by default up to five from the last hour. On Linux, DanyWhere doesn't know which window a dictation went to, so none go along there. On a Mac with **Accessibility**, the text you had selected when you started goes along too; without it, from fields you can type into (with the DanyWhere input source added) and from iTerm2, and Windows and Linux don't read it yet. It's never replaced: your text goes after it, or waits on the clipboard where that isn't possible. Only if you speak nothing but an instruction does the model rework the selection, and the result takes its place.
 
@@ -65,7 +65,7 @@ DanyWhere pastes it, puts back what was on the clipboard before, and then sends 
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-With the **Accessibility** permission, DanyWhere pastes with <kbd>⌘V</kbd>. If you've added its input source, starting from **Application Settings › Accessibility › Insert Without the Clipboard**, it types the text in through that instead and leaves the clipboard alone.
+With the **Accessibility** permission, DanyWhere pastes with <kbd>⌘V</kbd>. If you've added its input source, starting from **App Settings › Accessibility › Insert Without the Clipboard**, it types the text in through that instead and leaves the clipboard alone.
 
 </TabItem>
 <TabItem label="Windows">
@@ -85,7 +85,7 @@ If no text field had the focus, nothing is lost. Put the cursor where the text b
 :::
 
 :::caution[On a Mac without Accessibility]
-Where the Accessibility permission is blocked, as on many company Macs, DanyWhere can't paste with <kbd>⌘V</kbd> or press keys, so **Append** sends no key press. Once you add its input source, starting from **Application Settings › Accessibility › Insert Without the Clipboard**, every end inserts the text through it; an app that was already open needs a restart first, as the notice **Ready – Restart the App** says. Without the input source, tapping the start shortcut again inserts the text where macOS services work, with **Dictation Shortcut Also Inserts** on, as it is out of the box. After any other end, the text waits for **Paste Last Transcript** (<kbd>⌃⇧V</kbd>).
+Where the Accessibility permission is blocked, as on many company Macs, DanyWhere can't paste with <kbd>⌘V</kbd> or press keys, so **Append** sends no key press. Once you add its input source, starting from **App Settings › Accessibility › Insert Without the Clipboard**, every end inserts the text through it; an app that was already open needs a restart first, as the notice **Ready – Restart the App** says. Without the input source, tapping the start shortcut again inserts the text where macOS services work, with **Dictation Shortcut Also Inserts** on, as it is out of the box. After any other end, the text waits for **Paste Last Transcript** (<kbd>⌃⇧V</kbd>).
 :::
 
 ## History

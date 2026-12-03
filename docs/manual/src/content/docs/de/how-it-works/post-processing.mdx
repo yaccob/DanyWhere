@@ -13,11 +13,11 @@ Mit der Nachbearbeitung räumt ein KI-Modell ein Diktat auf: Satzzeichen, Füllw
 
 Ab Werk wird nur ein Diktat nachbearbeitet, in dem du eine Anweisungstaste drückst. Jedes andere kommt so an, wie das Sprachmodell es gehört hat, auch wenn die Nachbearbeitung eingerichtet ist. Die Einrichtung verbindet einen Anbieter, stellt **Nachbearbeitung** von **Nie** auf **Mit Anweisungstaste**, falls sie auf **Nie** stand, und hakt den Prompt **Improve Transcriptions** an, falls kein Prompt aktiv war. **Immer** wählt sie nie.
 
-Soll jedes Diktat aufgeräumt werden, stell **Nachbearbeitung** auf **Immer**: unter **Grundeinstellungen › Erweitert** in der Gruppe **Transkription** oder nur in einem Profil, etwa dem für deine E-Mails ([Grundeinstellungen und Profile](../defaults-and-profiles/)).
+Soll jedes Diktat aufgeräumt werden, klick unter **Wann**, oben auf **Grundeinstellungen › Nachbearbeitung**, auf **Immer**, oder nur in einem Profil, etwa dem für deine E-Mails ([Grundeinstellungen und Profile](../defaults-and-profiles/)).
 
 ## Die Fragen
 
-Die Fragen kommen auf dem Bildschirm **Texte verbessern lassen** gegen Ende der ersten Einrichtung ([Erste Schritte](../../getting-started/)), jederzeit unter **Grundeinstellungen › Nachbearbeitung › Texte verbessern lassen** und aus der Meldung **Nachbearbeitung nicht eingerichtet** mit **Einrichten**. Der Vorschlag darunter wechselt mit deinen Antworten.
+Die Fragen kommen auf dem Bildschirm **Texte verbessern lassen** gegen Ende der ersten Einrichtung ([Erste Schritte](../../getting-started/)), jederzeit unter **Grundeinstellungen › Nachbearbeitung › Womit** und aus der Meldung **Nachbearbeitung nicht eingerichtet** mit **Einrichten**. Der Vorschlag darunter wechselt mit deinen Antworten.
 
 **1. Wohin dürfen deine Texte?**
 
@@ -31,7 +31,7 @@ Die Fragen kommen auf dem Bildschirm **Texte verbessern lassen** gegen Ende der 
 
 <Screenshot
   name="post-processing-questions"
-  alt="Die Gruppe Texte verbessern lassen auf der Seite Nachbearbeitung. Frage 1, Wohin dürfen deine Texte?, ist mit Auch zu Gratisdiensten beantwortet, Frage 2, Hast du schon eines dieser Abos?, mit Keines davon. Darunter der Vorschlag OpenRouter, gratis, mit der Frage Hast du schon ein Konto bei OpenRouter? und den Knöpfen Ja, verbinden und Nein, anlegen. Unten Ich kenne mich aus: mit Alle Anbieter … und Später."
+  alt="Der Abschnitt Womit auf der Seite Nachbearbeitung. Frage 1, Wohin dürfen deine Texte?, ist mit Auch zu Gratisdiensten beantwortet, Frage 2, Hast du schon eines dieser Abos?, mit Keines davon. Darunter der Vorschlag OpenRouter, gratis, mit der Frage Hast du schon ein Konto bei OpenRouter? und den Knöpfen Ja, verbinden und Nein, anlegen. Unten Ich kenne mich aus: mit Alle Anbieter … und Später."
   caption="Der schnelle Weg: zwei Antworten und der Vorschlag darunter."
 />
 
@@ -61,23 +61,23 @@ Mit Guthaben sendet DanyWhere nichts, bis du auflädst, auch nicht an ein Gratis
 
 ## Verbunden
 
-Sobald ein Weg funktioniert, tritt die Karte **Verbunden mit …** an die Stelle der Fragen, und DanyWhere probiert den Weg mit einem Beispielsatz aus. **Ausprobieren** schickt ihn noch einmal und zeigt Ergebnis, Dauer und Modell; dabei wird immer nachbearbeitet, auch wo deine Diktate es nicht werden. **Nutzung verwalten**, **Guthaben** oder **Aufladen** öffnet die Seite des Anbieters. **Trennen** vergisst die Anmeldung oder den Schlüssel; OpenRouter behält den Schlüssel **DanyWhere**, bis du ihn dort löschst. Bestätigt OpenAI ein Abmelden nicht, sagt das die Meldung **Abmelden von OpenAI nicht bestätigt**.
+Sobald ein Weg funktioniert, tritt die Karte **Verbunden mit …** an die Stelle der Fragen, und DanyWhere probiert den Weg mit einem Beispielsatz aus. Auf der Seite **Nachbearbeitung** ist die Karte zu einer Zeile zusammengeklappt, mit dem Modell, **Ausprobieren** und **Ändern …**, das den Rest öffnet. **Ausprobieren** schickt ihn noch einmal und zeigt Ergebnis, Dauer und Modell; dabei wird immer nachbearbeitet, auch wo deine Diktate es nicht werden. **Nutzung verwalten**, **Guthaben** oder **Aufladen** öffnet die Seite des Anbieters. **Trennen** vergisst die Anmeldung oder den Schlüssel; OpenRouter behält den Schlüssel **DanyWhere**, bis du ihn dort löschst. Bestätigt OpenAI ein Abmelden nicht, sagt das die Meldung **Abmelden von OpenAI nicht bestätigt**.
 
 <Screenshot
   name="post-processing-connected"
-  alt="Die Karte Verbunden mit OpenRouter: Gratismodelle, bis zu 50 Diktate am Tag; Ausgabenlimit des Schlüssels 10,00 $; DanyWhere wählt das Modell. Die Knöpfe Ausprobieren, Guthaben und Trennen; darunter, dass OpenRouter den Schlüssel DanyWhere behält, bis du ihn dort löschst, und die Probe: der gesprochene Satz und das Ergebnis, mit Dauer und Modell. Unter der Karte Fragen neu beantworten und Erweitert."
+  alt="Die Karte Verbunden mit OpenRouter, aufgeklappt mit Ändern … neben ihrem Titel: Gratismodelle, bis zu 50 Diktate am Tag; Ausgabenlimit des Schlüssels 10,00 $; DanyWhere wählt das Modell. Die Knöpfe Ausprobieren, Guthaben und Trennen; darunter, dass OpenRouter den Schlüssel DanyWhere behält, bis du ihn dort löschst, und die Probe: der gesprochene Satz und das Ergebnis, mit Dauer und Modell. Unter der Karte Fragen neu beantworten und Erweitert."
   caption="Gratis mit OpenRouter verbunden, nach Ausprobieren."
 />
 
-**Fragen neu beantworten** holt die Fragen zurück. **Erweitert** zeigt die Gruppe **API** mit **Anbieter**, **API-Schlüssel**, **Modell** und **Denkaufwand**, für einen Anbieter, zu dem die Fragen nicht führen, etwa den Server deiner Firma; vor einer Verbindung liegt sie hinter **Alle Anbieter …**. Die Einrichtung richtet immer die Grundeinstellungen ein; die Seite **Nachbearbeitung** eines Profils zeigt dieselbe Gruppe für einen eigenen Anbieter.
+**Fragen neu beantworten** holt die Fragen zurück. **Erweitert** zeigt unter der Karte **Anbieter**, **API-Schlüssel**, **Modell** und **Denkaufwand**, für einen Anbieter, zu dem die Fragen nicht führen, etwa den Server deiner Firma; vor einer Verbindung liegen sie hinter **Alle Anbieter …**. Die Einrichtung richtet immer die Grundeinstellungen ein. Auf der Seite **Nachbearbeitung** eines Profils nennt die Zeile **Anbieter** unter **Womit** Anbieter und Modell des Profils und öffnet dieselben Einstellungen, für einen eigenen Anbieter.
 
 **Denkaufwand** legt fest, wie viel das Modell nachdenkt, bevor es antwortet: mehr ist gründlicher, aber langsamer und teurer. **Standard des Modells** schickt keine Stufe mit. Lehnt das Modell die gewählte Stufe ab, kommt der Text mit seinem Standard, und die Meldung **Denkaufwand abgelehnt** sagt es.
 
 ## Ein Modell auf diesem Computer
 
-**Nirgendwohin** und **Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)** führen zu einem Modell, das auf deinem Computer läuft. Auf einem Mac mit Apple Silicon und mindestens 16 GB Arbeitsspeicher ist das Gemma 4 12B. **Herunterladen und einrichten** lädt es (6,5 GB) und richtet es ein, sonst ist nichts zu installieren. Dann sagt die Karte **Auf diesem Computer: Gemma 4 12B** **Deine Texte bleiben auf diesem Computer.**, mit **Modell löschen**, das es nach einem zweiten Klick löscht; **Applikationseinstellungen › Speicher** führt es ebenfalls auf. Das Modell lädt, wenn eine Aufnahme in einem Profil beginnt, das es nutzt, und entlädt sich nach 30 Minuten ohne Anfrage; die erste Antwort nach einer Pause dauert deshalb ein paar Sekunden länger.
+**Nirgendwohin** und **Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)** führen zu einem Modell, das auf deinem Computer läuft. Auf einem Mac mit Apple Silicon und mindestens 16 GB Arbeitsspeicher ist das Gemma 4 12B. **Herunterladen und einrichten** lädt es (6,5 GB) und richtet es ein, sonst ist nichts zu installieren. Dann sagt die Karte **Auf diesem Computer: Gemma 4 12B** **Deine Texte bleiben auf diesem Computer.**, mit **Modell löschen**, das es nach einem zweiten Klick löscht; **App-Einstellungen › Speicher** führt es ebenfalls auf. Das Modell lädt, wenn eine Aufnahme in einem Profil beginnt, das es nutzt, und entlädt sich nach 30 Minuten ohne Anfrage; die erste Antwort nach einer Pause dauert deshalb ein paar Sekunden länger.
 
-Auf einem Computer mit weniger als 16 GB Arbeitsspeicher führt **Nirgendwohin** zu **Auf diesem Computer geht das nicht**. Auf Intel-Macs, Windows und Linux kommt das Modell mit einer späteren Version. Stattdessen geht ein Server, den du betreibst, etwa Ollama oder LM Studio oder der deiner Firma: **Eigenen Server einrichten** öffnet die Gruppe **API** mit dem Anbieter **Eigener Anbieter**.
+Auf einem Computer mit weniger als 16 GB Arbeitsspeicher führt **Nirgendwohin** zu **Auf diesem Computer geht das nicht**. Auf Intel-Macs, Windows und Linux kommt das Modell mit einer späteren Version. Stattdessen geht ein Server, den du betreibst, etwa Ollama oder LM Studio oder der deiner Firma: **Eigenen Server einrichten** öffnet die Einstellungen des Anbieters mit dem Anbieter **Eigener Anbieter**.
 
 ## Wenn ein Weg endet
 
@@ -92,7 +92,7 @@ Scheitert die Nachbearbeitung, bekommst du trotzdem deine Worte. DanyWhere fügt
 | das Ausgabenlimit des Schlüssels erreicht | **Limit ändern** |
 | das Nutzungslimit deines Abos vorerst erreicht | **Nutzung verwalten** |
 | dein Abo schließt die Nutzung in anderen Apps nicht ein | **Einrichtung ändern** |
-| keine Antwort innerhalb der **Zeitgrenze der Nachbearbeitung**, ab Werk 60 Sekunden (**Grundeinstellungen › Erweitert › Transkription**) | keiner |
+| keine Antwort innerhalb der **Zeitgrenze der Nachbearbeitung**, ab Werk 60 Sekunden (**Grenzen**, am Ende von **Grundeinstellungen › Nachbearbeitung**) | keiner |
 
 Sind die Gratismodelle ausgelastet oder begrenzt ein Anbieter, wie viel pro Minute gehen darf, sagt die Meldung, dass du kurz warten und noch einmal diktieren sollst. DanyWhere prüft außerdem jede Antwort, bevor es sie einfügt: Eine, die kein Text ist, etwa „placeholder“ oder ein einzelnes Codewort, gilt als gescheitert, und die Meldung ergänzt **Das Modell gab keinen brauchbaren Text zurück.**
 
@@ -102,7 +102,7 @@ Text, den du beim Start einer Aufnahme markiert hast, geht als Kontext mit, wenn
 
 - **Wann sie gelesen wird:** beim Start der Aufnahme, sodass du danach woandershin klicken kannst. Bis zu 8000 Zeichen gehen mit, von einer längeren Markierung ihr Anfang. Das Overlay zeigt ein kleines Textsymbol mit ihrer Länge, etwa 342 oder 1234, durchgestrichen, solange das Diktat sie nicht mitschickt.
 - **Wohin der Text kommt:** Ein Diktat, das die Markierung mitschickt, ersetzt sie nie. Der Text kommt direkt dahinter oder dorthin, wo du inzwischen hingeklickt hast. Kann DanyWhere den Cursor nicht hinter die Markierung setzen, wartet der Text in der Zwischenablage, und das Overlay sagt es. Ein Diktat, das die Markierung nicht mitschickt, ersetzt sie wie beim Tippen.
-- **Was nicht gelesen wird:** Apps unter **Ausgenommene Apps** in **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**, Passwortfelder und DanyWhere selbst. Mit **Bedienungshilfen** schickt eine App, die ihre Markierung nicht darüber herausgibt, etwa VS Code, keine mit; ohne sie liest DanyWhere die Markierung aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Unter Windows und Linux liest DanyWhere sie noch nicht.
+- **Was nicht gelesen wird:** Apps unter **Ausgenommene Apps**, bei **Ausnahmen und Fenstertitel** in **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**, Passwortfelder und DanyWhere selbst. Mit **Bedienungshilfen** schickt eine App, die ihre Markierung nicht darüber herausgibt, etwa VS Code, keine mit; ohne sie liest DanyWhere die Markierung aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Unter Windows und Linux liest DanyWhere sie noch nicht.
 
 Der Verlauf behält die Markierung beim Eintrag ([Verlauf](../history/)). Die Markierung geht dorthin, wohin das Diktat geht: auf dem Gratisweg zu einem Gratismodell, das sie behalten darf.
 

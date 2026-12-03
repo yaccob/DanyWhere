@@ -29,7 +29,7 @@
 !$restList = "Speech Model," + $br + "Microphone," + $br + "Paste Method, …"
 !$caption = "A profile builds on the Defaults: its own values count, everything" + $br + "else comes from the Defaults. Profiles take nothing from each other."
 ' Outside the layers.
-!$appTitle = "Application Settings"
+!$appTitle = "App Settings"
 !$appList = "Application Language · Launch on Startup · Check for Updates · …"
 !$appNote = "In no profile: the same for every dictation."
 !include defaults-and-profiles.iuml

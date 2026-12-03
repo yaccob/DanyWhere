@@ -13,29 +13,31 @@ Nicht jede App will deine Worte gleich. Im Terminal willst du genau das, was du 
 
 ## Die Grundeinstellungen haben alles, ein Profil nur, was anders ist
 
-Unter **Grundeinstellungen** in der Seitenleiste findest du die Einstellungen, die ein Diktat prägen, auf den Seiten **Allgemein**, **Modelle**, **Nachbearbeitung** und **Erweitert**. Die Seite **Nachbearbeitung** erscheint nur, solange die Einstellung **Nachbearbeitung** nicht auf **Nie** steht. Eine neue Installation diktiert allein mit den Grundeinstellungen; ein Profil brauchst du erst, wenn etwas anders sein soll.
+Unter **Grundeinstellungen** in der Seitenleiste findest du die Einstellungen, die ein Diktat prägen, auf den Seiten **Allgemein**, **Modelle**, **Nachbearbeitung** und **Erweitert**. Eine neue Installation diktiert allein mit den Grundeinstellungen; ein Profil brauchst du erst, wenn etwas anders sein soll.
 
 Ein Profil liegt über den Grundeinstellungen. Seine Seiten sehen genauso aus wie ihre, aber es hält nur seine eigenen Werte fest, und überall sonst scheint der Grundwert durch. Änderst du einen Grundwert, folgt ihm sofort jedes Profil, das dort keinen eigenen Wert hat. Änderst du einen Wert in einem Profil, ändert sich nur dieses Profil.
 
-Ein Profil kann bei fast jeder Einstellung auf diesen Seiten abweichen. Kurz gesagt: auf **Allgemein** bei den Tastenkombinationen, den Sprachen, die du sprichst, dem Mikrofon und den Tönen; auf **Modelle** beim [Sprachmodell](../speech-models-and-word-lists/); auf **Nachbearbeitung** beim Anbieter mit seinem Modell und Schlüssel, bei den Prompts, die laufen, und beim Kontext aus früheren Diktaten; auf **Erweitert** unter anderem bei **Nachbearbeitung**, beim Overlay, bei der Art, wie der Text in die App kommt, und bei den Wortlisten.
+Ein Profil kann bei fast jeder Einstellung auf diesen Seiten abweichen. Kurz gesagt: auf **Allgemein** bei den Tastenkombinationen, den Sprachen, die du sprichst, dem Mikrofon und den Tönen; auf **Modelle** beim [Sprachmodell](../speech-models-and-word-lists/); auf **Nachbearbeitung** dabei, wann ein Diktat nachbearbeitet wird, beim Anbieter mit seinem Modell und Schlüssel, bei den Prompts, die laufen, beim Kontext aus früheren Diktaten und bei der Zeitgrenze; auf **Erweitert** unter anderem beim Overlay, bei der Art, wie der Text in die App kommt, und bei den Wortlisten.
 
 <Diagram
   name="defaults-and-profiles"
   caption="Die Grundeinstellungen und die Profile darüber"
-  alt="Schichten. In der Mitte haben die Grundeinstellungen einen Wert für jede Einstellung: Mit Anweisungstaste bei Nachbearbeitung, die beiden Haltetasten ⌃ Leertaste gehalten und ⌃⇧ Leertaste gehalten und alles andere, etwa Sprachmodell, Mikrofon und Einfügemethode. Darüber hält das Profil Chat nur seine eigene Fassung der Haltetaste ⌃ Leertaste gehalten fest; seine andere Haltetaste und jede andere Einstellung folgen den Grundeinstellungen. Darunter hält das Profil Terminal nur Nie bei Nachbearbeitung fest. Profile übernehmen nichts voneinander. Applikationseinstellungen wie die Sprache der Oberfläche gehören zu keiner Schicht und sind für jedes Diktat gleich."
+  alt="Schichten. In der Mitte haben die Grundeinstellungen einen Wert für jede Einstellung: Mit Anweisungstaste bei Nachbearbeitung, die beiden Haltetasten ⌃ Leertaste gehalten und ⌃⇧ Leertaste gehalten und alles andere, etwa Sprachmodell, Mikrofon und Einfügemethode. Darüber hält das Profil Chat nur seine eigene Fassung der Haltetaste ⌃ Leertaste gehalten fest; seine andere Haltetaste und jede andere Einstellung folgen den Grundeinstellungen. Darunter hält das Profil Terminal nur Nie bei Nachbearbeitung fest. Profile übernehmen nichts voneinander. App-Einstellungen wie die Sprache der Oberfläche gehören zu keiner Schicht und sind für jedes Diktat gleich."
 />
 
 ## Die eigenen Werte eines Profils
 
-Öffne ein Profil unter **Profileinstellungen** in der Seitenleiste, zum Beispiel **Profileinstellungen › Terminal › Erweitert**. Unter jeder Einstellung sagt eine Zeile, woher ihr Wert kommt:
+Öffne ein Profil unter **Profileinstellungen** in der Seitenleiste, zum Beispiel **Profileinstellungen › Terminal › Nachbearbeitung**. Markiert sind nur die eigenen Werte des Profils:
 
-- Eine ganze Kette und, in Grau, **Grundwert**: Die Einstellung folgt den Grundeinstellungen.
-- Eine gebrochene Kette und, in Petrol, **eigener Wert**: Das Profil behält diesen Wert, was auch immer mit dem Grundwert geschieht. **Grundwert: …** nennt den Wert der Grundeinstellungen, oder **gleich wie Grundwert** sagt, dass beide gerade übereinstimmen. **Zurücksetzen** lässt die Einstellung wieder den Grundeinstellungen folgen.
+- Eine Einstellung, die den Grundeinstellungen folgt, sieht aus wie unter **Grundeinstellungen**. Zeigst du mit der Maus darauf, erscheint an ihrem linken Rand eine ganze Kette.
+- Eine Einstellung mit eigenem Wert hat einen Rand in Petrol, darauf eine gebrochene Kette, solange du auf sie zeigst. Unter ihrem Titel sagt **eigener Wert** in Petrol, dass das Profil diesen Wert behält, was auch immer mit dem Grundwert geschieht; sein runder Pfeil lässt die Einstellung wieder den Grundeinstellungen folgen. **Grundwert: …** nennt den Wert der Grundeinstellungen, oder **gleich wie Grundwert** sagt, dass beide gerade übereinstimmen.
+
+Der Info-Knopf neben **Seite auf Grundeinstellungen** oben auf der Seite fasst das zusammen: **Gekoppelte und eigene Werte**.
 
 <Screenshot
   name="profile-own-values"
-  alt="Die Gruppe Transkription auf der Seite Erweitert des Profils Terminal. Unter jeder Einstellung steht eine Zustandszeile. Drei Einstellungen zeigen eine ganze Kette und das graue Wort Grundwert: Sie folgen den Grundeinstellungen. Nachbearbeitung, auf Nie, zeigt eine gebrochene Kette, eigener Wert in Petrol, Grundwert: Mit Anweisungstaste und einen Knopf Zurücksetzen."
-  caption="In einem Profil sagt jede Einstellung, ob sie den Grundeinstellungen folgt."
+  alt="Der Abschnitt Wann auf der Seite Nachbearbeitung des Profils Terminal, links mit einem Rand in Petrol. Von den drei Knöpfen Nie, Mit Anweisungstaste und Immer ist Nie gewählt, darunter: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Darunter eigener Wert mit einem runden Pfeil in Petrol und Grundwert: Mit Anweisungstaste."
+  caption="In einem Profil ist ein eigener Wert markiert; alles andere folgt den Grundeinstellungen."
 />
 
 Änderst du eine Einstellung, die dem Grundwert folgt, wird sie zum eigenen Wert des Profils. Eine Leiste unten sagt dir das, zum Beispiel **„Nachbearbeitung“ gilt jetzt nur für „Terminal“.** Wolltest du es für alle Profile ändern, klick auf **Stattdessen Grundwert ändern**: Die Grundeinstellungen übernehmen den neuen Wert, und das Profil folgt ihnen wieder. **Rückgängig** holt den Grundwert zurück.
@@ -43,16 +45,16 @@ Ein Profil kann bei fast jeder Einstellung auf diesen Seiten abweichen. Kurz ges
 **Seite auf Grundeinstellungen** oben auf einer Seite setzt all ihre eigenen Werte zurück. Die erste Seite des Profils, **Profil**, listet unter **Eigene Werte** alles auf, was es anders hat: Ein Klick auf eine Zeile öffnet diese Einstellung, der runde Pfeil setzt nur sie zurück, und **Ganzes Profil auf Grundeinstellungen** setzt alle zurück; Name und Apps des Profils bleiben. Bevor DanyWhere mehr als einen Wert zurücksetzt, fragt es nach und nennt sie. In der Seitenleiste zählt eine Zahl neben einem Profil und seinen Seiten deren eigene Werte.
 
 :::tip[Einen Wert festhalten, der gerade gleich ist]
-Willst du einen Wert behalten, den auch die Grundeinstellungen haben, etwa **Nie** unter **Nachbearbeitung** für dein Terminal, klick auf die ganze Kette. Der Wert wird zum eigenen Wert des Profils, ohne sich zu ändern, und er bleibt, wenn du den Grundwert später änderst. Ein Klick auf die gebrochene Kette lässt ihn wieder folgen.
+Willst du einen Wert behalten, den auch die Grundeinstellungen haben, etwa **Nie** unter **Nachbearbeitung** für dein Terminal, zeig mit der Maus auf die Einstellung und klick auf die ganze Kette an ihrem linken Rand. Der Wert wird zum eigenen Wert des Profils, ohne sich zu ändern, und er bleibt, wenn du den Grundwert später änderst. Ein Klick auf die gebrochene Kette lässt ihn wieder folgen.
 :::
 
 ## Von den Grundeinstellungen aus gesehen
 
-Du kannst auch andersherum arbeiten, eine Einstellung nach der anderen. Auf den Seiten unter **Grundeinstellungen** steht unter einer Einstellung jedes Profil, das sie anders hat, mit seinem eigenen Bedienelement und einem runden Pfeil, der es zurücksetzt. Bei größeren Einstellungen wie den Prompts, den Wortlisten oder den Endtasten steht statt des Bedienelements eine Zusammenfassung, und **In Terminal öffnen** bringt dich zur Einstellung im Profil. Eine graue Zeile nennt die Profile, die folgen, oder sagt **Alle Profile folgen**, und **+ Profil** gibt einem weiteren Profil hier einen eigenen Wert, ausgehend vom Grundwert.
+Du kannst auch andersherum arbeiten, eine Einstellung nach der anderen. Auf den Seiten unter **Grundeinstellungen** steht unter einer Einstellung jedes Profil, das sie anders hat, mit seinem eigenen Bedienelement und einem runden Pfeil, der es zurücksetzt. Bei größeren Einstellungen wie den Prompts, den Wortlisten oder den Endtasten steht statt des Bedienelements eine Zusammenfassung, und **In Terminal öffnen** bringt dich zur Einstellung im Profil. Profile, die dem Grundwert folgen, stehen nicht da: Sobald es Profile gibt, steht oben auf jeder Seite **Gilt für alle Profile, außer wo eines genannt ist.** Soll ein weiteres Profil hier einen eigenen Wert bekommen, zeig mit der Maus auf die Einstellung. Am Ende ihrer Zeile erscheint ein Ebenen-Symbol; es öffnet **Für ein Profil abweichen …** mit den Profilen, die hier noch folgen, und das gewählte beginnt mit dem Grundwert.
 
 <Screenshot
   name="defaults-with-profiles"
-  alt="Die Einstellung Nachbearbeitung auf der Seite Erweitert der Grundeinstellungen, auf Mit Anweisungstaste. Darunter das Profil Terminal mit einer gebrochenen Kette, seiner eigenen Auswahl, Nie, und einem runden Pfeil zum Zurücksetzen. Darunter eine graue Zeile mit einer ganzen Kette: Chat folgt, daneben ein Menü + Profil."
+  alt="Der Abschnitt Wann auf der Seite Nachbearbeitung der Grundeinstellungen: Von den drei Knöpfen Nie, Mit Anweisungstaste und Immer ist Mit Anweisungstaste gewählt, darunter: Nur ein Diktat, in dem du eine Anweisungstaste drückst, geht an den Anbieter. Darunter das Profil Terminal mit einer gebrochenen Kette und seinen eigenen drei Knöpfen, Nie gewählt, und einem runden Pfeil zum Zurücksetzen."
   caption="Unter den Grundeinstellungen zeigt jede Einstellung die Profile, die abweichen."
 />
 
@@ -60,7 +62,7 @@ Die Seiten unter **Grundeinstellungen** zeigen und ändern immer die Grundeinste
 
 ## Listen, Eintrag für Eintrag
 
-Manche Einstellungen sind Listen: die Start-, Halte-, Anweisungs- und Endtasten und die anderen Tastenkombinationen, die Wortlisten unter **Zusätzliche Listen** und die Anbieter der Nachbearbeitung mit ihren Modellen. Ein Profil weicht von so einer Liste Eintrag für Eintrag ab: Es ändert einen Eintrag, fügt einen hinzu oder schaltet einen Eintrag der Grundeinstellungen aus. Die Zustandszeile markiert jeden davon mit **eigen** oder **aus**, mit einem eigenen Knopf zum Zurücksetzen. Alle anderen Einträge folgen weiter den Grundeinstellungen, auch solche, die du dort später hinzufügst. Auf dem Mac kann ein Profil für deine Chats so jede Nachricht abschicken, sobald du <kbd>⌃ Leertaste</kbd> loslässt: Es ändert nur die Haltetaste **⌃ Leertaste gehalten**, sodass sie Enter anhängt statt eines Leerzeichens.
+Manche Einstellungen sind Listen: die Start-, Halte-, Anweisungs- und Endtasten und die anderen Tastenkombinationen, die Wortlisten unter **Zusätzliche Listen** und die Anbieter der Nachbearbeitung mit ihren Modellen. Ein Profil weicht von so einer Liste Eintrag für Eintrag ab: Es ändert einen Eintrag, fügt einen hinzu oder schaltet einen Eintrag der Grundeinstellungen aus. Eine Zeile unter der Liste markiert jeden davon mit **eigen** oder **aus**, mit einem eigenen runden Pfeil. Alle anderen Einträge folgen weiter den Grundeinstellungen, auch solche, die du dort später hinzufügst. Auf dem Mac kann ein Profil für deine Chats so jede Nachricht abschicken, sobald du <kbd>⌃ Leertaste</kbd> loslässt: Es ändert nur die Haltetaste **⌃ Leertaste gehalten**, sodass sie Enter anhängt statt eines Leerzeichens.
 
 Wörter und Prompts funktionieren ein wenig anders. Die **Wortliste** der Grundeinstellungen gilt in jedem Profil. Ein Profil kann sie als Ganzes ersetzen, meist stellt es ihr aber **Zusätzliche Wörter** voran, die nur es selbst verwendet. Die Prompts gehören allen Profilen; welche davon **Aktiv** sind und in welcher Reihenfolge, gehört zum Profil.
 
@@ -106,7 +108,7 @@ Unter Linux kann DanyWhere noch nicht erkennen, welche App vorn ist. Apps, die d
 
 ## Was für alle Profile gleich ist
 
-Manche Einstellungen betreffen DanyWhere selbst und nicht ein einzelnes Diktat. Sie stehen unter **Applikationseinstellungen** und bleiben gleich, egal welches Profil gilt: auf **Allgemein** der Start mit dem Computer, das Tray-Symbol sowie Sprache und Aussehen der Oberfläche; auf **Updates** die Updates; auf **Speicher**, wie viel Platz die Aufnahmen belegen dürfen und wann das Sprachmodell entladen wird; auf **Bedienungshilfen**, wie DanyWhere die Tastatur liest, und auf dem Mac das Einfügen ohne Zwischenablage. Die letzten beiden Seiten wirken auch auf deine Diktate, aber in jedem Profil gleich. Auch der **Verlauf** ist gemeinsam: Er sammelt die Diktate aller Profile.
+Manche Einstellungen betreffen DanyWhere selbst und nicht ein einzelnes Diktat. Sie stehen unter **App-Einstellungen** und bleiben gleich, egal welches Profil gilt: auf **Allgemein** der Start mit dem Computer, das Tray-Symbol sowie Sprache und Aussehen der Oberfläche; auf **Updates** die Updates; auf **Speicher**, wie viel Platz die Aufnahmen belegen dürfen und wann das Sprachmodell entladen wird; auf **Bedienungshilfen**, wie DanyWhere die Tastatur liest, und auf dem Mac das Einfügen ohne Zwischenablage. Die letzten beiden Seiten wirken auch auf deine Diktate, aber in jedem Profil gleich. Auch der **Verlauf** ist gemeinsam: Er sammelt die Diktate aller Profile.
 
 ## Neu, duplizieren, umbenennen, löschen, weitergeben
 
@@ -137,9 +139,9 @@ Darf das Profil nachbearbeiten, steht **Nachbearbeitung** also nicht auf **Nie**
 
 3. Prüf, dass **Profil nach Anwendung wählen** eingeschaltet ist.
 
-4. Öffne **Profileinstellungen › Terminal › Erweitert**, such **Nachbearbeitung** und wähl **Nie**. Dann geht nichts, was du ins Terminal diktierst, an einen Anbieter, und <kbd>⇥</kbd> bleibt dort Tab, auch während einer Aufnahme. Die Zeile unter der Einstellung sagt jetzt **eigener Wert**.
+4. Öffne **Profileinstellungen › Terminal › Nachbearbeitung** und klick unter **Wann** auf **Nie**. Dann geht nichts, was du ins Terminal diktierst, an einen Anbieter, und <kbd>⇥</kbd> bleibt dort Tab, auch während einer Aufnahme. Unter den Knöpfen steht jetzt **eigener Wert**.
 
-5. Auf dem Mac öffnest du **Profileinstellungen › Terminal › Allgemein**, scrollst zu **Endtasten** und wählst bei **Enter senden** neben **Anhängen** die Auswahl **Keine Taste**. Dann beendet <kbd>↩</kbd> ein Diktat im Terminal, ohne Enter zu drücken.
+5. Auf dem Mac öffnest du **Profileinstellungen › Terminal › Allgemein**, scrollst zu **Endtasten**, öffnest mit einem Klick die Zeile **Enter senden** und wählst neben **Anhängen** die Auswahl **Keine Taste**. Dann beendet <kbd>↩</kbd> ein Diktat im Terminal, ohne Enter zu drücken.
 
 6. Probier es aus: Starte im Terminal ein Diktat, sag einen Befehl und beende mit <kbd>↩</kbd>. Das Overlay nennt **Terminal**, und der Befehl steht da, wie du ihn gesagt hast, und wartet darauf, dass du ihn ausführst.
 

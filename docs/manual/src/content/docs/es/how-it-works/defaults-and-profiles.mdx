@@ -13,11 +13,11 @@ No todas las apps quieren tus palabras de la misma manera. En una terminal quier
 
 ## La configuración básica lo tiene todo; un perfil, solo lo que cambia
 
-En **Configuración básica**, en la barra lateral, encuentras los ajustes que dan forma a un dictado, en las páginas **General**, **Modelos**, **Post proceso** y **Avanzado**. **Post proceso** solo aparece mientras **Post procesamiento** no esté en **Nunca**. Una instalación nueva dicta solo con la configuración básica; un perfil te hace falta cuando algo deba ser distinto.
+En **Configuración básica**, en la barra lateral, encuentras los ajustes que dan forma a un dictado, en las páginas **General**, **Modelos**, **Post proceso** y **Avanzado**. Una instalación nueva dicta solo con la configuración básica; un perfil te hace falta cuando algo deba ser distinto.
 
 Un perfil se coloca encima de la configuración básica. Sus páginas son iguales que las de ella, pero solo guarda sus valores propios, y en todo lo demás se transparenta el valor básico. Si cambias un valor básico, todos los perfiles que no tienen ahí un valor propio lo siguen al instante. Si cambias un valor dentro de un perfil, solo cambia ese perfil.
 
-Un perfil puede diferir en casi todos los ajustes de estas páginas. En resumen: en **General**, los atajos, los idiomas que hablas, el micrófono y los sonidos; en **Modelos**, el [modelo de voz](../speech-models-and-word-lists/); en **Post proceso**, el proveedor con su modelo y su clave, los prompts que se ejecutan y el contexto de dictados anteriores; en **Avanzado**, entre otros, **Post procesamiento**, el overlay, la forma en que el texto llega a la app y las listas de palabras.
+Un perfil puede diferir en casi todos los ajustes de estas páginas. En resumen: en **General**, los atajos, los idiomas que hablas, el micrófono y los sonidos; en **Modelos**, el [modelo de voz](../speech-models-and-word-lists/); en **Post proceso**, cuándo se posprocesa un dictado, el proveedor con su modelo y su clave, los prompts que se ejecutan, el contexto de dictados anteriores y el límite de tiempo; en **Avanzado**, entre otros, el overlay, la forma en que el texto llega a la app y las listas de palabras.
 
 <Diagram
   name="defaults-and-profiles"
@@ -27,15 +27,17 @@ Un perfil puede diferir en casi todos los ajustes de estas páginas. En resumen:
 
 ## Los valores propios de un perfil
 
-Abre un perfil en **Configuración de perfiles**, en la barra lateral, por ejemplo **Configuración de perfiles › Terminal › Avanzado**. Debajo de cada ajuste, una línea dice de dónde viene su valor:
+Abre un perfil en **Configuración de perfiles**, en la barra lateral, por ejemplo **Configuración de perfiles › Terminal › Post proceso**. Solo se marcan los valores propios del perfil:
 
-- Una cadena entera y, en gris, **Valor básico**: el ajuste sigue la configuración básica.
-- Una cadena rota y, en azul petróleo, **Valor propio**: el perfil conserva este valor pase lo que pase con el valor básico. **Valor básico: …** indica el valor de la configuración básica, o **igual que el valor básico** dice que ahora coinciden. **Restablecer** hace que el ajuste vuelva a seguir la configuración básica.
+- Un ajuste que sigue la configuración básica se ve igual que en **Configuración básica**. Si pasas el puntero por encima, aparece una cadena entera en su borde izquierdo.
+- Un ajuste con un valor propio tiene un borde azul petróleo, con una cadena rota encima mientras pasas el puntero. Debajo de su título, **Valor propio** en azul petróleo dice que el perfil conserva este valor pase lo que pase con el valor básico; su flecha circular hace que el ajuste vuelva a seguir la configuración básica. **Valor básico: …** indica el valor de la configuración básica, o **igual que el valor básico** dice que ahora coinciden.
+
+El botón de información junto a **Página a ajustes básicos**, arriba de la página, lo resume: **Valores vinculados y propios**.
 
 <Screenshot
   name="profile-own-values"
-  alt="El grupo Transcripción en la página Avanzado del perfil Terminal. Debajo de cada ajuste hay una línea de estado. Tres ajustes muestran una cadena entera y la palabra gris Valor básico: siguen la configuración básica. Post procesamiento, en Nunca, muestra una cadena rota, Valor propio en azul petróleo, Valor básico: Con atajo de instrucción y un botón Restablecer."
-  caption="Dentro de un perfil, cada ajuste dice si sigue la configuración básica."
+  alt="La sección Cuándo en la página Post proceso del perfil Terminal, con un borde azul petróleo a la izquierda. De los tres botones Nunca, Con atajo de instrucción y Siempre, está elegido Nunca, y debajo: No se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. Más abajo, Valor propio con una flecha circular en azul petróleo, y Valor básico: Con atajo de instrucción."
+  caption="Dentro de un perfil, un valor propio está marcado; todo lo demás sigue la configuración básica."
 />
 
 Si cambias un ajuste que sigue el valor básico, pasa a ser un valor propio del perfil. Una barra abajo te lo dice, por ejemplo **«Post procesamiento» ahora solo se aplica a «Terminal».** Si querías cambiarlo para todos los perfiles, haz clic en **Cambiar el valor básico en su lugar**: la configuración básica toma el valor nuevo y el perfil vuelve a seguirla. **Deshacer** recupera el valor básico.
@@ -43,16 +45,16 @@ Si cambias un ajuste que sigue el valor básico, pasa a ser un valor propio del 
 **Página a ajustes básicos**, arriba de una página, restablece todos sus valores propios. La primera página del perfil, **Perfil**, reúne en **Valores propios** todo lo que tiene distinto: un clic en una fila abre ese ajuste, la flecha circular restablece solo ese, y **Todo el perfil a ajustes básicos** los restablece todos, manteniendo el nombre y las apps del perfil. Antes de restablecer más de un valor, DanyWhere pregunta y los nombra. En la barra lateral, un número junto a un perfil y a sus páginas cuenta sus valores propios.
 
 :::tip[Conservar un valor que ahora coincide]
-Para conservar un valor que también tiene la configuración básica, como **Nunca** en **Post procesamiento** para tu terminal, haz clic en la cadena entera. El valor pasa a ser propio del perfil sin cambiar, y se mantiene cuando cambies el valor básico más adelante. Un clic en la cadena rota hace que vuelva a seguirlo.
+Para conservar un valor que también tiene la configuración básica, como **Nunca** en **Post procesamiento** para tu terminal, pasa el puntero por el ajuste y haz clic en la cadena entera de su borde izquierdo. El valor pasa a ser propio del perfil sin cambiar, y se mantiene cuando cambies el valor básico más adelante. Un clic en la cadena rota hace que vuelva a seguirlo.
 :::
 
 ## Visto desde la configuración básica
 
-También puedes trabajar al revés, ajuste por ajuste. En las páginas de **Configuración básica**, debajo de un ajuste aparece cada perfil que lo tiene distinto, con su propio control y una flecha circular que lo restablece. En los ajustes más grandes, como los prompts, las listas de palabras o los atajos de fin, un resumen ocupa el lugar del control, y **Abrir en Terminal** te lleva al ajuste dentro del perfil. Una línea gris nombra los perfiles que siguen, o dice **Todos los perfiles siguen**, y **+ Perfil** da a un perfil más un valor propio aquí, partiendo del valor básico.
+También puedes trabajar al revés, ajuste por ajuste. En las páginas de **Configuración básica**, debajo de un ajuste aparece cada perfil que lo tiene distinto, con su propio control y una flecha circular que lo restablece. En los ajustes más grandes, como los prompts, las listas de palabras o los atajos de fin, un resumen ocupa el lugar del control, y **Abrir en Terminal** te lleva al ajuste dentro del perfil. Los perfiles que siguen el valor básico no se nombran: en cuanto tienes perfiles, arriba de cada página pone **Se aplica a todos los perfiles, salvo donde se indica uno.** Para dar a un perfil más un valor propio, pasa el puntero por el ajuste. Al final de su fila aparece un icono de capas; abre **Otro valor para un perfil…** con los perfiles que aún lo siguen, y el que elijas parte del valor básico.
 
 <Screenshot
   name="defaults-with-profiles"
-  alt="El ajuste Post procesamiento en la página Avanzado de la configuración básica, en Con atajo de instrucción. Debajo, el perfil Terminal con una cadena rota, su propia selección, Nunca, y una flecha circular para restablecerlo. Más abajo, una línea gris con una cadena entera dice Chat sigue, y al lado hay un menú + Perfil."
+  alt="La sección Cuándo en la página Post proceso de la configuración básica: de los tres botones Nunca, Con atajo de instrucción y Siempre, está elegido Con atajo de instrucción, y debajo: Solo va al proveedor un dictado en el que pulses un atajo de instrucción. Más abajo, el perfil Terminal con una cadena rota y sus propios tres botones, con Nunca elegido, y una flecha circular para restablecerlo."
   caption="En la configuración básica, cada ajuste muestra los perfiles que difieren."
 />
 
@@ -60,7 +62,7 @@ Las páginas de **Configuración básica** siempre muestran y cambian la configu
 
 ## Listas, entrada por entrada
 
-Algunos ajustes son listas: los atajos de inicio, de mantener, de instrucción y de fin y los demás atajos, las listas de palabras de **Listas adicionales** y los proveedores de posprocesamiento con sus modelos. Un perfil difiere de una lista así entrada por entrada: cambia una entrada, añade una o desactiva una entrada de la configuración básica. La línea de estado marca cada una como **propio** o **desactivado**, con su propio botón para restablecerla. Todas las demás entradas siguen la configuración básica, también las que añadas allí más tarde. En un Mac, un perfil para tus chats puede enviar así cada mensaje en cuanto sueltas <kbd>⌃ Espacio</kbd>: solo cambia el atajo de mantener **⌃ Espacio mantenido**, para que añada Enter al final en lugar de un espacio.
+Algunos ajustes son listas: los atajos de inicio, de mantener, de instrucción y de fin y los demás atajos, las listas de palabras de **Listas adicionales** y los proveedores de posprocesamiento con sus modelos. Un perfil difiere de una lista así entrada por entrada: cambia una entrada, añade una o desactiva una entrada de la configuración básica. Una línea bajo la lista marca cada una como **propio** o **desactivado**, con su propia flecha circular. Todas las demás entradas siguen la configuración básica, también las que añadas allí más tarde. En un Mac, un perfil para tus chats puede enviar así cada mensaje en cuanto sueltas <kbd>⌃ Espacio</kbd>: solo cambia el atajo de mantener **⌃ Espacio mantenido**, para que añada Enter al final en lugar de un espacio.
 
 Las palabras y los prompts funcionan un poco distinto. La **Lista de palabras** de la configuración básica se aplica en todos los perfiles. Un perfil puede sustituirla entera, pero lo normal es que le anteponga **Palabras adicionales**, que solo usa él. Los prompts son de todos los perfiles; cuáles tienen marcada la casilla **Activo**, y en qué orden, es cosa del perfil.
 
@@ -137,9 +139,9 @@ Si el perfil puede posprocesar, es decir, si **Post procesamiento** no está en 
 
 3. Comprueba que **Elegir perfil según la aplicación** está activado.
 
-4. Abre **Configuración de perfiles › Terminal › Avanzado**, busca **Post procesamiento** y elige **Nunca**. Así nada de lo que dictas en la terminal va a un proveedor, y <kbd>⇥</kbd> sigue siendo Tab allí, incluso durante una grabación. La línea bajo el ajuste dice ahora **Valor propio**.
+4. Abre **Configuración de perfiles › Terminal › Post proceso** y, en **Cuándo**, haz clic en **Nunca**. Así nada de lo que dictas en la terminal va a un proveedor, y <kbd>⇥</kbd> sigue siendo Tab allí, incluso durante una grabación. Bajo los botones aparece ahora **Valor propio**.
 
-5. En un Mac, abre **Configuración de perfiles › Terminal › General**, baja hasta **Atajos de fin** y, en **Enviar Enter**, elige **Ninguna tecla** junto a **Añadir al final**. Así <kbd>↩</kbd> termina un dictado en la terminal sin pulsar Intro.
+5. En un Mac, abre **Configuración de perfiles › Terminal › General**, baja hasta **Atajos de fin**, haz clic en la fila **Enviar Enter** para abrirla y elige **Ninguna tecla** junto a **Añadir al final**. Así <kbd>↩</kbd> termina un dictado en la terminal sin pulsar Intro.
 
 6. Pruébalo: en la terminal, empieza un dictado, di un comando y termínalo con <kbd>↩</kbd>. El overlay nombra **Terminal**, y el comando aparece tal como lo dijiste, esperando a que lo ejecutes.
 
