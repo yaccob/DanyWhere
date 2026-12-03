@@ -66,20 +66,21 @@ internal static class Engine
         => services.GetRequiredService<IModelHostManager>().LoadAsync(args.ModelName, cancellationToken);
 
     /// <summary>
-    /// One chat model, loaded by the caller before the server listens, unloaded after <c>--idle-timeout</c>. <c>auto</c> picks the GPU by
+    /// One chat model, loaded by the caller before the server listens, unloaded after <c>--idle-timeout</c>: lazy, so that the hosted
+    /// service doesn't load it at its own start (since Sharplight 0.6 every model that is not lazy loads then). <c>auto</c> picks the GPU by
     /// the memory it could give the model once this helper's own models are unloaded (<see cref="FitMemoryMode.Installed"/>), not by
     /// what other programs leave free this moment (#642). That is Sharplight's default; it is set here so that <c>--plan-fit</c>, the
     /// preparation and the server keep choosing the same device should the default change. Whether the model fits is still judged
     /// against the memory free now, in every mode.
     /// </summary>
-    private static void Configure(ModelHostingOptions hosting, HostArguments args)
+    private static void Configure(SharplightHostingOptions hosting, HostArguments args)
     {
-        hosting.LoadStartupModels = false;
         hosting.FitMemory = FitMemoryMode.Installed;
-        hosting.IdleTimeoutSeconds = args.IdleTimeoutSeconds > 0 ? args.IdleTimeoutSeconds : null;
         hosting.Log = Console.Error.WriteLine;
         hosting.ConfigureLoad = (_, load) => load.Log = Console.Error.WriteLine;
         var defaults = hosting.Defaults;
+        defaults.Lazy = true;
+        defaults.IdleTimeout = args.IdleTimeoutSeconds > 0 ? TimeSpan.FromSeconds(args.IdleTimeoutSeconds) : null;
         defaults.Device = args.Device;
         defaults.ContextLength = args.Context;
         defaults.Slots = args.Slots;
