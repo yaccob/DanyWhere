@@ -290,10 +290,17 @@ export const DictationContextSettings: React.FC = () => {
           title line and sits at the end of the field's line, out of the
           flow: beside a long title it would wrap to a line of its own and
           push that cell's field below the other two, and in a corner of
-          the title it would cover a title of two lines. */}
+          the title it would cover a title of two lines.
+          A title that wraps (Russian, French, Polish … at this width) must
+          not push its field below the other two either: the row is a grid
+          of three rows, title, field and what follows (a profile's line),
+          and every wrapper from a cell down to its setting's title line
+          (`data-setting-title`) shares them as a subgrid. So the fields
+          start at one height, and a short title sits right above its
+          field. */}
       <div
         data-context-limits
-        className="grid grid-cols-3 items-start [&_.flex-wrap>.flex-1]:basis-[calc(100%-1.5rem)] [&_div:has(>div>[data-row-action])]:relative [&_[data-row-action]]:absolute [&_[data-row-action]]:bottom-2 [&_[data-row-action]]:end-2"
+        className="grid grid-cols-3 items-start [&>*]:row-span-3 [&_*:has([data-setting-title])]:grid [&_*:has([data-setting-title])]:grid-rows-subgrid [&_*_*:has([data-setting-title])]:row-span-2 [&_[data-setting-title]]:self-end [&_.flex-wrap>.flex-1]:basis-[calc(100%-1.5rem)] [&_div:has(>div>[data-row-action])]:relative [&_[data-row-action]]:absolute [&_[data-row-action]]:bottom-2 [&_[data-row-action]]:end-2"
       >
         <ScopedSetting field="context_age_limit_minutes">
           <LimitField
