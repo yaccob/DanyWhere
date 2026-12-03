@@ -6,7 +6,7 @@ interface InfoTooltipProps {
   title?: React.ReactNode;
   text: React.ReactNode;
   placement?: "above" | "below";
-  /** DanyWhere: the button's name, where "More information" alone wouldn't
+  /** DanyWhere: the button's name, where the generic label alone wouldn't
    * say what it explains (the legend of a profile's page). */
   label?: string;
 }
