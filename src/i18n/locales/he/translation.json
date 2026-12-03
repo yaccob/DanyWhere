@@ -1834,6 +1834,8 @@
   },
   "common": {
     "playbackPosition": "מיקום ההשמעה",
+    "play": "הפעל",
+    "pause": "השהה",
     "resetSetting": "איפוס {{setting}} להגדרת היצרן",
     "loading": "טוען...",
     "delete": "מחק",

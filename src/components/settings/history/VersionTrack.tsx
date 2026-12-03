@@ -266,6 +266,18 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
       ...(disabled ? [] : [t(`${KEYS}.dragHint`)]),
     ].join("\n");
 
+  // DanyWhere: the name of a chip that shows only ✨ and ✎, for a screen
+  // reader: how its version was made. Whether it is shown says
+  // `aria-pressed`; the chip of the transcription is named by its word.
+  const chipName = (version: HistoryVersion, index: number) =>
+    versionMark(version) === "transcription"
+      ? undefined
+      : distinctLines(
+          version.steps.map((step, stepIndex) =>
+            stepLine(step, index, stepIndex),
+          ),
+        ).join(", ");
+
   const boxes = (): ChipBox[] =>
     entry.versions.map((_, index) => {
       const box = chipRefs.current[index]?.getBoundingClientRect();
@@ -395,6 +407,7 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
                     onPointerCancel={() => setDrag(null)}
                     aria-pressed={isShown}
                     title={chipTitle(version, index)}
+                    aria-label={chipName(version, index)}
                     className={`flex items-center rounded-md border px-1.5 py-0.5 touch-none select-none transition-colors ${
                       drag?.active ? "cursor-grabbing" : "cursor-pointer"
                     } ${isDragged ? "opacity-50" : ""} ${

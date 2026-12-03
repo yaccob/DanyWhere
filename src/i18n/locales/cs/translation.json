@@ -1834,6 +1834,8 @@
   },
   "common": {
     "playbackPosition": "Pozice přehrávání",
+    "play": "Přehrát",
+    "pause": "Pozastavit",
     "resetSetting": "Obnovit tovární nastavení: {{setting}}",
     "loading": "Načítání...",
     "delete": "Smazat",

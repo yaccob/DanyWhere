@@ -1834,6 +1834,8 @@
   },
   "common": {
     "playbackPosition": "Oynatma konumu",
+    "play": "Oynat",
+    "pause": "Duraklat",
     "resetSetting": "{{setting}} ayarını fabrika ayarına sıfırla",
     "loading": "Yükleniyor...",
     "delete": "Sil",

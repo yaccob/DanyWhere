@@ -1834,6 +1834,8 @@
   },
   "common": {
     "playbackPosition": "Wiedergabeposition",
+    "play": "Abspielen",
+    "pause": "Pausieren",
     "resetSetting": "{{setting}} auf die Werkseinstellung zurücksetzen",
     "loading": "Wird geladen...",
     "delete": "Löschen",

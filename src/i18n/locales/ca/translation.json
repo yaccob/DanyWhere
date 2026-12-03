@@ -1834,6 +1834,8 @@
   },
   "common": {
     "playbackPosition": "Posició de reproducció",
+    "play": "Reprodueix",
+    "pause": "Posa en pausa",
     "resetSetting": "Restableix {{setting}} a la configuració de fàbrica",
     "loading": "S'està carregant...",
     "delete": "Suprimeix",

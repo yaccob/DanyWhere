@@ -62,7 +62,10 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
       return (
         <div className={containerClasses}>
           {note || action ? (
-            <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div
+              data-setting-title
+              className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1"
+            >
               <div className="flex items-center gap-2">
                 <h3
                   className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
@@ -79,7 +82,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-2 mb-2">
+            <div data-setting-title className="flex items-center gap-2 mb-2">
               <h3
                 className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
               >
@@ -95,7 +98,10 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
 
     return (
       <div className={containerClasses}>
-        <div className={action ? "mb-2 flex items-start gap-2" : "mb-2"}>
+        <div
+          data-setting-title
+          className={action ? "mb-2 flex items-start gap-2" : "mb-2"}
+        >
           <div className={action ? "min-w-0 flex-1" : undefined}>
             <h3
               className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}

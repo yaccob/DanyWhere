@@ -1834,6 +1834,8 @@
   },
   "common": {
     "playbackPosition": "播放位置",
+    "play": "播放",
+    "pause": "暂停",
     "resetSetting": "将{{setting}}恢复为出厂设置",
     "loading": "加载中...",
     "delete": "删除",

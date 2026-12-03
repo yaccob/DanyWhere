@@ -1834,6 +1834,8 @@
   },
   "common": {
     "playbackPosition": "प्लेबैक का स्थान",
+    "play": "चलाएं",
+    "pause": "रोकें",
     "resetSetting": "{{setting}}: फ़ैक्टरी सेटिंग पर रीसेट करें",
     "loading": "लोड हो रहा है...",
     "delete": "हटाएं",
