@@ -6,6 +6,9 @@ interface InfoTooltipProps {
   title?: React.ReactNode;
   text: React.ReactNode;
   placement?: "above" | "below";
+  /** DanyWhere: the button's name, where the generic label alone wouldn't
+   * say what it explains (the legend of a profile's page). */
+  label?: string;
 }
 
 /** An info icon that explains something in a tooltip. */
@@ -13,13 +16,14 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
   title,
   text,
   placement = "above",
+  label,
 }) => {
   const { t } = useTranslation();
   return (
     <Tooltip title={title} text={text} placement={placement} showOnPress>
       <button
         type="button"
-        aria-label={t("common.moreInformation")}
+        aria-label={label ?? t("common.moreInformation")}
         className="grid cursor-help text-ink-3 transition-colors duration-200 hover:text-logo-primary"
       >
         <svg

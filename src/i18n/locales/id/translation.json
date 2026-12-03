@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Pintasan Tahan",
       "description": "Tahan untuk merekam. Melepasnya mengakhiri rekaman dengan cara ini: apa yang ditambahkan dan apakah dikte sebelumnya dan teks terpilih ikut dikirim sebagai konteks.",
+      "summary": "Tahan untuk merekam; melepasnya mengakhiri rekaman.",
       "shortcutHint": "Menahan kombinasi ini merekam; melepasnya mengakhiri rekaman dengan cara ini.",
       "alsoStart": "Juga pintasan mulai: ketukan singkat memulai rekaman yang terus berjalan.",
       "holdOnly": "Hanya pintasan tahan: ketukan singkat tidak melakukan apa pun.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Pintasan Instruksi",
       "description": "Selama rekaman, pintasan instruksi beralih dari teks ke instruksi: apa yang Anda ucapkan sesudahnya tidak disisipkan, tetapi memberi tahu pascaproses apa yang harus dilakukan dengan teks, misalnya “terjemahkan ini ke bahasa Polandia”. Ketuk, lalu pintasan akhir mengirim dikte; tahan, lalu melepasnya mengirim dikte sesuai pengaturan di sini. Dikte seperti itu selalu diproses lanjut.",
+      "summary": "Selama rekaman, beralih dari teks ke instruksi lisan untuk pascaproses.",
       "shortcutHint": "Selama rekaman, menekan kombinasi ini beralih dari teks ke instruksi. Kombinasi ini hanya dipakai selama merekam.",
       "onlyWhileRecording": "Hanya dipakai selama rekaman.",
       "sameAsStartOrHold": "Kombinasi yang sama dengan sebuah pintasan mulai atau pintasan tahan: tanpa rekaman, kombinasi ini memulai rekaman; selama rekaman, kombinasi ini beralih ke instruksi.",
       "linuxNotTaken": "Tidak dipakai di Linux: tidak ada pintasan mulai atau pintasan tahan dengan kombinasi ini.",
-      "notTakenNever": "Pascaproses diatur ke “{{mode}}”: pintasan instruksi tidak dipakai. Pilih pengaturan lain untuk “{{setting}}” di Lanjutan.",
+      "notTakenNever": "Pascaproses diatur ke “{{mode}}”: pintasan instruksi tidak dipakai. Pilih pengaturan lain di bagian “Kapan” pada halaman Pascaproses.",
       "notSetUp": "Pascaproses belum disiapkan: setelah pintasan instruksi, teks disisipkan seperti yang terdengar, tanpa instruksi, dan sebuah pemberitahuan menawarkan untuk menyiapkannya.",
       "linuxNote": "Di Linux, DanyWhere tidak dapat memakai kombinasi hanya selama rekaman, jadi pintasan instruksi di sana memerlukan kombinasi sebuah pintasan mulai atau pintasan tahan: ditekan selama rekaman, pintasan itu beralih ke instruksi.",
       "add": "Tambah Pintasan Instruksi",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Pintasan Akhir",
       "description": "Cara rekaman berakhir dan apa yang menyusul. Setiap pintasan akhir punya kombinasi tombolnya sendiri, yang hanya dipakai selama merekam, dan menentukan apa yang ditambahkan dan apakah dikte sebelumnya dan teks terpilih ikut dikirim sebagai konteks. Pintasan akhir boleh memakai kombinasi tombol sebuah pintasan mulai atau pintasan tahan: mengetuknya selama rekaman lalu mengakhiri rekaman dengan cara ini.",
+      "summary": "Cara rekaman berakhir dan apa yang menyusul.",
       "name": "Nama",
       "shortcutHint": "Menekan kombinasi ini selama rekaman mengakhirinya dengan cara ini. Kombinasi ini hanya dipakai selama merekam.",
       "sameAsStart": "Kombinasi yang sama dengan sebuah pintasan mulai: mengetuknya lagi selama rekaman mengakhirinya dengan cara ini.",
@@ -556,6 +559,7 @@
       "append": "Tambahkan di akhir",
       "appendDescription": "Ditambahkan ke dikte yang berakhir dengan cara ini: teksnya, lalu tombol yang Anda pilih. Dalam teks, \\s adalah spasi, \\n baris baru, \\t tab, dan \\\\ garis miring terbalik; selebihnya ditambahkan seperti yang tertulis. Tombol hanya dikirim saat teks ditempelkan.",
       "sendContext": "Kirim Konteks",
+      "contextShort": "Konteks",
       "sendContextHint": "Dikte sebelumnya dari jendela yang sama dan teks yang dipilih saat mulai ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
       "sendContextHintWithoutAccessibility": "Dikte sebelumnya dari jendela yang sama ikut dikirim sebagai konteks. Tanpa Aksesibilitas, DanyWhere membaca teks terpilih dari kolom yang dapat Anda ketik (setelah sumber input DanyWhere ditambahkan) dan dari iTerm2. Ini hanya berlaku jika dikte diproses lanjut.",
       "sendContextHintWithoutSelection": "Dikte sebelumnya dari jendela yang sama ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Kapan",
+        "withWhat": "Dengan apa",
+        "limits": "Batas"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Penyedia",
           "description": "Pilih penyedia yang kompatibel dengan OpenAI atau Anthropic.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Prompt Terpilih",
           "description": "Pilih templat untuk menyempurnakan transkripsi atau buat yang baru. Gunakan ${output} dalam teks prompt untuk merujuk ke hasil transkripsi."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Hapus Prompt?",
           "deleteActiveIn": "“{{name}}” aktif di profil berikut: {{profiles}}. Menghapusnya akan mengeluarkannya dari semua profil itu.",
           "runsAlone": "Prompt ini masih berisi ${output}, jadi ia berjalan sendiri: selama aktif, prompt aktif lainnya tidak diikutkan.",
+          "runsAloneBadge": "Berjalan sendiri",
+          "length_zero": "{{count}} karakter",
+          "length_one": "{{count}} karakter",
+          "length_two": "{{count}} karakter",
+          "length_few": "{{count}} karakter",
+          "length_many": "{{count}} karakter",
+          "length_other": "{{count}} karakter",
           "saveFailed": "Prompt Tidak Tersimpan",
           "deleteFailed": "Prompt Tidak Terhapus"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Masukkan bilangan bulat dari {{min}} sampai {{max}}.",
         "excludedApps": "Aplikasi yang dikecualikan",
         "excludedAppsDescription": "Jendela aplikasi ini tidak pernah dicatat, jadi diktenya tidak pernah menjadi konteks. Satu aplikasi per baris: namanya atau ID bundle (Windows: nama program).",
+        "exceptions": "Pengecualian dan judul jendela",
         "windowTitles": "Judul jendela",
         "windowTitlesAvailable": "DanyWhere membaca judul jendela tempat Anda mendikte.",
         "windowTitlesUnsupported": "DanyWhere belum mengetahui judul jendela di sistem ini, jadi di sini tidak ada konteks.",
@@ -1130,6 +1145,11 @@
           "never": "Tidak pernah",
           "withInstructionKey": "Dengan pintasan instruksi",
           "always": "Selalu"
+        },
+        "hints": {
+          "never": "Tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai.",
+          "withInstructionKey": "Hanya dikte yang di dalamnya Anda menekan pintasan instruksi yang dikirim ke penyedia.",
+          "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Model: {{model}}",
           "picksModel": "DanyWhere memilih modelnya.",
           "tryIt": "Coba",
+          "change": "Ubah …",
           "manageUsage": "Kelola penggunaan",
           "credit": "Kredit",
           "topUp": "Isi ulang",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Riwayat",
       "openFolder": "Buka Folder Rekaman",
+      "view": {
+        "label": "Tampilan",
+        "compact": "Ringkas: satu baris per entri",
+        "detailed": "Terperinci: semua entri terbuka"
+      },
+      "dayCount_zero": "{{count}} entri",
+      "dayCount_one": "{{count}} entri",
+      "dayCount_two": "{{count}} entri",
+      "dayCount_few": "{{count}} entri",
+      "dayCount_many": "{{count}} entri",
+      "dayCount_other": "{{count}} entri",
       "loading": "Memuat riwayat...",
       "empty": "Belum ada transkripsi. Mulai merekam untuk mengisi riwayat Anda!",
       "copyToClipboard": "Salin transkripsi ke papan klip",
@@ -1408,6 +1440,10 @@
         "regex": "Ekspresi reguler (kedua kolom)",
         "caseSensitive": "Cocokkan huruf besar/kecil",
         "wholeWord": "Hanya kata utuh",
+        "filters": "Filter",
+        "filterSaved": "Hanya entri yang rekamannya disimpan",
+        "filterPostProcessed": "Hanya entri yang dipascaproses",
+        "filterInstruction": "Hanya entri dengan instruksi",
         "invalidPattern": "Bukan ekspresi reguler yang valid",
         "noMatches": "Tidak ada entri yang cocok dengan pencarian.",
         "clear": "Hapus"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "terkait: mengikuti pengaturan dasar",
         "own": "nilai sendiri: tetap saat nilai dasar berubah",
-        "hint": "Mengubah nilai melepas kaitannya. Klik pada rantai melepasnya tanpa mengubah nilai. Atur ulang mengaitkannya kembali."
+        "hint": "Mengubah nilai melepas kaitannya. Klik pada rantai melepasnya tanpa mengubah nilai. Atur ulang mengaitkannya kembali.",
+        "label": "Nilai terkait dan nilai sendiri"
       },
       "page": {
         "reset": "Halaman ke pengaturan dasar",
@@ -1753,12 +1790,10 @@
         "undo": "Urungkan"
       },
       "deviations": {
-        "followsOne": "{{names}} mengikuti",
-        "followMany": "{{names}} mengikuti",
-        "allFollow": "Semua profil mengikuti",
-        "add": "+ Profil",
         "openIn": "Buka di {{name}}",
-        "resetFor": "Kaitkan “{{name}}” kembali ke nilai dasar"
+        "resetFor": "Kaitkan “{{name}}” kembali ke nilai dasar",
+        "deviateFor": "Nilai lain untuk sebuah profil…",
+        "pageHint": "Berlaku untuk semua profil, kecuali yang disebutkan namanya."
       },
       "summary": {
         "active": "aktif: {{names}}",

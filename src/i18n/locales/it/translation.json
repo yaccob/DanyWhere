@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Scorciatoie da tenere premute",
       "description": "Tieni premuto per registrare. Il rilascio termina la registrazione in questo modo: cosa viene aggiunto e se le dettature precedenti e il testo selezionato vengono inviati come contesto.",
+      "summary": "Tieni premuto per registrare; il rilascio termina la registrazione.",
       "shortcutHint": "Tenere premuta questa combinazione registra; rilasciarla termina la registrazione in questo modo.",
       "alsoStart": "Anche scorciatoia di avvio: un tocco breve avvia una registrazione che continua.",
       "holdOnly": "Solo scorciatoia da tenere premuta: un tocco breve non fa nulla.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Scorciatoie di istruzione",
       "description": "Durante una registrazione, una scorciatoia di istruzione passa dal testo a un'istruzione: ciò che dici dopo non viene inserito, ma dice alla post-elaborazione cosa fare con il testo, per esempio «traducilo in polacco». Toccala, e una scorciatoia di fine invia la dettatura; tienila premuta, e il rilascio invia la dettatura come impostato qui. Una dettatura così viene sempre post-elaborata.",
+      "summary": "Durante una registrazione, passa dal testo a un'istruzione parlata per la post-elaborazione.",
       "shortcutHint": "Durante una registrazione, premere questa combinazione passa dal testo all'istruzione. È occupata solo durante la registrazione.",
       "onlyWhileRecording": "Occupata solo durante una registrazione.",
       "sameAsStartOrHold": "Stessa combinazione di una scorciatoia di avvio o da tenere premuta: senza registrazione ne avvia una, durante una registrazione passa all'istruzione.",
       "linuxNotTaken": "Non occupata su Linux: nessuna scorciatoia di avvio o da tenere premuta ha questa combinazione.",
-      "notTakenNever": "La post-elaborazione è impostata su «{{mode}}»: le scorciatoie di istruzione non sono occupate. Scegli un'altra impostazione per «{{setting}}» in Avanzate.",
+      "notTakenNever": "La post-elaborazione è impostata su «{{mode}}»: le scorciatoie di istruzione non sono occupate. Scegli un'altra impostazione in «Quando» nella pagina Post-Elaborazione.",
       "notSetUp": "La post-elaborazione non è ancora configurata: dopo una scorciatoia di istruzione il testo viene inserito così come è stato sentito, senza l'istruzione, e un avviso propone di configurarla.",
       "linuxNote": "Su Linux DanyWhere non può occupare una combinazione solo durante una registrazione, quindi una scorciatoia di istruzione ha bisogno della combinazione di una scorciatoia di avvio o da tenere premuta: premuta durante una registrazione, quella passa all'istruzione.",
       "add": "Aggiungi scorciatoia di istruzione",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Scorciatoie di fine",
       "description": "Come termina una registrazione e cosa segue. Ogni scorciatoia di fine ha una propria combinazione di tasti, occupata solo durante la registrazione, e stabilisce cosa viene aggiunto e se le dettature precedenti e il testo selezionato vengono inviati come contesto. Una scorciatoia di fine può avere la combinazione di una scorciatoia di avvio o da tenere premuta: toccarla durante una registrazione termina allora in questo modo.",
+      "summary": "Come termina una registrazione e cosa segue.",
       "name": "Nome",
       "shortcutHint": "Premere questa combinazione durante una registrazione la termina in questo modo. È occupata solo durante la registrazione.",
       "sameAsStart": "Stessa combinazione di una scorciatoia di avvio: toccarla di nuovo durante una registrazione la termina in questo modo.",
@@ -556,6 +559,7 @@
       "append": "Aggiungi alla fine",
       "appendDescription": "Aggiunto a una dettatura che termina in questo modo: il testo, poi il tasto che scegli. Nel testo \\s è uno spazio, \\n un a capo, \\t una tabulazione e \\\\ una barra rovesciata; tutto il resto viene aggiunto così com'è scritto. Il tasto viene inviato solo quando il testo viene incollato.",
       "sendContext": "Invia contesto",
+      "contextShort": "Contesto",
       "sendContextHint": "Le dettature precedenti della stessa finestra e il testo selezionato all'avvio vengono inviati come contesto. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutAccessibility": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutSelection": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Quando",
+        "withWhat": "Con cosa",
+        "limits": "Limiti"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Seleziona un provider compatibile con OpenAI o Anthropic.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Prompt Selezionato",
           "description": "Seleziona un template per migliorare le trascrizioni o creane uno nuovo. Usa ${output} nel prompt per fare riferimento alla trascrizione."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Eliminare il prompt?",
           "deleteActiveIn": "«{{name}}» è attivo in questi profili: {{profiles}}. Eliminarlo lo toglie da tutti.",
           "runsAlone": "Questo prompt contiene ancora ${output}, quindi viene eseguito da solo: finché è attivo, gli altri prompt attivi restano esclusi.",
+          "runsAloneBadge": "Eseguito da solo",
+          "length_zero": "{{count}} caratteri",
+          "length_one": "{{count}} carattere",
+          "length_two": "{{count}} caratteri",
+          "length_few": "{{count}} caratteri",
+          "length_many": "{{count}} caratteri",
+          "length_other": "{{count}} caratteri",
           "saveFailed": "Prompt non salvato",
           "deleteFailed": "Prompt non eliminato"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Inserisci un numero intero da {{min}} a {{max}}.",
         "excludedApps": "App escluse",
         "excludedAppsDescription": "Le finestre di queste app non vengono mai rilevate, quindi le loro dettature non servono mai da contesto. Un'app per riga: il suo nome o l'ID del bundle (Windows: il nome del programma).",
+        "exceptions": "Eccezioni e titoli delle finestre",
         "windowTitles": "Titoli delle finestre",
         "windowTitlesAvailable": "DanyWhere legge il titolo della finestra in cui detti.",
         "windowTitlesUnsupported": "DanyWhere non conosce ancora i titoli delle finestre su questo sistema, quindi qui non c'è contesto.",
@@ -1130,6 +1145,11 @@
           "never": "Mai",
           "withInstructionKey": "Con scorciatoia di istruzione",
           "always": "Sempre"
+        },
+        "hints": {
+          "never": "Nulla va a un provider e le scorciatoie di istruzione non sono occupate.",
+          "withInstructionKey": "Va al provider solo una dettatura in cui premi una scorciatoia di istruzione.",
+          "always": "Ogni dettatura va al provider; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Modello: {{model}}",
           "picksModel": "DanyWhere sceglie il modello.",
           "tryIt": "Prova",
+          "change": "Modifica …",
           "manageUsage": "Gestisci l'utilizzo",
           "credit": "Credito",
           "topUp": "Ricarica",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Cronologia",
       "openFolder": "Apri la cartella delle registrazioni",
+      "view": {
+        "label": "Vista",
+        "compact": "Compatta: una riga per elemento",
+        "detailed": "Dettagliata: tutti gli elementi aperti"
+      },
+      "dayCount_zero": "{{count}} elementi",
+      "dayCount_one": "{{count}} elemento",
+      "dayCount_two": "{{count}} elementi",
+      "dayCount_few": "{{count}} elementi",
+      "dayCount_many": "{{count}} elementi",
+      "dayCount_other": "{{count}} elementi",
       "loading": "Caricamento cronologia...",
       "empty": "Non ci sono ancora trascrizioni. Comincia a registrare per costruire la tua cronologia!",
       "copyToClipboard": "Copia la trascrizione negli appunti",
@@ -1408,6 +1440,10 @@
         "regex": "Espressioni regolari (entrambi i campi)",
         "caseSensitive": "Maiuscole/minuscole",
         "wholeWord": "Solo parole intere",
+        "filters": "Filtri",
+        "filterSaved": "Solo gli elementi con la registrazione conservata",
+        "filterPostProcessed": "Solo gli elementi post-elaborati",
+        "filterInstruction": "Solo gli elementi con un'istruzione",
         "invalidPattern": "Espressione regolare non valida",
         "noMatches": "Nessun elemento corrisponde alla ricerca.",
         "clear": "Cancella"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "collegato: segue le impostazioni di base",
         "own": "valore proprio: resta quando il valore di base cambia",
-        "hint": "Modificare un valore lo scollega. Un clic sulla catena lo scollega senza modificarlo. Ripristina lo ricollega."
+        "hint": "Modificare un valore lo scollega. Un clic sulla catena lo scollega senza modificarlo. Ripristina lo ricollega.",
+        "label": "Valori collegati e propri"
       },
       "page": {
         "reset": "Pagina alle impostazioni di base",
@@ -1753,12 +1790,10 @@
         "undo": "Annulla"
       },
       "deviations": {
-        "followsOne": "{{names}} segue",
-        "followMany": "{{names}} seguono",
-        "allFollow": "Tutti i profili seguono",
-        "add": "+ Profilo",
         "openIn": "Apri in {{name}}",
-        "resetFor": "Ricollega «{{name}}» al valore di base"
+        "resetFor": "Ricollega «{{name}}» al valore di base",
+        "deviateFor": "Un valore diverso per un profilo…",
+        "pageHint": "Vale per tutti i profili, tranne dove ne è indicato uno."
       },
       "summary": {
         "active": "attive: {{names}}",

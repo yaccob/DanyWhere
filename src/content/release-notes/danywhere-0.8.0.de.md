@@ -1,0 +1,10 @@
+## Einstellungen und Verlauf, leichter zu überblicken
+
+Das Einstellungsfenster und der Verlauf zeigen weniger auf einmal und mehr, wenn du es willst. Was du eingerichtet hast, bleibt; manches ist nur umgezogen.
+
+- **Der Verlauf** gruppiert deine Diktate nach Tagen und zeigt jedes als eine Zeile: Uhrzeit, App und der Anfang des Textes, mit Zeichen für Nachbearbeitung, gesprochene Anweisung, Kontext und behaltene Aufnahme. Ein Klick auf die Zeile öffnet den Eintrag an Ort und Stelle. **Ansicht** oben im Verlauf schaltet zwischen **Kompakt** und **Ausführlich**, wo wie bisher jeder Eintrag offen ist.
+- **Filter** neben der Suche zeigen nur Einträge mit dauerhaft behaltener Aufnahme, nur nachbearbeitete oder nur Einträge mit Anweisung, über den ganzen Verlauf.
+- **Halte-, Anweisungs- und Endtasten** auf **Allgemein** stehen je auf einer Zeile: Name, was folgt, Tastenkombination und ob sie Kontext sendet. Ein Klick öffnet die Zeile zum Bearbeiten; ein Problem mit einer Taste steht auch bei geschlossener Zeile darunter.
+- **Nachbearbeitung** ist nach **Wann**, **Womit**, **Prompts**, Kontext und **Grenzen** geordnet. Wann nachbearbeitet wird (**Nie**, **Mit Anweisungstaste**, **Immer**) und das Zeitlimit sind von **Erweitert** hierher umgezogen, und die Seite bleibt in der Seitenleiste, auch wenn die Nachbearbeitung aus ist. Jeder Prompt ist eine Zeile; ausgeschlossene Apps und Fenstertitel stehen unter **Ausnahmen und Fenstertitel**.
+- **Profile:** Solange alle Profile den Grundeinstellungen folgen, trägt keine Einstellung mehr eine Zeile über sie. Ein Satz oben auf der Seite sagt, dass die Grundeinstellungen für alle Profile gelten, außer wo eines genannt ist; um einem Profil einen eigenen Wert zu geben, fahr über eine Einstellung und wähl an ihrem Ende **Für ein Profil abweichen …**. Auf der Seite eines Profils zeigt sich ein eigener Wert als **eigener Wert ↺**; ein Klick darauf lässt das Profil wieder den Grundeinstellungen folgen.
+- **Applikationseinstellungen** heißen jetzt **App-Einstellungen**.

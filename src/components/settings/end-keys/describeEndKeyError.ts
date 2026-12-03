@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
+import type { KeyProblem } from "@/lib/keyProblems";
 import { storeKeyRefLabel } from "./keyRefLabel";
 
 /**
@@ -21,5 +22,33 @@ export const useDescribeEndKeyError = (
       shortcutRefusalText(error, t, storeKeyRefLabel(t)) ??
       t(saveKey, { error }),
     [t, saveKey],
+  );
+};
+
+/** A problem of a shortcut's row in words (`keyProblems`). */
+export interface ShownProblem {
+  text: string;
+  level: "error" | "warning";
+}
+
+/**
+ * DanyWhere: the problems of a start, hold, instruction or end shortcut's
+ * row (sidecar qa 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2)
+ * in the words of the backend's refusals; an instruction shortcut Linux
+ * doesn't take says so as a state ("Not taken on Linux: …") rather than as
+ * a refusal.
+ */
+export const useDescribeKeyProblems = () => {
+  const { t } = useTranslation();
+  const describe = useDescribeEndKeyError();
+  return useCallback(
+    (problems: KeyProblem[]): ShownProblem[] =>
+      problems.map((problem) => ({
+        level: problem.level,
+        text: problem.code.startsWith("instruction-key-needs-start-or-hold:")
+          ? t("settings.instructionKeys.linuxNotTaken")
+          : describe(problem.code),
+      })),
+    [t, describe],
   );
 };

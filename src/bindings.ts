@@ -2711,7 +2711,22 @@ whole_word: boolean;
  * Only entries dictated in exactly this window (History's "same
  * window" filter).
  */
-same_window: SameWindow | null }
+same_window: SameWindow | null; 
+/**
+ * DanyWhere (V5): only entries kept permanently (★).
+ */
+saved?: boolean; 
+/**
+ * DanyWhere (V5): only entries whose result, the top version, an AI
+ * step made (✨), whatever the user changed on it afterwards.
+ */
+post_processed?: boolean; 
+/**
+ * DanyWhere (V5): only entries an instruction shaped: one spoken for
+ * the dictation, or one a post-processing of any of its versions ran
+ * with (spoken, or typed in History).
+ */
+with_instruction?: boolean }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * One version of an entry's text.

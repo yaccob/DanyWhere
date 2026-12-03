@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Basılı Tutma Kısayolları",
       "description": "Kaydetmek için basılı tutun. Bırakmak kaydı bu şekilde bitirir: neyin ekleneceği ve önceki diktelerin ve seçili metnin bağlam olarak gönderilip gönderilmeyeceği.",
+      "summary": "Kaydetmek için basılı tutun; bırakmak kaydı bitirir.",
       "shortcutHint": "Bu kombinasyonu basılı tutmak kaydeder; bırakmak kaydı bu şekilde bitirir.",
       "alsoStart": "Aynı zamanda bir başlatma kısayolu: kısa bir dokunuş, devam eden bir kayıt başlatır.",
       "holdOnly": "Yalnızca basılı tutma kısayolu: kısa bir dokunuş hiçbir şey yapmaz.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Talimat Kısayolları",
       "description": "Kayıt sırasında bir talimat kısayolu metinden talimata geçer: sonra söyledikleriniz eklenmez, son işleme metinle ne yapacağını söyler, örneğin “bunu Lehçeye çevir”. Ona dokunun, bir bitirme kısayolu dikteyi gönderir; basılı tutun, bıraktığınızda dikte burada ayarlandığı gibi gönderilir. Böyle bir dikte her zaman son işlemden geçer.",
+      "summary": "Kayıt sırasında metinden son işleme için sesli bir talimata geçer.",
       "shortcutHint": "Kayıt sırasında bu kombinasyona basmak metinden talimata geçer. Yalnızca kayıt sırasında kullanılır.",
       "onlyWhileRecording": "Yalnızca kayıt sırasında kullanılır.",
       "sameAsStartOrHold": "Bir başlatma veya basılı tutma kısayoluyla aynı kombinasyon: kayıt yokken bir kayıt başlatır, kayıt sırasında talimata geçer.",
       "linuxNotTaken": "Linux'ta kullanılmaz: hiçbir başlatma veya basılı tutma kısayolu bu kombinasyona sahip değil.",
-      "notTakenNever": "Son işlem “{{mode}}” olarak ayarlı: talimat kısayolları kullanılmaz. Gelişmiş altında “{{setting}}” için başka bir ayar seçin.",
+      "notTakenNever": "Son işlem “{{mode}}” olarak ayarlı: talimat kısayolları kullanılmaz. Son İşlem sayfasında “Ne zaman” altında başka bir ayar seçin.",
       "notSetUp": "Son işlem henüz ayarlanmadı: bir talimat kısayolundan sonra metin duyulduğu gibi, talimat olmadan eklenir ve bir bildirim son işlemi ayarlamayı önerir.",
       "linuxNote": "Linux'ta DanyWhere bir tuş kombinasyonunu yalnızca kayıt sırasında kullanamaz; bu yüzden orada bir talimat kısayolunun bir başlatma veya basılı tutma kısayoluyla aynı kombinasyona sahip olması gerekir: kayıt sırasında basıldığında talimata geçer.",
       "add": "Talimat Kısayolu Ekle",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Bitirme Kısayolları",
       "description": "Kaydın nasıl bittiği ve ardından ne olduğu. Her bitirme kısayolunun yalnızca kayıt sırasında kullanılan kendi tuş kombinasyonu vardır ve neyin ekleneceğini ve önceki diktelerin ve seçili metnin bağlam olarak gönderilip gönderilmeyeceğini belirler. Bir bitirme kısayolu, bir başlatma veya basılı tutma kısayolunun tuş kombinasyonuna sahip olabilir: kayıt sırasında ona dokunmak kaydı bu durumda bu şekilde bitirir.",
+      "summary": "Kaydın nasıl bittiği ve ardından ne olduğu.",
       "name": "Ad",
       "shortcutHint": "Kayıt sırasında bu kombinasyona basmak kaydı bu şekilde bitirir. Yalnızca kayıt sırasında kullanılır.",
       "sameAsStart": "Bir başlatma kısayoluyla aynı kombinasyon: kayıt sırasında yeniden dokunmak kaydı bu şekilde bitirir.",
@@ -556,6 +559,7 @@
       "append": "Sona ekle",
       "appendDescription": "Bu şekilde biten bir diktenin sonuna eklenir: metin, ardından seçtiğiniz tuş. Metinde \\s boşluk, \\n yeni satır, \\t sekme ve \\\\ ters eğik çizgidir; geri kalan her şey yazıldığı gibi eklenir. Tuş yalnızca metin yapıştırıldığında gönderilir.",
       "sendContext": "Bağlam Gönder",
+      "contextShort": "Bağlam",
       "sendContextHint": "Aynı penceredeki önceki dikteler ve başlangıçta seçili olan metin bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutAccessibility": "Aynı penceredeki önceki dikteler bağlam olarak gönderilir. Erişilebilirlik olmadan DanyWhere seçili metni yazabildiğiniz alanlardan (DanyWhere giriş kaynağı eklendiyse) ve iTerm2'den okur. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutSelection": "Aynı penceredeki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Ne zaman",
+        "withWhat": "Ne ile",
+        "limits": "Sınırlar"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Sağlayıcı",
           "description": "OpenAI veya Anthropic uyumlu bir sağlayıcı seçin.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Seçili Prompt",
           "description": "Transkripsiyonları iyileştirmek için bir şablon seçin veya yeni bir tane oluşturun. Yakalanan transkripte referans vermek için prompt metni içinde ${output} kullanın."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Prompt silinsin mi?",
           "deleteActiveIn": "“{{name}}” şu profillerde etkin: {{profiles}}. Silmek onu hepsinden çıkarır.",
           "runsAlone": "Bu prompt hâlâ ${output} içeriyor, bu yüzden tek başına çalışır: etkin olduğu sürece diğer etkin promptlar dışarıda kalır.",
+          "runsAloneBadge": "Tek başına çalışır",
+          "length_zero": "{{count}} karakter",
+          "length_one": "{{count}} karakter",
+          "length_two": "{{count}} karakter",
+          "length_few": "{{count}} karakter",
+          "length_many": "{{count}} karakter",
+          "length_other": "{{count}} karakter",
           "saveFailed": "Prompt Kaydedilmedi",
           "deleteFailed": "Prompt Silinmedi"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "{{min}} ile {{max}} arasında bir tam sayı girin.",
         "excludedApps": "Hariç tutulan uygulamalar",
         "excludedAppsDescription": "Bu uygulamaların pencereleri hiçbir zaman kaydedilmez, bu yüzden dikteleri asla bağlam olmaz. Her satıra bir uygulama: adı veya paket kimliği (Windows: programın adı).",
+        "exceptions": "İstisnalar ve pencere başlıkları",
         "windowTitles": "Pencere başlıkları",
         "windowTitlesAvailable": "DanyWhere, dikte ettiğiniz pencerenin başlığını okur.",
         "windowTitlesUnsupported": "DanyWhere bu sistemde henüz pencere başlıklarını bilmiyor, bu yüzden burada bağlam yok.",
@@ -1130,6 +1145,11 @@
           "never": "Asla",
           "withInstructionKey": "Talimat kısayoluyla",
           "always": "Her zaman"
+        },
+        "hints": {
+          "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
+          "withInstructionKey": "Sağlayıcıya yalnızca içinde bir talimat kısayoluna bastığınız dikte gider.",
+          "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Model: {{model}}",
           "picksModel": "Modeli DanyWhere seçer.",
           "tryIt": "Dene",
+          "change": "Değiştir …",
           "manageUsage": "Kullanımı yönet",
           "credit": "Kredi",
           "topUp": "Kredi yükle",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Geçmiş",
       "openFolder": "Kayıtlar Klasörünü Aç",
+      "view": {
+        "label": "Görünüm",
+        "compact": "Kompakt: kayıt başına bir satır",
+        "detailed": "Ayrıntılı: tüm kayıtlar açık"
+      },
+      "dayCount_zero": "{{count}} kayıt",
+      "dayCount_one": "{{count}} kayıt",
+      "dayCount_two": "{{count}} kayıt",
+      "dayCount_few": "{{count}} kayıt",
+      "dayCount_many": "{{count}} kayıt",
+      "dayCount_other": "{{count}} kayıt",
       "loading": "Geçmiş yükleniyor...",
       "empty": "Henüz transkripsiyon yok. Geçmişinizi oluşturmak için kayda başlayın!",
       "copyToClipboard": "Transkripsiyonu panoya kopyala",
@@ -1408,6 +1440,10 @@
         "regex": "Düzenli ifadeler (iki alan da)",
         "caseSensitive": "Büyük/küçük harf duyarlı",
         "wholeWord": "Yalnızca tam sözcükler",
+        "filters": "Filtreler",
+        "filterSaved": "Yalnızca ses kaydı saklanan kayıtlar",
+        "filterPostProcessed": "Yalnızca son işlem uygulanan kayıtlar",
+        "filterInstruction": "Yalnızca talimatlı kayıtlar",
         "invalidPattern": "Geçerli bir düzenli ifade değil",
         "noMatches": "Aramayla eşleşen kayıt yok.",
         "clear": "Temizle"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "bağlı: temel ayarları izler",
         "own": "kendi değeri: temel değer değişince de kalır",
-        "hint": "Bir değeri değiştirmek bağı çözer. Zincire tıklamak değeri değiştirmeden bağı çözer. Sıfırla yeniden bağlar."
+        "hint": "Bir değeri değiştirmek bağı çözer. Zincire tıklamak değeri değiştirmeden bağı çözer. Sıfırla yeniden bağlar.",
+        "label": "Bağlı ve kendi değerleri"
       },
       "page": {
         "reset": "Sayfayı temel ayarlara",
@@ -1753,12 +1790,10 @@
         "undo": "Geri al"
       },
       "deviations": {
-        "followsOne": "{{names}} izliyor",
-        "followMany": "{{names}} izliyor",
-        "allFollow": "Tüm profiller izliyor",
-        "add": "+ Profil",
         "openIn": "{{name}} içinde aç",
-        "resetFor": "“{{name}}” profilini yeniden temel değere bağla"
+        "resetFor": "“{{name}}” profilini yeniden temel değere bağla",
+        "deviateFor": "Bir profil için farklı değer…",
+        "pageHint": "Adı geçen profiller dışında tüm profiller için geçerlidir."
       },
       "summary": {
         "active": "etkin: {{names}}",

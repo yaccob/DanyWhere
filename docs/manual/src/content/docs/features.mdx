@@ -47,7 +47,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **Your word lists as known terms.** Post-processing gets the word lists in effect, so it writes a misheard name as listed, with every speech model.
 - **Earlier dictations as context.** With **Send Context**, an end, hold or instruction shortcut sends your earlier dictations from the same window along, so the model knows what the conversation is about. This works on macOS and Windows, not on Linux, and not in apps whose windows carry only the app's name, such as Signal and WhatsApp.
 - **The selected text as context.** Text you've selected when you start a recording goes along with **Send Context** too: select the message you're answering and dictate the reply. The overlay shows its length, crossed out while it doesn't go along, and the text goes after the selection instead of replacing it. It works on a Mac with Accessibility in apps that share their selection through it (VS Code doesn't yet) and, without Accessibility, in fields you can type into (with the DanyWhere input source added) and in iTerm2; Windows and Linux don't read it yet. Password fields and **Excluded Apps** are never read.
-- **A language model on this computer.** With 16 GB of memory or more, setup offers Gemma 4 12B, on a Mac with Apple silicon as on Windows and Linux. **Download and set up** fetches it once, and DanyWhere runs it itself, so your texts never leave the computer. DanyWhere loads it ahead of time: at its own start in a profile that uses the model, and when you switch to such a profile. It frees the memory after 30 minutes without a request, and **Application Settings › Storage** deletes it.
+- **A language model on this computer.** With 16 GB of memory or more, setup offers Gemma 4 12B, on a Mac with Apple silicon as on Windows and Linux. **Download and set up** fetches it once, and DanyWhere runs it itself, so your texts never leave the computer. DanyWhere loads it ahead of time: at its own start in a profile that uses the model, and when you switch to such a profile. It frees the memory after 30 minutes without a request, and **App Settings › Storage** deletes it.
 - **On this computer or in the cloud, and you see which.** Next to the provider, the settings say whether post-processing stays on this computer or goes to the cloud. With a model on this computer, DanyWhere's own or one served by Ollama or LM Studio, DanyWhere loads it as soon as you start speaking, so its cold start doesn't add to the wait.
 - **Notices that say why.** When post-processing doesn't finish, your dictation goes in as transcribed, a selected text stays as it was, and a notice such as **Pasted Without Post-Processing** names the reason, for example used-up credit or an expired sign-in. A reply that is no text, such as a lone placeholder word, counts as failed too, so it never takes the place of your dictation or of a selected text.
 
@@ -55,19 +55,20 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 
 ## History
 
+- **One line per dictation, grouped by day.** Each entry is a line with its time, app, the beginning of its text and icons for what it holds; a click opens it in place. **Detailed** opens them all.
 - **Every edit kept as a version.** Each entry is a stack of versions with its result on top. Post-processing, your own edit and transcribing again add a version on top and delete nothing, and you can move and delete versions.
 - **Edit and post-process later.** Click into the text to edit it. The wand post-processes the version you see, with the profile's prompts or any single prompt, long after the dictation too. In its menu, **With an Instruction …** adds an instruction of your own, typed or dictated, to the profile's prompts. Each entry names the speech model that transcribed it.
 - **How this version was made.** Under a post-processed version, a line names its prompts, the instruction and the selected text it ran with, and the profile, provider and model. **Show what was sent** shows the texts themselves.
 - **The selected text stays with its dictation.** When a selection went along as context, the entry keeps it, and the wand and **Re-transcribe** send it along again.
 - **Transcribe a file.** Choose **Transcribe File** in the History, or drop an audio or video file onto DanyWhere's window. Its transcript lands in the History.
-- **Search the whole History,** every version included, with match case, whole words and regular expressions, and filter by app and window title (on macOS and Windows) or by file name.
+- **Search the whole History,** every version included, with match case, whole words and regular expressions, and filter by app and window title (on macOS and Windows) or by file name. Three filters keep only entries with a kept recording, post-processed ones, or those with an instruction.
 - **A long History that stays small.** Recordings are stored compressed, about 12 times smaller than uncompressed audio. A storage limit, 500 MB by default or about 54 hours of dictation, decides how many recordings stay. When old recordings go, their transcripts stay, and a star keeps a recording for good.
 
 [The History](../how-it-works/history/) explains entries, versions and the wand.
 
 ## Inserting and copying
 
-- **Inserting without the clipboard on a Mac.** DanyWhere has an input method of its own. Once you add its input source, starting from **Application Settings › Accessibility › Insert Without the Clipboard**, a dictation goes straight into the text field, without the clipboard.
+- **Inserting without the clipboard on a Mac.** DanyWhere has an input method of its own. Once you add its input source, starting from **App Settings › Accessibility › Insert Without the Clipboard**, a dictation goes straight into the text field, without the clipboard.
 - **The last transcript, once more.** **Paste Last Transcript** puts the most recent transcript where the cursor is now, for example after a dictation went nowhere because no text field had focus: <kbd>⌃⇧V</kbd> on a Mac, <kbd>Alt+Shift+V</kbd> on Windows and Linux. **Copy Last Transcript** puts it on the clipboard: <kbd>⌃⇧C</kbd>, or <kbd>Alt+Shift+C</kbd>.
 - **The overlay on the screen you work on,** the one with the window in front, on macOS and Windows.
 

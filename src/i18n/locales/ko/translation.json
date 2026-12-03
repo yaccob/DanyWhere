@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "길게 누르기 단축키",
       "description": "길게 누르고 있는 동안 녹음합니다. 놓으면 이 방식으로 녹음이 끝납니다: 무엇을 추가할지, 이전 받아쓰기와 선택한 텍스트를 컨텍스트로 보낼지.",
+      "summary": "길게 누르고 있는 동안 녹음합니다. 놓으면 녹음이 끝납니다.",
       "shortcutHint": "이 키 조합을 길게 누르고 있는 동안 녹음하고, 놓으면 이 방식으로 녹음을 끝냅니다.",
       "alsoStart": "시작 단축키이기도 함: 짧게 탭하면 녹음이 시작되어 계속 진행됩니다.",
       "holdOnly": "길게 누르기 단축키 전용: 짧게 탭하면 아무 일도 일어나지 않습니다.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "지시 단축키",
       "description": "녹음 중에 지시 단축키를 누르면 텍스트에서 지시로 전환됩니다. 그 뒤에 말하는 내용은 삽입되지 않고, 텍스트로 무엇을 할지 후처리에 알려 줍니다. 예: ‘이것을 폴란드어로 번역해 줘’. 탭하면 종료 단축키가 받아쓰기를 보내고, 길게 누르면 놓을 때 여기에서 설정한 대로 받아쓰기를 보냅니다. 이런 받아쓰기는 항상 후처리됩니다.",
+      "summary": "녹음 중에 텍스트에서 후처리를 위한 음성 지시로 전환합니다.",
       "shortcutHint": "녹음 중에 이 키 조합을 누르면 텍스트에서 지시로 전환됩니다. 녹음하는 동안에만 사용됩니다.",
       "onlyWhileRecording": "녹음 중에만 사용됩니다.",
       "sameAsStartOrHold": "시작 단축키나 길게 누르기 단축키와 같은 키 조합입니다. 녹음 중이 아니면 녹음을 시작하고, 녹음 중에는 지시로 전환합니다.",
       "linuxNotTaken": "Linux에서는 사용되지 않습니다. 이 키 조합을 가진 시작 단축키나 길게 누르기 단축키가 없습니다.",
-      "notTakenNever": "후처리가 ‘{{mode}}’(으)로 설정되어 있어 지시 단축키가 사용되지 않습니다. 고급에서 ‘{{setting}}’에 다른 설정을 선택하세요.",
+      "notTakenNever": "후처리가 ‘{{mode}}’(으)로 설정되어 있어 지시 단축키가 사용되지 않습니다. 후처리 페이지의 ‘언제’에서 다른 설정을 선택하세요.",
       "notSetUp": "후처리가 아직 설정되지 않았습니다. 지시 단축키를 누르면 텍스트가 지시 없이 들린 그대로 삽입되고, 알림에서 후처리를 설정할 수 있습니다.",
       "linuxNote": "Linux에서는 DanyWhere가 녹음하는 동안에만 키 조합을 사용할 수 없으므로, 지시 단축키에는 시작 단축키나 길게 누르기 단축키와 같은 키 조합이 필요합니다. 녹음 중에 누르면 지시로 전환합니다.",
       "add": "지시 단축키 추가",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "종료 단축키",
       "description": "녹음이 끝나는 방식과 그 뒤에 일어나는 일. 각 종료 단축키에는 녹음하는 동안에만 사용되는 자체 키 조합이 있으며, 무엇을 추가할지, 이전 받아쓰기와 선택한 텍스트를 컨텍스트로 보낼지를 정합니다. 종료 단축키는 시작 단축키나 길게 누르기 단축키와 같은 키 조합을 가질 수 있습니다. 그러면 녹음 중에 그 키 조합을 탭할 때 이 방식으로 끝납니다.",
+      "summary": "녹음이 끝나는 방식과 그 뒤에 일어나는 일.",
       "name": "이름",
       "shortcutHint": "녹음 중에 이 키 조합을 누르면 이 방식으로 녹음을 끝냅니다. 녹음하는 동안에만 사용됩니다.",
       "sameAsStart": "시작 단축키와 같은 키 조합입니다. 녹음 중에 다시 탭하면 이 방식으로 끝납니다.",
@@ -556,6 +559,7 @@
       "append": "끝에 추가",
       "appendDescription": "이 방식으로 끝나는 받아쓰기에 추가됩니다: 텍스트, 그다음 선택한 키 입력. 텍스트에서 \\s는 공백, \\n은 줄바꿈, \\t는 탭, \\\\는 백슬래시이며, 나머지는 쓴 그대로 추가됩니다. 키 입력은 텍스트를 붙여넣을 때만 전송됩니다.",
       "sendContext": "컨텍스트 보내기",
+      "contextShort": "컨텍스트",
       "sendContextHint": "같은 창의 이전 받아쓰기와 시작할 때 선택한 텍스트가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
       "sendContextHintWithoutAccessibility": "같은 창의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 손쉬운 사용 권한이 없으면 DanyWhere는 입력할 수 있는 필드(DanyWhere 입력 소스를 추가한 경우)와 iTerm2에서 선택한 텍스트를 읽습니다. 받아쓰기가 후처리될 때만 적용됩니다.",
       "sendContextHintWithoutSelection": "같은 창의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "언제",
+        "withWhat": "무엇으로",
+        "limits": "제한"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "제공자",
           "description": "OpenAI 또는 Anthropic 호환 제공자를 선택하세요.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "프롬프트",
         "selectedPrompt": {
           "title": "선택된 프롬프트",
           "description": "텍스트 변환을 개선하기 위한 템플릿을 선택하거나 새로 만드세요. 프롬프트 텍스트 내에서 ${output}를 사용하여 캡처된 텍스트를 참조하세요."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "프롬프트를 삭제할까요?",
           "deleteActiveIn": "“{{name}}”은(는) 다음 프로필에서 활성 상태입니다: {{profiles}}. 삭제하면 모든 프로필에서 빠집니다.",
           "runsAlone": "이 프롬프트에는 아직 ${output}이 들어 있어 단독으로 실행됩니다. 활성 상태인 동안 다른 활성 프롬프트는 제외됩니다.",
+          "runsAloneBadge": "단독 실행",
+          "length_zero": "{{count}}자",
+          "length_one": "{{count}}자",
+          "length_two": "{{count}}자",
+          "length_few": "{{count}}자",
+          "length_many": "{{count}}자",
+          "length_other": "{{count}}자",
           "saveFailed": "프롬프트를 저장하지 못했습니다",
           "deleteFailed": "프롬프트를 삭제하지 못했습니다"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "{{min}}에서 {{max}} 사이의 정수를 입력하세요.",
         "excludedApps": "제외된 앱",
         "excludedAppsDescription": "이 앱들의 창은 기록되지 않으므로 그 받아쓰기는 컨텍스트로 쓰이지 않습니다. 한 줄에 앱 하나: 이름 또는 번들 ID (Windows: 프로그램 이름).",
+        "exceptions": "예외 및 창 제목",
         "windowTitles": "창 제목",
         "windowTitlesAvailable": "DanyWhere는 받아쓰기하는 창의 제목을 읽습니다.",
         "windowTitlesUnsupported": "이 시스템에서는 DanyWhere가 아직 창 제목을 알 수 없으므로 여기서는 컨텍스트가 없습니다.",
@@ -1130,6 +1145,11 @@
           "never": "안 함",
           "withInstructionKey": "지시 단축키 사용 시",
           "always": "항상"
+        },
+        "hints": {
+          "never": "제공자에게 아무것도 보내지 않으며 지시 단축키도 사용되지 않습니다.",
+          "withInstructionKey": "지시 단축키를 누른 받아쓰기만 제공자에게 보냅니다.",
+          "always": "모든 받아쓰기를 제공자에게 보냅니다. 지시 단축키를 누르면 지시가 추가됩니다."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "모델: {{model}}",
           "picksModel": "모델은 DanyWhere가 고릅니다.",
           "tryIt": "사용해 보기",
+          "change": "변경…",
           "manageUsage": "사용량 관리",
           "credit": "크레딧",
           "topUp": "충전",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "히스토리",
       "openFolder": "녹음 폴더 열기",
+      "view": {
+        "label": "보기",
+        "compact": "간단히: 항목당 한 줄",
+        "detailed": "자세히: 모든 항목 펼치기"
+      },
+      "dayCount_zero": "항목 {{count}}개",
+      "dayCount_one": "항목 {{count}}개",
+      "dayCount_two": "항목 {{count}}개",
+      "dayCount_few": "항목 {{count}}개",
+      "dayCount_many": "항목 {{count}}개",
+      "dayCount_other": "항목 {{count}}개",
       "loading": "히스토리 로딩 중...",
       "empty": "아직 변환된 내용이 없습니다. 녹음을 시작하여 히스토리를 만드세요!",
       "copyToClipboard": "녹음 내용을 클립보드에 복사",
@@ -1408,6 +1440,10 @@
         "regex": "정규식 (두 입력란 모두)",
         "caseSensitive": "대/소문자 구분",
         "wholeWord": "단어 단위로만",
+        "filters": "필터",
+        "filterSaved": "녹음을 보관 중인 항목만",
+        "filterPostProcessed": "후처리된 항목만",
+        "filterInstruction": "지시가 있는 항목만",
         "invalidPattern": "올바른 정규식이 아닙니다",
         "noMatches": "검색과 일치하는 항목이 없습니다.",
         "clear": "지우기"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "연결됨: 기본 설정을 따름",
         "own": "고유 값: 기본값이 바뀌어도 유지됨",
-        "hint": "값을 바꾸면 연결이 풀립니다. 체인을 클릭하면 값을 바꾸지 않고 연결이 풀립니다. 재설정하면 다시 연결됩니다."
+        "hint": "값을 바꾸면 연결이 풀립니다. 체인을 클릭하면 값을 바꾸지 않고 연결이 풀립니다. 재설정하면 다시 연결됩니다.",
+        "label": "연결된 값과 고유 값"
       },
       "page": {
         "reset": "페이지를 기본 설정으로",
@@ -1753,12 +1790,10 @@
         "undo": "실행 취소"
       },
       "deviations": {
-        "followsOne": "{{names}}은(는) 따름",
-        "followMany": "{{names}}은(는) 따름",
-        "allFollow": "모든 프로필이 따름",
-        "add": "+ 프로필",
         "openIn": "{{name}}에서 열기",
-        "resetFor": "‘{{name}}’을(를) 다시 기본값에 연결"
+        "resetFor": "‘{{name}}’을(를) 다시 기본값에 연결",
+        "deviateFor": "프로필별로 다른 값…",
+        "pageHint": "이름이 표시된 프로필을 제외한 모든 프로필에 적용됩니다."
       },
       "summary": {
         "active": "활성: {{names}}",

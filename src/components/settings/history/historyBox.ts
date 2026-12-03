@@ -6,9 +6,11 @@ import type { AppSettings, HistoryBoxKind } from "@/bindings";
 /** The newest entry (the first of the list shown) and every other one. */
 export type { HistoryBoxKind };
 
-/** Lines a box shows before it scrolls, unless a height was dragged. */
+/** Lines a box shows before it scrolls, unless a height was dragged.
+ * DanyWhere (V5, 2026-12-03): 8 for the newest entry (15 before), so its
+ * open entry leaves room for the rows under it. */
 export const DEFAULT_BOX_LINES: Record<HistoryBoxKind, number> = {
-  newest: 15,
+  newest: 8,
   other: 4,
 };
 

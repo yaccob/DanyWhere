@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Raccourcis de maintien",
       "description": "Maintenez pour enregistrer. Le relâchement termine l'enregistrement de cette façon : ce qui est ajouté et si les dictées précédentes et le texte sélectionné sont envoyés comme contexte.",
+      "summary": "Maintenez pour enregistrer ; le relâchement termine l'enregistrement.",
       "shortcutHint": "Maintenir cette combinaison enregistre ; la relâcher termine l'enregistrement de cette façon.",
       "alsoStart": "Aussi raccourci de début : un appui bref démarre un enregistrement qui continue.",
       "holdOnly": "Raccourci de maintien uniquement : un appui bref ne fait rien.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Raccourcis d'instruction",
       "description": "Pendant un enregistrement, un raccourci d'instruction passe du texte à une instruction : ce que vous dites ensuite n'est pas inséré, mais indique au post-traitement quoi faire du texte, par exemple « traduis ceci en polonais ». Un appui bref, et un raccourci de fin envoie la dictée ; maintenez-le, et le relâchement envoie la dictée comme réglé ici. Une telle dictée est toujours post-traitée.",
+      "summary": "Pendant un enregistrement, passe du texte à une instruction parlée pour le post-traitement.",
       "shortcutHint": "Pendant un enregistrement, appuyer sur cette combinaison passe du texte à l'instruction. Elle n'est prise que pendant l'enregistrement.",
       "onlyWhileRecording": "Prise uniquement pendant un enregistrement.",
       "sameAsStartOrHold": "Même combinaison qu'un raccourci de début ou de maintien : sans enregistrement, elle en démarre un ; pendant un enregistrement, elle passe à l'instruction.",
       "linuxNotTaken": "Non pris sous Linux : aucun raccourci de début ou de maintien n'a cette combinaison.",
-      "notTakenNever": "Le post-traitement est réglé sur « {{mode}} » : les raccourcis d'instruction ne sont pas pris. Choisissez un autre réglage pour « {{setting}} » dans Avancé.",
+      "notTakenNever": "Le post-traitement est réglé sur « {{mode}} » : les raccourcis d'instruction ne sont pas pris. Choisissez un autre réglage sous « Quand » sur la page Post-traitement.",
       "notSetUp": "Le post-traitement n'est pas encore configuré : après un raccourci d'instruction, le texte est inséré tel qu'il a été entendu, sans l'instruction, et une notification propose de le configurer.",
       "linuxNote": "Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement : un raccourci d'instruction y a donc besoin de la combinaison d'un raccourci de début ou de maintien. Pressé pendant un enregistrement, celui-ci passe à l'instruction.",
       "add": "Ajouter un raccourci d'instruction",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Raccourcis de fin",
       "description": "Comment un enregistrement se termine et ce qui suit. Chaque raccourci de fin a sa propre combinaison de touches, prise uniquement pendant l'enregistrement, et indique ce qui est ajouté et si les dictées précédentes et le texte sélectionné sont envoyés comme contexte. Un raccourci de fin peut avoir la combinaison d'un raccourci de début ou de maintien : un appui bref sur celle-ci pendant un enregistrement termine alors de cette façon.",
+      "summary": "Comment un enregistrement se termine et ce qui suit.",
       "name": "Nom",
       "shortcutHint": "Appuyer sur cette combinaison pendant un enregistrement le termine de cette façon. Elle n'est prise que pendant l'enregistrement.",
       "sameAsStart": "Même combinaison qu'un raccourci de début : un nouvel appui bref pendant un enregistrement le termine de cette façon.",
@@ -556,6 +559,7 @@
       "append": "Ajouter à la fin",
       "appendDescription": "Ajouté à une dictée qui se termine de cette façon: le texte, puis la touche que vous choisissez. Dans le texte, \\s est une espace, \\n un saut de ligne, \\t une tabulation et \\\\ une barre oblique inverse ; tout le reste est ajouté tel qu'écrit. La touche n'est envoyée que lorsque le texte est collé.",
       "sendContext": "Envoyer le contexte",
+      "contextShort": "Contexte",
       "sendContextHint": "Les dictées précédentes de la même fenêtre et le texte sélectionné au démarrage sont envoyés comme contexte. Cela ne compte que si la dictée est post-traitée.",
       "sendContextHintWithoutAccessibility": "Les dictées précédentes de la même fenêtre sont envoyées comme contexte. Sans l'autorisation Accessibilité, DanyWhere lit le texte sélectionné dans les champs où vous pouvez écrire (une fois la méthode de saisie DanyWhere ajoutée) et dans iTerm2. Cela ne compte que si la dictée est post-traitée.",
       "sendContextHintWithoutSelection": "Les dictées précédentes de la même fenêtre sont envoyées comme contexte. Cela ne compte que si la dictée est post-traitée.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Quand",
+        "withWhat": "Avec quoi",
+        "limits": "Limites"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Fournisseur",
           "description": "Sélectionnez un fournisseur compatible OpenAI ou Anthropic.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Prompt sélectionné",
           "description": "Sélectionnez un modèle pour affiner les transcriptions ou créez-en un nouveau. Utilisez ${output} dans le texte du prompt pour référencer la transcription capturée."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Supprimer le prompt ?",
           "deleteActiveIn": "« {{name}} » est actif dans ces profils : {{profiles}}. Le supprimer le retire de tous.",
           "runsAlone": "Ce prompt contient encore ${output}, il s'exécute donc seul : tant qu'il est actif, les autres prompts actifs sont laissés de côté.",
+          "runsAloneBadge": "S'exécute seul",
+          "length_zero": "{{count}} caractère",
+          "length_one": "{{count}} caractère",
+          "length_two": "{{count}} caractères",
+          "length_few": "{{count}} caractères",
+          "length_many": "{{count}} caractères",
+          "length_other": "{{count}} caractères",
           "saveFailed": "Prompt non enregistré",
           "deleteFailed": "Prompt non supprimé"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Saisissez un nombre entier de {{min}} à {{max}}.",
         "excludedApps": "Apps exclues",
         "excludedAppsDescription": "Les fenêtres de ces apps ne sont jamais relevées, leurs dictées ne servent donc jamais de contexte. Une app par ligne : son nom ou son identifiant de bundle (Windows : le nom du programme).",
+        "exceptions": "Exceptions et titres de fenêtre",
         "windowTitles": "Titres de fenêtre",
         "windowTitlesAvailable": "DanyWhere lit le titre de la fenêtre dans laquelle vous dictez.",
         "windowTitlesUnsupported": "DanyWhere ne connaît pas encore les titres de fenêtre sur ce système, il n'y a donc pas de contexte ici.",
@@ -1130,6 +1145,11 @@
           "never": "Jamais",
           "withInstructionKey": "Avec raccourci d'instruction",
           "always": "Toujours"
+        },
+        "hints": {
+          "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
+          "withInstructionKey": "Seule une dictée pendant laquelle vous pressez un raccourci d'instruction part chez le fournisseur.",
+          "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Modèle : {{model}}",
           "picksModel": "DanyWhere choisit le modèle.",
           "tryIt": "Essayer",
+          "change": "Modifier …",
           "manageUsage": "Gérer l'utilisation",
           "credit": "Crédit",
           "topUp": "Recharger",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Historique",
       "openFolder": "Ouvrir le dossier des enregistrements",
+      "view": {
+        "label": "Affichage",
+        "compact": "Compact : une ligne par entrée",
+        "detailed": "Détaillé : toutes les entrées ouvertes"
+      },
+      "dayCount_zero": "{{count}} entrées",
+      "dayCount_one": "{{count}} entrée",
+      "dayCount_two": "{{count}} entrées",
+      "dayCount_few": "{{count}} entrées",
+      "dayCount_many": "{{count}} entrées",
+      "dayCount_other": "{{count}} entrées",
       "loading": "Chargement de l'historique...",
       "empty": "Pas encore de transcriptions. Commencez à enregistrer pour créer votre historique !",
       "copyToClipboard": "Copier la transcription dans le presse-papiers",
@@ -1408,6 +1440,10 @@
         "regex": "Expressions régulières (les deux champs)",
         "caseSensitive": "Respecter la casse",
         "wholeWord": "Mots entiers uniquement",
+        "filters": "Filtres",
+        "filterSaved": "Uniquement les entrées dont l'enregistrement est conservé",
+        "filterPostProcessed": "Uniquement les entrées post-traitées",
+        "filterInstruction": "Uniquement les entrées avec une instruction",
         "invalidPattern": "Expression régulière non valide",
         "noMatches": "Aucune entrée ne correspond à la recherche.",
         "clear": "Effacer"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "lié : suit les réglages de base",
         "own": "valeur propre : reste quand la valeur de base change",
-        "hint": "Modifier une valeur la délie. Un clic sur la chaîne la délie sans la modifier. Réinitialiser la relie."
+        "hint": "Modifier une valeur la délie. Un clic sur la chaîne la délie sans la modifier. Réinitialiser la relie.",
+        "label": "Valeurs liées et propres"
       },
       "page": {
         "reset": "Page aux réglages de base",
@@ -1753,12 +1790,10 @@
         "undo": "Annuler"
       },
       "deviations": {
-        "followsOne": "{{names}} suit",
-        "followMany": "{{names}} suivent",
-        "allFollow": "Tous les profils suivent",
-        "add": "+ Profil",
         "openIn": "Ouvrir dans {{name}}",
-        "resetFor": "Relier « {{name}} » à la valeur de base"
+        "resetFor": "Relier « {{name}} » à la valeur de base",
+        "deviateFor": "Autre valeur pour un profil…",
+        "pageHint": "S'applique à tous les profils, sauf là où l'un d'eux est nommé."
       },
       "summary": {
         "active": "actives : {{names}}",

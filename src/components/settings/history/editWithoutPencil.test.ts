@@ -30,7 +30,9 @@ const check = (name: string, run: () => void) => {
   }
 };
 
-const settings = source("HistorySettings.tsx");
+// DanyWhere (V5): an entry is drawn by `HistoryEntryItem.tsx` since
+// 2026-12-03.
+const settings = source("HistoryEntryItem.tsx");
 const box = source("HistoryTextBox.tsx");
 
 // Short messages instead of the whole source in a failure.
@@ -40,15 +42,15 @@ const hasNot = (text: string, pattern: RegExp, file: string) =>
   assert.doesNotMatch(text, pattern, `${file} still has ${pattern}`);
 
 check("the entry's buttons have no pencil", () => {
-  hasNot(settings, /<Pencil\b/u, "HistorySettings.tsx");
-  hasNot(settings, /\bPencil,/u, "HistorySettings.tsx");
+  hasNot(settings, /<Pencil\b/u, "HistoryEntryItem.tsx");
+  hasNot(settings, /\bPencil,/u, "HistoryEntryItem.tsx");
 });
 
 check("the edit field keeps its accessible name", () => {
   has(
     settings,
     /editLabel=\{t\("settings\.history\.edit"\)\}/u,
-    "HistorySettings.tsx",
+    "HistoryEntryItem.tsx",
   );
 });
 

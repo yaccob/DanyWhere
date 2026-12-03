@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Hållkortkommandon",
       "description": "Håll nere för att spela in. När du släpper avslutas inspelningen på det här sättet: vad som läggs till och om tidigare dikteringar och den markerade texten skickas med som kontext.",
+      "summary": "Håll nere för att spela in; när du släpper avslutas inspelningen.",
       "shortcutHint": "Så länge du håller den här tangentkombinationen nere spelas det in; när du släpper den avslutas inspelningen på det här sättet.",
       "alsoStart": "Även ett startkortkommando: ett kort tryck startar en inspelning som fortsätter.",
       "holdOnly": "Bara hållkortkommando: ett kort tryck gör ingenting.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Instruktionskortkommandon",
       "description": "Under en inspelning växlar ett instruktionskortkommando från texten till en instruktion: det du säger sedan infogas inte utan talar om för efterbearbetningen vad den ska göra med texten, till exempel ”översätt det här till polska”. Tryck kort på det, så skickar ett avslutningskortkommando iväg dikteringen; håll det nere, så skickar släppet iväg dikteringen som det är inställt här. En sådan diktering efterbearbetas alltid.",
+      "summary": "Växlar under en inspelning från texten till en talad instruktion för efterbearbetningen.",
       "shortcutHint": "Under en inspelning växlar ett tryck på den här tangentkombinationen från texten till instruktionen. Den är bara upptagen under en inspelning.",
       "onlyWhileRecording": "Bara upptagen under en inspelning.",
       "sameAsStartOrHold": "Samma tangentkombination som ett start- eller hållkortkommando: utan inspelning startar den en, under en inspelning växlar den till instruktionen.",
       "linuxNotTaken": "Tas inte upp på Linux: inget start- eller hållkortkommando har den här tangentkombinationen.",
-      "notTakenNever": "Efterbearbetning är inställd på ”{{mode}}”: instruktionskortkommandon är inte upptagna. Välj en annan inställning för ”{{setting}}” under Avancerat.",
+      "notTakenNever": "Efterbearbetning är inställd på ”{{mode}}”: instruktionskortkommandon är inte upptagna. Välj en annan inställning under ”När” på sidan Efterbearbetning.",
       "notSetUp": "Efterbearbetningen är inte inställd än: efter ett instruktionskortkommando infogas texten som den hördes, utan instruktionen, och ett meddelande erbjuder att ställa in den.",
       "linuxNote": "På Linux kan DanyWhere inte ta upp en tangentkombination bara under en inspelning, så ett instruktionskortkommando behöver där tangentkombinationen från ett start- eller hållkortkommando: tryckt under en inspelning växlar det till instruktionen.",
       "add": "Lägg till instruktionskortkommando",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Avslutningskortkommandon",
       "description": "Hur en inspelning slutar och vad som följer. Varje avslutningskortkommando har en egen tangentkombination, som bara är upptagen under en inspelning, och bestämmer vad som läggs till och om tidigare dikteringar och den markerade texten skickas med som kontext. Ett avslutningskortkommando får ha ett start- eller hållkortkommandos tangentkombination: ett kort tryck på den under en inspelning avslutar då på det här sättet.",
+      "summary": "Hur en inspelning slutar och vad som följer.",
       "name": "Namn",
       "shortcutHint": "Ett tryck på den här tangentkombinationen under en inspelning avslutar den på det här sättet. Den är bara upptagen under en inspelning.",
       "sameAsStart": "Samma tangentkombination som ett startkortkommando: ett nytt kort tryck under en inspelning avslutar på det här sättet.",
@@ -556,6 +559,7 @@
       "append": "Lägg till",
       "appendDescription": "Läggs till i en diktering som slutar på det här sättet: texten och sedan den tangenttryckning du väljer. I texten är \\s ett mellanslag, \\n en ny rad, \\t en tabb och \\\\ ett omvänt snedstreck; allt annat läggs till som det står. Tangenttryckningen skickas bara när texten klistras in.",
       "sendContext": "Skicka kontext",
+      "contextShort": "Kontext",
       "sendContextHint": "Tidigare dikteringar från samma fönster och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutSelection": "Tidigare dikteringar från samma fönster skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "När",
+        "withWhat": "Med vad",
+        "limits": "Gränser"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Leverantör",
           "description": "Välj en OpenAI- eller Anthropic-kompatibel leverantör.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Vald prompt",
           "description": "Välj en mall för att förfina transkriptioner eller skapa en ny. Använd ${output} inuti prompttexten för att referera till den fångade transkriptionen."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Ta bort prompten?",
           "deleteActiveIn": "”{{name}}” är aktiv i de här profilerna: {{profiles}}. Tar du bort den försvinner den från alla.",
           "runsAlone": "Den här prompten innehåller fortfarande ${output} och körs därför ensam: så länge den är aktiv utelämnas de andra aktiva prompterna.",
+          "runsAloneBadge": "Körs ensam",
+          "length_zero": "{{count}} tecken",
+          "length_one": "{{count}} tecken",
+          "length_two": "{{count}} tecken",
+          "length_few": "{{count}} tecken",
+          "length_many": "{{count}} tecken",
+          "length_other": "{{count}} tecken",
           "saveFailed": "Prompten sparades inte",
           "deleteFailed": "Prompten togs inte bort"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Ange ett heltal från {{min}} till {{max}}.",
         "excludedApps": "Undantagna appar",
         "excludedAppsDescription": "Fönster från de här apparna registreras aldrig, så deras dikteringar används aldrig som kontext. En app per rad: dess namn eller bundle-ID (Windows: programmets namn).",
+        "exceptions": "Undantag och fönstertitlar",
         "windowTitles": "Fönstertitlar",
         "windowTitlesAvailable": "DanyWhere läser titeln på fönstret du dikterar i.",
         "windowTitlesUnsupported": "DanyWhere känner ännu inte till fönstertitlar på det här systemet, så här finns ingen kontext.",
@@ -1130,6 +1145,11 @@
           "never": "Aldrig",
           "withInstructionKey": "Med instruktionskortkommando",
           "always": "Alltid"
+        },
+        "hints": {
+          "never": "Inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna.",
+          "withInstructionKey": "Bara en diktering där du trycker på ett instruktionskortkommando går till leverantören.",
+          "always": "Varje diktering går till leverantören; ett instruktionskortkommando lägger till en instruktion."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Modell: {{model}}",
           "picksModel": "DanyWhere väljer modellen.",
           "tryIt": "Testa",
+          "change": "Ändra …",
           "manageUsage": "Hantera användning",
           "credit": "Kredit",
           "topUp": "Fyll på",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Historik",
       "openFolder": "Öppna mapp för inspelningar",
+      "view": {
+        "label": "Vy",
+        "compact": "Kompakt: en rad per post",
+        "detailed": "Detaljerad: alla poster utfällda"
+      },
+      "dayCount_zero": "{{count}} poster",
+      "dayCount_one": "{{count}} post",
+      "dayCount_two": "{{count}} poster",
+      "dayCount_few": "{{count}} poster",
+      "dayCount_many": "{{count}} poster",
+      "dayCount_other": "{{count}} poster",
       "loading": "Laddar historik...",
       "empty": "Inga transkriptioner ännu. Börja spela in för att bygga upp din historik!",
       "copyToClipboard": "Kopiera transkription till urklipp",
@@ -1408,6 +1440,10 @@
         "regex": "Reguljära uttryck (båda fälten)",
         "caseSensitive": "Matcha versaler/gemener",
         "wholeWord": "Endast hela ord",
+        "filters": "Filter",
+        "filterSaved": "Endast poster vars inspelning behålls",
+        "filterPostProcessed": "Endast efterbearbetade poster",
+        "filterInstruction": "Endast poster med en instruktion",
         "invalidPattern": "Inte ett giltigt reguljärt uttryck",
         "noMatches": "Inga poster matchar sökningen.",
         "clear": "Rensa"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "kopplat: följer grundinställningarna",
         "own": "eget värde: blir kvar när grundvärdet ändras",
-        "hint": "Att ändra ett värde lossar kopplingen. Ett klick på kedjan lossar den utan att ändra värdet. Återställ kopplar igen."
+        "hint": "Att ändra ett värde lossar kopplingen. Ett klick på kedjan lossar den utan att ändra värdet. Återställ kopplar igen.",
+        "label": "Kopplade och egna värden"
       },
       "page": {
         "reset": "Sidan till grundinställningar",
@@ -1753,12 +1790,10 @@
         "undo": "Ångra"
       },
       "deviations": {
-        "followsOne": "{{names}} följer",
-        "followMany": "{{names}} följer",
-        "allFollow": "Alla profiler följer",
-        "add": "+ Profil",
         "openIn": "Öppna i {{name}}",
-        "resetFor": "Koppla ”{{name}}” till grundvärdet igen"
+        "resetFor": "Koppla ”{{name}}” till grundvärdet igen",
+        "deviateFor": "Annat värde för en profil …",
+        "pageHint": "Gäller alla profiler, utom där en profil nämns."
       },
       "summary": {
         "active": "aktiva: {{names}}",

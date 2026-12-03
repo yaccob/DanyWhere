@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Bližnjice za držanje",
       "description": "Pridržite za snemanje. Ko spustite, se snemanje konča takole: kaj se pripne in ali se prejšnji nareki in označeno besedilo pošljejo zraven kot kontekst.",
+      "summary": "Pridržite za snemanje; ko spustite, se snemanje konča.",
       "shortcutHint": "Med držanjem te kombinacije poteka snemanje; ko jo spustite, se snemanje konča takole.",
       "alsoStart": "Tudi bližnjica za začetek: kratek pritisk začne snemanje, ki se nadaljuje.",
       "holdOnly": "Samo bližnjica za držanje: kratek pritisk ne naredi ničesar.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Bližnjice za navodila",
       "description": "Med snemanjem bližnjica za navodilo preklopi z besedila na navodilo: kar poveste zatem, se ne vstavi, ampak naknadni obdelavi pove, kaj naj naredi z besedilom, na primer »prevedi to v poljščino«. Če jo pritisnete na kratko, narek odpošlje bližnjica za konec; če jo pridržite, ga ob spustu odpošlje tako, kot je nastavljeno tukaj. Tak narek se vedno naknadno obdela.",
+      "summary": "Med snemanjem preklopi z besedila na izgovorjeno navodilo za naknadno obdelavo.",
       "shortcutHint": "Če to kombinacijo tipk pritisnete med snemanjem, preklopite z besedila na navodilo. Zasedena je samo med snemanjem.",
       "onlyWhileRecording": "Zasedena samo med snemanjem.",
       "sameAsStartOrHold": "Ista kombinacija tipk kot bližnjica za začetek ali za držanje: zunaj snemanja začne snemanje, med snemanjem preklopi na navodilo.",
       "linuxNotTaken": "V Linuxu ni zasedena: nobena bližnjica za začetek ali za držanje nima te kombinacije tipk.",
-      "notTakenNever": "Naknadna obdelava je nastavljena na »{{mode}}«: bližnjice za navodila niso zasedene. Pod Napredno izberite drugo nastavitev za »{{setting}}«.",
+      "notTakenNever": "Naknadna obdelava je nastavljena na »{{mode}}«: bližnjice za navodila niso zasedene. Na strani Naknadna obdelava pod »Kdaj« izberite drugo nastavitev.",
       "notSetUp": "Naknadna obdelava še ni nastavljena: po bližnjici za navodilo se besedilo vstavi tako, kot je bilo slišano, brez navodila, obvestilo pa ponudi nastavitev.",
       "linuxNote": "V Linuxu DanyWhere kombinacije tipk ne more zasesti samo med snemanjem, zato bližnjica za navodilo tam potrebuje kombinacijo tipk bližnjice za začetek ali za držanje: pritisnjena med snemanjem preklopi na navodilo.",
       "add": "Dodaj bližnjico za navodilo",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Bližnjice za konec",
       "description": "Kako se snemanje konča in kaj sledi. Vsaka bližnjica za konec ima svojo kombinacijo tipk, ki je zasedena samo med snemanjem, in določa, kaj se doda na konec in ali se prejšnji nareki in označeno besedilo pošljejo zraven kot kontekst. Bližnjica za konec ima lahko kombinacijo bližnjice za začetek ali za držanje: če jo med snemanjem na kratko pritisnete, se snemanje tedaj konča na ta način.",
+      "summary": "Kako se snemanje konča in kaj sledi.",
       "name": "Ime",
       "shortcutHint": "Če to kombinacijo tipk pritisnete med snemanjem, se snemanje konča na ta način. Zasedena je samo med snemanjem.",
       "sameAsStart": "Ista kombinacija tipk kot bližnjica za začetek: če jo med snemanjem znova na kratko pritisnete, se snemanje konča na ta način.",
@@ -556,6 +559,7 @@
       "append": "Dodaj na konec",
       "appendDescription": "Doda se na konec nareka, ki se konča na ta način: besedilo, nato pritisk tipke, ki ga izberete. V besedilu je \\s presledek, \\n nova vrstica, \\t tabulator in \\\\ leva poševnica; vse drugo se doda tako, kot je zapisano. Pritisk tipke se pošlje samo, kadar se besedilo prilepi.",
       "sendContext": "Pošlji kontekst",
+      "contextShort": "Kontekst",
       "sendContextHint": "Prejšnji nareki iz istega okna in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Kdaj",
+        "withWhat": "S čim",
+        "limits": "Omejitve"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Ponudnik",
           "description": "Izberite ponudnika, združljivega z OpenAI ali Anthropic.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Poziv",
         "selectedPrompt": {
           "title": "Izbrani poziv",
           "description": "Izberite predlogo za izboljšanje prepisov ali ustvarite novo. V besedilu poziva uporabite ${output}, da se sklicujete na zajeti prepis."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Želite izbrisati poziv?",
           "deleteActiveIn": "»{{name}}« je aktiven v teh profilih: {{profiles}}. Z izbrisom ga odstranite iz vseh.",
           "runsAlone": "Ta poziv še vsebuje ${output}, zato se izvaja sam: dokler je aktiven, drugi aktivni pozivi niso upoštevani.",
+          "runsAloneBadge": "Izvaja se sam",
+          "length_zero": "{{count}} znakov",
+          "length_one": "{{count}} znak",
+          "length_two": "{{count}} znaka",
+          "length_few": "{{count}} znaki",
+          "length_many": "{{count}} znakov",
+          "length_other": "{{count}} znakov",
           "saveFailed": "Poziv ni bil shranjen",
           "deleteFailed": "Poziv ni bil izbrisan"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Vnesite celo število od {{min}} do {{max}}.",
         "excludedApps": "Izključene aplikacije",
         "excludedAppsDescription": "Okna teh aplikacij se nikoli ne zajamejo, zato njihovi nareki nikoli ne služijo kot kontekst. Ena aplikacija na vrstico: njeno ime ali ID paketa (bundle ID; v sistemu Windows: ime programa).",
+        "exceptions": "Izjeme in naslovi oken",
         "windowTitles": "Naslovi oken",
         "windowTitlesAvailable": "DanyWhere prebere naslov okna, v katero narekujete.",
         "windowTitlesUnsupported": "DanyWhere v tem sistemu še ne zna prebrati naslovov oken, zato tu ni konteksta.",
@@ -1130,6 +1145,11 @@
           "never": "Nikoli",
           "withInstructionKey": "Z bližnjico za navodilo",
           "always": "Vedno"
+        },
+        "hints": {
+          "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
+          "withInstructionKey": "K ponudniku gre samo narek, med katerim pritisnete bližnjico za navodilo.",
+          "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Model: {{model}}",
           "picksModel": "Model izbere DanyWhere.",
           "tryIt": "Preizkusi",
+          "change": "Spremeni …",
           "manageUsage": "Upravljaj uporabo",
           "credit": "Dobroimetje",
           "topUp": "Napolni",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Zgodovina",
       "openFolder": "Odpri mapo s posnetki",
+      "view": {
+        "label": "Pogled",
+        "compact": "Kompaktno: ena vrstica na vnos",
+        "detailed": "Podrobno: vsi vnosi odprti"
+      },
+      "dayCount_zero": "{{count}} vnosov",
+      "dayCount_one": "{{count}} vnos",
+      "dayCount_two": "{{count}} vnosa",
+      "dayCount_few": "{{count}} vnosi",
+      "dayCount_many": "{{count}} vnosov",
+      "dayCount_other": "{{count}} vnosov",
       "loading": "Nalaganje zgodovine...",
       "empty": "Prepisov še ni. Začnite snemati in zgodovina se bo začela polniti!",
       "copyToClipboard": "Kopiraj prepis v odložišče",
@@ -1408,6 +1440,10 @@
         "regex": "Regularni izrazi (obe polji)",
         "caseSensitive": "Razlikuj velike in male črke",
         "wholeWord": "Samo cele besede",
+        "filters": "Filtri",
+        "filterSaved": "Samo vnosi s trajno ohranjenim posnetkom",
+        "filterPostProcessed": "Samo naknadno obdelani vnosi",
+        "filterInstruction": "Samo vnosi z navodilom",
         "invalidPattern": "Neveljaven regularni izraz",
         "noMatches": "Iskanju ne ustreza noben vnos.",
         "clear": "Počisti"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "povezano: sledi osnovnim nastavitvam",
         "own": "lastna vrednost: ostane, ko se privzeta vrednost spremeni",
-        "hint": "Če vrednost spremenite, se povezava prekine. Klik na verigo jo prekine, ne da bi spremenil vrednost. »Ponastavi« jo znova vzpostavi."
+        "hint": "Če vrednost spremenite, se povezava prekine. Klik na verigo jo prekine, ne da bi spremenil vrednost. »Ponastavi« jo znova vzpostavi.",
+        "label": "Povezane in lastne vrednosti"
       },
       "page": {
         "reset": "Stran na osnovne nastavitve",
@@ -1753,12 +1790,10 @@
         "undo": "Razveljavi"
       },
       "deviations": {
-        "followsOne": "Velja za: {{names}}",
-        "followMany": "Velja za: {{names}}",
-        "allFollow": "Velja za vse profile",
-        "add": "+ profil",
         "openIn": "Odpri v profilu {{name}}",
-        "resetFor": "Profil »{{name}}« znova poveži s privzeto vrednostjo"
+        "resetFor": "Profil »{{name}}« znova poveži s privzeto vrednostjo",
+        "deviateFor": "Drugačna vrednost za profil …",
+        "pageHint": "Velja za vse profile, razen kjer je kateri naveden."
       },
       "summary": {
         "active": "v uporabi: {{names}}",

@@ -5,7 +5,7 @@ The [manual](https://yaccob.github.io/DanyWhere/) has chapters for the common ca
 - [Shortcuts stop working on a Mac](https://yaccob.github.io/DanyWhere/troubleshooting/secure-input/) (macOS Secure Input)
 - [Setting up DanyWhere on Linux](https://yaccob.github.io/DanyWhere/troubleshooting/linux/) (pasting tools, shortcuts on Wayland, the overlay)
 
-This page collects known limitations and the more technical workarounds. Guides for one system: [Ubuntu 26.04 with GNOME on Wayland](ubuntu-26-04-gnome-wayland/README.md). If none of this helps, open an [issue](https://github.com/yaccob/DanyWhere/issues) with your DanyWhere version, your system and the relevant part of the log (**Application Settings → Storage → Log Directory** shows where it is; remove private dictated text first).
+This page collects known limitations and the more technical workarounds. Guides for one system: [Ubuntu 26.04 with GNOME on Wayland](ubuntu-26-04-gnome-wayland/README.md). If none of this helps, open an [issue](https://github.com/yaccob/DanyWhere/issues) with your DanyWhere version, your system and the relevant part of the log (**App Settings → Storage → Log Directory** shows where it is; remove private dictated text first).
 
 Several workarounds below use environment variables that start with `DANYWHERE_`. Up to version 0.6.2 they started with `HANDY_`, because DanyWhere began as a fork of Handy: newer versions still read the old names, and 0.6.2 and older know only those.
 
@@ -25,7 +25,7 @@ Windows doesn't let an app send keys to an app that runs as administrator. DanyW
 
 ## The previous clipboard content is pasted instead of the transcript
 
-If History has the right text but the app received what you had copied before, the app read the clipboard only after DanyWhere had put your old content back. Press <kbd>⌘⇧D</kbd> on a Mac or <kbd>Ctrl+Shift+D</kbd> on Windows and Linux in the settings window to show **Application Settings → Debug**, then:
+If History has the right text but the app received what you had copied before, the app read the clipboard only after DanyWhere had put your old content back. Press <kbd>⌘⇧D</kbd> on a Mac or <kbd>Ctrl+Shift+D</kbd> on Windows and Linux in the settings window to show **App Settings → Debug**, then:
 
 1. On macOS and Windows, try **Reliable Paste (Beta)**: DanyWhere then waits until the app has read the transcript before it restores the clipboard.
 2. Otherwise raise **Paste Delay (After)**, the wait before DanyWhere restores your previous clipboard. **Paste Delay (Before)** is the wait before it presses the paste keys and helps when nothing is pasted at all.

@@ -7,7 +7,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { commands, type LLMPrompt } from "@/bindings";
-import { SettingContainer } from "@/components/ui";
 import { useSettings } from "../../../hooks/useSettings";
 import { notify } from "@/stores/noticeStore";
 import { PromptLibraryList } from "./PromptLibraryList";
@@ -83,14 +82,11 @@ export const PromptLibrary: React.FC = () => {
     await refreshSettings();
   };
 
+  // DanyWhere (sidecar qa 2026-12-02_2350, V4): the list stands in the
+  // section "Prompts" by itself; the section's title carries the name and
+  // the description.
   return (
-    <SettingContainer
-      title={t("settings.postProcessing.prompts.library.title")}
-      description={t("settings.postProcessing.prompts.library.description")}
-      descriptionMode="tooltip"
-      layout="stacked"
-      grouped={true}
-    >
+    <div className="px-4 py-3">
       <PromptLibraryList
         prompts={prompts}
         order={order}
@@ -101,6 +97,6 @@ export const PromptLibrary: React.FC = () => {
         onCreate={onCreate}
         onDelete={onDelete}
       />
-    </SettingContainer>
+    </div>
   );
 };

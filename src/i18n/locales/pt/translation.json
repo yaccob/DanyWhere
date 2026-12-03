@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Atalhos de Segurar",
       "description": "Segure para gravar. Soltar termina a gravação desta forma: o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto.",
+      "summary": "Segure para gravar; soltar termina a gravação.",
       "shortcutHint": "Segurar esta combinação grava; soltá-la termina a gravação desta forma.",
       "alsoStart": "Também atalho de início: um toque breve inicia uma gravação que continua.",
       "holdOnly": "Só atalho de segurar: um toque breve não faz nada.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Atalhos de Instrução",
       "description": "Durante uma gravação, um atalho de instrução muda do texto para uma instrução: o que disser a seguir não é inserido, mas diz ao pós-processamento o que fazer com o texto, por exemplo “traduza isto para o polonês”. Toque nele, e um atalho de fim envia o ditado; segure-o, e soltá-lo envia o ditado como definido aqui. Um ditado assim é sempre pós-processado.",
+      "summary": "Durante uma gravação, muda do texto para uma instrução falada para o pós-processamento.",
       "shortcutHint": "Durante uma gravação, pressionar esta combinação muda do texto para a instrução. Só fica ocupada durante a gravação.",
       "onlyWhileRecording": "Ocupada só durante uma gravação.",
       "sameAsStartOrHold": "A mesma combinação que um atalho de início ou de segurar: sem gravação, inicia uma; durante uma gravação, muda para a instrução.",
       "linuxNotTaken": "Não fica ocupado no Linux: nenhum atalho de início ou de segurar tem esta combinação.",
-      "notTakenNever": "O pós-processamento está definido como “{{mode}}”: os atalhos de instrução não ficam ocupados. Escolha outra opção para “{{setting}}” em Avançado.",
+      "notTakenNever": "O pós-processamento está definido como “{{mode}}”: os atalhos de instrução não ficam ocupados. Escolha outra opção em “Quando”, na página Pós-Processamento.",
       "notSetUp": "O pós-processamento ainda não está configurado: depois de um atalho de instrução, o texto é inserido como foi ouvido, sem a instrução, e um aviso oferece configurá-lo.",
       "linuxNote": "No Linux, o DanyWhere não consegue ocupar uma combinação só durante uma gravação, por isso um atalho de instrução precisa da combinação de um atalho de início ou de segurar: pressionado durante uma gravação, ele muda para a instrução.",
       "add": "Adicionar atalho de instrução",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Atalhos de fim",
       "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma.",
+      "summary": "Como uma gravação termina e o que se segue.",
       "name": "Nome",
       "shortcutHint": "Pressionar esta combinação durante uma gravação termina-a desta forma. Só fica ocupada durante a gravação.",
       "sameAsStart": "A mesma combinação que um atalho de início: tocar nela de novo durante uma gravação termina-a desta forma.",
@@ -556,6 +559,7 @@
       "append": "Acrescentar",
       "appendDescription": "Acrescentado a um ditado que termina desta forma: o texto e depois a tecla que escolher. No texto, \\s é um espaço, \\n uma nova linha, \\t uma tabulação e \\\\ uma barra invertida; todo o resto é acrescentado como está escrito. A tecla só é enviada quando o texto é colado.",
       "sendContext": "Enviar contexto",
+      "contextShort": "Contexto",
       "sendContextHint": "Os ditados anteriores da mesma janela e o texto selecionado no início são enviados como contexto. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutAccessibility": "Os ditados anteriores da mesma janela são enviados como contexto. Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutSelection": "Os ditados anteriores da mesma janela são enviados como contexto. Só conta quando o ditado é pós-processado.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Quando",
+        "withWhat": "Com o quê",
+        "limits": "Limites"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Provedor",
           "description": "Selecione um provedor compatível com OpenAI ou Anthropic.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Prompt Selecionado",
           "description": "Selecione um modelo para refinar transcrições ou crie um novo. Use ${output} dentro do texto do prompt para referenciar a transcrição capturada."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Excluir o prompt?",
           "deleteActiveIn": "“{{name}}” está ativo nestes perfis: {{profiles}}. Excluí-lo o remove de todos eles.",
           "runsAlone": "Este prompt ainda contém ${output}, por isso é executado sozinho: enquanto estiver ativo, os outros prompts ativos ficam de fora.",
+          "runsAloneBadge": "Executado sozinho",
+          "length_zero": "{{count}} caracteres",
+          "length_one": "{{count}} caractere",
+          "length_two": "{{count}} caracteres",
+          "length_few": "{{count}} caracteres",
+          "length_many": "{{count}} caracteres",
+          "length_other": "{{count}} caracteres",
           "saveFailed": "Prompt Não Salvo",
           "deleteFailed": "Prompt Não Excluído"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Digite um número inteiro de {{min}} a {{max}}.",
         "excludedApps": "Apps excluídos",
         "excludedAppsDescription": "As janelas destes apps nunca são registradas, então os seus ditados nunca servem de contexto. Um app por linha: o nome ou o ID do bundle (Windows: o nome do programa).",
+        "exceptions": "Exceções e títulos de janela",
         "windowTitles": "Títulos de janela",
         "windowTitlesAvailable": "O DanyWhere lê o título da janela em que você dita.",
         "windowTitlesUnsupported": "O DanyWhere ainda não conhece títulos de janela neste sistema, então aqui não há contexto.",
@@ -1130,6 +1145,11 @@
           "never": "Nunca",
           "withInstructionKey": "Com atalho de instrução",
           "always": "Sempre"
+        },
+        "hints": {
+          "never": "Nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados.",
+          "withInstructionKey": "Só vai para o provedor um ditado em que você pressionar um atalho de instrução.",
+          "always": "Cada ditado vai para o provedor; um atalho de instrução acrescenta uma instrução."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Modelo: {{model}}",
           "picksModel": "O DanyWhere escolhe o modelo.",
           "tryIt": "Experimentar",
+          "change": "Alterar …",
           "manageUsage": "Gerenciar uso",
           "credit": "Crédito",
           "topUp": "Recarregar",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Histórico",
       "openFolder": "Abrir Pasta de Gravações",
+      "view": {
+        "label": "Visualização",
+        "compact": "Compacta: uma linha por entrada",
+        "detailed": "Detalhada: todas as entradas abertas"
+      },
+      "dayCount_zero": "{{count}} entradas",
+      "dayCount_one": "{{count}} entrada",
+      "dayCount_two": "{{count}} entradas",
+      "dayCount_few": "{{count}} entradas",
+      "dayCount_many": "{{count}} entradas",
+      "dayCount_other": "{{count}} entradas",
       "loading": "Carregando histórico...",
       "empty": "Nenhuma transcrição ainda. Comece a gravar para construir seu histórico!",
       "copyToClipboard": "Copiar transcrição para área de transferência",
@@ -1408,6 +1440,10 @@
         "regex": "Expressões regulares (ambos os campos)",
         "caseSensitive": "Diferenciar maiúsculas e minúsculas",
         "wholeWord": "Somente palavras inteiras",
+        "filters": "Filtros",
+        "filterSaved": "Somente entradas com a gravação mantida",
+        "filterPostProcessed": "Somente entradas pós-processadas",
+        "filterInstruction": "Somente entradas com uma instrução",
         "invalidPattern": "Expressão regular inválida",
         "noMatches": "Nenhuma entrada corresponde à pesquisa.",
         "clear": "Limpar"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "vinculado: segue as configurações básicas",
         "own": "valor próprio: permanece quando o valor básico muda",
-        "hint": "Alterar um valor desfaz o vínculo. Um clique na corrente desfaz o vínculo sem alterar o valor. Redefinir vincula de novo."
+        "hint": "Alterar um valor desfaz o vínculo. Um clique na corrente desfaz o vínculo sem alterar o valor. Redefinir vincula de novo.",
+        "label": "Valores vinculados e próprios"
       },
       "page": {
         "reset": "Página para configurações básicas",
@@ -1753,12 +1790,10 @@
         "undo": "Desfazer"
       },
       "deviations": {
-        "followsOne": "{{names}} segue",
-        "followMany": "{{names}} seguem",
-        "allFollow": "Todos os perfis seguem",
-        "add": "+ Perfil",
         "openIn": "Abrir em {{name}}",
-        "resetFor": "Vincular “{{name}}” de novo ao valor básico"
+        "resetFor": "Vincular “{{name}}” de novo ao valor básico",
+        "deviateFor": "Outro valor para um perfil…",
+        "pageHint": "Vale para todos os perfis, exceto onde um deles é citado."
       },
       "summary": {
         "active": "ativos: {{names}}",

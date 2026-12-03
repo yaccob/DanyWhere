@@ -13,11 +13,11 @@ Toutes les apps ne veulent pas vos mots de la même façon. Dans un terminal, vo
 
 ## Les paramètres de base contiennent tout, un profil seulement ce qui change
 
-Sous **Paramètres de base**, dans la barre latérale, vous trouvez les réglages qui façonnent une dictée, sur les pages **Général**, **Modèles**, **Post-traitement** et **Avancé**. La page **Post-traitement** n'apparaît que tant que le réglage **Post-traitement** n'est pas sur **Jamais**. Une nouvelle installation dicte avec les seuls paramètres de base ; un profil ne devient utile que lorsque quelque chose doit être différent.
+Sous **Paramètres de base**, dans la barre latérale, vous trouvez les réglages qui façonnent une dictée, sur les pages **Général**, **Modèles**, **Post-traitement** et **Avancé**. Une nouvelle installation dicte avec les seuls paramètres de base ; un profil ne devient utile que lorsque quelque chose doit être différent.
 
 Un profil se pose par-dessus les paramètres de base. Ses pages ressemblent exactement aux leurs, mais il ne retient que ses valeurs propres, et partout ailleurs la valeur de base transparaît. Modifiez une valeur de base, et chaque profil qui n'a pas de valeur propre à cet endroit la suit aussitôt. Modifiez une valeur dans un profil, et seul ce profil change.
 
-Un profil peut différer pour presque chaque réglage de ces pages. En bref : sur **Général**, les raccourcis, les langues que vous parlez, le microphone et les sons ; sur **Modèles**, le [modèle vocal](../speech-models-and-word-lists/) ; sur **Post-traitement**, le fournisseur avec son modèle et sa clé, les prompts qui s'exécutent et le contexte des dictées précédentes ; sur **Avancé**, entre autres, **Post-traitement**, l'overlay, la façon dont le texte arrive dans l'app et les listes de mots.
+Un profil peut différer pour presque chaque réglage de ces pages. En bref : sur **Général**, les raccourcis, les langues que vous parlez, le microphone et les sons ; sur **Modèles**, le [modèle vocal](../speech-models-and-word-lists/) ; sur **Post-traitement**, quand une dictée est post-traitée, le fournisseur avec son modèle et sa clé, les prompts qui s'exécutent, le contexte des dictées précédentes et le délai ; sur **Avancé**, entre autres, l'overlay, la façon dont le texte arrive dans l'app et les listes de mots.
 
 <Diagram
   name="defaults-and-profiles"
@@ -27,15 +27,17 @@ Un profil peut différer pour presque chaque réglage de ces pages. En bref : s
 
 ## Les valeurs propres d'un profil
 
-Ouvrez un profil sous **Paramètres des profils**, dans la barre latérale, par exemple **Paramètres des profils › Terminal › Avancé**. Sous chaque réglage, une ligne indique d'où vient sa valeur :
+Ouvrez un profil sous **Paramètres des profils**, dans la barre latérale, par exemple **Paramètres des profils › Terminal › Post-traitement**. Seules les valeurs propres du profil sont marquées :
 
-- Une chaîne entière et, en gris, **Valeur de base** : le réglage suit les paramètres de base.
-- Une chaîne brisée et, en bleu pétrole, **Valeur propre** : le profil garde cette valeur, quoi qu'il arrive à la valeur de base. **Valeur de base : …** indique la valeur des paramètres de base, ou **identique à la valeur de base** signale que les deux coïncident pour l'instant. **Réinitialiser** fait de nouveau suivre les paramètres de base au réglage.
+- Un réglage qui suit les paramètres de base a le même aspect que sous **Paramètres de base**. Pointez-le, et une chaîne entière apparaît sur son bord gauche.
+- Un réglage qui a une valeur propre porte un bord bleu pétrole, avec une chaîne brisée dessus quand vous le pointez. Sous son titre, **Valeur propre**, en bleu pétrole, indique que le profil garde cette valeur, quoi qu'il arrive à la valeur de base ; sa flèche circulaire fait de nouveau suivre les paramètres de base au réglage. **Valeur de base : …** indique la valeur des paramètres de base, ou **identique à la valeur de base** signale que les deux coïncident pour l'instant.
+
+Le bouton d'information à côté de **Page aux réglages de base**, en haut de la page, résume tout cela : **Valeurs liées et propres**.
 
 <Screenshot
   name="profile-own-values"
-  alt="Le groupe Transcription de la page Avancé du profil Terminal. Sous chaque réglage se trouve une ligne d'état. Trois réglages montrent une chaîne entière et le mot gris Valeur de base : ils suivent les paramètres de base. Post-traitement, sur Jamais, montre une chaîne brisée, Valeur propre en bleu pétrole, Valeur de base : Avec raccourci d'instruction, et un bouton Réinitialiser."
-  caption="Dans un profil, chaque réglage indique s'il suit les paramètres de base."
+  alt="La section Quand de la page Post-traitement du profil Terminal, avec un bord bleu pétrole à gauche. Des trois boutons Jamais, Avec raccourci d'instruction et Toujours, Jamais est choisi, et en dessous : Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Plus bas, Valeur propre avec une flèche circulaire en bleu pétrole, et Valeur de base : Avec raccourci d'instruction."
+  caption="Dans un profil, une valeur propre est marquée ; tout le reste suit les paramètres de base."
 />
 
 Si vous modifiez un réglage qui suit la valeur de base, il devient une valeur propre du profil. Une barre en bas vous le signale, par exemple **« Post-traitement » ne s'applique plus qu'à « Terminal ».** Si vous vouliez le modifier pour tous les profils, cliquez sur **Modifier plutôt la valeur de base** : les paramètres de base prennent la nouvelle valeur, et le profil les suit de nouveau. **Annuler** rétablit la valeur de base.
@@ -43,16 +45,16 @@ Si vous modifiez un réglage qui suit la valeur de base, il devient une valeur p
 **Page aux réglages de base**, en haut d'une page, réinitialise toutes ses valeurs propres. La première page du profil, **Profil**, rassemble sous **Valeurs propres** tout ce qu'il a de différent : un clic sur une ligne ouvre ce réglage, la flèche circulaire ne réinitialise que lui, et **Tout le profil aux réglages de base** les réinitialise toutes, en gardant le nom et les apps du profil. Avant de réinitialiser plus d'une valeur, DanyWhere demande confirmation et les nomme. Dans la barre latérale, un nombre à côté d'un profil et de ses pages compte leurs valeurs propres.
 
 :::tip[Garder une valeur qui se trouve être la même]
-Pour garder une valeur que les paramètres de base ont aussi, comme **Jamais** sous **Post-traitement** pour votre terminal, cliquez sur la chaîne entière. La valeur devient propre au profil sans changer, et elle reste quand vous modifiez plus tard la valeur de base. Un clic sur la chaîne brisée la fait de nouveau suivre.
+Pour garder une valeur que les paramètres de base ont aussi, comme **Jamais** sous **Post-traitement** pour votre terminal, pointez le réglage et cliquez sur la chaîne entière, sur son bord gauche. La valeur devient propre au profil sans changer, et elle reste quand vous modifiez plus tard la valeur de base. Un clic sur la chaîne brisée la fait de nouveau suivre.
 :::
 
 ## Vu depuis les paramètres de base
 
-Vous pouvez aussi travailler dans l'autre sens, un réglage à la fois. Sur les pages des **Paramètres de base**, sous un réglage, figure chaque profil qui l'a autrement, avec sa propre commande et une flèche circulaire qui le réinitialise. Pour les réglages plus grands, comme les prompts, les listes de mots ou les raccourcis de fin, un résumé remplace la commande, et **Ouvrir dans Terminal** vous mène au réglage dans le profil. Une ligne grise nomme les profils qui suivent, ou indique **Tous les profils suivent**, et **+ Profil** donne ici une valeur propre à un profil de plus, en partant de la valeur de base.
+Vous pouvez aussi travailler dans l'autre sens, un réglage à la fois. Sur les pages des **Paramètres de base**, sous un réglage, figure chaque profil qui l'a autrement, avec sa propre commande et une flèche circulaire qui le réinitialise. Pour les réglages plus grands, comme les prompts, les listes de mots ou les raccourcis de fin, un résumé remplace la commande, et **Ouvrir dans Terminal** vous mène au réglage dans le profil. Les profils qui suivent la valeur de base ne sont pas nommés : dès que vous avez des profils, le haut de chaque page indique **S'applique à tous les profils, sauf là où l'un d'eux est nommé.** Pour donner une valeur propre à un profil de plus, pointez le réglage. Une icône de calques apparaît au bout de sa ligne ; elle ouvre **Autre valeur pour un profil…** avec les profils qui suivent encore, et celui que vous choisissez part de la valeur de base.
 
 <Screenshot
   name="defaults-with-profiles"
-  alt="Le réglage Post-traitement sur la page Avancé des paramètres de base, sur Avec raccourci d'instruction. En dessous, le profil Terminal avec une chaîne brisée, son propre choix, Jamais, et une flèche circulaire pour le réinitialiser. Plus bas, une ligne grise avec une chaîne entière indique Chat suit, avec à côté un menu + Profil."
+  alt="La section Quand de la page Post-traitement des paramètres de base : des trois boutons Jamais, Avec raccourci d'instruction et Toujours, Avec raccourci d'instruction est choisi, et en dessous : Seule une dictée pendant laquelle vous pressez un raccourci d'instruction part chez le fournisseur. Plus bas, le profil Terminal avec une chaîne brisée et ses propres trois boutons, Jamais choisi, et une flèche circulaire pour le réinitialiser."
   caption="Dans les paramètres de base, chaque réglage montre les profils qui diffèrent."
 />
 
@@ -60,7 +62,7 @@ Les pages des **Paramètres de base** montrent et modifient toujours les paramè
 
 ## Les listes, entrée par entrée
 
-Certains réglages sont des listes : les raccourcis de début, de maintien, d'instruction et de fin et les autres raccourcis, les listes de mots sous **Listes supplémentaires**, et les fournisseurs de post-traitement avec leurs modèles. Un profil diffère d'une telle liste entrée par entrée : il modifie une entrée, en ajoute une ou désactive une entrée des paramètres de base. La ligne d'état marque chacune **propre** ou **désactivée**, avec son propre bouton pour la réinitialiser. Toutes les autres entrées continuent de suivre les paramètres de base, y compris celles que vous y ajoutez plus tard. Sur un Mac, un profil pour vos chats peut ainsi envoyer chaque message dès que vous relâchez <kbd>⌃ Espace</kbd> : il ne modifie que le raccourci de maintien **⌃ Espace maintenu**, pour qu'il ajoute Entrée à la fin au lieu d'une espace.
+Certains réglages sont des listes : les raccourcis de début, de maintien, d'instruction et de fin et les autres raccourcis, les listes de mots sous **Listes supplémentaires**, et les fournisseurs de post-traitement avec leurs modèles. Un profil diffère d'une telle liste entrée par entrée : il modifie une entrée, en ajoute une ou désactive une entrée des paramètres de base. Une ligne sous la liste marque chacune **propre** ou **désactivée**, avec sa propre flèche circulaire. Toutes les autres entrées continuent de suivre les paramètres de base, y compris celles que vous y ajoutez plus tard. Sur un Mac, un profil pour vos chats peut ainsi envoyer chaque message dès que vous relâchez <kbd>⌃ Espace</kbd> : il ne modifie que le raccourci de maintien **⌃ Espace maintenu**, pour qu'il ajoute Entrée à la fin au lieu d'une espace.
 
 Les mots et les prompts fonctionnent un peu différemment. La **Liste de mots** des paramètres de base s'applique dans chaque profil. Un profil peut la remplacer entièrement, mais le plus souvent il place devant elle des **Mots supplémentaires**, qu'il est seul à utiliser. Les prompts appartiennent à tous les profils ; lesquels ont la case **Actif** cochée, et dans quel ordre, relève du profil.
 
@@ -137,9 +139,9 @@ Si le profil peut post-traiter, c'est-à-dire si **Post-traitement** n'est pas s
 
 3. Vérifiez que **Choisir le profil selon l'application** est activé.
 
-4. Ouvrez **Paramètres des profils › Terminal › Avancé**, cherchez **Post-traitement** et choisissez **Jamais**. Rien de ce que vous dictez dans le terminal ne part alors chez un fournisseur, et <kbd>⇥</kbd> y reste une tabulation, même pendant un enregistrement. La ligne sous le réglage indique maintenant **Valeur propre**.
+4. Ouvrez **Paramètres des profils › Terminal › Post-traitement** et, sous **Quand**, cliquez sur **Jamais**. Rien de ce que vous dictez dans le terminal ne part alors chez un fournisseur, et <kbd>⇥</kbd> y reste une tabulation, même pendant un enregistrement. **Valeur propre** apparaît maintenant sous les boutons.
 
-5. Sur un Mac, ouvrez **Paramètres des profils › Terminal › Général**, descendez jusqu'aux **Raccourcis de fin** et, pour **Envoyer Entrée**, choisissez **Aucune touche** à côté de **Ajouter à la fin**. <kbd>↩</kbd> termine alors une dictée dans le terminal sans appuyer sur Entrée.
+5. Sur un Mac, ouvrez **Paramètres des profils › Terminal › Général**, descendez jusqu'aux **Raccourcis de fin**, cliquez sur la ligne **Envoyer Entrée** pour l'ouvrir et choisissez **Aucune touche** à côté de **Ajouter à la fin**. <kbd>↩</kbd> termine alors une dictée dans le terminal sans appuyer sur Entrée.
 
 6. Essayez : dans le terminal, commencez une dictée, dites une commande et terminez avec <kbd>↩</kbd>. L'overlay nomme **Terminal**, et la commande apparaît telle que vous l'avez dite, prête à être lancée.
 

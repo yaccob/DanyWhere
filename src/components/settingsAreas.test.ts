@@ -82,7 +82,10 @@ const PLACES: [component: string, page: Page][] = [
   // 2026-11-19_1910; qa 2026-11-22_1603), the post-processing's a profile
   // value.
   ["ModelListTimeout", "appDebug"],
-  ["PostProcessTimeout", "defaultsAdvanced"],
+  // The mode and the time limit are on Post Process (sidecar qa
+  // 2026-12-02_2350, V4), not on Advanced any more.
+  ["PostProcessTimeout", "defaultsPostProcessing"],
+  ["PostProcessModeSetting", "defaultsPostProcessing"],
   // Defaults: what concerns a dictation, also when it was on Debug
   // The overlay's two rows, each with its own wrapper (qa 2026-11-22_1603).
   ["OverlayStyleSetting", "defaultsAdvanced"],
@@ -136,7 +139,7 @@ check("no page draws both time limits as one", () => {
 });
 check("the post-processing's time limit is alone in its wrapper", () =>
   assert.match(
-    source.defaultsAdvanced,
+    source.defaultsPostProcessing,
     /<ScopedSetting field="post_process_timeout_secs">\s*<PostProcessTimeout(?=[\s/>])[^<]*<\/ScopedSetting>/,
   ),
 );
@@ -191,14 +194,14 @@ check("the areas carry the user's names", () =>
   assert.deepEqual(de.sidebar?.areas, {
     defaults: "Grundeinstellungen",
     profiles: "Profileinstellungen",
-    application: "Applikationseinstellungen",
+    application: "App-Einstellungen",
   }),
 );
 check("the English areas", () =>
   assert.deepEqual(en.sidebar?.areas, {
     defaults: "Defaults",
     profiles: "Profile Settings",
-    application: "Application Settings",
+    application: "App Settings",
   }),
 );
 check("the box and the new pages carry the user's names", () => {

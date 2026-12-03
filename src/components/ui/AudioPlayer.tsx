@@ -21,6 +21,13 @@ interface AudioPlayerProps {
   onLoadRequest?: () => Promise<string | null>;
   className?: string;
   autoPlay?: boolean;
+  /** DanyWhere (V5, History compact): how much of the player shows.
+   * "bar" (default): the button, both times and the slider, always.
+   * "inline": the button and, once known, the duration; the slider with
+   * both times only while it plays or is paused mid-way. "compact": the
+   * button and, while it plays or is paused mid-way, the time played; never
+   * a slider. Switching the variant keeps what plays. */
+  variant?: "bar" | "inline" | "compact";
 }
 
 interface AudioPlayerGroupContextValue {
@@ -60,6 +67,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   onLoadRequest,
   className = "",
   autoPlay = false,
+  variant = "bar",
 }) => {
   const { t } = useTranslation();
   const group = useContext(AudioPlayerGroupContext);
@@ -300,6 +308,77 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   const progressPercent = getProgressPercent();
 
+  // DanyWhere: started and not at its end, playing or paused mid-way.
+  const active =
+    isPlaying ||
+    isDragging ||
+    (currentTime > 0 && duration > 0 && duration - currentTime >= 0.1);
+
+  const slider = (
+    <input
+      type="range"
+      aria-label={t("common.playbackPosition")}
+      min="0"
+      max={duration || 0}
+      step="0.01"
+      value={currentTime}
+      onChange={handleSeek}
+      onMouseDown={handleSliderMouseDown}
+      onTouchStart={handleSliderTouchStart}
+      className={`flex-1 min-w-0 h-1 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-logo-primary ${progressPercent >= 99.5 ? "[&::-webkit-slider-thumb]:translate-x-0.5 [&::-moz-range-thumb]:translate-x-0.5" : ""}`}
+      style={{
+        background: `linear-gradient(to right, var(--color-logo-primary) 0%, var(--color-logo-primary) ${progressPercent}%, var(--color-line) ${progressPercent}%, var(--color-line) 100%)`,
+      }}
+    />
+  );
+
+  if (variant !== "bar") {
+    const iconSize = 14;
+    return (
+      <div className={`flex items-center ${className}`}>
+        <audio ref={audioRef} src={src ?? undefined} preload="metadata" />
+        <button
+          type="button"
+          onClick={togglePlay}
+          disabled={isLoading}
+          className={`p-1.5 rounded-md flex items-center justify-center transition-colors cursor-pointer hover:text-logo-primary disabled:opacity-50 ${
+            active ? "text-logo-primary" : "text-ink-3"
+          }`}
+          aria-label={isPlaying ? "Pause" : "Play"}
+        >
+          {isPlaying ? (
+            <Pause width={iconSize} height={iconSize} fill="currentColor" />
+          ) : (
+            <Play width={iconSize} height={iconSize} />
+          )}
+        </button>
+        {variant === "compact" && active && (
+          <span className="text-xs text-ink-2 tabular-nums">
+            {formatTime(currentTime)}
+          </span>
+        )}
+        {variant === "inline" &&
+          (active ? (
+            <div className="flex items-center gap-2 w-44">
+              <span className="text-xs text-ink-2 tabular-nums">
+                {formatTime(currentTime)}
+              </span>
+              {slider}
+              <span className="text-xs text-ink-2 tabular-nums">
+                {formatTime(duration)}
+              </span>
+            </div>
+          ) : (
+            duration > 0 && (
+              <span className="text-xs text-ink-2 tabular-nums">
+                {formatTime(duration)}
+              </span>
+            )
+          ))}
+      </div>
+    );
+  }
+
   return (
     <div className={`flex items-center gap-3 ${className}`}>
       <audio ref={audioRef} src={src ?? undefined} preload="metadata" />
@@ -322,21 +401,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           {formatTime(currentTime)}
         </span>
 
-        <input
-          type="range"
-          aria-label={t("common.playbackPosition")}
-          min="0"
-          max={duration || 0}
-          step="0.01"
-          value={currentTime}
-          onChange={handleSeek}
-          onMouseDown={handleSliderMouseDown}
-          onTouchStart={handleSliderTouchStart}
-          className={`flex-1 h-1 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-logo-primary ${progressPercent >= 99.5 ? "[&::-webkit-slider-thumb]:translate-x-0.5 [&::-moz-range-thumb]:translate-x-0.5" : ""}`}
-          style={{
-            background: `linear-gradient(to right, var(--color-logo-primary) 0%, var(--color-logo-primary) ${progressPercent}%, var(--color-line) ${progressPercent}%, var(--color-line) 100%)`,
-          }}
-        />
+        {slider}
 
         <span className="text-xs text-ink-2 min-w-[30px] tabular-nums">
           {formatTime(duration)}

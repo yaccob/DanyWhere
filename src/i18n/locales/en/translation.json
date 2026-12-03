@@ -29,7 +29,7 @@
     "areas": {
       "defaults": "Defaults",
       "profiles": "Profile Settings",
-      "application": "Application Settings"
+      "application": "App Settings"
     },
     "inUse": "In Use",
     "updates": "Updates",
@@ -121,7 +121,7 @@
       "notAdded": "Not added yet",
       "added": "Added. Your dictations now go straight into the text field.",
       "later": "Later",
-      "laterHint": "You can add it later under Application Settings › Accessibility."
+      "laterHint": "You can add it later under App Settings › Accessibility."
     },
     "shell": {
       "back": "Back",
@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Hold Shortcuts",
       "description": "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations and the selected text go along as context.",
+      "summary": "Hold to record; releasing ends the recording.",
       "shortcutHint": "Holding this combination records; releasing it ends the recording this way.",
       "alsoStart": "Also a start shortcut: a short tap starts a recording that keeps running.",
       "holdOnly": "Hold shortcut only: a short tap does nothing.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Instruction Shortcuts",
       "description": "During a recording, an instruction shortcut switches from the text to an instruction: what you say next isn't inserted but tells post-processing what to do with the text, such as “translate this into Polish”. Tap it, and an end shortcut sends the dictation off; hold it, and releasing it sends the dictation off as set here. Such a dictation is always post-processed.",
+      "summary": "During a recording, switches from the text to a spoken instruction for post-processing.",
       "shortcutHint": "During a recording, pressing this combination switches from the text to the instruction. It is taken only while recording.",
       "onlyWhileRecording": "Taken only during a recording.",
       "sameAsStartOrHold": "Same combination as a start or hold shortcut: without a recording it starts one, during a recording it switches to the instruction.",
       "linuxNotTaken": "Not taken on Linux: no start or hold shortcut has this combination.",
-      "notTakenNever": "Post-processing is set to “{{mode}}”: instruction shortcuts aren't taken. Choose another setting for {{setting}} under Advanced.",
+      "notTakenNever": "Post-processing is set to “{{mode}}”: instruction shortcuts aren't taken. Choose another setting under “When” on the Post Process page.",
       "notSetUp": "Nothing is set up for post-processing yet: after an instruction shortcut the text is inserted as heard, without the instruction, and a notice offers to set it up.",
       "linuxNote": "On Linux, DanyWhere can't take a combination only during a recording, so an instruction shortcut needs the combination of a start or hold shortcut: pressed during a recording, that one switches to the instruction.",
       "add": "Add Instruction Shortcut",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "End Shortcuts",
       "description": "How a recording ends and what follows. Each end shortcut has a key combination of its own, taken only while recording, and says what is appended and whether earlier dictations and the selected text go along as context. An end shortcut may have the combination of a start or hold shortcut: tapping it during a recording then ends this way.",
+      "summary": "How a recording ends and what follows.",
       "name": "Name",
       "shortcutHint": "Pressing this combination during a recording ends it this way. It is taken only while recording.",
       "sameAsStart": "Same combination as a start shortcut: tapping it again during a recording ends this way.",
@@ -556,6 +559,7 @@
       "append": "Append",
       "appendDescription": "Appended to a dictation that ends this way: the text, then the key press you choose. In the text, \\s is a space, \\n a new line, \\t a tab and \\\\ a backslash; everything else is appended as written. The key press is sent only when the text is pasted.",
       "sendContext": "Send Context",
+      "contextShort": "Context",
       "sendContextHint": "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutAccessibility": "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutSelection": "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "When",
+        "withWhat": "With What",
+        "limits": "Limits"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Select an OpenAI-compatible or Anthropic-compatible provider.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Selected Prompt",
           "description": "Select a template for refining transcriptions or create a new one. Use ${output} inside the prompt text to reference the captured transcript."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Delete Prompt?",
           "deleteActiveIn": "“{{name}}” is active in these profiles: {{profiles}}. Deleting it takes it out of all of them.",
           "runsAlone": "This prompt still contains ${output}, so it runs alone: while it is active, the other active prompts are left out.",
+          "runsAloneBadge": "Runs alone",
+          "length_zero": "{{count}} characters",
+          "length_one": "{{count}} character",
+          "length_two": "{{count}} characters",
+          "length_few": "{{count}} characters",
+          "length_many": "{{count}} characters",
+          "length_other": "{{count}} characters",
           "saveFailed": "Prompt Not Saved",
           "deleteFailed": "Prompt Not Deleted"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Enter a whole number from {{min}} to {{max}}.",
         "excludedApps": "Excluded Apps",
         "excludedAppsDescription": "Windows of these apps are never captured, so their dictations never serve as context. One app per line: its name or bundle ID (Windows: the program's name).",
+        "exceptions": "Exceptions and Window Titles",
         "windowTitles": "Window Titles",
         "windowTitlesAvailable": "DanyWhere reads the title of the window you dictate into.",
         "windowTitlesUnsupported": "DanyWhere can't tell window titles on this system yet, so there is no context here.",
@@ -1130,6 +1145,11 @@
           "never": "Never",
           "withInstructionKey": "With Instruction Shortcut",
           "always": "Always"
+        },
+        "hints": {
+          "never": "Nothing goes to a provider, and instruction shortcuts aren't taken.",
+          "withInstructionKey": "Only a dictation in which you press an instruction shortcut goes to the provider.",
+          "always": "Every dictation goes to the provider; an instruction shortcut adds an instruction."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Model: {{model}}",
           "picksModel": "DanyWhere picks the model.",
           "tryIt": "Try it",
+          "change": "Change …",
           "manageUsage": "Manage usage",
           "credit": "Credit",
           "topUp": "Top up",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "History",
       "openFolder": "Open Recordings Folder",
+      "view": {
+        "label": "View",
+        "compact": "Compact: one line per entry",
+        "detailed": "Detailed: every entry open"
+      },
+      "dayCount_zero": "{{count}} entries",
+      "dayCount_one": "{{count}} entry",
+      "dayCount_two": "{{count}} entries",
+      "dayCount_few": "{{count}} entries",
+      "dayCount_many": "{{count}} entries",
+      "dayCount_other": "{{count}} entries",
       "loading": "Loading history...",
       "empty": "No transcriptions yet. Start recording to build your history!",
       "copyToClipboard": "Copy transcription to clipboard",
@@ -1408,6 +1440,10 @@
         "regex": "Regular expressions (both fields)",
         "caseSensitive": "Match case",
         "wholeWord": "Match whole words only",
+        "filters": "Filters",
+        "filterSaved": "Only entries whose recording is kept",
+        "filterPostProcessed": "Only post-processed entries",
+        "filterInstruction": "Only entries with an instruction",
         "invalidPattern": "Not a valid regular expression",
         "noMatches": "No entries match the search.",
         "clear": "Clear"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "coupled: follows the defaults",
         "own": "own value: stays when the default changes",
-        "hint": "Changing a value uncouples it. A click on the chain uncouples it without changing it. Reset couples it again."
+        "hint": "Changing a value uncouples it. A click on the chain uncouples it without changing it. Reset couples it again.",
+        "label": "Coupled and own values"
       },
       "page": {
         "reset": "Page to Defaults",
@@ -1753,12 +1790,10 @@
         "undo": "Undo"
       },
       "deviations": {
-        "followsOne": "{{names}} follows",
-        "followMany": "{{names}} follow",
-        "allFollow": "All profiles follow",
-        "add": "+ Profile",
         "openIn": "Open in {{name}}",
-        "resetFor": "Couple “{{name}}” to the default again"
+        "resetFor": "Couple “{{name}}” to the default again",
+        "deviateFor": "Different value for a profile …",
+        "pageHint": "Applies to all profiles, except where one is named."
       },
       "summary": {
         "active": "active: {{names}}",

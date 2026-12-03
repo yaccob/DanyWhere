@@ -83,13 +83,17 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
       aria-label={t(`${KEYS}.label`)}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <WandSparkles
-          width={12}
-          height={12}
-          aria-hidden="true"
-          className="shrink-0"
-        />
-        <span>{parts.join(" · ")}</span>
+        {/* DanyWhere (V5): the wand stays with the first line of the
+            text when it wraps. */}
+        <span className="min-w-0">
+          <WandSparkles
+            width={12}
+            height={12}
+            aria-hidden="true"
+            className="inline-block align-[-2px] me-1.5"
+          />
+          {parts.join(" · ")}
+        </span>
         <button
           type="button"
           onClick={() => setOpen(!open)}

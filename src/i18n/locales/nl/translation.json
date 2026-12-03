@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Vasthoudsneltoetsen",
       "description": "Houd ingedrukt om op te nemen. Loslaten beëindigt de opname op deze manier: wat er wordt toegevoegd en of eerdere dictaten en de geselecteerde tekst als context worden meegestuurd.",
+      "summary": "Houd ingedrukt om op te nemen; loslaten beëindigt de opname.",
       "shortcutHint": "Deze toetsencombinatie vasthouden neemt op; loslaten beëindigt de opname op deze manier.",
       "alsoStart": "Ook startsneltoets: kort tikken start een opname die blijft doorlopen.",
       "holdOnly": "Alleen vasthoudsneltoets: kort tikken doet niets.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Instructiesneltoetsen",
       "description": "Tijdens een opname schakelt een instructiesneltoets van de tekst naar een instructie: wat je daarna zegt, wordt niet ingevoegd, maar vertelt de naverwerking wat ze met de tekst moet doen, bijvoorbeeld „vertaal dit naar het Pools”. Tik erop, en een eindsneltoets verstuurt het dictaat; houd hem ingedrukt, en loslaten verstuurt het dictaat zoals hier ingesteld. Zo'n dictaat wordt altijd nabewerkt.",
+      "summary": "Schakelt tijdens een opname van de tekst naar een gesproken instructie voor de naverwerking.",
       "shortcutHint": "Tijdens een opname schakelt deze toetsencombinatie van de tekst naar de instructie. Ze is alleen bezet tijdens een opname.",
       "onlyWhileRecording": "Alleen bezet tijdens een opname.",
       "sameAsStartOrHold": "Dezelfde toetsencombinatie als een start- of vasthoudsneltoets: zonder opname start ze er een, tijdens een opname schakelt ze naar de instructie.",
       "linuxNotTaken": "Niet bezet op Linux: geen start- of vasthoudsneltoets heeft deze combinatie.",
-      "notTakenNever": "Naverwerking staat op „{{mode}}”: instructiesneltoetsen zijn niet bezet. Kies onder Geavanceerd een andere instelling bij „{{setting}}”.",
+      "notTakenNever": "Naverwerking staat op „{{mode}}”: instructiesneltoetsen zijn niet bezet. Kies op de pagina Naverwerking onder „Wanneer” een andere instelling.",
       "notSetUp": "De naverwerking is nog niet ingesteld: na een instructiesneltoets wordt de tekst ingevoegd zoals hij gehoord is, zonder de instructie, en een melding biedt aan om haar in te stellen.",
       "linuxNote": "Op Linux kan DanyWhere een combinatie niet alleen tijdens een opname bezetten, dus heeft een instructiesneltoets daar de combinatie van een start- of vasthoudsneltoets nodig: tijdens een opname ingedrukt, schakelt die naar de instructie.",
       "add": "Instructiesneltoets toevoegen",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Eindsneltoetsen",
       "description": "Hoe een opname eindigt en wat er volgt. Elke eindsneltoets heeft een eigen toetsencombinatie, die alleen tijdens een opname bezet is, en bepaalt wat er wordt toegevoegd en of eerdere dictaten en de geselecteerde tekst als context worden meegestuurd. Een eindsneltoets mag de toetsencombinatie van een start- of vasthoudsneltoets hebben: tikken op die toetsencombinatie tijdens een opname beëindigt de opname dan op deze manier.",
+      "summary": "Hoe een opname eindigt en wat er volgt.",
       "name": "Naam",
       "shortcutHint": "Op deze toetsencombinatie drukken tijdens een opname beëindigt die op deze manier. Ze is alleen bezet tijdens een opname.",
       "sameAsStart": "Dezelfde toetsencombinatie als een startsneltoets: opnieuw tikken tijdens een opname beëindigt die op deze manier.",
@@ -556,6 +559,7 @@
       "append": "Toevoegen",
       "appendDescription": "Wordt toegevoegd aan een dictaat dat zo eindigt: de tekst en daarna de toetsaanslag die je kiest. In de tekst is \\s een spatie, \\n een nieuwe regel, \\t een tab en \\\\ een backslash; al het andere wordt toegevoegd zoals het er staat. De toetsaanslag wordt alleen verstuurd als de tekst wordt geplakt.",
       "sendContext": "Context meesturen",
+      "contextShort": "Context",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster en de tekst die bij de start geselecteerd is, worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutAccessibility": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutSelection": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Wanneer",
+        "withWhat": "Waarmee",
+        "limits": "Limieten"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Selecteer een OpenAI- of Anthropic-compatibele provider.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Geselecteerde prompt",
           "description": "Selecteer een sjabloon voor het verfijnen van transcripties of maak een nieuwe aan. Gebruik ${output} in de prompttekst om naar de gemaakte transcriptie te verwijzen."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Prompt verwijderen?",
           "deleteActiveIn": "‘{{name}}’ is actief in deze profielen: {{profiles}}. Verwijderen haalt hem uit allemaal.",
           "runsAlone": "Deze prompt bevat nog ${output} en draait daarom alleen: zolang hij actief is, blijven de andere actieve prompts buiten beschouwing.",
+          "runsAloneBadge": "Draait alleen",
+          "length_zero": "{{count}} tekens",
+          "length_one": "{{count}} teken",
+          "length_two": "{{count}} tekens",
+          "length_few": "{{count}} tekens",
+          "length_many": "{{count}} tekens",
+          "length_other": "{{count}} tekens",
           "saveFailed": "Prompt niet opgeslagen",
           "deleteFailed": "Prompt niet verwijderd"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Voer een geheel getal van {{min}} tot {{max}} in.",
         "excludedApps": "Uitgesloten apps",
         "excludedAppsDescription": "Vensters van deze apps worden nooit vastgelegd, dus hun dicteringen dienen nooit als context. Eén app per regel: de naam of de bundel-ID (Windows: de programmanaam).",
+        "exceptions": "Uitzonderingen en venstertitels",
         "windowTitles": "Venstertitels",
         "windowTitlesAvailable": "DanyWhere leest de titel van het venster waarin je dicteert.",
         "windowTitlesUnsupported": "DanyWhere kent op dit systeem nog geen venstertitels, dus hier is geen context.",
@@ -1130,6 +1145,11 @@
           "never": "Nooit",
           "withInstructionKey": "Met instructiesneltoets",
           "always": "Altijd"
+        },
+        "hints": {
+          "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
+          "withInstructionKey": "Alleen een dictaat waarin je een instructiesneltoets indrukt, gaat naar de aanbieder.",
+          "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Model: {{model}}",
           "picksModel": "DanyWhere kiest het model.",
           "tryIt": "Uitproberen",
+          "change": "Wijzigen …",
           "manageUsage": "Gebruik beheren",
           "credit": "Tegoed",
           "topUp": "Aanvullen",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Geschiedenis",
       "openFolder": "Opnamemap openen",
+      "view": {
+        "label": "Weergave",
+        "compact": "Compact: één regel per item",
+        "detailed": "Uitgebreid: elk item opengeklapt"
+      },
+      "dayCount_zero": "{{count}} items",
+      "dayCount_one": "{{count}} item",
+      "dayCount_two": "{{count}} items",
+      "dayCount_few": "{{count}} items",
+      "dayCount_many": "{{count}} items",
+      "dayCount_other": "{{count}} items",
       "loading": "Geschiedenis laden...",
       "empty": "Nog geen transcripties. Start met opnemen om je geschiedenis op te bouwen!",
       "copyToClipboard": "Transcriptie naar klembord kopiëren",
@@ -1408,6 +1440,10 @@
         "regex": "Reguliere expressies (beide velden)",
         "caseSensitive": "Hoofdlettergevoelig",
         "wholeWord": "Alleen hele woorden",
+        "filters": "Filters",
+        "filterSaved": "Alleen items waarvan de opname bewaard wordt",
+        "filterPostProcessed": "Alleen naverwerkte items",
+        "filterInstruction": "Alleen items met een instructie",
         "invalidPattern": "Geen geldige reguliere expressie",
         "noMatches": "Geen items komen overeen met de zoekopdracht.",
         "clear": "Wissen"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "gekoppeld: volgt de basisinstellingen",
         "own": "eigen waarde: blijft als de basiswaarde verandert",
-        "hint": "Een waarde wijzigen ontkoppelt haar. Een klik op de ketting ontkoppelt haar zonder haar te wijzigen. Herstellen koppelt weer."
+        "hint": "Een waarde wijzigen ontkoppelt haar. Een klik op de ketting ontkoppelt haar zonder haar te wijzigen. Herstellen koppelt weer.",
+        "label": "Gekoppelde en eigen waarden"
       },
       "page": {
         "reset": "Pagina naar basisinstellingen",
@@ -1753,12 +1790,10 @@
         "undo": "Ongedaan maken"
       },
       "deviations": {
-        "followsOne": "{{names}} volgt",
-        "followMany": "{{names}} volgen",
-        "allFollow": "Alle profielen volgen",
-        "add": "+ Profiel",
         "openIn": "Openen in {{name}}",
-        "resetFor": "„{{name}}” weer aan de basiswaarde koppelen"
+        "resetFor": "„{{name}}” weer aan de basiswaarde koppelen",
+        "deviateFor": "Andere waarde voor een profiel…",
+        "pageHint": "Geldt voor alle profielen, behalve waar er een wordt genoemd."
       },
       "summary": {
         "active": "actief: {{names}}",

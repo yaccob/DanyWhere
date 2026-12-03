@@ -1,6 +1,6 @@
 [package]
 name = "danywhere-core"
-version = "0.7.4"
+version = "0.8.0"
 description = "DanyWhere's core: the domain model and logic, without Tauri, the operating system, the network or engines"
 authors = ["yaccob"]
 edition = "2021"

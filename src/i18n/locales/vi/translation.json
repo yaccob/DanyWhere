@@ -510,6 +510,7 @@
     "holdKeys": {
       "title": "Phím tắt giữ",
       "description": "Giữ để ghi âm. Khi thả ra, bản ghi kết thúc theo cách này: thêm gì và có gửi các lần đọc chính tả trước và văn bản đã chọn làm ngữ cảnh không.",
+      "summary": "Giữ để ghi âm; thả ra thì bản ghi kết thúc.",
       "shortcutHint": "Giữ tổ hợp phím này sẽ ghi âm; thả ra sẽ kết thúc bản ghi theo cách này.",
       "alsoStart": "Cũng là phím tắt bắt đầu: nhấn nhanh sẽ bắt đầu một bản ghi tiếp tục chạy.",
       "holdOnly": "Chỉ là phím tắt giữ: nhấn nhanh không làm gì cả.",
@@ -526,11 +527,12 @@
     "instructionKeys": {
       "title": "Phím tắt hướng dẫn",
       "description": "Trong khi ghi, phím tắt hướng dẫn chuyển từ văn bản sang hướng dẫn: những gì bạn nói sau đó không được chèn vào mà cho bước xử lý sau biết cần làm gì với văn bản, ví dụ “dịch đoạn này sang tiếng Ba Lan”. Nhấn nhanh, rồi một phím tắt kết thúc sẽ gửi bản đọc chính tả đi; giữ phím, rồi khi thả ra bản đọc chính tả được gửi đi theo cài đặt ở đây. Bản đọc chính tả như vậy luôn được xử lý sau.",
+      "summary": "Trong khi ghi, chuyển từ văn bản sang hướng dẫn bằng lời cho bước xử lý sau.",
       "shortcutHint": "Trong khi ghi, nhấn tổ hợp phím này sẽ chuyển từ văn bản sang hướng dẫn. Tổ hợp chỉ được chiếm trong khi ghi.",
       "onlyWhileRecording": "Chỉ được chiếm trong khi ghi.",
       "sameAsStartOrHold": "Cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi không ghi, tổ hợp này bắt đầu ghi; trong khi ghi, nó chuyển sang hướng dẫn.",
       "linuxNotTaken": "Không được chiếm trên Linux: không có phím tắt bắt đầu hoặc phím tắt giữ nào có tổ hợp phím này.",
-      "notTakenNever": "Xử lý sau đang đặt là “{{mode}}”: các phím tắt hướng dẫn không được chiếm. Hãy chọn cài đặt khác cho “{{setting}}” trong mục Nâng cao.",
+      "notTakenNever": "Xử lý sau đang đặt là “{{mode}}”: các phím tắt hướng dẫn không được chiếm. Hãy chọn cài đặt khác trong mục “Khi nào” ở trang Xử lý sau.",
       "notSetUp": "Xử lý sau chưa được thiết lập: sau phím tắt hướng dẫn, văn bản được chèn đúng như đã nghe, không kèm hướng dẫn, và một thông báo đề nghị thiết lập.",
       "linuxNote": "Trên Linux, DanyWhere không thể chiếm một tổ hợp phím chỉ trong lúc ghi, nên phím tắt hướng dẫn ở đó cần có cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi được nhấn trong lúc ghi, phím đó chuyển sang hướng dẫn.",
       "add": "Thêm phím tắt hướng dẫn",
@@ -546,6 +548,7 @@
     "endKeys": {
       "title": "Phím tắt kết thúc",
       "description": "Cách một bản ghi kết thúc và điều gì tiếp theo. Mỗi phím tắt kết thúc có tổ hợp phím riêng, chỉ được chiếm trong khi ghi, và quyết định thêm gì và có gửi các lần đọc chính tả trước và văn bản đã chọn làm ngữ cảnh không. Một phím tắt kết thúc có thể dùng tổ hợp phím của một phím tắt bắt đầu hoặc phím tắt giữ: khi đó nhấn nhanh tổ hợp này trong khi ghi sẽ kết thúc theo cách này.",
+      "summary": "Cách một bản ghi kết thúc và điều gì tiếp theo.",
       "name": "Tên",
       "shortcutHint": "Nhấn tổ hợp phím này trong khi ghi sẽ kết thúc bản ghi theo cách này. Tổ hợp chỉ được chiếm trong khi ghi.",
       "sameAsStart": "Cùng tổ hợp phím với một phím tắt bắt đầu: nhấn nhanh lại trong khi ghi sẽ kết thúc theo cách này.",
@@ -556,6 +559,7 @@
       "append": "Thêm vào cuối",
       "appendDescription": "Được thêm vào lần đọc chính tả kết thúc theo cách này: văn bản, rồi đến phím bạn chọn. Trong văn bản, \\s là dấu cách, \\n là xuống dòng, \\t là tab và \\\\ là dấu gạch chéo ngược; mọi thứ khác được thêm đúng như đã viết. Phím chỉ được gửi khi văn bản được dán.",
       "sendContext": "Gửi ngữ cảnh",
+      "contextShort": "Ngữ cảnh",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ và văn bản được chọn lúc bắt đầu được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "sendContextHintWithoutAccessibility": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Khi không có Trợ năng, DanyWhere đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào (khi đã thêm nguồn đầu vào DanyWhere) và trong iTerm2. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "sendContextHintWithoutSelection": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
@@ -989,8 +993,12 @@
       }
     },
     "postProcessing": {
+      "sections": {
+        "when": "Khi nào",
+        "withWhat": "Dùng gì",
+        "limits": "Giới hạn"
+      },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Nhà cung cấp",
           "description": "Chọn một nhà cung cấp tương thích OpenAI hoặc Anthropic.",
@@ -1053,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Câu lệnh",
         "selectedPrompt": {
           "title": "Prompt đã chọn",
           "description": "Chọn một mẫu để tinh chỉnh bản ghi hoặc tạo mới. Sử dụng ${output} trong văn bản prompt để tham chiếu bản ghi đã chụp."
@@ -1093,6 +1100,13 @@
           "deleteTitle": "Xóa câu lệnh?",
           "deleteActiveIn": "“{{name}}” đang bật trong các hồ sơ này: {{profiles}}. Xóa nó sẽ gỡ nó khỏi tất cả các hồ sơ đó.",
           "runsAlone": "Câu lệnh này vẫn chứa ${output}, nên nó chạy một mình: khi nó đang bật, các câu lệnh đang bật khác bị bỏ qua.",
+          "runsAloneBadge": "Chạy một mình",
+          "length_zero": "{{count}} ký tự",
+          "length_one": "{{count}} ký tự",
+          "length_two": "{{count}} ký tự",
+          "length_few": "{{count}} ký tự",
+          "length_many": "{{count}} ký tự",
+          "length_other": "{{count}} ký tự",
           "saveFailed": "Chưa lưu được câu lệnh",
           "deleteFailed": "Chưa xóa được câu lệnh"
         }
@@ -1110,6 +1124,7 @@
         "invalid": "Nhập một số nguyên từ {{min}} đến {{max}}.",
         "excludedApps": "Ứng dụng bị loại trừ",
         "excludedAppsDescription": "Cửa sổ của các ứng dụng này không bao giờ được ghi nhận, nên các lần đọc chính tả trong đó không bao giờ làm ngữ cảnh. Mỗi dòng một ứng dụng: tên hoặc bundle ID (Windows: tên chương trình).",
+        "exceptions": "Ngoại lệ và tiêu đề cửa sổ",
         "windowTitles": "Tiêu đề cửa sổ",
         "windowTitlesAvailable": "DanyWhere đọc tiêu đề của cửa sổ bạn đang đọc chính tả vào.",
         "windowTitlesUnsupported": "DanyWhere chưa biết tiêu đề cửa sổ trên hệ thống này, nên ở đây không có ngữ cảnh.",
@@ -1130,6 +1145,11 @@
           "never": "Không bao giờ",
           "withInstructionKey": "Khi có phím tắt hướng dẫn",
           "always": "Luôn luôn"
+        },
+        "hints": {
+          "never": "Không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm.",
+          "withInstructionKey": "Chỉ bản đọc chính tả mà bạn nhấn phím tắt hướng dẫn mới được gửi đến nhà cung cấp.",
+          "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp; phím tắt hướng dẫn thêm một hướng dẫn."
         }
       },
       "setup": {
@@ -1312,6 +1332,7 @@
           "model": "Mô hình: {{model}}",
           "picksModel": "DanyWhere chọn mô hình.",
           "tryIt": "Dùng thử",
+          "change": "Thay đổi …",
           "manageUsage": "Quản lý mức sử dụng",
           "credit": "Số dư",
           "topUp": "Nạp tiền",
@@ -1344,6 +1365,17 @@
     "history": {
       "title": "Lịch sử",
       "openFolder": "Mở thư mục ghi âm",
+      "view": {
+        "label": "Chế độ xem",
+        "compact": "Thu gọn: mỗi mục một dòng",
+        "detailed": "Chi tiết: mở mọi mục"
+      },
+      "dayCount_zero": "{{count}} mục",
+      "dayCount_one": "{{count}} mục",
+      "dayCount_two": "{{count}} mục",
+      "dayCount_few": "{{count}} mục",
+      "dayCount_many": "{{count}} mục",
+      "dayCount_other": "{{count}} mục",
       "loading": "Đang tải lịch sử...",
       "empty": "Chưa có bản ghi nào. Bắt đầu ghi âm để xây dựng lịch sử của bạn!",
       "copyToClipboard": "Sao chép bản ghi vào clipboard",
@@ -1408,6 +1440,10 @@
         "regex": "Biểu thức chính quy (cả hai ô)",
         "caseSensitive": "Phân biệt hoa thường",
         "wholeWord": "Chỉ toàn bộ từ",
+        "filters": "Bộ lọc",
+        "filterSaved": "Chỉ các mục có bản ghi âm được giữ",
+        "filterPostProcessed": "Chỉ các mục đã xử lý sau",
+        "filterInstruction": "Chỉ các mục có hướng dẫn",
         "invalidPattern": "Không phải biểu thức chính quy hợp lệ",
         "noMatches": "Không có mục nào khớp với tìm kiếm.",
         "clear": "Xóa"
@@ -1738,7 +1774,8 @@
       "legend": {
         "coupled": "liên kết: theo cài đặt cơ bản",
         "own": "giá trị riêng: giữ nguyên khi giá trị cơ bản thay đổi",
-        "hint": "Thay đổi giá trị sẽ bỏ liên kết. Nhấp vào dây xích để bỏ liên kết mà không đổi giá trị. Đặt lại sẽ liên kết lại."
+        "hint": "Thay đổi giá trị sẽ bỏ liên kết. Nhấp vào dây xích để bỏ liên kết mà không đổi giá trị. Đặt lại sẽ liên kết lại.",
+        "label": "Giá trị liên kết và giá trị riêng"
       },
       "page": {
         "reset": "Trang về cài đặt cơ bản",
@@ -1753,12 +1790,10 @@
         "undo": "Hoàn tác"
       },
       "deviations": {
-        "followsOne": "{{names}} theo",
-        "followMany": "{{names}} theo",
-        "allFollow": "Tất cả hồ sơ đều theo",
-        "add": "+ Hồ sơ",
         "openIn": "Mở trong {{name}}",
-        "resetFor": "Liên kết lại “{{name}}” với giá trị cơ bản"
+        "resetFor": "Liên kết lại “{{name}}” với giá trị cơ bản",
+        "deviateFor": "Giá trị khác cho một hồ sơ…",
+        "pageHint": "Áp dụng cho mọi hồ sơ, trừ nơi có nêu tên một hồ sơ."
       },
       "summary": {
         "active": "đang bật: {{names}}",

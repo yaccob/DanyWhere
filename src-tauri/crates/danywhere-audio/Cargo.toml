@@ -1,6 +1,6 @@
 [package]
 name = "danywhere-audio"
-version = "0.7.4"
+version = "0.8.0"
 description = "DanyWhere's audio adapter: microphone capture, voice detection, decoding and the feedback sounds' devices"
 authors = ["yaccob"]
 edition = "2021"

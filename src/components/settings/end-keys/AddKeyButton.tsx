@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../ui/Button";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
@@ -18,6 +18,9 @@ interface AddKeyButtonProps {
    * capture started, for the new entry's id. */
   onAdd: (shortcut: string, now: number) => Promise<void> | void;
   disabled?: boolean;
+  /** DanyWhere: told when the capture starts and ends, e.g. so that an open
+   * row leaves Escape to the capture. */
+  onCapturingChange?: (capturing: boolean) => void;
 }
 
 /**
@@ -32,6 +35,7 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
   pressKeys,
   onAdd,
   disabled = false,
+  onCapturingChange,
 }) => {
   const { t } = useTranslation();
   const osType = useOsType();
@@ -53,6 +57,14 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
   );
   const ref = useRef<HTMLDivElement | null>(null);
   usePressAway(capturing, ref, cancel);
+  const reported = useRef(onCapturingChange);
+  reported.current = onCapturingChange;
+  useEffect(() => {
+    reported.current?.(capturing);
+    if (!capturing) return;
+    // Ended by going away, too.
+    return () => reported.current?.(false);
+  }, [capturing]);
 
   if (capturing) {
     return (

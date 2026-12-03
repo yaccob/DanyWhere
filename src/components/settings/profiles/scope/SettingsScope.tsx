@@ -4,7 +4,14 @@
 // it, so Handy's setting components show and change the scope's values with
 // no code of their own. Outside a scope (onboarding, History, the overlay)
 // everything works as before, on the values in use.
-import React, { createContext, useContext } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useState,
+} from "react";
 import type { Scope } from "@/lib/profileScope";
 import type { JumpTarget } from "@/lib/settingJump";
 import type { NavLocation } from "@/lib/navigation";
@@ -44,6 +51,62 @@ export const SettingRowOverrideProvider: React.FC<{
 
 export const useSettingRowOverride = (): SettingRowOverride | null =>
   useContext(SettingRowContext);
+
+/** DanyWhere: what a profile wrapper (`ScopedSetting`) puts into the row of
+ * its setting (V3 of qa 2026-12-02_2350): under the defaults, the button
+ * that gives a profile its own value, after the control; in a profile, an
+ * own value's state with its default and reset, under the title. The first
+ * `SettingContainer` inside the wrapper that registers draws them; while
+ * none does (a list editor, a stacked block), the wrapper draws them
+ * itself. */
+export interface ScopedRowSlots {
+  action?: React.ReactNode;
+  note?: React.ReactNode;
+  /** The row that draws the slots: the first registered, or none. */
+  owner: string | null;
+  /** Registers a row; returns the function that takes it back. */
+  register: (id: string) => () => void;
+}
+
+const ScopedRowSlotsContext = createContext<ScopedRowSlots | null>(null);
+
+export const ScopedRowSlotsProvider: React.FC<{
+  value: ScopedRowSlots | null;
+  children: React.ReactNode;
+}> = ({ value, children }) => (
+  <ScopedRowSlotsContext.Provider value={value}>
+    {children}
+  </ScopedRowSlotsContext.Provider>
+);
+
+/** The slots a row draws, or `null`: outside a wrapper, while `enabled` is
+ * false (a deviating profile's copy of the row), or when an earlier row of
+ * the same wrapper draws them. */
+export const useScopedRowSlots = (
+  enabled: boolean,
+): Pick<ScopedRowSlots, "action" | "note"> | null => {
+  const slots = useContext(ScopedRowSlotsContext);
+  const id = useId();
+  const register = enabled ? slots?.register : undefined;
+  useLayoutEffect(() => register?.(id), [register, id]);
+  return enabled && slots?.owner === id ? slots : null;
+};
+
+/** A wrapper's side of the slots: the value to provide, and whether a row
+ * draws them (else the wrapper draws them itself). Rows register in the
+ * order they mount; the first one still there draws. */
+export const useScopedRowSlotsOwner = (
+  action: React.ReactNode,
+  note: React.ReactNode,
+): [ScopedRowSlots, boolean] => {
+  const [rows, setRows] = useState<readonly string[]>([]);
+  const register = useCallback((id: string) => {
+    setRows((current) => (current.includes(id) ? current : [...current, id]));
+    return () => setRows((current) => current.filter((row) => row !== id));
+  }, []);
+  const owner = rows[0] ?? null;
+  return [{ action, note, owner, register }, owner !== null];
+};
 
 /** Opens a page of a profile (P7.2 "Open in …", P5 the page "Profile"'s
  * list); the settings page provides it. With `jump`, the page then scrolls

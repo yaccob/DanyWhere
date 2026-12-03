@@ -36,8 +36,11 @@ const has = (text: string, pattern: RegExp, file: string) =>
 const hasNot = (text: string, pattern: RegExp, file: string) =>
   assert.doesNotMatch(text, pattern, `${file} still has ${pattern}`);
 
+// DanyWhere (V5): an entry is drawn by `HistoryEntryItem.tsx` since
+// 2026-12-03, the page and its commands stay in `HistorySettings.tsx`.
 const FILES = [
   "HistorySettings.tsx",
+  "HistoryEntryItem.tsx",
   "VersionTrack.tsx",
   "PostProcessButton.tsx",
   "versions.ts",
@@ -56,25 +59,25 @@ check("nothing deletes versions on the way", () => {
 });
 
 check("✨ post-processes the version shown; its menu with one prompt", () => {
-  const settings = source("HistorySettings.tsx");
+  const settings = source("HistoryEntryItem.tsx");
   has(
     settings,
     /reprocess\(entry\.id, "post_process", shown, null, true\)/u,
-    "HistorySettings.tsx",
+    "HistoryEntryItem.tsx",
   );
   // DanyWhere (strand Z1): with the entry's spoken instruction, as the
   // dictation was made; its menu also without it.
   has(
     settings,
     /reprocess\(entry\.id, "post_process", shown, null, false\)/u,
-    "HistorySettings.tsx",
+    "HistoryEntryItem.tsx",
   );
   // H6 (strand E2): the menu lists every prompt by name; one chosen runs
   // alone on the version shown, its result on top.
   has(
     settings,
     /reprocess\(entry\.id, "post_process", shown, \[promptId\], true\)/u,
-    "HistorySettings.tsx",
+    "HistoryEntryItem.tsx",
   );
   const button = source("PostProcessButton.tsx");
   has(button, /role="menu"/u, "PostProcessButton.tsx");
@@ -86,9 +89,9 @@ check("✨ post-processes the version shown; its menu with one prompt", () => {
 
 check("transcribing again names no version", () => {
   has(
-    source("HistorySettings.tsx"),
+    source("HistoryEntryItem.tsx"),
     /reprocess\(entry\.id, mode, null, null, true\)/u,
-    "HistorySettings.tsx",
+    "HistoryEntryItem.tsx",
   );
 });
 

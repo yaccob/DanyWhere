@@ -130,6 +130,10 @@ describe("the last start or hold shortcut", () => {
 
   test("the only hold shortcut, without start shortcuts, can't be deleted either", async () => {
     await renderGeneral({ defaults: { start_keys: [], hold_keys: [DIRECT] } });
+    // Its delete button is in its editor, below its compact row.
+    await press(
+      screen.getByRole("button", { name: "⌃ Space held", expanded: false }),
+    );
 
     const remove = screen.getByRole("button", { name: "Delete ⌃ Space held" });
     expect((remove as HTMLButtonElement).disabled).toBe(true);
@@ -372,5 +376,36 @@ describe("Start Shortcuts in German", () => {
     expect(
       screen.getByText("Drück die Tastenkombination für die neue Starttaste"),
     ).toBeTruthy();
+  });
+});
+
+// DanyWhere: a start shortcut stays one row (sidecar qa
+// 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2), and like the
+// other lists' rows it shows a problem right in the row.
+describe("Start Shortcuts: problems in the row", () => {
+  test("a start shortcut without a combination says that it needs one", async () => {
+    await renderGeneral({
+      defaults: { start_keys: [START, startKey("start_1795307900002", "")] },
+    });
+
+    const problems = startCard().querySelectorAll("[data-problem='error']");
+    expect(problems.length).toBe(1);
+    expect(visibleText(startCard())).toContain(
+      "Every start shortcut needs a key combination.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("two start shortcuts with one combination both say so", async () => {
+    await renderGeneral({
+      defaults: {
+        start_keys: [START, startKey("start_1795307900003", "ctrl+space")],
+      },
+    });
+
+    const text = visibleText(startCard());
+    expect(
+      text.split("Two start shortcuts can't share a combination.").length - 1,
+    ).toBe(2);
   });
 });

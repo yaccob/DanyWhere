@@ -1,0 +1,564 @@
+// DanyWhere (V5 of the sidecar's
+// qa/2026-12-02_2350_einstellungen-struktur-vorschlaege.md): History by
+// days, compact, with entries to open. Day headings ("Today", "Yesterday",
+// weekday and date) with a count once the day is complete; one line per
+// entry with its time, app, text and badges, play and copy; a click opens
+// the entry in place to the full view; "Compact | Detailed" in the header,
+// remembered; the player shows its slider only while it plays.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import React from "react";
+import type {
+  EntryWindowContext,
+  HistoryEntry,
+  HistoryVersion,
+  VersionStep,
+} from "@/bindings";
+import { HistorySettings } from "./HistorySettings";
+import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
+import { formatDateTime } from "@/utils/dateFormat";
+import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { switchTestLanguage } from "@/test/i18n";
+import { press, renderPage, settle } from "@/test/render";
+import { isVisible, rawTextIn, visibleText } from "@/test/visible";
+
+const VIEW_KEY = "danywhere.history.view";
+
+// ---- entries -----------------------------------------------------------------
+
+const now = new Date();
+const localSeconds = (daysAgo: number, hour: number, minute: number) =>
+  Math.floor(
+    new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - daysAgo,
+      hour,
+      minute,
+    ).getTime() / 1000,
+  );
+// A Friday of an earlier year: its heading names the year.
+const MARCH_14_2025 = Math.floor(new Date(2025, 2, 14, 10, 0).getTime() / 1000);
+
+const step = (by: VersionStep["by"], rest: Partial<VersionStep> = {}) => ({
+  by,
+  at: null,
+  prompt_name: null,
+  ...rest,
+});
+const transcription = (text: string): HistoryVersion => ({
+  text,
+  steps: [step("transcription")],
+});
+const processed = (
+  text: string,
+  rest: Partial<VersionStep> = {},
+): HistoryVersion => ({
+  text,
+  steps: [
+    step("transcription"),
+    step("ai", { prompt_name: "Grammar", ...rest }),
+  ],
+});
+
+const windowOf = (
+  app: string | null,
+  title: string | null,
+  appId: string | null,
+): EntryWindowContext => ({
+  window_app_id: appId,
+  window_app_name: app,
+  window_title: title,
+  context_requested: false,
+  context_entry_ids: [],
+  sent_as_context_at: null,
+  word_replacements: [],
+});
+
+const entry = (
+  id: number,
+  timestamp: number,
+  versions: HistoryVersion[],
+  rest: Partial<HistoryEntry> = {},
+): HistoryEntry => ({
+  id,
+  file_name: `danywhere-${id}.opus`,
+  timestamp,
+  saved: false,
+  title: "",
+  transcription_text: versions[0].text,
+  post_processed_text: null,
+  post_process_prompt: null,
+  post_process_requested: false,
+  source_name: null,
+  language: "en",
+  language_source: null,
+  transcription_model: null,
+  recording_removed: false,
+  versions,
+  window_context: windowOf(null, null, null),
+  spoken_instruction: null,
+  spoken_instruction_file: null,
+  selection: null,
+  ...rest,
+});
+
+const MEETING =
+  "I wanted to let you know that the meeting on Thursday starts at half past ten instead of ten, because the room is booked before.";
+
+const E7 = entry(
+  7,
+  localSeconds(0, 0, 15),
+  [transcription("so the meeting is later"), processed(MEETING)],
+  {
+    window_context: windowOf(
+      "Mail",
+      "Re: Meeting on Thursday",
+      "com.apple.mail",
+    ),
+  },
+);
+const E6 = entry(
+  6,
+  localSeconds(0, 0, 10),
+  [
+    transcription("can you send me the link"),
+    processed("Could you please send me the link?", {
+      spoken_instruction: true,
+    }),
+  ],
+  {
+    saved: true,
+    spoken_instruction: "make it formal",
+    spoken_instruction_file: "danywhere-6-instruction.opus",
+    window_context: windowOf("Slack", "#project", "com.tinyspeck.slackmacgap"),
+  },
+);
+const E5 = entry(
+  5,
+  localSeconds(1, 22, 10),
+  [transcription("git status and then show me the last five commits")],
+  {
+    window_context: {
+      ...windowOf("iTerm2", "~/repos — zsh", "com.googlecode.iterm2"),
+      context_requested: true,
+    },
+  },
+);
+const COOKING =
+  "Welcome to the interview about cooking in the north of the country; today we talk about Polish dumplings.";
+const E2 = entry(2, MARCH_14_2025, [transcription(COOKING)], {
+  source_name: "interview.m4a",
+});
+const ENTRIES = [E7, E6, E5, E2];
+
+const answerHistory = (entries: HistoryEntry[], hasMore = false) =>
+  mockCommand("getHistoryEntries", async () =>
+    ok({ entries, has_more: hasMore }),
+  );
+
+const showHistory = async (entries = ENTRIES, hasMore = false) => {
+  answerHistory(entries, hasMore);
+  return renderPage(<HistorySettings />);
+};
+
+// ---- finding things ----------------------------------------------------------
+
+const entryElement = (id: number): HTMLElement => {
+  const element = document.getElementById(`history-entry-${id}`);
+  expect(element).not.toBeNull();
+  return element as HTMLElement;
+};
+
+/** The button that opens and closes entry `id`: its line's head. */
+const toggleOf = (id: number): HTMLElement => {
+  const toggle =
+    entryElement(id).querySelector<HTMLElement>("[data-history-row]");
+  expect(toggle).not.toBeNull();
+  return toggle as HTMLElement;
+};
+
+const isOpen = (id: number) =>
+  toggleOf(id).getAttribute("aria-expanded") === "true";
+
+/** The day headings, as they read. */
+const headings = () =>
+  screen
+    .queryAllByRole("heading", { level: 3 })
+    .map((heading) => visibleText(heading).trim());
+
+const editButtonIn = (id: number) =>
+  within(entryElement(id)).queryByRole("button", { name: "Correct the text" });
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(() => {
+  localStorage.clear();
+  useTranscriptionJobsStore.setState({ jobs: {} });
+});
+
+// ---- days --------------------------------------------------------------------
+
+describe("History by days", () => {
+  test("groups the entries under a heading per day", async () => {
+    await showHistory();
+    expect(headings()).toEqual([
+      "Today 2 entries",
+      "Yesterday 1 entry",
+      "Friday, March 14, 2025 1 entry",
+    ]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("counts a day only once the day is known to be complete", async () => {
+    // A next page may hold more of the last day loaded.
+    await showHistory(ENTRIES, true);
+    expect(headings()).toEqual([
+      "Today 2 entries",
+      "Yesterday 1 entry",
+      "Friday, March 14, 2025",
+    ]);
+  });
+
+  test("keeps its heading in view while its day scrolls", async () => {
+    await showHistory();
+    const heading = screen.getAllByRole("heading", { level: 3 })[0];
+    expect(heading.className).toContain("sticky");
+  });
+
+  test("shows only the time in a row, the full date in its tooltip", async () => {
+    await showHistory();
+    const row = toggleOf(5);
+    const fullDate = formatDateTime(String(E5.timestamp), "en");
+    expect(visibleText(row)).not.toContain(fullDate);
+    expect(visibleText(row)).not.toContain(String(now.getFullYear()));
+    const time = row.querySelector("time");
+    expect(time).not.toBeNull();
+    expect(time?.getAttribute("title") ?? "").toStartWith(fullDate);
+  });
+
+  test("speaks German", async () => {
+    await switchTestLanguage("de");
+    await showHistory();
+    expect(headings()).toEqual([
+      "Heute 2 Einträge",
+      "Gestern 1 Eintrag",
+      "Freitag, 14. März 2025 1 Eintrag",
+    ]);
+    expect(
+      screen.getByRole("button", { name: "Kompakt: eine Zeile je Eintrag" }),
+    ).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// ---- compact rows ------------------------------------------------------------
+
+describe("a compact row", () => {
+  test("the newest entry is open, every other one a single line", async () => {
+    await showHistory();
+    expect(isOpen(7)).toBe(true);
+    expect(editButtonIn(7)).not.toBeNull();
+    for (const id of [6, 5, 2]) {
+      expect(isOpen(id)).toBe(false);
+      expect(editButtonIn(id)).toBeNull();
+    }
+  });
+
+  test("shows the app, the text and the file of a transcription", async () => {
+    await showHistory();
+    const terminal = visibleText(toggleOf(5));
+    expect(terminal).toContain("iTerm2");
+    expect(terminal).toContain(
+      "git status and then show me the last five commits",
+    );
+    // Not the window's title: that shows once the entry is open.
+    expect(terminal).not.toContain("~/repos — zsh");
+    expect(visibleText(toggleOf(2))).toContain("interview.m4a");
+  });
+
+  test("marks what the entry has", async () => {
+    await showHistory();
+    const instructed = within(toggleOf(6));
+    expect(
+      instructed.getByRole("img", { name: "Post-processed" }),
+    ).toBeTruthy();
+    expect(
+      instructed.getByRole("img", {
+        name: "Spoken instruction: make it formal",
+      }),
+    ).toBeTruthy();
+    expect(
+      instructed.getByRole("img", { name: "Recording kept permanently" }),
+    ).toBeTruthy();
+    const terminal = within(toggleOf(5));
+    expect(
+      terminal.getByRole("img", { name: "Earlier dictations as context: 0" }),
+    ).toBeTruthy();
+    expect(terminal.queryByRole("img", { name: "Post-processed" })).toBeNull();
+  });
+
+  test("play and copy always show, the other actions on hover", async () => {
+    await showHistory();
+    const row = within(entryElement(5));
+    expect(isVisible(row.getByRole("button", { name: "Play" }))).toBe(true);
+    expect(isVisible(row.getByTitle("Copy transcription to clipboard"))).toBe(
+      true,
+    );
+    expect(isVisible(row.getByTitle("Delete entry"))).toBe(false);
+    // The open entry shows them all.
+    const open = within(entryElement(7));
+    expect(isVisible(open.getByTitle("Delete entry"))).toBe(true);
+  });
+
+  test("a running job shows its state instead of the text", async () => {
+    useTranscriptionJobsStore.setState({
+      jobs: { 5: { state: "running", percent: 40 } },
+    });
+    await showHistory();
+    const row = visibleText(toggleOf(5));
+    expect(row).toContain("Transcribing, 40%");
+    expect(row).not.toContain("git status");
+  });
+
+  test("during a search shows the part around the first hit", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E7, E2], has_more: false }),
+    );
+    await showHistory();
+    fireEvent.change(screen.getByPlaceholderText("Search History"), {
+      target: { value: "Polish" },
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await settle();
+    const row = toggleOf(2);
+    const marks = Array.from(row.querySelectorAll("mark"));
+    expect(marks.map((mark) => mark.textContent)).toEqual(["Polish"]);
+    expect(visibleText(row)).toContain("… ");
+    expect(visibleText(row)).not.toContain("Welcome to the interview");
+  });
+});
+
+// ---- opening and closing -----------------------------------------------------
+
+describe("opening an entry", () => {
+  test("a click on a row opens it in place, a click on its head closes it", async () => {
+    await showHistory();
+    await press(toggleOf(5));
+    expect(isOpen(5)).toBe(true);
+    expect(editButtonIn(5)).not.toBeNull();
+    expect(visibleText(entryElement(5))).toContain("iTerm2 – ~/repos — zsh");
+    await press(toggleOf(5));
+    expect(isOpen(5)).toBe(false);
+    expect(editButtonIn(5)).toBeNull();
+  });
+
+  test("a click beside the row's buttons opens it too, a button doesn't", async () => {
+    await showHistory();
+    const line = toggleOf(5).parentElement as HTMLElement;
+    await press(line);
+    expect(isOpen(5)).toBe(true);
+    await press(toggleOf(5));
+    await press(
+      within(entryElement(5)).getByTitle("Copy transcription to clipboard"),
+    );
+    expect(isOpen(5)).toBe(false);
+  });
+
+  test("the keyboard reaches and works the row", async () => {
+    await showHistory();
+    const toggle = toggleOf(5);
+    // A native button: Tab reaches it, Enter and Space press it.
+    expect(toggle.tagName).toBe("BUTTON");
+    expect(toggle.getAttribute("type")).toBe("button");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("several entries may be open at once", async () => {
+    await showHistory();
+    await press(toggleOf(5));
+    await press(toggleOf(6));
+    expect([isOpen(7), isOpen(6), isOpen(5), isOpen(2)]).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  test("a new dictation opens as the newest entry", async () => {
+    await showHistory();
+    const E8 = entry(8, localSeconds(0, 0, 20), [
+      transcription("a brand new dictation"),
+    ]);
+    await act(async () => {
+      emitEvent("historyUpdatePayload", { action: "added", entry: E8 });
+    });
+    await settle();
+    expect(isOpen(8)).toBe(true);
+    expect(isOpen(7)).toBe(false);
+  });
+
+  test("the spoken instruction's audio in an open entry has no slider either", async () => {
+    await showHistory();
+    await press(toggleOf(6));
+    const open = entryElement(6);
+    expect(
+      within(open).getByRole("group", {
+        name: "Audio of the spoken instruction",
+      }),
+    ).toBeTruthy();
+    expect(open.querySelector('input[type="range"]')).toBeNull();
+  });
+});
+
+// ---- the player --------------------------------------------------------------
+
+describe("the player", () => {
+  test("shows a play button only, the slider once it plays", async () => {
+    await showHistory();
+    expect(document.querySelector('input[type="range"]')).toBeNull();
+    // The open entry: its slider while it plays.
+    const audio = entryElement(7).querySelector("audio") as HTMLAudioElement;
+    await act(async () => {
+      fireEvent(audio, new Event("play"));
+    });
+    expect(entryElement(7).querySelector('input[type="range"]')).not.toBeNull();
+  });
+
+  test("in a compact row it shows the time played, without a slider", async () => {
+    await showHistory();
+    const row = entryElement(5);
+    expect(visibleText(row)).not.toContain("0:00");
+    const audio = row.querySelector("audio") as HTMLAudioElement;
+    await act(async () => {
+      fireEvent(audio, new Event("play"));
+    });
+    expect(visibleText(row)).toContain("0:00");
+    expect(row.querySelector('input[type="range"]')).toBeNull();
+  });
+});
+
+// ---- the view ----------------------------------------------------------------
+
+describe("Compact | Detailed", () => {
+  test("is compact at first", async () => {
+    await showHistory();
+    const compact = screen.getByRole("button", {
+      name: "Compact: one line per entry",
+    });
+    expect(compact.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("Detailed opens every entry and is remembered", async () => {
+    const { unmount } = await showHistory();
+    await press(
+      screen.getByRole("button", { name: "Detailed: every entry open" }),
+    );
+    expect([7, 6, 5, 2].map(isOpen)).toEqual([true, true, true, true]);
+    expect(localStorage.getItem(VIEW_KEY)).toBe("detailed");
+    // Still detailed the next time History opens.
+    unmount();
+    await showHistory();
+    expect([7, 6, 5, 2].map(isOpen)).toEqual([true, true, true, true]);
+    expect(
+      screen
+        .getByRole("button", { name: "Detailed: every entry open" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  test("Detailed still has the days and only the time", async () => {
+    localStorage.setItem(VIEW_KEY, "detailed");
+    await showHistory();
+    expect(headings()[0]).toBe("Today 2 entries");
+    const fullDate = formatDateTime(String(E7.timestamp), "en");
+    expect(visibleText(entryElement(7))).not.toContain(fullDate);
+  });
+});
+
+// ---- filters -----------------------------------------------------------------
+
+describe("the filters ★, ✨ and with an instruction", () => {
+  const pause = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+
+  test("ask the backend's search, which decides over the whole history", async () => {
+    // The backend answers with an entry that isn't kept: the page shows what
+    // it found and filters nothing itself.
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E5], has_more: false }),
+    );
+    await showHistory();
+    const kept = screen.getByRole("button", {
+      name: "Only entries whose recording is kept",
+    });
+    expect(kept.getAttribute("aria-pressed")).toBe("false");
+    await press(kept);
+    await pause();
+    await settle();
+    expect(kept.getAttribute("aria-pressed")).toBe("true");
+    const calls = callsOf("searchHistoryEntries");
+    expect(calls.length).toBeGreaterThan(0);
+    const [query] = calls[calls.length - 1];
+    expect(query.saved).toBe(true);
+    expect(query.post_processed).toBe(false);
+    expect(query.with_instruction).toBe(false);
+    expect(document.getElementById("history-entry-5")).not.toBeNull();
+    expect(document.getElementById("history-entry-7")).toBeNull();
+    expect(headings()).toEqual(["Yesterday 1 entry"]);
+  });
+
+  test("combine with each other and with the text", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E6], has_more: false }),
+    );
+    await showHistory();
+    await press(
+      screen.getByRole("button", { name: "Only post-processed entries" }),
+    );
+    await press(
+      screen.getByRole("button", { name: "Only entries with an instruction" }),
+    );
+    fireEvent.change(screen.getByPlaceholderText("Search History"), {
+      target: { value: "formal" },
+    });
+    await pause();
+    await settle();
+    const calls = callsOf("searchHistoryEntries");
+    const [query] = calls[calls.length - 1];
+    expect(query).toMatchObject({
+      text: "formal",
+      saved: false,
+      post_processed: true,
+      with_instruction: true,
+    });
+    expect(document.getElementById("history-entry-6")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("switched off again, History lists every entry", async () => {
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries: [E5], has_more: false }),
+    );
+    await showHistory();
+    const filter = screen.getByRole("button", {
+      name: "Only entries with an instruction",
+    });
+    await press(filter);
+    await pause();
+    await settle();
+    expect(document.getElementById("history-entry-7")).toBeNull();
+    await press(filter);
+    await pause();
+    await settle();
+    expect(document.getElementById("history-entry-7")).not.toBeNull();
+    expect(document.getElementById("history-entry-2")).not.toBeNull();
+  });
+});

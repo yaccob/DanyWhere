@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { ChevronDown } from "lucide-react";
 import type { SetupStatus, SignInIntent } from "@/bindings";
 import { Button } from "../../../ui/Button";
 import { DoneMark } from "../../../shared/DoneMark";
@@ -73,6 +74,10 @@ interface ConnectedCardProps {
   inert?: boolean;
   /** Settings: today's provider, model and effort, under "Advanced". */
   advanced?: { open: boolean; onToggle: () => void };
+  /** Settings: folded to one line with "Try it" and "Change …", which
+   * opens the rest (sidecar qa 2026-12-02_2350, V4). `onOpen` opens it
+   * when something waits for the user, such as a top-up. */
+  collapsible?: { open: boolean; onToggle: () => void; onOpen: () => void };
 }
 
 /**
@@ -80,6 +85,8 @@ interface ConnectedCardProps {
  * sketch 2): what it is connected to, a sample, where usage or credit is
  * managed, disconnecting, and the questions again. For ChatGPT the texts
  * follow OpenAI's guidelines ("Using ChatGPT plan", "Manage usage").
+ * On the settings page it is folded to its title, the model and "Try it"
+ * until "Change …" opens it.
  */
 export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   status,
@@ -87,6 +94,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   intent,
   inert = false,
   advanced,
+  collapsible,
 }) => {
   const { t, i18n } = useTranslation();
   const runSample = usePostProcessSetupStore((s) => s.runSample);
@@ -164,16 +172,80 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const [confirming, setConfirming] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  return (
-    <div className="space-y-3">
+  // Folded, a top-up waited for or a failed check would hide: open then.
+  const needsAction = awaitsTopUp || notToppedUp || topUpFailure != null;
+  const onOpen = collapsible?.onOpen;
+  useEffect(() => {
+    if (needsAction) onOpen?.();
+  }, [needsAction, onOpen]);
+  const open = collapsible ? collapsible.open : true;
+
+  const title = local
+    ? t(`${KEY}.local.connectedTitle`, { name: localName })
+    : t(`${KEY}.connected.title`, { provider: name });
+  // What the folded card says after its title: the model, or that
+  // DanyWhere picks it. The model on this computer is in the title.
+  const modelSummary =
+    way?.kind === "chatgpt_plan" || way?.kind === "openrouter"
+      ? t(`${KEY}.connected.picksModel`)
+      : local
+        ? null
+        : status.model || null;
+  const tryIt = (
+    <Button
+      variant="secondary"
+      size="sm"
+      disabled={inert || running}
+      onClick={() => void runSample()}
+    >
+      {t(`${KEY}.connected.tryIt`)}
+    </Button>
+  );
+  const change = collapsible && (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-expanded={collapsible.open}
+      onClick={collapsible.onToggle}
+      className="inline-flex items-center gap-1"
+    >
+      {t(`${KEY}.connected.change`)}
+      <ChevronDown
+        aria-hidden="true"
+        className={`size-3.5 motion-safe:transition-transform ${
+          collapsible.open ? "rotate-180" : ""
+        }`}
+      />
+    </Button>
+  );
+
+  if (!open) {
+    return (
       <SetupCard
         icon={<DoneMark />}
         title={
-          local
-            ? t(`${KEY}.local.connectedTitle`, { name: localName })
-            : t(`${KEY}.connected.title`, { provider: name })
+          <>
+            {title}
+            {modelSummary && (
+              <span className="font-normal text-ink-3"> · {modelSummary}</span>
+            )}
+          </>
+        }
+        action={
+          <>
+            {tryIt}
+            {change}
+          </>
         }
       >
+        <SampleRun providerLabel={name} />
+      </SetupCard>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <SetupCard icon={<DoneMark />} title={title} action={change || undefined}>
         {lines.map((line, index) => (
           <CardLine key={index}>{line}</CardLine>
         ))}
@@ -192,14 +264,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
           </CardLine>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={inert || running}
-            onClick={() => void runSample()}
-          >
-            {t(`${KEY}.connected.tryIt`)}
-          </Button>
+          {tryIt}
           {manage && (
             <Button
               variant="secondary"

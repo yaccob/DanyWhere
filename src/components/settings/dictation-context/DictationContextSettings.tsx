@@ -1,5 +1,8 @@
 // DanyWhere: settings for context from earlier dictations in the same window
-// (`dictation_context.rs`, `window_capture.rs`).
+// (`dictation_context.rs`, `window_capture.rs`). Since sidecar qa
+// 2026-12-02_2350 (V4): the three limits in one row, the privacy note behind
+// the section title's "i" (on the Post Process page), the excluded apps and
+// the window titles folded under "Exceptions and Window Titles".
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,6 +17,11 @@ import { Input } from "../../ui/Input";
 import { useSettings } from "../../../hooks/useSettings";
 // DanyWhere: each row with its own profile wrapper (qa 2026-11-22_1603).
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
+import {
+  DisclosureRow,
+  useOpenByItself,
+  useOwnHere,
+} from "../post-processing/Collapsible";
 import {
   LIMITS,
   filled,
@@ -69,6 +77,7 @@ const LimitField: React.FC<{
       title={title}
       description={description}
       descriptionMode="tooltip"
+      layout="stacked"
       grouped={true}
     >
       <div className="flex items-center gap-2">
@@ -107,14 +116,10 @@ const STATUS_KEYS: Record<AutomationStatus, string> = {
   unknown: "settings.postProcessing.context.statusUnknown",
 };
 
-/** Where window titles come from on this computer, and on a Mac without
- * Accessibility the apps DanyWhere may ask for theirs: the running ones, and
- * below them the installed ones that aren't running (macOS can only ask
- * about a running app). */
-const WindowTitles: React.FC = () => {
-  const { t } = useTranslation();
+/** What this computer allows for window titles, read again whenever the
+ * window comes back (from starting an app or from System Settings). */
+const useWindowTitleAccess = () => {
   const [access, setAccess] = useState<WindowTitleAccess | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -126,11 +131,32 @@ const WindowTitles: React.FC = () => {
 
   useEffect(() => {
     void load();
-    // Back from starting an app or from System Settings: show what changed.
     const reload = () => void load();
     window.addEventListener("focus", reload);
     return () => window.removeEventListener("focus", reload);
   }, [load]);
+
+  return { access, load };
+};
+
+/** Whether a running app waits for "Allow …": window titles by asking
+ * apps (a Mac without Accessibility) and one of them not asked yet. */
+const waitsForAllow = (access: WindowTitleAccess | null): boolean =>
+  access !== null &&
+  access.supported &&
+  !access.accessibility &&
+  access.apps.some((app) => app.running && app.status === "not_asked");
+
+/** Where window titles come from on this computer, and on a Mac without
+ * Accessibility the apps DanyWhere may ask for theirs: the running ones, and
+ * below them the installed ones that aren't running (macOS can only ask
+ * about a running app). */
+const WindowTitles: React.FC<{
+  access: WindowTitleAccess | null;
+  load: () => Promise<void>;
+}> = ({ access, load }) => {
+  const { t } = useTranslation();
+  const [asking, setAsking] = useState<string | null>(null);
 
   if (!access) return null;
 
@@ -236,54 +262,82 @@ const ExcludedApps: React.FC = () => {
   );
 };
 
+/** The profile values under "Exceptions and Window Titles". */
+const EXCEPTION_FIELDS = ["context_excluded_apps"] as const;
+
 /** The limits, the exclusion list and the window titles. Each of the four
- * profile values is a row with its own wrapper; the privacy note and the
- * window titles (what this computer allows) are no profile values. */
+ * profile values has its own wrapper; the window titles (what this computer
+ * allows) are no profile value. The three limits share one row; the
+ * exceptions are folded and open by themselves when an app waits for
+ * "Allow …" or the page's profile has excluded apps of its own. */
 export const DictationContextSettings: React.FC = () => {
   const { t } = useTranslation();
+  const { settings } = useContextSettings();
+  const { access, load } = useWindowTitleAccess();
+  const ownExceptions = useOwnHere(EXCEPTION_FIELDS);
+  const [exceptionsOpen, toggleExceptions] = useOpenByItself(
+    ownExceptions || waitsForAllow(access),
+  );
 
   return (
     <>
-      <div className="px-4 p-2">
-        <p className="text-sm text-ink-3">
-          {t("settings.postProcessing.context.privacy")}
-        </p>
+      {/* In a third of the row, the wrappers' lines under each field (all
+          profiles follow, + Profile; a deviating profile's value) wrap:
+          their growing text takes the cell's width but for the chain icon
+          before it (0.875rem and a 0.5rem gap), so what follows it goes to
+          the next line instead of squeezing the text to nothing. The
+          layers icon under the defaults (`data-row-action`) leaves the
+          title line and sits at the end of the field's line, out of the
+          flow: beside a long title it would wrap to a line of its own and
+          push that cell's field below the other two, and in a corner of
+          the title it would cover a title of two lines. */}
+      <div
+        data-context-limits
+        className="grid grid-cols-3 items-start [&_.flex-wrap>.flex-1]:basis-[calc(100%-1.5rem)] [&_div:has(>div>[data-row-action])]:relative [&_[data-row-action]]:absolute [&_[data-row-action]]:bottom-2 [&_[data-row-action]]:end-2"
+      >
+        <ScopedSetting field="context_age_limit_minutes">
+          <LimitField
+            field="age_limit_minutes"
+            title={t("settings.postProcessing.context.ageLimit")}
+            description={t(
+              "settings.postProcessing.context.ageLimitDescription",
+              LIMITS.age_limit_minutes,
+            )}
+            unit={t("settings.postProcessing.context.minutes")}
+          />
+        </ScopedSetting>
+        <ScopedSetting field="context_max_entries">
+          <LimitField
+            field="max_entries"
+            title={t("settings.postProcessing.context.maxEntries")}
+            description={t(
+              "settings.postProcessing.context.maxEntriesDescription",
+              LIMITS.max_entries,
+            )}
+          />
+        </ScopedSetting>
+        <ScopedSetting field="context_char_budget">
+          <LimitField
+            field="char_budget"
+            title={t("settings.postProcessing.context.charBudget")}
+            description={t(
+              "settings.postProcessing.context.charBudgetDescription",
+              LIMITS.char_budget,
+            )}
+          />
+        </ScopedSetting>
       </div>
-      <ScopedSetting field="context_age_limit_minutes">
-        <LimitField
-          field="age_limit_minutes"
-          title={t("settings.postProcessing.context.ageLimit")}
-          description={t(
-            "settings.postProcessing.context.ageLimitDescription",
-            LIMITS.age_limit_minutes,
-          )}
-          unit={t("settings.postProcessing.context.minutes")}
-        />
-      </ScopedSetting>
-      <ScopedSetting field="context_max_entries">
-        <LimitField
-          field="max_entries"
-          title={t("settings.postProcessing.context.maxEntries")}
-          description={t(
-            "settings.postProcessing.context.maxEntriesDescription",
-            LIMITS.max_entries,
-          )}
-        />
-      </ScopedSetting>
-      <ScopedSetting field="context_char_budget">
-        <LimitField
-          field="char_budget"
-          title={t("settings.postProcessing.context.charBudget")}
-          description={t(
-            "settings.postProcessing.context.charBudgetDescription",
-            LIMITS.char_budget,
-          )}
-        />
-      </ScopedSetting>
-      <ScopedSetting field="context_excluded_apps">
-        <ExcludedApps />
-      </ScopedSetting>
-      <WindowTitles />
+      <DisclosureRow
+        label={t("settings.postProcessing.context.exceptions")}
+        summary={settings.excluded_apps.join(", ")}
+        open={exceptionsOpen}
+        onToggle={toggleExceptions}
+      >
+        <ScopedSetting field="context_excluded_apps">
+          <ExcludedApps />
+        </ScopedSetting>
+        <WindowTitles access={access} load={load} />
+      </DisclosureRow>
     </>
   );
 };

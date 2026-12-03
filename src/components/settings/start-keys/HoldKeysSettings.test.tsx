@@ -57,14 +57,25 @@ const storedHolds = (): EndKey[] => {
   return value as unknown as EndKey[];
 };
 
-/** The row of the hold shortcut whose name field shows `name`. */
-const rowOf = (name: string): HTMLElement => {
-  const field = nameFields().find((input) => input.value === name);
-  if (!field) throw new Error(`no hold shortcut ${name}`);
-  let row: HTMLElement | null = field;
-  while (row && !row.parentElement?.className.includes("divide-y")) {
-    row = row.parentElement;
-  }
+/** Opens the compact row of the hold shortcut called `name`: its editor
+ * shows below it (V2 of sidecar qa
+ * 2026-12-02_2350_einstellungen-struktur-vorschlaege). */
+const openRow = (name: string, title = "Hold Shortcuts") =>
+  press(within(holdCard(title)).getByRole("button", { name, expanded: false }));
+
+/** The names of the hold shortcuts' rows, top to bottom. */
+const rowNames = (title = "Hold Shortcuts") =>
+  Array.from(holdCard(title).querySelectorAll("li button[aria-expanded]")).map(
+    (button) =>
+      document.getElementById(button.getAttribute("aria-labelledby") ?? "")
+        ?.textContent,
+  );
+
+/** The row of the hold shortcut called `name`, opened, with its editor. */
+const rowOf = async (name: string): Promise<HTMLElement> => {
+  const toggle = within(holdCard()).getByRole("button", { name });
+  if (toggle.getAttribute("aria-expanded") !== "true") await press(toggle);
+  const row = toggle.closest("li");
   if (!row) throw new Error(`no row for ${name}`);
   return row;
 };
@@ -79,17 +90,17 @@ describe("Hold Shortcuts: names", () => {
   test("a hold shortcut without a name of its own is called after its keys, held", async () => {
     await renderGeneral();
 
-    expect(nameFields().map((field) => field.value)).toEqual([
-      "⌃ Space held",
-      "⌃⇧ Space held",
-    ]);
+    expect(rowNames()).toEqual(["⌃ Space held", "⌃⇧ Space held"]);
+    await openRow("⌃⇧ Space held");
+    expect(nameFields().map((field) => field.value)).toEqual(["⌃⇧ Space held"]);
     expect(rawTextIn()).toEqual([]);
   });
 
   test("a typed name is stored when the field loses focus", async () => {
     await renderGeneral();
+    await openRow("⌃⇧ Space held");
 
-    const field = nameFields()[1];
+    const field = nameFields()[0];
     fireEvent.change(field, { target: { value: "Polieren" } });
     fireEvent.blur(field);
     await settle();
@@ -102,17 +113,19 @@ describe("Hold Shortcuts: names", () => {
       defaults: { hold_keys: [DIRECT, { ...POST, name: "Polieren" }] },
     });
 
-    const field = nameFields()[1];
+    await openRow("Polieren");
+    const field = nameFields()[0];
     fireEvent.change(field, { target: { value: "  " } });
     fireEvent.blur(field);
     await settle();
 
     expect(storedHolds()[1].name).toBe("");
-    expect(nameFields()[1].value).toBe("⌃⇧ Space held");
+    expect(nameFields()[0].value).toBe("⌃⇧ Space held");
   });
 
   test("typing the name it follows stores nothing", async () => {
     await renderGeneral();
+    await openRow("⌃ Space held");
 
     const field = nameFields()[0];
     fireEvent.change(field, { target: { value: "⌃ Space held" } });
@@ -127,9 +140,9 @@ describe("Hold Shortcuts: what a short tap does", () => {
   test("a hold shortcut that is a start shortcut too says that a tap starts", async () => {
     await renderGeneral();
 
-    expect(visibleText(rowOf("⌃ Space held"))).toContain(ALSO_START);
-    expect(visibleText(rowOf("⌃ Space held"))).not.toContain(HOLD_ONLY);
-    expect(visibleText(rowOf("⌃⇧ Space held"))).toContain(HOLD_ONLY);
+    expect(visibleText(await rowOf("⌃ Space held"))).toContain(ALSO_START);
+    expect(visibleText(await rowOf("⌃ Space held"))).not.toContain(HOLD_ONLY);
+    expect(visibleText(await rowOf("⌃⇧ Space held"))).toContain(HOLD_ONLY);
   });
 
   test("a start shortcut on a side of the keys is another combination", async () => {
@@ -137,7 +150,7 @@ describe("Hold Shortcuts: what a short tap does", () => {
       defaults: { start_keys: [startKey("start", "ctrl_left+space")] },
     });
 
-    expect(visibleText(rowOf("⌃ Space held"))).toContain(HOLD_ONLY);
+    expect(visibleText(await rowOf("⌃ Space held"))).toContain(HOLD_ONLY);
   });
 });
 
@@ -146,23 +159,29 @@ describe("Hold Shortcuts: values", () => {
     await renderGeneral();
 
     expect(
-      within(holdCard()).queryAllByRole("checkbox", { name: "Post-process" }),
-    ).toEqual([]);
-    const context = within(holdCard()).getAllByRole("checkbox", {
-      name: "Send Context",
-    }) as HTMLInputElement[];
-    expect(context.map((box) => box.disabled)).toEqual([false, false]);
+      within(holdCard()).queryAllByRole("checkbox", { name: "Post-process" })
+        .length,
+    ).toBe(0);
+    const box = () =>
+      within(holdCard()).getByRole("checkbox", {
+        name: "Send Context",
+      }) as HTMLInputElement;
+    await openRow("⌃⇧ Space held");
+    expect(box().disabled).toBe(false);
+    await openRow("⌃ Space held");
+    expect(box().disabled).toBe(false);
     // Its tooltip says when it counts.
-    expect(context[0].closest("label")?.getAttribute("title")).toBe(
+    expect(box().closest("label")?.getAttribute("title")).toBe(
       "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
     );
 
-    await press(context[0]);
+    await press(box());
     expect(storedHolds()[0]).toEqual({ ...DIRECT, send_context: true });
   });
 
   test("deleting a hold shortcut stores the list without it", async () => {
     await renderGeneral();
+    await openRow("⌃⇧ Space held");
 
     await press(screen.getByRole("button", { name: "Delete ⌃⇧ Space held" }));
     expect(storedHolds()).toEqual([DIRECT]);
@@ -216,8 +235,12 @@ describe("Hold Shortcuts and instruction shortcuts", () => {
       },
     });
 
-    expect(visibleText(rowOf("⌃⇧ Space held"))).toContain(ALSO_INSTRUCTION);
-    expect(visibleText(rowOf("⌃ Space held"))).not.toContain(ALSO_INSTRUCTION);
+    expect(visibleText(await rowOf("⌃⇧ Space held"))).toContain(
+      ALSO_INSTRUCTION,
+    );
+    expect(visibleText(await rowOf("⌃ Space held"))).not.toContain(
+      ALSO_INSTRUCTION,
+    );
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -271,13 +294,28 @@ describe("Hold Shortcuts in German", () => {
     await switchTestLanguage("de");
     await renderGeneral();
 
+    expect(rowNames("Haltetasten")).toEqual([
+      "⌃ Leertaste gehalten",
+      "⌃⇧ Leertaste gehalten",
+    ]);
+    await openRow("⌃ Leertaste gehalten", "Haltetasten");
     expect(
       (
         within(holdCard("Haltetasten")).getAllByLabelText(
           "Name",
         ) as HTMLInputElement[]
       ).map((field) => field.value),
-    ).toEqual(["⌃ Leertaste gehalten", "⌃⇧ Leertaste gehalten"]);
+    ).toEqual(["⌃ Leertaste gehalten"]);
+    expect(visibleText(holdCard("Haltetasten"))).toContain(
+      "Gedrückt halten nimmt auf, Loslassen beendet die Aufnahme.",
+    );
+    // The whole description, behind the info button next to the title.
+    await press(
+      within(holdCard("Haltetasten")).getByRole("button", {
+        name: "Weitere Informationen",
+        expanded: false,
+      }),
+    );
     const text = visibleText(holdCard("Haltetasten"));
     expect(text).toContain(
       "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so",
@@ -287,6 +325,51 @@ describe("Hold Shortcuts in German", () => {
     expect(
       screen.getByRole("button", { name: "Haltetaste hinzufügen" }),
     ).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: compact rows (sidecar qa
+// 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): a hold shortcut is
+// one row until it is opened; what a short tap does waits behind the row's
+// info icon, and the card says one sentence with the rest behind an info
+// button next to its title.
+describe("Hold Shortcuts as compact rows", () => {
+  const toggle = (name: string, expanded = false) =>
+    within(holdCard()).getByRole("button", { name, expanded });
+
+  test("each hold shortcut is one row; its hint shows only when it is opened", async () => {
+    await renderGeneral({
+      defaults: { start_keys: [START], hold_keys: [DIRECT, POST] },
+    });
+
+    expect(within(holdCard()).queryAllByLabelText("Name").length).toBe(0);
+    expect(visibleText(holdCard())).not.toContain(HOLD_ONLY);
+    expect(toggle("⌃ Space held")).toBeTruthy();
+
+    await press(toggle("⌃⇧ Space held"));
+
+    expect(visibleText(holdCard())).toContain(HOLD_ONLY);
+    expect(nameFields().map((field) => field.value)).toEqual(["⌃⇧ Space held"]);
+  });
+
+  test("one sentence; the info button next to the title shows the whole description", async () => {
+    await renderGeneral();
+    const SUMMARY = "Hold to record; releasing ends the recording.";
+    const MORE = "whether earlier dictations and the selected text go along";
+
+    expect(visibleText(holdCard())).toContain(SUMMARY);
+    expect(visibleText(holdCard())).not.toContain(MORE);
+
+    const heading = screen.getByRole("heading", { name: "Hold Shortcuts" });
+    await press(
+      within(heading.parentElement as HTMLElement).getByRole("button", {
+        name: "More information",
+        expanded: false,
+      }),
+    );
+
+    expect(visibleText(holdCard())).toContain(MORE);
     expect(rawTextIn()).toEqual([]);
   });
 });

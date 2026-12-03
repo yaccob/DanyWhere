@@ -204,7 +204,10 @@ const EXAMPLE_MEMORY_BYTES = 16 * 1024 ** 3;
  * limit of 10 USD (sidecar qa 2026-11-26_2250, section 2) and the sample
  * that "Try it" runs (`SAMPLE_RESULTS`). */
 const SETUP_SCENES: Partial<
-  Record<Scene, { kept: PostProcessSetupState; status: SetupStatus }>
+  Record<
+    Scene,
+    { kept: PostProcessSetupState; status: Omit<SetupStatus, "setup"> }
+  >
 > = {
   "setup-questions": {
     kept: {
@@ -407,7 +410,11 @@ export const answerAsFreshMac = (
   }
   const setup = SETUP_SCENES[scene];
   if (setup) {
-    answerCommand("getPostProcessSetupStatus", async () => setup.status);
+    // The status carries the kept answers too, as the backend's does.
+    answerCommand("getPostProcessSetupStatus", async () => ({
+      ...setup.status,
+      setup: setup.kept,
+    }));
     answerCommand("runPostProcessSample", async () =>
       ok({
         output: SAMPLE_RESULTS[language] ?? SAMPLE_RESULTS.en,

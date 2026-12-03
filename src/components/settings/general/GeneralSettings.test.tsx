@@ -11,7 +11,7 @@ import { GeneralSettings } from "./GeneralSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith, type SettingsSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
-import { renderPage } from "@/test/render";
+import { press, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import {
   rawTextIn,
@@ -48,6 +48,25 @@ const shownIn = (title: string, names: string[]): string[] => {
     .filter((name) => texts.includes(name))
     .sort((a, b) => texts.indexOf(a) - texts.indexOf(b));
 };
+
+/** The names of the compact rows in the card `title`, top to bottom (V2 of
+ * sidecar qa 2026-12-02_2350_einstellungen-struktur-vorschlaege). */
+const rowNamesIn = (title: string) =>
+  Array.from(card(title).querySelectorAll("li button[aria-expanded]")).map(
+    (button) =>
+      document.getElementById(button.getAttribute("aria-labelledby") ?? "")
+        ?.textContent,
+  );
+
+/** Opens the row called `name` in the card `title`. */
+const openRow = (title: string, name: string) =>
+  press(within(card(title)).getByRole("button", { name, expanded: false }));
+
+/** Opens the info button next to the title `title`: the whole description. */
+const openDescription = (title: string, label = "More information") =>
+  press(
+    within(card(title)).getByRole("button", { name: label, expanded: false }),
+  );
 
 /** The values of the name fields in the card `title`. */
 const namesIn = (title: string): string[] =>
@@ -125,17 +144,24 @@ describe("General: start, hold and end shortcuts", () => {
   test("Hold Shortcuts: each named after its keys, with whether it is a start shortcut too", async () => {
     await renderGeneral();
 
-    expect(namesIn("Hold Shortcuts")).toEqual([
+    expect(rowNamesIn("Hold Shortcuts")).toEqual([
       "⌃ Space held",
       "⌃⇧ Space held",
     ]);
-    const text = visibleText(card("Hold Shortcuts"));
-    expect(text).toContain(
+    await openDescription("Hold Shortcuts");
+    expect(visibleText(card("Hold Shortcuts"))).toContain(
       "Hold to record. Releasing ends the recording this way",
     );
+    // Each hint in its open editor (and behind its row's info icon).
+    await openRow("Hold Shortcuts", "⌃ Space held");
+    expect(namesIn("Hold Shortcuts")).toEqual(["⌃ Space held"]);
+    let text = visibleText(card("Hold Shortcuts"));
     expect(text.split(ALSO_START).length - 1).toBe(1);
+    expect(text).not.toContain(HOLD_ONLY);
+    await openRow("Hold Shortcuts", "⌃⇧ Space held");
+    text = visibleText(card("Hold Shortcuts"));
     expect(text.split(HOLD_ONLY).length - 1).toBe(1);
-    expect(text.indexOf(ALSO_START)).toBeLessThan(text.indexOf(HOLD_ONLY));
+    expect(text).not.toContain(ALSO_START);
     expect(shownIn("Hold Shortcuts", ROWS)).toEqual(["Add Hold Shortcut"]);
   });
 
@@ -190,15 +216,18 @@ describe("General: start, hold and end shortcuts", () => {
       "Endtasten",
     ]);
     expect(visibleText(card("Starttasten"))).toContain("Auch Haltetaste");
-    expect(namesIn("Haltetasten")).toEqual([
+    expect(rowNamesIn("Haltetasten")).toEqual([
       "⌃ Leertaste gehalten",
       "⌃⇧ Leertaste gehalten",
     ]);
-    const hold = visibleText(card("Haltetasten"));
-    expect(hold).toContain(
+    await openRow("Haltetasten", "⌃ Leertaste gehalten");
+    expect(visibleText(card("Haltetasten"))).toContain(
       "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
     );
-    expect(hold).toContain("Nur Haltetaste: kurzes Antippen tut nichts.");
+    await openRow("Haltetasten", "⌃⇧ Leertaste gehalten");
+    expect(visibleText(card("Haltetasten"))).toContain(
+      "Nur Haltetaste: kurzes Antippen tut nichts.",
+    );
     const readable = readableTexts().join(" ");
     expect(readable).not.toContain("Verhalten der Tastenkombination");
     expect(readable).not.toContain("Zweite Starttaste");
