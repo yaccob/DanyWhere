@@ -13,6 +13,9 @@ internal static class Engine
 {
     private const string CompilationCacheVariable = "SHARPLIGHT_COMPILATION_CACHE";
 
+    /// <summary>Rows of one forward pass (see <see cref="Configure"/>).</summary>
+    internal const int BatchTokens = 512;
+
     /// <summary>
     /// Points every Sharplight path (configuration, compiled kernels, logs) at one root: <c>SHARPLIGHT_HOME</c>, else a per-user folder
     /// of this helper. Since Sharplight 0.5 the devices hosting opens take the layout registered with <c>AddSharplightStorage</c>
@@ -76,6 +79,14 @@ internal static class Engine
     /// what other programs leave free this moment (#642). That is Sharplight's default; it is set here so that <c>--plan-fit</c>, the
     /// preparation and the server keep choosing the same device should the default change. Whether the model fits is still judged
     /// against the memory free now, in every mode.
+    /// <para>
+    /// The rows of one forward pass are fixed at <see cref="BatchTokens"/> instead of Sharplight's automatic choice. Since Sharplight
+    /// #1153 estimates the activations from the arena it really allocates, the automatic choice takes 2048 rows for Gemma 4 12B on a
+    /// 16 GB Mac where it took 512 before. That holds 0.7 GB more GPU memory (the window caches grow from 166 blocks in 2 windows to
+    /// 262 in 3) and gains nothing measurable on an M1 Pro: Sharplight's bench read a 2048-token prompt in passes of 2048 rows no
+    /// faster per token (125 t/s) than a 512-token prompt in one of 512 (132 t/s), and DanyWhere's longest requests add fewer than 512
+    /// new tokens. Every measurement and check of the helper so far ran with 512 rows.
+    /// </para>
     /// </summary>
     private static void Configure(SharplightHostingOptions hosting, HostArguments args)
     {
@@ -87,6 +98,7 @@ internal static class Engine
         defaults.IdleTimeout = args.IdleTimeoutSeconds > 0 ? TimeSpan.FromSeconds(args.IdleTimeoutSeconds) : null;
         defaults.Device = args.Device;
         defaults.ContextLength = args.Context;
+        defaults.BatchTokens = BatchTokens;
         defaults.Slots = args.Slots;
         defaults.KvCacheTokens = args.KvTokens;
         defaults.KvCacheType = args.KvType;
