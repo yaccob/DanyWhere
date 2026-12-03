@@ -154,8 +154,11 @@ pub const PLAN_RETRY: Duration = Duration::from_secs(120);
 pub struct CachedFitPlanner<P> {
     inner: P,
     retry: Duration,
-    plans: Mutex<HashMap<(PathBuf, PathBuf), (Result<FitPlan, String>, Instant)>>,
+    plans: Mutex<HashMap<(PathBuf, PathBuf), MadePlan>>,
 }
+
+/// A plan or its error, with the moment it was made.
+type MadePlan = (Result<FitPlan, String>, Instant);
 
 impl<P: FitPlanner> CachedFitPlanner<P> {
     pub fn new(inner: P) -> Self {
