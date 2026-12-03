@@ -758,11 +758,11 @@ SPIR-V headers (SPIRV-Headers; in ggml-vulkan) 1.4.309 (Windows x64), 1.3.290 (L
     Windows x64 and Linux: ggml-vulkan includes spirv.hpp. Source: https://github.com/KhronosGroup/SPIRV-Headers
 Microsoft Visual C++ Runtime 14.52 (14.52.37029.0 in DanyWhere 0.6.1; the CI's Visual Studio 2026)  (Microsoft Software License Terms for Visual Studio, Distributable Code; not open source)  [L361]
     Windows: msvcp140*.dll, vcruntime140*.dll and (x64) vcomp140.dll next to the program. Source: Microsoft, no source code; https://learn.microsoft.com/visualstudio/releases/2026/redistribution
-Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore) 0.3.3  (MIT)  [L362]
-    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Sharplight.*.dll; in a Native AOT build compiled into the program). Source: https://github.com/infernitytech/sharplight (tag v0.3.3), https://www.nuget.org/packages/Sharplight.Core
-SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it  (Apache-2.0 WITH LLVM-exception)  [L363, L364, L365]
+Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, ImageCodecs, Hosting, Distributed, AspNetCore) 0.6.0-local.g478ee094a  (MIT)  [L362]
+    Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Sharplight.*.dll; in a Native AOT build compiled into the program). Source: https://github.com/infernitytech/sharplight (main 478ee094a), https://www.nuget.org/packages/Sharplight.Core
+SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it  (Apache-2.0 WITH LLVM-exception)  [L363, L364, L365]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (SlangShaderSharp.dll; in a Native AOT build compiled into the program). Source: https://github.com/DominicMaas/SlangShaderSharp, https://www.nuget.org/packages/SlangShaderSharp
-Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it)  (Apache-2.0 WITH LLVM-exception)  [L363, L364, L365]
+Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it)  (Apache-2.0 WITH LLVM-exception)  [L363, L364, L365]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: libslang-compiler and libslang-glslang (.dylib, .so, .dll), which compile the model's GPU kernels. Source: https://github.com/shader-slang/slang (tag v2026.22)
 glslang (in Slang) the commit Slang 2026.22 pins (d1f52c8993a5)  (BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0 (the text's GPL-3.0 with the Bison exception covered bison output, which glslang no longer has))  [L366]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-glslang. Source: https://github.com/KhronosGroup/glslang
@@ -780,9 +780,9 @@ unordered_dense (in Slang) the commit Slang 2026.22 pins (73f3cbb237e8)  (MIT)  
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler. Source: https://github.com/martinus/unordered_dense
 fast_float (in Slang) the commit Slang 2026.22 pins (e0b53eaf63c6)  (MIT OR Apache-2.0 OR BSL-1.0 (used under MIT))  [L372]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler. Source: https://github.com/fastfloat/fast_float
-Vortice.Vulkan 3.3.0, as Sharplight 0.3.3 pins it  (MIT)  [L373]
+Vortice.Vulkan 3.3.0, as Sharplight 0.6.0-local.g478ee094a pins it  (MIT)  [L373]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program). Source: https://github.com/amerkoleci/Vortice.Vulkan, https://www.nuget.org/packages/Vortice.Vulkan
-StbImageSharp 2.30.15, as Sharplight 0.3.3 pins it  (MIT OR Unlicense (public domain))  [L374]
+StbImageSharp 2.30.15, as Sharplight 0.6.0-local.g478ee094a pins it  (MIT OR Unlicense (public domain))  [L374]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (StbImageSharp.dll; in a Native AOT build compiled into the program). Source: https://github.com/StbSharp/StbImageSharp (tag 2.30.15), a port of https://github.com/nothings/stb
 .NET runtime (Microsoft.NETCore.App) 11.0.0, from the .NET SDK 11.0.100  (MIT)  [L375, L376]
     Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program). Source: https://github.com/dotnet/runtime (tag v11.0.0), https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.osx-arm64
@@ -14084,7 +14084,7 @@ https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
 
 --------------------------------------------------------------------------------
 [L362] MIT
-Used by: Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore) 0.3.3
+Used by: Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, ImageCodecs, Hosting, Distributed, AspNetCore) 0.6.0-local.g478ee094a
 --------------------------------------------------------------------------------
 
 MIT License
@@ -14111,7 +14111,7 @@ SOFTWARE.
 
 --------------------------------------------------------------------------------
 [L363] Apache-2.0 WITH LLVM-exception
-Used by: SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it, Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it)
+Used by: SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it, Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it)
 --------------------------------------------------------------------------------
 
 SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -14146,7 +14146,7 @@ Software.
 
 --------------------------------------------------------------------------------
 [L364] Apache-2.0 WITH LLVM-exception
-Used by: SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it, Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it)
+Used by: SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it, Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it)
 --------------------------------------------------------------------------------
 
 Apache License
@@ -14225,7 +14225,7 @@ limitations under the License.
 
 --------------------------------------------------------------------------------
 [L365] Apache-2.0 WITH LLVM-exception
-Used by: SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it, Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it)
+Used by: SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it, Slang shader compiler 2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it)
 --------------------------------------------------------------------------------
 
 ---- LLVM Exceptions to the Apache 2.0 License ----
@@ -16274,7 +16274,7 @@ DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
 [L373] MIT
-Used by: Vortice.Vulkan 3.3.0, as Sharplight 0.3.3 pins it
+Used by: Vortice.Vulkan 3.3.0, as Sharplight 0.6.0-local.g478ee094a pins it
 --------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -16301,7 +16301,7 @@ DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
 [L374] MIT OR Unlicense (public domain)
-Used by: StbImageSharp 2.30.15, as Sharplight 0.3.3 pins it
+Used by: StbImageSharp 2.30.15, as Sharplight 0.6.0-local.g478ee094a pins it
 --------------------------------------------------------------------------------
 
 StbImageSharp 2.30.15 (https://github.com/StbSharp/StbImageSharp, tag 2.30.15) is a C# port of

@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "4429b33c8f88318d956abea00914318cfa118e54d701c5b0a2a4e40a297db6c7"
+    "sha256": "4758445d216df10c91675b8c68e60c4c7c26747c14a390f610ac287630295b29"
   },
   "cargo": {
     "targets": [
@@ -3381,18 +3381,18 @@
       "license": "Microsoft Software License Terms for Visual Studio, Distributable Code; not open source"
     },
     {
-      "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore)",
-      "version": "0.3.3",
+      "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, ImageCodecs, Hosting, Distributed, AspNetCore)",
+      "version": "0.6.0-local.g478ee094a",
       "license": "MIT"
     },
     {
       "name": "SlangShaderSharp",
-      "version": "2026.22.0, as Sharplight 0.3.3 pins it",
+      "version": "2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it",
       "license": "Apache-2.0 WITH LLVM-exception"
     },
     {
       "name": "Slang shader compiler",
-      "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.3.3 pins it)",
+      "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g478ee094a pins it)",
       "license": "Apache-2.0 WITH LLVM-exception"
     },
     {
@@ -3437,12 +3437,12 @@
     },
     {
       "name": "Vortice.Vulkan",
-      "version": "3.3.0, as Sharplight 0.3.3 pins it",
+      "version": "3.3.0, as Sharplight 0.6.0-local.g478ee094a pins it",
       "license": "MIT"
     },
     {
       "name": "StbImageSharp",
-      "version": "2.30.15, as Sharplight 0.3.3 pins it",
+      "version": "2.30.15, as Sharplight 0.6.0-local.g478ee094a pins it",
       "license": "MIT OR Unlicense (public domain)"
     },
     {
