@@ -999,7 +999,6 @@
         "limits": "Limiti"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Seleziona un provider compatibile con OpenAI o Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Prompt Selezionato",
           "description": "Seleziona un template per migliorare le trascrizioni o creane uno nuovo. Usa ${output} nel prompt per fare riferimento alla trascrizione."
@@ -1790,10 +1788,6 @@
         "undo": "Annulla"
       },
       "deviations": {
-        "followsOne": "{{names}} segue",
-        "followMany": "{{names}} seguono",
-        "allFollow": "Tutti i profili seguono",
-        "add": "+ Profilo",
         "openIn": "Apri in {{name}}",
         "resetFor": "Ricollega «{{name}}» al valore di base",
         "deviateFor": "Un valore diverso per un profilo…",

@@ -999,7 +999,6 @@
         "limits": "Limity"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Dostawca",
           "description": "Wybierz dostawcę zgodnego z OpenAI lub Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Wybrany prompt",
           "description": "Wybierz szablon do ulepszania transkrypcji lub utwórz nowy. Użyj ${output} w treści, aby odwołać się do przechwyconej transkrypcji."
@@ -1790,10 +1788,6 @@
         "undo": "Cofnij"
       },
       "deviations": {
-        "followsOne": "{{names}} podąża",
-        "followMany": "{{names}} podążają",
-        "allFollow": "Wszystkie profile podążają",
-        "add": "+ Profil",
         "openIn": "Otwórz w {{name}}",
         "resetFor": "Powiąż „{{name}}” ponownie z wartością podstawową",
         "deviateFor": "Inna wartość dla profilu…",

@@ -999,7 +999,6 @@
         "limits": "Limits"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Select an OpenAI-compatible or Anthropic-compatible provider.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Selected Prompt",
           "description": "Select a template for refining transcriptions or create a new one. Use ${output} inside the prompt text to reference the captured transcript."
@@ -1790,10 +1788,6 @@
         "undo": "Undo"
       },
       "deviations": {
-        "followsOne": "{{names}} follows",
-        "followMany": "{{names}} follow",
-        "allFollow": "All profiles follow",
-        "add": "+ Profile",
         "openIn": "Open in {{name}}",
         "resetFor": "Couple “{{name}}” to the default again",
         "deviateFor": "Different value for a profile …",

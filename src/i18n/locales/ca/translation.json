@@ -999,7 +999,6 @@
         "limits": "Límits"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Proveïdor",
           "description": "Seleccioneu un proveïdor compatible amb OpenAI o Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Indicació",
         "selectedPrompt": {
           "title": "Indicació seleccionada",
           "description": "Seleccioneu una plantilla per millorar les transcripcions o creeu-ne una de nova. Utilitzeu ${output} dins del text de la indicació per fer referència a la transcripció enregistrada."
@@ -1790,10 +1788,6 @@
         "undo": "Desfés"
       },
       "deviations": {
-        "followsOne": "{{names}} segueix",
-        "followMany": "{{names}} segueixen",
-        "allFollow": "Tots els perfils segueixen",
-        "add": "+ Perfil",
         "openIn": "Obre a {{name}}",
         "resetFor": "Torna a enllaçar «{{name}}» amb el valor bàsic",
         "deviateFor": "Un valor diferent per a un perfil…",

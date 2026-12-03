@@ -999,7 +999,6 @@
         "limits": "Limieten"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Selecteer een OpenAI- of Anthropic-compatibele provider.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Geselecteerde prompt",
           "description": "Selecteer een sjabloon voor het verfijnen van transcripties of maak een nieuwe aan. Gebruik ${output} in de prompttekst om naar de gemaakte transcriptie te verwijzen."
@@ -1790,10 +1788,6 @@
         "undo": "Ongedaan maken"
       },
       "deviations": {
-        "followsOne": "{{names}} volgt",
-        "followMany": "{{names}} volgen",
-        "allFollow": "Alle profielen volgen",
-        "add": "+ Profiel",
         "openIn": "Openen in {{name}}",
         "resetFor": "„{{name}}” weer aan de basiswaarde koppelen",
         "deviateFor": "Andere waarde voor een profiel…",

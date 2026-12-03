@@ -999,7 +999,6 @@
         "limits": "制限"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "プロバイダー",
           "description": "OpenAI 互換または Anthropic 互換のプロバイダーを選択。",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "プロンプト",
         "selectedPrompt": {
           "title": "選択したプロンプト",
           "description": "文字起こしを改善するテンプレートを選択するか、新しく作成します。プロンプトテキスト内で ${output} を使用して、キャプチャした文字起こしを参照します。"
@@ -1790,10 +1788,6 @@
         "undo": "元に戻す"
       },
       "deviations": {
-        "followsOne": "{{names}}は従います",
-        "followMany": "{{names}}は従います",
-        "allFollow": "すべてのプロファイルが従います",
-        "add": "+ プロファイル",
         "openIn": "{{name}}で開く",
         "resetFor": "「{{name}}」を基本値に再び連動",
         "deviateFor": "プロファイルごとに別の値…",

@@ -999,7 +999,6 @@
         "limits": "제한"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "제공자",
           "description": "OpenAI 또는 Anthropic 호환 제공자를 선택하세요.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "프롬프트",
         "selectedPrompt": {
           "title": "선택된 프롬프트",
           "description": "텍스트 변환을 개선하기 위한 템플릿을 선택하거나 새로 만드세요. 프롬프트 텍스트 내에서 ${output}를 사용하여 캡처된 텍스트를 참조하세요."
@@ -1790,10 +1788,6 @@
         "undo": "실행 취소"
       },
       "deviations": {
-        "followsOne": "{{names}}은(는) 따름",
-        "followMany": "{{names}}은(는) 따름",
-        "allFollow": "모든 프로필이 따름",
-        "add": "+ 프로필",
         "openIn": "{{name}}에서 열기",
         "resetFor": "‘{{name}}’을(를) 다시 기본값에 연결",
         "deviateFor": "프로필별로 다른 값…",

@@ -999,7 +999,6 @@
         "limits": "Giới hạn"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Nhà cung cấp",
           "description": "Chọn một nhà cung cấp tương thích OpenAI hoặc Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Câu lệnh",
         "selectedPrompt": {
           "title": "Prompt đã chọn",
           "description": "Chọn một mẫu để tinh chỉnh bản ghi hoặc tạo mới. Sử dụng ${output} trong văn bản prompt để tham chiếu bản ghi đã chụp."
@@ -1790,10 +1788,6 @@
         "undo": "Hoàn tác"
       },
       "deviations": {
-        "followsOne": "{{names}} theo",
-        "followMany": "{{names}} theo",
-        "allFollow": "Tất cả hồ sơ đều theo",
-        "add": "+ Hồ sơ",
         "openIn": "Mở trong {{name}}",
         "resetFor": "Liên kết lại “{{name}}” với giá trị cơ bản",
         "deviateFor": "Giá trị khác cho một hồ sơ…",

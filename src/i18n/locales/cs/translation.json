@@ -999,7 +999,6 @@
         "limits": "Limity"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Poskytovatel",
           "description": "Vyberte poskytovatele kompatibilního s OpenAI nebo Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Vybraný prompt",
           "description": "Vyberte šablonu pro zpřesnění přepisu nebo vytvořte novou. V textu promptu použijte ${output} pro vložení zachyceného přepisu."
@@ -1790,10 +1788,6 @@
         "undo": "Zpět"
       },
       "deviations": {
-        "followsOne": "{{names}} se řídí",
-        "followMany": "{{names}} se řídí",
-        "allFollow": "Všechny profily se řídí",
-        "add": "+ Profil",
         "openIn": "Otevřít v {{name}}",
         "resetFor": "Znovu propojit „{{name}}“ se základní hodnotou",
         "deviateFor": "Jiná hodnota pro profil…",

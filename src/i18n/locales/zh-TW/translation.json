@@ -999,7 +999,6 @@
         "limits": "限制"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "供應商",
           "description": "選擇一個相容 OpenAI 或 Anthropic 的供應商",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "提示詞",
         "selectedPrompt": {
           "title": "已選提示詞",
           "description": "選擇用於最佳化轉錄的範本或建立新範本。在提示詞文字中使用 ${output} 來引用轉錄結果"
@@ -1790,10 +1788,6 @@
         "undo": "復原"
       },
       "deviations": {
-        "followsOne": "{{names}}跟隨",
-        "followMany": "{{names}}跟隨",
-        "allFollow": "所有設定檔都跟隨",
-        "add": "+ 設定檔",
         "openIn": "在{{name}}中開啟",
         "resetFor": "將「{{name}}」重新連結到基本值",
         "deviateFor": "為某個設定檔設定不同的值…",

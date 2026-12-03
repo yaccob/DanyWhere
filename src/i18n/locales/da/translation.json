@@ -999,7 +999,6 @@
         "limits": "Grænser"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Udbyder",
           "description": "Vælg en OpenAI- eller Anthropic-kompatibel udbyder.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Valgt prompt",
           "description": "Vælg en skabelon til at forfine transskriptioner, eller opret en ny. Brug ${output} i promptteksten for at referere til den fangede transskription."
@@ -1790,10 +1788,6 @@
         "undo": "Fortryd"
       },
       "deviations": {
-        "followsOne": "{{names}} følger",
-        "followMany": "{{names}} følger",
-        "allFollow": "Alle profiler følger",
-        "add": "+ Profil",
         "openIn": "Åbn i {{name}}",
         "resetFor": "Kobl »{{name}}« til grundværdien igen",
         "deviateFor": "Anden værdi for en profil …",

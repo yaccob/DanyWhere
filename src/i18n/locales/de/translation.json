@@ -999,7 +999,6 @@
         "limits": "Grenzen"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Anbieter",
           "description": "Wähle einen OpenAI- oder Anthropic-kompatiblen Anbieter.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Ausgewählter Prompt",
           "description": "Wähle eine Vorlage zur Verfeinerung von Transkriptionen oder erstelle eine neue. Verwende ${output} im Prompt-Text, um auf das erfasste Transkript zu verweisen."
@@ -1790,10 +1788,6 @@
         "undo": "Rückgängig"
       },
       "deviations": {
-        "followsOne": "{{names}} folgt",
-        "followMany": "{{names}} folgen",
-        "allFollow": "Alle Profile folgen",
-        "add": "+ Profil",
         "openIn": "In {{name}} öffnen",
         "resetFor": "„{{name}}“ wieder an den Grundwert koppeln",
         "deviateFor": "Für ein Profil abweichen …",
