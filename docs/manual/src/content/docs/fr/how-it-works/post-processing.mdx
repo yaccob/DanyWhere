@@ -13,11 +13,11 @@ Avec le post-traitement, un modèle de langage nettoie une dictée : ponctuation
 
 D'usine, seule une dictée pendant laquelle vous pressez un raccourci d'instruction est post-traitée. Toutes les autres arrivent telles que le modèle vocal les a entendues, même une fois le post-traitement configuré. La configuration connecte un fournisseur, passe **Post-traitement** de **Jamais** à **Avec raccourci d'instruction** s'il était sur **Jamais**, et coche le prompt **Improve Transcriptions** si aucun prompt n'était actif. Elle ne choisit jamais **Toujours**.
 
-Pour faire nettoyer chaque dictée, réglez **Post-traitement** sur **Toujours** : sous **Paramètres de base › Avancé**, groupe **Transcription**, ou seulement dans un profil, par exemple celui de vos e-mails ([Paramètres de base et profils](../defaults-and-profiles/)).
+Pour faire nettoyer chaque dictée, cliquez sur **Toujours** sous **Quand**, en haut de **Paramètres de base › Post-traitement**, ou seulement dans un profil, par exemple celui de vos e-mails ([Paramètres de base et profils](../defaults-and-profiles/)).
 
 ## Les questions
 
-Les questions apparaissent sur l'écran **Améliorer vos textes** vers la fin de la première configuration ([Premiers pas](../../getting-started/)), à tout moment sous **Paramètres de base › Post-traitement › Améliorer vos textes**, et depuis la notification **Post-traitement non configuré** avec **Configurer**. La suggestion en dessous change avec vos réponses.
+Les questions apparaissent sur l'écran **Améliorer vos textes** vers la fin de la première configuration ([Premiers pas](../../getting-started/)), à tout moment sous **Paramètres de base › Post-traitement › Avec quoi**, et depuis la notification **Post-traitement non configuré** avec **Configurer**. La suggestion en dessous change avec vos réponses.
 
 **1. Où vos textes peuvent-ils être envoyés ?**
 
@@ -31,7 +31,7 @@ Les questions apparaissent sur l'écran **Améliorer vos textes** vers la fin de
 
 <Screenshot
   name="post-processing-questions"
-  alt="Le groupe Améliorer vos textes sur la page Post-traitement. La question 1 a pour réponse Aussi à des services gratuits, la question 2 Aucun de ceux-ci. En dessous, la suggestion OpenRouter, gratuit, avec la question Avez-vous déjà un compte chez OpenRouter ? et les boutons Oui, connecter et Non, en créer un. En bas, Je m'y connais : avec Tous les fournisseurs … et Plus tard."
+  alt="La section Avec quoi sur la page Post-traitement. La question 1 a pour réponse Aussi à des services gratuits, la question 2 Aucun de ceux-ci. En dessous, la suggestion OpenRouter, gratuit, avec la question Avez-vous déjà un compte chez OpenRouter ? et les boutons Oui, connecter et Non, en créer un. En bas, Je m'y connais : avec Tous les fournisseurs … et Plus tard."
   caption="La voie rapide : deux réponses et la suggestion en dessous."
 />
 
@@ -61,15 +61,15 @@ Avec crédit, DanyWhere n'envoie rien tant que vous n'avez pas rechargé, pas m�
 
 ## Connecté
 
-Dès qu'une voie fonctionne, la carte **Connecté à …** prend la place des questions, et DanyWhere essaie la voie avec une phrase d'exemple. **Essayer** la renvoie et montre le résultat, la durée et le modèle ; l'essai est toujours post-traité, même là où vos dictées ne le sont pas. **Gérer l'utilisation**, **Crédit** ou **Recharger** ouvre la page du fournisseur. **Déconnecter** oublie la connexion ou la clé ; OpenRouter garde la clé **DanyWhere** jusqu'à ce que vous la supprimiez là-bas. Si OpenAI ne confirme pas une déconnexion, la notification **Déconnexion non confirmée par OpenAI** le signale.
+Dès qu'une voie fonctionne, la carte **Connecté à …** prend la place des questions, et DanyWhere essaie la voie avec une phrase d'exemple. Sur la page **Post-traitement**, la carte est repliée sur une ligne avec le modèle, **Essayer** et **Modifier …**, qui ouvre le reste. **Essayer** la renvoie et montre le résultat, la durée et le modèle ; l'essai est toujours post-traité, même là où vos dictées ne le sont pas. **Gérer l'utilisation**, **Crédit** ou **Recharger** ouvre la page du fournisseur. **Déconnecter** oublie la connexion ou la clé ; OpenRouter garde la clé **DanyWhere** jusqu'à ce que vous la supprimiez là-bas. Si OpenAI ne confirme pas une déconnexion, la notification **Déconnexion non confirmée par OpenAI** le signale.
 
 <Screenshot
   name="post-processing-connected"
-  alt="La carte Connecté à OpenRouter : modèles gratuits, jusqu'à 50 dictées par jour ; le plafond de dépenses de la clé, 10 dollars ; DanyWhere choisit le modèle. Les boutons Essayer, Crédit et Déconnecter ; en dessous, qu'OpenRouter conserve la clé DanyWhere jusqu'à ce que vous la supprimiez là-bas, et l'essai : la phrase dite et le résultat, avec la durée et le modèle. Sous la carte, Répondre à nouveau aux questions et Avancé."
+  alt="La carte Connecté à OpenRouter, ouverte avec Modifier … à côté de son titre : modèles gratuits, jusqu'à 50 dictées par jour ; le plafond de dépenses de la clé, 10 dollars ; DanyWhere choisit le modèle. Les boutons Essayer, Crédit et Déconnecter ; en dessous, qu'OpenRouter conserve la clé DanyWhere jusqu'à ce que vous la supprimiez là-bas, et l'essai : la phrase dite et le résultat, avec la durée et le modèle. Sous la carte, Répondre à nouveau aux questions et Avancé."
   caption="Connecté gratuitement à OpenRouter, après un essai."
 />
 
-**Répondre à nouveau aux questions** ramène les questions. **Avancé** affiche le groupe **API** avec **Fournisseur**, **Clé API**, **Modèle** et **Effort de réflexion**, pour un fournisseur auquel les questions ne mènent pas, comme le serveur de votre entreprise ; avant une connexion, il se trouve derrière **Tous les fournisseurs …**. Ce que vous configurez avec les questions vaut toujours pour les paramètres de base ; la page **Post-traitement** d'un profil affiche le même groupe pour un fournisseur propre.
+**Répondre à nouveau aux questions** ramène les questions. **Avancé** affiche **Fournisseur**, **Clé API**, **Modèle** et **Effort de réflexion** sous la carte, pour un fournisseur auquel les questions ne mènent pas, comme le serveur de votre entreprise ; avant une connexion, ils se trouvent derrière **Tous les fournisseurs …**. Ce que vous configurez avec les questions vaut toujours pour les paramètres de base. Sur la page **Post-traitement** d'un profil, la ligne **Fournisseur** sous **Avec quoi** indique le fournisseur et le modèle du profil et ouvre les mêmes réglages, pour un fournisseur propre.
 
 **Effort de réflexion** règle combien le modèle réfléchit avant de répondre : plus d'effort est plus approfondi, mais plus lent et plus cher. **Par défaut du modèle** n'envoie aucun niveau. Si le modèle refuse le niveau choisi, le texte arrive avec son réglage par défaut, et la notification **Effort refusé** le signale.
 
@@ -77,7 +77,7 @@ Dès qu'une voie fonctionne, la carte **Connecté à …** prend la place des qu
 
 **Nulle part** et **Sur cet ordinateur (plus lent, à partir de 16 Go de mémoire)** mènent à un modèle qui tourne sur votre ordinateur. Sur un Mac avec puce Apple et au moins 16 Go de mémoire, c'est Gemma 4 12B. **Télécharger et configurer** le télécharge (6,5 Go) et le configure, sans rien d'autre à installer. Ensuite, la carte **Sur cet ordinateur : Gemma 4 12B** indique **Vos textes restent sur cet ordinateur.**, avec **Supprimer le modèle**, qui le supprime après un second clic ; **Paramètres de l'application › Stockage** l'affiche aussi. Le modèle se charge quand un enregistrement commence dans un profil qui l'utilise et se décharge après 30 minutes sans requête ; la première réponse après une pause prend donc quelques secondes de plus.
 
-Sur un ordinateur avec moins de 16 Go de mémoire, **Nulle part** mène à **Impossible sur cet ordinateur**. Sur les Mac Intel, Windows et Linux, le modèle arrive avec une version ultérieure. Un serveur que vous gérez convient à la place, par exemple Ollama ou LM Studio, ou celui de votre entreprise : **Configurer votre propre serveur** ouvre le groupe **API** avec le fournisseur **Fournisseur personnalisé**.
+Sur un ordinateur avec moins de 16 Go de mémoire, **Nulle part** mène à **Impossible sur cet ordinateur**. Sur les Mac Intel, Windows et Linux, le modèle arrive avec une version ultérieure. Un serveur que vous gérez convient à la place, par exemple Ollama ou LM Studio, ou celui de votre entreprise : **Configurer votre propre serveur** ouvre les réglages du fournisseur avec le fournisseur **Fournisseur personnalisé**.
 
 ## Quand une voie s'arrête
 
@@ -92,7 +92,7 @@ Quand le post-traitement échoue, vous obtenez quand même vos mots. DanyWhere i
 | le plafond de dépenses de la clé atteint | **Modifier le plafond** |
 | la limite d'utilisation de votre abonnement atteinte pour l'instant | **Gérer l'utilisation** |
 | votre abonnement n'inclut pas l'utilisation dans d'autres apps | **Modifier la configuration** |
-| pas de réponse dans le **Délai du post-traitement**, 60 secondes d'usine (**Paramètres de base › Avancé › Transcription**) | aucun |
+| pas de réponse dans le **Délai du post-traitement**, 60 secondes d'usine (**Limites**, à la fin de **Paramètres de base › Post-traitement**) | aucun |
 
 Quand les modèles gratuits sont saturés ou qu'un fournisseur limite ce qui peut partir par minute, la notification vous dit d'attendre un instant et de dicter à nouveau. DanyWhere vérifie aussi chaque réponse avant de l'insérer : une réponse qui n'est pas du texte, comme « placeholder » ou un mot de code isolé, compte comme un échec, et la notification ajoute **Le modèle n'a renvoyé aucun texte utilisable.**
 
@@ -102,7 +102,7 @@ Le texte que vous avez sélectionné au début d'un enregistrement part comme co
 
 - **Quand elle est lue :** au début de l'enregistrement, vous pouvez donc cliquer ailleurs ensuite. Jusqu'à 8000 caractères partent ; d'une sélection plus longue, son début. L'overlay affiche un petit symbole de texte avec sa longueur, par exemple 342 ou 1,2 k, barré tant que la dictée ne l'enverra pas.
 - **Où va le texte :** une dictée qui envoie la sélection ne la remplace jamais. Le texte va juste après, ou là où vous avez cliqué entre-temps. Si DanyWhere ne peut pas placer le curseur après la sélection, le texte attend dans le presse-papiers, et l'overlay le signale. Une dictée qui n'envoie pas la sélection la remplace comme la saisie.
-- **Ce qui n'est pas lu :** les apps de **Apps exclues** sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, les champs de mot de passe et DanyWhere lui-même. Avec l'**Accessibilité**, une app qui ne donne pas sa sélection par ce biais, comme VS Code, n'en envoie aucune ; sans elle, DanyWhere lit la sélection dans les champs où vous pouvez écrire (une fois la source de saisie DanyWhere ajoutée) et dans iTerm2. Sous Windows et Linux, DanyWhere ne la lit pas encore.
+- **Ce qui n'est pas lu :** les apps de **Apps exclues**, sous **Exceptions et titres de fenêtre** dans **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, les champs de mot de passe et DanyWhere lui-même. Avec l'**Accessibilité**, une app qui ne donne pas sa sélection par ce biais, comme VS Code, n'en envoie aucune ; sans elle, DanyWhere lit la sélection dans les champs où vous pouvez écrire (une fois la source de saisie DanyWhere ajoutée) et dans iTerm2. Sous Windows et Linux, DanyWhere ne la lit pas encore.
 
 L'historique garde la sélection avec l'entrée ([Historique](../history/)). La sélection va là où va la dictée : par la voie gratuite, vers un modèle gratuit qui peut la garder.
 

@@ -9,16 +9,20 @@ Cada dictado llega al **Historial**, aunque algo haya fallado al insertarlo. Ah�
 
 ## Qué guarda una entrada
 
-Abre **Historial** en la barra lateral. La entrada más reciente está arriba, y cada una muestra:
+Abre **Historial** en la barra lateral. Las entradas se agrupan por día, bajo **Hoy**, **Ayer** y las fechas anteriores, con la más reciente arriba. El encabezado de un día se queda a la vista mientras te desplazas y, cuando el día entero está cargado, dice cuántas entradas tiene.
 
-- **La fecha.** Pasa el puntero por encima para ver el modelo de voz: **Transcrito con …**.
+Cada entrada es una línea: la hora, la app, el principio del texto y pequeños iconos de lo que contiene: ✨ para un texto posprocesado, un micrófono para una instrucción hablada, un clip para el contexto y la estrella para una grabación conservada para siempre. Reproducir y copiar están siempre al final de la línea; pasa el puntero por ella para ver la estrella, la varita, **Re-transcribir** y la papelera. Un clic en la línea abre la entrada en su sitio, y un clic en su primera línea la vuelve a cerrar. La entrada más reciente está abierta, y puede haber varias abiertas a la vez. Los dos botones junto al título **Historial** cambian entre **Compacta: una línea por entrada** y **Detallada: todas las entradas abiertas**; DanyWhere recuerda la elección.
+
+Una entrada abierta muestra:
+
+- **La hora.** Pasa el puntero por encima para ver la fecha y el modelo de voz: **Transcrito con …**.
 - **La app y la ventana** en la que dictaste, por ejemplo Mail y el asunto de tu correo. Un clic en esta línea muestra solo los dictados de esa ventana; **Mostrar todo** trae de vuelta el resto.
-- **El texto** y **la grabación,** con un reproductor.
+- **El texto** y **la grabación,** con un botón de reproducir y la duración de la grabación; mientras suena, una barra muestra por dónde va.
 - **Instrucción hablada:** con su propio audio, si usaste un atajo de instrucción ([La instrucción hablada](../spoken-instruction/)).
 - **Texto seleccionado en …** si tu selección fue como contexto, con **Enviado el …** o **Aún no enviado**.
 - **Dictados anteriores como contexto:** si con él fueron dictados anteriores de la misma ventana; un clic los muestra. **Enviado como contexto** marca una entrada que fue junto con un dictado posterior.
 
-La app y la ventana se conocen en Mac y en Windows, todavía no en Linux. Las apps cuyas ventanas llevan solo su propio nombre, como Signal y WhatsApp, muestran solo la app, y esa línea no se puede pulsar. Las apps de **Apps excluidas** en **Configuración básica › Post proceso › Contexto de dictados anteriores**, de fábrica los gestores de contraseñas habituales, no muestran ninguna. En un Mac sin Accesibilidad, solo dan el título de su ventana las apps que permitas allí en **Títulos de ventana**.
+La app y la ventana se conocen en Mac y en Windows, todavía no en Linux. Las apps cuyas ventanas llevan solo su propio nombre, como Signal y WhatsApp, muestran solo la app, y esa línea no se puede pulsar. Las apps de **Apps excluidas**, en **Configuración básica › Post proceso › Contexto de dictados anteriores › Excepciones y títulos de ventana**, de fábrica los gestores de contraseñas habituales, no muestran ninguna. En un Mac sin Accesibilidad, solo dan el título de su ventana las apps que permitas allí en **Títulos de ventana**.
 
 ## Versiones, una encima de otra
 
@@ -58,7 +62,9 @@ La flecha circular, **Re-transcribir**, pasa otra vez el modelo de voz elegido a
 
 ## Buscar
 
-**Buscar en el historial**, encima de la lista, busca en cada versión de cada entrada y en las instrucciones habladas. Sus botones acotan la búsqueda: **Distinguir mayúsculas y minúsculas**, **Solo palabras completas** y **Expresiones regulares (ambos campos)**. El segundo campo, **Aplicación, título de ventana o archivo**, deja las entradas de apps y ventanas que coinciden, o de archivos con un nombre que coincide. Las coincidencias se resaltan, y una entrada muestra la versión que coincide.
+**Buscar en el historial**, encima de la lista, busca en cada versión de cada entrada y en las instrucciones habladas. Sus botones acotan la búsqueda: **Distinguir mayúsculas y minúsculas**, **Solo palabras completas** y **Expresiones regulares (ambos campos)**. El segundo campo, **Aplicación, título de ventana o archivo**, deja las entradas de apps y ventanas que coinciden, o de archivos con un nombre que coincide. Las coincidencias se resaltan: una línea cerrada muestra el texto alrededor de la primera coincidencia, y una entrada abierta muestra la versión que coincide.
+
+Tres botones junto a ese campo dejan solo algunas entradas: la estrella, **Solo entradas con la grabación conservada**; ✨, **Solo entradas post procesadas**, cuyo resultado salió de un posprocesamiento; y **Solo entradas con una instrucción**, hablada o escrita. Funcionan solos o junto con la búsqueda. Mientras hay una búsqueda o un filtro activo, el encabezado de un día cuenta sus coincidencias, y la primera coincidencia está abierta.
 
 ## Espacio y la estrella
 

@@ -13,11 +13,11 @@ Con el posprocesamiento, un modelo de lenguaje ordena un dictado: puntuación, m
 
 De fábrica, solo se posprocesa un dictado en el que pulsas un atajo de instrucción. Todos los demás llegan tal como los oyó el modelo de voz, aunque el posprocesamiento esté configurado. La configuración conecta un proveedor, pasa **Post procesamiento** de **Nunca** a **Con atajo de instrucción** si estaba en **Nunca**, y marca el prompt **Improve Transcriptions** si no había ningún prompt activo. **Siempre** no lo elige nunca.
 
-Para que se ordene cada dictado, pon **Post procesamiento** en **Siempre**: en **Configuración básica › Avanzado**, grupo **Transcripción**, o solo en un perfil, como el de tu correo ([Configuración básica y perfiles](../defaults-and-profiles/)).
+Para que se ordene cada dictado, haz clic en **Siempre** en **Cuándo**, arriba de **Configuración básica › Post proceso**, o solo en un perfil, como el de tu correo ([Configuración básica y perfiles](../defaults-and-profiles/)).
 
 ## Las preguntas
 
-Las preguntas aparecen en la pantalla **Mejorar tus textos** hacia el final de la primera configuración ([Primeros pasos](../../getting-started/)), en cualquier momento en **Configuración básica › Post proceso › Mejorar tus textos**, y desde el aviso **Post proceso no configurado** con **Configurar**. La sugerencia de debajo cambia con tus respuestas.
+Las preguntas aparecen en la pantalla **Mejorar tus textos** hacia el final de la primera configuración ([Primeros pasos](../../getting-started/)), en cualquier momento en **Configuración básica › Post proceso › Con qué**, y desde el aviso **Post proceso no configurado** con **Configurar**. La sugerencia de debajo cambia con tus respuestas.
 
 **1. ¿Adónde pueden ir tus textos?**
 
@@ -31,7 +31,7 @@ Las preguntas aparecen en la pantalla **Mejorar tus textos** hacia el final de l
 
 <Screenshot
   name="post-processing-questions"
-  alt="El grupo Mejorar tus textos en la página Post proceso. La pregunta 1 está respondida con También a servicios gratuitos y la pregunta 2 con Ninguna de estas. Debajo, la sugerencia OpenRouter, gratis, con la pregunta ¿Ya tienes una cuenta en OpenRouter? y los botones Sí, conectar y No, crear una. Abajo, Sé cómo funciona: con Todos los proveedores … y Más tarde."
+  alt="La sección Con qué en la página Post proceso. La pregunta 1 está respondida con También a servicios gratuitos y la pregunta 2 con Ninguna de estas. Debajo, la sugerencia OpenRouter, gratis, con la pregunta ¿Ya tienes una cuenta en OpenRouter? y los botones Sí, conectar y No, crear una. Abajo, Sé cómo funciona: con Todos los proveedores … y Más tarde."
   caption="El camino rápido: dos respuestas y la sugerencia debajo."
 />
 
@@ -61,15 +61,15 @@ Con saldo, DanyWhere no envía nada hasta que recargues, ni siquiera a un modelo
 
 ## Conectado
 
-En cuanto un camino funciona, la tarjeta **Conectado a …** ocupa el lugar de las preguntas, y DanyWhere prueba el camino con una frase de ejemplo. **Probar** la vuelve a enviar y muestra el resultado, el tiempo y el modelo; siempre posprocesa, aunque tus dictados no se posprocesen. **Gestionar el uso**, **Saldo** o **Recargar** abre la página del proveedor. **Desconectar** olvida el inicio de sesión o la clave; OpenRouter conserva la clave **DanyWhere** hasta que la borres allí. Si OpenAI no confirma un cierre de sesión, el aviso **OpenAI no confirmó el cierre de sesión** lo dice.
+En cuanto un camino funciona, la tarjeta **Conectado a …** ocupa el lugar de las preguntas, y DanyWhere prueba el camino con una frase de ejemplo. En la página **Post proceso**, la tarjeta está plegada en una línea con el modelo, **Probar** y **Cambiar …**, que abre el resto. **Probar** la vuelve a enviar y muestra el resultado, el tiempo y el modelo; siempre posprocesa, aunque tus dictados no se posprocesen. **Gestionar el uso**, **Saldo** o **Recargar** abre la página del proveedor. **Desconectar** olvida el inicio de sesión o la clave; OpenRouter conserva la clave **DanyWhere** hasta que la borres allí. Si OpenAI no confirma un cierre de sesión, el aviso **OpenAI no confirmó el cierre de sesión** lo dice.
 
 <Screenshot
   name="post-processing-connected"
-  alt="La tarjeta Conectado a OpenRouter: modelos gratuitos, hasta 50 dictados al día; el límite de gasto de la clave, 10 dólares; DanyWhere elige el modelo. Los botones Probar, Saldo y Desconectar; debajo, que OpenRouter conserva la clave DanyWhere hasta que la borres allí, y la prueba: la frase dicha y el resultado, con el tiempo y el modelo. Bajo la tarjeta, Responder de nuevo a las preguntas y Avanzado."
+  alt="La tarjeta Conectado a OpenRouter, abierta con Cambiar … junto a su título: modelos gratuitos, hasta 50 dictados al día; el límite de gasto de la clave, 10 dólares; DanyWhere elige el modelo. Los botones Probar, Saldo y Desconectar; debajo, que OpenRouter conserva la clave DanyWhere hasta que la borres allí, y la prueba: la frase dicha y el resultado, con el tiempo y el modelo. Bajo la tarjeta, Responder de nuevo a las preguntas y Avanzado."
   caption="Conectado a OpenRouter gratis, después de probar."
 />
 
-**Responder de nuevo a las preguntas** trae de vuelta las preguntas. **Avanzado** muestra el grupo **API** con **Proveedor**, **Clave API**, **Modelo** y **Esfuerzo de razonamiento**, para un proveedor al que las preguntas no llevan, como el servidor de tu empresa; antes de una conexión, está detrás de **Todos los proveedores …**. Lo que configuras con las preguntas vale siempre para la configuración básica; la página **Post proceso** de un perfil muestra el mismo grupo para un proveedor propio.
+**Responder de nuevo a las preguntas** trae de vuelta las preguntas. **Avanzado** muestra **Proveedor**, **Clave API**, **Modelo** y **Esfuerzo de razonamiento** bajo la tarjeta, para un proveedor al que las preguntas no llevan, como el servidor de tu empresa; antes de una conexión, están detrás de **Todos los proveedores …**. Lo que configuras con las preguntas vale siempre para la configuración básica. En la página **Post proceso** de un perfil, la fila **Proveedor**, en **Con qué**, nombra el proveedor y el modelo del perfil y abre los mismos ajustes, para un proveedor propio.
 
 **Esfuerzo de razonamiento** fija cuánto piensa el modelo antes de responder: más es más minucioso, pero más lento y más caro. **Predeterminado del modelo** no envía ningún nivel. Si el modelo rechaza el nivel que elegiste, el texto llega con su valor predeterminado, y el aviso **Esfuerzo rechazado** lo dice.
 
@@ -77,7 +77,7 @@ En cuanto un camino funciona, la tarjeta **Conectado a …** ocupa el lugar de l
 
 **A ningún sitio** y **En este ordenador (más lento, desde 16 GB de memoria)** llevan a un modelo que funciona en tu equipo. En un Mac con Apple silicon y al menos 16 GB de memoria, es Gemma 4 12B. **Descargar y configurar** lo descarga (6,5 GB) y lo configura, sin nada más que instalar. Luego la tarjeta **En este ordenador: Gemma 4 12B** dice **Tus textos se quedan en este ordenador.**, con **Eliminar modelo**, que lo elimina tras un segundo clic; **Configuración de la aplicación › Almacenamiento** también lo muestra. El modelo se carga cuando empieza una grabación en un perfil que lo usa y se descarga tras 30 minutos sin solicitudes, así que la primera respuesta después de una pausa tarda unos segundos más.
 
-En un equipo con menos de 16 GB de memoria, **A ningún sitio** lleva a **No es posible en este ordenador**. En los Mac con Intel, Windows y Linux, el modelo llega con una versión posterior. En su lugar sirve un servidor que tú gestionas, como Ollama o LM Studio, o el de tu empresa: **Configurar un servidor propio** abre el grupo **API** con el proveedor **Proveedor personalizado**.
+En un equipo con menos de 16 GB de memoria, **A ningún sitio** lleva a **No es posible en este ordenador**. En los Mac con Intel, Windows y Linux, el modelo llega con una versión posterior. En su lugar sirve un servidor que tú gestionas, como Ollama o LM Studio, o el de tu empresa: **Configurar un servidor propio** abre los ajustes del proveedor con el proveedor **Proveedor personalizado**.
 
 ## Cuando un camino termina
 
@@ -92,7 +92,7 @@ Si el posprocesamiento falla, igualmente recibes tus palabras. DanyWhere inserta
 | el límite de gasto de la clave alcanzado | **Cambiar el límite** |
 | el límite de uso de tu suscripción alcanzado por ahora | **Gestionar el uso** |
 | tu suscripción no incluye el uso en otras apps | **Cambiar la configuración** |
-| ninguna respuesta dentro del **Límite de tiempo del post procesamiento**, 60 segundos de fábrica (**Configuración básica › Avanzado › Transcripción**) | ninguno |
+| ninguna respuesta dentro del **Límite de tiempo del post procesamiento**, 60 segundos de fábrica (**Límites**, al final de **Configuración básica › Post proceso**) | ninguno |
 
 Si los modelos gratuitos están ocupados o un proveedor limita cuánto puede ir por minuto, el aviso dice que esperes un momento y vuelvas a dictar. DanyWhere además comprueba cada respuesta antes de insertarla: una que no es texto, como «placeholder» o una palabra de código suelta, cuenta como fallo, y el aviso añade **El modelo no devolvió ningún texto útil.**
 
@@ -102,7 +102,7 @@ El texto que tienes seleccionado al empezar una grabación va como contexto cuan
 
 - **Cuándo se lee:** al empezar la grabación, así que después puedes hacer clic en otro sitio. Van hasta 8000 caracteres; de una selección más larga, su principio. La superposición muestra un pequeño símbolo de texto con su longitud, como 342 o 1,2 mil, tachado mientras el dictado no la vaya a enviar.
 - **Adónde va el texto:** un dictado que envía la selección nunca la sustituye. El texto va justo detrás o adonde hayas hecho clic mientras tanto. Si DanyWhere no puede poner el cursor detrás de la selección, el texto espera en el portapapeles, y la superposición lo dice. Un dictado que no envía la selección la sustituye como al escribir.
-- **Qué no se lee:** las apps de **Apps excluidas** en **Configuración básica › Post proceso › Contexto de dictados anteriores**, los campos de contraseña y el propio DanyWhere. Con **Accesibilidad**, una app que no da su selección por ese medio, como VS Code, no envía ninguna; sin ella, DanyWhere lee la selección de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2. En Windows y Linux, DanyWhere todavía no la lee.
+- **Qué no se lee:** las apps de **Apps excluidas**, en **Excepciones y títulos de ventana**, dentro de **Configuración básica › Post proceso › Contexto de dictados anteriores**, los campos de contraseña y el propio DanyWhere. Con **Accesibilidad**, una app que no da su selección por ese medio, como VS Code, no envía ninguna; sin ella, DanyWhere lee la selección de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2. En Windows y Linux, DanyWhere todavía no la lee.
 
 El historial guarda la selección con la entrada ([Historial](../history/)). La selección va adonde va el dictado: por la vía gratuita, a un modelo gratuito que puede guardarla.
 

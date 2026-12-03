@@ -20,7 +20,7 @@ Under **Defaults › General**, four lists follow each other:
 - **Instruction Shortcuts** switch a running recording from the text to an instruction: what you say next tells post-processing what to do with the text, such as “translate this into Polish”. [The spoken instruction](../spoken-instruction/) explains them.
 - **End Shortcuts** end a running recording the way the entry says.
 
-A start shortcut is only a key combination. Hold, instruction and end shortcuts have the same parts, described further down: a name, a key combination, **Append** and **Send Context**.
+A start shortcut is only a key combination. Hold, instruction and end shortcuts have the same parts, described further down: a name, a key combination, **Append** and **Send Context**. Each card says in one sentence what its list does; the info button next to its title shows the whole description.
 
 DanyWhere takes the start and hold shortcuts all the time. The instruction and end shortcuts it takes only while a recording runs, as it does with <kbd>Esc</kbd>, and the instruction shortcuts only while **Post Processing** isn't set to **Never**. That's why <kbd>↩</kbd> can end a dictation and <kbd>⇥</kbd> can switch to the instruction without getting in your way: the rest of the time, the keys do what they always do.
 
@@ -38,7 +38,7 @@ What a key combination does follows from the lists it stands in. The same combin
 
 An instruction shortcut may have a start or hold shortcut's combination: without a recording, the key starts one; during a recording, it switches to the instruction. It can't have an end shortcut's combination, since both are taken only during a recording.
 
-DanyWhere tells a tap from a hold by how long you press the keys. A short tap on a hold shortcut that isn't also a start shortcut discards the recording, so a key pressed by mistake has no effect; the list says so under such an entry: **Hold shortcut only: a short tap does nothing.** Instruction shortcuts know both ways too. Tap one, and an end shortcut sends the dictation off; hold it while you speak the instruction, and letting go sends it off.
+DanyWhere tells a tap from a hold by how long you press the keys. A short tap on a hold shortcut that isn't also a start shortcut discards the recording, so a key pressed by mistake has no effect; the info icon in such an entry's row says so: **Hold shortcut only: a short tap does nothing.** Instruction shortcuts know both ways too. Tap one, and an end shortcut sends the dictation off; hold it while you speak the instruction, and letting go sends it off.
 
 <Diagram
   name="how-a-recording-ends"
@@ -48,14 +48,16 @@ DanyWhere tells a tap from a hold by how long you press the keys. A short tap on
 
 ## What hold, instruction and end shortcuts are made of
 
-Each entry has these parts:
+In its list, each entry is one row: its name, below it in words what follows the text, then its key combination, **Context** with a check mark if it sends context, and an info icon where a hint waits. A click on the row opens the entry below it; a second click or <kbd>Esc</kbd> closes it, and only one entry is open at a time. A problem, such as an entry without a combination or one combination used twice, shows in red under the row, even while it's closed.
+
+Opened, an entry has these parts:
 
 - **Name:** how the list shows it. An end or instruction shortcut without a name of its own shows its key combination, such as **⇥**. A hold shortcut shows its combination with “held”, such as **⌃ Space held**, since its values say what happens when you let go.
 - **The key combination.** Every entry needs one.
 - **Append:** what comes after the text. In the text field, `\s` is a space, `\n` a line break and `\t` a tab; anything else is appended as written. Next to it, you can choose a key press such as Enter, which is sent after the text has gone in. A line underneath says in words what will be appended.
 - **Send Context:** earlier dictations from the same window go along, so the model knows what you've been writing about, and on a Mac with Accessibility the text you had selected when the recording started. This only counts when the dictation is post-processed. A selection that goes along is never replaced: the text goes after it, or waits on the clipboard. Only a dictation that is nothing but an instruction reworks the selection and replaces it.
 
-Whether a dictation is post-processed is not up to the entry. It's up to **Post Processing** under **Defaults › Advanced**, set to **With Instruction Shortcut** out of the box: then a dictation is post-processed when you press an instruction shortcut during it. [The spoken instruction](../spoken-instruction/) shows all three choices.
+Whether a dictation is post-processed is not up to the entry. It's up to **Post Processing**, under **When** at the top of **Defaults › Post Process**, set to **With Instruction Shortcut** out of the box: then a dictation is post-processed when you press an instruction shortcut during it. [The spoken instruction](../spoken-instruction/) shows all three choices.
 
 ## The shortcuts of a new installation
 
@@ -114,11 +116,11 @@ You'll find all four lists under **Defaults › General**.
 
 <Screenshot
   name="end-shortcuts"
-  alt="The End Shortcuts group under Defaults › General. Each end shortcut is a block with its name, its key combination, the Append field with a selection for the key press, a line that says what is appended, and the checkbox Send Context, ticked. First come Space, with the start shortcut's combination, No space, with a hold shortcut's, and Paragraph."
+  alt="The End Shortcuts group under Defaults › General, with the sentence How a recording ends and what follows. and an info button next to its title. Each end shortcut is one closed row: its name with what follows the text below it, its key combination, Context with a check mark, an info icon where a hint waits, and an arrow to open it. First come Space, followed by Space, on the start shortcut's combination ⌃ Space; No space, Nothing is appended, on a hold shortcut's, ⌃⇧ Space; and Paragraph, New line, then new line, on ⌥↩."
   caption="The end shortcuts under Defaults › General."
 />
 
-Each list has its button: **Add Start Shortcut**, **Add Hold Shortcut**, **Add Instruction Shortcut** and **Add End Shortcut**. Click it and press the combination you want; then set what the entry does. To change a combination, click it and press the new one. The trash icon next to it deletes an entry. One start or hold shortcut always stays, so a recording can always be started, and one end shortcut, so it can always be ended. The instruction shortcuts may be none at all.
+Each list has its button: **Add Start Shortcut**, **Add Hold Shortcut**, **Add Instruction Shortcut** and **Add End Shortcut**. Click it and press the combination you want: the new entry opens, with the cursor in its name field, and you set what it does. To change an entry, click its row. In the opened entry, click the combination and press the new one; the trash icon next to it deletes the entry. One start or hold shortcut always stays, so a recording can always be started, and one end shortcut, so it can always be ended. The instruction shortcuts may be none at all.
 
 The last row of **End Shortcuts** is the **Cancel Shortcut**, <kbd>Esc</kbd> out of the box: during a recording, it cancels it, and nothing is inserted or kept. Linux has none.
 
@@ -132,13 +134,13 @@ In a chat, you usually want to say your message and have it sent, without reachi
 
 1. Open **Defaults › General** and scroll to **End Shortcuts**.
 
-2. Click **Add End Shortcut** and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac.
+2. Click **Add End Shortcut** and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. The new entry opens.
 
-3. Under **Append**, leave the text field empty and choose **Enter** as the key press (<kbd>↩</kbd> on a Mac).
+3. Give it a name you'll recognize, such as `Send`: the cursor is already in its name field.
 
-4. Tick **Send Context** if a polished message should see what was said before.
+4. Under **Append**, leave the text field empty and choose **Enter** as the key press (<kbd>↩</kbd> on a Mac).
 
-5. Give it a name you'll recognize, such as `Send`.
+5. Tick **Send Context** if a polished message should see what was said before.
 
 6. Try it: in a chat, dictate your message and end with the new combination. The text appears and is sent. To have it polished first, tap the instruction shortcut before you end.
 

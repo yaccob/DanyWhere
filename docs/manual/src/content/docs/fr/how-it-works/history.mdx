@@ -9,16 +9,20 @@ Chaque dictée arrive dans l'**Historique**, même quand son insertion a échou�
 
 ## Ce que garde une entrée
 
-Ouvrez **Historique** dans la barre latérale. L'entrée la plus récente est en haut, et chacune affiche :
+Ouvrez **Historique** dans la barre latérale. Les entrées sont groupées par jour, sous **Aujourd’hui**, **Hier** et les dates d'avant, les plus récentes en haut. Le titre d'un jour reste visible pendant que vous faites défiler et, une fois toute la journée chargée, indique combien d'entrées elle compte.
 
-- **La date.** Survolez-la pour voir le modèle vocal : **Transcrit avec …**.
+Chaque entrée tient sur une ligne : l'heure, l'app, le début du texte et de petites icônes pour ce qu'elle contient : ✨ pour un texte post-traité, un micro pour une instruction orale, un trombone pour le contexte et l'étoile pour un enregistrement conservé. La lecture et la copie sont toujours au bout de la ligne ; survolez-la pour l'étoile, la baguette, **Re-transcrire** et la corbeille. Un clic sur la ligne ouvre l'entrée sur place, et un clic sur sa première ligne la referme. L'entrée la plus récente est ouverte, et plusieurs peuvent l'être à la fois. Les deux boutons à côté du titre **Historique** passent de **Compact : une ligne par entrée** à **Détaillé : toutes les entrées ouvertes** et inversement ; DanyWhere retient votre choix.
+
+Une entrée ouverte affiche :
+
+- **L'heure.** Survolez-la pour voir la date et le modèle vocal : **Transcrit avec …**.
 - **L'app et la fenêtre** dans lesquelles vous avez dicté, par exemple Mail et l'objet de votre e-mail. Un clic sur cette ligne n'affiche que les dictées de cette fenêtre ; **Tout afficher** ramène le reste.
-- **Le texte** et **l'enregistrement,** avec un lecteur.
+- **Le texte** et **l'enregistrement,** avec un bouton de lecture et la durée de l'enregistrement ; pendant la lecture, une barre montre où elle en est.
 - **Instruction orale :** avec son propre audio, si vous avez utilisé un raccourci d'instruction ([L'instruction orale](../spoken-instruction/)).
 - **Texte sélectionné dans …** si votre sélection est partie comme contexte, avec **Envoyé le …** ou **Pas encore envoyé**.
 - **Dictées précédentes comme contexte :** si des dictées précédentes de la même fenêtre sont parties avec elle ; un clic les affiche. **Envoyée comme contexte** marque une entrée partie avec une dictée ultérieure.
 
-L'app et la fenêtre sont connues sur Mac et sous Windows, pas encore sous Linux. Les apps dont les fenêtres ne portent que leur propre nom, comme Signal et WhatsApp, n'affichent que l'app, et cette ligne n'est pas cliquable. Les apps listées sous **Apps exclues** dans **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, par défaut les gestionnaires de mots de passe courants, n'en affichent aucune. Sur un Mac sans Accessibilité, seules les apps que vous y autorisez sous **Titres de fenêtre** donnent le titre de leur fenêtre.
+L'app et la fenêtre sont connues sur Mac et sous Windows, pas encore sous Linux. Les apps dont les fenêtres ne portent que leur propre nom, comme Signal et WhatsApp, n'affichent que l'app, et cette ligne n'est pas cliquable. Les apps listées sous **Apps exclues**, dans **Paramètres de base › Post-traitement › Contexte des dictées précédentes › Exceptions et titres de fenêtre**, par défaut les gestionnaires de mots de passe courants, n'en affichent aucune. Sur un Mac sans Accessibilité, seules les apps que vous y autorisez sous **Titres de fenêtre** donnent le titre de leur fenêtre.
 
 ## Des versions empilées
 
@@ -58,7 +62,9 @@ La flèche circulaire, **Re-transcrire**, repasse l'enregistrement dans le modè
 
 ## Rechercher
 
-**Rechercher dans l'historique**, au-dessus de la liste, cherche dans chaque version de chaque entrée et dans les instructions orales. Ses boutons affinent la recherche : **Respecter la casse**, **Mots entiers uniquement** et **Expressions régulières (les deux champs)**. Le second champ, **Application, titre de fenêtre ou fichier**, garde les entrées des apps et fenêtres qui correspondent, ou des fichiers dont le nom correspond. Les correspondances sont surlignées, et une entrée affiche la version qui correspond.
+**Rechercher dans l'historique**, au-dessus de la liste, cherche dans chaque version de chaque entrée et dans les instructions orales. Ses boutons affinent la recherche : **Respecter la casse**, **Mots entiers uniquement** et **Expressions régulières (les deux champs)**. Le second champ, **Application, titre de fenêtre ou fichier**, garde les entrées des apps et fenêtres qui correspondent, ou des fichiers dont le nom correspond. Les correspondances sont surlignées : une ligne fermée montre le texte autour de la première correspondance, et une entrée ouverte affiche la version qui correspond.
+
+Trois boutons à côté de ce champ ne gardent que certaines entrées : l'étoile, **Uniquement les entrées dont l'enregistrement est conservé** ; ✨, **Uniquement les entrées post-traitées**, dont le résultat vient du post-traitement ; et **Uniquement les entrées avec une instruction**, orale ou tapée. Ils fonctionnent seuls ou avec la recherche. Tant qu'une recherche ou un filtre est actif, le titre d'un jour compte ses correspondances, et la première est ouverte.
 
 ## L'espace et l'étoile
 

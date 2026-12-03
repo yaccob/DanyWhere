@@ -29,7 +29,7 @@
 !$restList = "Sprachmodell," + $br + "Mikrofon," + $br + "Einfügemethode, …"
 !$caption = "Ein Profil baut auf den Grundeinstellungen auf: Seine eigenen Werte gelten," + $br + "alles andere kommt aus den Grundeinstellungen. Profile übernehmen nichts" + $br + "voneinander."
 ' Outside the layers.
-!$appTitle = "Applikationseinstellungen"
+!$appTitle = "App-Einstellungen"
 !$appList = "Anwendungssprache · Beim Start ausführen · Nach Updates suchen · …"
 !$appNote = "In keinem Profil: gleich für jedes Diktat."
 !include defaults-and-profiles.iuml
