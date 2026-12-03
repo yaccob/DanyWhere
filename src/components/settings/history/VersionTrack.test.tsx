@@ -171,3 +171,30 @@ describe("a version's chip", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+// A chip of ✨ and ✎ shows only icons; its tooltip alone names it for the
+// mouse, a screen reader needs a name of its own.
+describe("a chip that shows only icons", () => {
+  const names = () =>
+    Array.from(document.querySelectorAll("button[aria-pressed]")).map((chip) =>
+      chip.getAttribute("aria-label"),
+    );
+
+  test("is named by how its version was made", () => {
+    track(true);
+    // The transcription's chip shows its word, which names it.
+    expect(names()).toEqual([
+      null,
+      "Post-processed with “Dictation (DE/EN)” + spoken instruction",
+    ]);
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    track(true);
+    expect(names()[1]).toBe(
+      "Nachbearbeitet mit „Dictation (DE/EN)“ + gesprochene Anweisung",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});

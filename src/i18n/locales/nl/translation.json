@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "Afspeelpositie",
+    "play": "Afspelen",
+    "pause": "Pauzeren",
     "resetSetting": "{{setting}} terugzetten naar de fabrieksinstelling",
     "loading": "Laden...",
     "delete": "Verwijderen",

@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "Položaj predvajanja",
+    "play": "Predvajaj",
+    "pause": "Začasno ustavi",
     "resetSetting": "Ponastavi na tovarniško nastavitev: {{setting}}",
     "loading": "Nalaganje...",
     "delete": "Izbriši",

@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "Afspilningsposition",
+    "play": "Afspil",
+    "pause": "Sæt på pause",
     "resetSetting": "Nulstil {{setting}} til fabriksindstillingen",
     "loading": "Indlæser...",
     "delete": "Slet",

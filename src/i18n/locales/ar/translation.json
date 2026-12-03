@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "موضع التشغيل",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
     "resetSetting": "إعادة {{setting}} إلى إعداد المصنع",
     "loading": "جاري التحميل...",
     "delete": "حذف",

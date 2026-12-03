@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "Vị trí phát",
+    "play": "Phát",
+    "pause": "Tạm dừng",
     "resetSetting": "Đặt lại {{setting}} về cài đặt gốc",
     "loading": "Đang tải...",
     "delete": "Xóa",

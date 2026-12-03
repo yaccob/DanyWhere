@@ -120,11 +120,15 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
     else if (event.key === "Tab") setOpen(false);
   };
 
-  const title = ready
-    ? `${t(`${KEYS}.postProcessFurther`)}\n${t(`${KEYS}.postProcessFurtherHint`)}`
+  // The tooltip may explain; the name a screen reader reads is one line.
+  const label = ready
+    ? t(`${KEYS}.postProcessFurther`)
     : availability === "off"
       ? t("settings.history.postProcessOff")
       : t("settings.history.postProcessNotSetUp");
+  const title = ready
+    ? `${label}\n${t(`${KEYS}.postProcessFurtherHint`)}`
+    : label;
   const menuLabel = t("settings.history.promptMenu.button");
 
   return (
@@ -134,6 +138,7 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
         onClick={usable ? onRun : undefined}
         aria-disabled={!usable || undefined}
         title={title}
+        aria-label={label}
         className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${
           usable
             ? "cursor-pointer text-ink-3 hover:text-logo-primary"

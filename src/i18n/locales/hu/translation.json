@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "Lejátszási pozíció",
+    "play": "Lejátszás",
+    "pause": "Szüneteltetés",
     "resetSetting": "{{setting}} visszaállítása a gyári beállításra",
     "loading": "Betöltés...",
     "delete": "Törlés",
