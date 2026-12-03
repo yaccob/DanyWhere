@@ -85,9 +85,10 @@ interface Shot {
    * with what its scope shows under it (chain, deviating profiles); the
    * whole group when missing. */
   settingTitleKey?: string;
-  /** A button of the group pressed before the picture, by its label's
-   * translation key, such as "Try it" on the setup's card. */
-  pressKey?: string;
+  /** Buttons of the group pressed one after the other before the picture,
+   * by their labels' translation keys, such as "Change …" and then "Try it"
+   * on the setup's card. */
+  pressKeys?: string[];
 }
 
 const SHOTS: Shot[] = [
@@ -100,26 +101,27 @@ const SHOTS: Shot[] = [
     name: "instruction-shortcuts",
     groupTitleKey: "settings.instructionKeys.title",
   },
-  // A profile's page: values that follow the defaults and one of its own
-  // (Terminal never post-processes).
+  // A profile's own value: Terminal never post-processes. The mode is the
+  // first section, When, of the profile's page Post Process; its own value
+  // shows the pill "Own value ↺" and the default's value.
   {
     name: "profile-own-values",
     scene: "profiles",
     path: [
       { key: "sidebar.areas.profiles" },
       { name: "Terminal" },
-      { key: "sidebar.advanced" },
+      { key: "sidebar.postProcessing" },
     ],
-    groupTitleKey: "settings.advanced.groups.transcription",
+    groupTitleKey: "settings.postProcessing.sections.when",
   },
-  // A default with the profile that deviates from it, its own control and
-  // reset, and the profile that follows.
+  // A default with the profile that deviates from it: the section When of
+  // the defaults' page Post Process, and under it Terminal with its own
+  // buttons and reset.
   {
     name: "defaults-with-profiles",
     scene: "profiles",
-    path: [{ key: "sidebar.advanced" }],
-    groupTitleKey: "settings.advanced.groups.transcription",
-    settingTitleKey: "settings.postProcessing.mode.title",
+    path: [{ key: "sidebar.postProcessing" }],
+    groupTitleKey: "settings.postProcessing.sections.when",
   },
   // The overview of the profile settings: the profiles with their
   // applications, choosing by application.
@@ -136,16 +138,20 @@ const SHOTS: Shot[] = [
     name: "post-processing-questions",
     scene: "setup-questions",
     path: [{ key: "sidebar.postProcessing" }],
-    groupTitleKey: "settings.postProcessing.setup.title",
+    groupTitleKey: "settings.postProcessing.sections.withWhat",
   },
-  // The card once OpenRouter is connected for free, with the sample that
-  // "Try it" ran.
+  // The card once OpenRouter is connected for free, opened with "Change …"
+  // (it is folded to one line on the page), with the sample that "Try it"
+  // ran.
   {
     name: "post-processing-connected",
     scene: "setup-connected",
     path: [{ key: "sidebar.postProcessing" }],
-    groupTitleKey: "settings.postProcessing.setup.title",
-    pressKey: "settings.postProcessing.setup.connected.tryIt",
+    groupTitleKey: "settings.postProcessing.sections.withWhat",
+    pressKeys: [
+      "settings.postProcessing.setup.connected.change",
+      "settings.postProcessing.setup.connected.tryIt",
+    ],
   },
 ];
 
@@ -411,6 +417,44 @@ const prepareShot = (
         if (parent === document.body) break;
         node = parent;
       }
+      // An element with opacity below 1 becomes a transparency group in the
+      // PDF even when it is invisible, such as the sections dimmed below
+      // When on the page Post Process, or the chain a profile's row shows
+      // only on hover (opacity 0); pdftocairo then draws the whole cut as a
+      // bitmap. Outside the shot nothing shows, and inside it an element
+      // with opacity 0 shows nothing either, so they lose their opacity.
+      for (const element of document.querySelectorAll<HTMLElement>("*")) {
+        if (element.contains(group)) continue;
+        const { opacity } = getComputedStyle(element);
+        if (opacity === "1") continue;
+        if (!group.contains(element)) {
+          element.style.setProperty("opacity", "1", "important");
+        } else if (opacity === "0") {
+          hide(element);
+          element.style.setProperty("opacity", "1", "important");
+        }
+      }
+      // A blurred shadow, such as the pressed button's of the post-processing
+      // mode, is a bitmap in the PDF too. The pressed button keeps its
+      // colour, so the picture says the same without it. Shadows without a
+      // blur (Tailwind's rings) are drawn as vectors and stay.
+      for (const element of group.querySelectorAll<HTMLElement>("*")) {
+        const { boxShadow } = getComputedStyle(element);
+        if (boxShadow === "none") continue;
+        // "color x y blur spread", layers separated by commas outside the
+        // colour's parentheses.
+        const layers = boxShadow.split(/,(?![^(]*\))/);
+        const sharp = layers.filter(
+          (layer) => parseFloat(layer.match(/-?[\d.]+px/g)?.[2] ?? "0") === 0,
+        );
+        if (sharp.length < layers.length) {
+          element.style.setProperty(
+            "box-shadow",
+            sharp.length > 0 ? sharp.join(",") : "none",
+            "important",
+          );
+        }
+      }
       const { x, y, width, height } = group.getBoundingClientRect();
       let cut: number | null = null;
       let start: number | null = null;
@@ -596,8 +640,8 @@ for (const language of LANGUAGES_MADE) {
         const title = translation(language, shot.groupTitleKey);
         await openWindow(page, language, theme, shot.scene ?? "fresh");
         if (shot.path) await navigate(page, language, shot.path, title);
-        if (shot.pressKey) {
-          await pressButton(page, title, translation(language, shot.pressKey));
+        for (const key of shot.pressKeys ?? []) {
+          await pressButton(page, title, translation(language, key));
         }
         await growWindow(page);
         await keepUpright(page);
