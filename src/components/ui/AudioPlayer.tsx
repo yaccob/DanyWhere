@@ -344,7 +344,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           className={`p-1.5 rounded-md flex items-center justify-center transition-colors cursor-pointer hover:text-logo-primary disabled:opacity-50 ${
             active ? "text-logo-primary" : "text-ink-3"
           }`}
-          aria-label={isPlaying ? "Pause" : "Play"}
+          aria-label={isPlaying ? t("common.pause") : t("common.play")}
         >
           {isPlaying ? (
             <Pause width={iconSize} height={iconSize} fill="currentColor" />
@@ -387,7 +387,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         onClick={togglePlay}
         disabled={isLoading}
         className="transition-colors cursor-pointer text-text hover:text-logo-primary disabled:opacity-50"
-        aria-label={isPlaying ? "Pause" : "Play"}
+        aria-label={isPlaying ? t("common.pause") : t("common.play")}
       >
         {isPlaying ? (
           <Pause width={20} height={20} fill="currentColor" />

@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "재생 위치",
+    "play": "재생",
+    "pause": "일시정지",
     "resetSetting": "{{setting}} 공장 설정으로 초기화",
     "loading": "로딩 중...",
     "delete": "삭제",

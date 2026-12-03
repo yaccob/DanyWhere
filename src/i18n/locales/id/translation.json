@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "Posisi pemutaran",
+    "play": "Putar",
+    "pause": "Jeda",
     "resetSetting": "Atur ulang {{setting}} ke setelan pabrik",
     "loading": "Memuat...",
     "delete": "Hapus",

@@ -78,17 +78,33 @@ import { timeOfDay } from "./historyDays";
 export const IconButton: React.FC<{
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
   title: string;
+  /** The name a screen reader reads, one short line; `title` when that is
+   * one already. A button that shows only an icon has no other. */
+  label?: string;
+  /** For a button that switches something on and off: whether it is on. */
+  pressed?: boolean;
   disabled?: boolean;
   /** Greyed out and inert like `disabled`, but still shows its tooltip,
    * which says why. */
   unavailable?: boolean;
   active?: boolean;
   children: React.ReactNode;
-}> = ({ onClick, title, disabled, unavailable, active, children }) => (
+}> = ({
+  onClick,
+  title,
+  label,
+  pressed,
+  disabled,
+  unavailable,
+  active,
+  children,
+}) => (
   <button
     type="button"
     onClick={unavailable ? undefined : onClick}
     disabled={disabled}
+    aria-label={label ?? title}
+    aria-pressed={pressed}
     aria-disabled={unavailable || undefined}
     className={`p-1.5 rounded-md flex items-center justify-center transition-colors disabled:cursor-not-allowed disabled:text-text/20 ${
       unavailable
@@ -624,6 +640,8 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
               onClick={onToggleSaved}
               active={entry.saved}
               title={keepRecordingTooltip(entry.saved, (key) => t(key))}
+              label={t("settings.history.keepRecording.label")}
+              pressed={entry.saved}
             >
               <Star
                 width={16}

@@ -1832,6 +1832,8 @@
   },
   "common": {
     "playbackPosition": "Uppspelningsposition",
+    "play": "Spela upp",
+    "pause": "Pausa",
     "resetSetting": "Återställ {{setting}} till fabriksinställningen",
     "loading": "Laddar...",
     "delete": "Ta bort",

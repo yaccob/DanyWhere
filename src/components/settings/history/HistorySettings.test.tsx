@@ -6,7 +6,13 @@
 // the entry in place to the full view; "Compact | Detailed" in the header,
 // remembered; the player shows its slider only while it plays.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import React from "react";
 import type {
   EntryWindowContext,
@@ -560,5 +566,76 @@ describe("the filters ★, ✨ and with an instruction", () => {
     await settle();
     expect(document.getElementById("history-entry-7")).not.toBeNull();
     expect(document.getElementById("history-entry-2")).not.toBeNull();
+  });
+});
+
+// ---- names for screen readers ----------------------------------------------------
+
+/** Every button on the page that shows only an icon: its own name
+ * (`aria-label`, or null) and its tooltip, in document order. A tooltip
+ * alone is no name a screen reader can rely on, and a long one would be
+ * read in full. */
+const iconButtons = () =>
+  Array.from(document.querySelectorAll<HTMLElement>("button"))
+    .filter((button) => visibleText(button).trim() === "")
+    .map((button) => ({
+      name: button.getAttribute("aria-label"),
+      title: button.getAttribute("title"),
+    }));
+
+/** The names of the icon buttons with every entry's line and the newest
+ * entry open, in `language`. */
+const iconNamesIn = async (language: string): Promise<(string | null)[]> => {
+  await switchTestLanguage(language);
+  await showHistory();
+  const names = iconButtons().map((button) => button.name);
+  cleanup();
+  return names;
+};
+
+describe("names for screen readers", () => {
+  test("every button that shows only an icon has a name of its own", async () => {
+    await showHistory();
+    const buttons = iconButtons();
+    // Star, ✨, its menu, re-transcribe, delete, play and copy on each of
+    // the four entries, and the header's own.
+    expect(buttons.length).toBeGreaterThanOrEqual(4 * 7);
+    expect(
+      buttons
+        .filter((button) => !button.name?.trim())
+        .map((button) => button.title ?? "(no tooltip)"),
+    ).toEqual([]);
+  });
+
+  test("a name is one short line, the tooltip may say more", async () => {
+    await showHistory();
+    expect(
+      iconButtons()
+        .map((button) => button.name ?? "")
+        .filter((name) => name.includes("\n")),
+    ).toEqual([]);
+  });
+
+  test("the star says whether it keeps the recording", async () => {
+    await showHistory();
+    const kept = within(entryElement(6)).getByRole("button", {
+      name: "Keep recording permanently",
+    });
+    expect(kept.getAttribute("aria-pressed")).toBe("true");
+    const notKept = within(entryElement(5)).getByRole("button", {
+      name: "Keep recording permanently",
+    });
+    expect(notKept.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("names them in the app's language", async () => {
+    const english = await iconNamesIn("en");
+    const german = await iconNamesIn("de");
+    expect(german.length).toBe(english.length);
+    // A name that reads the same in both is one the code doesn't translate.
+    expect(
+      german.filter((name, index) => name !== null && name === english[index]),
+    ).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
   });
 });
