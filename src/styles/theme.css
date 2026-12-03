@@ -209,9 +209,7 @@
 
   /* Grey steps: secondary text, hints/icons, control edges, dividers, hover fill. */
   --color-ink-2: color-mix(in srgb, var(--color-text) 60%, transparent);
-  /* ink-3 reaches WCAG's 4.5:1 for text on the background and on a hovered
-     row in both themes (secondaryTextContrast.test.ts); #808080 had 3.6:1. */
-  --color-ink-3: color-mix(in srgb, var(--color-text) 59%, transparent);
+  --color-ink-3: var(--color-mid-gray);
   --color-line-strong: color-mix(
     in srgb,
     var(--color-mid-gray) 80%,
