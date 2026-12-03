@@ -137,19 +137,19 @@
     },
     {
       "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, ImageCodecs, Hosting, Distributed, AspNetCore)",
-      "version": "0.6.0-local.g0762eed79",
+      "version": "0.6.0-local.g1d1db18bd",
       "license": "MIT",
       "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Sharplight.*.dll; in a Native AOT build compiled into the program)",
-      "source": "https://github.com/infernitytech/sharplight (main 0762eed79), https://www.nuget.org/packages/Sharplight.Core",
+      "source": "https://github.com/infernitytech/sharplight (main 1d1db18bd), https://www.nuget.org/packages/Sharplight.Core",
       "files": ["sharplight/LICENSE"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
       "name": "SlangShaderSharp",
-      "version": "2026.22.0, as Sharplight 0.6.0-local.g0762eed79 pins it",
+      "version": "2026.22.0, as Sharplight 0.6.0-local.g1d1db18bd pins it",
       "license": "Apache-2.0 WITH LLVM-exception",
       "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (SlangShaderSharp.dll; in a Native AOT build compiled into the program)",
       "source": "https://github.com/DominicMaas/SlangShaderSharp, https://www.nuget.org/packages/SlangShaderSharp",
@@ -160,12 +160,12 @@
       ],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
       "name": "Slang shader compiler",
-      "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g0762eed79 pins it)",
+      "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g1d1db18bd pins it)",
       "license": "Apache-2.0 WITH LLVM-exception",
       "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: libslang-compiler and libslang-glslang (.dylib, .so, .dll), which compile the model's GPU kernels",
       "source": "https://github.com/shader-slang/slang (tag v2026.22)",
@@ -176,7 +176,7 @@
       ],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
@@ -188,7 +188,7 @@
       "files": ["slang/glslang-LICENSE.txt"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
@@ -200,7 +200,7 @@
       "files": ["slang/SPIRV-Tools-LICENSE"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
@@ -212,7 +212,7 @@
       "files": ["slang/SPIRV-Headers-LICENSE"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
@@ -224,7 +224,7 @@
       "files": ["slang/lz4-LICENSE"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
@@ -236,7 +236,7 @@
       "files": ["slang/miniz-LICENSE"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
@@ -248,7 +248,7 @@
       "files": ["slang/cmark-COPYING"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
@@ -260,7 +260,7 @@
       "files": ["slang/unordered_dense-LICENSE"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
@@ -272,31 +272,31 @@
       "files": ["slang/fast_float-LICENSE-MIT"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
       "name": "Vortice.Vulkan",
-      "version": "3.3.0, as Sharplight 0.6.0-local.g0762eed79 pins it",
+      "version": "3.3.0, as Sharplight 0.6.0-local.g1d1db18bd pins it",
       "license": "MIT",
       "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program)",
       "source": "https://github.com/amerkoleci/Vortice.Vulkan, https://www.nuget.org/packages/Vortice.Vulkan",
       "files": ["vortice-vulkan/LICENSE"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {
       "name": "StbImageSharp",
-      "version": "2.30.15, as Sharplight 0.6.0-local.g0762eed79 pins it",
+      "version": "2.30.15, as Sharplight 0.6.0-local.g1d1db18bd pins it",
       "license": "MIT OR Unlicense (public domain)",
       "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (StbImageSharp.dll; in a Native AOT build compiled into the program)",
       "source": "https://github.com/StbSharp/StbImageSharp (tag 2.30.15), a port of https://github.com/nothings/stb",
       "files": ["stbimagesharp/NOTICE"],
       "pinnedBy": {
         "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g0762eed79]\""
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-local.g1d1db18bd]\""
       }
     },
     {

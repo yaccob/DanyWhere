@@ -11,6 +11,8 @@ namespace DanyWhere.LlmHost;
 /// <summary>The Sharplight services this helper uses, where they keep their files, and the fit check.</summary>
 internal static class Engine
 {
+    private const string CompilationCacheVariable = "SHARPLIGHT_COMPILATION_CACHE";
+
     /// <summary>
     /// Points every Sharplight path (configuration, compiled kernels, logs) at one root: <c>SHARPLIGHT_HOME</c>, else a per-user folder
     /// of this helper. Since Sharplight 0.5 the devices hosting opens take the layout registered with <c>AddSharplightStorage</c>
@@ -29,7 +31,9 @@ internal static class Engine
         root = Path.GetFullPath(root);
         Directory.CreateDirectory(root);
         Environment.SetEnvironmentVariable(StorageLayout.HomeVariable, root);
-        Environment.SetEnvironmentVariable(FileCompilationCache.EnvironmentVariable, null);
+        // Sharplight's process override of the kernel store; its name is no longer public since 0.6, where it is read as a feature
+        // toggle (code first, else the environment) the first time a kernel is stored, which is after this.
+        Environment.SetEnvironmentVariable(CompilationCacheVariable, null);
         return StorageLayout.Create(StorageMode.Custom, root, StorageEnvironment.Process);
     }
 
