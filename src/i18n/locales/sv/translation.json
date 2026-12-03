@@ -999,7 +999,6 @@
         "limits": "Gränser"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Leverantör",
           "description": "Välj en OpenAI- eller Anthropic-kompatibel leverantör.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Vald prompt",
           "description": "Välj en mall för att förfina transkriptioner eller skapa en ny. Använd ${output} inuti prompttexten för att referera till den fångade transkriptionen."
@@ -1790,10 +1788,6 @@
         "undo": "Ångra"
       },
       "deviations": {
-        "followsOne": "{{names}} följer",
-        "followMany": "{{names}} följer",
-        "allFollow": "Alla profiler följer",
-        "add": "+ Profil",
         "openIn": "Öppna i {{name}}",
         "resetFor": "Koppla ”{{name}}” till grundvärdet igen",
         "deviateFor": "Annat värde för en profil …",

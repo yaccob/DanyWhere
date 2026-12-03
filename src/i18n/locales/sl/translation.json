@@ -999,7 +999,6 @@
         "limits": "Omejitve"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Ponudnik",
           "description": "Izberite ponudnika, združljivega z OpenAI ali Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Poziv",
         "selectedPrompt": {
           "title": "Izbrani poziv",
           "description": "Izberite predlogo za izboljšanje prepisov ali ustvarite novo. V besedilu poziva uporabite ${output}, da se sklicujete na zajeti prepis."
@@ -1790,10 +1788,6 @@
         "undo": "Razveljavi"
       },
       "deviations": {
-        "followsOne": "Velja za: {{names}}",
-        "followMany": "Velja za: {{names}}",
-        "allFollow": "Velja za vse profile",
-        "add": "+ profil",
         "openIn": "Odpri v profilu {{name}}",
         "resetFor": "Profil »{{name}}« znova poveži s privzeto vrednostjo",
         "deviateFor": "Drugačna vrednost za profil …",

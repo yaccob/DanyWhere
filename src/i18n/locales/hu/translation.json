@@ -999,7 +999,6 @@
         "limits": "Korlátok"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Szolgáltató",
           "description": "Válasszon OpenAI- vagy Anthropic-kompatibilis szolgáltatót.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Kiválasztott prompt",
           "description": "Válasszon sablont az átiratok finomításához, vagy hozzon létre újat. A prompt szövegében a ${output} segítségével hivatkozhat a rögzített átiratra."
@@ -1790,10 +1788,6 @@
         "undo": "Visszavonás"
       },
       "deviations": {
-        "followsOne": "Ezt követi: {{names}}",
-        "followMany": "Ezt követik: {{names}}",
-        "allFollow": "Minden profil ezt követi",
-        "add": "+ Profil",
         "openIn": "Megnyitás itt: {{name}}",
         "resetFor": "A(z) „{{name}}” profil újracsatolása az alapértékhez",
         "deviateFor": "Eltérő érték egy profilhoz…",

@@ -999,7 +999,6 @@
         "limits": "限制"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "提供商",
           "description": "选择一个兼容 OpenAI 或 Anthropic 的提供商。",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "提示词",
         "selectedPrompt": {
           "title": "已选提示词",
           "description": "选择用于优化转录的模板或创建新模板。在提示词文本中使用 ${output} 来引用捕获的转录。"
@@ -1790,10 +1788,6 @@
         "undo": "撤销"
       },
       "deviations": {
-        "followsOne": "{{names}}跟随",
-        "followMany": "{{names}}跟随",
-        "allFollow": "所有配置文件都跟随",
-        "add": "+ 配置文件",
         "openIn": "在{{name}}中打开",
         "resetFor": "将“{{name}}”重新关联到基本值",
         "deviateFor": "为某个配置文件设置不同的值…",

@@ -285,10 +285,15 @@ export const DictationContextSettings: React.FC = () => {
           profiles follow, + Profile; a deviating profile's value) wrap:
           their growing text takes the cell's width but for the chain icon
           before it (0.875rem and a 0.5rem gap), so what follows it goes to
-          the next line instead of squeezing the text to nothing. */}
+          the next line instead of squeezing the text to nothing. The
+          layers icon under the defaults (`data-row-action`) leaves the
+          title line and sits at the end of the field's line, out of the
+          flow: beside a long title it would wrap to a line of its own and
+          push that cell's field below the other two, and in a corner of
+          the title it would cover a title of two lines. */}
       <div
         data-context-limits
-        className="grid grid-cols-3 items-start [&_.flex-wrap>.flex-1]:basis-[calc(100%-1.5rem)]"
+        className="grid grid-cols-3 items-start [&_.flex-wrap>.flex-1]:basis-[calc(100%-1.5rem)] [&_div:has(>div>[data-row-action])]:relative [&_[data-row-action]]:absolute [&_[data-row-action]]:bottom-2 [&_[data-row-action]]:end-2"
       >
         <ScopedSetting field="context_age_limit_minutes">
           <LimitField

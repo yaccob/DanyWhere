@@ -999,7 +999,6 @@
         "limits": "מגבלות"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "ספק",
           "description": "בחר ספק שתואם ל-OpenAI או ל-Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "פרומפט",
         "selectedPrompt": {
           "title": "פרומפט נבחר",
           "description": "בחר תבנית לשיפור התמלול או צור חדשה. השתמש ב-${output} בתוך טקסט הפרומפט כדי להפנות לתמלול שנקלט."
@@ -1790,10 +1788,6 @@
         "undo": "ביטול פעולה"
       },
       "deviations": {
-        "followsOne": "{{names}} עוקב",
-        "followMany": "{{names}} עוקבים",
-        "allFollow": "כל הפרופילים עוקבים",
-        "add": "+ פרופיל",
         "openIn": "פתיחה ב־{{name}}",
         "resetFor": "לקשר את „{{name}}” מחדש לערך הבסיס",
         "deviateFor": "ערך אחר לפרופיל…",

@@ -72,7 +72,11 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
                 {info}
               </div>
               {note}
-              {action && <div className="ms-auto">{action}</div>}
+              {action && (
+                <div data-row-action className="ms-auto">
+                  {action}
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex items-center gap-2 mb-2">

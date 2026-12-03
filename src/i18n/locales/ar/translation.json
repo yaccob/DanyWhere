@@ -999,7 +999,6 @@
         "limits": "الحدود"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "المزود",
           "description": "اختر مزوداً متوافقاً مع OpenAI أو Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "المطالبة",
         "selectedPrompt": {
           "title": "المطالبة المختارة",
           "description": ".اختر قالباً لتحسين التفريغ الصوتي أو أنشئ قالباً جديداً. استخدم ${output} داخل نص المطالبة للإشارة إلى النص الملتقط"
@@ -1790,10 +1788,6 @@
         "undo": "تراجع"
       },
       "deviations": {
-        "followsOne": "{{names}} يتبع",
-        "followMany": "{{names}} تتبع",
-        "allFollow": "كل الملفات الشخصية تتبع",
-        "add": "+ ملف شخصي",
         "openIn": "فتح في {{name}}",
         "resetFor": "اربط «{{name}}» بالقيمة الأساسية من جديد",
         "deviateFor": "قيمة مختلفة لملف شخصي…",

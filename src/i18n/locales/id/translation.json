@@ -999,7 +999,6 @@
         "limits": "Batas"
       },
       "api": {
-        "title": "API",
         "provider": {
           "title": "Penyedia",
           "description": "Pilih penyedia yang kompatibel dengan OpenAI atau Anthropic.",
@@ -1062,7 +1061,6 @@
         }
       },
       "prompts": {
-        "title": "Prompt",
         "selectedPrompt": {
           "title": "Prompt Terpilih",
           "description": "Pilih templat untuk menyempurnakan transkripsi atau buat yang baru. Gunakan ${output} dalam teks prompt untuk merujuk ke hasil transkripsi."
@@ -1790,10 +1788,6 @@
         "undo": "Urungkan"
       },
       "deviations": {
-        "followsOne": "{{names}} mengikuti",
-        "followMany": "{{names}} mengikuti",
-        "allFollow": "Semua profil mengikuti",
-        "add": "+ Profil",
         "openIn": "Buka di {{name}}",
         "resetFor": "Kaitkan “{{name}}” kembali ke nilai dasar",
         "deviateFor": "Nilai lain untuk sebuah profil…",
