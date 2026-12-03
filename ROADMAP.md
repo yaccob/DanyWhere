@@ -9,6 +9,7 @@ Planned work on DanyWhere, roughly in priority order within each section. Since 
 **Idea (user, 2026-12-02):** the settings' menus need a better structure, above all the General page and the Post Process page; and History should be easier to overview: nearly every dictation takes half to a whole screen, which is hard to read with many dictations. Other pages may gain too.
 
 **Proposed (2026-12-03, to be decided):** sidecar note `qa/2026-12-02_2350_einstellungen-struktur-vorschlaege.md`, with sketches. Measured on today's pages: General is about six window heights tall, mainly from the end shortcuts' four-level cards and the line "All profiles follow / + Profile" under every setting; History entries are 150–490px each (a text box up to 15 lines for the newest, a full-width player per entry). Six proposals:
+
 - V5: History grouped by day, one compact row per dictation, opened by a click.
 - V3: profile lines only where a profile deviates.
 - V2: the shortcut lists as one table.
