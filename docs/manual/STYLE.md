@@ -105,7 +105,7 @@ On a Mac, every hold, instruction and end shortcut of a new installation has **S
 
 ## Facts
 
-- Every statement must be true of the code of the version the manual ships with. Check it in the code, not only in the ROADMAP or the README; where they disagree, the code wins.
+- Every statement must be true of the code of the version the manual ships with. Check it in the code, not only in the README; where they disagree, the code wins.
 - Write the factory settings of a **new installation**, and say so where an update keeps the reader's own values.
 - Where something is about to change (inserting on a Mac without Accessibility), say so in a `:::caution`, briefly, without promising a date.
 - Don't describe what is shown only in debug mode.
