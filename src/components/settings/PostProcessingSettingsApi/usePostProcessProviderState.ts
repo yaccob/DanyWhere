@@ -7,6 +7,8 @@ import {
   type PostProcessApiFormat,
   type PostProcessProvider,
 } from "@/bindings";
+import { LOCAL_PROVIDER_ID } from "@/lib/postProcessSetup/localModel";
+import { useLocalModelStore } from "@/stores/localModelStore";
 import type { ModelOption } from "./types";
 import type { DropdownOption } from "../../ui/Dropdown";
 import {
@@ -113,6 +115,13 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
       }
 
       await setPostProcessProvider(providerId);
+
+      // DanyWhere: choosing the model on this computer while it is missing
+      // downloads it, its progress showing under the choice (sidecar qa
+      // 2026-12-04_0825, decided); without room the place says why.
+      if (providerId === LOCAL_PROVIDER_ID) {
+        void useLocalModelStore.getState().ensureDownloaded();
+      }
 
       // DanyWhere: the effect below loads the new provider's models, as it
       // does whenever the page shows a provider whose list isn't loaded yet.

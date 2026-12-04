@@ -41,6 +41,11 @@ import { providerName } from "@/lib/displayNames";
 import { PostProcessModeSetting } from "../PostProcessMode";
 import { PostProcessTimeout } from "../PostProcessTimeouts";
 import {
+  LocalModelStateLine,
+  useLocalModelShortState,
+} from "./setup/LocalModelState";
+import { LOCAL_PROVIDER_ID } from "@/lib/postProcessSetup/localModel";
+import {
   CollapsibleGroup,
   DisclosureRow,
   useOpenByItself,
@@ -72,6 +77,14 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
           </div>
         </SettingContainer>
       </ScopedSetting>
+
+      {/* DanyWhere: what the model on this computer is doing (sidecar qa
+          2026-12-04_0825). */}
+      {state.selectedProviderId === LOCAL_PROVIDER_ID && (
+        <div className="px-4 py-2">
+          <LocalModelStateLine />
+        </div>
+      )}
 
       {state.isAppleProvider ? (
         state.appleIntelligenceUnavailable ? (
@@ -283,7 +296,9 @@ const ProfileProvider: React.FC = () => {
     (candidate) => candidate.id === id,
   );
   const model = getSetting("post_process_models")?.[id] ?? "";
-  const summary = [provider ? providerName(provider, t) : id, model]
+  // The model on this computer says what it is doing after its name.
+  const localState = useLocalModelShortState(id === LOCAL_PROVIDER_ID);
+  const summary = [provider ? providerName(provider, t) : id, model, localState]
     .filter(Boolean)
     .join(" · ");
   return (

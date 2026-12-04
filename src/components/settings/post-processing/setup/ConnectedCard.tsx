@@ -12,6 +12,10 @@ import { bytesLabel } from "@/lib/postProcessSetup/localModel";
 import { useLocalModelStore } from "@/stores/localModelStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { CardLine, SetupCard } from "./SetupCard";
+import {
+  LocalModelStateLine,
+  useLocalModelShortState,
+} from "./LocalModelState";
 
 const KEY = "settings.postProcessing.setup";
 
@@ -116,6 +120,8 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const local = way?.kind === "local_model";
   const localName =
     way?.kind === "local_model" ? (localModel?.name ?? way.model) : "";
+  // What the model on this computer is doing (sidecar qa 2026-12-04_0825).
+  const localState = useLocalModelShortState(local);
   const awaitsTopUp =
     way?.kind === "openrouter" && way.free_tier && intent === "credit";
   // The free way keeps to the free models, also once the account has
@@ -157,7 +163,6 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
       };
   } else if (local) {
     lines.push(t(`${KEY}.local.connectedBody`));
-    lines.push(t(`${KEY}.local.firstAnswer`));
   } else {
     if (status.model)
       lines.push(t(`${KEY}.connected.model`, { model: status.model }));
@@ -184,12 +189,13 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
     ? t(`${KEY}.local.connectedTitle`, { name: localName })
     : t(`${KEY}.connected.title`, { provider: name });
   // What the folded card says after its title: the model, or that
-  // DanyWhere picks it. The model on this computer is in the title.
+  // DanyWhere picks it. The model on this computer is in the title; after
+  // it comes what the model is doing.
   const modelSummary =
     way?.kind === "chatgpt_plan" || way?.kind === "openrouter"
       ? t(`${KEY}.connected.picksModel`)
       : local
-        ? null
+        ? localState
         : status.model || null;
   const tryIt = (
     <Button
@@ -249,6 +255,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
         {lines.map((line, index) => (
           <CardLine key={index}>{line}</CardLine>
         ))}
+        {local && <LocalModelStateLine inert={inert} />}
         {notToppedUp && (
           <CardLine tone="warning">
             {t(`${KEY}.connected.notToppedUp`)}

@@ -6,7 +6,8 @@
 // (`downloadProgress`, `verifyingModels`), so they aren't kept twice.
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
-import { commands, type LocalModelStatus } from "@/bindings";
+import { commands, events, type LocalModelStatus } from "@/bindings";
+import { hasRoom } from "@/lib/postProcessSetup/localModel";
 import { downloadNoticeKey, useModelStore } from "./modelStore";
 import { useNoticeStore } from "./noticeStore";
 
@@ -27,6 +28,11 @@ interface LocalModelState {
   /** Downloads the model, going on from an interrupted download; true once
    * the file is complete. */
   download: () => Promise<boolean>;
+  /** Choosing the model while it is missing downloads it (sidecar qa
+   * 2026-12-04_0825, decided): unless it can't run here, is there or
+   * downloading already, or the free space isn't enough, which the place
+   * that chose it says instead. */
+  ensureDownloaded: () => Promise<void>;
   cancel: () => Promise<void>;
   /** Deletes the file or the partial download; true when it is gone. */
   remove: () => Promise<boolean>;
@@ -74,6 +80,14 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => ({
       listen("model-download-complete", ended),
       listen("model-download-cancelled", ended),
       listen("model-download-failed", ended),
+      // What the helper does with the downloaded model: prepared, loading,
+      // ready, unloaded or failed (sidecar qa 2026-12-04_0825).
+      events.localModelActivityChanged.listen((event) => {
+        const status = get().status;
+        if (status) {
+          set({ status: { ...status, activity: event.payload.activity } });
+        }
+      }),
     ]);
   },
 
@@ -91,6 +105,14 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => ({
     const status = await readStatus(get().status);
     set({ status, running: false, error });
     return error === null && status?.downloaded === true;
+  },
+
+  ensureDownloaded: async () => {
+    await get().load();
+    const status = get().status;
+    if (!status || status.unavailable || status.downloaded) return;
+    if (status.downloading || get().running || !hasRoom(status)) return;
+    await get().download();
   },
 
   cancel: async () => {

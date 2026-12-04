@@ -484,8 +484,10 @@ describe("the model on this computer: connected", () => {
     const text = visibleText();
     expect(text).toContain("On this computer: Gemma 4 12B");
     expect(text).toContain("Your texts stay on this computer.");
+    // What the model is doing replaces the general hint on the first
+    // answer (sidecar qa 2026-12-04_0825).
     expect(text).toContain(
-      "The first answer after a pause takes a few seconds longer.",
+      "Downloaded. Loads with the next dictation, which takes about half a minute.",
     );
     expect(text).not.toContain("Model: gemma-4-12b");
     expect(button("Try it")).not.toBeNull();
