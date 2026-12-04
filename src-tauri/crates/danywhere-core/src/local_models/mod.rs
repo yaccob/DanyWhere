@@ -12,6 +12,7 @@
 
 pub mod languages;
 pub mod offer;
+pub mod prompt_choice;
 pub mod view;
 
 use once_cell::sync::Lazy;
@@ -106,6 +107,16 @@ impl Catalog {
     /// The model `id`.
     pub fn model(&self, id: &str) -> Option<&ModelEntry> {
         self.models.iter().find(|model| model.id == id)
+    }
+
+    /// The model the local provider's stored id `id` stands for: the one it
+    /// names (trimmed), or the catalog's first when `id` is `None`, blank or
+    /// names no model of the catalog (as the app's `local_llm::catalog::
+    /// chosen`).
+    pub fn chosen(&self, id: Option<&str>) -> &ModelEntry {
+        id.map(str::trim)
+            .and_then(|id| self.model(id))
+            .unwrap_or(&self.models[0])
     }
 
     /// What was measured of `model` with `dictation` and `prompt`.
@@ -375,11 +386,18 @@ source = "a test"
         assert_eq!(share("gemma-4-e4b", "de", "de"), (0.25, 0.875));
         assert_eq!(share("gemma-4-e4b", "zh", "en"), (0.4167, 0.75));
         // The pilot's E4B times were disturbed: noon's time stands in.
-        for m in catalog.measurements.iter().filter(|m| m.model == "gemma-4-e4b") {
+        for m in catalog
+            .measurements
+            .iter()
+            .filter(|m| m.model == "gemma-4-e4b")
+        {
             assert_eq!(m.seconds, 0.9, "{} {}", m.dictation, m.prompt);
         }
         assert_eq!(
-            catalog.measurement("gemma-4-12b", "de", "en").unwrap().seconds,
+            catalog
+                .measurement("gemma-4-12b", "de", "en")
+                .unwrap()
+                .seconds,
             2.9
         );
         for model in &catalog.models {

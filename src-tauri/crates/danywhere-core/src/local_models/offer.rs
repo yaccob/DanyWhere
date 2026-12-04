@@ -17,8 +17,13 @@
 //! - **Whether a model fits** comes from Sharplight through the helper;
 //!   without an answer the rule of before holds: it fits from its
 //!   `min_memory_gib` of memory in all.
+//! - **The factory prompt** is judged in the language each model gets it in
+//!   for each dictation language ([`super::prompt_choice`]): the numbers
+//!   that rank a model are those of the prompt it is sent.
 
-use super::languages::{normalized_or_english, FACTORY_PROMPT_LANGUAGE};
+use super::languages::{
+    normalize_language, normalized_or_english, PromptLanguage, FACTORY_PROMPT_LANGUAGE,
+};
 use super::{Catalog, Measurement, ModelEntry};
 use crate::model_spec::base_language;
 use std::cmp::Ordering;
@@ -102,8 +107,9 @@ impl LanguageJudgement<'_> {
 ///   any it didn't judge);
 /// - `user_languages`: what the user dictates in
 ///   ([`super::languages::user_languages`]);
-/// - `prompt_languages`: what the prompts are written in
-///   ([`super::languages::prompt_languages`]);
+/// - `prompts`: what the prompts are written in
+///   ([`super::languages::prompt_languages`]); the factory prompt counts in
+///   the language each model gets it in for each dictation language;
 /// - `total_memory_bytes`: the computer's memory, for the rule when a model
 ///   wasn't judged.
 ///
@@ -112,11 +118,10 @@ pub fn offer<'a>(
     catalog: &'a Catalog,
     fit_of: impl Fn(&ModelEntry) -> Fit,
     user_languages: &[String],
-    prompt_languages: &[String],
+    prompts: &[PromptLanguage],
     total_memory_bytes: u64,
 ) -> Offer<'a> {
     let user_languages = normalized_or_english(user_languages);
-    let prompt_languages = normalized_or_english(prompt_languages);
     let mut ranked: Vec<RankedModel<'a>> = catalog
         .models
         .iter()
@@ -128,12 +133,12 @@ pub fn offer<'a>(
             let languages: Vec<LanguageJudgement<'a>> = user_languages
                 .iter()
                 .flat_map(|dictation| {
-                    prompt_languages
-                        .iter()
+                    sent_prompt_languages(catalog, &model.id, dictation, prompts)
+                        .into_iter()
                         .map(move |prompt| LanguageJudgement {
                             dictation: dictation.clone(),
-                            prompt: prompt.clone(),
-                            judged_by: judged_by(catalog, &model.id, dictation, prompt),
+                            judged_by: judged_by(catalog, &model.id, dictation, &prompt),
+                            prompt,
                         })
                 })
                 .collect();
@@ -158,6 +163,37 @@ pub fn offer<'a>(
         .find(|ranked| ranked.fits && ranked.suitable)
         .map(|ranked| ranked.model);
     Offer { ranked, suggested }
+}
+
+/// The languages `prompts` go out in to `model` for a dictation in
+/// `dictation`, normalized, each once: the factory prompt's as
+/// [`super::prompt_choice::factory_prompt_language`] picks it, any other's
+/// as written; English when there is none.
+fn sent_prompt_languages(
+    catalog: &Catalog,
+    model: &str,
+    dictation: &str,
+    prompts: &[PromptLanguage],
+) -> Vec<String> {
+    let mut languages: Vec<String> = Vec::new();
+    for prompt in prompts {
+        let language = match prompt {
+            PromptLanguage::Factory => {
+                super::prompt_choice::factory_prompt_language(catalog, model, Some(dictation))
+                    .language
+            }
+            PromptLanguage::Written(code) => {
+                normalize_language(code).unwrap_or_else(|| FACTORY_PROMPT_LANGUAGE.to_string())
+            }
+        };
+        if !languages.contains(&language) {
+            languages.push(language);
+        }
+    }
+    if languages.is_empty() {
+        languages.push(FACTORY_PROMPT_LANGUAGE.to_string());
+    }
+    languages
 }
 
 /// The measurement `model` is judged by for `dictation` and `prompt`: the
@@ -255,6 +291,13 @@ mod tests {
         parse(&text).unwrap_or_else(|problems| panic!("{problems}\n{text}"))
     }
 
+    /// Prompts written in these languages, none the factory prompt.
+    fn written(list: &[&str]) -> Vec<PromptLanguage> {
+        list.iter()
+            .map(|code| PromptLanguage::Written(code.to_string()))
+            .collect()
+    }
+
     fn ids<'a>(offer: &Offer<'a>) -> Vec<&'a str> {
         offer.ranked.iter().map(|m| m.model.id.as_str()).collect()
     }
@@ -299,7 +342,7 @@ mod tests {
                 bundled(),
                 unjudged,
                 &codes(&[language]),
-                &codes(&["en"]),
+                &written(&["en"]),
                 SIXTEEN_GB,
             );
             assert_eq!(ids(&offer), ["gemma-4-12b", "gemma-4-e4b"], "{language}");
@@ -311,7 +354,7 @@ mod tests {
                 bundled(),
                 unjudged,
                 &codes(&[language]),
-                &codes(&["en"]),
+                &written(&["en"]),
                 SIXTEEN_GB,
             );
             assert_eq!(suggested(&offer), None, "{language}");
@@ -322,11 +365,104 @@ mod tests {
                 bundled(),
                 unjudged,
                 &codes(&["de"]),
-                &codes(&["en"]),
+                &written(&["en"]),
                 8 * GIB
             )),
             None,
             "below 15 GiB nothing fits"
+        );
+    }
+
+    /// The factory prompt is judged in the language each model gets it in:
+    /// for Spanish Gemma 4 12B by its numbers with the translation, which
+    /// make it suitable (8 of 8); Gemma 4 E4B by its own choice, also the
+    /// translation (5 of 8, unsuitable). In German 12B gets the German text
+    /// and E4B the English one. Hungarian, Japanese and Chinese: 12B cleans
+    /// up 7 of 8 with the translation, below 15 of 16, so nothing is
+    /// suggested until the threshold is set again after the full series.
+    #[test]
+    fn the_factory_prompt_is_judged_in_the_language_each_model_gets_it_in() {
+        let factory = [PromptLanguage::Factory];
+        let pairs = |offer: &Offer, id: &str| -> Vec<(String, String)> {
+            offer
+                .ranked
+                .iter()
+                .find(|m| m.model.id == id)
+                .unwrap()
+                .languages
+                .iter()
+                .map(|j| (j.dictation.clone(), j.prompt.clone()))
+                .collect()
+        };
+        let pair = |dictation: &str, prompt: &str| (dictation.to_string(), prompt.to_string());
+
+        let spanish = offer(bundled(), unjudged, &codes(&["es"]), &factory, SIXTEEN_GB);
+        assert_eq!(suggested(&spanish), Some("gemma-4-12b"));
+        assert_eq!(pairs(&spanish, "gemma-4-12b"), [pair("es", "es")]);
+        assert_eq!(pairs(&spanish, "gemma-4-e4b"), [pair("es", "es")]);
+        assert!(spanish.ranked[0].languages[0].measured());
+        assert_eq!(
+            spanish.ranked[0].languages[0]
+                .judged_by
+                .map(|m| (m.instructions, m.cleanup)),
+            Some((0.5833, 1.0))
+        );
+
+        let german = offer(bundled(), unjudged, &codes(&["de"]), &factory, SIXTEEN_GB);
+        assert_eq!(pairs(&german, "gemma-4-12b"), [pair("de", "de")]);
+        assert_eq!(pairs(&german, "gemma-4-e4b"), [pair("de", "en")]);
+        assert_eq!(suggested(&german), Some("gemma-4-12b"));
+
+        for language in ["hu", "ja", "zh"] {
+            let offer = offer(
+                bundled(),
+                unjudged,
+                &codes(&[language]),
+                &factory,
+                SIXTEEN_GB,
+            );
+            assert_eq!(
+                pairs(&offer, "gemma-4-12b"),
+                [pair(language, language)],
+                "{language}"
+            );
+            assert_eq!(suggested(&offer), None, "{language}: 7 of 8");
+        }
+
+        // A language without a translation: the English text, judged by
+        // English's numbers.
+        let french = offer(bundled(), unjudged, &codes(&["fr"]), &factory, SIXTEEN_GB);
+        assert_eq!(pairs(&french, "gemma-4-12b"), [pair("fr", "en")]);
+        assert_eq!(suggested(&french), Some("gemma-4-12b"));
+    }
+
+    /// With the factory prompt and an own German prompt a German user's
+    /// pairs are each prompt language once.
+    #[test]
+    fn the_factory_and_an_own_prompt_count_each_language_once() {
+        let prompts = [
+            PromptLanguage::Factory,
+            PromptLanguage::Written("de".into()),
+        ];
+        let offer = offer(bundled(), unjudged, &codes(&["de"]), &prompts, SIXTEEN_GB);
+        let twelve_b = offer
+            .ranked
+            .iter()
+            .find(|m| m.model.id == "gemma-4-12b")
+            .unwrap();
+        assert_eq!(twelve_b.languages.len(), 1, "de/de once");
+        let e4b = offer
+            .ranked
+            .iter()
+            .find(|m| m.model.id == "gemma-4-e4b")
+            .unwrap();
+        assert_eq!(
+            e4b.languages
+                .iter()
+                .map(|j| j.prompt.as_str())
+                .collect::<Vec<_>>(),
+            ["en", "de"],
+            "E4B gets the factory prompt in English, the own one is German"
         );
     }
 
@@ -337,7 +473,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["de"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         assert_eq!(ids(&offer), ["german", "steady"]);
@@ -346,7 +482,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["ja"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         assert_eq!(ids(&offer), ["steady", "german"]);
@@ -361,7 +497,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["de", "ja"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         assert_eq!(ids(&offer), ["steady", "german"]);
@@ -400,7 +536,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["de", "ja"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         assert_eq!(ids(&offer), ["sloppy", "careful"]);
@@ -411,7 +547,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["de"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         assert_eq!(suggested(&german_only), Some("sloppy"));
@@ -435,7 +571,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["de"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         assert_eq!(ids(&offer), ["fast-in-german", "fast", "slow"]);
@@ -444,7 +580,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["de", "ja"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         assert_eq!(ids(&offer), ["fast", "slow", "fast-in-german"]);
@@ -457,7 +593,13 @@ mod tests {
                 ("first", "de", "en", 0.75, 1.0, 1.0),
             ],
         );
-        let offer = super::offer(&twins, on_gpu, &codes(&["de"]), &codes(&["en"]), SIXTEEN_GB);
+        let offer = super::offer(
+            &twins,
+            on_gpu,
+            &codes(&["de"]),
+            &written(&["en"]),
+            SIXTEEN_GB,
+        );
         assert_eq!(ids(&offer), ["first", "second"]);
     }
 
@@ -466,7 +608,7 @@ mod tests {
     fn only_a_model_that_fits_is_suggested() {
         let catalog = german_and_japanese();
         let user = codes(&["de"]);
-        let prompts = codes(&["en"]);
+        let prompts = written(&["en"]);
         for (german, steady, expected) in [
             (Fit::TooLittleMemory, Fit::Gpu, Some("steady")),
             (Fit::TooLittleDisk, Fit::Cpu, Some("steady")),
@@ -488,7 +630,7 @@ mod tests {
     fn a_model_not_judged_fits_by_the_memory_rule() {
         let catalog = parse(&toml_with_big_model()).unwrap();
         let user = codes(&["de"]);
-        let prompts = codes(&["en"]);
+        let prompts = written(&["en"]);
         let offer = offer(&catalog, unjudged, &user, &prompts, SIXTEEN_GB);
         assert_eq!(ids(&offer), ["big", "small"]);
         assert!(!offer.ranked[0].fits, "big needs 24 GiB");
@@ -537,7 +679,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["fr", "pt-BR", "de"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         let judged: Vec<_> = offer.ranked[0]
@@ -571,7 +713,7 @@ mod tests {
             &catalog,
             unjudged,
             &codes(&["ja"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         let judgement = &offer.ranked[0].languages[0];
@@ -596,7 +738,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["de"]),
-            &codes(&["en"]),
+            &written(&["en"]),
             SIXTEEN_GB,
         );
         assert_eq!(ids(&offer), ["known", "new"]);
@@ -620,7 +762,7 @@ mod tests {
             ],
         );
         let german = codes(&["de"]);
-        let offer = offer(&catalog, on_gpu, &german, &codes(&["de"]), SIXTEEN_GB);
+        let offer = offer(&catalog, on_gpu, &german, &written(&["de"]), SIXTEEN_GB);
         assert_eq!(ids(&offer), ["b", "a"]);
         let b = &offer.ranked[0].languages[0];
         assert_eq!(
@@ -630,10 +772,16 @@ mod tests {
         );
         assert!(!b.measured(), "the German prompt wasn't measured for b");
 
-        let offer = super::offer(&catalog, on_gpu, &german, &codes(&["en"]), SIXTEEN_GB);
+        let offer = super::offer(&catalog, on_gpu, &german, &written(&["en"]), SIXTEEN_GB);
         assert_eq!(ids(&offer), ["a", "b"]);
 
-        let offer = super::offer(&catalog, on_gpu, &german, &codes(&["en", "de"]), SIXTEEN_GB);
+        let offer = super::offer(
+            &catalog,
+            on_gpu,
+            &german,
+            &written(&["en", "de"]),
+            SIXTEEN_GB,
+        );
         assert_eq!(ids(&offer), ["b", "a"], "a's weaker pair is 0.3");
         assert_eq!(offer.ranked[1].languages.len(), 2);
     }
@@ -653,7 +801,7 @@ mod tests {
             &catalog,
             on_gpu,
             &codes(&["zh-Hans", "zh-TW"]),
-            &codes(&["EN"]),
+            &written(&["EN"]),
             SIXTEEN_GB,
         );
         let languages = &offer.ranked[0].languages;

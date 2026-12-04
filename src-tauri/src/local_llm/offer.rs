@@ -347,6 +347,29 @@ mod tests {
             .all(|model| model.fit == OfferFit::TooLittleMemory));
     }
 
+    /// A Spanish user whose local model runs the factory prompt: each model
+    /// is judged with the prompt it gets, Gemma 4 12B with the Spanish text
+    /// (cleans up 8 of 8; with the English one 4 of 8), so it is suggested.
+    #[test]
+    fn the_factory_prompt_counts_in_the_language_it_goes_out_in() {
+        let mut settings = AppSettings {
+            spoken_languages: vec!["es".to_string()],
+            app_language: "es".to_string(),
+            post_process_provider_id: PROVIDER_ID.to_string(),
+            ..AppSettings::default()
+        };
+        settings.post_process_prompt_order =
+            vec![danywhere_core::prompt_library::PromptOrderEntry::new(
+                "default_improve_transcriptions",
+                true,
+            )];
+        let offer = offer_for(local_models::bundled(), None, &settings, "macos", 16 * GIB);
+        assert_eq!(offer.prompt_languages, vec!["es".to_string()]);
+        assert_eq!(offer.suggested.as_deref(), Some("gemma-4-12b"));
+        let spanish = &offer.models[0].languages[0];
+        assert_eq!((spanish.cleanup, spanish.measured), (Some(1.0), true));
+    }
+
     /// The user's languages and the prompts' come from the settings: a
     /// Japanese user with a prompt of their own in the app's language.
     #[test]

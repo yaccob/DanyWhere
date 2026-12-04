@@ -54,7 +54,7 @@ pub(super) fn normalized_or_english(codes: &[String]) -> Vec<String> {
 }
 
 /// Adds `language` to `languages` unless it is there.
-fn push_once(languages: &mut Vec<String>, language: String) {
+fn push_once<T: PartialEq>(languages: &mut Vec<T>, language: T) {
     if !languages.contains(&language) {
         languages.push(language);
     }
@@ -87,26 +87,40 @@ pub fn languages_from(spoken: &[String], selected: &str, app: &str) -> Vec<Strin
     languages
 }
 
-/// The language of a prompt with the text `prompt`: English for a factory
-/// prompt left as it came, `own_language` for any other (normalized;
-/// English when it is none). Until a language detector for text decides,
-/// the caller says what the user's own prompts are written in.
-pub fn prompt_language(prompt: &str, own_language: &str) -> String {
-    if prompt.trim() == crate::prompt_frame::IMPROVE_TRANSCRIPTIONS.trim() {
-        return FACTORY_PROMPT_LANGUAGE.to_string();
-    }
-    normalize_language(own_language).unwrap_or_else(|| FACTORY_PROMPT_LANGUAGE.to_string())
+/// What a prompt is written in, as the offer judges a model with it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PromptLanguage {
+    /// DanyWhere's factory prompt as it came: a local model gets it in the
+    /// language `prompt_choice` picks for the model and the dictation
+    /// language, the English text or its translation.
+    Factory,
+    /// Any other prompt, written in this language (normalized when judged;
+    /// English when it is none).
+    Written(String),
 }
 
-/// [`prompt_language`] of each prompt, each language once; English when
-/// there is no prompt (the frame alone is English).
-pub fn prompt_languages(prompts: &[&str], own_language: &str) -> Vec<String> {
+/// The language of a prompt with the text `prompt`: the factory prompt's
+/// for the factory prompt left as it came (`factory_prompts::is_factory`),
+/// `own_language` for any other. Until a language detector for text
+/// decides, the caller says what the user's own prompts are written in.
+pub fn prompt_language(prompt: &str, own_language: &str) -> PromptLanguage {
+    if crate::factory_prompts::is_factory(prompt) {
+        return PromptLanguage::Factory;
+    }
+    PromptLanguage::Written(
+        normalize_language(own_language).unwrap_or_else(|| FACTORY_PROMPT_LANGUAGE.to_string()),
+    )
+}
+
+/// [`prompt_language`] of each prompt, each once; English when there is no
+/// prompt (the frame alone is English).
+pub fn prompt_languages(prompts: &[&str], own_language: &str) -> Vec<PromptLanguage> {
     let mut languages = Vec::new();
     for prompt in prompts {
         push_once(&mut languages, prompt_language(prompt, own_language));
     }
     if languages.is_empty() {
-        languages.push(FACTORY_PROMPT_LANGUAGE.to_string());
+        languages.push(PromptLanguage::Written(FACTORY_PROMPT_LANGUAGE.to_string()));
     }
     languages
 }
@@ -146,7 +160,7 @@ pub fn offer_user_languages(settings: &AppSettings) -> Vec<String> {
 /// with [`own_prompt_language`]): the prompts of the defaults and profiles
 /// that post-process with the provider `local_provider`; while none does
 /// (the setup is about to offer it), the defaults'.
-pub fn offer_prompt_languages(settings: &AppSettings, local_provider: &str) -> Vec<String> {
+pub fn offer_prompt_languages(settings: &AppSettings, local_provider: &str) -> Vec<PromptLanguage> {
     let layers = layers(settings);
     let with_local: Vec<&AppSettings> = layers
         .iter()
@@ -172,7 +186,7 @@ pub fn offer_prompt_languages(settings: &AppSettings, local_provider: &str) -> V
         }
     }
     if languages.is_empty() {
-        languages.push(FACTORY_PROMPT_LANGUAGE.to_string());
+        languages.push(PromptLanguage::Written(FACTORY_PROMPT_LANGUAGE.to_string()));
     }
     languages
 }
@@ -260,20 +274,26 @@ mod tests {
         assert_eq!(user_languages(&settings), codes(&["de", "ja"]));
     }
 
+    fn written(code: &str) -> PromptLanguage {
+        PromptLanguage::Written(code.to_string())
+    }
+
+    /// The factory prompt's language is the one it goes out in, which
+    /// depends on the model and the dictation (`prompt_choice`).
     #[test]
-    fn a_factory_prompt_is_english_and_an_own_prompt_has_the_language_given() {
+    fn a_factory_prompt_is_the_factory_prompt_and_an_own_prompt_has_the_language_given() {
         let factory = crate::prompt_frame::IMPROVE_TRANSCRIPTIONS;
-        assert_eq!(prompt_language(factory, "de"), "en");
+        assert_eq!(prompt_language(factory, "de"), PromptLanguage::Factory);
         assert_eq!(
             prompt_language("Korrigiere nur die Rechtschreibung.", "de"),
-            "de"
+            written("de")
         );
         assert_eq!(
             prompt_language(&format!("{factory} Always answer in German."), "de-AT"),
-            "de",
+            written("de"),
             "a factory prompt the user changed is their own"
         );
-        assert_eq!(prompt_language("Fix the spelling.", "auto"), "en");
+        assert_eq!(prompt_language("Fix the spelling.", "auto"), written("en"));
     }
 
     #[test]
@@ -281,9 +301,9 @@ mod tests {
         let factory = crate::prompt_frame::IMPROVE_TRANSCRIPTIONS;
         assert_eq!(
             prompt_languages(&[factory, "Mach es kürzer.", "Und förmlich."], "de"),
-            codes(&["en", "de"])
+            [PromptLanguage::Factory, written("de")]
         );
-        assert_eq!(prompt_languages(&[], "de"), codes(&["en"]));
+        assert_eq!(prompt_languages(&[], "de"), [written("en")]);
     }
 
     #[test]
@@ -335,9 +355,19 @@ mod tests {
         };
         assert_eq!(
             offer_prompt_languages(&settings, "local"),
-            codes(&["en"]),
+            [written("en")],
+            "no place uses it: the defaults', which have no active prompt"
+        );
+        settings.post_process_prompt_order = vec![PromptOrderEntry::new(
+            &settings.post_process_prompts[0].id.clone(),
+            true,
+        )];
+        assert_eq!(
+            offer_prompt_languages(&settings, "local"),
+            [PromptLanguage::Factory],
             "no place uses it: the defaults' factory prompt"
         );
+        settings.post_process_prompt_order.clear();
         settings
             .post_process_prompts
             .push(crate::settings::LLMPrompt {
@@ -357,7 +387,7 @@ mod tests {
         )];
         assert_eq!(
             offer_prompt_languages(&settings, "local"),
-            codes(&["de"]),
+            [written("de")],
             "only the profile with the local model, its own prompt in the app's language"
         );
         settings.default_values = Some(crate::profiles::ProfileValues {
@@ -366,7 +396,8 @@ mod tests {
         });
         assert_eq!(
             offer_prompt_languages(&settings, "local"),
-            codes(&["en", "de"])
+            [written("en"), written("de")],
+            "the defaults have no active prompt: the frame alone, English"
         );
     }
 }
