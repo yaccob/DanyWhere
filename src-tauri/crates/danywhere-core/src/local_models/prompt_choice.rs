@@ -89,15 +89,14 @@ impl PromptChoice {
     }
 }
 
-/// Whether the translation did better than the English text: it cleaned up
-/// more dictations; on equal clean-up, it followed more spoken instructions.
-/// On a tie the English text stays.
+/// Whether the translation did better than the English text: its shares of
+/// cleaned-up dictations and followed instructions together are higher, so
+/// one dictation more cleaned up doesn't outweigh far fewer instructions
+/// followed (Gemma 4 E4B in Japanese and Chinese). On a tie the English text
+/// stays.
 pub fn better_than_english(translated: Shares, english: Shares) -> bool {
-    translated
-        .cleanup
-        .total_cmp(&english.cleanup)
-        .then_with(|| translated.instructions.total_cmp(&english.instructions))
-        .is_gt()
+    let sum = |shares: Shares| shares.cleanup + shares.instructions;
+    sum(translated).total_cmp(&sum(english)).is_gt()
 }
 
 /// The language the factory prompt goes out in to the local model `model`
@@ -322,16 +321,19 @@ mod tests {
         assert!(choice.translated());
     }
 
-    /// Gemma 4 E4B as measured: in Spanish, Hungarian, Japanese and Chinese
-    /// it cleaned up one or two dictations more with the translation; in
-    /// German one fewer, so German keeps the English text.
+    /// Gemma 4 E4B as measured: in Spanish and Hungarian the translation
+    /// did better over clean-up and instructions together; in Japanese and
+    /// Chinese it cleaned up one dictation more but followed half as many
+    /// instructions (2 of 12 against 4 and 5), and in German one fewer
+    /// dictation, so those keep the English text (the user's choice of
+    /// 2026-12-04: E4B keeps the English one where the translation is worse).
     #[test]
     fn gemma_4_e4b_gets_what_it_did_better_with() {
         for (dictation, expected) in [
             ("es", "es"),
             ("hu", "hu"),
-            ("ja", "ja"),
-            ("zh", "zh"),
+            ("ja", "en"),
+            ("zh", "en"),
             ("de", "en"),
             ("en", "en"),
         ] {
@@ -348,7 +350,7 @@ mod tests {
     /// German with Gemma 4 12B: both cleaned up 8 of 8, the translation
     /// followed 7 of 12 instructions against 6.
     #[test]
-    fn on_equal_cleanup_the_instructions_decide() {
+    fn gemma_4_12b_gets_the_translation_wherever_it_was_measured() {
         let choice = factory_prompt_language(bundled(), "gemma-4-12b", Some("de"));
         assert_eq!(language(&choice), "de", "{choice}");
         for dictation in ["hu", "ja", "zh"] {
@@ -371,9 +373,13 @@ mod tests {
     }
 
     #[test]
-    fn better_is_more_cleanup_then_more_instructions_and_a_tie_stays_english() {
-        assert!(better_than_english(shares(1.0, 0.1), shares(0.875, 0.9)));
-        assert!(!better_than_english(shares(0.875, 0.9), shares(1.0, 0.1)));
+    fn better_is_more_cleanup_and_instructions_together_and_a_tie_stays_english() {
+        // One dictation more cleaned up doesn't outweigh far fewer instructions.
+        assert!(!better_than_english(shares(0.875, 0.1667), shares(0.75, 0.4167)));
+        assert!(better_than_english(shares(0.75, 0.4167), shares(0.875, 0.1667)));
+        assert!(!better_than_english(shares(1.0, 0.1), shares(0.875, 0.9)));
+        assert!(better_than_english(shares(0.875, 0.9), shares(1.0, 0.1)));
+        // Equal clean-up: the instructions decide.
         assert!(better_than_english(shares(1.0, 0.5833), shares(1.0, 0.5)));
         assert!(!better_than_english(shares(1.0, 0.5), shares(1.0, 0.5833)));
         assert!(!better_than_english(shares(1.0, 0.5), shares(1.0, 0.5)));
