@@ -147,8 +147,10 @@ interface PostProcessSetupState {
    * sets it up as the defaults' provider and goes on as every way does,
    * unless the answers have moved on meanwhile. */
   setUpLocalModel: () => Promise<void>;
-  /** Deletes the model on this computer, or its partial download. */
-  deleteLocalModel: () => Promise<void>;
+  /** Deletes a model on this computer, or its partial download: the one
+   * `modelId` names (the connected card's, the one the setup uses), else
+   * the suggested one (the suggestion's partial download). */
+  deleteLocalModel: (modelId?: string) => Promise<void>;
 }
 
 const EMPTY: SetupAnswers = {
@@ -416,12 +418,15 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       await get().finishWay();
     },
 
-    deleteLocalModel: async () => {
-      const removed = await useLocalModelStore.getState().remove();
+    deleteLocalModel: async (modelId) => {
+      const removed = await useLocalModelStore.getState().remove(modelId);
       if (!removed) {
+        const local = useLocalModelStore.getState();
         notify({
           title: i18n.t(`${TEXTS}.errors.deleteLocalModel`),
-          detail: useLocalModelStore.getState().error ?? undefined,
+          detail:
+            (modelId === undefined ? local.error : local.errors[modelId]) ??
+            undefined,
         });
       }
       set({ sample: null, localSetUpError: null });

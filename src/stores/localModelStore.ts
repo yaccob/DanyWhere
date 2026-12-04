@@ -7,7 +7,7 @@
 // (`downloadProgress`, `verifyingModels`), so they aren't kept twice.
 //
 // An action without a model id acts on the suggested model, as the setup's
-// suggestion and its connected card do.
+// suggestion does; the connected card names the model the setup uses.
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import {
@@ -36,8 +36,8 @@ interface LocalModelState {
   /** Why a model's last download or deleting failed, as the backend said
    * it, by model id; cleared by the next try and by deleting. */
   errors: Record<string, string>;
-  /** The suggested model's status and error (the setup's suggestion and
-   * its connected card); kept in step with `models` and `errors`. */
+  /** The suggested model's status and error (the setup's suggestion);
+   * kept in step with `models` and `errors`. */
   status: LocalModelStatus | null;
   error: string | null;
   /** The downloads' end events and the activity are listened to. */
