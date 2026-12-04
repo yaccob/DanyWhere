@@ -15,16 +15,19 @@
 //! `server::LocalServer::warmed_recently`, which knows the server's two
 //! slots ([`Warmed`]) and its unloading after 30 minutes ([`still_loaded`]).
 //!
-//! A preparation runs after the start delay and after the local model's
+//! A preparation runs after the start delay and after a local model's
 //! download, for the local models some profile uses
-//! ([`models_in_use`]), one at a time, never while a recording runs
-//! ([`Port::busy`]) and never next to a server (`LocalServer::prepare`).
+//! ([`models_in_use`]), and before the first warm-up of a model the profile
+//! chose later; one at a time, never while a recording runs
+//! ([`Port::busy`]) and never next to a server (`LocalServer::prepare`: a
+//! server that runs another model loads the new one itself).
 //!
 //! [`Background`] runs the worker: it takes [`Event`]s from the app and acts
 //! through a [`Port`]; the app's is `super::AppPort`. Its state lives in the
 //! worker task, not in a global.
 
-use super::{catalog, PrepareEnd, PROVIDER_ID};
+use super::catalog::{self, LocalModel};
+use super::{PrepareEnd, PROVIDER_ID};
 use crate::model_warmup::Warmup;
 use danywhere_core::settings::AppSettings;
 use futures_util::future::BoxFuture;
@@ -45,6 +48,12 @@ pub fn local_warmup(settings_now: &AppSettings) -> Option<Warmup> {
 /// The local models that the defaults, the values in use or any profile
 /// post-process with (not "never"), each once.
 pub fn models_in_use(settings: &AppSettings) -> Vec<String> {
+    models_in_use_among(settings, catalog::MODELS)
+}
+
+/// [`models_in_use`] among `models`: a blank id, none or one none of them
+/// has stands for the suggested one ([`catalog::chosen`]).
+pub fn models_in_use_among(settings: &AppSettings, models: &[LocalModel]) -> Vec<String> {
     let defaults = danywhere_core::profiles::default_values(settings);
     let mut layers = vec![
         settings.clone(),
@@ -56,22 +65,30 @@ pub fn models_in_use(settings: &AppSettings) -> Vec<String> {
             Some(&profile.values),
         ));
     }
-    let mut models: Vec<String> = Vec::new();
-    for model in layers.iter().filter_map(local_model_of) {
-        if !models.contains(&model) {
-            models.push(model);
+    let mut in_use: Vec<String> = Vec::new();
+    for model in layers
+        .iter()
+        .filter_map(|layer| local_model_of(layer, models))
+    {
+        if !in_use.contains(&model) {
+            in_use.push(model);
         }
     }
-    models
+    in_use
 }
 
-/// The local model `settings` post-process with, if they do and may.
-fn local_model_of(settings: &AppSettings) -> Option<String> {
+/// The local model among `models` that `settings` post-process with, if
+/// they do and may: the one their stored id stands for.
+fn local_model_of(settings: &AppSettings, models: &[LocalModel]) -> Option<String> {
     if !settings.post_process_mode.allows() || settings.post_process_provider_id != PROVIDER_ID {
         return None;
     }
-    let model = settings.post_process_models.get(PROVIDER_ID)?;
-    catalog::by_id(model).map(|model| model.id.to_string())
+    let stored = settings.post_process_models.get(PROVIDER_ID);
+    Some(
+        catalog::chosen(models, stored.map(String::as_str))
+            .id
+            .to_string(),
+    )
 }
 
 /// What tells two warm-ups' fixed prompts apart: the model, the start of
@@ -237,6 +254,8 @@ struct Work {
     start_at: Option<Instant>,
     /// The local models to prepare, in order.
     to_prepare: Vec<String>,
+    /// Every local model a preparation was asked for in this run.
+    asked: Vec<String>,
     /// A preparation runs.
     preparing: bool,
     /// A recording ran: no preparation before then.
@@ -285,10 +304,34 @@ impl Work {
 
     fn queue(&mut self, models: Vec<String>) {
         for model in models {
+            if !self.asked.contains(&model) {
+                self.asked.push(model.clone());
+            }
             if !self.to_prepare.contains(&model) {
                 self.to_prepare.push(model);
             }
         }
+    }
+
+    /// Queues the preparation of the profile's model once its warm-up is
+    /// due, when none was asked for in this run: a model chosen after the
+    /// start that no profile used when it was downloaded. Prepared first,
+    /// as the models in use at the start are; it costs a look at its marker
+    /// when it is prepared already.
+    fn queue_profile_model(&mut self, now: Instant, port: &Arc<dyn Port>, timing: Timing) {
+        let (Some((warmup, key)), Some(since)) = (&self.profile, self.profile_since) else {
+            return;
+        };
+        if self.warmed == Some(*key)
+            || self.model_missing
+            || now < since + timing.settle
+            || self.asked.contains(&warmup.model)
+            || !port.has_model(warmup)
+        {
+            return;
+        }
+        let model = warmup.model.clone();
+        self.queue(vec![model]);
     }
 
     /// Starts what is due at `now`: first a preparation, then the warm-up.
@@ -308,6 +351,7 @@ impl Work {
         if self.preparing {
             return;
         }
+        self.queue_profile_model(now, port, timing);
         if !self.to_prepare.is_empty() {
             if self.not_before.is_some_and(|at| now < at) {
                 return;
@@ -369,7 +413,16 @@ mod tests {
     use std::sync::Mutex;
 
     /// `settings` post-processing with the local model in `mode`.
-    fn with_local(mut settings: AppSettings, mode: PostProcessMode) -> AppSettings {
+    fn with_local(settings: AppSettings, mode: PostProcessMode) -> AppSettings {
+        with_local_model(settings, mode, catalog::GEMMA_4_12B.id)
+    }
+
+    /// `settings` post-processing with the local model `model` in `mode`.
+    fn with_local_model(
+        mut settings: AppSettings,
+        mode: PostProcessMode,
+        model: &str,
+    ) -> AppSettings {
         if settings.post_process_provider(PROVIDER_ID).is_none() {
             settings.post_process_providers.push(PostProcessProvider {
                 id: PROVIDER_ID.to_string(),
@@ -385,7 +438,7 @@ mod tests {
         settings.post_process_provider_id = PROVIDER_ID.to_string();
         settings
             .post_process_models
-            .insert(PROVIDER_ID.to_string(), catalog::GEMMA_4_12B.id.to_string());
+            .insert(PROVIDER_ID.to_string(), model.to_string());
         settings
     }
 
@@ -606,23 +659,28 @@ mod tests {
         after(400).await;
         assert!(calls(&port).is_empty(), "A didn't stay: {:?}", calls(&port));
 
+        // Its model was never asked to be prepared (no start in this test):
+        // it is, once, before the first warm-up.
         background.tell(Event::ProfileNow(Some(warmup("B"))));
         after(400).await;
-        assert_eq!(calls(&port), vec!["warm B"]);
+        assert_eq!(
+            calls(&port),
+            vec!["prepare gemma-4-12b", "prepared gemma-4-12b", "warm B"]
+        );
 
         // The same profile again (another app with it in front): nothing.
         background.tell(Event::ProfileNow(Some(warmup("B"))));
         after(100).await;
         background.tell(Event::ProfileNow(Some(warmup("B"))));
         after(400).await;
-        assert_eq!(calls(&port), vec!["warm B"]);
+        assert_eq!(calls(&port)[2..], ["warm B"]);
 
         // Another, and back: the port asks the server whether it holds B.
         background.tell(Event::ProfileNow(Some(warmup("A"))));
         after(400).await;
         background.tell(Event::ProfileNow(Some(warmup("B"))));
         after(400).await;
-        assert_eq!(calls(&port), vec!["warm B", "warm A", "warm B"]);
+        assert_eq!(calls(&port)[2..], ["warm B", "warm A", "warm B"]);
     }
 
     #[tokio::test]
@@ -695,5 +753,92 @@ mod tests {
         background.tell(Event::ProfileNow(None));
         after(400).await;
         assert!(calls(&port).is_empty(), "{:?}", calls(&port));
+    }
+
+    // Several models (user, 2026-12-04): every local model some profile uses
+    // is prepared, each once.
+    #[test]
+    fn the_models_in_use_are_every_model_a_profile_uses() {
+        use catalog::testing::TWO;
+        let plain = get_default_settings();
+        let mut settings = with_local_model(plain.clone(), PostProcessMode::Always, "test-a");
+        for (id, name, model) in [
+            ("profile_1795300000001", "Arbeit", "test-b"),
+            ("profile_1795300000002", "Privat", "test-a"),
+            ("profile_1795300000003", "Alt", "llama-9"),
+        ] {
+            let local = with_local_model(plain.clone(), PostProcessMode::Always, model);
+            let profile =
+                danywhere_core::profiles::profile_for_test(&settings, id, name, |values| {
+                    *values = danywhere_core::profiles::ProfileValues::from_settings(&local)
+                });
+            settings.profiles.push(profile);
+        }
+        assert_eq!(
+            models_in_use_among(&settings, TWO),
+            vec!["test-a".to_string(), "test-b".to_string()],
+            "each once, an unknown one as the suggested"
+        );
+    }
+
+    // Review of feat/more-local-models, finding 1: an id the catalog lacks, a
+    // blank one or none stands for the suggested model, as a request runs
+    // it, so the background work prepares that one.
+    #[test]
+    fn an_unknown_blank_or_missing_model_in_use_is_the_suggested_one() {
+        use catalog::testing::TWO;
+        let plain = get_default_settings();
+        for stored in ["llama-9", "", "  "] {
+            let settings = with_local_model(plain.clone(), PostProcessMode::Always, stored);
+            assert_eq!(
+                models_in_use_among(&settings, TWO),
+                vec!["test-a".to_string()],
+                "{stored:?}"
+            );
+        }
+        let mut nothing = with_local_model(plain, PostProcessMode::Always, "test-b");
+        nothing.post_process_models.remove(PROVIDER_ID);
+        assert_eq!(
+            models_in_use_among(&nothing, TWO),
+            vec!["test-a".to_string()],
+            "nothing stored"
+        );
+    }
+
+    fn warmup_of(model: &str, system: &str) -> Warmup {
+        let mut warmup = warmup(system);
+        warmup.model = model.to_string();
+        warmup
+    }
+
+    // The profile's model changes after the start to one no preparation was
+    // asked for (downloaded while no profile used it): it is prepared, when
+    // due, before its warm-up, as the models in use at the start are.
+    #[tokio::test]
+    async fn a_model_chosen_after_the_start_is_prepared_before_its_warm_up() {
+        let (background, port) = worker(false, Duration::from_millis(50));
+        background.tell(Event::Started {
+            models: vec!["test-a".to_string()],
+        });
+        background.tell(Event::ProfileNow(Some(warmup_of("test-a", "A"))));
+        after(700).await;
+        assert_eq!(
+            calls(&port),
+            vec!["prepare test-a", "prepared test-a", "warm A"]
+        );
+
+        background.tell(Event::ProfileNow(Some(warmup_of("test-b", "B"))));
+        after(500).await;
+        assert_eq!(
+            calls(&port)[3..],
+            ["prepare test-b", "prepared test-b", "warm B"]
+        );
+
+        // Back to A, and to B again: each was prepared in this run.
+        background.tell(Event::ProfileNow(Some(warmup_of("test-a", "A"))));
+        after(300).await;
+        background.tell(Event::ProfileNow(Some(warmup_of("test-b", "B"))));
+        after(300).await;
+        assert_eq!(calls(&port)[6..], ["warm A", "warm B"]);
     }
 }

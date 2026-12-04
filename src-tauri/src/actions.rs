@@ -353,7 +353,10 @@ async fn post_process_outcome(
         .cloned()
         .unwrap_or_default();
 
-    if model.trim().is_empty() {
+    // DanyWhere: a blank id for DanyWhere's own model stands for the
+    // suggested one (`post_process_setup::lacks_model`), which
+    // `local_llm::resolve` runs.
+    if danywhere_core::post_process_setup::lacks_model(&provider.id, &model) {
         debug!(
             "Post-processing skipped because provider '{}' has no model configured",
             provider.id
@@ -1981,6 +1984,47 @@ mod tests {
             run_post_process(&settings, "hello"),
             failed(&settings, FailureReason::NoProvider)
         );
+    }
+
+    // Review of feat/more-local-models, finding 1: a blank id for the local
+    // provider stands for the suggested model (the settings window shows it
+    // as chosen), so its request is tried; here it fails only because the
+    // tests set up no local server.
+    #[test]
+    fn a_blank_local_model_is_tried_as_the_suggested_one() {
+        use crate::local_llm::{BASE_URL, PROVIDER_ID};
+        let mut settings = post_process_settings("http://127.0.0.1:1");
+        if settings.post_process_provider(PROVIDER_ID).is_none() {
+            let mut local = settings
+                .active_post_process_provider()
+                .cloned()
+                .expect("the default provider");
+            local.id = PROVIDER_ID.to_string();
+            local.base_url = BASE_URL.to_string();
+            settings.post_process_providers.push(local);
+        }
+        settings.post_process_provider_id = PROVIDER_ID.to_string();
+        danywhere_core::post_process_setup::pretend_local_model_on_disk(true);
+        for stored in ["", "  "] {
+            settings
+                .post_process_models
+                .insert(PROVIDER_ID.to_string(), stored.to_string());
+            let outcome = run_post_process(&settings, "hello");
+            assert!(
+                matches!(outcome, PostProcessOutcome::Failed(_)),
+                "{stored:?}: {outcome:?}"
+            );
+            assert_ne!(
+                outcome,
+                failed(&settings, FailureReason::NoModel),
+                "{stored:?}"
+            );
+            assert_ne!(
+                outcome,
+                failed(&settings, FailureReason::LocalModelMissing),
+                "{stored:?}"
+            );
+        }
     }
 
     #[test]

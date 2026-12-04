@@ -7,6 +7,9 @@ export interface DropdownOption {
   value: string;
   label: React.ReactNode;
   description?: string;
+  /** DanyWhere: one more line under the description, in its type, e.g.
+   * what a local model is good for under its size and state. */
+  detail?: string;
   disabled?: boolean;
 }
 
@@ -174,7 +177,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
                   key={option.value}
                   type="button"
                   className={`flex w-full items-center gap-2 rounded-md px-2 text-sm text-start transition-colors duration-150 ${
-                    option.description ? "py-2" : "py-1.5"
+                    option.description || option.detail ? "py-2" : "py-1.5"
                   } ${isChosen ? chosen : "hover:bg-wash"} ${
                     option.disabled ? "opacity-50 cursor-not-allowed" : ""
                   }`}
@@ -194,6 +197,11 @@ export const Dropdown: React.FC<DropdownProps> = ({
                       // instead of widening the menu to its own.
                       <span className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3">
                         {option.description}
+                      </span>
+                    )}
+                    {option.detail && (
+                      <span className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3">
+                        {option.detail}
                       </span>
                     )}
                   </span>

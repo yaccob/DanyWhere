@@ -9,6 +9,8 @@ import { useTranslation } from "react-i18next";
 import { useSettings } from "@/hooks/useSettings";
 import { useOsType } from "@/hooks/useOsType";
 import { useModelStore } from "@/stores/modelStore";
+import { useLocalModelList } from "@/stores/localModelStore";
+import { mentionsLocalModel } from "@/lib/postProcessSetup/localModels";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { languageName } from "@/lib/constants/languages";
 import { clipboardPasteKeys, formatKeyCombination } from "@/lib/utils/keyboard";
@@ -42,6 +44,11 @@ export const useValueLabels = () => {
   const providers = settings?.post_process_providers;
   const prompts = settings?.post_process_prompts;
   const language = i18n.language;
+  // The models on this computer by their names, read where a value may
+  // name one (sidecar qa 2026-12-04_1255).
+  const localModels = useLocalModelList(
+    useSettingsStore((s) => mentionsLocalModel(s.settings)),
+  );
 
   const ctx = useMemo<LabelContext>(
     () => ({
@@ -52,13 +59,24 @@ export const useValueLabels = () => {
       models,
       providers,
       prompts,
+      localModels,
       formatShortcut: (binding) => formatKeyCombination(binding, osType, t),
       languageName: (code) => languageName(code, language),
       optionParams: {
         keys: formatKeyCombination(clipboardPasteKeys(osType), osType, t),
       },
     }),
-    [t, i18n, defaults, models, providers, prompts, osType, language],
+    [
+      t,
+      i18n,
+      defaults,
+      models,
+      providers,
+      prompts,
+      localModels,
+      osType,
+      language,
+    ],
   );
 
   return useMemo(
@@ -72,11 +90,17 @@ export const useValueLabels = () => {
         entry?: unknown,
         within?: Values,
       ) => entryName(ctx, field, id, entry, within),
-      valueLabel: (field: string, value: unknown, within?: Values) =>
-        valueLabel(ctx, field, value, within),
+      /** `entry`: the entry `value` is of (a provider's model). */
+      valueLabel: (
+        field: string,
+        value: unknown,
+        within?: Values,
+        entry?: string,
+      ) => valueLabel(ctx, field, value, within, entry),
       /** An entry a profile switched off: "off", or what a provider's
        * missing entry means. */
-      offEntryText: (field: string) => offEntryText(ctx, field),
+      offEntryText: (field: string, entry?: string) =>
+        offEntryText(ctx, field, entry),
       ownValueLabel: (value: OwnValue, within: Values) =>
         ownValueLabel(ctx, value, within),
       ownValueRow: (value: OwnValue, within: Values) =>

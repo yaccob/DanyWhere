@@ -1317,7 +1317,16 @@
               "idle": "téléchargé",
               "loading": "chargement …",
               "ready": "prêt",
-              "failed": "échec du chargement"
+              "failed": "échec du chargement",
+              "unavailable": "impossible sur cet ordinateur"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Recommandé. Suit les instructions orales et peaufine les dictées"
+            },
+            "gemma_4_e4b": {
+              "description": "Deux fois plus rapide que Gemma 4 12B. Peaufine les dictées, mais suit à peine les instructions orales"
             }
           }
         },

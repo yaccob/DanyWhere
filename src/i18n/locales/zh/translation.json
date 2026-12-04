@@ -1317,7 +1317,16 @@
               "idle": "已下载",
               "loading": "正在加载 …",
               "ready": "就绪",
-              "failed": "无法加载"
+              "failed": "无法加载",
+              "unavailable": "此电脑无法使用"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "推荐。能遵循语音指令，并润色听写内容"
+            },
+            "gemma_4_e4b": {
+              "description": "速度是 Gemma 4 12B 的两倍。能润色听写内容，但几乎不遵循语音指令"
             }
           }
         },

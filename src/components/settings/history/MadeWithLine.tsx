@@ -7,6 +7,8 @@ import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, WandSparkles } from "lucide-react";
 import { providerName } from "@/lib/displayNames";
+import { localModelName } from "@/lib/postProcessSetup/localModels";
+import { useLocalModelList } from "@/stores/localModelStore";
 import { profileDisplayName } from "@/lib/utils/profiles";
 import { describeStep } from "./versions";
 import { madeWithOf, selectionPhraseKey, type MadeWithEntry } from "./madeWith";
@@ -38,6 +40,9 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const made = madeWithOf(entry, shown);
+  // A model on this computer by its name (sidecar qa 2026-12-04_1255).
+  const local = made?.provider === "local";
+  const localModels = useLocalModelList(local);
   if (!made) return null;
 
   const { key, prompt } = describeStep(made.step);
@@ -72,7 +77,9 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
         ]
       : []),
     ...(provider ? [provider] : []),
-    ...(made.model ? [made.model] : []),
+    ...(made.model
+      ? [local ? localModelName(localModels, made.model) : made.model]
+      : []),
   ];
   const nothingKept = made.prompts.length === 0 && made.sentText === null;
 

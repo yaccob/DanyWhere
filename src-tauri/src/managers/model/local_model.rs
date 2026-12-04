@@ -165,8 +165,32 @@ pub(crate) trait LocalModelDownloads {
     async fn download_local_model(&self, model: &'static LocalModel) -> Result<()>;
 
     /// Deletes `model`'s file and any partial; the server running it stops
-    /// first (`local_llm::stop` in the command).
+    /// first (`local_llm::delete` in the command).
     fn delete_local_model(&self, model: &LocalModel) -> Result<()>;
+}
+
+/// What a local model's status reads about its file and download
+/// (`local_llm::status`).
+impl crate::local_llm::status::ModelFiles for ModelManager {
+    fn folder(&self) -> &Path {
+        self.models_dir()
+    }
+
+    fn partial_bytes(&self, model: &LocalModel) -> u64 {
+        self.local_model_partial_bytes(model)
+    }
+
+    fn downloading(&self, model: &LocalModel) -> bool {
+        self.is_local_model_downloading(model)
+    }
+
+    fn download_id(&self, model: &LocalModel) -> String {
+        download_id(model)
+    }
+
+    fn free_disk_bytes(&self) -> Option<u64> {
+        crate::local_llm::free_disk_bytes(self.models_dir())
+    }
 }
 
 impl LocalModelDownloads for ModelManager {

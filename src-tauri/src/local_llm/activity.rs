@@ -1,6 +1,9 @@
 //! DanyWhere: what the local model is doing, for the settings and the
 //! recording overlay (sidecar note `qa/2026-12-04_0825_lokales-modell-zustand.md`).
 //!
+//! One server runs one model at a time, so the state names the model file
+//! it is about ([`State::model`]); every other model is idle ([`of_model`]).
+//!
 //! The server ([`super::server::LocalServer`]) applies a [`Change`] to its
 //! [`State`] at each of its transitions and keeps it in a
 //! `tokio::sync::watch` channel; the app follows that channel ([`follow`])
@@ -11,6 +14,7 @@
 use super::prewarm::{still_loaded, unloaded_at};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 /// What the local model is doing.
@@ -43,13 +47,16 @@ pub enum Asker {
 /// A transition of the server.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
-    /// A preparation has started.
-    PreparationBegins,
-    /// A preparation has ended, or didn't start: `failure` says why it
-    /// failed.
-    PreparationEnded { failure: Option<String> },
-    /// A server is about to start and load the model.
-    LoadBegins,
+    /// A preparation of `model`'s file has started.
+    PreparationBegins { model: PathBuf },
+    /// A preparation of `model`'s file has ended, or didn't start:
+    /// `failure` says why it failed.
+    PreparationEnded {
+        model: PathBuf,
+        failure: Option<String>,
+    },
+    /// A server is about to start and load `model`'s file.
+    LoadBegins { model: PathBuf },
     /// The server answers its health path.
     Loaded,
     /// The start failed, for this reason.
@@ -58,12 +65,18 @@ pub enum Change {
     Used,
     /// The server was stopped.
     Stopped,
+    /// `model`'s file is being deleted: what the state says about it ends
+    /// (a failure of it, say).
+    Deleted { model: PathBuf },
 }
 
 /// What the server keeps about its activity.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct State {
     pub activity: LocalModelActivity,
+    /// The model file the activity is about: the one being prepared,
+    /// loaded or run, or whose start or preparation failed.
+    pub model: Option<PathBuf>,
     /// When the running server was last used (while `Ready`): the helper
     /// unloads the model `server::IDLE_UNLOAD` after.
     pub last_used: Option<Instant>,
@@ -75,6 +88,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             activity: LocalModelActivity::Idle,
+            model: None,
             last_used: None,
             waiting: 0,
         }
@@ -87,18 +101,26 @@ impl State {
         use LocalModelActivity::{Failed, Idle, Loading, Preparing, Ready};
         let before = self.clone();
         match change {
-            Change::PreparationBegins => self.activity = Preparing,
+            Change::PreparationBegins { model } => {
+                self.activity = Preparing;
+                self.model = Some(model);
+            }
             // A preparation ends only its own activity: a load a request
             // began in the meantime, or a server, says more.
-            Change::PreparationEnded { failure } => match (&self.activity, failure) {
-                (Preparing, None) => self.activity = Idle,
+            Change::PreparationEnded { model, failure } => match (&self.activity, failure) {
+                (Preparing, None) => {
+                    self.activity = Idle;
+                    self.model = None;
+                }
                 (Preparing | Idle | Failed { .. }, Some(reason)) => {
                     self.activity = Failed { reason };
+                    self.model = Some(model);
                 }
                 _ => {}
             },
-            Change::LoadBegins => {
+            Change::LoadBegins { model } => {
                 self.activity = Loading;
+                self.model = Some(model);
                 self.last_used = None;
             }
             Change::Loaded | Change::Used => {
@@ -111,7 +133,15 @@ impl State {
             }
             Change::Stopped => {
                 self.activity = Idle;
+                self.model = None;
                 self.last_used = None;
+            }
+            Change::Deleted { model } => {
+                if self.model.as_ref() == Some(&model) {
+                    self.activity = Idle;
+                    self.model = None;
+                    self.last_used = None;
+                }
             }
         }
         *self != before
@@ -124,6 +154,29 @@ pub struct Shown {
     pub activity: LocalModelActivity,
     /// A request waits for the load or preparation that runs now.
     pub request_waits: bool,
+    /// The model file `activity` is about; `None` while idle.
+    pub model: Option<PathBuf>,
+}
+
+impl Shown {
+    /// Nothing loaded, nothing waiting.
+    pub fn idle() -> Self {
+        Self {
+            activity: LocalModelActivity::Idle,
+            request_waits: false,
+            model: None,
+        }
+    }
+}
+
+/// What `model`'s file is doing when the server shows `shown`: its activity
+/// when that is about this file, else idle.
+pub fn of_model(shown: &Shown, model: &Path) -> LocalModelActivity {
+    if shown.model.as_deref() == Some(model) {
+        shown.activity.clone()
+    } else {
+        LocalModelActivity::Idle
+    }
 }
 
 /// What `state` shows at `now`.
@@ -139,9 +192,13 @@ pub fn shown(state: &State, now: Instant) -> Shown {
             activity,
             LocalModelActivity::Preparing | LocalModelActivity::Loading
         );
+    let model = (activity != LocalModelActivity::Idle)
+        .then(|| state.model.clone())
+        .flatten();
     Shown {
         activity,
         request_waits,
+        model,
     }
 }
 
@@ -188,6 +245,32 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
+    const A: &str = "/m/llm/a.gguf";
+    const B: &str = "/m/llm/b.gguf";
+
+    fn load() -> Change {
+        load_of(A)
+    }
+
+    fn load_of(model: &str) -> Change {
+        Change::LoadBegins {
+            model: PathBuf::from(model),
+        }
+    }
+
+    fn prep() -> Change {
+        Change::PreparationBegins {
+            model: PathBuf::from(A),
+        }
+    }
+
+    fn prep_ended(failure: Option<&str>) -> Change {
+        Change::PreparationEnded {
+            model: PathBuf::from(A),
+            failure: failure.map(str::to_string),
+        }
+    }
+
     fn failed(reason: &str) -> LocalModelActivity {
         LocalModelActivity::Failed {
             reason: reason.to_string(),
@@ -229,7 +312,7 @@ mod tests {
         let now = Instant::now();
         let mut state = State::default();
         assert_eq!(shown(&state, now).activity, LocalModelActivity::Idle);
-        assert!(state.apply(Change::LoadBegins, now));
+        assert!(state.apply(load(), now));
         assert_eq!(shown(&state, now).activity, LocalModelActivity::Loading);
         assert!(state.apply(Change::Loaded, now));
         assert_eq!(shown(&state, now).activity, LocalModelActivity::Ready);
@@ -238,33 +321,25 @@ mod tests {
 
     #[test]
     fn a_start_that_fails_says_why() {
-        let state = after(&[Change::LoadBegins, Change::LoadFailed("no port".into())]);
+        let state = after(&[load(), Change::LoadFailed("no port".into())]);
         assert_eq!(state.activity, failed("no port"));
         assert_eq!(state.last_used, None);
     }
 
     #[test]
     fn a_stopped_server_is_idle() {
-        let state = after(&[Change::LoadBegins, Change::Loaded, Change::Stopped]);
+        let state = after(&[load(), Change::Loaded, Change::Stopped]);
         assert_eq!(state.activity, LocalModelActivity::Idle);
         assert_eq!(state.last_used, None);
     }
 
     #[test]
     fn a_preparation_shows_preparing_until_it_ends() {
-        let state = after(&[Change::PreparationBegins]);
+        let state = after(&[prep()]);
         assert_eq!(state.activity, LocalModelActivity::Preparing);
-        let state = after(&[
-            Change::PreparationBegins,
-            Change::PreparationEnded { failure: None },
-        ]);
+        let state = after(&[prep(), prep_ended(None)]);
         assert_eq!(state.activity, LocalModelActivity::Idle);
-        let state = after(&[
-            Change::PreparationBegins,
-            Change::PreparationEnded {
-                failure: Some("does_not_fit: needs 9 GB".into()),
-            },
-        ]);
+        let state = after(&[prep(), prep_ended(Some("does_not_fit: needs 9 GB"))]);
         assert_eq!(state.activity, failed("does_not_fit: needs 9 GB"));
     }
 
@@ -272,29 +347,17 @@ mod tests {
     // follows wins over the preparation's end, with no idle in between.
     #[test]
     fn a_preparation_a_load_ended_leaves_it_loading() {
-        let state = after(&[
-            Change::PreparationBegins,
-            Change::LoadBegins,
-            Change::PreparationEnded { failure: None },
-        ]);
+        let state = after(&[prep(), load(), prep_ended(None)]);
         assert_eq!(state.activity, LocalModelActivity::Loading);
-        let state = after(&[
-            Change::LoadBegins,
-            Change::Loaded,
-            Change::PreparationEnded {
-                failure: Some("x".into()),
-            },
-        ]);
+        let state = after(&[load(), Change::Loaded, prep_ended(Some("x"))]);
         assert_eq!(state.activity, LocalModelActivity::Ready);
     }
 
     #[test]
     fn a_preparation_that_did_not_start_has_failed() {
-        let state = after(&[Change::PreparationEnded {
-            failure: Some("No such file".into()),
-        }]);
+        let state = after(&[prep_ended(Some("No such file"))]);
         assert_eq!(state.activity, failed("No such file"));
-        let state = after(&[Change::PreparationEnded { failure: None }]);
+        let state = after(&[prep_ended(None)]);
         assert_eq!(state.activity, LocalModelActivity::Idle);
     }
 
@@ -303,7 +366,7 @@ mod tests {
         let start = Instant::now();
         let later = start + Duration::from_secs(600);
         let mut state = State::default();
-        state.apply(Change::LoadBegins, start);
+        state.apply(load(), start);
         state.apply(Change::Loaded, start);
         state.apply(Change::Used, later);
         assert_eq!(state.activity, LocalModelActivity::Ready);
@@ -315,9 +378,9 @@ mod tests {
         let now = Instant::now();
         for (changes, waits) in [
             (vec![], false),
-            (vec![Change::PreparationBegins], true),
-            (vec![Change::LoadBegins], true),
-            (vec![Change::LoadBegins, Change::Loaded], false),
+            (vec![prep()], true),
+            (vec![load()], true),
+            (vec![load(), Change::Loaded], false),
             (vec![Change::LoadFailed("x".into())], false),
         ] {
             let mut state = after(&changes);
@@ -351,7 +414,7 @@ mod tests {
             at - Duration::from_millis(1)
         ));
         assert!(!super::super::prewarm::still_loaded(used, at));
-        assert_eq!(recheck_at(&after(&[Change::LoadBegins])), None);
+        assert_eq!(recheck_at(&after(&[load()])), None);
     }
 
     // The app tells the frontend what it shows when it starts following,
@@ -368,7 +431,7 @@ mod tests {
             sender.send_if_modified(|state| state.apply(change, Instant::now()));
         };
         tokio::time::sleep(Duration::from_millis(20)).await;
-        step(Change::LoadBegins);
+        step(load());
         tokio::time::sleep(Duration::from_millis(20)).await;
         sender.send_modify(|state| state.waiting += 1);
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -385,6 +448,7 @@ mod tests {
             .expect("follow ends with the server")
             .unwrap();
         let shown = |activity, request_waits| Shown {
+            model: (activity != LocalModelActivity::Idle).then(|| PathBuf::from(A)),
             activity,
             request_waits,
         };
@@ -397,5 +461,91 @@ mod tests {
                 shown(LocalModelActivity::Ready, false),
             ]
         );
+    }
+
+    // Several models (user, 2026-12-04): the state names the file it is
+    // about, so each model's status shows only its own activity.
+    #[test]
+    fn the_activity_names_the_model_it_is_about() {
+        let now = Instant::now();
+        let mut state = State::default();
+        assert_eq!(shown(&state, now).model, None);
+        state.apply(load(), now);
+        assert_eq!(shown(&state, now).model, Some(PathBuf::from(A)));
+        state.apply(Change::Loaded, now);
+        assert_eq!(shown(&state, now).activity, LocalModelActivity::Ready);
+        assert_eq!(shown(&state, now).model, Some(PathBuf::from(A)));
+        state.apply(load_of(B), now);
+        assert_eq!(shown(&state, now).activity, LocalModelActivity::Loading);
+        assert_eq!(
+            shown(&state, now).model,
+            Some(PathBuf::from(B)),
+            "the new one"
+        );
+        state.apply(Change::LoadFailed("no port".into()), now);
+        assert_eq!(shown(&state, now).model, Some(PathBuf::from(B)), "B failed");
+        state.apply(Change::Stopped, now);
+        assert_eq!(shown(&state, now), Shown::idle());
+    }
+
+    #[test]
+    fn a_preparation_names_its_model_also_when_it_did_not_start() {
+        let now = Instant::now();
+        let state = after(&[prep()]);
+        assert_eq!(shown(&state, now).model, Some(PathBuf::from(A)));
+        let state = after(&[prep(), prep_ended(None)]);
+        assert_eq!(shown(&state, now), Shown::idle());
+        let state = after(&[Change::PreparationEnded {
+            model: PathBuf::from(B),
+            failure: Some("No such file".into()),
+        }]);
+        assert_eq!(shown(&state, now).activity, failed("No such file"));
+        assert_eq!(shown(&state, now).model, Some(PathBuf::from(B)));
+    }
+
+    #[test]
+    fn a_model_the_helper_unloaded_is_idle_without_a_model() {
+        let used = Instant::now();
+        let state = after(&[load(), Change::Loaded]);
+        let later = shown(&state, used + Duration::from_secs(31 * 60));
+        assert_eq!(later.activity, LocalModelActivity::Idle);
+        assert_eq!(later.model, None);
+    }
+
+    #[test]
+    fn each_model_shows_only_its_own_activity() {
+        let now = Instant::now();
+        let loading_b = shown(&after(&[load_of(B)]), now);
+        assert_eq!(
+            of_model(&loading_b, Path::new(B)),
+            LocalModelActivity::Loading
+        );
+        assert_eq!(of_model(&loading_b, Path::new(A)), LocalModelActivity::Idle);
+        assert_eq!(
+            of_model(&Shown::idle(), Path::new(A)),
+            LocalModelActivity::Idle
+        );
+    }
+
+    // Deleting a model's file ends what the state says about it, and only
+    // that.
+    #[test]
+    fn a_deleted_model_s_failure_ends_with_it() {
+        let now = Instant::now();
+        let mut state = after(&[load(), Change::LoadFailed("does not fit".into())]);
+        assert!(!state.apply(
+            Change::Deleted {
+                model: PathBuf::from(B)
+            },
+            now
+        ));
+        assert_eq!(state.activity, failed("does not fit"));
+        assert!(state.apply(
+            Change::Deleted {
+                model: PathBuf::from(A)
+            },
+            now
+        ));
+        assert_eq!(shown(&state, now), Shown::idle());
     }
 }

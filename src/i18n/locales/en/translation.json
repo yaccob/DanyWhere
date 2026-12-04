@@ -1317,7 +1317,16 @@
               "idle": "downloaded",
               "loading": "loading …",
               "ready": "ready",
-              "failed": "couldn't be loaded"
+              "failed": "couldn't be loaded",
+              "unavailable": "not possible on this computer"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Recommended. Follows spoken instructions and cleans up dictations"
+            },
+            "gemma_4_e4b": {
+              "description": "Twice as fast as Gemma 4 12B. Cleans up dictations, hardly follows spoken instructions"
             }
           }
         },

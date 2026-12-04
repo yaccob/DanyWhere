@@ -21,8 +21,9 @@ pub mod prepare;
 pub mod prewarm;
 pub mod read_ahead;
 pub mod server;
+pub mod status;
 
-pub use activity::{Asker, LocalModelActivity};
+pub use activity::{Asker, LocalModelActivity, Shown};
 use catalog::LocalModel;
 use danywhere_core::settings::PostProcessProvider;
 use fit::{FitPlanner, FitVerdict};
@@ -50,6 +51,22 @@ const MODELS_SUBDIR: &str = "llm";
 /// Where `model`'s file goes in `models_dir`.
 pub fn model_path(models_dir: &Path, model: &LocalModel) -> PathBuf {
     models_dir.join(MODELS_SUBDIR).join(model.file)
+}
+
+/// The model among `models` whose file in `models_dir` is `file`: what the
+/// server's activity, which knows files, is about.
+pub fn model_id_of(models_dir: &Path, models: &[LocalModel], file: &Path) -> Option<&'static str> {
+    models
+        .iter()
+        .find(|model| model_path(models_dir, model) == file)
+        .map(|model| model.id)
+}
+
+/// [`model_id_of`] among the models DanyWhere offers, in the models folder
+/// [`init`] was given.
+pub fn shown_model_id(file: Option<&Path>) -> Option<String> {
+    let paths = PATHS.get()?;
+    model_id_of(&paths.models_dir, catalog::MODELS, file?).map(str::to_string)
 }
 
 /// Whether `model`'s file is complete in `models_dir` (a download in
@@ -143,7 +160,9 @@ pub fn availability(
 }
 
 /// Whether the file of the local model stored as `model_id` is complete on
-/// this computer (in the models folder [`init`] was given).
+/// this computer (in the models folder [`init`] was given): the model it
+/// stands for, the suggested one for a blank or unknown id
+/// ([`catalog::chosen`]).
 pub fn model_on_disk(model_id: &str) -> bool {
     #[cfg(test)]
     if let Some(on_disk) = ON_DISK_IN_TEST.with(|cell| cell.get()) {
@@ -152,7 +171,12 @@ pub fn model_on_disk(model_id: &str) -> bool {
     let Some(paths) = PATHS.get() else {
         return false;
     };
-    catalog::by_id(model_id).is_some_and(|model| is_downloaded(&paths.models_dir, model))
+    model_on_disk_in(&paths.models_dir, catalog::MODELS, model_id)
+}
+
+/// [`model_on_disk`] in `models_dir` among `models`.
+fn model_on_disk_in(models_dir: &Path, models: &[LocalModel], model_id: &str) -> bool {
+    is_downloaded(models_dir, catalog::chosen(models, Some(model_id)))
 }
 
 #[cfg(test)]
@@ -275,6 +299,7 @@ pub async fn prepare_if_due(model_id: &str, os_build: &str) -> PrepareEnd {
         SERVER.get(),
         PATHS.get(),
         engine::runs_here(),
+        catalog::MODELS,
         model_id,
         os_build,
         prepare::GRACE,
@@ -283,11 +308,13 @@ pub async fn prepare_if_due(model_id: &str, os_build: &str) -> PrepareEnd {
 }
 
 /// [`prepare_if_due`] with the server, the paths, whether this platform runs
-/// a local model and the grace time passed in.
+/// a local model, the models to find `model_id` among and the grace time
+/// passed in.
 async fn prepare_with(
     server: Option<&server::LocalServer>,
     paths: Option<&Paths>,
     offered: bool,
+    models: &[LocalModel],
     model_id: &str,
     os_build: &str,
     grace: std::time::Duration,
@@ -301,16 +328,20 @@ async fn prepare_with(
     if !offered {
         return skipped("DanyWhere runs no local model on this platform");
     }
-    let Some(model) = catalog::by_id(model_id) else {
+    let Some(model) = catalog::find(models, model_id) else {
         return PrepareEnd::Skipped(format!("DanyWhere has no local model '{model_id}'"));
     };
     let Some(helper) = paths.helper() else {
         return skipped("this build has no helper for the local model");
     };
+    let file = model_path(&paths.models_dir, model);
+    // Before the file is looked at: a deletion that runs now or begins
+    // from here on keeps the preparation from starting on a file that goes
+    // (review of feat/more-local-models, finding 5).
+    let seen = server.seen(&file);
     if !is_downloaded(&paths.models_dir, model) {
         return skipped("the model is not downloaded");
     }
-    let file = model_path(&paths.models_dir, model);
     let current = match prepare::Prepared::now(&helper, &file, os_build, server::load_options()) {
         Ok(current) => current,
         Err(error) => {
@@ -327,7 +358,7 @@ async fn prepare_with(
         binary: helper,
         model: file,
     };
-    match server.prepare(&spec, grace).await {
+    match server.prepare_seen(&spec, grace, seen).await {
         PrepareRun::Ran(RunEnd::Ended(ended)) => match prepare::parse_outcome(&ended) {
             Outcome::Prepared {
                 seconds,
@@ -365,6 +396,7 @@ async fn prepare_with(
         PrepareRun::ServerBusy => skipped("the server runs or starts and loads the model itself"),
         PrepareRun::AlreadyPreparing => skipped("another preparation runs"),
         PrepareRun::NoPreparer => skipped("no preparer is set up"),
+        PrepareRun::Deleted => skipped("the model is being deleted"),
         PrepareRun::DidNotStart(error) => {
             log::warn!("The local model's preparation did not start: {error}");
             PrepareEnd::Failed(error)
@@ -378,11 +410,10 @@ pub async fn note_warmed(model_id: &str, key: u64) {
     let (Some(server), Some(paths)) = (SERVER.get(), PATHS.get()) else {
         return;
     };
-    if let Some(model) = catalog::by_id(model_id) {
-        server
-            .note_warmed(&model_path(&paths.models_dir, model), key)
-            .await;
-    }
+    let model = catalog::stored(Some(model_id));
+    server
+        .note_warmed(&model_path(&paths.models_dir, model), key)
+        .await;
 }
 
 /// Whether the server running the local model `model_id` has read the fixed
@@ -391,8 +422,8 @@ pub fn warmed_recently(model_id: &str, key: u64) -> bool {
     let (Some(server), Some(paths)) = (SERVER.get(), PATHS.get()) else {
         return false;
     };
-    catalog::by_id(model_id)
-        .is_some_and(|model| server.warmed_recently(&model_path(&paths.models_dir, model), key))
+    let model = catalog::stored(Some(model_id));
+    server.warmed_recently(&model_path(&paths.models_dir, model), key)
 }
 
 /// The app's port for the background work ([`prewarm::Port`]): the server
@@ -455,10 +486,43 @@ impl FitPlanner for AppPlanner {
     }
 }
 
-/// Stops the server and waits for it (before its file is deleted).
-pub async fn stop() {
-    if let Some(server) = SERVER.get() {
-        server.stop().await;
+/// Deletes the local model stored as `model_id` with `delete`, in the
+/// server and models folder [`init`] set up.
+pub async fn delete(
+    model_id: &str,
+    delete: impl FnOnce(&'static LocalModel) -> Result<(), String>,
+) -> Result<(), String> {
+    delete_with(
+        SERVER.get(),
+        PATHS.get().map(|paths| paths.models_dir.as_path()),
+        catalog::MODELS,
+        model_id,
+        delete,
+    )
+    .await
+}
+
+/// [`delete`] with the server, the models folder and the models to find
+/// `model_id` among passed in. An id none of `models` has is an error and
+/// touches nothing. The server deletes the file with `delete`
+/// (`LocalServer::delete_model`): before, it stops the server and a
+/// preparation if they use it, another model's stay; while it does, no
+/// request or preparation starts that model.
+async fn delete_with(
+    server: Option<&server::LocalServer>,
+    models_dir: Option<&Path>,
+    models: &'static [LocalModel],
+    model_id: &str,
+    delete: impl FnOnce(&'static LocalModel) -> Result<(), String>,
+) -> Result<(), String> {
+    let model = catalog::find_known(models, model_id)?;
+    match (server, models_dir) {
+        (Some(server), Some(models_dir)) => {
+            server
+                .delete_model(&model_path(models_dir, model), || delete(model))
+                .await
+        }
+        _ => delete(model),
     }
 }
 
@@ -494,10 +558,10 @@ pub fn shutdown() {
     }
 }
 
-/// What the local model is doing now ([`activity`]); idle when it isn't
-/// set up in this process.
-pub fn activity_now() -> LocalModelActivity {
-    SERVER.get().map_or(LocalModelActivity::Idle, |server| {
+/// What the local model is doing now and which model file that is about
+/// ([`activity`]); idle when it isn't set up in this process.
+pub fn activity_now() -> Shown {
+    SERVER.get().map_or_else(Shown::idle, |server| {
         server.activity_at(std::time::Instant::now())
     })
 }
@@ -509,8 +573,10 @@ pub fn watch_activity() -> Option<tokio::sync::watch::Receiver<activity::State>>
 }
 
 /// The provider and key a request uses. Any provider but the local one
-/// comes back as it is; for the local one the server runs `model_id`'s file
-/// (started now if needed), and its address and key replace the stored ones.
+/// comes back as it is; for the local one the server runs the file of the
+/// model `model_id` stands for (the suggested one for a blank or unknown
+/// id, [`catalog::chosen`]; started now if needed), and its address and key
+/// replace the stored ones.
 /// `asker` says whether someone waits for the answer ([`Asker`]).
 pub async fn resolve(
     provider: &PostProcessProvider,
@@ -522,6 +588,7 @@ pub async fn resolve(
         SERVER.get(),
         PATHS.get(),
         engine::runs_here(),
+        catalog::MODELS,
         provider,
         api_key,
         model_id,
@@ -530,12 +597,15 @@ pub async fn resolve(
     .await
 }
 
-/// [`resolve`] with the server, the paths and whether this platform runs a
-/// local model (`offered`, [`engine::offered_on`]) passed in.
+/// [`resolve`] with the server, the paths, whether this platform runs a
+/// local model (`offered`, [`engine::offered_on`]) and the models to find
+/// `model_id` among passed in.
+#[allow(clippy::too_many_arguments)]
 async fn resolve_with(
     server: Option<&server::LocalServer>,
     paths: Option<&Paths>,
     offered: bool,
+    models: &[LocalModel],
     provider: &PostProcessProvider,
     api_key: &str,
     model_id: &str,
@@ -547,14 +617,18 @@ async fn resolve_with(
     let (Some(server), Some(paths)) = (server, paths) else {
         return Err("The local model is not set up in this process".to_string());
     };
-    let model = catalog::by_id(model_id)
-        .ok_or_else(|| format!("DanyWhere has no local model '{model_id}'"))?;
+    let model = catalog::chosen(models, Some(model_id));
     if !offered {
         return Err("DanyWhere runs no local model on this platform".to_string());
     }
     let helper = paths
         .helper()
         .ok_or_else(|| "The local model's server is not part of this build".to_string())?;
+    let file = model_path(&paths.models_dir, model);
+    // Before the file is looked at: a deletion that runs now or begins from
+    // here on refuses the request instead of starting the server on a file
+    // that goes (review of feat/more-local-models, finding 5).
+    let seen = server.seen(&file);
     if !is_downloaded(&paths.models_dir, model) {
         return Err(format!("The local model {} is not downloaded", model.name));
     }
@@ -562,9 +636,7 @@ async fn resolve_with(
     // option a); the start has its own limit (`server::HEALTH_TIMEOUT`).
     let endpoint = {
         let _waiting = danywhere_core::llm_timeouts::waiting_for_local_server();
-        server
-            .ensure(&helper, &model_path(&paths.models_dir, model), asker)
-            .await?
+        server.ensure_seen(&helper, &file, asker, seen).await?
     };
     let mut resolved = provider.clone();
     resolved.base_url = endpoint.base_url;
@@ -856,20 +928,35 @@ mod tests {
     #[tokio::test]
     async fn another_provider_is_left_as_it_is() {
         let openai = provider("openai", "https://api.openai.com/v1");
-        let (resolved, key) =
-            resolve_with(None, None, true, &openai, "sk-1", "gpt", Asker::Request)
-                .await
-                .unwrap();
+        let (resolved, key) = resolve_with(
+            None,
+            None,
+            true,
+            catalog::MODELS,
+            &openai,
+            "sk-1",
+            "gpt",
+            Asker::Request,
+        )
+        .await
+        .unwrap();
         assert_eq!(resolved, openai);
         assert_eq!(key, "sk-1");
     }
 
     /// The model downloaded into `dir`, with the helper there.
     fn downloaded(dir: &Path) -> Paths {
-        let path = model_path(dir, &catalog::GEMMA_4_12B);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        let file = std::fs::File::create(&path).unwrap();
-        file.set_len(catalog::GEMMA_4_12B.size_bytes).unwrap();
+        downloaded_models(dir, &[catalog::GEMMA_4_12B])
+    }
+
+    /// `models` downloaded into `dir`, with the helper there.
+    fn downloaded_models(dir: &Path, models: &[LocalModel]) -> Paths {
+        for model in models {
+            let path = model_path(dir, model);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let file = std::fs::File::create(&path).unwrap();
+            file.set_len(model.size_bytes).unwrap();
+        }
         let host = dir.join("host").join(engine::SHARPLIGHT_HOST);
         std::fs::create_dir_all(host.parent().unwrap()).unwrap();
         std::fs::write(&host, b"").unwrap();
@@ -892,6 +979,7 @@ mod tests {
             Some(&server),
             Some(&paths),
             true,
+            catalog::MODELS,
             &local,
             "",
             "gemma-4-12b",
@@ -927,6 +1015,7 @@ mod tests {
             Some(&server),
             Some(&paths),
             engine::offered_on("macos", "aarch64"),
+            catalog::MODELS,
             &provider(PROVIDER_ID, BASE_URL),
             "",
             "gemma-4-12b",
@@ -955,6 +1044,7 @@ mod tests {
             Some(&server),
             Some(&paths),
             engine::offered_on("macos", "x86_64"),
+            catalog::MODELS,
             &provider(PROVIDER_ID, BASE_URL),
             "",
             "gemma-4-12b",
@@ -983,6 +1073,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
+                catalog::MODELS,
                 &local,
                 "",
                 "gemma-4-12b",
@@ -1023,6 +1114,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
+                catalog::MODELS,
                 &local,
                 "",
                 "gemma-4-12b",
@@ -1073,6 +1165,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
+                catalog::MODELS,
                 "gemma-4-12b",
                 os,
                 Duration::from_secs(1),
@@ -1110,6 +1203,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
+                catalog::MODELS,
                 "gemma-4-12b",
                 MAC,
                 Duration::from_secs(1),
@@ -1137,6 +1231,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
+                catalog::MODELS,
                 "gemma-4-12b",
                 MAC,
                 Duration::from_secs(5),
@@ -1152,6 +1247,7 @@ mod tests {
                     Some(&server),
                     Some(&paths),
                     true,
+                    catalog::MODELS,
                     &local,
                     "",
                     "gemma-4-12b",
@@ -1196,6 +1292,7 @@ mod tests {
                 Some(&server),
                 Some(paths),
                 offered,
+                catalog::MODELS,
                 model,
                 MAC,
                 Duration::from_secs(1),
@@ -1204,7 +1301,16 @@ mod tests {
             assert!(matches!(end, PrepareEnd::Skipped(_)), "{case}: {end:?}");
         }
         assert!(matches!(
-            prepare_with(None, None, true, "gemma-4-12b", MAC, Duration::from_secs(1)).await,
+            prepare_with(
+                None,
+                None,
+                true,
+                catalog::MODELS,
+                "gemma-4-12b",
+                MAC,
+                Duration::from_secs(1)
+            )
+            .await,
             PrepareEnd::Skipped(_)
         ));
         assert_eq!(record.starts.load(Ordering::SeqCst), 0);
@@ -1229,6 +1335,7 @@ mod tests {
             Some(&server),
             Some(&empty),
             true,
+            catalog::MODELS,
             &local,
             "",
             "gemma-4-12b",
@@ -1239,19 +1346,6 @@ mod tests {
         assert!(error.contains("not downloaded"), "{error}");
 
         let paths = downloaded(dir.path());
-        let unknown = resolve_with(
-            Some(&server),
-            Some(&paths),
-            true,
-            &local,
-            "",
-            "llama-9",
-            Asker::Request,
-        )
-        .await
-        .unwrap_err();
-        assert!(unknown.contains("llama-9"), "{unknown}");
-
         let no_helper = Paths {
             sharplight: vec![dir.path().join("nowhere").join(engine::SHARPLIGHT_HOST)],
             ..paths.clone()
@@ -1260,6 +1354,7 @@ mod tests {
             Some(&server),
             Some(&no_helper),
             true,
+            catalog::MODELS,
             &local,
             "",
             "gemma-4-12b",
@@ -1269,10 +1364,255 @@ mod tests {
         .unwrap_err();
         assert!(error.contains("not part of this build"), "{error}");
 
-        let error = resolve_with(None, None, true, &local, "", "gemma-4-12b", Asker::Request)
-            .await
-            .unwrap_err();
+        let error = resolve_with(
+            None,
+            None,
+            true,
+            catalog::MODELS,
+            &local,
+            "",
+            "gemma-4-12b",
+            Asker::Request,
+        )
+        .await
+        .unwrap_err();
         assert!(error.contains("not set up"), "{error}");
+    }
+
+    // Several models for the same computers (user, 2026-12-04).
+
+    use catalog::testing::{MODEL_A, MODEL_B, TWO};
+
+    #[test]
+    fn a_model_file_names_its_model() {
+        let dir = Path::new("/data/models");
+        assert_eq!(
+            model_id_of(dir, TWO, &model_path(dir, &MODEL_B)),
+            Some("test-b")
+        );
+        assert_eq!(
+            model_id_of(dir, TWO, &model_path(dir, &MODEL_A)),
+            Some("test-a")
+        );
+        assert_eq!(model_id_of(dir, TWO, Path::new("/m/a.gguf")), None);
+        assert_eq!(
+            model_id_of(Path::new("/elsewhere"), TWO, &model_path(dir, &MODEL_A)),
+            None,
+            "another folder"
+        );
+    }
+
+    // When the profile's model changes from A to B, the next request runs
+    // B's file: the running server with A is replaced.
+    #[tokio::test]
+    async fn a_request_for_another_model_runs_that_model_s_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded_models(dir.path(), TWO);
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let specs = launcher.specs.clone();
+        let alive = launcher.alive.clone();
+        let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
+        let local = provider(PROVIDER_ID, BASE_URL);
+        for model in ["test-a", "test-b"] {
+            resolve_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                TWO,
+                &local,
+                "",
+                model,
+                Asker::Request,
+            )
+            .await
+            .unwrap();
+        }
+        let specs = specs.lock().unwrap().clone();
+        assert_eq!(specs.len(), 2);
+        assert_eq!(specs[0].model, model_path(dir.path(), &MODEL_A));
+        assert_eq!(specs[1].model, model_path(dir.path(), &MODEL_B));
+        assert!(
+            !alive.lock().unwrap()[0].load(Ordering::SeqCst),
+            "A stopped"
+        );
+        assert_eq!(
+            shown_model(&paths, &server),
+            Some("test-b"),
+            "the activity names B"
+        );
+    }
+
+    // Review of feat/more-local-models, finding 1: an id the catalog lacks
+    // (an entry an update renamed or removed) or a blank one runs the
+    // suggested model, as the settings window shows it, instead of failing
+    // every request.
+    #[tokio::test]
+    async fn a_stored_id_the_catalog_lacks_runs_the_suggested_model() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded_models(dir.path(), TWO);
+        let local = provider(PROVIDER_ID, BASE_URL);
+        for stored in ["llama-9", "", "  "] {
+            let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+            let specs = launcher.specs.clone();
+            let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
+            let resolved = resolve_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                TWO,
+                &local,
+                "",
+                stored,
+                Asker::Request,
+            )
+            .await;
+            assert!(resolved.is_ok(), "{stored:?}: {:?}", resolved.err());
+            let specs = specs.lock().unwrap().clone();
+            assert_eq!(specs.len(), 1, "{stored:?}");
+            assert_eq!(
+                specs[0].model,
+                model_path(dir.path(), &MODEL_A),
+                "{stored:?}"
+            );
+            server.stop_now();
+        }
+    }
+
+    // The same rule for whether the model is on disk (the setup's readiness,
+    // the background work's warm-up).
+    #[test]
+    fn a_stored_id_the_catalog_lacks_is_on_disk_as_the_suggested_model() {
+        let dir = tempfile::tempdir().unwrap();
+        downloaded_models(dir.path(), &[MODEL_A]);
+        for stored in ["test-a", " test-a ", "llama-9", "", "  "] {
+            assert!(model_on_disk_in(dir.path(), TWO, stored), "{stored:?}");
+        }
+        assert!(!model_on_disk_in(dir.path(), TWO, "test-b"));
+    }
+
+    /// The model the server's activity is about, by its id among [`TWO`].
+    fn shown_model(paths: &Paths, server: &server::LocalServer) -> Option<&'static str> {
+        let shown = server.activity_at(std::time::Instant::now());
+        model_id_of(&paths.models_dir, TWO, shown.model.as_deref()?)
+    }
+
+    // Each model is prepared with its own file and has a marker of its own.
+    #[tokio::test]
+    async fn each_model_is_prepared_once_with_its_own_file() {
+        use prepare::testing::{success, Behaviour as Prep};
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded_models(dir.path(), TWO);
+        let (server, record) = preparing_server(Prep::EndsAfter(1, success()));
+        let run = |model: &'static str| {
+            prepare_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                TWO,
+                model,
+                MAC,
+                Duration::from_secs(1),
+            )
+        };
+        assert_eq!(run("test-a").await, PrepareEnd::Prepared);
+        assert_eq!(run("test-b").await, PrepareEnd::Prepared, "B is due too");
+        assert_eq!(run("test-a").await, PrepareEnd::NotDue);
+        assert_eq!(run("test-b").await, PrepareEnd::NotDue);
+        assert_eq!(record.starts.load(Ordering::SeqCst), 2);
+        for model in TWO {
+            let marker =
+                prepare::marker_path(&paths.sharplight_home, &model_path(dir.path(), model));
+            assert!(marker.is_file(), "{}", marker.display());
+        }
+    }
+
+    /// A server running `model`'s file in `paths`, and whether its process
+    /// is alive.
+    async fn running(
+        paths: &Paths,
+        model: &LocalModel,
+    ) -> (
+        server::LocalServer,
+        std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let alive = launcher.alive.clone();
+        let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
+        server
+            .ensure(
+                &paths.sharplight[0],
+                &model_path(&paths.models_dir, model),
+                Asker::Request,
+            )
+            .await
+            .unwrap();
+        let process = alive.lock().unwrap()[0].clone();
+        (server, process)
+    }
+
+    #[tokio::test]
+    async fn deleting_another_model_leaves_the_server_running() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded_models(dir.path(), TWO);
+        let (server, alive) = running(&paths, &MODEL_A).await;
+        let mut deleted = Vec::new();
+        delete_with(Some(&server), Some(dir.path()), TWO, "test-b", |model| {
+            deleted.push(model.id);
+            Ok(())
+        })
+        .await
+        .unwrap();
+        assert_eq!(deleted, vec!["test-b"]);
+        assert!(alive.load(Ordering::SeqCst));
+        assert!(server.is_running().await, "A stays loaded");
+    }
+
+    #[tokio::test]
+    async fn deleting_the_model_in_use_stops_its_server_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded_models(dir.path(), TWO);
+        let (server, alive) = running(&paths, &MODEL_B).await;
+        let mut running_at_delete = None;
+        delete_with(Some(&server), Some(dir.path()), TWO, "test-b", |model| {
+            assert_eq!(model.id, "test-b");
+            running_at_delete = Some(alive.load(Ordering::SeqCst));
+            Ok(())
+        })
+        .await
+        .unwrap();
+        assert_eq!(running_at_delete, Some(false), "stopped before the delete");
+        assert!(!server.is_running().await);
+    }
+
+    #[tokio::test]
+    async fn deleting_an_unknown_model_touches_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded_models(dir.path(), TWO);
+        let (server, alive) = running(&paths, &MODEL_A).await;
+        let mut called = false;
+        let error = delete_with(Some(&server), Some(dir.path()), TWO, "llama-9", |_| {
+            called = true;
+            Ok(())
+        })
+        .await
+        .unwrap_err();
+        assert!(error.contains("'llama-9'"), "{error}");
+        assert!(!called, "nothing deleted");
+        assert!(alive.load(Ordering::SeqCst));
+        assert!(server.is_running().await);
+    }
+
+    // Without the local model set up (no server), deleting still deletes.
+    #[tokio::test]
+    async fn deleting_without_a_server_deletes_the_file() {
+        let mut deleted = Vec::new();
+        delete_with(None, None, TWO, "test-b", |model| {
+            deleted.push(model.id);
+            Ok(())
+        })
+        .await
+        .unwrap();
+        assert_eq!(deleted, vec!["test-b"]);
     }
 
     /// With the real Sharplight helper and the model's file: the plan, the
@@ -1320,6 +1660,7 @@ mod tests {
             Some(&server),
             Some(&paths),
             true,
+            catalog::MODELS,
             &local,
             "",
             "gemma-4-12b",

@@ -20,10 +20,13 @@ import {
   visibleText,
 } from "@/test/visible";
 import {
+  answerLocalModels,
   answerStatus,
+  localModel,
   notReady,
   ready,
   setupSettings,
+  smallModel,
 } from "@/test/postProcessSetupFixtures";
 import type { SettingsSpec } from "@/test/fixtures";
 
@@ -357,5 +360,47 @@ describe("Context", () => {
       { kind: "profile", id: WORK },
     );
     expect(exceptions().getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+// A model on this computer by its name wherever a profile's value is
+// summarised (sidecar qa 2026-12-04_1255): the line of a profile that
+// deviates under the defaults and a profile's "Default: …" read the id.
+describe("a model on this computer by its name in the profiles' lines", () => {
+  const spec: SettingsSpec = {
+    defaults: {
+      post_process_provider_id: "local",
+      post_process_models: { local: "gemma-4-12b" },
+    },
+    profiles: [
+      {
+        id: WORK,
+        name: "Work",
+        ownEntries: { post_process_models: { own: ["local"] } },
+        values: { post_process_models: { local: "gemma-4-4b" } },
+      },
+    ],
+  };
+
+  test("under the defaults, the profile that deviates names its model", async () => {
+    answerStatus(notReady());
+    answerLocalModels([localModel({ downloaded: true }), smallModel()]);
+    await renderWith(spec);
+    await press(button("All providers …")!);
+    const text = visibleText();
+    expect(text).toContain("Work");
+    expect(text).toContain("Gemma 4 4B");
+    expect(text).not.toContain("gemma-4-4b");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in the profile, Default names the defaults' model", async () => {
+    answerStatus(notReady());
+    answerLocalModels([localModel({ downloaded: true }), smallModel()]);
+    await renderWith(spec, { kind: "profile", id: WORK });
+    const text = visibleText();
+    expect(text).toContain("Default: Gemma 4 12B");
+    expect(text).not.toContain("gemma-4-12b");
+    expect(rawTextIn()).toEqual([]);
   });
 });

@@ -46,14 +46,15 @@ export const answerStatus = (status: SetupStatus | (() => SetupStatus)) =>
   );
 
 /** The model on this computer as the backend describes it
- * (`get_local_model_status`): by default on a Mac where it can run, not
- * downloaded, 61 GB free. */
+ * (`get_local_model_status`): by default the suggested one, on a Mac where
+ * it can run, not downloaded, 61 GB free. */
 export const localModel = (
   status: Partial<LocalModelStatus> = {},
 ): LocalModelStatus => ({
   model_id: "gemma-4-12b",
   name: "Gemma 4 12B",
   size_bytes: 6_975_879_296,
+  suggested: true,
   downloaded: false,
   partial_bytes: 0,
   downloading: false,
@@ -67,14 +68,57 @@ export const localModel = (
 /** The id the local model's download reports under. */
 export const LOCAL_DOWNLOAD_ID = "local-llm:gemma-4-12b";
 
-/** `get_local_model_status` answers `status`, or what `status()` gives at
- * the time of the call. */
+/** A smaller local model besides the suggested one (3.0 GB), for choosing
+ * among several; test data only, the catalog's own entries come later. */
+export const smallModel = (
+  status: Partial<LocalModelStatus> = {},
+): LocalModelStatus =>
+  localModel({
+    model_id: "gemma-4-4b",
+    name: "Gemma 4 4B",
+    size_bytes: 3 * GiB,
+    suggested: false,
+    download_id: "local-llm:gemma-4-4b",
+    ...status,
+  });
+
+/** A larger local model besides the suggested one (8.5 GB); test data. */
+export const largeModel = (
+  status: Partial<LocalModelStatus> = {},
+): LocalModelStatus =>
+  localModel({
+    model_id: "qwen-3-14b",
+    name: "Qwen 3 14B",
+    size_bytes: 8.5 * GiB,
+    suggested: false,
+    download_id: "local-llm:qwen-3-14b",
+    ...status,
+  });
+
+/** `list_local_models` answers `models` in the catalog's order, and
+ * `get_local_model_status` the one asked for (else the suggested one), as
+ * `models()` gives them at the time of the call. */
+export const answerLocalModels = (
+  models: LocalModelStatus[] | (() => LocalModelStatus[]),
+) => {
+  const now = () => (typeof models === "function" ? models() : models);
+  mockCommand("listLocalModels", async () => now());
+  mockCommand("getLocalModelStatus", async (modelId) => {
+    const list = now();
+    return (
+      list.find((model) => model.model_id === modelId) ??
+      list.find((model) => model.suggested) ??
+      list[0]
+    );
+  });
+};
+
+/** One local model, as the catalog has it today: `status`, or what
+ * `status()` gives at the time of the call. */
 export const answerLocalModel = (
   status: LocalModelStatus | (() => LocalModelStatus),
 ) =>
-  mockCommand("getLocalModelStatus", async () =>
-    typeof status === "function" ? status() : status,
-  );
+  answerLocalModels(() => [typeof status === "function" ? status() : status]);
 
 /** The backend's status once the model on this computer is set up. */
 export const readyLocal = (status: Partial<SetupStatus> = {}): SetupStatus =>

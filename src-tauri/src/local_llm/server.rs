@@ -4,14 +4,15 @@
 //! DanyWhere starts it when a request first needs it, on `127.0.0.1` with a
 //! free port and a key of its own for each start, waits until it answers
 //! its health path, and keeps it for every request after that. It stops it
-//! when another model or helper is wanted and when DanyWhere quits; the
-//! helper also ends by itself when its standard input closes, so it never
-//! outlives a DanyWhere that crashed. The server itself unloads the model
-//! after [`IDLE_UNLOAD`] without requests and loads it again with the next
-//! one; the warm-up at the start of a recording (`model_warmup`) makes that
-//! fall into the speaking time.
+//! when another model or helper is wanted, when its model's file is deleted
+//! ([`LocalServer::delete_model`], `server/deleting.rs`) and when DanyWhere
+//! quits; the helper also ends by itself when its standard input closes,
+//! so it never outlives a DanyWhere that crashed. The server itself unloads
+//! the model after [`IDLE_UNLOAD`] without requests and loads it again with
+//! the next one; the warm-up at the start of a recording (`model_warmup`)
+//! makes that fall into the speaking time.
 
-use super::activity::{Asker, Change, LocalModelActivity, State};
+use super::activity::{Asker, Change, LocalModelActivity, Shown, State};
 use super::engine::{HEALTH_PATH, SHARPLIGHT_HOST};
 use super::prepare::{Outcome, PrepareSpec, Preparer, RunEnd};
 use super::prewarm::Warmed;
@@ -388,6 +389,8 @@ struct Running {
 struct Preparing {
     cancel: tokio::sync::watch::Sender<bool>,
     ended: tokio::sync::watch::Receiver<bool>,
+    /// The model file it prepares.
+    model: PathBuf,
 }
 
 /// Frees the preparation's place, notes its end in the activity and says
@@ -396,12 +399,19 @@ struct PreparingEnds<'a> {
     slot: &'a std::sync::Mutex<Option<Preparing>>,
     activity: &'a tokio::sync::watch::Sender<State>,
     ends: tokio::sync::watch::Sender<bool>,
+    model: PathBuf,
 }
 
 impl Drop for PreparingEnds<'_> {
     fn drop(&mut self) {
         lock(self.slot).take();
-        apply(self.activity, Change::PreparationEnded { failure: None });
+        apply(
+            self.activity,
+            Change::PreparationEnded {
+                model: self.model.clone(),
+                failure: None,
+            },
+        );
         let _ = self.ends.send(true);
     }
 }
@@ -459,6 +469,9 @@ pub enum PrepareRun {
     AlreadyPreparing,
     /// No preparer was given (`LocalServer::with_preparer`).
     NoPreparer,
+    /// Its model's file is being deleted, or a deletion of it began since
+    /// the preparation looked at the file ([`Seen`]).
+    Deleted,
     /// The helper didn't start.
     DidNotStart(String),
 }
@@ -476,6 +489,9 @@ pub struct LocalServer {
     read_ahead: Option<std::sync::Arc<dyn ReadAhead>>,
     /// What the model is doing ([`super::activity`]), for whoever follows it.
     activity: std::sync::Arc<tokio::sync::watch::Sender<State>>,
+    /// The model files being deleted and the file the server's place is
+    /// for ([`deleting`]).
+    deletions: std::sync::Mutex<deleting::Deletions>,
 }
 
 impl LocalServer {
@@ -488,6 +504,7 @@ impl LocalServer {
             preparing: std::sync::Arc::new(std::sync::Mutex::new(None)),
             read_ahead: None,
             activity: std::sync::Arc::new(tokio::sync::watch::channel(State::default()).0),
+            deletions: std::sync::Mutex::new(deleting::Deletions::default()),
         }
     }
 
@@ -496,22 +513,26 @@ impl LocalServer {
         self.activity.subscribe()
     }
 
-    /// What the model is doing at `now`: ready only while the helper still
-    /// runs and holds it (it unloads it after [`IDLE_UNLOAD`] by itself).
-    pub fn activity_at(&self, now: Instant) -> LocalModelActivity {
-        let activity = super::activity::shown(&self.activity.borrow(), now).activity;
-        if activity == LocalModelActivity::Ready {
+    /// What the model is doing at `now`, and which model file that is:
+    /// ready only while the helper still runs and holds it (it unloads it
+    /// after [`IDLE_UNLOAD`] by itself).
+    pub fn activity_at(&self, now: Instant) -> Shown {
+        let shown = super::activity::shown(&self.activity.borrow(), now);
+        if shown.activity == LocalModelActivity::Ready {
             // A start or a request holds the lock only briefly once ready.
             if let Ok(mut running) = self.running.try_lock() {
                 if !running
                     .as_mut()
                     .is_some_and(|running| running.process.is_running())
                 {
-                    return LocalModelActivity::Idle;
+                    return Shown {
+                        request_waits: shown.request_waits,
+                        ..Shown::idle()
+                    };
                 }
             }
         }
-        activity
+        shown
     }
 
     /// This server with `reader` reading the model's file while a helper
@@ -527,11 +548,24 @@ impl LocalServer {
         self
     }
 
-    /// Runs one preparation as `spec` says, unless a server runs or starts
-    /// now or another preparation runs. A request that needs the server
-    /// meanwhile ends it ([`Self::ensure`]): asked to end, and `grace`
-    /// later ended hard.
+    /// [`Self::prepare_seen`] for one that looks at the file now.
+    #[cfg(test)]
     pub async fn prepare(&self, spec: &PrepareSpec, grace: Duration) -> PrepareRun {
+        self.prepare_seen(spec, grace, self.seen(&spec.model)).await
+    }
+
+    /// Runs one preparation as `spec` says, unless a server runs or starts
+    /// now, another preparation runs, or its file is being deleted or a
+    /// deletion of it began since `seen` (taken before the file was looked
+    /// at, [`Self::seen`]). A request that needs the server meanwhile ends
+    /// it ([`Self::ensure_seen`]): asked to end, and `grace` later ended
+    /// hard.
+    pub async fn prepare_seen(
+        &self,
+        spec: &PrepareSpec,
+        grace: Duration,
+        seen: Seen,
+    ) -> PrepareRun {
         let Some(preparer) = self.preparer.clone() else {
             return PrepareRun::NoPreparer;
         };
@@ -551,6 +585,11 @@ impl LocalServer {
             if slot.is_some() {
                 return PrepareRun::AlreadyPreparing;
             }
+            // Checked while the preparation's place is held: a deletion that
+            // begins after this finds the preparation there and ends it.
+            if !lock(&self.deletions).allows(&spec.model, seen) {
+                return PrepareRun::Deleted;
+            }
             let process = match preparer.start(spec) {
                 Ok(process) => process,
                 Err(error) => {
@@ -558,6 +597,7 @@ impl LocalServer {
                     apply(
                         &self.activity,
                         Change::PreparationEnded {
+                            model: spec.model.clone(),
                             failure: Some(error.clone()),
                         },
                     );
@@ -566,8 +606,17 @@ impl LocalServer {
             };
             let (cancel, cancelled) = tokio::sync::watch::channel(false);
             let (ends, ended) = tokio::sync::watch::channel(false);
-            *slot = Some(Preparing { cancel, ended });
-            apply(&self.activity, Change::PreparationBegins);
+            *slot = Some(Preparing {
+                cancel,
+                ended,
+                model: spec.model.clone(),
+            });
+            apply(
+                &self.activity,
+                Change::PreparationBegins {
+                    model: spec.model.clone(),
+                },
+            );
             (process, cancelled, ends)
         };
         // Frees the place and says it has ended once the process has, also
@@ -576,6 +625,7 @@ impl LocalServer {
             slot: &self.preparing,
             activity: &self.activity,
             ends,
+            model: spec.model.clone(),
         };
         // Read alongside the load; dropped with the run, it stops.
         let _reading = self
@@ -587,6 +637,7 @@ impl LocalServer {
             apply(
                 &self.activity,
                 Change::PreparationEnded {
+                    model: spec.model.clone(),
                     failure: Some(failure),
                 },
             );
@@ -600,6 +651,11 @@ impl LocalServer {
             return;
         };
         log::info!("The local model is needed: ending its preparation first");
+        Self::end(preparing).await;
+    }
+
+    /// Asks `preparing` to end and waits until it has.
+    async fn end(preparing: Preparing) {
         let _ = preparing.cancel.send(true);
         let mut ended = preparing.ended;
         let _ = ended.wait_for(|ended| *ended).await;
@@ -632,6 +688,18 @@ impl LocalServer {
             && running.warmed.holds(key)
     }
 
+    /// [`Self::ensure_seen`] for a request that looks at the file now.
+    #[cfg(test)]
+    pub async fn ensure(
+        &self,
+        binary: &Path,
+        model: &Path,
+        asker: Asker,
+    ) -> Result<Endpoint, String> {
+        self.ensure_seen(binary, model, asker, self.seen(model))
+            .await
+    }
+
     /// The endpoint of the helper `binary` running `model`: the running one,
     /// or a new one once it answers its health path. A server that has ended
     /// or runs another model or helper is replaced.
@@ -644,16 +712,31 @@ impl LocalServer {
     ///
     /// `asker` says whether someone waits for the answer
     /// ([`LocalModelActivity`]'s `request_waits`).
-    pub async fn ensure(
+    ///
+    /// `seen` is what the request saw of `model`'s deletions before it
+    /// looked at the file ([`Self::seen`]): when the file is being deleted
+    /// or a deletion of it began since, the request is refused and nothing
+    /// starts.
+    pub async fn ensure_seen(
         &self,
         binary: &Path,
         model: &Path,
         asker: Asker,
+        seen: Seen,
     ) -> Result<Endpoint, String> {
+        // A request that looked while its file goes, or before a deletion
+        // that began since, doesn't wait for the server's place.
+        if !lock(&self.deletions).allows(model, seen) {
+            return Err(deleting::DELETED.to_string());
+        }
         // Counted from before the lock: a start another request or a
         // warm-up began holds it while the model loads.
         let _waits = (asker == Asker::Request).then(|| Waits::begin(&self.activity));
         let mut running = self.running.clone().lock_owned().await;
+        // A deletion that began while it waited wins.
+        if !lock(&self.deletions).allows(model, seen) {
+            return Err(deleting::DELETED.to_string());
+        }
         if let Some(current) = running.as_mut() {
             if current.binary == binary && current.model == model && current.process.is_running() {
                 current.last_used = Instant::now();
@@ -664,8 +747,27 @@ impl LocalServer {
         if let Some(mut old) = running.take() {
             old.process.stop();
         }
+        {
+            // The place is for `model` from now on, said only once the old
+            // server has stopped: a deletion of another file no longer
+            // waits for this start. One of `model` that began while the old
+            // server stopped wins.
+            let mut deletions = lock(&self.deletions);
+            if !deletions.allows(model, seen) {
+                deletions.place = None;
+                drop(deletions);
+                apply(&self.activity, Change::Stopped);
+                return Err(deleting::DELETED.to_string());
+            }
+            deletions.place = Some(model.to_path_buf());
+        }
         // Loading from here on, also while a preparation ends for it.
-        apply(&self.activity, Change::LoadBegins);
+        apply(
+            &self.activity,
+            Change::LoadBegins {
+                model: model.to_path_buf(),
+            },
+        );
         // A preparation loads the model too: it ends before the server
         // starts (user, 2026-12-01).
         self.end_preparation().await;
@@ -699,13 +801,17 @@ impl LocalServer {
         })?
     }
 
-    /// Stops the server, if one runs, and ends a preparation (before the
-    /// model's file is deleted).
+    /// Stops the server, if one runs, and ends a preparation, whatever model
+    /// they use (the app deletes a model with [`Self::delete_model`]).
+    #[cfg(test)]
     pub async fn stop(&self) {
         self.end_preparation().await;
-        if let Some(mut running) = self.running.lock().await.take() {
+        let mut running = self.running.lock().await;
+        if let Some(mut running) = running.take() {
             running.process.stop();
         }
+        lock(&self.deletions).place = None;
+        drop(running);
         apply(&self.activity, Change::Stopped);
     }
 
@@ -720,6 +826,7 @@ impl LocalServer {
             if let Some(mut running) = running.take() {
                 running.process.stop();
             }
+            lock(&self.deletions).place = None;
         }
         apply(&self.activity, Change::Stopped);
     }
@@ -744,132 +851,19 @@ impl LocalServer {
     }
 }
 
-/// A stand-in for a server: answers any path on the launch's port and keeps
-/// the paths it was asked for.
+/// Deleting a model's file while the server and a preparation may use it.
+mod deleting;
+pub use deleting::Seen;
+
+/// A stand-in for a server (`server/testing.rs`).
 #[cfg(test)]
-pub(crate) mod testing {
-    use super::*;
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-    use std::sync::{Arc, Mutex};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::TcpListener;
-
-    /// How the stand-in behaves after a launch.
-    #[derive(Clone, Copy)]
-    pub(crate) enum Behaviour {
-        /// The health path answers 503 this many times, then 200.
-        LoadsAfter(usize),
-        /// The process ends before it answers.
-        Exits,
-        /// It runs but never answers.
-        Hangs,
-    }
-
-    pub(crate) struct FakeProcess {
-        alive: Arc<AtomicBool>,
-        task: Option<tokio::task::JoinHandle<()>>,
-    }
-
-    impl Process for FakeProcess {
-        fn is_running(&mut self) -> bool {
-            self.alive.load(Ordering::SeqCst)
-        }
-        fn stop(&mut self) {
-            self.alive.store(false, Ordering::SeqCst);
-            if let Some(task) = self.task.take() {
-                task.abort();
-            }
-        }
-    }
-
-    pub(crate) struct FakeLauncher {
-        behaviour: Behaviour,
-        pub(crate) launches: Arc<AtomicUsize>,
-        pub(crate) specs: Arc<Mutex<Vec<LaunchSpec>>>,
-        pub(crate) alive: Arc<Mutex<Vec<Arc<AtomicBool>>>>,
-        /// The paths the servers were asked for, in order.
-        pub(crate) paths: Arc<Mutex<Vec<String>>>,
-        /// "launch" for each launch, shared with a preparation's stand-in
-        /// to see the order of things.
-        pub(crate) events: Arc<Mutex<Vec<String>>>,
-    }
-
-    impl FakeLauncher {
-        pub(crate) fn new(behaviour: Behaviour) -> Self {
-            Self {
-                behaviour,
-                launches: Arc::new(AtomicUsize::new(0)),
-                specs: Arc::new(Mutex::new(Vec::new())),
-                alive: Arc::new(Mutex::new(Vec::new())),
-                paths: Arc::new(Mutex::new(Vec::new())),
-                events: Arc::new(Mutex::new(Vec::new())),
-            }
-        }
-    }
-
-    async fn serve_health(
-        listener: TcpListener,
-        mut unavailable: usize,
-        paths: Arc<Mutex<Vec<String>>>,
-    ) {
-        loop {
-            let Ok((mut stream, _)) = listener.accept().await else {
-                return;
-            };
-            let mut buffer = [0u8; 1024];
-            let read = stream.read(&mut buffer).await.unwrap_or(0);
-            let request = String::from_utf8_lossy(&buffer[..read]);
-            if let Some(path) = request.split_whitespace().nth(1) {
-                paths.lock().unwrap().push(path.to_string());
-            }
-            let response = if unavailable > 0 {
-                unavailable -= 1;
-                "HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
-            } else {
-                "HTTP/1.1 200 OK\r\ncontent-length: 15\r\nconnection: close\r\n\r\n{\"status\":\"ok\"}"
-            };
-            let _ = stream.write_all(response.as_bytes()).await;
-            let _ = stream.shutdown().await;
-        }
-    }
-
-    impl Launcher for FakeLauncher {
-        fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
-            self.launches.fetch_add(1, Ordering::SeqCst);
-            self.events.lock().unwrap().push("launch".to_string());
-            self.specs.lock().unwrap().push(spec.clone());
-            let alive = Arc::new(AtomicBool::new(true));
-            self.alive.lock().unwrap().push(alive.clone());
-            let task = match self.behaviour {
-                Behaviour::LoadsAfter(unavailable) => {
-                    let std_listener = std::net::TcpListener::bind(("127.0.0.1", spec.port))?;
-                    std_listener.set_nonblocking(true)?;
-                    let listener = TcpListener::from_std(std_listener)?;
-                    Some(tokio::spawn(serve_health(
-                        listener,
-                        unavailable,
-                        self.paths.clone(),
-                    )))
-                }
-                Behaviour::Exits => {
-                    alive.store(false, Ordering::SeqCst);
-                    None
-                }
-                Behaviour::Hangs => None,
-            };
-            Ok(Box::new(FakeProcess { alive, task }))
-        }
-    }
-}
+pub(crate) mod testing;
 
 #[cfg(test)]
 mod tests {
     use super::testing::*;
     use super::*;
     use std::sync::atomic::Ordering;
-
-    const HOST: &str =
-        "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host";
 
     fn spec() -> LaunchSpec {
         LaunchSpec {
@@ -965,10 +959,6 @@ mod tests {
         for pair in wanted {
             assert!(set.contains(&pair), "{pair:?}");
         }
-    }
-
-    fn server(launcher: FakeLauncher, timeout: Duration) -> LocalServer {
-        LocalServer::new(Box::new(launcher), timeout)
     }
 
     #[tokio::test]
@@ -1333,37 +1323,6 @@ mod tests {
         );
     }
 
-    fn prepare_spec() -> PrepareSpec {
-        PrepareSpec {
-            binary: PathBuf::from(HOST),
-            model: PathBuf::from("/m/a.gguf"),
-        }
-    }
-
-    /// A server with a preparation's stand-in that behaves as `behaviour`,
-    /// sharing the launcher's events.
-    fn preparing_server(
-        launcher: FakeLauncher,
-        behaviour: crate::local_llm::prepare::testing::Behaviour,
-    ) -> (
-        std::sync::Arc<LocalServer>,
-        crate::local_llm::prepare::testing::Record,
-    ) {
-        let mut preparer = crate::local_llm::prepare::testing::FakePreparer::new(behaviour);
-        preparer.record.events = launcher.events.clone();
-        let record = preparer.record.clone();
-        let server = server(launcher, Duration::from_secs(10)).with_preparer(Box::new(preparer));
-        (std::sync::Arc::new(server), record)
-    }
-
-    async fn until_started(record: &crate::local_llm::prepare::testing::Record) {
-        let waited = Instant::now();
-        while record.starts.load(Ordering::SeqCst) == 0 && waited.elapsed() < Duration::from_secs(2)
-        {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    }
-
     // The preparation and the server never run side by side (user,
     // 2026-12-01: twice 7 GB on 16 GB): a request that needs the server
     // ends the preparation first and starts the server once it has ended.
@@ -1552,10 +1511,13 @@ mod tests {
     // (user, 2026-12-04: the first dictation after 0.9.0 waited 32 s for
     // the first load without a hint).
 
-    use crate::local_llm::activity::{follow, Shown};
+    use crate::local_llm::activity::follow;
 
+    /// What the server shows about `/m/a.gguf`, the model of these tests:
+    /// no model while idle.
     fn shown(activity: LocalModelActivity, request_waits: bool) -> Shown {
         Shown {
+            model: (activity != LocalModelActivity::Idle).then(|| PathBuf::from("/m/a.gguf")),
             activity,
             request_waits,
         }
@@ -1589,7 +1551,10 @@ mod tests {
             FakeLauncher::new(Behaviour::LoadsAfter(2)),
             Duration::from_secs(10),
         );
-        assert_eq!(server.activity_at(Instant::now()), LocalModelActivity::Idle);
+        assert_eq!(
+            server.activity_at(Instant::now()).activity,
+            LocalModelActivity::Idle
+        );
         let record = record(&server).await;
         server
             .ensure(Path::new(HOST), Path::new("/m/a.gguf"), Asker::Request)
@@ -1605,7 +1570,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            server.activity_at(Instant::now()),
+            server.activity_at(Instant::now()).activity,
             LocalModelActivity::Ready
         );
     }
@@ -1650,7 +1615,7 @@ mod tests {
             "{:?}",
             sent(&record)
         );
-        assert_eq!(server.activity_at(Instant::now()), failed);
+        assert_eq!(server.activity_at(Instant::now()).activity, failed);
     }
 
     #[tokio::test]
@@ -1673,13 +1638,19 @@ mod tests {
                 shown(LocalModelActivity::Idle, false),
             ]
         );
-        assert_eq!(server.activity_at(Instant::now()), LocalModelActivity::Idle);
+        assert_eq!(
+            server.activity_at(Instant::now()).activity,
+            LocalModelActivity::Idle
+        );
         server
             .ensure(Path::new(HOST), Path::new("/m/a.gguf"), Asker::Request)
             .await
             .unwrap();
         server.stop_now();
-        assert_eq!(server.activity_at(Instant::now()), LocalModelActivity::Idle);
+        assert_eq!(
+            server.activity_at(Instant::now()).activity,
+            LocalModelActivity::Idle
+        );
     }
 
     // The helper unloads the model after its idle time by itself, and a
@@ -1694,13 +1665,15 @@ mod tests {
             .await
             .unwrap();
         let now = Instant::now();
-        assert_eq!(server.activity_at(now), LocalModelActivity::Ready);
+        assert_eq!(server.activity_at(now).activity, LocalModelActivity::Ready);
         assert_eq!(
-            server.activity_at(now + Duration::from_secs(31 * 60)),
+            server
+                .activity_at(now + Duration::from_secs(31 * 60))
+                .activity,
             LocalModelActivity::Idle
         );
         alive.lock().unwrap()[0].store(false, Ordering::SeqCst);
-        assert_eq!(server.activity_at(now), LocalModelActivity::Idle);
+        assert_eq!(server.activity_at(now).activity, LocalModelActivity::Idle);
     }
 
     #[tokio::test]
@@ -1738,7 +1711,7 @@ mod tests {
             .prepare(&prepare_spec(), Duration::from_secs(1))
             .await;
         assert_eq!(
-            server.activity_at(Instant::now()),
+            server.activity_at(Instant::now()).activity,
             LocalModelActivity::Failed {
                 reason: "does_not_fit: needs 9 GB".to_string()
             }
@@ -1883,5 +1856,23 @@ mod tests {
             "{:?}",
             sent(&record)
         );
+    }
+
+    #[tokio::test]
+    async fn the_activity_names_the_model_the_server_runs() {
+        let server = server(
+            FakeLauncher::new(Behaviour::LoadsAfter(0)),
+            Duration::from_secs(10),
+        );
+        for model in ["/m/a.gguf", "/m/b.gguf"] {
+            server
+                .ensure(Path::new(HOST), Path::new(model), Asker::Request)
+                .await
+                .unwrap();
+            assert_eq!(
+                server.activity_at(Instant::now()).model,
+                Some(PathBuf::from(model))
+            );
+        }
     }
 }

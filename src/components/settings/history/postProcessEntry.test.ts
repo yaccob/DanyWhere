@@ -187,6 +187,38 @@ check("without post-processing, re-transcribing only transcribes", () => {
   );
 });
 
+// DanyWhere's own provider runs the suggested model for a blank or missing
+// id (the backend's `post_process_setup::lacks_model`; sidecar qa
+// 2026-12-04_1255): the wand and Re-transcribe count it as set up, as the
+// backend does; any other provider still needs a model.
+const local = {
+  ...ready,
+  post_process_provider_id: "local",
+  post_process_providers: [
+    ...ready.post_process_providers,
+    { id: "local", label: "DanyWhere (local)", base_url: "http://127.0.0.1" },
+  ],
+};
+check("the local provider without a model id is ready", () => {
+  for (const models of [{}, { local: "" }, { local: "  " }]) {
+    const settings = { ...local, post_process_models: models };
+    assert.equal(
+      postProcessAvailability(settings),
+      "ready",
+      JSON.stringify(models),
+    );
+    assert.equal(canRunChosenPrompt(settings), true, JSON.stringify(models));
+  }
+});
+check("another provider without a model id is still not set up", () => {
+  const settings = {
+    ...ready,
+    post_process_models: { anthropic: " ", local: "gemma-4-12b" },
+  };
+  assert.equal(postProcessAvailability(settings), "not_set_up");
+  assert.equal(canRunChosenPrompt(settings), false);
+});
+
 if (failures > 0) {
   console.error(`postProcessEntry: ${failures} check(s) failed`);
   process.exit(1);

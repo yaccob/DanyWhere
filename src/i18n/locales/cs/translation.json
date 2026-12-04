@@ -1317,7 +1317,16 @@
               "idle": "stažený",
               "loading": "načítá se …",
               "ready": "připravený",
-              "failed": "nepodařilo se načíst"
+              "failed": "nepodařilo se načíst",
+              "unavailable": "na tomto počítači nejde"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Doporučeno. Řídí se mluvenými pokyny a uhlazuje diktáty"
+            },
+            "gemma_4_e4b": {
+              "description": "Dvakrát rychlejší než Gemma 4 12B. Uhlazuje diktáty, ale mluvenými pokyny se skoro neřídí"
             }
           }
         },

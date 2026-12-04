@@ -1317,7 +1317,16 @@
               "idle": "pobrany",
               "loading": "wczytywanie …",
               "ready": "gotowy",
-              "failed": "nie udało się wczytać"
+              "failed": "nie udało się wczytać",
+              "unavailable": "niemożliwe na tym komputerze"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Polecany. Wykonuje instrukcje głosowe i wygładza dyktowania"
+            },
+            "gemma_4_e4b": {
+              "description": "Dwa razy szybszy niż Gemma 4 12B. Wygładza dyktowania, ale prawie nie wykonuje instrukcji głosowych"
             }
           }
         },

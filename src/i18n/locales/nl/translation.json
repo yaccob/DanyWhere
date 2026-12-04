@@ -1317,7 +1317,16 @@
               "idle": "gedownload",
               "loading": "wordt geladen …",
               "ready": "klaar",
-              "failed": "kon niet worden geladen"
+              "failed": "kon niet worden geladen",
+              "unavailable": "niet mogelijk op deze computer"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Aanbevolen. Volgt gesproken instructies en strijkt dictaten glad"
+            },
+            "gemma_4_e4b": {
+              "description": "Twee keer zo snel als Gemma 4 12B. Strijkt dictaten glad, maar volgt gesproken instructies nauwelijks"
             }
           }
         },

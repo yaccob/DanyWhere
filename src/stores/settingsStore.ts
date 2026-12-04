@@ -53,12 +53,14 @@ interface SettingsStore {
     soundType: "start" | "instruction" | "stop" | "clipboard" | "done",
   ) => Promise<void>;
   checkCustomSounds: () => Promise<void>;
-  setPostProcessProvider: (providerId: string) => Promise<void>;
+  /** True once the backend stored it. */
+  setPostProcessProvider: (providerId: string) => Promise<boolean>;
+  /** True once the backend stored it. */
   updatePostProcessSetting: (
     settingType: "base_url" | "api_key" | "model",
     providerId: string,
     value: string,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   updatePostProcessBaseUrl: (
     providerId: string,
     baseUrl: string,
@@ -71,7 +73,11 @@ interface SettingsStore {
     providerId: string,
     apiKey: string,
   ) => Promise<void>;
-  updatePostProcessModel: (providerId: string, model: string) => Promise<void>;
+  /** True once the backend stored it. */
+  updatePostProcessModel: (
+    providerId: string,
+    model: string,
+  ) => Promise<boolean>;
   fetchPostProcessModels: (providerId: string) => Promise<string[]>;
   setPostProcessModelOptions: (providerId: string, models: string[]) => void;
 
@@ -562,8 +568,9 @@ export const useSettingsStore = create<SettingsStore>()(
       }));
 
       try {
-        await commands.setPostProcessProvider(providerId);
+        const result = await commands.setPostProcessProvider(providerId);
         await refreshSettings();
+        return result.status !== "error";
       } catch (error) {
         console.error("Failed to set post-process provider:", error);
         if (previousId !== null) {
@@ -573,6 +580,7 @@ export const useSettingsStore = create<SettingsStore>()(
               : null,
           }));
         }
+        return false;
       } finally {
         setUpdating(updateKey, false);
       }
@@ -590,19 +598,20 @@ export const useSettingsStore = create<SettingsStore>()(
       setUpdating(updateKey, true);
 
       try {
-        if (settingType === "base_url") {
-          await commands.changePostProcessBaseUrlSetting(providerId, value);
-        } else if (settingType === "api_key") {
-          await commands.changePostProcessApiKeySetting(providerId, value);
-        } else if (settingType === "model") {
-          await commands.changePostProcessModelSetting(providerId, value);
-        }
+        const result =
+          settingType === "base_url"
+            ? await commands.changePostProcessBaseUrlSetting(providerId, value)
+            : settingType === "api_key"
+              ? await commands.changePostProcessApiKeySetting(providerId, value)
+              : await commands.changePostProcessModelSetting(providerId, value);
         await refreshSettings();
+        return result.status !== "error";
       } catch (error) {
         console.error(
           `Failed to update post-process ${settingType.replace("_", " ")}:`,
           error,
         );
+        return false;
       } finally {
         setUpdating(updateKey, false);
       }
@@ -694,7 +703,7 @@ export const useSettingsStore = create<SettingsStore>()(
           providerId,
         ),
       }));
-      return get().updatePostProcessSetting("api_key", providerId, apiKey);
+      await get().updatePostProcessSetting("api_key", providerId, apiKey);
     },
 
     updatePostProcessModel: async (providerId, model) => {

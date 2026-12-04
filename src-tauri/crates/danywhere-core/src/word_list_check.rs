@@ -83,11 +83,14 @@ pub fn wanted(settings: &AppSettings, post_process: bool) -> bool {
         }
         return false;
     }
-    let has_model = settings
+    // A blank id for DanyWhere's own model stands for the suggested one
+    // (`post_process_setup::lacks_model`).
+    let model = settings
         .post_process_models
         .get(&provider.id)
-        .is_some_and(|model| !model.trim().is_empty());
-    if !has_model {
+        .map(String::as_str)
+        .unwrap_or_default();
+    if crate::post_process_setup::lacks_model(&provider.id, model) {
         debug!(
             "No word list check: provider '{}' has no model",
             provider.id
@@ -245,7 +248,7 @@ pub async fn check<A: AskProvider>(
         .get(&provider.id)
         .cloned()
         .unwrap_or_default();
-    if model.trim().is_empty() {
+    if crate::post_process_setup::lacks_model(&provider.id, &model) {
         return Err(format!("provider '{}' has no model", provider.id));
     }
     let api_key = settings
@@ -761,6 +764,44 @@ mod tests {
             assert_eq!(asked.len(), 1, "{provider_id}");
             assert_eq!(asked[0].skip_reasoning, skip, "{provider_id}");
         }
+    }
+
+    // Review of feat/more-local-models, finding 1: a blank id for the local
+    // provider stands for the suggested model, so the check runs and asks
+    // it (the app's `local_llm::resolve` runs that model's file).
+    #[test]
+    fn a_blank_local_model_is_asked_as_the_suggested_one() {
+        use crate::settings::{
+            PostProcessApiFormat, LOCAL_MODEL_BASE_URL, LOCAL_MODEL_PROVIDER_ID,
+        };
+        let mut settings = check_settings("http://localhost", true);
+        if settings
+            .post_process_provider(LOCAL_MODEL_PROVIDER_ID)
+            .is_none()
+        {
+            settings.post_process_providers.push(PostProcessProvider {
+                id: LOCAL_MODEL_PROVIDER_ID.to_string(),
+                label: "DanyWhere".to_string(),
+                base_url: LOCAL_MODEL_BASE_URL.to_string(),
+                allow_base_url_edit: false,
+                models_endpoint: None,
+                supports_structured_output: true,
+                api_format: PostProcessApiFormat::OpenAi,
+            });
+        }
+        settings.post_process_provider_id = LOCAL_MODEL_PROVIDER_ID.to_string();
+        settings
+            .post_process_models
+            .insert(LOCAL_MODEL_PROVIDER_ID.to_string(), " ".to_string());
+        crate::post_process_setup::pretend_local_model_on_disk(true);
+        assert!(wanted(&settings, false));
+
+        let found = vec![pair("Deniware", "DanyWhere")];
+        let provider = FakeProvider::answering(vec![Ok(Some(r#"{"replace":[1]}"#.to_string()))]);
+        let confirmed = crate::runtime::block_on(check(&provider, &settings, "Deniware", &found));
+        assert_eq!(confirmed, Ok(found.clone()));
+        assert_eq!(provider.asked().len(), 1);
+        assert_eq!(provider.asked()[0].provider_id, LOCAL_MODEL_PROVIDER_ID);
     }
 
     #[test]

@@ -53,7 +53,8 @@ interface UseSettingsReturn {
   getSetting: <K extends keyof Settings>(key: K) => Settings[K] | undefined;
 
   // Post-processing helpers
-  setPostProcessProvider: (providerId: string) => Promise<void>;
+  /** True once the backend stored it. */
+  setPostProcessProvider: (providerId: string) => Promise<boolean>;
   updatePostProcessBaseUrl: (
     providerId: string,
     baseUrl: string,
@@ -66,7 +67,11 @@ interface UseSettingsReturn {
     providerId: string,
     apiKey: string,
   ) => Promise<void>;
-  updatePostProcessModel: (providerId: string, model: string) => Promise<void>;
+  /** True once the backend stored it. */
+  updatePostProcessModel: (
+    providerId: string,
+    model: string,
+  ) => Promise<boolean>;
   fetchPostProcessModels: (providerId: string) => Promise<string[]>;
   // DanyWhere: the effort per provider; `null` is the model's default.
   setPostProcessEffort: (
@@ -214,7 +219,7 @@ export const useSettings = (): UseSettingsReturn => {
     },
     setPostProcessProvider: async (providerId) => {
       forgetModelOptions(providerId);
-      await writeValue(scope, "post_process_provider_id", providerId);
+      return writeValue(scope, "post_process_provider_id", providerId);
     },
     updatePostProcessBaseUrl: async (providerId, baseUrl) => {
       const current = provider(providerId);
@@ -243,9 +248,8 @@ export const useSettings = (): UseSettingsReturn => {
       forgetModelOptions(providerId);
       await writeEntry(scope, "post_process_api_keys", providerId, apiKey);
     },
-    updatePostProcessModel: async (providerId, model) => {
-      await writeEntry(scope, "post_process_models", providerId, model);
-    },
+    updatePostProcessModel: async (providerId, model) =>
+      writeEntry(scope, "post_process_models", providerId, model),
     setPostProcessEffort: async (providerId, effort) => {
       if (effort !== null) {
         await writeEntry(scope, "post_process_efforts", providerId, effort);

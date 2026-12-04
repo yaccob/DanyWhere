@@ -1317,7 +1317,16 @@
               "idle": "letöltve",
               "loading": "betöltés …",
               "ready": "kész",
-              "failed": "nem sikerült betölteni"
+              "failed": "nem sikerült betölteni",
+              "unavailable": "ezen a számítógépen nem lehetséges"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Ajánlott. Követi a szóbeli utasításokat, és csiszolja a diktálásokat"
+            },
+            "gemma_4_e4b": {
+              "description": "Kétszer olyan gyors, mint a Gemma 4 12B. Csiszolja a diktálásokat, de a szóbeli utasításokat alig követi"
             }
           }
         },

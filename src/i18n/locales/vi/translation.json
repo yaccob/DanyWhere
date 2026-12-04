@@ -1317,7 +1317,16 @@
               "idle": "đã tải xuống",
               "loading": "đang nạp …",
               "ready": "sẵn sàng",
-              "failed": "không nạp được"
+              "failed": "không nạp được",
+              "unavailable": "không dùng được trên máy tính này"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Được đề xuất. Làm theo hướng dẫn bằng giọng nói và chuốt lại bản đọc chính tả"
+            },
+            "gemma_4_e4b": {
+              "description": "Nhanh gấp đôi Gemma 4 12B. Chuốt lại bản đọc chính tả, nhưng hầu như không làm theo hướng dẫn bằng giọng nói"
             }
           }
         },

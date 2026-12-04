@@ -10,7 +10,12 @@ import type { HistoryVersion, VersionStep } from "@/bindings";
 import { MadeWithLine } from "./MadeWithLine";
 import type { MadeWithEntry } from "./madeWith";
 import { switchTestLanguage } from "@/test/i18n";
-import { press } from "@/test/render";
+import { press, settle } from "@/test/render";
+import {
+  answerLocalModels,
+  localModel,
+  smallModel,
+} from "@/test/postProcessSetupFixtures";
 import { rawTextIn, visibleText } from "@/test/visible";
 
 const PROVIDERS = [
@@ -199,5 +204,35 @@ describe("what made the version shown", () => {
     expect(text).toContain("Nachbearbeitet mit „Grammar + Formal“");
     expect(text).toContain("Profil „Arbeit“");
     expect(rawTextIn(document.body)).toEqual([]);
+  });
+});
+
+// A model on this computer by its name, as its menu shows it (sidecar qa
+// 2026-12-04_1255); an id the catalog doesn't know as stored. A cloud
+// provider's model keeps its id.
+describe("what made the version: a model on this computer", () => {
+  const LOCAL = [...PROVIDERS, { id: "local", label: "DanyWhere (local)" }];
+  const localLine = (model: string) => (
+    <MadeWithLine
+      entry={entryWith({ ...RECORDED, provider: "local", model })}
+      shown={1}
+      providers={LOCAL}
+    />
+  );
+
+  test("names the model, not its id", async () => {
+    answerLocalModels([localModel(), smallModel()]);
+    render(localLine("gemma-4-4b"));
+    await settle();
+    const text = visibleText(document.body);
+    expect(text).toContain("DanyWhere (local) · Gemma 4 4B");
+    expect(text).not.toContain("gemma-4-4b");
+  });
+
+  test("an id the catalog doesn't know as stored", async () => {
+    answerLocalModels([localModel(), smallModel()]);
+    render(localLine("gemma-3-12b-old"));
+    await settle();
+    expect(visibleText(document.body)).toContain("gemma-3-12b-old");
   });
 });

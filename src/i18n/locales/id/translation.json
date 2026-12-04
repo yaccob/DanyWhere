@@ -1317,7 +1317,16 @@
               "idle": "sudah diunduh",
               "loading": "memuat …",
               "ready": "siap",
-              "failed": "tidak dapat dimuat"
+              "failed": "tidak dapat dimuat",
+              "unavailable": "tidak bisa di komputer ini"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Direkomendasikan. Mengikuti instruksi lisan dan merapikan dikte"
+            },
+            "gemma_4_e4b": {
+              "description": "Dua kali lebih cepat daripada Gemma 4 12B. Merapikan dikte, tetapi hampir tidak mengikuti instruksi lisan"
             }
           }
         },

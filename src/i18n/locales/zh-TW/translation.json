@@ -1317,7 +1317,16 @@
               "idle": "已下載",
               "loading": "正在載入 …",
               "ready": "就緒",
-              "failed": "無法載入"
+              "failed": "無法載入",
+              "unavailable": "這台電腦無法使用"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "推薦。能遵循語音指令，並潤飾聽寫內容"
+            },
+            "gemma_4_e4b": {
+              "description": "速度是 Gemma 4 12B 的兩倍。能潤飾聽寫內容，但幾乎不遵循語音指令"
             }
           }
         },

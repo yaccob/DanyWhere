@@ -1317,7 +1317,16 @@
               "idle": "nedladdad",
               "loading": "laddas …",
               "ready": "klar",
-              "failed": "kunde inte laddas"
+              "failed": "kunde inte laddas",
+              "unavailable": "går inte på den här datorn"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Rekommenderad. Följer talade instruktioner och putsar dikteringar"
+            },
+            "gemma_4_e4b": {
+              "description": "Dubbelt så snabb som Gemma 4 12B. Putsar dikteringar, men följer knappt talade instruktioner"
             }
           }
         },

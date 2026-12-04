@@ -1317,7 +1317,16 @@
               "idle": "다운로드됨",
               "loading": "로드 중 …",
               "ready": "준비됨",
-              "failed": "로드하지 못함"
+              "failed": "로드하지 못함",
+              "unavailable": "이 컴퓨터에서는 사용할 수 없음"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "추천. 음성 지시를 따르고 받아쓰기를 다듬습니다"
+            },
+            "gemma_4_e4b": {
+              "description": "Gemma 4 12B보다 두 배 빠름. 받아쓰기는 다듬지만 음성 지시는 거의 따르지 않습니다"
             }
           }
         },

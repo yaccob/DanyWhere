@@ -10,7 +10,8 @@ import { failureSentence } from "@/lib/postProcessFailure";
 import { providerPages } from "@/lib/postProcessSetup/guides";
 import { dollarsLabel, secondsLabel } from "@/lib/postProcessSetup/labels";
 import { bytesLabel } from "@/lib/postProcessSetup/localModel";
-import { useLocalModelStore } from "@/stores/localModelStore";
+import { localModelName } from "@/lib/postProcessSetup/localModels";
+import { useLocalModel, useLocalModelList } from "@/stores/localModelStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { CardLine, SetupCard } from "./SetupCard";
 import {
@@ -40,10 +41,10 @@ const useNow = (everyMs: number) => {
 const SampleRunning: React.FC<{ startedAt: number }> = ({ startedAt }) => {
   const { t, i18n } = useTranslation();
   const now = useNow(500);
-  const local = usePostProcessSetupStore(
-    (s) => s.status?.way?.kind === "local_model",
-  );
-  const activity = useLocalModelStore((s) => s.status?.activity?.state);
+  const way = usePostProcessSetupStore((s) => s.status?.way);
+  const local = way?.kind === "local_model";
+  // The model the sample runs with: the one the setup uses.
+  const activity = useLocalModel(local ? way.model : null)?.activity?.state;
   const loading = local && (activity === "loading" || activity === "preparing");
   const seconds = new Intl.NumberFormat(i18n.language).format(
     Math.max(0, Math.floor((now - startedAt) / 1000)),
@@ -89,6 +90,12 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
   const providerId = usePostProcessSetupStore(
     (s) => s.status?.provider_id ?? "",
   );
+  // A model on this computer by its name, not its id (sidecar qa
+  // 2026-12-04_1255).
+  const local = usePostProcessSetupStore(
+    (s) => s.status?.way?.kind === "local_model",
+  );
+  const localModels = useLocalModelList(local);
   if (!sample) return null;
   const answeredAt =
     sample.finishedAt === null
@@ -121,7 +128,9 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
             {answeredAt} ·{" "}
             {t(`${KEY}.sample.took`, {
               seconds: secondsLabel(sample.result.millis, i18n.language),
-              model: sample.result.model,
+              model: local
+                ? localModelName(localModels, sample.result.model)
+                : sample.result.model,
             })}
           </CardLine>
         </SampleAnswer>
@@ -177,7 +186,6 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const disconnect = usePostProcessSetupStore((s) => s.disconnect);
   const openQuestions = usePostProcessSetupStore((s) => s.openQuestions);
   const deleteLocalModel = usePostProcessSetupStore((s) => s.deleteLocalModel);
-  const localModel = useLocalModelStore((s) => s.status);
   const notToppedUp = usePostProcessSetupStore((s) => s.notToppedUp);
   const topUpFailure = usePostProcessSetupStore((s) => s.topUpFailure);
   const running = usePostProcessSetupStore(
@@ -198,10 +206,15 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   );
   const name = way?.kind === "chatgpt_plan" ? "ChatGPT" : providerLabel;
   const local = way?.kind === "local_model";
+  // The model on this computer the setup uses, the one its way names; a
+  // blank id or one the catalog doesn't know stands for the suggested one,
+  // as the backend runs it (review of feat/more-local-models, finding 3).
+  const localId = way?.kind === "local_model" ? way.model : null;
+  const localModel = useLocalModel(localId);
   const localName =
     way?.kind === "local_model" ? (localModel?.name ?? way.model) : "";
   // What the model on this computer is doing (sidecar qa 2026-12-04_0825).
-  const localState = useLocalModelShortState(local);
+  const localState = useLocalModelShortState(local, localId);
   const awaitsTopUp =
     way?.kind === "openrouter" && way.free_tier && intent === "credit";
   // The free way keeps to the free models, also once the account has
@@ -341,7 +354,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
         {lines.map((line, index) => (
           <CardLine key={index}>{line}</CardLine>
         ))}
-        {local && <LocalModelStateLine inert={inert} />}
+        {local && <LocalModelStateLine inert={inert} modelId={localId} />}
         {notToppedUp && (
           <CardLine tone="warning">
             {t(`${KEY}.connected.notToppedUp`)}
@@ -390,7 +403,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
                   return;
                 }
                 setConfirmingDelete(false);
-                void deleteLocalModel();
+                void deleteLocalModel(localModel?.model_id);
               }}
               onBlur={() => setConfirmingDelete(false)}
             >

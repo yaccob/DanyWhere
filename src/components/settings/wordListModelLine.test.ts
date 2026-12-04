@@ -173,6 +173,28 @@ check("a provider without a model is missing", () => {
   );
 });
 
+// DanyWhere's own provider runs the suggested model for a blank or missing
+// id, and so does the backend's check (`word_list_check::wanted` through
+// `post_process_setup::lacks_model`; sidecar qa 2026-12-04_1255).
+check("the local provider without a model id is ready", () => {
+  const LOCAL = {
+    id: "local",
+    label: "DanyWhere (local)",
+    base_url: "http://127.0.0.1",
+  };
+  const blank: Record<string, string>[] = [{}, { local: "" }, { local: "  " }];
+  for (const models of blank) {
+    assert.deepEqual(
+      wordListCheckSetup({
+        ...settings("local", models),
+        post_process_providers: [...PROVIDERS, LOCAL],
+      }),
+      { kind: "ready", provider: LOCAL },
+      JSON.stringify(models),
+    );
+  }
+});
+
 check("a provider that isn't in the list is missing", () => {
   assert.deepEqual(wordListCheckSetup(settings("gone", { gone: "model" })), {
     kind: "missing",

@@ -84,6 +84,35 @@ export const acceptValueWrites = (settings: AppSettings): void => {
   });
 };
 
+/** As `acceptValueWrites`, and the backend also takes `set_profile_entry`
+ * of a map field (`post_process_models`, …): the entry changes in the
+ * scope's map, the map's other entries stay. Call it after `renderPage`. */
+export const acceptEntryWrites = (settings: AppSettings): void => {
+  let current = settings;
+  const store = (next: AppSettings) => {
+    current = next;
+    setBackendSettings(current);
+  };
+  store(settings);
+  mockCommand("setProfileValue", async (scope, field, value) => {
+    store(withValue(current, scope, field, value));
+    return ok(null);
+  });
+  mockCommand("setProfileEntry", async (scope, field, entryId, entry) => {
+    const layered = current as unknown as Layered;
+    const values =
+      scope.kind === "defaults"
+        ? layered.default_values
+        : layered.profiles.find((p) => p.id === scope.id)?.values;
+    const map = {
+      ...((values?.[field] as Record<string, unknown> | undefined) ?? {}),
+      [entryId]: entry,
+    };
+    store(withValue(current, scope, field, map));
+    return ok(null);
+  });
+};
+
 export interface RenderPageOptions {
   /** The settings the backend has (`settingsWith`); its defaults if missing. */
   settings?: AppSettings;

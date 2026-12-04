@@ -708,6 +708,185 @@ check("no choice of a profile setting shows its stored name", () => {
   assert.deepEqual(raw, []);
 });
 
+// ---- a model on this computer by its name (sidecar qa 2026-12-04_1255) ---
+// The provider "DanyWhere (local)" offers several models; a profile's rows,
+// "Default: …" and the lines under the defaults name the one stored by the
+// name its menu shows, not by its id. An id the catalog doesn't know shows
+// as stored; another provider's model keeps its id, even one that reads
+// like a local model's.
+const LOCAL_MODELS = [
+  { model_id: "gemma-4-12b", name: "Gemma 4 12B" },
+  { model_id: "gemma-4-e4b", name: "Gemma 4 E4B" },
+];
+const withLocal = (lng: string): LabelContext => ({
+  ...contextFor(lng),
+  defaults: {
+    ...defaults,
+    post_process_provider_id: "local",
+    post_process_models: { local: "gemma-4-12b" },
+  },
+  providers: [
+    { id: "anthropic", label: "Anthropic" },
+    { id: "local", label: "DanyWhere (local)" },
+  ],
+  localModels: LOCAL_MODELS,
+});
+const e4bProfile: LayeredProfile = {
+  id: "profile_1795300000001",
+  name: "Arbeit",
+  values: {
+    ...defaults,
+    post_process_provider_id: "local",
+    post_process_models: { local: "gemma-4-e4b" },
+  },
+  own: [],
+  own_entries: { post_process_models: { own: ["local"], off: [] } },
+};
+check("a local model's value is its name", () => {
+  assert.equal(
+    valueLabel(
+      withLocal("en"),
+      "post_process_models",
+      "gemma-4-e4b",
+      undefined,
+      "local",
+    ),
+    "Gemma 4 E4B",
+  );
+});
+check("a profile's row names its local model", () => {
+  assert.equal(
+    ownValueRow(
+      withLocal("de"),
+      { field: "post_process_models", entry: "local" },
+      e4bProfile.values,
+    ),
+    "Modell: DanyWhere (lokal): Gemma 4 E4B",
+  );
+  assert.equal(
+    ownValueRow(
+      withLocal("en"),
+      { field: "post_process_models", entry: "local" },
+      e4bProfile.values,
+    ),
+    "Model: DanyWhere (local): Gemma 4 E4B",
+  );
+});
+check("the default of a profile's local model is named", () =>
+  assert.equal(
+    defaultText(withLocal("en"), ["post_process_models"], "local", e4bProfile),
+    "Gemma 4 12B",
+  ),
+);
+check("an id the catalog doesn't know shows as stored", () =>
+  assert.equal(
+    valueLabel(
+      withLocal("en"),
+      "post_process_models",
+      "gemma-3-12b-old",
+      undefined,
+      "local",
+    ),
+    "gemma-3-12b-old",
+  ),
+);
+check("another provider's model keeps its id", () =>
+  assert.equal(
+    valueLabel(
+      withLocal("en"),
+      "post_process_models",
+      "gemma-4-e4b",
+      undefined,
+      "anthropic",
+    ),
+    "gemma-4-e4b",
+  ),
+);
+// A blank or missing id for the provider local is the suggested model, as
+// the backend runs it (`post_process_setup::lacks_model`), not "no model".
+const SUGGESTED_SECOND = [
+  { model_id: "gemma-4-e4b", name: "Gemma 4 E4B", suggested: false },
+  { model_id: "gemma-4-12b", name: "Gemma 4 12B", suggested: true },
+];
+check("a blank local model id names the suggested model", () => {
+  for (const value of ["", "  ", undefined, null]) {
+    assert.equal(
+      valueLabel(
+        withLocal("en"),
+        "post_process_models",
+        value,
+        undefined,
+        "local",
+      ),
+      "Gemma 4 12B",
+      String(value),
+    );
+    assert.equal(
+      valueLabel(
+        { ...withLocal("en"), localModels: SUGGESTED_SECOND },
+        "post_process_models",
+        value,
+        undefined,
+        "local",
+      ),
+      "Gemma 4 12B",
+      `marked suggested, ${String(value)}`,
+    );
+  }
+});
+check("a profile's row with a blank local model id names it", () => {
+  assert.equal(
+    ownValueRow(
+      withLocal("de"),
+      { field: "post_process_models", entry: "local" },
+      { ...e4bProfile.values, post_process_models: { local: "" } },
+    ),
+    "Modell: DanyWhere (lokal): Gemma 4 12B",
+  );
+});
+check("a profile that switched the local model off names the suggested", () => {
+  assert.equal(
+    ownValueRow(
+      withLocal("en"),
+      { field: "post_process_models", entry: "local", off: true },
+      { ...e4bProfile.values, post_process_models: {} },
+    ),
+    "Model: DanyWhere (local): Gemma 4 12B",
+  );
+  assert.equal(
+    offEntryText(withLocal("en"), "post_process_models", "local"),
+    "Gemma 4 12B",
+  );
+});
+check("another provider's blank model is still no model", () => {
+  assert.equal(
+    valueLabel(
+      withLocal("en"),
+      "post_process_models",
+      "",
+      undefined,
+      "anthropic",
+    ),
+    valueLabel(withLocal("en"), "post_process_models", "", undefined),
+  );
+  assert.equal(
+    offEntryText(withLocal("en"), "post_process_models", "anthropic"),
+    offEntryText(withLocal("en"), "post_process_models"),
+  );
+});
+check("before the list is there a blank local id says no model", () => {
+  assert.equal(
+    valueLabel(
+      { ...withLocal("en"), localModels: [] },
+      "post_process_models",
+      "",
+      undefined,
+      "local",
+    ),
+    valueLabel(withLocal("en"), "post_process_models", "", undefined),
+  );
+});
+
 if (failures.length > 0) {
   console.error(`${failures.length} of ${total} checks failed:`);
   for (const failure of failures) console.error(`  - ${failure}`);

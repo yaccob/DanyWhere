@@ -1317,7 +1317,16 @@
               "idle": "prenesen",
               "loading": "nalaga se …",
               "ready": "pripravljen",
-              "failed": "ni ga bilo mogoče naložiti"
+              "failed": "ni ga bilo mogoče naložiti",
+              "unavailable": "v tem računalniku ni mogoče"
+            }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Priporočen. Upošteva izgovorjena navodila in izgladi nareke"
+            },
+            "gemma_4_e4b": {
+              "description": "Dvakrat hitrejši kot Gemma 4 12B. Izgladi nareke, izgovorjenih navodil pa skoraj ne upošteva"
             }
           }
         },

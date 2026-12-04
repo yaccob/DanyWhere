@@ -242,6 +242,9 @@ pub struct TranscriptionCompleteEvent {
 /// sent whenever that or `request_waits` changes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct LocalModelActivityChanged {
+    /// The model the activity is about (one server runs one model at a
+    /// time); `None` while idle. Every other model is idle.
+    pub model_id: Option<String>,
     pub activity: LocalModelActivity,
     /// A post-processing request (a dictation's or the settings' sample) is waiting for this load or preparation to end.
     pub request_waits: bool,
@@ -329,11 +332,12 @@ mod tests {
         );
     }
 
-    // The settings and the overlay read the model's state and whether a
-    // request waits for it.
+    // The settings and the overlay read the model's state, which model it is
+    // about and whether a request waits for it.
     #[test]
     fn the_local_model_s_activity_names_its_state_and_whether_a_request_waits() {
         let event = LocalModelActivityChanged {
+            model_id: Some("gemma-4-12b".to_string()),
             activity: LocalModelActivity::Failed {
                 reason: "no port".to_string(),
             },
@@ -341,15 +345,29 @@ mod tests {
         };
         assert_eq!(
             serde_json::to_value(&event).unwrap(),
-            json!({ "activity": { "state": "failed", "reason": "no port" }, "request_waits": false })
+            json!({
+                "model_id": "gemma-4-12b",
+                "activity": { "state": "failed", "reason": "no port" },
+                "request_waits": false
+            })
         );
         let event = LocalModelActivityChanged {
+            model_id: Some("gemma-4-12b".to_string()),
             activity: LocalModelActivity::Loading,
             request_waits: true,
         };
         assert_eq!(
             serde_json::to_value(&event).unwrap(),
-            json!({ "activity": { "state": "loading" }, "request_waits": true })
+            json!({ "model_id": "gemma-4-12b", "activity": { "state": "loading" }, "request_waits": true })
+        );
+        let event = LocalModelActivityChanged {
+            model_id: None,
+            activity: LocalModelActivity::Idle,
+            request_waits: false,
+        };
+        assert_eq!(
+            serde_json::to_value(&event).unwrap(),
+            json!({ "model_id": null, "activity": { "state": "idle" }, "request_waits": false })
         );
     }
 
