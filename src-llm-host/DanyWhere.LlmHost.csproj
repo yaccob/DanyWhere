@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    danywhere-llm-host: runs one local GGUF chat model with Sharplight and serves DanyWhere's post-processing requests over the
+    OpenAI API (see Program.cs). Published per platform (runtime identifier) by build.sh next to this file, which the CI and the
+    local release and test builds call; no .NET has to be installed on the user's computer either way.
+  -->
+
+  <!--
+    How it is published: the one switch build.sh, the sidecar's scripts and the CI share. "aot" (the default since Sharplight 0.5,
+    whose libraries are all Native AOT compatible): one native executable without JIT and without .NET runtime files, so the
+    hardened runtime on macOS needs no entitlement. "jit": self-contained with the .NET runtime and ReadyToRun code (the JIT
+    compiles the rest at run time, so on macOS the hardened runtime needs the entitlement allow-jit). Override per build with
+    -p:DanyWhereHostPublish=jit (build.sh: publish or DANYWHERE_LLM_HOST_PUBLISH).
+  -->
+  <PropertyGroup>
+    <DanyWhereHostPublish Condition="'$(DanyWhereHostPublish)' == ''">aot</DanyWhereHostPublish>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DanyWhereHostPublish)' == 'jit' and '$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(DanyWhereHostPublish)' == 'aot'">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <Target Name="DanyWhereCheckHostPublish" BeforeTargets="Build"
+          Condition="'$(DanyWhereHostPublish)' != 'jit' and '$(DanyWhereHostPublish)' != 'aot'">
+    <Error Text="DanyWhereHostPublish is '$(DanyWhereHostPublish)'; it must be jit or aot." />
+  </Target>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>danywhere-llm-host</AssemblyName>
+    <RootNamespace>DanyWhere.LlmHost</RootNamespace>
+    <!-- One model, one process: workstation GC keeps the heap small, as Sharplight's own CLI does. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <!-- No localized resource assemblies of the framework in the package. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- No ICU: a Linux system without libicu otherwise aborts on the first culture-aware call
+         (parsing the context size), and a local server needs no culture data. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!--
+    Sharplight is pinned to one published version: every minor version breaks its API, so an update is a deliberate step with a new
+    measurement (and new licence entries: licenses/config.json checks this pin). Only what a text model needs: the GGUF importer, the
+    Metal (macOS), Vulkan (Windows, Linux) and CPU providers, hosting (device choice, fit planning) and the OpenAI endpoints. Not the
+    umbrella package "Sharplight", which brings every importer, FFmpeg and the audio library; not MoltenVK; not CUDA.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Sharplight.Core" Version="[0.6.0-alpha.639]" />
+    <PackageReference Include="Sharplight.Import.Gguf" Version="[0.6.0-alpha.639]" />
+    <PackageReference Include="Sharplight.Metal" Version="[0.6.0-alpha.639]" />
+    <PackageReference Include="Sharplight.Vulkan" Version="[0.6.0-alpha.639]" />
+    <PackageReference Include="Sharplight.Cpu" Version="[0.6.0-alpha.639]" />
+    <PackageReference Include="Sharplight.Hosting" Version="[0.6.0-alpha.639]" />
+    <PackageReference Include="Sharplight.AspNetCore" Version="[0.6.0-alpha.639]" />
+  </ItemGroup>
+</Project>

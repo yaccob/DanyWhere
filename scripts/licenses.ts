@@ -8,8 +8,8 @@
  * `bun run licenses` and `bun run check:licenses` call it. Writing needs
  * cargo-about 0.9 (`cargo install cargo-about`, or Homebrew) and docs/manual's
  * dependencies (`bun run build:manual` installs them). Run it after changing
- * a dependency (Cargo.lock, bun.lock, docs/manual/bun.lock), llama.cpp's pin,
- * the bundled model or font, or the repository's LICENSE.
+ * a dependency (Cargo.lock, bun.lock, docs/manual/bun.lock), the bundled
+ * model or font, or the repository's LICENSE.
  *
  * What the notices cover:
  * - DanyWhere's own LICENSE, copied to resources/licenses/LICENSE.
@@ -23,11 +23,10 @@
  *   them) and in the manual's client code (an Astro build that records them),
  *   plus `appAlso` and `manualAlso` from licenses/config.json. `--check` runs
  *   the Vite build again and compares the manual's list with its lockfile.
- * - native parts (`native` in licenses/config.json; llama-server, the VAD
- *   model, the CJK font, the WebView2 loader, the MSVC runtime, the Vulkan
- *   headers), with texts in licenses/native/. `--check` checks each one's
- *   `pinnedBy`, so that a new llama.cpp or model fails until its entry is
- *   updated.
+ * - native parts (`native` in licenses/config.json; the VAD model, the
+ *   CJK font, the WebView2 loader, the MSVC runtime, the Vulkan headers),
+ *   with texts in licenses/native/. `--check` checks each one's `pinnedBy`,
+ *   so that a new model or font fails until its entry is updated.
  * - the Linux AppImage's system libraries (licenses/appimage-libraries.json:
  *   each Ubuntu package with the files of it that linuxdeploy bundles, plus
  *   the AppImage runtime and linuxdeploy's own files), with the packages'

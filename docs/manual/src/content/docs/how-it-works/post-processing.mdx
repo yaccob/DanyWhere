@@ -75,9 +75,13 @@ Once a way works, the card **Connected to …** takes the place of the questions
 
 ## A model on this computer
 
-**Nowhere** and **On this computer (slower, from 16 GB of memory)** lead to a model that runs on your computer. On a Mac with Apple silicon and 16 GB of memory or more, that is Gemma 4 12B. **Download and set up** fetches it (6.5 GB) and sets it up, with nothing else to install. Then the card **On this computer: Gemma 4 12B** says **Your texts stay on this computer.**, with **Delete model**, which deletes it after a second click; **App Settings › Storage** lists it too. The model loads when a recording starts in a profile that uses it and unloads after 30 minutes without a request, so the first answer after a pause takes a few seconds longer.
+**Nowhere** and **On this computer (slower, from 16 GB of memory)** lead to a model that runs on your computer. With 16 GB of memory or more, that is Gemma 4 12B, on a Mac with Apple silicon as on Windows and Linux. **Download and set up** fetches it (6.5 GB) and sets it up, with nothing else to install. Then the card **On this computer: Gemma 4 12B** says **Your texts stay on this computer.**, with **Delete model**, which deletes it after a second click; **App Settings › Storage** lists it too.
 
-On a computer with less than 16 GB of memory, **Nowhere** leads to **Not possible on this computer**. On Intel Macs, Windows and Linux, the model comes with a later version. A server you run works instead, such as Ollama or LM Studio, or your company's: **Set up a server of your own** opens the provider settings with the provider **Custom**.
+A Mac runs the model on its graphics chip. Windows and Linux run it on the graphics card, or more slowly on the processor where there is no graphics card DanyWhere can use. After the download, and after an update of DanyWhere or of the system, DanyWhere prepares the model once in the background, never during a recording, so that post-processing doesn't have to wait for that later.
+
+The model loads when a recording starts in a profile that uses it, and earlier where it can: when DanyWhere starts in such a profile, and when you switch to one, by hand or through the app in front. It unloads after 30 minutes without a request, so the first answer after a pause takes a few seconds longer.
+
+On a computer with less than 16 GB of memory, **Nowhere** leads to **Not possible on this computer**. On Windows and Linux, it does the same when DanyWhere finds after the download that the model doesn't fit the memory and the graphics memory, and on a PC whose processor lacks AVX2, as some older or low-cost ones do. For Intel Macs, DanyWhere brings no model of its own. A server you run works instead, such as Ollama or LM Studio, or your company's: **Set up a server of your own** opens the provider settings with the provider **Custom**.
 
 ## When a way ends
 

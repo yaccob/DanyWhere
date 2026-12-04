@@ -53,15 +53,25 @@ export type Way =
   | { kind: "chatgpt_plan"; dataNotDescribed: boolean }
   | { kind: "guided_key"; provider: GuidedKeyProvider }
   /** DanyWhere's own model on this computer. `unavailable` is null where it
-   * can run (the card downloads and sets it up); "not_this_platform": it
-   * comes with a later version; "no_helper": this build has none (a
-   * development build). Both offer a server of one's own. */
+   * can run (the card downloads and sets it up); "not_this_platform": none
+   * here (Intel Macs); "no_helper": this build has none (a development
+   * build). Both offer a server of one's own. */
   | {
       kind: "local_model";
-      unavailable: Exclude<LocalModelUnavailable, "too_little_memory"> | null;
+      unavailable: Exclude<
+        LocalModelUnavailable,
+        "too_little_memory" | "does_not_fit" | "processor_too_old"
+      > | null;
     }
-  /** "Nowhere" on a computer with too little memory for the local model. */
-  | { kind: "nowhere_unavailable" };
+  /** "Nowhere" on a computer with too little memory for the local model;
+   * `doesNotFit`: the Sharplight helper planned that it doesn't fit the
+   * memory and graphics memory (Windows, Linux); `processorTooOld`: an
+   * x86_64 processor without AVX2, which the helper is built for. */
+  | {
+      kind: "nowhere_unavailable";
+      doesNotFit?: true;
+      processorTooOld?: true;
+    };
 
 /** The local model is offered from this much memory as the system reports
  * it: a computer with 16 GB. macOS reports the memory built in; Linux
@@ -124,12 +134,27 @@ function oneOf<T extends string>(
 }
 
 /** Enough memory for the local model, by the memory reported and by the
- * backend's own check. */
+ * backend's own check (its memory limit, and on Windows and Linux the
+ * Sharplight helper's plan). */
 function localModelFits(m: Machine): boolean {
   return (
     m.memoryBytes >= LOCAL_MODEL_MIN_BYTES &&
-    m.localModel !== "too_little_memory"
+    m.localModel !== "too_little_memory" &&
+    m.localModel !== "does_not_fit" &&
+    m.localModel !== "processor_too_old"
   );
+}
+
+/** "Nowhere" where the local model doesn't fit, saying why when the
+ * Sharplight helper planned it. */
+function nowhereUnavailable(m: Machine): Way {
+  if (m.localModel === "does_not_fit") {
+    return { kind: "nowhere_unavailable", doesNotFit: true };
+  }
+  if (m.localModel === "processor_too_old") {
+    return { kind: "nowhere_unavailable", processorTooOld: true };
+  }
+  return { kind: "nowhere_unavailable" };
 }
 
 /** The local model's way: itself where it can run, else why not. */
@@ -140,7 +165,9 @@ function localModelWay(m: Machine): Way {
     case "no_helper":
       return { kind: "local_model", unavailable: "no_helper" };
     case "too_little_memory":
-      return { kind: "nowhere_unavailable" };
+    case "does_not_fit":
+    case "processor_too_old":
+      return nowhereUnavailable(m);
     default:
       // Not this platform, or not told yet.
       return { kind: "local_model", unavailable: "not_this_platform" };
@@ -194,7 +221,7 @@ export function suggest(a: SetupAnswers, m: Machine): Way | null {
   const s = clean(a, m);
   const localModel = localModelWay(m);
   if (s.texts_may_go === "nowhere") {
-    return localModelFits(m) ? localModel : { kind: "nowhere_unavailable" };
+    return localModelFits(m) ? localModel : nowhereUnavailable(m);
   }
   if (s.texts_may_go === null || s.subscription === null) return null;
   if (s.subscription === "chatgpt") {

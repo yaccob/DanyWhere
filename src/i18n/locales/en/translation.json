@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Post-Processing Time Limit",
-        "postProcessDescription": "How long post-processing may take, a second attempt included. After that the transcript is used without post-processing. Whole seconds from {{min}} to {{max}}.",
+        "postProcessDescription": "How long post-processing may take, a second attempt included. After that the transcript is used without post-processing. Starting a model on this computer doesn't count. Whole seconds from {{min}} to {{max}}.",
         "modelListTitle": "Model List Time Limit",
         "modelListDescription": "How long to wait for a provider's list of models under Post Process. Whole seconds from {{min}} to {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "On this computer: comes with a later version",
-          "laterBody": "DanyWhere will bring a model that runs on this computer. Until then, a server of your own works, for example Ollama or LM Studio on this computer, or your company's.",
+          "notOfferedTitle": "On this computer: not on Intel Macs",
+          "notOfferedBody": "DanyWhere brings no model of its own for Macs with an Intel processor. A server of your own works, for example Ollama or LM Studio on this computer, or your company's.",
           "unavailableTitle": "Not possible on this computer",
           "unavailableBodyMac": "A model on this computer needs 16 GB of memory; this Mac has {{memory}}. A server of your own works, for example your company's.",
           "unavailableBody": "A model on this computer needs 16 GB of memory; this computer has {{memory}}. A server of your own works, for example your company's.",
+          "unavailableBodyFit": "The model doesn't fit into this computer's memory and graphics memory. A server of your own works, for example your company's.",
+          "unavailableBodyProcessor": "The model needs a processor with AVX2, which this computer's processor lacks. A server of your own works, for example your company's.",
           "ownServer": "Set up a server of your own",
           "ownServerHint": "Enter its address and model below.",
           "ownServerLater": "You can enter a server of your own later under Defaults › Post Process, behind “All providers …”.",

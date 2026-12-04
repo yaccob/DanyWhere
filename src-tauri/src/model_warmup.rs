@@ -52,6 +52,10 @@ pub struct Warmup {
     /// DanyWhere: the fixed start of the request's system prompt
     /// ([`warmup_system`]), so the server reads it while the user speaks.
     pub system: Option<String>,
+    /// DanyWhere: the schema the request will ask for, when the provider
+    /// takes one (`prompt_frame::transcription_output_schema`): Sharplight writes
+    /// it into the system prompt, so the warm-up sends it too.
+    pub json_schema: Option<serde_json::Value>,
 }
 
 /// The fixed start of the post-processing request's system prompt for
@@ -105,6 +109,11 @@ pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> 
             .cloned()
             .unwrap_or_default(),
         system: warmup_system(settings),
+        // The structured request (`actions`) asks for it whenever the
+        // provider takes a schema.
+        json_schema: provider
+            .supports_structured_output
+            .then(danywhere_core::prompt_frame::transcription_output_schema),
     })
 }
 
@@ -113,6 +122,13 @@ pub fn start(settings: &AppSettings, post_process: bool) {
     let Some(warmup) = warmup_for(settings, post_process) else {
         return;
     };
+    send(warmup);
+}
+
+/// Sends `warmup` on its own, unless a warm-up runs already: at a
+/// recording's start ([`start`]) and, for the local model, earlier
+/// (`local_llm::prewarm`).
+pub fn send(warmup: Warmup) {
     if IN_FLIGHT.swap(true, Ordering::SeqCst) {
         log::debug!("A warm-up of the post-processing model is already running");
         return;
@@ -124,20 +140,32 @@ pub fn start(settings: &AppSettings, post_process: bool) {
     );
     danywhere_core::runtime::spawn(async move {
         let started = Instant::now();
-        match crate::llm_client::send_warmup(
+        match crate::llm_client::send_warmup_with_schema(
             &warmup.provider,
             &warmup.api_key,
             &warmup.model,
             warmup.system.as_deref(),
+            warmup.json_schema.as_ref(),
             WARMUP_TIME_LIMIT,
         )
         .await
         {
-            Ok(()) => log::info!(
-                "Local post-processing model '{}' is ready after {:?}",
-                warmup.model,
-                started.elapsed()
-            ),
+            Ok(()) => {
+                log::info!(
+                    "Local post-processing model '{}' is ready after {:?}",
+                    warmup.model,
+                    started.elapsed()
+                );
+                // DanyWhere: the local model's server now holds this prompt;
+                // an earlier warm-up skips it (`local_llm::prewarm`).
+                if warmup.provider.id == crate::local_llm::PROVIDER_ID {
+                    crate::local_llm::note_warmed(
+                        &warmup.model,
+                        crate::local_llm::prewarm::prompt_key(&warmup),
+                    )
+                    .await;
+                }
+            }
             Err(error) => log::warn!(
                 "Warming up the local post-processing model '{}' failed after {:?}: {}",
                 warmup.model,
@@ -304,6 +332,33 @@ mod tests {
             );
             assert!(request.starts_with(&system), "{context:?} {instruction:?}");
         }
+    }
+
+    #[test]
+    fn the_warmup_asks_for_the_schema_the_request_will() {
+        let mut settings = custom_settings("http://127.0.0.1:1234/v1", "local-model");
+        settings
+            .post_process_provider_mut("custom")
+            .expect("the custom provider exists")
+            .supports_structured_output = true;
+        let warmup = warmup_for(&settings, true).expect("a warm-up");
+        assert_eq!(
+            warmup.json_schema,
+            Some(danywhere_core::prompt_frame::transcription_output_schema())
+        );
+
+        // A provider asked without a schema is warmed up without one.
+        let plain = custom_settings("http://localhost:11434/v1", "gemma4:12b");
+        assert!(
+            !plain
+                .active_post_process_provider()
+                .unwrap()
+                .supports_structured_output
+        );
+        assert_eq!(
+            warmup_for(&plain, true).expect("a warm-up").json_schema,
+            None
+        );
     }
 
     #[test]

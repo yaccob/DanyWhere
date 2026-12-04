@@ -32,126 +32,6 @@
   },
   "native": [
     {
-      "name": "llama.cpp (llama-server)",
-      "version": "1.1.0 (commit 171527522610996f5f0acf12334e185156ca8f44)",
-      "license": "MIT",
-      "where": "macOS: Contents/Helpers/llama-server, the local post-processing model's server",
-      "source": "https://github.com/ggml-org/llama.cpp",
-      "files": ["llama.cpp/LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "cpp-httplib (in llama-server)",
-      "version": "0.67.0",
-      "license": "MIT",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/yhirose/cpp-httplib",
-      "files": ["llama.cpp/cpp-httplib-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "JSON for Modern C++ (nlohmann/json, in llama-server)",
-      "version": "3.12.0",
-      "license": "MIT",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/nlohmann/json",
-      "files": ["llama.cpp/nlohmann-json-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "subprocess.h (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "Unlicense",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/sheredom/subprocess.h",
-      "files": ["llama.cpp/subprocess.h-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "stb_image (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "MIT OR Unlicense",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/nothings/stb",
-      "files": ["llama.cpp/stb_image-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "miniaudio (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "Unlicense OR MIT-0",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/mackron/miniaudio",
-      "files": ["llama.cpp/miniaudio-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "xxHash (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "BSD-2-Clause",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/Cyan4973/xxHash",
-      "files": ["llama.cpp/xxhash-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "rotate-bits (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "MIT",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/jb55/rotate-bits.h",
-      "files": ["llama.cpp/rotate-bits-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "SHA-1 in C by Steve Reid (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "public domain",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/clibs/sha1",
-      "files": ["llama.cpp/sha1-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
-      "name": "SHA-256 by Igor Pavlov (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "public domain",
-      "where": "macOS: llama-server",
-      "source": "https://github.com/ilvn/SHA256",
-      "files": ["llama.cpp/sha256-LICENSE"],
-      "pinnedBy": {
-        "file": "src-tauri/macos/llama-server/build.sh",
-        "contains": "llama_commit=171527522610996f5f0acf12334e185156ca8f44"
-      }
-    },
-    {
       "name": "Silero VAD v6.2 model (GGUF)",
       "version": "6.2, F32",
       "license": "MIT",
@@ -253,6 +133,161 @@
       "pinnedBy": {
         "file": "src-tauri/build.rs",
         "contains": "lower.starts_with(\"vcruntime140\")"
+      }
+    },
+    {
+      "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore)",
+      "version": "0.6.0-alpha.639",
+      "license": "MIT",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Sharplight.*.dll; in a Native AOT build compiled into the program)",
+      "source": "https://github.com/infernitytech/sharplight (0.6.0-alpha.639 from main 053ca2a42), https://www.nuget.org/packages/Sharplight.Core",
+      "files": ["sharplight/LICENSE"],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "SlangShaderSharp",
+      "version": "2026.22.0, as Sharplight 0.6.0-alpha.639 pins it",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (SlangShaderSharp.dll; in a Native AOT build compiled into the program)",
+      "source": "https://github.com/DominicMaas/SlangShaderSharp, https://www.nuget.org/packages/SlangShaderSharp",
+      "files": [
+        "slangshadersharp/LICENSE.md",
+        "slang/Apache-2.0.txt",
+        "slang/LLVM-exception.txt"
+      ],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "Slang shader compiler",
+      "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.639 pins it)",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: libslang-compiler (.dylib, .so, .dll), which compiles the model's GPU kernels",
+      "source": "https://github.com/shader-slang/slang (tag v2026.22)",
+      "files": [
+        "slang/LICENSE",
+        "slang/Apache-2.0.txt",
+        "slang/LLVM-exception.txt"
+      ],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "SPIRV-Headers (in Slang)",
+      "version": "the commit Slang 2026.22 pins (86f980c731e6)",
+      "license": "MIT-Khronos-old",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "source": "https://github.com/KhronosGroup/SPIRV-Headers",
+      "files": ["slang/SPIRV-Headers-LICENSE"],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "LZ4 library (in Slang)",
+      "version": "the commit Slang 2026.22 pins (7f71be01f2c6)",
+      "license": "BSD-2-Clause",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "source": "https://github.com/lz4/lz4",
+      "files": ["slang/lz4-LICENSE"],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "miniz (in Slang)",
+      "version": "the commit Slang 2026.22 pins (6ef6c68f4fcb)",
+      "license": "MIT",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "source": "https://github.com/richgel999/miniz",
+      "files": ["slang/miniz-LICENSE"],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "swift-cmark (in Slang)",
+      "version": "the commit Slang 2026.22 pins (924936d0427c)",
+      "license": "BSD-2-Clause AND MIT (see the text)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "source": "https://github.com/swiftlang/swift-cmark",
+      "files": ["slang/cmark-COPYING"],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "unordered_dense (in Slang)",
+      "version": "the commit Slang 2026.22 pins (73f3cbb237e8)",
+      "license": "MIT",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "source": "https://github.com/martinus/unordered_dense",
+      "files": ["slang/unordered_dense-LICENSE"],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "fast_float (in Slang)",
+      "version": "the commit Slang 2026.22 pins (e0b53eaf63c6)",
+      "license": "MIT OR Apache-2.0 OR BSL-1.0 (used under MIT)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "source": "https://github.com/fastfloat/fast_float",
+      "files": ["slang/fast_float-LICENSE-MIT"],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": "Vortice.Vulkan",
+      "version": "3.3.0, as Sharplight 0.6.0-alpha.639 pins it",
+      "license": "MIT",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program)",
+      "source": "https://github.com/amerkoleci/Vortice.Vulkan, https://www.nuget.org/packages/Vortice.Vulkan",
+      "files": ["vortice-vulkan/LICENSE"],
+      "pinnedBy": {
+        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+      }
+    },
+    {
+      "name": ".NET runtime (Microsoft.NETCore.App)",
+      "version": "11.0.0, from the .NET SDK 11.0.100",
+      "license": "MIT",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program)",
+      "source": "https://github.com/dotnet/runtime (tag v11.0.0), https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.osx-arm64",
+      "files": ["dotnet/LICENSE.TXT", "dotnet/THIRD-PARTY-NOTICES.TXT"],
+      "pinnedBy": {
+        "file": "src-llm-host/global.json",
+        "contains": "\"version\": \"11.0.100\""
+      }
+    },
+    {
+      "name": "ASP.NET Core runtime (Microsoft.AspNetCore.App)",
+      "version": "11.0.0, from the .NET SDK 11.0.100",
+      "license": "MIT",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: the web server (Kestrel) that answers DanyWhere's requests (Microsoft.AspNetCore.*.dll and Microsoft.Extensions.*.dll; Native AOT build: compiled into the program)",
+      "source": "https://github.com/dotnet/aspnetcore (tag v11.0.0), https://www.nuget.org/packages/Microsoft.AspNetCore.App.Runtime.osx-arm64",
+      "files": [
+        "dotnet/aspnetcore-LICENSE.txt",
+        "dotnet/aspnetcore-THIRD-PARTY-NOTICES.TXT"
+      ],
+      "pinnedBy": {
+        "file": "src-llm-host/global.json",
+        "contains": "\"version\": \"11.0.100\""
       }
     }
   ]

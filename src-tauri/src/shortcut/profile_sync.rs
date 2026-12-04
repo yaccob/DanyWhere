@@ -310,22 +310,23 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
         return Vec::new();
     }
     let settings = crate::settings_store::get_settings(app);
+    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
+        &settings,
+        &danywhere_platform::window_capture::SystemFrontmost,
+    );
+    let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
+    // DanyWhere: the local model is warmed up for the profile that applies
+    // now (`local_llm::prewarm`).
+    crate::commands::local_llm::tell_profile_now(app, &now);
     let backend = super::backend::for_implementation(app, settings.keyboard_implementation);
-    let failures = following.sync(backend.as_ref(), || {
-        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-            &settings,
-            &danywhere_platform::window_capture::SystemFrontmost,
-        );
-        let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
-        Target {
-            wanted: desired(
-                &now,
-                RECORDING.load(Ordering::SeqCst),
-                danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
-            ),
-            frozen: crate::app_dictation_keys::released_bindings(),
-            label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
-        }
+    let failures = following.sync(backend.as_ref(), || Target {
+        wanted: desired(
+            &now,
+            RECORDING.load(Ordering::SeqCst),
+            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+        ),
+        frozen: crate::app_dictation_keys::released_bindings(),
+        label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
     });
     drop(following);
     let Some(failures) = failures else {

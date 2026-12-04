@@ -1,24 +1,28 @@
-//! DanyWhere: the llama-server process that runs the local model.
+//! DanyWhere: the server process that runs the local model, the Sharplight
+//! helper `danywhere-llm-host` ([`super::engine`]).
 //!
 //! DanyWhere starts it when a request first needs it, on `127.0.0.1` with a
 //! free port and a key of its own for each start, waits until it answers
-//! `/health`, and keeps it for every request after that. It stops it when
-//! another model is wanted and when DanyWhere quits. The server itself
-//! unloads the model after [`IDLE_UNLOAD`] without requests and loads it
-//! again with the next one; the warm-up at the start of a recording
-//! (`model_warmup`) makes that fall into the speaking time.
+//! its health path, and keeps it for every request after that. It stops it
+//! when another model or helper is wanted and when DanyWhere quits; the
+//! helper also ends by itself when its standard input closes, so it never
+//! outlives a DanyWhere that crashed. The server itself unloads the model
+//! after [`IDLE_UNLOAD`] without requests and loads it again with the next
+//! one; the warm-up at the start of a recording (`model_warmup`) makes that
+//! fall into the speaking time.
 
+use super::engine::{HEALTH_PATH, SHARPLIGHT_HOST};
+use super::prepare::{PrepareSpec, Preparer, RunEnd};
+use super::prewarm::Warmed;
+use super::read_ahead::ReadAhead;
+use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Context for frame, prompts, context block, dictation and answer: the
 /// user's own prompt is about 1300 tokens, a full context block about 1300.
 pub const CONTEXT_TOKENS: u32 = 8192;
-
-/// The longest answer: a local model can run away and write until the
-/// request times out (Ministral 3 14B did, three times in 24 requests).
-pub const MAX_ANSWER_TOKENS: u32 = 2048;
 
 /// The server unloads the model after this long without a request.
 pub const IDLE_UNLOAD: Duration = Duration::from_secs(30 * 60);
@@ -26,6 +30,18 @@ pub const IDLE_UNLOAD: Duration = Duration::from_secs(30 * 60);
 /// How long loading may take before the start counts as failed: a model
 /// read from a slow disk for the first time.
 pub const HEALTH_TIMEOUT: Duration = Duration::from_secs(180);
+
+/// Sharplight's slots: one for each of the two prompts warmed up ahead
+/// (`super::prewarm`), so that both keep their cached start. (Since
+/// Sharplight #714/#745 one slot reuses the cached start too; with
+/// DanyWhere's requests one slot was no faster and used no less memory,
+/// sidecar note `2026-12-02_1105_sharplight-neuerungen-umfang`.) The
+/// preparation compiles for this many, so the server must use as many.
+pub const SHARPLIGHT_SLOTS: u32 = 2;
+
+/// The variable that gives the Sharplight helper its storage. Without it,
+/// Sharplight follows the `storage.json` of an installed Sharplight Studio.
+pub const SHARPLIGHT_HOME_VAR: &str = "SHARPLIGHT_HOME";
 
 /// How to start one server.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,30 +68,79 @@ impl std::fmt::Debug for Endpoint {
     }
 }
 
-/// llama-server's arguments for `spec`: only this computer can reach it,
-/// one slot (so the one prompt stays in its cache), the context, flash
-/// attention, the KV cache in 8 bits, no reasoning, no web UI, no network.
+/// The helper's arguments for `spec` (its contract, sidecar note
+/// `2026-12-01_0914_sharplight-einbinden`): only this computer can reach it,
+/// with a key; the context, two slots, the KV cache in 8 bits; it unloads
+/// the model after [`IDLE_UNLOAD`] and ends when its standard input closes.
+/// It limits an answer to 2048 tokens by itself: a local model can run away
+/// and write until the request times out.
 pub fn arguments(spec: &LaunchSpec) -> Vec<String> {
-    let mut args: Vec<String> = vec!["-m".into(), spec.model.to_string_lossy().into_owned()];
+    let mut args = Vec::new();
     for (flag, value) in [
-        ("--host", "127.0.0.1".to_string()),
-        ("--port", spec.port.to_string()),
+        ("--model", spec.model.to_string_lossy().into_owned()),
+        ("--listen", format!("http://127.0.0.1:{}", spec.port)),
         ("--api-key", spec.api_key.clone()),
-        ("-c", CONTEXT_TOKENS.to_string()),
-        ("-np", "1".to_string()),
-        ("-fa", "on".to_string()),
-        ("-ctk", "q8_0".to_string()),
-        ("-ctv", "q8_0".to_string()),
-        ("--reasoning", "off".to_string()),
-        ("-n", MAX_ANSWER_TOKENS.to_string()),
-        ("--sleep-idle-seconds", IDLE_UNLOAD.as_secs().to_string()),
     ] {
         args.push(flag.to_string());
         args.push(value);
     }
-    args.push("--no-webui".to_string());
-    args.push("--offline".to_string());
+    args.extend(load_options());
+    args.push("--idle-timeout".to_string());
+    args.push(IDLE_UNLOAD.as_secs().to_string());
+    args.push("--exit-on-stdin-eof".to_string());
     args
+}
+
+/// How the helper loads the model: the context, two slots, the KV cache in
+/// 8 bits. The server and the preparation (`super::prepare`) load alike, and
+/// a preparation's marker records them.
+pub fn load_options() -> Vec<String> {
+    let mut args = Vec::new();
+    for (flag, value) in [
+        ("--ctx", CONTEXT_TOKENS.to_string()),
+        ("--slots", SHARPLIGHT_SLOTS.to_string()),
+        ("--kv-tokens", CONTEXT_TOKENS.to_string()),
+        ("--kv-type", "q8_0".to_string()),
+    ] {
+        args.push(flag.to_string());
+        args.push(value);
+    }
+    args
+}
+
+/// The variable that makes macOS's allocator give freed memory back to the
+/// system at once. Without it, macOS 27's allocator keeps what Slang and
+/// the Metal compiler freed after loading a model, about 550 MiB, until
+/// memory runs short (Sharplight #809, its `docs/c-api.md`, "Native heap
+/// (macOS)"); a running process can't change that any more.
+pub const MALLOC_SPACE_EFFICIENT_VAR: &str = "MallocSpaceEfficient";
+
+/// The variables the helper is started with on `os` (as in
+/// `std::env::consts::OS`): its own storage `sharplight_home`
+/// ([`SHARPLIGHT_HOME_VAR`]), and on macOS [`MALLOC_SPACE_EFFICIENT_VAR`].
+pub fn environment_on(os: &str, sharplight_home: &Path) -> Vec<(&'static str, OsString)> {
+    let mut variables = vec![(SHARPLIGHT_HOME_VAR, sharplight_home.as_os_str().to_owned())];
+    if os == "macos" {
+        variables.push((MALLOC_SPACE_EFFICIENT_VAR, OsString::from("1")));
+    }
+    variables
+}
+
+/// [`environment_on`] this computer's system.
+pub fn environment(sharplight_home: &Path) -> Vec<(&'static str, OsString)> {
+    environment_on(std::env::consts::OS, sharplight_home)
+}
+
+/// Gives `command`, a start of the helper, its variables ([`environment`])
+/// and creates its storage `sharplight_home`.
+pub fn apply_environment(
+    command: &mut std::process::Command,
+    sharplight_home: &Path,
+) -> io::Result<()> {
+    for (name, value) in environment(sharplight_home) {
+        command.env(name, value);
+    }
+    std::fs::create_dir_all(sharplight_home)
 }
 
 /// A port on `127.0.0.1` that is free now.
@@ -91,17 +156,17 @@ fn new_api_key() -> Result<String, String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// How often `/health` is asked while the model loads.
+/// How often the health path is asked while the model loads.
 const HEALTH_POLL: Duration = Duration::from_millis(200);
 
-/// Waits until the server at `port` answers `/health` with 200; 503 means
-/// it is still loading. Fails when `process` ends or `timeout` passes.
+/// Waits until the server at `port` answers [`HEALTH_PATH`] with 200.
+/// Fails when `process` ends or `timeout` passes.
 async fn wait_healthy(
     port: u16,
     process: &mut dyn Process,
     timeout: Duration,
 ) -> Result<(), String> {
-    let url = format!("http://127.0.0.1:{port}/health");
+    let url = format!("http://127.0.0.1:{port}{HEALTH_PATH}");
     let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(2))
@@ -140,31 +205,51 @@ pub trait Launcher: Send + Sync {
     fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>>;
 }
 
-/// Starts the real llama-server, its output into `log` (the last start only).
+/// Starts the real helper, its output into `<log_dir>/danywhere-llm-host.log`
+/// (the last start only).
 pub struct ProcessLauncher {
-    pub log: PathBuf,
-    /// Holds the process id while it runs, so a DanyWhere that crashed can
-    /// end it at the next start ([`end_stale`]).
-    pub pid_file: PathBuf,
+    pub log_dir: PathBuf,
+    /// Sharplight's own storage ([`SHARPLIGHT_HOME_VAR`]).
+    pub sharplight_home: PathBuf,
+}
+
+impl ProcessLauncher {
+    /// The helper's log.
+    pub fn log_file(&self) -> PathBuf {
+        self.log_dir.join(format!("{SHARPLIGHT_HOST}.log"))
+    }
+
+    /// Holds the helper's process id while it runs, so a DanyWhere that
+    /// crashed can end it at the next start ([`end_stale`]).
+    pub fn pid_file(&self) -> PathBuf {
+        self.log_dir.join(format!("{SHARPLIGHT_HOST}.pid"))
+    }
 }
 
 impl Launcher for ProcessLauncher {
     fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
-        if let Some(dir) = self.log.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let log = std::fs::File::create(&self.log)?;
-        let child = std::process::Command::new(&spec.binary)
+        std::fs::create_dir_all(&self.log_dir)?;
+        let log = std::fs::File::create(self.log_file())?;
+        let mut command = std::process::Command::new(&spec.binary);
+        command
             .args(arguments(spec))
-            .stdin(std::process::Stdio::null())
             .stdout(log.try_clone()?)
-            .stderr(log)
-            .spawn()?;
-        let _ = std::fs::write(&self.pid_file, child.id().to_string());
-        Ok(Box::new(ChildProcess {
-            child,
-            pid_file: self.pid_file.clone(),
-        }))
+            .stderr(log);
+        apply_environment(&mut command, &self.sharplight_home)?;
+        // The helper ends when its input closes: the pipe stays open as
+        // long as the child is held, and closes with DanyWhere.
+        command.stdin(std::process::Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // No console window for a helper of a windowed app.
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
+        let child = command.spawn()?;
+        let pid_file = self.pid_file();
+        let _ = std::fs::write(&pid_file, child.id().to_string());
+        Ok(Box::new(ChildProcess { child, pid_file }))
     }
 }
 
@@ -193,9 +278,25 @@ impl Drop for ChildProcess {
     }
 }
 
-/// Ends a llama-server that a DanyWhere before this one started and left
-/// running (it crashed or was killed): the process in `pid_file`, if it is
-/// still a llama-server.
+/// Whether `name`, a process's name as `ps -o comm=` gives it, is the
+/// helper: macOS gives the executable's path, Linux its file name cut to
+/// 15 bytes.
+pub fn is_helper_process(name: &str) -> bool {
+    /// Linux's limit on a process's name (`TASK_COMM_LEN` - 1).
+    const LINUX_NAME_BYTES: usize = 15;
+    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    let file = file.strip_suffix(".exe").unwrap_or(file);
+    file == SHARPLIGHT_HOST
+        // A cut name is a bare one: Linux gives no path.
+        || (name == file
+            && file.len() == LINUX_NAME_BYTES
+            && SHARPLIGHT_HOST.len() > LINUX_NAME_BYTES
+            && SHARPLIGHT_HOST.starts_with(file))
+}
+
+/// Ends a helper that a DanyWhere before this one started and left running
+/// (it was killed before the helper saw its input close): the process in
+/// `pid_file`, if it is still the helper ([`is_helper_process`]).
 pub fn end_stale(pid_file: &Path) {
     let Ok(text) = std::fs::read_to_string(pid_file) else {
         return;
@@ -211,7 +312,7 @@ pub fn end_stale(pid_file: &Path) {
             .output()
             .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
             .unwrap_or_default();
-        if name.ends_with("llama-server") {
+        if is_helper_process(&name) {
             log::info!("Ending the local model's server {pid} left from before");
             // SAFETY: kill(2) with a process id read from our own file; it
             // only sends a signal.
@@ -220,88 +321,288 @@ pub fn end_stale(pid_file: &Path) {
             }
         }
     }
+    // Elsewhere (Windows) the helper ends with its input.
+    #[cfg(not(unix))]
+    let _ = pid;
+}
+
+/// Starts the helper `binary` with `model` and waits until it answers its
+/// health path; stops it when it doesn't within `health_timeout`.
+async fn start(
+    launcher: &dyn Launcher,
+    binary: &Path,
+    model: &Path,
+    health_timeout: Duration,
+) -> Result<Running, String> {
+    let spec = LaunchSpec {
+        binary: binary.to_path_buf(),
+        model: model.to_path_buf(),
+        port: free_port().map_err(|error| format!("No free port: {error}"))?,
+        api_key: new_api_key()?,
+    };
+    log::info!(
+        "Starting the local model's server on port {} with {}",
+        spec.port,
+        model.display()
+    );
+    let started = std::time::Instant::now();
+    let mut process = launcher
+        .launch(&spec)
+        .map_err(|error| format!("The local model's server did not start: {error}"))?;
+    if let Err(error) = wait_healthy(spec.port, process.as_mut(), health_timeout).await {
+        process.stop();
+        return Err(error);
+    }
+    log::info!(
+        "The local model's server is ready after {:?}",
+        started.elapsed()
+    );
+    Ok(Running {
+        process,
+        endpoint: Endpoint {
+            base_url: format!("http://127.0.0.1:{}/v1", spec.port),
+            api_key: spec.api_key,
+        },
+        binary: binary.to_path_buf(),
+        model: model.to_path_buf(),
+        warmed: Warmed::default(),
+        last_used: Instant::now(),
+    })
 }
 
 struct Running {
     process: Box<dyn Process>,
     endpoint: Endpoint,
+    binary: PathBuf,
     model: PathBuf,
+    /// The fixed prompts this server has read (`super::prewarm`).
+    warmed: Warmed,
+    /// When a request last asked for it (`ensure`): it unloads the model
+    /// [`IDLE_UNLOAD`] after.
+    last_used: Instant,
 }
 
-/// The one local server.
+/// The preparation that runs now (`super::prepare`), as a request that
+/// needs the server ends it: the ask to end, and whether it has.
+struct Preparing {
+    cancel: tokio::sync::watch::Sender<bool>,
+    ended: tokio::sync::watch::Receiver<bool>,
+}
+
+/// Frees the preparation's place and says that it has ended, when dropped.
+struct PreparingEnds<'a> {
+    slot: &'a std::sync::Mutex<Option<Preparing>>,
+    ends: tokio::sync::watch::Sender<bool>,
+}
+
+impl Drop for PreparingEnds<'_> {
+    fn drop(&mut self) {
+        lock(self.slot).take();
+        let _ = self.ends.send(true);
+    }
+}
+
+/// `mutex`'s guard, also after a panic elsewhere held it.
+fn lock<T>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// How [`LocalServer::prepare`] went.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PrepareRun {
+    /// It ran until it ended or was ended.
+    Ran(RunEnd),
+    /// A server runs or starts now: it has loaded the model itself.
+    ServerBusy,
+    /// Another preparation runs.
+    AlreadyPreparing,
+    /// No preparer was given (`LocalServer::with_preparer`).
+    NoPreparer,
+    /// The helper didn't start.
+    DidNotStart(String),
+}
+
+/// The one local server, and the one preparation, which never runs next to
+/// it (both load the model: twice 7 GB on a 16 GB Mac). Both live here, in
+/// the one place that starts helpers, so that a request can end the
+/// preparation before its server starts.
 pub struct LocalServer {
-    launcher: Box<dyn Launcher>,
-    running: tokio::sync::Mutex<Option<Running>>,
+    launcher: std::sync::Arc<dyn Launcher>,
+    running: std::sync::Arc<tokio::sync::Mutex<Option<Running>>>,
     health_timeout: Duration,
+    preparer: Option<std::sync::Arc<dyn Preparer>>,
+    preparing: std::sync::Arc<std::sync::Mutex<Option<Preparing>>>,
+    read_ahead: Option<std::sync::Arc<dyn ReadAhead>>,
 }
 
 impl LocalServer {
     pub fn new(launcher: Box<dyn Launcher>, health_timeout: Duration) -> Self {
         Self {
-            launcher,
-            running: tokio::sync::Mutex::new(None),
+            launcher: std::sync::Arc::from(launcher),
+            running: std::sync::Arc::new(tokio::sync::Mutex::new(None)),
             health_timeout,
+            preparer: None,
+            preparing: std::sync::Arc::new(std::sync::Mutex::new(None)),
+            read_ahead: None,
         }
     }
 
-    /// The endpoint of a server running `model` with `binary`: the running
-    /// one, or a new one once it answers `/health`. A server that has ended
-    /// or runs another model is replaced.
-    pub async fn ensure(&self, binary: &Path, model: &Path) -> Result<Endpoint, String> {
+    /// This server with `reader` reading the model's file while a helper
+    /// loads it ([`super::read_ahead`]).
+    pub fn with_read_ahead(mut self, reader: Box<dyn ReadAhead>) -> Self {
+        self.read_ahead = Some(std::sync::Arc::from(reader));
+        self
+    }
+
+    /// This server with `preparer` for its preparations ([`Self::prepare`]).
+    pub fn with_preparer(mut self, preparer: Box<dyn Preparer>) -> Self {
+        self.preparer = Some(std::sync::Arc::from(preparer));
+        self
+    }
+
+    /// Runs one preparation as `spec` says, unless a server runs or starts
+    /// now or another preparation runs. A request that needs the server
+    /// meanwhile ends it ([`Self::ensure`]): asked to end, and `grace`
+    /// later ended hard.
+    pub async fn prepare(&self, spec: &PrepareSpec, grace: Duration) -> PrepareRun {
+        let Some(preparer) = self.preparer.clone() else {
+            return PrepareRun::NoPreparer;
+        };
+        let (process, cancelled, ends) = {
+            // A start holds the lock while the model loads: that server
+            // prepares it itself.
+            let Ok(mut running) = self.running.try_lock() else {
+                return PrepareRun::ServerBusy;
+            };
+            if running
+                .as_mut()
+                .is_some_and(|running| running.process.is_running())
+            {
+                return PrepareRun::ServerBusy;
+            }
+            let mut slot = lock(&self.preparing);
+            if slot.is_some() {
+                return PrepareRun::AlreadyPreparing;
+            }
+            let process = match preparer.start(spec) {
+                Ok(process) => process,
+                Err(error) => return PrepareRun::DidNotStart(error.to_string()),
+            };
+            let (cancel, cancelled) = tokio::sync::watch::channel(false);
+            let (ends, ended) = tokio::sync::watch::channel(false);
+            *slot = Some(Preparing { cancel, ended });
+            (process, cancelled, ends)
+        };
+        // Frees the place and says it has ended once the process has, also
+        // when this future is dropped (its process then ends with it).
+        let _freed = PreparingEnds {
+            slot: &self.preparing,
+            ends,
+        };
+        // Read alongside the load; dropped with the run, it stops.
+        let _reading = self
+            .read_ahead
+            .clone()
+            .map(|reader| super::read_ahead::begin(reader, spec.model.clone()));
+        PrepareRun::Ran(super::prepare::run(process, cancelled, grace).await)
+    }
+
+    /// Ends the preparation that runs, if one does, and waits until it has.
+    async fn end_preparation(&self) {
+        let Some(preparing) = lock(&self.preparing).take() else {
+            return;
+        };
+        log::info!("The local model is needed: ending its preparation first");
+        let _ = preparing.cancel.send(true);
+        let mut ended = preparing.ended;
+        let _ = ended.wait_for(|ended| *ended).await;
+    }
+
+    /// Notes that the server running `model` has read the fixed prompt
+    /// `key` (a warm-up, `super::prewarm::prompt_key`).
+    pub async fn note_warmed(&self, model: &Path, key: u64) {
         let mut running = self.running.lock().await;
+        if let Some(running) = running.as_mut().filter(|running| running.model == model) {
+            running.warmed.note(key);
+            running.last_used = Instant::now();
+        }
+    }
+
+    /// Whether the server running `model` has read the fixed prompt `key`
+    /// and still holds it: it runs, it read it among its last
+    /// [`SHARPLIGHT_SLOTS`] prompts, and it hasn't unloaded the model since.
+    /// `false` while a server starts.
+    pub fn warmed_recently(&self, model: &Path, key: u64) -> bool {
+        let Ok(mut running) = self.running.try_lock() else {
+            return false;
+        };
+        let Some(running) = running.as_mut().filter(|running| running.model == model) else {
+            return false;
+        };
+        running.process.is_running()
+            && super::prewarm::still_loaded(running.last_used, Instant::now())
+            && running.warmed.holds(key)
+    }
+
+    /// The endpoint of the helper `binary` running `model`: the running one,
+    /// or a new one once it answers its health path. A server that has ended
+    /// or runs another model or helper is replaced.
+    ///
+    /// A start runs as a task of its own: when the request that started it
+    /// gives up (cancelled, or the warm-up's limit), the server goes on
+    /// loading, and the next request finds it. The post-processing time
+    /// limit doesn't count the start (`llm_timeouts::within_limit_once_ready`);
+    /// the start is bounded by `health_timeout`.
+    pub async fn ensure(&self, binary: &Path, model: &Path) -> Result<Endpoint, String> {
+        let mut running = self.running.clone().lock_owned().await;
         if let Some(current) = running.as_mut() {
-            if current.model == model && current.process.is_running() {
+            if current.binary == binary && current.model == model && current.process.is_running() {
+                current.last_used = Instant::now();
                 return Ok(current.endpoint.clone());
             }
         }
         if let Some(mut old) = running.take() {
             old.process.stop();
         }
-        let spec = LaunchSpec {
-            binary: binary.to_path_buf(),
-            model: model.to_path_buf(),
-            port: free_port().map_err(|error| format!("No free port: {error}"))?,
-            api_key: new_api_key()?,
-        };
-        log::info!(
-            "Starting the local model's server on port {} with {}",
-            spec.port,
-            model.display()
-        );
-        let started = std::time::Instant::now();
-        let mut process = self
-            .launcher
-            .launch(&spec)
-            .map_err(|error| format!("The local model's server did not start: {error}"))?;
-        if let Err(error) = wait_healthy(spec.port, process.as_mut(), self.health_timeout).await {
-            process.stop();
-            return Err(error);
-        }
-        log::info!(
-            "The local model's server is ready after {:?}",
-            started.elapsed()
-        );
-        let endpoint = Endpoint {
-            base_url: format!("http://127.0.0.1:{}/v1", spec.port),
-            api_key: spec.api_key,
-        };
-        *running = Some(Running {
-            process,
-            endpoint: endpoint.clone(),
-            model: model.to_path_buf(),
-        });
-        Ok(endpoint)
+        // A preparation loads the model too: it ends before the server
+        // starts (user, 2026-12-01).
+        self.end_preparation().await;
+        let launcher = self.launcher.clone();
+        let health_timeout = self.health_timeout;
+        let read_ahead = self.read_ahead.clone();
+        let (binary, model) = (binary.to_path_buf(), model.to_path_buf());
+        tokio::spawn(async move {
+            // Read alongside the load; dropped, it stops, ready or not.
+            let reading = read_ahead.map(|reader| super::read_ahead::begin(reader, model.clone()));
+            let started = start(launcher.as_ref(), &binary, &model, health_timeout).await;
+            drop(reading);
+            let started = started?;
+            let endpoint = started.endpoint.clone();
+            *running = Some(started);
+            Ok(endpoint)
+        })
+        .await
+        .map_err(|error| format!("The local model's server did not start: {error}"))?
     }
 
-    /// Stops the server, if one runs.
+    /// Stops the server, if one runs, and ends a preparation (before the
+    /// model's file is deleted).
     pub async fn stop(&self) {
+        self.end_preparation().await;
         if let Some(mut running) = self.running.lock().await.take() {
             running.process.stop();
         }
     }
 
-    /// Stops the server without waiting for a request that holds it (on quit).
+    /// Stops the server without waiting for a request that holds it (on
+    /// quit). A preparation is asked to end; it also ends when DanyWhere's
+    /// end closes its input.
     pub fn stop_now(&self) {
+        if let Some(preparing) = lock(&self.preparing).take() {
+            let _ = preparing.cancel.send(true);
+        }
         if let Ok(mut running) = self.running.try_lock() {
             if let Some(mut running) = running.take() {
                 running.process.stop();
@@ -329,7 +630,8 @@ impl LocalServer {
     }
 }
 
-/// A stand-in for llama-server: answers `/health` on the launch's port.
+/// A stand-in for a server: answers any path on the launch's port and keeps
+/// the paths it was asked for.
 #[cfg(test)]
 pub(crate) mod testing {
     use super::*;
@@ -341,7 +643,7 @@ pub(crate) mod testing {
     /// How the stand-in behaves after a launch.
     #[derive(Clone, Copy)]
     pub(crate) enum Behaviour {
-        /// `/health` answers 503 this many times, then 200.
+        /// The health path answers 503 this many times, then 200.
         LoadsAfter(usize),
         /// The process ends before it answers.
         Exits,
@@ -371,6 +673,11 @@ pub(crate) mod testing {
         pub(crate) launches: Arc<AtomicUsize>,
         pub(crate) specs: Arc<Mutex<Vec<LaunchSpec>>>,
         pub(crate) alive: Arc<Mutex<Vec<Arc<AtomicBool>>>>,
+        /// The paths the servers were asked for, in order.
+        pub(crate) paths: Arc<Mutex<Vec<String>>>,
+        /// "launch" for each launch, shared with a preparation's stand-in
+        /// to see the order of things.
+        pub(crate) events: Arc<Mutex<Vec<String>>>,
     }
 
     impl FakeLauncher {
@@ -380,17 +687,27 @@ pub(crate) mod testing {
                 launches: Arc::new(AtomicUsize::new(0)),
                 specs: Arc::new(Mutex::new(Vec::new())),
                 alive: Arc::new(Mutex::new(Vec::new())),
+                paths: Arc::new(Mutex::new(Vec::new())),
+                events: Arc::new(Mutex::new(Vec::new())),
             }
         }
     }
 
-    async fn serve_health(listener: TcpListener, mut unavailable: usize) {
+    async fn serve_health(
+        listener: TcpListener,
+        mut unavailable: usize,
+        paths: Arc<Mutex<Vec<String>>>,
+    ) {
         loop {
             let Ok((mut stream, _)) = listener.accept().await else {
                 return;
             };
             let mut buffer = [0u8; 1024];
-            let _ = stream.read(&mut buffer).await;
+            let read = stream.read(&mut buffer).await.unwrap_or(0);
+            let request = String::from_utf8_lossy(&buffer[..read]);
+            if let Some(path) = request.split_whitespace().nth(1) {
+                paths.lock().unwrap().push(path.to_string());
+            }
             let response = if unavailable > 0 {
                 unavailable -= 1;
                 "HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
@@ -405,6 +722,7 @@ pub(crate) mod testing {
     impl Launcher for FakeLauncher {
         fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
             self.launches.fetch_add(1, Ordering::SeqCst);
+            self.events.lock().unwrap().push("launch".to_string());
             self.specs.lock().unwrap().push(spec.clone());
             let alive = Arc::new(AtomicBool::new(true));
             self.alive.lock().unwrap().push(alive.clone());
@@ -413,7 +731,11 @@ pub(crate) mod testing {
                     let std_listener = std::net::TcpListener::bind(("127.0.0.1", spec.port))?;
                     std_listener.set_nonblocking(true)?;
                     let listener = TcpListener::from_std(std_listener)?;
-                    Some(tokio::spawn(serve_health(listener, unavailable)))
+                    Some(tokio::spawn(serve_health(
+                        listener,
+                        unavailable,
+                        self.paths.clone(),
+                    )))
                 }
                 Behaviour::Exits => {
                     alive.store(false, Ordering::SeqCst);
@@ -432,9 +754,12 @@ mod tests {
     use super::*;
     use std::sync::atomic::Ordering;
 
+    const HOST: &str =
+        "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host";
+
     fn spec() -> LaunchSpec {
         LaunchSpec {
-            binary: PathBuf::from("/Applications/DanyWhere.app/Contents/Helpers/llama-server"),
+            binary: PathBuf::from(HOST),
             model: PathBuf::from("/Users/a/Library/Application Support/x/models/llm/m.gguf"),
             port: 54321,
             api_key: "k3y".to_string(),
@@ -451,36 +776,86 @@ mod tests {
     #[test]
     fn the_server_listens_only_on_this_computer_with_a_key() {
         let args = arguments(&spec());
-        assert_eq!(value_after(&args, "--host"), Some("127.0.0.1"));
-        assert_eq!(value_after(&args, "--port"), Some("54321"));
+        assert_eq!(
+            value_after(&args, "--listen"),
+            Some("http://127.0.0.1:54321")
+        );
         assert_eq!(value_after(&args, "--api-key"), Some("k3y"));
-        assert!(args.iter().any(|arg| arg == "--offline"));
-        assert!(args.iter().any(|arg| arg == "--no-webui"));
         assert!(!args.iter().any(|arg| arg.contains("0.0.0.0")));
     }
 
     #[test]
-    fn the_server_runs_the_model_as_measured() {
+    fn the_server_runs_the_model_as_the_helper_s_contract_says() {
         let args = arguments(&spec());
         assert_eq!(
-            value_after(&args, "-m"),
+            value_after(&args, "--model"),
             Some("/Users/a/Library/Application Support/x/models/llm/m.gguf")
         );
-        assert_eq!(value_after(&args, "-c"), Some("8192"));
-        assert_eq!(value_after(&args, "-np"), Some("1"));
-        assert_eq!(value_after(&args, "-fa"), Some("on"));
-        assert_eq!(value_after(&args, "-ctk"), Some("q8_0"));
-        assert_eq!(value_after(&args, "-ctv"), Some("q8_0"));
-        assert_eq!(value_after(&args, "--reasoning"), Some("off"));
-        assert_eq!(value_after(&args, "-n"), Some("2048"));
-        assert_eq!(value_after(&args, "--sleep-idle-seconds"), Some("1800"));
+        assert_eq!(value_after(&args, "--ctx"), Some("8192"));
+        assert_eq!(value_after(&args, "--slots"), Some("2"));
+        assert_eq!(value_after(&args, "--kv-tokens"), Some("8192"));
+        assert_eq!(value_after(&args, "--kv-type"), Some("q8_0"));
+        assert_eq!(value_after(&args, "--idle-timeout"), Some("1800"));
+        assert_eq!(args.last().map(String::as_str), Some("--exit-on-stdin-eof"));
+    }
+
+    #[test]
+    fn the_helper_gets_storage_of_its_own() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        for os in ["macos", "windows", "linux"] {
+            assert!(
+                environment_on(os, home)
+                    .contains(&("SHARPLIGHT_HOME", home.as_os_str().to_owned())),
+                "{os}"
+            );
+        }
+    }
+
+    // Sharplight #809: under macOS 27 the allocator keeps about 550 MiB
+    // that Slang and the Metal compiler freed after a preparation, unless
+    // the process starts with this variable.
+    #[test]
+    fn on_a_mac_the_helper_gives_freed_memory_back_at_once() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        assert!(environment_on("macos", home).contains(&("MallocSpaceEfficient", "1".into())));
+    }
+
+    #[test]
+    fn elsewhere_the_helper_starts_with_its_storage_only() {
+        let home = Path::new("/data/com.yaccob.danywhere/sharplight");
+        for os in ["windows", "linux"] {
+            assert_eq!(
+                environment_on(os, home),
+                vec![("SHARPLIGHT_HOME", home.as_os_str().to_owned())],
+                "{os}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_start_of_the_helper_gets_every_variable_and_its_storage() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("sharplight");
+        let mut command = std::process::Command::new("true");
+        apply_environment(&mut command, &home).unwrap();
+        assert!(home.is_dir());
+        let set: Vec<(OsString, OsString)> = command
+            .get_envs()
+            .map(|(name, value)| (name.to_owned(), value.unwrap_or_default().to_owned()))
+            .collect();
+        let wanted: Vec<(OsString, OsString)> = environment(&home)
+            .into_iter()
+            .map(|(name, value)| (OsString::from(name), value))
+            .collect();
+        assert_eq!(set.len(), wanted.len());
+        for pair in wanted {
+            assert!(set.contains(&pair), "{pair:?}");
+        }
     }
 
     fn server(launcher: FakeLauncher, timeout: Duration) -> LocalServer {
         LocalServer::new(Box::new(launcher), timeout)
     }
-
-    const BINARY: &str = "/Applications/DanyWhere.app/Contents/Helpers/llama-server";
 
     #[tokio::test]
     async fn a_started_server_is_used_again() {
@@ -488,8 +863,8 @@ mod tests {
         let launches = launcher.launches.clone();
         let server = server(launcher, Duration::from_secs(10));
         let model = Path::new("/m/a.gguf");
-        let first = server.ensure(Path::new(BINARY), model).await.unwrap();
-        let second = server.ensure(Path::new(BINARY), model).await.unwrap();
+        let first = server.ensure(Path::new(HOST), model).await.unwrap();
+        let second = server.ensure(Path::new(HOST), model).await.unwrap();
         assert_eq!(first, second);
         assert_eq!(launches.load(Ordering::SeqCst), 1);
         assert!(first.base_url.starts_with("http://127.0.0.1:"));
@@ -502,9 +877,7 @@ mod tests {
     async fn the_start_waits_while_the_model_loads() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(3));
         let server = server(launcher, Duration::from_secs(10));
-        let endpoint = server
-            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
-            .await;
+        let endpoint = server.ensure(Path::new(HOST), Path::new("/m/a.gguf")).await;
         assert!(endpoint.is_ok(), "{endpoint:?}");
     }
 
@@ -514,7 +887,7 @@ mod tests {
         let specs = launcher.specs.clone();
         let server = server(launcher, Duration::from_secs(10));
         let endpoint = server
-            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap();
         let spec = specs.lock().unwrap()[0].clone();
@@ -523,7 +896,7 @@ mod tests {
             format!("http://127.0.0.1:{}/v1", spec.port)
         );
         assert_eq!(endpoint.api_key, spec.api_key);
-        assert_eq!(spec.binary, PathBuf::from(BINARY));
+        assert_eq!(spec.binary, PathBuf::from(HOST));
         assert_eq!(spec.model, PathBuf::from("/m/a.gguf"));
     }
 
@@ -534,9 +907,9 @@ mod tests {
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
         let model = Path::new("/m/a.gguf");
-        let first = server.ensure(Path::new(BINARY), model).await.unwrap();
+        let first = server.ensure(Path::new(HOST), model).await.unwrap();
         alive.lock().unwrap()[0].store(false, Ordering::SeqCst);
-        let second = server.ensure(Path::new(BINARY), model).await.unwrap();
+        let second = server.ensure(Path::new(HOST), model).await.unwrap();
         assert_eq!(launches.load(Ordering::SeqCst), 2);
         assert_ne!(first.api_key, second.api_key);
     }
@@ -548,11 +921,11 @@ mod tests {
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
         server
-            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap();
         server
-            .ensure(Path::new(BINARY), Path::new("/m/b.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/b.gguf"))
             .await
             .unwrap();
         assert_eq!(launches.load(Ordering::SeqCst), 2);
@@ -564,11 +937,35 @@ mod tests {
         assert_eq!(model, PathBuf::from("/m/b.gguf"));
     }
 
+    // A helper that turns up while the app runs (Dev's DANYWHERE_LLM_HOST,
+    // or a download) replaces the running one.
+    #[tokio::test]
+    async fn another_helper_replaces_the_running_server() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let launches = launcher.launches.clone();
+        let alive = launcher.alive.clone();
+        let specs = launcher.specs.clone();
+        let server = server(launcher, Duration::from_secs(10));
+        let model = Path::new("/m/a.gguf");
+        let other = Path::new("/tmp/host/danywhere-llm-host");
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        server.ensure(other, model).await.unwrap();
+        assert_eq!(launches.load(Ordering::SeqCst), 2);
+        assert!(
+            !alive.lock().unwrap()[0].load(Ordering::SeqCst),
+            "the first helper was stopped"
+        );
+        assert_eq!(specs.lock().unwrap()[1].binary, other);
+        // The same helper and model again: the running one.
+        server.ensure(other, model).await.unwrap();
+        assert_eq!(launches.load(Ordering::SeqCst), 2);
+    }
+
     #[tokio::test]
     async fn a_server_that_ends_while_loading_is_an_error() {
         let server = server(FakeLauncher::new(Behaviour::Exits), Duration::from_secs(10));
         let error = server
-            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap_err();
         assert!(error.contains("ended"), "{error}");
@@ -582,7 +979,7 @@ mod tests {
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_millis(600));
         let error = server
-            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap_err();
         assert!(error.contains("did not answer"), "{error}");
@@ -591,12 +988,411 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_server_is_ready_once_its_live_health_path_answers() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(1));
+        let paths = launcher.paths.clone();
+        let server = server(launcher, Duration::from_secs(10));
+        server
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
+            .await
+            .unwrap();
+        let asked = paths.lock().unwrap().clone();
+        assert!(asked.len() >= 2, "{asked:?}");
+        assert!(asked.iter().all(|path| path == "/health/live"), "{asked:?}");
+    }
+
+    #[test]
+    fn a_stale_helper_is_recognised() {
+        for name in [
+            "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host",
+            "danywhere-llm-host",
+            "C:\\Program Files\\DanyWhere\\danywhere-llm-host\\danywhere-llm-host.exe",
+            // Linux cuts a process's name to 15 bytes.
+            "danywhere-llm-h",
+        ] {
+            assert!(is_helper_process(name), "{name}");
+        }
+        for name in [
+            "",
+            "bash",
+            "/Applications/DanyWhere.app/Contents/MacOS/danywhere",
+            "danywhere",
+            "/usr/bin/danywhere-llm-h",
+            "danywhere-llm-host-other",
+        ] {
+            assert!(!is_helper_process(name), "{name}");
+        }
+    }
+
+    // Phase 1 of removing llama-server (user, 2026-12-01 evening).
+    #[test]
+    fn a_llama_server_is_no_server_of_danywhere_s() {
+        for name in [
+            "llama-server",
+            "/Applications/DanyWhere.app/Contents/Helpers/llama-server",
+        ] {
+            assert!(!is_helper_process(name), "{name}");
+        }
+    }
+
+    /// A stand-in helper that writes its storage and arguments next to the
+    /// storage and then reads its input until it closes.
+    #[cfg(unix)]
+    fn reading_helper(dir: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join("danywhere-llm-host");
+        std::fs::write(
+            &path,
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$SHARPLIGHT_HOME\" \"$@\" > \"$SHARPLIGHT_HOME/../seen\"\n\
+             cat > /dev/null\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    #[cfg(unix)]
+    fn wait_until(mut done: impl FnMut() -> bool) -> bool {
+        let started = std::time::Instant::now();
+        while started.elapsed() < Duration::from_secs(5) {
+            if done() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        false
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_helper_keeps_its_input_open_and_gets_its_storage() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        assert_eq!(
+            launcher.log_file(),
+            dir.path().join("logs/danywhere-llm-host.log")
+        );
+        assert_eq!(
+            launcher.pid_file(),
+            dir.path().join("logs/danywhere-llm-host.pid")
+        );
+        let spec = LaunchSpec {
+            binary: reading_helper(dir.path()),
+            ..spec()
+        };
+        let mut process = launcher.launch(&spec).unwrap();
+        let seen = dir.path().join("seen");
+        assert!(wait_until(|| seen.exists()), "the helper ran");
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(process.is_running(), "its input is still open");
+        let lines = std::fs::read_to_string(&seen).unwrap();
+        let lines: Vec<&str> = lines.lines().collect();
+        assert_eq!(lines[0], dir.path().join("sharplight").to_string_lossy());
+        assert!(lines.contains(&"--exit-on-stdin-eof"), "{lines:?}");
+        assert!(launcher.pid_file().exists());
+        assert!(launcher.log_file().exists());
+        process.stop();
+        assert!(!process.is_running());
+        assert!(!launcher.pid_file().exists());
+    }
+
+    // A first Sharplight load takes 23-43 s, and a request may give up
+    // meanwhile (the user cancels, or the warm-up's limit): the server goes
+    // on loading for the next request instead of being ended with the
+    // request that gave up.
+    #[tokio::test]
+    async fn a_start_its_request_gave_up_on_goes_on_loading() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(3));
+        let launches = launcher.launches.clone();
+        let alive = launcher.alive.clone();
+        let server = server(launcher, Duration::from_secs(10));
+        let model = Path::new("/m/a.gguf");
+        let gave_up = tokio::time::timeout(
+            Duration::from_millis(100),
+            server.ensure(Path::new(HOST), model),
+        )
+        .await;
+        assert!(gave_up.is_err(), "the request gave up while it loaded");
+        let endpoint = server.ensure(Path::new(HOST), model).await.unwrap();
+        assert_eq!(launches.load(Ordering::SeqCst), 1, "the same start");
+        assert!(alive.lock().unwrap()[0].load(Ordering::SeqCst));
+        assert!(server.is_running().await);
+        assert!(endpoint.base_url.starts_with("http://127.0.0.1:"));
+    }
+
+    // Befund 2 with Sharplight 0.5: a later start took 10–14 s while the
+    // helper faulted the model's file in page by page; read in one go it
+    // takes about 1.5 s (sidecar note 2026-12-01_0914, 2026-12-02).
+    #[tokio::test]
+    async fn a_start_reads_the_model_ahead_until_the_server_is_ready() {
+        use crate::local_llm::read_ahead::testing::FakeReadAhead;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(2));
+        let reader = FakeReadAhead::default();
+        let server =
+            server(launcher, Duration::from_secs(10)).with_read_ahead(Box::new(reader.clone()));
+        let model = Path::new("/m/a.gguf");
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        assert!(
+            reader.until_stopped(),
+            "the read stops once the server is ready"
+        );
+        assert_eq!(*reader.files.lock().unwrap(), vec![model.to_path_buf()]);
+
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        assert_eq!(
+            reader.files.lock().unwrap().len(),
+            1,
+            "a running server reads nothing again"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_start_that_fails_stops_its_read() {
+        use crate::local_llm::read_ahead::testing::FakeReadAhead;
+        let launcher = FakeLauncher::new(Behaviour::Exits);
+        let reader = FakeReadAhead::default();
+        let server =
+            server(launcher, Duration::from_secs(10)).with_read_ahead(Box::new(reader.clone()));
+        assert!(server
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
+            .await
+            .is_err());
+        assert!(reader.until_stopped());
+        assert_eq!(reader.files.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_preparation_reads_the_model_ahead_too() {
+        use crate::local_llm::prepare::testing::Behaviour as Prep;
+        use crate::local_llm::read_ahead::testing::FakeReadAhead;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let reader = FakeReadAhead::default();
+        let mut preparer = crate::local_llm::prepare::testing::FakePreparer::new(Prep::EndsAfter(
+            3,
+            crate::local_llm::prepare::testing::success(),
+        ));
+        preparer.record.events = launcher.events.clone();
+        let server = server(launcher, Duration::from_secs(10))
+            .with_preparer(Box::new(preparer))
+            .with_read_ahead(Box::new(reader.clone()));
+        let run = server
+            .prepare(&prepare_spec(), Duration::from_secs(1))
+            .await;
+        assert!(matches!(run, PrepareRun::Ran(_)), "{run:?}");
+        assert!(
+            reader.until_stopped(),
+            "the read stops with the preparation"
+        );
+        assert_eq!(
+            *reader.files.lock().unwrap(),
+            vec![PathBuf::from("/m/a.gguf")]
+        );
+    }
+
+    fn prepare_spec() -> PrepareSpec {
+        PrepareSpec {
+            binary: PathBuf::from(HOST),
+            model: PathBuf::from("/m/a.gguf"),
+        }
+    }
+
+    /// A server with a preparation's stand-in that behaves as `behaviour`,
+    /// sharing the launcher's events.
+    fn preparing_server(
+        launcher: FakeLauncher,
+        behaviour: crate::local_llm::prepare::testing::Behaviour,
+    ) -> (
+        std::sync::Arc<LocalServer>,
+        crate::local_llm::prepare::testing::Record,
+    ) {
+        let mut preparer = crate::local_llm::prepare::testing::FakePreparer::new(behaviour);
+        preparer.record.events = launcher.events.clone();
+        let record = preparer.record.clone();
+        let server = server(launcher, Duration::from_secs(10)).with_preparer(Box::new(preparer));
+        (std::sync::Arc::new(server), record)
+    }
+
+    async fn until_started(record: &crate::local_llm::prepare::testing::Record) {
+        let waited = Instant::now();
+        while record.starts.load(Ordering::SeqCst) == 0 && waited.elapsed() < Duration::from_secs(2)
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    // The preparation and the server never run side by side (user,
+    // 2026-12-01: twice 7 GB on 16 GB): a request that needs the server
+    // ends the preparation first and starts the server once it has ended.
+    #[tokio::test]
+    async fn a_request_ends_a_running_preparation_before_its_server_starts() {
+        use crate::local_llm::prepare::testing::Behaviour as Prep;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let events = launcher.events.clone();
+        let launches = launcher.launches.clone();
+        let (server, record) = preparing_server(launcher, Prep::RunsUntilAsked);
+        let preparing = tokio::spawn({
+            let server = server.clone();
+            async move {
+                server
+                    .prepare(&prepare_spec(), Duration::from_secs(5))
+                    .await
+            }
+        });
+        until_started(&record).await;
+        assert_eq!(record.starts.load(Ordering::SeqCst), 1, "it started");
+        let endpoint = server.ensure(Path::new(HOST), Path::new("/m/a.gguf")).await;
+        assert!(endpoint.is_ok(), "{endpoint:?}");
+        assert_eq!(
+            preparing.await.unwrap(),
+            PrepareRun::Ran(RunEnd::Cancelled { forced: false })
+        );
+        assert_eq!(record.terminates.load(Ordering::SeqCst), 1);
+        assert_eq!(launches.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            *events.lock().unwrap(),
+            vec!["preparation started", "preparation ended", "launch"]
+        );
+    }
+
+    #[tokio::test]
+    async fn no_preparation_starts_while_a_server_runs() {
+        use crate::local_llm::prepare::testing::Behaviour as Prep;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let (server, record) = preparing_server(
+            launcher,
+            Prep::EndsAfter(1, crate::local_llm::prepare::testing::success()),
+        );
+        server
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
+            .await
+            .unwrap();
+        assert_eq!(
+            server
+                .prepare(&prepare_spec(), Duration::from_secs(1))
+                .await,
+            PrepareRun::ServerBusy
+        );
+        assert_eq!(record.starts.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_preparation_runs_when_no_server_does_and_frees_its_place() {
+        use crate::local_llm::prepare::testing::{success, Behaviour as Prep};
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let (server, record) = preparing_server(launcher, Prep::EndsAfter(1, success()));
+        for run in 1..=2 {
+            assert_eq!(
+                server
+                    .prepare(&prepare_spec(), Duration::from_secs(1))
+                    .await,
+                PrepareRun::Ran(RunEnd::Ended(success())),
+                "run {run}"
+            );
+            assert_eq!(record.starts.load(Ordering::SeqCst), run);
+        }
+        assert!(!server.is_running().await, "a preparation is no server");
+    }
+
+    #[tokio::test]
+    async fn only_one_preparation_runs_at_a_time() {
+        use crate::local_llm::prepare::testing::Behaviour as Prep;
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let (server, record) = preparing_server(launcher, Prep::RunsUntilAsked);
+        let first = tokio::spawn({
+            let server = server.clone();
+            async move {
+                server
+                    .prepare(&prepare_spec(), Duration::from_secs(5))
+                    .await
+            }
+        });
+        until_started(&record).await;
+        assert_eq!(
+            server
+                .prepare(&prepare_spec(), Duration::from_secs(1))
+                .await,
+            PrepareRun::AlreadyPreparing
+        );
+        // Deleting the model stops the server and ends the preparation.
+        server.stop().await;
+        assert_eq!(
+            first.await.unwrap(),
+            PrepareRun::Ran(RunEnd::Cancelled { forced: false })
+        );
+        assert_eq!(record.starts.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn without_a_preparer_nothing_is_prepared() {
+        let server = server(
+            FakeLauncher::new(Behaviour::LoadsAfter(0)),
+            Duration::from_secs(1),
+        );
+        assert_eq!(
+            server
+                .prepare(&prepare_spec(), Duration::from_secs(1))
+                .await,
+            PrepareRun::NoPreparer
+        );
+    }
+
+    // W2 (user, 2026-12-01): a prompt the running server has read is not
+    // warmed up again; two slots hold two prompts.
+    #[tokio::test]
+    async fn the_server_remembers_the_prompts_it_read_while_it_runs() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let alive = launcher.alive.clone();
+        let server = server(launcher, Duration::from_secs(10));
+        let model = Path::new("/m/a.gguf");
+        assert!(!server.warmed_recently(model, 1), "no server yet");
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        assert!(!server.warmed_recently(model, 1), "nothing read yet");
+        server.note_warmed(model, 1).await;
+        assert!(server.warmed_recently(model, 1));
+        assert!(
+            !server.warmed_recently(Path::new("/m/b.gguf"), 1),
+            "another model"
+        );
+        server.note_warmed(model, 2).await;
+        assert!(server.warmed_recently(model, 1) && server.warmed_recently(model, 2));
+        server.note_warmed(model, 3).await;
+        assert!(
+            !server.warmed_recently(model, 1),
+            "two slots: the oldest prompt is gone"
+        );
+        assert!(server.warmed_recently(model, 2) && server.warmed_recently(model, 3));
+
+        // A new server has read nothing.
+        server
+            .ensure(Path::new(HOST), Path::new("/m/b.gguf"))
+            .await
+            .unwrap();
+        server.ensure(Path::new(HOST), model).await.unwrap();
+        assert!(!server.warmed_recently(model, 3), "a new server");
+        server.note_warmed(model, 3).await;
+        assert!(server.warmed_recently(model, 3));
+
+        // One that has ended holds nothing.
+        alive
+            .lock()
+            .unwrap()
+            .last()
+            .unwrap()
+            .store(false, Ordering::SeqCst);
+        assert!(!server.warmed_recently(model, 3), "the server ended");
+    }
+
+    #[tokio::test]
     async fn stop_ends_the_server() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
         server
-            .ensure(Path::new(BINARY), Path::new("/m/a.gguf"))
+            .ensure(Path::new(HOST), Path::new("/m/a.gguf"))
             .await
             .unwrap();
         server.stop().await;

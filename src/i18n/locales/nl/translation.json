@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tijdslimiet voor naverwerking",
-        "postProcessDescription": "Hoe lang de naverwerking mag duren, een tweede poging inbegrepen. Daarna wordt de transcriptie zonder naverwerking gebruikt. Hele seconden van {{min}} tot {{max}}.",
+        "postProcessDescription": "Hoe lang de naverwerking mag duren, een tweede poging inbegrepen. Daarna wordt de transcriptie zonder naverwerking gebruikt. Het starten van een model op deze computer telt niet mee. Hele seconden van {{min}} tot {{max}}.",
         "modelListTitle": "Tijdslimiet voor de modellenlijst",
         "modelListDescription": "Hoe lang er wordt gewacht op de lijst met modellen van een provider onder Naverwerking. Hele seconden van {{min}} tot {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Op deze computer: komt in een latere versie",
-          "laterBody": "DanyWhere krijgt later een model dat op deze computer draait. Tot die tijd werkt een eigen server, bijvoorbeeld Ollama of LM Studio op deze computer, of die van je bedrijf.",
+          "notOfferedTitle": "Op deze computer: niet op Intel-Macs",
+          "notOfferedBody": "Voor Macs met een Intel-processor heeft DanyWhere geen eigen model. Een eigen server werkt, bijvoorbeeld Ollama of LM Studio op deze computer, of die van je bedrijf.",
           "unavailableTitle": "Op deze computer kan dat niet",
           "unavailableBodyMac": "Een model op deze computer heeft 16 GB werkgeheugen nodig; deze Mac heeft {{memory}}. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
           "unavailableBody": "Een model op deze computer heeft 16 GB werkgeheugen nodig; deze computer heeft {{memory}}. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
+          "unavailableBodyFit": "Het model past niet in het werkgeheugen en het grafische geheugen van deze computer. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
+          "unavailableBodyProcessor": "Het model heeft een processor met AVX2 nodig, en die van deze computer heeft dat niet. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
           "ownServer": "Eigen server instellen",
           "ownServerHint": "Vul hieronder het adres en het model in.",
           "ownServerLater": "Een eigen server vul je later in via Basisinstellingen › Naverwerking, achter „Alle providers …”.",

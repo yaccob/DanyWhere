@@ -5,6 +5,9 @@ use crate::shortcut;
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
+// DanyWhere: the answer's schema lives with the rest of what tells the model
+// how to answer, so the warm-up (`model_warmup`) needn't reach up to here.
+use danywhere_core::prompt_frame::{transcription_output_schema, TRANSCRIPTION_FIELD};
 use danywhere_core::settings::{AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, warn};
@@ -56,9 +59,6 @@ pub trait ShortcutAction: Send + Sync {
 // DanyWhere: Handy's Transcribe Action is gone: the start and hold
 // shortcuts (`start_keys`) start through the transcription coordinator and
 // `dictation_start`, and end through [`stop_transcription`].
-
-/// Field name for structured output JSON schema
-const TRANSCRIPTION_FIELD: &str = "transcription";
 
 /// Strip invisible Unicode characters that some LLMs may insert
 fn strip_invisible_chars(s: &str) -> String {
@@ -219,7 +219,9 @@ impl From<PostProcessOutcome> for PostProcessReport {
 
 /// DanyWhere: [`post_process_transcription`] under the time limit from the
 /// settings (Handy: a fixed 60 s). On timeout it falls back like any other
-/// failure, so the original transcription goes out.
+/// failure, so the original transcription goes out. Starting the local
+/// model's server doesn't count (user, 2026-12-01, option a): the limit
+/// counts once it is ready (`llm_timeouts::within_limit_once_ready`).
 async fn post_process_within_time_limit(
     settings: &AppSettings,
     transcription: &str,
@@ -228,7 +230,7 @@ async fn post_process_within_time_limit(
     misheard: &[WordListMatch],
 ) -> PostProcessReport {
     let limit = danywhere_core::llm_timeouts::post_process_timeout(settings);
-    match tokio::time::timeout(
+    match danywhere_core::llm_timeouts::within_limit_once_ready(
         limit,
         post_process_transcription(
             settings,
@@ -486,18 +488,7 @@ async fn post_process_outcome(
             }
         }
 
-        // Define JSON schema for transcription output
-        let json_schema = serde_json::json!({
-            "type": "object",
-            "properties": {
-                (TRANSCRIPTION_FIELD): {
-                    "type": "string",
-                    "description": "The cleaned and processed transcription text"
-                }
-            },
-            "required": [TRANSCRIPTION_FIELD],
-            "additionalProperties": false
-        });
+        let json_schema = transcription_output_schema();
 
         match crate::llm_client::send_chat_completion_with_schema(
             &provider,

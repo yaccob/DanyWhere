@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limite de tempo do pós-processamento",
-        "postProcessDescription": "Quanto tempo o pós-processamento pode levar, incluindo uma segunda tentativa. Depois disso, a transcrição é usada sem pós-processamento. Em segundos inteiros, de {{min}} a {{max}}.",
+        "postProcessDescription": "Quanto tempo o pós-processamento pode levar, incluindo uma segunda tentativa. Depois disso, a transcrição é usada sem pós-processamento. A inicialização de um modelo neste computador não conta. Em segundos inteiros, de {{min}} a {{max}}.",
         "modelListTitle": "Limite de tempo da lista de modelos",
         "modelListDescription": "Quanto tempo esperar pela lista de modelos de um provedor em Pós-Processamento. Em segundos inteiros, de {{min}} a {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Neste computador: chega em uma versão futura",
-          "laterBody": "O DanyWhere vai trazer um modelo que roda neste computador. Até lá, funciona um servidor próprio, por exemplo o Ollama ou o LM Studio neste computador, ou o da sua empresa.",
+          "notOfferedTitle": "Neste computador: não em Macs com Intel",
+          "notOfferedBody": "O DanyWhere não traz um modelo próprio para Macs com processador Intel. Funciona um servidor próprio, por exemplo o Ollama ou o LM Studio neste computador, ou o da sua empresa.",
           "unavailableTitle": "Não é possível neste computador",
           "unavailableBodyMac": "Um modelo neste computador precisa de 16 GB de memória; este Mac tem {{memory}}. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "unavailableBody": "Um modelo neste computador precisa de 16 GB de memória; este computador tem {{memory}}. Um servidor próprio funciona, por exemplo o da sua empresa.",
+          "unavailableBodyFit": "O modelo não cabe na memória e na memória gráfica deste computador. Um servidor próprio funciona, por exemplo o da sua empresa.",
+          "unavailableBodyProcessor": "O modelo precisa de um processador com AVX2, e o deste computador não tem. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "ownServer": "Configurar um servidor próprio",
           "ownServerHint": "Informe abaixo o endereço e o modelo dele.",
           "ownServerLater": "Um servidor próprio você informa depois em Configurações básicas › Pós-Processamento, em “Todos os provedores …”.",

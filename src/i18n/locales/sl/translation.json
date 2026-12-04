@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Časovna omejitev naknadne obdelave",
-        "postProcessDescription": "Kako dolgo sme trajati naknadna obdelava, vključno z drugim poskusom. Potem se prepis uporabi brez naknadne obdelave. Cele sekunde od {{min}} do {{max}}.",
+        "postProcessDescription": "Kako dolgo sme trajati naknadna obdelava, vključno z drugim poskusom. Potem se prepis uporabi brez naknadne obdelave. Zagon modela v tem računalniku se ne šteje. Cele sekunde od {{min}} do {{max}}.",
         "modelListTitle": "Časovna omejitev seznama modelov",
         "modelListDescription": "Kako dolgo naj se na strani »Naknadna obdelava« čaka na seznam modelov ponudnika. Cele sekunde od {{min}} do {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "V tem računalniku: na voljo v poznejši različici",
-          "laterBody": "Poznejša različica aplikacije DanyWhere bo prinesla model, ki deluje v tem računalniku. Do takrat lahko uporabite lasten strežnik, na primer Ollama ali LM Studio v tem računalniku ali strežnik vašega podjetja.",
+          "notOfferedTitle": "V tem računalniku: ni na voljo za Mace z Intelom",
+          "notOfferedBody": "Za Mace s procesorjem Intel DanyWhere nima lastnega modela. Uporabite lahko lasten strežnik, na primer Ollama ali LM Studio v tem računalniku ali strežnik vašega podjetja.",
           "unavailableTitle": "V tem računalniku to ni mogoče",
           "unavailableBodyMac": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta Mac ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "unavailableBody": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta računalnik ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
+          "unavailableBodyFit": "Model ne gre v pomnilnik in grafični pomnilnik tega računalnika. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
+          "unavailableBodyProcessor": "Model potrebuje procesor s podporo za AVX2, procesor tega računalnika pa je nima. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "ownServer": "Nastavi lasten strežnik",
           "ownServerHint": "Spodaj vnesite njegov naslov in model.",
           "ownServerLater": "Lasten strežnik lahko pozneje vnesete pod Osnovne nastavitve › Naknadna obdelava, za »Vsi ponudniki …«.",

@@ -279,9 +279,8 @@ pub fn default_post_process_providers_for(facts: &SystemFacts) -> Vec<PostProces
         });
     }
 
-    // AWS Bedrock via Mantle (OpenAI-compatible endpoint)
     // DanyWhere: its own model on this computer (`local_llm`), where the app
-    // offers it ([`SystemFacts::local_model`]).
+    // offers it ([`SystemFacts::local_model`]: wherever an engine runs it).
     if facts.local_model.is_some() {
         providers.push(PostProcessProvider {
             id: LOCAL_MODEL_PROVIDER_ID.to_string(),
@@ -294,6 +293,7 @@ pub fn default_post_process_providers_for(facts: &SystemFacts) -> Vec<PostProces
         });
     }
 
+    // AWS Bedrock via Mantle (OpenAI-compatible endpoint)
     providers.push(PostProcessProvider {
         id: "bedrock_mantle".to_string(),
         label: "AWS Bedrock (Mantle)".to_string(),

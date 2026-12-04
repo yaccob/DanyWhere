@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tidsgrænse for efterbehandling",
-        "postProcessDescription": "Hvor længe efterbehandlingen må tage, et ekstra forsøg medregnet. Derefter bruges transskriptionen uden efterbehandling. Hele sekunder fra {{min}} til {{max}}.",
+        "postProcessDescription": "Hvor længe efterbehandlingen må tage, et ekstra forsøg medregnet. Derefter bruges transskriptionen uden efterbehandling. Opstarten af en model på denne computer tæller ikke med. Hele sekunder fra {{min}} til {{max}}.",
         "modelListTitle": "Tidsgrænse for modellisten",
         "modelListDescription": "Hvor længe der ventes på en udbyders liste over modeller under Efterbehandling. Hele sekunder fra {{min}} til {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "På denne computer: kommer i en senere version",
-          "laterBody": "DanyWhere får senere en model, der kører på denne computer. Indtil da kan du bruge din egen server, fx Ollama eller LM Studio på denne computer eller din virksomheds.",
+          "notOfferedTitle": "På denne computer: ikke på Intel-Mac",
+          "notOfferedBody": "DanyWhere har ingen egen model til Mac med Intel-processor. Du kan bruge din egen server, fx Ollama eller LM Studio på denne computer eller din virksomheds.",
           "unavailableTitle": "Det er ikke muligt på denne computer",
           "unavailableBodyMac": "En model på denne computer kræver 16 GB hukommelse; denne Mac har {{memory}}. Din egen server virker, fx din virksomheds.",
           "unavailableBody": "En model på denne computer kræver 16 GB hukommelse; denne computer har {{memory}}. Din egen server virker, fx din virksomheds.",
+          "unavailableBodyFit": "Modellen kan ikke være i denne computers hukommelse og grafikhukommelse. Din egen server virker, fx din virksomheds.",
+          "unavailableBodyProcessor": "Modellen kræver en processor med AVX2, og denne computers processor har det ikke. Din egen server virker, fx din virksomheds.",
           "ownServer": "Sæt din egen server op",
           "ownServerHint": "Angiv dens adresse og model nedenfor.",
           "ownServerLater": "Din egen server kan du angive senere under Grundindstillinger › Efterbehandling, bag »Alle udbydere …«.",

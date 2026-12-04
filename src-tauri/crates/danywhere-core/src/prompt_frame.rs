@@ -49,6 +49,27 @@ const INSTRUCTIONS_HEADING: &str = "Instructions:";
 /// Where a prompt from before the frame wants the transcript.
 pub const OUTPUT_PLACEHOLDER: &str = "${output}";
 
+/// Field name for structured output JSON schema
+pub const TRANSCRIPTION_FIELD: &str = "transcription";
+
+/// The JSON schema of a structured post-processing answer: one string.
+/// DanyWhere: the warm-up sends it too (`model_warmup`), since Sharplight
+/// writes it into the system prompt, and a warm-up without it leaves the
+/// first request without the cached start of its prompt.
+pub fn transcription_output_schema() -> serde_json::Value {
+    serde_json::json!({
+        "type": "object",
+        "properties": {
+            (TRANSCRIPTION_FIELD): {
+                "type": "string",
+                "description": "The cleaned and processed transcription text"
+            }
+        },
+        "required": [TRANSCRIPTION_FIELD],
+        "additionalProperties": false
+    })
+}
+
 /// Handy's "Improve Transcriptions" as Handy shipped it, oldest first
 /// (f7380fa6, a80c3709, fc465b49). A stored prompt still equal to one of
 /// them was never edited, so DanyWhere replaces it with

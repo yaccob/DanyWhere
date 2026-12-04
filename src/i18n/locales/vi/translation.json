@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Giới hạn thời gian xử lý sau",
-        "postProcessDescription": "Thời gian tối đa cho bước xử lý sau, kể cả lần thử thứ hai. Sau đó bản chép lời được dùng mà không qua xử lý sau. Số giây nguyên từ {{min}} đến {{max}}.",
+        "postProcessDescription": "Thời gian tối đa cho bước xử lý sau, kể cả lần thử thứ hai. Sau đó bản chép lời được dùng mà không qua xử lý sau. Thời gian khởi động mô hình trên máy tính này không được tính. Số giây nguyên từ {{min}} đến {{max}}.",
         "modelListTitle": "Giới hạn thời gian danh sách mô hình",
         "modelListDescription": "Thời gian chờ danh sách mô hình của nhà cung cấp trong mục Xử lý sau. Số giây nguyên từ {{min}} đến {{max}}.",
         "unit": "giây",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Trên máy tính này: sẽ có trong phiên bản sau",
-          "laterBody": "DanyWhere sẽ mang đến một mô hình chạy trên máy tính này. Trong lúc chờ, bạn có thể dùng máy chủ riêng, ví dụ Ollama hoặc LM Studio trên máy tính này, hoặc máy chủ của công ty bạn.",
+          "notOfferedTitle": "Trên máy tính này: không có trên Mac dùng Intel",
+          "notOfferedBody": "DanyWhere không có mô hình riêng cho Mac dùng bộ xử lý Intel. Bạn có thể dùng máy chủ riêng, ví dụ Ollama hoặc LM Studio trên máy tính này, hoặc máy chủ của công ty bạn.",
           "unavailableTitle": "Không thể dùng trên máy tính này",
           "unavailableBodyMac": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy Mac này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "unavailableBody": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy tính này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
+          "unavailableBodyFit": "Mô hình không vừa bộ nhớ và bộ nhớ đồ họa của máy tính này. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
+          "unavailableBodyProcessor": "Mô hình cần bộ xử lý hỗ trợ AVX2, nhưng bộ xử lý của máy tính này không có. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "ownServer": "Thiết lập máy chủ riêng",
           "ownServerHint": "Nhập địa chỉ và mô hình của máy chủ ở bên dưới.",
           "ownServerLater": "Bạn có thể nhập máy chủ của riêng mình sau trong Cài đặt cơ bản › Xử lý sau, ở mục “Tất cả nhà cung cấp …”.",

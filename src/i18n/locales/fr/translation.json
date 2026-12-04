@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Délai du post-traitement",
-        "postProcessDescription": "Durée maximale du post-traitement, nouvelle tentative comprise. Au-delà, la transcription est utilisée sans post-traitement. En secondes entières, de {{min}} à {{max}}.",
+        "postProcessDescription": "Durée maximale du post-traitement, nouvelle tentative comprise. Au-delà, la transcription est utilisée sans post-traitement. Le démarrage d'un modèle sur cet ordinateur ne compte pas. En secondes entières, de {{min}} à {{max}}.",
         "modelListTitle": "Délai de la liste des modèles",
         "modelListDescription": "Durée d'attente de la liste des modèles d'un fournisseur, sous Post-traitement. En secondes entières, de {{min}} à {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Sur cet ordinateur : arrive dans une version ultérieure",
-          "laterBody": "DanyWhere proposera un modèle qui fonctionne sur cet ordinateur. En attendant, votre propre serveur fait l'affaire, par exemple Ollama ou LM Studio sur cet ordinateur, ou celui de votre entreprise.",
+          "notOfferedTitle": "Sur cet ordinateur : pas sur les Mac Intel",
+          "notOfferedBody": "DanyWhere ne fournit pas de modèle propre pour les Mac à processeur Intel. Votre propre serveur fait l'affaire, par exemple Ollama ou LM Studio sur cet ordinateur, ou celui de votre entreprise.",
           "unavailableTitle": "Impossible sur cet ordinateur",
           "unavailableBodyMac": "Un modèle sur cet ordinateur demande 16 Go de mémoire ; ce Mac en a {{memory}}. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
           "unavailableBody": "Un modèle sur cet ordinateur demande 16 Go de mémoire ; cet ordinateur en a {{memory}}. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
+          "unavailableBodyFit": "Le modèle ne tient pas dans la mémoire ni dans la mémoire graphique de cet ordinateur. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
+          "unavailableBodyProcessor": "Le modèle exige un processeur compatible AVX2, ce qui n'est pas le cas de celui de cet ordinateur. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
           "ownServer": "Configurer votre propre serveur",
           "ownServerHint": "Saisissez son adresse et son modèle ci-dessous.",
           "ownServerLater": "Vous pourrez saisir votre propre serveur plus tard dans Paramètres de base › Post-traitement, sous « Tous les fournisseurs … ».",

@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Son İşlem Zaman Sınırı",
-        "postProcessDescription": "Son işlemin, ikinci bir deneme dahil, en fazla ne kadar sürebileceği. Sonrasında transkript son işlem olmadan kullanılır. {{min}} ile {{max}} arasında tam saniye.",
+        "postProcessDescription": "Son işlemin, ikinci bir deneme dahil, en fazla ne kadar sürebileceği. Sonrasında transkript son işlem olmadan kullanılır. Bu bilgisayardaki bir modelin başlatılması sayılmaz. {{min}} ile {{max}} arasında tam saniye.",
         "modelListTitle": "Model Listesi Zaman Sınırı",
         "modelListDescription": "Son İşlem altında bir sağlayıcının model listesi için ne kadar bekleneceği. {{min}} ile {{max}} arasında tam saniye.",
         "unit": "sn",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Bu bilgisayarda: sonraki bir sürümle gelecek",
-          "laterBody": "DanyWhere ileride bu bilgisayarda çalışan bir model getirecek. O zamana kadar kendi sunucunuzu kullanabilirsiniz; örneğin bu bilgisayarda Ollama ya da LM Studio veya şirketinizin sunucusu.",
+          "notOfferedTitle": "Bu bilgisayarda: Intel Mac'lerde yok",
+          "notOfferedBody": "DanyWhere, Intel işlemcili Mac'ler için kendi modelini sunmuyor. Kendi sunucunuzu kullanabilirsiniz; örneğin bu bilgisayarda Ollama ya da LM Studio veya şirketinizin sunucusu.",
           "unavailableTitle": "Bu bilgisayarda mümkün değil",
           "unavailableBodyMac": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu Mac'te {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBody": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu bilgisayarda {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
+          "unavailableBodyFit": "Model bu bilgisayarın belleğine ve grafik belleğine sığmıyor. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
+          "unavailableBodyProcessor": "Model, AVX2 destekli bir işlemci gerektiriyor; bu bilgisayarın işlemcisinde bu destek yok. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "ownServer": "Kendi sunucunuzu ayarlayın",
           "ownServerHint": "Adresini ve modelini aşağıya girin.",
           "ownServerLater": "Kendi sunucunuzu daha sonra Temel Ayarlar › Son İşlem altında, “Tüm sağlayıcılar …” içinde girebilirsiniz.",

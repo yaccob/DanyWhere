@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Límit de temps del postprocessament",
-        "postProcessDescription": "Quant pot durar el postprocessament, inclòs un segon intent. Després es fa servir la transcripció sense postprocessament. En segons sencers, de {{min}} a {{max}}.",
+        "postProcessDescription": "Quant pot durar el postprocessament, inclòs un segon intent. Després es fa servir la transcripció sense postprocessament. L'inici d'un model en aquest ordinador no compta. En segons sencers, de {{min}} a {{max}}.",
         "modelListTitle": "Límit de temps de la llista de models",
         "modelListDescription": "Quant s'espera la llista de models d'un proveïdor a Postprocessament. En segons sencers, de {{min}} a {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "En aquest ordinador: arribarà en una versió posterior",
-          "laterBody": "DanyWhere portarà més endavant un model que funciona en aquest ordinador. Mentrestant, podeu fer servir un servidor propi, per exemple Ollama o LM Studio en aquest ordinador, o el de la vostra empresa.",
+          "notOfferedTitle": "En aquest ordinador: no en Macs amb Intel",
+          "notOfferedBody": "DanyWhere no porta cap model propi per als Mac amb processador Intel. Podeu fer servir un servidor propi, per exemple Ollama o LM Studio en aquest ordinador, o el de la vostra empresa.",
           "unavailableTitle": "En aquest ordinador no és possible",
           "unavailableBodyMac": "Un model en aquest ordinador necessita 16 GB de memòria; aquest Mac en té {{memory}}. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
           "unavailableBody": "Un model en aquest ordinador necessita 16 GB de memòria; aquest ordinador en té {{memory}}. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
+          "unavailableBodyFit": "El model no cap a la memòria ni a la memòria gràfica d'aquest ordinador. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
+          "unavailableBodyProcessor": "El model necessita un processador amb AVX2, i el d'aquest ordinador no en té. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
           "ownServer": "Configura un servidor propi",
           "ownServerHint": "Introduïu-ne l'adreça i el model a sota.",
           "ownServerLater": "Un servidor propi el podeu introduir més tard a Configuració bàsica › Postprocessament, dins de «Tots els proveïdors …».",

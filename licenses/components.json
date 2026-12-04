@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "6ccbd46a7c0f1629af0b021aac4318f1077a7d9009fc88dd00f8158fd79c43ae"
+    "sha256": "60bf01f6b2a1606ad67c62ec4749561bf653a99d276dbc271e5e2e8db0d2d2a4"
   },
   "cargo": {
     "targets": [
@@ -3351,56 +3351,6 @@
   ],
   "native": [
     {
-      "name": "llama.cpp (llama-server)",
-      "version": "1.1.0 (commit 171527522610996f5f0acf12334e185156ca8f44)",
-      "license": "MIT"
-    },
-    {
-      "name": "cpp-httplib (in llama-server)",
-      "version": "0.67.0",
-      "license": "MIT"
-    },
-    {
-      "name": "JSON for Modern C++ (nlohmann/json, in llama-server)",
-      "version": "3.12.0",
-      "license": "MIT"
-    },
-    {
-      "name": "subprocess.h (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "Unlicense"
-    },
-    {
-      "name": "stb_image (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "MIT OR Unlicense"
-    },
-    {
-      "name": "miniaudio (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "Unlicense OR MIT-0"
-    },
-    {
-      "name": "xxHash (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "BSD-2-Clause"
-    },
-    {
-      "name": "rotate-bits (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "MIT"
-    },
-    {
-      "name": "SHA-1 in C by Steve Reid (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "public domain"
-    },
-    {
-      "name": "SHA-256 by Igor Pavlov (in llama-server)",
-      "version": "as vendored by llama.cpp 1.1.0",
-      "license": "public domain"
-    },
-    {
       "name": "Silero VAD v6.2 model (GGUF)",
       "version": "6.2, F32",
       "license": "MIT"
@@ -3429,6 +3379,66 @@
       "name": "Microsoft Visual C++ Runtime",
       "version": "14.52 (14.52.37029.0 in DanyWhere 0.6.1; the CI's Visual Studio 2026)",
       "license": "Microsoft Software License Terms for Visual Studio, Distributable Code; not open source"
+    },
+    {
+      "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore)",
+      "version": "0.6.0-alpha.639",
+      "license": "MIT"
+    },
+    {
+      "name": "SlangShaderSharp",
+      "version": "2026.22.0, as Sharplight 0.6.0-alpha.639 pins it",
+      "license": "Apache-2.0 WITH LLVM-exception"
+    },
+    {
+      "name": "Slang shader compiler",
+      "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.639 pins it)",
+      "license": "Apache-2.0 WITH LLVM-exception"
+    },
+    {
+      "name": "SPIRV-Headers (in Slang)",
+      "version": "the commit Slang 2026.22 pins (86f980c731e6)",
+      "license": "MIT-Khronos-old"
+    },
+    {
+      "name": "LZ4 library (in Slang)",
+      "version": "the commit Slang 2026.22 pins (7f71be01f2c6)",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "name": "miniz (in Slang)",
+      "version": "the commit Slang 2026.22 pins (6ef6c68f4fcb)",
+      "license": "MIT"
+    },
+    {
+      "name": "swift-cmark (in Slang)",
+      "version": "the commit Slang 2026.22 pins (924936d0427c)",
+      "license": "BSD-2-Clause AND MIT (see the text)"
+    },
+    {
+      "name": "unordered_dense (in Slang)",
+      "version": "the commit Slang 2026.22 pins (73f3cbb237e8)",
+      "license": "MIT"
+    },
+    {
+      "name": "fast_float (in Slang)",
+      "version": "the commit Slang 2026.22 pins (e0b53eaf63c6)",
+      "license": "MIT OR Apache-2.0 OR BSL-1.0 (used under MIT)"
+    },
+    {
+      "name": "Vortice.Vulkan",
+      "version": "3.3.0, as Sharplight 0.6.0-alpha.639 pins it",
+      "license": "MIT"
+    },
+    {
+      "name": ".NET runtime (Microsoft.NETCore.App)",
+      "version": "11.0.0, from the .NET SDK 11.0.100",
+      "license": "MIT"
+    },
+    {
+      "name": "ASP.NET Core runtime (Microsoft.AspNetCore.App)",
+      "version": "11.0.0, from the .NET SDK 11.0.100",
+      "license": "MIT"
     }
   ],
   "appimage": [

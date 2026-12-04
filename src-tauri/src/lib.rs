@@ -78,17 +78,27 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         ModelManager::new(&paths, events.clone(), settings.clone())
             .expect("Failed to initialize model manager"),
     );
-    // DanyWhere: the local post-processing model's helper and files
-    // (`local_llm`); ends a server a crashed DanyWhere left running.
-    local_llm::init(
-        local_llm::Paths {
-            helper: std::env::current_exe()
-                .ok()
-                .and_then(|exe| local_llm::helper_path(&exe)),
-            models_dir: model_manager.models_dir().to_path_buf(),
-        },
-        &paths.log_dir().unwrap_or_else(|_| std::env::temp_dir()),
-    );
+    // DanyWhere: the local post-processing model's helper, files and
+    // Sharplight's storage (`local_llm`); ends a server a crashed DanyWhere
+    // left running.
+    {
+        let app_data = paths.data_dir().unwrap_or_else(|_| std::env::temp_dir());
+        let bundled = paths.resource(local_llm::engine::SHARPLIGHT_HOST).ok();
+        local_llm::init(
+            local_llm::Paths {
+                sharplight: local_llm::engine::sharplight_locations(
+                    std::env::consts::OS,
+                    danywhere_core::env_vars::env_var_os(local_llm::engine::SHARPLIGHT_HOST_ENV)
+                        .map(std::path::PathBuf::from),
+                    bundled.as_deref(),
+                    &app_data,
+                ),
+                models_dir: model_manager.models_dir().to_path_buf(),
+                sharplight_home: local_llm::sharplight_home(&app_data),
+            },
+            &paths.log_dir().unwrap_or_else(|_| std::env::temp_dir()),
+        );
+    }
     let transcription_manager = Arc::new(
         danywhere_transcription::transcription::TranscriptionManager::new(
             model_manager.clone(),
@@ -128,6 +138,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             ),
         ),
     );
+    // DanyWhere: the local model's preparation and earlier warm-up.
+    commands::local_llm::start_background(app_handle, recording_manager.clone());
 
     // Recordings from before Opus are converted once, in the background, and
     // the storage limit is applied to what they take afterwards.

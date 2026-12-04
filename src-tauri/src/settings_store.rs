@@ -106,12 +106,15 @@ pub fn system_facts_here() -> SystemFacts {
 
 /// The facts this build knows by itself: its platform, whether it offers
 /// Apple Intelligence and DanyWhere's own model (and which model the setup
-/// suggests), and its version.
+/// suggests), and its version. The own model is offered wherever an engine
+/// runs it (`local_llm::engine::runs_here`): Macs with Apple silicon,
+/// Windows and Linux; not Intel Macs, nor an x86_64 processor without
+/// x86-64-v3 (AVX2).
 pub fn build_facts() -> SystemFacts {
     SystemFacts {
         platform: Some(KeyPlatform::current()),
         apple_intelligence: cfg!(all(target_os = "macos", target_arch = "aarch64")),
-        local_model: crate::local_llm::on_apple_silicon()
+        local_model: crate::local_llm::engine::runs_here()
             .then(|| crate::local_llm::catalog::suggested().id.to_string()),
         app_version: Some(env!("CARGO_PKG_VERSION").to_string()),
         ..SystemFacts::default()
@@ -143,14 +146,14 @@ mod tests {
         assert!(!same_text("abc", "ab"));
     }
 
-    /// Moved from `settings` (it was `the_local_model_is_a_provider_on_macs_
-    /// with_apple_silicon`): the facts of this build offer the local model
+    /// Moved from `settings` (it was `the_local_model_is_a_provider_where_
+    /// an_engine_runs_it`): the facts of this build offer the local model
     /// where `local_llm` runs it.
     #[test]
     fn the_local_model_is_a_provider_where_this_build_offers_it() {
         let settings = get_default_settings_for(&build_facts());
         let local = settings.post_process_provider(LOCAL_MODEL_PROVIDER_ID);
-        if !crate::local_llm::on_apple_silicon() {
+        if !crate::local_llm::engine::runs_here() {
             assert!(local.is_none());
             return;
         }

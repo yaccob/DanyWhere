@@ -1,29 +1,75 @@
 //! DanyWhere: the commands of the local post-processing model (`local_llm`):
-//! its state for the setup and Storage, its download, cancel and delete.
+//! its state for the setup and Storage, its download, cancel and delete;
+//! and the app's wiring of its background work (`local_llm::prewarm`): the
+//! start, the completed download and the profile that applies now.
 
-use crate::local_llm::{self, catalog, Unavailable};
+use crate::local_llm::prewarm::{self, Background, Event};
+use crate::local_llm::{self, catalog, engine, Unavailable};
 use crate::managers::model::{local_model_download_id, LocalModelDownloads};
+use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::settings::AppSettings;
 use danywhere_transcription::model::ModelManager;
 use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
+
+/// Starts the local model's background work at the app's start: no
+/// preparation while `recording` records. Tells it the local models in use
+/// and the profile that applies now.
+pub fn start_background(app: &AppHandle, recording: Arc<AudioRecordingManager>) {
+    let port = local_llm::AppPort::new(move || recording.is_recording());
+    let background = Background::start(Arc::new(port), prewarm::Timing::APP);
+    let settings = crate::settings_store::get_settings(app);
+    background.tell(Event::Started {
+        models: prewarm::models_in_use(&settings),
+    });
+    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
+        &settings,
+        &danywhere_platform::window_capture::SystemFrontmost,
+    );
+    let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
+    background.tell(Event::ProfileNow(prewarm::local_warmup(&now)));
+    app.manage(background);
+}
+
+/// Tells the background work the profile that applies now, with its values
+/// (`settings_now`, as `shortcut::profile_sync::sync_now` has them).
+pub fn tell_profile_now(app: &AppHandle, settings_now: &AppSettings) {
+    if let Some(background) = app.try_state::<Background>() {
+        background.tell(Event::ProfileNow(prewarm::local_warmup(settings_now)));
+    }
+}
+
+/// Tells the background work that the local model's download completed.
+fn tell_downloaded(app: &AppHandle) {
+    if let Some(background) = app.try_state::<Background>() {
+        let settings = crate::settings_store::get_settings(app);
+        background.tell(Event::Downloaded {
+            models: prewarm::models_in_use(&settings),
+        });
+    }
+}
 
 /// Why the local model can't run here, as the frontend names it.
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum LocalModelUnavailable {
     NotThisPlatform,
+    ProcessorTooOld,
     NoHelper,
     TooLittleMemory,
+    DoesNotFit,
 }
 
 impl From<Unavailable> for LocalModelUnavailable {
     fn from(reason: Unavailable) -> Self {
         match reason {
             Unavailable::NotThisPlatform => Self::NotThisPlatform,
+            Unavailable::ProcessorTooOld => Self::ProcessorTooOld,
             Unavailable::NoHelper => Self::NoHelper,
             Unavailable::TooLittleMemory => Self::TooLittleMemory,
+            Unavailable::DoesNotFit => Self::DoesNotFit,
         }
     }
 }
@@ -50,47 +96,56 @@ pub struct LocalModelStatus {
 
 fn status(model_manager: &ModelManager) -> LocalModelStatus {
     let model = catalog::suggested();
-    let helper_present = local_llm::paths()
-        .and_then(|paths| paths.helper.as_deref())
-        .is_some_and(|helper| helper.is_file());
+    let downloaded = local_llm::is_downloaded(model_manager.models_dir(), model);
+    let here = local_llm::Here {
+        os: std::env::consts::OS,
+        offered: engine::offered_here(),
+        processor_runs_helper: engine::processor_runs_helper_here(),
+        helper: local_llm::helper(),
+        memory_bytes: danywhere_platform::system_memory::system_memory_bytes(),
+        model_file: downloaded.then(|| local_llm::model_path(model_manager.models_dir(), model)),
+    };
+    let availability = local_llm::availability(&here, model, &local_llm::AppPlanner);
     LocalModelStatus {
         model_id: model.id.to_string(),
         name: model.name.to_string(),
         size_bytes: model.size_bytes,
-        downloaded: local_llm::is_downloaded(model_manager.models_dir(), model),
+        downloaded,
         partial_bytes: model_manager.local_model_partial_bytes(model),
         downloading: model_manager.is_local_model_downloading(model),
         download_id: local_model_download_id(model),
-        unavailable: local_llm::availability(
-            local_llm::on_apple_silicon(),
-            helper_present,
-            danywhere_platform::system_memory::system_memory_bytes(),
-            model,
-        )
-        .err()
-        .map(LocalModelUnavailable::from),
+        unavailable: availability.err().map(LocalModelUnavailable::from),
         free_disk_bytes: local_llm::free_disk_bytes(model_manager.models_dir()),
     }
 }
 
+/// The status off the main thread: on Windows and Linux it may ask the
+/// Sharplight helper whether the model fits, which takes seconds once.
 #[tauri::command]
 #[specta::specta]
-pub fn get_local_model_status(model_manager: State<'_, Arc<ModelManager>>) -> LocalModelStatus {
-    status(&model_manager)
+pub async fn get_local_model_status(app: AppHandle) -> LocalModelStatus {
+    let model_manager = app.state::<Arc<ModelManager>>().inner().clone();
+    danywhere_core::runtime::spawn_blocking(move || status(&model_manager))
+        .await
+        .expect("the local model's status")
 }
 
 /// Downloads the suggested local model; returns once it is complete,
 /// cancelled or failed. Its events (progress, check, end) come from the
-/// model manager.
+/// model manager. A completed one is prepared in the background when a
+/// profile uses it.
 #[tauri::command]
 #[specta::specta]
 pub async fn download_local_model(
+    app: AppHandle,
     model_manager: State<'_, Arc<ModelManager>>,
 ) -> Result<(), String> {
     model_manager
         .download_local_model(catalog::suggested())
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    tell_downloaded(&app);
+    Ok(())
 }
 
 #[tauri::command]

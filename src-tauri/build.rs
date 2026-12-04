@@ -4,7 +4,7 @@ fn main() {
 
     // Linux ships transcribe-cpp as a shared libtranscribe + loadable ggml
     // backend modules (the `dynamic-backends` posture in Cargo.toml). Bake an
-    // $ORIGIN-relative rpath into the `handy` binary so it finds libtranscribe
+    // $ORIGIN-relative rpath into the `danywhere` binary so it finds libtranscribe
     // next to it in the package — deb/rpm install into the app-private
     // `/usr/lib/Handy` (the dir tauri already uses for resources; keeps
     // Handy's libs out of the ldconfig-scanned `/usr/lib`, issue #1639) while
@@ -36,7 +36,29 @@ fn main() {
     // Must run after transcribe staging because that helper recreates transcribe-libs/.
     stage_vc_runtime_dlls();
 
+    ensure_llm_host_staging();
+
     tauri_build::build()
+}
+
+/// Make sure `llm-host/` exists on Windows and Linux, where
+/// `tauri.windows.conf.json` and `tauri.linux.conf.json` bundle it as
+/// `<resources>/danywhere-llm-host/` (`local_llm::engine::sharplight_locations`).
+/// The CI publishes the Sharplight helper into it (`src-llm-host/build.sh`)
+/// before building; without that it stays empty, which Tauri skips, so a plain
+/// `cargo build` or `cargo test` still works and the app reports that it has
+/// no helper. macOS bundles the helper through `bundle.macOS.files` instead.
+fn ensure_llm_host_staging() {
+    if !matches!(
+        std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
+        Ok("windows" | "linux")
+    ) {
+        return;
+    }
+    let dir =
+        std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("llm-host");
+    std::fs::create_dir_all(&dir).expect("create the llm-host staging dir");
+    println!("cargo:rerun-if-changed={}", dir.display());
 }
 
 /// Link clang's compiler runtime, which provides `__isPlatformVersionAtLeast`.
@@ -70,7 +92,7 @@ fn link_clang_rt_osx() {
 /// Stage the MSVC runtime DLLs into `transcribe-libs/` for app-local deployment.
 ///
 /// Handy's native stack links the VC++ runtime dynamically (/MD). Shipping the
-/// DLLs beside `handy.exe` covers machines with no redistributable installed and
+/// DLLs beside `danywhere.exe` covers machines with no redistributable installed and
 /// machines whose system redist is older than the CI toolset (issue #1527).
 ///
 /// Driven by `DANYWHERE_VC_REDIST_DIRS`, set by CI to the redist dirs from the same
@@ -143,7 +165,7 @@ fn stage_vc_runtime_dlls() {
 /// this is a no-op there. `RUNTIME_DIR` (core libs) and `MODULE_DIR` (dlopen'd
 /// ggml modules) may be the same dir — the `BTreeSet` below dedups them.
 ///
-/// Where the staged dir lands: Windows bundles it beside `handy.exe` (DLLs resolve
+/// Where the staged dir lands: Windows bundles it beside `danywhere.exe` (DLLs resolve
 /// from the exe dir); Linux deb/rpm map it into the app-private `/usr/lib/Handy`
 /// and the AppImage into `usr/lib`, both on the binary's rpath.
 fn stage_transcribe_runtime_libs() {

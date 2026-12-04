@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Zeitgrenze der Nachbearbeitung",
-        "postProcessDescription": "Wie lange die Nachbearbeitung dauern darf, einschließlich eines zweiten Versuchs. Danach wird die Transkription ohne Nachbearbeitung verwendet. Ganze Sekunden von {{min}} bis {{max}}.",
+        "postProcessDescription": "Wie lange die Nachbearbeitung dauern darf, einschließlich eines zweiten Versuchs. Danach wird die Transkription ohne Nachbearbeitung verwendet. Der Start eines Modells auf diesem Computer zählt nicht mit. Ganze Sekunden von {{min}} bis {{max}}.",
         "modelListTitle": "Zeitgrenze der Modellliste",
         "modelListDescription": "Wie lange auf die Liste der Modelle eines Anbieters unter Nachbearbeitung gewartet wird. Ganze Sekunden von {{min}} bis {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Auf diesem Computer: kommt mit einer späteren Version",
-          "laterBody": "DanyWhere bringt später ein Modell mit, das auf diesem Computer läuft. Bis dahin geht ein eigener Server, etwa Ollama oder LM Studio auf diesem Computer oder der deiner Firma.",
+          "notOfferedTitle": "Auf diesem Computer: nicht auf Intel-Macs",
+          "notOfferedBody": "Für Macs mit Intel-Prozessor bringt DanyWhere kein eigenes Modell mit. Ein eigener Server geht, etwa Ollama oder LM Studio auf diesem Computer oder der deiner Firma.",
           "unavailableTitle": "Auf diesem Computer geht das nicht",
           "unavailableBodyMac": "Ein Modell auf diesem Computer braucht 16 GB Arbeitsspeicher, dieser Mac hat {{memory}}. Ein eigener Server geht, etwa der deiner Firma.",
           "unavailableBody": "Ein Modell auf diesem Computer braucht 16 GB Arbeitsspeicher, dieser Computer hat {{memory}}. Ein eigener Server geht, etwa der deiner Firma.",
+          "unavailableBodyFit": "Das Modell passt nicht in den Arbeits- und Grafikspeicher dieses Computers. Ein eigener Server geht, etwa der deiner Firma.",
+          "unavailableBodyProcessor": "Das Modell braucht einen Prozessor mit AVX2, den dieser Computer nicht hat. Ein eigener Server geht, etwa der deiner Firma.",
           "ownServer": "Eigenen Server einrichten",
           "ownServerHint": "Trag unten seine Adresse und sein Modell ein.",
           "ownServerLater": "Einen eigenen Server trägst du später unter Grundeinstellungen › Nachbearbeitung ein, hinter „Alle Anbieter …“.",

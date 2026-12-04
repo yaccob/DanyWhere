@@ -165,7 +165,7 @@ pub(crate) trait LocalModelDownloads {
     async fn download_local_model(&self, model: &'static LocalModel) -> Result<()>;
 
     /// Deletes `model`'s file and any partial; the server running it stops
-    /// first (`local_llm::shutdown_for_delete` in the command).
+    /// first (`local_llm::stop` in the command).
     fn delete_local_model(&self, model: &LocalModel) -> Result<()>;
 }
 

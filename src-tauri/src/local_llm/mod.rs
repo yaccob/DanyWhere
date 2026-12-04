@@ -1,18 +1,29 @@
 //! DanyWhere: post-processing with a language model on this computer
-//! (sidecar note `qa/2026-11-28_1346_auftrag-lokales-modell.md`).
+//! (sidecar notes `qa/2026-11-28_1346_auftrag-lokales-modell.md` and
+//! `qa/2026-12-01_0914_sharplight-einbinden.md`).
 //!
-//! The model runs in llama.cpp's llama-server, shipped in the app's
-//! `Contents/Helpers` (`src-tauri/macos/llama-server/build.sh`) and started
-//! by DanyWhere ([`server`]). Its file is downloaded like a speech model.
-//! The provider [`PROVIDER_ID`] stores no address of its own: every request
-//! to it goes through [`resolve`], which starts the server when needed and
-//! puts the server's address and key into the request.
+//! The model runs in Sharplight, in DanyWhere's helper `danywhere-llm-host`
+//! ([`engine`]), which DanyWhere starts ([`server`]). Its file is downloaded
+//! like a speech model. The provider [`PROVIDER_ID`] stores no
+//! address of its own: every request to it goes through [`resolve`], which
+//! starts the server when needed and puts the server's address and key into
+//! the request. The wait for that start doesn't count toward the
+//! post-processing time limit (`llm_timeouts::within_limit_once_ready`).
+//!
+//! In the background ([`prewarm`]) DanyWhere prepares the model when that is
+//! due ([`prepare`]) and warms it up earlier than a recording's start.
 
 pub mod catalog;
+pub mod engine;
+pub mod fit;
+pub mod prepare;
+pub mod prewarm;
+pub mod read_ahead;
 pub mod server;
 
 use catalog::LocalModel;
 use danywhere_core::settings::PostProcessProvider;
+use fit::{FitPlanner, FitVerdict};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -25,17 +36,14 @@ pub const PROVIDER_ID: &str = "local";
 /// address in its place.
 pub const BASE_URL: &str = "http://127.0.0.1:0/v1";
 
-/// The helper's file name in `Contents/Helpers`.
-pub const HELPER_NAME: &str = "llama-server";
+/// Sharplight's own storage in DanyWhere's data folder.
+const SHARPLIGHT_HOME_SUBDIR: &str = "sharplight";
+
+/// How long the Sharplight helper may take to plan whether the model fits.
+const PLAN_FIT_TIME_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// Where DanyWhere keeps the model files, inside its models folder.
 const MODELS_SUBDIR: &str = "llm";
-
-/// `Contents/Helpers/llama-server` of the app whose executable is `exe`.
-pub fn helper_path(exe: &Path) -> Option<PathBuf> {
-    let contents = exe.parent()?.parent()?;
-    Some(contents.join("Helpers").join(HELPER_NAME))
-}
 
 /// Where `model`'s file goes in `models_dir`.
 pub fn model_path(models_dir: &Path, model: &LocalModel) -> PathBuf {
@@ -53,30 +61,81 @@ pub fn is_downloaded(models_dir: &Path, model: &LocalModel) -> bool {
 /// Why the local model can't run on this computer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unavailable {
-    /// Stage 1 runs on Macs with Apple silicon only.
+    /// No local model on this platform (Intel Macs).
     NotThisPlatform,
-    /// This build has no llama-server (a development build without it).
+    /// An x86_64 processor without the x86-64-v3 instructions the helper
+    /// is built for ([`engine::processor_runs_helper`]).
+    ProcessorTooOld,
+    /// This build has no helper (a development build without it): every
+    /// package for Apple silicon, Windows and Linux carries one.
     NoHelper,
     /// Less memory than the model needs.
     TooLittleMemory,
+    /// The Sharplight helper planned that the model doesn't fit this
+    /// computer's memory and graphics memory.
+    DoesNotFit,
 }
 
-/// Whether `model` can run here: on a Mac with Apple silicon
-/// (`apple_silicon`), with the helper in this build, with enough memory.
+/// What [`availability`] looks at on this computer.
+#[derive(Debug, Clone)]
+pub struct Here<'a> {
+    /// The system, as `std::env::consts::OS`.
+    pub os: &'a str,
+    /// Whether DanyWhere runs a local model here ([`engine::offered_on`]).
+    pub offered: bool,
+    /// Whether the helper runs on this processor
+    /// ([`engine::processor_runs_helper`]).
+    pub processor_runs_helper: bool,
+    /// The helper, when it is here ([`Paths::helper`]).
+    pub helper: Option<PathBuf>,
+    pub memory_bytes: u64,
+    /// The model's file once it is downloaded: the plan reads it.
+    pub model_file: Option<PathBuf>,
+}
+
+/// Whether `model` can run here: a platform with a local model, the helper,
+/// enough memory, and on Windows and Linux a plan by the helper (`planner`)
+/// that doesn't say it won't fit. The plan needs the model's file, so before
+/// the download only the memory decides; a plan that fails doesn't stop the
+/// model either.
 pub fn availability(
-    apple_silicon: bool,
-    helper_present: bool,
-    memory_bytes: u64,
+    here: &Here,
     model: &LocalModel,
+    planner: &dyn FitPlanner,
 ) -> Result<(), Unavailable> {
-    if !apple_silicon {
+    if !here.offered {
         return Err(Unavailable::NotThisPlatform);
     }
-    if !helper_present {
-        return Err(Unavailable::NoHelper);
+    if !here.processor_runs_helper {
+        return Err(Unavailable::ProcessorTooOld);
     }
-    if memory_bytes < model.min_memory_bytes {
+    let Some(helper) = &here.helper else {
+        // Every package carries the helper, so a build without it is a
+        // development build, on every platform.
+        return Err(Unavailable::NoHelper);
+    };
+    if here.memory_bytes < model.min_memory_bytes {
         return Err(Unavailable::TooLittleMemory);
+    }
+    // On a Mac, with its memory shared by the graphics, the memory alone
+    // decides; on Windows and Linux the graphics memory does too.
+    if here.os != "macos" {
+        if let Some(file) = &here.model_file {
+            match planner.plan_fit(helper, file) {
+                Ok(plan) if plan.verdict == FitVerdict::DoesNotFit => {
+                    log::info!(
+                        "The local model doesn't fit this computer: {} needs {} bytes, {} has {} free",
+                        file.display(),
+                        plan.required_bytes,
+                        plan.device,
+                        plan.free_bytes
+                    );
+                    return Err(Unavailable::DoesNotFit);
+                }
+                Ok(_) => {}
+                Err(error) => log::warn!("No plan for the local model, trying it: {error}"),
+            }
+        }
     }
     Ok(())
 }
@@ -105,41 +164,293 @@ pub fn pretend_on_disk(on_disk: bool) {
     ON_DISK_IN_TEST.with(|cell| cell.set(Some(on_disk)));
 }
 
-/// Whether this build runs on a Mac with Apple silicon.
-pub const fn on_apple_silicon() -> bool {
-    cfg!(all(target_os = "macos", target_arch = "aarch64"))
-}
-
-/// What this app was started with: its helper, its models folder.
+/// What this app was started with: where its helper may be, its models
+/// folder, Sharplight's storage.
 #[derive(Debug, Clone)]
 pub struct Paths {
-    pub helper: Option<PathBuf>,
+    /// Where the Sharplight helper may be, in the order DanyWhere looks
+    /// ([`engine::sharplight_locations`]).
+    pub sharplight: Vec<PathBuf>,
     pub models_dir: PathBuf,
+    /// Sharplight's own storage ([`sharplight_home`]).
+    pub sharplight_home: PathBuf,
+}
+
+impl Paths {
+    /// The helper that is here now: the first of its places that holds a
+    /// file (a download may add one while the app runs).
+    pub fn helper(&self) -> Option<PathBuf> {
+        self.sharplight
+            .iter()
+            .find(|helper| helper.is_file())
+            .cloned()
+    }
+
+    /// What [`init`] logs about the helper: which one DanyWhere found, or
+    /// every place it looked, so a check or a user's log shows whether it
+    /// came from the variable, the app or a download.
+    pub fn helper_report(&self, offered: bool) -> String {
+        if !offered {
+            return "DanyWhere runs no local model on this platform".to_string();
+        }
+        match self.helper() {
+            Some(helper) => format!("The local model's helper is {}", helper.display()),
+            None => format!(
+                "No helper for the local model; looked for it at {}",
+                self.sharplight
+                    .iter()
+                    .map(|place| place.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    }
+}
+
+/// Sharplight's storage in DanyWhere's data folder `app_data`, never an
+/// installed Sharplight Studio's.
+pub fn sharplight_home(app_data: &Path) -> PathBuf {
+    app_data.join(SHARPLIGHT_HOME_SUBDIR)
 }
 
 static PATHS: OnceLock<Paths> = OnceLock::new();
 static SERVER: OnceLock<server::LocalServer> = OnceLock::new();
+static PLANNER: OnceLock<fit::CachedFitPlanner<fit::ProcessFitPlanner>> = OnceLock::new();
 
 /// Sets up the local model at the start of the app: where its helper and
 /// files are, the server's log and process id in `log_dir`, and ends a
-/// server a crashed DanyWhere left running.
+/// server a DanyWhere that was killed left running.
 pub fn init(paths: Paths, log_dir: &Path) {
-    let pid_file = log_dir.join("llama-server.pid");
-    server::end_stale(&pid_file);
+    log::info!("{}", paths.helper_report(engine::offered_here()));
+    if engine::offered_here() && !engine::processor_runs_helper_here() {
+        log::info!(
+            "This processor lacks the x86-64-v3 instructions (AVX2) the local model's helper is built for; no local model here"
+        );
+    }
     let launcher = server::ProcessLauncher {
-        log: log_dir.join("llama-server.log"),
-        pid_file,
+        log_dir: log_dir.to_path_buf(),
+        sharplight_home: paths.sharplight_home.clone(),
     };
-    let _ = SERVER.set(server::LocalServer::new(
-        Box::new(launcher),
-        server::HEALTH_TIMEOUT,
-    ));
+    let preparer = prepare::ProcessPreparer {
+        log_dir: log_dir.to_path_buf(),
+        sharplight_home: paths.sharplight_home.clone(),
+    };
+    server::end_stale(&launcher.pid_file());
+    let _ = PLANNER.set(fit::CachedFitPlanner::new(fit::ProcessFitPlanner {
+        sharplight_home: paths.sharplight_home.clone(),
+        time_limit: PLAN_FIT_TIME_LIMIT,
+    }));
+    let server = server::LocalServer::new(Box::new(launcher), server::HEALTH_TIMEOUT)
+        .with_preparer(Box::new(preparer));
+    let _ = SERVER.set(if read_ahead::wanted_here() {
+        server.with_read_ahead(Box::new(read_ahead::FileReadAhead))
+    } else {
+        server
+    });
     let _ = PATHS.set(paths);
 }
 
-/// The paths given to [`init`], if the app set them.
-pub fn paths() -> Option<&'static Paths> {
-    PATHS.get()
+/// What a preparation of the local model came to ([`prepare_if_due`]).
+#[derive(Debug, Clone, PartialEq)]
+pub enum PrepareEnd {
+    /// Its marker matches: nothing to do.
+    NotDue,
+    /// It ran and its marker is written.
+    Prepared,
+    /// A request needed the server and ended it; it stays due.
+    Cancelled,
+    /// It couldn't run now (no helper, not downloaded, a server runs …).
+    Skipped(String),
+    /// It ran and failed; it stays due.
+    Failed(String),
+}
+
+/// Prepares the local model stored as `model_id` on this system
+/// (`os_build`, [`prepare::os_build`]) when that is due, in the paths and
+/// with the server [`init`] set up.
+pub async fn prepare_if_due(model_id: &str, os_build: &str) -> PrepareEnd {
+    prepare_with(
+        SERVER.get(),
+        PATHS.get(),
+        engine::runs_here(),
+        model_id,
+        os_build,
+        prepare::GRACE,
+    )
+    .await
+}
+
+/// [`prepare_if_due`] with the server, the paths, whether this platform runs
+/// a local model and the grace time passed in.
+async fn prepare_with(
+    server: Option<&server::LocalServer>,
+    paths: Option<&Paths>,
+    offered: bool,
+    model_id: &str,
+    os_build: &str,
+    grace: std::time::Duration,
+) -> PrepareEnd {
+    use prepare::{Outcome, RunEnd};
+    use server::PrepareRun;
+    let skipped = |why: &str| PrepareEnd::Skipped(why.to_string());
+    let (Some(server), Some(paths)) = (server, paths) else {
+        return skipped("the local model is not set up in this process");
+    };
+    if !offered {
+        return skipped("DanyWhere runs no local model on this platform");
+    }
+    let Some(model) = catalog::by_id(model_id) else {
+        return PrepareEnd::Skipped(format!("DanyWhere has no local model '{model_id}'"));
+    };
+    let Some(helper) = paths.helper() else {
+        return skipped("this build has no helper for the local model");
+    };
+    if !is_downloaded(&paths.models_dir, model) {
+        return skipped("the model is not downloaded");
+    }
+    let file = model_path(&paths.models_dir, model);
+    let current = match prepare::Prepared::now(&helper, &file, os_build, server::load_options()) {
+        Ok(current) => current,
+        Err(error) => {
+            log::warn!("Can't look at the local model's helper or file: {error}");
+            return PrepareEnd::Failed(error.to_string());
+        }
+    };
+    let marker = prepare::marker_path(&paths.sharplight_home, &file);
+    if !prepare::is_due(&marker, &current) {
+        return PrepareEnd::NotDue;
+    }
+    log::info!("Preparing the local model {} in the background", model.name);
+    let spec = prepare::PrepareSpec {
+        binary: helper,
+        model: file,
+    };
+    match server.prepare(&spec, grace).await {
+        PrepareRun::Ran(RunEnd::Ended(ended)) => match prepare::parse_outcome(&ended) {
+            Outcome::Prepared {
+                seconds,
+                provider,
+                device,
+                sharplight,
+            } => {
+                log::info!(
+                    "The local model {} is prepared: loaded in {seconds:.1} s on {provider} ({device}), Sharplight {sharplight}",
+                    model.name
+                );
+                match prepare::write_marker(&marker, &current, &sharplight) {
+                    Ok(()) => PrepareEnd::Prepared,
+                    Err(error) => {
+                        log::warn!("Can't write the local model's preparation marker: {error}");
+                        PrepareEnd::Failed(error.to_string())
+                    }
+                }
+            }
+            Outcome::Failed { error, message } => {
+                log::warn!(
+                    "Preparing the local model {} failed ({error}): {message}",
+                    model.name
+                );
+                PrepareEnd::Failed(format!("{error}: {message}"))
+            }
+        },
+        PrepareRun::Ran(RunEnd::Cancelled { forced }) => {
+            log::info!(
+                "The local model's preparation ended for a request{}; it stays due",
+                if forced { ", hard" } else { "" }
+            );
+            PrepareEnd::Cancelled
+        }
+        PrepareRun::ServerBusy => skipped("the server runs or starts and loads the model itself"),
+        PrepareRun::AlreadyPreparing => skipped("another preparation runs"),
+        PrepareRun::NoPreparer => skipped("no preparer is set up"),
+        PrepareRun::DidNotStart(error) => {
+            log::warn!("The local model's preparation did not start: {error}");
+            PrepareEnd::Failed(error)
+        }
+    }
+}
+
+/// Notes that the server running the local model `model_id` has read the
+/// fixed prompt `key` (`prewarm::prompt_key`), after a warm-up.
+pub async fn note_warmed(model_id: &str, key: u64) {
+    let (Some(server), Some(paths)) = (SERVER.get(), PATHS.get()) else {
+        return;
+    };
+    if let Some(model) = catalog::by_id(model_id) {
+        server
+            .note_warmed(&model_path(&paths.models_dir, model), key)
+            .await;
+    }
+}
+
+/// Whether the server running the local model `model_id` has read the fixed
+/// prompt `key` recently and still holds it.
+pub fn warmed_recently(model_id: &str, key: u64) -> bool {
+    let (Some(server), Some(paths)) = (SERVER.get(), PATHS.get()) else {
+        return false;
+    };
+    catalog::by_id(model_id)
+        .is_some_and(|model| server.warmed_recently(&model_path(&paths.models_dir, model), key))
+}
+
+/// The app's port for the background work ([`prewarm::Port`]): the server
+/// and paths [`init`] set up, and whether a recording runs (`busy`, from
+/// the app).
+pub struct AppPort {
+    busy: Box<dyn Fn() -> bool + Send + Sync>,
+}
+
+impl AppPort {
+    pub fn new(busy: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        Self {
+            busy: Box::new(busy),
+        }
+    }
+}
+
+impl prewarm::Port for AppPort {
+    fn busy(&self) -> bool {
+        (self.busy)()
+    }
+
+    fn prepare(&self, model: String) -> futures_util::future::BoxFuture<'static, PrepareEnd> {
+        Box::pin(async move { prepare_if_due(&model, &prepare::os_build()).await })
+    }
+
+    fn warm_up(
+        &self,
+        warmup: crate::model_warmup::Warmup,
+    ) -> futures_util::future::BoxFuture<'static, ()> {
+        Box::pin(async move {
+            if warmed_recently(&warmup.model, prewarm::prompt_key(&warmup)) {
+                log::debug!("The local model has read this profile's prompt recently; no warm-up");
+                return;
+            }
+            crate::model_warmup::send(warmup);
+        })
+    }
+
+    fn has_model(&self, warmup: &crate::model_warmup::Warmup) -> bool {
+        model_on_disk(&warmup.model)
+    }
+}
+
+/// The helper that is here now (in the paths [`init`] was given).
+pub fn helper() -> Option<PathBuf> {
+    PATHS.get()?.helper()
+}
+
+/// The Sharplight helper's plan as [`init`] set it up, asked once per
+/// helper and model.
+pub struct AppPlanner;
+
+impl FitPlanner for AppPlanner {
+    fn plan_fit(&self, helper: &Path, model: &Path) -> Result<fit::FitPlan, String> {
+        PLANNER
+            .get()
+            .ok_or_else(|| "The local model is not set up in this process".to_string())?
+            .plan_fit(helper, model)
+    }
 }
 
 /// Stops the server and waits for it (before its file is deleted).
@@ -189,12 +500,23 @@ pub async fn resolve(
     api_key: &str,
     model_id: &str,
 ) -> Result<(PostProcessProvider, String), String> {
-    resolve_with(SERVER.get(), PATHS.get(), provider, api_key, model_id).await
+    resolve_with(
+        SERVER.get(),
+        PATHS.get(),
+        engine::runs_here(),
+        provider,
+        api_key,
+        model_id,
+    )
+    .await
 }
 
+/// [`resolve`] with the server, the paths and whether this platform runs a
+/// local model (`offered`, [`engine::offered_on`]) passed in.
 async fn resolve_with(
     server: Option<&server::LocalServer>,
     paths: Option<&Paths>,
+    offered: bool,
     provider: &PostProcessProvider,
     api_key: &str,
     model_id: &str,
@@ -207,17 +529,23 @@ async fn resolve_with(
     };
     let model = catalog::by_id(model_id)
         .ok_or_else(|| format!("DanyWhere has no local model '{model_id}'"))?;
+    if !offered {
+        return Err("DanyWhere runs no local model on this platform".to_string());
+    }
     let helper = paths
-        .helper
-        .as_deref()
-        .filter(|helper| helper.is_file())
+        .helper()
         .ok_or_else(|| "The local model's server is not part of this build".to_string())?;
     if !is_downloaded(&paths.models_dir, model) {
         return Err(format!("The local model {} is not downloaded", model.name));
     }
-    let endpoint = server
-        .ensure(helper, &model_path(&paths.models_dir, model))
-        .await?;
+    // The post-processing limit counts from here on (user, 2026-12-01,
+    // option a); the start has its own limit (`server::HEALTH_TIMEOUT`).
+    let endpoint = {
+        let _waiting = danywhere_core::llm_timeouts::waiting_for_local_server();
+        server
+            .ensure(&helper, &model_path(&paths.models_dir, model))
+            .await?
+    };
     let mut resolved = provider.clone();
     resolved.base_url = endpoint.base_url;
     Ok((resolved, endpoint.api_key))
@@ -225,9 +553,11 @@ async fn resolve_with(
 
 #[cfg(test)]
 mod tests {
+    use super::fit::testing::FakePlanner;
     use super::server::testing::{Behaviour, FakeLauncher};
     use super::*;
     use danywhere_core::settings::PostProcessApiFormat;
+    use std::sync::atomic::Ordering;
     use std::time::Duration;
 
     const GIB: u64 = 1024 * 1024 * 1024;
@@ -242,18 +572,6 @@ mod tests {
             supports_structured_output: true,
             api_format: PostProcessApiFormat::OpenAi,
         }
-    }
-
-    #[test]
-    fn the_helper_sits_in_the_app_s_helpers() {
-        assert_eq!(
-            helper_path(Path::new(
-                "/Applications/DanyWhere.app/Contents/MacOS/danywhere"
-            )),
-            Some(PathBuf::from(
-                "/Applications/DanyWhere.app/Contents/Helpers/llama-server"
-            ))
-        );
     }
 
     #[test]
@@ -282,21 +600,228 @@ mod tests {
         assert!(is_downloaded(dir.path(), &model));
     }
 
+    fn here(
+        os: &str,
+        offered: bool,
+        helper: bool,
+        memory_bytes: u64,
+        downloaded: bool,
+    ) -> Here<'_> {
+        Here {
+            os,
+            offered,
+            processor_runs_helper: true,
+            helper: helper.then(|| PathBuf::from("/h/danywhere-llm-host")),
+            memory_bytes,
+            model_file: downloaded.then(|| PathBuf::from("/m/llm/model.gguf")),
+        }
+    }
+
     #[test]
-    fn the_model_runs_on_apple_silicon_with_the_helper_and_enough_memory() {
+    fn a_mac_with_apple_silicon_runs_it_without_a_plan() {
         let model = &catalog::GEMMA_4_12B;
-        assert_eq!(availability(true, true, 16 * GIB, model), Ok(()));
+        let planner = FakePlanner::new(Ok(FitVerdict::DoesNotFit));
+        let plans = planner.plans.clone();
         assert_eq!(
-            availability(false, true, 64 * GIB, model),
-            Err(Unavailable::NotThisPlatform)
+            availability(&here("macos", true, true, 16 * GIB, true), model, &planner),
+            Ok(())
         );
         assert_eq!(
-            availability(true, false, 64 * GIB, model),
+            plans.load(Ordering::SeqCst),
+            0,
+            "on a Mac the memory alone decides"
+        );
+        assert_eq!(
+            availability(&here("macos", true, true, 8 * GIB, true), model, &planner),
+            Err(Unavailable::TooLittleMemory)
+        );
+    }
+
+    // Phase 1 of removing llama-server (user, 2026-12-01 evening).
+    #[test]
+    fn a_mac_without_the_sharplight_helper_has_no_local_model() {
+        let planner = FakePlanner::new(Ok(FitVerdict::Fits));
+        assert_eq!(
+            availability(
+                &here("macos", true, false, 64 * GIB, true),
+                &catalog::GEMMA_4_12B,
+                &planner
+            ),
             Err(Unavailable::NoHelper)
         );
+    }
+
+    #[test]
+    fn an_intel_mac_has_no_local_model() {
+        let planner = FakePlanner::new(Ok(FitVerdict::Fits));
+        for helper in [false, true] {
+            assert_eq!(
+                availability(
+                    &here("macos", false, helper, 64 * GIB, true),
+                    &catalog::GEMMA_4_12B,
+                    &planner
+                ),
+                Err(Unavailable::NotThisPlatform),
+                "helper {helper}"
+            );
+        }
+    }
+
+    #[test]
+    fn windows_and_linux_run_it_when_the_helper_plans_it_fits() {
+        let model = &catalog::GEMMA_4_12B;
+        for os in ["windows", "linux"] {
+            for (verdict, expected) in [
+                (FitVerdict::Fits, Ok(())),
+                (FitVerdict::FitsAfterUnloading, Ok(())),
+                (FitVerdict::NeedsOffload, Ok(())),
+                (FitVerdict::DoesNotFit, Err(Unavailable::DoesNotFit)),
+            ] {
+                let planner = FakePlanner::new(Ok(verdict));
+                let plans = planner.plans.clone();
+                assert_eq!(
+                    availability(&here(os, true, true, 32 * GIB, true), model, &planner),
+                    expected,
+                    "{os} {verdict:?}"
+                );
+                assert_eq!(plans.load(Ordering::SeqCst), 1);
+            }
+            // A plan that fails doesn't stop it.
+            let broken = FakePlanner::new(Err("no plan".to_string()));
+            assert_eq!(
+                availability(&here(os, true, true, 32 * GIB, true), model, &broken),
+                Ok(())
+            );
+        }
+    }
+
+    #[test]
+    fn windows_and_linux_plan_only_with_the_model_and_enough_memory() {
+        let model = &catalog::GEMMA_4_12B;
+        let planner = FakePlanner::new(Ok(FitVerdict::DoesNotFit));
+        let plans = planner.plans.clone();
         assert_eq!(
-            availability(true, true, 8 * GIB, model),
+            availability(&here("linux", true, true, 32 * GIB, false), model, &planner),
+            Ok(()),
+            "before the download only the memory decides"
+        );
+        assert_eq!(
+            availability(&here("windows", true, true, 8 * GIB, true), model, &planner),
             Err(Unavailable::TooLittleMemory)
+        );
+        assert_eq!(plans.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_processor_without_x86_64_v3_gets_no_local_model() {
+        let planner = FakePlanner::new(Ok(FitVerdict::Fits));
+        for os in ["windows", "linux"] {
+            let mut old = here(os, true, true, 32 * GIB, true);
+            old.processor_runs_helper = false;
+            assert_eq!(
+                availability(&old, &catalog::GEMMA_4_12B, &planner),
+                Err(Unavailable::ProcessorTooOld),
+                "{os}"
+            );
+        }
+        let mut intel_mac = here("macos", false, true, 32 * GIB, true);
+        intel_mac.processor_runs_helper = false;
+        assert_eq!(
+            availability(&intel_mac, &catalog::GEMMA_4_12B, &planner),
+            Err(Unavailable::NotThisPlatform),
+            "the platform says it first"
+        );
+    }
+
+    // Every Windows and Linux package carries the helper now, so one without
+    // it is a build without it, as on the Mac (user, 2026-12-02, option a:
+    // no "later version" any more).
+    #[test]
+    fn a_build_without_the_helper_says_so_on_every_platform() {
+        let planner = FakePlanner::new(Ok(FitVerdict::Fits));
+        for os in ["macos", "windows", "linux"] {
+            assert_eq!(
+                availability(
+                    &here(os, true, false, 32 * GIB, true),
+                    &catalog::GEMMA_4_12B,
+                    &planner
+                ),
+                Err(Unavailable::NoHelper),
+                "{os}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_helper_is_the_first_of_its_places_that_holds_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = dir.path().join("env/danywhere-llm-host");
+        let second = dir.path().join("app/danywhere-llm-host");
+        let paths = Paths {
+            sharplight: vec![first.clone(), second.clone()],
+            models_dir: dir.path().to_path_buf(),
+            sharplight_home: sharplight_home(dir.path()),
+        };
+        assert_eq!(paths.helper(), None);
+        std::fs::create_dir_all(second.parent().unwrap()).unwrap();
+        std::fs::write(&second, b"").unwrap();
+        assert_eq!(paths.helper(), Some(second));
+        std::fs::create_dir_all(first.parent().unwrap()).unwrap();
+        std::fs::write(&first, b"").unwrap();
+        assert_eq!(paths.helper(), Some(first));
+        assert_eq!(
+            paths.sharplight_home,
+            dir.path().join("sharplight"),
+            "its own storage in DanyWhere's data folder"
+        );
+    }
+
+    #[test]
+    fn the_log_names_the_helper_found_or_where_it_was_looked_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let env = dir.path().join("env/danywhere-llm-host");
+        let bundled = dir.path().join("app/danywhere-llm-host");
+        let paths = Paths {
+            sharplight: vec![env.clone(), bundled.clone()],
+            models_dir: dir.path().to_path_buf(),
+            sharplight_home: sharplight_home(dir.path()),
+        };
+        assert_eq!(
+            paths.helper_report(true),
+            format!(
+                "No helper for the local model; looked for it at {}, {}",
+                env.display(),
+                bundled.display()
+            )
+        );
+        std::fs::create_dir_all(bundled.parent().unwrap()).unwrap();
+        std::fs::write(&bundled, b"").unwrap();
+        assert_eq!(
+            paths.helper_report(true),
+            format!("The local model's helper is {}", bundled.display())
+        );
+        assert_eq!(
+            paths.helper_report(false),
+            "DanyWhere runs no local model on this platform",
+            "a helper on an Intel Mac would never run"
+        );
+    }
+
+    // Phase 1 of removing llama-server (user, 2026-12-01 evening): the
+    // engine choice of this branch never shipped; a value a Dev build stored
+    // is read over and not written back.
+    #[test]
+    fn a_stored_engine_choice_is_dropped() {
+        let mut stored =
+            serde_json::to_value(danywhere_core::settings::get_default_settings()).unwrap();
+        stored["local_model_engine"] = serde_json::json!("llama_server");
+        let settings: danywhere_core::settings::AppSettings =
+            serde_json::from_value(stored).expect("settings parse");
+        let written = serde_json::to_value(&settings).unwrap();
+        assert!(
+            written.get("local_model_engine").is_none(),
+            "{:?}",
+            written.get("local_model_engine")
         );
     }
 
@@ -311,23 +836,26 @@ mod tests {
     #[tokio::test]
     async fn another_provider_is_left_as_it_is() {
         let openai = provider("openai", "https://api.openai.com/v1");
-        let (resolved, key) = resolve_with(None, None, &openai, "sk-1", "gpt")
+        let (resolved, key) = resolve_with(None, None, true, &openai, "sk-1", "gpt")
             .await
             .unwrap();
         assert_eq!(resolved, openai);
         assert_eq!(key, "sk-1");
     }
 
+    /// The model downloaded into `dir`, with the helper there.
     fn downloaded(dir: &Path) -> Paths {
         let path = model_path(dir, &catalog::GEMMA_4_12B);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         let file = std::fs::File::create(&path).unwrap();
         file.set_len(catalog::GEMMA_4_12B.size_bytes).unwrap();
-        let helper = dir.join(HELPER_NAME);
-        std::fs::write(&helper, b"").unwrap();
+        let host = dir.join("host").join(engine::SHARPLIGHT_HOST);
+        std::fs::create_dir_all(host.parent().unwrap()).unwrap();
+        std::fs::write(&host, b"").unwrap();
         Paths {
-            helper: Some(helper),
+            sharplight: vec![host],
             models_dir: dir.to_path_buf(),
+            sharplight_home: sharplight_home(dir),
         }
     }
 
@@ -339,9 +867,10 @@ mod tests {
         let specs = launcher.specs.clone();
         let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
         let local = provider(PROVIDER_ID, BASE_URL);
-        let (resolved, key) = resolve_with(Some(&server), Some(&paths), &local, "", "gemma-4-12b")
-            .await
-            .unwrap();
+        let (resolved, key) =
+            resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b")
+                .await
+                .unwrap();
         let spec = specs.lock().unwrap()[0].clone();
         assert_eq!(
             resolved.base_url,
@@ -349,7 +878,243 @@ mod tests {
         );
         assert_eq!(key, spec.api_key);
         assert_eq!(spec.model, model_path(dir.path(), &catalog::GEMMA_4_12B));
+        assert_eq!(spec.binary, paths.sharplight[0]);
         assert_eq!(resolved.id, PROVIDER_ID);
+    }
+
+    // Phase 1 of removing llama-server (user, 2026-12-01 evening): a Mac
+    // with Apple silicon starts the Sharplight helper with its arguments,
+    // whatever else lies in the app.
+    #[tokio::test]
+    async fn a_mac_runs_the_sharplight_helper_even_with_llama_server_in_the_app() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        let helpers = dir.path().join("Helpers");
+        std::fs::create_dir_all(&helpers).unwrap();
+        std::fs::write(helpers.join("llama-server"), b"").unwrap();
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let specs = launcher.specs.clone();
+        let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
+        resolve_with(
+            Some(&server),
+            Some(&paths),
+            engine::offered_on("macos", "aarch64"),
+            &provider(PROVIDER_ID, BASE_URL),
+            "",
+            "gemma-4-12b",
+        )
+        .await
+        .unwrap();
+        let spec = specs.lock().unwrap()[0].clone();
+        assert_eq!(spec.binary, paths.sharplight[0]);
+        let args = server::arguments(&spec);
+        assert!(
+            args.iter().any(|arg| arg == "--exit-on-stdin-eof"),
+            "{args:?}"
+        );
+    }
+
+    // An Intel Mac runs no local model, even with a helper given by hand.
+    #[tokio::test]
+    async fn an_intel_mac_starts_no_server() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let launches = launcher.launches.clone();
+        let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
+        let error = resolve_with(
+            Some(&server),
+            Some(&paths),
+            engine::offered_on("macos", "x86_64"),
+            &provider(PROVIDER_ID, BASE_URL),
+            "",
+            "gemma-4-12b",
+        )
+        .await
+        .unwrap_err();
+        assert!(error.contains("no local model"), "{error}");
+        assert_eq!(launches.load(Ordering::SeqCst), 0);
+    }
+
+    // The post-processing limit counts once the server is ready (user,
+    // 2026-12-01, option a): a start longer than the limit still answers.
+    #[tokio::test]
+    async fn the_server_s_start_does_not_count_toward_the_post_processing_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        // Ready after five health checks 200 ms apart: about 1 s.
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(5));
+        let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
+        let local = provider(PROVIDER_ID, BASE_URL);
+        let started = std::time::Instant::now();
+        let resolved = danywhere_core::llm_timeouts::within_limit_once_ready(
+            Duration::from_millis(300),
+            resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b"),
+        )
+        .await;
+        assert!(
+            matches!(resolved, Ok(Ok(_))),
+            "{:?} after {:?}",
+            resolved.map(|resolved| resolved.map(|(provider, _)| provider.base_url)),
+            started.elapsed()
+        );
+        assert!(started.elapsed() >= Duration::from_millis(900));
+    }
+
+    /// A server whose preparations are a stand-in behaving as `behaviour`.
+    fn preparing_server(
+        behaviour: prepare::testing::Behaviour,
+    ) -> (server::LocalServer, prepare::testing::Record) {
+        let preparer = prepare::testing::FakePreparer::new(behaviour);
+        let record = preparer.record.clone();
+        let server = server::LocalServer::new(
+            Box::new(FakeLauncher::new(Behaviour::LoadsAfter(0))),
+            Duration::from_secs(10),
+        )
+        .with_preparer(Box::new(preparer));
+        (server, record)
+    }
+
+    const MAC: &str = "macos 27.0 26A428";
+
+    // A (user, 2026-12-01): prepared once, then only when something changed.
+    #[tokio::test]
+    async fn a_due_preparation_runs_once_and_writes_its_marker() {
+        use prepare::testing::{success, Behaviour as Prep};
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        let (server, record) = preparing_server(Prep::EndsAfter(1, success()));
+        let run = |os: &'static str| {
+            prepare_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                "gemma-4-12b",
+                os,
+                Duration::from_secs(1),
+            )
+        };
+        assert_eq!(run(MAC).await, PrepareEnd::Prepared);
+        let marker = prepare::marker_path(
+            &paths.sharplight_home,
+            &model_path(dir.path(), &catalog::GEMMA_4_12B),
+        );
+        assert!(marker.is_file(), "{}", marker.display());
+        assert_eq!(run(MAC).await, PrepareEnd::NotDue);
+        assert_eq!(record.starts.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            run("macos 27.1 26B12").await,
+            PrepareEnd::Prepared,
+            "a system update"
+        );
+        assert_eq!(record.starts.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_failed_preparation_leaves_it_due() {
+        use prepare::testing::Behaviour as Prep;
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        let failed = prepare::Ended {
+            code: Some(4),
+            stdout: "{\"ok\":false,\"error\":\"does_not_fit\",\"message\":\"needs 9 GB\"}\n"
+                .to_string(),
+        };
+        let (server, record) = preparing_server(Prep::EndsAfter(1, failed));
+        for run in 1..=2 {
+            let end = prepare_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                "gemma-4-12b",
+                MAC,
+                Duration::from_secs(1),
+            )
+            .await;
+            assert!(
+                matches!(&end, PrepareEnd::Failed(why) if why.contains("does_not_fit")),
+                "{end:?}"
+            );
+            assert_eq!(record.starts.load(Ordering::SeqCst), run, "still due");
+        }
+    }
+
+    // A request that needs the server ends the preparation; no marker, so
+    // it is due at the next occasion.
+    #[tokio::test]
+    async fn a_preparation_a_request_ended_leaves_it_due() {
+        use prepare::testing::Behaviour as Prep;
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded(dir.path());
+        let (server, record) = preparing_server(Prep::RunsUntilAsked);
+        let local = provider(PROVIDER_ID, BASE_URL);
+        let (end, resolved) = tokio::join!(
+            prepare_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                "gemma-4-12b",
+                MAC,
+                Duration::from_secs(5),
+            ),
+            async {
+                let waited = std::time::Instant::now();
+                while record.starts.load(Ordering::SeqCst) == 0
+                    && waited.elapsed() < Duration::from_secs(2)
+                {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+                resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b").await
+            }
+        );
+        assert_eq!(end, PrepareEnd::Cancelled);
+        assert!(resolved.is_ok(), "{:?}", resolved.err());
+        let marker = prepare::marker_path(
+            &paths.sharplight_home,
+            &model_path(dir.path(), &catalog::GEMMA_4_12B),
+        );
+        assert!(!marker.exists(), "no marker after a cancelled run");
+    }
+
+    #[tokio::test]
+    async fn a_preparation_needs_the_platform_the_helper_and_the_model() {
+        use prepare::testing::{success, Behaviour as Prep};
+        let dir = tempfile::tempdir().unwrap();
+        let (server, record) = preparing_server(Prep::EndsAfter(1, success()));
+        let host = dir.path().join(engine::SHARPLIGHT_HOST);
+        std::fs::write(&host, b"").unwrap();
+        let not_downloaded = Paths {
+            sharplight: vec![host],
+            models_dir: dir.path().to_path_buf(),
+            sharplight_home: sharplight_home(dir.path()),
+        };
+        let paths = downloaded(&dir.path().join("downloaded"));
+        let no_helper = Paths {
+            sharplight: vec![dir.path().join("nowhere").join(engine::SHARPLIGHT_HOST)],
+            ..paths.clone()
+        };
+        for (paths, offered, model, case) in [
+            (&paths, false, "gemma-4-12b", "an Intel Mac"),
+            (&no_helper, true, "gemma-4-12b", "no helper"),
+            (&not_downloaded, true, "gemma-4-12b", "not downloaded"),
+            (&paths, true, "llama-9", "an unknown model"),
+        ] {
+            let end = prepare_with(
+                Some(&server),
+                Some(paths),
+                offered,
+                model,
+                MAC,
+                Duration::from_secs(1),
+            )
+            .await;
+            assert!(matches!(end, PrepareEnd::Skipped(_)), "{case}: {end:?}");
+        }
+        assert!(matches!(
+            prepare_with(None, None, true, "gemma-4-12b", MAC, Duration::from_secs(1)).await,
+            PrepareEnd::Skipped(_)
+        ));
+        assert_eq!(record.starts.load(Ordering::SeqCst), 0);
     }
 
     #[tokio::test]
@@ -360,34 +1125,154 @@ mod tests {
             Duration::from_secs(10),
         );
         let local = provider(PROVIDER_ID, BASE_URL);
-        std::fs::write(dir.path().join(HELPER_NAME), b"").unwrap();
+        let host = dir.path().join(engine::SHARPLIGHT_HOST);
+        std::fs::write(&host, b"").unwrap();
         let empty = Paths {
-            helper: Some(dir.path().join(HELPER_NAME)),
+            sharplight: vec![host],
             models_dir: dir.path().to_path_buf(),
+            sharplight_home: sharplight_home(dir.path()),
         };
-        let error = resolve_with(Some(&server), Some(&empty), &local, "", "gemma-4-12b")
+        let error = resolve_with(Some(&server), Some(&empty), true, &local, "", "gemma-4-12b")
             .await
             .unwrap_err();
         assert!(error.contains("not downloaded"), "{error}");
 
         let paths = downloaded(dir.path());
-        let unknown = resolve_with(Some(&server), Some(&paths), &local, "", "llama-9")
+        let unknown = resolve_with(Some(&server), Some(&paths), true, &local, "", "llama-9")
             .await
             .unwrap_err();
         assert!(unknown.contains("llama-9"), "{unknown}");
 
         let no_helper = Paths {
-            helper: None,
+            sharplight: vec![dir.path().join("nowhere").join(engine::SHARPLIGHT_HOST)],
             ..paths.clone()
         };
-        let error = resolve_with(Some(&server), Some(&no_helper), &local, "", "gemma-4-12b")
-            .await
-            .unwrap_err();
+        let error = resolve_with(
+            Some(&server),
+            Some(&no_helper),
+            true,
+            &local,
+            "",
+            "gemma-4-12b",
+        )
+        .await
+        .unwrap_err();
         assert!(error.contains("not part of this build"), "{error}");
 
-        let error = resolve_with(None, None, &local, "", "gemma-4-12b")
+        let error = resolve_with(None, None, true, &local, "", "gemma-4-12b")
             .await
             .unwrap_err();
         assert!(error.contains("not set up"), "{error}");
+    }
+
+    /// With the real Sharplight helper and the model's file: the plan, the
+    /// start through `resolve`, the warm-up with the request's schema and a
+    /// structured request, then the stop. Not run by default; run with
+    ///   DANYWHERE_LLM_HOST=<helper> DANYWHERE_TEST_GGUF=<gemma-4-12b gguf>
+    ///   cargo test --lib real_sharplight -- --ignored --nocapture
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "starts the real Sharplight helper with a 7 GB model"]
+    async fn real_sharplight_runs_the_model_through_danywhere_s_seam() {
+        use std::time::Instant;
+        let host =
+            PathBuf::from(std::env::var_os("DANYWHERE_LLM_HOST").expect("DANYWHERE_LLM_HOST"));
+        let gguf =
+            PathBuf::from(std::env::var_os("DANYWHERE_TEST_GGUF").expect("DANYWHERE_TEST_GGUF"));
+        let dir = tempfile::tempdir().unwrap();
+        let model = model_path(dir.path(), &catalog::GEMMA_4_12B);
+        std::fs::create_dir_all(model.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&gguf, &model).unwrap();
+        let paths = Paths {
+            sharplight: vec![host.clone()],
+            models_dir: dir.path().to_path_buf(),
+            sharplight_home: sharplight_home(dir.path()),
+        };
+
+        let started = Instant::now();
+        let plan = fit::ProcessFitPlanner {
+            sharplight_home: paths.sharplight_home.clone(),
+            time_limit: PLAN_FIT_TIME_LIMIT,
+        }
+        .plan_fit(&host, &model)
+        .expect("a plan");
+        println!("plan after {:?}: {plan:?}", started.elapsed());
+
+        let launcher = server::ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: paths.sharplight_home.clone(),
+        };
+        let log = launcher.log_file();
+        let server = server::LocalServer::new(Box::new(launcher), server::HEALTH_TIMEOUT);
+        let local = provider(PROVIDER_ID, BASE_URL);
+        let started = Instant::now();
+        let resolved =
+            resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b").await;
+        let (resolved, key) = match resolved {
+            Ok(resolved) => resolved,
+            Err(error) => panic!(
+                "{error}\n{}",
+                std::fs::read_to_string(&log).unwrap_or_default()
+            ),
+        };
+        println!(
+            "ready after {:?} at {}",
+            started.elapsed(),
+            resolved.base_url
+        );
+        assert!(server.is_running().await);
+        // The same request code as for any provider on this computer.
+        let endpoint = PostProcessProvider {
+            id: "custom".to_string(),
+            ..resolved
+        };
+        let schema = danywhere_core::prompt_frame::transcription_output_schema();
+        let system = "You process the output of a speech recognition system. \
+                      Remove filler words, fix punctuation, add nothing.";
+        let started = Instant::now();
+        crate::llm_client::send_warmup_with_schema(
+            &endpoint,
+            &key,
+            "gemma-4-12b",
+            Some(system),
+            Some(&schema),
+            Duration::from_secs(180),
+        )
+        .await
+        .expect("the warm-up");
+        println!("warm-up with the schema after {:?}", started.elapsed());
+        let started = Instant::now();
+        let answer = crate::llm_client::send_chat_completion_with_schema(
+            &endpoint,
+            key.clone(),
+            "gemma-4-12b",
+            "<transcript>\nÄhm also das Treffen ist halt morgen um zehn.\n</transcript>"
+                .to_string(),
+            Some(system.to_string()),
+            Some(schema),
+            &crate::llm_client::ReasoningRequest::default(),
+        )
+        .await
+        .expect("an answer");
+        let content = answer.content.expect("a text");
+        println!("answer after {:?}: {content}", started.elapsed());
+        let json: serde_json::Value = serde_json::from_str(&content).expect("JSON by the schema");
+        assert!(json["transcription"]
+            .as_str()
+            .is_some_and(|text| !text.is_empty()));
+
+        // Another key is refused.
+        let refused = crate::llm_client::send_warmup(
+            &endpoint,
+            "wrong",
+            "gemma-4-12b",
+            None,
+            Duration::from_secs(30),
+        )
+        .await;
+        assert!(refused.is_err(), "{refused:?}");
+
+        server.stop().await;
+        assert!(!server.is_running().await);
     }
 }

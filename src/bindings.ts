@@ -1351,13 +1351,18 @@ async downloadModel(modelId: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * The status off the main thread: on Windows and Linux it may ask the
+ * Sharplight helper whether the model fits, which takes seconds once.
+ */
 async getLocalModelStatus() : Promise<LocalModelStatus> {
     return await TAURI_INVOKE("get_local_model_status");
 },
 /**
  * Downloads the suggested local model; returns once it is complete,
  * cancelled or failed. Its events (progress, check, end) come from the
- * model manager.
+ * model manager. A completed one is prepared in the background when a
+ * profile uses it.
  */
 async downloadLocalModel() : Promise<Result<null, string>> {
     try {
@@ -2948,7 +2953,7 @@ free_disk_bytes: number | null }
 /**
  * Why the local model can't run here, as the frontend names it.
  */
-export type LocalModelUnavailable = "not_this_platform" | "no_helper" | "too_little_memory"
+export type LocalModelUnavailable = "not_this_platform" | "processor_too_old" | "no_helper" | "too_little_memory" | "does_not_fit"
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
 /**
  * A macOS privacy permission Handy asks for during onboarding.

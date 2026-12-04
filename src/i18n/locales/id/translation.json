@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Batas Waktu Pascaproses",
-        "postProcessDescription": "Berapa lama pascaproses boleh berlangsung, termasuk percobaan kedua. Setelah itu transkrip digunakan tanpa pascaproses. Detik bulat dari {{min}} sampai {{max}}.",
+        "postProcessDescription": "Berapa lama pascaproses boleh berlangsung, termasuk percobaan kedua. Setelah itu transkrip digunakan tanpa pascaproses. Waktu untuk memulai model di komputer ini tidak dihitung. Detik bulat dari {{min}} sampai {{max}}.",
         "modelListTitle": "Batas Waktu Daftar Model",
         "modelListDescription": "Berapa lama menunggu daftar model dari penyedia di Pascaproses. Detik bulat dari {{min}} sampai {{max}}.",
         "unit": "dtk",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Di komputer ini: hadir di versi mendatang",
-          "laterBody": "DanyWhere nanti akan membawa model yang berjalan di komputer ini. Sampai saat itu, server Anda sendiri bisa dipakai, misalnya Ollama atau LM Studio di komputer ini, atau server perusahaan Anda.",
+          "notOfferedTitle": "Di komputer ini: tidak di Mac Intel",
+          "notOfferedBody": "DanyWhere tidak menyertakan model sendiri untuk Mac dengan prosesor Intel. Server Anda sendiri bisa dipakai, misalnya Ollama atau LM Studio di komputer ini, atau server perusahaan Anda.",
           "unavailableTitle": "Tidak bisa di komputer ini",
           "unavailableBodyMac": "Model di komputer ini memerlukan memori 16 GB; Mac ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBody": "Model di komputer ini memerlukan memori 16 GB; komputer ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
+          "unavailableBodyFit": "Model tidak muat di memori dan memori grafis komputer ini. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
+          "unavailableBodyProcessor": "Model memerlukan prosesor dengan AVX2, dan prosesor komputer ini tidak memilikinya. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "ownServer": "Siapkan server Anda sendiri",
           "ownServerHint": "Masukkan alamat dan modelnya di bawah.",
           "ownServerLater": "Server Anda sendiri bisa Anda masukkan nanti di Pengaturan Dasar › Pascaproses, di balik “Semua penyedia …”.",

@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limit czasu postprocessu",
-        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Pełne sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
         "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Na tym komputerze: w jednej z kolejnych wersji",
-          "laterBody": "DanyWhere dostanie później model, który działa na tym komputerze. Do tego czasu sprawdzi się własny serwer, na przykład Ollama albo LM Studio na tym komputerze lub serwer twojej firmy.",
+          "notOfferedTitle": "Na tym komputerze: nie na Macach z procesorem Intel",
+          "notOfferedBody": "DanyWhere nie ma własnego modelu dla Maców z procesorem Intel. Sprawdzi się własny serwer, na przykład Ollama albo LM Studio na tym komputerze lub serwer twojej firmy.",
           "unavailableTitle": "Na tym komputerze to niemożliwe",
           "unavailableBodyMac": "Model na tym komputerze potrzebuje 16 GB pamięci, a ten Mac ma {{memory}}. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "unavailableBody": "Model na tym komputerze potrzebuje 16 GB pamięci, a ten komputer ma {{memory}}. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
+          "unavailableBodyFit": "Model nie mieści się w pamięci i pamięci graficznej tego komputera. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
+          "unavailableBodyProcessor": "Model wymaga procesora z obsługą AVX2, a procesor tego komputera jej nie ma. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "ownServer": "Skonfiguruj własny serwer",
           "ownServerHint": "Wpisz poniżej jego adres i model.",
           "ownServerLater": "Własny serwer możesz wpisać później w Ustawieniach podstawowych › Postproces, pod „Wszyscy dostawcy …”.",

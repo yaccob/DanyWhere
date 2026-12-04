@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Utófeldolgozás időkorlátja",
-        "postProcessDescription": "Mennyi ideig tarthat az utófeldolgozás, egy második próbálkozással együtt. Ezután az átiratot utófeldolgozás nélkül használja. Egész másodperc {{min}} és {{max}} között.",
+        "postProcessDescription": "Mennyi ideig tarthat az utófeldolgozás, egy második próbálkozással együtt. Ezután az átiratot utófeldolgozás nélkül használja. A számítógépen futó modell indítása nem számít bele. Egész másodperc {{min}} és {{max}} között.",
         "modelListTitle": "Modell-lista időkorlátja",
         "modelListDescription": "Mennyi ideig várjon egy szolgáltató modelljeinek listájára az Utófeldolgozás oldalon. Egész másodperc {{min}} és {{max}} között.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "Ezen a számítógépen: egy későbbi verzióval érkezik",
-          "laterBody": "A DanyWhere később hoz egy modellt, amely ezen a számítógépen fut. Addig saját szerverrel is működik, például az Ollamával vagy az LM Studióval ezen a számítógépen, vagy a cége szerverével.",
+          "notOfferedTitle": "Ezen a számítógépen: Intel processzoros Macen nem érhető el",
+          "notOfferedBody": "Az Intel processzoros Macekhez a DanyWhere nem kínál saját modellt. Saját szerverrel is működik, például az Ollamával vagy az LM Studióval ezen a számítógépen, vagy a cége szerverével.",
           "unavailableTitle": "Ezen a számítógépen nem lehetséges",
           "unavailableBodyMac": "A számítógépen futó modellhez 16 GB memória kell; ebben a Macben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBody": "A számítógépen futó modellhez 16 GB memória kell; ebben a számítógépben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
+          "unavailableBodyFit": "A modell nem fér el a számítógép memóriájában és grafikus memóriájában. Saját szerverrel is működik, például a cége szerverével.",
+          "unavailableBodyProcessor": "A modellhez AVX2-t támogató processzor kell, és ennek a számítógépnek a processzora nem támogatja. Saját szerverrel is működik, például a cége szerverével.",
           "ownServer": "Saját szerver beállítása",
           "ownServerHint": "Adja meg alább a címét és a modelljét.",
           "ownServerLater": "Saját szervert később az Alapbeállítások › Utófeldolgozás alatt adhat meg, a „Minden szolgáltató …” gombra kattintva.",

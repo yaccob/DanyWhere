@@ -977,7 +977,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tidsgräns för efterbearbetning",
-        "postProcessDescription": "Hur länge efterbearbetningen får ta, ett andra försök inräknat. Därefter används transkriptionen utan efterbearbetning. Hela sekunder från {{min}} till {{max}}.",
+        "postProcessDescription": "Hur länge efterbearbetningen får ta, ett andra försök inräknat. Därefter används transkriptionen utan efterbearbetning. Starten av en modell på den här datorn räknas inte. Hela sekunder från {{min}} till {{max}}.",
         "modelListTitle": "Tidsgräns för modellistan",
         "modelListDescription": "Hur länge det väntas på en leverantörs lista över modeller under Efterbearbetning. Hela sekunder från {{min}} till {{max}}.",
         "unit": "s",
@@ -1257,11 +1257,13 @@
           }
         },
         "local": {
-          "laterTitle": "På den här datorn: kommer i en senare version",
-          "laterBody": "DanyWhere får senare en modell som körs på den här datorn. Till dess fungerar en egen server, till exempel Ollama eller LM Studio på den här datorn, eller ditt företags.",
+          "notOfferedTitle": "På den här datorn: inte på Intel-Mac",
+          "notOfferedBody": "DanyWhere har ingen egen modell för Mac med Intel-processor. En egen server fungerar, till exempel Ollama eller LM Studio på den här datorn, eller ditt företags.",
           "unavailableTitle": "Det går inte på den här datorn",
           "unavailableBodyMac": "En modell på den här datorn kräver 16 GB minne; den här Macen har {{memory}}. En egen server fungerar, till exempel ditt företags.",
           "unavailableBody": "En modell på den här datorn kräver 16 GB minne; den här datorn har {{memory}}. En egen server fungerar, till exempel ditt företags.",
+          "unavailableBodyFit": "Modellen får inte plats i den här datorns minne och grafikminne. En egen server fungerar, till exempel ditt företags.",
+          "unavailableBodyProcessor": "Modellen kräver en processor med AVX2, och den här datorns processor saknar det. En egen server fungerar, till exempel ditt företags.",
           "ownServer": "Ställ in en egen server",
           "ownServerHint": "Ange dess adress och modell nedan.",
           "ownServerLater": "En egen server anger du senare under Grundinställningar › Efterbearbetning, bakom ”Alla leverantörer …”.",

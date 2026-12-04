@@ -124,7 +124,7 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
     Ok(reply)
 }
 
-/// The keys of the answer format (`actions::TRANSCRIPTION_FIELD`, and the
+/// The keys of the answer format (`prompt_frame::TRANSCRIPTION_FIELD`, and the
 /// tag's name a model may take for it).
 const ANSWER_KEYS: [&str; 2] = ["transcription", "transcript"];
 

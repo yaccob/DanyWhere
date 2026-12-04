@@ -131,12 +131,19 @@ describe("the model on this computer: the suggestion", () => {
     expect(callsOf("downloadLocalModel")).toEqual([]);
   });
 
-  test("not on this platform: it comes with a later version", async () => {
+  // User, 2026-12-02, option a: Intel Macs are told plainly that DanyWhere
+  // brings no model for them, not that one comes later.
+  test("an Intel Mac: no model of DanyWhere's own, a server instead", async () => {
     await renderLocal(localModel({ unavailable: "not_this_platform" }));
     const text = visibleText();
-    expect(text).toContain("On this computer: comes with a later version");
+    expect(text).toContain("On this computer: not on Intel Macs");
+    expect(text).toContain(
+      "DanyWhere brings no model of its own for Macs with an Intel processor. A server of your own works",
+    );
+    expect(text).not.toContain("later version");
     expect(text).not.toContain("Download and set up");
     expect(button("Set up a server of your own")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("a build without the helper says so, with a server of one's own", async () => {
@@ -155,6 +162,51 @@ describe("the model on this computer: the suggestion", () => {
     await renderLocal(localModel({ unavailable: "too_little_memory" }));
     expect(visibleText()).toContain("Not possible on this computer");
     expect(button("Download and set up")).toBeNull();
+  });
+
+  test("the helper plans it doesn't fit: not possible, and why", async () => {
+    setOsType("windows");
+    await renderLocal(localModel({ unavailable: "does_not_fit" }));
+    const text = visibleText();
+    expect(text).toContain("Not possible on this computer");
+    expect(text).toContain(
+      "The model doesn't fit into this computer's memory and graphics memory.",
+    );
+    expect(text).not.toContain("needs 16 GB");
+    expect(button("Download and set up")).toBeNull();
+    expect(button("Set up a server of your own")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // Sharplight builds the AOT helper for x86-64-v3 on x86_64; without AVX2
+  // it would end at its start (found 2026-12-02).
+  test("a processor without AVX2: not possible, and why", async () => {
+    setOsType("windows");
+    await renderLocal(localModel({ unavailable: "processor_too_old" }));
+    const text = visibleText();
+    expect(text).toContain("Not possible on this computer");
+    expect(text).toContain(
+      "The model needs a processor with AVX2, which this computer's processor lacks.",
+    );
+    expect(text).not.toContain("needs 16 GB");
+    expect(text).not.toContain("Intel Macs");
+    expect(button("Download and set up")).toBeNull();
+    expect(button("Set up a server of your own")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: Sharplight is the only engine of the model on this computer
+// (user, 2026-12-01 evening; sidecar qa 2026-12-01_0914): the card names
+// none and offers no choice.
+describe("the model on this computer: its engine", () => {
+  // Phase 1 of removing llama-server (user, 2026-12-01 evening).
+  test("the connected card names no engine and offers no choice", async () => {
+    await renderLocal(localModel({ downloaded: true }), readyLocal());
+    expect(visibleText()).toContain("On this computer: Gemma 4 12B");
+    expect(screen.queryByRole("radiogroup", { name: "Engine" })).toBeNull();
+    expect(visibleText()).not.toContain("llama.cpp");
+    expect(visibleText()).not.toContain("Sharplight");
   });
 });
 

@@ -43,8 +43,10 @@ specta = { workspace = true, features = ["derive"] }
 strsim = { workspace = true }
 # `runtime`: the process's one async runtime; `transcription_hook`: the
 # post-transcription hook runs as a child process and writes its input
-# while it waits for its output (`tokio::join!`, hence "macros").
-tokio = { workspace = true, features = ["process", "rt-multi-thread", "io-util", "time", "macros"] }
+# while it waits for its output (`tokio::join!`, hence "macros");
+# `llm_timeouts`: the time limit that stands still while the local model's
+# server starts (a `watch` channel, hence "sync").
+tokio = { workspace = true, features = ["process", "rt-multi-thread", "io-util", "time", "macros", "sync"] }
 # `model_selection`: the bundled model_selection.toml.
 toml = { workspace = true }
 zeroize = { workspace = true }

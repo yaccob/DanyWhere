@@ -58,6 +58,13 @@ const MAC_16_INTEL = withLocal(MAC_16, "not_this_platform");
 // memory alone would fit.
 const MAC_16_TOO_LITTLE = withLocal(MAC_16, "too_little_memory");
 const MAC_8_LOCAL = withLocal(MAC_8, null);
+// The Sharplight helper planned that the model doesn't fit (Windows, Linux).
+const LINUX_32_NO_FIT = withLocal(LINUX_32, "does_not_fit");
+// An x86_64 processor without x86-64-v3 (AVX2): the helper can't run there.
+const WINDOWS_32_OLD_CPU = withLocal(
+  { ...WINDOWS_16, memoryBytes: 32 * GIB },
+  "processor_too_old",
+);
 
 const NONE_ANSWERED = {
   texts_may_go: null,
@@ -124,8 +131,8 @@ const CLOUD_ROWS: Array<[string, SetupAnswers, Way]> = [
 ];
 
 // The local model from 16 GiB only. Where the backend hasn't said (or says
-// "not this platform") the way says it comes later, with a server of one's
-// own; where it can run, the way is the model itself.
+// "not this platform") the way says there is none here, with a server of
+// one's own; where it can run, the way is the model itself.
 const THIS_COMPUTER_ANSWERS: SetupAnswers = {
   texts_may_go: "not_kept",
   subscription: "none",
@@ -157,7 +164,7 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     { kind: "local_model", unavailable: "no_helper" },
   ],
   [
-    "nowhere, not this platform: the local model comes later",
+    "nowhere, not this platform: no local model here",
     { texts_may_go: "nowhere" },
     MAC_16_INTEL,
     { kind: "local_model", unavailable: "not_this_platform" },
@@ -175,13 +182,37 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     null,
   ],
   [
+    "nowhere, the helper plans it doesn't fit: not possible on this computer, and why",
+    { texts_may_go: "nowhere" },
+    LINUX_32_NO_FIT,
+    { kind: "nowhere_unavailable", doesNotFit: true },
+  ],
+  [
+    "this computer, the helper plans it doesn't fit: no suggestion, the option is greyed out",
+    THIS_COMPUTER_ANSWERS,
+    LINUX_32_NO_FIT,
+    null,
+  ],
+  [
+    "nowhere, a processor without AVX2: not possible on this computer, and why",
+    { texts_may_go: "nowhere" },
+    WINDOWS_32_OLD_CPU,
+    { kind: "nowhere_unavailable", processorTooOld: true },
+  ],
+  [
+    "this computer, a processor without AVX2: no suggestion, the option is greyed out",
+    THIS_COMPUTER_ANSWERS,
+    WINDOWS_32_OLD_CPU,
+    null,
+  ],
+  [
     "nowhere, 8 GiB although the backend says it can run: memory decides, not possible",
     { texts_may_go: "nowhere" },
     MAC_8_LOCAL,
     { kind: "nowhere_unavailable" },
   ],
   [
-    "not kept, no subscription, this computer, 16 GiB: the local model, comes later (not told otherwise)",
+    "not kept, no subscription, this computer, 16 GiB: the local model, not offered (not told otherwise)",
     {
       texts_may_go: "not_kept",
       subscription: "none",
@@ -191,7 +222,7 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "not kept, no subscription, this computer, 32 GiB: the local model, comes later (not told otherwise)",
+    "not kept, no subscription, this computer, 32 GiB: the local model, not offered (not told otherwise)",
     {
       texts_may_go: "not_kept",
       subscription: "none",
@@ -222,25 +253,25 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     null,
   ],
   [
-    "nowhere, 16 GiB: the local model, comes later (not told otherwise)",
+    "nowhere, 16 GiB: the local model, not offered (not told otherwise)",
     { texts_may_go: "nowhere" },
     MAC_16,
     { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 32 GiB: the local model, comes later (not told otherwise)",
+    "nowhere, 32 GiB: the local model, not offered (not told otherwise)",
     { texts_may_go: "nowhere" },
     LINUX_32,
     { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 16 GB on Linux (15.3 GiB reported): the local model, comes later (not told otherwise)",
+    "nowhere, 16 GB on Linux (15.3 GiB reported): the local model, not offered (not told otherwise)",
     { texts_may_go: "nowhere" },
     LINUX_16,
     { kind: "local_model", unavailable: "not_this_platform" },
   ],
   [
-    "nowhere, 16 GB on Windows (15.8 GiB reported): the local model, comes later (not told otherwise)",
+    "nowhere, 16 GB on Windows (15.8 GiB reported): the local model, not offered (not told otherwise)",
     { texts_may_go: "nowhere" },
     WINDOWS_16,
     { kind: "local_model", unavailable: "not_this_platform" },
