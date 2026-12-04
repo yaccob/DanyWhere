@@ -122,6 +122,12 @@ pub fn still_loaded(last_used: Instant, now: Instant) -> bool {
     now.saturating_duration_since(last_used) + UNLOAD_MARGIN < super::server::IDLE_UNLOAD
 }
 
+/// From when [`still_loaded`] says no for a server last asked for at
+/// `last_used`.
+pub fn unloaded_at(last_used: Instant) -> Instant {
+    last_used + (super::server::IDLE_UNLOAD - UNLOAD_MARGIN)
+}
+
 /// What the app tells the worker.
 pub enum Event {
     /// The app has started; `models` are the local models in use

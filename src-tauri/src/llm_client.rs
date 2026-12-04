@@ -757,7 +757,9 @@ pub async fn send_chat_completion_with_schema(
     }
     // DanyWhere: the local model's own server, started when needed; its
     // address and key replace the stored ones (`local_llm::resolve`).
-    let (resolved, api_key) = crate::local_llm::resolve(provider, &api_key, model).await?;
+    let (resolved, api_key) =
+        crate::local_llm::resolve(provider, &api_key, model, crate::local_llm::Asker::Request)
+            .await?;
     let provider = &resolved;
     let base_url = provider.base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base_url);
@@ -1211,8 +1213,11 @@ pub async fn send_warmup_with_schema(
             .await
             .map(|_| ());
     }
-    // DanyWhere: for the local model this starts its server.
-    let (resolved, api_key) = crate::local_llm::resolve(provider, api_key, model).await?;
+    // DanyWhere: for the local model this starts its server; nobody waits
+    // for a warm-up's answer (`local_llm::Asker`).
+    let (resolved, api_key) =
+        crate::local_llm::resolve(provider, api_key, model, crate::local_llm::Asker::WarmUp)
+            .await?;
     let provider = &resolved;
     let api_key = api_key.as_str();
     let base_url = provider.base_url.trim_end_matches('/');

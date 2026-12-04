@@ -1987,6 +1987,7 @@ async openLicenseNotices() : Promise<Result<null, string>> {
 export const events = __makeEvents__<{
 fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
+localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
@@ -1997,6 +1998,7 @@ transcriptionJob: TranscriptionJob
 }>({
 fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
+localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
@@ -2923,6 +2925,39 @@ export type LanguageStatus =
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
 /**
+ * What the local model is doing.
+ */
+export type LocalModelActivity = 
+/**
+ * Not in memory (never loaded, stopped, or unloaded by the helper after its idle time): the next request loads it.
+ */
+{ state: "idle" } | 
+/**
+ * Being prepared for this computer after the download (the `--prepare` run).
+ */
+{ state: "preparing" } | 
+/**
+ * The helper is starting and loading the model (between launch and a healthy answer).
+ */
+{ state: "loading" } | 
+/**
+ * Loaded; answers right away.
+ */
+{ state: "ready" } | 
+/**
+ * The last start or preparation failed; `reason` is the backend's error text (English, shown as a detail).
+ */
+{ state: "failed"; reason: string }
+/**
+ * What the local post-processing model is doing (`local_llm::activity`),
+ * sent whenever that or `request_waits` changes.
+ */
+export type LocalModelActivityChanged = { activity: LocalModelActivity; 
+/**
+ * A post-processing request (a dictation's or the settings' sample) is waiting for this load or preparation to end.
+ */
+request_waits: boolean }
+/**
  * The suggested local model as the setup and Storage show it.
  */
 export type LocalModelStatus = { 
@@ -2949,7 +2984,12 @@ unavailable: LocalModelUnavailable | null;
 /**
  * Free space where the file goes, when known.
  */
-free_disk_bytes: number | null }
+free_disk_bytes: number | null; 
+/**
+ * What the model is doing now; `local-model-activity-changed` tells
+ * each change.
+ */
+activity: LocalModelActivity }
 /**
  * Why the local model can't run here, as the frontend names it.
  */

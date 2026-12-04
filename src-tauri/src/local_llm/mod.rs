@@ -13,6 +13,7 @@
 //! In the background ([`prewarm`]) DanyWhere prepares the model when that is
 //! due ([`prepare`]) and warms it up earlier than a recording's start.
 
+pub mod activity;
 pub mod catalog;
 pub mod engine;
 pub mod fit;
@@ -21,6 +22,7 @@ pub mod prewarm;
 pub mod read_ahead;
 pub mod server;
 
+pub use activity::{Asker, LocalModelActivity};
 use catalog::LocalModel;
 use danywhere_core::settings::PostProcessProvider;
 use fit::{FitPlanner, FitVerdict};
@@ -492,13 +494,29 @@ pub fn shutdown() {
     }
 }
 
+/// What the local model is doing now ([`activity`]); idle when it isn't
+/// set up in this process.
+pub fn activity_now() -> LocalModelActivity {
+    SERVER.get().map_or(LocalModelActivity::Idle, |server| {
+        server.activity_at(std::time::Instant::now())
+    })
+}
+
+/// Follows what the local model is doing ([`activity::follow`]), once
+/// [`init`] has set it up.
+pub fn watch_activity() -> Option<tokio::sync::watch::Receiver<activity::State>> {
+    SERVER.get().map(server::LocalServer::subscribe)
+}
+
 /// The provider and key a request uses. Any provider but the local one
 /// comes back as it is; for the local one the server runs `model_id`'s file
 /// (started now if needed), and its address and key replace the stored ones.
+/// `asker` says whether someone waits for the answer ([`Asker`]).
 pub async fn resolve(
     provider: &PostProcessProvider,
     api_key: &str,
     model_id: &str,
+    asker: Asker,
 ) -> Result<(PostProcessProvider, String), String> {
     resolve_with(
         SERVER.get(),
@@ -507,6 +525,7 @@ pub async fn resolve(
         provider,
         api_key,
         model_id,
+        asker,
     )
     .await
 }
@@ -520,6 +539,7 @@ async fn resolve_with(
     provider: &PostProcessProvider,
     api_key: &str,
     model_id: &str,
+    asker: Asker,
 ) -> Result<(PostProcessProvider, String), String> {
     if provider.id != PROVIDER_ID {
         return Ok((provider.clone(), api_key.to_string()));
@@ -543,7 +563,7 @@ async fn resolve_with(
     let endpoint = {
         let _waiting = danywhere_core::llm_timeouts::waiting_for_local_server();
         server
-            .ensure(&helper, &model_path(&paths.models_dir, model))
+            .ensure(&helper, &model_path(&paths.models_dir, model), asker)
             .await?
     };
     let mut resolved = provider.clone();
@@ -836,9 +856,10 @@ mod tests {
     #[tokio::test]
     async fn another_provider_is_left_as_it_is() {
         let openai = provider("openai", "https://api.openai.com/v1");
-        let (resolved, key) = resolve_with(None, None, true, &openai, "sk-1", "gpt")
-            .await
-            .unwrap();
+        let (resolved, key) =
+            resolve_with(None, None, true, &openai, "sk-1", "gpt", Asker::Request)
+                .await
+                .unwrap();
         assert_eq!(resolved, openai);
         assert_eq!(key, "sk-1");
     }
@@ -867,10 +888,17 @@ mod tests {
         let specs = launcher.specs.clone();
         let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
         let local = provider(PROVIDER_ID, BASE_URL);
-        let (resolved, key) =
-            resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b")
-                .await
-                .unwrap();
+        let (resolved, key) = resolve_with(
+            Some(&server),
+            Some(&paths),
+            true,
+            &local,
+            "",
+            "gemma-4-12b",
+            Asker::Request,
+        )
+        .await
+        .unwrap();
         let spec = specs.lock().unwrap()[0].clone();
         assert_eq!(
             resolved.base_url,
@@ -902,6 +930,7 @@ mod tests {
             &provider(PROVIDER_ID, BASE_URL),
             "",
             "gemma-4-12b",
+            Asker::Request,
         )
         .await
         .unwrap();
@@ -929,6 +958,7 @@ mod tests {
             &provider(PROVIDER_ID, BASE_URL),
             "",
             "gemma-4-12b",
+            Asker::Request,
         )
         .await
         .unwrap_err();
@@ -949,7 +979,15 @@ mod tests {
         let started = std::time::Instant::now();
         let resolved = danywhere_core::llm_timeouts::within_limit_once_ready(
             Duration::from_millis(300),
-            resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b"),
+            resolve_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                &local,
+                "",
+                "gemma-4-12b",
+                Asker::Request,
+            ),
         )
         .await;
         assert!(
@@ -959,6 +997,52 @@ mod tests {
             started.elapsed()
         );
         assert!(started.elapsed() >= Duration::from_millis(900));
+    }
+
+    // The overlay says a dictation waits for the model only when a request
+    // waits, not for the warm-up at a recording's start.
+    #[tokio::test]
+    async fn resolve_says_whether_someone_waits_for_the_model() {
+        for (asker, waits) in [(Asker::WarmUp, false), (Asker::Request, true)] {
+            let dir = tempfile::tempdir().unwrap();
+            let paths = downloaded(dir.path());
+            let server = server::LocalServer::new(
+                Box::new(FakeLauncher::new(Behaviour::LoadsAfter(2))),
+                Duration::from_secs(10),
+            );
+            let sent = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            tokio::spawn({
+                let sent = sent.clone();
+                activity::follow(server.subscribe(), move |shown| {
+                    sent.lock().unwrap().push(shown)
+                })
+            });
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            let local = provider(PROVIDER_ID, BASE_URL);
+            resolve_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                &local,
+                "",
+                "gemma-4-12b",
+                asker,
+            )
+            .await
+            .unwrap();
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            let sent = sent.lock().unwrap().clone();
+            assert!(
+                sent.iter()
+                    .any(|shown| shown.activity == LocalModelActivity::Loading),
+                "{asker:?}: {sent:?}"
+            );
+            assert_eq!(
+                sent.iter().any(|shown| shown.request_waits),
+                waits,
+                "{asker:?}: {sent:?}"
+            );
+        }
     }
 
     /// A server whose preparations are a stand-in behaving as `behaviour`.
@@ -1064,7 +1148,16 @@ mod tests {
                 {
                     tokio::time::sleep(Duration::from_millis(10)).await;
                 }
-                resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b").await
+                resolve_with(
+                    Some(&server),
+                    Some(&paths),
+                    true,
+                    &local,
+                    "",
+                    "gemma-4-12b",
+                    Asker::Request,
+                )
+                .await
             }
         );
         assert_eq!(end, PrepareEnd::Cancelled);
@@ -1132,15 +1225,31 @@ mod tests {
             models_dir: dir.path().to_path_buf(),
             sharplight_home: sharplight_home(dir.path()),
         };
-        let error = resolve_with(Some(&server), Some(&empty), true, &local, "", "gemma-4-12b")
-            .await
-            .unwrap_err();
+        let error = resolve_with(
+            Some(&server),
+            Some(&empty),
+            true,
+            &local,
+            "",
+            "gemma-4-12b",
+            Asker::Request,
+        )
+        .await
+        .unwrap_err();
         assert!(error.contains("not downloaded"), "{error}");
 
         let paths = downloaded(dir.path());
-        let unknown = resolve_with(Some(&server), Some(&paths), true, &local, "", "llama-9")
-            .await
-            .unwrap_err();
+        let unknown = resolve_with(
+            Some(&server),
+            Some(&paths),
+            true,
+            &local,
+            "",
+            "llama-9",
+            Asker::Request,
+        )
+        .await
+        .unwrap_err();
         assert!(unknown.contains("llama-9"), "{unknown}");
 
         let no_helper = Paths {
@@ -1154,12 +1263,13 @@ mod tests {
             &local,
             "",
             "gemma-4-12b",
+            Asker::Request,
         )
         .await
         .unwrap_err();
         assert!(error.contains("not part of this build"), "{error}");
 
-        let error = resolve_with(None, None, true, &local, "", "gemma-4-12b")
+        let error = resolve_with(None, None, true, &local, "", "gemma-4-12b", Asker::Request)
             .await
             .unwrap_err();
         assert!(error.contains("not set up"), "{error}");
@@ -1206,8 +1316,16 @@ mod tests {
         let server = server::LocalServer::new(Box::new(launcher), server::HEALTH_TIMEOUT);
         let local = provider(PROVIDER_ID, BASE_URL);
         let started = Instant::now();
-        let resolved =
-            resolve_with(Some(&server), Some(&paths), true, &local, "", "gemma-4-12b").await;
+        let resolved = resolve_with(
+            Some(&server),
+            Some(&paths),
+            true,
+            &local,
+            "",
+            "gemma-4-12b",
+            Asker::Request,
+        )
+        .await;
         let (resolved, key) = match resolved {
             Ok(resolved) => resolved,
             Err(error) => panic!(
