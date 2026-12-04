@@ -1184,9 +1184,9 @@
           "title": "3. Hvordan skal det gå videre?",
           "credit": "Fyld op én gang fra 5 $, uden abonnement",
           "groq": "Gratis hos Groq, med en nøgle, du kopierer",
-          "this_computer": "På denne computer (langsommere, fra 16 GB hukommelse)",
-          "tooLittleMemoryMac": "På denne computer: kræver 16 GB, denne Mac har {{memory}}.",
-          "tooLittleMemory": "På denne computer: kræver 16 GB, denne computer har {{memory}}.",
+          "this_computer": "På denne computer (langsommere, kræver meget hukommelse)",
+          "tooLittleMemoryMac": "På denne computer: kræver mere hukommelse, end denne Mac har ({{memory}}).",
+          "tooLittleMemory": "På denne computer: kræver mere hukommelse, end denne computer har ({{memory}}).",
           "noRoom": "På denne computer: ikke nok ledig plads til en model.",
           "unsuitable": "På denne computer: ingen model til {{languages}}."
         },
@@ -1262,8 +1262,8 @@
           "notOfferedTitle": "På denne computer: ikke på Intel-Mac",
           "notOfferedBody": "DanyWhere har ingen egen model til Mac med Intel-processor. Du kan bruge din egen server, fx Ollama eller LM Studio på denne computer eller din virksomheds.",
           "unavailableTitle": "Det er ikke muligt på denne computer",
-          "unavailableBodyMac": "En model på denne computer kræver 16 GB hukommelse; denne Mac har {{memory}}. Din egen server virker, fx din virksomheds.",
-          "unavailableBody": "En model på denne computer kræver 16 GB hukommelse; denne computer har {{memory}}. Din egen server virker, fx din virksomheds.",
+          "unavailableBodyMac": "En model på denne computer kræver mere hukommelse, end denne Mac har ({{memory}}). Din egen server virker, fx din virksomheds.",
+          "unavailableBody": "En model på denne computer kræver mere hukommelse, end denne computer har ({{memory}}). Din egen server virker, fx din virksomheds.",
           "unavailableBodyFit": "Modellen kan ikke være i denne computers hukommelse og grafikhukommelse. Din egen server virker, fx din virksomheds.",
           "unavailableBodyProcessor": "Modellen kræver en processor med AVX2, og denne computers processor har det ikke. Din egen server virker, fx din virksomheds.",
           "unavailableBodyDisk": "Ingen lokal model kan være i den ledige plads på denne computer. Frigør plads, eller brug din egen server, fx din virksomheds.",
@@ -1326,11 +1326,8 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Anbefalet. Følger talte instruktioner og pudser dikteringer af"
-            },
             "gemma_4_e4b": {
-              "description": "Dobbelt så hurtig som Gemma 4 12B. Pudser dikteringer af, men følger næsten ikke talte instruktioner"
+              "description": "Dobbelt så hurtig som Gemma 4 12B"
             }
           },
           "offer": {

@@ -230,13 +230,16 @@ describe("the local provider's model menu", () => {
   });
 });
 
-// What each model is good for (user, 2026-12-04: "bitte eine Beschreibung
-// für jedes Modell"), measured on the same Mac: Gemma 4 12B follows spoken
-// instructions (17 of 24) and cleans up every dictation, ~1.9 s a request;
-// Gemma 4 E4B cleans up as well in ~0.9 s, but hardly follows an
-// instruction. A line in its menu entry under its size and state, and the
-// chosen one's under the closed menu. A model without a text of its own (a
-// later catalog entry, the made-up test models) shows none, never a key.
+// What a model's own text says (user, 2026-12-04: "bitte eine Beschreibung
+// für jedes Modell"), cut back to what the measured numbers don't say once
+// the menu shows them (user, 2026-12-04 20:38, sidecar qa 2026-12-04_1800):
+// no "Recommended", since the offer may suggest another model, and nothing
+// about spoken instructions, which the numbers' line says per language.
+// Gemma 4 E4B keeps that it is twice as fast as Gemma 4 12B (~0.9 s against
+// ~1.9 s a request on the same Mac); Gemma 4 12B keeps nothing, so its entry
+// has no text of its own. A line in the menu entry under size and state,
+// and the chosen one's under the closed menu. A model without a text of its
+// own shows none, never a key.
 describe("what each local model is good for", () => {
   /** The catalog's second model. */
   const e4bModel = (status: Partial<LocalModelStatus> = {}) =>
@@ -252,10 +255,16 @@ describe("what each local model is good for", () => {
    * spaces as `visibleText` gives them (a size has a no-break space). */
   const linesOf = (name: string) =>
     visibleTexts(entry(name)!).map((line) => line.replace(/\s+/g, " "));
-  const TWELVE =
-    "Recommended. Follows spoken instructions and cleans up dictations";
-  const E4B =
-    "Twice as fast as Gemma 4 12B. Cleans up dictations, hardly follows spoken instructions";
+  const E4B = "Twice as fast as Gemma 4 12B";
+  /** What the old fixed texts said and the numbers say now. */
+  const RETIRED = [
+    "Recommended",
+    "Follows spoken instructions and cleans up dictations",
+    "hardly follows spoken instructions",
+  ];
+  const expectNoRetiredText = () => {
+    for (const text of RETIRED) expect(visibleText()).not.toContain(text);
+  };
 
   test("each entry: its name, size and state, then what it is good for", async () => {
     await renderDefaults(CATALOG());
@@ -264,13 +273,13 @@ describe("what each local model is good for", () => {
     expect(linesOf("Gemma 4 12B")).toEqual([
       "Gemma 4 12B",
       "6.5 GB · downloaded",
-      TWELVE,
     ]);
     expect(linesOf("Gemma 4 E4B")).toEqual([
       "Gemma 4 E4B",
       "4.8 GB · not downloaded",
       E4B,
     ]);
+    expectNoRetiredText();
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -278,13 +287,13 @@ describe("what each local model is good for", () => {
     const models = CATALOG();
     downloadsRun(models);
     await renderDefaults(() => models);
-    expect(visibleText()).toContain(TWELVE);
     expect(visibleText()).not.toContain(E4B);
+    expectNoRetiredText();
 
     await choose("Gemma 4 12B", "Gemma 4 E4B");
     expect(menuButton("Gemma 4 E4B")).toBeDefined();
     expect(visibleText()).toContain(E4B);
-    expect(visibleText()).not.toContain(TWELVE);
+    expectNoRetiredText();
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -304,7 +313,7 @@ describe("what each local model is good for", () => {
   test("a model without a text: no line, no key", async () => {
     await renderDefaults(THREE(), "qwen-3-14b");
     expect(menuButton("Qwen 3 14B")).toBeDefined();
-    expect(visibleText()).not.toContain(TWELVE);
+    expectNoRetiredText();
     expect(rawTextIn()).toEqual([]);
 
     await openMenu("Qwen 3 14B");
@@ -319,7 +328,6 @@ describe("what each local model is good for", () => {
     expect(linesOf("Gemma 4 12B")).toEqual([
       "Gemma 4 12B",
       "6.5 GB · downloaded",
-      TWELVE,
     ]);
     expect(rawTextIn()).toEqual([]);
   });
@@ -331,13 +339,13 @@ describe("what each local model is good for", () => {
     expect(linesOf("Gemma 4 12B")).toEqual([
       "Gemma 4 12B",
       "6,5 GB · heruntergeladen",
-      "Empfohlen. Befolgt gesprochene Anweisungen und räumt Diktate auf",
     ]);
     expect(linesOf("Gemma 4 E4B")).toEqual([
       "Gemma 4 E4B",
       "4,8 GB · nicht heruntergeladen",
-      "Doppelt so schnell wie Gemma 4 12B. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum",
+      "Doppelt so schnell wie Gemma 4 12B",
     ]);
+    expect(visibleText()).not.toContain("Empfohlen");
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -351,10 +359,7 @@ describe("what each local model is good for", () => {
 describe("the offer by computer and language", () => {
   const linesOf = (name: string) =>
     visibleTexts(entry(name)!).map((line) => line.replace(/\s+/g, " "));
-  const TWELVE =
-    "Recommended. Follows spoken instructions and cleans up dictations";
-  const E4B =
-    "Twice as fast as Gemma 4 12B. Cleans up dictations, hardly follows spoken instructions";
+  const E4B = "Twice as fast as Gemma 4 12B";
   const CATALOG = () => [localModel({ downloaded: true }), e4bModel()];
   const GERMAN_AND_JAPANESE = offerOf(
     [
@@ -380,10 +385,10 @@ describe("the offer by computer and language", () => {
     );
     await openMenu("Gemma 4 12B");
 
+    // Gemma 4 12B has no text of its own: the numbers come right under it.
     expect(linesOf("Gemma 4 12B")).toEqual([
       "Gemma 4 12B",
       "6.5 GB · fits this computer · downloaded",
-      TWELVE,
       "Follows spoken instructions well in German and hardly in Japanese",
     ]);
     expect(linesOf("Gemma 4 E4B")).toEqual([
@@ -455,7 +460,7 @@ describe("the offer by computer and language", () => {
     );
     await renderDefaults(CATALOG(), "gemma-4-12b", "All providers …", offer);
     await openMenu("Gemma 4 12B");
-    expect(linesOf("Gemma 4 12B").slice(3)).toEqual([
+    expect(linesOf("Gemma 4 12B").slice(2)).toEqual([
       "Follows spoken instructions well in German",
       "Not measured in Korean yet",
     ]);
@@ -469,7 +474,7 @@ describe("the offer by computer and language", () => {
       GERMAN_AND_JAPANESE,
     );
     const text = visibleText();
-    expect(text).toContain(TWELVE);
+    expect(text).not.toContain("Recommended");
     expect(text).toContain(
       "Follows spoken instructions well in German and hardly in Japanese",
     );
@@ -502,12 +507,14 @@ describe("the offer by computer and language", () => {
     expect(linesOf("Gemma 4 12B")).toEqual([
       "Gemma 4 12B",
       "6,5 GB · passt auf diesen Computer · heruntergeladen",
-      "Empfohlen. Befolgt gesprochene Anweisungen und räumt Diktate auf",
       "Befolgt gesprochene Anweisungen auf Deutsch gut und auf Japanisch kaum",
     ]);
-    expect(linesOf("Gemma 4 E4B")[1]).toBe(
+    expect(linesOf("Gemma 4 E4B")).toEqual([
+      "Gemma 4 E4B",
       "4,8 GB · zu wenig freier Speicherplatz auf diesem Computer",
-    );
+      "Doppelt so schnell wie Gemma 4 12B",
+      "Befolgt gesprochene Anweisungen auf Deutsch und Japanisch kaum",
+    ]);
     expect(rawTextIn()).toEqual([]);
   });
 });

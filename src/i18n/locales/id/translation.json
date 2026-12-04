@@ -1184,9 +1184,9 @@
           "title": "3. Bagaimana selanjutnya?",
           "credit": "Isi ulang sekali mulai $5, tanpa langganan",
           "groq": "Gratis di Groq, dengan kunci untuk disalin",
-          "this_computer": "Di komputer ini (lebih lambat, mulai memori 16 GB)",
-          "tooLittleMemoryMac": "Di komputer ini: perlu 16 GB, Mac ini punya {{memory}}.",
-          "tooLittleMemory": "Di komputer ini: perlu 16 GB, komputer ini punya {{memory}}.",
+          "this_computer": "Di komputer ini (lebih lambat, perlu banyak memori)",
+          "tooLittleMemoryMac": "Di komputer ini: perlu memori lebih besar daripada yang dimiliki Mac ini ({{memory}}).",
+          "tooLittleMemory": "Di komputer ini: perlu memori lebih besar daripada yang dimiliki komputer ini ({{memory}}).",
           "noRoom": "Di komputer ini: ruang kosong tidak cukup untuk model.",
           "unsuitable": "Di komputer ini: tidak ada model untuk bahasa {{languages}}."
         },
@@ -1262,8 +1262,8 @@
           "notOfferedTitle": "Di komputer ini: tidak di Mac Intel",
           "notOfferedBody": "DanyWhere tidak menyertakan model sendiri untuk Mac dengan prosesor Intel. Server Anda sendiri bisa dipakai, misalnya Ollama atau LM Studio di komputer ini, atau server perusahaan Anda.",
           "unavailableTitle": "Tidak bisa di komputer ini",
-          "unavailableBodyMac": "Model di komputer ini memerlukan memori 16 GB; Mac ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
-          "unavailableBody": "Model di komputer ini memerlukan memori 16 GB; komputer ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
+          "unavailableBodyMac": "Model di komputer ini memerlukan memori lebih besar daripada yang dimiliki Mac ini ({{memory}}). Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
+          "unavailableBody": "Model di komputer ini memerlukan memori lebih besar daripada yang dimiliki komputer ini ({{memory}}). Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBodyFit": "Model tidak muat di memori dan memori grafis komputer ini. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBodyProcessor": "Model memerlukan prosesor dengan AVX2, dan prosesor komputer ini tidak memilikinya. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBodyDisk": "Tidak ada model lokal yang muat di ruang kosong komputer ini. Kosongkan ruang, atau gunakan server Anda sendiri, misalnya server perusahaan Anda.",
@@ -1326,11 +1326,8 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Direkomendasikan. Mengikuti instruksi lisan dan merapikan dikte"
-            },
             "gemma_4_e4b": {
-              "description": "Dua kali lebih cepat daripada Gemma 4 12B. Merapikan dikte, tetapi hampir tidak mengikuti instruksi lisan"
+              "description": "Dua kali lebih cepat daripada Gemma 4 12B"
             }
           },
           "offer": {

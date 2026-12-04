@@ -198,10 +198,25 @@ describe("the model on this computer: the suggestion", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // Sharplight judges per computer, so a computer with 32 GB may lack
+  // memory too, and the text names no fixed amount (user, 2026-12-04 20:38).
   test("too little memory as the backend says: not possible on this computer", async () => {
     await renderLocal(localModel({ unavailable: "too_little_memory" }));
-    expect(visibleText()).toContain("Not possible on this computer");
+    const text = visibleText();
+    expect(text).toContain("Not possible on this computer");
+    expect(text).toContain(
+      "A model on this computer needs more memory than this Mac has (32 GB).",
+    );
+    expect(text).not.toContain("16 GB");
     expect(button("Download and set up")).toBeNull();
+  });
+
+  test("too little memory on Linux: this computer, not this Mac", async () => {
+    setOsType("linux");
+    await renderLocal(localModel({ unavailable: "too_little_memory" }));
+    expect(visibleText()).toContain(
+      "A model on this computer needs more memory than this computer has (32 GB). A server of your own works, for example your company's.",
+    );
   });
 
   test("the helper plans it doesn't fit: not possible, and why", async () => {
