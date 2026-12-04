@@ -96,6 +96,11 @@ const RecordingOverlay: React.FC = () => {
   const [modelLoading, setModelLoading] = useState(false);
   const [modelLoadSlow, setModelLoadSlow] = useState(false);
   const modelLoadTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  // DanyWhere: a post-processing request waits for the local model to load
+  // or to be prepared (`local_llm::activity`), so the working label says
+  // that instead of "Processing..."; the warm-up at a recording's start
+  // alone never sets it.
+  const [localModelWaits, setLocalModelWaits] = useState(false);
   // Latched per Live session: once the loading notice has opened the panel, keep
   // it open after the load so it doesn't collapse and reopen when text arrives.
   const [loadNoticeShown, setLoadNoticeShown] = useState(false);
@@ -326,6 +331,18 @@ const RecordingOverlay: React.FC = () => {
         },
       );
 
+      // Every change of the local model's activity or of `request_waits`
+      // comes as one event, so the last one says whether a request waits.
+      const unlistenLocalModel = await events.localModelActivityChanged.listen(
+        (event) => {
+          const { activity, request_waits } = event.payload;
+          setLocalModelWaits(
+            request_waits &&
+              (activity.state === "loading" || activity.state === "preparing"),
+          );
+        },
+      );
+
       return () => {
         unlistenNotice();
         unlistenWordList();
@@ -343,6 +360,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenStream();
         unlistenPhase();
         unlistenModel();
+        unlistenLocalModel();
         clearTimeout(modelLoadTimerRef.current);
         clearTimeout(fadeTimerRef.current);
       };
@@ -397,10 +415,16 @@ const RecordingOverlay: React.FC = () => {
   const transcribingLabel = modelLoading
     ? t("overlay.loadingModel")
     : t("overlay.transcribing");
+  // DanyWhere: only post-processing waits for the local model, so its label
+  // replaces "Processing..." alone; the speech model's loading label stays
+  // with transcribing.
+  const processingLabel = localModelWaits
+    ? t("overlay.loadingLocalModel")
+    : t("overlay.processing");
   const workLabel = (
     state === "streaming" ? workKind === "polishing" : state === "processing"
   )
-    ? t("overlay.processing")
+    ? processingLabel
     : transcribingLabel;
   // DanyWhere: the profile name a pill shows: the switch's in its notice
   // (choosing by application, or Send Context), the dictation's in a session.

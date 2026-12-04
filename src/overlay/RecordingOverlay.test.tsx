@@ -6,14 +6,24 @@ import { describe, expect, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import React from "react";
 import RecordingOverlay from "./RecordingOverlay";
+import type { LocalModelActivityChanged } from "@/bindings";
+import { emitEvent } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { settle } from "@/test/render";
 import { emitTauriEvent } from "@/test/tauri-mock";
-import { rawTextIn } from "@/test/visible";
+import { rawTextIn, visibleText } from "@/test/visible";
 
 const send = async (event: string, payload?: unknown) => {
   await act(async () => {
     await emitTauriEvent(event, payload);
+  });
+  await settle();
+};
+
+/** What the backend says the local post-processing model is doing. */
+const localModel = async (payload: LocalModelActivityChanged) => {
+  await act(async () => {
+    emitEvent("localModelActivityChanged", payload);
   });
   await settle();
 };
@@ -91,5 +101,110 @@ describe("the selected text in a dictation's pill", () => {
     expect(mark()!.getAttribute("aria-label")).toBe(
       "Markierter Text (1234) geht nicht mit",
     );
+  });
+});
+
+// DanyWhere: after the 0.9.0 update the first dictation waited 32 s for the
+// local post-processing model to load while the overlay only said
+// "Processing..." (sidecar qa/2026-12-04_0825_lokales-modell-zustand.md).
+// The working pill says so while a post-processing request waits for the
+// local model; the warm-up at a recording's start alone never does.
+describe("a dictation waiting for the local model", () => {
+  const working = async (state: string) => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", state);
+  };
+
+  const waitsFor = (state: "loading" | "preparing") =>
+    localModel({ activity: { state }, request_waits: true });
+
+  test("says the local model is loading while post-processing waits", async () => {
+    await working("processing");
+    await waitsFor("loading");
+    expect(visibleText()).toContain("Loading local model...");
+    expect(visibleText().includes("Processing...")).toBe(false);
+  });
+
+  test("says so while the model is being prepared, too", async () => {
+    await working("processing");
+    await waitsFor("preparing");
+    expect(visibleText()).toContain("Loading local model...");
+  });
+
+  test("keeps a wait that began before the pill turned to processing", async () => {
+    await working("transcribing");
+    await waitsFor("loading");
+    await send("show-overlay", "processing");
+    expect(visibleText()).toContain("Loading local model...");
+  });
+
+  test("goes back to processing once the model is ready", async () => {
+    await working("processing");
+    await waitsFor("loading");
+    await localModel({ activity: { state: "ready" }, request_waits: false });
+    expect(visibleText()).toContain("Processing...");
+    expect(visibleText().includes("Loading local model...")).toBe(false);
+  });
+
+  test("goes back to processing when the load fails", async () => {
+    await working("processing");
+    await waitsFor("loading");
+    await localModel({
+      activity: { state: "failed", reason: "helper exited" },
+      request_waits: false,
+    });
+    expect(visibleText()).toContain("Processing...");
+  });
+
+  test("goes back to processing when nothing waits any more", async () => {
+    await working("processing");
+    await waitsFor("loading");
+    await localModel({ activity: { state: "loading" }, request_waits: false });
+    expect(visibleText()).toContain("Processing...");
+  });
+
+  test("stays at processing while only the warm-up loads the model", async () => {
+    await working("processing");
+    await localModel({ activity: { state: "loading" }, request_waits: false });
+    expect(visibleText()).toContain("Processing...");
+    expect(visibleText().includes("Loading local model...")).toBe(false);
+  });
+
+  test("leaves the speech model's own loading label first", async () => {
+    await working("transcribing");
+    await send("model-state-changed", { event_type: "loading_started" });
+    await waitsFor("loading");
+    expect(visibleText()).toContain("Loading model...");
+    expect(visibleText().includes("Loading local model...")).toBe(false);
+  });
+
+  test("says it in the Live preview's post-processing", async () => {
+    await working("streaming");
+    await act(async () => {
+      emitEvent("streamPhaseEvent", { phase: "working", kind: "polishing" });
+    });
+    await settle();
+    await waitsFor("loading");
+    expect(visibleText()).toContain("Loading local model...");
+  });
+
+  test("is measured for the pill's width", async () => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("overlay-dictation-profile", { name: "Arbeit", mode: "auto" });
+    await send("show-overlay", "processing");
+    await waitsFor("loading");
+    const probes = Array.from(document.querySelectorAll(".sprobe"));
+    expect(
+      probes.some((probe) => probe.textContent === "Loading local model..."),
+    ).toBe(true);
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    await working("processing");
+    await waitsFor("loading");
+    expect(visibleText()).toContain("Lokales Modell wird geladen...");
   });
 });
