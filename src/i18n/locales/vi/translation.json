@@ -1376,14 +1376,17 @@
           "advanced": "Nâng cao"
         },
         "sample": {
-          "title": "Thử mẫu",
-          "spoken": "Đã nói: “{{text}}”",
+          "title": "Thử mẫu không cần micrô",
+          "input": "Văn bản mẫu: “{{text}}”",
           "result": "Kết quả: “{{text}}”",
           "text": "ờ thì mai mình gửi cái đó cho bạn dấu phẩy được không dấu chấm hỏi",
           "running": "Đang thử …",
           "runningFor": "Đang thử … {{seconds}} giây",
           "loadingModelFor": "Đang nạp mô hình, mất khoảng nửa phút … {{seconds}} giây",
-          "explain": "Nút “Dùng thử” gửi một câu mẫu dạng văn nói đến mô hình và hiển thị kết quả trả về.",
+          "idle": "Bạn không cần nói gì. Nút “Dùng thử” gửi văn bản này đến {{target}}, kết quả hiện ở đây.",
+          "info": "Bạn không cần nói hay chọn gì cả. Nút “Dùng thử” gửi một văn bản mẫu có sẵn đến {{target}}: một câu giống như cách nhận dạng giọng nói tạo ra từ một lần đọc chính tả, có “ờ” và dấu câu được đọc thành lời. Văn bản đi qua các câu lệnh trong Cài đặt cơ bản của bạn, kể cả khi các lần đọc chính tả của bạn thường không được hậu xử lý. Kết quả chỉ hiện ở đây: không có gì được dán và không có gì được đưa vào Lịch sử.",
+          "infoLocal": "Nếu mô hình chưa được nạp, mô hình sẽ được nạp trước, mất khoảng nửa phút.",
+          "infoLabel": "Nút “Dùng thử” làm gì",
           "took": "{{seconds}} giây với {{model}}",
           "failed": "Thử mẫu không thành công."
         },

@@ -1376,14 +1376,17 @@
           "advanced": "Avançat"
         },
         "sample": {
-          "title": "Prova",
-          "spoken": "Dit: «{{text}}»",
+          "title": "Prova sense micròfon",
+          "input": "Text d'exemple: «{{text}}»",
           "result": "Resultat: «{{text}}»",
           "text": "eh doncs t'ho envio demà coma d'acord signe d'interrogació",
           "running": "S'està provant …",
           "runningFor": "S'està provant … {{seconds}} s",
           "loadingModelFor": "S'està carregant el model, cosa que triga aproximadament mig minut … {{seconds}} s",
-          "explain": "«Prova-ho» envia al model una frase d'exemple parlada i mostra què retorna.",
+          "idle": "No cal que digueu res. «Prova-ho» envia aquest text a {{target}} i el resultat apareix aquí.",
+          "info": "No cal que digueu ni seleccioneu res. «Prova-ho» envia a {{target}} un text d'exemple integrat: una frase tal com la treu el reconeixement de la parla d'un dictat, amb «eh» i signes de puntuació dits en veu alta. Passa per les indicacions de la Configuració bàsica, encara que normalment els vostres dictats no es postprocessin. El resultat només apareix aquí: no s'enganxa res i no s'afegeix res a l'Historial.",
+          "infoLocal": "Si el model encara no està carregat, primer es carrega, cosa que triga aproximadament mig minut.",
+          "infoLabel": "Què fa «Prova-ho»",
           "took": "{{seconds}} s amb {{model}}",
           "failed": "La prova no ha funcionat."
         },

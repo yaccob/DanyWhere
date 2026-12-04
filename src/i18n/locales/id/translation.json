@@ -1376,14 +1376,17 @@
           "advanced": "Lanjutan"
         },
         "sample": {
-          "title": "Uji coba",
-          "spoken": "Diucapkan: “{{text}}”",
+          "title": "Uji coba tanpa mikrofon",
+          "input": "Teks contoh: “{{text}}”",
           "result": "Hasil: “{{text}}”",
           "text": "eee jadi itu aku kirim ke kamu besok koma oke tanda tanya",
           "running": "Mencoba …",
           "runningFor": "Mencoba … {{seconds}} dtk",
           "loadingModelFor": "Model sedang dimuat, butuh sekitar setengah menit … {{seconds}} dtk",
-          "explain": "Tombol “Coba” mengirim contoh kalimat lisan ke model dan menampilkan balasannya.",
+          "idle": "Anda tidak perlu berbicara. Tombol “Coba” mengirim teks ini ke {{target}}, dan hasilnya muncul di sini.",
+          "info": "Anda tidak perlu mengucapkan atau memilih apa pun. Tombol “Coba” mengirim teks contoh bawaan ke {{target}}: kalimat seperti yang dihasilkan pengenalan ucapan dari sebuah dikte, dengan “eee” dan tanda baca yang diucapkan. Teks ini melewati prompt di Pengaturan Dasar Anda, meskipun dikte Anda biasanya tidak dipascaproses. Hasilnya hanya muncul di sini: tidak ada yang ditempel, dan tidak ada yang masuk ke Riwayat.",
+          "infoLocal": "Jika model belum dimuat, model dimuat terlebih dahulu, yang butuh sekitar setengah menit.",
+          "infoLabel": "Apa yang dilakukan tombol “Coba”",
           "took": "{{seconds}} dtk dengan {{model}}",
           "failed": "Uji coba tidak berhasil."
         },

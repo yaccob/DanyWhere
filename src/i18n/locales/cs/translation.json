@@ -1376,14 +1376,17 @@
           "advanced": "Pokročilé"
         },
         "sample": {
-          "title": "Zkouška",
-          "spoken": "Namluveno: „{{text}}“",
+          "title": "Zkouška bez mikrofonu",
+          "input": "Ukázkový text: „{{text}}“",
           "result": "Výsledek: „{{text}}“",
           "text": "ehm tak já ti to pošlu zítra čárka jo otazník",
           "running": "Zkouším …",
           "runningFor": "Zkouším … {{seconds}} s",
           "loadingModelFor": "Model se načítá, což trvá asi půl minuty … {{seconds}} s",
-          "explain": "Tlačítko „Vyzkoušet“ pošle modelu namluvenou ukázkovou větu a ukáže, co se vrátí.",
+          "idle": "Nemusíte nic říkat. Tlačítko „Vyzkoušet“ pošle tento text do {{target}} a výsledek se zobrazí tady.",
+          "info": "Nemusíte nic říkat ani označovat. Tlačítko „Vyzkoušet“ pošle do {{target}} vestavěný ukázkový text: větu, jakou z diktátu udělá rozpoznávání řeči, s „ehm“ a vyslovenými interpunkčními znaménky. Text projde prompty z části Základní nastavení, i když se vaše diktáty obvykle následně nezpracovávají. Výsledek se zobrazí jen tady: nic se nevloží a nic se neuloží do Historie.",
+          "infoLocal": "Pokud model ještě není načtený, nejdřív se načte, což trvá asi půl minuty.",
+          "infoLabel": "Co dělá „Vyzkoušet“",
           "took": "{{seconds}} s, model {{model}}",
           "failed": "Zkouška se nezdařila."
         },

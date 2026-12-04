@@ -1376,14 +1376,17 @@
           "advanced": "Avanceret"
         },
         "sample": {
-          "title": "Prøve",
-          "spoken": "Sagt: »{{text}}«",
+          "title": "Prøve uden mikrofon",
+          "input": "Eksempeltekst: »{{text}}«",
           "result": "Resultat: »{{text}}«",
           "text": "øh altså jeg sender dig det i morgen komma okay spørgsmålstegn",
           "running": "Prøver …",
           "runningFor": "Prøver … {{seconds}} s",
           "loadingModelFor": "Modellen indlæses, hvilket tager omkring et halvt minut … {{seconds}} s",
-          "explain": "»Prøv det« sender en talt eksempelsætning til modellen og viser, hvad der kommer tilbage.",
+          "idle": "Du behøver ikke at sige noget. »Prøv det« sender denne tekst til {{target}}, og resultatet vises her.",
+          "info": "Du behøver hverken at sige eller markere noget. »Prøv det« sender en indbygget eksempeltekst til {{target}}: en sætning, sådan som talegenkendelsen laver den ud fra en diktering, med »øh« og udtalt tegnsætning. Den går gennem dine prompts i Grundindstillinger, også selvom dine dikteringer ellers ikke efterbehandles. Resultatet vises kun her: intet indsættes, og intet havner i Historik.",
+          "infoLocal": "Hvis modellen ikke er indlæst endnu, indlæses den først, hvilket tager omkring et halvt minut.",
+          "infoLabel": "Hvad »Prøv det« gør",
           "took": "{{seconds}} s med {{model}}",
           "failed": "Prøven lykkedes ikke."
         },
