@@ -88,6 +88,8 @@
   --animate-drop: drop 160ms var(--ease-glide);
   /* A word swapped in place (the Models page's pinned section name) */
   --animate-fade: fade 180ms ease-out;
+  /* A new answer lights up briefly (Try it's sample) */
+  --animate-fresh: fresh 1600ms ease-out;
   /* A shortcut being captured: the empty slot's dashed edge breathes */
   --animate-key-slot: key-slot 1.2s ease-in-out infinite;
 
@@ -147,6 +149,15 @@
   @keyframes fade {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes fresh {
+    from {
+      background-color: color-mix(
+        in oklab,
+        var(--color-background-ui) 22%,
+        transparent
+      );
     }
   }
   @keyframes rise {

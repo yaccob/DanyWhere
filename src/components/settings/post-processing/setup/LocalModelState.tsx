@@ -182,7 +182,7 @@ export const LocalModelStateLine: React.FC<{ inert?: boolean }> = ({
   const quiet = (text: string, busy = false) => (
     <div className="space-y-2" aria-live="polite">
       <CardLine>{text}</CardLine>
-      {busy && <ProgressLine value={0} busy />}
+      {busy && <ProgressLine value={1} busy />}
     </div>
   );
 

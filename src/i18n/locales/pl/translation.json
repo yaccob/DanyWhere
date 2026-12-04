@@ -1372,6 +1372,9 @@
           "result": "Wynik: „{{text}}”",
           "text": "yyy no to wyślę ci to jutro przecinek dobra znak zapytania",
           "running": "Próbuję …",
+          "runningFor": "Próbuję … {{seconds}} s",
+          "loadingModelFor": "Wczytywanie modelu, które trwa około pół minuty … {{seconds}} s",
+          "explain": "Przycisk „Wypróbuj” wysyła do modelu przykładowe zdanie w formie mówionej i pokazuje, co wraca.",
           "took": "{{seconds}} s z modelem {{model}}",
           "failed": "Próba się nie udała."
         },

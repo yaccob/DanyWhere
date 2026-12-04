@@ -71,6 +71,12 @@ export interface SampleState {
   phase: "running" | "done" | "failed";
   result: SampleResult | null;
   failure: FailureDto | null;
+  /** When it began and when its answer came (ms since the epoch): the card
+   * counts the seconds while it runs and names the time of the answer. */
+  startedAt: number;
+  finishedAt: number | null;
+  /** Counts the samples, so each answer shows as a new one. */
+  run: number;
 }
 
 interface PostProcessSetupState {
@@ -320,13 +326,24 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
     },
 
     runSample: async () => {
-      set({ sample: { phase: "running", result: null, failure: null } });
+      const run = (get().sample?.run ?? 0) + 1;
+      const startedAt = Date.now();
+      const running = { startedAt, finishedAt: null, run };
+      set({
+        sample: { phase: "running", result: null, failure: null, ...running },
+      });
       const outcome = await commands.runPostProcessSample(sampleText());
+      const ended = { startedAt, finishedAt: Date.now(), run };
       set({
         sample:
           outcome.status === "ok"
-            ? { phase: "done", result: outcome.data, failure: null }
-            : { phase: "failed", result: null, failure: outcome.error },
+            ? { phase: "done", result: outcome.data, failure: null, ...ended }
+            : {
+                phase: "failed",
+                result: null,
+                failure: outcome.error,
+                ...ended,
+              },
       });
     },
 
