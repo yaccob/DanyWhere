@@ -3,11 +3,12 @@
 //
 // DanyWhere: the model menu of the provider "DanyWhere (local)" says what
 // each model is good for (user, 2026-12-04: "bitte eine Beschreibung für
-// jedes Modell"). The models come from the backend's catalog
-// (`src-tauri/src/local_llm/catalog.rs`), their texts from the locales: this
-// reads the catalog's ids and fails when one has no English description, so
-// a model added to the catalog can't go without one. `check:translations`
-// then asks for it in every other locale.
+// jedes Modell"). The models come from the backend's catalog file
+// (`src-tauri/crates/danywhere-core/data/local-models.toml`, read by the
+// core's `local_models` since 2026-12-04; `local_llm/catalog.rs` before),
+// their texts from the locales: this reads the catalog's ids and fails when
+// one has no English description, so a model added to the catalog can't go
+// without one. `check:translations` then asks for it in every other locale.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +21,7 @@ const english = JSON.parse(
   readFileSync(join(ROOT, "src/i18n/locales/en/translation.json"), "utf8"),
 );
 const catalog = readFileSync(
-  join(ROOT, "src-tauri/src/local_llm/catalog.rs"),
+  join(ROOT, "src-tauri/crates/danywhere-core/data/local-models.toml"),
   "utf8",
 );
 
@@ -35,12 +36,14 @@ const check = (name: string, body: () => void) => {
   }
 };
 
-/** The ids of the models the catalog offers: every `id: "…"` before its
- * test models (`#[cfg(test)]`). */
-const catalogIds = (): string[] => {
-  const offered = catalog.split("#[cfg(test)]")[0];
-  return [...offered.matchAll(/\bid:\s*"([^"]+)"/g)].map((match) => match[1]);
-};
+/** The ids of the models the catalog offers: the `id = "…"` of every
+ * `[[model]]` table (a measurement names its model as `model = "…"`). */
+const catalogIds = (): string[] =>
+  catalog
+    .split(/^\[\[model\]\]\s*$/m)
+    .slice(1)
+    .map((table) => /^id\s*=\s*"([^"]+)"/m.exec(table)?.[1])
+    .filter((id): id is string => id !== undefined);
 
 /** The English text at `key`, if there is one. */
 const englishAt = (key: string): unknown =>
