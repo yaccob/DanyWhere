@@ -92,8 +92,8 @@ impl PromptChoice {
 /// Whether the translation did better than the English text: its shares of
 /// cleaned-up dictations and followed instructions together are higher, so
 /// one dictation more cleaned up doesn't outweigh far fewer instructions
-/// followed (Gemma 4 E4B in Japanese and Chinese). On a tie the English text
-/// stays.
+/// followed (Gemma 4 E4B in Japanese and Chinese in the pilot). On a tie the
+/// English text stays.
 pub fn better_than_english(translated: Shares, english: Shares) -> bool {
     let sum = |shares: Shares| shares.cleanup + shares.instructions;
     sum(translated).total_cmp(&sum(english)).is_gt()
@@ -299,8 +299,9 @@ mod tests {
         choice.language.as_str()
     }
 
-    /// The examples of the report: Spanish with Gemma 4 12B gets the
-    /// translation (it cleaned up 8 of 8 with it, 4 of 8 with English).
+    /// Spanish with Gemma 4 12B gets the translation: it cleaned up 16 of 16
+    /// dictations with it, 10 with English, and followed 11 of 12
+    /// instructions with either.
     #[test]
     fn spanish_with_gemma_4_12b_gets_the_translation() {
         let choice = factory_prompt_language(bundled(), "gemma-4-12b", Some("es"));
@@ -310,59 +311,51 @@ mod tests {
             Why::TranslationBetter {
                 translated: Shares {
                     cleanup: 1.0,
-                    instructions: 0.5833
+                    instructions: 0.9167
                 },
                 english: Shares {
-                    cleanup: 0.5,
-                    instructions: 0.5833
+                    cleanup: 0.625,
+                    instructions: 0.9167
                 },
             }
         );
         assert!(choice.translated());
     }
 
-    /// Gemma 4 E4B as measured: in Spanish and Hungarian the translation
-    /// did better over clean-up and instructions together; in Japanese and
-    /// Chinese it cleaned up one dictation more but followed half as many
-    /// instructions (2 of 12 against 4 and 5), and in German one fewer
-    /// dictation, so those keep the English text (the user's choice of
-    /// 2026-12-04: E4B keeps the English one where the translation is worse).
+    /// The full series' choice per model and dictation language: the
+    /// translation where cleaned-up dictations and followed instructions
+    /// together did better with it ([`better_than_english`]), else the
+    /// English text.
     #[test]
-    fn gemma_4_e4b_gets_what_it_did_better_with() {
-        for (dictation, expected) in [
-            ("es", "es"),
-            ("hu", "hu"),
-            ("ja", "en"),
-            ("zh", "en"),
-            ("de", "en"),
-            ("en", "en"),
+    fn each_model_gets_what_it_did_better_with_in_each_measured_language() {
+        for (dictation, twelve_b, e4b) in [
+            ("en", "en", "en"),
+            ("de", "en", "de"),
+            ("es", "es", "es"),
+            ("fr", "fr", "fr"),
+            ("pl", "pl", "pl"),
+            ("ru", "en", "en"),
+            ("uk", "en", "uk"),
+            ("hu", "hu", "hu"),
+            ("sl", "en", "sl"),
+            ("pt-BR", "en", "en"),
+            ("ar", "ar", "ar"),
+            ("he", "he", "he"),
+            ("ja", "en", "ja"),
+            ("zh", "zh", "zh"),
         ] {
-            let choice = factory_prompt_language(bundled(), "gemma-4-e4b", Some(dictation));
-            assert_eq!(language(&choice), expected, "{dictation}: {choice}");
+            for (model, expected) in [("gemma-4-12b", twelve_b), ("gemma-4-e4b", e4b)] {
+                let choice = factory_prompt_language(bundled(), model, Some(dictation));
+                assert_eq!(language(&choice), expected, "{model} {dictation}: {choice}");
+            }
         }
-        let german = factory_prompt_language(bundled(), "gemma-4-e4b", Some("de"));
+        // German with 12B: 16 of 16 cleaned up and 11 of 12 followed with
+        // either text, so the English one stays.
+        let german = factory_prompt_language(bundled(), "gemma-4-12b", Some("de"));
         assert!(
             matches!(german.why, Why::EnglishNotWorse { .. }),
             "{german}"
         );
-    }
-
-    /// German with Gemma 4 12B: both cleaned up 8 of 8, the translation
-    /// followed 7 of 12 instructions against 6.
-    #[test]
-    fn gemma_4_12b_gets_the_translation_wherever_it_was_measured() {
-        let choice = factory_prompt_language(bundled(), "gemma-4-12b", Some("de"));
-        assert_eq!(language(&choice), "de", "{choice}");
-        for dictation in ["hu", "ja", "zh"] {
-            assert_eq!(
-                language(&factory_prompt_language(
-                    bundled(),
-                    "gemma-4-12b",
-                    Some(dictation)
-                )),
-                dictation
-            );
-        }
     }
 
     fn shares(cleanup: f64, instructions: f64) -> Shares {
@@ -454,16 +447,16 @@ mod tests {
         }
         let english = factory_prompt_language(bundled(), "gemma-4-12b", Some("en-US"));
         assert_eq!((language(&english), &english.why), ("en", &Why::English));
-        // French has numbers nowhere and no translation.
-        let french = factory_prompt_language(bundled(), "gemma-4-12b", Some("fr"));
+        // Italian has numbers nowhere and no translation.
+        let italian = factory_prompt_language(bundled(), "gemma-4-12b", Some("it"));
         assert_eq!(
-            (language(&french), &french.why),
+            (language(&italian), &italian.why),
             ("en", &Why::NoTranslation)
         );
-        // A translation without numbers is no reason either.
-        let measured_elsewhere = catalog_with(&[("fr", "en", 0.1, 0.1), ("fr", "fr", 0.9, 1.0)]);
+        // Numbers without a translation are no reason either.
+        let measured_elsewhere = catalog_with(&[("it", "en", 0.1, 0.1), ("it", "it", 0.9, 1.0)]);
         assert_eq!(
-            factory_prompt_language(&measured_elsewhere, "m", Some("fr")).why,
+            factory_prompt_language(&measured_elsewhere, "m", Some("it")).why,
             Why::NoTranslation
         );
     }
@@ -479,6 +472,30 @@ mod tests {
         );
         let chinese = factory_prompt_language(bundled(), "gemma-4-12b", Some("zh-Hans"));
         assert_eq!(language(&chinese), "zh");
+    }
+
+    /// Brazilian Portuguese keeps its region from the code to the file
+    /// `pt-BR.txt` and the catalog's numbers. Portuguese without a region,
+    /// the code the speech recognition names for most models, has neither,
+    /// so it keeps the English text.
+    #[test]
+    fn brazilian_portuguese_is_its_own_language_and_portuguese_has_no_translation() {
+        for code in ["pt-BR", "pt_BR", "pt-br"] {
+            let choice = factory_prompt_language(bundled(), "gemma-4-e4b", Some(code));
+            assert_eq!(choice.dictation.as_deref(), Some("pt-BR"), "{code}");
+            assert!(
+                matches!(choice.why, Why::EnglishNotWorse { .. }),
+                "{code}: measured with both texts, {choice}"
+            );
+        }
+        for code in ["pt", "pt-PT"] {
+            let choice = factory_prompt_language(bundled(), "gemma-4-12b", Some(code));
+            assert_eq!(
+                (language(&choice), choice.dictation.as_deref(), &choice.why),
+                ("en", Some("pt"), &Why::NoTranslation),
+                "{code}"
+            );
+        }
     }
 
     #[test]
@@ -544,17 +561,17 @@ mod tests {
     }
 
     /// A blank stored model stands for the catalog's first, Gemma 4 12B;
-    /// Gemma 4 E4B in German keeps the English text.
+    /// Gemma 4 E4B in Brazilian Portuguese keeps the English text.
     #[test]
     fn the_model_is_the_one_the_settings_choose() {
         let blank = with(LOCAL_MODEL_PROVIDER_ID, "  ");
-        let choice = for_dictation(&blank, bundled(), Some("de"));
+        let choice = for_dictation(&blank, bundled(), Some("es"));
         assert_eq!(
             (language(&choice), choice.model.as_deref()),
-            ("de", Some("gemma-4-12b"))
+            ("es", Some("gemma-4-12b"))
         );
         let e4b = with(LOCAL_MODEL_PROVIDER_ID, "gemma-4-e4b");
-        let choice = for_dictation(&e4b, bundled(), Some("de"));
+        let choice = for_dictation(&e4b, bundled(), Some("pt-BR"));
         assert_eq!(
             (language(&choice), choice.model.as_deref()),
             ("en", Some("gemma-4-e4b"))
@@ -567,12 +584,12 @@ mod tests {
         let choice = for_dictation(
             &with(LOCAL_MODEL_PROVIDER_ID, "gemma-4-12b"),
             bundled(),
-            Some("es"),
+            Some("he"),
         );
         assert_eq!(
             choice.to_string(),
-            "factory prompt in es: gemma-4-12b did better with it in es \
-             (cleanup 1.00, instructions 0.58 against cleanup 0.50, instructions 0.58 with en)"
+            "factory prompt in he: gemma-4-12b did better with it in he \
+             (cleanup 1.00, instructions 0.92 against cleanup 0.81, instructions 0.83 with en)"
         );
         let cloud = for_dictation(&with("openai", "gpt-5-mini"), bundled(), Some("es"));
         assert_eq!(

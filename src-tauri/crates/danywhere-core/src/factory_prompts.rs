@@ -8,9 +8,10 @@
 //! differs from [`IMPROVE_TRANSCRIPTIONS`] (the English prompt changed and
 //! nobody translated it again) no translation is used, and a test fails.
 //!
-//! The translations are the texts the pilot of 2026-12-04 sent, word for
-//! word; the catalog's numbers for a prompt language other than English
-//! (`local_models`) are for exactly these texts. Which text a request gets
+//! The translations are the texts the full series of 2026-12-04 sent (the
+//! pilot's five among them, unchanged), word for word; the catalog's numbers
+//! for a prompt language other than English (`local_models`) are for exactly
+//! these texts. Brazilian Portuguese keeps its region: `pt-BR.txt`. Which text a request gets
 //! decides `local_models::prompt_choice`: only a local model gets a
 //! translation, and only where it did better with it.
 
@@ -82,9 +83,14 @@ mod tests {
         assert!(translations_current());
     }
 
+    /// Every language of the full series of 2026-12-04 but English has the
+    /// translation it was measured with.
     #[test]
-    fn the_pilots_languages_have_a_translation() {
-        assert_eq!(translated_languages(), ["de", "es", "hu", "ja", "zh"]);
+    fn the_measured_languages_have_a_translation() {
+        assert_eq!(
+            translated_languages(),
+            ["ar", "de", "es", "fr", "he", "hu", "ja", "pl", "pt-BR", "ru", "sl", "uk", "zh"]
+        );
         for code in translated_languages() {
             assert_eq!(
                 crate::local_models::languages::normalize_language(code).as_deref(),
@@ -155,7 +161,12 @@ mod tests {
         assert!(in_language("de")
             .is_some_and(|text| text.starts_with("Bereinige das Transkript:\n1. ")));
         assert!(in_language("es").is_some_and(|text| text.contains("muletillas")));
-        assert_eq!(in_language("fr"), None, "not translated");
+        assert!(in_language("fr").is_some_and(|text| text.starts_with("Nettoie la transcription")));
+        // Brazilian Portuguese keeps its region in the file's name and code;
+        // other Portuguese has no translation.
+        assert!(in_language("pt-BR").is_some_and(|text| text.starts_with("Limpe a transcrição")));
+        assert_eq!(in_language("pt"), None);
+        assert_eq!(in_language("it"), None, "not translated");
         assert_eq!(in_language("de-AT"), None, "a normalized code only");
     }
 

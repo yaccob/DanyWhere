@@ -337,7 +337,8 @@ mod tests {
 
     /// Today's catalog on a 16 GB computer Sharplight didn't judge, for a
     /// German user with an English prompt: Gemma 4 12B suggested, it
-    /// follows instructions partly, E4B hardly; both measured, both clean up.
+    /// follows instructions well (11 of 12), E4B partly (6 of 12); both
+    /// measured, both clean up.
     #[test]
     fn todays_catalog_suggests_gemma_4_12b_for_german() {
         let offer = offer_view(
@@ -358,22 +359,22 @@ mod tests {
         assert!(gemma_12b.suitable);
         let german = &gemma_12b.languages[0];
         assert_eq!(german.language, "de");
-        assert_eq!(german.instructions, Some(0.5));
+        assert_eq!(german.instructions, Some(0.9167));
         assert_eq!(german.cleanup, Some(1.0));
-        assert_eq!(german.seconds, Some(2.9));
-        assert_eq!(german.level, Some(InstructionLevel::Partly));
+        assert_eq!(german.seconds, Some(2.4));
+        assert_eq!(german.level, Some(InstructionLevel::Well));
         assert!(german.cleans_up && german.measured && german.own_numbers);
         assert_eq!(german.replaced_by, None);
         let gemma_e4b = model(&offer, "gemma-4-e4b");
         assert_eq!(gemma_e4b.rank, 2);
-        assert_eq!(gemma_e4b.languages[0].level, Some(InstructionLevel::Hardly));
+        assert_eq!(gemma_e4b.languages[0].level, Some(InstructionLevel::Partly));
         assert!(gemma_e4b.languages[0].measured);
     }
 
     /// The menu's lines come from the numbers of the prompt that goes out:
     /// a Spanish user with the factory prompt sees Gemma 4 12B judged with
-    /// the Spanish text (cleans up 8 of 8, follows 7 of 12 instructions,
-    /// "partly"), not with the English one (4 of 8, unreliable).
+    /// the Spanish text (cleans up 16 of 16, follows 11 of 12 instructions,
+    /// "well"), not with the English one (10 of 16, unreliable).
     #[test]
     fn the_menu_lines_use_the_numbers_of_the_prompt_that_goes_out() {
         let offer = offer_view(
@@ -388,10 +389,10 @@ mod tests {
         let spanish = &model(&offer, "gemma-4-12b").languages[0];
         assert_eq!(spanish.cleanup, Some(1.0));
         assert!(spanish.cleans_up && spanish.measured && spanish.own_numbers);
-        assert_eq!(spanish.instructions, Some(0.5833));
-        assert_eq!(spanish.level, Some(InstructionLevel::Partly));
+        assert_eq!(spanish.instructions, Some(0.9167));
+        assert_eq!(spanish.level, Some(InstructionLevel::Well));
 
-        // German: 12B gets the German text, E4B the English one.
+        // German: 12B gets the English text (a tie), E4B the German one.
         let offer = offer_view(
             bundled(),
             unjudged,
@@ -399,14 +400,14 @@ mod tests {
             &[PromptLanguage::Factory],
             SIXTEEN_GB,
         );
-        assert_eq!(offer.prompt_languages, codes(&["de", "en"]));
+        assert_eq!(offer.prompt_languages, codes(&["en", "de"]));
         let german_12b = &model(&offer, "gemma-4-12b").languages[0];
-        assert_eq!(german_12b.instructions, Some(0.5833));
-        assert_eq!(german_12b.seconds, Some(3.0));
+        assert_eq!(german_12b.instructions, Some(0.9167));
+        assert_eq!(german_12b.seconds, Some(2.4));
         let german_e4b = &model(&offer, "gemma-4-e4b").languages[0];
         assert_eq!(
             (german_e4b.instructions, german_e4b.cleanup),
-            (Some(0.25), Some(1.0))
+            (Some(0.75), Some(0.9375))
         );
     }
 
@@ -530,8 +531,8 @@ mod tests {
         assert!(languages[0].measured);
     }
 
-    /// The pilot measures six languages (de, en, es, hu, ja, zh); the offer
-    /// works with any number of them, each with its own level.
+    /// The full series measured 14 languages; the offer works with any
+    /// number of them, each with its own level.
     #[test]
     fn any_number_of_measured_languages_each_with_its_level() {
         let measured: Vec<(&str, &str, &str, f64, f64, f64)> = [

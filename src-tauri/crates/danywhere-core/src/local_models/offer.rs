@@ -330,14 +330,14 @@ mod tests {
         )
     }
 
-    /// The pilot's numbers with an English prompt: Gemma 4 12B for German
-    /// and English, and for a language nobody measured, which English's
-    /// numbers judge; in Spanish, Hungarian, Japanese and Chinese neither
-    /// model cleans up 15 of 16 with it. The memory rule decides while
-    /// Sharplight doesn't judge.
+    /// The full series' numbers with an English prompt (an own prompt the
+    /// user wrote in English): Gemma 4 12B for German and English, and for a
+    /// language nobody measured, which English's numbers judge; in Spanish,
+    /// Hungarian and Chinese neither model cleans up reliably with it (12B 10
+    /// of 16 in each). The memory rule decides while Sharplight doesn't judge.
     #[test]
     fn the_bundled_catalog_with_an_english_prompt() {
-        for language in ["de", "en", "fr", "pt-BR"] {
+        for language in ["de", "en", "ko", "it"] {
             let offer = offer(
                 bundled(),
                 unjudged,
@@ -349,7 +349,7 @@ mod tests {
             assert_eq!(suggested(&offer), Some("gemma-4-12b"), "{language}");
             assert!(offer.ranked.iter().all(|m| m.fits), "{language}");
         }
-        for language in ["es", "hu", "ja", "zh"] {
+        for language in ["es", "hu", "zh"] {
             let offer = offer(
                 bundled(),
                 unjudged,
@@ -373,47 +373,83 @@ mod tests {
         );
     }
 
+    /// The prompt languages `model` is judged by in `offer`, per language.
+    fn pairs(offer: &Offer, id: &str) -> Vec<(String, String)> {
+        offer
+            .ranked
+            .iter()
+            .find(|m| m.model.id == id)
+            .unwrap()
+            .languages
+            .iter()
+            .map(|j| (j.dictation.clone(), j.prompt.clone()))
+            .collect()
+    }
+
+    fn pair(dictation: &str, prompt: &str) -> (String, String) {
+        (dictation.to_string(), prompt.to_string())
+    }
+
     /// The factory prompt is judged in the language each model gets it in:
-    /// for Spanish Gemma 4 12B by its numbers with the translation, which
-    /// make it suitable (8 of 8); Gemma 4 E4B by its own choice, also the
-    /// translation (5 of 8, unsuitable). In German 12B gets the German text
-    /// and E4B the English one. Hungarian, Japanese and Chinese: 12B cleans
-    /// up 7 of 8 with the translation, below 15 of 16, so nothing is
-    /// suggested until the threshold is set again after the full series.
+    /// for Spanish Gemma 4 12B by its numbers with the translation (16 of 16
+    /// cleaned up; 10 with the English text). A language without a
+    /// translation gets the English text, judged by English's numbers.
     #[test]
     fn the_factory_prompt_is_judged_in_the_language_each_model_gets_it_in() {
         let factory = [PromptLanguage::Factory];
-        let pairs = |offer: &Offer, id: &str| -> Vec<(String, String)> {
-            offer
-                .ranked
-                .iter()
-                .find(|m| m.model.id == id)
-                .unwrap()
-                .languages
-                .iter()
-                .map(|j| (j.dictation.clone(), j.prompt.clone()))
-                .collect()
-        };
-        let pair = |dictation: &str, prompt: &str| (dictation.to_string(), prompt.to_string());
-
         let spanish = offer(bundled(), unjudged, &codes(&["es"]), &factory, SIXTEEN_GB);
         assert_eq!(suggested(&spanish), Some("gemma-4-12b"));
         assert_eq!(pairs(&spanish, "gemma-4-12b"), [pair("es", "es")]);
-        assert_eq!(pairs(&spanish, "gemma-4-e4b"), [pair("es", "es")]);
         assert!(spanish.ranked[0].languages[0].measured());
         assert_eq!(
             spanish.ranked[0].languages[0]
                 .judged_by
                 .map(|m| (m.instructions, m.cleanup)),
-            Some((0.5833, 1.0))
+            Some((0.9167, 1.0))
         );
 
-        let german = offer(bundled(), unjudged, &codes(&["de"]), &factory, SIXTEEN_GB);
-        assert_eq!(pairs(&german, "gemma-4-12b"), [pair("de", "de")]);
-        assert_eq!(pairs(&german, "gemma-4-e4b"), [pair("de", "en")]);
-        assert_eq!(suggested(&german), Some("gemma-4-12b"));
+        let korean = offer(bundled(), unjudged, &codes(&["ko"]), &factory, SIXTEEN_GB);
+        assert_eq!(pairs(&korean, "gemma-4-12b"), [pair("ko", "en")]);
+        assert_eq!(
+            korean.ranked[0].languages[0]
+                .judged_by
+                .map(|m| m.dictation.as_str()),
+            Some("en")
+        );
+        assert_eq!(suggested(&korean), Some("gemma-4-12b"));
+    }
 
-        for language in ["hu", "ja", "zh"] {
+    /// The full series per dictation language, for a user of that one
+    /// language with the factory prompt on a 16 GB computer Sharplight
+    /// didn't judge: the language each model gets the prompt in
+    /// ([`super::super::prompt_choice`]), whether it cleans up reliably with
+    /// it ([`MIN_CLEANUP`]), and the model suggested.
+    #[test]
+    fn the_full_series_per_dictation_language() {
+        let factory = [PromptLanguage::Factory];
+        let twelve_b = Some("gemma-4-12b");
+        let e4b = Some("gemma-4-e4b");
+        for (
+            language,
+            (twelve_b_prompt, twelve_b_suitable),
+            (e4b_prompt, e4b_suitable),
+            expected,
+        ) in [
+            ("en", ("en", true), ("en", true), twelve_b),
+            ("de", ("en", true), ("de", true), twelve_b),
+            ("es", ("es", true), ("es", false), twelve_b),
+            ("fr", ("fr", true), ("fr", true), twelve_b),
+            ("pl", ("pl", false), ("pl", true), e4b),
+            ("ru", ("en", false), ("en", false), None),
+            ("uk", ("en", false), ("uk", true), e4b),
+            ("hu", ("hu", true), ("hu", false), twelve_b),
+            ("sl", ("en", false), ("sl", false), None),
+            ("pt-BR", ("en", false), ("en", false), None),
+            ("ar", ("ar", true), ("ar", true), twelve_b),
+            ("he", ("he", true), ("he", false), twelve_b),
+            ("ja", ("en", false), ("ja", false), None),
+            ("zh", ("zh", true), ("zh", false), twelve_b),
+        ] {
             let offer = offer(
                 bundled(),
                 unjudged,
@@ -421,23 +457,27 @@ mod tests {
                 &factory,
                 SIXTEEN_GB,
             );
-            assert_eq!(
-                pairs(&offer, "gemma-4-12b"),
-                [pair(language, language)],
-                "{language}"
-            );
-            assert_eq!(suggested(&offer), None, "{language}: 7 of 8");
+            for (id, prompt, suitable) in [
+                ("gemma-4-12b", twelve_b_prompt, twelve_b_suitable),
+                ("gemma-4-e4b", e4b_prompt, e4b_suitable),
+            ] {
+                let model = offer.ranked.iter().find(|m| m.model.id == id).unwrap();
+                assert_eq!(
+                    pairs(&offer, id),
+                    [pair(language, prompt)],
+                    "{id} {language}"
+                );
+                assert_eq!(model.suitable, suitable, "{id} {language}");
+                assert!(model.languages[0].measured(), "{id} {language}");
+            }
+            assert_eq!(suggested(&offer), expected, "{language}");
         }
-
-        // A language without a translation: the English text, judged by
-        // English's numbers.
-        let french = offer(bundled(), unjudged, &codes(&["fr"]), &factory, SIXTEEN_GB);
-        assert_eq!(pairs(&french, "gemma-4-12b"), [pair("fr", "en")]);
-        assert_eq!(suggested(&french), Some("gemma-4-12b"));
     }
 
     /// With the factory prompt and an own German prompt a German user's
-    /// pairs are each prompt language once.
+    /// pairs are each prompt language once: Gemma 4 12B gets the factory
+    /// prompt in English (a tie in German), so English and German; Gemma 4
+    /// E4B gets it in German, so German once.
     #[test]
     fn the_factory_and_an_own_prompt_count_each_language_once() {
         let prompts = [
@@ -445,24 +485,14 @@ mod tests {
             PromptLanguage::Written("de".into()),
         ];
         let offer = offer(bundled(), unjudged, &codes(&["de"]), &prompts, SIXTEEN_GB);
-        let twelve_b = offer
-            .ranked
-            .iter()
-            .find(|m| m.model.id == "gemma-4-12b")
-            .unwrap();
-        assert_eq!(twelve_b.languages.len(), 1, "de/de once");
-        let e4b = offer
-            .ranked
-            .iter()
-            .find(|m| m.model.id == "gemma-4-e4b")
-            .unwrap();
         assert_eq!(
-            e4b.languages
-                .iter()
-                .map(|j| j.prompt.as_str())
-                .collect::<Vec<_>>(),
-            ["en", "de"],
-            "E4B gets the factory prompt in English, the own one is German"
+            pairs(&offer, "gemma-4-12b"),
+            [pair("de", "en"), pair("de", "de")]
+        );
+        assert_eq!(
+            pairs(&offer, "gemma-4-e4b"),
+            [pair("de", "de")],
+            "de/de once"
         );
     }
 

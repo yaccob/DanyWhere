@@ -2390,9 +2390,9 @@ mod tests {
             None,
         );
         assert_eq!(asked, [spanish.to_string()]);
-        // E4B did better with the English text in German.
+        // 12B did as well with the English text in German.
         let (_, asked) = process_in_language(
-            &local_model_settings("gemma-4-e4b"),
+            &local_model_settings("gemma-4-12b"),
             "also morgen um zehn",
             None,
             true,

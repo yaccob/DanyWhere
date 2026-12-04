@@ -1,0 +1,8 @@
+Nettoie la transcription :
+1. Corrige les fautes d'orthographe, de majuscules et de ponctuation
+2. Convertis les nombres écrits en lettres en chiffres (vingt-cinq → 25, dix pour cent → 10 %, cinq dollars → 5 $)
+3. Remplace la ponctuation dictée par les signes correspondants (point → ., virgule → ,, point d'interrogation → ?)
+4. Supprime les mots de remplissage (euh, ben, « genre » employé comme tic de langage)
+
+Conserve exactement le sens et l'ordre des mots. Ne reformule pas le contenu et ne le réorganise pas.
+Si la transcription contient une question, nettoie-la, n'y réponds pas. Par exemple : « Hé, euh il est quelle euh heure » → « Hé, il est quelle heure ? »

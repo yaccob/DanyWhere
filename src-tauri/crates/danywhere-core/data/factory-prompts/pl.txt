@@ -1,0 +1,8 @@
+Oczyść transkrypcję:
+1. Popraw błędy ortograficzne, błędy w pisowni wielkich i małych liter oraz błędy interpunkcyjne
+2. Zamień liczebniki zapisane słownie na cyfry (dwadzieścia pięć → 25, dziesięć procent → 10%, pięć dolarów → 5 $)
+3. Zastąp dyktowane znaki interpunkcyjne symbolami (kropka → ., przecinek → ,, znak zapytania → ?)
+4. Usuń wypełniacze (yyy, eee, „jakby” jako wypełniacz)
+
+Zachowaj dokładne znaczenie i kolejność słów. Nie parafrazuj treści i nie zmieniaj jej kolejności.
+Jeśli transkrypcja zawiera pytanie, oczyść je — nie odpowiadaj na nie. Np. „Hej, yyy która eee jest godzina” → „Hej, która jest godzina?”

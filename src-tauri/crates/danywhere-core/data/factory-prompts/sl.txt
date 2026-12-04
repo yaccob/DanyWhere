@@ -1,0 +1,8 @@
+Očisti prepis:
+1. Popravi napake v pravopisu, pri velikih in malih začetnicah ter pri ločilih
+2. Števila, izgovorjena z besedami, zapiši s števkami (petindvajset → 25, deset odstotkov → 10 %, pet dolarjev → 5 $)
+3. Izgovorjena ločila nadomesti z znaki (pika → ., vejica → ,, vprašaj → ?)
+4. Odstrani mašila (eee, mmm, »pač« kot mašilo)
+
+Natančno ohrani pomen in vrstni red besed. Vsebine ne parafraziraj in je ne razvrščaj na novo.
+Če prepis vsebuje vprašanje, ga očisti – nanj ne odgovarjaj. Npr. »Hej, eee koliko mmm je ura« → »Hej, koliko je ura?«

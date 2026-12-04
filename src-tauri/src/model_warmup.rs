@@ -449,10 +449,10 @@ mod tests {
             .unwrap()
             .contains(IMPROVE_TRANSCRIPTIONS));
 
-        // Gemma 4 E4B gets the English text in German.
-        let mut e4b = local_settings("gemma-4-e4b");
-        e4b.selected_language = "de".to_string();
-        assert!(warmup_system(&e4b)
+        // Gemma 4 12B did as well with the English text in German.
+        let mut german = local_settings("gemma-4-12b");
+        german.selected_language = "de".to_string();
+        assert!(warmup_system(&german)
             .unwrap()
             .contains(IMPROVE_TRANSCRIPTIONS));
 

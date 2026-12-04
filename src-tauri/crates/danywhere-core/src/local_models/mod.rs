@@ -343,12 +343,20 @@ source = "a test"
         assert_eq!(catalog.stand_ins[0], "en", "English stands in first");
     }
 
+    /// The languages of the full series of 2026-12-04 (sidecar note
+    /// `2026-12-04_2300_volle-reihe-modellangebot-ergebnis.md`).
+    const MEASURED_LANGUAGES: [&str; 14] = [
+        "en", "de", "es", "fr", "pl", "ru", "uk", "hu", "sl", "pt-BR", "ar", "he", "ja", "zh",
+    ];
+
     /// Today's two models with the pins they were released with, and the
-    /// numbers measured on 2026-12-04: German dictations with the factory
-    /// prompt (English). No numbers for a German prompt: the user's own
-    /// prompt of that run is another text, not a translation.
+    /// numbers of the full series of 2026-12-04: 14 dictation languages, each
+    /// with the factory prompt in English and, but for English, in the
+    /// dictation language, 12 spoken instructions and 16 dictations to clean
+    /// up each. Gemma 4 E2B and Ministral 3 3B were measured too, but are not
+    /// offered (user, 2026-12-04 23:14), so their numbers aren't here.
     #[test]
-    fn the_bundled_catalog_has_the_pilots_numbers() {
+    fn the_bundled_catalog_has_the_full_series_numbers() {
         let catalog = bundled();
         assert_eq!(
             catalog
@@ -358,48 +366,46 @@ source = "a test"
                 .collect::<Vec<_>>(),
             ["gemma-4-12b", "gemma-4-e4b"]
         );
-        // Every model in the pilot's six languages, with the factory prompt
-        // in English and, but for English, in the dictation language.
         for model in ["gemma-4-12b", "gemma-4-e4b"] {
-            for language in ["de", "en", "es", "hu", "ja", "zh"] {
+            for language in MEASURED_LANGUAGES {
                 for prompt in ["en", language] {
                     let measured = catalog
                         .measurement(model, language, prompt)
                         .unwrap_or_else(|| panic!("{model} {language}/{prompt}"));
                     assert!(
-                        measured.source.starts_with("pilot 2026-12-04"),
-                        "{model} {language}/{prompt}: one judge for all numbers"
+                        measured.source.starts_with("full series 2026-12-04"),
+                        "{model} {language}/{prompt}: one run, one judge for all numbers"
                     );
                 }
             }
         }
-        assert_eq!(catalog.measurements.len(), 22);
+        assert_eq!(catalog.measurements.len(), 2 * (14 + 13));
         let share = |model, dictation, prompt| {
             let m = catalog.measurement(model, dictation, prompt).unwrap();
             (m.instructions, m.cleanup)
         };
-        // Spanish: 12B cleans up with its own prompt only.
-        assert_eq!(share("gemma-4-12b", "es", "en"), (0.5833, 0.5));
-        assert_eq!(share("gemma-4-12b", "es", "es"), (0.5833, 1.0));
-        assert_eq!(share("gemma-4-12b", "de", "en"), (0.5, 1.0));
-        assert_eq!(share("gemma-4-12b", "hu", "hu"), (0.5833, 0.875));
-        assert_eq!(share("gemma-4-e4b", "de", "de"), (0.25, 0.875));
-        assert_eq!(share("gemma-4-e4b", "zh", "en"), (0.4167, 0.75));
-        // The pilot's E4B times were disturbed: noon's time stands in.
-        for m in catalog
-            .measurements
-            .iter()
-            .filter(|m| m.model == "gemma-4-e4b")
-        {
-            assert_eq!(m.seconds, 0.9, "{} {}", m.dictation, m.prompt);
-        }
-        assert_eq!(
+        // Spanish: 12B cleans up 16 of 16 with its own prompt, 10 with English.
+        assert_eq!(share("gemma-4-12b", "es", "en"), (0.9167, 0.625));
+        assert_eq!(share("gemma-4-12b", "es", "es"), (0.9167, 1.0));
+        assert_eq!(share("gemma-4-12b", "sl", "sl"), (0.5833, 0.8125));
+        assert_eq!(share("gemma-4-e4b", "pt-BR", "en"), (0.6667, 0.6875));
+        assert_eq!(share("gemma-4-e4b", "ja", "ja"), (0.6667, 0.6875));
+        // Requests that failed (HTTP 500) count neither way: 13 of 15
+        // cleaned up, 6 of 7 instructions followed.
+        assert_eq!(share("gemma-4-12b", "uk", "uk"), (0.9167, 0.8667));
+        assert_eq!(share("gemma-4-12b", "ar", "en"), (0.8571, 0.75));
+        let seconds = |model, dictation, prompt| {
             catalog
-                .measurement("gemma-4-12b", "de", "en")
+                .measurement(model, dictation, prompt)
                 .unwrap()
-                .seconds,
-            2.9
-        );
+                .seconds
+        };
+        assert_eq!(seconds("gemma-4-12b", "de", "en"), 2.4);
+        assert_eq!(seconds("gemma-4-e4b", "zh", "zh"), 0.9);
+        // Every request of Slovenian ran while another model was loaded:
+        // the model's median over all its undisturbed requests stands in.
+        assert_eq!(seconds("gemma-4-12b", "sl", "sl"), 2.5);
+        assert_eq!(seconds("gemma-4-e4b", "sl", "sl"), 1.1);
         for model in &catalog.models {
             assert_eq!(model.min_memory_bytes(), 15 * GIB, "{}", model.id);
             assert!(model.memory_bytes > model.download_bytes, "{}", model.id);

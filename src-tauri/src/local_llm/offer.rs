@@ -349,7 +349,8 @@ mod tests {
 
     /// A Spanish user whose local model runs the factory prompt: each model
     /// is judged with the prompt it gets, Gemma 4 12B with the Spanish text
-    /// (cleans up 8 of 8; with the English one 4 of 8), so it is suggested.
+    /// (cleans up 16 of 16; with the English one 10 of 16), so it is
+    /// suggested.
     #[test]
     fn the_factory_prompt_counts_in_the_language_it_goes_out_in() {
         let mut settings = AppSettings {
