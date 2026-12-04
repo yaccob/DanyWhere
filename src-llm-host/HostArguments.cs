@@ -15,6 +15,7 @@ internal sealed record HostArguments
                              [--cpu-offload …] [--exit-on-stdin-eof]
           danywhere-llm-host --plan-fit --model <file.gguf> [--ctx …] [--slots …] [--kv-tokens …] [--kv-type …] [--provider …]
                              [--cpu-offload …]
+          danywhere-llm-host --recommend --models-dir <folder> [--candidates <json>] [--provider …]
           danywhere-llm-host --version
 
         Serving: loads the model, then listens; GET /health/live answering 200 means ready. OpenAI API at /v1/chat/completions
@@ -39,6 +40,19 @@ internal sealed record HostArguments
         --plan-fit prints one JSON line: {"verdict":"Fits|FitsAfterUnloading|NeedsOffload|DoesNotFit","provider":…,"device":…,
         "required_bytes":…,"free_bytes":…,"loads":true|false,"cpu_share":0..1} and exits 0. "loads": a load with these options
         (--cpu-offload included) succeeds now; NeedsOffload loads only with --cpu-offload on, "cpu_share" of it then runs on the CPU.
+
+        --recommend says which of the candidate models fit this computer, as Sharplight's recommendation judges it, without loading or
+        downloading anything. The candidates are a JSON array, given with --candidates or else on stdin:
+          [{"id":<text>,"family":<text>,"download_bytes":<n>,"memory_bytes":<n>,"memory_includes_context":true|false},…]
+        ("family", "memory_bytes" (0: the download size counts) and "memory_includes_context" (false: room for the context is added)
+        may be left out). --models-dir is the folder the models go to, whose disk's free space counts; --provider cpu leaves the GPUs
+        out. stdout gets one JSON line, exit 0:
+          {"sharplight":…,"models_dir":…,"machine":{"gpu":{"id":…,"name":…,"total_bytes":…,"usable_bytes":…,"free_bytes":…,
+           "free_now_bytes":…|null,"unified":true|false}|null,"gpu_count":…,"system_memory_bytes":…,"system_free_bytes":…|null,
+           "disk_free_bytes":…|null,"disk_reserve_bytes":…,"memory_budget_bytes":…,"cpu_only":true|false},
+           "candidates":[{"id":…,"fits":true|false,"device":"gpu|cpu|none","reason":"memory|disk"|null,"need_bytes":…,
+           "download_bytes":…,"message":<Sharplight's sentence>},…]}
+        Exit codes: 1 the devices could not be described, 2 invalid command line or candidates.
         """;
 
     private static readonly string[] KvTypes = ["f16", "f32", "q8_0", "q4_0"];
@@ -70,7 +84,14 @@ internal sealed record HostArguments
     public bool ExitOnStdinEof { get; private init; }
     public bool Prepare { get; private init; }
     public bool PlanFit { get; private init; }
+    public bool Recommend { get; private init; }
     public bool Version { get; private init; }
+
+    /// <summary><c>--recommend</c>: the folder the models go to (its disk's free space counts).</summary>
+    public string ModelsDir { get; private init; } = "";
+
+    /// <summary><c>--recommend</c>: the candidates as a JSON array, or null to read them from stdin.</summary>
+    public string? Candidates { get; private init; }
 
     /// <summary>The name the model is served under; requests may name any model, a single chat model answers them all.</summary>
     public string ModelName => Path.GetFileNameWithoutExtension(Model);
@@ -97,19 +118,28 @@ internal sealed record HostArguments
                 "--exit-on-stdin-eof" => parsed with { ExitOnStdinEof = true },
                 "--prepare" => parsed with { Prepare = true },
                 "--plan-fit" => parsed with { PlanFit = true },
+                "--recommend" => parsed with { Recommend = true },
+                "--models-dir" => parsed with { ModelsDir = Value(args, ref i) },
+                "--candidates" => parsed with { Candidates = Value(args, ref i) },
                 "--version" => parsed with { Version = true },
                 _ => throw new ArgumentException($"unknown option '{name}'"),
             };
         }
 
-        if (new[] { parsed.Prepare, parsed.PlanFit, parsed.Version }.Count(mode => mode) > 1)
+        if (new[] { parsed.Prepare, parsed.PlanFit, parsed.Recommend, parsed.Version }.Count(mode => mode) > 1)
         {
-            throw new ArgumentException("--prepare, --plan-fit and --version exclude each other");
+            throw new ArgumentException("--prepare, --plan-fit, --recommend and --version exclude each other");
         }
 
         if (parsed.Version)
         {
             return parsed;
+        }
+
+        // A recommendation judges candidates, not a model file.
+        if (parsed.Recommend)
+        {
+            return parsed.ModelsDir.Length > 0 ? parsed : throw new ArgumentException("--recommend needs --models-dir");
         }
 
         if (parsed.Model.Length == 0)
