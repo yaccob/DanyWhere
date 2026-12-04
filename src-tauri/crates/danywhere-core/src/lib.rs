@@ -53,6 +53,9 @@ pub mod languages;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
+// DanyWhere: the local models for post-processing as data (catalog file,
+// measurements) and the rule that ranks them (2026-12-04).
+pub mod local_models;
 pub mod machinery;
 pub mod model_selection;
 pub mod model_spec;

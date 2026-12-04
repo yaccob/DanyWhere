@@ -1,0 +1,671 @@
+//! Which local model DanyWhere suggests, and in what order it lists them:
+//! a pure rule over the catalog's measurements, what a computer can run
+//! and the user's languages (plan "Modellangebot nach Rechner und Sprache",
+//! 2026-12-04, section 2.6).
+//!
+//! - **Suitable** is a model that cleans up at least 15 of 16 dictations in
+//!   every language of the user: the clean-up runs with every dictation.
+//! - **Rank:** the weakest share of spoken instructions followed over the
+//!   user's languages, so that someone dictating German and Japanese gets
+//!   no model that is good in German only; on a tie the faster one first,
+//!   then the catalog's order.
+//! - **Suggested** is the first in rank that fits this computer and is
+//!   suitable, or none.
+//! - **A language nobody measured** is judged by a stand-in's numbers (its
+//!   base language, then the catalog's `stand_ins`) and marked as not
+//!   measured.
+//! - **Whether a model fits** comes from Sharplight through the helper;
+//!   without an answer the rule of before holds: it fits from its
+//!   `min_memory_gib` of memory in all.
+
+use super::languages::{normalized_or_english, FACTORY_PROMPT_LANGUAGE};
+use super::{Catalog, Measurement, ModelEntry};
+use crate::model_spec::base_language;
+use std::cmp::Ordering;
+
+/// Clean-up share a suitable model reaches in every language: 15 of 16.
+pub const MIN_CLEANUP: f64 = 15.0 / 16.0;
+
+/// Whether a model fits this computer, as Sharplight judges it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fit {
+    /// Runs on the graphics processor.
+    Gpu,
+    /// Runs, but on the processor only.
+    Cpu,
+    /// Too little memory.
+    TooLittleMemory,
+    /// Too little disk space for the file.
+    TooLittleDisk,
+    /// Not judged (no helper, or it didn't answer).
+    Unknown,
+}
+
+impl Fit {
+    /// Whether it fits; `None` when not judged.
+    pub fn fits(self) -> Option<bool> {
+        match self {
+            Fit::Gpu | Fit::Cpu => Some(true),
+            Fit::TooLittleMemory | Fit::TooLittleDisk => Some(false),
+            Fit::Unknown => None,
+        }
+    }
+}
+
+/// The models in rank, and the one to suggest.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Offer<'a> {
+    /// Every model of the catalog, best first.
+    pub ranked: Vec<RankedModel<'a>>,
+    /// The first in rank that fits and is suitable; `None` when none does.
+    pub suggested: Option<&'a ModelEntry>,
+}
+
+/// One model in the offer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RankedModel<'a> {
+    pub model: &'a ModelEntry,
+    /// As Sharplight judged it.
+    pub fit: Fit,
+    /// Whether it fits: as [`Self::fit`] says, or when not judged by the
+    /// model's `min_memory_gib`.
+    pub fits: bool,
+    /// Whether it cleans up at least [`MIN_CLEANUP`] in every language.
+    pub suitable: bool,
+    /// One per language of the user and prompt language, in that order.
+    pub languages: Vec<LanguageJudgement<'a>>,
+}
+
+/// How a model is judged for one dictation language and prompt language.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LanguageJudgement<'a> {
+    pub dictation: String,
+    pub prompt: String,
+    /// The measurement it is judged by: of this pair itself, or a
+    /// stand-in's when nobody measured the pair; `None` when nothing that
+    /// could stand in was measured either.
+    pub judged_by: Option<&'a Measurement>,
+}
+
+impl LanguageJudgement<'_> {
+    /// Whether the numbers are this pair's own.
+    pub fn measured(&self) -> bool {
+        self.judged_by.is_some_and(|measurement| {
+            measurement.dictation == self.dictation && measurement.prompt == self.prompt
+        })
+    }
+}
+
+/// Ranks the catalog's models for a computer and a user.
+///
+/// - `fit_of`: what Sharplight said of each model ([`Fit::Unknown`] for
+///   any it didn't judge);
+/// - `user_languages`: what the user dictates in
+///   ([`super::languages::user_languages`]);
+/// - `prompt_languages`: what the prompts are written in
+///   ([`super::languages::prompt_languages`]);
+/// - `total_memory_bytes`: the computer's memory, for the rule when a model
+///   wasn't judged.
+///
+/// Codes are normalized here as well; no language counts as English.
+pub fn offer<'a>(
+    catalog: &'a Catalog,
+    fit_of: impl Fn(&ModelEntry) -> Fit,
+    user_languages: &[String],
+    prompt_languages: &[String],
+    total_memory_bytes: u64,
+) -> Offer<'a> {
+    let user_languages = normalized_or_english(user_languages);
+    let prompt_languages = normalized_or_english(prompt_languages);
+    let mut ranked: Vec<RankedModel<'a>> = catalog
+        .models
+        .iter()
+        .map(|model| {
+            let fit = fit_of(model);
+            let fits = fit
+                .fits()
+                .unwrap_or(total_memory_bytes >= model.min_memory_bytes());
+            let languages: Vec<LanguageJudgement<'a>> = user_languages
+                .iter()
+                .flat_map(|dictation| {
+                    prompt_languages
+                        .iter()
+                        .map(move |prompt| LanguageJudgement {
+                            dictation: dictation.clone(),
+                            prompt: prompt.clone(),
+                            judged_by: judged_by(catalog, &model.id, dictation, prompt),
+                        })
+                })
+                .collect();
+            let suitable = languages.iter().all(|judgement| {
+                judgement
+                    .judged_by
+                    .is_some_and(|measurement| measurement.cleanup >= MIN_CLEANUP)
+            });
+            RankedModel {
+                model,
+                fit,
+                fits,
+                suitable,
+                languages,
+            }
+        })
+        .collect();
+    // A stable sort: on equal numbers the catalog's order stays.
+    ranked.sort_by(by_rank);
+    let suggested = ranked
+        .iter()
+        .find(|ranked| ranked.fits && ranked.suitable)
+        .map(|ranked| ranked.model);
+    Offer { ranked, suggested }
+}
+
+/// The measurement `model` is judged by for `dictation` and `prompt`: the
+/// pair's own; else, for the dictation language, then its base language,
+/// then each stand-in, the pair with this prompt language or else with the
+/// factory prompt's.
+fn judged_by<'a>(
+    catalog: &'a Catalog,
+    model: &str,
+    dictation: &str,
+    prompt: &str,
+) -> Option<&'a Measurement> {
+    let mut dictations = vec![dictation];
+    for language in std::iter::once(base_language(dictation))
+        .chain(catalog.stand_ins.iter().map(String::as_str))
+    {
+        if !dictations.contains(&language) {
+            dictations.push(language);
+        }
+    }
+    let mut prompts = vec![prompt];
+    if prompt != FACTORY_PROMPT_LANGUAGE {
+        prompts.push(FACTORY_PROMPT_LANGUAGE);
+    }
+    dictations.iter().find_map(|dictation| {
+        prompts
+            .iter()
+            .find_map(|prompt| catalog.measurement(model, dictation, prompt))
+    })
+}
+
+/// The weakest share of instructions followed and the slowest time over a
+/// model's judgements; `None` when any has no numbers.
+fn standing(ranked: &RankedModel) -> Option<(f64, f64)> {
+    ranked
+        .languages
+        .iter()
+        .try_fold((f64::INFINITY, 0.0_f64), |(weakest, slowest), judgement| {
+            let measurement = judgement.judged_by?;
+            Some((
+                weakest.min(measurement.instructions),
+                slowest.max(measurement.seconds),
+            ))
+        })
+}
+
+/// Best first: the higher weakest share of instructions, then the shorter
+/// slowest time; a model without numbers after every other.
+fn by_rank(a: &RankedModel, b: &RankedModel) -> Ordering {
+    match (standing(a), standing(b)) {
+        (Some((weakest_a, slowest_a)), Some((weakest_b, slowest_b))) => weakest_b
+            .total_cmp(&weakest_a)
+            .then_with(|| slowest_a.total_cmp(&slowest_b)),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{bundled, parse, GIB};
+    use super::*;
+
+    const SIXTEEN_GB: u64 = 16 * GIB;
+
+    fn codes(list: &[&str]) -> Vec<String> {
+        list.iter().map(|code| code.to_string()).collect()
+    }
+
+    /// A test catalog: one `[[model]]` per id (made-up pins, 15 GiB), and
+    /// a measurement per `(model, dictation, prompt, instructions, cleanup,
+    /// seconds)`.
+    fn catalog(
+        stand_ins: &[&str],
+        models: &[&str],
+        measured: &[(&str, &str, &str, f64, f64, f64)],
+    ) -> Catalog {
+        let mut text = format!("stand_ins = {stand_ins:?}\n");
+        for (n, id) in models.iter().enumerate() {
+            text.push_str(&format!(
+                "[[model]]\nid = \"{id}\"\nname = \"{id}\"\nfamily = \"test\"\n\
+                 repo = \"test/{id}\"\nrevision = \"{n:040}\"\nfile = \"{id}.gguf\"\n\
+                 sha256 = \"{n:064}\"\ndownload_bytes = 5000000000\n\
+                 memory_bytes = 6000000000\nmin_memory_gib = 15\n"
+            ));
+        }
+        for (model, dictation, prompt, instructions, cleanup, seconds) in measured {
+            text.push_str(&format!(
+                "[[measurement]]\nmodel = \"{model}\"\ndictation = \"{dictation}\"\n\
+                 prompt = \"{prompt}\"\ninstructions = {instructions:?}\n\
+                 cleanup = {cleanup:?}\nseconds = {seconds:?}\nsource = \"test\"\n"
+            ));
+        }
+        parse(&text).unwrap_or_else(|problems| panic!("{problems}\n{text}"))
+    }
+
+    fn ids<'a>(offer: &Offer<'a>) -> Vec<&'a str> {
+        offer.ranked.iter().map(|m| m.model.id.as_str()).collect()
+    }
+
+    fn suggested<'a>(offer: &Offer<'a>) -> Option<&'a str> {
+        offer.suggested.map(|model| model.id.as_str())
+    }
+
+    fn unjudged(_: &ModelEntry) -> Fit {
+        Fit::Unknown
+    }
+
+    fn on_gpu(_: &ModelEntry) -> Fit {
+        Fit::Gpu
+    }
+
+    /// Two models measured in German and Japanese: "german" is the best in
+    /// German and weak in Japanese, "steady" a little worse in German and
+    /// fair in Japanese.
+    fn german_and_japanese() -> Catalog {
+        catalog(
+            &["en"],
+            &["german", "steady"],
+            &[
+                ("german", "de", "en", 0.9, 1.0, 2.0),
+                ("german", "ja", "en", 0.2, 1.0, 2.0),
+                ("steady", "de", "en", 0.7, 1.0, 1.0),
+                ("steady", "ja", "en", 0.6, 1.0, 1.0),
+            ],
+        )
+    }
+
+    /// What the app suggests today stays: Gemma 4 12B for any language,
+    /// since the German numbers stand in for every other, and the memory
+    /// rule decides while Sharplight doesn't judge.
+    #[test]
+    fn the_bundled_catalog_suggests_gemma_4_12b_today() {
+        for language in ["de", "en", "ja", "fr", "pt-BR"] {
+            let offer = offer(
+                bundled(),
+                unjudged,
+                &codes(&[language]),
+                &codes(&["en"]),
+                SIXTEEN_GB,
+            );
+            assert_eq!(ids(&offer), ["gemma-4-12b", "gemma-4-e4b"], "{language}");
+            assert_eq!(suggested(&offer), Some("gemma-4-12b"), "{language}");
+            assert!(
+                offer.ranked.iter().all(|m| m.fits && m.suitable),
+                "{language}"
+            );
+        }
+        assert_eq!(
+            suggested(&offer(
+                bundled(),
+                unjudged,
+                &codes(&["de"]),
+                &codes(&["en"]),
+                8 * GIB
+            )),
+            None,
+            "below 15 GiB nothing fits"
+        );
+    }
+
+    #[test]
+    fn the_numbers_of_the_one_language_decide() {
+        let catalog = german_and_japanese();
+        let offer = offer(
+            &catalog,
+            on_gpu,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["german", "steady"]);
+        assert_eq!(suggested(&offer), Some("german"));
+        let offer = super::offer(
+            &catalog,
+            on_gpu,
+            &codes(&["ja"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["steady", "german"]);
+    }
+
+    /// Someone dictating German and Japanese gets no model that is good in
+    /// German only: the weakest language ranks.
+    #[test]
+    fn with_two_languages_the_weaker_one_ranks() {
+        let catalog = german_and_japanese();
+        let offer = offer(
+            &catalog,
+            on_gpu,
+            &codes(&["de", "ja"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["steady", "german"]);
+        assert_eq!(suggested(&offer), Some("steady"));
+        let german = &offer.ranked[1];
+        assert_eq!(
+            german
+                .languages
+                .iter()
+                .map(|j| (
+                    j.dictation.as_str(),
+                    j.prompt.as_str(),
+                    j.judged_by.map(|m| m.instructions)
+                ))
+                .collect::<Vec<_>>(),
+            [("de", "en", Some(0.9)), ("ja", "en", Some(0.2))]
+        );
+        assert!(german.languages.iter().all(LanguageJudgement::measured));
+    }
+
+    /// The clean-up runs with every dictation: a model below 15 of 16 in
+    /// any language of the user is listed in its rank but not suggested.
+    #[test]
+    fn a_model_that_cleans_up_badly_in_one_language_is_not_suggested() {
+        let catalog = catalog(
+            &["en"],
+            &["sloppy", "careful"],
+            &[
+                ("sloppy", "de", "en", 1.0, 1.0, 1.0),
+                ("sloppy", "ja", "en", 1.0, 0.875, 1.0),
+                ("careful", "de", "en", 0.5, 1.0, 1.0),
+                ("careful", "ja", "en", 0.5, MIN_CLEANUP, 1.0),
+            ],
+        );
+        let offer = offer(
+            &catalog,
+            on_gpu,
+            &codes(&["de", "ja"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["sloppy", "careful"]);
+        assert!(!offer.ranked[0].suitable, "14 of 16 in Japanese");
+        assert!(offer.ranked[1].suitable, "exactly 15 of 16");
+        assert_eq!(suggested(&offer), Some("careful"));
+        let german_only = super::offer(
+            &catalog,
+            on_gpu,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(suggested(&german_only), Some("sloppy"));
+    }
+
+    #[test]
+    fn on_a_tie_the_faster_model_ranks_first() {
+        let catalog = catalog(
+            &["en"],
+            &["slow", "fast", "fast-in-german"],
+            &[
+                ("slow", "de", "en", 0.75, 1.0, 1.9),
+                ("slow", "ja", "en", 0.75, 1.0, 1.9),
+                ("fast", "de", "en", 0.75, 1.0, 0.9),
+                ("fast", "ja", "en", 0.75, 1.0, 0.9),
+                ("fast-in-german", "de", "en", 0.75, 1.0, 0.5),
+                ("fast-in-german", "ja", "en", 0.75, 1.0, 3.0),
+            ],
+        );
+        let offer = offer(
+            &catalog,
+            on_gpu,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["fast-in-german", "fast", "slow"]);
+        // In German and Japanese the slowest language's time counts.
+        let offer = super::offer(
+            &catalog,
+            on_gpu,
+            &codes(&["de", "ja"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["fast", "slow", "fast-in-german"]);
+        // Same numbers: the catalog's order.
+        let twins = self::catalog(
+            &["en"],
+            &["first", "second"],
+            &[
+                ("second", "de", "en", 0.75, 1.0, 1.0),
+                ("first", "de", "en", 0.75, 1.0, 1.0),
+            ],
+        );
+        let offer = super::offer(&twins, on_gpu, &codes(&["de"]), &codes(&["en"]), SIXTEEN_GB);
+        assert_eq!(ids(&offer), ["first", "second"]);
+    }
+
+    /// Only a model that fits is suggested; one on the processor fits.
+    #[test]
+    fn only_a_model_that_fits_is_suggested() {
+        let catalog = german_and_japanese();
+        let user = codes(&["de"]);
+        let prompts = codes(&["en"]);
+        for (german, steady, expected) in [
+            (Fit::TooLittleMemory, Fit::Gpu, Some("steady")),
+            (Fit::TooLittleDisk, Fit::Cpu, Some("steady")),
+            (Fit::TooLittleMemory, Fit::TooLittleDisk, None),
+            (Fit::Cpu, Fit::Gpu, Some("german")),
+        ] {
+            let fit_of = |model: &ModelEntry| if model.id == "german" { german } else { steady };
+            let offer = offer(&catalog, fit_of, &user, &prompts, SIXTEEN_GB);
+            assert_eq!(ids(&offer), ["german", "steady"], "the rank stays");
+            assert_eq!(suggested(&offer), expected, "{german:?} {steady:?}");
+            assert_eq!(offer.ranked[0].fit, german);
+            assert_eq!(offer.ranked[0].fits, german.fits().unwrap());
+        }
+    }
+
+    /// Without Sharplight's word the rule of before decides: a model fits
+    /// from its `min_memory_gib` in all, whatever the memory of another.
+    #[test]
+    fn a_model_not_judged_fits_by_the_memory_rule() {
+        let catalog = parse(&toml_with_big_model()).unwrap();
+        let user = codes(&["de"]);
+        let prompts = codes(&["en"]);
+        let offer = offer(&catalog, unjudged, &user, &prompts, SIXTEEN_GB);
+        assert_eq!(ids(&offer), ["big", "small"]);
+        assert!(!offer.ranked[0].fits, "big needs 24 GiB");
+        assert!(offer.ranked[1].fits);
+        assert_eq!(suggested(&offer), Some("small"));
+        let offer = super::offer(&catalog, unjudged, &user, &prompts, 32 * GIB);
+        assert_eq!(suggested(&offer), Some("big"));
+        let offer = super::offer(&catalog, unjudged, &user, &prompts, 15 * GIB - 1);
+        assert_eq!(suggested(&offer), None);
+        // Sharplight's word wins over the rule.
+        let offer = super::offer(&catalog, on_gpu, &user, &prompts, 8 * GIB);
+        assert_eq!(suggested(&offer), Some("big"));
+    }
+
+    fn toml_with_big_model() -> String {
+        let mut text = String::from("stand_ins = [\"en\"]\n");
+        for (n, (id, gib, instructions)) in
+            [("big", 24, 0.9), ("small", 15, 0.5)].iter().enumerate()
+        {
+            text.push_str(&format!(
+                "[[model]]\nid = \"{id}\"\nname = \"{id}\"\nfamily = \"test\"\n\
+                 repo = \"test/{id}\"\nrevision = \"{n:040}\"\nfile = \"{id}.gguf\"\n\
+                 sha256 = \"{n:064}\"\ndownload_bytes = 5000000000\n\
+                 memory_bytes = 6000000000\nmin_memory_gib = {gib}\n\
+                 [[measurement]]\nmodel = \"{id}\"\ndictation = \"de\"\nprompt = \"en\"\n\
+                 instructions = {instructions:?}\ncleanup = 1.0\nseconds = 1.0\nsource = \"test\"\n"
+            ));
+        }
+        text
+    }
+
+    /// A language nobody measured is judged by English's numbers and marked
+    /// as not measured; Brazilian Portuguese by Portuguese first.
+    #[test]
+    fn a_language_nobody_measured_is_judged_by_a_stand_in() {
+        let catalog = catalog(
+            &["en", "de"],
+            &["a"],
+            &[
+                ("a", "en", "en", 0.8, 1.0, 1.0),
+                ("a", "de", "en", 0.7, 1.0, 1.0),
+                ("a", "pt", "en", 0.6, 1.0, 1.0),
+            ],
+        );
+        let offer = offer(
+            &catalog,
+            on_gpu,
+            &codes(&["fr", "pt-BR", "de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        let judged: Vec<_> = offer.ranked[0]
+            .languages
+            .iter()
+            .map(|j| {
+                (
+                    j.dictation.as_str(),
+                    j.judged_by.map(|m| m.dictation.as_str()),
+                    j.measured(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            judged,
+            [
+                ("fr", Some("en"), false),
+                ("pt-BR", Some("pt"), false),
+                ("de", Some("de"), true)
+            ]
+        );
+        assert_eq!(suggested(&offer), Some("a"));
+    }
+
+    /// Today only German is measured: the catalog's second stand-in judges
+    /// every other language.
+    #[test]
+    fn until_english_is_measured_german_stands_in() {
+        let catalog = catalog(&["en", "de"], &["a"], &[("a", "de", "en", 0.75, 1.0, 1.9)]);
+        let offer = offer(
+            &catalog,
+            unjudged,
+            &codes(&["ja"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        let judgement = &offer.ranked[0].languages[0];
+        assert_eq!(
+            judgement.judged_by.map(|m| m.dictation.as_str()),
+            Some("de")
+        );
+        assert!(!judgement.measured());
+        assert_eq!(suggested(&offer), Some("a"));
+    }
+
+    /// A model with no number that could stand in is not suitable and ranks
+    /// after every judged model.
+    #[test]
+    fn a_model_without_numbers_is_not_suggested() {
+        let catalog = catalog(
+            &["en"],
+            &["new", "known"],
+            &[("known", "de", "en", 0.1, 1.0, 9.0)],
+        );
+        let offer = offer(
+            &catalog,
+            on_gpu,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["known", "new"]);
+        assert_eq!(offer.ranked[1].languages[0].judged_by, None);
+        assert!(!offer.ranked[1].suitable);
+        assert_eq!(suggested(&offer), Some("known"));
+    }
+
+    /// An own prompt in German is judged by the German prompt's numbers when
+    /// they exist, else by the factory prompt's (English); with a factory
+    /// and an own prompt both count, and the weaker ranks.
+    #[test]
+    fn the_prompt_language_picks_the_numbers() {
+        let catalog = catalog(
+            &["en"],
+            &["a", "b"],
+            &[
+                ("a", "de", "en", 0.9, 1.0, 1.0),
+                ("a", "de", "de", 0.3, 1.0, 1.0),
+                ("b", "de", "en", 0.6, 1.0, 1.0),
+            ],
+        );
+        let german = codes(&["de"]);
+        let offer = offer(&catalog, on_gpu, &german, &codes(&["de"]), SIXTEEN_GB);
+        assert_eq!(ids(&offer), ["b", "a"]);
+        let b = &offer.ranked[0].languages[0];
+        assert_eq!(
+            b.judged_by
+                .map(|m| (m.dictation.as_str(), m.prompt.as_str())),
+            Some(("de", "en"))
+        );
+        assert!(!b.measured(), "the German prompt wasn't measured for b");
+
+        let offer = super::offer(&catalog, on_gpu, &german, &codes(&["en"]), SIXTEEN_GB);
+        assert_eq!(ids(&offer), ["a", "b"]);
+
+        let offer = super::offer(&catalog, on_gpu, &german, &codes(&["en", "de"]), SIXTEEN_GB);
+        assert_eq!(ids(&offer), ["b", "a"], "a's weaker pair is 0.3");
+        assert_eq!(offer.ranked[1].languages.len(), 2);
+    }
+
+    /// Codes are normalized, each counted once, and no language is English.
+    #[test]
+    fn languages_are_normalized_and_none_is_english() {
+        let catalog = catalog(
+            &[],
+            &["a"],
+            &[
+                ("a", "en", "en", 0.8, 1.0, 1.0),
+                ("a", "zh", "en", 0.5, 1.0, 1.0),
+            ],
+        );
+        let offer = offer(
+            &catalog,
+            on_gpu,
+            &codes(&["zh-Hans", "zh-TW"]),
+            &codes(&["EN"]),
+            SIXTEEN_GB,
+        );
+        let languages = &offer.ranked[0].languages;
+        assert_eq!(languages.len(), 1);
+        assert_eq!(
+            (
+                languages[0].dictation.as_str(),
+                languages[0].prompt.as_str()
+            ),
+            ("zh", "en")
+        );
+        assert!(languages[0].measured());
+
+        let offer = super::offer(&catalog, on_gpu, &[], &[], SIXTEEN_GB);
+        let languages = &offer.ranked[0].languages;
+        assert_eq!(
+            (
+                languages[0].dictation.as_str(),
+                languages[0].prompt.as_str()
+            ),
+            ("en", "en")
+        );
+        assert!(languages[0].measured());
+    }
+}
