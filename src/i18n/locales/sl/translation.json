@@ -1381,6 +1381,9 @@
           "result": "Rezultat: »{{text}}«",
           "text": "eee no ti to pošljem jutri vejica velja vprašaj",
           "running": "Preizkušanje …",
+          "runningFor": "Preizkušanje … {{seconds}} s",
+          "loadingModelFor": "Model se nalaga, kar traja približno pol minute … {{seconds}} s",
+          "explain": "Gumb »Preizkusi« pošlje modelu vzorčni stavek v govorjeni obliki in pokaže, kaj se vrne.",
           "took": "{{seconds}} s z modelom {{model}}",
           "failed": "Preizkus ni uspel."
         },

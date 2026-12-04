@@ -1381,6 +1381,9 @@
           "result": "Résultat : « {{text}} »",
           "text": "euh alors je t'envoie ça demain virgule d'accord point d'interrogation",
           "running": "Essai en cours …",
+          "runningFor": "Essai en cours … {{seconds}} s",
+          "loadingModelFor": "Chargement du modèle en cours, ce qui prend environ une demi-minute … {{seconds}} s",
+          "explain": "« Essayer » envoie au modèle une phrase d'exemple parlée et affiche ce qui en revient.",
           "took": "{{seconds}} s avec {{model}}",
           "failed": "L'essai n'a pas marché."
         },

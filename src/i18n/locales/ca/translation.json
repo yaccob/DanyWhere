@@ -1381,6 +1381,9 @@
           "result": "Resultat: «{{text}}»",
           "text": "eh doncs t'ho envio demà coma d'acord signe d'interrogació",
           "running": "S'està provant …",
+          "runningFor": "S'està provant … {{seconds}} s",
+          "loadingModelFor": "S'està carregant el model, cosa que triga aproximadament mig minut … {{seconds}} s",
+          "explain": "«Prova-ho» envia al model una frase d'exemple parlada i mostra què retorna.",
           "took": "{{seconds}} s amb {{model}}",
           "failed": "La prova no ha funcionat."
         },

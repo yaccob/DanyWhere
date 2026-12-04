@@ -1381,6 +1381,9 @@
           "result": "Ergebnis: „{{text}}“",
           "text": "ähm also ich schick dir das morgen komma okay fragezeichen",
           "running": "Probiere …",
+          "runningFor": "Probiere … {{seconds}} s",
+          "loadingModelFor": "Das Modell wird geladen, das dauert etwa eine halbe Minute … {{seconds}} s",
+          "explain": "Ausprobieren schickt einen gesprochenen Beispielsatz an das Modell und zeigt, was zurückkommt.",
           "took": "{{seconds}} s mit {{model}}",
           "failed": "Die Probe hat nicht geklappt."
         },

@@ -5,11 +5,18 @@
 // before; meanwhile the button only greyed out and the sample's result line
 // below it turned into a grey "Trying …". The button itself now says that
 // it runs, for every provider, and the previous result gives way at once.
-import { beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setSystemTime,
+  test,
+} from "bun:test";
 import { act, screen } from "@testing-library/react";
 import { PostProcessingSettings } from "../PostProcessingSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -103,5 +110,142 @@ describe("Try it shows at once that it runs", () => {
     });
     await press(button("Ausprobieren")!);
     expect(button("Probiere …")).not.toBeNull();
+  });
+});
+
+// DanyWhere: what Try it will do and what it is doing (user, 2026-12-04,
+// after seeing the fix above: "das übersieht man leicht … dass das klarer
+// ist, was passieren sollte und was passieren wird"; ROADMAP "say what Try
+// it will do and what it is doing", proposals (a) to (c)).
+const START = new Date("2026-12-04T11:31:00Z");
+const later = async (seconds: number) => {
+  setSystemTime(new Date(START.getTime() + seconds * 1000));
+  // The counter ticks on its own; give it a tick.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+  });
+};
+const clock = (at: Date, language = "en") =>
+  new Intl.DateTimeFormat(language, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(at);
+const sampleBox = () => document.querySelector("[data-sample]");
+
+const renderConnected = async (status: SetupStatus = ready()) => {
+  answerStatus(status);
+  answerLocalModel(
+    localModel({ downloaded: true, activity: { state: "ready" } }),
+  );
+  await renderPage(<PostProcessingSettings />, {
+    settings: setupSettings(null, {}, { finished: true }),
+    scope: DEFAULTS_SCOPE,
+  });
+};
+
+describe("Try it says what it will do and what it is doing", () => {
+  beforeEach(() => setSystemTime(START));
+  afterEach(() => setSystemTime());
+
+  test("(a) before the first sample, a line says what Try it does", async () => {
+    const answer = samplesOnCue();
+    await renderConnected();
+    const explain =
+      "Try it sends a spoken sample sentence to the model and shows what comes back.";
+    expect(visibleText()).toContain(explain);
+    // The button points at that line for a screen reader.
+    const described = button("Try it")!.getAttribute("aria-describedby");
+    expect(described).not.toBeNull();
+    expect(document.getElementById(described!)?.textContent).toBe(explain);
+
+    await press(button("Try it")!);
+    expect(visibleText()).not.toContain(explain);
+    await answer({ output: "Done.", model: "m", millis: 1000 });
+    expect(visibleText()).not.toContain(explain);
+    expect(visibleText()).toContain("Result: “Done.”");
+  });
+
+  test("(a) in German, with the button's own name", async () => {
+    await switchTestLanguage("de");
+    samplesOnCue();
+    await renderConnected();
+    expect(visibleText()).toContain(
+      "Ausprobieren schickt einen gesprochenen Beispielsatz an das Modell und zeigt, was zurückkommt.",
+    );
+  });
+
+  test("(b) while it runs, a busy line and the seconds counting up", async () => {
+    const answer = samplesOnCue();
+    await renderConnected();
+    await press(button("Try it")!);
+    expect(sampleBox()?.querySelector("[data-sample-progress]")).not.toBeNull();
+    expect(visibleText()).toContain("Trying … 0 s");
+    await later(3);
+    expect(visibleText()).toContain("Trying … 3 s");
+    await later(12);
+    expect(visibleText()).toContain("Trying … 12 s");
+    await answer({ output: "Done.", model: "m", millis: 12000 });
+    expect(sampleBox()?.querySelector("[data-sample-progress]")).toBeNull();
+    expect(visibleText()).not.toContain("Trying …");
+  });
+
+  test("(b) while the model on this computer loads, it says so", async () => {
+    const answer = samplesOnCue();
+    await renderConnected(readyLocal());
+    await press(button("Try it")!);
+    await act(async () => {
+      emitEvent("localModelActivityChanged", {
+        activity: { state: "loading" },
+        request_waits: true,
+      });
+    });
+    await later(5);
+    expect(visibleText()).toContain(
+      "The model is loading, which takes about half a minute … 5 s",
+    );
+    await act(async () => {
+      emitEvent("localModelActivityChanged", {
+        activity: { state: "ready" },
+        request_waits: false,
+      });
+    });
+    await later(29);
+    expect(visibleText()).toContain("Trying … 29 s");
+    expect(visibleText()).not.toContain("The model is loading");
+    await answer({ output: "Done.", model: "gemma-4-12b", millis: 31000 });
+  });
+
+  test("(c) the result stands out and says when it came", async () => {
+    const answer = samplesOnCue();
+    await renderConnected();
+    await press(button("Try it")!);
+    await later(9);
+    await answer({ output: "Same answer.", model: "m", millis: 9000 });
+    const first = sampleBox()?.querySelector("[data-sample-result]");
+    expect(first?.hasAttribute("data-fresh")).toBe(true);
+    const at = new Date(START.getTime() + 9000);
+    expect(visibleText()).toContain(`${clock(at)} · 9.0 s with m`);
+
+    // The same sentence again: a new line, highlighted again, a new time.
+    setSystemTime(new Date(START.getTime() + 120_000));
+    await press(button("Try it")!);
+    await later(128);
+    await answer({ output: "Same answer.", model: "m", millis: 8000 });
+    const second = sampleBox()?.querySelector("[data-sample-result]");
+    expect(second).not.toBe(first);
+    expect(second?.hasAttribute("data-fresh")).toBe(true);
+    const then = new Date(START.getTime() + 128_000);
+    expect(visibleText()).toContain(`${clock(then)} · 8.0 s with m`);
+  });
+
+  test("(c) in German", async () => {
+    await switchTestLanguage("de");
+    const answer = samplesOnCue();
+    await renderConnected();
+    await press(button("Ausprobieren")!);
+    await later(9);
+    await answer({ output: "Erledigt.", model: "m", millis: 9000 });
+    const at = new Date(START.getTime() + 9000);
+    expect(visibleText()).toContain(`${clock(at, "de")} · 9,0 s mit m`);
   });
 });

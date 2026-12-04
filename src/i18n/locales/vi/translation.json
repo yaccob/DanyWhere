@@ -1381,6 +1381,9 @@
           "result": "Kết quả: “{{text}}”",
           "text": "ờ thì mai mình gửi cái đó cho bạn dấu phẩy được không dấu chấm hỏi",
           "running": "Đang thử …",
+          "runningFor": "Đang thử … {{seconds}} giây",
+          "loadingModelFor": "Đang nạp mô hình, mất khoảng nửa phút … {{seconds}} giây",
+          "explain": "Nút “Dùng thử” gửi một câu mẫu dạng văn nói đến mô hình và hiển thị kết quả trả về.",
           "took": "{{seconds}} giây với {{model}}",
           "failed": "Thử mẫu không thành công."
         },

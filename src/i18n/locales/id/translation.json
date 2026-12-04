@@ -1381,6 +1381,9 @@
           "result": "Hasil: “{{text}}”",
           "text": "eee jadi itu aku kirim ke kamu besok koma oke tanda tanya",
           "running": "Mencoba …",
+          "runningFor": "Mencoba … {{seconds}} dtk",
+          "loadingModelFor": "Model sedang dimuat, butuh sekitar setengah menit … {{seconds}} dtk",
+          "explain": "Tombol “Coba” mengirim contoh kalimat lisan ke model dan menampilkan balasannya.",
           "took": "{{seconds}} dtk dengan {{model}}",
           "failed": "Uji coba tidak berhasil."
         },

@@ -1381,6 +1381,9 @@
           "result": "Resultat: »{{text}}«",
           "text": "øh altså jeg sender dig det i morgen komma okay spørgsmålstegn",
           "running": "Prøver …",
+          "runningFor": "Prøver … {{seconds}} s",
+          "loadingModelFor": "Modellen indlæses, hvilket tager omkring et halvt minut … {{seconds}} s",
+          "explain": "»Prøv det« sender en talt eksempelsætning til modellen og viser, hvad der kommer tilbage.",
           "took": "{{seconds}} s med {{model}}",
           "failed": "Prøven lykkedes ikke."
         },

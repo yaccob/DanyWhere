@@ -1381,6 +1381,9 @@
           "result": "Result: “{{text}}”",
           "text": "um so I'll send you that tomorrow comma okay question mark",
           "running": "Trying …",
+          "runningFor": "Trying … {{seconds}} s",
+          "loadingModelFor": "The model is loading, which takes about half a minute … {{seconds}} s",
+          "explain": "Try it sends a spoken sample sentence to the model and shows what comes back.",
           "took": "{{seconds}} s with {{model}}",
           "failed": "The sample didn't work."
         },

@@ -1381,6 +1381,9 @@
           "result": "Sonuç: “{{text}}”",
           "text": "ııı yani bunu sana yarın gönderirim virgül tamam mı soru işareti",
           "running": "Deneniyor …",
+          "runningFor": "Deneniyor … {{seconds}} sn",
+          "loadingModelFor": "Model yükleniyor; bu yaklaşık yarım dakika sürer … {{seconds}} sn",
+          "explain": "“Dene” düğmesi modele konuşma dilinde bir örnek cümle gönderir ve geri geleni gösterir.",
           "took": "{{model}} ile {{seconds}} sn",
           "failed": "Deneme başarısız oldu."
         },

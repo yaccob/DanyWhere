@@ -1381,6 +1381,9 @@
           "result": "Resultado: «{{text}}»",
           "text": "eh bueno te lo mando mañana coma vale signo de interrogación",
           "running": "Probando …",
+          "runningFor": "Probando … {{seconds}} s",
+          "loadingModelFor": "Cargando el modelo, lo que tarda aproximadamente medio minuto … {{seconds}} s",
+          "explain": "«Probar» envía al modelo una frase de ejemplo hablada y muestra lo que devuelve.",
           "took": "{{seconds}} s con {{model}}",
           "failed": "La prueba no ha funcionado."
         },

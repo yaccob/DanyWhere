@@ -1381,6 +1381,9 @@
           "result": "결과: “{{text}}”",
           "text": "음 그러니까 내일 그거 보내 줄게 쉼표 괜찮지 물음표",
           "running": "테스트 중 …",
+          "runningFor": "테스트 중 … {{seconds}}초",
+          "loadingModelFor": "모델을 로드하는 중이며 약 30초 걸립니다 … {{seconds}}초",
+          "explain": "“사용해 보기”는 말로 한 예문을 모델에 보내고 돌아온 결과를 보여 줍니다.",
           "took": "{{seconds}}초, {{model}}",
           "failed": "테스트에 실패했습니다."
         },

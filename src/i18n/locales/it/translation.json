@@ -1381,6 +1381,9 @@
           "result": "Risultato: «{{text}}»",
           "text": "ehm allora te lo mando domani virgola va bene punto interrogativo",
           "running": "Prova in corso …",
+          "runningFor": "Prova in corso … {{seconds}} s",
+          "loadingModelFor": "Caricamento del modello in corso, richiede circa mezzo minuto … {{seconds}} s",
+          "explain": "«Prova» invia al modello una frase di esempio parlata e mostra cosa restituisce.",
           "took": "{{seconds}} s con {{model}}",
           "failed": "La prova non è riuscita."
         },

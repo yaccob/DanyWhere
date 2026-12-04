@@ -1381,6 +1381,9 @@
           "result": "Výsledek: „{{text}}“",
           "text": "ehm tak já ti to pošlu zítra čárka jo otazník",
           "running": "Zkouším …",
+          "runningFor": "Zkouším … {{seconds}} s",
+          "loadingModelFor": "Model se načítá, což trvá asi půl minuty … {{seconds}} s",
+          "explain": "Tlačítko „Vyzkoušet“ pošle modelu namluvenou ukázkovou větu a ukáže, co se vrátí.",
           "took": "{{seconds}} s, model {{model}}",
           "failed": "Zkouška se nezdařila."
         },

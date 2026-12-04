@@ -1381,6 +1381,9 @@
           "result": "Resultaat: „{{text}}”",
           "text": "ehm dus ik stuur je dat morgen komma oké vraagteken",
           "running": "Bezig met proberen …",
+          "runningFor": "Bezig met proberen … {{seconds}} s",
+          "loadingModelFor": "Het model wordt geladen, wat ongeveer een halve minuut duurt … {{seconds}} s",
+          "explain": "„Uitproberen” stuurt een gesproken voorbeeldzin naar het model en laat zien wat er terugkomt.",
           "took": "{{seconds}} s met {{model}}",
           "failed": "De proef is niet gelukt."
         },
