@@ -176,6 +176,7 @@ Where: `PostProcessOutcome::Failed` (`src-tauri/src/actions.rs`) carries no reas
 On that Mac the model had been downloaded completely since 2026-12-01. What happened at the first dictation after the update was the model's first load: the server was ready after 32 s, and post-processing waited for it with nothing on screen to say why.
 
 To show:
+
 - where the local model is chosen: whether it is downloaded, downloading (with progress), being prepared, loading, or ready
 - in the overlay: that a dictation is waiting for the local model to load
 
