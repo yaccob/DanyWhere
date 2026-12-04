@@ -1299,7 +1299,27 @@
           "connectedTitle": "Trên máy tính này: {{name}}",
           "connectedBody": "Văn bản của bạn ở lại trên máy tính này.",
           "deleteModel": "Xóa mô hình",
-          "deleteModelConfirm": "Nhấp lần nữa để xóa mô hình ({{size}})"
+          "deleteModelConfirm": "Nhấp lần nữa để xóa mô hình ({{size}})",
+          "progressRemaining": "{{percent}} của {{total}}, {{speed}}, còn khoảng {{time}}",
+          "state": {
+            "notDownloaded": "Chưa tải xuống ({{size}}).",
+            "download": "Tải xuống",
+            "preparing": "Đã tải xuống. Đang chuẩn bị cho máy tính này …",
+            "idle": "Đã tải xuống. Sẽ được nạp ở lần đọc chính tả tiếp theo, mất khoảng nửa phút.",
+            "loading": "Đã tải xuống. Đang nạp, mất khoảng nửa phút …",
+            "ready": "Đã tải xuống và sẵn sàng.",
+            "failed": "Không nạp được: {{reason}}",
+            "short": {
+              "notDownloaded": "chưa tải xuống",
+              "downloading": "đang tải xuống, {{percent}}",
+              "verifying": "đang kiểm tra bản tải xuống …",
+              "preparing": "đang chuẩn bị …",
+              "idle": "đã tải xuống",
+              "loading": "đang nạp …",
+              "ready": "sẵn sàng",
+              "failed": "không nạp được"
+            }
+          }
         },
         "signIn": {
           "waiting": "Đang chờ trình duyệt …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Hướng dẫn: {{text}}",
     "textReady": "Đã chuyển thành văn bản",
     "selectionGoesAlong": "Văn bản đã chọn ({{length}}) được gửi làm ngữ cảnh",
-    "selectionStays": "Văn bản đã chọn ({{length}}) không được gửi"
+    "selectionStays": "Văn bản đã chọn ({{length}}) không được gửi",
+    "loadingLocalModel": "Đang tải mô hình cục bộ..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

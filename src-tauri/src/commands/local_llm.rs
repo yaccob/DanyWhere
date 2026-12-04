@@ -1,10 +1,12 @@
 //! DanyWhere: the commands of the local post-processing model (`local_llm`):
 //! its state for the setup and Storage, its download, cancel and delete;
 //! and the app's wiring of its background work (`local_llm::prewarm`): the
-//! start, the completed download and the profile that applies now.
+//! start, the completed download and the profile that applies now; and of
+//! what it is doing (`local_llm::activity`), sent to the frontend.
 
+use crate::app_events::LocalModelActivityChanged;
 use crate::local_llm::prewarm::{self, Background, Event};
-use crate::local_llm::{self, catalog, engine, Unavailable};
+use crate::local_llm::{self, catalog, engine, LocalModelActivity, Unavailable};
 use crate::managers::model::{local_model_download_id, LocalModelDownloads};
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::settings::AppSettings;
@@ -13,6 +15,7 @@ use serde::Serialize;
 use specta::Type;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State};
+use tauri_specta::Event as _;
 
 /// Starts the local model's background work at the app's start: no
 /// preparation while `recording` records. Tells it the local models in use
@@ -31,6 +34,26 @@ pub fn start_background(app: &AppHandle, recording: Arc<AudioRecordingManager>) 
     let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
     background.tell(Event::ProfileNow(prewarm::local_warmup(&now)));
     app.manage(background);
+    send_activity(app);
+}
+
+/// Tells the frontend what the local model is doing, at the start and
+/// whenever that or whether a request waits for it changes
+/// ([`LocalModelActivityChanged`]).
+fn send_activity(app: &AppHandle) {
+    let Some(activity) = local_llm::watch_activity() else {
+        return;
+    };
+    let app = app.clone();
+    danywhere_core::runtime::spawn(local_llm::activity::follow(activity, move |shown| {
+        let event = LocalModelActivityChanged {
+            activity: shown.activity,
+            request_waits: shown.request_waits,
+        };
+        if let Err(error) = event.emit(&app) {
+            log::warn!("Failed to send the local model's activity: {error}");
+        }
+    }));
 }
 
 /// Tells the background work the profile that applies now, with its values
@@ -92,6 +115,9 @@ pub struct LocalModelStatus {
     pub unavailable: Option<LocalModelUnavailable>,
     /// Free space where the file goes, when known.
     pub free_disk_bytes: Option<u64>,
+    /// What the model is doing now; `local-model-activity-changed` tells
+    /// each change.
+    pub activity: LocalModelActivity,
 }
 
 fn status(model_manager: &ModelManager) -> LocalModelStatus {
@@ -116,6 +142,7 @@ fn status(model_manager: &ModelManager) -> LocalModelStatus {
         download_id: local_model_download_id(model),
         unavailable: availability.err().map(LocalModelUnavailable::from),
         free_disk_bytes: local_llm::free_disk_bytes(model_manager.models_dir()),
+        activity: local_llm::activity_now(),
     }
 }
 

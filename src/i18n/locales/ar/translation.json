@@ -1299,7 +1299,27 @@
           "connectedTitle": "على هذا الكمبيوتر: {{name}}",
           "connectedBody": "تبقى نصوصك على هذا الكمبيوتر.",
           "deleteModel": "حذف النموذج",
-          "deleteModelConfirm": "انقر مرة أخرى لحذف النموذج ({{size}})"
+          "deleteModelConfirm": "انقر مرة أخرى لحذف النموذج ({{size}})",
+          "progressRemaining": "{{percent}} من {{total}}، {{speed}}، يتبقى نحو {{time}}",
+          "state": {
+            "notDownloaded": "لم يُنزَّل بعد ({{size}}).",
+            "download": "تنزيل",
+            "preparing": "تم التنزيل. يجري تجهيزه لهذا الكمبيوتر …",
+            "idle": "تم التنزيل. يُحمَّل مع الإملاء التالي، ويستغرق ذلك نحو نصف دقيقة.",
+            "loading": "تم التنزيل. جارٍ التحميل، ويستغرق ذلك نحو نصف دقيقة …",
+            "ready": "تم التنزيل وهو جاهز.",
+            "failed": "تعذّر التحميل: {{reason}}",
+            "short": {
+              "notDownloaded": "غير منزَّل",
+              "downloading": "جارٍ التنزيل، {{percent}}",
+              "verifying": "جارٍ فحص التنزيل …",
+              "preparing": "جارٍ التجهيز …",
+              "idle": "منزَّل",
+              "loading": "جارٍ التحميل …",
+              "ready": "جاهز",
+              "failed": "تعذّر التحميل"
+            }
+          }
         },
         "signIn": {
           "waiting": "في انتظار المتصفح …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "التعليمات: {{text}}",
     "textReady": "تم تفريغ النص",
     "selectionGoesAlong": "النص المحدد ({{length}}) يُرسل كسياق",
-    "selectionStays": "النص المحدد ({{length}}) لا يُرسل"
+    "selectionStays": "النص المحدد ({{length}}) لا يُرسل",
+    "loadingLocalModel": "جارٍ تحميل النموذج المحلي..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "قد يحظر {{name}} اختصارًا واحدًا",

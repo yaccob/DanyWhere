@@ -1299,7 +1299,27 @@
           "connectedTitle": "在這台電腦上：{{name}}",
           "connectedBody": "你的文字會留在這台電腦上。",
           "deleteModel": "刪除模型",
-          "deleteModelConfirm": "再按一次即可刪除模型（{{size}}）"
+          "deleteModelConfirm": "再按一次即可刪除模型（{{size}}）",
+          "progressRemaining": "{{percent}}（共 {{total}}），{{speed}}，剩餘約 {{time}}",
+          "state": {
+            "notDownloaded": "尚未下載（{{size}}）。",
+            "download": "下載",
+            "preparing": "已下載。正在為這台電腦做準備 …",
+            "idle": "已下載。將在下次聽寫時載入，大約需要半分鐘。",
+            "loading": "已下載。正在載入，大約需要半分鐘 …",
+            "ready": "已下載，可以使用。",
+            "failed": "無法載入：{{reason}}",
+            "short": {
+              "notDownloaded": "未下載",
+              "downloading": "正在下載，{{percent}}",
+              "verifying": "正在檢查下載 …",
+              "preparing": "正在準備 …",
+              "idle": "已下載",
+              "loading": "正在載入 …",
+              "ready": "就緒",
+              "failed": "無法載入"
+            }
+          }
         },
         "signIn": {
           "waiting": "正在等待瀏覽器 …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "指令：{{text}}",
     "textReady": "文字已轉錄",
     "selectionGoesAlong": "選取的文字（{{length}}）會作為上下文傳送",
-    "selectionStays": "選取的文字（{{length}}）不會傳送"
+    "selectionStays": "選取的文字（{{length}}）不會傳送",
+    "loadingLocalModel": "正在載入本機模型..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

@@ -1299,7 +1299,27 @@
           "connectedTitle": "Ezen a számítógépen: {{name}}",
           "connectedBody": "A szövegei ezen a számítógépen maradnak.",
           "deleteModel": "Modell törlése",
-          "deleteModelConfirm": "Kattintson újra a modell törléséhez ({{size}})"
+          "deleteModelConfirm": "Kattintson újra a modell törléséhez ({{size}})",
+          "progressRemaining": "{{percent}} kész, összesen {{total}}, {{speed}}, még körülbelül {{time}}",
+          "state": {
+            "notDownloaded": "Még nincs letöltve ({{size}}).",
+            "download": "Letöltés",
+            "preparing": "Letöltve. Előkészítés ehhez a számítógéphez …",
+            "idle": "Letöltve. A következő diktáláskor töltődik be, ez körülbelül fél percig tart.",
+            "loading": "Letöltve. Betöltés folyamatban, ez körülbelül fél percig tart …",
+            "ready": "Letöltve, használatra kész.",
+            "failed": "Nem sikerült betölteni: {{reason}}",
+            "short": {
+              "notDownloaded": "nincs letöltve",
+              "downloading": "letöltés, {{percent}}",
+              "verifying": "a letöltés ellenőrzése …",
+              "preparing": "előkészítés …",
+              "idle": "letöltve",
+              "loading": "betöltés …",
+              "ready": "kész",
+              "failed": "nem sikerült betölteni"
+            }
+          }
         },
         "signIn": {
           "waiting": "Várakozás a böngészőre …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Utasítás: {{text}}",
     "textReady": "Szöveg átírva",
     "selectionGoesAlong": "A kijelölt szöveg ({{length}}) kontextusként vele megy",
-    "selectionStays": "A kijelölt szöveg ({{length}}) nem megy vele"
+    "selectionStays": "A kijelölt szöveg ({{length}}) nem megy vele",
+    "loadingLocalModel": "Helyi modell betöltése..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkolhat 1 billentyűparancsot",

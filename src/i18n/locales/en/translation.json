@@ -1299,7 +1299,27 @@
           "connectedTitle": "On this computer: {{name}}",
           "connectedBody": "Your texts stay on this computer.",
           "deleteModel": "Delete model",
-          "deleteModelConfirm": "Click again to delete the model ({{size}})"
+          "deleteModelConfirm": "Click again to delete the model ({{size}})",
+          "progressRemaining": "{{percent}} of {{total}}, {{speed}}, about {{time}} left",
+          "state": {
+            "notDownloaded": "Not downloaded yet ({{size}}).",
+            "download": "Download",
+            "preparing": "Downloaded. Being prepared for this computer …",
+            "idle": "Downloaded. Loads with the next dictation, which takes about half a minute.",
+            "loading": "Downloaded. Loading, which takes about half a minute …",
+            "ready": "Downloaded and ready.",
+            "failed": "Couldn't be loaded: {{reason}}",
+            "short": {
+              "notDownloaded": "not downloaded",
+              "downloading": "downloading, {{percent}}",
+              "verifying": "checking the download …",
+              "preparing": "being prepared …",
+              "idle": "downloaded",
+              "loading": "loading …",
+              "ready": "ready",
+              "failed": "couldn't be loaded"
+            }
+          }
         },
         "signIn": {
           "waiting": "Waiting for the browser …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instruction: {{text}}",
     "textReady": "Text transcribed",
     "selectionGoesAlong": "Selected text ({{length}}) goes along as context",
-    "selectionStays": "Selected text ({{length}}) doesn't go along"
+    "selectionStays": "Selected text ({{length}}) doesn't go along",
+    "loadingLocalModel": "Loading local model..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

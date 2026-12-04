@@ -1299,7 +1299,27 @@
           "connectedTitle": "Op deze computer: {{name}}",
           "connectedBody": "Je teksten blijven op deze computer.",
           "deleteModel": "Model verwijderen",
-          "deleteModelConfirm": "Klik nogmaals om het model ({{size}}) te verwijderen"
+          "deleteModelConfirm": "Klik nogmaals om het model ({{size}}) te verwijderen",
+          "progressRemaining": "{{percent}} van {{total}}, {{speed}}, nog ongeveer {{time}}",
+          "state": {
+            "notDownloaded": "Nog niet gedownload ({{size}}).",
+            "download": "Downloaden",
+            "preparing": "Gedownload. Wordt voorbereid voor deze computer …",
+            "idle": "Gedownload. Wordt bij het volgende dictaat geladen, wat ongeveer een halve minuut duurt.",
+            "loading": "Gedownload. Wordt geladen, wat ongeveer een halve minuut duurt …",
+            "ready": "Gedownload en klaar voor gebruik.",
+            "failed": "Kon niet worden geladen: {{reason}}",
+            "short": {
+              "notDownloaded": "niet gedownload",
+              "downloading": "wordt gedownload, {{percent}}",
+              "verifying": "download wordt gecontroleerd …",
+              "preparing": "wordt voorbereid …",
+              "idle": "gedownload",
+              "loading": "wordt geladen …",
+              "ready": "klaar",
+              "failed": "kon niet worden geladen"
+            }
+          }
         },
         "signIn": {
           "waiting": "Wachten op de browser …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instructie: {{text}}",
     "textReady": "Tekst getranscribeerd",
     "selectionGoesAlong": "Geselecteerde tekst ({{length}}) gaat mee als context",
-    "selectionStays": "Geselecteerde tekst ({{length}}) gaat niet mee"
+    "selectionStays": "Geselecteerde tekst ({{length}}) gaat niet mee",
+    "loadingLocalModel": "Lokaal model laden..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

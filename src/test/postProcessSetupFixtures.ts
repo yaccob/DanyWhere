@@ -60,6 +60,7 @@ export const localModel = (
   download_id: LOCAL_DOWNLOAD_ID,
   unavailable: null,
   free_disk_bytes: 61 * GiB,
+  activity: { state: "idle" },
   ...status,
 });
 

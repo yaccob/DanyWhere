@@ -1299,7 +1299,27 @@
           "connectedTitle": "במחשב הזה: {{name}}",
           "connectedBody": "הטקסטים שלך נשארים במחשב הזה.",
           "deleteModel": "מחיקת המודל",
-          "deleteModelConfirm": "יש ללחוץ שוב כדי למחוק את המודל ({{size}})"
+          "deleteModelConfirm": "יש ללחוץ שוב כדי למחוק את המודל ({{size}})",
+          "progressRemaining": "{{percent}} מתוך {{total}}, {{speed}}, עוד בערך {{time}}",
+          "state": {
+            "notDownloaded": "עדיין לא הורד ({{size}}).",
+            "download": "הורדה",
+            "preparing": "הורד. בהכנה עבור המחשב הזה …",
+            "idle": "הורד. ייטען בהכתבה הבאה, וזה לוקח בערך חצי דקה.",
+            "loading": "הורד. נטען, וזה לוקח בערך חצי דקה …",
+            "ready": "הורד ומוכן.",
+            "failed": "לא ניתן היה לטעון: {{reason}}",
+            "short": {
+              "notDownloaded": "לא הורד",
+              "downloading": "בהורדה, {{percent}}",
+              "verifying": "ההורדה נבדקת …",
+              "preparing": "בהכנה …",
+              "idle": "הורד",
+              "loading": "נטען …",
+              "ready": "מוכן",
+              "failed": "לא ניתן היה לטעון"
+            }
+          }
         },
         "signIn": {
           "waiting": "ממתין לדפדפן …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "הוראה: {{text}}",
     "textReady": "הטקסט תומלל",
     "selectionGoesAlong": "הטקסט המסומן ({{length}}) נשלח כהקשר",
-    "selectionStays": "הטקסט המסומן ({{length}}) לא נשלח"
+    "selectionStays": "הטקסט המסומן ({{length}}) לא נשלח",
+    "loadingLocalModel": "טוען מודל מקומי..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "ייתכן ש-{{name}} חוסם קיצור דרך אחד",

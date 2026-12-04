@@ -1299,7 +1299,27 @@
           "connectedTitle": "Sur cet ordinateur : {{name}}",
           "connectedBody": "Vos textes restent sur cet ordinateur.",
           "deleteModel": "Supprimer le modèle",
-          "deleteModelConfirm": "Cliquez encore pour supprimer le modèle ({{size}})"
+          "deleteModelConfirm": "Cliquez encore pour supprimer le modèle ({{size}})",
+          "progressRemaining": "{{percent}} sur {{total}}, {{speed}}, il reste environ {{time}}",
+          "state": {
+            "notDownloaded": "Pas encore téléchargé ({{size}}).",
+            "download": "Télécharger",
+            "preparing": "Téléchargé. Préparation pour cet ordinateur …",
+            "idle": "Téléchargé. Se charge à la prochaine dictée, ce qui prend environ une demi-minute.",
+            "loading": "Téléchargé. Chargement en cours, ce qui prend environ une demi-minute …",
+            "ready": "Téléchargé et prêt.",
+            "failed": "Chargement impossible : {{reason}}",
+            "short": {
+              "notDownloaded": "pas téléchargé",
+              "downloading": "téléchargement, {{percent}}",
+              "verifying": "vérification du téléchargement …",
+              "preparing": "préparation …",
+              "idle": "téléchargé",
+              "loading": "chargement …",
+              "ready": "prêt",
+              "failed": "échec du chargement"
+            }
+          }
         },
         "signIn": {
           "waiting": "En attente du navigateur …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instruction : {{text}}",
     "textReady": "Texte transcrit",
     "selectionGoesAlong": "Le texte sélectionné ({{length}}) est envoyé comme contexte",
-    "selectionStays": "Le texte sélectionné ({{length}}) n'est pas envoyé"
+    "selectionStays": "Le texte sélectionné ({{length}}) n'est pas envoyé",
+    "loadingLocalModel": "Chargement du modèle local..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

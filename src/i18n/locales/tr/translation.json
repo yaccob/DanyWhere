@@ -1299,7 +1299,27 @@
           "connectedTitle": "Bu bilgisayarda: {{name}}",
           "connectedBody": "Metinleriniz bu bilgisayarda kalır.",
           "deleteModel": "Modeli sil",
-          "deleteModelConfirm": "Modeli ({{size}}) silmek için yeniden tıklayın"
+          "deleteModelConfirm": "Modeli ({{size}}) silmek için yeniden tıklayın",
+          "progressRemaining": "{{total}} içinden {{percent}}, {{speed}}, yaklaşık {{time}} kaldı",
+          "state": {
+            "notDownloaded": "Henüz indirilmedi ({{size}}).",
+            "download": "İndir",
+            "preparing": "İndirildi. Bu bilgisayar için hazırlanıyor …",
+            "idle": "İndirildi. Bir sonraki diktede yüklenecek; bu yaklaşık yarım dakika sürer.",
+            "loading": "İndirildi. Yükleniyor; bu yaklaşık yarım dakika sürer …",
+            "ready": "İndirildi ve hazır.",
+            "failed": "Yüklenemedi: {{reason}}",
+            "short": {
+              "notDownloaded": "indirilmedi",
+              "downloading": "indiriliyor, {{percent}}",
+              "verifying": "indirme denetleniyor …",
+              "preparing": "hazırlanıyor …",
+              "idle": "indirildi",
+              "loading": "yükleniyor …",
+              "ready": "hazır",
+              "failed": "yüklenemedi"
+            }
+          }
         },
         "signIn": {
           "waiting": "Tarayıcı bekleniyor …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Talimat: {{text}}",
     "textReady": "Metin yazıya döküldü",
     "selectionGoesAlong": "Seçili metin ({{length}}) bağlam olarak gönderilir",
-    "selectionStays": "Seçili metin ({{length}}) gönderilmez"
+    "selectionStays": "Seçili metin ({{length}}) gönderilmez",
+    "loadingLocalModel": "Yerel model yükleniyor..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

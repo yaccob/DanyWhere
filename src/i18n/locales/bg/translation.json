@@ -1299,7 +1299,27 @@
           "connectedTitle": "На този компютър: {{name}}",
           "connectedBody": "Текстовете ви остават на този компютър.",
           "deleteModel": "Изтрий модела",
-          "deleteModelConfirm": "Щракнете отново, за да изтриете модела ({{size}})"
+          "deleteModelConfirm": "Щракнете отново, за да изтриете модела ({{size}})",
+          "progressRemaining": "{{percent}} от {{total}}, {{speed}}, още около {{time}}",
+          "state": {
+            "notDownloaded": "Още не е изтеглен ({{size}}).",
+            "download": "Изтегли",
+            "preparing": "Изтеглен. Подготвя се за този компютър …",
+            "idle": "Изтеглен. Зарежда се при следващата диктовка, което отнема около половин минута.",
+            "loading": "Изтеглен. Зарежда се, което отнема около половин минута …",
+            "ready": "Изтеглен и готов.",
+            "failed": "Не можа да се зареди: {{reason}}",
+            "short": {
+              "notDownloaded": "не е изтеглен",
+              "downloading": "изтегля се, {{percent}}",
+              "verifying": "изтеглянето се проверява …",
+              "preparing": "подготвя се …",
+              "idle": "изтеглен",
+              "loading": "зарежда се …",
+              "ready": "готов",
+              "failed": "не можа да се зареди"
+            }
+          }
         },
         "signIn": {
           "waiting": "Изчакване на браузъра …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Инструкция: {{text}}",
     "textReady": "Текстът е транскрибиран",
     "selectionGoesAlong": "Маркираният текст ({{length}}) се изпраща като контекст",
-    "selectionStays": "Маркираният текст ({{length}}) не се изпраща"
+    "selectionStays": "Маркираният текст ({{length}}) не се изпраща",
+    "loadingLocalModel": "Зареждане на локалния модел..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може да блокира 1 бърз клавиш",

@@ -39,6 +39,7 @@ const status = (fields: Partial<LocalModelStatus> = {}): LocalModelStatus => ({
   download_id: "local-llm:gemma-4-12b",
   unavailable: null,
   free_disk_bytes: 61 * GiB,
+  activity: { state: "idle" },
   ...fields,
 });
 

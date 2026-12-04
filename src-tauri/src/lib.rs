@@ -638,6 +638,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::TranscriptionCompleteEvent,
             app_events::NoticesChanged,
             app_events::PostProcessSignInFinished,
+            app_events::LocalModelActivityChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

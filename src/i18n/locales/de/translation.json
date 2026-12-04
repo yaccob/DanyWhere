@@ -1299,7 +1299,27 @@
           "connectedTitle": "Auf diesem Computer: {{name}}",
           "connectedBody": "Deine Texte bleiben auf diesem Computer.",
           "deleteModel": "Modell löschen",
-          "deleteModelConfirm": "Zum Löschen des Modells ({{size}}) noch einmal klicken"
+          "deleteModelConfirm": "Zum Löschen des Modells ({{size}}) noch einmal klicken",
+          "progressRemaining": "{{percent}} von {{total}}, {{speed}}, noch etwa {{time}}",
+          "state": {
+            "notDownloaded": "Noch nicht heruntergeladen ({{size}}).",
+            "download": "Herunterladen",
+            "preparing": "Heruntergeladen. Wird für diesen Computer vorbereitet …",
+            "idle": "Heruntergeladen. Wird beim nächsten Diktat geladen, das dauert etwa eine halbe Minute.",
+            "loading": "Heruntergeladen. Wird geladen, das dauert etwa eine halbe Minute …",
+            "ready": "Heruntergeladen und bereit.",
+            "failed": "Konnte nicht geladen werden: {{reason}}",
+            "short": {
+              "notDownloaded": "nicht heruntergeladen",
+              "downloading": "wird heruntergeladen, {{percent}}",
+              "verifying": "Download wird geprüft …",
+              "preparing": "wird vorbereitet …",
+              "idle": "heruntergeladen",
+              "loading": "wird geladen …",
+              "ready": "bereit",
+              "failed": "konnte nicht geladen werden"
+            }
+          }
         },
         "signIn": {
           "waiting": "Warte auf den Browser …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Anweisung: {{text}}",
     "textReady": "Text transkribiert",
     "selectionGoesAlong": "Markierter Text ({{length}}) geht als Kontext mit",
-    "selectionStays": "Markierter Text ({{length}}) geht nicht mit"
+    "selectionStays": "Markierter Text ({{length}}) geht nicht mit",
+    "loadingLocalModel": "Lokales Modell wird geladen..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

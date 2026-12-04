@@ -1299,7 +1299,27 @@
           "connectedTitle": "이 컴퓨터에서: {{name}}",
           "connectedBody": "텍스트가 이 컴퓨터에 그대로 남습니다.",
           "deleteModel": "모델 삭제",
-          "deleteModelConfirm": "모델({{size}})을 삭제하려면 한 번 더 클릭하세요"
+          "deleteModelConfirm": "모델({{size}})을 삭제하려면 한 번 더 클릭하세요",
+          "progressRemaining": "{{total}} 중 {{percent}}, {{speed}}, 약 {{time}} 남음",
+          "state": {
+            "notDownloaded": "아직 다운로드되지 않았습니다({{size}}).",
+            "download": "다운로드",
+            "preparing": "다운로드했습니다. 이 컴퓨터에 맞게 준비하는 중 …",
+            "idle": "다운로드했습니다. 다음 받아쓰기 때 로드되며 약 30초 걸립니다.",
+            "loading": "다운로드했습니다. 로드하는 중이며 약 30초 걸립니다 …",
+            "ready": "다운로드했으며 바로 쓸 수 있습니다.",
+            "failed": "로드하지 못했습니다: {{reason}}",
+            "short": {
+              "notDownloaded": "다운로드 안 됨",
+              "downloading": "다운로드 중, {{percent}}",
+              "verifying": "다운로드 확인 중 …",
+              "preparing": "준비 중 …",
+              "idle": "다운로드됨",
+              "loading": "로드 중 …",
+              "ready": "준비됨",
+              "failed": "로드하지 못함"
+            }
+          }
         },
         "signIn": {
           "waiting": "브라우저를 기다리는 중 …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "지시: {{text}}",
     "textReady": "텍스트 변환 완료",
     "selectionGoesAlong": "선택한 텍스트({{length}})를 컨텍스트로 보냅니다",
-    "selectionStays": "선택한 텍스트({{length}})는 보내지 않습니다"
+    "selectionStays": "선택한 텍스트({{length}})는 보내지 않습니다",
+    "loadingLocalModel": "로컬 모델 로딩 중..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",

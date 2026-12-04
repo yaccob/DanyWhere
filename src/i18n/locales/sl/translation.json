@@ -1299,7 +1299,27 @@
           "connectedTitle": "V tem računalniku: {{name}}",
           "connectedBody": "Vaša besedila ostanejo v tem računalniku.",
           "deleteModel": "Izbriši model",
-          "deleteModelConfirm": "Kliknite znova, da izbrišete model ({{size}})"
+          "deleteModelConfirm": "Kliknite znova, da izbrišete model ({{size}})",
+          "progressRemaining": "{{percent}} od {{total}}, {{speed}}, še približno {{time}}",
+          "state": {
+            "notDownloaded": "Še ni prenesen ({{size}}).",
+            "download": "Prenesi",
+            "preparing": "Prenesen. Pripravlja se za ta računalnik …",
+            "idle": "Prenesen. Naložil se bo ob naslednjem nareku, kar traja približno pol minute.",
+            "loading": "Prenesen. Nalaga se, kar traja približno pol minute …",
+            "ready": "Prenesen in pripravljen.",
+            "failed": "Ni ga bilo mogoče naložiti: {{reason}}",
+            "short": {
+              "notDownloaded": "ni prenesen",
+              "downloading": "prenaša se, {{percent}}",
+              "verifying": "prenos se preverja …",
+              "preparing": "pripravlja se …",
+              "idle": "prenesen",
+              "loading": "nalaga se …",
+              "ready": "pripravljen",
+              "failed": "ni ga bilo mogoče naložiti"
+            }
+          }
         },
         "signIn": {
           "waiting": "Čakanje na brskalnik …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Navodilo: {{text}}",
     "textReady": "Besedilo je prepisano",
     "selectionGoesAlong": "Označeno besedilo ({{length}}) gre zraven kot kontekst",
-    "selectionStays": "Označeno besedilo ({{length}}) ne gre zraven"
+    "selectionStays": "Označeno besedilo ({{length}}) ne gre zraven",
+    "loadingLocalModel": "Nalaganje lokalnega modela..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",

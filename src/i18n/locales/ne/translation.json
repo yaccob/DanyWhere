@@ -1299,7 +1299,27 @@
           "connectedTitle": "यही कम्प्युटरमा: {{name}}",
           "connectedBody": "तपाईंका टेक्स्टहरू यही कम्प्युटरमा रहन्छन्।",
           "deleteModel": "मोडेल मेटाउनुहोस्",
-          "deleteModelConfirm": "मोडेल ({{size}}) मेटाउन फेरि क्लिक गर्नुहोस्"
+          "deleteModelConfirm": "मोडेल ({{size}}) मेटाउन फेरि क्लिक गर्नुहोस्",
+          "progressRemaining": "{{total}} को {{percent}}, {{speed}}, करिब {{time}} बाँकी",
+          "state": {
+            "notDownloaded": "अझै डाउनलोड भएको छैन ({{size}})।",
+            "download": "डाउनलोड गर्नुहोस्",
+            "preparing": "डाउनलोड भयो। यो कम्प्युटरका लागि तयार गरिँदैछ …",
+            "idle": "डाउनलोड भयो। अर्को डिक्टेसनसँगै लोड हुन्छ, यसमा करिब आधा मिनेट लाग्छ।",
+            "loading": "डाउनलोड भयो। लोड हुँदैछ, यसमा करिब आधा मिनेट लाग्छ …",
+            "ready": "डाउनलोड भयो र तयार छ।",
+            "failed": "लोड हुन सकेन: {{reason}}",
+            "short": {
+              "notDownloaded": "डाउनलोड भएको छैन",
+              "downloading": "डाउनलोड हुँदैछ, {{percent}}",
+              "verifying": "डाउनलोड जाँच हुँदैछ …",
+              "preparing": "तयार गरिँदैछ …",
+              "idle": "डाउनलोड भयो",
+              "loading": "लोड हुँदैछ …",
+              "ready": "तयार",
+              "failed": "लोड हुन सकेन"
+            }
+          }
         },
         "signIn": {
           "waiting": "ब्राउजरको प्रतीक्षा गर्दै …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "निर्देशन: {{text}}",
     "textReady": "पाठ ट्रान्सक्राइब भयो",
     "selectionGoesAlong": "चयन गरिएको पाठ ({{length}}) सन्दर्भको रूपमा पठाइन्छ",
-    "selectionStays": "चयन गरिएको पाठ ({{length}}) पठाइँदैन"
+    "selectionStays": "चयन गरिएको पाठ ({{length}}) पठाइँदैन",
+    "loadingLocalModel": "स्थानीय मोडेल लोड गरिँदैछ..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} ले 1 सर्टकट रोकिरहेको हुन सक्छ",

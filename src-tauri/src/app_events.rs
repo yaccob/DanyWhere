@@ -20,6 +20,7 @@ use tauri::{AppHandle, Emitter};
 use tauri_specta::Event;
 
 use crate::app_ports::AppSide;
+use crate::local_llm::LocalModelActivity;
 use danywhere_core::dictation_flow::TranscriptionOutcome;
 use danywhere_core::events::{
     CoreEvent, DownloadEvent, EventSink, HistoryChange, ModelState, ModelStateKind, SignInFailure,
@@ -237,6 +238,15 @@ pub struct TranscriptionCompleteEvent {
     pub wait_seconds: f64,
 }
 
+/// What the local post-processing model is doing (`local_llm::activity`),
+/// sent whenever that or `request_waits` changes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct LocalModelActivityChanged {
+    pub activity: LocalModelActivity,
+    /// A post-processing request (a dictation's or the settings' sample) is waiting for this load or preparation to end.
+    pub request_waits: bool,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -310,8 +320,36 @@ mod tests {
         assert_eq!(FieldDictation::NAME, "field-dictation");
         assert_eq!(RecordingStateEvent::NAME, "recording-state-event");
         assert_eq!(
+            LocalModelActivityChanged::NAME,
+            "local-model-activity-changed"
+        );
+        assert_eq!(
             TranscriptionCompleteEvent::NAME,
             "transcription-complete-event"
+        );
+    }
+
+    // The settings and the overlay read the model's state and whether a
+    // request waits for it.
+    #[test]
+    fn the_local_model_s_activity_names_its_state_and_whether_a_request_waits() {
+        let event = LocalModelActivityChanged {
+            activity: LocalModelActivity::Failed {
+                reason: "no port".to_string(),
+            },
+            request_waits: false,
+        };
+        assert_eq!(
+            serde_json::to_value(&event).unwrap(),
+            json!({ "activity": { "state": "failed", "reason": "no port" }, "request_waits": false })
+        );
+        let event = LocalModelActivityChanged {
+            activity: LocalModelActivity::Loading,
+            request_waits: true,
+        };
+        assert_eq!(
+            serde_json::to_value(&event).unwrap(),
+            json!({ "activity": { "state": "loading" }, "request_waits": true })
         );
     }
 
