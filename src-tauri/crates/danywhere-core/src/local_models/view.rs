@@ -1,0 +1,657 @@
+//! The local model offer as the settings window shows it (plan
+//! "Modellangebot nach Rechner und Sprache", 2026-12-04, part D): the rule's
+//! ranking ([`super::offer`]) turned into plain values for the frontend,
+//! one entry per model with whether it fits this computer and, per language
+//! of the user, the numbers it is judged by, whether they were measured or
+//! another language stands in, and how well it follows spoken instructions
+//! ([`InstructionLevel`]).
+//!
+//! What the helper said of each model (`danywhere-llm-host --recommend`)
+//! comes in as a [`HelperVerdict`]; [`fit_of`] turns it into the rule's
+//! [`Fit`].
+//!
+//! The offer only suggests. A blank stored id keeps standing for the
+//! catalog's first model ([`LocalModelOffer::default_model`]), not for the
+//! suggestion, which changes with the user's languages and the computer: a
+//! choice stays a choice (plan 2.6).
+
+use super::languages::normalized_or_english;
+use super::offer::{self, Fit, LanguageJudgement};
+use super::{Catalog, Measurement, ModelEntry};
+use serde::Serialize;
+use specta::Type;
+
+/// From this share of spoken instructions followed a model follows them
+/// "well".
+pub const WELL: f64 = 0.7;
+/// From this share "partly"; below it "hardly".
+pub const PARTLY: f64 = 0.5;
+
+/// How well a model follows spoken instructions in a language.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum InstructionLevel {
+    /// At least [`WELL`].
+    Well,
+    /// At least [`PARTLY`].
+    Partly,
+    /// Below [`PARTLY`].
+    Hardly,
+}
+
+impl InstructionLevel {
+    /// The level of the share `instructions` (0 to 1).
+    pub fn of(instructions: f64) -> Self {
+        if instructions >= WELL {
+            InstructionLevel::Well
+        } else if instructions >= PARTLY {
+            InstructionLevel::Partly
+        } else {
+            InstructionLevel::Hardly
+        }
+    }
+}
+
+/// Whether a model fits this computer, as the frontend names it.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum OfferFit {
+    /// Sharplight: runs on the graphics processor.
+    Gpu,
+    /// Sharplight: runs, on the processor only.
+    Cpu,
+    /// Too little memory: as Sharplight judged it, or by the memory rule
+    /// when it didn't.
+    TooLittleMemory,
+    /// Sharplight: too little free disk space for what is left to download.
+    TooLittleDisk,
+    /// Not judged by Sharplight, and the memory rule lets it run.
+    Unknown,
+}
+
+impl OfferFit {
+    /// As the frontend names `fit`; a model not judged that the memory rule
+    /// rules out (`fits` false) has too little memory.
+    fn of(fit: Fit, fits: bool) -> Self {
+        match fit {
+            Fit::Gpu => OfferFit::Gpu,
+            Fit::Cpu => OfferFit::Cpu,
+            Fit::TooLittleMemory => OfferFit::TooLittleMemory,
+            Fit::TooLittleDisk => OfferFit::TooLittleDisk,
+            Fit::Unknown if fits => OfferFit::Unknown,
+            Fit::Unknown => OfferFit::TooLittleMemory,
+        }
+    }
+}
+
+/// What the helper said of one model (`--recommend`), as the core reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HelperVerdict {
+    /// It fits, on the graphics processor or else the processor.
+    Fits {
+        on_gpu: bool,
+    },
+    TooLittleMemory,
+    TooLittleDisk,
+}
+
+/// The rule's [`Fit`] for what the helper said of a model (`None`: it said
+/// nothing). `offloads_to_processor`: the platform runs a model too large
+/// for the graphics memory with part of it on the processor (Windows and
+/// Linux, `--cpu-offload on`); Sharplight's recommendation doesn't know that
+/// (alpha.639), so there "too little memory" means not judged, and the rule
+/// of before (and after the download the helper's `--plan-fit`) decides.
+pub fn fit_of(verdict: Option<HelperVerdict>, offloads_to_processor: bool) -> Fit {
+    match verdict {
+        None => Fit::Unknown,
+        Some(HelperVerdict::Fits { on_gpu: true }) => Fit::Gpu,
+        Some(HelperVerdict::Fits { on_gpu: false }) => Fit::Cpu,
+        Some(HelperVerdict::TooLittleDisk) => Fit::TooLittleDisk,
+        Some(HelperVerdict::TooLittleMemory) if offloads_to_processor => Fit::Unknown,
+        Some(HelperVerdict::TooLittleMemory) => Fit::TooLittleMemory,
+    }
+}
+
+/// The local models for this computer and user, as the settings window
+/// shows them.
+#[derive(Serialize, Debug, Clone, PartialEq, Type)]
+pub struct LocalModelOffer {
+    /// Every model of the catalog, best first.
+    pub models: Vec<OfferedModel>,
+    /// The model the setup suggests: the first in rank that fits and is
+    /// suitable; `None` when none is, and the setup suggests no local model.
+    pub suggested: Option<String>,
+    /// The model a blank stored id stands for: the catalog's first, whatever
+    /// is suggested.
+    pub default_model: String,
+    /// The languages the user dictates in, normalized, as judged.
+    pub user_languages: Vec<String>,
+    /// The languages of the prompts, as judged.
+    pub prompt_languages: Vec<String>,
+}
+
+/// One model of the offer.
+#[derive(Serialize, Debug, Clone, PartialEq, Type)]
+pub struct OfferedModel {
+    pub model_id: String,
+    /// Its place in the ranking, from 1.
+    pub rank: u32,
+    pub fit: OfferFit,
+    /// Whether it fits: as Sharplight said, or by the memory rule.
+    pub fits: bool,
+    /// Whether it cleans up dictations reliably in every language of the
+    /// user ([`offer::MIN_CLEANUP`]).
+    pub suitable: bool,
+    /// One per language of the user, in their order.
+    pub languages: Vec<OfferedLanguage>,
+}
+
+/// How a model is judged for one language of the user, over the prompt
+/// languages: the weakest share and the slowest time.
+#[derive(Serialize, Debug, Clone, PartialEq, Type)]
+pub struct OfferedLanguage {
+    /// The language dictated in, normalized.
+    pub language: String,
+    /// Share of spoken instructions followed, 0 to 1; `None` when nothing
+    /// could judge it.
+    pub instructions: Option<f64>,
+    /// Share of dictations cleaned up, 0 to 1.
+    pub cleanup: Option<f64>,
+    /// Seconds per request on the measuring computer.
+    pub seconds: Option<f64>,
+    /// [`InstructionLevel::of`] the share of instructions.
+    pub level: Option<InstructionLevel>,
+    /// The clean-up reaches [`offer::MIN_CLEANUP`].
+    pub cleans_up: bool,
+    /// Every prompt language was measured with this language itself.
+    pub measured: bool,
+    /// The numbers are this language's own, although for a prompt language
+    /// the factory prompt's may stand in.
+    pub own_numbers: bool,
+    /// When the numbers aren't this language's own: the language whose
+    /// numbers stand in; `None` when nothing could.
+    pub replaced_by: Option<String>,
+}
+
+/// The offer of `catalog` for a computer and a user, with the arguments of
+/// [`offer::offer`].
+pub fn offer_view(
+    catalog: &Catalog,
+    fit_of: impl Fn(&ModelEntry) -> Fit,
+    user_languages: &[String],
+    prompt_languages: &[String],
+    total_memory_bytes: u64,
+) -> LocalModelOffer {
+    let ranked = offer::offer(
+        catalog,
+        fit_of,
+        user_languages,
+        prompt_languages,
+        total_memory_bytes,
+    );
+    // As the rule normalized them.
+    let user_languages = normalized_or_english(user_languages);
+    let models = ranked
+        .ranked
+        .iter()
+        .zip(1u32..)
+        .map(|(model, rank)| OfferedModel {
+            model_id: model.model.id.clone(),
+            rank,
+            fit: OfferFit::of(model.fit, model.fits),
+            fits: model.fits,
+            suitable: model.suitable,
+            languages: user_languages
+                .iter()
+                .map(|language| offered_language(language, &model.languages))
+                .collect(),
+        })
+        .collect();
+    LocalModelOffer {
+        models,
+        suggested: ranked.suggested.map(|model| model.id.clone()),
+        default_model: catalog
+            .models
+            .first()
+            .map(|model| model.id.clone())
+            .unwrap_or_default(),
+        user_languages,
+        prompt_languages: normalized_or_english(prompt_languages),
+    }
+}
+
+/// How a model is judged for the user's language `language`, from its
+/// judgements of every pair with a prompt language.
+fn offered_language(language: &str, judgements: &[LanguageJudgement]) -> OfferedLanguage {
+    let pairs: Vec<&LanguageJudgement> = judgements
+        .iter()
+        .filter(|judgement| judgement.dictation == language)
+        .collect();
+    // Numbers only where every pair has some, as the rule ranks.
+    let measurements: Option<Vec<&Measurement>> = pairs
+        .iter()
+        .map(|judgement| judgement.judged_by)
+        .collect::<Option<Vec<_>>>()
+        .filter(|measurements| !measurements.is_empty());
+    let weakest = |value: fn(&Measurement) -> f64| {
+        measurements
+            .as_ref()
+            .map(|list| list.iter().map(|m| value(m)).fold(f64::INFINITY, f64::min))
+    };
+    let instructions = weakest(|m| m.instructions);
+    let cleanup = weakest(|m| m.cleanup);
+    let seconds = measurements
+        .as_ref()
+        .map(|list| list.iter().map(|m| m.seconds).fold(0.0, f64::max));
+    let own_numbers = measurements
+        .as_ref()
+        .is_some_and(|list| list.iter().all(|m| m.dictation == language));
+    let replaced_by = if own_numbers {
+        None
+    } else {
+        pairs
+            .iter()
+            .filter_map(|judgement| judgement.judged_by)
+            .find(|m| m.dictation != language)
+            .map(|m| m.dictation.clone())
+    };
+    OfferedLanguage {
+        language: language.to_string(),
+        instructions,
+        cleanup,
+        seconds,
+        level: instructions.map(InstructionLevel::of),
+        cleans_up: cleanup.is_some_and(|share| share >= offer::MIN_CLEANUP),
+        measured: !pairs.is_empty() && pairs.iter().all(|judgement| judgement.measured()),
+        own_numbers,
+        replaced_by,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{bundled, parse, GIB};
+    use super::*;
+
+    const SIXTEEN_GB: u64 = 16 * GIB;
+
+    fn codes(list: &[&str]) -> Vec<String> {
+        list.iter().map(|code| code.to_string()).collect()
+    }
+
+    /// A test catalog: one `[[model]]` per id (made-up pins, 15 GiB), and a
+    /// measurement per `(model, dictation, prompt, instructions, cleanup,
+    /// seconds)`.
+    fn catalog(
+        stand_ins: &[&str],
+        models: &[&str],
+        measured: &[(&str, &str, &str, f64, f64, f64)],
+    ) -> Catalog {
+        let mut text = format!("stand_ins = {stand_ins:?}\n");
+        for (n, id) in models.iter().enumerate() {
+            text.push_str(&format!(
+                "[[model]]\nid = \"{id}\"\nname = \"{id}\"\nfamily = \"test\"\n\
+                 repo = \"test/{id}\"\nrevision = \"{n:040}\"\nfile = \"{id}.gguf\"\n\
+                 sha256 = \"{n:064}\"\ndownload_bytes = 5000000000\n\
+                 memory_bytes = 6000000000\nmin_memory_gib = 15\n"
+            ));
+        }
+        for (model, dictation, prompt, instructions, cleanup, seconds) in measured {
+            text.push_str(&format!(
+                "[[measurement]]\nmodel = \"{model}\"\ndictation = \"{dictation}\"\n\
+                 prompt = \"{prompt}\"\ninstructions = {instructions:?}\n\
+                 cleanup = {cleanup:?}\nseconds = {seconds:?}\nsource = \"test\"\n"
+            ));
+        }
+        parse(&text).unwrap_or_else(|problems| panic!("{problems}\n{text}"))
+    }
+
+    fn unjudged(_: &ModelEntry) -> Fit {
+        Fit::Unknown
+    }
+
+    fn on_gpu(_: &ModelEntry) -> Fit {
+        Fit::Gpu
+    }
+
+    fn ids(offer: &LocalModelOffer) -> Vec<&str> {
+        offer.models.iter().map(|m| m.model_id.as_str()).collect()
+    }
+
+    fn model<'a>(offer: &'a LocalModelOffer, id: &str) -> &'a OfferedModel {
+        offer
+            .models
+            .iter()
+            .find(|m| m.model_id == id)
+            .unwrap_or_else(|| panic!("{id} in the offer"))
+    }
+
+    /// Today's catalog on a 16 GB computer Sharplight didn't judge, for a
+    /// German user with the factory prompt: Gemma 4 12B suggested, it
+    /// follows instructions well, E4B hardly; both measured, both clean up.
+    #[test]
+    fn todays_catalog_suggests_gemma_4_12b_for_german() {
+        let offer = offer_view(
+            bundled(),
+            unjudged,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["gemma-4-12b", "gemma-4-e4b"]);
+        assert_eq!(offer.suggested.as_deref(), Some("gemma-4-12b"));
+        assert_eq!(offer.default_model, "gemma-4-12b");
+        assert_eq!(offer.user_languages, codes(&["de"]));
+        assert_eq!(offer.prompt_languages, codes(&["en"]));
+        let gemma_12b = model(&offer, "gemma-4-12b");
+        assert_eq!(gemma_12b.rank, 1);
+        assert_eq!((gemma_12b.fit, gemma_12b.fits), (OfferFit::Unknown, true));
+        assert!(gemma_12b.suitable);
+        let german = &gemma_12b.languages[0];
+        assert_eq!(german.language, "de");
+        assert_eq!(german.instructions, Some(0.75));
+        assert_eq!(german.cleanup, Some(1.0));
+        assert_eq!(german.seconds, Some(1.9));
+        assert_eq!(german.level, Some(InstructionLevel::Well));
+        assert!(german.cleans_up && german.measured && german.own_numbers);
+        assert_eq!(german.replaced_by, None);
+        let gemma_e4b = model(&offer, "gemma-4-e4b");
+        assert_eq!(gemma_e4b.rank, 2);
+        assert_eq!(gemma_e4b.languages[0].level, Some(InstructionLevel::Hardly));
+        assert!(gemma_e4b.languages[0].measured);
+    }
+
+    /// A choice stays a choice (plan 2.6): the model a blank stored id
+    /// stands for is the catalog's first, also when the offer suggests
+    /// another one for these languages.
+    #[test]
+    fn the_default_model_stays_the_catalogs_first_whatever_is_suggested() {
+        let catalog = catalog(
+            &["en"],
+            &["first", "better"],
+            &[
+                ("first", "de", "en", 0.3, 1.0, 1.0),
+                ("better", "de", "en", 0.9, 1.0, 1.0),
+            ],
+        );
+        let offer = offer_view(
+            &catalog,
+            on_gpu,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["better", "first"]);
+        assert_eq!(offer.suggested.as_deref(), Some("better"));
+        assert_eq!(offer.default_model, "first");
+    }
+
+    /// Where no model fits or none is suitable, nothing is suggested, and
+    /// each says why it doesn't fit.
+    #[test]
+    fn nothing_is_suggested_where_no_suitable_model_fits() {
+        let catalog = catalog(
+            &["en"],
+            &["big", "full", "sloppy"],
+            &[
+                ("big", "de", "en", 0.9, 1.0, 1.0),
+                ("full", "de", "en", 0.8, 1.0, 1.0),
+                ("sloppy", "de", "en", 0.7, 0.5, 1.0),
+            ],
+        );
+        let fit_of = |model: &ModelEntry| match model.id.as_str() {
+            "big" => Fit::TooLittleMemory,
+            "full" => Fit::TooLittleDisk,
+            _ => Fit::Cpu,
+        };
+        let offer = offer_view(
+            &catalog,
+            fit_of,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(offer.suggested, None);
+        let big = model(&offer, "big");
+        assert_eq!((big.fit, big.fits), (OfferFit::TooLittleMemory, false));
+        let full = model(&offer, "full");
+        assert_eq!((full.fit, full.fits), (OfferFit::TooLittleDisk, false));
+        let sloppy = model(&offer, "sloppy");
+        assert_eq!((sloppy.fit, sloppy.fits), (OfferFit::Cpu, true));
+        assert!(!sloppy.suitable);
+        assert!(!sloppy.languages[0].cleans_up);
+        assert_eq!(sloppy.languages[0].level, Some(InstructionLevel::Well));
+    }
+
+    /// Without Sharplight's word the memory rule says whether it fits; a
+    /// model it rules out counts as too little memory.
+    #[test]
+    fn the_memory_rule_names_too_little_memory() {
+        let offer = offer_view(
+            bundled(),
+            unjudged,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            8 * GIB,
+        );
+        assert_eq!(offer.suggested, None);
+        for model in &offer.models {
+            assert_eq!(
+                (model.fit, model.fits),
+                (OfferFit::TooLittleMemory, false),
+                "{}",
+                model.model_id
+            );
+        }
+    }
+
+    /// A language nobody measured is judged by a stand-in's numbers, and
+    /// says whose.
+    #[test]
+    fn a_language_nobody_measured_names_its_stand_in() {
+        let catalog = catalog(
+            &["en"],
+            &["a"],
+            &[
+                ("a", "de", "en", 0.8, 1.0, 1.0),
+                ("a", "en", "en", 0.45, 1.0, 1.2),
+            ],
+        );
+        let offer = offer_view(
+            &catalog,
+            on_gpu,
+            &codes(&["de", "ja"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        let languages = &model(&offer, "a").languages;
+        assert_eq!(
+            languages
+                .iter()
+                .map(|l| l.language.as_str())
+                .collect::<Vec<_>>(),
+            ["de", "ja"]
+        );
+        let japanese = &languages[1];
+        assert!(!japanese.measured && !japanese.own_numbers);
+        assert_eq!(japanese.replaced_by.as_deref(), Some("en"));
+        assert_eq!(japanese.instructions, Some(0.45));
+        assert_eq!(japanese.seconds, Some(1.2));
+        assert_eq!(japanese.level, Some(InstructionLevel::Hardly));
+        assert!(languages[0].measured);
+    }
+
+    /// The pilot measures six languages (de, en, es, hu, ja, zh); the offer
+    /// works with any number of them, each with its own level.
+    #[test]
+    fn any_number_of_measured_languages_each_with_its_level() {
+        let measured: Vec<(&str, &str, &str, f64, f64, f64)> = [
+            ("de", 0.9),
+            ("en", 0.7),
+            ("es", 0.69),
+            ("hu", 0.5),
+            ("ja", 0.49),
+            ("zh", 0.0),
+        ]
+        .iter()
+        .map(|(language, share)| ("a", *language, "en", *share, 1.0, 1.0))
+        .collect();
+        let catalog = catalog(&["en"], &["a"], &measured);
+        let offer = offer_view(
+            &catalog,
+            on_gpu,
+            &codes(&["de", "en", "es", "hu", "ja", "zh-Hans"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(
+            offer.user_languages,
+            codes(&["de", "en", "es", "hu", "ja", "zh"])
+        );
+        let levels: Vec<_> = model(&offer, "a")
+            .languages
+            .iter()
+            .map(|l| (l.language.as_str(), l.level, l.measured))
+            .collect();
+        use InstructionLevel::*;
+        assert_eq!(
+            levels,
+            [
+                ("de", Some(Well), true),
+                ("en", Some(Well), true),
+                ("es", Some(Partly), true),
+                ("hu", Some(Partly), true),
+                ("ja", Some(Hardly), true),
+                ("zh", Some(Hardly), true),
+            ]
+        );
+        assert_eq!(offer.suggested.as_deref(), Some("a"));
+    }
+
+    /// An own prompt in German that nobody measured: German's numbers with
+    /// the factory prompt stand in, so the numbers are still German's own,
+    /// but not every prompt language was measured; the weaker pair counts.
+    #[test]
+    fn an_unmeasured_prompt_language_keeps_the_languages_own_numbers() {
+        let catalog = catalog(
+            &["en"],
+            &["a"],
+            &[
+                ("a", "de", "en", 0.8, 1.0, 1.0),
+                ("a", "en", "en", 0.6, 1.0, 1.0),
+                ("a", "en", "de", 0.4, 1.0, 2.5),
+            ],
+        );
+        let offer = offer_view(
+            &catalog,
+            on_gpu,
+            &codes(&["de", "en"]),
+            &codes(&["en", "de"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(offer.prompt_languages, codes(&["en", "de"]));
+        let languages = &model(&offer, "a").languages;
+        let german = &languages[0];
+        assert!(!german.measured, "de/de wasn't measured");
+        assert!(german.own_numbers);
+        assert_eq!(german.replaced_by, None);
+        assert_eq!(german.instructions, Some(0.8));
+        let english = &languages[1];
+        assert!(english.measured && english.own_numbers);
+        assert_eq!(english.instructions, Some(0.4), "the weaker prompt");
+        assert_eq!(english.seconds, Some(2.5), "the slower prompt");
+        assert_eq!(english.level, Some(InstructionLevel::Hardly));
+    }
+
+    /// A model with nothing that could judge it has no numbers and no level.
+    #[test]
+    fn a_model_without_numbers_has_no_level() {
+        let catalog = catalog(
+            &["en"],
+            &["known", "new"],
+            &[("known", "de", "en", 0.8, 1.0, 1.0)],
+        );
+        let offer = offer_view(
+            &catalog,
+            on_gpu,
+            &codes(&["de"]),
+            &codes(&["en"]),
+            SIXTEEN_GB,
+        );
+        let new = model(&offer, "new");
+        assert_eq!(new.rank, 2);
+        assert!(!new.suitable);
+        let german = &new.languages[0];
+        assert_eq!(
+            (
+                german.instructions,
+                german.cleanup,
+                german.seconds,
+                german.level
+            ),
+            (None, None, None, None)
+        );
+        assert!(!german.measured && !german.own_numbers && !german.cleans_up);
+        assert_eq!(german.replaced_by, None);
+    }
+
+    #[test]
+    fn the_levels_have_their_thresholds() {
+        use InstructionLevel::*;
+        for (share, level) in [
+            (1.0, Well),
+            (0.75, Well),
+            (WELL, Well),
+            (0.6999, Partly),
+            (PARTLY, Partly),
+            (0.4999, Hardly),
+            (5.0 / 12.0, Hardly),
+            (0.0, Hardly),
+        ] {
+            assert_eq!(InstructionLevel::of(share), level, "{share}");
+        }
+    }
+
+    /// The helper's word becomes the rule's fit; on Windows and Linux "too
+    /// little memory" is no verdict, since the helper's recommendation knows
+    /// no part of a model on the processor (alpha.639).
+    #[test]
+    fn the_helpers_verdict_becomes_a_fit() {
+        for offloads in [false, true] {
+            assert_eq!(fit_of(None, offloads), Fit::Unknown);
+            assert_eq!(
+                fit_of(Some(HelperVerdict::Fits { on_gpu: true }), offloads),
+                Fit::Gpu
+            );
+            assert_eq!(
+                fit_of(Some(HelperVerdict::Fits { on_gpu: false }), offloads),
+                Fit::Cpu
+            );
+            assert_eq!(
+                fit_of(Some(HelperVerdict::TooLittleDisk), offloads),
+                Fit::TooLittleDisk
+            );
+        }
+        assert_eq!(
+            fit_of(Some(HelperVerdict::TooLittleMemory), false),
+            Fit::TooLittleMemory
+        );
+        assert_eq!(
+            fit_of(Some(HelperVerdict::TooLittleMemory), true),
+            Fit::Unknown
+        );
+    }
+
+    /// The names the frontend reads in `bindings.ts`.
+    #[test]
+    fn the_frontend_reads_snake_case_names() {
+        assert_eq!(
+            serde_json::to_string(&OfferFit::TooLittleMemory).unwrap(),
+            "\"too_little_memory\""
+        );
+        assert_eq!(
+            serde_json::to_string(&InstructionLevel::Hardly).unwrap(),
+            "\"hardly\""
+        );
+    }
+}

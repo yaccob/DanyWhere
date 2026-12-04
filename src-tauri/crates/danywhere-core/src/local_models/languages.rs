@@ -111,6 +111,72 @@ pub fn prompt_languages(prompts: &[&str], own_language: &str) -> Vec<String> {
     languages
 }
 
+/// The language the user's own prompts are written in, until a language
+/// detector for text decides whether it needs one (plan 2.6: the pilot
+/// shows whether the prompt's language matters): the app's language. The
+/// one place to change.
+pub fn own_prompt_language(settings: &AppSettings) -> String {
+    settings.app_language.clone()
+}
+
+/// The values a dictation may take: the defaults' and each profile's, each
+/// on top of `settings`.
+fn layers(settings: &AppSettings) -> Vec<AppSettings> {
+    let defaults = crate::profiles::default_values(settings);
+    std::iter::once(&defaults)
+        .chain(settings.profiles.iter().map(|profile| &profile.values))
+        .map(|values| crate::app_profiles::with_values(settings, Some(values)))
+        .collect()
+}
+
+/// The languages the user dictates in, over the defaults and every
+/// profile ([`user_languages`] of each), each once in their order: a model
+/// offered for the computer should serve every one of them.
+pub fn offer_user_languages(settings: &AppSettings) -> Vec<String> {
+    let mut languages = Vec::new();
+    for layer in layers(settings) {
+        for language in user_languages(&layer) {
+            push_once(&mut languages, language);
+        }
+    }
+    languages
+}
+
+/// The prompts' languages the local model is judged by ([`prompt_language`]
+/// with [`own_prompt_language`]): the prompts of the defaults and profiles
+/// that post-process with the provider `local_provider`; while none does
+/// (the setup is about to offer it), the defaults'.
+pub fn offer_prompt_languages(settings: &AppSettings, local_provider: &str) -> Vec<String> {
+    let layers = layers(settings);
+    let with_local: Vec<&AppSettings> = layers
+        .iter()
+        .filter(|layer| {
+            layer.post_process_mode.allows() && layer.post_process_provider_id == local_provider
+        })
+        .collect();
+    let judged = if with_local.is_empty() {
+        // The defaults come first.
+        layers.iter().take(1).collect()
+    } else {
+        with_local
+    };
+    let own = own_prompt_language(settings);
+    let mut languages = Vec::new();
+    for layer in judged {
+        let texts: Vec<&str> = crate::prompt_library::requested(layer)
+            .iter()
+            .map(|prompt| prompt.prompt.as_str())
+            .collect();
+        for language in prompt_languages(&texts, &own) {
+            push_once(&mut languages, language);
+        }
+    }
+    if languages.is_empty() {
+        languages.push(FACTORY_PROMPT_LANGUAGE.to_string());
+    }
+    languages
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,5 +284,89 @@ mod tests {
             codes(&["en", "de"])
         );
         assert_eq!(prompt_languages(&[], "de"), codes(&["en"]));
+    }
+
+    #[test]
+    fn an_own_prompt_is_in_the_app_language() {
+        let settings = AppSettings {
+            app_language: "fr-CA".to_string(),
+            ..AppSettings::default()
+        };
+        assert_eq!(own_prompt_language(&settings), "fr-CA");
+    }
+
+    fn values_of(settings: &AppSettings) -> crate::profiles::ProfileValues {
+        crate::profiles::ProfileValues::from_settings(settings)
+    }
+
+    /// Someone dictating German by default and Japanese in a profile is
+    /// offered a model for both.
+    #[test]
+    fn the_offer_counts_the_languages_of_the_defaults_and_every_profile() {
+        let mut settings = AppSettings {
+            spoken_languages: codes(&["de"]),
+            selected_language: "auto".to_string(),
+            app_language: "en".to_string(),
+            ..AppSettings::default()
+        };
+        settings.default_values = Some(values_of(&settings));
+        let japanese = crate::profiles::ProfileValues {
+            spoken_languages: codes(&["ja-JP", "de"]),
+            ..values_of(&settings)
+        };
+        settings.profiles = vec![crate::profiles::Profile::new(
+            "profile_1795300000001",
+            "Japan",
+            japanese,
+        )];
+        assert_eq!(offer_user_languages(&settings), codes(&["de", "ja"]));
+        settings.profiles.clear();
+        assert_eq!(offer_user_languages(&settings), codes(&["de"]));
+    }
+
+    /// The prompts of the places that post-process with the local model
+    /// count; while none does, the defaults'.
+    #[test]
+    fn the_prompts_of_the_places_with_the_local_model_count() {
+        use crate::prompt_library::PromptOrderEntry;
+        let mut settings = AppSettings {
+            app_language: "de".to_string(),
+            ..AppSettings::default()
+        };
+        assert_eq!(
+            offer_prompt_languages(&settings, "local"),
+            codes(&["en"]),
+            "no place uses it: the defaults' factory prompt"
+        );
+        settings
+            .post_process_prompts
+            .push(crate::settings::LLMPrompt {
+                id: "prompt_1795300000002".to_string(),
+                name: "Kurz".to_string(),
+                prompt: "Mach es kürzer.".to_string(),
+            });
+        let local_own = crate::profiles::ProfileValues {
+            post_process_provider_id: "local".to_string(),
+            post_process_prompt_order: vec![PromptOrderEntry::new("prompt_1795300000002", true)],
+            ..values_of(&settings)
+        };
+        settings.profiles = vec![crate::profiles::Profile::new(
+            "profile_1795300000001",
+            "Lokal",
+            local_own,
+        )];
+        assert_eq!(
+            offer_prompt_languages(&settings, "local"),
+            codes(&["de"]),
+            "only the profile with the local model, its own prompt in the app's language"
+        );
+        settings.default_values = Some(crate::profiles::ProfileValues {
+            post_process_provider_id: "local".to_string(),
+            ..values_of(&settings)
+        });
+        assert_eq!(
+            offer_prompt_languages(&settings, "local"),
+            codes(&["en", "de"])
+        );
     }
 }

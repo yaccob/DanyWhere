@@ -1,7 +1,7 @@
 //! DanyWhere's local models for post-processing as data: the catalog in
 //! `data/local-models.toml` (compiled in), read and checked here, and the
 //! rule that ranks its models for a computer and the user's languages
-//! ([`offer`]).
+//! ([`offer`]), and that ranking as the settings window shows it ([`view`]).
 //!
 //! The file holds what to download (each model pinned to one revision and
 //! its checksum), what a model needs, and how it did with DanyWhere's own
@@ -12,6 +12,7 @@
 
 pub mod languages;
 pub mod offer;
+pub mod view;
 
 use once_cell::sync::Lazy;
 use serde::Deserialize;
