@@ -99,7 +99,8 @@ export const useValueLabels = () => {
       ) => valueLabel(ctx, field, value, within, entry),
       /** An entry a profile switched off: "off", or what a provider's
        * missing entry means. */
-      offEntryText: (field: string) => offEntryText(ctx, field),
+      offEntryText: (field: string, entry?: string) =>
+        offEntryText(ctx, field, entry),
       ownValueLabel: (value: OwnValue, within: Values) =>
         ownValueLabel(ctx, value, within),
       ownValueRow: (value: OwnValue, within: Values) =>

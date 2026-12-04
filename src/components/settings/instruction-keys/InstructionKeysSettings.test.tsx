@@ -357,6 +357,45 @@ describe("Instruction Shortcuts that aren't taken", () => {
     expect(visibleText(card())).toContain(NOT_SET_UP);
   });
 
+  // DanyWhere's own provider needs no key, and a blank id is the suggested
+  // model (the backend's `needs_key` and `lacks_model`; sidecar qa
+  // 2026-12-04_1255).
+  test("in a profile on this computer's model, with no key and a blank id, nothing of it", async () => {
+    for (const model of ["gemma-4-e4b", ""]) {
+      await renderGeneral(
+        {
+          defaults: READY,
+          profiles: [
+            {
+              id: WORK,
+              name: "Work",
+              own: [
+                "post_process_provider_id",
+                "post_process_providers",
+                "post_process_models",
+              ],
+              values: {
+                post_process_provider_id: "local",
+                post_process_providers: [
+                  ...READY.post_process_providers,
+                  {
+                    id: "local",
+                    label: "DanyWhere (local)",
+                    base_url: "http://127.0.0.1",
+                  },
+                ],
+                post_process_models: { local: model },
+              },
+            },
+          ],
+        },
+        { kind: "profile", id: WORK },
+      );
+      expect(visibleText(card())).not.toContain(NOT_SET_UP);
+      cleanup();
+    }
+  });
+
   test("in a profile, its provider without a key counts too", async () => {
     await renderGeneral(
       {

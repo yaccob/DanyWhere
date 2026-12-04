@@ -339,6 +339,27 @@ check("mentions: only a profile keeps a model for local", () =>
     true,
   ),
 );
+// A blank entry for local is the suggested model (`lacks_model`), so a
+// place showing it names that model and needs the list too.
+check("mentions: a layer keeps a blank entry for local", () =>
+  assert.equal(
+    mentionsLocalModel({
+      default_values: layer("openai", ""),
+      profiles: [{ values: layer("anthropic") }],
+    }),
+    true,
+  ),
+);
+check("name: a blank id is the suggested model", () => {
+  const suggestedSecond = [
+    { model_id: "gemma-4-e4b", name: "Gemma 4 E4B", suggested: false },
+    { model_id: "gemma-4-12b", name: "Gemma 4 12B", suggested: true },
+  ];
+  assert.equal(localModelName(suggestedSecond, ""), "Gemma 4 12B");
+  assert.equal(localModelName(suggestedSecond, "  "), "Gemma 4 12B");
+  assert.equal(localModelName(MODELS, ""), suggestedLocalModel(MODELS)?.name);
+  assert.equal(localModelName([], ""), "");
+});
 check("mentions: no layer has the provider local or a model for it", () => {
   assert.equal(
     mentionsLocalModel({

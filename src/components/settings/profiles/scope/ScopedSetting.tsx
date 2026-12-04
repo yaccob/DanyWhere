@@ -497,7 +497,7 @@ const UnderDefaults: React.FC<UnderDefaultsProps> = ({
       const value = entriesOf(kind, profile.values[single]).find(
         ([id]) => id === entry,
       )?.[1];
-      if (value === undefined) return offEntryText(single);
+      if (value === undefined) return offEntryText(single, entry);
       if (typeof value === "object" && value !== null) {
         // A provider's settings: its address; another entry: its name.
         const address = (value as Record<string, unknown>).base_url;

@@ -14,6 +14,7 @@ import { deviceLabel, providerName } from "./displayNames";
 import { endKeyName } from "./endKeys";
 import { holdKeyName } from "./startKeys";
 import { localModelName } from "./postProcessSetup/localModels";
+import { LOCAL_PROVIDER_ID } from "./postProcessSetup/localModel";
 import { fieldInfo } from "./profileFields";
 import {
   entryLabel,
@@ -46,7 +47,11 @@ export interface LabelContext {
   prompts?: readonly { id: string; name: string }[];
   /** The models on this computer (`list_local_models`): the provider
    * `local`'s model by its name. */
-  localModels?: readonly { model_id: string; name: string }[];
+  localModels?: readonly {
+    model_id: string;
+    name: string;
+    suggested?: boolean;
+  }[];
   /** A stored key combination as the shortcut controls show it. */
   formatShortcut?: (binding: string) => string;
   /** A language code's name. */
@@ -271,21 +276,26 @@ export const valueLabel = (
   }
   const option = optionLabel(ctx, field, value);
   if (option !== null) return option;
+  // A model on this computer by the name its menu shows, an id the catalog
+  // doesn't know as stored, a blank one as the suggested model the backend
+  // runs for it (`lacks_model`; sidecar qa 2026-12-04_1255); another
+  // provider's model keeps its id.
+  if (
+    field === "post_process_models" &&
+    entry === LOCAL_PROVIDER_ID &&
+    (typeof value === "string" || isEmpty(value))
+  ) {
+    const name = localModelName(
+      ctx.localModels,
+      typeof value === "string" ? value : "",
+    );
+    if (name.trim()) return name;
+  }
   if (MODEL_FIELDS.has(field) && isEmpty(value)) {
     return t("settings.profileView.value.noModel");
   }
   if (field === "selected_model" && typeof value === "string" && value) {
     return ctx.models?.find((m) => m.id === value)?.name ?? value;
-  }
-  // A model on this computer by the name its menu shows, an id the catalog
-  // doesn't know as stored (sidecar qa 2026-12-04_1255); another
-  // provider's model keeps its id.
-  if (
-    field === "post_process_models" &&
-    entry === "local" &&
-    typeof value === "string"
-  ) {
-    return localModelName(ctx.localModels, value);
   }
   // The channel list counts from 1; no channel averages them all (the
   // registry's empty option).
@@ -354,12 +364,17 @@ export const ownValueLabel = (
         value.off ? ctx.defaults : within,
       )}`;
 
-/** The text of an entry of `field` that a profile switched off: in a map
- * by provider what a missing entry means there (the model's default
- * effort, no model, no key), else "off". */
-export const offEntryText = (ctx: LabelContext, field: string): string =>
+/** The text of entry `entry` of `field` that a profile switched off: in a
+ * map by provider what a missing entry means there (the model's default
+ * effort, no model, no key; for DanyWhere's own provider the suggested
+ * model), else "off". */
+export const offEntryText = (
+  ctx: LabelContext,
+  field: string,
+  entry?: string,
+): string =>
   ABSENT_IS_EMPTY.has(field)
-    ? valueLabel(ctx, field, undefined)
+    ? valueLabel(ctx, field, undefined, ctx.defaults, entry)
     : ctx.t("settings.profileView.state.entryOff");
 
 /** A row of the page "Profile": "Setting: value". An entry of a list (a
@@ -374,8 +389,8 @@ export const ownValueRow = (
   const label = ownValueLabel(ctx, value, within);
   if (value.off) {
     return ABSENT_IS_EMPTY.has(value.field)
-      ? `${label}: ${offEntryText(ctx, value.field)}`
-      : `${label} (${offEntryText(ctx, value.field)})`;
+      ? `${label}: ${offEntryText(ctx, value.field, value.entry)}`
+      : `${label} (${offEntryText(ctx, value.field, value.entry)})`;
   }
   if (value.entry === undefined) {
     return `${label}: ${valueLabel(ctx, value.field, within[value.field], within)}`;

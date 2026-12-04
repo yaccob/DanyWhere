@@ -5,6 +5,7 @@ import type {
 } from "@/bindings";
 import { hasActivePrompt } from "@/lib/promptLibrary";
 import { postProcessingOn } from "@/lib/endKeys";
+import { lacksModel } from "@/lib/postProcessSetup/readiness";
 
 export type { ReprocessMode };
 
@@ -22,8 +23,10 @@ type PostProcessSettings = ProviderSettings &
     "post_process_mode" | "post_process_prompts" | "post_process_prompt_order"
   >;
 
-/** DanyWhere: the chosen provider, when a model is set for it (the
- * backend's `active_post_process_provider` with a model); else `null`. */
+/** DanyWhere: the chosen provider, when it has a model to post-process
+ * with (the backend's `active_post_process_provider` and `lacks_model`:
+ * DanyWhere's own provider runs the suggested model for a blank id); else
+ * `null`. */
 export const chosenProviderWithModel = (
   settings: Partial<ProviderSettings> | null | undefined,
 ): PostProcessProvider | null => {
@@ -31,8 +34,10 @@ export const chosenProviderWithModel = (
   const provider = settings?.post_process_providers?.find(
     (p) => p.id === providerId,
   );
-  const model = providerId ? settings?.post_process_models?.[providerId] : "";
-  return provider && model?.trim() ? provider : null;
+  if (!providerId || !provider) return null;
+  return lacksModel(providerId, settings?.post_process_models?.[providerId])
+    ? null
+    : provider;
 };
 
 /**

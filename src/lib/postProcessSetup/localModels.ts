@@ -32,12 +32,21 @@ export const chosenLocalModel = (
 /** What to call the local model `id` names where a value is summarised (a
  * profile's rows, "Default: …", History, the sample): its name, as its
  * menu shows it, else `id` as stored, for one the catalog doesn't know
- * (sidecar qa 2026-12-04_1255). The ids compare trimmed. */
+ * (sidecar qa 2026-12-04_1255). A blank id is the suggested model's, as
+ * the backend runs it (`post_process_setup::lacks_model`); before the list
+ * is there, it stays blank. The ids compare trimmed. */
 export const localModelName = (
-  models: readonly { model_id: string; name: string }[] | null | undefined,
+  models:
+    | readonly { model_id: string; name: string; suggested?: boolean }[]
+    | null
+    | undefined,
   id: string,
 ): string => {
   const wanted = id.trim();
+  if (!wanted) {
+    const suggested = models?.find((model) => model.suggested) ?? models?.[0];
+    return suggested?.name ?? id;
+  }
   return models?.find((model) => model.model_id.trim() === wanted)?.name ?? id;
 };
 
@@ -114,9 +123,9 @@ export const localModelsInUse = (
 };
 
 /** Whether the values in use, the defaults or a profile post-process with
- * the provider `local` or keep a model for it: a place that summarises
- * their values may then name a local model, and needs the list for its
- * name. */
+ * the provider `local` or keep an entry for it (a blank one names the
+ * suggested model): a place that summarises their values may then name a
+ * local model, and needs the list for its name. */
 export const mentionsLocalModel = (
   settings: LayeredPostProcess | null | undefined,
 ): boolean => {
@@ -129,6 +138,6 @@ export const mentionsLocalModel = (
   return layers.some(
     (layer) =>
       layer?.post_process_provider_id === "local" ||
-      Boolean(layer?.post_process_models?.local?.trim()),
+      typeof layer?.post_process_models?.local === "string",
   );
 };
