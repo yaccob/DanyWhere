@@ -197,14 +197,18 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
       : local
         ? localState
         : status.model || null;
+  // While the sample runs, the button says so itself: a greyed-out "Try it"
+  // and a grey line below it read as nothing happening (user, 2026-12-04;
+  // sidecar qa 2026-12-04_0825).
   const tryIt = (
     <Button
       variant="secondary"
       size="sm"
       disabled={inert || running}
+      aria-busy={running}
       onClick={() => void runSample()}
     >
-      {t(`${KEY}.connected.tryIt`)}
+      {running ? t(`${KEY}.sample.running`) : t(`${KEY}.connected.tryIt`)}
     </Button>
   );
   const change = collapsible && (
