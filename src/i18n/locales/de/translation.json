@@ -1376,14 +1376,17 @@
           "advanced": "Erweitert"
         },
         "sample": {
-          "title": "Probe",
-          "spoken": "Gesprochen: „{{text}}“",
+          "title": "Probe ohne Mikrofon",
+          "input": "Beispieltext: „{{text}}“",
           "result": "Ergebnis: „{{text}}“",
           "text": "ähm also ich schick dir das morgen komma okay fragezeichen",
           "running": "Probiere …",
           "runningFor": "Probiere … {{seconds}} s",
           "loadingModelFor": "Das Modell wird geladen, das dauert etwa eine halbe Minute … {{seconds}} s",
-          "explain": "Ausprobieren schickt einen gesprochenen Beispielsatz an das Modell und zeigt, was zurückkommt.",
+          "idle": "Du musst nichts sagen. Ausprobieren schickt diesen Text an {{target}}, das Ergebnis erscheint hier.",
+          "info": "Du musst nichts sagen und nichts markieren. Ausprobieren schickt einen fest eingebauten Beispieltext an {{target}}: einen Satz, wie ihn die Spracherkennung aus einem Diktat macht, mit „ähm“ und gesprochenen Satzzeichen. Er läuft durch die Prompts deiner Grundeinstellungen, auch wenn deine Diktate sonst nicht nachbearbeitet werden. Das Ergebnis erscheint nur hier: Nichts wird eingefügt, nichts kommt in den Verlauf.",
+          "infoLocal": "Ist das Modell noch nicht geladen, lädt es zuerst, das dauert etwa eine halbe Minute.",
+          "infoLabel": "Was Ausprobieren tut",
           "took": "{{seconds}} s mit {{model}}",
           "failed": "Die Probe hat nicht geklappt."
         },

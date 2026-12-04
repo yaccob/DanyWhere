@@ -1376,14 +1376,17 @@
           "advanced": "Geavanceerd"
         },
         "sample": {
-          "title": "Proef",
-          "spoken": "Gesproken: „{{text}}”",
+          "title": "Proef zonder microfoon",
+          "input": "Voorbeeldtekst: „{{text}}”",
           "result": "Resultaat: „{{text}}”",
           "text": "ehm dus ik stuur je dat morgen komma oké vraagteken",
           "running": "Bezig met proberen …",
           "runningFor": "Bezig met proberen … {{seconds}} s",
           "loadingModelFor": "Het model wordt geladen, wat ongeveer een halve minuut duurt … {{seconds}} s",
-          "explain": "„Uitproberen” stuurt een gesproken voorbeeldzin naar het model en laat zien wat er terugkomt.",
+          "idle": "Je hoeft niets te zeggen. „Uitproberen” stuurt deze tekst naar {{target}}; het resultaat verschijnt hier.",
+          "info": "Je hoeft niets te zeggen of te selecteren. „Uitproberen” stuurt een ingebouwde voorbeeldtekst naar {{target}}: een zin zoals spraakherkenning die van een dictaat maakt, met „ehm” en uitgesproken leestekens. Die gaat door de prompts van je Basisinstellingen, ook als je dictaten normaal niet worden naverwerkt. Het resultaat verschijnt alleen hier: er wordt niets geplakt en er komt niets in de Geschiedenis.",
+          "infoLocal": "Als het model nog niet geladen is, wordt het eerst geladen, wat ongeveer een halve minuut duurt.",
+          "infoLabel": "Wat „Uitproberen” doet",
           "took": "{{seconds}} s met {{model}}",
           "failed": "De proef is niet gelukt."
         },

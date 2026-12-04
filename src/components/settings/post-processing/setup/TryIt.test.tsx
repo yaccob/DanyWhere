@@ -13,14 +13,14 @@ import {
   setSystemTime,
   test,
 } from "bun:test";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { PostProcessingSettings } from "../PostProcessingSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import { visibleText } from "@/test/visible";
+import { rawTextIn, visibleText } from "@/test/visible";
 import {
   answerLocalModel,
   answerStatus,
@@ -147,32 +147,8 @@ describe("Try it says what it will do and what it is doing", () => {
   beforeEach(() => setSystemTime(START));
   afterEach(() => setSystemTime());
 
-  test("(a) before the first sample, a line says what Try it does", async () => {
-    const answer = samplesOnCue();
-    await renderConnected();
-    const explain =
-      "Try it sends a spoken sample sentence to the model and shows what comes back.";
-    expect(visibleText()).toContain(explain);
-    // The button points at that line for a screen reader.
-    const described = button("Try it")!.getAttribute("aria-describedby");
-    expect(described).not.toBeNull();
-    expect(document.getElementById(described!)?.textContent).toBe(explain);
-
-    await press(button("Try it")!);
-    expect(visibleText()).not.toContain(explain);
-    await answer({ output: "Done.", model: "m", millis: 1000 });
-    expect(visibleText()).not.toContain(explain);
-    expect(visibleText()).toContain("Result: “Done.”");
-  });
-
-  test("(a) in German, with the button's own name", async () => {
-    await switchTestLanguage("de");
-    samplesOnCue();
-    await renderConnected();
-    expect(visibleText()).toContain(
-      "Ausprobieren schickt einen gesprochenen Beispielsatz an das Modell und zeigt, was zurückkommt.",
-    );
-  });
+  // (a), the line before the first sample, gave way to the sample box that
+  // stands from the start (variant C, below).
 
   test("(b) while it runs, a busy line and the seconds counting up", async () => {
     const answer = samplesOnCue();
@@ -251,5 +227,143 @@ describe("Try it says what it will do and what it is doing", () => {
     await answer({ output: "Erledigt.", model: "m", millis: 9000 });
     const at = new Date(START.getTime() + 9000);
     expect(visibleText()).toContain(`${clock(at, "de")} · 9,0 s mit m`);
+  });
+});
+
+// DanyWhere: the sample box from the start (user, 2026-12-04, in Dev: "den
+// Eindruck, ich muss sprechen … keinen Weg zurück zu dem, wo man die
+// Erklärung findet"; variant C of sidecar qa
+// 2026-12-04_1830_auftrag-ausprobieren-vorschlaege, chosen 18:26). The box
+// shows the text that goes out before anything runs, says in its title that
+// no microphone is involved, and keeps both while it runs and afterwards;
+// an ⓘ in it explains the rest at any time.
+const SAMPLE_INPUT =
+  "Sample text: “um so I'll send you that tomorrow comma okay question mark”";
+const INFO =
+  "You don't need to say or select anything. Try it sends a built-in sample text to";
+const INFO_LOCAL =
+  "If the model isn't loaded yet, it loads first, which takes about half a minute.";
+const infoButton = () => button("What Try it does");
+/** Opens an ⓘ as a press does (`Tooltip` shows on pointer down). */
+const openInfo = async (info: HTMLElement | null) => {
+  expect(info).not.toBeNull();
+  await act(async () => {
+    fireEvent.pointerDown(info!);
+  });
+  await settle();
+};
+
+describe("The sample box says that nobody has to speak (variant C)", () => {
+  test("before the first sample, the box shows the text that goes out and that nobody speaks", async () => {
+    samplesOnCue();
+    await renderConnected(readyLocal());
+    expect(sampleBox()).not.toBeNull();
+    const text = visibleText();
+    expect(text).toContain("Sample, no microphone");
+    expect(text).toContain(SAMPLE_INPUT);
+    expect(text).toContain(
+      "No need to speak. Try it sends this text to Gemma 4 12B; the result shows here.",
+    );
+    // Nothing that reads as if the sample were spoken.
+    expect(text).not.toContain("spoken sample sentence");
+    expect(text).not.toContain("Spoken:");
+  });
+
+  test("with a provider, the box names the provider the text goes to", async () => {
+    samplesOnCue();
+    await renderConnected(ready());
+    expect(visibleText()).toContain(
+      "No need to speak. Try it sends this text to OpenRouter; the result shows here.",
+    );
+  });
+
+  test("title and sample text stay while it runs and after the answer; only the waiting line gives way", async () => {
+    const answer = samplesOnCue();
+    await renderConnected(readyLocal());
+    const idle = "No need to speak. Try it sends this text";
+    await press(button("Try it")!);
+    let text = visibleText();
+    expect(text).toContain("Sample, no microphone");
+    expect(text).toContain(SAMPLE_INPUT);
+    expect(text).not.toContain(idle);
+    expect(text).toContain("Trying … 0 s");
+
+    await answer({ output: "Done.", model: "gemma-4-12b", millis: 9000 });
+    text = visibleText();
+    expect(text).toContain("Sample, no microphone");
+    expect(text).toContain(SAMPLE_INPUT);
+    expect(text).toContain("Result: “Done.”");
+    expect(text).not.toContain(idle);
+    expect(document.querySelectorAll("[data-sample]").length).toBe(1);
+  });
+
+  test("the ⓘ explains it before and after a sample, with the model's loading time", async () => {
+    const answer = samplesOnCue();
+    await renderConnected(readyLocal());
+    expect(infoButton()).not.toBeNull();
+    await openInfo(infoButton());
+    let all = document.body.textContent ?? "";
+    expect(all).toContain(`${INFO} Gemma 4 12B:`);
+    expect(all).toContain("nothing is pasted, and nothing goes into History.");
+    expect(all).toContain(INFO_LOCAL);
+    expect(rawTextIn()).toEqual([]);
+
+    await press(button("Try it")!);
+    await answer({ output: "Done.", model: "gemma-4-12b", millis: 9000 });
+    expect(infoButton()).not.toBeNull();
+    await openInfo(infoButton());
+    all = document.body.textContent ?? "";
+    expect(all).toContain(`${INFO} Gemma 4 12B:`);
+  });
+
+  test("with a provider, the ⓘ names it and leaves out the loading time", async () => {
+    samplesOnCue();
+    await renderConnected(ready());
+    await openInfo(infoButton());
+    const all = document.body.textContent ?? "";
+    expect(all).toContain(`${INFO} OpenRouter:`);
+    expect(all).not.toContain(INFO_LOCAL);
+  });
+
+  test("Try it points a screen reader at the box, also after a sample", async () => {
+    const answer = samplesOnCue();
+    await renderConnected(readyLocal());
+    const describedText = () => {
+      const id = button("Try it")!.getAttribute("aria-describedby");
+      return id === null ? null : document.getElementById(id)?.textContent;
+    };
+    expect(describedText()).toContain("Sample, no microphone");
+    expect(describedText()).toContain(SAMPLE_INPUT);
+    await press(button("Try it")!);
+    await answer({ output: "Done.", model: "gemma-4-12b", millis: 9000 });
+    expect(describedText()).toContain("Sample, no microphone");
+  });
+
+  test("opened with Change …, the box is there before the first sample too", async () => {
+    samplesOnCue();
+    await renderConnected(readyLocal());
+    await press(button("Change …")!);
+    expect(document.querySelectorAll("[data-sample]").length).toBe(1);
+    expect(visibleText()).toContain(SAMPLE_INPUT);
+    expect(visibleText()).toContain("No need to speak.");
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    samplesOnCue();
+    await renderConnected(readyLocal());
+    const text = visibleText();
+    expect(text).toContain("Probe ohne Mikrofon");
+    expect(text).toContain(
+      "Beispieltext: „ähm also ich schick dir das morgen komma okay fragezeichen“",
+    );
+    expect(text).toContain(
+      "Du musst nichts sagen. Ausprobieren schickt diesen Text an Gemma 4 12B, das Ergebnis erscheint hier.",
+    );
+    expect(text).not.toContain("Gesprochen:");
+    await openInfo(button("Was Ausprobieren tut"));
+    expect(document.body.textContent ?? "").toContain(
+      "Du musst nichts sagen und nichts markieren. Ausprobieren schickt einen fest eingebauten Beispieltext an Gemma 4 12B:",
+    );
   });
 });

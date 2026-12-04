@@ -1376,14 +1376,17 @@
           "advanced": "Gelişmiş"
         },
         "sample": {
-          "title": "Deneme",
-          "spoken": "Söylenen: “{{text}}”",
+          "title": "Mikrofonsuz deneme",
+          "input": "Örnek metin: “{{text}}”",
           "result": "Sonuç: “{{text}}”",
           "text": "ııı yani bunu sana yarın gönderirim virgül tamam mı soru işareti",
           "running": "Deneniyor …",
           "runningFor": "Deneniyor … {{seconds}} sn",
           "loadingModelFor": "Model yükleniyor; bu yaklaşık yarım dakika sürer … {{seconds}} sn",
-          "explain": "“Dene” düğmesi modele konuşma dilinde bir örnek cümle gönderir ve geri geleni gösterir.",
+          "idle": "Bir şey söylemenize gerek yok. “Dene” bu metni gönderir ve {{target}} işler; sonuç burada görünür.",
+          "info": "Bir şey söylemeniz veya seçmeniz gerekmez. “Dene”, yerleşik bir örnek metin gönderir ve {{target}} bunu işler. Bu, konuşma tanımanın bir dikteden çıkardığı türden bir cümledir; içinde “ııı” ve sesli söylenmiş noktalama işaretleri vardır. Metin, dikteleriniz normalde son işlemden geçmese bile Temel Ayarlar'daki promptlardan geçer. Sonuç yalnızca burada görünür: hiçbir şey yapıştırılmaz ve hiçbir şey Geçmiş'e eklenmez.",
+          "infoLocal": "Model henüz yüklenmediyse önce yüklenir; bu yaklaşık yarım dakika sürer.",
+          "infoLabel": "“Dene” ne yapar",
           "took": "{{model}} ile {{seconds}} sn",
           "failed": "Deneme başarısız oldu."
         },

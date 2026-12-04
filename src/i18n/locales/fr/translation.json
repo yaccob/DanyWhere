@@ -1376,14 +1376,17 @@
           "advanced": "Avancé"
         },
         "sample": {
-          "title": "Essai",
-          "spoken": "Dit : « {{text}} »",
+          "title": "Essai sans microphone",
+          "input": "Texte d'exemple : « {{text}} »",
           "result": "Résultat : « {{text}} »",
           "text": "euh alors je t'envoie ça demain virgule d'accord point d'interrogation",
           "running": "Essai en cours …",
           "runningFor": "Essai en cours … {{seconds}} s",
           "loadingModelFor": "Chargement du modèle en cours, ce qui prend environ une demi-minute … {{seconds}} s",
-          "explain": "« Essayer » envoie au modèle une phrase d'exemple parlée et affiche ce qui en revient.",
+          "idle": "Vous n'avez pas besoin de parler. « Essayer » envoie ce texte à {{target}} ; le résultat s'affiche ici.",
+          "info": "Vous n'avez rien à dire ni à sélectionner. « Essayer » envoie à {{target}} un texte d'exemple intégré : une phrase telle que la reconnaissance vocale la tire d'une dictée, avec « euh » et la ponctuation dite à voix haute. Il passe par les prompts de vos Paramètres de base, même si vos dictées ne sont d'habitude pas post-traitées. Le résultat s'affiche uniquement ici : rien n'est collé et rien n'entre dans l'Historique.",
+          "infoLocal": "Si le modèle n'est pas encore chargé, il se charge d'abord, ce qui prend environ une demi-minute.",
+          "infoLabel": "Ce que fait « Essayer »",
           "took": "{{seconds}} s avec {{model}}",
           "failed": "L'essai n'a pas marché."
         },
