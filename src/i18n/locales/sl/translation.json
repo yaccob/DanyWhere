@@ -1392,14 +1392,17 @@
           "advanced": "Napredno"
         },
         "sample": {
-          "title": "Preizkus",
-          "spoken": "Izgovorjeno: »{{text}}«",
+          "title": "Preizkus brez mikrofona",
+          "input": "Vzorčno besedilo: »{{text}}«",
           "result": "Rezultat: »{{text}}«",
           "text": "eee no ti to pošljem jutri vejica velja vprašaj",
           "running": "Preizkušanje …",
           "runningFor": "Preizkušanje … {{seconds}} s",
           "loadingModelFor": "Model se nalaga, kar traja približno pol minute … {{seconds}} s",
-          "explain": "Gumb »Preizkusi« pošlje modelu vzorčni stavek v govorjeni obliki in pokaže, kaj se vrne.",
+          "idle": "Ničesar vam ni treba reči. Gumb »Preizkusi« pošlje to besedilo v {{target}}, rezultat pa se prikaže tukaj.",
+          "info": "Ničesar vam ni treba reči ali označiti. Gumb »Preizkusi« pošlje v {{target}} vgrajeno vzorčno besedilo: stavek, kakršnega iz nareka naredi prepoznavanje govora, z »eee« in izgovorjenimi ločili. Besedilo gre skozi pozive iz razdelka Osnovne nastavitve, tudi če vaši nareki sicer niso naknadno obdelani. Rezultat se prikaže samo tukaj: nič se ne prilepi in nič se ne zapiše v razdelek Zgodovina.",
+          "infoLocal": "Če model še ni naložen, se najprej naloži, kar traja približno pol minute.",
+          "infoLabel": "Kaj naredi »Preizkusi«",
           "took": "{{seconds}} s z modelom {{model}}",
           "failed": "Preizkus ni uspel."
         },

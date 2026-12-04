@@ -1392,14 +1392,17 @@
           "advanced": "Zaawansowane"
         },
         "sample": {
-          "title": "Próba",
-          "spoken": "Powiedziane: „{{text}}”",
+          "title": "Próba bez mikrofonu",
+          "input": "Tekst przykładowy: „{{text}}”",
           "result": "Wynik: „{{text}}”",
           "text": "yyy no to wyślę ci to jutro przecinek dobra znak zapytania",
           "running": "Próbuję …",
           "runningFor": "Próbuję … {{seconds}} s",
           "loadingModelFor": "Wczytywanie modelu, które trwa około pół minuty … {{seconds}} s",
-          "explain": "Przycisk „Wypróbuj” wysyła do modelu przykładowe zdanie w formie mówionej i pokazuje, co wraca.",
+          "idle": "Nie musisz nic mówić. Przycisk „Wypróbuj” wysyła ten tekst do {{target}}, a wynik pojawia się tutaj.",
+          "info": "Nie musisz nic mówić ani zaznaczać. Przycisk „Wypróbuj” wysyła do {{target}} wbudowany tekst przykładowy: zdanie, jakie rozpoznawanie mowy robi z dyktowania, z „yyy” i wypowiedzianymi znakami interpunkcyjnymi. Tekst przechodzi przez prompty z sekcji Ustawienia podstawowe, nawet jeśli twoje dyktowania zwykle nie przechodzą postprocesu. Wynik pojawia się tylko tutaj: nic nie zostaje wklejone i nic nie trafia do sekcji Historia.",
+          "infoLocal": "Jeśli model nie jest jeszcze wczytany, najpierw się wczytuje, co trwa około pół minuty.",
+          "infoLabel": "Co robi „Wypróbuj”",
           "took": "{{seconds}} s z modelem {{model}}",
           "failed": "Próba się nie udała."
         },

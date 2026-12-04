@@ -1392,14 +1392,17 @@
           "advanced": "Advanced"
         },
         "sample": {
-          "title": "Sample",
-          "spoken": "Spoken: “{{text}}”",
+          "title": "Sample, no microphone",
+          "input": "Sample text: “{{text}}”",
           "result": "Result: “{{text}}”",
           "text": "um so I'll send you that tomorrow comma okay question mark",
           "running": "Trying …",
           "runningFor": "Trying … {{seconds}} s",
           "loadingModelFor": "The model is loading, which takes about half a minute … {{seconds}} s",
-          "explain": "Try it sends a spoken sample sentence to the model and shows what comes back.",
+          "idle": "No need to speak. Try it sends this text to {{target}}; the result shows here.",
+          "info": "You don't need to say or select anything. Try it sends a built-in sample text to {{target}}: a sentence as speech recognition makes it from a dictation, with “um” and spoken punctuation. It runs through the prompts of your Defaults, even if your dictations aren't post-processed otherwise. The result shows only here: nothing is pasted, and nothing goes into History.",
+          "infoLocal": "If the model isn't loaded yet, it loads first, which takes about half a minute.",
+          "infoLabel": "What Try it does",
           "took": "{{seconds}} s with {{model}}",
           "failed": "The sample didn't work."
         },

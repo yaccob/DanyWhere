@@ -4,6 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ChevronDown } from "lucide-react";
 import type { SetupStatus, SignInIntent } from "@/bindings";
 import { Button } from "../../../ui/Button";
+import { InfoTooltip } from "../../../ui/InfoTooltip";
 import { DoneMark } from "../../../shared/DoneMark";
 import { ProgressLine } from "../../../shared/ProgressLine";
 import { failureSentence } from "@/lib/postProcessFailure";
@@ -83,8 +84,29 @@ const SampleAnswer: React.FC<{ children: React.ReactNode }> = ({
   );
 };
 
-/** The sample sentence and what the provider made of it. */
-const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
+interface SampleRunProps {
+  /** The provider's name, for a failure's sentence. */
+  providerLabel: string;
+  /** Where the sample text goes, as the reader knows it: the model on this
+   * computer by its name, else the provider. */
+  target: string;
+  /** The id "Try it" points a screen reader at. */
+  describedId: string;
+}
+
+/**
+ * The sample: from the start a box "Sample, no microphone" with the text
+ * that goes out and an ⓘ that says what happens; before the first sample a
+ * line that nobody has to speak, then the run and what came back (user,
+ * 2026-12-04, in Dev: "den Eindruck, ich muss sprechen … keinen Weg zurück
+ * zu dem, wo man die Erklärung findet"; variant C of sidecar qa
+ * 2026-12-04_1830_auftrag-ausprobieren-vorschlaege).
+ */
+const SampleRun: React.FC<SampleRunProps> = ({
+  providerLabel,
+  target,
+  describedId,
+}) => {
   const { t, i18n } = useTranslation();
   const sample = usePostProcessSetupStore((s) => s.sample);
   const providerId = usePostProcessSetupStore(
@@ -96,9 +118,8 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
     (s) => s.status?.way?.kind === "local_model",
   );
   const localModels = useLocalModelList(local);
-  if (!sample) return null;
   const answeredAt =
-    sample.finishedAt === null
+    !sample || sample.finishedAt === null
       ? ""
       : new Intl.DateTimeFormat(i18n.language, {
           hour: "numeric",
@@ -110,16 +131,42 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
       aria-live="polite"
       data-sample
     >
-      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-ink-3">
-        {t(`${KEY}.sample.title`)}
-      </p>
-      <CardLine tone="quiet">
-        {t(`${KEY}.sample.spoken`, { text: t(`${KEY}.sample.text`) })}
-      </CardLine>
-      {sample.phase === "running" && (
+      <div id={describedId} className="space-y-1">
+        <div className="flex items-center gap-1.5">
+          <p className="m-0 text-xs font-semibold uppercase tracking-wide text-ink-3">
+            {t(`${KEY}.sample.title`)}
+          </p>
+          <InfoTooltip
+            label={t(`${KEY}.sample.infoLabel`)}
+            title={t(`${KEY}.sample.infoLabel`)}
+            placement="below"
+            text={
+              <>
+                <span className="block">
+                  {t(`${KEY}.sample.info`, { target })}
+                </span>
+                {local && (
+                  <span className="mt-1 block">
+                    {t(`${KEY}.sample.infoLocal`)}
+                  </span>
+                )}
+              </>
+            }
+          />
+        </div>
+        <CardLine tone="quiet">
+          {t(`${KEY}.sample.input`, { text: t(`${KEY}.sample.text`) })}
+        </CardLine>
+        {!sample && (
+          <CardLine tone="quiet">
+            {t(`${KEY}.sample.idle`, { target })}
+          </CardLine>
+        )}
+      </div>
+      {sample?.phase === "running" && (
         <SampleRunning startedAt={sample.startedAt} />
       )}
-      {sample.phase === "done" && sample.result && (
+      {sample?.phase === "done" && sample.result && (
         <SampleAnswer key={sample.run}>
           <CardLine>
             {t(`${KEY}.sample.result`, { text: sample.result.output })}
@@ -135,7 +182,7 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
           </CardLine>
         </SampleAnswer>
       )}
-      {sample.phase === "failed" && sample.failure && (
+      {sample?.phase === "failed" && sample.failure && (
         <CardLine tone="error">
           {t(`${KEY}.sample.failed`)}{" "}
           {failureSentence(t, sample.failure, {
@@ -191,15 +238,8 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const running = usePostProcessSetupStore(
     (s) => s.sample?.phase === "running",
   );
-  // Before the first sample, a line says what Try it does (user,
-  // 2026-12-04); once one ran, its box shows it.
-  const sampled = usePostProcessSetupStore((s) => s.sample !== null);
-  const explainId = useId();
-  const explain = !sampled && (
-    <div id={explainId}>
-      <CardLine tone="quiet">{t(`${KEY}.sample.explain`)}</CardLine>
-    </div>
-  );
+  // The sample box says what Try it does, from the start (variant C).
+  const sampleId = useId();
   const way = status.way;
   const pages = providerPages(
     way?.kind === "chatgpt_plan" ? "chatgpt" : (status.provider_id ?? ""),
@@ -213,6 +253,9 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const localModel = useLocalModel(localId);
   const localName =
     way?.kind === "local_model" ? (localModel?.name ?? way.model) : "";
+  // Where the sample text goes: the model on this computer, else the
+  // provider (the model there may be DanyWhere's pick).
+  const target = local ? localName : name;
   // What the model on this computer is doing (sidecar qa 2026-12-04_0825).
   const localState = useLocalModelShortState(local, localId);
   const awaitsTopUp =
@@ -299,7 +342,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
       size="sm"
       disabled={inert || running}
       aria-busy={running}
-      aria-describedby={sampled ? undefined : explainId}
+      aria-describedby={sampleId}
       onClick={() => void runSample()}
     >
       {running ? t(`${KEY}.sample.running`) : t(`${KEY}.connected.tryIt`)}
@@ -342,8 +385,11 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
           </>
         }
       >
-        {explain}
-        <SampleRun providerLabel={name} />
+        <SampleRun
+          providerLabel={name}
+          target={target}
+          describedId={sampleId}
+        />
       </SetupCard>
     );
   }
@@ -440,13 +486,16 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
             </Button>
           )}
         </div>
-        {explain}
         {way?.kind === "openrouter" && (
           <CardLine tone="quiet">
             {t(`${KEY}.connected.keyStaysAtOpenRouter`)}
           </CardLine>
         )}
-        <SampleRun providerLabel={name} />
+        <SampleRun
+          providerLabel={name}
+          target={target}
+          describedId={sampleId}
+        />
       </SetupCard>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <Button variant="ghost" size="sm" onClick={openQuestions}>

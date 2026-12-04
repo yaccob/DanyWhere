@@ -1392,14 +1392,17 @@
           "advanced": "Avanzado"
         },
         "sample": {
-          "title": "Prueba",
-          "spoken": "Dicho: «{{text}}»",
+          "title": "Prueba sin micrófono",
+          "input": "Texto de ejemplo: «{{text}}»",
           "result": "Resultado: «{{text}}»",
           "text": "eh bueno te lo mando mañana coma vale signo de interrogación",
           "running": "Probando …",
           "runningFor": "Probando … {{seconds}} s",
           "loadingModelFor": "Cargando el modelo, lo que tarda aproximadamente medio minuto … {{seconds}} s",
-          "explain": "«Probar» envía al modelo una frase de ejemplo hablada y muestra lo que devuelve.",
+          "idle": "No hace falta que digas nada. «Probar» envía este texto a {{target}} y el resultado aparece aquí.",
+          "info": "No tienes que decir ni seleccionar nada. «Probar» envía a {{target}} un texto de ejemplo integrado: una frase tal como la saca el reconocimiento de voz de un dictado, con «eh» y signos de puntuación dichos en voz alta. Pasa por los prompts de tu Configuración básica, aunque normalmente tus dictados no se posprocesen. El resultado solo aparece aquí: no se pega nada y nada va al Historial.",
+          "infoLocal": "Si el modelo aún no está cargado, primero se carga, lo que tarda aproximadamente medio minuto.",
+          "infoLabel": "Qué hace «Probar»",
           "took": "{{seconds}} s con {{model}}",
           "failed": "La prueba no ha funcionado."
         },

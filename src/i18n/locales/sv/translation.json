@@ -1392,14 +1392,17 @@
           "advanced": "Avancerat"
         },
         "sample": {
-          "title": "Prov",
-          "spoken": "Sagt: ”{{text}}”",
+          "title": "Prov utan mikrofon",
+          "input": "Exempeltext: ”{{text}}”",
           "result": "Resultat: ”{{text}}”",
           "text": "eh alltså jag skickar det till dig i morgon komma okej frågetecken",
           "running": "Testar …",
           "runningFor": "Testar … {{seconds}} s",
           "loadingModelFor": "Modellen laddas, vilket tar ungefär en halv minut … {{seconds}} s",
-          "explain": "”Testa” skickar en talad exempelmening till modellen och visar vad som kommer tillbaka.",
+          "idle": "Du behöver inte säga något. ”Testa” skickar den här texten till {{target}}, och resultatet visas här.",
+          "info": "Du behöver varken säga eller markera något. ”Testa” skickar en inbyggd exempeltext till {{target}}: en mening så som taligenkänningen gör den av en diktering, med ”eh” och uttalade skiljetecken. Den går igenom dina prompter i Grundinställningar, även om dina dikteringar annars inte efterbearbetas. Resultatet visas bara här: ingenting klistras in och ingenting hamnar i Historik.",
+          "infoLocal": "Om modellen inte är laddad än laddas den först, vilket tar ungefär en halv minut.",
+          "infoLabel": "Vad ”Testa” gör",
           "took": "{{seconds}} s med {{model}}",
           "failed": "Provet fungerade inte."
         },

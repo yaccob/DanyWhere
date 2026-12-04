@@ -1392,14 +1392,17 @@
           "advanced": "Avançado"
         },
         "sample": {
-          "title": "Teste",
-          "spoken": "Falado: “{{text}}”",
+          "title": "Teste sem microfone",
+          "input": "Texto de exemplo: “{{text}}”",
           "result": "Resultado: “{{text}}”",
           "text": "hã então eu te mando isso amanhã vírgula tá bom ponto de interrogação",
           "running": "Testando …",
           "runningFor": "Testando … {{seconds}} s",
           "loadingModelFor": "Carregando o modelo, o que leva cerca de meio minuto … {{seconds}} s",
-          "explain": "“Experimentar” envia uma frase de exemplo falada para o modelo e mostra o que volta.",
+          "idle": "Você não precisa falar nada. “Experimentar” envia este texto para {{target}}, e o resultado aparece aqui.",
+          "info": "Você não precisa falar nem selecionar nada. “Experimentar” envia um texto de exemplo integrado para {{target}}: uma frase como o reconhecimento de fala a produz a partir de um ditado, com “hã” e pontuação falada. Ele passa pelos prompts das suas Configurações básicas, mesmo que seus ditados normalmente não sejam pós-processados. O resultado só aparece aqui: nada é colado e nada vai para o Histórico.",
+          "infoLocal": "Se o modelo ainda não estiver carregado, ele é carregado primeiro, o que leva cerca de meio minuto.",
+          "infoLabel": "O que “Experimentar” faz",
           "took": "{{seconds}} s com {{model}}",
           "failed": "O teste não funcionou."
         },

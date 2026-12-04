@@ -1392,14 +1392,17 @@
           "advanced": "Avanzate"
         },
         "sample": {
-          "title": "Prova",
-          "spoken": "Detto: «{{text}}»",
+          "title": "Prova senza microfono",
+          "input": "Testo di esempio: «{{text}}»",
           "result": "Risultato: «{{text}}»",
           "text": "ehm allora te lo mando domani virgola va bene punto interrogativo",
           "running": "Prova in corso …",
           "runningFor": "Prova in corso … {{seconds}} s",
           "loadingModelFor": "Caricamento del modello in corso, richiede circa mezzo minuto … {{seconds}} s",
-          "explain": "«Prova» invia al modello una frase di esempio parlata e mostra cosa restituisce.",
+          "idle": "Non devi dire nulla. «Prova» invia questo testo a {{target}} e il risultato compare qui.",
+          "info": "Non devi dire né selezionare nulla. «Prova» invia a {{target}} un testo di esempio integrato: una frase come la ricava il riconoscimento vocale da una dettatura, con «ehm» e la punteggiatura detta a voce. Passa attraverso i prompt delle tue Impostazioni di base, anche se di solito le tue dettature non vengono post-elaborate. Il risultato compare solo qui: non viene incollato nulla e nulla finisce nella Cronologia.",
+          "infoLocal": "Se il modello non è ancora caricato, prima viene caricato, il che richiede circa mezzo minuto.",
+          "infoLabel": "Cosa fa «Prova»",
           "took": "{{seconds}} s con {{model}}",
           "failed": "La prova non è riuscita."
         },

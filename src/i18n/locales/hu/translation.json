@@ -1392,14 +1392,17 @@
           "advanced": "Haladó"
         },
         "sample": {
-          "title": "Próba",
-          "spoken": "Kimondva: „{{text}}”",
+          "title": "Próba mikrofon nélkül",
+          "input": "Mintaszöveg: „{{text}}”",
           "result": "Eredmény: „{{text}}”",
           "text": "öö hát akkor ezt holnap elküldöm neked vessző oké kérdőjel",
           "running": "Kipróbálás …",
           "runningFor": "Kipróbálás … {{seconds}} s",
           "loadingModelFor": "A modell betöltése folyamatban, ez körülbelül fél percig tart … {{seconds}} s",
-          "explain": "A „Kipróbálás” elküld a modellnek egy kimondott példamondatot, és megmutatja, mi jön vissza.",
+          "idle": "Nem kell semmit mondania. A „Kipróbálás” elküldi ezt a szöveget ide: {{target}}; az eredmény itt jelenik meg.",
+          "info": "Nem kell semmit mondania vagy kijelölnie. A „Kipróbálás” egy beépített mintaszöveget küld el ide: {{target}}. Ez egy olyan mondat, amilyet a beszédfelismerés egy diktálásból készít, „öö” töltelékszóval és kimondott írásjelekkel. A szöveg az Alapbeállítások promptjain fut át, akkor is, ha a diktálásai egyébként nem mennek át utófeldolgozáson. Az eredmény csak itt jelenik meg: nem illeszt be semmit, és semmi sem kerül az Előzmények közé.",
+          "infoLocal": "Ha a modell még nincs betöltve, először betöltődik, ez körülbelül fél percig tart.",
+          "infoLabel": "Mit csinál a „Kipróbálás”",
           "took": "{{seconds}} s, modell: {{model}}",
           "failed": "A próba nem sikerült."
         },

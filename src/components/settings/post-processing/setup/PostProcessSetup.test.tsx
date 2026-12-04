@@ -384,7 +384,7 @@ describe("post-processing setup: signing in through the browser", () => {
     expect(text).toContain("Free models, up to 50 dictations a day");
     expect(text).not.toContain("Waiting for the browser …");
     expect(callsOf("runPostProcessSample")).toEqual([[SAMPLE_TEXT]]);
-    expect(text).toContain(`Spoken: “${SAMPLE_TEXT}”`);
+    expect(text).toContain(`Sample text: “${SAMPLE_TEXT}”`);
     expect(text).toContain("Result: “So I'll send you that tomorrow, okay?”");
     expect(lastAnswers()?.finished).toBe(true);
     expect(rawTextIn()).toEqual([]);
