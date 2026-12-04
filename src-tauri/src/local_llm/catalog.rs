@@ -49,18 +49,80 @@ pub const GEMMA_4_12B: LocalModel = LocalModel {
     min_memory_bytes: 15 * GIB,
 };
 
-/// Every model the setup can download, the one it suggests first.
+/// Every model the setup can download, the one it suggests first; the
+/// setup and Storage list them in this order.
 pub const MODELS: &[LocalModel] = &[GEMMA_4_12B];
+
+/// The model the setup suggests among `models`: the first.
+pub fn suggested_in(models: &[LocalModel]) -> &LocalModel {
+    &models[0]
+}
 
 /// The model the setup suggests.
 pub fn suggested() -> &'static LocalModel {
-    &MODELS[0]
+    suggested_in(MODELS)
+}
+
+/// The model stored as `id` among `models`, if there is one.
+pub fn find<'a>(models: &'a [LocalModel], id: &str) -> Option<&'a LocalModel> {
+    let id = id.trim();
+    models.iter().find(|model| model.id == id)
 }
 
 /// The model stored as `id`, if DanyWhere knows it.
 pub fn by_id(id: &str) -> Option<&'static LocalModel> {
-    let id = id.trim();
-    MODELS.iter().find(|model| model.id == id)
+    find(MODELS, id)
+}
+
+/// The model stored as `id` among `models`, or why there is none: what a
+/// command that acts on one model answers for an id it doesn't know.
+pub fn find_known<'a>(models: &'a [LocalModel], id: &str) -> Result<&'a LocalModel, String> {
+    find(models, id).ok_or_else(|| format!("DanyWhere has no local model '{}'", id.trim()))
+}
+
+/// [`find_known`] among the models DanyWhere offers.
+pub fn known(id: &str) -> Result<&'static LocalModel, String> {
+    find_known(MODELS, id)
+}
+
+/// The model a status describes: the one stored as `id` among `models`, or
+/// the suggested one when `id` is `None` or names no model DanyWhere knows
+/// (a status names its model, so the asker sees which one it got).
+pub fn chosen<'a>(models: &'a [LocalModel], id: Option<&str>) -> &'a LocalModel {
+    id.and_then(|id| find(models, id))
+        .unwrap_or_else(|| suggested_in(models))
+}
+
+/// Two models for tests that need more than the one of the catalog: small
+/// files, made-up pins, and B needs more memory than A.
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::{LocalModel, GIB};
+
+    pub(crate) const MODEL_A: LocalModel = LocalModel {
+        id: "test-a",
+        name: "Test A",
+        repo: "test/a-gguf",
+        revision: "0123456789abcdef0123456789abcdef01234567",
+        file: "test-a-q4_0.gguf",
+        size_bytes: 5,
+        sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        min_memory_bytes: 8 * GIB,
+    };
+
+    pub(crate) const MODEL_B: LocalModel = LocalModel {
+        id: "test-b",
+        name: "Test B",
+        repo: "test/b-gguf",
+        revision: "89abcdef0123456789abcdef0123456789abcdef",
+        file: "test-b-q4_0.gguf",
+        size_bytes: 7,
+        sha256: "89abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567",
+        min_memory_bytes: 24 * GIB,
+    };
+
+    /// A catalog of two, A suggested.
+    pub(crate) const TWO: &[LocalModel] = &[MODEL_A, MODEL_B];
 }
 
 #[cfg(test)]
@@ -84,11 +146,43 @@ mod tests {
         assert_eq!(by_id(""), None);
     }
 
+    use super::testing::{MODEL_A, MODEL_B, TWO};
+
+    #[test]
+    fn a_model_is_found_among_the_models_given() {
+        assert_eq!(find(TWO, "test-b"), Some(&MODEL_B));
+        assert_eq!(find(TWO, " test-a "), Some(&MODEL_A));
+        assert_eq!(find(TWO, "gemma-4-12b"), None, "not among these");
+        assert_eq!(find(TWO, ""), None);
+    }
+
+    #[test]
+    fn an_unknown_model_is_an_error_that_names_it() {
+        assert_eq!(find_known(TWO, "test-b"), Ok(&MODEL_B));
+        let error = find_known(TWO, "llama-9").unwrap_err();
+        assert!(error.contains("'llama-9'"), "{error}");
+        assert_eq!(known("gemma-4-12b"), Ok(&GEMMA_4_12B));
+        assert!(known("llama-9").is_err());
+    }
+
+    #[test]
+    fn a_status_describes_the_model_asked_for_or_else_the_suggested_one() {
+        assert_eq!(suggested_in(TWO), &MODEL_A);
+        assert_eq!(chosen(TWO, Some("test-b")), &MODEL_B);
+        assert_eq!(chosen(TWO, Some("test-a")), &MODEL_A);
+        assert_eq!(chosen(TWO, None), &MODEL_A);
+        assert_eq!(chosen(TWO, Some("llama-9")), &MODEL_A, "unknown");
+    }
+
     #[test]
     fn every_model_is_pinned_and_checked() {
         let mut ids = std::collections::HashSet::new();
+        let mut files = std::collections::HashSet::new();
         for model in MODELS {
             assert!(ids.insert(model.id), "{} twice", model.id);
+            // The file name is the model's place in the models folder and
+            // the name of its preparation marker.
+            assert!(files.insert(model.file), "{} twice", model.file);
             assert_eq!(
                 model.revision.len(),
                 40,

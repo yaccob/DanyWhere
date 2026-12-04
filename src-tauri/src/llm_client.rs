@@ -2854,12 +2854,19 @@ mod tests {
         }
     }
 
+    // The ids in the catalog's order, the suggested one first; the frontend
+    // takes names and sizes from `list_local_models`.
     #[tokio::test]
     async fn the_local_models_are_listed_without_starting_a_server() {
         let models = fetch_models(&local_provider(), String::new(), Duration::from_secs(1))
             .await
             .unwrap();
-        assert_eq!(models, vec!["gemma-4-12b".to_string()]);
+        let catalog: Vec<String> = crate::local_llm::catalog::MODELS
+            .iter()
+            .map(|model| model.id.to_string())
+            .collect();
+        assert_eq!(models, catalog);
+        assert_eq!(models[0], "gemma-4-12b");
     }
 
     // No test sets up the local model (`local_llm::init`), so a request to
