@@ -171,6 +171,16 @@ Where: `PostProcessOutcome::Failed` (`src-tauri/src/actions.rs`) carries no reas
 
 **Released with 0.9.0 (2026-12-04):** the helper runs on Sharplight 0.6.0-alpha.639 from nuget.org, the first 0.6 alpha (Sharplight skipped 0.5), built from Sharplight's `main` 053ca2a42 with Metal flash attention (#656) and the M1 matvec layout (#1104); one forward pass stays at 512 rows, and Sharplight's typed decisions endpoint is switched off. The CI builds the helper for Windows and Linux on x64 and ARM64. Measured on the M1 Pro: a long request (L4) 19.0 s against 22.1 s with `llama-server`, writing 16.5 tokens/s against 15.1. Not checked before the release: a Dev run with focus and microphone, and real Windows and Linux machines. Left: remove the `llama-server` parts of the sidecar's tools, check whether the fixed 512 rows are still needed, the measurement package for Sharplight's author, and the C API in a worker process later (user's choice).
 
+**Wish (user, 2026-12-04, after installing 0.9.0): say what the local model is doing.** The user tried the local model and could not tell whether it was downloading, still downloading, or in what state it was ("Es ist etwas verwirrend").
+
+On that Mac the model had been downloaded completely since 2026-12-01. What happened at the first dictation after the update was the model's first load: the server was ready after 32 s, and post-processing waited for it with nothing on screen to say why.
+
+To show:
+- where the local model is chosen: whether it is downloaded, downloading (with progress), being prepared, loading, or ready
+- in the overlay: that a dictation is waiting for the local model to load
+
+Not decided yet.
+
 **Idea (user, 2026-12-02): speech recognition through Sharplight too.** Sharplight runs Whisper and Parakeet v3, lately with word timestamps and a faster NeMo log-mel (Sharplight #14, #752, #820), so one engine and one helper could serve dictation and post-processing on every platform. **Measured on 2026-12-02** against transcribe-cpp with the same GGUF files (sidecar `qa/2026-12-02_1355_auftrag-spracherkennung-ueber-sharplight.md`): Parakeet gives the same text but takes about 0.7 GB more memory, Whisper is about 7x slower on Metal, Sharplight loads no Canary GGUF and takes no streaming input. **Not now** (user, 2026-12-02); measure again once Sharplight takes streaming input and loads Canary GGUF.
 
 ### History: post-processing always adds a version on top
