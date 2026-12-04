@@ -207,6 +207,11 @@ pub struct ContextQuery {
     /// DanyWhere: the text selected when the dictation started, when it
     /// goes along (`selected_text`); `None`: no selection.
     pub selection: Option<PromptSelection>,
+    /// DanyWhere: the dictation's language as the speech recognition set or
+    /// detected it (`Transcription::language`); `None`: not known. A local
+    /// model may get the factory prompt in it
+    /// (`local_models::prompt_choice`).
+    pub dictation_language: Option<String>,
 }
 
 /// DanyWhere: a selection as a post-processing gets it (`selected_text`).
@@ -254,6 +259,15 @@ impl ContextQuery {
             word_replacements,
             misheard: Vec::new(),
             selection: None,
+            dictation_language: None,
+        }
+    }
+
+    /// DanyWhere: this query with `language` as the dictation's language.
+    pub fn with_dictation_language(self, language: Option<String>) -> Self {
+        Self {
+            dictation_language: language,
+            ..self
         }
     }
 
@@ -282,7 +296,9 @@ impl ContextQuery {
     /// For processing `entry` again: its own window, and only the entries
     /// made before it. `word_replacements` are those of its transcription
     /// (a new one when it is transcribed again). Its selection isn't set
-    /// here: the callers add it ([`Self::with_selection`]).
+    /// here: the callers add it ([`Self::with_selection`]). DanyWhere: the
+    /// language it was transcribed in; a new transcription brings its own
+    /// ([`Self::with_dictation_language`]).
     pub fn for_entry(entry: &HistoryEntry, word_replacements: Vec<WordReplacement>) -> Self {
         Self {
             window: entry.window_context.window(),
@@ -291,6 +307,7 @@ impl ContextQuery {
             word_replacements,
             misheard: Vec::new(),
             selection: None,
+            dictation_language: entry.language.clone(),
         }
     }
 }
@@ -1061,6 +1078,7 @@ mod tests {
             word_replacements: Vec::new(),
             misheard: Vec::new(),
             selection: None,
+            dictation_language: None,
         }
     }
 
@@ -1215,6 +1233,37 @@ mod tests {
         assert_eq!(
             redo_query(&plain, Vec::new(), true, "ja", None).selection,
             None
+        );
+    }
+
+    /// The language the entry was transcribed in goes along with a redo,
+    /// with or without context; a new dictation's comes from its
+    /// transcription.
+    #[test]
+    fn a_redo_goes_with_the_language_its_entry_was_transcribed_in() {
+        let mut entry = dictated_with("bueno, o sea, mañana", None);
+        entry.language = Some("es".to_string());
+        for with_context in [true, false] {
+            let query = redo_query(&entry, Vec::new(), with_context, "mañana", None);
+            assert_eq!(
+                query.dictation_language.as_deref(),
+                Some("es"),
+                "{with_context}"
+            );
+        }
+        entry.language = None;
+        assert_eq!(
+            redo_query(&entry, Vec::new(), true, "mañana", None).dictation_language,
+            None
+        );
+        let new_dictation = ContextQuery::for_new_dictation(None, Vec::new());
+        assert_eq!(new_dictation.dictation_language, None);
+        assert_eq!(
+            new_dictation
+                .with_dictation_language(Some("hu".to_string()))
+                .dictation_language
+                .as_deref(),
+            Some("hu")
         );
     }
 

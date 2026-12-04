@@ -768,11 +768,18 @@ fn transcribe_again(
     if post_process {
         show(Working::PostProcessing);
     }
+    // DanyWhere: with the language the new transcription names.
     let query = redo_query(
         entry,
         &transcription.text,
         transcription.word_replacements.clone(),
         with_context,
+    )
+    .with_dictation_language(
+        transcription
+            .language
+            .as_ref()
+            .and_then(|decision| decision.language.clone()),
     );
     // DanyWhere: the dictation's spoken instruction goes along.
     let processed = ports.post_process(
@@ -1075,6 +1082,35 @@ mod tests {
         assert_eq!(insert.expect("choosing").text, None);
         assert!(shown.is_empty());
         assert!(ports.take().is_empty());
+    }
+
+    /// DanyWhere: post-processed again, the dictation goes with the
+    /// language its entry was transcribed in; transcribed again, with the
+    /// language the new transcription names (`local_models::prompt_choice`).
+    #[test]
+    fn a_redo_goes_with_the_dictations_language() {
+        use testing::FakeRedo;
+        let settings = choosing_mail(formal);
+        let mut e = entry(vec![
+            transcription("hallo"),
+            test_version("Hallo.", VersionAuthor::Ai),
+        ]);
+        e.language = Some("de".to_string());
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        let insert = for_insert(&ports, &e, &settings, &|_| {});
+        assert!(insert.is_some());
+        assert_eq!(ports.languages_sent(), [Some("de".to_string())]);
+
+        let settings = choosing_mail(|mail| {
+            mail.selected_model = "whisper".to_string();
+        });
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.heard_language = Some("es".to_string());
+        let insert = for_insert(&ports, &e, &settings, &|_| {});
+        assert!(insert.is_some());
+        assert_eq!(ports.languages_sent(), [Some("es".to_string())]);
     }
 
     #[test]

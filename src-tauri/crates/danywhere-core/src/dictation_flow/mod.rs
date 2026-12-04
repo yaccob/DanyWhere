@@ -581,7 +581,13 @@ async fn finish_transcribed<P: DictationPorts>(
         word_replacements.clone(),
     )
     .with_misheard(candidates)
-    .with_selection(prompt_selection.clone());
+    .with_selection(prompt_selection.clone())
+    // DanyWhere: the language the speech recognition named for it.
+    .with_dictation_language(
+        language
+            .as_ref()
+            .and_then(|decision| decision.language.clone()),
+    );
     // DanyWhere: with the snapshot's settings; a
     // change made meanwhile applies from the next
     // dictation on.

@@ -783,12 +783,18 @@ impl TranscriptionJobManager {
         // as context when it was dictated with context (`dictation_context`),
         // and the selection it was dictated with (`selected_text`).
         let with_context = post_process && entry.window_context.context_requested;
+        // DanyWhere: with the language the new transcription names.
         let context_query = danywhere_core::dictation_context::redo_query(
             &entry,
             word_replacements.clone(),
             with_context,
             &text,
             instruction.as_deref(),
+        )
+        .with_dictation_language(
+            language
+                .as_ref()
+                .and_then(|decision| decision.language.clone()),
         );
         let processed = self.host.post_processing.post_process(
             &stored,

@@ -536,6 +536,7 @@ pub(crate) async fn post_process_dictation(
         spoken_instruction,
         post_process,
         &context.misheard,
+        context.dictation_language.as_deref(),
         |instructions| {
             danywhere_core::dictation_context::context_from(
                 Some(history as &dyn danywhere_core::dictation_context::EarlierDictations),

@@ -672,6 +672,7 @@ pub(crate) async fn process_transcription_output_with(
         spoken_instruction,
         post_process,
         &context.misheard,
+        context.dictation_language.as_deref(),
         |instructions| {
             let history = app.try_state::<Arc<danywhere_storage::history::HistoryManager>>();
             danywhere_core::dictation_context::context_from(
@@ -693,6 +694,10 @@ pub(crate) async fn process_transcription_output_with(
 /// given (`dictation_context::context_from`); it is asked only when the
 /// transcription is post-processed and has speech or a spoken instruction.
 /// `misheard` go with the known terms as a hint (`word_list_check`).
+/// `dictation_language`: the language the speech recognition named for the
+/// dictation, if any; a local model may get the factory prompt in it
+/// (`local_models::prompt_choice`), and History's step keeps the text that
+/// went out.
 ///
 /// `spoken_instruction`: what the speaker said with the instruction key, for
 /// this one dictation (qa note 2026-11-26_1720); `None`, empty or blank: no
@@ -711,8 +716,19 @@ pub(crate) async fn process_transcription_with_settings(
     spoken_instruction: Option<&str>,
     post_process: bool,
     misheard: &[WordListMatch],
+    dictation_language: Option<&str>,
     context_for: impl FnOnce(&str) -> Option<danywhere_core::dictation_context::ContextBlock>,
 ) -> ProcessedTranscription {
+    // DanyWhere: a local model may get the factory prompt in the
+    // dictation's language (`local_models::prompt_choice`); from here on the
+    // settings carry the text that goes out, for the request and History.
+    let choice = danywhere_core::local_models::prompt_choice::for_dictation(
+        settings,
+        danywhere_core::local_models::bundled(),
+        dictation_language,
+    );
+    let localized = danywhere_core::local_models::prompt_choice::localized(settings, &choice);
+    let settings: &AppSettings = &localized;
     let spoken_instruction =
         danywhere_core::prompt_frame::spoken_instruction_text(spoken_instruction);
     let post_process = post_process && settings.post_process_mode.allows();
@@ -727,6 +743,7 @@ pub(crate) async fn process_transcription_with_settings(
     let mut selection_sent: Option<danywhere_core::prompt_frame::SelectionUse> = None;
 
     if post_process {
+        log::info!("Post-processing prompt language: {choice}");
         // DanyWhere: the active prompts' instructions and names
         // (`prompt_library`), and earlier dictations from the same window,
         // if "Send Context" asked for them (the query then has a window).
@@ -1122,6 +1139,7 @@ mod tests {
         PostProcessReport,
     };
     use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
+    use danywhere_core::prompt_frame::IMPROVE_TRANSCRIPTIONS;
     use danywhere_core::reply_check::strip_think_block;
     use danywhere_core::settings::{get_default_settings, AppSettings};
     use std::io::{Read, Write};
@@ -2261,6 +2279,29 @@ mod tests {
         danywhere_core::post_processing::ProcessedTranscription,
         Vec<String>,
     ) {
+        process_in_language(
+            settings,
+            transcription,
+            spoken_instruction,
+            post_process,
+            None,
+            block,
+        )
+    }
+
+    /// DanyWhere: [`process_with_instruction`] for a dictation the speech
+    /// recognition heard in `language`.
+    fn process_in_language(
+        settings: &AppSettings,
+        transcription: &str,
+        spoken_instruction: Option<&str>,
+        post_process: bool,
+        language: Option<&str>,
+        block: Option<danywhere_core::dictation_context::ContextBlock>,
+    ) -> (
+        danywhere_core::post_processing::ProcessedTranscription,
+        Vec<String>,
+    ) {
         let asked = std::sync::Mutex::new(Vec::new());
         let processed =
             danywhere_core::runtime::block_on(super::process_transcription_with_settings(
@@ -2269,12 +2310,108 @@ mod tests {
                 spoken_instruction,
                 post_process,
                 &[],
+                language,
                 |instructions| {
                     asked.lock().unwrap().push(instructions.to_string());
                     block
                 },
             ));
         (processed, asked.into_inner().unwrap())
+    }
+
+    /// DanyWhere: settings that post-process with DanyWhere's local model
+    /// `model`, its file on disk, the factory prompt active.
+    fn local_model_settings(model: &str) -> AppSettings {
+        use crate::local_llm::{BASE_URL, PROVIDER_ID};
+        let mut settings = post_process_settings("http://127.0.0.1:1");
+        if settings.post_process_provider(PROVIDER_ID).is_none() {
+            let mut local = settings
+                .active_post_process_provider()
+                .cloned()
+                .expect("the default provider");
+            local.id = PROVIDER_ID.to_string();
+            local.base_url = BASE_URL.to_string();
+            settings.post_process_providers.push(local);
+        }
+        settings.post_process_provider_id = PROVIDER_ID.to_string();
+        settings
+            .post_process_models
+            .insert(PROVIDER_ID.to_string(), model.to_string());
+        settings.post_process_prompt_order =
+            vec![danywhere_core::prompt_library::PromptOrderEntry::new(
+                "default_improve_transcriptions",
+                true,
+            )];
+        danywhere_core::post_process_setup::pretend_local_model_on_disk(true);
+        settings
+    }
+
+    /// DanyWhere (user, 2026-12-04, pilot question 1, a): the local model
+    /// gets the factory prompt in the dictation's language where it did
+    /// better with it; the request's instructions are that text. No local
+    /// server runs in the tests, so the request itself fails here.
+    #[test]
+    fn the_local_model_gets_the_factory_prompt_in_the_dictations_language() {
+        let spanish = danywhere_core::factory_prompts::in_language("es").expect("Spanish");
+        let (_, asked) = process_in_language(
+            &local_model_settings("gemma-4-12b"),
+            "bueno, o sea, mañana a las diez",
+            None,
+            true,
+            Some("es"),
+            None,
+        );
+        assert_eq!(asked, [spanish.to_string()]);
+        // E4B did better with the English text in German.
+        let (_, asked) = process_in_language(
+            &local_model_settings("gemma-4-e4b"),
+            "also morgen um zehn",
+            None,
+            true,
+            Some("de"),
+            None,
+        );
+        assert_eq!(asked, [IMPROVE_TRANSCRIPTIONS.to_string()]);
+        // A language the speech recognition didn't name: English.
+        let (_, asked) = process_in_language(
+            &local_model_settings("gemma-4-12b"),
+            "bueno, o sea, mañana",
+            None,
+            true,
+            None,
+            None,
+        );
+        assert_eq!(asked, [IMPROVE_TRANSCRIPTIONS.to_string()]);
+    }
+
+    /// A cloud provider gets the English factory prompt in any language,
+    /// and History's step keeps the text that went out.
+    #[test]
+    fn a_cloud_provider_gets_the_english_factory_prompt() {
+        let url = serve_once(r#"{"choices":[{"message":{"content":"Mañana a las diez."}}]}"#);
+        let settings = post_process_settings(&url);
+        assert_eq!(
+            danywhere_core::prompt_library::requested(&settings)[0].prompt,
+            IMPROVE_TRANSCRIPTIONS
+        );
+        let (processed, asked) = process_in_language(
+            &settings,
+            "bueno, o sea, mañana a las diez",
+            None,
+            true,
+            Some("es"),
+            None,
+        );
+        assert_eq!(asked, [IMPROVE_TRANSCRIPTIONS.to_string()]);
+        assert_eq!(
+            processed
+                .post_process_details
+                .prompts
+                .iter()
+                .map(|prompt| prompt.text.as_str())
+                .collect::<Vec<_>>(),
+            [IMPROVE_TRANSCRIPTIONS]
+        );
     }
 
     /// Never contacted: nothing listens there.
