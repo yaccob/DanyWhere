@@ -292,32 +292,6 @@ jobs:
           DANYWHERE_LLM_HOST_PUBLISH: ${{ steps.llm-host.outputs.publish }}
         run: bash src-llm-host/build.sh --rid "$RID" --out src-tauri/llm-host
 
-      # macOS: into Contents/Resources/danywhere-llm-host/ through --config, as
-      # the local release script does (not Contents/Helpers/: codesign takes
-      # the JIT build's .NET assemblies there for unsigned nested code). Every
-      # Mach-O file is signed before Tauri signs and notarizes the app around
-      # it: with the Developer ID, the hardened runtime and a timestamp when
-      # this build signs, else ad hoc.
-      - name: Build and sign danywhere-llm-host (macOS)
-        if: steps.llm-host.outputs.rid != '' && runner.os == 'macOS'
-        shell: bash
-        env:
-          RID: ${{ steps.llm-host.outputs.rid }}
-          DANYWHERE_LLM_HOST_PUBLISH: ${{ steps.llm-host.outputs.publish }}
-          SIGN: ${{ inputs.sign-binaries }}
-        run: |
-          set -euo pipefail
-          out="$RUNNER_TEMP/danywhere-llm-host"
-          app_id=$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | head -n 1 | cut -d'"' -f4)
-          if [ "$SIGN" = true ] && [ -n "${CERT_ID:-}" ]; then
-            bash src-llm-host/build.sh --rid "$RID" --out "$out" --sign "$CERT_ID" --hardened --identifier "$app_id.llm-host"
-          else
-            bash src-llm-host/build.sh --rid "$RID" --out "$out" --sign - --identifier "$app_id.llm-host"
-          fi
-          config="$RUNNER_TEMP/llm-host.macos.conf.json"
-          printf '{"bundle":{"macOS":{"files":{"Resources/danywhere-llm-host":"%s"}}}}\n' "$out" > "$config"
-          echo "LLM_HOST_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
-
       - name: import Apple Developer Certificate
         if: contains(inputs.platform, 'macos') && inputs.sign-binaries
         env:
@@ -341,6 +315,34 @@ jobs:
           CERT_ID=$(echo "$CERT_INFO" | awk -F'"' '{print $2}')
           echo "CERT_ID=$CERT_ID" >> $GITHUB_ENV
           echo "Certificate imported."
+
+      # macOS: into Contents/Resources/danywhere-llm-host/ through --config, as
+      # the local release script does (not Contents/Helpers/: codesign takes
+      # the JIT build's .NET assemblies there for unsigned nested code). Every
+      # Mach-O file is signed before Tauri signs and notarizes the app around
+      # it: with the Developer ID, the hardened runtime and a timestamp when
+      # this build signs, else ad hoc. After "verify certificate", which sets
+      # CERT_ID: before it, a signing build signed the helper ad hoc and
+      # notarization refused the app (build-test of 2026-12-04).
+      - name: Build and sign danywhere-llm-host (macOS)
+        if: steps.llm-host.outputs.rid != '' && runner.os == 'macOS'
+        shell: bash
+        env:
+          RID: ${{ steps.llm-host.outputs.rid }}
+          DANYWHERE_LLM_HOST_PUBLISH: ${{ steps.llm-host.outputs.publish }}
+          SIGN: ${{ inputs.sign-binaries }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/danywhere-llm-host"
+          app_id=$(grep -o '"identifier": "[^"]*"' src-tauri/tauri.conf.json | head -n 1 | cut -d'"' -f4)
+          if [ "$SIGN" = true ] && [ -n "${CERT_ID:-}" ]; then
+            bash src-llm-host/build.sh --rid "$RID" --out "$out" --sign "$CERT_ID" --hardened --identifier "$app_id.llm-host"
+          else
+            bash src-llm-host/build.sh --rid "$RID" --out "$out" --sign - --identifier "$app_id.llm-host"
+          fi
+          config="$RUNNER_TEMP/llm-host.macos.conf.json"
+          printf '{"bundle":{"macOS":{"files":{"Resources/danywhere-llm-host":"%s"}}}}\n' "$out" > "$config"
+          echo "LLM_HOST_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
 
       - name: Patch asset name pattern
         id: patch-release-name
@@ -753,7 +755,13 @@ jobs:
               if [ "$LLM_HOST" = true ]; then
                 require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-llm-host/danywhere-llm-host\$" "danywhere-llm-host"
                 root="$(mktemp -d)"
-                rpm2cpio "$rpm_pkg" | (cd "$root" && cpio -idm --quiet)
+                # rpm2cpio of rpm 4.18 (Ubuntu 24.04) writes the whole archive
+                # and then exits 1 without a message, which pipefail turned into
+                # a silent failure (2026-12-04). cpio's status and the smoke test
+                # below decide.
+                rpm2cpio "$rpm_pkg" > "$root.cpio" || echo "rpm2cpio exited $? (ignored; cpio and the smoke test decide)"
+                (cd "$root" && cpio -idm --quiet < "$root.cpio")
+                rm -f "$root.cpio"
                 llm_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-llm-host" "rpm"
                 rm -rf "$root"
               fi
