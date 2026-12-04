@@ -17,7 +17,7 @@ publish = false
 # `recorder::fake_microphone`, handy-recorder's fake microphone) visible to
 # the tests of other crates, where `cfg(test)` of this crate is off. Only
 # dev-dependencies turn it on.
-test-support = ["dep:cpal", "handy-recorder/test-backend"]
+test-support = ["dep:cpal"]
 
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
@@ -28,7 +28,11 @@ regex = { workspace = true }
 # The user's sound file (`sound_file`).
 toml = { workspace = true }
 # Microphone capture: device selection, resampling to 16 kHz, failures.
-handy-recorder = "0.1.1"
+# `test-backend` gives its fake microphone, which the test builds' switch
+# DANYWHERE_TEST_AUDIO_FILE plays a file through (`test_audio`); the release
+# ignores the switch. Not covered by handy-recorder's semver: an update that
+# changes it fails to compile here.
+handy-recorder = { version = "0.1.1", features = ["test-backend"] }
 earshot = "1.2.2"
 # Output devices of the feedback sounds. No `recording`: capture is
 # handy-recorder's.
@@ -66,8 +70,6 @@ windows = { version = "0.61.3", features = [
 
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
-# handy-recorder's fake microphone for the recorder's tests.
-handy-recorder = { version = "0.1.1", features = ["test-backend"] }
 tempfile = { workspace = true }
 # The decoder's and the feedback sounds' tests write WAV files.
 hound = "3.5.1"

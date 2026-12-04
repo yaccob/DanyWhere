@@ -12,6 +12,9 @@
 //! `recorder::fake_microphone`, a recorder over handy-recorder's fake
 //! microphone) are compiled with `cfg(any(test, feature = "test-support"))`;
 //! other crates' tests turn the feature on through their dev-dependency.
+//! The fake microphone is compiled in every build all the same: the test
+//! builds' switch `DANYWHERE_TEST_AUDIO_FILE` (`test_audio`) plays a file
+//! through it instead of opening the microphone.
 //!
 //! The bundled sounds and the Silero model stay in the app's resources
 //! (`src-tauri/resources`); the code finds them through `AppPaths`, the
@@ -22,3 +25,4 @@ pub mod audio_toolkit;
 pub mod helpers;
 pub mod recorder;
 pub mod sound_file;
+pub mod test_audio;

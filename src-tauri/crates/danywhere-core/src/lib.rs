@@ -87,6 +87,7 @@ pub mod sound_queue;
 pub mod sound_type;
 pub mod start_keys;
 pub mod surface;
+pub mod test_audio;
 pub mod text_selection;
 pub mod transcript_text;
 pub mod transcription_coordinator;

@@ -19,6 +19,7 @@ use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::surface::Surface;
+use danywhere_core::test_audio::TestAudio;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
@@ -112,5 +113,67 @@ pub fn job_host(
         surface: surface(app),
         notices: notice_board(app),
         post_processing: Arc::new(AppSide::of(app)),
+    }
+}
+
+/// The recorder's microphone: the system's, unless this is a test build
+/// (Dev, NoAX) started with `DANYWHERE_TEST_AUDIO_FILE`
+/// (`danywhere_core::test_audio`).
+pub fn microphone(app: &AppHandle) -> danywhere_audio::recorder::OpenRecorder {
+    test_audio_microphone(
+        &app.config().identifier,
+        danywhere_core::env_vars::env_var_os(danywhere_core::test_audio::TEST_AUDIO_FILE_ENV),
+    )
+    .unwrap_or_else(danywhere_audio::recorder::system_microphone)
+}
+
+/// The recorder's microphone in a build with bundle `identifier` while the
+/// test switch has `value` (`danywhere_core::test_audio`): `None` for the
+/// system's, else the file's (or one that fails every recording).
+fn test_audio_microphone(
+    identifier: &str,
+    value: Option<std::ffi::OsString>,
+) -> Option<danywhere_audio::recorder::OpenRecorder> {
+    danywhere_audio::test_audio::microphone_for(&TestAudio::choose(identifier, value))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The release's bundle identifier, as `tauri.conf.json` gives it to the
+    /// release build (the test builds get theirs from the sidecar's
+    /// `tools/branding/build.sh`).
+    fn release_identifier() -> String {
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json"))
+            .expect("tauri.conf.json is JSON");
+        conf["identifier"]
+            .as_str()
+            .expect("tauri.conf.json names an identifier")
+            .to_string()
+    }
+
+    #[test]
+    fn the_release_build_ignores_the_test_audio_switch() {
+        let identifier = release_identifier();
+        assert_eq!(
+            TestAudio::choose(&identifier, Some("/tmp/dictation.wav".into())),
+            TestAudio::Ignored,
+            "{identifier}"
+        );
+        assert!(
+            test_audio_microphone(&identifier, Some("/tmp/dictation.wav".into())).is_none(),
+            "the release records from the system's microphone"
+        );
+    }
+
+    #[test]
+    fn dev_and_noax_honour_the_test_audio_switch() {
+        for identifier in ["com.pais.handy.dev", "com.pais.handy.noax"] {
+            assert!(
+                test_audio_microphone(identifier, Some("/tmp/dictation.wav".into())).is_some(),
+                "{identifier} doesn't open the microphone"
+            );
+        }
     }
 }
