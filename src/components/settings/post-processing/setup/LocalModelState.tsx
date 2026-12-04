@@ -5,6 +5,7 @@ import { ProgressLine } from "../../../shared/ProgressLine";
 import {
   bytesLabel,
   downloadProblem,
+  freeForDownload,
   percentLabel,
   spaceNeeded,
   speedLabel,
@@ -70,8 +71,12 @@ export const useLocalModelShown = (
     status ? (s.errors[status.model_id] ?? null) : null,
   );
   const download = useLocalModelDownload(modelId);
+  // Its room counts the other running downloads (review of
+  // feat/more-local-models, finding 2).
+  const models = useLocalModelStore((s) => s.models);
+  const running = useLocalModelStore((s) => s.running);
   if (!active || !status) return null;
-  return localModelShown(status, download, error);
+  return localModelShown(status, download, error, { models, running });
 };
 
 /** The short form after a title or a provider's name ("ready",
@@ -168,16 +173,17 @@ export const LocalModelStateLine: React.FC<{
   const shown = useLocalModelShown(true, modelId);
   const status = useLocalModel(modelId);
   const download = useLocalModelStore((s) => s.download);
+  const models = useLocalModelStore((s) => s.models);
+  const running = useLocalModelStore((s) => s.running);
   if (!shown || !status) return null;
   const size = bytesLabel(status.size_bytes, language);
+  // What stays free once the other running downloads are complete.
+  const free = freeForDownload(status, models, running);
   const noRoom = (
     <CardLine tone="warning">
       {t(`${KEY}.noRoom`, {
         needed: bytesLabel(spaceNeeded(status), language),
-        free:
-          status.free_disk_bytes === null
-            ? ""
-            : bytesLabel(status.free_disk_bytes, language),
+        free: free === null ? "" : bytesLabel(free, language),
       })}
     </CardLine>
   );

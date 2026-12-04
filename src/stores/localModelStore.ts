@@ -37,6 +37,12 @@ interface LocalModelState {
   error: string | null;
   /** The downloads' end events and the activity are listened to. */
   listening: boolean;
+  /** Downloads a choice started by itself (`ensureDownloaded`), by model
+   * id: choosing another model in the same place cancels such a download
+   * when no place uses its model any more (`dropAutoDownload`); one the
+   * user started with Download stays (review of feat/more-local-models,
+   * finding 2). */
+  auto: Record<string, true>;
 
   /** Asks the backend for every model's status. */
   load: () => Promise<void>;
@@ -50,6 +56,13 @@ interface LocalModelState {
    * isn't enough, which the place that chose it says instead. An id the
    * catalog doesn't know stands for the suggested model. */
   ensureDownloaded: (modelId?: string) => Promise<void>;
+  /** Cancels the download of `modelId` when a choice started it by itself
+   * and none of `inUse` (the models some place still uses,
+   * `localModelsInUse`) is it. */
+  dropAutoDownload: (
+    modelId: string,
+    inUse: ReadonlySet<string>,
+  ) => Promise<void>;
   cancel: (modelId?: string) => Promise<void>;
   /** Deletes a model's file or partial download; true when it is gone. */
   remove: (modelId?: string) => Promise<boolean>;
@@ -107,6 +120,7 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
     status: null,
     error: null,
     listening: false,
+    auto: {},
 
     load: async () => {
       put({ models: await readModels(get().models) });
@@ -179,13 +193,26 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
       const model = modelOf(modelId);
       if (!model || model.unavailable || model.downloaded) return;
       if (model.downloading || get().running[model.model_id]) return;
-      if (!hasRoom(model)) return;
-      await get().download(model.model_id);
+      // Next to the other running downloads (finding 2).
+      if (!hasRoom(model, get().models, get().running)) return;
+      const id = model.model_id;
+      set({ auto: { ...get().auto, [id]: true } });
+      await get().download(id);
+      set({ auto: without(get().auto, id) });
+    },
+
+    dropAutoDownload: async (modelId, inUse) => {
+      if (!get().auto[modelId] || inUse.has(modelId)) return;
+      await get().cancel(modelId);
     },
 
     cancel: async (modelId) => {
       const id = idOf(modelId);
       if (id === null) return;
+      // A cancelled download no longer takes room from another one, even
+      // before its command returns.
+      put({ running: without(get().running, id) });
+      set({ auto: without(get().auto, id) });
       const outcome = await commands.cancelLocalModelDownload(id);
       if (outcome.status === "error") {
         console.error(

@@ -20,6 +20,14 @@ export interface LocalModelDownloadView {
   verifying: boolean;
 }
 
+/** The other local models and the downloads this window started, as the
+ * local models' store keeps them: a model's room counts what their running
+ * downloads still bring (review of feat/more-local-models, finding 2). */
+export interface OtherDownloads {
+  models: readonly LocalModelStatus[];
+  running: Readonly<Record<string, true>>;
+}
+
 /** What the model is doing, in the order a user meets the states. */
 export type LocalModelShown =
   | { kind: "unavailable" }
@@ -55,6 +63,7 @@ export const localModelShown = (
   status: LocalModelStatus,
   download: LocalModelDownloadView,
   error: string | null,
+  others?: OtherDownloads,
 ): LocalModelShown => {
   if (status.unavailable) return { kind: "unavailable" };
   if (download.verifying) return { kind: "verifying" };
@@ -68,7 +77,7 @@ export const localModelShown = (
     };
   }
   if (!status.downloaded) {
-    const room = hasRoom(status);
+    const room = hasRoom(status, others?.models, others?.running);
     return error
       ? { kind: "download_failed", error, room }
       : { kind: "not_downloaded", partialBytes: status.partial_bytes, room };

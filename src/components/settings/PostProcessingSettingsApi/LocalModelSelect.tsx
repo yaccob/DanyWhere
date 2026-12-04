@@ -55,6 +55,7 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
             verifying: model.download_id in verifying,
           },
           errors[model.model_id] ?? null,
+          { models, running },
         );
         const short = shortStateKey(shown);
         const state = short

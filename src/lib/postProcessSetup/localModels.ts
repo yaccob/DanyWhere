@@ -48,3 +48,41 @@ export const modelOfDownload = (
   downloadId: unknown,
 ): LocalModelStatus | undefined =>
   models.find((model) => model.download_id === downloadId);
+
+/** What a layer of the settings (the defaults' or a profile's values, or
+ * the values in use) says about post-processing. */
+export interface PostProcessLayer {
+  post_process_provider_id?: string | null;
+  post_process_models?: Partial<Record<string, string>> | null;
+}
+
+/** The settings as `localModelsInUse` reads them. */
+export type LayeredPostProcess = PostProcessLayer & {
+  default_values?: PostProcessLayer | null;
+  profiles?: readonly { values: PostProcessLayer }[] | null;
+};
+
+/** The local models some place post-processes with (review of
+ * feat/more-local-models, findings 2 and 4): the defaults and every profile
+ * whose provider is `local`, each with the model its stored id stands for
+ * (`chosenLocalModel`, as the backend runs it). Settings from before the
+ * defaults existed count the values in use instead. Like the backend's
+ * `prewarm::models_in_use`, but a profile that never post-processes counts
+ * too: it may again. */
+export const localModelsInUse = (
+  settings: LayeredPostProcess | null | undefined,
+  models: readonly LocalModelStatus[],
+): Set<string> => {
+  const inUse = new Set<string>();
+  if (!settings) return inUse;
+  const layers: PostProcessLayer[] = [
+    settings.default_values ?? settings,
+    ...(settings.profiles ?? []).map((profile) => profile.values),
+  ];
+  for (const layer of layers) {
+    if (layer.post_process_provider_id !== "local") continue;
+    const model = chosenLocalModel(models, layer.post_process_models?.local);
+    if (model) inUse.add(model.model_id);
+  }
+  return inUse;
+};

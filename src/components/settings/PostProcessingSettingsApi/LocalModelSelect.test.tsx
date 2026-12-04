@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import { PostProcessingSettings } from "../post-processing/PostProcessingSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
-import { callsOf, mockCommand } from "@/test/bindings-mock";
+import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { acceptEntryWrites, press, renderPage, settle } from "@/test/render";
 import { emitTauriEvent, setOsType } from "@/test/tauri-mock";
@@ -28,6 +28,8 @@ import {
   smallModel,
 } from "@/test/postProcessSetupFixtures";
 import type { AppSettings, LocalModelStatus } from "@/bindings";
+import type { SettingsSpec } from "@/test/fixtures";
+import { useLocalModelStore } from "@/stores/localModelStore";
 
 const WORK = "profile_1795300000001";
 
@@ -300,5 +302,155 @@ describe("choosing a local model", () => {
     expect(callsOf("changePostProcessModelSetting")).toEqual([]);
     expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-4b"]]);
     expect(visibleText()).toContain("Starting the download …");
+  });
+});
+
+// Review of feat/more-local-models, finding 2: choosing the provider starts
+// the download of the model stored for it (else the suggested one);
+// choosing another model right after cancels that download, which the
+// choice started by itself, unless another place still uses that model or
+// the user started it with Download. The room for a download counts what
+// the other running downloads still bring.
+describe("one download at a time", () => {
+  /** Downloads that run until they are cancelled; the model says so. */
+  const downloadsUntilCancelled = (models: LocalModelStatus[]) => {
+    const pending = new Map<string, () => void>();
+    const mark = (modelId: string, downloading: boolean) => {
+      const index = models.findIndex((m) => m.model_id === modelId);
+      models[index] = { ...models[index], downloading };
+    };
+    mockCommand("downloadLocalModel", async (modelId) => {
+      mark(modelId, true);
+      return new Promise<ReturnType<typeof ok<null>>>((resolve) =>
+        pending.set(modelId, () => resolve(ok(null))),
+      );
+    });
+    mockCommand("cancelLocalModelDownload", async (modelId) => {
+      mark(modelId, false);
+      pending.get(modelId)?.();
+      return ok(null);
+    });
+  };
+
+  /** The defaults' page with OpenAI chosen, `stored` for `local`, and the
+   * profiles given. */
+  const renderOpenAi = async (
+    models: LocalModelStatus[],
+    profiles: SettingsSpec["profiles"] = [],
+    stored = "gemma-4-12b",
+  ) => {
+    answerStatus(notReady());
+    answerLocalModels(() => models);
+    const settings = setupSettings(null, {
+      defaults: {
+        post_process_provider_id: "openai",
+        post_process_models: { local: stored },
+      },
+      profiles,
+    });
+    await renderPage(<PostProcessingSettings />, {
+      settings,
+      scope: DEFAULTS_SCOPE,
+      acceptWrites: true,
+    });
+    acceptEntryWrites(settings);
+    await press(button("All providers …")!);
+  };
+
+  const chooseLocal = async () => {
+    await openMenu("OpenAI");
+    await press(button("DanyWhere (local)")!);
+    await settle();
+  };
+
+  const runningIds = () =>
+    Object.keys(useLocalModelStore.getState().running).sort();
+
+  test("provider, then another model: the first download is cancelled", async () => {
+    const models = [localModel(), smallModel()];
+    downloadsUntilCancelled(models);
+    await renderOpenAi(models);
+    await chooseLocal();
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
+
+    await choose("Gemma 4 12B", "Gemma 4 4B");
+    expect(callsOf("cancelLocalModelDownload")).toEqual([["gemma-4-12b"]]);
+    expect(callsOf("downloadLocalModel")).toEqual([
+      ["gemma-4-12b"],
+      ["gemma-4-4b"],
+    ]);
+    expect(runningIds()).toEqual(["gemma-4-4b"]);
+    expect(visibleText()).toContain("Starting the download …");
+  });
+
+  test("the first model still chosen in a profile: its download goes on", async () => {
+    const models = [localModel(), smallModel()];
+    downloadsUntilCancelled(models);
+    await renderOpenAi(models, [
+      {
+        id: WORK,
+        name: "Work",
+        values: {
+          post_process_provider_id: "local",
+          post_process_models: { local: "gemma-4-12b" },
+        },
+        own: ["post_process_provider_id"],
+        ownEntries: { post_process_models: { own: ["local"] } },
+      },
+    ]);
+    await chooseLocal();
+    await choose("Gemma 4 12B", "Gemma 4 4B");
+    expect(callsOf("cancelLocalModelDownload")).toEqual([]);
+    expect(runningIds()).toEqual(["gemma-4-12b", "gemma-4-4b"]);
+  });
+
+  test("started with Download: it goes on, and the room counts it", async () => {
+    const free = { free_disk_bytes: 9 * GiB };
+    const models = [localModel(free), smallModel(free)];
+    downloadsUntilCancelled(models);
+    await renderDefaults(() => models);
+    await press(button("Download")!);
+    await settle();
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
+
+    // 9 GiB would hold 3 GiB plus 1 GB alone, not next to the 6.5 GB.
+    await choose("Gemma 4 12B", "Gemma 4 4B");
+    expect(callsOf("cancelLocalModelDownload")).toEqual([]);
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
+    expect(visibleText()).toContain(
+      "Not enough free space: the download needs 4.0 GB, this computer has 2.5 GB free.",
+    );
+  });
+
+  test("started with Download, room enough: both run", async () => {
+    const models = [localModel(), smallModel()];
+    downloadsUntilCancelled(models);
+    await renderDefaults(() => models);
+    await press(button("Download")!);
+    await settle();
+    await choose("Gemma 4 12B", "Gemma 4 4B");
+    expect(callsOf("cancelLocalModelDownload")).toEqual([]);
+    expect(runningIds()).toEqual(["gemma-4-12b", "gemma-4-4b"]);
+  });
+
+  // Finding 8: a choice the backend refused starts no download.
+  test("a model choice that isn't stored starts nothing", async () => {
+    const models = THREE();
+    downloadsRun(models);
+    await renderDefaults(() => models);
+    mockCommand("setProfileEntry", async () => err("refused"));
+    await choose("Gemma 4 12B", "Gemma 4 4B");
+    expect(callsOf("setProfileEntry").length).toBe(1);
+    expect(callsOf("downloadLocalModel")).toEqual([]);
+  });
+
+  test("a provider choice that isn't stored starts nothing", async () => {
+    const models = [localModel(), smallModel()];
+    downloadsRun(models);
+    await renderOpenAi(models);
+    mockCommand("setProfileValue", async () => err("refused"));
+    await chooseLocal();
+    expect(callsOf("setProfileValue").length).toBe(1);
+    expect(callsOf("downloadLocalModel")).toEqual([]);
   });
 });

@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import type { LocalModelStatus } from "@/bindings";
 import {
   chosenLocalModel,
+  localModelsInUse,
   modelOfDownload,
   suggestedLocalModel,
   withActivity,
@@ -109,6 +110,91 @@ check("chosen: nothing stored follows the marked one, too", () =>
 check("suggested: none marked: the first", () =>
   assert.equal(idOf(suggestedLocalModel([B, C])), "gemma-4-4b"),
 );
+
+// --- which models some place uses (review of feat/more-local-models,
+// findings 2 and 4): the defaults and every profile that post-process with
+// the provider `local`, each with the model its stored id stands for ------
+
+const layer = (provider: string, stored?: string) => ({
+  post_process_provider_id: provider,
+  post_process_models: stored === undefined ? {} : { local: stored },
+});
+const ids = (found: Set<string>) => [...found].sort();
+
+check("in use: the defaults' and every profile's model", () =>
+  assert.deepEqual(
+    ids(
+      localModelsInUse(
+        {
+          ...layer("local", "gemma-4-12b"),
+          default_values: layer("local", "gemma-4-12b"),
+          profiles: [{ values: layer("local", "gemma-4-4b") }],
+        },
+        MODELS,
+      ),
+    ),
+    ["gemma-4-12b", "gemma-4-4b"],
+  ),
+);
+check("in use: a profile with another provider doesn't count", () =>
+  assert.deepEqual(
+    ids(
+      localModelsInUse(
+        {
+          default_values: layer("local", "gemma-4-12b"),
+          profiles: [{ values: layer("openai", "qwen-3-14b") }],
+        },
+        MODELS,
+      ),
+    ),
+    ["gemma-4-12b"],
+  ),
+);
+check("in use: a profile's unknown or missing id is the suggested one", () =>
+  assert.deepEqual(
+    ids(
+      localModelsInUse(
+        {
+          default_values: layer("openai"),
+          profiles: [
+            { values: layer("local", "llama-2-7b") },
+            { values: layer("local") },
+          ],
+        },
+        MODELS,
+      ),
+    ),
+    ["gemma-4-12b"],
+  ),
+);
+check("in use: the defaults alone, when the values in use say otherwise", () =>
+  assert.deepEqual(
+    ids(
+      localModelsInUse(
+        {
+          ...layer("openai"),
+          default_values: layer("local", "qwen-3-14b"),
+          profiles: [],
+        },
+        MODELS,
+      ),
+    ),
+    ["qwen-3-14b"],
+  ),
+);
+check("in use: settings from before the defaults: the values in use", () =>
+  assert.deepEqual(
+    ids(localModelsInUse(layer("local", "gemma-4-4b"), MODELS)),
+    ["gemma-4-4b"],
+  ),
+);
+check("in use: no list yet or no settings: none", () => {
+  assert.deepEqual(
+    ids(localModelsInUse({ default_values: layer("local") }, [])),
+    [],
+  );
+  assert.deepEqual(ids(localModelsInUse(null, MODELS)), []);
+});
 
 // --- what each one is doing --------------------------------------------
 

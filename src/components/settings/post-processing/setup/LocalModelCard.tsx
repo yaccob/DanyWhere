@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../../ui/Button";
 import {
   bytesLabel,
+  freeForDownload,
   hasRoom,
   spaceNeeded,
 } from "@/lib/postProcessSetup/localModel";
@@ -31,6 +32,8 @@ export const LocalModelCard: React.FC<{
   const language = i18n.language;
   const status = useLocalModelStore((s) => s.status);
   const error = useLocalModelStore((s) => s.error);
+  const models = useLocalModelStore((s) => s.models);
+  const running = useLocalModelStore((s) => s.running);
   const { downloading } = useLocalModelDownload();
   const setUp = usePostProcessSetupStore((s) => s.setUpLocalModel);
   const deletePartial = usePostProcessSetupStore((s) => s.deleteLocalModel);
@@ -39,12 +42,12 @@ export const LocalModelCard: React.FC<{
   if (!status) return null;
 
   const size = bytesLabel(status.size_bytes, language);
-  const free =
-    status.free_disk_bytes === null
-      ? null
-      : bytesLabel(status.free_disk_bytes, language);
+  // Next to the other local models' running downloads (review of
+  // feat/more-local-models, finding 2).
+  const freeBytes = freeForDownload(status, models, running);
+  const free = freeBytes === null ? null : bytesLabel(freeBytes, language);
   const partial = !status.downloaded && status.partial_bytes > 0;
-  const room = status.downloaded || hasRoom(status);
+  const room = status.downloaded || hasRoom(status, models, running);
 
   const action = (() => {
     if (downloading) {

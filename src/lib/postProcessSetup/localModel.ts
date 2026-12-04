@@ -54,11 +54,52 @@ export const spaceNeeded = (status: LocalModelStatus): number =>
   Math.max(0, status.size_bytes - status.partial_bytes) +
   LOCAL_MODEL_SPARE_BYTES;
 
-/** Whether the free space is enough for the download; when it isn't known,
- * the download may try. */
-export const hasRoom = (status: LocalModelStatus): boolean =>
-  status.free_disk_bytes === null ||
-  status.free_disk_bytes >= spaceNeeded(status);
+/** What the running downloads of the other local models (`models`, as the
+ * backend lists them, and `running`, the ones this window started) still
+ * bring: the free space the backend measured doesn't count it yet (review
+ * of feat/more-local-models, finding 2). */
+export const bytesStillToCome = (
+  status: LocalModelStatus,
+  models: readonly LocalModelStatus[] = [],
+  running: Readonly<Record<string, true>> = {},
+): number =>
+  models
+    .filter(
+      (model) =>
+        model.model_id !== status.model_id &&
+        !model.downloaded &&
+        (model.downloading || running[model.model_id] === true),
+    )
+    .reduce(
+      (sum, model) => sum + Math.max(0, model.size_bytes - model.partial_bytes),
+      0,
+    );
+
+/** The free space left for `status`'s download once the other running
+ * downloads are complete; null when the system didn't say. */
+export const freeForDownload = (
+  status: LocalModelStatus,
+  models: readonly LocalModelStatus[] = [],
+  running: Readonly<Record<string, true>> = {},
+): number | null =>
+  status.free_disk_bytes === null
+    ? null
+    : Math.max(
+        0,
+        status.free_disk_bytes - bytesStillToCome(status, models, running),
+      );
+
+/** Whether the free space is enough for the download, next to the other
+ * local models' running downloads; when it isn't known, the download may
+ * try. */
+export const hasRoom = (
+  status: LocalModelStatus,
+  models: readonly LocalModelStatus[] = [],
+  running: Readonly<Record<string, true>> = {},
+): boolean => {
+  const free = freeForDownload(status, models, running);
+  return free === null || free >= spaceNeeded(status);
+};
 
 /** Why a download failed, as the card says it. */
 export type DownloadProblem =

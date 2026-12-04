@@ -8,7 +8,12 @@ import {
   type PostProcessProvider,
 } from "@/bindings";
 import { LOCAL_PROVIDER_ID } from "@/lib/postProcessSetup/localModel";
+import {
+  chosenLocalModel,
+  localModelsInUse,
+} from "@/lib/postProcessSetup/localModels";
 import { useLocalModelStore } from "@/stores/localModelStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import type { ModelOption } from "./types";
 import type { DropdownOption } from "../../ui/Dropdown";
 import {
@@ -117,14 +122,15 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         }
       }
 
-      await setPostProcessProvider(providerId);
+      const stored = await setPostProcessProvider(providerId);
 
       // DanyWhere: choosing the model on this computer while it is missing
       // downloads it, its progress showing under the choice (sidecar qa
       // 2026-12-04_0825, decided); without room the place says why. It is
       // the model stored here for it, else the suggested one (qa
-      // 2026-12-04_1255).
-      if (providerId === LOCAL_PROVIDER_ID) {
+      // 2026-12-04_1255). Only once the choice is stored (review of
+      // feat/more-local-models, finding 8).
+      if (stored && providerId === LOCAL_PROVIDER_ID) {
         void useLocalModelStore
           .getState()
           .ensureDownloaded(localModelHere || undefined);
@@ -179,17 +185,32 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   );
 
   const handleModelSelect = useCallback(
-    (value: string) => {
+    async (value: string) => {
       const chosen = value.trim();
-      void updatePostProcessModel(selectedProviderId, chosen);
+      const stored = await updatePostProcessModel(selectedProviderId, chosen);
       // DanyWhere: a model on this computer that isn't downloaded starts
       // its download at once, as choosing the provider does (sidecar qa
-      // 2026-12-04_1255).
-      if (selectedProviderId === LOCAL_PROVIDER_ID && chosen) {
-        void useLocalModelStore.getState().ensureDownloaded(chosen);
+      // 2026-12-04_1255), once the choice is stored (review of
+      // feat/more-local-models, finding 8).
+      if (!stored || selectedProviderId !== LOCAL_PROVIDER_ID || !chosen) {
+        return;
       }
+      const localModels = useLocalModelStore.getState();
+      // The download the choice before started by itself stops, unless
+      // some place still uses its model (finding 2).
+      const before = chosenLocalModel(localModels.models, localModelHere);
+      if (before && before.model_id !== chosen) {
+        await localModels.dropAutoDownload(
+          before.model_id,
+          localModelsInUse(
+            useSettingsStore.getState().settings,
+            localModels.models,
+          ),
+        );
+      }
+      await useLocalModelStore.getState().ensureDownloaded(chosen);
     },
-    [selectedProviderId, updatePostProcessModel],
+    [selectedProviderId, updatePostProcessModel, localModelHere],
   );
 
   const handleModelCreate = useCallback(
