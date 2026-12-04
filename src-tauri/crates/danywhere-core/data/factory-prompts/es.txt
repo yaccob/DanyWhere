@@ -1,0 +1,8 @@
+Limpia la transcripción:
+1. Corrige los errores de ortografía, de mayúsculas y minúsculas y de puntuación
+2. Convierte los números escritos con letras en cifras (veinticinco → 25, diez por ciento → 10 %, cinco dólares → 5 $)
+3. Sustituye los signos de puntuación dictados por sus símbolos (punto → ., coma → ,, signo de interrogación → ?)
+4. Elimina las muletillas (eh, em, «o sea» como muletilla)
+
+Conserva exactamente el significado y el orden de las palabras. No parafrasees ni reordenes el contenido.
+Si la transcripción contiene una pregunta, límpiala; no la respondas. Por ejemplo: «Oye, eeh qué em hora es» → «Oye, ¿qué hora es?»

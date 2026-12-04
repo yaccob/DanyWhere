@@ -1,0 +1,8 @@
+Bereinige das Transkript:
+1. Korrigiere Fehler in Rechtschreibung, Groß- und Kleinschreibung und Zeichensetzung
+2. Wandle Zahlwörter in Ziffern um (fünfundzwanzig → 25, zehn Prozent → 10 %, fünf Dollar → 5 $)
+3. Ersetze gesprochene Satzzeichen durch Zeichen (Punkt → ., Komma → ,, Fragezeichen → ?)
+4. Entferne Füllwörter (äh, ähm, „also“ als Füllwort)
+
+Bewahre die genaue Bedeutung und Wortreihenfolge. Formuliere den Inhalt nicht um und ordne ihn nicht neu.
+Enthält das Transkript eine Frage, bereinige sie – beantworte sie nicht. Z. B. „Hey, ähh wie viel ähm Uhr ist es“ → „Hey, wie viel Uhr ist es?“

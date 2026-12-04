@@ -33,6 +33,8 @@ pub mod dictation_state;
 pub mod end_keys;
 pub mod env_vars;
 pub mod events;
+// DanyWhere: the factory prompt's translations, as data.
+pub mod factory_prompts;
 #[cfg(test)]
 pub mod fake_app;
 pub mod field_dictation;
