@@ -4,6 +4,7 @@
 //! memory size alone doesn't tell: a PC with 16 GB and a 4 GB graphics card
 //! runs most of a 12B model on its CPU.
 
+use super::helper_process;
 use super::server::{self, CONTEXT_TOKENS};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -66,9 +67,6 @@ pub fn parse_plan(stdout: &str) -> Result<FitPlan, String> {
     serde_json::from_str(line).map_err(|error| format!("The helper's plan is unreadable: {error}"))
 }
 
-/// How often a running plan is checked for its end.
-const PLAN_POLL: Duration = Duration::from_millis(50);
-
 /// Runs the real helper, with its own storage (`SHARPLIGHT_HOME`), and ends
 /// it when it takes longer than `time_limit`.
 pub struct ProcessFitPlanner {
@@ -78,65 +76,15 @@ pub struct ProcessFitPlanner {
 
 impl FitPlanner for ProcessFitPlanner {
     fn plan_fit(&self, helper: &Path, model: &Path) -> Result<FitPlan, String> {
-        use std::io::Read;
-        let mut command = std::process::Command::new(helper);
-        command
-            .args(plan_fit_arguments(model))
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped());
         // A plan reads the model's header only: without its storage it
         // still plans.
-        let _ = server::apply_environment(&mut command, &self.sharplight_home);
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
-        }
-        let mut child = command
-            .spawn()
-            .map_err(|error| format!("The helper did not start: {error}"))?;
-        // The plan is one line; read both pipes on their own threads, so a
-        // chatty helper never blocks on a full pipe.
-        let mut stdout = child.stdout.take();
-        let mut stderr = child.stderr.take();
-        let out = std::thread::spawn(move || {
-            let mut text = String::new();
-            if let Some(pipe) = stdout.as_mut() {
-                let _ = pipe.read_to_string(&mut text);
-            }
-            text
-        });
-        let err = std::thread::spawn(move || {
-            let mut text = String::new();
-            if let Some(pipe) = stderr.as_mut() {
-                let _ = pipe.read_to_string(&mut text);
-            }
-            text
-        });
-        let started = std::time::Instant::now();
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(status)) => break status,
-                Ok(None) if started.elapsed() < self.time_limit => std::thread::sleep(PLAN_POLL),
-                Ok(None) => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err(format!(
-                        "The helper did not answer within {} s",
-                        self.time_limit.as_secs_f32()
-                    ));
-                }
-                Err(error) => return Err(format!("The helper's plan failed: {error}")),
-            }
-        };
-        let stdout = out.join().unwrap_or_default();
-        let stderr = err.join().unwrap_or_default();
-        if !status.success() {
-            let said: String = stderr.trim().chars().take(300).collect();
-            return Err(format!("The helper's plan ended with {status}: {said}"));
-        }
+        let stdout = helper_process::run(
+            helper,
+            &plan_fit_arguments(model),
+            &self.sharplight_home,
+            self.time_limit,
+            "plan",
+        )?;
         parse_plan(&stdout)
     }
 }
