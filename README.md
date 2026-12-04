@@ -6,7 +6,6 @@ Speech recognition runs offline, on your own computer, with a model you choose, 
 
 - **Manual:** [yaccob.github.io/DanyWhere](https://yaccob.github.io/DanyWhere/), in English, German, Spanish and French; DanyWhere shows the same manual under **Manual** in its sidebar.
 - **Report DanyWhere problems in this repository's [issues](https://github.com/yaccob/DanyWhere/issues).**
-- What is planned: [ROADMAP.md](ROADMAP.md).
 - Where DanyWhere comes from: [Origin and thanks](#origin-and-thanks).
 
 > Status: early. Releases are for macOS (Apple silicon and Intel), Windows and Linux (each x64 and ARM64). The Windows and Linux builds are new since 0.1.2 and have hardly been tried yet; reports are welcome.
