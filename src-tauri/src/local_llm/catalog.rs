@@ -82,17 +82,18 @@ pub fn models() -> &'static [LocalModel] {
     &MODELS
 }
 
-/// The model the setup suggests among `models`: the first. In the
-/// catalog file that is the model the core's offer rule
-/// (`local_models::offer`) ranks first for every language while Sharplight
-/// doesn't judge the computer (a test there); the setup and the model menu
-/// follow the rule once they show what fits (plan "Modellangebot nach
-/// Rechner und Sprache", part D).
+/// The model a blank or unknown stored id stands for among `models`: the
+/// first, the catalog's default. Which model the setup suggests comes from
+/// the offer (`super::offer`, the core's `local_models::view`), which
+/// follows the user's languages and the computer; a blank id never follows
+/// it, so DanyWhere doesn't switch models by itself when those change (plan
+/// "Modellangebot nach Rechner und Sprache", 2.6: a choice stays a choice).
+/// The setup stores the id of the model it sets up.
 pub fn suggested_in(models: &[LocalModel]) -> &LocalModel {
     &models[0]
 }
 
-/// The model the setup suggests.
+/// The model a blank or unknown stored id stands for ([`suggested_in`]).
 pub fn suggested() -> &'static LocalModel {
     suggested_in(models())
 }

@@ -47,7 +47,8 @@ pub struct LocalModelStatus {
     pub model_id: String,
     pub name: String,
     pub size_bytes: u64,
-    /// The model the setup suggests (the catalog's first).
+    /// The model a blank stored id stands for (the catalog's first). Which
+    /// model the setup suggests comes from `get_local_model_offer`.
     pub suggested: bool,
     /// The file is complete.
     pub downloaded: bool,

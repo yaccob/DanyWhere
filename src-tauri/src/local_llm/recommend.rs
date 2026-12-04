@@ -13,9 +13,6 @@
 //! not Sharplight's family ranking. Any failure gives no recommendation, and
 //! the caller keeps today's rule (`catalog::LocalModel::min_memory_bytes`).
 
-// Wired to the catalog and the setup in part D of the plan.
-#![cfg_attr(not(test), allow(dead_code))]
-
 use super::{helper_process, Paths, MODELS_SUBDIR};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -533,9 +530,12 @@ mod tests {
         assert_eq!(asked[0].0, helper);
         assert_eq!(
             asked[0].1,
-            super::super::model_path(&paths.models_dir, &crate::local_llm::catalog::GEMMA_4_12B)
-                .parent()
-                .unwrap()
+            super::super::model_path(
+                &paths.models_dir,
+                crate::local_llm::catalog::testing::gemma_4_12b()
+            )
+            .parent()
+            .unwrap()
         );
 
         let without = Paths {

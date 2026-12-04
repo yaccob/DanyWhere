@@ -18,6 +18,7 @@ pub mod catalog;
 pub mod engine;
 pub mod fit;
 mod helper_process;
+pub mod offer;
 pub mod prepare;
 pub mod prewarm;
 pub mod read_ahead;
