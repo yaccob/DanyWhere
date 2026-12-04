@@ -1372,6 +1372,9 @@
           "result": "Resultat: ”{{text}}”",
           "text": "eh alltså jag skickar det till dig i morgon komma okej frågetecken",
           "running": "Testar …",
+          "runningFor": "Testar … {{seconds}} s",
+          "loadingModelFor": "Modellen laddas, vilket tar ungefär en halv minut … {{seconds}} s",
+          "explain": "”Testa” skickar en talad exempelmening till modellen och visar vad som kommer tillbaka.",
           "took": "{{seconds}} s med {{model}}",
           "failed": "Provet fungerade inte."
         },

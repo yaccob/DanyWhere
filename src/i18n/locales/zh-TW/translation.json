@@ -1372,6 +1372,9 @@
           "result": "結果：「{{text}}」",
           "text": "嗯 那個 我明天傳給你 逗號 好嗎 問號",
           "running": "正在試用 …",
+          "runningFor": "正在試用 … {{seconds}} 秒",
+          "loadingModelFor": "正在載入模型，大約需要半分鐘 … {{seconds}} 秒",
+          "explain": "「試試看」會把一句口述的範例句子傳給模型，並顯示傳回的結果。",
           "took": "用 {{model}} 花了 {{seconds}} 秒",
           "failed": "試用沒有成功。"
         },

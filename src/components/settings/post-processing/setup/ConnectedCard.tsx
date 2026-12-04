@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ChevronDown } from "lucide-react";
 import type { SetupStatus, SignInIntent } from "@/bindings";
 import { Button } from "../../../ui/Button";
 import { DoneMark } from "../../../shared/DoneMark";
+import { ProgressLine } from "../../../shared/ProgressLine";
 import { failureSentence } from "@/lib/postProcessFailure";
 import { providerPages } from "@/lib/postProcessSetup/guides";
 import { dollarsLabel, secondsLabel } from "@/lib/postProcessSetup/labels";
@@ -23,6 +24,64 @@ const KEY = "settings.postProcessing.setup";
  * this computer is deleted instead. */
 const NOTHING_TO_DISCONNECT = ["own_server", "on_device", "local_model"];
 
+/** The time now, again every `everyMs`. */
+const useNow = (everyMs: number) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(id);
+  }, [everyMs]);
+  return now;
+};
+
+/** While the sample runs: a busy line and the seconds so far, and that the
+ * model on this computer is loading while it does (user, 2026-12-04:
+ * "dass das klarer ist, was passieren sollte und was passieren wird"). */
+const SampleRunning: React.FC<{ startedAt: number }> = ({ startedAt }) => {
+  const { t, i18n } = useTranslation();
+  const now = useNow(500);
+  const local = usePostProcessSetupStore(
+    (s) => s.status?.way?.kind === "local_model",
+  );
+  const activity = useLocalModelStore((s) => s.status?.activity?.state);
+  const loading = local && (activity === "loading" || activity === "preparing");
+  const seconds = new Intl.NumberFormat(i18n.language).format(
+    Math.max(0, Math.floor((now - startedAt) / 1000)),
+  );
+  return (
+    <div className="space-y-1" data-sample-progress>
+      <ProgressLine value={1} busy />
+      <CardLine tone="quiet">
+        {t(
+          loading
+            ? `${KEY}.sample.loadingModelFor`
+            : `${KEY}.sample.runningFor`,
+          { seconds },
+        )}
+      </CardLine>
+    </div>
+  );
+};
+
+/** The answer, lit up briefly when it comes, so the same sentence as last
+ * time still reads as a new answer; keyed by the run, it lights up again
+ * for every sample. */
+const SampleAnswer: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [fresh, setFresh] = useState(true);
+  return (
+    <div
+      data-sample-result
+      data-fresh={fresh || undefined}
+      onAnimationEnd={() => setFresh(false)}
+      className="-mx-1 rounded px-1 motion-safe:animate-fresh"
+    >
+      {children}
+    </div>
+  );
+};
+
 /** The sample sentence and what the provider made of it. */
 const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
   const { t, i18n } = useTranslation();
@@ -31,8 +90,19 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
     (s) => s.status?.provider_id ?? "",
   );
   if (!sample) return null;
+  const answeredAt =
+    sample.finishedAt === null
+      ? ""
+      : new Intl.DateTimeFormat(i18n.language, {
+          hour: "numeric",
+          minute: "2-digit",
+        }).format(sample.finishedAt);
   return (
-    <div className="space-y-1 rounded-md bg-wash px-3 py-2" aria-live="polite">
+    <div
+      className="space-y-1 rounded-md bg-wash px-3 py-2"
+      aria-live="polite"
+      data-sample
+    >
       <p className="m-0 text-xs font-semibold uppercase tracking-wide text-ink-3">
         {t(`${KEY}.sample.title`)}
       </p>
@@ -40,20 +110,21 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
         {t(`${KEY}.sample.spoken`, { text: t(`${KEY}.sample.text`) })}
       </CardLine>
       {sample.phase === "running" && (
-        <CardLine tone="quiet">{t(`${KEY}.sample.running`)}</CardLine>
+        <SampleRunning startedAt={sample.startedAt} />
       )}
       {sample.phase === "done" && sample.result && (
-        <>
+        <SampleAnswer key={sample.run}>
           <CardLine>
             {t(`${KEY}.sample.result`, { text: sample.result.output })}
           </CardLine>
           <CardLine tone="quiet">
+            {answeredAt} ·{" "}
             {t(`${KEY}.sample.took`, {
               seconds: secondsLabel(sample.result.millis, i18n.language),
               model: sample.result.model,
             })}
           </CardLine>
-        </>
+        </SampleAnswer>
       )}
       {sample.phase === "failed" && sample.failure && (
         <CardLine tone="error">
@@ -111,6 +182,15 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const topUpFailure = usePostProcessSetupStore((s) => s.topUpFailure);
   const running = usePostProcessSetupStore(
     (s) => s.sample?.phase === "running",
+  );
+  // Before the first sample, a line says what Try it does (user,
+  // 2026-12-04); once one ran, its box shows it.
+  const sampled = usePostProcessSetupStore((s) => s.sample !== null);
+  const explainId = useId();
+  const explain = !sampled && (
+    <div id={explainId}>
+      <CardLine tone="quiet">{t(`${KEY}.sample.explain`)}</CardLine>
+    </div>
   );
   const way = status.way;
   const pages = providerPages(
@@ -206,6 +286,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
       size="sm"
       disabled={inert || running}
       aria-busy={running}
+      aria-describedby={sampled ? undefined : explainId}
       onClick={() => void runSample()}
     >
       {running ? t(`${KEY}.sample.running`) : t(`${KEY}.connected.tryIt`)}
@@ -248,6 +329,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
           </>
         }
       >
+        {explain}
         <SampleRun providerLabel={name} />
       </SetupCard>
     );
@@ -345,6 +427,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
             </Button>
           )}
         </div>
+        {explain}
         {way?.kind === "openrouter" && (
           <CardLine tone="quiet">
             {t(`${KEY}.connected.keyStaysAtOpenRouter`)}

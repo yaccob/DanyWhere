@@ -1372,6 +1372,9 @@
           "result": "结果：“{{text}}”",
           "text": "嗯 那个 我明天发给你 逗号 好吗 问号",
           "running": "正在试用 …",
+          "runningFor": "正在试用 … {{seconds}} 秒",
+          "loadingModelFor": "正在加载模型，大约需要半分钟 … {{seconds}} 秒",
+          "explain": "“试一试”会把一句口述的示例句子发给模型，并显示返回的结果。",
           "took": "用 {{model}} 耗时 {{seconds}} 秒",
           "failed": "试用没有成功。"
         },

@@ -1372,6 +1372,9 @@
           "result": "Resultado: “{{text}}”",
           "text": "hã então eu te mando isso amanhã vírgula tá bom ponto de interrogação",
           "running": "Testando …",
+          "runningFor": "Testando … {{seconds}} s",
+          "loadingModelFor": "Carregando o modelo, o que leva cerca de meio minuto … {{seconds}} s",
+          "explain": "“Experimentar” envia uma frase de exemplo falada para o modelo e mostra o que volta.",
           "took": "{{seconds}} s com {{model}}",
           "failed": "O teste não funcionou."
         },

@@ -1372,6 +1372,9 @@
           "result": "Eredmény: „{{text}}”",
           "text": "öö hát akkor ezt holnap elküldöm neked vessző oké kérdőjel",
           "running": "Kipróbálás …",
+          "runningFor": "Kipróbálás … {{seconds}} s",
+          "loadingModelFor": "A modell betöltése folyamatban, ez körülbelül fél percig tart … {{seconds}} s",
+          "explain": "A „Kipróbálás” elküld a modellnek egy kimondott példamondatot, és megmutatja, mi jön vissza.",
           "took": "{{seconds}} s, modell: {{model}}",
           "failed": "A próba nem sikerült."
         },
