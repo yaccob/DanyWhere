@@ -70,6 +70,21 @@ for (const stored of [null, undefined, ""]) {
 check("chosen: an id DanyWhere doesn't know: the suggested one", () =>
   assert.equal(idOf(chosenLocalModel(MODELS, "llama-2-7b")), "gemma-4-12b"),
 );
+// Review of feat/more-local-models, finding 8: the backend trims the stored
+// id (`catalog::find`), so the page compares trimmed ids too; blank is
+// nothing stored.
+check("chosen: a stored id with spaces: that model", () =>
+  assert.equal(idOf(chosenLocalModel(MODELS, " gemma-4-4b ")), "gemma-4-4b"),
+);
+check("chosen: blank: the suggested one", () =>
+  assert.equal(idOf(chosenLocalModel(MODELS, "   ")), "gemma-4-12b"),
+);
+check("chosen: an id the list holds with spaces: that model", () =>
+  assert.equal(
+    idOf(chosenLocalModel([A, model(" gemma-4-4b ")], "gemma-4-4b")),
+    " gemma-4-4b ",
+  ),
+);
 check("chosen: no list yet: none", () =>
   assert.equal(chosenLocalModel([], "gemma-4-4b"), null),
 );

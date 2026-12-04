@@ -16,13 +16,18 @@ export const suggestedLocalModel = (
 
 /** The model a place describes: the one stored for the provider `local`
  * there (the defaults' or a profile's), else the suggested one, as the
- * backend uses it for a request (also for an id it doesn't know). */
+ * backend runs it for a request (`local_llm::catalog::chosen`: also for a
+ * blank id or one it doesn't know). Both compare the ids trimmed. */
 export const chosenLocalModel = (
   models: readonly LocalModelStatus[],
   stored: string | null | undefined,
-): LocalModelStatus | null =>
-  (stored ? models.find((model) => model.model_id === stored) : undefined) ??
-  suggestedLocalModel(models);
+): LocalModelStatus | null => {
+  const id = stored?.trim();
+  return (
+    (id ? models.find((model) => model.model_id.trim() === id) : undefined) ??
+    suggestedLocalModel(models)
+  );
+};
 
 /** Every model's activity after `local-model-activity-changed`: the one it
  * is about does what it says, every other one is idle (one server runs one

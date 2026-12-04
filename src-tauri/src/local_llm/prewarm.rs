@@ -51,7 +51,8 @@ pub fn models_in_use(settings: &AppSettings) -> Vec<String> {
     models_in_use_among(settings, catalog::MODELS)
 }
 
-/// [`models_in_use`] among `models`: an id none of them has is left out.
+/// [`models_in_use`] among `models`: a blank id, none or one none of them
+/// has stands for the suggested one ([`catalog::chosen`]).
 pub fn models_in_use_among(settings: &AppSettings, models: &[LocalModel]) -> Vec<String> {
     let defaults = danywhere_core::profiles::default_values(settings);
     let mut layers = vec![
@@ -77,13 +78,17 @@ pub fn models_in_use_among(settings: &AppSettings, models: &[LocalModel]) -> Vec
 }
 
 /// The local model among `models` that `settings` post-process with, if
-/// they do and may.
+/// they do and may: the one their stored id stands for.
 fn local_model_of(settings: &AppSettings, models: &[LocalModel]) -> Option<String> {
     if !settings.post_process_mode.allows() || settings.post_process_provider_id != PROVIDER_ID {
         return None;
     }
-    let model = settings.post_process_models.get(PROVIDER_ID)?;
-    catalog::find(models, model).map(|model| model.id.to_string())
+    let stored = settings.post_process_models.get(PROVIDER_ID);
+    Some(
+        catalog::chosen(models, stored.map(String::as_str))
+            .id
+            .to_string(),
+    )
 }
 
 /// What tells two warm-ups' fixed prompts apart: the model, the start of
@@ -772,7 +777,31 @@ mod tests {
         assert_eq!(
             models_in_use_among(&settings, TWO),
             vec!["test-a".to_string(), "test-b".to_string()],
-            "each once, an unknown one left out"
+            "each once, an unknown one as the suggested"
+        );
+    }
+
+    // Review of feat/more-local-models, finding 1: an id the catalog lacks, a
+    // blank one or none stands for the suggested model, as a request runs
+    // it, so the background work prepares that one.
+    #[test]
+    fn an_unknown_blank_or_missing_model_in_use_is_the_suggested_one() {
+        use catalog::testing::TWO;
+        let plain = get_default_settings();
+        for stored in ["llama-9", "", "  "] {
+            let settings = with_local_model(plain.clone(), PostProcessMode::Always, stored);
+            assert_eq!(
+                models_in_use_among(&settings, TWO),
+                vec!["test-a".to_string()],
+                "{stored:?}"
+            );
+        }
+        let mut nothing = with_local_model(plain, PostProcessMode::Always, "test-b");
+        nothing.post_process_models.remove(PROVIDER_ID);
+        assert_eq!(
+            models_in_use_among(&nothing, TWO),
+            vec!["test-a".to_string()],
+            "nothing stored"
         );
     }
 

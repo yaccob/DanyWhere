@@ -160,7 +160,9 @@ pub fn availability(
 }
 
 /// Whether the file of the local model stored as `model_id` is complete on
-/// this computer (in the models folder [`init`] was given).
+/// this computer (in the models folder [`init`] was given): the model it
+/// stands for, the suggested one for a blank or unknown id
+/// ([`catalog::chosen`]).
 pub fn model_on_disk(model_id: &str) -> bool {
     #[cfg(test)]
     if let Some(on_disk) = ON_DISK_IN_TEST.with(|cell| cell.get()) {
@@ -169,7 +171,12 @@ pub fn model_on_disk(model_id: &str) -> bool {
     let Some(paths) = PATHS.get() else {
         return false;
     };
-    catalog::by_id(model_id).is_some_and(|model| is_downloaded(&paths.models_dir, model))
+    model_on_disk_in(&paths.models_dir, catalog::MODELS, model_id)
+}
+
+/// [`model_on_disk`] in `models_dir` among `models`.
+fn model_on_disk_in(models_dir: &Path, models: &[LocalModel], model_id: &str) -> bool {
+    is_downloaded(models_dir, catalog::chosen(models, Some(model_id)))
 }
 
 #[cfg(test)]
@@ -398,11 +405,10 @@ pub async fn note_warmed(model_id: &str, key: u64) {
     let (Some(server), Some(paths)) = (SERVER.get(), PATHS.get()) else {
         return;
     };
-    if let Some(model) = catalog::by_id(model_id) {
-        server
-            .note_warmed(&model_path(&paths.models_dir, model), key)
-            .await;
-    }
+    let model = catalog::stored(Some(model_id));
+    server
+        .note_warmed(&model_path(&paths.models_dir, model), key)
+        .await;
 }
 
 /// Whether the server running the local model `model_id` has read the fixed
@@ -411,8 +417,8 @@ pub fn warmed_recently(model_id: &str, key: u64) -> bool {
     let (Some(server), Some(paths)) = (SERVER.get(), PATHS.get()) else {
         return false;
     };
-    catalog::by_id(model_id)
-        .is_some_and(|model| server.warmed_recently(&model_path(&paths.models_dir, model), key))
+    let model = catalog::stored(Some(model_id));
+    server.warmed_recently(&model_path(&paths.models_dir, model), key)
 }
 
 /// The app's port for the background work ([`prewarm::Port`]): the server
@@ -559,8 +565,10 @@ pub fn watch_activity() -> Option<tokio::sync::watch::Receiver<activity::State>>
 }
 
 /// The provider and key a request uses. Any provider but the local one
-/// comes back as it is; for the local one the server runs `model_id`'s file
-/// (started now if needed), and its address and key replace the stored ones.
+/// comes back as it is; for the local one the server runs the file of the
+/// model `model_id` stands for (the suggested one for a blank or unknown
+/// id, [`catalog::chosen`]; started now if needed), and its address and key
+/// replace the stored ones.
 /// `asker` says whether someone waits for the answer ([`Asker`]).
 pub async fn resolve(
     provider: &PostProcessProvider,
@@ -601,7 +609,7 @@ async fn resolve_with(
     let (Some(server), Some(paths)) = (server, paths) else {
         return Err("The local model is not set up in this process".to_string());
     };
-    let model = catalog::find_known(models, model_id)?;
+    let model = catalog::chosen(models, Some(model_id));
     if !offered {
         return Err("DanyWhere runs no local model on this platform".to_string());
     }
@@ -1327,20 +1335,6 @@ mod tests {
         assert!(error.contains("not downloaded"), "{error}");
 
         let paths = downloaded(dir.path());
-        let unknown = resolve_with(
-            Some(&server),
-            Some(&paths),
-            true,
-            catalog::MODELS,
-            &local,
-            "",
-            "llama-9",
-            Asker::Request,
-        )
-        .await
-        .unwrap_err();
-        assert!(unknown.contains("llama-9"), "{unknown}");
-
         let no_helper = Paths {
             sharplight: vec![dir.path().join("nowhere").join(engine::SHARPLIGHT_HOST)],
             ..paths.clone()
@@ -1435,6 +1429,54 @@ mod tests {
             Some("test-b"),
             "the activity names B"
         );
+    }
+
+    // Review of feat/more-local-models, finding 1: an id the catalog lacks
+    // (an entry an update renamed or removed) or a blank one runs the
+    // suggested model, as the settings window shows it, instead of failing
+    // every request.
+    #[tokio::test]
+    async fn a_stored_id_the_catalog_lacks_runs_the_suggested_model() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = downloaded_models(dir.path(), TWO);
+        let local = provider(PROVIDER_ID, BASE_URL);
+        for stored in ["llama-9", "", "  "] {
+            let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+            let specs = launcher.specs.clone();
+            let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
+            let resolved = resolve_with(
+                Some(&server),
+                Some(&paths),
+                true,
+                TWO,
+                &local,
+                "",
+                stored,
+                Asker::Request,
+            )
+            .await;
+            assert!(resolved.is_ok(), "{stored:?}: {:?}", resolved.err());
+            let specs = specs.lock().unwrap().clone();
+            assert_eq!(specs.len(), 1, "{stored:?}");
+            assert_eq!(
+                specs[0].model,
+                model_path(dir.path(), &MODEL_A),
+                "{stored:?}"
+            );
+            server.stop_now();
+        }
+    }
+
+    // The same rule for whether the model is on disk (the setup's readiness,
+    // the background work's warm-up).
+    #[test]
+    fn a_stored_id_the_catalog_lacks_is_on_disk_as_the_suggested_model() {
+        let dir = tempfile::tempdir().unwrap();
+        downloaded_models(dir.path(), &[MODEL_A]);
+        for stored in ["test-a", " test-a ", "llama-9", "", "  "] {
+            assert!(model_on_disk_in(dir.path(), TWO, stored), "{stored:?}");
+        }
+        assert!(!model_on_disk_in(dir.path(), TWO, "test-b"));
     }
 
     /// The model the server's activity is about, by its id among [`TWO`].

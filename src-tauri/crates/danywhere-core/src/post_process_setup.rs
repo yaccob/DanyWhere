@@ -84,14 +84,11 @@ pub fn missing_reason(settings: &AppSettings) -> Option<FailureReason> {
         Readiness::Ready => None,
         // DanyWhere: the local model's file is missing (not yet downloaded,
         // or deleted in Storage), also before the setup was finished.
+        // A blank id stands for the suggested model ([`lacks_model`]).
         Readiness::Model
             if settings
                 .active_post_process_provider()
-                .is_some_and(|provider| provider.id == settings::LOCAL_MODEL_PROVIDER_ID)
-                && settings
-                    .post_process_models
-                    .get(settings::LOCAL_MODEL_PROVIDER_ID)
-                    .is_some_and(|model| !model.trim().is_empty()) =>
+                .is_some_and(|provider| provider.id == settings::LOCAL_MODEL_PROVIDER_ID) =>
         {
             Some(FailureReason::LocalModelMissing)
         }
@@ -156,6 +153,16 @@ fn local_model_on_disk(model: &str) -> bool {
     LOCAL_MODEL_CHECK.get().is_some_and(|check| check(model))
 }
 
+/// Whether provider `provider_id`'s stored `model` names no model: a blank
+/// one, except for DanyWhere's own model on this computer, where a blank id
+/// (or none) stands for the suggested model, as an id the catalog doesn't
+/// know does (`local_llm::catalog::chosen` in the app; review of
+/// feat/more-local-models, finding 1). Whether that model's file is there
+/// is the app's check ([`set_local_model_check`]).
+pub fn lacks_model(provider_id: &str, model: &str) -> bool {
+    provider_id != settings::LOCAL_MODEL_PROVIDER_ID && model.trim().is_empty()
+}
+
 /// Whether `settings` (with the values of the profile that applies) can
 /// post-process: a provider, its model and its access.
 pub fn post_process_ready(settings: &AppSettings) -> Readiness {
@@ -167,10 +174,11 @@ pub fn post_process_ready(settings: &AppSettings) -> Readiness {
         .get(&provider.id)
         .map(|model| model.trim())
         .unwrap_or_default();
-    if model.is_empty() {
+    if lacks_model(&provider.id, model) {
         return Readiness::Model;
     }
-    // DanyWhere: the local model needs its file, no key.
+    // DanyWhere: the local model needs its file, no key; a blank id is the
+    // suggested model's ([`lacks_model`]).
     if provider.id == settings::LOCAL_MODEL_PROVIDER_ID {
         return if local_model_on_disk(model) {
             Readiness::Ready
@@ -927,6 +935,38 @@ mod tests {
         assert_eq!(post_process_ready(&settings), Readiness::Ready);
         assert_eq!(missing_reason(&settings), None);
         assert!(!needs_key(settings::LOCAL_MODEL_PROVIDER_ID));
+    }
+
+    // Review of feat/more-local-models, finding 1: a blank id, or none, for
+    // the local provider stands for the suggested model, as the settings
+    // window shows it; the app's check (`local_llm::model_on_disk`) looks at
+    // that model's file. Any other provider still lacks its model.
+    #[test]
+    fn a_blank_local_model_stands_for_the_suggested_one() {
+        let local = settings::LOCAL_MODEL_PROVIDER_ID;
+        let mut settings = with_local_model();
+        settings
+            .post_process_models
+            .insert(local.to_string(), "  ".to_string());
+        pretend_local_model_on_disk(true);
+        assert_eq!(post_process_ready(&settings), Readiness::Ready, "blank");
+        assert_eq!(missing_reason(&settings), None);
+        settings.post_process_models.remove(local);
+        assert_eq!(
+            post_process_ready(&settings),
+            Readiness::Ready,
+            "nothing stored"
+        );
+        pretend_local_model_on_disk(false);
+        assert_eq!(post_process_ready(&settings), Readiness::Model);
+        assert_eq!(
+            missing_reason(&settings),
+            Some(FailureReason::LocalModelMissing),
+            "the suggested model's file is missing"
+        );
+        assert!(!lacks_model(local, " "));
+        assert!(lacks_model("custom", " "));
+        assert!(!lacks_model("custom", "gemma4:12b"));
     }
 
     #[test]

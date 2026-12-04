@@ -85,12 +85,23 @@ pub fn known(id: &str) -> Result<&'static LocalModel, String> {
     find_known(MODELS, id)
 }
 
-/// The model a status describes: the one stored as `id` among `models`, or
-/// the suggested one when `id` is `None` or names no model DanyWhere knows
-/// (a status names its model, so the asker sees which one it got).
+/// The model the local provider's stored id `id` stands for among `models`:
+/// the one it names (trimmed), or the suggested one when `id` is `None`,
+/// blank or names no model DanyWhere knows (an entry an update renamed or
+/// removed). A status, a request, the background work and the settings
+/// window (`chosenLocalModel`) all go by it, so they agree (review of
+/// feat/more-local-models, finding 1); a status names its model, so the
+/// asker sees which one it got. Commands that act on one model the window
+/// names (download, cancel, delete) take [`find_known`] instead.
 pub fn chosen<'a>(models: &'a [LocalModel], id: Option<&str>) -> &'a LocalModel {
     id.and_then(|id| find(models, id))
         .unwrap_or_else(|| suggested_in(models))
+}
+
+/// [`chosen`] among the models DanyWhere offers: the model a stored id
+/// stands for.
+pub fn stored(id: Option<&str>) -> &'static LocalModel {
+    chosen(MODELS, id)
 }
 
 /// Two models for tests that need more than the one of the catalog: small
@@ -172,6 +183,9 @@ mod tests {
         assert_eq!(chosen(TWO, Some("test-a")), &MODEL_A);
         assert_eq!(chosen(TWO, None), &MODEL_A);
         assert_eq!(chosen(TWO, Some("llama-9")), &MODEL_A, "unknown");
+        assert_eq!(chosen(TWO, Some("  ")), &MODEL_A, "blank");
+        assert_eq!(chosen(TWO, Some(" test-b ")), &MODEL_B, "trimmed");
+        assert_eq!(stored(Some("")), &GEMMA_4_12B);
     }
 
     #[test]

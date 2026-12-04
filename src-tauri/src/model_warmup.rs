@@ -96,13 +96,25 @@ pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> 
     if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID || !is_local_base_url(&provider.base_url) {
         return None;
     }
-    let model = settings.post_process_models.get(&provider.id)?;
-    if model.trim().is_empty() {
-        return None;
-    }
+    let stored = settings.post_process_models.get(&provider.id);
+    // DanyWhere: the local provider's id names the model it stands for, the
+    // suggested one when it is blank, missing or unknown, as its request
+    // runs it (`local_llm::catalog::chosen`); the warm-up's key and the
+    // background work's checks go by that model.
+    let model = if provider.id == crate::local_llm::PROVIDER_ID {
+        crate::local_llm::catalog::stored(stored.map(String::as_str))
+            .id
+            .to_string()
+    } else {
+        let model = stored?;
+        if model.trim().is_empty() {
+            return None;
+        }
+        model.clone()
+    };
     Some(Warmup {
         provider: provider.clone(),
-        model: model.clone(),
+        model,
         api_key: settings
             .post_process_api_keys
             .get(&provider.id)
@@ -369,5 +381,45 @@ mod tests {
             .post_process_models
             .insert(APPLE_INTELLIGENCE_PROVIDER_ID.to_string(), "0".to_string());
         assert!(warmup_for(&settings, true).is_none());
+    }
+
+    // Review of feat/more-local-models, finding 1: for DanyWhere's own model
+    // an id the catalog lacks, a blank one or none stands for the suggested
+    // model, so the warm-up names that model, as its request runs it, and
+    // its key and the background work's checks go by that model.
+    #[test]
+    fn the_local_provider_warms_up_the_model_its_stored_id_stands_for() {
+        use crate::local_llm::{catalog, BASE_URL, PROVIDER_ID};
+        let mut settings = custom_settings("http://localhost:11434/v1", "gemma4:12b");
+        if settings.post_process_provider(PROVIDER_ID).is_none() {
+            settings.post_process_providers.push(PostProcessProvider {
+                id: PROVIDER_ID.to_string(),
+                label: "DanyWhere".to_string(),
+                base_url: BASE_URL.to_string(),
+                allow_base_url_edit: false,
+                models_endpoint: None,
+                supports_structured_output: true,
+                api_format: danywhere_core::settings::PostProcessApiFormat::OpenAi,
+            });
+        }
+        settings.post_process_provider_id = PROVIDER_ID.to_string();
+        let suggested = catalog::suggested().id;
+        for stored in [suggested, "gemma-3-12b-old", "", "  "] {
+            settings
+                .post_process_models
+                .insert(PROVIDER_ID.to_string(), stored.to_string());
+            let warmup = warmup_for(&settings, true);
+            assert_eq!(
+                warmup.map(|warmup| warmup.model),
+                Some(suggested.to_string()),
+                "{stored:?}"
+            );
+        }
+        settings.post_process_models.remove(PROVIDER_ID);
+        assert_eq!(
+            warmup_for(&settings, true).map(|warmup| warmup.model),
+            Some(suggested.to_string()),
+            "nothing stored"
+        );
     }
 }
