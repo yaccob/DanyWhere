@@ -1,11 +1,47 @@
 //! A stand-in for a server: answers any path on the launch's port and keeps
-//! the paths it was asked for.
+//! the paths it was asked for; and the helpers the server's tests share.
 
 use super::*;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
+
+pub(crate) const HOST: &str =
+    "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host/danywhere-llm-host";
+
+pub(crate) fn server(launcher: FakeLauncher, timeout: Duration) -> LocalServer {
+    LocalServer::new(Box::new(launcher), timeout)
+}
+
+/// A preparation of `/m/a.gguf`.
+pub(crate) fn prepare_spec() -> PrepareSpec {
+    PrepareSpec {
+        binary: PathBuf::from(HOST),
+        model: PathBuf::from("/m/a.gguf"),
+    }
+}
+
+/// A server with a preparation's stand-in that behaves as `behaviour`,
+/// sharing the launcher's events.
+pub(crate) fn preparing_server(
+    launcher: FakeLauncher,
+    behaviour: crate::local_llm::prepare::testing::Behaviour,
+) -> (Arc<LocalServer>, crate::local_llm::prepare::testing::Record) {
+    let mut preparer = crate::local_llm::prepare::testing::FakePreparer::new(behaviour);
+    preparer.record.events = launcher.events.clone();
+    let record = preparer.record.clone();
+    let server = server(launcher, Duration::from_secs(10)).with_preparer(Box::new(preparer));
+    (Arc::new(server), record)
+}
+
+/// Waits until the preparation's stand-in has started, at most 2 s.
+pub(crate) async fn until_started(record: &crate::local_llm::prepare::testing::Record) {
+    let waited = Instant::now();
+    while record.starts.load(Ordering::SeqCst) == 0 && waited.elapsed() < Duration::from_secs(2) {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
 
 /// How the stand-in behaves after a launch.
 #[derive(Clone, Copy)]

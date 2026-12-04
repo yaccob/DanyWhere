@@ -334,10 +334,14 @@ async fn prepare_with(
     let Some(helper) = paths.helper() else {
         return skipped("this build has no helper for the local model");
     };
+    let file = model_path(&paths.models_dir, model);
+    // Before the file is looked at: a deletion that runs now or begins
+    // from here on keeps the preparation from starting on a file that goes
+    // (review of feat/more-local-models, finding 5).
+    let seen = server.seen(&file);
     if !is_downloaded(&paths.models_dir, model) {
         return skipped("the model is not downloaded");
     }
-    let file = model_path(&paths.models_dir, model);
     let current = match prepare::Prepared::now(&helper, &file, os_build, server::load_options()) {
         Ok(current) => current,
         Err(error) => {
@@ -354,7 +358,7 @@ async fn prepare_with(
         binary: helper,
         model: file,
     };
-    match server.prepare(&spec, grace).await {
+    match server.prepare_seen(&spec, grace, seen).await {
         PrepareRun::Ran(RunEnd::Ended(ended)) => match prepare::parse_outcome(&ended) {
             Outcome::Prepared {
                 seconds,
@@ -392,6 +396,7 @@ async fn prepare_with(
         PrepareRun::ServerBusy => skipped("the server runs or starts and loads the model itself"),
         PrepareRun::AlreadyPreparing => skipped("another preparation runs"),
         PrepareRun::NoPreparer => skipped("no preparer is set up"),
+        PrepareRun::Deleted => skipped("the model is being deleted"),
         PrepareRun::DidNotStart(error) => {
             log::warn!("The local model's preparation did not start: {error}");
             PrepareEnd::Failed(error)
@@ -499,9 +504,10 @@ pub async fn delete(
 
 /// [`delete`] with the server, the models folder and the models to find
 /// `model_id` among passed in. An id none of `models` has is an error and
-/// touches nothing. Before `delete` removes the file, the server and a
-/// preparation stop if they use it (`LocalServer::stop_if_using`); another
-/// model's stay.
+/// touches nothing. The server deletes the file with `delete`
+/// (`LocalServer::delete_model`): before, it stops the server and a
+/// preparation if they use it, another model's stay; while it does, no
+/// request or preparation starts that model.
 async fn delete_with(
     server: Option<&server::LocalServer>,
     models_dir: Option<&Path>,
@@ -510,12 +516,14 @@ async fn delete_with(
     delete: impl FnOnce(&'static LocalModel) -> Result<(), String>,
 ) -> Result<(), String> {
     let model = catalog::find_known(models, model_id)?;
-    if let (Some(server), Some(models_dir)) = (server, models_dir) {
-        if server.stop_if_using(&model_path(models_dir, model)).await {
-            log::info!("Stopped the local model {} to delete it", model.name);
+    match (server, models_dir) {
+        (Some(server), Some(models_dir)) => {
+            server
+                .delete_model(&model_path(models_dir, model), || delete(model))
+                .await
         }
+        _ => delete(model),
     }
-    delete(model)
 }
 
 /// Free space on the volume of `path`, in bytes, when the system says.
@@ -616,6 +624,11 @@ async fn resolve_with(
     let helper = paths
         .helper()
         .ok_or_else(|| "The local model's server is not part of this build".to_string())?;
+    let file = model_path(&paths.models_dir, model);
+    // Before the file is looked at: a deletion that runs now or begins from
+    // here on refuses the request instead of starting the server on a file
+    // that goes (review of feat/more-local-models, finding 5).
+    let seen = server.seen(&file);
     if !is_downloaded(&paths.models_dir, model) {
         return Err(format!("The local model {} is not downloaded", model.name));
     }
@@ -623,9 +636,7 @@ async fn resolve_with(
     // option a); the start has its own limit (`server::HEALTH_TIMEOUT`).
     let endpoint = {
         let _waiting = danywhere_core::llm_timeouts::waiting_for_local_server();
-        server
-            .ensure(&helper, &model_path(&paths.models_dir, model), asker)
-            .await?
+        server.ensure_seen(&helper, &file, asker, seen).await?
     };
     let mut resolved = provider.clone();
     resolved.base_url = endpoint.base_url;
