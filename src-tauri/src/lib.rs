@@ -114,6 +114,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             settings.clone(),
             events.clone(),
             app_managers::surface(app_handle),
+            app_managers::microphone(app_handle),
         )
         .expect("Failed to initialize recording manager"),
     );

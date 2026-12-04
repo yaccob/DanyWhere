@@ -518,6 +518,12 @@ pub type OpenRecorder = Arc<
         + Sync,
 >;
 
+/// DanyWhere: the system's microphone, as the app opens it. The test
+/// builds' switch puts a file in its place (`crate::test_audio`).
+pub fn system_microphone() -> OpenRecorder {
+    Arc::new(Recorder::open_with_failure_handler)
+}
+
 /// DanyWhere: what the manager takes from the app, as functions, so a test
 /// can build one without it ([`AudioRecordingManager::with_host`]);
 /// [`AudioRecordingManager::new`] wires them to the system and the ports
@@ -649,18 +655,20 @@ pub struct AudioRecordingManager {
 impl AudioRecordingManager {
     /* ---------- construction ------------------------------------------------ */
 
-    /// The system's microphone: the settings in `settings`, the selected
-    /// device, the VAD model in the app's resources (`paths`), levels to the
-    /// overlay (`surface`), a forgotten microphone told to `events` and
-    /// frames to the live stream (`live_frames`, the core's port that the
-    /// transcription implements). Needs no app (layer rework, step 1e-a) and
-    /// nothing of the transcription (strand A2).
+    /// The system's devices: the settings in `settings`, the selected
+    /// device opened through `microphone` ([`system_microphone`], or a test
+    /// build's file), the VAD model in the app's resources (`paths`), levels
+    /// to the overlay (`surface`), a forgotten microphone told to `events`
+    /// and frames to the live stream (`live_frames`, the core's port that
+    /// the transcription implements). Needs no app (layer rework, step 1e-a)
+    /// and nothing of the transcription (strand A2).
     pub fn new(
         paths: &AppPaths,
         live_frames: Arc<dyn LiveFrames>,
         settings: Arc<dyn SettingsFile + Send + Sync>,
         events: Arc<dyn EventSink>,
         surface: Arc<dyn Surface>,
+        microphone: OpenRecorder,
     ) -> Result<Self, anyhow::Error> {
         let forget_settings = Arc::clone(&settings);
         let vad_paths = paths.clone();
@@ -670,9 +678,7 @@ impl AudioRecordingManager {
                 forget_microphone(&*forget_settings, &*events, name)
             }),
             create_vad: Arc::new(move |backend| create_capture_vad(backend, &vad_paths)),
-            open_recorder: Arc::new(|config, handler| {
-                Recorder::open_with_failure_handler(config, handler)
-            }),
+            open_recorder: microphone,
             list_microphones: Arc::new(crate::audio_toolkit::audio::list_microphones),
             is_clamshell: Arc::new(|| clamshell::is_clamshell().unwrap_or(false)),
             on_levels: Arc::new(move |levels| surface.show_levels(&levels)),
