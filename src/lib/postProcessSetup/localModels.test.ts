@@ -11,7 +11,9 @@ import type { LocalModelStatus } from "@/bindings";
 import {
   chosenLocalModel,
   localModelDescriptionKey,
+  localModelName,
   localModelsInUse,
+  mentionsLocalModel,
   modelOfDownload,
   suggestedLocalModel,
   withActivity,
@@ -300,6 +302,54 @@ check("description: the id trimmed, as the backend reads it", () =>
     `${DESCRIPTIONS}.gemma_4_e4b.description`,
   ),
 );
+
+// --- a local model by its name (sidecar qa 2026-12-04_1255) -------------
+// Where a value is summarised (a profile's rows, "Default: …", History, the
+// sample), a model on this computer shows by the name its menu has.
+
+check("name: a model the catalog knows, by its name", () => {
+  assert.equal(localModelName(MODELS, "gemma-4-4b"), "GEMMA-4-4B");
+  assert.equal(localModelName(MODELS, " gemma-4-4b "), "GEMMA-4-4B");
+});
+check("name: an id the catalog doesn't know, as stored", () => {
+  assert.equal(localModelName(MODELS, "gemma-3-12b-old"), "gemma-3-12b-old");
+  assert.equal(localModelName([], "gemma-4-4b"), "gemma-4-4b");
+  assert.equal(localModelName(undefined, "gemma-4-4b"), "gemma-4-4b");
+});
+
+check("mentions: the defaults' provider is local", () =>
+  assert.equal(
+    mentionsLocalModel({ default_values: layer("local", "") }),
+    true,
+  ),
+);
+check("mentions: only a profile keeps a model for local", () =>
+  assert.equal(
+    mentionsLocalModel({
+      default_values: layer("openai"),
+      profiles: [
+        {
+          values: {
+            post_process_provider_id: "openai",
+            post_process_models: { local: "gemma-4-4b" },
+          },
+        },
+      ],
+    }),
+    true,
+  ),
+);
+check("mentions: no layer has the provider local or a model for it", () => {
+  assert.equal(
+    mentionsLocalModel({
+      ...layer("openai"),
+      default_values: layer("openai"),
+      profiles: [{ values: layer("anthropic") }],
+    }),
+    false,
+  );
+  assert.equal(mentionsLocalModel(null), false);
+});
 
 if (failures.length > 0) {
   console.error(`${failures.length} of ${total} checks failed:`);

@@ -23,6 +23,11 @@ import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
+import {
+  answerLocalModels,
+  localModel,
+  smallModel,
+} from "@/test/postProcessSetupFixtures";
 
 const WORK = "profile_1795300000001";
 const PENDE = endKey("end_1795307930035", "ctrl+alt+l", { name: "PEnde" });
@@ -263,5 +268,49 @@ describe("the manual's chapter from the page Profile", () => {
 
     expect(screen.getByText("Own Values (7)")).toBeTruthy();
     expect(screen.queryByRole("button", { name: NAME }) === null).toBe(true);
+  });
+});
+
+// A model on this computer by its name, as its menu shows it (sidecar qa
+// 2026-12-04_1255): the profile's row read "gemma-4-4b". An id the catalog
+// doesn't know shows as stored.
+describe("the page Profile: a model on this computer", () => {
+  const withLocalModel = (stored: string) =>
+    settingsWith({
+      defaults: {
+        post_process_provider_id: "local",
+        post_process_models: { local: "gemma-4-12b" },
+      },
+      profiles: [
+        {
+          id: WORK,
+          name: "Pruefkopie",
+          ownEntries: { post_process_models: { own: ["local"] } },
+          values: { post_process_models: { local: stored } },
+        },
+      ],
+    });
+  const renderLocal = (stored: string) => {
+    answerLocalModels([localModel(), smallModel()]);
+    return renderPage(
+      <OpenProfilePageProvider value={() => {}}>
+        <ProfileOverview profileId={WORK} />
+      </OpenProfilePageProvider>,
+      { settings: withLocalModel(stored) },
+    );
+  };
+
+  test("its row names the model, not its id", async () => {
+    await renderLocal("gemma-4-4b");
+    expect(visibleText()).toContain("Model: DanyWhere (local): Gemma 4 4B");
+    expect(visibleText()).not.toContain("gemma-4-4b");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("an id the catalog doesn't know shows as stored", async () => {
+    await renderLocal("gemma-3-12b-old");
+    expect(visibleText()).toContain(
+      "Model: DanyWhere (local): gemma-3-12b-old",
+    );
   });
 });

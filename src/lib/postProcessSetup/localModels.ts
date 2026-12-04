@@ -29,6 +29,18 @@ export const chosenLocalModel = (
   );
 };
 
+/** What to call the local model `id` names where a value is summarised (a
+ * profile's rows, "Default: …", History, the sample): its name, as its
+ * menu shows it, else `id` as stored, for one the catalog doesn't know
+ * (sidecar qa 2026-12-04_1255). The ids compare trimmed. */
+export const localModelName = (
+  models: readonly { model_id: string; name: string }[] | null | undefined,
+  id: string,
+): string => {
+  const wanted = id.trim();
+  return models?.find((model) => model.model_id.trim() === wanted)?.name ?? id;
+};
+
 /** The translation key of what the model `modelId` is good for, the line
  * its menu entry shows (user, 2026-12-04). i18next reads a dot as nesting
  * and a colon as a namespace, and an id may hold either ("nemotron-3.5-…"),
@@ -99,4 +111,24 @@ export const localModelsInUse = (
     if (model) inUse.add(model.model_id);
   }
   return inUse;
+};
+
+/** Whether the values in use, the defaults or a profile post-process with
+ * the provider `local` or keep a model for it: a place that summarises
+ * their values may then name a local model, and needs the list for its
+ * name. */
+export const mentionsLocalModel = (
+  settings: LayeredPostProcess | null | undefined,
+): boolean => {
+  if (!settings) return false;
+  const layers: (PostProcessLayer | null | undefined)[] = [
+    settings,
+    settings.default_values,
+    ...(settings.profiles ?? []).map((profile) => profile.values),
+  ];
+  return layers.some(
+    (layer) =>
+      layer?.post_process_provider_id === "local" ||
+      Boolean(layer?.post_process_models?.local?.trim()),
+  );
 };

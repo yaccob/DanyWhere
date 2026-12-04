@@ -708,6 +708,101 @@ check("no choice of a profile setting shows its stored name", () => {
   assert.deepEqual(raw, []);
 });
 
+// ---- a model on this computer by its name (sidecar qa 2026-12-04_1255) ---
+// The provider "DanyWhere (local)" offers several models; a profile's rows,
+// "Default: …" and the lines under the defaults name the one stored by the
+// name its menu shows, not by its id. An id the catalog doesn't know shows
+// as stored; another provider's model keeps its id, even one that reads
+// like a local model's.
+const LOCAL_MODELS = [
+  { model_id: "gemma-4-12b", name: "Gemma 4 12B" },
+  { model_id: "gemma-4-e4b", name: "Gemma 4 E4B" },
+];
+const withLocal = (lng: string): LabelContext => ({
+  ...contextFor(lng),
+  defaults: {
+    ...defaults,
+    post_process_provider_id: "local",
+    post_process_models: { local: "gemma-4-12b" },
+  },
+  providers: [
+    { id: "anthropic", label: "Anthropic" },
+    { id: "local", label: "DanyWhere (local)" },
+  ],
+  localModels: LOCAL_MODELS,
+});
+const e4bProfile: LayeredProfile = {
+  id: "profile_1795300000001",
+  name: "Arbeit",
+  values: {
+    ...defaults,
+    post_process_provider_id: "local",
+    post_process_models: { local: "gemma-4-e4b" },
+  },
+  own: [],
+  own_entries: { post_process_models: { own: ["local"], off: [] } },
+};
+check("a local model's value is its name", () => {
+  assert.equal(
+    valueLabel(
+      withLocal("en"),
+      "post_process_models",
+      "gemma-4-e4b",
+      undefined,
+      "local",
+    ),
+    "Gemma 4 E4B",
+  );
+});
+check("a profile's row names its local model", () => {
+  assert.equal(
+    ownValueRow(
+      withLocal("de"),
+      { field: "post_process_models", entry: "local" },
+      e4bProfile.values,
+    ),
+    "Modell: DanyWhere (lokal): Gemma 4 E4B",
+  );
+  assert.equal(
+    ownValueRow(
+      withLocal("en"),
+      { field: "post_process_models", entry: "local" },
+      e4bProfile.values,
+    ),
+    "Model: DanyWhere (local): Gemma 4 E4B",
+  );
+});
+check("the default of a profile's local model is named", () =>
+  assert.equal(
+    defaultText(withLocal("en"), ["post_process_models"], "local", e4bProfile),
+    "Gemma 4 12B",
+  ),
+);
+check("an id the catalog doesn't know shows as stored", () =>
+  assert.equal(
+    valueLabel(
+      withLocal("en"),
+      "post_process_models",
+      "gemma-3-12b-old",
+      undefined,
+      "local",
+    ),
+    "gemma-3-12b-old",
+  ),
+);
+check("another provider's model keeps its id", () =>
+  assert.equal(
+    valueLabel(
+      withLocal("en"),
+      "post_process_models",
+      "gemma-4-e4b",
+      undefined,
+      "anthropic",
+    ),
+    "gemma-4-e4b",
+  ),
+);
+
 if (failures.length > 0) {
   console.error(`${failures.length} of ${total} checks failed:`);
   for (const failure of failures) console.error(`  - ${failure}`);

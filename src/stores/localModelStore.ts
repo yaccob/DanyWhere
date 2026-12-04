@@ -8,6 +8,7 @@
 //
 // An action without a model id acts on the suggested model, as the setup's
 // suggestion does; the connected card names the model the setup uses.
+import { useEffect } from "react";
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import {
@@ -55,6 +56,9 @@ interface LocalModelState {
 
   /** Asks the backend for every model's status. */
   load: () => Promise<void>;
+  /** Asks for the list unless the store has one or a read is under way:
+   * for places that only name a model (`useLocalModelList`). */
+  list: () => Promise<void>;
   listen: () => Promise<void>;
   /** Downloads a model (the suggested one without an id), going on from an
    * interrupted download; true once its file is complete. */
@@ -109,6 +113,9 @@ const readModels = async (
 };
 
 export const useLocalModelStore = create<LocalModelState>()((set, get) => {
+  /** The read `list` started, until it ends. */
+  let listing: Promise<void> | null = null;
+
   /** Changes kept fields and the suggested model's status with them. */
   const put = (change: Partial<Kept>) =>
     set((state) => {
@@ -148,6 +155,16 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
 
     load: async () => {
       put({ models: await readFresh() });
+    },
+
+    list: async () => {
+      if (get().models.length > 0) return;
+      listing ??= get()
+        .load()
+        .finally(() => {
+          listing = null;
+        });
+      await listing;
     },
 
     listen: async () => {
@@ -281,6 +298,18 @@ export const useLocalModel = (
   modelId?: string | null,
 ): LocalModelStatus | null =>
   useLocalModelStore((s) => chosenLocalModel(s.models, modelId));
+
+/** Every local model as the backend listed them, for a place that names
+ * one by its name (`localModelName`): asked for once while `active` and
+ * the store has none yet. */
+export const useLocalModelList = (active = true): LocalModelStatus[] => {
+  const models = useLocalModelStore((s) => s.models);
+  const missing = active && models.length === 0;
+  useEffect(() => {
+    if (missing) void useLocalModelStore.getState().list();
+  }, [missing]);
+  return models;
+};
 
 /** A local model's download as a place shows it: running (with its
  * progress once one came, and whether its file is being checked). Without

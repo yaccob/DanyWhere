@@ -13,6 +13,7 @@ import type { EndKey } from "../bindings";
 import { deviceLabel, providerName } from "./displayNames";
 import { endKeyName } from "./endKeys";
 import { holdKeyName } from "./startKeys";
+import { localModelName } from "./postProcessSetup/localModels";
 import { fieldInfo } from "./profileFields";
 import {
   entryLabel,
@@ -43,6 +44,9 @@ export interface LabelContext {
   models?: readonly { id: string; name: string }[];
   providers?: readonly { id: string; label: string }[];
   prompts?: readonly { id: string; name: string }[];
+  /** The models on this computer (`list_local_models`): the provider
+   * `local`'s model by its name. */
+  localModels?: readonly { model_id: string; name: string }[];
   /** A stored key combination as the shortcut controls show it. */
   formatShortcut?: (binding: string) => string;
   /** A language code's name. */
@@ -224,12 +228,14 @@ const promptOrderLabel = (ctx: LabelContext, value: unknown[]): string => {
 
 /** The text of `value` of `field` (or of one of its entries); `within` are
  * the values it belongs to (a profile's, else the defaults'), for what it
- * refers to (a word list by its id). */
+ * refers to (a word list by its id); `entry` the entry `value` is of, where
+ * it says what the value names (a provider's model). */
 export const valueLabel = (
   ctx: LabelContext,
   field: string,
   value: unknown,
   within: Values = ctx.defaults,
+  entry?: string,
 ): string => {
   const { t } = ctx;
   if (SECRET_FIELDS.has(field)) {
@@ -270,6 +276,16 @@ export const valueLabel = (
   }
   if (field === "selected_model" && typeof value === "string" && value) {
     return ctx.models?.find((m) => m.id === value)?.name ?? value;
+  }
+  // A model on this computer by the name its menu shows, an id the catalog
+  // doesn't know as stored (sidecar qa 2026-12-04_1255); another
+  // provider's model keeps its id.
+  if (
+    field === "post_process_models" &&
+    entry === "local" &&
+    typeof value === "string"
+  ) {
+    return localModelName(ctx.localModels, value);
   }
   // The channel list counts from 1; no channel averages them all (the
   // registry's empty option).
@@ -368,7 +384,7 @@ export const ownValueRow = (
   const current = entriesOf(ctx.kindOf(value.field), within[value.field]).find(
     ([id]) => id === value.entry,
   )?.[1];
-  return `${label}: ${valueLabel(ctx, value.field, current, within)}`;
+  return `${label}: ${valueLabel(ctx, value.field, current, within, value.entry)}`;
 };
 
 /** What "Default: …" names under a setting of `fields` (or its entry
@@ -392,7 +408,7 @@ export const defaultText = (
     const base = entriesOf(kind, defaults[field]).find(
       ([id]) => id === entry,
     )?.[1];
-    return valueLabel(ctx, field, base);
+    return valueLabel(ctx, field, base, defaults, entry);
   }
   const differing = fields.filter((field) => {
     const kind = ctx.kindOf(field);

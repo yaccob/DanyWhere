@@ -144,6 +144,16 @@ describe("the connected card follows the model the setup uses", () => {
     expect(visibleText()).not.toContain(loading);
   });
 
+  test("the sample's answer names that model, not its id", async () => {
+    mockCommand("runPostProcessSample", async () =>
+      ok({ output: "Done.", model: SMALL, millis: 4000 }),
+    );
+    await renderWith(SMALL);
+    await press(button("Try it")!);
+    expect(visibleText()).toContain("4.0 s with Gemma 4 4B");
+    expect(visibleText()).not.toContain(SMALL);
+  });
+
   for (const [what, stored] of [
     ["an id the catalog doesn't know", "gemma-3-12b-old"],
     ["a blank id", "  "],

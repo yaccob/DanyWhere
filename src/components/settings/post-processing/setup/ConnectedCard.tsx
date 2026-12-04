@@ -10,7 +10,8 @@ import { failureSentence } from "@/lib/postProcessFailure";
 import { providerPages } from "@/lib/postProcessSetup/guides";
 import { dollarsLabel, secondsLabel } from "@/lib/postProcessSetup/labels";
 import { bytesLabel } from "@/lib/postProcessSetup/localModel";
-import { useLocalModel } from "@/stores/localModelStore";
+import { localModelName } from "@/lib/postProcessSetup/localModels";
+import { useLocalModel, useLocalModelList } from "@/stores/localModelStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { CardLine, SetupCard } from "./SetupCard";
 import {
@@ -89,6 +90,12 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
   const providerId = usePostProcessSetupStore(
     (s) => s.status?.provider_id ?? "",
   );
+  // A model on this computer by its name, not its id (sidecar qa
+  // 2026-12-04_1255).
+  const local = usePostProcessSetupStore(
+    (s) => s.status?.way?.kind === "local_model",
+  );
+  const localModels = useLocalModelList(local);
   if (!sample) return null;
   const answeredAt =
     sample.finishedAt === null
@@ -121,7 +128,9 @@ const SampleRun: React.FC<{ providerLabel: string }> = ({ providerLabel }) => {
             {answeredAt} ·{" "}
             {t(`${KEY}.sample.took`, {
               seconds: secondsLabel(sample.result.millis, i18n.language),
-              model: sample.result.model,
+              model: local
+                ? localModelName(localModels, sample.result.model)
+                : sample.result.model,
             })}
           </CardLine>
         </SampleAnswer>

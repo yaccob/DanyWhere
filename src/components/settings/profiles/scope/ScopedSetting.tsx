@@ -505,7 +505,7 @@ const UnderDefaults: React.FC<UnderDefaultsProps> = ({
           ? address
           : entryName(single, entry, value);
       }
-      return valueLabel(single, value, profile.values);
+      return valueLabel(single, value, profile.values, entry);
     }
     if (kind.kind === "value")
       return valueLabel(single, profile.values[single], profile.values);
