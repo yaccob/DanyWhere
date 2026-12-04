@@ -66,7 +66,7 @@ pub fn model_id_of(models_dir: &Path, models: &[LocalModel], file: &Path) -> Opt
 /// [`init`] was given.
 pub fn shown_model_id(file: Option<&Path>) -> Option<String> {
     let paths = PATHS.get()?;
-    model_id_of(&paths.models_dir, catalog::MODELS, file?).map(str::to_string)
+    model_id_of(&paths.models_dir, catalog::models(), file?).map(str::to_string)
 }
 
 /// Whether `model`'s file is complete in `models_dir` (a download in
@@ -171,7 +171,7 @@ pub fn model_on_disk(model_id: &str) -> bool {
     let Some(paths) = PATHS.get() else {
         return false;
     };
-    model_on_disk_in(&paths.models_dir, catalog::MODELS, model_id)
+    model_on_disk_in(&paths.models_dir, catalog::models(), model_id)
 }
 
 /// [`model_on_disk`] in `models_dir` among `models`.
@@ -299,7 +299,7 @@ pub async fn prepare_if_due(model_id: &str, os_build: &str) -> PrepareEnd {
         SERVER.get(),
         PATHS.get(),
         engine::runs_here(),
-        catalog::MODELS,
+        catalog::models(),
         model_id,
         os_build,
         prepare::GRACE,
@@ -495,7 +495,7 @@ pub async fn delete(
     delete_with(
         SERVER.get(),
         PATHS.get().map(|paths| paths.models_dir.as_path()),
-        catalog::MODELS,
+        catalog::models(),
         model_id,
         delete,
     )
@@ -588,7 +588,7 @@ pub async fn resolve(
         SERVER.get(),
         PATHS.get(),
         engine::runs_here(),
-        catalog::MODELS,
+        catalog::models(),
         provider,
         api_key,
         model_id,
@@ -669,7 +669,7 @@ mod tests {
     #[test]
     fn a_model_file_lives_in_the_models_folder() {
         assert_eq!(
-            model_path(Path::new("/data/models"), &catalog::GEMMA_4_12B),
+            model_path(Path::new("/data/models"), catalog::testing::gemma_4_12b()),
             PathBuf::from("/data/models/llm/gemma-4-12b-it-qat-q4_0.gguf")
         );
     }
@@ -679,7 +679,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let model = LocalModel {
             size_bytes: 5,
-            ..catalog::GEMMA_4_12B
+            ..*catalog::testing::gemma_4_12b()
         };
         assert!(!is_downloaded(dir.path(), &model));
         let path = model_path(dir.path(), &model);
@@ -711,7 +711,7 @@ mod tests {
 
     #[test]
     fn a_mac_with_apple_silicon_runs_it_without_a_plan() {
-        let model = &catalog::GEMMA_4_12B;
+        let model = catalog::testing::gemma_4_12b();
         let planner = FakePlanner::new(Ok(FitVerdict::DoesNotFit));
         let plans = planner.plans.clone();
         assert_eq!(
@@ -736,7 +736,7 @@ mod tests {
         assert_eq!(
             availability(
                 &here("macos", true, false, 64 * GIB, true),
-                &catalog::GEMMA_4_12B,
+                catalog::testing::gemma_4_12b(),
                 &planner
             ),
             Err(Unavailable::NoHelper)
@@ -750,7 +750,7 @@ mod tests {
             assert_eq!(
                 availability(
                     &here("macos", false, helper, 64 * GIB, true),
-                    &catalog::GEMMA_4_12B,
+                    catalog::testing::gemma_4_12b(),
                     &planner
                 ),
                 Err(Unavailable::NotThisPlatform),
@@ -761,7 +761,7 @@ mod tests {
 
     #[test]
     fn windows_and_linux_run_it_when_the_helper_plans_it_fits() {
-        let model = &catalog::GEMMA_4_12B;
+        let model = catalog::testing::gemma_4_12b();
         for os in ["windows", "linux"] {
             for (verdict, expected) in [
                 (FitVerdict::Fits, Ok(())),
@@ -789,7 +789,7 @@ mod tests {
 
     #[test]
     fn windows_and_linux_plan_only_with_the_model_and_enough_memory() {
-        let model = &catalog::GEMMA_4_12B;
+        let model = catalog::testing::gemma_4_12b();
         let planner = FakePlanner::new(Ok(FitVerdict::DoesNotFit));
         let plans = planner.plans.clone();
         assert_eq!(
@@ -811,7 +811,7 @@ mod tests {
             let mut old = here(os, true, true, 32 * GIB, true);
             old.processor_runs_helper = false;
             assert_eq!(
-                availability(&old, &catalog::GEMMA_4_12B, &planner),
+                availability(&old, catalog::testing::gemma_4_12b(), &planner),
                 Err(Unavailable::ProcessorTooOld),
                 "{os}"
             );
@@ -819,7 +819,7 @@ mod tests {
         let mut intel_mac = here("macos", false, true, 32 * GIB, true);
         intel_mac.processor_runs_helper = false;
         assert_eq!(
-            availability(&intel_mac, &catalog::GEMMA_4_12B, &planner),
+            availability(&intel_mac, catalog::testing::gemma_4_12b(), &planner),
             Err(Unavailable::NotThisPlatform),
             "the platform says it first"
         );
@@ -835,7 +835,7 @@ mod tests {
             assert_eq!(
                 availability(
                     &here(os, true, false, 32 * GIB, true),
-                    &catalog::GEMMA_4_12B,
+                    catalog::testing::gemma_4_12b(),
                     &planner
                 ),
                 Err(Unavailable::NoHelper),
@@ -932,7 +932,7 @@ mod tests {
             None,
             None,
             true,
-            catalog::MODELS,
+            catalog::models(),
             &openai,
             "sk-1",
             "gpt",
@@ -946,7 +946,7 @@ mod tests {
 
     /// The model downloaded into `dir`, with the helper there.
     fn downloaded(dir: &Path) -> Paths {
-        downloaded_models(dir, &[catalog::GEMMA_4_12B])
+        downloaded_models(dir, &[*catalog::testing::gemma_4_12b()])
     }
 
     /// `models` downloaded into `dir`, with the helper there.
@@ -979,7 +979,7 @@ mod tests {
             Some(&server),
             Some(&paths),
             true,
-            catalog::MODELS,
+            catalog::models(),
             &local,
             "",
             "gemma-4-12b",
@@ -993,7 +993,10 @@ mod tests {
             format!("http://127.0.0.1:{}/v1", spec.port)
         );
         assert_eq!(key, spec.api_key);
-        assert_eq!(spec.model, model_path(dir.path(), &catalog::GEMMA_4_12B));
+        assert_eq!(
+            spec.model,
+            model_path(dir.path(), catalog::testing::gemma_4_12b())
+        );
         assert_eq!(spec.binary, paths.sharplight[0]);
         assert_eq!(resolved.id, PROVIDER_ID);
     }
@@ -1015,7 +1018,7 @@ mod tests {
             Some(&server),
             Some(&paths),
             engine::offered_on("macos", "aarch64"),
-            catalog::MODELS,
+            catalog::models(),
             &provider(PROVIDER_ID, BASE_URL),
             "",
             "gemma-4-12b",
@@ -1044,7 +1047,7 @@ mod tests {
             Some(&server),
             Some(&paths),
             engine::offered_on("macos", "x86_64"),
-            catalog::MODELS,
+            catalog::models(),
             &provider(PROVIDER_ID, BASE_URL),
             "",
             "gemma-4-12b",
@@ -1073,7 +1076,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
-                catalog::MODELS,
+                catalog::models(),
                 &local,
                 "",
                 "gemma-4-12b",
@@ -1114,7 +1117,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
-                catalog::MODELS,
+                catalog::models(),
                 &local,
                 "",
                 "gemma-4-12b",
@@ -1165,7 +1168,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
-                catalog::MODELS,
+                catalog::models(),
                 "gemma-4-12b",
                 os,
                 Duration::from_secs(1),
@@ -1174,7 +1177,7 @@ mod tests {
         assert_eq!(run(MAC).await, PrepareEnd::Prepared);
         let marker = prepare::marker_path(
             &paths.sharplight_home,
-            &model_path(dir.path(), &catalog::GEMMA_4_12B),
+            &model_path(dir.path(), catalog::testing::gemma_4_12b()),
         );
         assert!(marker.is_file(), "{}", marker.display());
         assert_eq!(run(MAC).await, PrepareEnd::NotDue);
@@ -1203,7 +1206,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
-                catalog::MODELS,
+                catalog::models(),
                 "gemma-4-12b",
                 MAC,
                 Duration::from_secs(1),
@@ -1231,7 +1234,7 @@ mod tests {
                 Some(&server),
                 Some(&paths),
                 true,
-                catalog::MODELS,
+                catalog::models(),
                 "gemma-4-12b",
                 MAC,
                 Duration::from_secs(5),
@@ -1247,7 +1250,7 @@ mod tests {
                     Some(&server),
                     Some(&paths),
                     true,
-                    catalog::MODELS,
+                    catalog::models(),
                     &local,
                     "",
                     "gemma-4-12b",
@@ -1260,7 +1263,7 @@ mod tests {
         assert!(resolved.is_ok(), "{:?}", resolved.err());
         let marker = prepare::marker_path(
             &paths.sharplight_home,
-            &model_path(dir.path(), &catalog::GEMMA_4_12B),
+            &model_path(dir.path(), catalog::testing::gemma_4_12b()),
         );
         assert!(!marker.exists(), "no marker after a cancelled run");
     }
@@ -1292,7 +1295,7 @@ mod tests {
                 Some(&server),
                 Some(paths),
                 offered,
-                catalog::MODELS,
+                catalog::models(),
                 model,
                 MAC,
                 Duration::from_secs(1),
@@ -1305,7 +1308,7 @@ mod tests {
                 None,
                 None,
                 true,
-                catalog::MODELS,
+                catalog::models(),
                 "gemma-4-12b",
                 MAC,
                 Duration::from_secs(1)
@@ -1335,7 +1338,7 @@ mod tests {
             Some(&server),
             Some(&empty),
             true,
-            catalog::MODELS,
+            catalog::models(),
             &local,
             "",
             "gemma-4-12b",
@@ -1354,7 +1357,7 @@ mod tests {
             Some(&server),
             Some(&no_helper),
             true,
-            catalog::MODELS,
+            catalog::models(),
             &local,
             "",
             "gemma-4-12b",
@@ -1368,7 +1371,7 @@ mod tests {
             None,
             None,
             true,
-            catalog::MODELS,
+            catalog::models(),
             &local,
             "",
             "gemma-4-12b",
@@ -1630,7 +1633,7 @@ mod tests {
         let gguf =
             PathBuf::from(std::env::var_os("DANYWHERE_TEST_GGUF").expect("DANYWHERE_TEST_GGUF"));
         let dir = tempfile::tempdir().unwrap();
-        let model = model_path(dir.path(), &catalog::GEMMA_4_12B);
+        let model = model_path(dir.path(), catalog::testing::gemma_4_12b());
         std::fs::create_dir_all(model.parent().unwrap()).unwrap();
         std::os::unix::fs::symlink(&gguf, &model).unwrap();
         let paths = Paths {
@@ -1660,7 +1663,7 @@ mod tests {
             Some(&server),
             Some(&paths),
             true,
-            catalog::MODELS,
+            catalog::models(),
             &local,
             "",
             "gemma-4-12b",

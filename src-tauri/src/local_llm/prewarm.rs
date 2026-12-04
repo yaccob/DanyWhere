@@ -48,7 +48,7 @@ pub fn local_warmup(settings_now: &AppSettings) -> Option<Warmup> {
 /// The local models that the defaults, the values in use or any profile
 /// post-process with (not "never"), each once.
 pub fn models_in_use(settings: &AppSettings) -> Vec<String> {
-    models_in_use_among(settings, catalog::MODELS)
+    models_in_use_among(settings, catalog::models())
 }
 
 /// [`models_in_use`] among `models`: a blank id, none or one none of them
@@ -414,7 +414,7 @@ mod tests {
 
     /// `settings` post-processing with the local model in `mode`.
     fn with_local(settings: AppSettings, mode: PostProcessMode) -> AppSettings {
-        with_local_model(settings, mode, catalog::GEMMA_4_12B.id)
+        with_local_model(settings, mode, catalog::testing::gemma_4_12b().id)
     }
 
     /// `settings` post-processing with the local model `model` in `mode`.
