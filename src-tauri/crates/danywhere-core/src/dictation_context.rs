@@ -552,6 +552,19 @@ pub struct ContextBlock {
     pub selected_text: Option<String>,
 }
 
+impl ContextBlock {
+    /// DanyWhere: the selection as a request carries it, if one goes along:
+    /// its text, and whether the request reworks it.
+    pub fn request_selection(&self) -> Option<crate::prompt_frame::RequestSelection<'_>> {
+        self.selected_text
+            .as_deref()
+            .map(|text| crate::prompt_frame::RequestSelection {
+                text,
+                reworks: self.selection == Some(crate::prompt_frame::SelectionUse::Rework),
+            })
+    }
+}
+
 /// History as the source of earlier dictations (layer rework, strand W6):
 /// the adapter `managers::history_context` asks the database, the choice
 /// stays here.

@@ -82,13 +82,15 @@ fn build_system_prompt(prompt_template: &str) -> String {
 /// the transcript nor the context can fake a spoken instruction. The
 /// selected text, if one goes along (`selected_text`), opens the user's
 /// message in its tags, before the transcript; a rework gets the rework's
-/// frame (`prompt_frame::frame_text`).
+/// frame (`prompt_frame::frame_text`). `framing` carries the spoken
+/// instruction as `prompt_frame::instruction_framing` chose.
 fn structured_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
     selection: Option<danywhere_core::prompt_frame::RequestSelection<'_>>,
     transcription: &str,
+    framing: danywhere_core::prompt_frame::InstructionFraming,
 ) -> (String, String) {
     use danywhere_core::prompt_frame;
     if prompt_frame::uses_output_placeholder(prompt) {
@@ -104,10 +106,13 @@ fn structured_request(
             transcript_with_selection(selection, transcription),
         );
     }
-    let frame = prompt_frame::frame_text(selection.is_some_and(|selection| selection.reworks));
-    (
-        prompt_frame::framed_instructions_in(&frame, prompt, context, spoken_instruction),
-        prompt_frame::selection_then_transcript(selection, transcription),
+    prompt_frame::framed_request(
+        prompt,
+        context,
+        spoken_instruction,
+        selection,
+        transcription,
+        framing,
     )
 }
 
@@ -137,13 +142,15 @@ fn transcript_with_selection(
 /// the end of a prompt with `${output}`. Neither the transcript nor the
 /// context can fake a spoken instruction. The selected text, if one goes
 /// along, comes in its tags right before the transcript, also in place of
-/// `${output}`; a rework gets the rework's frame.
+/// `${output}`; a rework gets the rework's frame. `framing` as in
+/// [`structured_request`].
 fn single_message_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
     selection: Option<danywhere_core::prompt_frame::RequestSelection<'_>>,
     transcription: &str,
+    framing: danywhere_core::prompt_frame::InstructionFraming,
 ) -> String {
     use danywhere_core::prompt_frame;
     if prompt_frame::uses_output_placeholder(prompt) {
@@ -159,12 +166,13 @@ fn single_message_request(
             spoken_instruction,
         );
     }
-    prompt_frame::framed_message_with(
+    prompt_frame::framed_message_as(
         prompt,
         context,
         spoken_instruction,
         selection,
         transcription,
+        framing,
     )
 }
 
@@ -388,16 +396,19 @@ async fn post_process_outcome(
         provider.id, model
     );
     // DanyWhere: the selected text that goes along, if any (`selected_text`).
-    let selection = context.and_then(|block| {
-        block
-            .selected_text
-            .as_deref()
-            .map(|text| danywhere_core::prompt_frame::RequestSelection {
-                text,
-                reworks: block.selection
-                    == Some(danywhere_core::prompt_frame::SelectionUse::Rework),
-            })
-    });
+    let selection =
+        context.and_then(danywhere_core::dictation_context::ContextBlock::request_selection);
+    // DanyWhere: how the spoken instruction goes (vid on the local models).
+    let framing = danywhere_core::prompt_frame::instruction_framing(
+        &provider.id,
+        &prompt,
+        spoken_instruction,
+        selection,
+        transcription,
+    );
+    if framing == danywhere_core::prompt_frame::InstructionFraming::CommandAndLabel {
+        log::info!("Post-processing with the spoken instruction repeated after the transcript");
+    }
     // DanyWhere: which way the prompt goes (`prompt_frame`).
     if danywhere_core::prompt_frame::uses_output_placeholder(&prompt) {
         log::info!("Post-processing without the fixed frame: the prompt has ${{output}}");
@@ -445,6 +456,7 @@ async fn post_process_outcome(
             spoken_instruction,
             selection,
             transcription,
+            framing,
         );
 
         // Handle Apple Intelligence separately since it uses native Swift APIs
@@ -583,6 +595,7 @@ async fn post_process_outcome(
         spoken_instruction,
         selection,
         transcription,
+        framing,
     );
     debug!("Processed prompt length: {} chars", processed_prompt.len());
 
@@ -772,6 +785,19 @@ pub(crate) async fn process_transcription_with_settings(
             } else {
                 context_for(&instructions)
             };
+        // DanyWhere: the spoken instruction's block as the request carries
+        // it, for History (vid on the local models).
+        let framing = danywhere_core::prompt_frame::instruction_framing(
+            settings
+                .active_post_process_provider()
+                .map_or("", |provider| provider.id.as_str()),
+            &instructions,
+            spoken_instruction,
+            context_block
+                .as_ref()
+                .and_then(danywhere_core::dictation_context::ContextBlock::request_selection),
+            &final_text,
+        );
         // A reply that's blank once cleaned is no better than none.
         let report = post_process_within_time_limit(
             settings,
@@ -825,10 +851,12 @@ pub(crate) async fn process_transcription_with_settings(
                 // DanyWhere: what the request carried, the spoken
                 // instruction's block included, and the names of all its
                 // prompts for History's step.
-                post_process_prompt = Some(danywhere_core::prompt_frame::with_spoken_instruction(
-                    &instructions,
-                    spoken_instruction,
-                ));
+                post_process_prompt =
+                    Some(danywhere_core::prompt_frame::with_spoken_instruction_as(
+                        &instructions,
+                        spoken_instruction,
+                        framing,
+                    ));
                 post_process_prompt_name = prompt_names;
                 // DanyWhere: and what else made it (user, 2026-11-29).
                 let provider = settings.active_post_process_provider();
@@ -2940,6 +2968,46 @@ mod tests {
             messages[1],
             message("user", "<transcript>\nhallo Marek\n</transcript>")
         );
+    }
+
+    // DanyWhere: vid on the local models (`prompt_frame::instruction_framing`),
+    // the request with a system prompt as it leaves for the helper.
+    #[test]
+    fn on_the_local_model_the_spoken_instruction_follows_the_transcript_again() {
+        use danywhere_core::prompt_frame::{
+            instruction_framing, SPOKEN_COMMAND_TEXT, SPOKEN_INSTRUCTION_LABEL,
+        };
+        let request = |provider: &str| {
+            let framing = instruction_framing(provider, "Fix it.", Some(SAID), None, "hallo Marek");
+            crate::actions::structured_request(
+                "Fix it.",
+                Some("CTX"),
+                Some(SAID),
+                None,
+                "hallo Marek",
+                framing,
+            )
+        };
+        let (system, user) = request(danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID);
+        assert!(
+            system.ends_with(&format!(
+                "CTX\n\n<spoken_instruction>\n{SPOKEN_COMMAND_TEXT}\n{SAID}\n</spoken_instruction>"
+            )),
+            "{system}"
+        );
+        assert_eq!(
+            user,
+            format!(
+                "<transcript>\nhallo Marek\n</transcript>\n\n{SPOKEN_INSTRUCTION_LABEL} {SAID}"
+            )
+        );
+        // A cloud provider: as before.
+        let (system, user) = request("openrouter");
+        assert!(
+            system.ends_with(&format!("CTX\n\n{}", said_block())),
+            "{system}"
+        );
+        assert_eq!(user, "<transcript>\nhallo Marek\n</transcript>");
     }
 
     #[test]
