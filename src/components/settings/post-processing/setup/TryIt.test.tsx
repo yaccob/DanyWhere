@@ -193,8 +193,11 @@ describe("Try it says what it will do and what it is doing", () => {
     const answer = samplesOnCue();
     await renderConnected(readyLocal());
     await press(button("Try it")!);
+    // The backend names the model the activity is about (several local
+    // models since sidecar qa 2026-12-04_1255); here the suggested one.
     await act(async () => {
       emitEvent("localModelActivityChanged", {
+        model_id: "gemma-4-12b",
         activity: { state: "loading" },
         request_waits: true,
       });
@@ -205,6 +208,7 @@ describe("Try it says what it will do and what it is doing", () => {
     );
     await act(async () => {
       emitEvent("localModelActivityChanged", {
+        model_id: "gemma-4-12b",
         activity: { state: "ready" },
         request_waits: false,
       });
