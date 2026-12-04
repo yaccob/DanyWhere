@@ -375,8 +375,14 @@ mod tests {
     #[test]
     fn better_is_more_cleanup_and_instructions_together_and_a_tie_stays_english() {
         // One dictation more cleaned up doesn't outweigh far fewer instructions.
-        assert!(!better_than_english(shares(0.875, 0.1667), shares(0.75, 0.4167)));
-        assert!(better_than_english(shares(0.75, 0.4167), shares(0.875, 0.1667)));
+        assert!(!better_than_english(
+            shares(0.875, 0.1667),
+            shares(0.75, 0.4167)
+        ));
+        assert!(better_than_english(
+            shares(0.75, 0.4167),
+            shares(0.875, 0.1667)
+        ));
         assert!(!better_than_english(shares(1.0, 0.1), shares(0.875, 0.9)));
         assert!(better_than_english(shares(0.875, 0.9), shares(1.0, 0.1)));
         // Equal clean-up: the instructions decide.
