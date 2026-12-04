@@ -3026,7 +3026,9 @@ default_model: string;
  */
 user_languages: string[]; 
 /**
- * The languages of the prompts, as judged.
+ * The languages the prompts go out in to any of the models, as judged,
+ * each once: the factory prompt's depends on the model and the
+ * dictation language (`prompt_choice`).
  */
 prompt_languages: string[] }
 /**
@@ -3233,8 +3235,8 @@ export type OfferFit =
  */
 "unknown"
 /**
- * How a model is judged for one language of the user, over the prompt
- * languages: the weakest share and the slowest time.
+ * How a model is judged for one language of the user, over the languages
+ * its prompts go out in: the weakest share and the slowest time.
  */
 export type OfferedLanguage = { 
 /**
