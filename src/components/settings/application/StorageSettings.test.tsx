@@ -188,6 +188,82 @@ describe("Storage: several local models", () => {
     expect(visibleText()).toContain("Delete Gemma 4 12B? It frees 6.5 GB.");
   });
 
+  // Review of feat/more-local-models, finding 4: a model is in use when
+  // the defaults or any profile post-process with it, not only the values
+  // that apply now; an unknown or missing id stands for the suggested one.
+  test("a model a profile uses is in use, though the defaults use another", async () => {
+    answerLocalModels([
+      localModel({ downloaded: true }),
+      smallModel({ downloaded: true }),
+      largeModel({ downloaded: true }),
+    ]);
+    await renderPage(<StorageSettings />, {
+      settings: settingsWith({
+        defaults: {
+          post_process_provider_id: "local",
+          post_process_models: { local: "gemma-4-12b" },
+        },
+        profiles: [
+          {
+            id: "profile_1795300000001",
+            name: "Arbeit",
+            values: { post_process_models: { local: "gemma-4-4b" } },
+            ownEntries: { post_process_models: { own: ["local"] } },
+          },
+          {
+            id: "profile_1795300000002",
+            name: "Privat",
+            values: {
+              post_process_provider_id: "openai",
+              post_process_models: { local: "qwen-3-14b" },
+            },
+            own: ["post_process_provider_id"],
+            ownEntries: { post_process_models: { own: ["local"] } },
+          },
+        ],
+      }),
+    });
+    const STOPS =
+      "Post-processing on this computer stops until you set it up again.";
+    await press(button("Delete Gemma 4 4B")!);
+    expect(visibleText()).toContain(`Delete Gemma 4 4B? ${STOPS}`);
+    await press(button("Cancel")!);
+    await press(button("Delete Gemma 4 12B")!);
+    expect(visibleText()).toContain(`Delete Gemma 4 12B? ${STOPS}`);
+    await press(button("Cancel")!);
+    // Only a profile with another provider stores it: not in use.
+    await press(button("Delete Qwen 3 14B")!);
+    expect(visibleText()).toContain("Delete Qwen 3 14B? It frees 8.5 GB.");
+  });
+
+  test("a profile's unknown model id: the suggested one is in use", async () => {
+    answerLocalModels([
+      localModel({ downloaded: true }),
+      smallModel({ downloaded: true }),
+    ]);
+    await renderPage(<StorageSettings />, {
+      settings: settingsWith({
+        defaults: { post_process_provider_id: "openai" },
+        profiles: [
+          {
+            id: "profile_1795300000001",
+            name: "Arbeit",
+            values: {
+              post_process_provider_id: "local",
+              post_process_models: { local: "gemma-3-12b-old" },
+            },
+            own: ["post_process_provider_id"],
+            ownEntries: { post_process_models: { own: ["local"] } },
+          },
+        ],
+      }),
+    });
+    await press(button("Delete Gemma 4 12B")!);
+    expect(visibleText()).toContain(
+      "Delete Gemma 4 12B? Post-processing on this computer stops until you set it up again.",
+    );
+  });
+
   test("none on disk: nothing listed", async () => {
     await renderModels([localModel(), smallModel(), largeModel()]);
     expect(visibleText()).not.toContain("Post Process");

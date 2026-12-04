@@ -4,11 +4,8 @@ import { Trash2 } from "lucide-react";
 import type { LocalModelStatus } from "@/bindings";
 import { Button } from "../../ui/Button";
 import { SettingsGroup } from "../../ui/SettingsGroup";
-import {
-  LOCAL_PROVIDER_ID,
-  bytesLabel,
-} from "@/lib/postProcessSetup/localModel";
-import { chosenLocalModel } from "@/lib/postProcessSetup/localModels";
+import { bytesLabel } from "@/lib/postProcessSetup/localModel";
+import { localModelsInUse } from "@/lib/postProcessSetup/localModels";
 import { useLocalModelStore } from "@/stores/localModelStore";
 import { notify } from "@/stores/noticeStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
@@ -135,9 +132,11 @@ const LocalModelRow: React.FC<{ model: LocalModelStatus; inUse: boolean }> = ({
  * 2026-11-28_1346; several since qa 2026-12-04_1255), each one downloaded,
  * partly downloaded or downloading as a row of its own: its name, its size
  * and a Delete that asks first, as a speech model's row on the Models page
- * does. While one downloads it can't be deleted. Deleting the model in use
- * leaves post-processing with "the model isn't downloaded" until it is set
- * up again. Nothing when none is on disk.
+ * does. While one downloads it can't be deleted. Deleting a model in use
+ * (by the defaults or any profile, an unknown or missing id standing for
+ * the suggested one; review of feat/more-local-models, finding 4) leaves
+ * post-processing there with "the model isn't downloaded" until it is set
+ * up again, which its question says. Nothing when none is on disk.
  */
 export const LocalModelStorage: React.FC = () => {
   const { t } = useTranslation();
@@ -145,13 +144,7 @@ export const LocalModelStorage: React.FC = () => {
   const running = useLocalModelStore((s) => s.running);
   const load = useLocalModelStore((s) => s.load);
   const listen = useLocalModelStore((s) => s.listen);
-  // The model post-processing uses now, if it uses one on this computer.
-  const providerInUse = useSettingsStore(
-    (s) => s.settings?.post_process_provider_id,
-  );
-  const modelInUse = useSettingsStore(
-    (s) => s.settings?.post_process_models?.[LOCAL_PROVIDER_ID],
-  );
+  const settings = useSettingsStore((s) => s.settings);
 
   useEffect(() => {
     void listen();
@@ -166,10 +159,8 @@ export const LocalModelStorage: React.FC = () => {
       running[model.model_id] === true,
   );
   if (onDisk.length === 0) return null;
-  const inUse =
-    providerInUse === LOCAL_PROVIDER_ID
-      ? chosenLocalModel(models, modelInUse)?.model_id
-      : undefined;
+  // The models the defaults and the profiles post-process with.
+  const inUse = localModelsInUse(settings, models);
 
   return (
     <SettingsGroup title={t("sidebar.postProcessing")}>
@@ -177,7 +168,7 @@ export const LocalModelStorage: React.FC = () => {
         <LocalModelRow
           key={model.model_id}
           model={model}
-          inUse={model.model_id === inUse}
+          inUse={inUse.has(model.model_id)}
         />
       ))}
     </SettingsGroup>
