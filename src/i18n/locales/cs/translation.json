@@ -1299,7 +1299,27 @@
           "connectedTitle": "Na tomto počítači: {{name}}",
           "connectedBody": "Vaše texty zůstanou na tomto počítači.",
           "deleteModel": "Smazat model",
-          "deleteModelConfirm": "Klikněte znovu pro smazání modelu ({{size}})"
+          "deleteModelConfirm": "Klikněte znovu pro smazání modelu ({{size}})",
+          "progressRemaining": "{{percent}} z {{total}}, {{speed}}, ještě asi {{time}}",
+          "state": {
+            "notDownloaded": "Zatím není stažený ({{size}}).",
+            "download": "Stáhnout",
+            "preparing": "Stažený. Připravuje se pro tento počítač …",
+            "idle": "Stažený. Načte se při dalším diktátu, což trvá asi půl minuty.",
+            "loading": "Stažený. Načítá se, což trvá asi půl minuty …",
+            "ready": "Stažený a připravený.",
+            "failed": "Nepodařilo se načíst: {{reason}}",
+            "short": {
+              "notDownloaded": "nestažený",
+              "downloading": "stahuje se, {{percent}}",
+              "verifying": "kontroluje se stažený soubor …",
+              "preparing": "připravuje se …",
+              "idle": "stažený",
+              "loading": "načítá se …",
+              "ready": "připravený",
+              "failed": "nepodařilo se načíst"
+            }
+          }
         },
         "signIn": {
           "waiting": "Čekám na prohlížeč …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Pokyn: {{text}}",
     "textReady": "Text přepsán",
     "selectionGoesAlong": "Označený text ({{length}}) se pošle jako kontext",
-    "selectionStays": "Označený text ({{length}}) se nepošle"
+    "selectionStays": "Označený text ({{length}}) se nepošle",
+    "loadingLocalModel": "Načítání místního modelu..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

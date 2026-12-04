@@ -1299,7 +1299,27 @@
           "connectedTitle": "在此电脑上：{{name}}",
           "connectedBody": "你的文字会留在此电脑上。",
           "deleteModel": "删除模型",
-          "deleteModelConfirm": "再点一次即可删除模型（{{size}}）"
+          "deleteModelConfirm": "再点一次即可删除模型（{{size}}）",
+          "progressRemaining": "{{percent}}（共 {{total}}），{{speed}}，剩余约 {{time}}",
+          "state": {
+            "notDownloaded": "尚未下载（{{size}}）。",
+            "download": "下载",
+            "preparing": "已下载。正在为此电脑做准备 …",
+            "idle": "已下载。将在下次听写时加载，大约需要半分钟。",
+            "loading": "已下载。正在加载，大约需要半分钟 …",
+            "ready": "已下载，可以使用。",
+            "failed": "无法加载：{{reason}}",
+            "short": {
+              "notDownloaded": "未下载",
+              "downloading": "正在下载，{{percent}}",
+              "verifying": "正在检查下载 …",
+              "preparing": "正在准备 …",
+              "idle": "已下载",
+              "loading": "正在加载 …",
+              "ready": "就绪",
+              "failed": "无法加载"
+            }
+          }
         },
         "signIn": {
           "waiting": "正在等待浏览器 …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "指令：{{text}}",
     "textReady": "文本已转录",
     "selectionGoesAlong": "选中的文本（{{length}}）会作为上下文发送",
-    "selectionStays": "选中的文本（{{length}}）不会发送"
+    "selectionStays": "选中的文本（{{length}}）不会发送",
+    "loadingLocalModel": "正在加载本地模型..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",

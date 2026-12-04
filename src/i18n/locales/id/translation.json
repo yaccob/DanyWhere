@@ -1299,7 +1299,27 @@
           "connectedTitle": "Di komputer ini: {{name}}",
           "connectedBody": "Teks Anda tetap di komputer ini.",
           "deleteModel": "Hapus model",
-          "deleteModelConfirm": "Klik lagi untuk menghapus model ({{size}})"
+          "deleteModelConfirm": "Klik lagi untuk menghapus model ({{size}})",
+          "progressRemaining": "{{percent}} dari {{total}}, {{speed}}, sekitar {{time}} lagi",
+          "state": {
+            "notDownloaded": "Belum diunduh ({{size}}).",
+            "download": "Unduh",
+            "preparing": "Sudah diunduh. Sedang disiapkan untuk komputer ini …",
+            "idle": "Sudah diunduh. Dimuat saat dikte berikutnya, yang butuh sekitar setengah menit.",
+            "loading": "Sudah diunduh. Sedang dimuat, butuh sekitar setengah menit …",
+            "ready": "Sudah diunduh dan siap.",
+            "failed": "Tidak dapat dimuat: {{reason}}",
+            "short": {
+              "notDownloaded": "belum diunduh",
+              "downloading": "mengunduh, {{percent}}",
+              "verifying": "memeriksa unduhan …",
+              "preparing": "sedang disiapkan …",
+              "idle": "sudah diunduh",
+              "loading": "memuat …",
+              "ready": "siap",
+              "failed": "tidak dapat dimuat"
+            }
+          }
         },
         "signIn": {
           "waiting": "Menunggu browser …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instruksi: {{text}}",
     "textReady": "Teks ditranskripsi",
     "selectionGoesAlong": "Teks terpilih ({{length}}) ikut dikirim sebagai konteks",
-    "selectionStays": "Teks terpilih ({{length}}) tidak ikut dikirim"
+    "selectionStays": "Teks terpilih ({{length}}) tidak ikut dikirim",
+    "loadingLocalModel": "Memuat model lokal..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

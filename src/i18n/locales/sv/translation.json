@@ -1299,7 +1299,27 @@
           "connectedTitle": "På den här datorn: {{name}}",
           "connectedBody": "Dina texter stannar på den här datorn.",
           "deleteModel": "Ta bort modellen",
-          "deleteModelConfirm": "Klicka igen för att ta bort modellen ({{size}})"
+          "deleteModelConfirm": "Klicka igen för att ta bort modellen ({{size}})",
+          "progressRemaining": "{{percent}} av {{total}}, {{speed}}, cirka {{time}} kvar",
+          "state": {
+            "notDownloaded": "Inte nedladdad än ({{size}}).",
+            "download": "Ladda ner",
+            "preparing": "Nedladdad. Förbereds för den här datorn …",
+            "idle": "Nedladdad. Laddas vid nästa diktering, vilket tar ungefär en halv minut.",
+            "loading": "Nedladdad. Laddas, vilket tar ungefär en halv minut …",
+            "ready": "Nedladdad och klar.",
+            "failed": "Kunde inte laddas: {{reason}}",
+            "short": {
+              "notDownloaded": "inte nedladdad",
+              "downloading": "laddas ner, {{percent}}",
+              "verifying": "nedladdningen kontrolleras …",
+              "preparing": "förbereds …",
+              "idle": "nedladdad",
+              "loading": "laddas …",
+              "ready": "klar",
+              "failed": "kunde inte laddas"
+            }
+          }
         },
         "signIn": {
           "waiting": "Väntar på webbläsaren …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instruktion: {{text}}",
     "textReady": "Text transkriberad",
     "selectionGoesAlong": "Markerad text ({{length}}) skickas med som kontext",
-    "selectionStays": "Markerad text ({{length}}) skickas inte med"
+    "selectionStays": "Markerad text ({{length}}) skickas inte med",
+    "loadingLocalModel": "Laddar lokal modell..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

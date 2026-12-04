@@ -1299,7 +1299,27 @@
           "connectedTitle": "Na tym komputerze: {{name}}",
           "connectedBody": "Twoje teksty zostają na tym komputerze.",
           "deleteModel": "Usuń model",
-          "deleteModelConfirm": "Kliknij ponownie, aby usunąć model ({{size}})"
+          "deleteModelConfirm": "Kliknij ponownie, aby usunąć model ({{size}})",
+          "progressRemaining": "{{percent}} z {{total}}, {{speed}}, jeszcze mniej więcej {{time}}",
+          "state": {
+            "notDownloaded": "Jeszcze nie został pobrany ({{size}}).",
+            "download": "Pobierz",
+            "preparing": "Pobrany. Przygotowywanie dla tego komputera …",
+            "idle": "Pobrany. Zostanie wczytany przy następnym dyktowaniu, co trwa około pół minuty.",
+            "loading": "Pobrany. Wczytywanie, które trwa około pół minuty …",
+            "ready": "Pobrany i gotowy.",
+            "failed": "Nie udało się wczytać: {{reason}}",
+            "short": {
+              "notDownloaded": "niepobrany",
+              "downloading": "pobieranie, {{percent}}",
+              "verifying": "sprawdzanie pobranego pliku …",
+              "preparing": "przygotowywanie …",
+              "idle": "pobrany",
+              "loading": "wczytywanie …",
+              "ready": "gotowy",
+              "failed": "nie udało się wczytać"
+            }
+          }
         },
         "signIn": {
           "waiting": "Czekam na przeglądarkę …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instrukcja: {{text}}",
     "textReady": "Transkrypcja gotowa",
     "selectionGoesAlong": "Zaznaczony tekst ({{length}}) jest wysyłany jako kontekst",
-    "selectionStays": "Zaznaczony tekst ({{length}}) nie jest wysyłany"
+    "selectionStays": "Zaznaczony tekst ({{length}}) nie jest wysyłany",
+    "loadingLocalModel": "Wczytywanie modelu lokalnego..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

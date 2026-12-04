@@ -1299,7 +1299,27 @@
           "connectedTitle": "På denne computer: {{name}}",
           "connectedBody": "Dine tekster bliver på denne computer.",
           "deleteModel": "Slet model",
-          "deleteModelConfirm": "Klik igen for at slette modellen ({{size}})"
+          "deleteModelConfirm": "Klik igen for at slette modellen ({{size}})",
+          "progressRemaining": "{{percent}} af {{total}}, {{speed}}, ca. {{time}} tilbage",
+          "state": {
+            "notDownloaded": "Ikke downloadet endnu ({{size}}).",
+            "download": "Download",
+            "preparing": "Downloadet. Gøres klar til denne computer …",
+            "idle": "Downloadet. Indlæses ved næste diktering, hvilket tager omkring et halvt minut.",
+            "loading": "Downloadet. Indlæses, hvilket tager omkring et halvt minut …",
+            "ready": "Downloadet og klar.",
+            "failed": "Kunne ikke indlæses: {{reason}}",
+            "short": {
+              "notDownloaded": "ikke downloadet",
+              "downloading": "downloader, {{percent}}",
+              "verifying": "downloaden kontrolleres …",
+              "preparing": "gøres klar …",
+              "idle": "downloadet",
+              "loading": "indlæses …",
+              "ready": "klar",
+              "failed": "kunne ikke indlæses"
+            }
+          }
         },
         "signIn": {
           "waiting": "Venter på browseren …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instruktion: {{text}}",
     "textReady": "Tekst transskriberet",
     "selectionGoesAlong": "Markeret tekst ({{length}}) sendes med som kontekst",
-    "selectionStays": "Markeret tekst ({{length}}) sendes ikke med"
+    "selectionStays": "Markeret tekst ({{length}}) sendes ikke med",
+    "loadingLocalModel": "Indlæser lokal model..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

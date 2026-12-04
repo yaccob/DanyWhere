@@ -1299,7 +1299,27 @@
           "connectedTitle": "En aquest ordinador: {{name}}",
           "connectedBody": "Els vostres textos es queden en aquest ordinador.",
           "deleteModel": "Suprimeix el model",
-          "deleteModelConfirm": "Torneu a fer clic per suprimir el model ({{size}})"
+          "deleteModelConfirm": "Torneu a fer clic per suprimir el model ({{size}})",
+          "progressRemaining": "{{percent}} de {{total}}, {{speed}}, temps restant: aprox. {{time}}",
+          "state": {
+            "notDownloaded": "Encara no s'ha baixat ({{size}}).",
+            "download": "Baixa",
+            "preparing": "Baixat. S'està preparant per a aquest ordinador …",
+            "idle": "Baixat. Es carregarà amb el proper dictat, cosa que triga aproximadament mig minut.",
+            "loading": "Baixat. S'està carregant, cosa que triga aproximadament mig minut …",
+            "ready": "Baixat i a punt.",
+            "failed": "No s'ha pogut carregar: {{reason}}",
+            "short": {
+              "notDownloaded": "no baixat",
+              "downloading": "s'està baixant, {{percent}}",
+              "verifying": "s'està comprovant la baixada …",
+              "preparing": "s'està preparant …",
+              "idle": "baixat",
+              "loading": "s'està carregant …",
+              "ready": "a punt",
+              "failed": "no s'ha pogut carregar"
+            }
+          }
         },
         "signIn": {
           "waiting": "S'està esperant el navegador …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instrucció: {{text}}",
     "textReady": "Text transcrit",
     "selectionGoesAlong": "El text seleccionat ({{length}}) s'envia com a context",
-    "selectionStays": "El text seleccionat ({{length}}) no s'envia"
+    "selectionStays": "El text seleccionat ({{length}}) no s'envia",
+    "loadingLocalModel": "S'està carregant el model local..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

@@ -1299,7 +1299,27 @@
           "connectedTitle": "En este ordenador: {{name}}",
           "connectedBody": "Tus textos se quedan en este ordenador.",
           "deleteModel": "Eliminar modelo",
-          "deleteModelConfirm": "Haz clic de nuevo para eliminar el modelo ({{size}})"
+          "deleteModelConfirm": "Haz clic de nuevo para eliminar el modelo ({{size}})",
+          "progressRemaining": "{{percent}} de {{total}}, {{speed}}, tiempo restante: aprox. {{time}}",
+          "state": {
+            "notDownloaded": "Aún no está descargado ({{size}}).",
+            "download": "Descargar",
+            "preparing": "Descargado. Se está preparando para este ordenador …",
+            "idle": "Descargado. Se carga con el próximo dictado, lo que tarda aproximadamente medio minuto.",
+            "loading": "Descargado. Cargando, lo que tarda aproximadamente medio minuto …",
+            "ready": "Descargado y listo.",
+            "failed": "No se pudo cargar: {{reason}}",
+            "short": {
+              "notDownloaded": "no descargado",
+              "downloading": "descargando, {{percent}}",
+              "verifying": "comprobando la descarga …",
+              "preparing": "preparándose …",
+              "idle": "descargado",
+              "loading": "cargando …",
+              "ready": "listo",
+              "failed": "no se pudo cargar"
+            }
+          }
         },
         "signIn": {
           "waiting": "Esperando al navegador …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instrucción: {{text}}",
     "textReady": "Texto transcrito",
     "selectionGoesAlong": "El texto seleccionado ({{length}}) se envía como contexto",
-    "selectionStays": "El texto seleccionado ({{length}}) no se envía"
+    "selectionStays": "El texto seleccionado ({{length}}) no se envía",
+    "loadingLocalModel": "Cargando modelo local..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",

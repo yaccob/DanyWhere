@@ -1299,7 +1299,27 @@
           "connectedTitle": "Neste computador: {{name}}",
           "connectedBody": "Seus textos ficam neste computador.",
           "deleteModel": "Excluir modelo",
-          "deleteModelConfirm": "Clique de novo para excluir o modelo ({{size}})"
+          "deleteModelConfirm": "Clique de novo para excluir o modelo ({{size}})",
+          "progressRemaining": "{{percent}} de {{total}}, {{speed}}, tempo restante: cerca de {{time}}",
+          "state": {
+            "notDownloaded": "Ainda não foi baixado ({{size}}).",
+            "download": "Baixar",
+            "preparing": "Baixado. Preparando para este computador …",
+            "idle": "Baixado. É carregado no próximo ditado, o que leva cerca de meio minuto.",
+            "loading": "Baixado. Carregando, o que leva cerca de meio minuto …",
+            "ready": "Baixado e pronto.",
+            "failed": "Não foi possível carregar: {{reason}}",
+            "short": {
+              "notDownloaded": "não baixado",
+              "downloading": "baixando, {{percent}}",
+              "verifying": "verificando o download …",
+              "preparing": "preparando …",
+              "idle": "baixado",
+              "loading": "carregando …",
+              "ready": "pronto",
+              "failed": "não foi possível carregar"
+            }
+          }
         },
         "signIn": {
           "waiting": "Aguardando o navegador …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "Instrução: {{text}}",
     "textReady": "Texto transcrito",
     "selectionGoesAlong": "O texto selecionado ({{length}}) vai junto como contexto",
-    "selectionStays": "O texto selecionado ({{length}}) não vai junto"
+    "selectionStays": "O texto selecionado ({{length}}) não vai junto",
+    "loadingLocalModel": "Carregando modelo local..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

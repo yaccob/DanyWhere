@@ -1299,7 +1299,27 @@
           "connectedTitle": "इसी कंप्यूटर पर: {{name}}",
           "connectedBody": "आपके टेक्स्ट इसी कंप्यूटर पर रहते हैं।",
           "deleteModel": "मॉडल हटाएं",
-          "deleteModelConfirm": "मॉडल ({{size}}) हटाने के लिए फिर से क्लिक करें"
+          "deleteModelConfirm": "मॉडल ({{size}}) हटाने के लिए फिर से क्लिक करें",
+          "progressRemaining": "{{total}} में से {{percent}}, {{speed}}, लगभग {{time}} बाकी",
+          "state": {
+            "notDownloaded": "अभी डाउनलोड नहीं हुआ है ({{size}})।",
+            "download": "डाउनलोड करें",
+            "preparing": "डाउनलोड हो गया है। इस कंप्यूटर के लिए तैयार किया जा रहा है …",
+            "idle": "डाउनलोड हो गया है। अगले डिक्टेशन के साथ लोड होगा, इसमें लगभग आधा मिनट लगता है।",
+            "loading": "डाउनलोड हो गया है। लोड हो रहा है, इसमें लगभग आधा मिनट लगता है …",
+            "ready": "डाउनलोड हो गया है और तैयार है।",
+            "failed": "लोड नहीं हो सका: {{reason}}",
+            "short": {
+              "notDownloaded": "डाउनलोड नहीं हुआ",
+              "downloading": "डाउनलोड हो रहा है, {{percent}}",
+              "verifying": "डाउनलोड जाँचा जा रहा है …",
+              "preparing": "तैयार किया जा रहा है …",
+              "idle": "डाउनलोड हो गया",
+              "loading": "लोड हो रहा है …",
+              "ready": "तैयार",
+              "failed": "लोड नहीं हो सका"
+            }
+          }
         },
         "signIn": {
           "waiting": "ब्राउज़र का इंतज़ार …",
@@ -1973,7 +1993,8 @@
     "instructionLine": "निर्देश: {{text}}",
     "textReady": "टेक्स्ट ट्रांसक्राइब हुआ",
     "selectionGoesAlong": "चुना गया टेक्स्ट ({{length}}) संदर्भ के रूप में भेजा जाता है",
-    "selectionStays": "चुना गया टेक्स्ट ({{length}}) नहीं भेजा जाता"
+    "selectionStays": "चुना गया टेक्स्ट ({{length}}) नहीं भेजा जाता",
+    "loadingLocalModel": "लोकल मॉडल लोड हो रहा है..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} शायद 1 शॉर्टकट को ब्लॉक कर रहा है",
