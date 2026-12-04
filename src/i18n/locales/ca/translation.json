@@ -1320,6 +1320,14 @@
               "failed": "no s'ha pogut carregar",
               "unavailable": "no és possible en aquest ordinador"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Recomanat. Segueix les instruccions parlades i poleix els dictats"
+            },
+            "gemma_4_e4b": {
+              "description": "El doble de ràpid. Poleix els dictats, però gairebé no segueix les instruccions parlades"
+            }
           }
         },
         "signIn": {

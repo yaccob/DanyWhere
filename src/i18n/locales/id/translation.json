@@ -1320,6 +1320,14 @@
               "failed": "tidak dapat dimuat",
               "unavailable": "tidak bisa di komputer ini"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Direkomendasikan. Mengikuti instruksi lisan dan merapikan dikte"
+            },
+            "gemma_4_e4b": {
+              "description": "Dua kali lebih cepat. Merapikan dikte, tetapi hampir tidak mengikuti instruksi lisan"
+            }
           }
         },
         "signIn": {

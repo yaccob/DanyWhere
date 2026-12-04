@@ -1320,6 +1320,14 @@
               "failed": "nem sikerült betölteni",
               "unavailable": "ezen a számítógépen nem lehetséges"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Ajánlott. Követi a szóbeli utasításokat, és csiszolja a diktálásokat"
+            },
+            "gemma_4_e4b": {
+              "description": "Kétszer olyan gyors. Csiszolja a diktálásokat, de a szóbeli utasításokat alig követi"
+            }
           }
         },
         "signIn": {

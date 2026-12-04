@@ -1320,6 +1320,14 @@
               "failed": "não foi possível carregar",
               "unavailable": "não é possível neste computador"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Recomendado. Segue instruções faladas e dá acabamento aos ditados"
+            },
+            "gemma_4_e4b": {
+              "description": "Duas vezes mais rápido. Dá acabamento aos ditados, mas quase não segue instruções faladas"
+            }
           }
         },
         "signIn": {

@@ -1320,6 +1320,14 @@
               "failed": "kunne ikke indlæses",
               "unavailable": "ikke muligt på denne computer"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Anbefalet. Følger talte instruktioner og pudser dikteringer af"
+            },
+            "gemma_4_e4b": {
+              "description": "Dobbelt så hurtig. Pudser dikteringer af, men følger næsten ikke talte instruktioner"
+            }
           }
         },
         "signIn": {

@@ -1320,6 +1320,14 @@
               "failed": "caricamento non riuscito",
               "unavailable": "non possibile su questo computer"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Consigliato. Segue le istruzioni vocali e rifinisce le dettature"
+            },
+            "gemma_4_e4b": {
+              "description": "Due volte più veloce. Rifinisce le dettature, ma segue a malapena le istruzioni vocali"
+            }
           }
         },
         "signIn": {

@@ -1320,6 +1320,14 @@
               "failed": "konnte nicht geladen werden",
               "unavailable": "auf diesem Computer nicht möglich"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Empfohlen. Befolgt gesprochene Anweisungen und räumt Diktate auf"
+            },
+            "gemma_4_e4b": {
+              "description": "Doppelt so schnell. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum"
+            }
           }
         },
         "signIn": {

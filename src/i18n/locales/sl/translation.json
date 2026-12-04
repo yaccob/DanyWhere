@@ -1320,6 +1320,14 @@
               "failed": "ni ga bilo mogoče naložiti",
               "unavailable": "v tem računalniku ni mogoče"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Priporočen. Upošteva izgovorjena navodila in izgladi nareke"
+            },
+            "gemma_4_e4b": {
+              "description": "Dvakrat hitrejši. Izgladi nareke, izgovorjenih navodil pa skoraj ne upošteva"
+            }
           }
         },
         "signIn": {
