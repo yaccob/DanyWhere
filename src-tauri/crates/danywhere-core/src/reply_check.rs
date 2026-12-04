@@ -235,6 +235,8 @@ fn echoes_the_frame(normal: &str) -> bool {
     [
         prompt_frame::FRAME_TEXT,
         prompt_frame::SPOKEN_INSTRUCTION_TEXT,
+        prompt_frame::SPOKEN_COMMAND_TEXT,
+        prompt_frame::SPOKEN_INSTRUCTION_LABEL,
         prompt_frame::SELECTED_TEXT_CONTEXT_TEXT,
         prompt_frame::SELECTED_TEXT_REWORK_TEXT,
         prompt_frame::REWORK_EMPTY_DICTATION_RULE,
@@ -543,6 +545,27 @@ mod tests {
                 "Nothing was dictated, on purpose.",
                 rework(CURT, "mach das höflicher")
             ),
+            Implausible::PromptEcho
+        );
+    }
+
+    #[test]
+    fn an_echo_of_the_local_models_instruction_framing_is_no_text() {
+        // The local models get vid's command block and the label after the
+        // transcript (prompt_frame::InstructionFraming::CommandAndLabel).
+        assert_eq!(
+            rejected("not part of the dictation", dictated(INVOICE_REPLY, None)),
+            Implausible::PromptEcho
+        );
+        assert_eq!(
+            rejected(
+                "Spoken instruction for the text",
+                dictated(INVOICE_REPLY, None)
+            ),
+            Implausible::PromptEcho
+        );
+        assert_eq!(
+            rejected("Carry it out.", dictated(INVOICE_REPLY, None)),
             Implausible::PromptEcho
         );
     }
