@@ -1,10 +1,17 @@
 //! DanyWhere: the language models DanyWhere runs on this computer for
-//! post-processing. Stage 1 offers one, chosen by measurement on
+//! post-processing. Stage 1 offered one, chosen by measurement on
 //! 2026-11-28: of Ministral 3 14B, Gemma 4 12B and Gemma 4 E4B as 4-bit
 //! files in llama-server on an M1 Pro with 16 GB, Gemma 4 12B followed the
 //! spoken instructions best (21 of 24) and cleaned up 14 of 16 dictations;
 //! Ministral 3 14B ran away three times and made no list, E4B never
 //! shortened.
+//!
+//! Since 2026-12-04 (user: more models to choose from, for the same
+//! computers) the catalog offers alternatives, measured through the helper
+//! on the same M1 Pro with DanyWhere's own request: Gemma 4 12B 17 of 24
+//! instructions, 16 of 16 clean-ups, 1.9 s per request; Gemma 4 E4B 6 of 24,
+//! 16 of 16, 0.9 s. Ministral 3 8B (11 of 24, 12 of 16, 3.1 s) and Nemotron
+//! 3.5 Bolt E4B (8 of 24, 12 of 16) were weaker in both.
 
 /// One GiB.
 const GIB: u64 = 1024 * 1024 * 1024;
@@ -49,9 +56,27 @@ pub const GEMMA_4_12B: LocalModel = LocalModel {
     min_memory_bytes: 15 * GIB,
 };
 
+/// Google's Gemma 4 E4B, quantization-aware trained to 4 bits (Apache 2.0):
+/// twice as fast as Gemma 4 12B and as good at cleaning up a dictation, but
+/// it hardly follows a spoken instruction (it never shortened, never made a
+/// list).
+pub const GEMMA_4_E4B: LocalModel = LocalModel {
+    id: "gemma-4-e4b",
+    name: "Gemma 4 E4B",
+    repo: "google/gemma-4-E4B-it-qat-q4_0-gguf",
+    revision: "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
+    file: "gemma-4-E4B_q4_0-it.gguf",
+    size_bytes: 5_154_941_280,
+    sha256: "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+    // Offered on the same computers as Gemma 4 12B (user, 2026-12-04: "Nicht
+    // für größere Rechner, sondern einfach Alternativen für denselben
+    // Rechner").
+    min_memory_bytes: 15 * GIB,
+};
+
 /// Every model the setup can download, the one it suggests first; the
 /// setup and Storage list them in this order.
-pub const MODELS: &[LocalModel] = &[GEMMA_4_12B];
+pub const MODELS: &[LocalModel] = &[GEMMA_4_12B, GEMMA_4_E4B];
 
 /// The model the setup suggests among `models`: the first.
 pub fn suggested_in(models: &[LocalModel]) -> &LocalModel {
@@ -210,5 +235,27 @@ mod tests {
             assert!(model.size_bytes > GIB);
         }
         assert_eq!(suggested(), &GEMMA_4_12B);
+    }
+
+    /// DanyWhere (user, 2026-12-04): more models to choose from, for the same
+    /// computers. Gemma 4 E4B cleaned up every dictation in the measurement
+    /// and answered twice as fast as Gemma 4 12B, which stays the suggested
+    /// one.
+    #[test]
+    fn gemma_4_e4b_is_offered_next_to_the_suggested_gemma_4_12b() {
+        let e4b = by_id("gemma-4-e4b").expect("Gemma 4 E4B in the catalog");
+        assert_eq!(e4b.name, "Gemma 4 E4B");
+        assert_eq!(e4b.repo, "google/gemma-4-E4B-it-qat-q4_0-gguf");
+        assert_eq!(e4b.file, "gemma-4-E4B_q4_0-it.gguf");
+        assert_eq!(e4b.size_bytes, 5_154_941_280);
+        assert_eq!(
+            e4b.min_memory_bytes, GEMMA_4_12B.min_memory_bytes,
+            "offered on the same computers"
+        );
+        assert_eq!(suggested(), &GEMMA_4_12B);
+        assert_eq!(
+            MODELS.iter().map(|model| model.id).collect::<Vec<_>>(),
+            ["gemma-4-12b", "gemma-4-e4b"]
+        );
     }
 }
