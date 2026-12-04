@@ -371,6 +371,39 @@ mod tests {
         assert_eq!((spanish.cleanup, spanish.measured), (Some(1.0), true));
     }
 
+    /// A user who picked Portuguese in the setup (`pt`, as the setup stores
+    /// it) is offered the models for Brazilian Portuguese (user, 2026-12-05
+    /// 00:36): Gemma 4 12B, with the translation, is suggested; Gemma 4 E4B,
+    /// with the English text, cleans up 11 of 16 and is not suitable.
+    #[test]
+    fn portuguese_counts_as_brazilian_portuguese() {
+        let mut settings = AppSettings {
+            spoken_languages: vec!["pt".to_string()],
+            app_language: "pt".to_string(),
+            post_process_provider_id: PROVIDER_ID.to_string(),
+            ..AppSettings::default()
+        };
+        settings.post_process_prompt_order =
+            vec![danywhere_core::prompt_library::PromptOrderEntry::new(
+                "default_improve_transcriptions",
+                true,
+            )];
+        let offer = offer_for(local_models::bundled(), None, &settings, "macos", 16 * GIB);
+        assert_eq!(offer.user_languages, vec!["pt-BR".to_string()]);
+        assert_eq!(offer.suggested.as_deref(), Some("gemma-4-12b"));
+        let suitable: Vec<_> = offer
+            .models
+            .iter()
+            .map(|model| (model.model_id.as_str(), model.suitable))
+            .collect();
+        assert_eq!(suitable, [("gemma-4-12b", true), ("gemma-4-e4b", false)]);
+        let portuguese = &offer.models[0].languages[0];
+        assert_eq!(
+            (portuguese.cleanup, portuguese.own_numbers),
+            (Some(0.8125), true)
+        );
+    }
+
     /// The user's languages and the prompts' come from the settings: a
     /// Japanese user with a prompt of their own in the app's language.
     #[test]

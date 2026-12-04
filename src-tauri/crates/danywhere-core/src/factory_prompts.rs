@@ -11,7 +11,8 @@
 //! The translations are the texts the full series of 2026-12-04 sent (the
 //! pilot's five among them, unchanged), word for word; the catalog's numbers
 //! for a prompt language other than English (`local_models`) are for exactly
-//! these texts. Brazilian Portuguese keeps its region: `pt-BR.txt`. Which text a request gets
+//! these texts. Brazilian Portuguese keeps its region: `pt-BR.txt`, which
+//! Portuguese without a region gets too. Which text a request gets
 //! decides `local_models::prompt_choice`: only a local model gets a
 //! translation, and only where it did better with it.
 
@@ -162,10 +163,12 @@ mod tests {
             .is_some_and(|text| text.starts_with("Bereinige das Transkript:\n1. ")));
         assert!(in_language("es").is_some_and(|text| text.contains("muletillas")));
         assert!(in_language("fr").is_some_and(|text| text.starts_with("Nettoie la transcription")));
-        // Brazilian Portuguese keeps its region in the file's name and code;
-        // other Portuguese has no translation.
+        // Brazilian Portuguese keeps its region in the file's name and code
+        // (`pt` is normalized to it); Portuguese of Portugal has no
+        // translation.
         assert!(in_language("pt-BR").is_some_and(|text| text.starts_with("Limpe a transcrição")));
-        assert_eq!(in_language("pt"), None);
+        assert_eq!(in_language("pt-PT"), None);
+        assert_eq!(in_language("pt"), None, "a normalized code only");
         assert_eq!(in_language("it"), None, "not translated");
         assert_eq!(in_language("de-AT"), None, "a normalized code only");
     }

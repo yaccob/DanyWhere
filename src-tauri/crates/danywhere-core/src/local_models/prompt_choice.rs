@@ -11,7 +11,9 @@
 //!   (`factory_prompts::is_factory`); a prompt the user changed or wrote
 //!   stays as it is;
 //! - the speech recognition named the dictation's language (the language it
-//!   was set to or detected, `Transcription::language`);
+//!   was set to or detected, `Transcription::language`), normalized as
+//!   `languages::normalize_language` does: Portuguese without a region is
+//!   Brazilian Portuguese;
 //! - the factory prompt has a translation into it (`factory_prompts`);
 //! - the catalog measured the model in that language with both prompts, and
 //!   the translation did better ([`better_than_english`]): the model cleans
@@ -515,28 +517,59 @@ mod tests {
         assert_eq!(language(&chinese), "zh");
     }
 
-    /// Brazilian Portuguese keeps its region from the code to the file
-    /// `pt-BR.txt` and the catalog's numbers. Portuguese without a region,
-    /// the code the speech recognition names for most models, has neither,
-    /// so it keeps the English text.
+    /// Portuguese without a region, the code the speech recognition names
+    /// for most models, counts as Brazilian Portuguese (user, 2026-12-05
+    /// 00:36): Gemma 4 12B gets the text of `pt-BR.txt` (13 of 16 cleaned up
+    /// and 11 of 12 followed with it, 12 and 12 with English), Gemma 4 E4B
+    /// the English text, as for `pt-BR`. Portuguese of Portugal has neither
+    /// a translation nor numbers of its own.
     #[test]
-    fn brazilian_portuguese_is_its_own_language_and_portuguese_has_no_translation() {
-        for code in ["pt-BR", "pt_BR", "pt-br"] {
-            let choice = factory_prompt_language(bundled(), "gemma-4-e4b", Some(code));
-            assert_eq!(choice.dictation.as_deref(), Some("pt-BR"), "{code}");
-            assert!(
-                matches!(choice.why, Why::EnglishNotWorse { .. }),
-                "{code}: measured with both texts, {choice}"
-            );
-        }
-        for code in ["pt", "pt-PT"] {
+    fn portuguese_without_a_region_gets_the_brazilian_text() {
+        for code in ["pt", "PT", "pt_BR", "pt-br", "pt-BR"] {
             let choice = factory_prompt_language(bundled(), "gemma-4-12b", Some(code));
             assert_eq!(
                 (language(&choice), choice.dictation.as_deref(), &choice.why),
-                ("en", Some("pt"), &Why::NoTranslation),
+                (
+                    "pt-BR",
+                    Some("pt-BR"),
+                    &Why::TranslationBetter {
+                        translated: shares(0.8125, 0.9167),
+                        english: shares(0.75, 1.0),
+                    }
+                ),
                 "{code}"
             );
+            let choice = factory_prompt_language(bundled(), "gemma-4-e4b", Some(code));
+            assert_eq!(
+                (language(&choice), choice.dictation.as_deref()),
+                ("en", Some("pt-BR")),
+                "{code}"
+            );
+            assert!(
+                matches!(choice.why, Why::EnglishNotWorse { .. }),
+                "{code}: {choice}"
+            );
         }
+        for model in ["gemma-4-12b", "gemma-4-e4b"] {
+            let choice = factory_prompt_language(bundled(), model, Some("pt-PT"));
+            assert_eq!(
+                (language(&choice), choice.dictation.as_deref(), &choice.why),
+                ("en", Some("pt-PT"), &Why::NoTranslation),
+                "{model}"
+            );
+        }
+    }
+
+    /// A dictation the speech recognition names `pt` goes out to Gemma 4 12B
+    /// with the factory prompt of `pt-BR.txt`.
+    #[test]
+    fn a_portuguese_dictation_sends_the_brazilian_text() {
+        let settings = with(LOCAL_MODEL_PROVIDER_ID, "gemma-4-12b");
+        let choice = for_dictation(&settings, bundled(), Some("pt"));
+        assert_eq!(language(&choice), "pt-BR", "{choice}");
+        let brazilian = factory_prompts::in_language("pt-BR").expect("pt-BR.txt");
+        assert!(brazilian.starts_with("Limpe a transcrição"));
+        assert_eq!(sent_texts(&localized(&settings, &choice)), [brazilian]);
     }
 
     #[test]
@@ -660,5 +693,23 @@ mod tests {
         );
         settings.spoken_languages = vec![];
         assert_eq!(expected_dictation_language(&settings), None);
+    }
+
+    /// Portuguese set or picked counts as Brazilian Portuguese for the
+    /// warm-up too, so it reads the text the dictation will send.
+    #[test]
+    fn the_warm_up_expects_brazilian_portuguese_for_portuguese() {
+        let mut settings = get_default_settings();
+        settings.selected_language = "pt".to_string();
+        assert_eq!(
+            expected_dictation_language(&settings).as_deref(),
+            Some("pt-BR")
+        );
+        settings.selected_language = "auto".to_string();
+        settings.spoken_languages = vec!["pt".to_string()];
+        assert_eq!(
+            expected_dictation_language(&settings).as_deref(),
+            Some("pt-BR")
+        );
     }
 }

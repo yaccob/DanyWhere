@@ -411,6 +411,71 @@ mod tests {
         );
     }
 
+    /// Portuguese without a region counts as Brazilian Portuguese (user,
+    /// 2026-12-05 00:36): the menu names it `pt-BR` with its own numbers,
+    /// Gemma 4 12B with the translation (follows 11 of 12, "well"; cleans up
+    /// 13 of 16), Gemma 4 E4B with the English text (8 of 12, "partly";
+    /// cleans up 11 of 16, unreliably). Portuguese of Portugal names English
+    /// as its stand-in.
+    #[test]
+    fn portuguese_shows_the_brazilian_numbers() {
+        let factory = [PromptLanguage::Factory];
+        let offer = offer_view(bundled(), unjudged, &codes(&["pt"]), &factory, SIXTEEN_GB);
+        assert_eq!(offer.user_languages, codes(&["pt-BR"]));
+        assert_eq!(offer.prompt_languages, codes(&["pt-BR", "en"]));
+        assert_eq!(offer.suggested.as_deref(), Some("gemma-4-12b"));
+        let lines: Vec<_> = ["gemma-4-12b", "gemma-4-e4b"]
+            .iter()
+            .map(|id| {
+                let language = &model(&offer, id).languages[0];
+                (
+                    language.language.as_str(),
+                    language.instructions,
+                    language.cleanup,
+                    language.level,
+                    language.cleans_up,
+                    language.measured && language.own_numbers,
+                    language.replaced_by.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                (
+                    "pt-BR",
+                    Some(0.9167),
+                    Some(0.8125),
+                    Some(InstructionLevel::Well),
+                    true,
+                    true,
+                    None
+                ),
+                (
+                    "pt-BR",
+                    Some(0.6667),
+                    Some(0.6875),
+                    Some(InstructionLevel::Partly),
+                    false,
+                    true,
+                    None
+                ),
+            ]
+        );
+
+        let european = offer_view(
+            bundled(),
+            unjudged,
+            &codes(&["pt-PT"]),
+            &factory,
+            SIXTEEN_GB,
+        );
+        assert_eq!(european.user_languages, codes(&["pt-PT"]));
+        let language = &model(&european, "gemma-4-12b").languages[0];
+        assert!(!language.own_numbers);
+        assert_eq!(language.replaced_by.as_deref(), Some("en"));
+    }
+
     /// A choice stays a choice (plan 2.6): the model a blank stored id
     /// stands for is the catalog's first, also when the offer suggests
     /// another one for these languages.

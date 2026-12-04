@@ -4,10 +4,15 @@
 
 use crate::settings::AppSettings;
 
-/// Codes whose region names a language variant of its own that DanyWhere
-/// measures apart from the base language; every other region is dropped.
-/// The app's Portuguese is Brazilian throughout.
-const DISTINCT_VARIANTS: &[&str] = &["pt-BR"];
+/// Languages whose variants DanyWhere tells apart, each with the variant a
+/// code without a region counts as; every other language drops its region.
+///
+/// Portuguese: the app's Portuguese is Brazilian throughout, and the speech
+/// recognition names Portuguese mostly without a region, so `pt` counts as
+/// `pt-BR` for the offer's numbers and the factory prompt's language (user,
+/// 2026-12-05 00:36). A code with another region keeps it (`pt-PT`): a
+/// variant with neither a translation nor numbers of its own.
+const VARIANTS: &[(&str, &str)] = &[("pt", "pt-BR")];
 
 /// English: what a user without any language counts as.
 pub const ENGLISH: &str = "en";
@@ -16,9 +21,14 @@ pub const ENGLISH: &str = "en";
 pub const FACTORY_PROMPT_LANGUAGE: &str = ENGLISH;
 
 /// A language code as the catalog writes it: the base language in lower
-/// case (`zh-Hans` → `zh`, `de-AT` → `de`, `iw` → `he`), with the region
-/// kept only for a variant DanyWhere measures on its own (`pt-BR`). `None`
-/// for no language (`auto`, blank, not a code).
+/// case (`zh-Hans` → `zh`, `de-AT` → `de`, `iw` → `he`); for a language of
+/// `VARIANTS` with its region in upper case, and without one as its
+/// default variant (`pt_pt` → `pt-PT`, `pt` → `pt-BR`). `None` for no
+/// language (`auto`, blank, not a code).
+///
+/// The one place this mapping lives: the local model offer and the choice
+/// of the factory prompt's language normalize so; the speech recognition
+/// and the settings keep their codes.
 pub fn normalize_language(code: &str) -> Option<String> {
     let code = code.trim().replace('_', "-");
     let mut subtags = code.split('-');
@@ -31,13 +41,13 @@ pub fn normalize_language(code: &str) -> Option<String> {
     // `Hans`) is the region.
     let region =
         subtags.find(|subtag| subtag.len() == 2 && subtag.chars().all(|c| c.is_ascii_alphabetic()));
-    if let Some(region) = region {
-        let variant = format!("{language}-{}", region.to_ascii_uppercase());
-        if DISTINCT_VARIANTS.contains(&variant.as_str()) {
-            return Some(variant);
-        }
-    }
-    Some(language)
+    let Some((_, default)) = VARIANTS.iter().find(|(base, _)| *base == language) else {
+        return Some(language);
+    };
+    Some(match region {
+        Some(region) => format!("{language}-{}", region.to_ascii_uppercase()),
+        None => default.to_string(),
+    })
 }
 
 /// `codes` normalized, each once, in their order; English when none is a
@@ -222,13 +232,47 @@ mod tests {
         }
     }
 
-    /// Brazilian Portuguese is measured on its own; other Portuguese is `pt`.
+    /// Portuguese without a region, the code the speech recognition names
+    /// for most models, counts as Brazilian Portuguese (user, 2026-12-05
+    /// 00:36); Portuguese with another region stays a variant of its own.
     #[test]
-    fn brazilian_portuguese_keeps_its_region() {
-        assert_eq!(normalize_language("pt-BR").as_deref(), Some("pt-BR"));
-        assert_eq!(normalize_language("pt_br").as_deref(), Some("pt-BR"));
-        assert_eq!(normalize_language("pt").as_deref(), Some("pt"));
-        assert_eq!(normalize_language("pt-PT").as_deref(), Some("pt"));
+    fn portuguese_without_a_region_counts_as_brazilian() {
+        for code in [
+            "pt",
+            "PT",
+            " pt ",
+            "pt-BR",
+            "pt_BR",
+            "pt-br",
+            "pt_br",
+            "PT-br",
+            "pt-Latn-BR",
+        ] {
+            assert_eq!(
+                normalize_language(code).as_deref(),
+                Some("pt-BR"),
+                "{code:?}"
+            );
+        }
+        for code in ["pt-PT", "pt_PT", "pt-pt"] {
+            assert_eq!(
+                normalize_language(code).as_deref(),
+                Some("pt-PT"),
+                "{code:?}"
+            );
+        }
+    }
+
+    /// Portuguese picked in the setup, set for the transcription or as the
+    /// app's language counts as Brazilian Portuguese, each once.
+    #[test]
+    fn portuguese_picked_in_the_setup_counts_as_brazilian() {
+        assert_eq!(
+            languages_from(&codes(&["pt", "pt-BR", "pt-PT"]), "auto", "en"),
+            codes(&["pt-BR", "pt-PT"])
+        );
+        assert_eq!(languages_from(&[], "pt", "en"), codes(&["pt-BR"]));
+        assert_eq!(languages_from(&[], "auto", "pt"), codes(&["pt-BR"]));
     }
 
     #[test]

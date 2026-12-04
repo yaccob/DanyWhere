@@ -13,9 +13,11 @@
 //!   then the catalog's order.
 //! - **Suggested** is the first in rank that fits this computer and is
 //!   suitable, or none.
-//! - **A language nobody measured** is judged by a stand-in's numbers (its
-//!   base language, then the catalog's `stand_ins`) and marked as not
-//!   measured.
+//! - **A language nobody measured** is judged by a stand-in's numbers (the
+//!   catalog's `stand_ins`) and marked as not measured. Portuguese without a
+//!   region is Brazilian Portuguese with its own numbers
+//!   (`languages::normalize_language`); Portuguese of Portugal is a language
+//!   nobody measured, not judged by Brazilian Portuguese's.
 //! - **Whether a model fits** comes from Sharplight through the helper;
 //!   without an answer the rule of before holds: it fits from its
 //!   `min_memory_gib` of memory in all.
@@ -27,7 +29,6 @@ use super::languages::{
     normalize_language, normalized_or_english, PromptLanguage, FACTORY_PROMPT_LANGUAGE,
 };
 use super::{Catalog, Measurement, ModelEntry};
-use crate::model_spec::base_language;
 use std::cmp::Ordering;
 
 /// Clean-up share a suitable model reaches in every language: 13 of 16
@@ -214,9 +215,10 @@ fn sent_prompt_languages(
 }
 
 /// The measurement `model` is judged by for `dictation` and `prompt`: the
-/// pair's own; else, for the dictation language, then its base language,
-/// then each stand-in, the pair with this prompt language or else with the
-/// factory prompt's.
+/// pair's own; else, for the dictation language, then each stand-in, the
+/// pair with this prompt language or else with the factory prompt's. (A
+/// normalized code's base language is never another code of the catalog:
+/// without a region Portuguese is `pt-BR`.)
 fn judged_by<'a>(
     catalog: &'a Catalog,
     model: &str,
@@ -224,9 +226,7 @@ fn judged_by<'a>(
     prompt: &str,
 ) -> Option<&'a Measurement> {
     let mut dictations = vec![dictation];
-    for language in std::iter::once(base_language(dictation))
-        .chain(catalog.stand_ins.iter().map(String::as_str))
-    {
+    for language in catalog.stand_ins.iter().map(String::as_str) {
         if !dictations.contains(&language) {
             dictations.push(language);
         }
@@ -745,8 +745,83 @@ mod tests {
         text
     }
 
-    /// A language nobody measured is judged by English's numbers and marked
-    /// as not measured; Brazilian Portuguese by Portuguese first.
+    /// Portuguese without a region counts as Brazilian Portuguese (user,
+    /// 2026-12-05 00:36): the offer for `pt` is the one for `pt-BR`, with
+    /// its numbers. Gemma 4 12B gets the translation and cleans up 13 of 16,
+    /// Gemma 4 E4B the English text and cleans up 11 of 16, so it is not
+    /// suitable; 12B is suggested.
+    #[test]
+    fn portuguese_without_a_region_is_judged_by_the_brazilian_numbers() {
+        let factory = [PromptLanguage::Factory];
+        let portuguese = offer(bundled(), unjudged, &codes(&["pt"]), &factory, SIXTEEN_GB);
+        assert_eq!(pairs(&portuguese, "gemma-4-12b"), [pair("pt-BR", "pt-BR")]);
+        assert_eq!(pairs(&portuguese, "gemma-4-e4b"), [pair("pt-BR", "en")]);
+        let judged: Vec<_> = portuguese
+            .ranked
+            .iter()
+            .map(|model| {
+                let judgement = &model.languages[0];
+                (
+                    model.model.id.as_str(),
+                    judgement.judged_by.map(|m| (m.instructions, m.cleanup)),
+                    judgement.measured(),
+                    model.suitable,
+                )
+            })
+            .collect();
+        assert_eq!(
+            judged,
+            [
+                ("gemma-4-12b", Some((0.9167, 0.8125)), true, true),
+                ("gemma-4-e4b", Some((0.6667, 0.6875)), true, false),
+            ]
+        );
+        assert_eq!(suggested(&portuguese), Some("gemma-4-12b"));
+        assert_eq!(
+            portuguese,
+            offer(
+                bundled(),
+                unjudged,
+                &codes(&["pt-BR"]),
+                &factory,
+                SIXTEEN_GB
+            )
+        );
+    }
+
+    /// Portuguese of Portugal has neither numbers nor a translation of its
+    /// own: English's numbers stand in, with the English text, as for any
+    /// language nobody measured; not Brazilian Portuguese's.
+    #[test]
+    fn portuguese_of_portugal_is_judged_by_a_stand_in() {
+        let factory = [PromptLanguage::Factory];
+        let offer = offer(
+            bundled(),
+            unjudged,
+            &codes(&["pt-PT"]),
+            &factory,
+            SIXTEEN_GB,
+        );
+        for model in &offer.ranked {
+            let judgement = &model.languages[0];
+            assert_eq!(
+                (
+                    judgement.dictation.as_str(),
+                    judgement.prompt.as_str(),
+                    judgement.judged_by.map(|m| m.dictation.as_str()),
+                    judgement.measured(),
+                ),
+                ("pt-PT", "en", Some("en"), false),
+                "{}",
+                model.model.id
+            );
+        }
+        assert_eq!(suggested(&offer), Some("gemma-4-12b"));
+    }
+
+    /// A language nobody measured is judged by the catalog's stand-ins and
+    /// marked as not measured; Portuguese of Portugal too, not by Brazilian
+    /// Portuguese.
     #[test]
     fn a_language_nobody_measured_is_judged_by_a_stand_in() {
         let catalog = catalog(
@@ -755,13 +830,13 @@ mod tests {
             &[
                 ("a", "en", "en", 0.8, 1.0, 1.0),
                 ("a", "de", "en", 0.7, 1.0, 1.0),
-                ("a", "pt", "en", 0.6, 1.0, 1.0),
+                ("a", "pt-BR", "en", 0.6, 1.0, 1.0),
             ],
         );
         let offer = offer(
             &catalog,
             on_gpu,
-            &codes(&["fr", "pt-BR", "de"]),
+            &codes(&["fr", "pt-PT", "de"]),
             &written(&["en"]),
             SIXTEEN_GB,
         );
@@ -780,7 +855,7 @@ mod tests {
             judged,
             [
                 ("fr", Some("en"), false),
-                ("pt-BR", Some("pt"), false),
+                ("pt-PT", Some("en"), false),
                 ("de", Some("de"), true)
             ]
         );
