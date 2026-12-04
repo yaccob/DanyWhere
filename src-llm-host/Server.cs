@@ -48,12 +48,14 @@ internal static class Server
         await using var app = builder.Build();
         app.UseSharplightServer();
         // DanyWhere calls the OpenAI-compatible API and /health/live; /metrics stays for measurements. The media, retrieval,
-        // classification and time-series APIs map only when such models are registered, and this helper registers none.
+        // classification and time-series APIs map only when such models are registered, and this helper registers none; the
+        // typed decisions (POST /v1/systemone) need a span-scoring model and are switched off.
         app.MapSharplightServer(endpoints =>
         {
             endpoints.OpenAi = true;
             endpoints.Anthropic = false;
             endpoints.Admin = false;
+            endpoints.Decisions = false;
             endpoints.Resolver = new RequestDefaults();
         });
 

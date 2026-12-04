@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "b38bf48bf2072871ae41365490cfabf42562a2e9cd57716b413b8d5373f25cd4"
+    "sha256": "60bf01f6b2a1606ad67c62ec4749561bf653a99d276dbc271e5e2e8db0d2d2a4"
   },
   "cargo": {
     "targets": [
@@ -3381,29 +3381,19 @@
       "license": "Microsoft Software License Terms for Visual Studio, Distributable Code; not open source"
     },
     {
-      "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, ImageCodecs, Hosting, Distributed, AspNetCore)",
-      "version": "0.6.0-local.g1d1db18bd",
+      "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore)",
+      "version": "0.6.0-alpha.639",
       "license": "MIT"
     },
     {
       "name": "SlangShaderSharp",
-      "version": "2026.22.0, as Sharplight 0.6.0-local.g1d1db18bd pins it",
+      "version": "2026.22.0, as Sharplight 0.6.0-alpha.639 pins it",
       "license": "Apache-2.0 WITH LLVM-exception"
     },
     {
       "name": "Slang shader compiler",
-      "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-local.g1d1db18bd pins it)",
+      "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.639 pins it)",
       "license": "Apache-2.0 WITH LLVM-exception"
-    },
-    {
-      "name": "glslang (in Slang)",
-      "version": "the commit Slang 2026.22 pins (d1f52c8993a5)",
-      "license": "BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0 (the text's GPL-3.0 with the Bison exception covered bison output, which glslang no longer has)"
-    },
-    {
-      "name": "SPIRV-Tools (in Slang)",
-      "version": "the commit Slang 2026.22 pins (b8c3b64b6375)",
-      "license": "Apache-2.0"
     },
     {
       "name": "SPIRV-Headers (in Slang)",
@@ -3437,13 +3427,8 @@
     },
     {
       "name": "Vortice.Vulkan",
-      "version": "3.3.0, as Sharplight 0.6.0-local.g1d1db18bd pins it",
+      "version": "3.3.0, as Sharplight 0.6.0-alpha.639 pins it",
       "license": "MIT"
-    },
-    {
-      "name": "StbImageSharp",
-      "version": "2.30.15, as Sharplight 0.6.0-local.g1d1db18bd pins it",
-      "license": "MIT OR Unlicense (public domain)"
     },
     {
       "name": ".NET runtime (Microsoft.NETCore.App)",
