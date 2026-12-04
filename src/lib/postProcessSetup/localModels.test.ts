@@ -15,6 +15,7 @@ import {
   localModelsInUse,
   mentionsLocalModel,
   modelOfDownload,
+  setupLocalModel,
   suggestedLocalModel,
   withActivity,
 } from "./localModels";
@@ -371,6 +372,43 @@ check("mentions: no layer has the provider local or a model for it", () => {
   );
   assert.equal(mentionsLocalModel(null), false);
 });
+
+// --- the model the setup uses ------------------------------------------
+// The connected card describes it; deleting it in Storage drops the card's
+// sample, deleting another model doesn't (karte-bericht, "Offen" 3).
+
+check("setup: the model its way names", () =>
+  assert.equal(
+    idOf(setupLocalModel({ kind: "local_model", model: "gemma-4-4b" }, MODELS)),
+    "gemma-4-4b",
+  ),
+);
+for (const stored of ["", "  ", "llama-2-7b"]) {
+  check(`setup: ${JSON.stringify(stored)} stands for the suggested one`, () =>
+    assert.equal(
+      idOf(setupLocalModel({ kind: "local_model", model: stored }, MODELS)),
+      "gemma-4-12b",
+    ),
+  );
+}
+check("setup: another way uses no local model", () => {
+  assert.equal(
+    setupLocalModel(
+      { kind: "openrouter", free_tier: true, limit_usd: null },
+      MODELS,
+    ),
+    null,
+  );
+  assert.equal(setupLocalModel({ kind: "on_device" }, MODELS), null);
+  assert.equal(setupLocalModel(null, MODELS), null);
+  assert.equal(setupLocalModel(undefined, MODELS), null);
+});
+check("setup: none before the backend listed the models", () =>
+  assert.equal(
+    setupLocalModel({ kind: "local_model", model: "gemma-4-4b" }, []),
+    null,
+  ),
+);
 
 if (failures.length > 0) {
   console.error(`${failures.length} of ${total} checks failed:`);

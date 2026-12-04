@@ -24,6 +24,10 @@ import {
 } from "@/lib/postProcessSetup/questions";
 import { providerPages } from "@/lib/postProcessSetup/guides";
 import { LOCAL_PROVIDER_ID } from "@/lib/postProcessSetup/localModel";
+import {
+  setupLocalModel,
+  suggestedLocalModel,
+} from "@/lib/postProcessSetup/localModels";
 import { useLocalModelStore } from "./localModelStore";
 import { notify } from "./noticeStore";
 import { useSettingsStore } from "./settingsStore";
@@ -148,8 +152,10 @@ interface PostProcessSetupState {
    * unless the answers have moved on meanwhile. */
   setUpLocalModel: () => Promise<void>;
   /** Deletes a model on this computer, or its partial download: the one
-   * `modelId` names (the connected card's, the one the setup uses), else
-   * the suggested one (the suggestion's partial download). */
+   * `modelId` names (the connected card's, the one the setup uses, or one
+   * in Storage), else the suggested one (the suggestion's partial
+   * download). The sample goes only with the model the setup uses, the
+   * error of setting it up only with the suggested model. */
   deleteLocalModel: (modelId?: string) => Promise<void>;
 }
 
@@ -419,7 +425,16 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
     },
 
     deleteLocalModel: async (modelId) => {
-      const removed = await useLocalModelStore.getState().remove(modelId);
+      const before = useLocalModelStore.getState();
+      const suggested = suggestedLocalModel(before.models)?.model_id;
+      // The model deleted: the one named, else the suggested one (as
+      // `remove` takes it).
+      const deleted = modelId ?? suggested;
+      // The connected card's sample and the suggestion's error belong to
+      // one model each; deleting another one leaves them (karte-bericht,
+      // "Offen" 3, sidecar qa 2026-12-04_1255).
+      const setUpWith = setupLocalModel(get().status?.way, before.models);
+      const removed = await before.remove(modelId);
       if (!removed) {
         const local = useLocalModelStore.getState();
         notify({
@@ -429,7 +444,12 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
             undefined,
         });
       }
-      set({ sample: null, localSetUpError: null });
+      if (deleted !== undefined && deleted === setUpWith?.model_id) {
+        set({ sample: null });
+      }
+      if (deleted !== undefined && deleted === suggested) {
+        set({ localSetUpError: null });
+      }
       await get().refresh();
     },
   }),

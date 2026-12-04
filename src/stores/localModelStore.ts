@@ -53,6 +53,11 @@ interface LocalModelState {
    * a list read while one came is older than it (finding 7). */
   lastActivity: LocalModelActivityChanged | null;
   activityCount: number;
+  /** The deletions under way, by model id, each as what `remove` gives:
+   * the backend may take a while (it waits for a start that loads the
+   * same model), and a second delete of the model joins the first instead
+   * of sending another (review of feat/more-local-models, finding 6). */
+  deleting: Record<string, Promise<boolean>>;
 
   /** Asks the backend for every model's status. */
   load: () => Promise<void>;
@@ -77,7 +82,8 @@ interface LocalModelState {
     inUse: ReadonlySet<string>,
   ) => Promise<void>;
   cancel: (modelId?: string) => Promise<void>;
-  /** Deletes a model's file or partial download; true when it is gone. */
+  /** Deletes a model's file or partial download; true when it is gone.
+   * While a deletion of the model runs, another joins it (`deleting`). */
   remove: (modelId?: string) => Promise<boolean>;
 }
 
@@ -152,6 +158,7 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
     auto: {},
     lastActivity: null,
     activityCount: 0,
+    deleting: {},
 
     load: async () => {
       put({ models: await readFresh() });
@@ -275,18 +282,24 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
       await get().load();
     },
 
-    remove: async (modelId) => {
+    remove: (modelId) => {
       const id = idOf(modelId);
-      if (id === null) return false;
-      const outcome = await commands.deleteLocalModel(id);
-      const models = await readFresh();
-      const errors = without(get().errors, id);
-      if (outcome.status === "error") {
-        put({ models, errors: { ...errors, [id]: outcome.error } });
-        return false;
-      }
-      put({ models, errors });
-      return true;
+      if (id === null) return Promise.resolve(false);
+      const under = get().deleting[id];
+      if (under) return under;
+      const deleting = (async () => {
+        const outcome = await commands.deleteLocalModel(id);
+        const models = await readFresh();
+        const errors = without(get().errors, id);
+        if (outcome.status === "error") {
+          put({ models, errors: { ...errors, [id]: outcome.error } });
+          return false;
+        }
+        put({ models, errors });
+        return true;
+      })().finally(() => set({ deleting: without(get().deleting, id) }));
+      set({ deleting: { ...get().deleting, [id]: deleting } });
+      return deleting;
     },
   };
 });

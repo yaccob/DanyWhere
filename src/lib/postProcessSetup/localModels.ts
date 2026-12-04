@@ -3,7 +3,11 @@
 // one in the catalog's order (`list_local_models`), the first marked as the
 // suggested one. These decide from that list which model a place describes,
 // what each is doing, and which one a download's event is about.
-import type { LocalModelActivity, LocalModelStatus } from "@/bindings";
+import type {
+  LocalModelActivity,
+  LocalModelStatus,
+  SetupWay,
+} from "@/bindings";
 
 const IDLE: LocalModelActivity = { state: "idle" };
 
@@ -141,3 +145,14 @@ export const mentionsLocalModel = (
       typeof layer?.post_process_models?.local === "string",
   );
 };
+
+/** The local model the setup's way uses (the connected card's): the one its
+ * way names, a blank id or one the catalog doesn't know standing for the
+ * suggested one, as the backend runs it; none when the way isn't the model
+ * on this computer. Deleting that model ends what the card showed of it
+ * (karte-bericht, "Offen" 3, sidecar qa 2026-12-04_1255). */
+export const setupLocalModel = (
+  way: SetupWay | null | undefined,
+  models: readonly LocalModelStatus[],
+): LocalModelStatus | null =>
+  way?.kind === "local_model" ? chosenLocalModel(models, way.model) : null;

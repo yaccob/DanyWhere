@@ -7,36 +7,24 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { bytesLabel } from "@/lib/postProcessSetup/localModel";
 import { localModelsInUse } from "@/lib/postProcessSetup/localModels";
 import { useLocalModelStore } from "@/stores/localModelStore";
-import { notify } from "@/stores/noticeStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
-/** Deletes `model`. The suggested one through the setup, which also forgets
- * its sample and set-up error; another one directly, with the setup's
- * notice on a failure and its status refreshed after. */
-const deleteModel = async (model: LocalModelStatus, failedTitle: string) => {
-  if (model.suggested) {
-    await usePostProcessSetupStore.getState().deleteLocalModel();
-    return;
-  }
-  const removed = await useLocalModelStore.getState().remove(model.model_id);
-  if (!removed) {
-    notify({
-      title: failedTitle,
-      detail: useLocalModelStore.getState().errors[model.model_id],
-    });
-  }
-  await usePostProcessSetupStore.getState().refresh();
-};
-
 /** One local model on disk: its name, how much is there, and a Delete
- * that asks first (none while it downloads). */
+ * that asks first (none while it downloads, greyed out while it is being
+ * deleted: the backend may wait for a start that loads it, review of
+ * feat/more-local-models, finding 6). Deleting goes through the setup,
+ * which forgets the connected card's sample when the setup uses that
+ * model, says a failure and refreshes its status. */
 const LocalModelRow: React.FC<{ model: LocalModelStatus; inUse: boolean }> = ({
   model,
   inUse,
 }) => {
   const { t, i18n } = useTranslation();
   const running = useLocalModelStore((s) => s.running[model.model_id]);
+  const deleting = useLocalModelStore(
+    (s) => s.deleting[model.model_id] !== undefined,
+  );
   const [asking, setAsking] = useState(false);
   const askRef = useRef<HTMLDivElement>(null);
 
@@ -71,15 +59,16 @@ const LocalModelRow: React.FC<{ model: LocalModelStatus; inUse: boolean }> = ({
           <button
             type="button"
             onClick={() => setAsking(true)}
+            disabled={deleting}
             title={deleteLabel}
             aria-label={deleteLabel}
-            className="grid size-[28px] shrink-0 cursor-pointer place-items-center rounded-[7px] text-ink-3 hover:bg-line hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+            className="grid size-[28px] shrink-0 cursor-pointer place-items-center rounded-[7px] text-ink-3 hover:bg-line hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-ink-3"
           >
             <Trash2 className="size-[15px]" aria-hidden="true" />
           </button>
         )}
       </div>
-      {asking && !downloading && (
+      {asking && !downloading && !deleting && (
         <div
           ref={askRef}
           className="flex flex-wrap items-center justify-end gap-2"
@@ -112,10 +101,9 @@ const LocalModelRow: React.FC<{ model: LocalModelStatus; inUse: boolean }> = ({
             size="sm"
             onClick={() => {
               setAsking(false);
-              void deleteModel(
-                model,
-                t("settings.postProcessing.setup.errors.deleteLocalModel"),
-              );
+              void usePostProcessSetupStore
+                .getState()
+                .deleteLocalModel(model.model_id);
             }}
           >
             {t("common.delete")}

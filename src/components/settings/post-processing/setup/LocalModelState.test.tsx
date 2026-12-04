@@ -535,4 +535,30 @@ describe("the local models' store", () => {
     await useLocalModelStore.getState().download();
     expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
   });
+
+  // Finding 6: the backend may take a while to delete (it waits for a
+  // start that loads the same model); a second delete of that model joins
+  // the first instead of sending another command.
+  test("deleting a model while it is deleted sends no second command", async () => {
+    answerLocalModels([localModel({ downloaded: true }), smallModel()]);
+    let finish: () => void = () => {};
+    mockCommand(
+      "deleteLocalModel",
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve(ok(null));
+        }),
+    );
+    const store = useLocalModelStore.getState();
+    await store.load();
+    const first = store.remove("gemma-4-12b");
+    expect(Object.keys(useLocalModelStore.getState().deleting)).toEqual([
+      "gemma-4-12b",
+    ]);
+    const second = store.remove("gemma-4-12b");
+    finish();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(callsOf("deleteLocalModel")).toEqual([["gemma-4-12b"]]);
+    expect(useLocalModelStore.getState().deleting).toEqual({});
+  });
 });
