@@ -337,7 +337,7 @@ source = "a test"
     /// prompt (English). No numbers for a German prompt: the user's own
     /// prompt of that run is another text, not a translation.
     #[test]
-    fn the_bundled_catalog_has_todays_models_and_their_german_numbers() {
+    fn the_bundled_catalog_has_the_pilots_numbers() {
         let catalog = bundled();
         assert_eq!(
             catalog
@@ -347,16 +347,40 @@ source = "a test"
                 .collect::<Vec<_>>(),
             ["gemma-4-12b", "gemma-4-e4b"]
         );
-        let gemma_12b = catalog.measurement("gemma-4-12b", "de", "en").unwrap();
-        assert_eq!((gemma_12b.instructions, gemma_12b.cleanup), (0.75, 1.0));
-        assert_eq!(gemma_12b.seconds, 1.9);
-        let gemma_e4b = catalog.measurement("gemma-4-e4b", "de", "en").unwrap();
-        assert!((gemma_e4b.instructions - 5.0 / 12.0).abs() < 0.001);
-        assert_eq!(gemma_e4b.cleanup, 1.0);
-        assert_eq!(gemma_e4b.seconds, 0.9);
-        assert!(
-            catalog.measurements.iter().all(|m| m.prompt == "en"),
-            "no prompt language but the factory prompt's is measured yet"
+        // Every model in the pilot's six languages, with the factory prompt
+        // in English and, but for English, in the dictation language.
+        for model in ["gemma-4-12b", "gemma-4-e4b"] {
+            for language in ["de", "en", "es", "hu", "ja", "zh"] {
+                for prompt in ["en", language] {
+                    let measured = catalog
+                        .measurement(model, language, prompt)
+                        .unwrap_or_else(|| panic!("{model} {language}/{prompt}"));
+                    assert!(
+                        measured.source.starts_with("pilot 2026-12-04"),
+                        "{model} {language}/{prompt}: one judge for all numbers"
+                    );
+                }
+            }
+        }
+        assert_eq!(catalog.measurements.len(), 22);
+        let share = |model, dictation, prompt| {
+            let m = catalog.measurement(model, dictation, prompt).unwrap();
+            (m.instructions, m.cleanup)
+        };
+        // Spanish: 12B cleans up with its own prompt only.
+        assert_eq!(share("gemma-4-12b", "es", "en"), (0.5833, 0.5));
+        assert_eq!(share("gemma-4-12b", "es", "es"), (0.5833, 1.0));
+        assert_eq!(share("gemma-4-12b", "de", "en"), (0.5, 1.0));
+        assert_eq!(share("gemma-4-12b", "hu", "hu"), (0.5833, 0.875));
+        assert_eq!(share("gemma-4-e4b", "de", "de"), (0.25, 0.875));
+        assert_eq!(share("gemma-4-e4b", "zh", "en"), (0.4167, 0.75));
+        // The pilot's E4B times were disturbed: noon's time stands in.
+        for m in catalog.measurements.iter().filter(|m| m.model == "gemma-4-e4b") {
+            assert_eq!(m.seconds, 0.9, "{} {}", m.dictation, m.prompt);
+        }
+        assert_eq!(
+            catalog.measurement("gemma-4-12b", "de", "en").unwrap().seconds,
+            2.9
         );
         for model in &catalog.models {
             assert_eq!(model.min_memory_bytes(), 15 * GIB, "{}", model.id);

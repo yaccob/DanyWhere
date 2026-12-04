@@ -9,8 +9,7 @@
 
 # Languages whose measurements stand in for a language nobody measured, in
 # this order (after the language's own base language, e.g. `pt` for `pt-BR`).
-# English first; German until English is measured, since the measurements
-# of 2026-12-04 are German only.
+# English first; German after it, for a model measured in German only.
 stand_ins = ["en", "de"]
 
 # ---------------------------------------------------------------------------
@@ -63,11 +62,14 @@ min_memory_gib = 15
 
 # ---------------------------------------------------------------------------
 # Measurements: one table per model, dictation language and prompt language.
-# A measuring script appends new ones at the end; one pair per model at most.
+# The measuring script writes them from the measurements' results (sidecar,
+# plan "Modellangebot nach Rechner und Sprache"); one pair per model at most.
 #
 #   dictation     the language dictated in (normalized code: `de`, `pt-BR`)
-#   prompt        the language of the prompt; DanyWhere's factory prompts and
-#                 the frame are English (`en`)
+#   prompt        the language of the factory prompt: `en` for DanyWhere's own
+#                 (`prompt_frame::IMPROVE_TRANSCRIPTIONS`), any other for its
+#                 translation in data/factory-prompts/<prompt>.txt, the text
+#                 that was measured; the frame stays English
 #   instructions  share of spoken instructions followed (translate, shorten,
 #                 make a list, more formal), 0 to 1
 #   cleanup       share of dictations cleaned up without changing what was
@@ -75,28 +77,215 @@ min_memory_gib = 15
 #                 a dictation in a second language), 0 to 1
 #   seconds       median time of one request on the measuring computer
 #   source        when, where and with what it was measured
+#
+# Which prompt a local model gets for a dictation follows from these numbers
+# (`local_models::prompt_choice`): the translation where it did better.
 # ---------------------------------------------------------------------------
 
-# 2026-12-04, M1 Pro with 16 GB, through DanyWhere's helper on Sharplight
-# 0.6.0-alpha.639 with the app's options, DanyWhere's request as sent to the
-# local provider. Only the cases with the factory prompt count here; the
-# cases with a user's own German prompt are another text, not a translation
-# of it, so they are no measurement of `prompt = "de"`.
+# --- Written by DanyWhere's measuring script from here on: it replaces everything below this line. ---
+
+# Source: pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged
+# by Claude Opus 5.5.
+# instructions and cleanup: the judge's verdicts over all cases of the kind;
+# seconds: the median request time of the combination.
+# gemma-4-e4b: seconds = 0.9 from the run of 2026-12-04 noon (median over both
+# prompts, German): the pilot's E4B times were disturbed by another model
+# loaded meanwhile.
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "en"
+prompt = "en"
+instructions = 0.5 # 6 of 12
+cleanup = 1.0 # 8 of 8
+seconds = 2.7 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
 
 [[measurement]]
 model = "gemma-4-12b"
 dictation = "de"
 prompt = "en"
-instructions = 0.75 # 9 of 12
-cleanup = 1.0       # 8 of 8
-seconds = 1.9       # median over both prompts of the run
-source = "2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639"
+instructions = 0.5 # 6 of 12
+cleanup = 1.0 # 8 of 8
+seconds = 2.9 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "de"
+prompt = "de"
+instructions = 0.5833 # 7 of 12
+cleanup = 1.0 # 8 of 8
+seconds = 3.0 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "es"
+prompt = "en"
+instructions = 0.5833 # 7 of 12
+cleanup = 0.5 # 4 of 8
+seconds = 2.9 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "es"
+prompt = "es"
+instructions = 0.5833 # 7 of 12
+cleanup = 1.0 # 8 of 8
+seconds = 3.2 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "hu"
+prompt = "en"
+instructions = 0.25 # 3 of 12
+cleanup = 0.625 # 5 of 8
+seconds = 3.2 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "hu"
+prompt = "hu"
+instructions = 0.5833 # 7 of 12
+cleanup = 0.875 # 7 of 8
+seconds = 3.1 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "ja"
+prompt = "en"
+instructions = 0.25 # 3 of 12
+cleanup = 0.75 # 6 of 8
+seconds = 2.5 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "ja"
+prompt = "ja"
+instructions = 0.5 # 6 of 12
+cleanup = 0.875 # 7 of 8
+seconds = 2.5 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "zh"
+prompt = "en"
+instructions = 0.4167 # 5 of 12
+cleanup = 0.625 # 5 of 8
+seconds = 2.5 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "zh"
+prompt = "zh"
+instructions = 0.5 # 6 of 12
+cleanup = 0.875 # 7 of 8
+seconds = 2.5 # median of 20 requests
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "en"
+prompt = "en"
+instructions = 0.25 # 3 of 12
+cleanup = 0.75 # 6 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
 
 [[measurement]]
 model = "gemma-4-e4b"
 dictation = "de"
 prompt = "en"
+instructions = 0.25 # 3 of 12
+cleanup = 1.0 # 8 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "de"
+prompt = "de"
+instructions = 0.25 # 3 of 12
+cleanup = 0.875 # 7 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "es"
+prompt = "en"
+instructions = 0.3333 # 4 of 12
+cleanup = 0.5 # 4 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "es"
+prompt = "es"
+instructions = 0.25 # 3 of 12
+cleanup = 0.625 # 5 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "hu"
+prompt = "en"
+instructions = 0.0833 # 1 of 12
+cleanup = 0.625 # 5 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "hu"
+prompt = "hu"
+instructions = 0.0833 # 1 of 12
+cleanup = 0.875 # 7 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "ja"
+prompt = "en"
+instructions = 0.3333 # 4 of 12
+cleanup = 0.625 # 5 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "ja"
+prompt = "ja"
+instructions = 0.1667 # 2 of 12
+cleanup = 0.75 # 6 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "zh"
+prompt = "en"
 instructions = 0.4167 # 5 of 12
-cleanup = 1.0         # 8 of 8
-seconds = 0.9         # median over both prompts of the run
-source = "2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639"
+cleanup = 0.75 # 6 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "zh"
+prompt = "zh"
+instructions = 0.1667 # 2 of 12
+cleanup = 0.875 # 7 of 8
+seconds = 0.9 # replaced, see above
+source = "pilot 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, judged by Claude Opus 5.5"

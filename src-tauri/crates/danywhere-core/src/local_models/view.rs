@@ -327,8 +327,8 @@ mod tests {
     }
 
     /// Today's catalog on a 16 GB computer Sharplight didn't judge, for a
-    /// German user with the factory prompt: Gemma 4 12B suggested, it
-    /// follows instructions well, E4B hardly; both measured, both clean up.
+    /// German user with an English prompt: Gemma 4 12B suggested, it
+    /// follows instructions partly, E4B hardly; both measured, both clean up.
     #[test]
     fn todays_catalog_suggests_gemma_4_12b_for_german() {
         let offer = offer_view(
@@ -349,10 +349,10 @@ mod tests {
         assert!(gemma_12b.suitable);
         let german = &gemma_12b.languages[0];
         assert_eq!(german.language, "de");
-        assert_eq!(german.instructions, Some(0.75));
+        assert_eq!(german.instructions, Some(0.5));
         assert_eq!(german.cleanup, Some(1.0));
-        assert_eq!(german.seconds, Some(1.9));
-        assert_eq!(german.level, Some(InstructionLevel::Well));
+        assert_eq!(german.seconds, Some(2.9));
+        assert_eq!(german.level, Some(InstructionLevel::Partly));
         assert!(german.cleans_up && german.measured && german.own_numbers);
         assert_eq!(german.replaced_by, None);
         let gemma_e4b = model(&offer, "gemma-4-e4b");

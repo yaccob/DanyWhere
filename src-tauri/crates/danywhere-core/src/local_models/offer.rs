@@ -287,12 +287,14 @@ mod tests {
         )
     }
 
-    /// What the app suggests today stays: Gemma 4 12B for any language,
-    /// since the German numbers stand in for every other, and the memory
-    /// rule decides while Sharplight doesn't judge.
+    /// The pilot's numbers with an English prompt: Gemma 4 12B for German
+    /// and English, and for a language nobody measured, which English's
+    /// numbers judge; in Spanish, Hungarian, Japanese and Chinese neither
+    /// model cleans up 15 of 16 with it. The memory rule decides while
+    /// Sharplight doesn't judge.
     #[test]
-    fn the_bundled_catalog_suggests_gemma_4_12b_today() {
-        for language in ["de", "en", "ja", "fr", "pt-BR"] {
+    fn the_bundled_catalog_with_an_english_prompt() {
+        for language in ["de", "en", "fr", "pt-BR"] {
             let offer = offer(
                 bundled(),
                 unjudged,
@@ -302,10 +304,18 @@ mod tests {
             );
             assert_eq!(ids(&offer), ["gemma-4-12b", "gemma-4-e4b"], "{language}");
             assert_eq!(suggested(&offer), Some("gemma-4-12b"), "{language}");
-            assert!(
-                offer.ranked.iter().all(|m| m.fits && m.suitable),
-                "{language}"
+            assert!(offer.ranked.iter().all(|m| m.fits), "{language}");
+        }
+        for language in ["es", "hu", "ja", "zh"] {
+            let offer = offer(
+                bundled(),
+                unjudged,
+                &codes(&[language]),
+                &codes(&["en"]),
+                SIXTEEN_GB,
             );
+            assert_eq!(suggested(&offer), None, "{language}");
+            assert!(offer.ranked.iter().all(|m| !m.suitable), "{language}");
         }
         assert_eq!(
             suggested(&offer(
