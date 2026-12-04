@@ -1317,7 +1317,8 @@
               "idle": "downloaded",
               "loading": "loading …",
               "ready": "ready",
-              "failed": "couldn't be loaded"
+              "failed": "couldn't be loaded",
+              "unavailable": "not possible on this computer"
             }
           }
         },

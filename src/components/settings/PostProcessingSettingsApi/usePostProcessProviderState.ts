@@ -89,6 +89,9 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   const apiFormat = selectedProvider?.api_format ?? "openai";
   const apiKey = settings?.post_process_api_keys?.[selectedProviderId] ?? "";
   const model = settings?.post_process_models?.[selectedProviderId] ?? "";
+  // DanyWhere: the model stored here for the provider `local`.
+  const localModelHere =
+    settings?.post_process_models?.[LOCAL_PROVIDER_ID] ?? "";
 
   const providerOptions = useMemo<DropdownOption[]>(() => {
     return providers.map((provider) => ({
@@ -118,15 +121,19 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
 
       // DanyWhere: choosing the model on this computer while it is missing
       // downloads it, its progress showing under the choice (sidecar qa
-      // 2026-12-04_0825, decided); without room the place says why.
+      // 2026-12-04_0825, decided); without room the place says why. It is
+      // the model stored here for it, else the suggested one (qa
+      // 2026-12-04_1255).
       if (providerId === LOCAL_PROVIDER_ID) {
-        void useLocalModelStore.getState().ensureDownloaded();
+        void useLocalModelStore
+          .getState()
+          .ensureDownloaded(localModelHere || undefined);
       }
 
       // DanyWhere: the effect below loads the new provider's models, as it
       // does whenever the page shows a provider whose list isn't loaded yet.
     },
-    [selectedProviderId, setPostProcessProvider],
+    [selectedProviderId, setPostProcessProvider, localModelHere],
   );
 
   const handleBaseUrlChange = useCallback(
@@ -173,7 +180,14 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
 
   const handleModelSelect = useCallback(
     (value: string) => {
-      void updatePostProcessModel(selectedProviderId, value.trim());
+      const chosen = value.trim();
+      void updatePostProcessModel(selectedProviderId, chosen);
+      // DanyWhere: a model on this computer that isn't downloaded starts
+      // its download at once, as choosing the provider does (sidecar qa
+      // 2026-12-04_1255).
+      if (selectedProviderId === LOCAL_PROVIDER_ID && chosen) {
+        void useLocalModelStore.getState().ensureDownloaded(chosen);
+      }
     },
     [selectedProviderId, updatePostProcessModel],
   );

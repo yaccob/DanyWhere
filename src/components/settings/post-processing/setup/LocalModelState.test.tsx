@@ -19,11 +19,13 @@ import {
   GiB,
   LOCAL_DOWNLOAD_ID,
   answerLocalModel,
+  answerLocalModels,
   answerStatus,
   localModel,
   notReady,
   readyLocal,
   setupSettings,
+  smallModel,
 } from "@/test/postProcessSetupFixtures";
 import type {
   LocalModelActivity,
@@ -69,9 +71,16 @@ const renderDefaults = async (
   });
 };
 
-const activity = async (state: LocalModelActivity, waits = false) => {
+/** What the server does, with the model it does it with (the suggested
+ * one unless said; none while idle). */
+const activity = async (
+  state: LocalModelActivity,
+  waits = false,
+  model: string | null = state.state === "idle" ? null : "gemma-4-12b",
+) => {
   await act(async () => {
     emitEvent("localModelActivityChanged", {
+      model_id: model,
       activity: state,
       request_waits: waits,
     });
@@ -79,12 +88,17 @@ const activity = async (state: LocalModelActivity, waits = false) => {
   await settle();
 };
 
-const progress = async (percentage: number, bytesPerSec: number | null) => {
+const progress = async (
+  percentage: number,
+  bytesPerSec: number | null,
+  downloadId = LOCAL_DOWNLOAD_ID,
+  size = SIZE,
+) => {
   await act(async () => {
     await emitTauriEvent("model-download-progress", {
-      model_id: LOCAL_DOWNLOAD_ID,
-      downloaded: Math.round((SIZE * percentage) / 100),
-      total: SIZE,
+      model_id: downloadId,
+      downloaded: Math.round((size * percentage) / 100),
+      total: size,
       percentage,
       bytes_per_sec: bytesPerSec,
     });
@@ -171,6 +185,21 @@ describe("the local model's state: the connected card", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("another model's activity: the card's model isn't loaded any more", async () => {
+    await renderDefaults(
+      () => localModel({ downloaded: true, activity: { state: "ready" } }),
+      readyLocal(),
+      "local",
+    );
+    expect(visibleText()).toContain("On this computer: Gemma 4 12B · ready");
+    // The one server now loads another model, so this one is unloaded.
+    await activity({ state: "loading" }, true, "gemma-4-4b");
+    expect(visibleText()).toContain(
+      "On this computer: Gemma 4 12B · downloaded",
+    );
+    expect(visibleText()).not.toContain("loading …");
+  });
+
   test("in German", async () => {
     await switchTestLanguage("de");
     await renderDefaults(
@@ -219,7 +248,7 @@ describe("the local model's state: choosing it among all providers", () => {
     await press(button("All providers …")!);
     await chooseProvider("OpenAI", "DanyWhere (local)");
 
-    expect(callsOf("downloadLocalModel")).toEqual([[]]);
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
     expect(visibleText()).toContain("Starting the download …");
     await progress(25, 50 * 1024 ** 2);
     expect(visibleText()).toContain("25% of 6.5 GB, 50 MB/s");
@@ -288,9 +317,152 @@ describe("the local model's state: a profile's provider", () => {
       }),
       scope: { kind: "profile", id: WORK },
     });
-    expect(visibleText()).toContain("DanyWhere (local) · gemma-4-12b · ready");
+    expect(visibleText()).toContain("DanyWhere (local) · Gemma 4 12B · ready");
     await press(screen.getByRole("button", { name: /^Provider/ }));
     expect(visibleText()).toContain("Downloaded and ready.");
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// Several models to choose from on the same computers (sidecar qa
+// 2026-12-04_1255): every place that shows the state describes the model
+// chosen there, the defaults' or the profile's, the suggested one when none
+// is stored.
+describe("several local models: the state follows the chosen one", () => {
+  const SMALL_DOWNLOAD_ID = "local-llm:gemma-4-4b";
+  const SMALL = 3 * GiB;
+
+  /** The defaults with `local` and `model` stored for it; the providers
+   * shown under "All providers …". */
+  const renderChosen = async (
+    models: () => ReturnType<typeof localModel>[],
+    model: string | undefined,
+  ) => {
+    answerStatus(notReady());
+    answerLocalModels(models);
+    await renderPage(<PostProcessingSettings />, {
+      settings: setupSettings(null, {
+        defaults: {
+          post_process_provider_id: "local",
+          post_process_models: model === undefined ? {} : { local: model },
+        },
+      }),
+      scope: DEFAULTS_SCOPE,
+    });
+    await press(button("All providers …")!);
+  };
+
+  test("the defaults' model: its state, not the suggested one's", async () => {
+    await renderChosen(
+      () => [
+        localModel({ downloaded: true, activity: { state: "ready" } }),
+        smallModel(),
+      ],
+      "gemma-4-4b",
+    );
+    expect(visibleText()).toContain("Not downloaded yet (3.0 GB).");
+    expect(visibleText()).not.toContain("Downloaded and ready.");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("nothing stored: the suggested one's state", async () => {
+    await renderChosen(
+      () => [
+        localModel({ downloaded: true, activity: { state: "ready" } }),
+        smallModel(),
+      ],
+      undefined,
+    );
+    expect(visibleText()).toContain("Downloaded and ready.");
+    expect(visibleText()).not.toContain("Not downloaded yet");
+  });
+
+  test("an activity counts only for its model", async () => {
+    await renderChosen(
+      () => [
+        localModel({ downloaded: true }),
+        smallModel({ downloaded: true }),
+      ],
+      "gemma-4-4b",
+    );
+    const idle =
+      "Downloaded. Loads with the next dictation, which takes about half a minute.";
+    expect(visibleText()).toContain(idle);
+    await activity({ state: "ready" }, false, "gemma-4-12b");
+    expect(visibleText()).toContain(idle);
+    expect(visibleText()).not.toContain("Downloaded and ready.");
+    await activity({ state: "loading" }, true, "gemma-4-4b");
+    expect(visibleText()).toContain(
+      "Downloaded. Loading, which takes about half a minute …",
+    );
+    await activity({ state: "ready" }, false, "gemma-4-4b");
+    expect(visibleText()).toContain("Downloaded and ready.");
+  });
+
+  test("a download's progress counts only for its model", async () => {
+    await renderChosen(
+      () => [
+        localModel({ downloading: true }),
+        smallModel({ downloading: true }),
+      ],
+      "gemma-4-4b",
+    );
+    await progress(70, 20 * 1024 ** 2);
+    expect(visibleText()).not.toContain("70%");
+    await progress(25, 50 * 1024 ** 2, SMALL_DOWNLOAD_ID, SMALL);
+    expect(visibleText()).toContain("25% of 3.0 GB, 50 MB/s");
+  });
+
+  test("its Download downloads that model", async () => {
+    let small = smallModel();
+    mockCommand("downloadLocalModel", async () => {
+      small = { ...small, downloading: true };
+      return new Promise(() => {});
+    });
+    await renderChosen(() => [localModel(), small], "gemma-4-4b");
+    await press(button("Download")!);
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-4b"]]);
+    expect(visibleText()).toContain("Starting the download …");
+    await press(button("Cancel")!);
+    expect(callsOf("cancelLocalModelDownload")).toEqual([["gemma-4-4b"]]);
+  });
+
+  test("a profile's own model: its row names it with its state", async () => {
+    answerStatus(notReady());
+    answerLocalModels([
+      localModel({ downloaded: true, activity: { state: "ready" } }),
+      smallModel({ downloaded: true }),
+    ]);
+    await renderPage(<PostProcessingSettings />, {
+      settings: setupSettings(null, {
+        defaults: {
+          post_process_provider_id: "local",
+          post_process_models: { local: "gemma-4-12b" },
+        },
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            values: { post_process_models: { local: "gemma-4-4b" } },
+            ownEntries: { post_process_models: { own: ["local"] } },
+          },
+        ],
+      }),
+      scope: { kind: "profile", id: WORK },
+    });
+    expect(visibleText()).toContain(
+      "DanyWhere (local) · Gemma 4 4B · downloaded",
+    );
+    expect(visibleText()).not.toContain("gemma-4-4b");
+    // A provider value of its own opens the row by itself.
+    expect(
+      screen
+        .getByRole("button", { name: /^Provider/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(visibleText()).toContain(
+      "Downloaded. Loads with the next dictation, which takes about half a minute.",
+    );
+    expect(visibleText()).not.toContain("Downloaded and ready.");
   });
 });

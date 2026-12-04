@@ -1352,40 +1352,55 @@ async downloadModel(modelId: string) : Promise<Result<null, string>> {
 }
 },
 /**
- * The status off the main thread: on Windows and Linux it may ask the
+ * The status of the local model stored as `model_id`: `None`, or an id
+ * DanyWhere doesn't know, gives the suggested one's (the status names its
+ * model). Off the main thread: on Windows and Linux it may ask the
  * Sharplight helper whether the model fits, which takes seconds once.
  */
-async getLocalModelStatus() : Promise<LocalModelStatus> {
-    return await TAURI_INVOKE("get_local_model_status");
+async getLocalModelStatus(modelId: string | null) : Promise<LocalModelStatus> {
+    return await TAURI_INVOKE("get_local_model_status", { modelId });
 },
 /**
- * Downloads the suggested local model; returns once it is complete,
- * cancelled or failed. Its events (progress, check, end) come from the
- * model manager. A completed one is prepared in the background when a
- * profile uses it.
+ * Every local model DanyWhere offers, in the catalog's order, each with
+ * its own status; off the main thread, as [`get_local_model_status`].
  */
-async downloadLocalModel() : Promise<Result<null, string>> {
+async listLocalModels() : Promise<LocalModelStatus[]> {
+    return await TAURI_INVOKE("list_local_models");
+},
+/**
+ * Downloads the local model stored as `model_id`; returns once it is
+ * complete, cancelled or failed. Its events (progress, check, end) come
+ * from the model manager. A completed one is prepared in the background
+ * when a profile uses it. An unknown id is an error.
+ */
+async downloadLocalModel(modelId: string) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("download_local_model") };
+    return { status: "ok", data: await TAURI_INVOKE("download_local_model", { modelId }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
-async cancelLocalModelDownload() : Promise<Result<null, string>> {
+/**
+ * Cancels the download of the local model stored as `model_id`; its
+ * partial stays. An unknown id is an error.
+ */
+async cancelLocalModelDownload(modelId: string) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("cancel_local_model_download") };
+    return { status: "ok", data: await TAURI_INVOKE("cancel_local_model_download", { modelId }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * Stops the server and deletes the suggested local model's file.
+ * Deletes the file of the local model stored as `model_id`, after stopping
+ * the server if it runs that model (`local_llm::delete`). An unknown id is
+ * an error.
  */
-async deleteLocalModel() : Promise<Result<null, string>> {
+async deleteLocalModel(modelId: string) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_local_model") };
+    return { status: "ok", data: await TAURI_INVOKE("delete_local_model", { modelId }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2952,19 +2967,28 @@ export type LocalModelActivity =
  * What the local post-processing model is doing (`local_llm::activity`),
  * sent whenever that or `request_waits` changes.
  */
-export type LocalModelActivityChanged = { activity: LocalModelActivity; 
+export type LocalModelActivityChanged = { 
+/**
+ * The model the activity is about (one server runs one model at a
+ * time); `None` while idle. Every other model is idle.
+ */
+model_id: string | null; activity: LocalModelActivity; 
 /**
  * A post-processing request (a dictation's or the settings' sample) is waiting for this load or preparation to end.
  */
 request_waits: boolean }
 /**
- * The suggested local model as the setup and Storage show it.
+ * A local model as the setup and Storage show it.
  */
 export type LocalModelStatus = { 
 /**
  * What the settings store as the local provider's model.
  */
 model_id: string; name: string; size_bytes: number; 
+/**
+ * The model the setup suggests (the catalog's first).
+ */
+suggested: boolean; 
 /**
  * The file is complete.
  */
@@ -2986,8 +3010,9 @@ unavailable: LocalModelUnavailable | null;
  */
 free_disk_bytes: number | null; 
 /**
- * What the model is doing now; `local-model-activity-changed` tells
- * each change.
+ * What this model is doing now: idle unless the server prepares, loads
+ * or runs this model's file. `local-model-activity-changed` tells each
+ * change with the model it is about.
  */
 activity: LocalModelActivity }
 /**

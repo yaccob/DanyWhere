@@ -17,6 +17,7 @@ import {
 } from "@/lib/postProcessSetup/localModelState";
 import type { Translate } from "@/lib/displayNames";
 import {
+  useLocalModel,
   useLocalModelDownload,
   useLocalModelStore,
 } from "@/stores/localModelStore";
@@ -44,9 +45,9 @@ export const downloadFailureText = (t: Translate, error: string): string => {
   return `${t(`${KEY}.failed`)} ${reason}`;
 };
 
-/** Keeps the local model's status and its changes coming while a place
- * that shows it is on screen (`active`: the place shows the local model). */
-const useWatchLocalModel = (active: boolean) => {
+/** Keeps the local models' status and their changes coming while a place
+ * that shows one is on screen (`active`: the place shows a local model). */
+export const useWatchLocalModel = (active: boolean) => {
   const load = useLocalModelStore((s) => s.load);
   const listen = useLocalModelStore((s) => s.listen);
   useEffect(() => {
@@ -56,21 +57,31 @@ const useWatchLocalModel = (active: boolean) => {
   }, [active, listen, load]);
 };
 
-/** What the local model is doing now, as every place derives it. */
-export const useLocalModelShown = (active = true): LocalModelShown | null => {
+/** What a local model is doing now, as every place derives it: the one
+ * `modelId` names (the one stored where it is shown), else the suggested
+ * one (sidecar qa 2026-12-04_1255). */
+export const useLocalModelShown = (
+  active = true,
+  modelId?: string | null,
+): LocalModelShown | null => {
   useWatchLocalModel(active);
-  const status = useLocalModelStore((s) => s.status);
-  const error = useLocalModelStore((s) => s.error);
-  const download = useLocalModelDownload();
+  const status = useLocalModel(modelId);
+  const error = useLocalModelStore((s) =>
+    status ? (s.errors[status.model_id] ?? null) : null,
+  );
+  const download = useLocalModelDownload(modelId);
   if (!active || !status) return null;
   return localModelShown(status, download, error);
 };
 
 /** The short form after a title or a provider's name ("ready",
  * "downloading, 42%"); null where there is nothing to say. */
-export const useLocalModelShortState = (active = true): string | null => {
+export const useLocalModelShortState = (
+  active = true,
+  modelId?: string | null,
+): string | null => {
   const { t, i18n } = useTranslation();
-  const shown = useLocalModelShown(active);
+  const shown = useLocalModelShown(active, modelId);
   if (!shown) return null;
   const short = shortStateKey(shown);
   if (!short) return null;
@@ -79,21 +90,21 @@ export const useLocalModelShortState = (active = true): string | null => {
   });
 };
 
-/** The running download: its progress line, percent, speed and the time
- * left, Cancel. */
+/** The running download of a model (the suggested one without an id): its
+ * progress line, percent, speed and the time left, Cancel. */
 export const LocalModelDownloading: React.FC<{
   total: number;
   inert: boolean;
-}> = ({ total, inert }) => {
+  modelId?: string | null;
+}> = ({ total, inert, modelId }) => {
   const { t, i18n } = useTranslation();
-  const { progress, verifying } = useLocalModelDownload();
-  const status = useLocalModelStore((s) => s.status);
-  const error = useLocalModelStore((s) => s.error);
+  const { progress, verifying } = useLocalModelDownload(modelId);
+  const status = useLocalModel(modelId);
   const cancel = useLocalModelStore((s) => s.cancel);
   const language = i18n.language;
   const percent = progress?.percentage ?? 0;
   const shown = status
-    ? localModelShown(status, { downloading: true, progress, verifying }, error)
+    ? localModelShown(status, { downloading: true, progress, verifying }, null)
     : null;
   const left = shown?.kind === "downloading" ? shown.secondsLeft : null;
   const values = {
@@ -130,7 +141,7 @@ export const LocalModelDownloading: React.FC<{
           variant="secondary"
           size="sm"
           disabled={inert}
-          onClick={() => void cancel()}
+          onClick={() => void cancel(status?.model_id)}
         >
           {t(`${KEY}.cancel`)}
         </Button>
@@ -144,15 +155,18 @@ export const LocalModelDownloading: React.FC<{
  * is chosen (sidecar qa 2026-12-04_0825): not downloaded with its size and
  * a button that downloads it (or why there isn't room), its download with
  * the time left and Cancel, then prepared, loading, ready or why it
- * couldn't be loaded. Nothing where it can't run here.
+ * couldn't be loaded. Nothing where it can't run here. It describes the
+ * model `modelId` names, the one stored where it is shown, else the
+ * suggested one (sidecar qa 2026-12-04_1255).
  */
-export const LocalModelStateLine: React.FC<{ inert?: boolean }> = ({
-  inert = false,
-}) => {
+export const LocalModelStateLine: React.FC<{
+  inert?: boolean;
+  modelId?: string | null;
+}> = ({ inert = false, modelId }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
-  const shown = useLocalModelShown();
-  const status = useLocalModelStore((s) => s.status);
+  const shown = useLocalModelShown(true, modelId);
+  const status = useLocalModel(modelId);
   const download = useLocalModelStore((s) => s.download);
   if (!shown || !status) return null;
   const size = bytesLabel(status.size_bytes, language);
@@ -173,7 +187,7 @@ export const LocalModelStateLine: React.FC<{ inert?: boolean }> = ({
         variant="secondary"
         size="sm"
         disabled={inert || !room}
-        onClick={() => void download()}
+        onClick={() => void download(status.model_id)}
       >
         {label}
       </Button>
@@ -221,7 +235,13 @@ export const LocalModelStateLine: React.FC<{ inert?: boolean }> = ({
       );
     case "downloading":
     case "verifying":
-      return <LocalModelDownloading total={status.size_bytes} inert={inert} />;
+      return (
+        <LocalModelDownloading
+          total={status.size_bytes}
+          inert={inert}
+          modelId={status.model_id}
+        />
+      );
     case "preparing":
       return quiet(t(`${KEY}.state.preparing`), true);
     case "idle":

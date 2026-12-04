@@ -19,12 +19,14 @@ import {
   GiB,
   LOCAL_DOWNLOAD_ID,
   answerLocalModel,
+  answerLocalModels,
   answerStatus,
   lastAnswers,
   localModel,
   notReady,
   readyLocal,
   setupSettings,
+  smallModel,
 } from "@/test/postProcessSetupFixtures";
 import type { LocalModelStatus, SetupStatus } from "@/bindings";
 import type { SetupAnswers } from "@/lib/postProcessSetup/questions";
@@ -113,6 +115,35 @@ describe("the model on this computer: the suggestion", () => {
       next_step: "this_computer",
     });
     expect(visibleText()).toContain("Suggestion: Gemma 4 12B on this computer");
+  });
+
+  // Several models to choose from (sidecar qa 2026-12-04_1255): the
+  // suggestion stays on the suggested one, whatever the defaults chose.
+  test("with several models: the suggested one, whatever the defaults chose", async () => {
+    let models = [localModel(), smallModel({ downloaded: true })];
+    mockCommand("downloadLocalModel", async (modelId) => {
+      models = models.map((m) =>
+        m.model_id === modelId ? { ...m, downloading: true } : m,
+      );
+      return new Promise(() => {});
+    });
+    answerStatus(notReady());
+    answerLocalModels(() => models);
+    await renderPage(<PostProcessingSettings />, {
+      settings: setupSettings(NOWHERE, {
+        defaults: { post_process_models: { local: "gemma-4-4b" } },
+      }),
+      scope: DEFAULTS_SCOPE,
+    });
+    expect(visibleText()).toContain("Suggestion: Gemma 4 12B on this computer");
+    expect(visibleText()).toContain(
+      "Download: 6.5 GB, 61 GB free on this computer.",
+    );
+    expect(visibleText()).not.toContain(
+      "The model is already on this computer.",
+    );
+    await press(button("Download and set up")!);
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
   });
 
   test("without a known free space it gives the size alone", async () => {
@@ -236,7 +267,7 @@ describe("the model on this computer: the download", () => {
     );
 
     await press(button("Download and set up")!);
-    expect(callsOf("downloadLocalModel")).toEqual([[]]);
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
     expect(visibleText()).toContain("Starting the download …");
     expect(button("Download and set up")).toBeNull();
     expect(button("Cancel")).not.toBeNull();
@@ -299,7 +330,7 @@ describe("the model on this computer: the download", () => {
     await progress(30, 10 * 1024 ** 2);
     await press(button("Cancel")!);
 
-    expect(callsOf("cancelLocalModelDownload")).toEqual([[]]);
+    expect(callsOf("cancelLocalModelDownload")).toEqual([["gemma-4-12b"]]);
     expect(callsOf("applyPostProcessChoice")).toEqual([]);
     const text = visibleText();
     expect(text).toContain("2.0 GB of 6.5 GB downloaded so far.");
@@ -331,7 +362,7 @@ describe("the model on this computer: the download", () => {
     await press(button("Delete the partial download")!);
     expect(callsOf("deleteLocalModel")).toEqual([]);
     await press(button("Click again to delete 2.0 GB")!);
-    expect(callsOf("deleteLocalModel")).toEqual([[]]);
+    expect(callsOf("deleteLocalModel")).toEqual([["gemma-4-12b"]]);
     expect(button("Download and set up")).not.toBeNull();
     expect(button("Continue download")).toBeNull();
   });
@@ -396,7 +427,10 @@ describe("the model on this computer: the download", () => {
     await renderLocal(() => local);
     await press(button("Download and set up")!);
     await press(button("Try again")!);
-    expect(callsOf("downloadLocalModel")).toEqual([[], []]);
+    expect(callsOf("downloadLocalModel")).toEqual([
+      ["gemma-4-12b"],
+      ["gemma-4-12b"],
+    ]);
     expect(visibleText()).not.toContain("The download didn't work.");
     expect(callsOf("applyPostProcessChoice")).toEqual([
       [
@@ -496,7 +530,7 @@ describe("the model on this computer: connected", () => {
     await press(button("Delete model")!);
     expect(callsOf("deleteLocalModel")).toEqual([]);
     await press(button("Click again to delete the model (6.5 GB)")!);
-    expect(callsOf("deleteLocalModel")).toEqual([[]]);
+    expect(callsOf("deleteLocalModel")).toEqual([["gemma-4-12b"]]);
     // The setup comes back with the answers kept, ready to download again.
     expect(visibleText()).toContain("Suggestion: Gemma 4 12B on this computer");
     expect(button("Download and set up")).not.toBeNull();

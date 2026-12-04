@@ -20,10 +20,16 @@ const send = async (event: string, payload?: unknown) => {
   await settle();
 };
 
-/** What the backend says the local post-processing model is doing. */
-const localModel = async (payload: LocalModelActivityChanged) => {
+/** What the backend says the local post-processing model is doing, with
+ * the model it does it with (none while idle). */
+const localModel = async (
+  payload: Omit<LocalModelActivityChanged, "model_id">,
+) => {
   await act(async () => {
-    emitEvent("localModelActivityChanged", payload);
+    emitEvent("localModelActivityChanged", {
+      model_id: payload.activity.state === "idle" ? null : "gemma-4-12b",
+      ...payload,
+    });
   });
   await settle();
 };

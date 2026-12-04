@@ -33,6 +33,7 @@ const status = (fields: Partial<LocalModelStatus> = {}): LocalModelStatus => ({
   model_id: "gemma-4-12b",
   name: "Gemma 4 12B",
   size_bytes: 6_975_879_296,
+  suggested: true,
   downloaded: false,
   partial_bytes: 0,
   downloading: false,

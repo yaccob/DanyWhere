@@ -1,152 +1,238 @@
-// DanyWhere: DanyWhere's own post-processing model on this computer (sidecar
-// qa 2026-11-28_1346): what the backend says about it, its download and
-// deleting it, shared by the setup's card, its connected card and the page
-// Storage. The download's progress and its check come as the speech models'
-// events under the model's `download_id`; `useModelStore` keeps them
+// DanyWhere: DanyWhere's own post-processing models on this computer
+// (sidecar qa 2026-11-28_1346; several since qa 2026-12-04_1255): what the
+// backend says about each, their downloads and deleting them, shared by the
+// setup's cards, the provider's form, a profile's provider and the page
+// Storage. Each download's progress and check come as the speech models'
+// events under that model's `download_id`; `useModelStore` keeps them
 // (`downloadProgress`, `verifyingModels`), so they aren't kept twice.
+//
+// An action without a model id acts on the suggested model, as the setup's
+// suggestion and its connected card do.
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import { commands, events, type LocalModelStatus } from "@/bindings";
 import { hasRoom } from "@/lib/postProcessSetup/localModel";
+import {
+  chosenLocalModel,
+  modelOfDownload,
+  suggestedLocalModel,
+  withActivity,
+} from "@/lib/postProcessSetup/localModels";
 import { downloadNoticeKey, useModelStore } from "./modelStore";
 import { useNoticeStore } from "./noticeStore";
 
 interface LocalModelState {
-  /** The backend's status; null until it answers (or when it can't). */
+  /** Every local model DanyWhere offers, in the catalog's order, as the
+   * backend last said; empty until it answers (or when it can't). */
+  models: LocalModelStatus[];
+  /** Downloads this window started that the backend hasn't ended yet, by
+   * model id. */
+  running: Record<string, true>;
+  /** Why a model's last download or deleting failed, as the backend said
+   * it, by model id; cleared by the next try and by deleting. */
+  errors: Record<string, string>;
+  /** The suggested model's status and error (the setup's suggestion and
+   * its connected card); kept in step with `models` and `errors`. */
   status: LocalModelStatus | null;
-  /** A download this window started and the backend hasn't ended yet. */
-  running: boolean;
-  /** Why the last download failed, as the backend said it; cleared by the
-   * next try and by deleting. */
   error: string | null;
-  /** The download's end events are listened to. */
+  /** The downloads' end events and the activity are listened to. */
   listening: boolean;
 
-  /** Asks the backend for the status. */
+  /** Asks the backend for every model's status. */
   load: () => Promise<void>;
   listen: () => Promise<void>;
-  /** Downloads the model, going on from an interrupted download; true once
-   * the file is complete. */
-  download: () => Promise<boolean>;
-  /** Choosing the model while it is missing downloads it (sidecar qa
-   * 2026-12-04_0825, decided): unless it can't run here, is there or
-   * downloading already, or the free space isn't enough, which the place
-   * that chose it says instead. */
-  ensureDownloaded: () => Promise<void>;
-  cancel: () => Promise<void>;
-  /** Deletes the file or the partial download; true when it is gone. */
-  remove: () => Promise<boolean>;
+  /** Downloads a model (the suggested one without an id), going on from an
+   * interrupted download; true once its file is complete. */
+  download: (modelId?: string) => Promise<boolean>;
+  /** Choosing a model while it is missing downloads it (sidecar qa
+   * 2026-12-04_0825, decided; per model since qa 2026-12-04_1255): unless
+   * it can't run here, is there or downloading already, or the free space
+   * isn't enough, which the place that chose it says instead. An id the
+   * catalog doesn't know stands for the suggested model. */
+  ensureDownloaded: (modelId?: string) => Promise<void>;
+  cancel: (modelId?: string) => Promise<void>;
+  /** Deletes a model's file or partial download; true when it is gone. */
+  remove: (modelId?: string) => Promise<boolean>;
 }
 
-/** The backend's status, or `kept` when it can't give one. */
-const readStatus = async (
-  kept: LocalModelStatus | null,
-): Promise<LocalModelStatus | null> => {
+type Kept = Pick<LocalModelState, "models" | "running" | "errors">;
+
+/** The suggested model's status and error, from the kept fields. */
+const suggestedOf = (kept: Kept) => {
+  const status = suggestedLocalModel(kept.models);
+  return {
+    status,
+    error: status ? (kept.errors[status.model_id] ?? null) : null,
+  };
+};
+
+/** `record` without `key`. */
+const without = <T>(record: Record<string, T>, key: string) => {
+  if (!(key in record)) return record;
+  const rest = { ...record };
+  delete rest[key];
+  return rest;
+};
+
+/** The backend's statuses, or `kept` when it can't give them. */
+const readModels = async (
+  kept: LocalModelStatus[],
+): Promise<LocalModelStatus[]> => {
   try {
-    return (await commands.getLocalModelStatus()) ?? kept;
+    return (await commands.listLocalModels()) ?? kept;
   } catch (error) {
-    console.error("Couldn't read the local model's status:", error);
+    console.error("Couldn't read the local models' status:", error);
     return kept;
   }
 };
 
-export const useLocalModelStore = create<LocalModelState>()((set, get) => ({
-  status: null,
-  running: false,
-  error: null,
-  listening: false,
+export const useLocalModelStore = create<LocalModelState>()((set, get) => {
+  /** Changes kept fields and the suggested model's status with them. */
+  const put = (change: Partial<Kept>) =>
+    set((state) => {
+      const kept = { ...state, ...change };
+      return { ...change, ...suggestedOf(kept) };
+    });
 
-  load: async () => {
-    set({ status: await readStatus(get().status) });
-  },
+  /** The model `modelId` names, or the suggested one. */
+  const modelOf = (modelId?: string) => chosenLocalModel(get().models, modelId);
 
-  listen: async () => {
-    // The speech models' store keeps the progress and the check.
-    void useModelStore.getState().initialize();
-    if (get().listening) return;
-    set({ listening: true });
-    // A download this window didn't start (it ran on when the window was
-    // opened again) ends here too.
-    const ended = (event: { payload: unknown }) => {
-      const id =
-        typeof event.payload === "string"
-          ? event.payload
-          : (event.payload as { model_id?: unknown } | null)?.model_id;
-      if (id === get().status?.download_id && !get().running) {
-        void get().load();
+  /** The model id an action acts on. */
+  const idOf = (modelId?: string) => modelId ?? modelOf()?.model_id ?? null;
+
+  return {
+    models: [],
+    running: {},
+    errors: {},
+    status: null,
+    error: null,
+    listening: false,
+
+    load: async () => {
+      put({ models: await readModels(get().models) });
+    },
+
+    listen: async () => {
+      // The speech models' store keeps the progress and the check.
+      void useModelStore.getState().initialize();
+      if (get().listening) return;
+      set({ listening: true });
+      // A download this window didn't start (it ran on when the window was
+      // opened again) ends here too.
+      const ended = (event: { payload: unknown }) => {
+        const id =
+          typeof event.payload === "string"
+            ? event.payload
+            : (event.payload as { model_id?: unknown } | null)?.model_id;
+        const model = modelOfDownload(get().models, id);
+        if (model && !get().running[model.model_id]) void get().load();
+      };
+      await Promise.all([
+        listen("model-download-complete", ended),
+        listen("model-download-cancelled", ended),
+        listen("model-download-failed", ended),
+        // What the helper does with which model: prepared, loading, ready,
+        // unloaded or failed (sidecar qa 2026-12-04_0825); every other
+        // model is idle.
+        events.localModelActivityChanged.listen((event) => {
+          const models = get().models;
+          if (models.length > 0) {
+            put({ models: withActivity(models, event.payload) });
+          }
+        }),
+      ]);
+    },
+
+    download: async (modelId) => {
+      const id = idOf(modelId);
+      if (id === null) return false;
+      const downloadId = modelOf(id)?.download_id;
+      if (downloadId) {
+        useNoticeStore.getState().clearLocal(downloadNoticeKey(downloadId));
       }
-    };
-    await Promise.all([
-      listen("model-download-complete", ended),
-      listen("model-download-cancelled", ended),
-      listen("model-download-failed", ended),
-      // What the helper does with the downloaded model: prepared, loading,
-      // ready, unloaded or failed (sidecar qa 2026-12-04_0825).
-      events.localModelActivityChanged.listen((event) => {
-        const status = get().status;
-        if (status) {
-          set({ status: { ...status, activity: event.payload.activity } });
-        }
-      }),
-    ]);
-  },
-
-  download: async () => {
-    const id = get().status?.download_id;
-    if (id) useNoticeStore.getState().clearLocal(downloadNoticeKey(id));
-    set({ running: true, error: null });
-    let error: string | null = null;
-    try {
-      const outcome = await commands.downloadLocalModel();
-      if (outcome.status === "error") error = outcome.error;
-    } catch (thrown) {
-      error = String(thrown);
-    }
-    const status = await readStatus(get().status);
-    set({ status, running: false, error });
-    return error === null && status?.downloaded === true;
-  },
-
-  ensureDownloaded: async () => {
-    await get().load();
-    const status = get().status;
-    if (!status || status.unavailable || status.downloaded) return;
-    if (status.downloading || get().running || !hasRoom(status)) return;
-    await get().download();
-  },
-
-  cancel: async () => {
-    const outcome = await commands.cancelLocalModelDownload();
-    if (outcome.status === "error") {
-      console.error(
-        "Couldn't cancel the local model's download:",
-        outcome.error,
+      put({
+        running: { ...get().running, [id]: true },
+        errors: without(get().errors, id),
+      });
+      let error: string | null = null;
+      try {
+        const outcome = await commands.downloadLocalModel(id);
+        if (outcome.status === "error") error = outcome.error;
+      } catch (thrown) {
+        error = String(thrown);
+      }
+      const models = await readModels(get().models);
+      put({
+        models,
+        running: without(get().running, id),
+        errors:
+          error === null ? get().errors : { ...get().errors, [id]: error },
+      });
+      return (
+        error === null &&
+        models.find((model) => model.model_id === id)?.downloaded === true
       );
-    }
-    await get().load();
-  },
+    },
 
-  remove: async () => {
-    const outcome = await commands.deleteLocalModel();
-    set({ error: null, status: await readStatus(get().status) });
-    if (outcome.status === "error") {
-      set({ error: outcome.error });
-      return false;
-    }
-    return true;
-  },
-}));
+    ensureDownloaded: async (modelId) => {
+      await get().load();
+      const model = modelOf(modelId);
+      if (!model || model.unavailable || model.downloaded) return;
+      if (model.downloading || get().running[model.model_id]) return;
+      if (!hasRoom(model)) return;
+      await get().download(model.model_id);
+    },
 
-/** The local model's download as the card shows it: running (with its
- * progress once one came, and whether its file is being checked). */
-export const useLocalModelDownload = () => {
-  const status = useLocalModelStore((s) => s.status);
-  const running = useLocalModelStore((s) => s.running);
-  const id = status?.download_id ?? "";
+    cancel: async (modelId) => {
+      const id = idOf(modelId);
+      if (id === null) return;
+      const outcome = await commands.cancelLocalModelDownload(id);
+      if (outcome.status === "error") {
+        console.error(
+          "Couldn't cancel the local model's download:",
+          outcome.error,
+        );
+      }
+      await get().load();
+    },
+
+    remove: async (modelId) => {
+      const id = idOf(modelId);
+      if (id === null) return false;
+      const outcome = await commands.deleteLocalModel(id);
+      const models = await readModels(get().models);
+      const errors = without(get().errors, id);
+      if (outcome.status === "error") {
+        put({ models, errors: { ...errors, [id]: outcome.error } });
+        return false;
+      }
+      put({ models, errors });
+      return true;
+    },
+  };
+});
+
+/** A model's status: the one `modelId` names (the one stored for the
+ * provider `local` where it is shown), else the suggested one; null until
+ * the backend answered. */
+export const useLocalModel = (
+  modelId?: string | null,
+): LocalModelStatus | null =>
+  useLocalModelStore((s) => chosenLocalModel(s.models, modelId));
+
+/** A local model's download as a place shows it: running (with its
+ * progress once one came, and whether its file is being checked). Without
+ * an id, the suggested model's. */
+export const useLocalModelDownload = (modelId?: string | null) => {
+  const model = useLocalModel(modelId);
+  const running = useLocalModelStore((s) =>
+    model ? s.running[model.model_id] === true : false,
+  );
+  const id = model?.download_id ?? "";
   const progress = useModelStore((s) => s.downloadProgress[id]);
   const verifying = useModelStore((s) => id in s.verifyingModels);
   return {
-    downloading: running || status?.downloading === true,
+    downloading: running || model?.downloading === true,
     progress,
     verifying,
   };

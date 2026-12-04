@@ -1,0 +1,174 @@
+// Standalone assert check (no JS unit-test runner in this repo). Run with:
+//   bun src/lib/postProcessSetup/localModels.test.ts
+//
+// DanyWhere: several local models to choose from on the same computers
+// (sidecar qa 2026-12-04_1255): which one a place describes (the one stored
+// for the provider `local`, else the suggested one), what each is doing
+// when the backend says what the server does with one of them, and which
+// one a download's event is about.
+import assert from "node:assert/strict";
+import type { LocalModelStatus } from "@/bindings";
+import {
+  chosenLocalModel,
+  modelOfDownload,
+  suggestedLocalModel,
+  withActivity,
+} from "./localModels";
+
+let total = 0;
+const failures: string[] = [];
+const check = (name: string, body: () => void) => {
+  total += 1;
+  try {
+    body();
+  } catch (error) {
+    failures.push(`${name}: ${(error as Error).message.split("\n")[0]}`);
+  }
+};
+
+const GiB = 1024 ** 3;
+const model = (
+  id: string,
+  fields: Partial<LocalModelStatus> = {},
+): LocalModelStatus => ({
+  model_id: id,
+  name: id.toUpperCase(),
+  size_bytes: 5 * GiB,
+  suggested: false,
+  downloaded: true,
+  partial_bytes: 0,
+  downloading: false,
+  download_id: `local-llm:${id}`,
+  unavailable: null,
+  free_disk_bytes: 61 * GiB,
+  activity: { state: "idle" },
+  ...fields,
+});
+
+const A = model("gemma-4-12b", { suggested: true });
+const B = model("gemma-4-4b");
+const C = model("qwen-3-14b");
+const MODELS = [A, B, C];
+
+const idOf = (found: LocalModelStatus | null | undefined) =>
+  found?.model_id ?? null;
+
+// --- which model a place describes ------------------------------------
+
+check("chosen: the stored model", () =>
+  assert.equal(idOf(chosenLocalModel(MODELS, "gemma-4-4b")), "gemma-4-4b"),
+);
+check("chosen: the last one stored", () =>
+  assert.equal(idOf(chosenLocalModel(MODELS, "qwen-3-14b")), "qwen-3-14b"),
+);
+for (const stored of [null, undefined, ""]) {
+  check(
+    `chosen: nothing stored (${JSON.stringify(stored)}): the suggested one`,
+    () => assert.equal(idOf(chosenLocalModel(MODELS, stored)), "gemma-4-12b"),
+  );
+}
+check("chosen: an id DanyWhere doesn't know: the suggested one", () =>
+  assert.equal(idOf(chosenLocalModel(MODELS, "llama-2-7b")), "gemma-4-12b"),
+);
+check("chosen: no list yet: none", () =>
+  assert.equal(chosenLocalModel([], "gemma-4-4b"), null),
+);
+check("suggested: the one the backend marks, wherever it is", () =>
+  assert.equal(
+    idOf(
+      suggestedLocalModel([
+        model("x"),
+        model("y", { suggested: true }),
+        model("z"),
+      ]),
+    ),
+    "y",
+  ),
+);
+check("chosen: nothing stored follows the marked one, too", () =>
+  assert.equal(
+    idOf(chosenLocalModel([model("x"), model("y", { suggested: true })], "")),
+    "y",
+  ),
+);
+check("suggested: none marked: the first", () =>
+  assert.equal(idOf(suggestedLocalModel([B, C])), "gemma-4-4b"),
+);
+
+// --- what each one is doing --------------------------------------------
+
+check("activity: the model it is about, every other one idle", () => {
+  const before = [{ ...A, activity: { state: "ready" as const } }, B, C];
+  const after = withActivity(before, {
+    model_id: "gemma-4-4b",
+    activity: { state: "loading" },
+  });
+  assert.deepEqual(
+    after.map((m) => [m.model_id, m.activity.state]),
+    [
+      ["gemma-4-12b", "idle"],
+      ["gemma-4-4b", "loading"],
+      ["qwen-3-14b", "idle"],
+    ],
+  );
+});
+check("activity: idle without a model: every one idle", () => {
+  const after = withActivity(
+    [{ ...A, activity: { state: "ready" as const } }, B],
+    { model_id: null, activity: { state: "idle" } },
+  );
+  assert.deepEqual(
+    after.map((m) => m.activity.state),
+    ["idle", "idle"],
+  );
+});
+check("activity: a failure stays with its model", () => {
+  const after = withActivity(MODELS, {
+    model_id: "qwen-3-14b",
+    activity: { state: "failed", reason: "out of memory" },
+  });
+  assert.deepEqual(after[2].activity, {
+    state: "failed",
+    reason: "out of memory",
+  });
+  assert.deepEqual(after[0].activity, { state: "idle" });
+});
+check("activity: a model the list doesn't hold: every one idle", () => {
+  const after = withActivity(
+    [{ ...B, activity: { state: "ready" as const } }],
+    { model_id: "llama-2-7b", activity: { state: "ready" } },
+  );
+  assert.deepEqual(after[0].activity, { state: "idle" });
+});
+check("activity: the rest of a status stays", () => {
+  const after = withActivity(MODELS, {
+    model_id: "gemma-4-4b",
+    activity: { state: "ready" },
+  });
+  assert.deepEqual({ ...after[1], activity: B.activity }, B);
+});
+
+// --- which model a download's event is about ----------------------------
+
+check("download: the model with that download id", () =>
+  assert.equal(
+    idOf(modelOfDownload(MODELS, "local-llm:qwen-3-14b")),
+    "qwen-3-14b",
+  ),
+);
+check("download: the suggested one's id", () =>
+  assert.equal(
+    idOf(modelOfDownload(MODELS, "local-llm:gemma-4-12b")),
+    "gemma-4-12b",
+  ),
+);
+check("download: a speech model's download: none", () =>
+  assert.equal(modelOfDownload(MODELS, "parakeet-tdt-0.6b-v3"), undefined),
+);
+
+if (failures.length > 0) {
+  console.error(`${failures.length} of ${total} checks failed:`);
+  for (const failure of failures) console.error(`  - ${failure}`);
+  process.exit(1);
+}
+console.log(`postProcessSetup/localModels: all ${total} checks passed`);

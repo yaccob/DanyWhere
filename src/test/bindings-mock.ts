@@ -91,6 +91,21 @@ export const PROFILE_LIST_FIELDS: Record<string, FieldKind> = {
   end_keys: { kind: "list", key: "id" },
 };
 
+/** The suggested local model where it can't run, nothing downloaded. */
+const UNAVAILABLE_LOCAL_MODEL = {
+  model_id: "gemma-4-12b",
+  name: "Gemma 4 12B",
+  size_bytes: 6_975_879_296,
+  suggested: true,
+  downloaded: false,
+  partial_bytes: 0,
+  downloading: false,
+  download_id: "local-llm:gemma-4-12b",
+  unavailable: "not_this_platform",
+  free_disk_bytes: null,
+  activity: { state: "idle" },
+};
+
 /** Answers that a default by type would get wrong, as the backend gives
  * them when nothing special is set up. */
 const DEFAULT_ANSWERS: Partial<
@@ -110,19 +125,9 @@ const DEFAULT_ANSWERS: Partial<
       kind,
     })),
   // DanyWhere's own post-processing model where it can't run (Windows,
-  // Linux, an Intel Mac), nothing downloaded.
-  getLocalModelStatus: () => ({
-    model_id: "gemma-4-12b",
-    name: "Gemma 4 12B",
-    size_bytes: 6_975_879_296,
-    downloaded: false,
-    partial_bytes: 0,
-    downloading: false,
-    download_id: "local-llm:gemma-4-12b",
-    unavailable: "not_this_platform",
-    free_disk_bytes: null,
-    activity: { state: "idle" },
-  }),
+  // Linux, an Intel Mac), nothing downloaded; one, as the catalog has it.
+  getLocalModelStatus: () => UNAVAILABLE_LOCAL_MODEL,
+  listLocalModels: () => [UNAVAILABLE_LOCAL_MODEL],
   // A build without an input method (`input_method::NotAvailable`).
   getInputMethodStatus: () => ({
     available: false,

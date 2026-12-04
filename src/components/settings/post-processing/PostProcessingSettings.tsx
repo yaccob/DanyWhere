@@ -17,6 +17,7 @@ import { ProviderLocationBadge } from "../PostProcessingSettingsApi/ProviderLoca
 import { BaseUrlField } from "../PostProcessingSettingsApi/BaseUrlField";
 import { ApiKeyField } from "../PostProcessingSettingsApi/ApiKeyField";
 import { ModelSelect } from "../PostProcessingSettingsApi/ModelSelect";
+import { LocalModelSelect } from "../PostProcessingSettingsApi/LocalModelSelect";
 import { EffortSetting } from "../PostProcessingSettingsApi/EffortSetting";
 import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePostProcessProviderState";
 import { ShortcutInput } from "../ShortcutInput";
@@ -45,6 +46,7 @@ import {
   useLocalModelShortState,
 } from "./setup/LocalModelState";
 import { LOCAL_PROVIDER_ID } from "@/lib/postProcessSetup/localModel";
+import { useLocalModel } from "@/stores/localModelStore";
 import {
   CollapsibleGroup,
   DisclosureRow,
@@ -79,10 +81,10 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
       </ScopedSetting>
 
       {/* DanyWhere: what the model on this computer is doing (sidecar qa
-          2026-12-04_0825). */}
+          2026-12-04_0825), the one chosen here (qa 2026-12-04_1255). */}
       {state.selectedProviderId === LOCAL_PROVIDER_ID && (
         <div className="px-4 py-2">
-          <LocalModelStateLine />
+          <LocalModelStateLine modelId={state.model} />
         </div>
       )}
 
@@ -213,37 +215,49 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             layout="stacked"
             grouped={true}
           >
-            <div className="flex items-center gap-2">
-              <ModelSelect
+            {/* DanyWhere: the models on this computer by their names, with
+                size and state (sidecar qa 2026-12-04_1255). */}
+            {state.selectedProviderId === LOCAL_PROVIDER_ID ? (
+              <LocalModelSelect
                 value={state.model}
-                options={state.modelOptions}
-                disabled={state.isModelUpdating}
-                isLoading={state.isFetchingModels}
-                placeholder={
-                  state.modelOptions.length > 0
-                    ? t(
-                        "settings.postProcessing.api.model.placeholderWithOptions",
-                      )
-                    : t(
-                        "settings.postProcessing.api.model.placeholderNoOptions",
-                      )
-                }
                 onSelect={state.handleModelSelect}
-                onCreate={state.handleModelCreate}
-                onBlur={() => {}}
-                className="flex-1 min-w-[380px]"
+                disabled={state.isModelUpdating}
               />
-              <ResetButton
-                onClick={state.handleRefreshModels}
-                disabled={state.isFetchingModels}
-                ariaLabel={t("settings.postProcessing.api.model.refreshModels")}
-                className="flex h-10 w-10 items-center justify-center"
-              >
-                <RefreshCcw
-                  className={`h-4 w-4 ${state.isFetchingModels ? "animate-spin" : ""}`}
+            ) : (
+              <div className="flex items-center gap-2">
+                <ModelSelect
+                  value={state.model}
+                  options={state.modelOptions}
+                  disabled={state.isModelUpdating}
+                  isLoading={state.isFetchingModels}
+                  placeholder={
+                    state.modelOptions.length > 0
+                      ? t(
+                          "settings.postProcessing.api.model.placeholderWithOptions",
+                        )
+                      : t(
+                          "settings.postProcessing.api.model.placeholderNoOptions",
+                        )
+                  }
+                  onSelect={state.handleModelSelect}
+                  onCreate={state.handleModelCreate}
+                  onBlur={() => {}}
+                  className="flex-1 min-w-[380px]"
                 />
-              </ResetButton>
-            </div>
+                <ResetButton
+                  onClick={state.handleRefreshModels}
+                  disabled={state.isFetchingModels}
+                  ariaLabel={t(
+                    "settings.postProcessing.api.model.refreshModels",
+                  )}
+                  className="flex h-10 w-10 items-center justify-center"
+                >
+                  <RefreshCcw
+                    className={`h-4 w-4 ${state.isFetchingModels ? "animate-spin" : ""}`}
+                  />
+                </ResetButton>
+              </div>
+            )}
           </SettingContainer>
         </ScopedSetting>
       )}
@@ -296,9 +310,17 @@ const ProfileProvider: React.FC = () => {
     (candidate) => candidate.id === id,
   );
   const model = getSetting("post_process_models")?.[id] ?? "";
-  // The model on this computer says what it is doing after its name.
-  const localState = useLocalModelShortState(id === LOCAL_PROVIDER_ID);
-  const summary = [provider ? providerName(provider, t) : id, model, localState]
+  // The model on this computer by its name, with what it is doing after it
+  // (sidecar qa 2026-12-04_0825; the profile's own, qa 2026-12-04_1255).
+  const local = id === LOCAL_PROVIDER_ID;
+  const localModel = useLocalModel(model);
+  const localState = useLocalModelShortState(local, model);
+  const modelName = local ? (localModel?.name ?? model) : model;
+  const summary = [
+    provider ? providerName(provider, t) : id,
+    modelName,
+    localState,
+  ]
     .filter(Boolean)
     .join(" · ");
   return (

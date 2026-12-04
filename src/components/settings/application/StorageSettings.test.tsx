@@ -14,7 +14,10 @@ import { rawTextIn, visibleText } from "@/test/visible";
 import {
   GiB,
   answerLocalModel,
+  answerLocalModels,
+  largeModel,
   localModel,
+  smallModel,
 } from "@/test/postProcessSetupFixtures";
 import type { LocalModelStatus } from "@/bindings";
 
@@ -55,7 +58,7 @@ describe("Storage: the model on this computer", () => {
 
     await press(button("Delete Gemma 4 12B")!);
     await press(button("Delete")!);
-    expect(callsOf("deleteLocalModel")).toEqual([[]]);
+    expect(callsOf("deleteLocalModel")).toEqual([["gemma-4-12b"]]);
     expect(visibleText()).not.toContain("Gemma 4 12B");
     expect(rawTextIn()).toEqual([]);
   });
@@ -96,5 +99,98 @@ describe("Storage: the model on this computer", () => {
     expect(visibleText()).toContain(
       "Gemma 4 12B löschen? Das gibt 6,5 GB frei.",
     );
+  });
+});
+
+// Several models to choose from (sidecar qa 2026-12-04_1255): each one on
+// disk is a row of its own with its own Delete.
+describe("Storage: several local models", () => {
+  const renderModels = async (
+    models: LocalModelStatus[] | (() => LocalModelStatus[]),
+    inUse: { provider?: string; model?: string } = {},
+  ) => {
+    answerLocalModels(models);
+    return renderPage(<StorageSettings />, {
+      settings: settingsWith({
+        defaults: {
+          post_process_provider_id: inUse.provider ?? "openai",
+          post_process_models: inUse.model ? { local: inUse.model } : {},
+        },
+      }),
+    });
+  };
+
+  test("every downloaded one with its size; one not downloaded isn't listed", async () => {
+    await renderModels([
+      localModel({ downloaded: true }),
+      smallModel({ downloaded: true }),
+      largeModel(),
+    ]);
+    const text = visibleText();
+    expect(text).toContain(
+      "Gemma 4 12B 6.5 GB, for post-processing on this computer",
+    );
+    expect(text).toContain(
+      "Gemma 4 4B 3.0 GB, for post-processing on this computer",
+    );
+    expect(text).not.toContain("Qwen 3 14B");
+    expect(button("Delete Gemma 4 12B")).not.toBeNull();
+    expect(button("Delete Gemma 4 4B")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("deleting one deletes that one, the other stays", async () => {
+    let models = [
+      localModel({ downloaded: true }),
+      smallModel({ downloaded: true }),
+    ];
+    mockCommand("deleteLocalModel", async (modelId) => {
+      models = models.map((m) =>
+        m.model_id === modelId ? { ...m, downloaded: false } : m,
+      );
+      return ok(null);
+    });
+    await renderModels(() => models);
+
+    expect(button("Delete Gemma 4 4B")).not.toBeNull();
+    await press(button("Delete Gemma 4 4B")!);
+    expect(visibleText()).toContain("Delete Gemma 4 4B? It frees 3.0 GB.");
+    expect(visibleText()).not.toContain("Delete Gemma 4 12B?");
+    await press(button("Delete")!);
+    expect(callsOf("deleteLocalModel")).toEqual([["gemma-4-4b"]]);
+    expect(visibleText()).not.toContain("Gemma 4 4B");
+    expect(visibleText()).toContain("Gemma 4 12B");
+  });
+
+  test("one downloading: listed without Delete, the other with it", async () => {
+    await renderModels([
+      localModel({ downloaded: true }),
+      largeModel({ downloading: true, partial_bytes: GiB }),
+    ]);
+    expect(visibleText()).toContain("Qwen 3 14B Downloading …");
+    expect(button("Delete Qwen 3 14B")).toBeNull();
+    expect(button("Delete Gemma 4 12B")).not.toBeNull();
+  });
+
+  test("the one in use says what stops, another one what it frees", async () => {
+    await renderModels(
+      [localModel({ downloaded: true }), smallModel({ downloaded: true })],
+      { provider: "local", model: "gemma-4-4b" },
+    );
+    expect(button("Delete Gemma 4 4B")).not.toBeNull();
+    await press(button("Delete Gemma 4 4B")!);
+    expect(visibleText()).toContain(
+      "Delete Gemma 4 4B? Post-processing on this computer stops until you set it up again.",
+    );
+    await press(button("Cancel")!);
+    expect(button("Delete Gemma 4 12B")).not.toBeNull();
+    await press(button("Delete Gemma 4 12B")!);
+    expect(visibleText()).toContain("Delete Gemma 4 12B? It frees 6.5 GB.");
+  });
+
+  test("none on disk: nothing listed", async () => {
+    await renderModels([localModel(), smallModel(), largeModel()]);
+    expect(visibleText()).not.toContain("Post Process");
+    expect(visibleText()).not.toContain("Gemma 4");
   });
 });
