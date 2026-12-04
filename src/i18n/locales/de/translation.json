@@ -1184,9 +1184,9 @@
           "title": "3. Wie soll es weitergehen?",
           "credit": "Einmal ab 5 $ aufladen, ohne Abo",
           "groq": "Gratis bei Groq, mit einem Schlüssel zum Kopieren",
-          "this_computer": "Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)",
-          "tooLittleMemoryMac": "Auf diesem Computer: braucht 16 GB, dieser Mac hat {{memory}}.",
-          "tooLittleMemory": "Auf diesem Computer: braucht 16 GB, dieser Computer hat {{memory}}.",
+          "this_computer": "Auf diesem Computer (langsamer, braucht viel Arbeitsspeicher)",
+          "tooLittleMemoryMac": "Auf diesem Computer: braucht mehr Arbeitsspeicher, als dieser Mac hat ({{memory}}).",
+          "tooLittleMemory": "Auf diesem Computer: braucht mehr Arbeitsspeicher, als dieser Computer hat ({{memory}}).",
           "noRoom": "Auf diesem Computer: zu wenig Speicherplatz für ein Modell.",
           "unsuitable": "Auf diesem Computer: kein Modell für {{languages}}."
         },
@@ -1262,8 +1262,8 @@
           "notOfferedTitle": "Auf diesem Computer: nicht auf Intel-Macs",
           "notOfferedBody": "Für Macs mit Intel-Prozessor bringt DanyWhere kein eigenes Modell mit. Ein eigener Server geht, etwa Ollama oder LM Studio auf diesem Computer oder der deiner Firma.",
           "unavailableTitle": "Auf diesem Computer geht das nicht",
-          "unavailableBodyMac": "Ein Modell auf diesem Computer braucht 16 GB Arbeitsspeicher, dieser Mac hat {{memory}}. Ein eigener Server geht, etwa der deiner Firma.",
-          "unavailableBody": "Ein Modell auf diesem Computer braucht 16 GB Arbeitsspeicher, dieser Computer hat {{memory}}. Ein eigener Server geht, etwa der deiner Firma.",
+          "unavailableBodyMac": "Ein Modell auf diesem Computer braucht mehr Arbeitsspeicher, als dieser Mac hat ({{memory}}). Ein eigener Server geht, etwa der deiner Firma.",
+          "unavailableBody": "Ein Modell auf diesem Computer braucht mehr Arbeitsspeicher, als dieser Computer hat ({{memory}}). Ein eigener Server geht, etwa der deiner Firma.",
           "unavailableBodyFit": "Das Modell passt nicht in den Arbeits- und Grafikspeicher dieses Computers. Ein eigener Server geht, etwa der deiner Firma.",
           "unavailableBodyProcessor": "Das Modell braucht einen Prozessor mit AVX2, den dieser Computer nicht hat. Ein eigener Server geht, etwa der deiner Firma.",
           "unavailableBodyDisk": "Für kein lokales Modell ist auf diesem Computer genug Speicherplatz frei. Gib Platz frei, oder nimm einen eigenen Server, etwa den deiner Firma.",
@@ -1326,11 +1326,8 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Empfohlen. Befolgt gesprochene Anweisungen und räumt Diktate auf"
-            },
             "gemma_4_e4b": {
-              "description": "Doppelt so schnell wie Gemma 4 12B. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum"
+              "description": "Doppelt so schnell wie Gemma 4 12B"
             }
           },
           "offer": {

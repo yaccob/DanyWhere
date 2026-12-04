@@ -1184,9 +1184,9 @@
           "title": "3. Hur vill du gå vidare?",
           "credit": "Fyll på en gång från 5 $, utan abonnemang",
           "groq": "Gratis hos Groq, med en nyckel att kopiera",
-          "this_computer": "På den här datorn (långsammare, från 16 GB minne)",
-          "tooLittleMemoryMac": "På den här datorn: kräver 16 GB, den här Macen har {{memory}}.",
-          "tooLittleMemory": "På den här datorn: kräver 16 GB, den här datorn har {{memory}}.",
+          "this_computer": "På den här datorn (långsammare, kräver mycket minne)",
+          "tooLittleMemoryMac": "På den här datorn: kräver mer minne än den här Macen har ({{memory}}).",
+          "tooLittleMemory": "På den här datorn: kräver mer minne än den här datorn har ({{memory}}).",
           "noRoom": "På den här datorn: inte tillräckligt med ledigt utrymme för en modell.",
           "unsuitable": "På den här datorn: ingen modell för {{languages}}."
         },
@@ -1262,8 +1262,8 @@
           "notOfferedTitle": "På den här datorn: inte på Intel-Mac",
           "notOfferedBody": "DanyWhere har ingen egen modell för Mac med Intel-processor. En egen server fungerar, till exempel Ollama eller LM Studio på den här datorn, eller ditt företags.",
           "unavailableTitle": "Det går inte på den här datorn",
-          "unavailableBodyMac": "En modell på den här datorn kräver 16 GB minne; den här Macen har {{memory}}. En egen server fungerar, till exempel ditt företags.",
-          "unavailableBody": "En modell på den här datorn kräver 16 GB minne; den här datorn har {{memory}}. En egen server fungerar, till exempel ditt företags.",
+          "unavailableBodyMac": "En modell på den här datorn kräver mer minne än den här Macen har ({{memory}}). En egen server fungerar, till exempel ditt företags.",
+          "unavailableBody": "En modell på den här datorn kräver mer minne än den här datorn har ({{memory}}). En egen server fungerar, till exempel ditt företags.",
           "unavailableBodyFit": "Modellen får inte plats i den här datorns minne och grafikminne. En egen server fungerar, till exempel ditt företags.",
           "unavailableBodyProcessor": "Modellen kräver en processor med AVX2, och den här datorns processor saknar det. En egen server fungerar, till exempel ditt företags.",
           "unavailableBodyDisk": "Ingen lokal modell får plats i det lediga utrymmet på den här datorn. Frigör utrymme, eller använd en egen server, till exempel ditt företags.",
@@ -1326,11 +1326,8 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Rekommenderad. Följer talade instruktioner och putsar dikteringar"
-            },
             "gemma_4_e4b": {
-              "description": "Dubbelt så snabb som Gemma 4 12B. Putsar dikteringar, men följer knappt talade instruktioner"
+              "description": "Dubbelt så snabb som Gemma 4 12B"
             }
           },
           "offer": {

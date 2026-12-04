@@ -1184,9 +1184,9 @@
           "title": "3. 어떻게 진행할까요?",
           "credit": "플랜 없이 5달러부터 한 번만 충전",
           "groq": "Groq에서 무료, 키를 복사해서 사용",
-          "this_computer": "이 컴퓨터에서 (더 느림, 메모리 16GB 이상)",
-          "tooLittleMemoryMac": "이 컴퓨터에서: 16GB가 필요하지만 이 Mac은 {{memory}}입니다.",
-          "tooLittleMemory": "이 컴퓨터에서: 16GB가 필요하지만 이 컴퓨터는 {{memory}}입니다.",
+          "this_computer": "이 컴퓨터에서 (더 느림, 메모리가 많이 필요)",
+          "tooLittleMemoryMac": "이 컴퓨터에서: 이 Mac의 메모리({{memory}})보다 더 많이 필요합니다.",
+          "tooLittleMemory": "이 컴퓨터에서: 이 컴퓨터의 메모리({{memory}})보다 더 많이 필요합니다.",
           "noRoom": "이 컴퓨터에서: 모델을 받을 여유 공간이 부족합니다.",
           "unsuitable": "이 컴퓨터에서: {{languages}}에 맞는 모델이 없습니다."
         },
@@ -1262,8 +1262,8 @@
           "notOfferedTitle": "이 컴퓨터에서: Intel Mac에서는 없음",
           "notOfferedBody": "Intel 프로세서를 쓰는 Mac용 DanyWhere 자체 모델은 없습니다. 직접 운영하는 서버를 쓸 수 있습니다. 예를 들어 이 컴퓨터의 Ollama나 LM Studio, 또는 회사 서버입니다.",
           "unavailableTitle": "이 컴퓨터에서는 할 수 없습니다",
-          "unavailableBodyMac": "이 컴퓨터에서 모델을 실행하려면 메모리 16GB가 필요하지만 이 Mac은 {{memory}}입니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
-          "unavailableBody": "이 컴퓨터에서 모델을 실행하려면 메모리 16GB가 필요하지만 이 컴퓨터는 {{memory}}입니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
+          "unavailableBodyMac": "이 컴퓨터에서 모델을 실행하려면 이 Mac의 메모리({{memory}})보다 더 많은 메모리가 필요합니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
+          "unavailableBody": "이 컴퓨터에서 모델을 실행하려면 이 컴퓨터의 메모리({{memory}})보다 더 많은 메모리가 필요합니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
           "unavailableBodyFit": "이 컴퓨터의 메모리와 그래픽 메모리에 모델이 들어가지 않습니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
           "unavailableBodyProcessor": "이 모델에는 AVX2를 지원하는 프로세서가 필요하지만 이 컴퓨터의 프로세서는 지원하지 않습니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
           "unavailableBodyDisk": "이 컴퓨터의 여유 공간에 맞는 로컬 모델이 없습니다. 공간을 확보하거나 회사 서버처럼 직접 운영하는 서버를 쓰세요.",
@@ -1326,11 +1326,8 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "추천. 음성 지시를 따르고 받아쓰기를 다듬습니다"
-            },
             "gemma_4_e4b": {
-              "description": "Gemma 4 12B보다 두 배 빠름. 받아쓰기는 다듬지만 음성 지시는 거의 따르지 않습니다"
+              "description": "Gemma 4 12B보다 두 배 빠름"
             }
           },
           "offer": {

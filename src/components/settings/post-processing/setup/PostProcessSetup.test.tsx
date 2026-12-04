@@ -160,7 +160,7 @@ describe("post-processing setup: the questions", () => {
     expect(steps).toEqual([
       "Top up once from $5, without a subscription",
       "Free with Groq, with a key to copy",
-      "On this computer (slower, from 16 GB of memory)",
+      "On this computer (slower, needs a lot of memory)",
     ]);
 
     await press(radio(/^Top up once/));
@@ -203,6 +203,8 @@ describe("post-processing setup: the questions", () => {
 
   // The limit is the backend's (its offer: Sharplight's word, else the
   // memory rule), not the frontend's (sidecar qa 2026-12-04_1800, part D).
+  // So no text names a fixed amount any more, only this computer's (user,
+  // 2026-12-04 20:38): Sharplight judges per computer.
   test("8 GB: this computer is greyed out, with the reason", async () => {
     answerLocalModel(localModel({ unavailable: "too_little_memory" }));
     await renderSetup(notReady({ memory_bytes: 8 * GiB }));
@@ -211,11 +213,48 @@ describe("post-processing setup: the questions", () => {
 
     const local = radio(/^On this computer/);
     expect(local.textContent).toBe(
-      "On this computer: needs 16 GB, this Mac has 8 GB.",
+      "On this computer: needs more memory than this Mac has (8 GB).",
     );
     expect(local.getAttribute("aria-disabled")).toBe("true");
     await press(local);
     expect(lastAnswers()?.answers?.next_step ?? null).toBeNull();
+  });
+
+  test("too little memory on Windows: this computer's amount, no fixed one", async () => {
+    setOsType("windows");
+    answerLocalModel(localModel({ unavailable: "too_little_memory" }));
+    await renderSetup(notReady({ memory_bytes: 24 * GiB }));
+    await press(radio(NOT_KEPT));
+    await press(radio(NONE));
+
+    expect(radio(/^On this computer/).textContent).toBe(
+      "On this computer: needs more memory than this computer has (24 GB).",
+    );
+    expect(visibleText()).not.toContain("16 GB");
+  });
+
+  test("in German: it needs a lot of memory, no fixed amount", async () => {
+    await switchTestLanguage("de");
+    await renderSetup();
+    await press(radio(/^Nur zu einem Dienst/));
+    await press(radio(/^Keines davon/));
+    expect(radio(/^Auf diesem Computer/).textContent).toBe(
+      "Auf diesem Computer (langsamer, braucht viel Arbeitsspeicher)",
+    );
+  });
+
+  test("in German, too little memory: this Mac's amount", async () => {
+    await switchTestLanguage("de");
+    answerLocalModel(localModel({ unavailable: "too_little_memory" }));
+    await renderSetup(notReady({ memory_bytes: 8 * GiB }));
+    await press(radio(/^Nur zu einem Dienst/));
+    await press(radio(/^Keines davon/));
+    // German puts a no-break space between the figure and "GB".
+    expect(
+      radio(/^Auf diesem Computer/).textContent?.replace(/\s+/g, " "),
+    ).toBe(
+      "Auf diesem Computer: braucht mehr Arbeitsspeicher, als dieser Mac hat (8 GB).",
+    );
   });
 
   test("Groq: a guided key", async () => {
@@ -246,7 +285,10 @@ describe("post-processing setup: the questions", () => {
     const text = visibleText();
     expect(text).not.toContain(Q2);
     expect(text).toContain("Not possible on this computer");
-    expect(text).toContain("this Mac has 8 GB");
+    expect(text).toContain(
+      "A model on this computer needs more memory than this Mac has (8 GB). A server of your own works, for example your company's.",
+    );
+    expect(text).not.toContain("16 GB");
     await press(button("Set up a server of your own")!);
     // The custom provider's form opens with it chosen, as under All
     // providers …: nothing is set up before an address is entered and

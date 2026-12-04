@@ -1184,9 +1184,9 @@
           "title": "3. Hogyan tovább?",
           "credit": "Egyszeri feltöltés 5 dollártól, előfizetés nélkül",
           "groq": "Ingyenesen a Groq-nál, egy kimásolandó kulccsal",
-          "this_computer": "Ezen a számítógépen (lassabb, legalább 16 GB memóriával)",
-          "tooLittleMemoryMac": "Ezen a számítógépen: 16 GB kell, ebben a Macben {{memory}} van.",
-          "tooLittleMemory": "Ezen a számítógépen: 16 GB kell, ebben a számítógépben {{memory}} van.",
+          "this_computer": "Ezen a számítógépen (lassabb, sok memória kell hozzá)",
+          "tooLittleMemoryMac": "Ezen a számítógépen: több memória kell, mint amennyi ebben a Macben van ({{memory}}).",
+          "tooLittleMemory": "Ezen a számítógépen: több memória kell, mint amennyi ebben a számítógépben van ({{memory}}).",
           "noRoom": "Ezen a számítógépen: nincs elég szabad hely egy modellhez.",
           "unsuitable": "Ezen a számítógépen: nincs megfelelő modell (nyelv: {{languages}})."
         },
@@ -1262,8 +1262,8 @@
           "notOfferedTitle": "Ezen a számítógépen: Intel processzoros Macen nem érhető el",
           "notOfferedBody": "Az Intel processzoros Macekhez a DanyWhere nem kínál saját modellt. Saját szerverrel is működik, például az Ollamával vagy az LM Studióval ezen a számítógépen, vagy a cége szerverével.",
           "unavailableTitle": "Ezen a számítógépen nem lehetséges",
-          "unavailableBodyMac": "A számítógépen futó modellhez 16 GB memória kell; ebben a Macben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
-          "unavailableBody": "A számítógépen futó modellhez 16 GB memória kell; ebben a számítógépben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
+          "unavailableBodyMac": "A számítógépen futó modellhez több memória kell, mint amennyi ebben a Macben van ({{memory}}). Saját szerverrel is működik, például a cége szerverével.",
+          "unavailableBody": "A számítógépen futó modellhez több memória kell, mint amennyi ebben a számítógépben van ({{memory}}). Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBodyFit": "A modell nem fér el a számítógép memóriájában és grafikus memóriájában. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBodyProcessor": "A modellhez AVX2-t támogató processzor kell, és ennek a számítógépnek a processzora nem támogatja. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBodyDisk": "Egyik helyi modell sem fér el ennek a számítógépnek a szabad helyén. Szabadítson fel helyet, vagy használjon saját szervert, például a cége szerverét.",
@@ -1326,11 +1326,8 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Ajánlott. Követi a szóbeli utasításokat, és csiszolja a diktálásokat"
-            },
             "gemma_4_e4b": {
-              "description": "Kétszer olyan gyors, mint a Gemma 4 12B. Csiszolja a diktálásokat, de a szóbeli utasításokat alig követi"
+              "description": "Kétszer olyan gyors, mint a Gemma 4 12B"
             }
           },
           "offer": {

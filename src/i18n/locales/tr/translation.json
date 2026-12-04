@@ -1184,9 +1184,9 @@
           "title": "3. Nasıl devam edilsin?",
           "credit": "Bir kerelik en az 5 $ kredi yükleme, abonelik yok",
           "groq": "Groq ile ücretsiz, kopyalanacak bir anahtarla",
-          "this_computer": "Bu bilgisayarda (daha yavaş, en az 16 GB bellek)",
-          "tooLittleMemoryMac": "Bu bilgisayarda: 16 GB gerekir, bu Mac'te {{memory}} var.",
-          "tooLittleMemory": "Bu bilgisayarda: 16 GB gerekir, bu bilgisayarda {{memory}} var.",
+          "this_computer": "Bu bilgisayarda (daha yavaş, çok bellek gerektirir)",
+          "tooLittleMemoryMac": "Bu bilgisayarda: bu Mac'teki bellekten ({{memory}}) fazlası gerekir.",
+          "tooLittleMemory": "Bu bilgisayarda: bu bilgisayardaki bellekten ({{memory}}) fazlası gerekir.",
           "noRoom": "Bu bilgisayarda: bir model için yeterli boş alan yok.",
           "unsuitable": "Bu bilgisayarda: uygun model yok (diller: {{languages}})."
         },
@@ -1262,8 +1262,8 @@
           "notOfferedTitle": "Bu bilgisayarda: Intel Mac'lerde yok",
           "notOfferedBody": "DanyWhere, Intel işlemcili Mac'ler için kendi modelini sunmuyor. Kendi sunucunuzu kullanabilirsiniz; örneğin bu bilgisayarda Ollama ya da LM Studio veya şirketinizin sunucusu.",
           "unavailableTitle": "Bu bilgisayarda mümkün değil",
-          "unavailableBodyMac": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu Mac'te {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
-          "unavailableBody": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu bilgisayarda {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
+          "unavailableBodyMac": "Bu bilgisayarda çalışan bir model, bu Mac'teki bellekten ({{memory}}) fazlasını gerektirir. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
+          "unavailableBody": "Bu bilgisayarda çalışan bir model, bu bilgisayardaki bellekten ({{memory}}) fazlasını gerektirir. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBodyFit": "Model bu bilgisayarın belleğine ve grafik belleğine sığmıyor. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBodyProcessor": "Model, AVX2 destekli bir işlemci gerektiriyor; bu bilgisayarın işlemcisinde bu destek yok. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBodyDisk": "Bu bilgisayardaki boş alana hiçbir yerel model sığmıyor. Yer açın veya kendi sunucunuzu kullanın, örneğin şirketinizin sunucusunu.",
@@ -1326,11 +1326,8 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Önerilen. Sesli talimatlara uyar ve dikteleri toparlar"
-            },
             "gemma_4_e4b": {
-              "description": "Gemma 4 12B'den iki kat daha hızlı. Dikteleri toparlar ama sesli talimatlara pek uymaz"
+              "description": "Gemma 4 12B'den iki kat daha hızlı"
             }
           },
           "offer": {
