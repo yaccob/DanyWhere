@@ -1,0 +1,260 @@
+use super::*;
+use handy_recorder::testing::FakeMic;
+
+/// A device at the rate and channels a recording delivers, so its
+/// samples come through unchanged.
+pub fn mic() -> FakeMic {
+    FakeMic::new(WHISPER_SAMPLE_RATE as u32, 1)
+}
+
+/// Settings with nothing that reaches past the fake microphone: the
+/// default device, opened on demand and closed at once, the system's
+/// sound left alone, Earshot as the VAD (no model file).
+pub fn settings() -> AppSettings {
+    let mut settings = danywhere_core::settings::get_default_settings();
+    settings.selected_microphone = None;
+    settings.clamshell_microphone = None;
+    settings.always_on_microphone = false;
+    settings.lazy_stream_close = false;
+    settings.mute_while_recording = false;
+    settings.extra_recording_buffer_ms = 0;
+    settings.vad_backend = VadBackend::Earshot;
+    settings
+}
+
+/// A manager recording from `mic`, with `settings`.
+pub fn manager(mic: &FakeMic, settings: AppSettings) -> AudioRecordingManager {
+    AudioRecordingManager::with_host(host(mic, settings), Arc::new(|_| {}))
+        .expect("a manager over the fake microphone")
+}
+
+/// The host of [`manager`]: `mic` is the system default and the only
+/// device opened; no microphone is listed, and the lid is open.
+pub fn host(mic: &FakeMic, settings: AppSettings) -> AudioHost {
+    let mic = mic.clone();
+    AudioHost {
+        settings: Arc::new(move || settings.clone()),
+        forget_microphone: Arc::new(|_| {}),
+        create_vad: Arc::new(|backend| {
+            let detector = EarshotVad::new(EARSHOT_VAD_THRESHOLD)
+                .map_err(|e| anyhow::anyhow!("Failed to create EarshotVad: {e}"))?;
+            Ok(capture_vad(smooth(Box::new(detector)), backend))
+        }),
+        open_recorder: Arc::new(move |config, handler| {
+            mic.open(config, Some(handler), Duration::from_secs(2))
+        }),
+        list_microphones: Arc::new(|| Ok(Vec::new())),
+        is_clamshell: Arc::new(|| false),
+        on_levels: Arc::new(|_| {}),
+    }
+}
+
+/// A microphone plugged in: how the list shows it, and the fake behind it.
+type Plugged = (MicrophoneDevice, FakeMic);
+
+/// An open asked for: the device (`None`: the default) and channels.
+type Opened = (Option<String>, Channels);
+
+/// Several fake microphones behind one host, as on a Mac with its own
+/// microphone and others plugged in: each with an id and a name, one of
+/// them the system default. Opening an id opens that fake microphone;
+/// an id that isn't plugged in fails as a missing device does. Writes
+/// down every open, every listing, every question about the lid and
+/// every microphone forgotten. Clones share everything.
+#[derive(Clone)]
+pub struct Microphones {
+    default: FakeMic,
+    plugged: Arc<Mutex<Vec<Plugged>>>,
+    list_fails: Arc<AtomicBool>,
+    lid_closed: Arc<AtomicBool>,
+    opened: Arc<Mutex<Vec<Opened>>>,
+    forgotten: Arc<Mutex<Vec<String>>>,
+    listed: Arc<AtomicU64>,
+    lid_asked: Arc<AtomicU64>,
+}
+
+impl Microphones {
+    /// The system default microphone, listed with `id` and `name`.
+    pub fn with_default(id: &str, name: &str) -> Self {
+        let default = mic();
+        let microphones = Self {
+            default: default.clone(),
+            plugged: Arc::new(Mutex::new(Vec::new())),
+            list_fails: Arc::new(AtomicBool::new(false)),
+            lid_closed: Arc::new(AtomicBool::new(false)),
+            opened: Arc::new(Mutex::new(Vec::new())),
+            forgotten: Arc::new(Mutex::new(Vec::new())),
+            listed: Arc::new(AtomicU64::new(0)),
+            lid_asked: Arc::new(AtomicU64::new(0)),
+        };
+        microphones
+            .plugged
+            .lock()
+            .unwrap()
+            .push((listed(id, name, true, 1), default));
+        microphones
+    }
+
+    pub fn default_mic(&self) -> FakeMic {
+        self.default.clone()
+    }
+
+    /// Plugs in a microphone with one channel, which the list says has
+    /// `listed_channels`.
+    pub fn plug(&self, id: &str, name: &str, listed_channels: u16) -> FakeMic {
+        let plugged = mic();
+        self.plugged
+            .lock()
+            .unwrap()
+            .push((listed(id, name, false, listed_channels), plugged.clone()));
+        plugged
+    }
+
+    /// Unplugs the microphone named `name`: it leaves the list, and its
+    /// id no longer opens.
+    pub fn unplug(&self, name: &str) {
+        self.plugged
+            .lock()
+            .unwrap()
+            .retain(|(device, _)| device.name != name);
+    }
+
+    pub fn fail_listing(&self) {
+        self.list_fails.store(true, Ordering::Release);
+    }
+
+    pub fn close_lid(&self) {
+        self.lid_closed.store(true, Ordering::Release);
+    }
+
+    /// The device id every open asked for (`None`: the default).
+    pub fn opened(&self) -> Vec<Option<String>> {
+        let opened = self.opened.lock().unwrap();
+        opened.iter().map(|(device, _)| device.clone()).collect()
+    }
+
+    /// The channels every open asked for.
+    pub fn channels_asked(&self) -> Vec<Channels> {
+        let opened = self.opened.lock().unwrap();
+        opened.iter().map(|(_, channels)| *channels).collect()
+    }
+
+    /// The selected microphones the default stood in for.
+    pub fn forgotten(&self) -> Vec<String> {
+        self.forgotten.lock().unwrap().clone()
+    }
+
+    pub fn times_listed(&self) -> u64 {
+        self.listed.load(Ordering::Acquire)
+    }
+
+    pub fn times_lid_asked(&self) -> u64 {
+        self.lid_asked.load(Ordering::Acquire)
+    }
+
+    /// A manager over these microphones, with `settings`.
+    pub fn manager(&self, settings: AppSettings) -> AudioRecordingManager {
+        let mut host = host(&self.default, settings);
+        let this = self.clone();
+        host.open_recorder = Arc::new(move |config, handler| this.open(config, handler));
+        let this = self.clone();
+        host.list_microphones = Arc::new(move || this.list());
+        let this = self.clone();
+        host.is_clamshell = Arc::new(move || {
+            this.lid_asked.fetch_add(1, Ordering::AcqRel);
+            this.lid_closed.load(Ordering::Acquire)
+        });
+        let this = self.clone();
+        host.forget_microphone =
+            Arc::new(move |name| this.forgotten.lock().unwrap().push(name.to_string()));
+        AudioRecordingManager::with_host(host, Arc::new(|_| {}))
+            .expect("a manager over the fake microphones")
+    }
+
+    fn open(
+        &self,
+        config: RecorderConfig,
+        handler: RecorderFailureHandler,
+    ) -> Result<Recorder<CaptureSink>, handy_recorder::Error> {
+        self.opened
+            .lock()
+            .unwrap()
+            .push((config.device.clone(), config.channels));
+        let plugged = match &config.device {
+            None => Some(self.default.clone()),
+            Some(id) => self
+                .plugged
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|(device, _)| device.id == *id)
+                .map(|(_, plugged)| plugged.clone()),
+        };
+        match plugged {
+            Some(plugged) => plugged.open(
+                RecorderConfig {
+                    device: None,
+                    ..config
+                },
+                Some(handler),
+                Duration::from_secs(2),
+            ),
+            // A fake microphone knows only its own id, so any other
+            // fails as a device that isn't there.
+            None => mic().open(config, Some(handler), Duration::from_secs(2)),
+        }
+    }
+
+    fn list(&self) -> Result<Vec<MicrophoneDevice>, anyhow::Error> {
+        self.listed.fetch_add(1, Ordering::AcqRel);
+        if self.list_fails.load(Ordering::Acquire) {
+            return Err(anyhow::anyhow!("the fake microphones can't be listed"));
+        }
+        let plugged = self.plugged.lock().unwrap();
+        Ok(plugged.iter().map(|(device, _)| device.clone()).collect())
+    }
+}
+
+fn listed(id: &str, name: &str, is_default: bool, channels: u16) -> MicrophoneDevice {
+    MicrophoneDevice {
+        id: id.to_string(),
+        name: name.to_string(),
+        is_default,
+        channels: Some(channels),
+        is_monitor: false,
+    }
+}
+
+/// `len` samples that are neither silence nor all alike.
+pub fn speech(len: usize) -> Vec<f32> {
+    (0..len)
+        .map(|i| (i % 1000) as f32 / 1000.0 - 0.4995)
+        .collect()
+}
+
+/// Delivers `samples` in blocks of 10 ms, as the device's audio thread
+/// would.
+pub fn play(mic: &FakeMic, samples: &[f32]) {
+    for block in samples.chunks(160) {
+        assert!(mic.push(block), "the fake microphone is streaming");
+    }
+}
+
+/// Stops `binding`'s recording on `rm`, playing the audio thread's part:
+/// a stop asks the stream to pause and waits for the next callback,
+/// which belongs to the recording. An empty block is one that adds no
+/// audio. Returns what `stop_recording` gives back.
+pub fn stop(rm: &AudioRecordingManager, mic: &FakeMic, binding: &str) -> Option<Vec<f32>> {
+    let stopped = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            while !stopped.load(Ordering::Acquire) {
+                mic.push(&[]);
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+        let samples = rm.stop_recording(binding, rm.cancel_generation());
+        stopped.store(true, Ordering::Release);
+        samples
+    })
+}
