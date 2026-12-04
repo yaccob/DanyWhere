@@ -1326,7 +1326,7 @@
               "description": "Recommended. Follows spoken instructions and cleans up dictations"
             },
             "gemma_4_e4b": {
-              "description": "Twice as fast. Cleans up dictations, hardly follows spoken instructions"
+              "description": "Twice as fast as Gemma 4 12B. Cleans up dictations, hardly follows spoken instructions"
             }
           }
         },

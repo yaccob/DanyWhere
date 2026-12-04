@@ -1326,7 +1326,7 @@
               "description": "Polecany. Wykonuje instrukcje głosowe i wygładza dyktowania"
             },
             "gemma_4_e4b": {
-              "description": "Dwa razy szybszy. Wygładza dyktowania, ale prawie nie wykonuje instrukcji głosowych"
+              "description": "Dwa razy szybszy niż Gemma 4 12B. Wygładza dyktowania, ale prawie nie wykonuje instrukcji głosowych"
             }
           }
         },

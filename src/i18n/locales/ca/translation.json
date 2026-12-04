@@ -1326,7 +1326,7 @@
               "description": "Recomanat. Segueix les instruccions parlades i poleix els dictats"
             },
             "gemma_4_e4b": {
-              "description": "El doble de ràpid. Poleix els dictats, però gairebé no segueix les instruccions parlades"
+              "description": "El doble de ràpid que Gemma 4 12B. Poleix els dictats, però gairebé no segueix les instruccions parlades"
             }
           }
         },

@@ -1326,7 +1326,7 @@
               "description": "Được đề xuất. Làm theo hướng dẫn bằng giọng nói và chuốt lại bản đọc chính tả"
             },
             "gemma_4_e4b": {
-              "description": "Nhanh gấp đôi. Chuốt lại bản đọc chính tả, nhưng hầu như không làm theo hướng dẫn bằng giọng nói"
+              "description": "Nhanh gấp đôi Gemma 4 12B. Chuốt lại bản đọc chính tả, nhưng hầu như không làm theo hướng dẫn bằng giọng nói"
             }
           }
         },

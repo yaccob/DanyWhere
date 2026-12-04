@@ -1326,7 +1326,7 @@
               "description": "Doporučeno. Řídí se mluvenými pokyny a uhlazuje diktáty"
             },
             "gemma_4_e4b": {
-              "description": "Dvakrát rychlejší. Uhlazuje diktáty, ale mluvenými pokyny se skoro neřídí"
+              "description": "Dvakrát rychlejší než Gemma 4 12B. Uhlazuje diktáty, ale mluvenými pokyny se skoro neřídí"
             }
           }
         },

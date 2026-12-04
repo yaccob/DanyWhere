@@ -1326,7 +1326,7 @@
               "description": "Recomendado. Segue instruções faladas e dá acabamento aos ditados"
             },
             "gemma_4_e4b": {
-              "description": "Duas vezes mais rápido. Dá acabamento aos ditados, mas quase não segue instruções faladas"
+              "description": "Duas vezes mais rápido que o Gemma 4 12B. Dá acabamento aos ditados, mas quase não segue instruções faladas"
             }
           }
         },

@@ -1326,7 +1326,7 @@
               "description": "Ajánlott. Követi a szóbeli utasításokat, és csiszolja a diktálásokat"
             },
             "gemma_4_e4b": {
-              "description": "Kétszer olyan gyors. Csiszolja a diktálásokat, de a szóbeli utasításokat alig követi"
+              "description": "Kétszer olyan gyors, mint a Gemma 4 12B. Csiszolja a diktálásokat, de a szóbeli utasításokat alig követi"
             }
           }
         },

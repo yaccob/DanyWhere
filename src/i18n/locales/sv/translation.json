@@ -1326,7 +1326,7 @@
               "description": "Rekommenderad. Följer talade instruktioner och putsar dikteringar"
             },
             "gemma_4_e4b": {
-              "description": "Dubbelt så snabb. Putsar dikteringar, men följer knappt talade instruktioner"
+              "description": "Dubbelt så snabb som Gemma 4 12B. Putsar dikteringar, men följer knappt talade instruktioner"
             }
           }
         },

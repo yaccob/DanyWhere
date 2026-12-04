@@ -244,7 +244,7 @@ describe("what each local model is good for", () => {
   const TWELVE =
     "Recommended. Follows spoken instructions and cleans up dictations";
   const E4B =
-    "Twice as fast. Cleans up dictations, hardly follows spoken instructions";
+    "Twice as fast as Gemma 4 12B. Cleans up dictations, hardly follows spoken instructions";
 
   test("each entry: its name, size and state, then what it is good for", async () => {
     await renderDefaults(CATALOG());
@@ -325,7 +325,7 @@ describe("what each local model is good for", () => {
     expect(linesOf("Gemma 4 E4B")).toEqual([
       "Gemma 4 E4B",
       "4,8 GB · nicht heruntergeladen",
-      "Doppelt so schnell. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum",
+      "Doppelt so schnell wie Gemma 4 12B. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum",
     ]);
     expect(rawTextIn()).toEqual([]);
   });

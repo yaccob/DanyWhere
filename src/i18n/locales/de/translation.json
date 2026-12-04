@@ -1326,7 +1326,7 @@
               "description": "Empfohlen. Befolgt gesprochene Anweisungen und räumt Diktate auf"
             },
             "gemma_4_e4b": {
-              "description": "Doppelt so schnell. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum"
+              "description": "Doppelt so schnell wie Gemma 4 12B. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum"
             }
           }
         },

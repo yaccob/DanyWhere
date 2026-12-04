@@ -1326,7 +1326,7 @@
               "description": "Consigliato. Segue le istruzioni vocali e rifinisce le dettature"
             },
             "gemma_4_e4b": {
-              "description": "Due volte più veloce. Rifinisce le dettature, ma segue a malapena le istruzioni vocali"
+              "description": "Due volte più veloce di Gemma 4 12B. Rifinisce le dettature, ma segue a malapena le istruzioni vocali"
             }
           }
         },

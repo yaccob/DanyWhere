@@ -1326,7 +1326,7 @@
               "description": "Anbefalet. Følger talte instruktioner og pudser dikteringer af"
             },
             "gemma_4_e4b": {
-              "description": "Dobbelt så hurtig. Pudser dikteringer af, men følger næsten ikke talte instruktioner"
+              "description": "Dobbelt så hurtig som Gemma 4 12B. Pudser dikteringer af, men følger næsten ikke talte instruktioner"
             }
           }
         },

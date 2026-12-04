@@ -1326,7 +1326,7 @@
               "description": "Recomendado. Sigue las instrucciones habladas y pule los dictados"
             },
             "gemma_4_e4b": {
-              "description": "El doble de rápido. Pule los dictados, pero apenas sigue las instrucciones habladas"
+              "description": "El doble de rápido que Gemma 4 12B. Pule los dictados, pero apenas sigue las instrucciones habladas"
             }
           }
         },

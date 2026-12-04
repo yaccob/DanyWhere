@@ -1326,7 +1326,7 @@
               "description": "Önerilen. Sesli talimatlara uyar ve dikteleri toparlar"
             },
             "gemma_4_e4b": {
-              "description": "İki kat hızlı. Dikteleri toparlar ama sesli talimatlara pek uymaz"
+              "description": "Gemma 4 12B'den iki kat daha hızlı. Dikteleri toparlar ama sesli talimatlara pek uymaz"
             }
           }
         },

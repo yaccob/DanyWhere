@@ -1326,7 +1326,7 @@
               "description": "Priporočen. Upošteva izgovorjena navodila in izgladi nareke"
             },
             "gemma_4_e4b": {
-              "description": "Dvakrat hitrejši. Izgladi nareke, izgovorjenih navodil pa skoraj ne upošteva"
+              "description": "Dvakrat hitrejši kot Gemma 4 12B. Izgladi nareke, izgovorjenih navodil pa skoraj ne upošteva"
             }
           }
         },
