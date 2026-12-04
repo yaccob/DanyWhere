@@ -1317,7 +1317,8 @@
               "idle": "đã tải xuống",
               "loading": "đang nạp …",
               "ready": "sẵn sàng",
-              "failed": "không nạp được"
+              "failed": "không nạp được",
+              "unavailable": "không dùng được trên máy tính này"
             }
           }
         },

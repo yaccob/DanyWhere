@@ -1317,7 +1317,8 @@
               "idle": "pobrany",
               "loading": "wczytywanie …",
               "ready": "gotowy",
-              "failed": "nie udało się wczytać"
+              "failed": "nie udało się wczytać",
+              "unavailable": "niemożliwe na tym komputerze"
             }
           }
         },

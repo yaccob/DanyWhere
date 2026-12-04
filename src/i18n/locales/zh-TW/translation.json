@@ -1317,7 +1317,8 @@
               "idle": "已下載",
               "loading": "正在載入 …",
               "ready": "就緒",
-              "failed": "無法載入"
+              "failed": "無法載入",
+              "unavailable": "這台電腦無法使用"
             }
           }
         },

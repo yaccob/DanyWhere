@@ -1317,7 +1317,8 @@
               "idle": "descargado",
               "loading": "cargando …",
               "ready": "listo",
-              "failed": "no se pudo cargar"
+              "failed": "no se pudo cargar",
+              "unavailable": "no es posible en este ordenador"
             }
           }
         },

@@ -1317,7 +1317,8 @@
               "idle": "letöltve",
               "loading": "betöltés …",
               "ready": "kész",
-              "failed": "nem sikerült betölteni"
+              "failed": "nem sikerült betölteni",
+              "unavailable": "ezen a számítógépen nem lehetséges"
             }
           }
         },

@@ -1317,7 +1317,8 @@
               "idle": "nedladdad",
               "loading": "laddas …",
               "ready": "klar",
-              "failed": "kunde inte laddas"
+              "failed": "kunde inte laddas",
+              "unavailable": "går inte på den här datorn"
             }
           }
         },

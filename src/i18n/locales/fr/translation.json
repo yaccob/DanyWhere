@@ -1317,7 +1317,8 @@
               "idle": "téléchargé",
               "loading": "chargement …",
               "ready": "prêt",
-              "failed": "échec du chargement"
+              "failed": "échec du chargement",
+              "unavailable": "impossible sur cet ordinateur"
             }
           }
         },

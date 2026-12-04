@@ -1317,7 +1317,8 @@
               "idle": "indirildi",
               "loading": "yükleniyor …",
               "ready": "hazır",
-              "failed": "yüklenemedi"
+              "failed": "yüklenemedi",
+              "unavailable": "bu bilgisayarda mümkün değil"
             }
           }
         },

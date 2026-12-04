@@ -1317,7 +1317,8 @@
               "idle": "downloadet",
               "loading": "indlæses …",
               "ready": "klar",
-              "failed": "kunne ikke indlæses"
+              "failed": "kunne ikke indlæses",
+              "unavailable": "ikke muligt på denne computer"
             }
           }
         },

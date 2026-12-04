@@ -1317,7 +1317,8 @@
               "idle": "sudah diunduh",
               "loading": "memuat …",
               "ready": "siap",
-              "failed": "tidak dapat dimuat"
+              "failed": "tidak dapat dimuat",
+              "unavailable": "tidak bisa di komputer ini"
             }
           }
         },

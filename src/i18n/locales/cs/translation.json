@@ -1317,7 +1317,8 @@
               "idle": "stažený",
               "loading": "načítá se …",
               "ready": "připravený",
-              "failed": "nepodařilo se načíst"
+              "failed": "nepodařilo se načíst",
+              "unavailable": "na tomto počítači nejde"
             }
           }
         },

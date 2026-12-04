@@ -1317,7 +1317,8 @@
               "idle": "gedownload",
               "loading": "wordt geladen …",
               "ready": "klaar",
-              "failed": "kon niet worden geladen"
+              "failed": "kon niet worden geladen",
+              "unavailable": "niet mogelijk op deze computer"
             }
           }
         },

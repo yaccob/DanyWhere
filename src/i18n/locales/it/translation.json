@@ -1317,7 +1317,8 @@
               "idle": "scaricato",
               "loading": "caricamento …",
               "ready": "pronto",
-              "failed": "caricamento non riuscito"
+              "failed": "caricamento non riuscito",
+              "unavailable": "non possibile su questo computer"
             }
           }
         },

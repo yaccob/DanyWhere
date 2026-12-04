@@ -1317,7 +1317,8 @@
               "idle": "baixat",
               "loading": "s'està carregant …",
               "ready": "a punt",
-              "failed": "no s'ha pogut carregar"
+              "failed": "no s'ha pogut carregar",
+              "unavailable": "no és possible en aquest ordinador"
             }
           }
         },

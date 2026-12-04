@@ -1317,7 +1317,8 @@
               "idle": "prenesen",
               "loading": "nalaga se …",
               "ready": "pripravljen",
-              "failed": "ni ga bilo mogoče naložiti"
+              "failed": "ni ga bilo mogoče naložiti",
+              "unavailable": "v tem računalniku ni mogoče"
             }
           }
         },
