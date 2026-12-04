@@ -85,6 +85,11 @@ interface Shot {
    * with what its scope shows under it (chain, deviating profiles); the
    * whole group when missing. */
   settingTitleKey?: string;
+  /** The clock the window reads, as a local time, for a picture that shows
+   * one (Try it names the time its answer came); it stays fixed for the
+   * window's later pictures, so such a picture comes last. The real time
+   * when missing. */
+  clock?: string;
   /** Buttons of the group pressed one after the other before the picture,
    * by their labels' translation keys, such as "Change …" and then "Try it"
    * on the setup's card. */
@@ -148,6 +153,7 @@ const SHOTS: Shot[] = [
     scene: "setup-connected",
     path: [{ key: "sidebar.postProcessing" }],
     groupTitleKey: "settings.postProcessing.sections.withWhat",
+    clock: "2026-12-04T09:41:00",
     pressKeys: [
       "settings.postProcessing.setup.connected.change",
       "settings.postProcessing.setup.connected.tryIt",
@@ -638,6 +644,7 @@ for (const language of LANGUAGES_MADE) {
       });
       for (const shot of SHOTS_MADE) {
         const title = translation(language, shot.groupTitleKey);
+        if (shot.clock) await page.clock.setFixedTime(new Date(shot.clock));
         await openWindow(page, language, theme, shot.scene ?? "fresh");
         if (shot.path) await navigate(page, language, shot.path, title);
         for (const key of shot.pressKeys ?? []) {
