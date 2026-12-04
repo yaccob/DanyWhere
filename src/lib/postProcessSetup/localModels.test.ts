@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import type { LocalModelStatus } from "@/bindings";
 import {
   chosenLocalModel,
+  localModelDescriptionKey,
   localModelsInUse,
   modelOfDownload,
   suggestedLocalModel,
@@ -265,6 +266,39 @@ check("download: the suggested one's id", () =>
 );
 check("download: a speech model's download: none", () =>
   assert.equal(modelOfDownload(MODELS, "parakeet-tdt-0.6b-v3"), undefined),
+);
+
+// --- what each one is good for (user, 2026-12-04) ------------------------
+// i18next reads a dot as nesting and a colon as a namespace, and a model's
+// id may hold either one day ("nemotron-3.5-…"): the key holds neither.
+
+const DESCRIPTIONS = "settings.postProcessing.setup.local.models";
+
+check("description: the key of a catalog id", () =>
+  assert.equal(
+    localModelDescriptionKey("gemma-4-12b"),
+    `${DESCRIPTIONS}.gemma_4_12b.description`,
+  ),
+);
+check("description: an id with a dot gives one key segment", () =>
+  assert.equal(
+    localModelDescriptionKey("nemotron-3.5-bolt-e4b"),
+    `${DESCRIPTIONS}.nemotron_3_5_bolt_e4b.description`,
+  ),
+);
+check("description: an id with a colon or a slash gives one segment", () => {
+  for (const id of ["org/model:q4", "Org.Model 7B"]) {
+    const segment = localModelDescriptionKey(id)
+      .slice(DESCRIPTIONS.length + 1)
+      .replace(/\.description$/, "");
+    assert.match(segment, /^[a-z0-9_]+$/, id);
+  }
+});
+check("description: the id trimmed, as the backend reads it", () =>
+  assert.equal(
+    localModelDescriptionKey(" gemma-4-e4b "),
+    `${DESCRIPTIONS}.gemma_4_e4b.description`,
+  ),
 );
 
 if (failures.length > 0) {

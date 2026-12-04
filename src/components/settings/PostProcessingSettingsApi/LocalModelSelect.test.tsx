@@ -16,7 +16,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { acceptEntryWrites, press, renderPage, settle } from "@/test/render";
 import { emitTauriEvent, setOsType } from "@/test/tauri-mock";
 import { act } from "@testing-library/react";
-import { rawTextIn, visibleText } from "@/test/visible";
+import { rawTextIn, visibleText, visibleTexts } from "@/test/visible";
 import {
   GiB,
   answerLocalModels,
@@ -216,6 +216,118 @@ describe("the local provider's model menu", () => {
     expect(visibleText()).toContain(
       "Gemma 4 4B 3,0 GB · nicht heruntergeladen",
     );
+  });
+});
+
+// What each model is good for (user, 2026-12-04: "bitte eine Beschreibung
+// für jedes Modell"), measured on the same Mac: Gemma 4 12B follows spoken
+// instructions (17 of 24) and cleans up every dictation, ~1.9 s a request;
+// Gemma 4 E4B cleans up as well in ~0.9 s, but hardly follows an
+// instruction. A line in its menu entry under its size and state, and the
+// chosen one's under the closed menu. A model without a text of its own (a
+// later catalog entry, the made-up test models) shows none, never a key.
+describe("what each local model is good for", () => {
+  /** The catalog's second model. */
+  const e4bModel = (status: Partial<LocalModelStatus> = {}) =>
+    smallModel({
+      model_id: "gemma-4-e4b",
+      name: "Gemma 4 E4B",
+      size_bytes: 5_154_941_280,
+      download_id: "local-llm:gemma-4-e4b",
+      ...status,
+    });
+  const CATALOG = () => [localModel({ downloaded: true }), e4bModel()];
+  /** The lines of the open menu's entry of the model `name`, each with its
+   * spaces as `visibleText` gives them (a size has a no-break space). */
+  const linesOf = (name: string) =>
+    visibleTexts(entry(name)!).map((line) => line.replace(/\s+/g, " "));
+  const TWELVE =
+    "Recommended. Follows spoken instructions and cleans up dictations";
+  const E4B =
+    "Twice as fast. Cleans up dictations, hardly follows spoken instructions";
+
+  test("each entry: its name, size and state, then what it is good for", async () => {
+    await renderDefaults(CATALOG());
+    await openMenu("Gemma 4 12B");
+
+    expect(linesOf("Gemma 4 12B")).toEqual([
+      "Gemma 4 12B",
+      "6.5 GB · downloaded",
+      TWELVE,
+    ]);
+    expect(linesOf("Gemma 4 E4B")).toEqual([
+      "Gemma 4 E4B",
+      "4.8 GB · not downloaded",
+      E4B,
+    ]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the chosen model's line under the closed menu", async () => {
+    const models = CATALOG();
+    downloadsRun(models);
+    await renderDefaults(() => models);
+    expect(visibleText()).toContain(TWELVE);
+    expect(visibleText()).not.toContain(E4B);
+
+    await choose("Gemma 4 12B", "Gemma 4 E4B");
+    expect(menuButton("Gemma 4 E4B")).toBeDefined();
+    expect(visibleText()).toContain(E4B);
+    expect(visibleText()).not.toContain(TWELVE);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on a profile's page too", async () => {
+    answerStatus(notReady());
+    answerLocalModels(CATALOG());
+    // The profile's own model opens its provider row by itself.
+    await renderPage(<PostProcessingSettings />, {
+      settings: settingsFor("gemma-4-12b", "gemma-4-e4b"),
+      scope: { kind: "profile", id: WORK },
+    });
+    expect(menuButton("Gemma 4 E4B")).toBeDefined();
+    expect(visibleText()).toContain(E4B);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a model without a text: no line, no key", async () => {
+    await renderDefaults(THREE(), "qwen-3-14b");
+    expect(menuButton("Qwen 3 14B")).toBeDefined();
+    expect(visibleText()).not.toContain(TWELVE);
+    expect(rawTextIn()).toEqual([]);
+
+    await openMenu("Qwen 3 14B");
+    expect(linesOf("Gemma 4 4B")).toEqual([
+      "Gemma 4 4B",
+      "3.0 GB · not downloaded",
+    ]);
+    expect(linesOf("Qwen 3 14B")).toEqual([
+      "Qwen 3 14B",
+      "8.5 GB · not downloaded",
+    ]);
+    expect(linesOf("Gemma 4 12B")).toEqual([
+      "Gemma 4 12B",
+      "6.5 GB · downloaded",
+      TWELVE,
+    ]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await renderDefaults(CATALOG(), "gemma-4-12b", "Alle Anbieter …");
+    await openMenu("Gemma 4 12B");
+    expect(linesOf("Gemma 4 12B")).toEqual([
+      "Gemma 4 12B",
+      "6,5 GB · heruntergeladen",
+      "Empfohlen. Befolgt gesprochene Anweisungen und räumt Diktate auf",
+    ]);
+    expect(linesOf("Gemma 4 E4B")).toEqual([
+      "Gemma 4 E4B",
+      "4,8 GB · nicht heruntergeladen",
+      "Doppelt so schnell. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum",
+    ]);
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

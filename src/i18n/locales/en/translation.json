@@ -1320,6 +1320,14 @@
               "failed": "couldn't be loaded",
               "unavailable": "not possible on this computer"
             }
+          },
+          "models": {
+            "gemma_4_12b": {
+              "description": "Recommended. Follows spoken instructions and cleans up dictations"
+            },
+            "gemma_4_e4b": {
+              "description": "Twice as fast. Cleans up dictations, hardly follows spoken instructions"
+            }
           }
         },
         "signIn": {

@@ -29,6 +29,20 @@ export const chosenLocalModel = (
   );
 };
 
+/** The translation key of what the model `modelId` is good for, the line
+ * its menu entry shows (user, 2026-12-04). i18next reads a dot as nesting
+ * and a colon as a namespace, and an id may hold either ("nemotron-3.5-…"),
+ * so the key's segment is the trimmed id in lower case with every run of
+ * other characters than letters and digits as one `_`: `gemma-4-12b` →
+ * `models.gemma_4_12b.description`. A model without a text of its own has
+ * no such key (`localModelDescriptions.test.ts` asks for one for every
+ * model of the backend's catalog). */
+export const localModelDescriptionKey = (modelId: string): string =>
+  `settings.postProcessing.setup.local.models.${modelId
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")}.description`;
+
 /** Every model's activity after `local-model-activity-changed`: the one it
  * is about does what it says, every other one is idle (one server runs one
  * model at a time). */

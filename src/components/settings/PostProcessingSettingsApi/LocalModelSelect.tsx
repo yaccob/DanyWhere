@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
 import { bytesLabel, percentLabel } from "@/lib/postProcessSetup/localModel";
@@ -6,7 +6,10 @@ import {
   localModelShown,
   shortStateKey,
 } from "@/lib/postProcessSetup/localModelState";
-import { chosenLocalModel } from "@/lib/postProcessSetup/localModels";
+import {
+  chosenLocalModel,
+  localModelDescriptionKey,
+} from "@/lib/postProcessSetup/localModels";
 import { useLocalModelStore } from "@/stores/localModelStore";
 import { useModelStore } from "@/stores/modelStore";
 import { useWatchLocalModel } from "../post-processing/setup/LocalModelState";
@@ -29,6 +32,11 @@ interface LocalModelSelectProps {
  * 40%"), never by its id. A model that can't run here says so and can't be
  * chosen. With nothing stored the suggested model shows as chosen, as the
  * backend then uses it.
+ *
+ * Each entry also says what its model is good for (user, 2026-12-04:
+ * "bitte eine Beschreibung für jedes Modell"), and so does a line under the
+ * closed menu for the chosen one. A model without a text of its own shows
+ * none.
  */
 export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
   value,
@@ -37,6 +45,14 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
+  /** What the model `modelId` is good for; none without a text. */
+  const describe = useCallback(
+    (modelId: string): string | undefined => {
+      const key = localModelDescriptionKey(modelId);
+      return i18n.exists(key) ? t(key) : undefined;
+    },
+    [i18n, t],
+  );
   useWatchLocalModel(true);
   const models = useLocalModelStore((s) => s.models);
   const running = useLocalModelStore((s) => s.running);
@@ -67,20 +83,29 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
           value: model.model_id,
           label: model.name,
           description: `${bytesLabel(model.size_bytes, language)} · ${state}`,
+          detail: describe(model.model_id),
           disabled: model.unavailable !== null,
         };
       }),
-    [models, running, errors, progress, verifying, t, language],
+    [models, running, errors, progress, verifying, t, language, describe],
   );
 
+  const chosen = chosenLocalModel(models, value);
+  const chosenDetail = chosen ? describe(chosen.model_id) : undefined;
+
   return (
-    <Dropdown
-      options={options}
-      selectedValue={chosenLocalModel(models, value)?.model_id ?? null}
-      onSelect={onSelect}
-      disabled={disabled}
-      placeholder={t("common.loading")}
-      className="flex-1 min-w-[380px]"
-    />
+    <div className="flex-1 min-w-[380px]">
+      <Dropdown
+        options={options}
+        selectedValue={chosen?.model_id ?? null}
+        onSelect={onSelect}
+        disabled={disabled}
+        placeholder={t("common.loading")}
+        className="w-full"
+      />
+      {chosenDetail && (
+        <p className="mt-1 text-xs text-ink-3">{chosenDetail}</p>
+      )}
+    </div>
   );
 };
