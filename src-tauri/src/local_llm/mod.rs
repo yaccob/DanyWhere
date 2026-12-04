@@ -17,9 +17,11 @@ pub mod activity;
 pub mod catalog;
 pub mod engine;
 pub mod fit;
+mod helper_process;
 pub mod prepare;
 pub mod prewarm;
 pub mod read_ahead;
+pub mod recommend;
 pub mod server;
 pub mod status;
 
