@@ -32,6 +32,7 @@ import type {
   LocalModelStatus,
   SetupStatus,
 } from "@/bindings";
+import { useLocalModelStore } from "@/stores/localModelStore";
 
 const SIZE = 6_975_879_296;
 const WORK = "profile_1795300000001";
@@ -464,5 +465,74 @@ describe("several local models: the state follows the chosen one", () => {
       "Downloaded. Loads with the next dictation, which takes about half a minute.",
     );
     expect(visibleText()).not.toContain("Downloaded and ready.");
+  });
+});
+
+// Review of feat/more-local-models, finding 7: the list the backend gives
+// (`list_local_models`) may be older than an activity event that came
+// while it was read; the newer activity stays. Finding 8: a download
+// without a model id before the list came reads the list first.
+describe("the local models' store", () => {
+  /** `list_local_models` answers only when the test releases it. */
+  const heldList = () => {
+    let release: (models: LocalModelStatus[]) => void = () => {};
+    mockCommand(
+      "listLocalModels",
+      () =>
+        new Promise<LocalModelStatus[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+    return (models: LocalModelStatus[]) => release(models);
+  };
+
+  test("an activity that comes while the list is read wins over it", async () => {
+    answerLocalModels([localModel({ downloaded: true })]);
+    const store = useLocalModelStore.getState();
+    await store.listen();
+    await store.load();
+    const release = heldList();
+    const reading = store.load();
+    await activity({ state: "ready" });
+    release([localModel({ downloaded: true, activity: { state: "loading" } })]);
+    await reading;
+    expect(useLocalModelStore.getState().models[0].activity).toEqual({
+      state: "ready",
+    });
+  });
+
+  test("an activity before the first list isn't lost", async () => {
+    const store = useLocalModelStore.getState();
+    await store.listen();
+    const release = heldList();
+    const reading = store.load();
+    await activity({ state: "loading" });
+    release([localModel({ downloaded: true }), smallModel()]);
+    await reading;
+    expect(
+      useLocalModelStore.getState().models.map((m) => m.activity.state),
+    ).toEqual(["loading", "idle"]);
+  });
+
+  test("an activity from before the list was read leaves the list as it is", async () => {
+    answerLocalModels([localModel({ downloaded: true })]);
+    const store = useLocalModelStore.getState();
+    await store.listen();
+    await store.load();
+    await activity({ state: "loading" });
+    answerLocalModels([
+      localModel({ downloaded: true, activity: { state: "ready" } }),
+    ]);
+    await store.load();
+    expect(useLocalModelStore.getState().models[0].activity).toEqual({
+      state: "ready",
+    });
+  });
+
+  test("a download without a model id before the list came reads it first", async () => {
+    answerLocalModels([localModel(), smallModel()]);
+    mockCommand("downloadLocalModel", async () => ok(null));
+    await useLocalModelStore.getState().download();
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-12b"]]);
   });
 });

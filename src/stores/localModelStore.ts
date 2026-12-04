@@ -10,7 +10,12 @@
 // suggestion and its connected card do.
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
-import { commands, events, type LocalModelStatus } from "@/bindings";
+import {
+  commands,
+  events,
+  type LocalModelActivityChanged,
+  type LocalModelStatus,
+} from "@/bindings";
 import { hasRoom } from "@/lib/postProcessSetup/localModel";
 import {
   chosenLocalModel,
@@ -43,6 +48,10 @@ interface LocalModelState {
    * user started with Download stays (review of feat/more-local-models,
    * finding 2). */
   auto: Record<string, true>;
+  /** The latest `local-model-activity-changed` and how many came so far:
+   * a list read while one came is older than it (finding 7). */
+  lastActivity: LocalModelActivityChanged | null;
+  activityCount: number;
 
   /** Asks the backend for every model's status. */
   load: () => Promise<void>;
@@ -113,6 +122,19 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
   /** The model id an action acts on. */
   const idOf = (modelId?: string) => modelId ?? modelOf()?.model_id ?? null;
 
+  /** The backend's statuses, with the latest activity on top when it came
+   * while they were read: the list may be older than it (review of
+   * feat/more-local-models, finding 7). Every activity change sends an
+   * event, so one that came before the read is in the list already. */
+  const readFresh = async (): Promise<LocalModelStatus[]> => {
+    const before = get().activityCount;
+    const models = await readModels(get().models);
+    const latest = get().lastActivity;
+    return get().activityCount !== before && latest !== null
+      ? withActivity(models, latest)
+      : models;
+  };
+
   return {
     models: [],
     running: {},
@@ -121,9 +143,11 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
     error: null,
     listening: false,
     auto: {},
+    lastActivity: null,
+    activityCount: 0,
 
     load: async () => {
-      put({ models: await readModels(get().models) });
+      put({ models: await readFresh() });
     },
 
     listen: async () => {
@@ -148,7 +172,13 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
         // What the helper does with which model: prepared, loading, ready,
         // unloaded or failed (sidecar qa 2026-12-04_0825); every other
         // model is idle.
+        // Kept also before the first list, which a read under way may lack
+        // (`readFresh`).
         events.localModelActivityChanged.listen((event) => {
+          set((state) => ({
+            lastActivity: event.payload,
+            activityCount: state.activityCount + 1,
+          }));
           const models = get().models;
           if (models.length > 0) {
             put({ models: withActivity(models, event.payload) });
@@ -158,6 +188,11 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
     },
 
     download: async (modelId) => {
+      // Without an id it is the suggested model's, which the list names
+      // (finding 8).
+      if (modelId === undefined && get().models.length === 0) {
+        await get().load();
+      }
       const id = idOf(modelId);
       if (id === null) return false;
       const downloadId = modelOf(id)?.download_id;
@@ -175,7 +210,7 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
       } catch (thrown) {
         error = String(thrown);
       }
-      const models = await readModels(get().models);
+      const models = await readFresh();
       put({
         models,
         running: without(get().running, id),
@@ -227,7 +262,7 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
       const id = idOf(modelId);
       if (id === null) return false;
       const outcome = await commands.deleteLocalModel(id);
-      const models = await readModels(get().models);
+      const models = await readFresh();
       const errors = without(get().errors, id);
       if (outcome.status === "error") {
         put({ models, errors: { ...errors, [id]: outcome.error } });
