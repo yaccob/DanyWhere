@@ -4,7 +4,10 @@
 // a system that asks for less motion.
 import type {
   AppSettings,
+  LocalModelOffer,
   LocalModelStatus,
+  OfferedLanguage,
+  OfferedModel,
   PostProcessProvider,
   SetupAnswers,
   SetupStatus,
@@ -95,14 +98,117 @@ export const largeModel = (
     ...status,
   });
 
+/** The catalog's second model, Gemma 4 E4B (4.8 GB). */
+export const e4bModel = (
+  status: Partial<LocalModelStatus> = {},
+): LocalModelStatus =>
+  localModel({
+    model_id: "gemma-4-e4b",
+    name: "Gemma 4 E4B",
+    size_bytes: 5_154_941_280,
+    suggested: false,
+    download_id: "local-llm:gemma-4-e4b",
+    ...status,
+  });
+
+/** How a model did in one language (`get_local_model_offer`): measured,
+ * with `instructions` as the share of spoken instructions followed and
+ * the level the backend gives it (from 0.7 well, from 0.5 partly). */
+export const offeredLanguage = (
+  language: string,
+  instructions: number,
+  more: Partial<OfferedLanguage> = {},
+): OfferedLanguage => ({
+  language,
+  instructions,
+  cleanup: 1,
+  seconds: 1.9,
+  level:
+    instructions >= 0.7 ? "well" : instructions >= 0.5 ? "partly" : "hardly",
+  cleans_up: true,
+  measured: true,
+  own_numbers: true,
+  replaced_by: null,
+  ...more,
+});
+
+/** A model of the offer: on the graphics, suitable, with its languages. */
+export const offeredModel = (
+  modelId: string,
+  languages: OfferedLanguage[] = [],
+  more: Partial<OfferedModel> = {},
+): OfferedModel => ({
+  model_id: modelId,
+  rank: 1,
+  fit: "gpu",
+  fits: true,
+  suitable: true,
+  languages,
+  ...more,
+});
+
+/** The offer the backend would give for `models` without Sharplight's word
+ * and without numbers: each fits unless its status says too little memory,
+ * the flagged default suggested where it fits. Every `answerLocalModels`
+ * answers it, so tests about other things see the setup as before. */
+export const offerFor = (models: LocalModelStatus[]): LocalModelOffer => {
+  const entries = models.map(
+    (model, index): OfferedModel =>
+      offeredModel(model.model_id, [], {
+        rank: index + 1,
+        fit:
+          model.unavailable === "too_little_memory"
+            ? "too_little_memory"
+            : "unknown",
+        fits: model.unavailable !== "too_little_memory",
+      }),
+  );
+  const fitting = entries.filter((entry) => entry.fits);
+  const flagged =
+    models.find((model) => model.suggested)?.model_id ?? models[0]?.model_id;
+  return {
+    models: entries,
+    suggested:
+      fitting.find((entry) => entry.model_id === flagged)?.model_id ??
+      fitting[0]?.model_id ??
+      null,
+    default_model: flagged ?? "",
+    user_languages: [],
+    prompt_languages: ["en"],
+  };
+};
+
+/** `get_local_model_offer` answers `offer`, or what `offer()` gives at the
+ * time of the call; after `answerLocalModels`, which answers `offerFor`. */
+export const answerOffer = (offer: LocalModelOffer | (() => LocalModelOffer)) =>
+  mockCommand("getLocalModelOffer", async () =>
+    typeof offer === "function" ? offer() : offer,
+  );
+
+/** An offer of `models`, best first, the first that fits and is suitable
+ * suggested; `default_model` the catalog's first, Gemma 4 12B. */
+export const offerOf = (
+  models: OfferedModel[],
+  userLanguages: string[] = ["de"],
+): LocalModelOffer => ({
+  models: models.map((model, index) => ({ ...model, rank: index + 1 })),
+  suggested:
+    models.find((model) => model.fits && model.suitable)?.model_id ?? null,
+  default_model: "gemma-4-12b",
+  user_languages: userLanguages,
+  prompt_languages: ["en"],
+});
+
 /** `list_local_models` answers `models` in the catalog's order, and
  * `get_local_model_status` the one asked for (else the suggested one), as
- * `models()` gives them at the time of the call. */
+ * `models()` gives them at the time of the call; `get_local_model_offer`
+ * the offer without numbers (`offerFor`). */
 export const answerLocalModels = (
   models: LocalModelStatus[] | (() => LocalModelStatus[]),
 ) => {
   const now = () => (typeof models === "function" ? models() : models);
   mockCommand("listLocalModels", async () => now());
+  mockCommand("getLocalModelOffer", async () => offerFor(now()));
   mockCommand("getLocalModelStatus", async (modelId) => {
     const list = now();
     return (

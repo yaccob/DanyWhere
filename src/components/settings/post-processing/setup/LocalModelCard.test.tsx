@@ -20,15 +20,24 @@ import {
   LOCAL_DOWNLOAD_ID,
   answerLocalModel,
   answerLocalModels,
+  answerOffer,
   answerStatus,
+  e4bModel,
   lastAnswers,
   localModel,
   notReady,
+  offerOf,
+  offeredLanguage,
+  offeredModel,
   readyLocal,
   setupSettings,
   smallModel,
 } from "@/test/postProcessSetupFixtures";
-import type { LocalModelStatus, SetupStatus } from "@/bindings";
+import type {
+  LocalModelOffer,
+  LocalModelStatus,
+  SetupStatus,
+} from "@/bindings";
 import type { SetupAnswers } from "@/lib/postProcessSetup/questions";
 
 const NOWHERE: SetupAnswers = { texts_may_go: "nowhere" };
@@ -223,6 +232,170 @@ describe("the model on this computer: the suggestion", () => {
     expect(text).not.toContain("Intel Macs");
     expect(button("Download and set up")).toBeNull();
     expect(button("Set up a server of your own")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// The offer by computer and language (sidecar qa 2026-12-04_1800, part D):
+// the card suggests the model the backend ranks first among those that fit
+// and clean up reliably in the user's languages, and says why. Choosing it
+// stores its id, so a later change of languages or computer changes
+// nothing by itself. Where none suits, no local model is suggested.
+describe("the model on this computer: by computer and language", () => {
+  /** The setup with `models` and the backend's `offer`. */
+  const renderOffer = async (
+    models: LocalModelStatus[] | (() => LocalModelStatus[]),
+    offer: LocalModelOffer,
+    answers: SetupAnswers = NOWHERE,
+    status: SetupStatus | (() => SetupStatus) = notReady(),
+  ) => {
+    answerStatus(status);
+    answerLocalModels(models);
+    answerOffer(offer);
+    return renderPage(<PostProcessingSettings />, {
+      settings: setupSettings(answers),
+      scope: DEFAULTS_SCOPE,
+    });
+  };
+  const E4B_FIRST = offerOf([
+    offeredModel("gemma-4-12b", [offeredLanguage("de", 0.75)], {
+      fit: "too_little_memory",
+      fits: false,
+    }),
+    offeredModel("gemma-4-e4b", [offeredLanguage("de", 0.42)]),
+  ]);
+
+  test("the suggested model with why, and its id is stored", async () => {
+    let models = [localModel(), e4bModel()];
+    let status = notReady();
+    mockCommand("downloadLocalModel", async (modelId) => {
+      models = models.map((m) =>
+        m.model_id === modelId ? { ...m, downloaded: true } : m,
+      );
+      return ok(null);
+    });
+    mockCommand("applyPostProcessChoice", async () => {
+      status = readyLocal({
+        model: "gemma-4-e4b",
+        way: { kind: "local_model", model: "gemma-4-e4b" },
+      });
+      return ok(null);
+    });
+    await renderOffer(
+      () => models,
+      E4B_FIRST,
+      NOWHERE,
+      () => status,
+    );
+
+    const text = visibleText();
+    expect(text).toContain("Suggestion: Gemma 4 E4B on this computer");
+    expect(text).toContain(
+      "Suggested for this computer and for dictating in German.",
+    );
+    expect(text).toContain("Download: 4.8 GB, 61 GB free on this computer.");
+    expect(text).toContain("Follows spoken instructions hardly in German");
+    expect(text).not.toContain("Gemma 4 12B on this computer");
+    expect(rawTextIn()).toEqual([]);
+
+    await press(button("Download and set up")!);
+    expect(callsOf("downloadLocalModel")).toEqual([["gemma-4-e4b"]]);
+    expect(callsOf("applyPostProcessChoice")).toEqual([
+      [
+        {
+          provider_id: "local",
+          model: "gemma-4-e4b",
+          api_key: null,
+          effort: null,
+        },
+      ],
+    ]);
+  });
+
+  // The memory rule says 15 GiB; Sharplight says it fits on this one.
+  test("Sharplight's word wins over the memory rule", async () => {
+    await renderOffer(
+      [localModel({ unavailable: "too_little_memory" })],
+      offerOf([offeredModel("gemma-4-12b", [offeredLanguage("de", 0.75)])]),
+      NOWHERE,
+      notReady({ memory_bytes: 12 * GiB }),
+    );
+    expect(visibleText()).toContain("Suggestion: Gemma 4 12B on this computer");
+    expect(button("Download and set up")).not.toBeNull();
+  });
+
+  test("none cleans up reliably in the user's languages: no local suggestion", async () => {
+    await renderOffer(
+      [localModel()],
+      offerOf(
+        [
+          offeredModel(
+            "gemma-4-12b",
+            [
+              offeredLanguage("de", 0.75),
+              offeredLanguage("ja", 0.5, { cleans_up: false, cleanup: 0.8 }),
+            ],
+            { suitable: false },
+          ),
+        ],
+        ["de", "ja"],
+      ),
+    );
+    const text = visibleText();
+    expect(text).toContain("Not possible on this computer");
+    expect(text).toContain(
+      "None of DanyWhere's models for this computer cleans up dictations in Japanese reliably enough.",
+    );
+    expect(button("Download and set up")).toBeNull();
+    expect(button("Set up a server of your own")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("too little free space for any model: said so", async () => {
+    await renderOffer(
+      [localModel()],
+      offerOf([
+        offeredModel("gemma-4-12b", [offeredLanguage("de", 0.75)], {
+          fit: "too_little_disk",
+          fits: false,
+        }),
+      ]),
+    );
+    const text = visibleText();
+    expect(text).toContain("Not possible on this computer");
+    expect(text).toContain(
+      "No local model fits into the free space on this computer.",
+    );
+    expect(button("Download and set up")).toBeNull();
+  });
+
+  test("question 3 greys this computer out, and says why", async () => {
+    await renderOffer(
+      [localModel()],
+      offerOf(
+        [
+          offeredModel(
+            "gemma-4-12b",
+            [offeredLanguage("ja", 0.5, { cleans_up: false })],
+            { suitable: false },
+          ),
+        ],
+        ["ja"],
+      ),
+      { texts_may_go: "not_kept", subscription: "none" },
+    );
+    expect(visibleText()).toContain("On this computer: no model for Japanese.");
+    expect(visibleText()).not.toContain("On this computer (slower");
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await renderOffer([localModel(), e4bModel()], E4B_FIRST);
+    const text = visibleText();
+    expect(text).toContain("Vorschlag: Gemma 4 E4B auf diesem Computer");
+    expect(text).toContain(
+      "Für diesen Computer und Diktate auf Deutsch vorgeschlagen.",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 });

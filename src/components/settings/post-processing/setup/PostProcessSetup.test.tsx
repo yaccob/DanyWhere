@@ -21,9 +21,11 @@ import {
   BROWSER_PAGE,
   BROWSER_PAGE_DE,
   GiB,
+  answerLocalModel,
   answerStatus,
   failed,
   lastAnswers,
+  localModel,
   notReady,
   openedUrls,
   ready,
@@ -199,7 +201,10 @@ describe("post-processing setup: the questions", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // The limit is the backend's (its offer: Sharplight's word, else the
+  // memory rule), not the frontend's (sidecar qa 2026-12-04_1800, part D).
   test("8 GB: this computer is greyed out, with the reason", async () => {
+    answerLocalModel(localModel({ unavailable: "too_little_memory" }));
     await renderSetup(notReady({ memory_bytes: 8 * GiB }));
     await press(radio(NOT_KEPT));
     await press(radio(NONE));
@@ -229,6 +234,7 @@ describe("post-processing setup: the questions", () => {
   });
 
   test("nowhere, on 8 GB: not possible here, a server of one's own", async () => {
+    answerLocalModel(localModel({ unavailable: "too_little_memory" }));
     answerStatus(notReady({ memory_bytes: 8 * GiB }));
     await renderPage(<PostProcessingSettings />, {
       settings: setupSettings(null),

@@ -1186,7 +1186,9 @@
           "groq": "Gratis hos Groq, med en nyckel att kopiera",
           "this_computer": "På den här datorn (långsammare, från 16 GB minne)",
           "tooLittleMemoryMac": "På den här datorn: kräver 16 GB, den här Macen har {{memory}}.",
-          "tooLittleMemory": "På den här datorn: kräver 16 GB, den här datorn har {{memory}}."
+          "tooLittleMemory": "På den här datorn: kräver 16 GB, den här datorn har {{memory}}.",
+          "noRoom": "På den här datorn: inte tillräckligt med ledigt utrymme för en modell.",
+          "unsuitable": "På den här datorn: ingen modell för {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Förslag: OpenRouter, gratis",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "En modell på den här datorn kräver 16 GB minne; den här datorn har {{memory}}. En egen server fungerar, till exempel ditt företags.",
           "unavailableBodyFit": "Modellen får inte plats i den här datorns minne och grafikminne. En egen server fungerar, till exempel ditt företags.",
           "unavailableBodyProcessor": "Modellen kräver en processor med AVX2, och den här datorns processor saknar det. En egen server fungerar, till exempel ditt företags.",
+          "unavailableBodyDisk": "Ingen lokal modell får plats i det lediga utrymmet på den här datorn. Frigör utrymme, eller använd en egen server, till exempel ditt företags.",
+          "unavailableBodyLanguages": "Ingen av DanyWheres modeller för den här datorn putsar dikteringar på {{languages}} tillräckligt tillförlitligt. En egen server fungerar, till exempel ditt företags.",
           "ownServer": "Ställ in en egen server",
           "ownServerHint": "Ange dess adress och modell nedan.",
           "ownServerLater": "En egen server anger du senare under Grundinställningar › Efterbearbetning, bakom ”Alla leverantörer …”.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Dubbelt så snabb som Gemma 4 12B. Putsar dikteringar, men följer knappt talade instruktioner"
             }
+          },
+          "offer": {
+            "fits": "passar den här datorn",
+            "tooLittleMemory": "för lite minne på den här datorn",
+            "tooLittleDisk": "för lite ledigt utrymme på den här datorn",
+            "instructions": "Följer talade instruktioner {{levels}}",
+            "well": "bra på {{languages}}",
+            "partly": "delvis på {{languages}}",
+            "hardly": "knappt på {{languages}}",
+            "notMeasured": "Ännu inte mätt på {{languages}}",
+            "cleansUpBadly": "Putsar inte dikteringar på {{languages}} tillförlitligt",
+            "suggestedFor": "Föreslagen för den här datorn och för diktering på {{languages}}."
           }
         },
         "signIn": {

@@ -20,14 +20,23 @@ import { rawTextIn, visibleText, visibleTexts } from "@/test/visible";
 import {
   GiB,
   answerLocalModels,
+  answerOffer,
   answerStatus,
+  e4bModel,
   largeModel,
   localModel,
   notReady,
+  offerOf,
+  offeredLanguage,
+  offeredModel,
   setupSettings,
   smallModel,
 } from "@/test/postProcessSetupFixtures";
-import type { AppSettings, LocalModelStatus } from "@/bindings";
+import type {
+  AppSettings,
+  LocalModelOffer,
+  LocalModelStatus,
+} from "@/bindings";
 import type { SettingsSpec } from "@/test/fixtures";
 import { useLocalModelStore } from "@/stores/localModelStore";
 
@@ -100,9 +109,11 @@ const renderDefaults = async (
   models: LocalModelStatus[] | (() => LocalModelStatus[]),
   model: string | undefined = "gemma-4-12b",
   allProviders = "All providers …",
+  offer?: LocalModelOffer,
 ) => {
   answerStatus(notReady());
   answerLocalModels(models);
+  if (offer) answerOffer(offer);
   const settings = settingsFor(model);
   await renderPage(<PostProcessingSettings />, {
     settings,
@@ -203,7 +214,7 @@ describe("the local provider's model menu", () => {
     ]);
     await openMenu("Gemma 4 12B");
     expect(visibleText()).toContain(
-      "Qwen 3 14B 8.5 GB · not possible on this computer",
+      "Qwen 3 14B 8.5 GB · too little memory on this computer",
     );
     expect(entry("Qwen 3 14B")!.hasAttribute("disabled")).toBe(true);
   });
@@ -327,6 +338,176 @@ describe("what each local model is good for", () => {
       "4,8 GB · nicht heruntergeladen",
       "Doppelt so schnell wie Gemma 4 12B. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum",
     ]);
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// The offer by computer and language (sidecar qa 2026-12-04_1800, part D):
+// each entry says whether its model fits this computer, as Sharplight
+// judged it, else it is greyed out with the reason; under its own
+// description a line from the measured numbers in the user's languages,
+// with those nobody measured named as such. A blank stored id stays the
+// catalog's first model, whatever the offer suggests.
+describe("the offer by computer and language", () => {
+  const linesOf = (name: string) =>
+    visibleTexts(entry(name)!).map((line) => line.replace(/\s+/g, " "));
+  const TWELVE =
+    "Recommended. Follows spoken instructions and cleans up dictations";
+  const E4B =
+    "Twice as fast as Gemma 4 12B. Cleans up dictations, hardly follows spoken instructions";
+  const CATALOG = () => [localModel({ downloaded: true }), e4bModel()];
+  const GERMAN_AND_JAPANESE = offerOf(
+    [
+      offeredModel("gemma-4-12b", [
+        offeredLanguage("de", 0.75),
+        offeredLanguage("ja", 0.2),
+      ]),
+      offeredModel(
+        "gemma-4-e4b",
+        [offeredLanguage("de", 0.42), offeredLanguage("ja", 0.1)],
+        { fit: "too_little_disk", fits: false },
+      ),
+    ],
+    ["de", "ja"],
+  );
+
+  test("whether it fits, its own description, then the numbers", async () => {
+    await renderDefaults(
+      CATALOG(),
+      "gemma-4-12b",
+      "All providers …",
+      GERMAN_AND_JAPANESE,
+    );
+    await openMenu("Gemma 4 12B");
+
+    expect(linesOf("Gemma 4 12B")).toEqual([
+      "Gemma 4 12B",
+      "6.5 GB · fits this computer · downloaded",
+      TWELVE,
+      "Follows spoken instructions well in German and hardly in Japanese",
+    ]);
+    expect(linesOf("Gemma 4 E4B")).toEqual([
+      "Gemma 4 E4B",
+      "4.8 GB · too little free space on this computer",
+      E4B,
+      "Follows spoken instructions hardly in German and Japanese",
+    ]);
+    expect(entry("Gemma 4 E4B")!.hasAttribute("disabled")).toBe(true);
+    expect(entry("Gemma 4 12B")!.hasAttribute("disabled")).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("too little memory as Sharplight judges it: greyed out, and why", async () => {
+    const offer = offerOf([
+      offeredModel("gemma-4-12b", [offeredLanguage("de", 0.75)], {
+        fit: "too_little_memory",
+        fits: false,
+      }),
+      offeredModel("gemma-4-e4b", [offeredLanguage("de", 0.42)]),
+    ]);
+    await renderDefaults(CATALOG(), "gemma-4-e4b", "All providers …", offer);
+    await openMenu("Gemma 4 E4B");
+    expect(linesOf("Gemma 4 12B")[1]).toBe(
+      "6.5 GB · too little memory on this computer",
+    );
+    expect(entry("Gemma 4 12B")!.hasAttribute("disabled")).toBe(true);
+  });
+
+  // The memory rule (15 GiB) said no, Sharplight says it fits: it does.
+  test("Sharplight's word wins over the memory rule", async () => {
+    const models = [
+      localModel({ downloaded: true }),
+      e4bModel({ unavailable: "too_little_memory" }),
+    ];
+    const offer = offerOf([
+      offeredModel("gemma-4-12b", [offeredLanguage("de", 0.75)]),
+      offeredModel("gemma-4-e4b", [offeredLanguage("de", 0.42)]),
+    ]);
+    await renderDefaults(models, "gemma-4-12b", "All providers …", offer);
+    await openMenu("Gemma 4 12B");
+    expect(linesOf("Gemma 4 E4B")[1]).toBe(
+      "4.8 GB · fits this computer · not downloaded",
+    );
+    expect(entry("Gemma 4 E4B")!.hasAttribute("disabled")).toBe(false);
+  });
+
+  test("a language nobody measured is named as such", async () => {
+    const offer = offerOf(
+      [
+        offeredModel("gemma-4-12b", [
+          offeredLanguage("de", 0.75),
+          offeredLanguage("ko", 0.75, {
+            measured: false,
+            own_numbers: false,
+            replaced_by: "en",
+          }),
+        ]),
+        offeredModel("gemma-4-e4b", [
+          offeredLanguage("de", 0.42),
+          offeredLanguage("ko", 0.42, {
+            measured: false,
+            own_numbers: false,
+            replaced_by: "en",
+          }),
+        ]),
+      ],
+      ["de", "ko"],
+    );
+    await renderDefaults(CATALOG(), "gemma-4-12b", "All providers …", offer);
+    await openMenu("Gemma 4 12B");
+    expect(linesOf("Gemma 4 12B").slice(3)).toEqual([
+      "Follows spoken instructions well in German",
+      "Not measured in Korean yet",
+    ]);
+  });
+
+  test("the chosen model's lines under the closed menu", async () => {
+    await renderDefaults(
+      CATALOG(),
+      "gemma-4-12b",
+      "All providers …",
+      GERMAN_AND_JAPANESE,
+    );
+    const text = visibleText();
+    expect(text).toContain(TWELVE);
+    expect(text).toContain(
+      "Follows spoken instructions well in German and hardly in Japanese",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // A choice stays a choice (plan 2.6): with nothing stored the model is
+  // the catalog's first, as the backend runs it, not the offer's suggestion.
+  test("nothing stored: the catalog's first is chosen, not the suggestion", async () => {
+    const offer = offerOf([
+      offeredModel("gemma-4-e4b", [offeredLanguage("de", 0.9)]),
+      offeredModel("gemma-4-12b", [offeredLanguage("de", 0.75)]),
+    ]);
+    await renderDefaults(CATALOG(), undefined, "All providers …", offer);
+    await settle();
+    expect(offer.suggested).toBe("gemma-4-e4b");
+    expect(menuButton("Gemma 4 12B")).toBeDefined();
+    expect(menuButton("Gemma 4 E4B")).toBeUndefined();
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await renderDefaults(
+      CATALOG(),
+      "gemma-4-12b",
+      "Alle Anbieter …",
+      GERMAN_AND_JAPANESE,
+    );
+    await openMenu("Gemma 4 12B");
+    expect(linesOf("Gemma 4 12B")).toEqual([
+      "Gemma 4 12B",
+      "6,5 GB · passt auf diesen Computer · heruntergeladen",
+      "Empfohlen. Befolgt gesprochene Anweisungen und räumt Diktate auf",
+      "Befolgt gesprochene Anweisungen auf Deutsch gut und auf Japanisch kaum",
+    ]);
+    expect(linesOf("Gemma 4 E4B")[1]).toBe(
+      "4,8 GB · zu wenig freier Speicherplatz auf diesem Computer",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 });

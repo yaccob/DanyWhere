@@ -7,7 +7,9 @@
 // 3. "How should it go on?" (only after "not kept" and no subscription)
 //
 // No provider is preferred: subscriptions are listed alphabetically, and the
-// local model comes last in every choice and only on a computer with 16 GB.
+// local model comes last in every choice and only where the backend's offer
+// suggests one (`get_local_model_offer`: a model that fits this computer and
+// cleans up reliably in the user's languages; sidecar qa 2026-12-04_1800).
 
 import type {
   LocalModelUnavailable,
@@ -16,6 +18,7 @@ import type {
   Subscription,
   TextsMayGo,
 } from "@/bindings";
+import type { LocalOffer } from "./localModelOffer";
 
 // The answers' ids are the backend's (`post_process_setup.rs`), so a new one
 // there fails here until the questions know it.
@@ -29,13 +32,20 @@ export type { NextStep, Subscription, TextsMayGo };
 export type SetupAnswers = Partial<KeptAnswers>;
 
 export interface Machine {
+  /** The memory as the system reports it, for the texts that name it. */
   memoryBytes: number;
   platform: "macos" | "windows" | "linux";
   /** Why DanyWhere's own model can't run here, as the backend says
-   * (`LocalModelStatus.unavailable`); null: it can. Missing while the
-   * backend hasn't said, which counts as "not on this platform": nothing is
-   * offered for download that might not run. */
+   * (`LocalModelStatus.unavailable` of the model the offer suggests);
+   * null: it can. Missing while the backend hasn't said, which counts as
+   * "not on this platform": nothing is offered for download that might not
+   * run. Its "too little memory" (the memory rule) gives way to the offer,
+   * which knows what Sharplight says. */
   localModel?: LocalModelUnavailable | null;
+  /** What the backend's offer says: the model it suggests here, or why
+   * none. Missing while it hasn't said: then nothing is greyed out for
+   * memory by mistake. */
+  localOffer?: LocalOffer;
 }
 
 /** The providers a guided key sets up (ids of the post-processing providers). */
@@ -63,23 +73,19 @@ export type Way =
         "too_little_memory" | "does_not_fit" | "processor_too_old"
       > | null;
     }
-  /** "Nowhere" on a computer with too little memory for the local model;
-   * `doesNotFit`: the Sharplight helper planned that it doesn't fit the
+  /** "Nowhere" where no local model is offered: too little memory for
+   * any; `doesNotFit`: the Sharplight helper planned that it doesn't fit the
    * memory and graphics memory (Windows, Linux); `processorTooOld`: an
-   * x86_64 processor without AVX2, which the helper is built for. */
+   * x86_64 processor without AVX2, which the helper is built for;
+   * `noRoom`: too little free disk space for any model; `languages`: none
+   * that fits cleans up reliably in these languages of the user. */
   | {
       kind: "nowhere_unavailable";
       doesNotFit?: true;
       processorTooOld?: true;
+      noRoom?: true;
+      languages?: string[];
     };
-
-/** The local model is offered from this much memory as the system reports
- * it: a computer with 16 GB. macOS reports the memory built in; Linux
- * (`MemTotal`) and Windows (`GlobalMemoryStatusEx`) report what's left after
- * the firmware and graphics take theirs, about 15.3 to 15.8 GiB there. The
- * backend's limit is the same (`min_memory_bytes` of the model in
- * `local_llm/catalog.rs`). */
-export const LOCAL_MODEL_MIN_BYTES = 15 * 1024 ** 3;
 
 const TEXTS_MAY_GO: readonly TextsMayGo[] = [
   "free_services",
@@ -133,20 +139,19 @@ function oneOf<T extends string>(
     : null;
 }
 
-/** Enough memory for the local model, by the memory reported and by the
- * backend's own check (its memory limit, and on Windows and Linux the
- * Sharplight helper's plan). */
+/** Whether a local model is offered here: the backend's offer suggests one
+ * (Sharplight's word on memory and disk, else its memory rule, and the
+ * user's languages), and the helper can run and didn't plan it out. Before
+ * the offer came, only the status's memory rule greys it out. */
 function localModelFits(m: Machine): boolean {
-  return (
-    m.memoryBytes >= LOCAL_MODEL_MIN_BYTES &&
-    m.localModel !== "too_little_memory" &&
-    m.localModel !== "does_not_fit" &&
-    m.localModel !== "processor_too_old"
-  );
+  if (m.localModel === "does_not_fit" || m.localModel === "processor_too_old") {
+    return false;
+  }
+  if (m.localOffer === undefined) return m.localModel !== "too_little_memory";
+  return m.localOffer.model !== null;
 }
 
-/** "Nowhere" where the local model doesn't fit, saying why when the
- * Sharplight helper planned it. */
+/** "Nowhere" where no local model is offered, saying why where it can. */
 function nowhereUnavailable(m: Machine): Way {
   if (m.localModel === "does_not_fit") {
     return { kind: "nowhere_unavailable", doesNotFit: true };
@@ -154,20 +159,34 @@ function nowhereUnavailable(m: Machine): Way {
   if (m.localModel === "processor_too_old") {
     return { kind: "nowhere_unavailable", processorTooOld: true };
   }
+  const offer = m.localOffer;
+  if (offer?.model === null && offer.why === "disk") {
+    return { kind: "nowhere_unavailable", noRoom: true };
+  }
+  if (offer?.model === null && offer.why === "languages") {
+    return { kind: "nowhere_unavailable", languages: offer.languages };
+  }
   return { kind: "nowhere_unavailable" };
 }
 
-/** The local model's way: itself where it can run, else why not. */
+/** Why "On this computer" is greyed out in question 3. */
+function unofferedReason(m: Machine): "memory" | "disk" | "languages" {
+  const offer = m.localOffer;
+  if (offer?.model === null && offer.why !== "memory") return offer.why;
+  return "memory";
+}
+
+/** The local model's way: itself where it is offered, else why not. */
 function localModelWay(m: Machine): Way {
+  if (!localModelFits(m)) return nowhereUnavailable(m);
   switch (m.localModel) {
     case null:
+    case "too_little_memory":
+      // The rule said too little; the offer, which knows Sharplight's word,
+      // suggests one.
       return { kind: "local_model", unavailable: null };
     case "no_helper":
       return { kind: "local_model", unavailable: "no_helper" };
-    case "too_little_memory":
-    case "does_not_fit":
-    case "processor_too_old":
-      return nowhereUnavailable(m);
     default:
       // Not this platform, or not told yet.
       return { kind: "local_model", unavailable: "not_this_platform" };
@@ -254,15 +273,18 @@ export function subscriptionOptions(): { id: Subscription; plans: string[] }[] {
   }));
 }
 
-/** The choices of question 3; "this computer" last, greyed out below 16 GiB. */
-export function nextStepOptions(
-  m: Machine,
-): { id: NextStep; disabled: boolean; reason?: "memory" }[] {
+/** The choices of question 3; "this computer" last, greyed out where no
+ * local model is offered, with the reason. */
+export function nextStepOptions(m: Machine): {
+  id: NextStep;
+  disabled: boolean;
+  reason?: "memory" | "disk" | "languages";
+}[] {
   return [
     { id: "credit", disabled: false },
     { id: "groq", disabled: false },
     localModelFits(m)
       ? { id: "this_computer", disabled: false }
-      : { id: "this_computer", disabled: true, reason: "memory" },
+      : { id: "this_computer", disabled: true, reason: unofferedReason(m) },
   ];
 }

@@ -1186,7 +1186,9 @@
           "groq": "Gratis amb Groq, amb una clau per copiar",
           "this_computer": "En aquest ordinador (més lent, a partir de 16 GB de memòria)",
           "tooLittleMemoryMac": "En aquest ordinador: calen 16 GB, aquest Mac en té {{memory}}.",
-          "tooLittleMemory": "En aquest ordinador: calen 16 GB, aquest ordinador en té {{memory}}."
+          "tooLittleMemory": "En aquest ordinador: calen 16 GB, aquest ordinador en té {{memory}}.",
+          "noRoom": "En aquest ordinador: no hi ha prou espai lliure per a un model.",
+          "unsuitable": "En aquest ordinador: no hi ha cap model per a {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Suggeriment: OpenRouter, gratis",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "Un model en aquest ordinador necessita 16 GB de memòria; aquest ordinador en té {{memory}}. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
           "unavailableBodyFit": "El model no cap a la memòria ni a la memòria gràfica d'aquest ordinador. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
           "unavailableBodyProcessor": "El model necessita un processador amb AVX2, i el d'aquest ordinador no en té. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
+          "unavailableBodyDisk": "Cap model local no cap a l'espai lliure d'aquest ordinador. Allibereu espai o feu servir un servidor propi, per exemple el de la vostra empresa.",
+          "unavailableBodyLanguages": "Cap dels models de DanyWhere per a aquest ordinador no poleix els dictats en {{languages}} de manera prou fiable. Podeu fer servir un servidor propi, per exemple el de la vostra empresa.",
           "ownServer": "Configura un servidor propi",
           "ownServerHint": "Introduïu-ne l'adreça i el model a sota.",
           "ownServerLater": "Un servidor propi el podeu introduir més tard a Configuració bàsica › Postprocessament, dins de «Tots els proveïdors …».",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "El doble de ràpid que Gemma 4 12B. Poleix els dictats, però gairebé no segueix les instruccions parlades"
             }
+          },
+          "offer": {
+            "fits": "cap en aquest ordinador",
+            "tooLittleMemory": "poca memòria en aquest ordinador",
+            "tooLittleDisk": "poc espai lliure en aquest ordinador",
+            "instructions": "Segueix les instruccions parlades {{levels}}",
+            "well": "bé en {{languages}}",
+            "partly": "en part en {{languages}}",
+            "hardly": "gairebé gens en {{languages}}",
+            "notMeasured": "Encara no s'ha mesurat en {{languages}}",
+            "cleansUpBadly": "No poleix els dictats de manera fiable en {{languages}}",
+            "suggestedFor": "Suggerit per a aquest ordinador i per dictar en {{languages}}."
           }
         },
         "signIn": {

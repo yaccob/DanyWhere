@@ -1186,7 +1186,9 @@
           "groq": "Za darmo w Groq, z kluczem do skopiowania",
           "this_computer": "Na tym komputerze (wolniej, od 16 GB pamięci)",
           "tooLittleMemoryMac": "Na tym komputerze: potrzeba 16 GB, a ten Mac ma {{memory}}.",
-          "tooLittleMemory": "Na tym komputerze: potrzeba 16 GB, a ten komputer ma {{memory}}."
+          "tooLittleMemory": "Na tym komputerze: potrzeba 16 GB, a ten komputer ma {{memory}}.",
+          "noRoom": "Na tym komputerze: za mało wolnego miejsca na model.",
+          "unsuitable": "Na tym komputerze: brak odpowiedniego modelu (języki: {{languages}})."
         },
         "openrouter": {
           "freeTitle": "Propozycja: OpenRouter, za darmo",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "Model na tym komputerze potrzebuje 16 GB pamięci, a ten komputer ma {{memory}}. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "unavailableBodyFit": "Model nie mieści się w pamięci i pamięci graficznej tego komputera. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "unavailableBodyProcessor": "Model wymaga procesora z obsługą AVX2, a procesor tego komputera jej nie ma. Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
+          "unavailableBodyDisk": "Żaden model lokalny nie mieści się w wolnym miejscu na tym komputerze. Zwolnij miejsce albo użyj własnego serwera, na przykład serwera twojej firmy.",
+          "unavailableBodyLanguages": "Żaden z modeli DanyWhere dla tego komputera nie wygładza dyktowań wystarczająco niezawodnie (języki: {{languages}}). Sprawdzi się własny serwer, na przykład serwer twojej firmy.",
           "ownServer": "Skonfiguruj własny serwer",
           "ownServerHint": "Wpisz poniżej jego adres i model.",
           "ownServerLater": "Własny serwer możesz wpisać później w Ustawieniach podstawowych › Postproces, pod „Wszyscy dostawcy …”.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Dwa razy szybszy niż Gemma 4 12B. Wygładza dyktowania, ale prawie nie wykonuje instrukcji głosowych"
             }
+          },
+          "offer": {
+            "fits": "mieści się na tym komputerze",
+            "tooLittleMemory": "za mało pamięci na tym komputerze",
+            "tooLittleDisk": "za mało wolnego miejsca na tym komputerze",
+            "instructions": "Instrukcje głosowe: {{levels}}",
+            "well": "{{languages}} – dobrze",
+            "partly": "{{languages}} – częściowo",
+            "hardly": "{{languages}} – prawie wcale",
+            "notMeasured": "Jeszcze nie zmierzono: {{languages}}",
+            "cleansUpBadly": "Nie wygładza niezawodnie dyktowań: {{languages}}",
+            "suggestedFor": "Proponowany dla tego komputera; języki dyktowania: {{languages}}."
           }
         },
         "signIn": {

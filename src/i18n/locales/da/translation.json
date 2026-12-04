@@ -1186,7 +1186,9 @@
           "groq": "Gratis hos Groq, med en nøgle, du kopierer",
           "this_computer": "På denne computer (langsommere, fra 16 GB hukommelse)",
           "tooLittleMemoryMac": "På denne computer: kræver 16 GB, denne Mac har {{memory}}.",
-          "tooLittleMemory": "På denne computer: kræver 16 GB, denne computer har {{memory}}."
+          "tooLittleMemory": "På denne computer: kræver 16 GB, denne computer har {{memory}}.",
+          "noRoom": "På denne computer: ikke nok ledig plads til en model.",
+          "unsuitable": "På denne computer: ingen model til {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Forslag: OpenRouter, gratis",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "En model på denne computer kræver 16 GB hukommelse; denne computer har {{memory}}. Din egen server virker, fx din virksomheds.",
           "unavailableBodyFit": "Modellen kan ikke være i denne computers hukommelse og grafikhukommelse. Din egen server virker, fx din virksomheds.",
           "unavailableBodyProcessor": "Modellen kræver en processor med AVX2, og denne computers processor har det ikke. Din egen server virker, fx din virksomheds.",
+          "unavailableBodyDisk": "Ingen lokal model kan være i den ledige plads på denne computer. Frigør plads, eller brug din egen server, fx din virksomheds.",
+          "unavailableBodyLanguages": "Ingen af DanyWheres modeller til denne computer pudser dikteringer på {{languages}} pålideligt nok af. Din egen server virker, fx din virksomheds.",
           "ownServer": "Sæt din egen server op",
           "ownServerHint": "Angiv dens adresse og model nedenfor.",
           "ownServerLater": "Din egen server kan du angive senere under Grundindstillinger › Efterbehandling, bag »Alle udbydere …«.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Dobbelt så hurtig som Gemma 4 12B. Pudser dikteringer af, men følger næsten ikke talte instruktioner"
             }
+          },
+          "offer": {
+            "fits": "passer til denne computer",
+            "tooLittleMemory": "for lidt hukommelse på denne computer",
+            "tooLittleDisk": "for lidt ledig plads på denne computer",
+            "instructions": "Følger talte instruktioner {{levels}}",
+            "well": "godt på {{languages}}",
+            "partly": "delvist på {{languages}}",
+            "hardly": "næsten ikke på {{languages}}",
+            "notMeasured": "Endnu ikke målt på {{languages}}",
+            "cleansUpBadly": "Pudser ikke dikteringer pålideligt af på {{languages}}",
+            "suggestedFor": "Foreslået til denne computer og til diktering på {{languages}}."
           }
         },
         "signIn": {

@@ -1186,7 +1186,9 @@
           "groq": "Gratuit avec Groq, avec une clé à copier",
           "this_computer": "Sur cet ordinateur (plus lent, à partir de 16 Go de mémoire)",
           "tooLittleMemoryMac": "Sur cet ordinateur : il faut 16 Go, ce Mac en a {{memory}}.",
-          "tooLittleMemory": "Sur cet ordinateur : il faut 16 Go, cet ordinateur en a {{memory}}."
+          "tooLittleMemory": "Sur cet ordinateur : il faut 16 Go, cet ordinateur en a {{memory}}.",
+          "noRoom": "Sur cet ordinateur : pas assez d'espace libre pour un modèle.",
+          "unsuitable": "Sur cet ordinateur : aucun modèle pour {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Suggestion : OpenRouter, gratuit",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "Un modèle sur cet ordinateur demande 16 Go de mémoire ; cet ordinateur en a {{memory}}. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
           "unavailableBodyFit": "Le modèle ne tient pas dans la mémoire ni dans la mémoire graphique de cet ordinateur. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
           "unavailableBodyProcessor": "Le modèle exige un processeur compatible AVX2, ce qui n'est pas le cas de celui de cet ordinateur. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
+          "unavailableBodyDisk": "Aucun modèle local ne tient dans l'espace libre de cet ordinateur. Libérez de l'espace, ou utilisez votre propre serveur, par exemple celui de votre entreprise.",
+          "unavailableBodyLanguages": "Aucun des modèles de DanyWhere pour cet ordinateur ne peaufine les dictées en {{languages}} de façon assez fiable. Votre propre serveur fait l'affaire, par exemple celui de votre entreprise.",
           "ownServer": "Configurer votre propre serveur",
           "ownServerHint": "Saisissez son adresse et son modèle ci-dessous.",
           "ownServerLater": "Vous pourrez saisir votre propre serveur plus tard dans Paramètres de base › Post-traitement, sous « Tous les fournisseurs … ».",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Deux fois plus rapide que Gemma 4 12B. Peaufine les dictées, mais suit à peine les instructions orales"
             }
+          },
+          "offer": {
+            "fits": "tient sur cet ordinateur",
+            "tooLittleMemory": "pas assez de mémoire sur cet ordinateur",
+            "tooLittleDisk": "pas assez d'espace libre sur cet ordinateur",
+            "instructions": "Suit les instructions orales {{levels}}",
+            "well": "bien en {{languages}}",
+            "partly": "en partie en {{languages}}",
+            "hardly": "à peine en {{languages}}",
+            "notMeasured": "Pas encore mesuré en {{languages}}",
+            "cleansUpBadly": "Ne peaufine pas les dictées de façon fiable en {{languages}}",
+            "suggestedFor": "Suggéré pour cet ordinateur et pour dicter en {{languages}}."
           }
         },
         "signIn": {

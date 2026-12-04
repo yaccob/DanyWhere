@@ -7,11 +7,19 @@ export interface DropdownOption {
   value: string;
   label: React.ReactNode;
   description?: string;
-  /** DanyWhere: one more line under the description, in its type, e.g.
-   * what a local model is good for under its size and state. */
-  detail?: string;
+  /** DanyWhere: more lines under the description, in its type, e.g. what
+   * a local model is good for under its size and state, and what was
+   * measured of it in the user's languages. */
+  detail?: string | readonly string[];
   disabled?: boolean;
 }
+
+/** DanyWhere: an option's detail as lines, empty ones left out. */
+const detailLines = (option: DropdownOption): readonly string[] =>
+  (typeof option.detail === "string"
+    ? [option.detail]
+    : (option.detail ?? [])
+  ).filter((line) => line.length > 0);
 
 /** DanyWhere: the menu is at least as wide as its button and grows with
  * its longest entry up to 20rem, never past the window less its margins
@@ -177,7 +185,9 @@ export const Dropdown: React.FC<DropdownProps> = ({
                   key={option.value}
                   type="button"
                   className={`flex w-full items-center gap-2 rounded-md px-2 text-sm text-start transition-colors duration-150 ${
-                    option.description || option.detail ? "py-2" : "py-1.5"
+                    option.description || detailLines(option).length > 0
+                      ? "py-2"
+                      : "py-1.5"
                   } ${isChosen ? chosen : "hover:bg-wash"} ${
                     option.disabled ? "opacity-50 cursor-not-allowed" : ""
                   }`}
@@ -199,11 +209,14 @@ export const Dropdown: React.FC<DropdownProps> = ({
                         {option.description}
                       </span>
                     )}
-                    {option.detail && (
-                      <span className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3">
-                        {option.detail}
+                    {detailLines(option).map((line) => (
+                      <span
+                        key={line}
+                        className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3"
+                      >
+                        {line}
                       </span>
-                    )}
+                    ))}
                   </span>
                   {isChosen && (
                     <svg

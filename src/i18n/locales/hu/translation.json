@@ -1186,7 +1186,9 @@
           "groq": "Ingyenesen a Groq-nál, egy kimásolandó kulccsal",
           "this_computer": "Ezen a számítógépen (lassabb, legalább 16 GB memóriával)",
           "tooLittleMemoryMac": "Ezen a számítógépen: 16 GB kell, ebben a Macben {{memory}} van.",
-          "tooLittleMemory": "Ezen a számítógépen: 16 GB kell, ebben a számítógépben {{memory}} van."
+          "tooLittleMemory": "Ezen a számítógépen: 16 GB kell, ebben a számítógépben {{memory}} van.",
+          "noRoom": "Ezen a számítógépen: nincs elég szabad hely egy modellhez.",
+          "unsuitable": "Ezen a számítógépen: nincs megfelelő modell (nyelv: {{languages}})."
         },
         "openrouter": {
           "freeTitle": "Javaslat: OpenRouter, ingyenesen",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "A számítógépen futó modellhez 16 GB memória kell; ebben a számítógépben {{memory}} van. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBodyFit": "A modell nem fér el a számítógép memóriájában és grafikus memóriájában. Saját szerverrel is működik, például a cége szerverével.",
           "unavailableBodyProcessor": "A modellhez AVX2-t támogató processzor kell, és ennek a számítógépnek a processzora nem támogatja. Saját szerverrel is működik, például a cége szerverével.",
+          "unavailableBodyDisk": "Egyik helyi modell sem fér el ennek a számítógépnek a szabad helyén. Szabadítson fel helyet, vagy használjon saját szervert, például a cége szerverét.",
+          "unavailableBodyLanguages": "A DanyWhere egyik modellje sem csiszolja elég megbízhatóan a diktálásokat ezen a számítógépen (nyelv: {{languages}}). Saját szerverrel is működik, például a cége szerverével.",
           "ownServer": "Saját szerver beállítása",
           "ownServerHint": "Adja meg alább a címét és a modelljét.",
           "ownServerLater": "Saját szervert később az Alapbeállítások › Utófeldolgozás alatt adhat meg, a „Minden szolgáltató …” gombra kattintva.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Kétszer olyan gyors, mint a Gemma 4 12B. Csiszolja a diktálásokat, de a szóbeli utasításokat alig követi"
             }
+          },
+          "offer": {
+            "fits": "elfér ezen a számítógépen",
+            "tooLittleMemory": "kevés a memória ezen a számítógépen",
+            "tooLittleDisk": "kevés a szabad hely ezen a számítógépen",
+            "instructions": "Szóbeli utasítások követése: {{levels}}",
+            "well": "{{languages}} – jól",
+            "partly": "{{languages}} – részben",
+            "hardly": "{{languages}} – alig",
+            "notMeasured": "Még nincs mérve: {{languages}}",
+            "cleansUpBadly": "Nem csiszolja megbízhatóan a diktálásokat: {{languages}}",
+            "suggestedFor": "Ehhez a számítógéphez javasolt; a diktálás nyelve: {{languages}}."
           }
         },
         "signIn": {

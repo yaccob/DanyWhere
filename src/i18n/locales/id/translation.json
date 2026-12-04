@@ -1186,7 +1186,9 @@
           "groq": "Gratis di Groq, dengan kunci untuk disalin",
           "this_computer": "Di komputer ini (lebih lambat, mulai memori 16 GB)",
           "tooLittleMemoryMac": "Di komputer ini: perlu 16 GB, Mac ini punya {{memory}}.",
-          "tooLittleMemory": "Di komputer ini: perlu 16 GB, komputer ini punya {{memory}}."
+          "tooLittleMemory": "Di komputer ini: perlu 16 GB, komputer ini punya {{memory}}.",
+          "noRoom": "Di komputer ini: ruang kosong tidak cukup untuk model.",
+          "unsuitable": "Di komputer ini: tidak ada model untuk bahasa {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Saran: OpenRouter, gratis",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "Model di komputer ini memerlukan memori 16 GB; komputer ini punya {{memory}}. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBodyFit": "Model tidak muat di memori dan memori grafis komputer ini. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "unavailableBodyProcessor": "Model memerlukan prosesor dengan AVX2, dan prosesor komputer ini tidak memilikinya. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
+          "unavailableBodyDisk": "Tidak ada model lokal yang muat di ruang kosong komputer ini. Kosongkan ruang, atau gunakan server Anda sendiri, misalnya server perusahaan Anda.",
+          "unavailableBodyLanguages": "Tidak ada model DanyWhere untuk komputer ini yang merapikan dikte dalam bahasa {{languages}} dengan cukup andal. Server Anda sendiri bisa dipakai, misalnya server perusahaan Anda.",
           "ownServer": "Siapkan server Anda sendiri",
           "ownServerHint": "Masukkan alamat dan modelnya di bawah.",
           "ownServerLater": "Server Anda sendiri bisa Anda masukkan nanti di Pengaturan Dasar › Pascaproses, di balik “Semua penyedia …”.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Dua kali lebih cepat daripada Gemma 4 12B. Merapikan dikte, tetapi hampir tidak mengikuti instruksi lisan"
             }
+          },
+          "offer": {
+            "fits": "muat di komputer ini",
+            "tooLittleMemory": "memori kurang di komputer ini",
+            "tooLittleDisk": "ruang kosong kurang di komputer ini",
+            "instructions": "Mengikuti instruksi lisan {{levels}}",
+            "well": "dengan baik dalam bahasa {{languages}}",
+            "partly": "sebagian dalam bahasa {{languages}}",
+            "hardly": "hampir tidak dalam bahasa {{languages}}",
+            "notMeasured": "Belum diukur dalam bahasa {{languages}}",
+            "cleansUpBadly": "Tidak merapikan dikte dengan andal dalam bahasa {{languages}}",
+            "suggestedFor": "Disarankan untuk komputer ini dan dikte dalam bahasa {{languages}}."
           }
         },
         "signIn": {

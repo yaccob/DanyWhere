@@ -1186,7 +1186,9 @@
           "groq": "Groq에서 무료, 키를 복사해서 사용",
           "this_computer": "이 컴퓨터에서 (더 느림, 메모리 16GB 이상)",
           "tooLittleMemoryMac": "이 컴퓨터에서: 16GB가 필요하지만 이 Mac은 {{memory}}입니다.",
-          "tooLittleMemory": "이 컴퓨터에서: 16GB가 필요하지만 이 컴퓨터는 {{memory}}입니다."
+          "tooLittleMemory": "이 컴퓨터에서: 16GB가 필요하지만 이 컴퓨터는 {{memory}}입니다.",
+          "noRoom": "이 컴퓨터에서: 모델을 받을 여유 공간이 부족합니다.",
+          "unsuitable": "이 컴퓨터에서: {{languages}}에 맞는 모델이 없습니다."
         },
         "openrouter": {
           "freeTitle": "추천: OpenRouter 무료",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "이 컴퓨터에서 모델을 실행하려면 메모리 16GB가 필요하지만 이 컴퓨터는 {{memory}}입니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
           "unavailableBodyFit": "이 컴퓨터의 메모리와 그래픽 메모리에 모델이 들어가지 않습니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
           "unavailableBodyProcessor": "이 모델에는 AVX2를 지원하는 프로세서가 필요하지만 이 컴퓨터의 프로세서는 지원하지 않습니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
+          "unavailableBodyDisk": "이 컴퓨터의 여유 공간에 맞는 로컬 모델이 없습니다. 공간을 확보하거나 회사 서버처럼 직접 운영하는 서버를 쓰세요.",
+          "unavailableBodyLanguages": "이 컴퓨터용 DanyWhere 모델 중 {{languages}} 받아쓰기를 충분히 안정적으로 다듬는 모델이 없습니다. 회사 서버처럼 직접 운영하는 서버는 쓸 수 있습니다.",
           "ownServer": "직접 운영하는 서버 설정",
           "ownServerHint": "아래에 주소와 모델을 입력하세요.",
           "ownServerLater": "직접 운영하는 서버는 나중에 ‘기본 설정 › 후처리’의 ‘모든 제공자 …’에서 입력할 수 있습니다.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Gemma 4 12B보다 두 배 빠름. 받아쓰기는 다듬지만 음성 지시는 거의 따르지 않습니다"
             }
+          },
+          "offer": {
+            "fits": "이 컴퓨터에 맞음",
+            "tooLittleMemory": "이 컴퓨터의 메모리 부족",
+            "tooLittleDisk": "이 컴퓨터의 여유 공간 부족",
+            "instructions": "음성 지시 따르기: {{levels}}",
+            "well": "{{languages}} 좋음",
+            "partly": "{{languages}} 일부",
+            "hardly": "{{languages}} 거의 안 됨",
+            "notMeasured": "{{languages}} 아직 측정 안 됨",
+            "cleansUpBadly": "{{languages}} 받아쓰기를 안정적으로 다듬지 못함",
+            "suggestedFor": "이 컴퓨터와 {{languages}} 받아쓰기에 맞춰 추천합니다."
           }
         },
         "signIn": {

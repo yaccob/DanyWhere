@@ -1186,7 +1186,9 @@
           "groq": "Gratis bei Groq, mit einem Schlüssel zum Kopieren",
           "this_computer": "Auf diesem Computer (langsamer, ab 16 GB Arbeitsspeicher)",
           "tooLittleMemoryMac": "Auf diesem Computer: braucht 16 GB, dieser Mac hat {{memory}}.",
-          "tooLittleMemory": "Auf diesem Computer: braucht 16 GB, dieser Computer hat {{memory}}."
+          "tooLittleMemory": "Auf diesem Computer: braucht 16 GB, dieser Computer hat {{memory}}.",
+          "noRoom": "Auf diesem Computer: zu wenig Speicherplatz für ein Modell.",
+          "unsuitable": "Auf diesem Computer: kein Modell für {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Vorschlag: OpenRouter, gratis",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "Ein Modell auf diesem Computer braucht 16 GB Arbeitsspeicher, dieser Computer hat {{memory}}. Ein eigener Server geht, etwa der deiner Firma.",
           "unavailableBodyFit": "Das Modell passt nicht in den Arbeits- und Grafikspeicher dieses Computers. Ein eigener Server geht, etwa der deiner Firma.",
           "unavailableBodyProcessor": "Das Modell braucht einen Prozessor mit AVX2, den dieser Computer nicht hat. Ein eigener Server geht, etwa der deiner Firma.",
+          "unavailableBodyDisk": "Für kein lokales Modell ist auf diesem Computer genug Speicherplatz frei. Gib Platz frei, oder nimm einen eigenen Server, etwa den deiner Firma.",
+          "unavailableBodyLanguages": "Keines der Modelle von DanyWhere für diesen Computer räumt Diktate auf {{languages}} zuverlässig genug auf. Ein eigener Server geht, etwa der deiner Firma.",
           "ownServer": "Eigenen Server einrichten",
           "ownServerHint": "Trag unten seine Adresse und sein Modell ein.",
           "ownServerLater": "Einen eigenen Server trägst du später unter Grundeinstellungen › Nachbearbeitung ein, hinter „Alle Anbieter …“.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Doppelt so schnell wie Gemma 4 12B. Räumt Diktate auf, befolgt gesprochene Anweisungen kaum"
             }
+          },
+          "offer": {
+            "fits": "passt auf diesen Computer",
+            "tooLittleMemory": "zu wenig Arbeitsspeicher auf diesem Computer",
+            "tooLittleDisk": "zu wenig freier Speicherplatz auf diesem Computer",
+            "instructions": "Befolgt gesprochene Anweisungen {{levels}}",
+            "well": "auf {{languages}} gut",
+            "partly": "auf {{languages}} teilweise",
+            "hardly": "auf {{languages}} kaum",
+            "notMeasured": "Auf {{languages}} noch nicht gemessen",
+            "cleansUpBadly": "Räumt Diktate auf {{languages}} nicht zuverlässig auf",
+            "suggestedFor": "Für diesen Computer und Diktate auf {{languages}} vorgeschlagen."
           }
         },
         "signIn": {

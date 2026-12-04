@@ -2,7 +2,6 @@
 //   bun src/lib/postProcessSetup/questions.test.ts
 import assert from "node:assert";
 import {
-  LOCAL_MODEL_MIN_BYTES,
   nextQuestion,
   nextStepOptions,
   sanitize,
@@ -20,10 +19,18 @@ import {
 type Case = [string, () => void];
 
 const GIB = 1024 ** 3;
+// What the backend's offer says (`get_local_model_offer`, sidecar qa
+// 2026-12-04_1800, part D) where Sharplight didn't judge: its memory rule,
+// 15 GiB as reported (a computer with 16 GB). The frontend has no limit of
+// its own any more; these machines carry the offer the rule gives them.
+const ruleOffer = (memoryBytes: number): Machine["localOffer"] =>
+  memoryBytes >= 15 * GIB
+    ? { model: "gemma-4-12b" }
+    : { model: null, why: "memory", languages: [] };
 const machine = (
   memoryBytes: number,
   platform: Machine["platform"] = "macos",
-): Machine => ({ memoryBytes, platform });
+): Machine => ({ memoryBytes, platform, localOffer: ruleOffer(memoryBytes) });
 const MAC_16 = machine(16 * GIB);
 const MAC_8 = machine(8 * GIB);
 const JUST_UNDER_15 = machine(15 * GIB - 1);
@@ -54,9 +61,34 @@ const MAC_16_LOCAL = withLocal(MAC_16, null);
 const MAC_32_LOCAL = withLocal(machine(32 * GIB), null);
 const MAC_16_NO_HELPER = withLocal(MAC_16, "no_helper");
 const MAC_16_INTEL = withLocal(MAC_16, "not_this_platform");
-// The backend's own memory check, should it ever say no where the reported
-// memory alone would fit.
-const MAC_16_TOO_LITTLE = withLocal(MAC_16, "too_little_memory");
+// The backend's memory rule says too little, the offer too (both by the
+// rule, Sharplight didn't judge).
+const MAC_16_TOO_LITTLE = withLocal(
+  { ...MAC_16, localOffer: { model: null, why: "memory", languages: [] } },
+  "too_little_memory",
+);
+// The memory rule says too little, Sharplight says a model fits: the offer
+// decides.
+const MAC_12_SHARPLIGHT_FITS = withLocal(
+  { ...machine(12 * GIB), localOffer: { model: "gemma-4-e4b" } },
+  "too_little_memory",
+);
+// Plenty of memory, but no model that fits cleans up Japanese reliably.
+const MAC_64_NO_JAPANESE = withLocal(
+  {
+    ...machine(64 * GIB),
+    localOffer: { model: null, why: "languages", languages: ["ja"] },
+  },
+  null,
+);
+// Every model would fit the memory, none the free disk space.
+const MAC_32_DISK_FULL = withLocal(
+  {
+    ...machine(32 * GIB),
+    localOffer: { model: null, why: "disk", languages: [] },
+  },
+  null,
+);
 const MAC_8_LOCAL = withLocal(MAC_8, null);
 // The Sharplight helper planned that the model doesn't fit (Windows, Linux).
 const LINUX_32_NO_FIT = withLocal(LINUX_32, "does_not_fit");
@@ -206,10 +238,40 @@ const LOCAL_ROWS: Array<[string, SetupAnswers, Machine, Way | null]> = [
     null,
   ],
   [
-    "nowhere, 8 GiB although the backend says it can run: memory decides, not possible",
+    "nowhere, 8 GiB although the backend says it can run: the offer decides, not possible",
     { texts_may_go: "nowhere" },
     MAC_8_LOCAL,
     { kind: "nowhere_unavailable" },
+  ],
+  [
+    "this computer, 12 GiB, Sharplight says a model fits: the local model",
+    THIS_COMPUTER_ANSWERS,
+    MAC_12_SHARPLIGHT_FITS,
+    { kind: "local_model", unavailable: null },
+  ],
+  [
+    "nowhere, 12 GiB, Sharplight says a model fits: the local model",
+    { texts_may_go: "nowhere" },
+    MAC_12_SHARPLIGHT_FITS,
+    { kind: "local_model", unavailable: null },
+  ],
+  [
+    "nowhere, 64 GiB, no model cleans up Japanese: not possible, and for which language",
+    { texts_may_go: "nowhere" },
+    MAC_64_NO_JAPANESE,
+    { kind: "nowhere_unavailable", languages: ["ja"] },
+  ],
+  [
+    "this computer, 64 GiB, no model cleans up Japanese: no suggestion, greyed out",
+    THIS_COMPUTER_ANSWERS,
+    MAC_64_NO_JAPANESE,
+    null,
+  ],
+  [
+    "nowhere, the disk is full: not possible, and why",
+    { texts_may_go: "nowhere" },
+    MAC_32_DISK_FULL,
+    { kind: "nowhere_unavailable", noRoom: true },
   ],
   [
     "not kept, no subscription, this computer, 16 GiB: the local model, not offered (not told otherwise)",
@@ -770,8 +832,38 @@ const optionCases: Case[] = [
       }),
   ],
   [
-    "the local model needs 15 GiB as reported (a computer with 16 GB)",
-    () => assert.strictEqual(LOCAL_MODEL_MIN_BYTES, 16_106_127_360),
+    "next steps where no model cleans up the user's language: greyed out for the languages",
+    () =>
+      assert.deepStrictEqual(nextStepOptions(MAC_64_NO_JAPANESE)[2], {
+        id: "this_computer",
+        disabled: true,
+        reason: "languages",
+      }),
+  ],
+  [
+    "next steps where the disk is full: greyed out for the disk",
+    () =>
+      assert.deepStrictEqual(nextStepOptions(MAC_32_DISK_FULL)[2], {
+        id: "this_computer",
+        disabled: true,
+        reason: "disk",
+      }),
+  ],
+  [
+    "next steps with 12 GiB where Sharplight says a model fits: can be chosen",
+    () =>
+      assert.deepStrictEqual(nextStepOptions(MAC_12_SHARPLIGHT_FITS)[2], {
+        id: "this_computer",
+        disabled: false,
+      }),
+  ],
+  [
+    "while the backend hasn't offered: nothing greyed out by mistake",
+    () =>
+      assert.deepStrictEqual(
+        nextStepOptions({ memoryBytes: 8 * GIB, platform: "macos" })[2],
+        { id: "this_computer", disabled: false },
+      ),
   ],
 ];
 

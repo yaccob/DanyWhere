@@ -4,6 +4,7 @@ import type { SignInProvider } from "@/bindings";
 import { Button } from "../../../ui/Button";
 import type { Machine, Way } from "@/lib/postProcessSetup/questions";
 import { memoryLabel } from "@/lib/postProcessSetup/labels";
+import { offerLanguageList } from "@/lib/postProcessSetup/localModelOffer";
 import type { SignInState } from "@/stores/postProcessSetupStore";
 import { CardLine, SetupCard } from "./SetupCard";
 import { SignInButton } from "./SignInButton";
@@ -184,7 +185,13 @@ export const SetupSuggestion: React.FC<SetupSuggestionProps> = ({
       );
     case "local_model":
       if (way.unavailable === null) {
-        return <LocalModelCard prominent={prominent} inert={inert} />;
+        return (
+          <LocalModelCard
+            prominent={prominent}
+            inert={inert}
+            modelId={machine.localOffer?.model ?? null}
+          />
+        );
       }
       // No local model on this platform (Intel Macs), or a build without
       // the helper (a development build): a server of one's own instead.
@@ -218,12 +225,21 @@ export const SetupSuggestion: React.FC<SetupSuggestionProps> = ({
               ? t(`${KEY}.local.unavailableBodyFit`)
               : way.processorTooOld
                 ? t(`${KEY}.local.unavailableBodyProcessor`)
-                : t(
-                    onMac
-                      ? `${KEY}.local.unavailableBodyMac`
-                      : `${KEY}.local.unavailableBody`,
-                    { memory },
-                  )}
+                : way.noRoom
+                  ? t(`${KEY}.local.unavailableBodyDisk`)
+                  : way.languages
+                    ? t(`${KEY}.local.unavailableBodyLanguages`, {
+                        languages: offerLanguageList(
+                          way.languages,
+                          i18n.language,
+                        ),
+                      })
+                    : t(
+                        onMac
+                          ? `${KEY}.local.unavailableBodyMac`
+                          : `${KEY}.local.unavailableBody`,
+                        { memory },
+                      )}
           </CardLine>
           <OwnServer
             prominent={prominent}

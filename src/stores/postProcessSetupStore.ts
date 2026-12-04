@@ -25,6 +25,7 @@ import {
 import { providerPages } from "@/lib/postProcessSetup/guides";
 import { LOCAL_PROVIDER_ID } from "@/lib/postProcessSetup/localModel";
 import {
+  chosenLocalModel,
   setupLocalModel,
   suggestedLocalModel,
 } from "@/lib/postProcessSetup/localModels";
@@ -147,10 +148,13 @@ interface PostProcessSetupState {
   checkTopUp: () => Promise<void>;
   /** Forgets the way in use: a sign-in, or the key of a guided way. */
   disconnect: () => Promise<void>;
-  /** The model on this computer: downloads it (unless it is there), then
-   * sets it up as the defaults' provider and goes on as every way does,
-   * unless the answers have moved on meanwhile. */
-  setUpLocalModel: () => Promise<void>;
+  /** The model on this computer `modelId` (the one the offer suggests;
+   * without an id the catalog's first): downloads it (unless it is there),
+   * then sets it up as the defaults' provider with its id stored, so it
+   * stays chosen whatever the offer later suggests (sidecar qa
+   * 2026-12-04_1800, plan 2.6), and goes on as every way does, unless the
+   * answers have moved on meanwhile. */
+  setUpLocalModel: (modelId?: string) => Promise<void>;
   /** Deletes a model on this computer, or its partial download: the one
    * `modelId` names (the connected card's, the one the setup uses, or one
    * in Storage), else the suggested one (the suggestion's partial
@@ -404,13 +408,17 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       await get().refresh();
     },
 
-    setUpLocalModel: async () => {
+    setUpLocalModel: async (modelId) => {
       set({ localSetUpError: null });
       const local = useLocalModelStore.getState();
-      if (!local.status?.downloaded && !(await local.download())) return;
+      const chosen = chosenLocalModel(local.models, modelId);
+      if (!chosen) return;
+      if (!chosen.downloaded && !(await local.download(chosen.model_id))) {
+        return;
+      }
       // Another answer meanwhile: the file stays, nothing is set up.
       if (!leadsToLocalModel(get().answers)) return;
-      const model = useLocalModelStore.getState().status?.model_id ?? null;
+      const model = chosen.model_id;
       const applied = await commands.applyPostProcessChoice({
         provider_id: LOCAL_PROVIDER_ID,
         model,
@@ -447,7 +455,12 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       if (deleted !== undefined && deleted === setUpWith?.model_id) {
         set({ sample: null });
       }
-      if (deleted !== undefined && deleted === suggested) {
+      // The suggestion's error: the catalog's first model's, or the one
+      // the offer suggests (its card's).
+      if (
+        deleted !== undefined &&
+        (deleted === suggested || deleted === before.offer?.suggested)
+      ) {
         set({ localSetUpError: null });
       }
       await get().refresh();

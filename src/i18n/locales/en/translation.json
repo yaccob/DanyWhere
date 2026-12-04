@@ -1186,7 +1186,9 @@
           "groq": "Free with Groq, with a key to copy",
           "this_computer": "On this computer (slower, from 16 GB of memory)",
           "tooLittleMemoryMac": "On this computer: needs 16 GB, this Mac has {{memory}}.",
-          "tooLittleMemory": "On this computer: needs 16 GB, this computer has {{memory}}."
+          "tooLittleMemory": "On this computer: needs 16 GB, this computer has {{memory}}.",
+          "noRoom": "On this computer: not enough free space for a model.",
+          "unsuitable": "On this computer: no model for {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Suggestion: OpenRouter, free",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "A model on this computer needs 16 GB of memory; this computer has {{memory}}. A server of your own works, for example your company's.",
           "unavailableBodyFit": "The model doesn't fit into this computer's memory and graphics memory. A server of your own works, for example your company's.",
           "unavailableBodyProcessor": "The model needs a processor with AVX2, which this computer's processor lacks. A server of your own works, for example your company's.",
+          "unavailableBodyDisk": "No local model fits into the free space on this computer. Free up space, or use a server of your own, for example your company's.",
+          "unavailableBodyLanguages": "None of DanyWhere's models for this computer cleans up dictations in {{languages}} reliably enough. A server of your own works, for example your company's.",
           "ownServer": "Set up a server of your own",
           "ownServerHint": "Enter its address and model below.",
           "ownServerLater": "You can enter a server of your own later under Defaults › Post Process, behind “All providers …”.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Twice as fast as Gemma 4 12B. Cleans up dictations, hardly follows spoken instructions"
             }
+          },
+          "offer": {
+            "fits": "fits this computer",
+            "tooLittleMemory": "too little memory on this computer",
+            "tooLittleDisk": "too little free space on this computer",
+            "instructions": "Follows spoken instructions {{levels}}",
+            "well": "well in {{languages}}",
+            "partly": "partly in {{languages}}",
+            "hardly": "hardly in {{languages}}",
+            "notMeasured": "Not measured in {{languages}} yet",
+            "cleansUpBadly": "Cleans up dictations unreliably in {{languages}}",
+            "suggestedFor": "Suggested for this computer and for dictating in {{languages}}."
           }
         },
         "signIn": {

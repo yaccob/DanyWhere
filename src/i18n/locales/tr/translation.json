@@ -1186,7 +1186,9 @@
           "groq": "Groq ile ücretsiz, kopyalanacak bir anahtarla",
           "this_computer": "Bu bilgisayarda (daha yavaş, en az 16 GB bellek)",
           "tooLittleMemoryMac": "Bu bilgisayarda: 16 GB gerekir, bu Mac'te {{memory}} var.",
-          "tooLittleMemory": "Bu bilgisayarda: 16 GB gerekir, bu bilgisayarda {{memory}} var."
+          "tooLittleMemory": "Bu bilgisayarda: 16 GB gerekir, bu bilgisayarda {{memory}} var.",
+          "noRoom": "Bu bilgisayarda: bir model için yeterli boş alan yok.",
+          "unsuitable": "Bu bilgisayarda: uygun model yok (diller: {{languages}})."
         },
         "openrouter": {
           "freeTitle": "Öneri: OpenRouter, ücretsiz",
@@ -1264,6 +1266,8 @@
           "unavailableBody": "Bu bilgisayarda çalışan bir model 16 GB bellek gerektirir; bu bilgisayarda {{memory}} var. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBodyFit": "Model bu bilgisayarın belleğine ve grafik belleğine sığmıyor. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "unavailableBodyProcessor": "Model, AVX2 destekli bir işlemci gerektiriyor; bu bilgisayarın işlemcisinde bu destek yok. Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
+          "unavailableBodyDisk": "Bu bilgisayardaki boş alana hiçbir yerel model sığmıyor. Yer açın veya kendi sunucunuzu kullanın, örneğin şirketinizin sunucusunu.",
+          "unavailableBodyLanguages": "DanyWhere'in bu bilgisayara uygun modellerinden hiçbiri dikteleri yeterince güvenilir şekilde toparlamıyor (diller: {{languages}}). Kendi sunucunuzu kullanabilirsiniz, örneğin şirketinizin sunucusunu.",
           "ownServer": "Kendi sunucunuzu ayarlayın",
           "ownServerHint": "Adresini ve modelini aşağıya girin.",
           "ownServerLater": "Kendi sunucunuzu daha sonra Temel Ayarlar › Son İşlem altında, “Tüm sağlayıcılar …” içinde girebilirsiniz.",
@@ -1328,6 +1332,18 @@
             "gemma_4_e4b": {
               "description": "Gemma 4 12B'den iki kat daha hızlı. Dikteleri toparlar ama sesli talimatlara pek uymaz"
             }
+          },
+          "offer": {
+            "fits": "bu bilgisayara uyar",
+            "tooLittleMemory": "bu bilgisayarda bellek yetersiz",
+            "tooLittleDisk": "bu bilgisayarda boş alan yetersiz",
+            "instructions": "Sesli talimatlara uyma: {{levels}}",
+            "well": "{{languages}}: iyi",
+            "partly": "{{languages}}: kısmen",
+            "hardly": "{{languages}}: neredeyse hiç",
+            "notMeasured": "Henüz ölçülmedi: {{languages}}",
+            "cleansUpBadly": "Dikteleri güvenilir şekilde toparlamıyor: {{languages}}",
+            "suggestedFor": "Bu bilgisayar ve şu dikte dilleri için önerilir: {{languages}}."
           }
         },
         "signIn": {
