@@ -14,7 +14,9 @@
 //!   was set to or detected, `Transcription::language`);
 //! - the factory prompt has a translation into it (`factory_prompts`);
 //! - the catalog measured the model in that language with both prompts, and
-//!   the translation did better ([`better_than_english`]).
+//!   the translation did better ([`better_than_english`]): the model cleans
+//!   up reliably with it alone, or, where both texts or neither do, with
+//!   clean-up and instructions together.
 //!
 //! The frame and the spoken instruction's block stay English, as before.
 
@@ -89,12 +91,25 @@ impl PromptChoice {
     }
 }
 
-/// Whether the translation did better than the English text: its shares of
-/// cleaned-up dictations and followed instructions together are higher, so
-/// one dictation more cleaned up doesn't outweigh far fewer instructions
-/// followed (Gemma 4 E4B in Japanese and Chinese in the pilot). On a tie the
-/// English text stays.
+/// Whether the translation did better than the English text:
+///
+/// - Where the model cleans up reliably with only one of the two texts
+///   ([`super::offer::cleans_up_reliably`], 13 of 16), that one. The
+///   clean-up runs with every dictation, and the offer judges a model by the
+///   text it is sent, so the other would make it unsuitable: Gemma 4 12B in
+///   Slovenian, Brazilian Portuguese and Japanese cleans up 13 of 16 with the
+///   translation and 12 with English, though it follows one instruction
+///   fewer with it (user, 2026-12-04 23:14: 12B suitable in all 14 measured
+///   languages).
+/// - Else its shares of cleaned-up dictations and followed instructions
+///   together are higher, so one dictation more cleaned up doesn't outweigh
+///   far fewer instructions followed (Gemma 4 E4B in Japanese and Chinese in
+///   the pilot). On a tie the English text stays.
 pub fn better_than_english(translated: Shares, english: Shares) -> bool {
+    let reliable = |shares: Shares| super::offer::cleans_up_reliably(shares.cleanup);
+    if reliable(translated) != reliable(english) {
+        return reliable(translated);
+    }
     let sum = |shares: Shares| shares.cleanup + shares.instructions;
     sum(translated).total_cmp(&sum(english)).is_gt()
 }
@@ -322,10 +337,12 @@ mod tests {
         assert!(choice.translated());
     }
 
-    /// The full series' choice per model and dictation language: the
-    /// translation where cleaned-up dictations and followed instructions
-    /// together did better with it ([`better_than_english`]), else the
-    /// English text.
+    /// The full series' choice per model and dictation language
+    /// ([`better_than_english`]): the text with which alone the model cleans
+    /// up reliably (Gemma 4 12B in Slovenian, Brazilian Portuguese and
+    /// Japanese, Gemma 4 E4B in Russian: 13 of 16 with the translation, 12
+    /// with English); else the translation where cleaned-up dictations and
+    /// followed instructions together did better with it.
     #[test]
     fn each_model_gets_what_it_did_better_with_in_each_measured_language() {
         for (dictation, twelve_b, e4b) in [
@@ -334,14 +351,14 @@ mod tests {
             ("es", "es", "es"),
             ("fr", "fr", "fr"),
             ("pl", "pl", "pl"),
-            ("ru", "en", "en"),
+            ("ru", "en", "ru"),
             ("uk", "en", "uk"),
             ("hu", "hu", "hu"),
-            ("sl", "en", "sl"),
-            ("pt-BR", "en", "en"),
+            ("sl", "sl", "sl"),
+            ("pt-BR", "pt-BR", "en"),
             ("ar", "ar", "ar"),
             ("he", "he", "he"),
-            ("ja", "en", "ja"),
+            ("ja", "ja", "ja"),
             ("zh", "zh", "zh"),
         ] {
             for (model, expected) in [("gemma-4-12b", twelve_b), ("gemma-4-e4b", e4b)] {
@@ -367,14 +384,15 @@ mod tests {
 
     #[test]
     fn better_is_more_cleanup_and_instructions_together_and_a_tie_stays_english() {
-        // One dictation more cleaned up doesn't outweigh far fewer instructions.
+        // One dictation more cleaned up doesn't outweigh far fewer
+        // instructions, while neither text cleans up reliably.
         assert!(!better_than_english(
-            shares(0.875, 0.1667),
-            shares(0.75, 0.4167)
+            shares(0.75, 0.1667),
+            shares(0.6875, 0.4167)
         ));
         assert!(better_than_english(
-            shares(0.75, 0.4167),
-            shares(0.875, 0.1667)
+            shares(0.6875, 0.4167),
+            shares(0.75, 0.1667)
         ));
         assert!(!better_than_english(shares(1.0, 0.1), shares(0.875, 0.9)));
         assert!(better_than_english(shares(0.875, 0.9), shares(1.0, 0.1)));
@@ -382,6 +400,29 @@ mod tests {
         assert!(better_than_english(shares(1.0, 0.5833), shares(1.0, 0.5)));
         assert!(!better_than_english(shares(1.0, 0.5), shares(1.0, 0.5833)));
         assert!(!better_than_english(shares(1.0, 0.5), shares(1.0, 0.5)));
+    }
+
+    /// Where only one of the two texts cleans up reliably (13 of 16,
+    /// `offer::cleans_up_reliably`), that one, whatever the instructions:
+    /// the offer judges a model by the text it is sent, and the other would
+    /// make it unsuitable. Gemma 4 12B in Slovenian: 13 of 16 cleaned up and
+    /// 7 of 12 followed with the translation, 12 and 8 with English.
+    #[test]
+    fn the_text_with_which_alone_the_model_cleans_up_reliably_wins() {
+        assert!(better_than_english(
+            shares(0.8125, 0.5833),
+            shares(0.75, 0.6667)
+        ));
+        assert!(!better_than_english(shares(0.75, 1.0), shares(0.8125, 0.0)));
+        // Both reliable: the sum, as before.
+        assert!(!better_than_english(
+            shares(0.875, 0.1667),
+            shares(0.8125, 0.4167)
+        ));
+        assert!(better_than_english(
+            shares(0.8125, 0.4167),
+            shares(0.875, 0.1667)
+        ));
     }
 
     /// A test catalog with one model "m" and the measurements given as

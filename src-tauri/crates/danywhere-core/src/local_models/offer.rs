@@ -40,7 +40,9 @@ pub const MIN_CLEANUP: f64 = 13.0 / 16.0;
 const SHARE_TOLERANCE: f64 = 0.000_05;
 
 /// Whether the clean-up share `cleanup` (0 to 1) is reliable: at least
-/// [`MIN_CLEANUP`]. The one place the offer and its view decide it.
+/// [`MIN_CLEANUP`]. The one place the offer, its view and the choice of the
+/// factory prompt's language ([`super::prompt_choice::better_than_english`])
+/// decide it.
 pub fn cleans_up_reliably(cleanup: f64) -> bool {
     cleanup >= MIN_CLEANUP - SHARE_TOLERANCE
 }
@@ -438,17 +440,14 @@ mod tests {
     /// language with the factory prompt on a 16 GB computer Sharplight
     /// didn't judge: the language each model gets the prompt in
     /// ([`super::super::prompt_choice`]), whether it cleans up reliably with
-    /// it ([`cleans_up_reliably`]), and the model suggested. Every row that
-    /// differs is listed. Where the translation cleans up 13 of 16 and the
-    /// English text 12, but the English text follows one instruction more,
-    /// the sum of both shares keeps the English text, and the model is not
-    /// suitable: Gemma 4 12B in Slovenian, Brazilian Portuguese and
-    /// Japanese, Gemma 4 E4B in Russian.
+    /// it ([`cleans_up_reliably`]), and the model suggested. Gemma 4 12B is
+    /// suitable in all 14 languages, Gemma 4 E4B in all but Brazilian
+    /// Portuguese and Japanese (user, 2026-12-04 23:14). Every row that
+    /// differs is listed.
     #[test]
     fn the_full_series_per_dictation_language() {
         let factory = [PromptLanguage::Factory];
         let twelve_b = Some("gemma-4-12b");
-        let e4b = Some("gemma-4-e4b");
         let mut differing = Vec::new();
         for (language, twelve_b_gets, e4b_gets, expected) in [
             ("en", ("en", true), ("en", true), twelve_b),
@@ -456,14 +455,14 @@ mod tests {
             ("es", ("es", true), ("es", true), twelve_b),
             ("fr", ("fr", true), ("fr", true), twelve_b),
             ("pl", ("pl", true), ("pl", true), twelve_b),
-            ("ru", ("en", true), ("en", false), twelve_b),
+            ("ru", ("en", true), ("ru", true), twelve_b),
             ("uk", ("en", true), ("uk", true), twelve_b),
             ("hu", ("hu", true), ("hu", true), twelve_b),
-            ("sl", ("en", false), ("sl", true), e4b),
-            ("pt-BR", ("en", false), ("en", false), None),
+            ("sl", ("sl", true), ("sl", true), twelve_b),
+            ("pt-BR", ("pt-BR", true), ("en", false), twelve_b),
             ("ar", ("ar", true), ("ar", true), twelve_b),
             ("he", ("he", true), ("he", true), twelve_b),
-            ("ja", ("en", false), ("ja", false), None),
+            ("ja", ("ja", true), ("ja", false), twelve_b),
             ("zh", ("zh", true), ("zh", true), twelve_b),
         ] {
             let offer = offer(
