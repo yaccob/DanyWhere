@@ -3,8 +3,10 @@
 //! and the user's languages (plan "Modellangebot nach Rechner und Sprache",
 //! 2026-12-04, section 2.6).
 //!
-//! - **Suitable** is a model that cleans up at least 15 of 16 dictations in
-//!   every language of the user: the clean-up runs with every dictation.
+//! - **Suitable** is a model that cleans up at least 13 of 16 dictations in
+//!   every language of the user ([`cleans_up_reliably`]): the clean-up runs
+//!   with every dictation. 13 of 16 since the full series of 2026-12-04
+//!   (user, 2026-12-04 23:14), 15 of 16 before.
 //! - **Rank:** the weakest share of spoken instructions followed over the
 //!   user's languages, so that someone dictating German and Japanese gets
 //!   no model that is good in German only; on a tie the faster one first,
@@ -28,8 +30,20 @@ use super::{Catalog, Measurement, ModelEntry};
 use crate::model_spec::base_language;
 use std::cmp::Ordering;
 
-/// Clean-up share a suitable model reaches in every language: 15 of 16.
-pub const MIN_CLEANUP: f64 = 15.0 / 16.0;
+/// Clean-up share a suitable model reaches in every language: 13 of 16
+/// (user, 2026-12-04 23:14, after the full series; 15 of 16 before).
+pub const MIN_CLEANUP: f64 = 13.0 / 16.0;
+
+/// Half the last decimal the catalog writes a share with (four): a share
+/// written as `0.8125`, or computed otherwise and rounding to it, is 13 of
+/// 16, whatever the binary rounding.
+const SHARE_TOLERANCE: f64 = 0.000_05;
+
+/// Whether the clean-up share `cleanup` (0 to 1) is reliable: at least
+/// [`MIN_CLEANUP`]. The one place the offer and its view decide it.
+pub fn cleans_up_reliably(cleanup: f64) -> bool {
+    cleanup >= MIN_CLEANUP - SHARE_TOLERANCE
+}
 
 /// Whether a model fits this computer, as Sharplight judges it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,7 +89,8 @@ pub struct RankedModel<'a> {
     /// Whether it fits: as [`Self::fit`] says, or when not judged by the
     /// model's `min_memory_gib`.
     pub fits: bool,
-    /// Whether it cleans up at least [`MIN_CLEANUP`] in every language.
+    /// Whether it cleans up at least [`MIN_CLEANUP`] in every language
+    /// ([`cleans_up_reliably`]).
     pub suitable: bool,
     /// One per language of the user and prompt language, in that order.
     pub languages: Vec<LanguageJudgement<'a>>,
@@ -145,7 +160,7 @@ pub fn offer<'a>(
             let suitable = languages.iter().all(|judgement| {
                 judgement
                     .judged_by
-                    .is_some_and(|measurement| measurement.cleanup >= MIN_CLEANUP)
+                    .is_some_and(|measurement| cleans_up_reliably(measurement.cleanup))
             });
             RankedModel {
                 model,
@@ -423,32 +438,33 @@ mod tests {
     /// language with the factory prompt on a 16 GB computer Sharplight
     /// didn't judge: the language each model gets the prompt in
     /// ([`super::super::prompt_choice`]), whether it cleans up reliably with
-    /// it ([`MIN_CLEANUP`]), and the model suggested.
+    /// it ([`cleans_up_reliably`]), and the model suggested. Every row that
+    /// differs is listed. Where the translation cleans up 13 of 16 and the
+    /// English text 12, but the English text follows one instruction more,
+    /// the sum of both shares keeps the English text, and the model is not
+    /// suitable: Gemma 4 12B in Slovenian, Brazilian Portuguese and
+    /// Japanese, Gemma 4 E4B in Russian.
     #[test]
     fn the_full_series_per_dictation_language() {
         let factory = [PromptLanguage::Factory];
         let twelve_b = Some("gemma-4-12b");
         let e4b = Some("gemma-4-e4b");
-        for (
-            language,
-            (twelve_b_prompt, twelve_b_suitable),
-            (e4b_prompt, e4b_suitable),
-            expected,
-        ) in [
+        let mut differing = Vec::new();
+        for (language, twelve_b_gets, e4b_gets, expected) in [
             ("en", ("en", true), ("en", true), twelve_b),
             ("de", ("en", true), ("de", true), twelve_b),
-            ("es", ("es", true), ("es", false), twelve_b),
+            ("es", ("es", true), ("es", true), twelve_b),
             ("fr", ("fr", true), ("fr", true), twelve_b),
-            ("pl", ("pl", false), ("pl", true), e4b),
-            ("ru", ("en", false), ("en", false), None),
-            ("uk", ("en", false), ("uk", true), e4b),
-            ("hu", ("hu", true), ("hu", false), twelve_b),
-            ("sl", ("en", false), ("sl", false), None),
+            ("pl", ("pl", true), ("pl", true), twelve_b),
+            ("ru", ("en", true), ("en", false), twelve_b),
+            ("uk", ("en", true), ("uk", true), twelve_b),
+            ("hu", ("hu", true), ("hu", true), twelve_b),
+            ("sl", ("en", false), ("sl", true), e4b),
             ("pt-BR", ("en", false), ("en", false), None),
             ("ar", ("ar", true), ("ar", true), twelve_b),
-            ("he", ("he", true), ("he", false), twelve_b),
+            ("he", ("he", true), ("he", true), twelve_b),
             ("ja", ("en", false), ("ja", false), None),
-            ("zh", ("zh", true), ("zh", false), twelve_b),
+            ("zh", ("zh", true), ("zh", true), twelve_b),
         ] {
             let offer = offer(
                 bundled(),
@@ -457,21 +473,59 @@ mod tests {
                 &factory,
                 SIXTEEN_GB,
             );
-            for (id, prompt, suitable) in [
-                ("gemma-4-12b", twelve_b_prompt, twelve_b_suitable),
-                ("gemma-4-e4b", e4b_prompt, e4b_suitable),
-            ] {
+            for (id, (prompt, suitable)) in
+                [("gemma-4-12b", twelve_b_gets), ("gemma-4-e4b", e4b_gets)]
+            {
                 let model = offer.ranked.iter().find(|m| m.model.id == id).unwrap();
-                assert_eq!(
-                    pairs(&offer, id),
-                    [pair(language, prompt)],
-                    "{id} {language}"
-                );
-                assert_eq!(model.suitable, suitable, "{id} {language}");
                 assert!(model.languages[0].measured(), "{id} {language}");
+                let got = (model.languages[0].prompt.as_str(), model.suitable);
+                if got != (prompt, suitable) {
+                    differing.push(format!(
+                        "{language} {id}: prompt and suitable {got:?}, expected {:?}",
+                        (prompt, suitable)
+                    ));
+                }
             }
-            assert_eq!(suggested(&offer), expected, "{language}");
+            if suggested(&offer) != expected {
+                differing.push(format!(
+                    "{language}: suggested {:?}, expected {expected:?}",
+                    suggested(&offer)
+                ));
+            }
         }
+        assert!(differing.is_empty(), "{}", differing.join("\n"));
+    }
+
+    /// Suitable from 13 of 16 dictations cleaned up (user, 2026-12-04
+    /// 23:14; 15 of 16 before): 13 of 16 is, computed or written as the
+    /// catalog writes it, 12 of 16 is not.
+    #[test]
+    fn suitable_from_13_of_16() {
+        for share in [13.0 / 16.0, 0.8125, 13.0 / 15.0, 14.0 / 16.0, 1.0] {
+            assert!(cleans_up_reliably(share), "{share}");
+        }
+        for share in [12.0 / 16.0, 0.8124, 0.0] {
+            assert!(!cleans_up_reliably(share), "{share}");
+        }
+        let catalog = catalog(
+            &["en"],
+            &["twelve", "thirteen"],
+            &[
+                ("twelve", "de", "en", 0.9, 0.75, 1.0),
+                ("thirteen", "de", "en", 0.5, 0.8125, 1.0),
+            ],
+        );
+        let offer = offer(
+            &catalog,
+            on_gpu,
+            &codes(&["de"]),
+            &written(&["en"]),
+            SIXTEEN_GB,
+        );
+        assert_eq!(ids(&offer), ["twelve", "thirteen"]);
+        assert!(!offer.ranked[0].suitable, "12 of 16");
+        assert!(offer.ranked[1].suitable, "13 of 16");
+        assert_eq!(suggested(&offer), Some("thirteen"));
     }
 
     /// With the factory prompt and an own German prompt a German user's
@@ -548,7 +602,7 @@ mod tests {
         assert!(german.languages.iter().all(LanguageJudgement::measured));
     }
 
-    /// The clean-up runs with every dictation: a model below 15 of 16 in
+    /// The clean-up runs with every dictation: a model below 13 of 16 in
     /// any language of the user is listed in its rank but not suggested.
     #[test]
     fn a_model_that_cleans_up_badly_in_one_language_is_not_suggested() {
@@ -557,9 +611,9 @@ mod tests {
             &["sloppy", "careful"],
             &[
                 ("sloppy", "de", "en", 1.0, 1.0, 1.0),
-                ("sloppy", "ja", "en", 1.0, 0.875, 1.0),
+                ("sloppy", "ja", "en", 1.0, 0.75, 1.0),
                 ("careful", "de", "en", 0.5, 1.0, 1.0),
-                ("careful", "ja", "en", 0.5, MIN_CLEANUP, 1.0),
+                ("careful", "ja", "en", 0.5, 0.8125, 1.0),
             ],
         );
         let offer = offer(
@@ -570,8 +624,8 @@ mod tests {
             SIXTEEN_GB,
         );
         assert_eq!(ids(&offer), ["sloppy", "careful"]);
-        assert!(!offer.ranked[0].suitable, "14 of 16 in Japanese");
-        assert!(offer.ranked[1].suitable, "exactly 15 of 16");
+        assert!(!offer.ranked[0].suitable, "12 of 16 in Japanese");
+        assert!(offer.ranked[1].suitable, "exactly 13 of 16");
         assert_eq!(suggested(&offer), Some("careful"));
         let german_only = super::offer(
             &catalog,

@@ -263,7 +263,7 @@ fn offered_language(language: &str, judgements: &[LanguageJudgement]) -> Offered
         cleanup,
         seconds,
         level: instructions.map(InstructionLevel::of),
-        cleans_up: cleanup.is_some_and(|share| share >= offer::MIN_CLEANUP),
+        cleans_up: cleanup.is_some_and(offer::cleans_up_reliably),
         measured: !pairs.is_empty() && pairs.iter().all(|judgement| judgement.measured()),
         own_numbers,
         replaced_by,
