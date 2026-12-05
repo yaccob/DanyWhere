@@ -32,6 +32,8 @@
     "check:licenses": "bun scripts/licenses.ts --check",
     "check:layers": "bun scripts/check-layers.ts",
     "test:layers": "bun scripts/check-layers.test.ts",
+    "check:docs": "bun scripts/check-doc-paths.ts",
+    "test:docs": "bun scripts/check-doc-paths.test.ts",
     "postinstall": "bun scripts/check-nix-deps.ts"
   },
   "dependencies": {
