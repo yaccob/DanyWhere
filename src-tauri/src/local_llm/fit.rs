@@ -202,6 +202,20 @@ mod tests {
             .map(String::as_str)
     }
 
+    /// The helper's own tests (`src-llm-host-tests/ContractTests.cs`) check
+    /// that it accepts exactly these arguments, read from the same file.
+    #[test]
+    fn the_plan_s_arguments_are_the_helper_s_contract() {
+        let contract: Vec<&str> =
+            include_str!("../../../src-llm-host-tests/Contract/plan-fit.args.txt")
+                .lines()
+                .collect();
+        assert_eq!(
+            plan_fit_arguments(Path::new("/m/models/llm/a.gguf")),
+            contract
+        );
+    }
+
     #[test]
     fn the_plan_asks_for_the_memory_the_server_will_use() {
         let args = plan_fit_arguments(Path::new("/m/models/llm/a.gguf"));

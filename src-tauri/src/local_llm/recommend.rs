@@ -328,6 +328,21 @@ mod tests {
     /// candidate too large for the memory) and the models folder shortened.
     const ANSWER: &str = r#"{"sharplight":"0.6.639-alpha\u002B053ca2a42c","models_dir":"/m/llm","machine":{"gpu":{"id":"metal:0","name":"Apple M1 Pro","total_bytes":12713115648,"usable_bytes":12713115648,"free_bytes":12713050112,"free_now_bytes":4290166784,"unified":true},"gpu_count":1,"system_memory_bytes":17179869184,"system_free_bytes":4290166784,"disk_free_bytes":30783209472,"disk_reserve_bytes":2147483648,"memory_budget_bytes":11441745100,"cpu_only":false},"candidates":[{"id":"gemma-4-12b","fits":true,"device":"gpu","reason":null,"need_bytes":9435904098,"download_bytes":6975879296,"message":"Fits in 11.8 GB free of 11.8 GB GPU memory, shared with the system (needs about 8.8 GB), with room for a 4096-token context."},{"id":"schein-zu-viel-speicher","fits":false,"device":"none","reason":"memory","need_bytes":64000000000,"download_bytes":20000000000,"message":"None of the models fits this machine\u0027s memory (about 10.7 GB available for a model)."}]}"#;
 
+    /// The helper's own tests (`src-llm-host-tests/ContractTests.cs`) check
+    /// that it accepts exactly these arguments and reads both candidates,
+    /// from the same file.
+    #[test]
+    fn the_recommendation_s_arguments_are_the_contract() {
+        let contract: Vec<&str> =
+            include_str!("../../../src-llm-host-tests/Contract/recommend.args.txt")
+                .lines()
+                .collect();
+        assert_eq!(
+            recommend_arguments(Path::new("/m/llm"), &[gemma_12b(), too_large()]),
+            contract
+        );
+    }
+
     #[test]
     fn the_arguments_name_the_models_folder_and_every_candidate() {
         let args = recommend_arguments(Path::new("/m/llm"), &[gemma_12b(), too_large()]);
