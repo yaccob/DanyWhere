@@ -568,7 +568,12 @@ jobs:
           printf '{"bundle":{"createUpdaterArtifacts":false}}\n' > "$config"
           echo "NO_UPDATER_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
 
+      # A macOS build that doesn't sign gets a step of its own below: Tauri
+      # takes an APPLE_* variable that is set, even to an empty string, as
+      # the order to sign or notarize with it ("failed to import keychain
+      # certificate", Build Test of 2026-12-05).
       - name: Build with Tauri
+        if: inputs.sign-binaries || runner.os != 'macOS'
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -599,6 +604,16 @@ jobs:
           releaseName: ${{ inputs.release-id && format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) || '' }}
           releaseId: ${{ inputs.release-id }}
           assetNamePattern: ${{ steps.patch-release-name.outputs.platform }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
+
+      # Ad hoc signed (signingIdentity "-" in tauri.conf.json), not notarized,
+      # no updater artifacts; never uploads to a release.
+      - name: Build with Tauri (macOS, not signing)
+        if: ${{ !inputs.sign-binaries && runner.os == 'macOS' }}
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
           args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
 
       # tauri-action uploads release assets before returning. All AppImage
