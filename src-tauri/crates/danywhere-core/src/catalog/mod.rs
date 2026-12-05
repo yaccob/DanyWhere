@@ -403,6 +403,31 @@ pub fn language_detector_mirrors() -> Vec<MirrorFile> {
     })
 }
 
+/// The size and SHA-256 the catalog pins for one file: the trust anchor for
+/// its bytes, whichever server delivered them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PinnedFile {
+    pub size_bytes: u64,
+    pub sha256: String,
+}
+
+/// What the catalog pins for `filename` in the Hugging Face repository
+/// `repo_id` at `revision`: any model it lists (speech models, the language
+/// detector, offered or not) and any quant. `None` for a file the catalog
+/// doesn't list at that revision, such as a model found in the HF cache that
+/// no catalog entry describes.
+pub fn pinned_file(repo_id: &str, revision: &str, filename: &str) -> Option<PinnedFile> {
+    ROOT.models
+        .iter()
+        .filter(|m| m.repository == repo_id && m.revision == revision)
+        .flat_map(|m| m.files.values())
+        .find(|f| f.filename == filename)
+        .map(|f| PinnedFile {
+            size_bytes: f.size,
+            sha256: f.sha256.clone(),
+        })
+}
+
 /// Capabilities the catalog states for a model variant (the catalog id equals
 /// the variant the engine reports). Covers every catalogued model, offered or
 /// not, so files from older releases (e.g. the legacy Whisper `.bin`s) are
@@ -562,6 +587,58 @@ mod tests {
                 assert!(m.url.starts_with("https://"), "{}: bad url {}", d.id, m.url);
             }
         }
+    }
+
+    // Every file DanyWhere fetches from Hugging Face has a size and a hash
+    // to check it against: each quant of each offered model and the language
+    // detector, at the revision its download names.
+    #[test]
+    fn every_downloadable_file_is_pinned() {
+        let mut checked = 0;
+        for d in CATALOG.iter() {
+            let ModelSource::HuggingFace { repo_id, revision } = &d.source else {
+                panic!("{}: catalog model without a Hugging Face source", d.id);
+            };
+            for file in &d.files {
+                let pinned = pinned_file(repo_id, revision, &file.filename)
+                    .unwrap_or_else(|| panic!("{}: {} is not pinned", d.id, file.filename));
+                assert_eq!(pinned.sha256.len(), 64, "{}: {}", d.id, file.filename);
+                assert!(pinned.sha256.chars().all(|c| c.is_ascii_hexdigit()));
+                assert_eq!(pinned.size_bytes, file.size_bytes, "{}", d.id);
+                checked += 1;
+            }
+        }
+        let detector = LANGUAGE_DETECTOR
+            .as_ref()
+            .expect("the catalog names a detector");
+        let pinned = pinned_file(&detector.repo_id, &detector.revision, &detector.filename)
+            .expect("the language detector is pinned");
+        assert_eq!(
+            (pinned.size_bytes, pinned.sha256.as_str()),
+            (detector.size_bytes, detector.sha256.as_str())
+        );
+        assert!(checked > CATALOG.len(), "only {checked} files checked");
+    }
+
+    // Another revision or another repository is not the file the catalog
+    // pinned, so it gets no hash to be checked against.
+    #[test]
+    fn a_file_at_another_revision_or_repository_is_not_pinned() {
+        let detector = LANGUAGE_DETECTOR
+            .as_ref()
+            .expect("the catalog names a detector");
+        assert_eq!(
+            pinned_file(&detector.repo_id, "main", &detector.filename),
+            None
+        );
+        assert_eq!(
+            pinned_file("someone/else-gguf", &detector.revision, &detector.filename),
+            None
+        );
+        assert_eq!(
+            pinned_file(&detector.repo_id, &detector.revision, "other.gguf"),
+            None
+        );
     }
 
     fn catalog_id_of(descriptor: &ModelDescriptor) -> &'static str {
