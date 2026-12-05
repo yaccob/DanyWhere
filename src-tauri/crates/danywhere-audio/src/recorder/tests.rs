@@ -481,6 +481,73 @@ fn a_microphone_that_fails_while_recording_keeps_the_audio_before_it_and_opens_a
     assert!(finish(&rm, &usb));
 }
 
+// DanyWhere: a recording that broke off before it was stopped says how
+// (`last_recording_fault`), so the dictation doesn't end as if nothing
+// was said (review of 2026-12-05, finding 13).
+
+#[test]
+fn a_microphone_that_fails_while_recording_is_reported_and_the_next_recording_is_not() {
+    let (microphones, _, usb) = built_in_and_usb();
+    let rm = always_on_usb(&microphones);
+    assert_eq!(
+        fail_while_recording(&rm, &usb).map(|samples| samples.len()),
+        Some(24_000),
+        "the audio before the failure is kept"
+    );
+    assert_eq!(
+        rm.last_recording_fault(),
+        Some(RecordingFault::MicrophoneLost)
+    );
+    start(&rm);
+    assert!(finish(&rm, &usb));
+    assert_eq!(rm.last_recording_fault(), None, "ended as asked");
+}
+
+#[test]
+fn a_stop_that_fails_is_reported_and_gives_back_nothing() {
+    // The live feed hangs on the sink's thread, so the stop's request
+    // never gets an answer (handy-recorder gives up after 2 s here).
+    let mic = fake_microphone::mic();
+    let entered = Arc::new(AtomicBool::new(false));
+    let released = Arc::new(AtomicBool::new(false));
+    let mut settings = fake_microphone::settings();
+    // Always on: the stop leaves the stream open, so it doesn't wait for
+    // the hung thread a second time.
+    settings.always_on_microphone = true;
+    let rm = {
+        let (entered, released) = (Arc::clone(&entered), Arc::clone(&released));
+        AudioRecordingManager::with_host(
+            fake_microphone::host(&mic, settings),
+            Arc::new(move |_frame: &[f32]| {
+                entered.store(true, Ordering::Release);
+                while !released.load(Ordering::Acquire) {
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            }),
+        )
+        .expect("a manager over the fake microphone")
+    };
+    start(&rm);
+    fake_microphone::play(&mic, &fake_microphone::speech(1_600));
+    wait_until("the sink hangs in the live feed", || {
+        entered.load(Ordering::Acquire)
+    });
+
+    let stopped = rm.stop_recording("transcribe", rm.cancel_generation());
+    released.store(true, Ordering::Release);
+    assert_eq!(stopped, Some(Vec::new()), "the recording is lost");
+    assert_eq!(rm.last_recording_fault(), Some(RecordingFault::StopFailed));
+}
+
+#[test]
+fn a_recording_stopped_as_asked_has_no_fault() {
+    let mic = fake_microphone::mic();
+    let rm = fake_microphone::manager(&mic, fake_microphone::settings());
+    start(&rm);
+    assert!(finish(&rm, &mic));
+    assert_eq!(rm.last_recording_fault(), None);
+}
+
 // DanyWhere: another microphone chosen in the settings while a recording
 // runs (`set_selected_microphone`, which stores the choice and then calls
 // `update_selected_device`): the recording goes on with its microphone,

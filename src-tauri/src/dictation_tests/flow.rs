@@ -3173,3 +3173,7 @@ mod selection_flow;
 // DanyWhere: a dictation's language on its way to post-processing
 // (`tests/language_flow.rs`).
 mod language_flow;
+
+// DanyWhere: a dictation whose recording broke off before the user ended
+// it (`flow/broken_recording_flow.rs`).
+mod broken_recording_flow;

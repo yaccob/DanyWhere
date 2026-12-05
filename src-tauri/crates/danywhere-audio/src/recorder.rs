@@ -12,6 +12,7 @@ use crate::helpers::clamshell;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::decode_policy::VadPolicy;
+use danywhere_core::dictation_flow::ports::RecordingFault;
 use danywhere_core::dictation_microphone::MicrophoneChoice;
 use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::notices::NoticeCode;
@@ -639,6 +640,9 @@ pub struct AudioRecordingManager {
     /// DanyWhere: the detector heard a voice in the last recording (its last
     /// section, after a cut): `RecordedSection::speech`.
     last_heard_speech: Arc<AtomicBool>,
+    /// DanyWhere: how the last stopped recording broke off before it was
+    /// stopped, if it did (`last_recording_fault`).
+    last_fault: Arc<Mutex<Option<RecordingFault>>>,
     /// DanyWhere: what the open stream was opened with, so a recording whose
     /// profile has another microphone opens it again (`dictation_microphone`).
     opened_for: Arc<Mutex<Option<MicrophoneChoice>>>,
@@ -716,6 +720,7 @@ impl AudioRecordingManager {
             cached_device: Arc::new(Mutex::new(None)),
             last_input_silent: Arc::new(AtomicBool::new(false)),
             last_heard_speech: Arc::new(AtomicBool::new(false)),
+            last_fault: Arc::new(Mutex::new(None)),
             opened_for: Arc::new(Mutex::new(None)),
             sections: Arc::new(Mutex::new(None)),
             recording_values: Arc::new(Mutex::new(None)),
@@ -1184,20 +1189,24 @@ impl AudioRecordingManager {
     }
 
     /// Stops the recording on `microphone`, returning its audio and taking
-    /// back the detector it borrowed.
+    /// back the detector it borrowed. DanyWhere: notes how it broke off
+    /// before this stop, if it did (`last_recording_fault`).
     fn collect_recording(&self, microphone: &OpenMicrophone) -> Vec<f32> {
         match microphone.recorder.stop() {
             Ok(stopped) => {
-                match &stopped.end_reason {
-                    EndReason::StopCalled => {}
+                let fault = match &stopped.end_reason {
+                    EndReason::StopCalled => None,
                     EndReason::RecorderFailed(error) => {
                         microphone.failed.store(true, Ordering::Release);
                         warn!("Recording cut short by a microphone failure; keeping the audio before it: {error}");
+                        Some(RecordingFault::MicrophoneLost)
                     }
                     EndReason::SinkPanicked(message) => {
                         error!("Recording cut short; audio processing panicked: {message}");
+                        Some(RecordingFault::StopFailed)
                     }
-                }
+                };
+                *self.last_fault.lock().unwrap() = fault;
                 if stopped.dropped_frames > 0 {
                     warn!(
                         "Recording completed after dropping {} microphone frames",
@@ -1217,6 +1226,7 @@ impl AudioRecordingManager {
                 error!("Failed to stop recording: {e}");
                 self.last_input_silent.store(false, Ordering::Release);
                 self.last_heard_speech.store(false, Ordering::Release);
+                *self.last_fault.lock().unwrap() = Some(RecordingFault::StopFailed);
                 if e.kind() != ErrorKind::NotRecording {
                     microphone.failed.store(true, Ordering::Release);
                 }
@@ -1515,6 +1525,15 @@ impl AudioRecordingManager {
         self.last_heard_speech.load(Ordering::Acquire)
     }
 
+    /// DanyWhere: how the last stopped recording broke off before it was
+    /// stopped: the microphone failed (the audio before it is kept), or the
+    /// stop failed (the audio is lost); `None`: it ended as asked. Without
+    /// it, either looks like a recording in which nothing was said (review
+    /// of 2026-12-05, finding 13).
+    pub fn last_recording_fault(&self) -> Option<RecordingFault> {
+        *self.last_fault.lock().unwrap()
+    }
+
     pub fn was_cancelled_since(&self, generation: u64) -> bool {
         self.cancel_generation.load(Ordering::Acquire) != generation
     }
@@ -1559,6 +1578,7 @@ impl AudioRecordingManager {
                         error!("Recorder not available");
                         self.last_input_silent.store(false, Ordering::Release);
                         self.last_heard_speech.store(false, Ordering::Release);
+                        *self.last_fault.lock().unwrap() = Some(RecordingFault::StopFailed);
                         Vec::new()
                     }
                 };

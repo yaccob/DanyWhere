@@ -125,6 +125,16 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   // DanyWhere: the detail is the app that ignores DanyWhere's input source
   // until it restarts; the dictation waits for Paste Last Transcript
   // (src-tauri/src/input_method/app_caches.rs).
+  // DanyWhere: a recording that broke off before the user ended it
+  // (`RecordingFault` in src-tauri/crates/danywhere-core/src/dictation_flow/ports.rs).
+  RecordingInterrupted: {
+    title: "errors.recordingInterruptedTitle",
+    explanation: (t) => t("errors.recordingInterrupted"),
+  },
+  RecordingCutShort: {
+    title: "errors.recordingCutShortTitle",
+    explanation: (t) => t("errors.recordingCutShort"),
+  },
   RestartAppForInputMethod: {
     title: "errors.restartAppForInputMethodTitle",
     explanation: (t, detail) =>

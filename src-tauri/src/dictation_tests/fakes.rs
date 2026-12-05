@@ -17,7 +17,8 @@ use danywhere_core::append_text::AppendKey;
 use danywhere_core::delivery::DictationEnd;
 use danywhere_core::dictation_context::{CapturedApp, ContextQuery, WordReplacement};
 use danywhere_core::dictation_flow::ports::{
-    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
+    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, RecordingFault, Report,
+    Session, Transcribe,
 };
 use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
@@ -78,6 +79,9 @@ pub enum CancelAt {
 pub struct Script {
     /// What stopping the recording gives.
     pub recording: Option<Recording>,
+    /// DanyWhere: how that recording failed before the user ended it
+    /// (`Transcribe::recording_fault`); `None`: it ended as asked.
+    pub recording_fault: Option<RecordingFault>,
     /// The transcript, or the error transcribing gives.
     pub transcription: Result<String, String>,
     /// DanyWhere: the language the speech recognition names for it.
@@ -181,6 +185,7 @@ impl Default for Script {
                 input_silent: false,
                 speech: true,
             }),
+            recording_fault: None,
             transcription: Ok("hello".to_string()),
             language: None,
             word_replacements: Vec::new(),
@@ -488,6 +493,10 @@ impl Transcribe for FakePorts {
         self.record(Event::StopRecording);
         self.cancel_if(CancelAt::Recording);
         self.script().recording.clone()
+    }
+
+    fn recording_fault(&self) -> Option<RecordingFault> {
+        self.script().recording_fault
     }
 
     fn cancel_stream(&self) {
