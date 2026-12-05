@@ -1,0 +1,228 @@
+// scripts/check-workflows.ts — Keep secrets and write tokens away from code
+// that is not this repository's own
+//
+// The workflows under .github/workflows/ hold the updater key, the Apple
+// certificate and tokens that may write releases. Code from outside must
+// never run next to them. It could come in three ways: as a pull request's
+// code, as text someone outside controls (a title, a branch name) pasted into
+// a script, or as an action or workflow of another repository whose tag moves.
+// This check fails when a workflow opens one of those ways:
+//
+//   - a trigger that is not on the list below. `pull_request_target`,
+//     `workflow_run`, `issue_comment` and their kind run this repository's
+//     workflow, with its secrets, on what someone else sent.
+//   - a checkout with `ref` or `repository`, or `refs/pull/` anywhere: every
+//     workflow builds the commit that started it and nothing else.
+//   - a workflow that pull requests start and that names a secret, hands
+//     secrets on, calls another workflow or asks for a write permission.
+//   - no top-level `permissions`, or a write permission there: the token is
+//     read-only unless a job says what it writes.
+//   - `github.event.…` or `github.head_ref` inside a `run:` or a
+//     github-script `script:`. The expression is pasted into the script
+//     before it runs; pass such a value through `env:` instead.
+//   - an action that is not pinned to a full commit, or a called workflow
+//     that is not this repository's own.
+//
+// The check guards `main` against a slip. It is no defence against a pull
+// request that edits the workflows or this file: for pull requests from
+// forks GitHub itself withholds the secrets and gives a read-only token, and
+// whoever merges reads what a pull request changes under .github/.
+//
+// Run with:
+//   bun run check:workflows
+
+import { YAML } from "bun";
+import { readdirSync, readFileSync } from "fs";
+import { join, resolve } from "path";
+
+export type WorkflowFile = { path: string; text: string };
+
+/** Triggers that start a workflow on this repository's own commits, plus
+ * `pull_request`, which GitHub runs without secrets for a fork. */
+export const ALLOWED_TRIGGERS = [
+  "push",
+  "pull_request",
+  "workflow_dispatch",
+  "workflow_call",
+  "release",
+];
+
+/** Contexts whose text someone outside the repository can choose. */
+const UNTRUSTED_CONTEXTS = [/\bgithub\.event\./, /\bgithub\.head_ref\b/];
+
+/** `owner/repo[/path]@<40 hex digits>` */
+const PINNED_ACTION = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
+
+type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+type JsonMap = { [key: string]: Json };
+
+const isMap = (value: Json | undefined): value is JsonMap =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Every string anywhere below `value`. */
+function strings(value: Json | undefined): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(strings);
+  if (isMap(value)) return Object.values(value).flatMap(strings);
+  return [];
+}
+
+/** The events a workflow's `on:` names. YAML 1.1 parsers read the key `on`
+ * as the boolean true. */
+function triggers(doc: JsonMap): string[] {
+  const on = doc["on"] ?? doc["true"];
+  if (typeof on === "string") return [on];
+  if (Array.isArray(on)) return on.filter((t) => typeof t === "string");
+  if (isMap(on)) return Object.keys(on);
+  return [];
+}
+
+/** Whether a `permissions:` value lets the token write anything. */
+function grantsWrite(permissions: Json | undefined): boolean {
+  if (typeof permissions === "string") return permissions === "write-all";
+  return isMap(permissions) && Object.values(permissions).includes("write");
+}
+
+/** The `${{ … }}` expressions in a script's text. */
+function expressions(text: string): string[] {
+  return [...text.matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((m) => m[1].trim());
+}
+
+/** What breaks the rules at the top of this file, one line each. */
+export function findViolations(files: WorkflowFile[]): string[] {
+  const violations: string[] = [];
+
+  for (const file of files) {
+    const say = (what: string) => violations.push(`${file.path}: ${what}`);
+
+    let doc: Json;
+    try {
+      doc = YAML.parse(file.text) as Json;
+    } catch (error) {
+      say(`is not readable YAML (${String(error)})`);
+      continue;
+    }
+    if (!isMap(doc)) {
+      say("is not a workflow");
+      continue;
+    }
+
+    const events = triggers(doc);
+    for (const event of events) {
+      if (!ALLOWED_TRIGGERS.includes(event)) {
+        say(`trigger \`${event}\` is not on the allowed list`);
+      }
+    }
+    const fromPullRequests = events.includes("pull_request");
+
+    if (file.text.includes("refs/pull/")) {
+      say(
+        "names `refs/pull/`: a workflow builds only the commit that started it",
+      );
+    }
+
+    if (!("permissions" in doc)) {
+      say(
+        "has no top-level `permissions` (read-only; a job says what it writes)",
+      );
+    } else if (grantsWrite(doc["permissions"])) {
+      say(
+        "gives a write permission at the top level; give it to the one job that needs it",
+      );
+    }
+
+    if (
+      fromPullRequests &&
+      strings(doc).some((s) => /\bsecrets\s*\./.test(s))
+    ) {
+      say("runs on pull requests and names a secret");
+    }
+
+    const jobs = isMap(doc["jobs"]) ? doc["jobs"] : {};
+    for (const [jobId, job] of Object.entries(jobs)) {
+      if (!isMap(job)) continue;
+      const inJob = (what: string) => say(`job \`${jobId}\` ${what}`);
+
+      if (fromPullRequests) {
+        if (grantsWrite(job["permissions"])) {
+          inJob("runs on pull requests with a write permission");
+        }
+        if ("secrets" in job) {
+          inJob("runs on pull requests and hands secrets on");
+        }
+        if ("uses" in job) {
+          inJob("runs on pull requests and calls another workflow");
+        }
+      }
+
+      const called = job["uses"];
+      if (typeof called === "string" && !called.startsWith("./")) {
+        inJob(`calls \`${called}\`, a workflow of another repository`);
+      }
+
+      const steps = Array.isArray(job["steps"]) ? job["steps"] : [];
+      steps.forEach((step, index) => {
+        if (!isMap(step)) return;
+        const name =
+          typeof step["name"] === "string"
+            ? `step "${step["name"]}"`
+            : `step ${index + 1}`;
+        const inStep = (what: string) => inJob(`${name} ${what}`);
+
+        const action = step["uses"];
+        const inputs = isMap(step["with"]) ? step["with"] : {};
+        if (typeof action === "string") {
+          if (!action.startsWith("./") && !PINNED_ACTION.test(action)) {
+            inStep(`uses \`${action}\`, which is not pinned to a full commit`);
+          }
+          if (/^actions\/checkout@/.test(action)) {
+            for (const key of ["ref", "repository"]) {
+              if (key in inputs) {
+                inStep(
+                  `checks out with \`${key}\`: a workflow builds only the commit that started it`,
+                );
+              }
+            }
+          }
+        }
+
+        const scripts = [step["run"], inputs["script"]].filter(
+          (s): s is string => typeof s === "string",
+        );
+        for (const expression of scripts.flatMap(expressions)) {
+          if (UNTRUSTED_CONTEXTS.some((context) => context.test(expression))) {
+            inStep(
+              `pastes \`${expression}\` into a script; pass it through \`env:\``,
+            );
+          }
+        }
+      });
+    }
+  }
+
+  return violations;
+}
+
+function main() {
+  const root = resolve(import.meta.dir, "..");
+  const dir = join(root, ".github", "workflows");
+  const files = readdirSync(dir)
+    .filter((name) => /\.ya?ml$/.test(name))
+    .sort()
+    .map((name) => ({
+      path: `.github/workflows/${name}`,
+      text: readFileSync(join(dir, name), "utf8"),
+    }));
+
+  const violations = findViolations(files);
+  if (violations.length > 0) {
+    for (const violation of violations) console.error(violation);
+    console.error(
+      `\ncheck-workflows: ${violations.length} violation(s) in ${files.length} workflows. The rules and their reasons are at the top of scripts/check-workflows.ts.`,
+    );
+    process.exit(1);
+  }
+  console.log(`check-workflows: ${files.length} workflows, no violations`);
+}
+
+if (import.meta.main) main();

@@ -51,6 +51,10 @@ on:
       - "src-llm-host/**"
       - ".github/workflows/**"
 
+# The token only reads, unless a job says what it writes.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -59,9 +63,9 @@ jobs:
   code-quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
 
@@ -85,6 +89,14 @@ jobs:
 
       - name: Test the layer check's rules
         run: bun run test:layers
+
+      # No secret and no write token for code that is not this repository's
+      # own (scripts/check-workflows.ts).
+      - name: Check the workflows keep secrets from foreign code
+        run: bun run check:workflows
+
+      - name: Test the workflow check's rules
+        run: bun run test:workflows
 
       - name: Run ESLint
         run: bun run lint

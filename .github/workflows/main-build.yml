@@ -8,6 +8,10 @@ on:
   push:
     branches: [main]
 
+# The token only reads, unless a job says what it writes.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
