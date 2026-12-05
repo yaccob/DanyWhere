@@ -1405,15 +1405,30 @@ impl AudioRecordingManager {
         Ok(())
     }
 
+    /// The stored microphone choice changed (`set_selected_microphone`
+    /// stores it first): a warm stream is opened again with it. DanyWhere:
+    /// while a recording runs, it goes on with its microphone and the
+    /// choice applies once it ends: the next start finds the stream opened
+    /// for another microphone (`opened_for`) and opens the new one. Closing
+    /// the stream under the recording lost all of it (review of 2026-12-05,
+    /// finding 13). Not refused as a channel change is: the user who picks
+    /// another microphone while the level stays flat wants that one, and
+    /// the choice is stored already.
     pub fn update_selected_device(&self) -> Result<(), anyhow::Error> {
-        // Device settings changed; re-enumerate the device and restart capture.
+        // Under the state lock, so a start or stop can't run in between.
+        let state = self.state.lock().unwrap();
         self.invalidate_device_cache();
+        if !matches!(*state, RecordingState::Idle) {
+            info!("Microphone changed while recording; it applies to the next recording");
+            return Ok(());
+        }
         let was_open = *self.is_open.lock().unwrap();
         if was_open {
             self.close_generation.fetch_add(1, Ordering::SeqCst);
             self.stop_microphone_stream();
             self.start_microphone_stream()?;
         }
+        drop(state);
         Ok(())
     }
 

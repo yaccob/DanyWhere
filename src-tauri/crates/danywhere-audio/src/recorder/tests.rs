@@ -481,6 +481,107 @@ fn a_microphone_that_fails_while_recording_keeps_the_audio_before_it_and_opens_a
     assert!(finish(&rm, &usb));
 }
 
+// DanyWhere: another microphone chosen in the settings while a recording
+// runs (`set_selected_microphone`, which stores the choice and then calls
+// `update_selected_device`): the recording goes on with its microphone,
+// and the next one opens the new one.
+
+/// The Mac's own microphone and a USB one, with settings the test changes
+/// as the settings page would; `always_on` keeps the stream open.
+fn switching(
+    always_on: bool,
+) -> (
+    fake_microphone::Microphones,
+    FakeMic,
+    FakeMic,
+    Arc<Mutex<AppSettings>>,
+    AudioRecordingManager,
+) {
+    let (microphones, built_in, usb) = built_in_and_usb();
+    let mut settings = selecting(None);
+    settings.always_on_microphone = always_on;
+    let settings = Arc::new(Mutex::new(settings));
+    let rm = microphones.manager_with(Arc::clone(&settings));
+    (microphones, built_in, usb, settings, rm)
+}
+
+/// Chooses `microphone` while a recording runs, as the settings page does.
+fn choose_while_recording(
+    settings: &Arc<Mutex<AppSettings>>,
+    rm: &AudioRecordingManager,
+    microphone: &str,
+) {
+    settings.lock().unwrap().selected_microphone = Some(microphone.to_string());
+    rm.update_selected_device()
+        .expect("the choice is taken; it applies once the recording ends");
+}
+
+#[test]
+fn a_microphone_chosen_while_recording_leaves_the_recording_whole() {
+    for always_on in [false, true] {
+        let (_, built_in, _, settings, rm) = switching(always_on);
+        let readiness = rm
+            .try_start_recording("transcribe", VadPolicy::Disabled, None)
+            .expect("the recording starts");
+        let before = fake_microphone::speech(24_000);
+        fake_microphone::play(&built_in, &before);
+        assert!(readiness.wait(), "the recording got the audio");
+
+        choose_while_recording(&settings, &rm, USB);
+        assert!(rm.is_recording(), "always_on={always_on}: still recording");
+        let still_open = built_in.is_streaming();
+        // What the user says after choosing: blocks the microphone takes.
+        let after = fake_microphone::speech(8_000);
+        let taken = after
+            .chunks(160)
+            .filter(|block| built_in.push(block))
+            .count();
+
+        let stopped = fake_microphone::stop(&rm, &built_in, "transcribe");
+        assert_eq!(
+            (stopped.as_ref().map(Vec::len), taken * 160, still_open),
+            (Some(before.len() + after.len()), after.len(), true),
+            "always_on={always_on}: (samples given back, samples taken after \
+             the choice, the recording's microphone still open)"
+        );
+        assert_eq!(stopped, Some([before, after].concat()));
+    }
+}
+
+#[test]
+fn a_microphone_chosen_while_recording_is_opened_for_the_next_recording() {
+    for always_on in [false, true] {
+        let (microphones, built_in, usb, settings, rm) = switching(always_on);
+        start(&rm);
+        choose_while_recording(&settings, &rm, USB);
+        assert_eq!(
+            microphones.opened(),
+            ids(&[None]),
+            "always_on={always_on}: nothing opened during the recording"
+        );
+        assert!(finish(&rm, &built_in), "always_on={always_on}");
+
+        start(&rm);
+        assert_eq!(
+            microphones.opened(),
+            ids(&[None, Some("usb-7")]),
+            "always_on={always_on}: the next recording opens the new one"
+        );
+        assert!(finish(&rm, &usb), "always_on={always_on}");
+    }
+}
+
+#[test]
+fn a_microphone_chosen_while_idle_opens_at_once_when_always_on() {
+    let (microphones, _, usb, settings, rm) = switching(true);
+    settings.lock().unwrap().selected_microphone = Some(USB.to_string());
+    rm.update_selected_device().expect("the microphone changes");
+    assert_eq!(microphones.opened(), ids(&[None, Some("usb-7")]));
+    assert!(usb.is_streaming());
+    start(&rm);
+    assert!(finish(&rm, &usb));
+}
+
 // DanyWhere: cutting a recording in two while the microphone runs
 // (`split_recording`), for the spoken instruction.
 
