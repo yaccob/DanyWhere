@@ -544,6 +544,9 @@ jobs:
             -o "$tools_dir/linuxdeploy-${arch}.AppImage" \
             "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${arch}.AppImage"
           chmod +x "$tools_dir/linuxdeploy-${arch}.AppImage"
+          # "continuous" is a rolling build without a version of its own: the
+          # checksum in the log says which one bundled this AppImage.
+          sha256sum "$tools_dir/linuxdeploy-${arch}.AppImage"
           "$tools_dir/linuxdeploy-${arch}.AppImage" --appimage-extract-and-run --version
 
       - name: Build with Tauri
