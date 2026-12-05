@@ -18,6 +18,10 @@ on:
       - ".github/workflows/build.yml"
       - ".github/workflows/release.yml"
       - ".github/workflows/test.yml"
+      # The local model's helper and its tests, and the app's side of their
+      # contract (src-llm-host-tests/ContractTests.cs)
+      - "src-llm-host/**"
+      - "src-llm-host-tests/**"
   pull_request:
     paths:
       - "src-tauri/**"
@@ -34,6 +38,10 @@ on:
       - ".github/workflows/build.yml"
       - ".github/workflows/release.yml"
       - ".github/workflows/test.yml"
+      # The local model's helper and its tests, and the app's side of their
+      # contract (src-llm-host-tests/ContractTests.cs)
+      - "src-llm-host/**"
+      - "src-llm-host-tests/**"
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -157,3 +165,24 @@ jobs:
         run: |
           cargo clippy --workspace --all-targets --keep-going
           cargo clippy --workspace --all-targets --keep-going -- -D warnings
+
+  # The helper's own tests (src-llm-host-tests): its command line and the
+  # candidates --recommend reads, without a model or a GPU. The same on
+  # every system, so once.
+  llm-host-tests:
+    name: Local model helper tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: src-llm-host-tests/global.json
+
+      - name: Run the helper's tests
+        working-directory: src-llm-host-tests
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          DOTNET_NOLOGO: "1"
+        run: dotnet test
