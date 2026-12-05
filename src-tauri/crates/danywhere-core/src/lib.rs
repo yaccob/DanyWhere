@@ -59,6 +59,7 @@ pub mod llm_timeouts;
 // measurements) and the rule that ranks them (2026-12-04).
 pub mod local_models;
 pub mod machinery;
+pub mod model_removal;
 pub mod model_selection;
 pub mod model_spec;
 // DanyWhere: the port through which the adapters raise notices (step 1e-a).
