@@ -4,15 +4,16 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { Upload } from "lucide-react";
 import {
   commands,
+  type ApplicationInfo,
+  type ImportConsent,
   type ImportPreview,
   type ImportResult,
-  type KeyConflictChoice,
   type TransferError,
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { providerName as shownProviderName } from "@/lib/displayNames";
 import { Button } from "../../ui/Button";
-import { ProfilePasswordDialog } from "./ProfilePasswordDialog";
+import { ProfileImportDialog } from "./ProfileImportDialog";
 import { transferErrorKey } from "@/lib/profileTransfer";
 import { appLabel, droppedByOwner } from "@/lib/utils/profileApps";
 import { profileDisplayName } from "@/lib/utils/profiles";
@@ -22,12 +23,15 @@ import { useTransientStatus } from "./useTransientStatus";
 interface PendingImport {
   path: string;
   preview: ImportPreview;
+  /** The installed applications, for the names of the file's. */
+  applications: ApplicationInfo[];
 }
 
 /**
  * Imports a profile from a YAML file as a new profile, without switching to
- * it. A file with an API key asks for its password; the profile can always
- * be imported without the key.
+ * it. A dialog first shows what the file brings along and asks for what an
+ * import takes only with the user's consent. A file with an API key asks for
+ * its password; the profile can always be imported without the key.
  */
 export const ProfileImportButton: React.FC = () => {
   const { t } = useTranslation();
@@ -93,11 +97,16 @@ export const ProfileImportButton: React.FC = () => {
   const run = async (
     path: string,
     password: string | null,
-    choice: KeyConflictChoice,
+    consent: ImportConsent,
   ) => {
     setBusy(true);
     try {
-      const result = await commands.importProfile(path, password, choice);
+      const result = await commands.importProfile(
+        path,
+        password,
+        "ask",
+        consent,
+      );
       if (result.status === "error") {
         if (result.error.code === "wrong_password") {
           setPasswordError(t("settings.profileTransfer.errors.wrong_password"));
@@ -136,13 +145,21 @@ export const ProfileImportButton: React.FC = () => {
       fail(preview.error);
       return;
     }
-    if (preview.data.has_api_key) {
-      setPasswordError(null);
-      setPending({ path, preview: preview.data });
-    } else {
-      await run(path, null, "ask");
-    }
+    const applications =
+      preview.data.apps.length > 0
+        ? await commands.listApplications().catch(() => [])
+        : [];
+    setPasswordError(null);
+    setPending({ path, preview: preview.data, applications });
   };
+
+  // The provider and model the profile's dictations would go to.
+  const postProcess = pending?.preview.post_process ?? null;
+  const postProcessTarget = postProcess
+    ? [providerName(postProcess.provider_id), postProcess.model]
+        .filter((part) => part !== "")
+        .join(", ")
+    : null;
 
   return (
     <span className="inline-flex items-center gap-2">
@@ -152,15 +169,19 @@ export const ProfileImportButton: React.FC = () => {
           {t("settings.profileTransfer.importButton")}
         </span>
       </Button>
-      <ProfilePasswordDialog
+      <ProfileImportDialog
         open={pending !== null}
-        mode="import"
-        profileName={pending?.preview.name ?? ""}
-        providerName={providerName(pending?.preview.provider_id)}
+        preview={pending?.preview ?? null}
+        appNames={(pending?.preview.apps ?? []).map((app) =>
+          appLabel(app, pending?.applications ?? []),
+        )}
+        postProcessTarget={postProcessTarget}
+        keyProviderName={providerName(pending?.preview.provider_id)}
         error={passwordError}
         busy={busy}
-        onSubmit={(password) => pending && run(pending.path, password, "ask")}
-        onWithoutKey={() => pending && run(pending.path, null, "ask")}
+        onImport={(password, consent) =>
+          pending && run(pending.path, password, consent)
+        }
         onCancel={() => {
           setPending(null);
           setPasswordError(null);

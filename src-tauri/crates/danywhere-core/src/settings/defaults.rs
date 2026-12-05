@@ -485,6 +485,15 @@ pub fn ensure_post_process_defaults(settings: &mut AppSettings) -> bool {
                     existing.api_format = provider.api_format;
                     changed = true;
                 }
+
+                // DanyWhere: a built-in provider is the factory's entry as a
+                // whole (its address, its model list); only the custom
+                // provider's address is the user's.
+                if provider.id != "custom" && *existing != provider {
+                    debug!("Restoring the built-in provider '{}'", provider.id);
+                    *existing = provider.clone();
+                    changed = true;
+                }
             }
             None => {
                 // Provider doesn't exist, add it; DanyWhere: before the

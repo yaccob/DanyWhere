@@ -9,6 +9,7 @@ use zeroize::Zeroizing;
 
 use danywhere_core::app_profiles;
 use danywhere_core::app_profiles::ApplicationInfo;
+use danywhere_core::profile_import_trust::ImportConsent;
 use danywhere_core::profile_transfer;
 use danywhere_core::profile_transfer::{
     ImportPreview, ImportResult, KeyConflictChoice, TransferError,
@@ -120,17 +121,25 @@ pub async fn export_profile(
     .map_err(profile_transfer::join_error)?
 }
 
-/// What the import dialog shows about the file at `path`, before asking for
-/// a password.
+/// What the import dialog shows about the file at `path`, before anything
+/// is imported.
 #[tauri::command]
 #[specta::specta]
-pub fn inspect_profile_import(path: String) -> Result<ImportPreview, TransferError> {
-    profile_transfer::preview(&profile_transfer::read_file(&path)?)
+pub fn inspect_profile_import(
+    app: AppHandle,
+    path: String,
+) -> Result<ImportPreview, TransferError> {
+    profile_transfer::preview(
+        &profile_transfer::read_file(&path)?,
+        &crate::settings_store::get_settings(&app),
+    )
 }
 
 /// Imports the profile at `path` as a new profile, without switching to it.
 /// With a password the file's key is decrypted and stored as `key_conflict`
-/// says; without one the key is left out. The password is wiped afterwards.
+/// says; without one the key is left out. `consent` is what the user allowed
+/// the import to take from the file (`profile_import_trust`). The password
+/// is wiped afterwards.
 #[tauri::command]
 #[specta::specta]
 pub async fn import_profile(
@@ -138,6 +147,7 @@ pub async fn import_profile(
     path: String,
     password: Option<String>,
     key_conflict: KeyConflictChoice,
+    consent: ImportConsent,
 ) -> Result<ImportResult, TransferError> {
     let password = password.map(Zeroizing::new);
     danywhere_core::runtime::spawn_blocking(move || {
@@ -148,6 +158,7 @@ pub async fn import_profile(
             &text,
             password.as_deref().map(String::as_str),
             key_conflict,
+            &consent,
             now,
         )?;
         if let Some(profile) = &result.profile {
