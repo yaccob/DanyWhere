@@ -1,10 +1,16 @@
 //! DanyWhere: which way an HTTP request takes. A request to this computer
-//! (the local model's helper, a server of the user's own on `localhost`)
-//! goes straight there and never through a proxy, whatever the system's
-//! settings or the environment say: a proxy on another computer can't reach
-//! this one's loopback address, and one that could would read a dictation
-//! that was promised to stay here. Every other request takes the way the
-//! system prescribes, its proxy included, as before.
+//! or to the local network (the local model's helper, a server of the
+//! user's own on `localhost` or on another computer at home) goes straight
+//! there and never through a proxy, whatever the system's settings or the
+//! environment say: a proxy, usually a company's, can't reach this
+//! computer's loopback address or the user's own network, and one that
+//! could would read a dictation that was meant to stay inside it. Every
+//! other request takes the way the system prescribes, its proxy included,
+//! as before. Which hosts go straight there decides
+//! `danywhere_core::proxy_bypass`; this module reads the host from the URL
+//! with reqwest's own parser, so it judges the host reqwest connects to.
+
+use danywhere_core::proxy_bypass::{self, Host, Reach};
 
 /// The way a request takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,14 +21,31 @@ pub enum Route {
     System,
 }
 
+/// Where the host of `url` lies (`proxy_bypass::reach_of`), or `None` when
+/// `url` isn't an `http` or `https` address with a host. A user name before
+/// an `@`, a path or a fragment never passes for the host.
+pub fn reach_of_url(url: &str) -> Option<Reach> {
+    let url = reqwest::Url::parse(url.trim()).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    let host = url.host_str()?;
+    // An IPv6 host comes in brackets: `[::1]`.
+    let unbracketed = host.trim_start_matches('[').trim_end_matches(']');
+    let host = match unbracketed.parse::<std::net::IpAddr>() {
+        Ok(address) => Host::Ip(address),
+        Err(_) => Host::Name(host),
+    };
+    Some(proxy_bypass::reach_of(host))
+}
+
 /// The way a request to `url` takes: [`Route::Direct`] for an address on
-/// this computer (`model_warmup::is_local_base_url`), [`Route::System`] for
-/// anything else, an address in the local network included.
+/// this computer or in the local network (`proxy_bypass`), [`Route::System`]
+/// for anything else.
 pub fn route_for(url: &str) -> Route {
-    if crate::model_warmup::is_local_base_url(url) {
-        Route::Direct
-    } else {
-        Route::System
+    match reach_of_url(url) {
+        Some(Reach::ThisComputer | Reach::LocalNetwork) => Route::Direct,
+        Some(Reach::Elsewhere) | None => Route::System,
     }
 }
 
@@ -58,6 +81,31 @@ mod tests {
             "http://[::1]:8080/v1",
         ] {
             assert_eq!(route_for(url), Route::Direct, "{url}");
+            assert_eq!(reach_of_url(url), Some(Reach::ThisComputer), "{url}");
+        }
+    }
+
+    #[test]
+    fn an_address_in_the_local_network_is_asked_directly() {
+        for url in [
+            "http://192.168.1.10:11434/v1",
+            "http://192.168.178.20:1234/v1/chat/completions",
+            "http://10.0.0.1:1234/v1",
+            // WHATWG's short form of 10.0.0.1, as reqwest reads it.
+            "http://10.1:1234/v1",
+            "http://172.16.5.4/v1",
+            "https://172.31.255.254/v1",
+            "http://169.254.10.20:8080/v1",
+            "http://[fe80::1]:11434/v1",
+            "http://[fd12:3456:789a::1]:11434/v1",
+            "http://nas.local:11434/v1",
+            "http://Studio-Mac.local./v1",
+            "http://ollama:11434/v1",
+            "http://gpu-box/v1",
+            "  http://192.168.1.10:11434/v1  ",
+        ] {
+            assert_eq!(route_for(url), Route::Direct, "{url}");
+            assert_eq!(reach_of_url(url), Some(Reach::LocalNetwork), "{url}");
         }
     }
 
@@ -66,8 +114,12 @@ mod tests {
         for url in [
             "https://api.openai.com/v1",
             "https://openrouter.ai/api/v1",
-            "http://192.168.1.10:11434/v1",
-            "http://10.0.0.1:1234/v1",
+            "http://203.0.113.5:11434/v1",
+            "http://172.32.0.1/v1",
+            "http://100.64.0.1/v1",
+            "http://nas.local.example.com/v1",
+            // A name that may point at a private address is not looked up.
+            "http://ollama.home.example.com:11434/v1",
             "http://localhost.example.com/v1",
             "http://127.0.0.1.example.com/v1",
             "http://example.com/127.0.0.1",
@@ -76,7 +128,11 @@ mod tests {
             "http://127.0.0.1@example.com/v1",
             "http://localhost:80@example.com/v1",
             "http://example.com/#@127.0.0.1/",
+            "http://192.168.1.10@example.com/v1",
+            "http://nas.local@example.com/v1",
+            "http://example.com/192.168.1.10",
             "ftp://127.0.0.1/",
+            "ftp://192.168.1.10/",
             "not a url",
             "",
         ] {
@@ -190,6 +246,25 @@ mod tests {
     /// were passed by.
     const ELSEWHERE: &str = "http://provider.example.invalid/v1";
 
+    /// Servers in the local network, one of each kind `proxy_bypass` names,
+    /// at addresses and names that answer nowhere (port 9, discard).
+    const LOCAL_NETWORK: [&str; 8] = [
+        "http://10.255.255.254:9/v1",
+        "http://172.31.255.254:9/v1",
+        "http://192.168.255.254:9/v1",
+        "http://169.254.255.254:9/v1",
+        "http://[fd00::dead:beef]:9/v1",
+        "http://[fe80::dead:beef]:9/v1",
+        "http://danywhere-proxy-probe.local:9/v1",
+        "http://danywhere-proxy-probe:9/v1",
+    ];
+    /// A public address (TEST-NET-3, never routed): through the proxy.
+    const PUBLIC_ADDRESS: &str = "http://203.0.113.5:9/v1";
+    /// How long the child gives a request to the local network: a request
+    /// through the proxy, a listener on this computer, has reached it by
+    /// then.
+    const A_MOMENT: Duration = Duration::from_millis(1500);
+
     /// Asks the way the app does, when started by
     /// `requests_to_this_computer_never_reach_a_proxy`; does nothing in an
     /// ordinary test run.
@@ -284,7 +359,53 @@ mod tests {
         .expect("the helper's warm-up");
         println!("{HELPER_SAW} {}", asked.lock().unwrap().join(" "));
 
-        // A provider elsewhere still takes the system's way.
+        // Servers in the local network. None of these addresses answers
+        // here, so a request that goes straight there fails or waits; the
+        // child gives each a moment, in which one through the proxy would
+        // have reached it, and goes on. What the proxy saw is the result.
+        let in_the_network: Vec<PostProcessProvider> =
+            LOCAL_NETWORK.iter().map(|url| custom(url)).collect();
+        let attempts = in_the_network.iter().enumerate().map(|(index, server)| {
+            let plain = &plain;
+            async move {
+                let request = async {
+                    match index {
+                        // The two other ways a client is built: the model
+                        // list and the setup's Ollama probe.
+                        0 => crate::llm_client::fetch_models(server, "sk-test".to_string(), LIMIT)
+                            .await
+                            .map(|_| ()),
+                        1 => crate::app_setup_probe::NetworkProbe
+                            .ollama_tags(server, "sk-test", LIMIT)
+                            .await
+                            .map(|_| ()),
+                        _ => crate::llm_client::send_chat_completion(
+                            server,
+                            "sk-test".to_string(),
+                            "model",
+                            "hello".to_string(),
+                            plain,
+                        )
+                        .await
+                        .map(|_| ()),
+                    }
+                };
+                let _ = tokio::time::timeout(A_MOMENT, request).await;
+            }
+        });
+        futures_util::future::join_all(attempts).await;
+
+        // A public address and a provider elsewhere still take the
+        // system's way.
+        crate::llm_client::send_chat_completion(
+            &custom(PUBLIC_ADDRESS),
+            key(),
+            "model",
+            "hello".to_string(),
+            &plain,
+        )
+        .await
+        .expect("post-processing at a public address, through the proxy");
         crate::llm_client::send_chat_completion(
             &custom(ELSEWHERE),
             key(),
@@ -339,8 +460,11 @@ mod tests {
         );
         assert_eq!(
             through_proxy,
-            vec![format!("POST {ELSEWHERE}/chat/completions")],
-            "only the provider elsewhere goes through the proxy\n{report}"
+            vec![
+                format!("POST {PUBLIC_ADDRESS}/chat/completions"),
+                format!("POST {ELSEWHERE}/chat/completions"),
+            ],
+            "only the public address and the provider elsewhere go through the proxy\n{report}"
         );
         assert_eq!(
             at_target,
