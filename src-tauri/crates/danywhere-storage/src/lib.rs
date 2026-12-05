@@ -14,4 +14,5 @@ pub mod history_query;
 pub mod history_stack;
 pub mod latest_dictation;
 pub mod recording;
+pub mod recordings_without_entry;
 pub mod selection_history;

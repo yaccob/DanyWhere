@@ -994,6 +994,11 @@ fn a_cancel_during_the_check_ends_the_dictation_like_one_during_post_processing(
         ]
     );
     assert!(ports.entries().is_empty());
+    assert_eq!(
+        ports.recordings(),
+        Vec::<String>::new(),
+        "no recording stays"
+    );
 }
 
 /// A post-processed dictation gets no check, switch or not: its
@@ -1234,6 +1239,35 @@ fn a_cancel_ends_the_dictation_at_every_check_without_a_result() {
             "cancelled at {at:?}"
         );
         assert_eq!(ports.entries().len(), entries, "cancelled at {at:?}");
+        // DanyWhere (review of 2026-12-05, finding 12): a cancelled
+        // dictation keeps a recording only where a History entry names it.
+        let named: Vec<String> = ports
+            .entries()
+            .into_iter()
+            .map(|entry| entry.file_name)
+            .collect();
+        assert_eq!(ports.recordings(), named, "cancelled at {at:?}");
+    }
+}
+
+/// DanyWhere (review of 2026-12-05, finding 12): a recording that read back
+/// otherwise gets no History entry; cancelled after that, while the hook
+/// runs or when the paste thread starts, it doesn't stay either.
+#[test]
+fn a_cancel_after_history_kept_no_entry_keeps_no_recording() {
+    for at in [CancelAt::Hook, CancelAt::PasteThread] {
+        let ports = FakePorts::new(Script {
+            cancel_at: Some(at),
+            recording_check_fails: true,
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(get_default_settings()));
+        assert!(ports.entries().is_empty(), "cancelled at {at:?}");
+        assert_eq!(
+            ports.recordings(),
+            Vec::<String>::new(),
+            "cancelled at {at:?}"
+        );
     }
 }
 

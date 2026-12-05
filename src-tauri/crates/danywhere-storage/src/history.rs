@@ -195,7 +195,7 @@ pub fn spoken_instruction_file_name(recording: &str) -> String {
 
 /// DanyWhere: deletes the recording file `file_name` in `recordings_dir`,
 /// if it is there; whether it is gone.
-fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
+pub(crate) fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
     let path = recordings_dir.join(file_name);
     match fs::remove_file(&path) {
         Ok(()) => true,
