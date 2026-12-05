@@ -25,6 +25,7 @@
     "test:playwright:ui": "playwright test --ui",
     "manual:screenshots": "playwright test -c docs/manual/screenshots/playwright.config.ts",
     "check:translations": "bun scripts/check-translations.ts",
+    "test:translations": "bun scripts/check-translations.test.ts",
     "check:model-languages": "bun scripts/check-model-language-coverage.ts",
     "sync:catalog": "bun scripts/sync-catalog.ts",
     "check:catalog": "bun scripts/sync-catalog.ts --check",

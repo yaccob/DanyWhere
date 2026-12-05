@@ -57,19 +57,7 @@ for (const [lang, names] of Object.entries(ADDED)) {
   );
 }
 
-// Each translated text keeps the placeholders of its English source.
-const placeholders = (text: string) =>
-  (text.match(/\{\{[^}]+\}\}/g) ?? []).sort();
-for (const lang of Object.keys(ADDED)) {
-  for (const [key, value] of leaves(load(lang))) {
-    const source = english.get(key);
-    if (source === undefined) continue;
-    assert.deepStrictEqual(
-      placeholders(value),
-      placeholders(source),
-      `${lang}: ${key} changes the placeholders: ${value}`,
-    );
-  }
-}
+// That every language keeps the placeholders of its English source is
+// checked by scripts/check-translations.ts, for all of them.
 
 console.log(`locales: ${locales.length} languages, ${english.size} keys`);
