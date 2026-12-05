@@ -1923,6 +1923,12 @@
       "title": "Seçili metin yeniden işlenmedi",
       "explanation": "Son işlem tamamlanmadı, bu yüzden seçili metin olduğu gibi kaldı."
     },
+    "historySetAsideTitle": "Geçmiş dosyası okunamadı",
+    "historySetAside": "DanyWhere geçmişini okuyamadı ve boş bir geçmişle başladı. Okunamayan dosya burada saklanıyor: {{file}}",
+    "historyUnavailableTitle": "Geçmiş kullanılamıyor",
+    "historyUnavailable": "DanyWhere şu anda geçmişini açamıyor: başka bir program {{file}} dosyasını kullanıyor olabilir ya da klasöre yazılamıyor olabilir. Dikte çalışıyor, ancak geçmiş açılana kadar yeni dikteler geçmişe kaydedilmez. DanyWhere kendiliğinden yeniden dener.",
+    "dictationInterruptedTitle": "Dikte kesildi",
+    "dictationInterrupted": "Dahili bir hata bu dikteyi durdurdu ve kaydı atıldı. DanyWhere bir sonraki için hazır; ayrıntılar log dosyasında.",
     "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
     "instructionGaveNoText": "Talimattan hiç metin dönmedi. Seçili metni yeniden işlemesi gerekiyorduysa: {{reason}}",
     "instructionGaveNoTextReason": {

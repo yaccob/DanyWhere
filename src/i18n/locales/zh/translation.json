@@ -1923,6 +1923,12 @@
       "title": "选中的文本未改写",
       "explanation": "后处理未完成，因此选中的文本保持不变。"
     },
+    "historySetAsideTitle": "无法读取历史记录文件",
+    "historySetAside": "DanyWhere 无法读取历史记录，已使用空的历史记录启动。无法读取的文件保存在：{{file}}",
+    "historyUnavailableTitle": "历史记录不可用",
+    "historyUnavailable": "DanyWhere 目前无法打开历史记录：可能有其他程序正在使用 {{file}}，或文件夹无法写入。听写仍可使用，但在历史记录能打开之前，新的听写不会保存到历史记录。DanyWhere 会自动重试。",
+    "dictationInterruptedTitle": "听写已中断",
+    "dictationInterrupted": "内部错误中止了本次听写，其录音已丢弃。DanyWhere 已准备好下一次听写；详情见日志文件。",
     "instructionGaveNoTextTitle": "指令没有返回文本",
     "instructionGaveNoText": "指令没有返回任何文本。如果它本应改写选中的文本：{{reason}}",
     "instructionGaveNoTextReason": {

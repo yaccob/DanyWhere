@@ -1923,6 +1923,12 @@
       "title": "Geselecteerde tekst niet herwerkt",
       "explanation": "De naverwerking is niet voltooid, dus de geselecteerde tekst blijft ongewijzigd."
     },
+    "historySetAsideTitle": "Geschiedenisbestand onleesbaar",
+    "historySetAside": "DanyWhere kon zijn geschiedenis niet lezen en is met een lege begonnen. Het onleesbare bestand staat hier: {{file}}",
+    "historyUnavailableTitle": "Geschiedenis niet beschikbaar",
+    "historyUnavailable": "DanyWhere kan zijn geschiedenis nu niet openen: misschien gebruikt een ander programma {{file}}, of er kan niet in de map worden geschreven. Dicteren werkt, maar nieuwe dictaten komen pas in de geschiedenis als die weer opent. DanyWhere probeert het vanzelf opnieuw.",
+    "dictationInterruptedTitle": "Dictaat onderbroken",
+    "dictationInterrupted": "Een interne fout heeft dit dictaat gestopt en de opname is weggegooid. DanyWhere is klaar voor het volgende; het logbestand bevat de details.",
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
     "instructionGaveNoText": "Op de instructie kwam geen tekst terug. Was die bedoeld om geselecteerde tekst te herwerken, dan is dit waarschijnlijk de reden. {{reason}}",
     "instructionGaveNoTextReason": {

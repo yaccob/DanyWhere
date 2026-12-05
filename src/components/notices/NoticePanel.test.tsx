@@ -221,3 +221,56 @@ describe("the notice of an instruction alone that gave no text", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+// DanyWhere: History that couldn't be opened at the start, and a dictation
+// an internal error stopped (review findings 8 and 25). The detail is the
+// place of History's file, which shows once, inside the sentence.
+describe("History's notices", () => {
+  const SET_ASIDE =
+    "/Users/someone/Library/Application Support/com.yaccob.danywhere/history.unreadable-20261205-041500.db";
+  const FILE =
+    "/Users/someone/Library/Application Support/com.yaccob.danywhere/history.db";
+
+  test("say where an unreadable file is kept, once", async () => {
+    await showToast(notice("HistorySetAside", "history", SET_ASIDE));
+
+    const text = visibleText();
+    expect(text).toContain("History File Was Unreadable");
+    expect(text).toContain(
+      `DanyWhere couldn't read its History and started with an empty one. The unreadable file is kept here: ${SET_ASIDE}`,
+    );
+    const shown = text.split("History File Was Unreadable").length - 1;
+    expect(text.split(SET_ASIDE).length - 1).toBe(shown);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("say that dictating works while History can't be opened", async () => {
+    await showToast(notice("HistoryUnavailable", "history", FILE));
+
+    const text = visibleText();
+    expect(text).toContain("History Not Available");
+    expect(text).toContain(`another program may be using ${FILE}`);
+    expect(text).toContain("Dictating works");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("say it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(notice("HistorySetAside", "history", SET_ASIDE));
+    expect(visibleText()).toContain(
+      `Die unlesbare Datei liegt hier: ${SET_ASIDE}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+describe("an interrupted dictation's notice", () => {
+  test("says the next one works", async () => {
+    await showToast(notice("DictationInterrupted", "dictation", null));
+
+    const text = visibleText();
+    expect(text).toContain("Dictation Interrupted");
+    expect(text).toContain("DanyWhere is ready for the next one");
+    expect(rawTextIn()).toEqual([]);
+  });
+});

@@ -721,9 +721,14 @@ impl AudioRecordingManager {
             recording_values: Arc::new(Mutex::new(None)),
         };
 
-        // Always-on?  Open immediately.
+        // Always-on?  Open immediately. DanyWhere: a microphone that can't
+        // be opened now (none plugged in, access refused) doesn't stop the
+        // app from starting (review finding 8): the first recording opens
+        // it, or reports why it can't.
         if matches!(mode, MicrophoneMode::AlwaysOn) {
-            manager.start_microphone_stream()?;
+            if let Err(e) = manager.start_microphone_stream() {
+                warn!("The always-on microphone couldn't be opened at the start: {e}");
+            }
         }
 
         Ok(manager)

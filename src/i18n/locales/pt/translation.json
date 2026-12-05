@@ -1923,6 +1923,12 @@
       "title": "Texto selecionado não reescrito",
       "explanation": "O pós-processamento não terminou, então o texto selecionado ficou como estava."
     },
+    "historySetAsideTitle": "Arquivo do histórico ilegível",
+    "historySetAside": "O DanyWhere não conseguiu ler o histórico e começou com um vazio. O arquivo ilegível foi guardado aqui: {{file}}",
+    "historyUnavailableTitle": "Histórico indisponível",
+    "historyUnavailable": "O DanyWhere não consegue abrir o histórico agora: talvez outro programa esteja usando {{file}}, ou não seja possível gravar na pasta. O ditado funciona, mas os novos ditados não vão para o histórico até que ele abra. O DanyWhere tenta de novo sozinho.",
+    "dictationInterruptedTitle": "Ditado interrompido",
+    "dictationInterrupted": "Um erro interno interrompeu este ditado, e a gravação foi descartada. O DanyWhere está pronto para o próximo; o arquivo de log tem os detalhes.",
     "instructionGaveNoTextTitle": "Instrução sem resultado",
     "instructionGaveNoText": "A instrução não devolveu nenhum texto. Se ela devia reescrever um texto selecionado, o motivo provável é o seguinte. {{reason}}",
     "instructionGaveNoTextReason": {

@@ -33,6 +33,8 @@ pub enum NoticeSource {
     Model,
     /// DanyWhere: the post-processing prompts (`prompt_frame`).
     Prompts,
+    /// DanyWhere: the History database (`danywhere_storage::history_open`).
+    History,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -81,6 +83,18 @@ pub enum NoticeCode {
     /// selection (`dictation_flow::missing_selection`). Detail: the
     /// reason's code (`MissingSelection::code`).
     InstructionGaveNoText,
+    /// DanyWhere: History's database couldn't be read as one, so it was
+    /// moved aside and History started empty
+    /// (`danywhere_storage::history_open`). Detail: where the file is now.
+    HistorySetAside,
+    /// DanyWhere: History's database can't be opened now (another program
+    /// holds it, or the folder isn't writable); dictating works without
+    /// History, which is tried again on its next use. Detail: the file.
+    HistoryUnavailable,
+    /// DanyWhere: an internal error (a panic) stopped the dictation on the
+    /// coordinator's thread; its take was dropped and the next one works
+    /// (`transcription_coordinator`).
+    DictationInterrupted,
 }
 
 impl NoticeCode {
@@ -98,13 +112,16 @@ impl NoticeCode {
             | Self::FileTranscriptionFailed
             | Self::HistoryPostProcessFailed
             | Self::InstructionTranscriptionFailed
-            | Self::InstructionGaveNoText => NoticeLevel::Error,
+            | Self::InstructionGaveNoText
+            | Self::DictationInterrupted => NoticeLevel::Error,
             Self::PostProcessFailed
             | Self::FilePostProcessFailed
             | Self::AppMissedShortcut
             | Self::OutdatedPrompts
             | Self::PostProcessEffortRefused
-            | Self::RestartAppForInputMethod => NoticeLevel::Warning,
+            | Self::RestartAppForInputMethod
+            | Self::HistorySetAside
+            | Self::HistoryUnavailable => NoticeLevel::Warning,
         }
     }
 
@@ -130,6 +147,9 @@ impl NoticeCode {
             Self::InstructionTranscriptionFailed => &strings.instruction_transcription_failed_title,
             Self::RestartAppForInputMethod => &strings.restart_app_for_input_method_title,
             Self::InstructionGaveNoText => &strings.instruction_gave_no_text_title,
+            Self::HistorySetAside => &strings.history_set_aside_title,
+            Self::HistoryUnavailable => &strings.history_unavailable_title,
+            Self::DictationInterrupted => &strings.dictation_interrupted_title,
         }
     }
 }

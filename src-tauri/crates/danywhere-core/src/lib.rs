@@ -65,6 +65,7 @@ pub mod model_spec;
 pub mod notice_board;
 pub mod notices;
 pub mod overlay_look;
+pub mod panic_log;
 pub mod post_process_effort;
 pub mod post_process_failure;
 pub mod post_process_mode;

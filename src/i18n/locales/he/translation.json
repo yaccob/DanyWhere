@@ -1923,6 +1923,12 @@
       "title": "הטקסט המסומן לא עובד מחדש",
       "explanation": "העיבוד המשלים לא הסתיים, ולכן הטקסט המסומן נשאר ללא שינוי."
     },
+    "historySetAsideTitle": "קובץ ההיסטוריה לא נקרא",
+    "historySetAside": "DanyWhere לא הצליח לקרוא את ההיסטוריה שלו והתחיל היסטוריה ריקה. הקובץ שלא נקרא נשמר כאן: {{file}}",
+    "historyUnavailableTitle": "ההיסטוריה אינה זמינה",
+    "historyUnavailable": "DanyWhere לא יכול לפתוח את ההיסטוריה כרגע: ייתכן שתוכנה אחרת משתמשת ב־{{file}}, או שאי אפשר לכתוב בתיקייה. ההכתבה עובדת, אבל הכתבות חדשות לא נשמרות בהיסטוריה עד שהיא תיפתח. DanyWhere ינסה שוב בעצמו.",
+    "dictationInterruptedTitle": "ההכתבה הופסקה",
+    "dictationInterrupted": "שגיאה פנימית עצרה את ההכתבה הזו, וההקלטה שלה נמחקה. DanyWhere מוכן להכתבה הבאה; הפרטים בקובץ הלוג.",
     "instructionGaveNoTextTitle": "ההוראה לא החזירה טקסט",
     "instructionGaveNoText": "לא חזר טקסט מההוראה. אם היא הייתה אמורה לעבד מחדש טקסט מסומן: {{reason}}",
     "instructionGaveNoTextReason": {

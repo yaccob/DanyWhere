@@ -1923,6 +1923,12 @@
       "title": "Selected Text Not Reworked",
       "explanation": "Post Process didn't finish, so the selected text stayed as it was."
     },
+    "historySetAsideTitle": "History File Was Unreadable",
+    "historySetAside": "DanyWhere couldn't read its History and started with an empty one. The unreadable file is kept here: {{file}}",
+    "historyUnavailableTitle": "History Not Available",
+    "historyUnavailable": "DanyWhere can't open its History right now: another program may be using {{file}}, or the folder isn't writable. Dictating works, but new dictations aren't kept in History until it opens. DanyWhere tries again by itself.",
+    "dictationInterruptedTitle": "Dictation Interrupted",
+    "dictationInterrupted": "An internal error stopped this dictation, and its recording was dropped. DanyWhere is ready for the next one; the log file has the details.",
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
     "instructionGaveNoText": "No text came back for the instruction. If it was meant to rework selected text: {{reason}}",
     "instructionGaveNoTextReason": {

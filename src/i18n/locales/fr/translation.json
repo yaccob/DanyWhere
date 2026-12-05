@@ -1923,6 +1923,12 @@
       "title": "Texte sélectionné non retravaillé",
       "explanation": "Le post-traitement n'a pas abouti, le texte sélectionné reste donc inchangé."
     },
+    "historySetAsideTitle": "Historique illisible",
+    "historySetAside": "DanyWhere n'a pas pu lire son historique et a commencé avec un historique vide. Le fichier illisible est conservé ici : {{file}}",
+    "historyUnavailableTitle": "Historique indisponible",
+    "historyUnavailable": "DanyWhere ne peut pas ouvrir son historique pour le moment : un autre programme utilise peut-être {{file}}, ou le dossier n'est pas accessible en écriture. La dictée fonctionne, mais les nouvelles dictées ne sont pas enregistrées dans l'historique tant qu'il ne s'ouvre pas. DanyWhere réessaie de lui-même.",
+    "dictationInterruptedTitle": "Dictée interrompue",
+    "dictationInterrupted": "Une erreur interne a arrêté cette dictée et son enregistrement a été abandonné. DanyWhere est prêt pour la suivante ; le fichier journal contient les détails.",
     "instructionGaveNoTextTitle": "Instruction sans résultat",
     "instructionGaveNoText": "L'instruction n'a renvoyé aucun texte. Si elle devait retravailler un texte sélectionné, en voici la raison probable. {{reason}}",
     "instructionGaveNoTextReason": {

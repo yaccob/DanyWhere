@@ -118,10 +118,20 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         )
         .expect("Failed to initialize recording manager"),
     );
-    let history_manager = Arc::new(
-        danywhere_storage::history::HistoryManager::new(&paths, events.clone(), settings)
-            .expect("Failed to initialize history manager"),
-    );
+    // DanyWhere: History opens whatever state its database is in; without
+    // it the app starts and dictates, and a notice says why (review finding
+    // 8, `danywhere_storage::history_open`).
+    let (history_manager, history_start) = danywhere_storage::history::HistoryManager::new(
+        &paths,
+        events.clone(),
+        settings,
+        app_managers::notice_board(app_handle),
+    )
+    .expect("Failed to find the app's data folder for History");
+    if history_start != danywhere_storage::history_open::HistoryStart::Opened {
+        log::warn!("History started as {history_start:?}");
+    }
+    let history_manager = Arc::new(history_manager);
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
@@ -359,6 +369,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run(cli_args: CliArgs) {
+    // DanyWhere: every panic from here on leaves its place and message in
+    // the log, once the log plugin is up (`panic_log`, review finding 8).
+    danywhere_core::panic_log::install();
+
     // Avoid ggml-metal residency-set teardown assertions when a native engine
     // outlives the Tauri shutdown sequence (#1902). This must happen before
     // transcribe-cpp initializes its Metal device. Advanced users can restore

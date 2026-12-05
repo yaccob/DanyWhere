@@ -154,6 +154,27 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.instructionTranscriptionFailedTitle",
     explanation: (t) => t("errors.instructionTranscriptionFailed"),
   },
+  // DanyWhere: History's database couldn't be read and was moved aside; the
+  // detail is where it is now (danywhere-storage/src/history_open.rs).
+  HistorySetAside: {
+    title: "errors.historySetAsideTitle",
+    explanation: (t, detail) =>
+      t("errors.historySetAside", { file: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: History can't be opened now; the detail is its file.
+  HistoryUnavailable: {
+    title: "errors.historyUnavailableTitle",
+    explanation: (t, detail) =>
+      t("errors.historyUnavailable", { file: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: a panic on the coordinator's thread dropped the dictation
+  // (crates/danywhere-core/src/transcription_coordinator.rs).
+  DictationInterrupted: {
+    title: "errors.dictationInterruptedTitle",
+    explanation: (t) => t("errors.dictationInterrupted"),
+  },
   // DanyWhere: a spoken instruction alone got no text back, with no
   // selected text going along; the detail is the code of the reason there
   // was none, should one have been meant

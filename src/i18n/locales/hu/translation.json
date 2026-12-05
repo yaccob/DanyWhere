@@ -1923,6 +1923,12 @@
       "title": "A kijelölt szöveg nincs átdolgozva",
       "explanation": "Az utófeldolgozás nem fejeződött be, ezért a kijelölt szöveg változatlan maradt."
     },
+    "historySetAsideTitle": "Az előzményfájl olvashatatlan",
+    "historySetAside": "A DanyWhere nem tudta beolvasni az előzményeit, ezért üres előzményekkel indult. Az olvashatatlan fájl itt található: {{file}}",
+    "historyUnavailableTitle": "Az előzmények nem érhetők el",
+    "historyUnavailable": "A DanyWhere most nem tudja megnyitni az előzményeit: lehet, hogy egy másik program használja a(z) {{file}} fájlt, vagy a mappa nem írható. A diktálás működik, de az új diktálások csak akkor kerülnek az előzményekbe, ha azok megnyithatók. A DanyWhere magától újra megpróbálja.",
+    "dictationInterruptedTitle": "Diktálás megszakítva",
+    "dictationInterrupted": "Egy belső hiba leállította ezt a diktálást, a felvételét elvetettük. A DanyWhere kész a következőre; a részletek a naplófájlban vannak.",
     "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
     "instructionGaveNoText": "Az utasításra nem érkezett vissza szöveg. Ha kijelölt szöveget kellett volna átdolgoznia, a valószínű ok a következő. {{reason}}",
     "instructionGaveNoTextReason": {

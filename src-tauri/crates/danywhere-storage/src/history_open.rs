@@ -1,0 +1,558 @@
+//! DanyWhere: opening History at the start, whatever state its database is
+//! in (review finding 8). The app must start and dictate without History.
+//!
+//! - A file SQLite can't read as a database (cut off after a full disk,
+//!   overwritten) is moved aside beside it, with the time in its name
+//!   (`history.unreadable-20261205-041500.db`, the same form as the
+//!   settings file's), and History starts empty. A notice says where the
+//!   file is; DanyWhere never deletes it.
+//! - A file another program holds, or a folder that isn't writable, leaves
+//!   History unavailable: nothing is moved, a notice says so, and the next
+//!   use of History tries again, at most every [`RETRY_EVERY`].
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use anyhow::{bail, Result};
+use chrono::{Local, NaiveDateTime};
+use danywhere_core::events::EventSink;
+use danywhere_core::notice_board::NoticeBoard;
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
+use log::{error, info, warn};
+use rusqlite::ErrorCode;
+
+use crate::history::{HistoryManager, StorageLimit};
+
+/// How often an unavailable History is tried again, at most.
+pub const RETRY_EVERY: Duration = Duration::from_secs(30);
+/// How long opening History waits for another program's lock.
+pub const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
+/// The time in a set-aside file's name, the same as the settings file's.
+const STAMP: &str = "%Y%m%d-%H%M%S";
+/// The files SQLite keeps beside a database, which go along with it.
+const COMPANIONS: [&str; 3] = ["-journal", "-wal", "-shm"];
+
+/// How History opened at the start.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HistoryStart {
+    /// As it was, or new.
+    Opened,
+    /// Its file couldn't be read as a database: it is now `file`, and
+    /// History started empty.
+    SetAside { file: PathBuf },
+    /// It can't be opened now; dictating works without it, and its next
+    /// use tries again.
+    Unavailable,
+}
+
+/// The waits of [`HistoryManager::open_or_recover_with`]; tests shorten
+/// them.
+#[derive(Debug, Clone, Copy)]
+pub struct Waits {
+    pub retry_every: Duration,
+    pub busy_timeout: Duration,
+}
+
+impl Default for Waits {
+    fn default() -> Self {
+        Self {
+            retry_every: RETRY_EVERY,
+            busy_timeout: BUSY_TIMEOUT,
+        }
+    }
+}
+
+/// Whether History's database is open for use, and what trying again
+/// needs while it isn't.
+pub struct Availability {
+    open: AtomicBool,
+    /// When it was last tried; one try at a time.
+    last_try: Mutex<Option<Instant>>,
+    notices: Option<Arc<dyn NoticeBoard>>,
+    waits: Waits,
+}
+
+impl Availability {
+    /// Open from the start, telling no one ([`HistoryManager::open`]).
+    pub(crate) fn open() -> Self {
+        Self {
+            open: AtomicBool::new(true),
+            last_try: Mutex::new(None),
+            notices: None,
+            waits: Waits::default(),
+        }
+    }
+
+    fn recovering(notices: Arc<dyn NoticeBoard>, waits: Waits) -> Self {
+        Self {
+            open: AtomicBool::new(false),
+            last_try: Mutex::new(None),
+            notices: Some(notices),
+            waits,
+        }
+    }
+
+    pub(crate) fn busy_timeout(&self) -> Duration {
+        self.waits.busy_timeout
+    }
+
+    fn raise(&self, notice: Notice) {
+        if let Some(notices) = &self.notices {
+            notices.raise(notice);
+        }
+    }
+}
+
+impl HistoryManager {
+    /// History in `app_data_dir`, opened whatever state its database is in
+    /// (see the module); notices go to `notices`, and `now` names a file
+    /// moved aside.
+    pub fn open_or_recover(
+        app_data_dir: &Path,
+        events: Arc<dyn EventSink>,
+        storage_limit: StorageLimit,
+        notices: Arc<dyn NoticeBoard>,
+        now: NaiveDateTime,
+    ) -> (Self, HistoryStart) {
+        Self::open_or_recover_with(
+            app_data_dir,
+            events,
+            storage_limit,
+            notices,
+            now,
+            Waits::default(),
+        )
+    }
+
+    /// [`Self::open_or_recover`] with its waits.
+    pub fn open_or_recover_with(
+        app_data_dir: &Path,
+        events: Arc<dyn EventSink>,
+        storage_limit: StorageLimit,
+        notices: Arc<dyn NoticeBoard>,
+        now: NaiveDateTime,
+        waits: Waits,
+    ) -> (Self, HistoryStart) {
+        let history = Self::unopened(
+            app_data_dir,
+            events,
+            storage_limit,
+            Availability::recovering(notices, waits),
+        );
+        let start = history.try_open(now);
+        *history
+            .availability
+            .last_try
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+        if start == HistoryStart::Unavailable {
+            history.availability.raise(
+                Notice::new(NoticeCode::HistoryUnavailable, NoticeSource::History)
+                    .with_detail(history.db_path().display().to_string()),
+            );
+        }
+        (history, start)
+    }
+
+    /// Whether History's database is open for use now.
+    pub fn is_available(&self) -> bool {
+        self.availability.open.load(Ordering::Acquire)
+    }
+
+    /// Ok once History's database is open; while it isn't, tries to open it
+    /// again when the last try is [`Waits::retry_every`] ago, else fails at
+    /// once, so a held file costs its wait once and not on every use.
+    pub(crate) fn ensure_available(&self) -> Result<()> {
+        if self.is_available() {
+            return Ok(());
+        }
+        let mut last_try = self
+            .availability
+            .last_try
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if self.is_available() {
+            return Ok(());
+        }
+        if last_try.is_some_and(|at| at.elapsed() < self.availability.waits.retry_every) {
+            bail!("History is unavailable; it is tried again later");
+        }
+        *last_try = Some(Instant::now());
+        match self.try_open(Local::now().naive_local()) {
+            HistoryStart::Unavailable => bail!("History is still unavailable"),
+            HistoryStart::Opened => {
+                info!("History is available again");
+                if let Some(notices) = &self.availability.notices {
+                    notices.clear_matching(
+                        NoticeSource::History,
+                        Some(NoticeCode::HistoryUnavailable),
+                    );
+                }
+                Ok(())
+            }
+            // Its notice replaces the one that said History was unavailable.
+            HistoryStart::SetAside { .. } => Ok(()),
+        }
+    }
+
+    /// Prepares the database; moves a file that is no database aside and
+    /// starts a new one. Marks History open unless it is unavailable, and
+    /// raises the notice of a file moved aside.
+    fn try_open(&self, now: NaiveDateTime) -> HistoryStart {
+        let start = match self.prepare() {
+            Ok(()) => HistoryStart::Opened,
+            Err(e) if is_unreadable(&e) => {
+                warn!("History's database can't be read as one ({e}); moving it aside");
+                match set_aside_database(self.db_path(), now) {
+                    Ok(file) => {
+                        warn!(
+                            "History's unreadable database is kept as {}",
+                            file.display()
+                        );
+                        self.availability.raise(
+                            Notice::new(NoticeCode::HistorySetAside, NoticeSource::History)
+                                .with_detail(file.display().to_string()),
+                        );
+                        match self.prepare() {
+                            Ok(()) => HistoryStart::SetAside { file },
+                            Err(e) => {
+                                error!("A new History couldn't be opened either: {e}");
+                                HistoryStart::Unavailable
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        error!("History's unreadable database couldn't be moved aside: {e}");
+                        HistoryStart::Unavailable
+                    }
+                }
+            }
+            Err(e) => {
+                warn!("History can't be opened now: {e}");
+                HistoryStart::Unavailable
+            }
+        };
+        if start != HistoryStart::Unavailable {
+            self.availability.open.store(true, Ordering::Release);
+        }
+        start
+    }
+}
+
+/// Whether SQLite said the file is no database or a damaged one. Anything
+/// else (a lock, a folder that isn't writable, a full disk) may pass, so
+/// the file stays where it is.
+fn is_unreadable(error: &anyhow::Error) -> bool {
+    let unreadable = |error: &rusqlite::Error| {
+        matches!(
+            error.sqlite_error_code(),
+            Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt)
+        )
+    };
+    error.chain().any(|cause| {
+        cause
+            .downcast_ref::<rusqlite::Error>()
+            .is_some_and(unreadable)
+            || matches!(
+                cause.downcast_ref::<rusqlite_migration::Error>(),
+                Some(rusqlite_migration::Error::RusqliteError { err, .. }) if unreadable(err)
+            )
+    })
+}
+
+/// Moves the database at `path` aside with the files SQLite keeps beside it
+/// (`history.db-journal` becomes `history.unreadable-<time>.db-journal`);
+/// where the database is now.
+fn set_aside_database(path: &Path, now: NaiveDateTime) -> std::io::Result<PathBuf> {
+    let target = set_aside(path, now)?;
+    for companion in COMPANIONS {
+        let from = with_suffix(path, companion);
+        if from.exists() {
+            let to = with_suffix(&target, companion);
+            if let Err(e) = std::fs::rename(&from, &to) {
+                warn!("Couldn't move {} aside: {e}", from.display());
+            }
+        }
+    }
+    Ok(target)
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+// Same form as `settings_disk::set_aside` (branch
+// fix/settings-file-never-lost); whichever of the two branches is merged
+// second makes them one.
+
+/// Moves an unreadable file to a name of its own beside it, with the time
+/// in it (`history.db` becomes `history.unreadable-20261205-041500.db`); a
+/// file already there keeps its name.
+fn set_aside(path: &Path, now: NaiveDateTime) -> std::io::Result<PathBuf> {
+    let (stem, extension) = name_parts(path);
+    let stamp = now.format(STAMP);
+    let mut target = folder_of(path).join(format!("{stem}.unreadable-{stamp}{extension}"));
+    let mut count = 1;
+    while target.exists() {
+        count += 1;
+        target = folder_of(path).join(format!("{stem}.unreadable-{stamp}-{count}{extension}"));
+    }
+    std::fs::rename(path, &target)?;
+    Ok(target)
+}
+
+fn name_parts(path: &Path) -> (String, String) {
+    let stem = path
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "history".to_string());
+    let extension = path
+        .extension()
+        .map(|extension| format!(".{}", extension.to_string_lossy()))
+        .unwrap_or_default();
+    (stem, extension)
+}
+
+fn folder_of(path: &Path) -> &Path {
+    path.parent().unwrap_or_else(|| Path::new("."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::NaiveDate;
+    use danywhere_core::events::testing::RecordingSink;
+    use danywhere_core::notice_board::testing::{NoticeCall, RecordingNotices};
+    use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
+    use danywhere_core::settings::RecordingStorageLimit;
+    use rusqlite::Connection;
+    use std::fs;
+
+    const NOT_A_DATABASE: &[u8] = b"this is no SQLite database, only bytes of a cut-off file";
+
+    fn now() -> NaiveDateTime {
+        NaiveDate::from_ymd_opt(2026, 12, 5)
+            .unwrap()
+            .and_hms_opt(4, 15, 0)
+            .unwrap()
+    }
+
+    fn limit() -> StorageLimit {
+        Arc::new(RecordingStorageLimit::default)
+    }
+
+    /// History opened in `dir` with these waits, and its notices.
+    fn recover(dir: &Path, waits: Waits) -> (HistoryManager, HistoryStart, Arc<RecordingNotices>) {
+        let notices = Arc::new(RecordingNotices::default());
+        let (history, start) = HistoryManager::open_or_recover_with(
+            dir,
+            Arc::new(RecordingSink::default()),
+            limit(),
+            notices.clone(),
+            now(),
+            waits,
+        );
+        (history, start, notices)
+    }
+
+    fn quick() -> Waits {
+        Waits {
+            retry_every: Duration::ZERO,
+            busy_timeout: Duration::from_millis(50),
+        }
+    }
+
+    fn entries(history: &HistoryManager) -> i64 {
+        history
+            .get_connection()
+            .expect("History opens")
+            .query_row("SELECT COUNT(*) FROM transcription_history", [], |row| {
+                row.get(0)
+            })
+            .expect("count entries")
+    }
+
+    fn files_in(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_readable_history_opens_as_before_without_a_notice() {
+        let dir = tempfile::tempdir().unwrap();
+        let (history, start, notices) = recover(dir.path(), quick());
+        assert_eq!(start, HistoryStart::Opened);
+        assert!(history.is_available());
+        assert_eq!(entries(&history), 0);
+        assert_eq!(notices.take(), vec![]);
+    }
+
+    #[test]
+    fn a_file_that_is_no_database_is_set_aside_and_history_starts_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("history.db"), NOT_A_DATABASE).unwrap();
+
+        let (history, start, notices) = recover(dir.path(), quick());
+
+        let set_aside = dir.path().join("history.unreadable-20261205-041500.db");
+        assert_eq!(
+            start,
+            HistoryStart::SetAside {
+                file: set_aside.clone()
+            }
+        );
+        assert_eq!(fs::read(&set_aside).unwrap(), NOT_A_DATABASE, "kept whole");
+        assert!(history.is_available());
+        assert_eq!(entries(&history), 0, "a new, empty History");
+        assert_eq!(
+            notices.take(),
+            vec![NoticeCall::Raise(
+                Notice::new(NoticeCode::HistorySetAside, NoticeSource::History)
+                    .with_detail(set_aside.display().to_string())
+            )]
+        );
+    }
+
+    #[test]
+    fn what_sqlite_keeps_beside_the_file_goes_along_with_it() {
+        // SQLite may remove these itself when it opens the file; what is
+        // left when it is moved goes along.
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("history.db");
+        fs::write(&db, NOT_A_DATABASE).unwrap();
+        fs::write(dir.path().join("history.db-wal"), b"wal").unwrap();
+        fs::write(dir.path().join("history.db-shm"), b"shm").unwrap();
+
+        let moved = set_aside_database(&db, now()).unwrap();
+
+        assert_eq!(
+            moved,
+            dir.path().join("history.unreadable-20261205-041500.db")
+        );
+        assert_eq!(
+            files_in(dir.path()),
+            vec![
+                "history.unreadable-20261205-041500.db",
+                "history.unreadable-20261205-041500.db-shm",
+                "history.unreadable-20261205-041500.db-wal",
+            ]
+        );
+        assert_eq!(
+            fs::read(dir.path().join("history.unreadable-20261205-041500.db-wal")).unwrap(),
+            b"wal"
+        );
+    }
+
+    #[test]
+    fn a_file_set_aside_before_in_the_same_second_keeps_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let earlier = dir.path().join("history.unreadable-20261205-041500.db");
+        fs::write(&earlier, b"earlier").unwrap();
+        fs::write(dir.path().join("history.db"), NOT_A_DATABASE).unwrap();
+
+        let (_history, start, _notices) = recover(dir.path(), quick());
+
+        assert_eq!(
+            start,
+            HistoryStart::SetAside {
+                file: dir.path().join("history.unreadable-20261205-041500-2.db")
+            }
+        );
+        assert_eq!(fs::read(&earlier).unwrap(), b"earlier");
+    }
+
+    #[test]
+    fn a_history_held_by_another_program_starts_unavailable_and_opens_once_free() {
+        let dir = tempfile::tempdir().unwrap();
+        HistoryManager::open(dir.path(), Arc::new(RecordingSink::default()), limit())
+            .expect("a good History");
+        let holder = Connection::open(dir.path().join("history.db")).unwrap();
+        holder.execute_batch("BEGIN EXCLUSIVE").unwrap();
+
+        let (history, start, notices) = recover(dir.path(), quick());
+
+        assert_eq!(start, HistoryStart::Unavailable);
+        assert!(!history.is_available());
+        assert_eq!(
+            files_in(dir.path()),
+            vec!["history.db", "recordings"],
+            "nothing set aside"
+        );
+        let file = dir.path().join("history.db").display().to_string();
+        assert_eq!(
+            notices.take(),
+            vec![NoticeCall::Raise(
+                Notice::new(NoticeCode::HistoryUnavailable, NoticeSource::History)
+                    .with_detail(file)
+            )]
+        );
+        assert!(history.get_connection().is_err(), "still held");
+
+        holder.execute_batch("ROLLBACK").unwrap();
+        drop(holder);
+        assert_eq!(entries(&history), 0, "opens once free");
+        assert!(history.is_available());
+        assert_eq!(
+            notices.take(),
+            vec![NoticeCall::Clear(
+                NoticeSource::History,
+                Some(NoticeCode::HistoryUnavailable)
+            )]
+        );
+    }
+
+    #[test]
+    fn an_unavailable_history_is_tried_again_only_after_a_while() {
+        let dir = tempfile::tempdir().unwrap();
+        HistoryManager::open(dir.path(), Arc::new(RecordingSink::default()), limit())
+            .expect("a good History");
+        let holder = Connection::open(dir.path().join("history.db")).unwrap();
+        holder.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        let (history, start, _notices) = recover(
+            dir.path(),
+            Waits {
+                retry_every: Duration::from_secs(3600),
+                busy_timeout: Duration::from_millis(50),
+            },
+        );
+        assert_eq!(start, HistoryStart::Unavailable);
+        holder.execute_batch("ROLLBACK").unwrap();
+        drop(holder);
+        assert!(
+            history.get_connection().is_err(),
+            "no new try within the hour: a held file costs its wait once"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_is_not_writable_starts_unavailable_and_opens_once_it_is() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        fs::create_dir(&data).unwrap();
+        fs::set_permissions(&data, fs::Permissions::from_mode(0o500)).unwrap();
+
+        let (history, start, notices) = recover(&data, quick());
+
+        fs::set_permissions(&data, fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(start, HistoryStart::Unavailable);
+        assert!(matches!(
+            notices.take().as_slice(),
+            [NoticeCall::Raise(Notice {
+                code: NoticeCode::HistoryUnavailable,
+                ..
+            })]
+        ));
+        assert_eq!(entries(&history), 0, "opens once writable");
+        assert!(data.join("recordings").is_dir());
+    }
+}

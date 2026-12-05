@@ -172,6 +172,9 @@ pub struct HistoryManager {
     /// Decoded WAV copies of Opus recordings for the player.
     playback_dir: PathBuf,
     db_path: PathBuf,
+    /// DanyWhere: whether the database is open for use, and trying again
+    /// while it isn't (`history_open`).
+    pub(crate) availability: crate::history_open::Availability,
 }
 
 /// A transcription's language as its two columns.
@@ -212,54 +215,84 @@ impl HistoryManager {
     /// (the frontend's `history-update-payload`), and the storage limit is
     /// the one in `settings`, read whenever it is applied. Needs no app
     /// (layer rework, step 1e-a).
+    ///
+    /// DanyWhere: opens whatever state the database is in, and tells
+    /// `notices` when it couldn't use it as it was (review finding 8,
+    /// [`Self::open_or_recover`]); fails only without a data folder.
     pub fn new(
         paths: &AppPaths,
         events: Arc<dyn EventSink>,
         settings: Arc<dyn danywhere_core::settings::SettingsFile + Send + Sync>,
-    ) -> Result<Self> {
+        notices: Arc<dyn danywhere_core::notice_board::NoticeBoard>,
+    ) -> Result<(Self, crate::history_open::HistoryStart)> {
         let app_data_dir = paths.data_dir()?;
-        Self::open(
+        Ok(Self::open_or_recover(
             &app_data_dir,
             events,
             Arc::new(move || danywhere_core::settings::load(&*settings).recording_storage_limit),
-        )
+            notices,
+            Local::now().naive_local(),
+        ))
     }
 
     /// DanyWhere: History in `app_data_dir`, without the app: changes go to
     /// `events`, and `storage_limit` is asked whenever the limit is applied.
+    /// Fails when the database can't be opened as it is; the app opens with
+    /// [`Self::open_or_recover`].
     pub fn open(
         app_data_dir: &Path,
         events: Arc<dyn EventSink>,
         storage_limit: StorageLimit,
     ) -> Result<Self> {
-        let recordings_dir = app_data_dir.join("recordings");
-        let playback_dir = app_data_dir.join("recording-playback");
-        let db_path = app_data_dir.join("history.db");
-
-        // Ensure recordings directory exists
-        if !recordings_dir.exists() {
-            fs::create_dir_all(&recordings_dir)?;
-            debug!("Created recordings directory: {:?}", recordings_dir);
-        }
-
-        let manager = Self {
+        let manager = Self::unopened(
+            app_data_dir,
             events,
             storage_limit,
-            recordings_dir,
-            playback_dir,
-            db_path,
-        };
-
-        // Initialize database and run migrations synchronously
-        manager.init_database()?;
-
+            crate::history_open::Availability::open(),
+        );
+        manager.prepare()?;
         Ok(manager)
+    }
+
+    /// DanyWhere: History in `app_data_dir` before its folder and database
+    /// are prepared ([`Self::prepare`]).
+    pub(crate) fn unopened(
+        app_data_dir: &Path,
+        events: Arc<dyn EventSink>,
+        storage_limit: StorageLimit,
+        availability: crate::history_open::Availability,
+    ) -> Self {
+        Self {
+            events,
+            storage_limit,
+            recordings_dir: app_data_dir.join("recordings"),
+            playback_dir: app_data_dir.join("recording-playback"),
+            db_path: app_data_dir.join("history.db"),
+            availability,
+        }
+    }
+
+    /// DanyWhere: makes the recordings' folder and brings the database up
+    /// to date, synchronously.
+    pub(crate) fn prepare(&self) -> Result<()> {
+        if !self.recordings_dir.exists() {
+            fs::create_dir_all(&self.recordings_dir)?;
+            debug!("Created recordings directory: {:?}", self.recordings_dir);
+        }
+        self.init_database()
+    }
+
+    /// DanyWhere: the database's file.
+    pub(crate) fn db_path(&self) -> &Path {
+        &self.db_path
     }
 
     fn init_database(&self) -> Result<()> {
         info!("Initializing database at {:?}", self.db_path);
 
         let mut conn = Connection::open(&self.db_path)?;
+        // DanyWhere: how long to wait for another program's lock.
+        conn.busy_timeout(self.availability.busy_timeout())?;
 
         // Handle migration from tauri-plugin-sql to rusqlite_migration
         // tauri-plugin-sql used _sqlx_migrations table, rusqlite_migration uses user_version pragma
@@ -386,8 +419,11 @@ impl HistoryManager {
         Ok(())
     }
 
-    // DanyWhere: pub for `history_versions`.
+    // DanyWhere: pub for `history_versions`. Fails at once while History
+    // is unavailable, and tries to open it again now and then
+    // (`history_open`).
     pub fn get_connection(&self) -> Result<Connection> {
+        self.ensure_available()?;
         Ok(Connection::open(&self.db_path)?)
     }
 
@@ -2082,8 +2118,17 @@ mod tests {
         let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
         let announced = Arc::new(RecordingSink::default());
         let open = OpenHistory {
-            history: HistoryManager::new(&paths, announced.clone(), file.clone())
-                .expect("history in the app's folder"),
+            history: {
+                let (history, start) = HistoryManager::new(
+                    &paths,
+                    announced.clone(),
+                    file.clone(),
+                    Arc::new(danywhere_core::notice_board::testing::RecordingNotices::default()),
+                )
+                .expect("history in the app's folder");
+                assert_eq!(start, crate::history_open::HistoryStart::Opened);
+                history
+            },
             dir,
             announced,
             limit: Arc::new(Mutex::new(RecordingStorageLimit::Unlimited)),

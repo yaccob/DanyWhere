@@ -1923,6 +1923,12 @@
       "title": "لم يُنقَّح النص المحدد",
       "explanation": "لم تكتمل المعالجة اللاحقة، لذا بقي النص المحدد كما هو."
     },
+    "historySetAsideTitle": "تعذّرت قراءة ملف السجل",
+    "historySetAside": "تعذّر على DanyWhere قراءة السجل، فبدأ بسجل فارغ. الملف غير المقروء محفوظ هنا: {{file}}",
+    "historyUnavailableTitle": "السجل غير متاح",
+    "historyUnavailable": "لا يستطيع DanyWhere فتح السجل الآن: ربما يستخدم برنامج آخر {{file}}، أو لا يمكن الكتابة في المجلد. الإملاء يعمل، لكن الإملاءات الجديدة لا تُحفظ في السجل حتى يُفتح. سيحاول DanyWhere مجددًا من تلقاء نفسه.",
+    "dictationInterruptedTitle": "توقّف الإملاء",
+    "dictationInterrupted": "أوقف خطأ داخلي هذا الإملاء، وتم تجاهل تسجيله. DanyWhere جاهز للإملاء التالي؛ التفاصيل في ملف السجل.",
     "instructionGaveNoTextTitle": "لم تُرجع التعليمات نصًا",
     "instructionGaveNoText": "لم يعد أي نص من التعليمات. إن كان المقصود تنقيح نص محدد: {{reason}}",
     "instructionGaveNoTextReason": {
