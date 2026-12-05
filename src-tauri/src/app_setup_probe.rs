@@ -40,7 +40,7 @@ impl SetupProbe for NetworkProbe {
     ) -> Result<Vec<String>, String> {
         let base = provider.base_url.trim_end_matches('/');
         let url = format!("{}/api/tags", base.strip_suffix("/v1").unwrap_or(base));
-        let client = reqwest::Client::builder()
+        let client = crate::http_route::builder_for(&url)
             .timeout(limit)
             .build()
             .map_err(|e| format!("Failed to fetch models (kind: builder): {e}"))?;
