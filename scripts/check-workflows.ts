@@ -22,6 +22,10 @@
 //     before it runs; pass such a value through `env:` instead.
 //   - an action that is not pinned to a full commit, or a called workflow
 //     that is not this repository's own.
+//   - a job that names a secret but not the environment `release`. The
+//     secrets are kept only there, and GitHub hands them only to runs on
+//     `main` or `release/*`; a job without it would get empty values.
+//     `GITHUB_TOKEN` is the run's own token, not a secret of the repository.
 //
 // The check guards `main` against a slip. It is no defence against a pull
 // request that edits the workflows or this file: for pull requests from
@@ -51,6 +55,9 @@ export const ALLOWED_TRIGGERS = [
 
 /** Contexts whose text someone outside the repository can choose. */
 const UNTRUSTED_CONTEXTS = [/\bgithub\.event\./, /\bgithub\.head_ref\b/];
+
+/** The environment that holds the repository's secrets. */
+export const SECRETS_ENVIRONMENT = "release";
 
 /** `owner/repo[/path]@<40 hex digits>` */
 const PINNED_ACTION = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
@@ -83,6 +90,28 @@ function triggers(doc: JsonMap): string[] {
 function grantsWrite(permissions: Json | undefined): boolean {
   if (typeof permissions === "string") return permissions === "write-all";
   return isMap(permissions) && Object.values(permissions).includes("write");
+}
+
+/** The secrets of the repository that a value names, `GITHUB_TOKEN` left
+ * out. */
+function secretNames(value: Json | undefined): string[] {
+  const names = strings(value).flatMap((s) =>
+    [...s.matchAll(/\bsecrets\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g)].map(
+      (m) => m[1],
+    ),
+  );
+  return [...new Set(names)].filter((name) => name !== "GITHUB_TOKEN");
+}
+
+/** Whether a job's `environment:` names the secrets' environment, as a plain
+ * name or as a quoted name inside an expression. */
+function namesSecretsEnvironment(environment: Json | undefined): boolean {
+  const name = isMap(environment) ? environment["name"] : environment;
+  return strings(name).some(
+    (s) =>
+      s.trim() === SECRETS_ENVIRONMENT ||
+      s.includes(`'${SECRETS_ENVIRONMENT}'`),
+  );
 }
 
 /** The `${{ … }}` expressions in a script's text. */
@@ -154,6 +183,14 @@ export function findViolations(files: WorkflowFile[]): string[] {
         }
         if ("uses" in job) {
           inJob("runs on pull requests and calls another workflow");
+        }
+      }
+
+      if (!namesSecretsEnvironment(job["environment"])) {
+        for (const secret of secretNames(job)) {
+          inJob(
+            `names \`secrets.${secret}\` without the environment \`${SECRETS_ENVIRONMENT}\`, the only place secrets are kept`,
+          );
         }
       }
 
