@@ -1205,6 +1205,7 @@ mod tests {
             language_source: None,
             transcription_model: None,
             recording_removed: false,
+            recording_not_saved: false,
             versions: danywhere_core::history_versions::versions_of_new_entry(
                 transcription,
                 post_processed,

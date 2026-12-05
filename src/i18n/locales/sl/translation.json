@@ -1445,6 +1445,7 @@
       "postProcessOff": "Naknadna obdelava je v nastavitvah izklopljena",
       "postProcessNotSetUp": "Najprej na strani Naknadna obdelava izberite ponudnika, model in poziv",
       "recordingRemoved": "Posnetek je izbrisan, da ne bi presegli omejitve prostora",
+      "recordingNotSaved": "Posnetka ni bilo mogoče shraniti",
       "spokenInstruction": {
         "label": "Izgovorjeno navodilo:",
         "nothingHeard": "ničesar ni bilo slišati",

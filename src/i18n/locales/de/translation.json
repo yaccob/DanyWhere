@@ -1445,6 +1445,7 @@
       "postProcessOff": "Die Nachbearbeitung ist in den Einstellungen ausgeschaltet",
       "postProcessNotSetUp": "Wähle zuerst unter Nachbearbeitung einen Anbieter, ein Modell und einen Prompt",
       "recordingRemoved": "Aufnahme gelöscht, um im Speicherlimit zu bleiben",
+      "recordingNotSaved": "Aufnahme ließ sich nicht speichern",
       "spokenInstruction": {
         "label": "Gesprochene Anweisung:",
         "nothingHeard": "nichts verstanden",

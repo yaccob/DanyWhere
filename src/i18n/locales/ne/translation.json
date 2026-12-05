@@ -1445,6 +1445,7 @@
       "postProcessOff": "सेटिङमा पोस्ट प्रोसेस बन्द छ",
       "postProcessNotSetUp": "पहिले पोस्ट प्रोसेसमा प्रदायक, मोडेल र प्रम्प्ट छान्नुहोस्",
       "recordingRemoved": "भण्डारण सीमाभित्र रहन रेकर्डिङ मेटाइयो",
+      "recordingNotSaved": "रेकर्डिङ सेभ गर्न सकिएन",
       "spokenInstruction": {
         "label": "बोलिएको निर्देशन:",
         "nothingHeard": "केही बुझिएन",

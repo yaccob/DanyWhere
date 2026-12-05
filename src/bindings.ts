@@ -2685,6 +2685,13 @@ transcription_model: string | null;
  */
 recording_removed: boolean; 
 /**
+ * DanyWhere: it has no recording (`recording_removed` holds too)
+ * because its recording couldn't be saved and checked when it was
+ * dictated, not because of the storage limit (review of 2026-12-05,
+ * finding 24).
+ */
+recording_not_saved?: boolean; 
+/**
  * DanyWhere: the entry's versions, a stack of texts: at least one, the
  * entry's result last (`history_versions`).
  */

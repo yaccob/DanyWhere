@@ -834,6 +834,7 @@ pub fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
         language_source: None,
         transcription_model: None,
         recording_removed: false,
+        recording_not_saved: false,
         versions,
         window_context: Default::default(),
         spoken_instruction: None,

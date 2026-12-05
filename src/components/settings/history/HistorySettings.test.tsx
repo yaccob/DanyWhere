@@ -101,6 +101,7 @@ const entry = (
   language_source: null,
   transcription_model: null,
   recording_removed: false,
+  recording_not_saved: false,
   versions,
   window_context: windowOf(null, null, null),
   spoken_instruction: null,
@@ -637,5 +638,39 @@ describe("names for screen readers", () => {
       german.filter((name, index) => name !== null && name === english[index]),
     ).toEqual([]);
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere (review of 2026-12-05, finding 24): an entry whose recording
+// couldn't be saved says so, not that the storage limit removed it.
+describe("an entry without its recording", () => {
+  test("says why it has none", async () => {
+    const removed = entry(
+      21,
+      localSeconds(0, 0, 21),
+      [transcription("removed by the limit")],
+      { recording_removed: true },
+    );
+    const unsaved = entry(
+      22,
+      localSeconds(0, 0, 22),
+      [transcription("never saved")],
+      { recording_removed: true, recording_not_saved: true },
+    );
+    await showHistory([unsaved, removed]);
+
+    const open = visibleText(entryElement(22));
+    expect(open).toContain("Recording couldn't be saved");
+    expect(open).not.toContain("storage limit");
+    expect(
+      within(entryElement(22)).queryByRole("img", {
+        name: "Recording couldn't be saved",
+      }),
+    ).not.toBeNull();
+    expect(
+      within(entryElement(21)).queryByRole("img", {
+        name: "Recording deleted to stay within the storage limit",
+      }),
+    ).not.toBeNull();
   });
 });

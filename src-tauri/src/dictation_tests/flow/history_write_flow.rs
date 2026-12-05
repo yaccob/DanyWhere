@@ -68,8 +68,8 @@ fn a_recording_that_could_not_be_saved_leaves_its_entry_without_it_and_warns() {
         assert_eq!(entries.len(), 1, "{access:?}: History keeps the dictation");
         assert_eq!(entries[0].transcription_text, "hello", "{access:?}");
         assert!(
-            entries[0].recording_removed,
-            "{access:?}: the entry says it has no recording"
+            entries[0].recording_removed && entries[0].recording_not_saved,
+            "{access:?}: the entry says it has no recording, and why"
         );
         assert_eq!(
             ports.recordings(),

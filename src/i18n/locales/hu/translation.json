@@ -1445,6 +1445,7 @@
       "postProcessOff": "Az utófeldolgozás ki van kapcsolva a beállításokban",
       "postProcessNotSetUp": "Előbb válasszon szolgáltatót, modellt és promptot az Utófeldolgozás oldalon",
       "recordingRemoved": "Felvétel törölve a tárhelykorlát miatt",
+      "recordingNotSaved": "A felvételt nem sikerült menteni",
       "spokenInstruction": {
         "label": "Szóbeli utasítás:",
         "nothingHeard": "nem hallatszott semmi",

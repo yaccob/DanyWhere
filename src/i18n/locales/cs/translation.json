@@ -1445,6 +1445,7 @@
       "postProcessOff": "Následné zpracování je v nastavení vypnuté",
       "postProcessNotSetUp": "Nejprve v Následném zpracování vyberte poskytovatele, model a prompt",
       "recordingRemoved": "Nahrávka smazána kvůli limitu místa",
+      "recordingNotSaved": "Nahrávku se nepodařilo uložit",
       "spokenInstruction": {
         "label": "Mluvený pokyn:",
         "nothingHeard": "nic nezachyceno",

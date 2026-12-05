@@ -32,6 +32,12 @@ pub struct HistoryEntry {
     /// The storage limit deleted the recording; the transcript stays, but
     /// there is nothing to play or transcribe again.
     pub recording_removed: bool,
+    /// DanyWhere: it has no recording (`recording_removed` holds too)
+    /// because its recording couldn't be saved and checked when it was
+    /// dictated, not because of the storage limit (review of 2026-12-05,
+    /// finding 24).
+    #[serde(default)]
+    pub recording_not_saved: bool,
     /// DanyWhere: the entry's versions, a stack of texts: at least one, the
     /// entry's result last (`history_versions`).
     pub versions: Vec<crate::history_versions::HistoryVersion>,

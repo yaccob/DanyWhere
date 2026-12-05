@@ -1445,6 +1445,7 @@
       "postProcessOff": "Le post-traitement est désactivé dans les paramètres",
       "postProcessNotSetUp": "Choisissez d'abord un fournisseur, un modèle et un prompt dans Post-traitement",
       "recordingRemoved": "Enregistrement supprimé pour respecter la limite d'espace",
+      "recordingNotSaved": "L'enregistrement n'a pas pu être sauvegardé",
       "spokenInstruction": {
         "label": "Instruction orale :",
         "nothingHeard": "rien entendu",

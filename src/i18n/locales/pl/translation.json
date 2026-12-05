@@ -1445,6 +1445,7 @@
       "postProcessOff": "Postproces jest wyłączony w ustawieniach",
       "postProcessNotSetUp": "Najpierw wybierz dostawcę, model i prompt w sekcji Postproces",
       "recordingRemoved": "Nagranie usunięte, aby zmieścić się w limicie miejsca",
+      "recordingNotSaved": "Nie udało się zapisać nagrania",
       "spokenInstruction": {
         "label": "Instrukcja głosowa:",
         "nothingHeard": "nic nie usłyszano",

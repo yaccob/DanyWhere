@@ -273,6 +273,7 @@ mod tests {
             language_source: None,
             transcription_model: None,
             recording_removed: false,
+            recording_not_saved: false,
             versions: Vec::new(),
             window_context: Default::default(),
             spoken_instruction: None,
