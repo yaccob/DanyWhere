@@ -78,6 +78,9 @@ pub enum CancelAt {
 pub struct Script {
     /// What stopping the recording gives.
     pub recording: Option<Recording>,
+    /// The recording is written, but reading it back gives something else
+    /// (`recording::verify_recording`): History keeps no entry of it.
+    pub recording_check_fails: bool,
     /// The transcript, or the error transcribing gives.
     pub transcription: Result<String, String>,
     /// DanyWhere: the language the speech recognition names for it.
@@ -187,6 +190,7 @@ impl Default for Script {
                 input_silent: false,
                 speech: true,
             }),
+            recording_check_fails: false,
             transcription: Ok("hello".to_string()),
             language: None,
             word_replacements: Vec::new(),
@@ -336,6 +340,10 @@ pub struct Fake {
         Mutex<std::sync::mpsc::Sender<()>>,
         Mutex<std::sync::mpsc::Receiver<()>>,
     ),
+    /// Recordings a dictation started saving, and those whose save ended
+    /// ([`FakePorts::recordings`]).
+    saves_started: AtomicUsize,
+    saves_ended: AtomicUsize,
     history: HistoryManager,
     _dir: tempfile::TempDir,
 }
@@ -382,6 +390,8 @@ impl FakePorts {
                 let (tx, rx) = std::sync::mpsc::channel();
                 (Mutex::new(tx), Mutex::new(rx))
             },
+            saves_started: AtomicUsize::new(0),
+            saves_ended: AtomicUsize::new(0),
             history,
             _dir: dir,
         }))
@@ -435,6 +445,32 @@ impl FakePorts {
             .expect("rows")
             .map(|row| row.expect("row"))
             .collect()
+    }
+
+    /// The files in History's recordings folder, by name, once every
+    /// recording a dictation started saving is saved: what stays on disk
+    /// after the dictation, also where it ended without waiting for its
+    /// save.
+    pub fn recordings(&self) -> Vec<String> {
+        let deadline = Instant::now() + std::time::Duration::from_secs(10);
+        while self.0.saves_ended.load(Ordering::SeqCst)
+            < self.0.saves_started.load(Ordering::SeqCst)
+            && Instant::now() < deadline
+        {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let mut names: Vec<String> = std::fs::read_dir(self.0.history.recordings_dir())
+            .expect("the recordings folder")
+            .map(|entry| {
+                entry
+                    .expect("a file in the recordings folder")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        names.sort();
+        names
     }
 
     /// Waits until a dictation that runs in the background finished;
@@ -665,21 +701,41 @@ impl FakePorts {
 }
 
 impl History for FakePorts {
+    /// Saves as the app does, and counts the save until it ends, so a test
+    /// sees the folder as it stays ([`FakePorts::recordings`]).
     fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave) {
         let (file_name, saving) =
             save_recording_in_background(self.0.history.recordings_dir(), samples);
-        let fails = self.script().recording_save_fails;
-        match fails {
-            // Written, then failed: what of it is there stays behind.
-            Some(error) => (
-                file_name,
-                danywhere_core::runtime::spawn(async move {
-                    let _ = saving.await;
-                    Err((false, anyhow::anyhow!(error)))
-                }),
-            ),
-            None => (file_name, saving),
-        }
+        self.0.saves_started.fetch_add(1, Ordering::SeqCst);
+        let (save_fails, check_fails) = {
+            let script = self.script();
+            (script.recording_save_fails, script.recording_check_fails)
+        };
+        let ports = self.clone();
+        let saving = danywhere_core::runtime::spawn(async move {
+            let saved = saving
+                .await
+                .unwrap_or_else(|e| Err((false, anyhow::anyhow!("the save panicked: {e}"))))
+                .and_then(|()| match save_fails {
+                    // Written, then failed: what of it is there stays behind.
+                    Some(error) => Err((false, anyhow::anyhow!(error))),
+                    None => Ok(()),
+                })
+                .and_then(|()| {
+                    if check_fails {
+                        Err((true, anyhow::anyhow!("decoded fewer samples than recorded")))
+                    } else {
+                        Ok(())
+                    }
+                });
+            ports.0.saves_ended.fetch_add(1, Ordering::SeqCst);
+            saved
+        });
+        (file_name, saving)
+    }
+
+    fn discard_recording(&self, file_name: &str) {
+        self.0.history.discard_recording(file_name);
     }
 
     fn save_entry(

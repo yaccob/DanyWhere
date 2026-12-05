@@ -161,6 +161,28 @@ fn end_cancelled<P: Report + Session>(ports: &P) {
     ports.tray(TrayIconState::Idle);
 }
 
+/// DanyWhere: [`end_cancelled`] for a dictation whose recording was saved
+/// as `file_name` and that no History entry names: the recording goes too,
+/// since nothing else would ever delete it (review of 2026-12-05,
+/// finding 12). A cancelled dictation leaves nothing behind.
+fn end_cancelled_discarding<P: History + Report + Session>(ports: &P, file_name: &str) {
+    end_cancelled(ports);
+    ports.discard_recording(file_name);
+}
+
+/// DanyWhere: [`end_cancelled_discarding`] while the recording may still
+/// be saved in the background (`saving`): deleted once its save ended, so
+/// the save can't write it after it was deleted.
+async fn end_cancelled_once_saved<P: History + Report + Session>(
+    ports: &P,
+    file_name: &str,
+    saving: RecordingSave,
+) {
+    end_cancelled(ports);
+    let _ = saving.await;
+    ports.discard_recording(file_name);
+}
+
 /// Nothing to type: `Silent` if the microphone sent only zeros, else `Empty`.
 fn empty_outcome(input_silent: bool) -> TranscriptionOutcome {
     if input_silent {
@@ -317,7 +339,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
 
             if ports.cancelled() {
                 debug!("Transcription operation cancelled before output handling");
-                end_cancelled(&ports);
+                end_cancelled_discarding(&ports, &file_name);
                 return;
             }
 
@@ -512,7 +534,7 @@ async fn finish_transcribed<P: DictationPorts>(
         .await
         else {
             debug!("Transcription operation cancelled during the word list check");
-            end_cancelled(ports);
+            end_cancelled_discarding(ports, &file_name);
             return;
         };
         let (text, replaced) = apply_word_list_check(&snapshot.settings, transcription, checked);
@@ -606,13 +628,13 @@ async fn finish_transcribed<P: DictationPorts>(
     .await
     else {
         debug!("Transcription operation cancelled during output handling");
-        end_cancelled(ports);
+        end_cancelled_discarding(ports, &file_name);
         return;
     };
 
     if ports.cancelled() {
         debug!("Transcription operation cancelled before paste");
-        end_cancelled(ports);
+        end_cancelled_discarding(ports, &file_name);
         return;
     }
 
@@ -626,7 +648,7 @@ async fn finish_transcribed<P: DictationPorts>(
         // DanyWhere: with the spoken instruction's text and audio, if
         // any (`HistoryManager::save_entry_with_instruction`).
         match ports.save_entry(
-            file_name,
+            file_name.clone(),
             transcription,
             snapshot.post_process,
             // DanyWhere: with its prompt's name, for the
@@ -686,6 +708,9 @@ async fn finish_transcribed<P: DictationPorts>(
             }
         }
     }
+    // DanyWhere: the recording while no entry names it (it wasn't saved and
+    // checked, or its entry wasn't saved): a cancel from here on deletes it.
+    let unnamed_recording = saved_entry_id.is_none().then_some(file_name);
 
     // DanyWhere: a rework that failed, for whatever reason, inserts nothing:
     // the selection stays as it was (user, 2026-11-30), and the notice says
@@ -713,7 +738,10 @@ async fn finish_transcribed<P: DictationPorts>(
             .await
     else {
         debug!("Transcription operation cancelled during hook");
-        end_cancelled(ports);
+        match &unnamed_recording {
+            Some(file_name) => end_cancelled_discarding(ports, file_name),
+            None => end_cancelled(ports),
+        }
         return;
     };
 
@@ -751,6 +779,7 @@ async fn finish_transcribed<P: DictationPorts>(
             snapshot,
             text: final_text,
             entry_id: saved_entry_id,
+            unnamed_recording,
             post_process_failure: processed.post_process_failure.clone(),
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
             sample_count,
@@ -841,7 +870,7 @@ fn fail_transcription<P: DictationPorts>(
     ports.discard_selection();
     if ports.cancelled() {
         debug!("Transcription operation cancelled after transcription error");
-        end_cancelled(ports);
+        end_cancelled_discarding(ports, &failure.file_name);
         return;
     }
 
@@ -952,7 +981,7 @@ async fn finish_with_instruction<P: DictationPorts>(
             .is_none()
         {
             debug!("Transcription operation cancelled while the text was transcribed");
-            end_cancelled(ports);
+            end_cancelled_once_saved(ports, &file_name, saving).await;
             return;
         }
         let transcription = if dictated.samples.is_empty() {
@@ -969,7 +998,7 @@ async fn finish_with_instruction<P: DictationPorts>(
         // ✕ or Escape meanwhile: the instruction isn't transcribed any more.
         if ports.cancelled() {
             debug!("Transcription operation cancelled while the text was transcribed again");
-            end_cancelled(ports);
+            end_cancelled_once_saved(ports, &file_name, saving).await;
             return;
         }
         instruction::SplitTranscripts {
@@ -989,7 +1018,7 @@ async fn finish_with_instruction<P: DictationPorts>(
         .await
         else {
             debug!("Transcription operation cancelled while the text was transcribed");
-            end_cancelled(ports);
+            end_cancelled_once_saved(ports, &file_name, saving).await;
             return;
         };
         transcripts
@@ -1002,7 +1031,7 @@ async fn finish_with_instruction<P: DictationPorts>(
     let wav_saved = recording_saved(saving).await;
     if ports.cancelled() {
         debug!("Transcription operation cancelled before output handling");
-        end_cancelled(ports);
+        end_cancelled_discarding(ports, &file_name);
         return;
     }
 
@@ -1323,6 +1352,9 @@ struct Delivery {
     text: String,
     /// The History entry it was saved as.
     entry_id: Option<i64>,
+    /// DanyWhere: its recording, when no History entry names it; deleted
+    /// when the dictation is cancelled before its text goes in.
+    unnamed_recording: Option<String>,
     /// Why its post-processing failed, if it did.
     post_process_failure: Option<PostProcessFailure>,
     effort_refused_by: Option<String>,
@@ -1346,6 +1378,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         snapshot,
         text: final_text,
         entry_id: saved_entry_id,
+        unnamed_recording,
         post_process_failure,
         effort_refused_by,
         sample_count,
@@ -1361,7 +1394,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     let service_available = ports.insert_service_available();
     if ports.cancelled() {
         debug!("Transcription operation cancelled before paste");
-        end_cancelled(ports);
+        match &unnamed_recording {
+            Some(file_name) => end_cancelled_discarding(ports, file_name),
+            None => end_cancelled(ports),
+        }
         return;
     }
 

@@ -136,6 +136,10 @@ pub trait History {
     /// to History and checking it by reading it back, in the background;
     /// the file's name and the wait for that (`super::recording_saved`).
     fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave);
+    /// DanyWhere: deletes the recording file `file_name` that
+    /// [`save_recording`](Self::save_recording) saved, if it is there: its
+    /// dictation was cancelled, and no entry names it.
+    fn discard_recording(&self, file_name: &str);
     /// Saves the dictation as a new entry, with the spoken `instruction`'s
     /// text and audio, if any
     /// (`HistoryManager::save_entry_with_instruction`).

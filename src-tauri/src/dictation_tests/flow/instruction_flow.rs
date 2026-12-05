@@ -668,6 +668,44 @@ fn escape_while_the_end_waits_for_the_text_transcribes_no_instruction() {
 
     assert_eq!(ports.take_events(), cancelled_after_the_stop());
     assert!(ports.entries().is_empty());
+    // DanyWhere (review of 2026-12-05, finding 12): nor its recording.
+    assert_eq!(ports.recordings(), Vec::<String>::new());
+}
+
+/// The same when the profile it ends with transcribes otherwise: the end
+/// waits for the text before it transcribes it again; ✕ or Escape then
+/// leaves no recording either.
+#[test]
+fn escape_while_the_end_waits_to_transcribe_the_text_again_keeps_no_recording() {
+    let gate = Gate::default();
+    let ports = FakePorts::new(Script {
+        hold_text_section: Some(gate.clone()),
+        ..script(tone(SAMPLES), tone(SAID), POLISH)
+    });
+    let slot = slot();
+    assert!(press(&ports, slot, false));
+    assert!(ports.wait_for(&Event::TranscribeTextSection { samples: SAMPLES }, LONG));
+    ports.take_events();
+    let ending = {
+        let ports = ports.clone();
+        let mut snapshot = ended_without_post_processing(&no_server(), "", false);
+        snapshot.transcribed_with_end_values = true;
+        std::thread::spawn(move || end(&ports, slot, snapshot))
+    };
+    assert!(ports.wait_for(&Event::StopRecording, LONG));
+    ports.cancel();
+    gate.open();
+    ending.join().expect("the end");
+
+    let events = ports.take_events();
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::TranscribeInstruction { .. })),
+        "{events:#?}"
+    );
+    assert!(ports.entries().is_empty());
+    assert_eq!(ports.recordings(), Vec::<String>::new());
 }
 
 /// The same when the profile it ends with transcribes otherwise: a cancel
@@ -707,6 +745,7 @@ fn escape_while_the_text_is_transcribed_again_transcribes_no_instruction() {
         ]
     );
     assert!(ports.entries().is_empty());
+    assert_eq!(ports.recordings(), Vec::<String>::new());
 }
 
 #[test]
@@ -738,6 +777,7 @@ fn escape_while_it_is_post_processed_saves_and_pastes_nothing() {
         ]
     );
     assert!(ports.entries().is_empty());
+    assert_eq!(ports.recordings(), Vec::<String>::new());
 }
 
 #[test]
