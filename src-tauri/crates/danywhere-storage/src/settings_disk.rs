@@ -592,7 +592,7 @@ fn backups_of(path: &Path) -> Vec<(NaiveDateTime, PathBuf)> {
             Some((time, entry.path()))
         })
         .collect();
-    backups.sort_by(|a, b| b.0.cmp(&a.0));
+    backups.sort_by_key(|backup| std::cmp::Reverse(backup.0));
     backups
 }
 
