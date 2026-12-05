@@ -1,0 +1,60 @@
+name: "dependency audit"
+
+# Checks Cargo.lock against the RustSec advisory database
+# (https://rustsec.org): a Rust package with a published vulnerability turns
+# the run red. Advisories that only warn (unmaintained, unsound, yanked) are
+# listed in the run's summary without failing it.
+#
+# A scheduled run that fails mails whoever last changed the schedule below, so
+# a new advisory against a package already in a release is seen within a
+# week. A push to main that changes Cargo.lock is checked at once.
+#
+# An advisory DanyWhere is not affected by goes into src-tauri/.cargo/audit.toml
+# (`[advisories] ignore = ["RUSTSEC-…"]`) with a comment saying why.
+on:
+  schedule:
+    # Mondays, 05:23 UTC
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src-tauri/Cargo.lock"
+      - "src-tauri/.cargo/audit.toml"
+      - ".github/workflows/audit.yml"
+
+# The token only reads, unless a job says what it writes.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rustsec:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      # Built from crates.io at a fixed version, with the versions of its own
+      # lockfile.
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.23.0 --locked
+
+      - name: Audit Cargo.lock
+        working-directory: src-tauri
+        run: |
+          status=0
+          cargo audit --color never > "$RUNNER_TEMP/audit.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/audit.txt"
+          {
+            echo "## cargo audit (exit code $status)"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/audit.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
