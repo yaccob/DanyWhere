@@ -702,6 +702,10 @@ mod tests {
         active: Option<String>,
         /// A text field gets the input method this long into `wait_active`.
         active_after: Option<Duration>,
+        /// Another application's text field, which reports once a waiter
+        /// has seen the one that reported first (`wait_active_other_than`):
+        /// the order of the round, without a race against the clock.
+        reports_next: Option<String>,
         answer: Result<InsertAnswer, LinkError>,
         /// What `read_selection` answers.
         selection: Result<SelectionAnswer, LinkError>,
@@ -719,6 +723,7 @@ mod tests {
                     connected,
                     active: connected.then(|| "com.apple.TextEdit".to_string()),
                     active_after: None,
+                    reports_next: None,
                     no_client_without_field: false,
                     answer: Ok(InsertAnswer::Inserted {
                         client: Some("com.apple.TextEdit".into()),
@@ -813,6 +818,10 @@ mod tests {
                     }
                     if state.active.as_deref().is_some_and(|client| client != own) {
                         return true;
+                    }
+                    if let Some(next) = state.reports_next.take() {
+                        state.active = Some(next);
+                        continue;
                     }
                 }
                 if started.elapsed() >= timeout {
@@ -1191,12 +1200,9 @@ mod tests {
         let s = without_a_text_field();
         let link = s.link.clone();
         s.sources.when_reconnected(move || {
-            link.state.lock().unwrap().active = Some(APP.into());
-            let link = link.clone();
-            std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(30));
-                link.state.lock().unwrap().active = Some("com.apple.TextEdit".into());
-            });
+            let mut state = link.state.lock().unwrap();
+            state.active = Some(APP.into());
+            state.reports_next = Some("com.apple.TextEdit".into());
         });
         s.im.begin();
         assert!(
