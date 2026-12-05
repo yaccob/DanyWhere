@@ -1971,6 +1971,10 @@
     "filePostProcessFailed": "後処理が完了しなかったため、文字起こしをそのまま保存しました。",
     "historyPostProcessFailedTitle": "後処理に失敗しました",
     "historyPostProcessFailed": "後処理が完了しなかったため、エントリーはそのままです。",
+    "historyNotSavedTitle": "履歴に保存されませんでした",
+    "historyNotSaved": "DanyWhere はこの音声入力を履歴に保存できませんでした。そのため「最後の文字起こしを貼り付け」は、まだ一つ前のものを挿入します。詳細: {{reason}}",
+    "recordingNotSavedTitle": "録音が保存されませんでした",
+    "recordingNotSaved": "DanyWhere はこの音声入力の録音を保存できませんでした。そのため履歴の項目には録音がなく、再生も文字起こしのやり直しもできません。詳細: {{reason}}",
     "postProcessFailure": {
       "noProvider": "後処理のプロバイダーが選択されていません。",
       "noModel": "{{provider}} のモデルが選択されていません。",

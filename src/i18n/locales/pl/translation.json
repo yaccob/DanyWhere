@@ -1971,6 +1971,10 @@
     "filePostProcessFailed": "Postproces nie został ukończony, więc transkrypcja została zapisana bez zmian.",
     "historyPostProcessFailedTitle": "Postproces nie powiódł się",
     "historyPostProcessFailed": "Postproces nie został ukończony, więc wpis pozostaje bez zmian.",
+    "historyNotSavedTitle": "Nie zapisano w historii",
+    "historyNotSaved": "DanyWhere nie mógł zapisać tego dyktowania w historii, więc „Wklej ostatnią transkrypcję” nadal wstawia poprzednie. Szczegóły: {{reason}}",
+    "recordingNotSavedTitle": "Nie zapisano nagrania",
+    "recordingNotSaved": "DanyWhere nie mógł zapisać nagrania tego dyktowania, więc jego wpis w historii go nie ma i nie da się go odtworzyć ani ponownie transkrybować. Szczegóły: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Nie wybrano dostawcy dla postprocesu.",
       "noModel": "{{provider}}: nie wybrano modelu.",

@@ -598,7 +598,12 @@ impl HistoryManager {
             }
         };
 
-        self.cleanup_old_entries()?;
+        // DanyWhere: the entry is saved; a storage limit that can't be
+        // applied now is applied with the next one, as for a file's entry
+        // (review of 2026-12-05, finding 24).
+        if let Err(e) = self.cleanup_old_entries() {
+            warn!("Failed to apply the storage limit: {}", e);
+        }
 
         Ok(entry)
     }
@@ -855,6 +860,24 @@ impl HistoryManager {
         for id in remove {
             self.emit_updated(&conn, id);
         }
+        Ok(())
+    }
+
+    /// DanyWhere: the recording of entry `id` couldn't be saved and checked
+    /// (`dictation_flow`; review of 2026-12-05, finding 24): the entry stays
+    /// without one, and whatever of the file is there is deleted.
+    pub fn recording_not_saved(&self, id: i64) -> Result<()> {
+        let conn = self.get_connection()?;
+        let now = Utc::now().timestamp();
+        // As the storage limit removes one, the spoken instruction's audio
+        // with it; marked removed also where the file can't be deleted.
+        Self::remove_recordings_with_conn(&conn, &self.recordings_dir, &[id], now)?;
+        conn.execute(
+            "UPDATE transcription_history SET recording_removed = ?1
+             WHERE id = ?2 AND recording_removed IS NULL",
+            params![now.to_string(), id],
+        )?;
+        self.emit_updated(&conn, id);
         Ok(())
     }
 
@@ -2116,6 +2139,63 @@ mod tests {
         assert!(open.entry(b.id).unwrap().recording_removed);
         assert!(!open.entry(c.id).unwrap().recording_removed);
         assert_eq!(open.entry(a.id).unwrap().transcription_text, "first");
+    }
+
+    /// DanyWhere (review of 2026-12-05, finding 24): a storage limit that
+    /// can't be applied after the entry is saved doesn't make the saved
+    /// entry look failed; the limit is applied with the next one.
+    #[test]
+    fn a_storage_limit_that_cant_be_applied_keeps_the_saved_entry() {
+        let open = open_history(RecordingStorageLimit::Mb100);
+        open.recording("a.opus", 60 * MB);
+        open.save("a.opus", "first");
+        // Marking a recording removed fails, as on a full disk.
+        open.history
+            .get_connection()
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER no_room BEFORE UPDATE OF recording_removed
+                 ON transcription_history
+                 BEGIN SELECT RAISE(FAIL, 'database or disk is full'); END;",
+            )
+            .unwrap();
+        open.take_announced();
+        open.recording("b.opus", 60 * MB);
+
+        let saved = open.history.save_entry(
+            "b.opus".into(),
+            "second".into(),
+            false,
+            None,
+            TranscribedWith::default(),
+        );
+
+        let saved = saved.expect("the entry is saved, so saving it didn't fail");
+        assert_eq!(
+            open.entry(saved.id).map(|entry| entry.transcription_text),
+            Some("second".to_string())
+        );
+        assert_eq!(open.announced_about(), vec![("added", saved.id)]);
+    }
+
+    /// DanyWhere (finding 24): an entry whose recording couldn't be saved
+    /// and checked stays without one, and what of the file is there goes.
+    #[test]
+    fn an_entry_whose_recording_was_not_saved_is_kept_without_it() {
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        let path = open.recording("a.opus", 1_000);
+        let a = open.save("a.opus", "first");
+        open.take_announced();
+
+        open.history
+            .recording_not_saved(a.id)
+            .expect("marked as without recording");
+
+        let entry = open.entry(a.id).expect("the entry stays");
+        assert!(entry.recording_removed);
+        assert_eq!(entry.transcription_text, "first");
+        assert!(!path.exists(), "nothing of the recording stays behind");
+        assert_eq!(open.announced_about(), vec![("updated", a.id)]);
     }
 
     /// DanyWhere (layer rework, step 1e-a): History in the app's data folder

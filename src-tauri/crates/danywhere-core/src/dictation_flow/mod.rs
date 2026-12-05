@@ -475,21 +475,22 @@ fn finish_into_field<P: DictationPorts>(
 pub type RecordingSave = crate::runtime::JoinHandle<Result<(), (bool, anyhow::Error)>>;
 
 /// Whether the recording [`ports::History::save_recording`] saves was saved
-/// and checked.
-async fn recording_saved(saving: RecordingSave) -> bool {
+/// and checked. DanyWhere: if not, why, for the notice that says so (review
+/// of 2026-12-05, finding 24).
+async fn recording_saved(saving: RecordingSave) -> Result<(), String> {
     match saving.await {
-        Ok(Ok(())) => true,
+        Ok(Ok(())) => Ok(()),
         Ok(Err((true, e))) => {
             error!("Recording verification failed: {}", e);
-            false
+            Err(e.to_string())
         }
         Ok(Err((false, e))) => {
             error!("Failed to save recording: {}", e);
-            false
+            Err(e.to_string())
         }
         Err(e) => {
             error!("Recording save task panicked: {}", e);
-            false
+            Err(e.to_string())
         }
     }
 }
@@ -499,7 +500,8 @@ struct Transcribed {
     /// Its recording, next to History.
     file_name: String,
     /// The recording was saved and checked; only then is it kept in History.
-    wav_saved: bool,
+    /// DanyWhere: if not, why; its entry is kept without it.
+    wav_saved: Result<(), String>,
     transcription: Transcription,
     /// DanyWhere: the spoken instruction as heard, with its audio for
     /// History; `None`: dictated without the instruction key.
@@ -667,9 +669,13 @@ async fn finish_transcribed<P: DictationPorts>(
         return;
     }
 
-    // Save to history if WAV was saved
+    // Save to history. DanyWhere: also when its recording wasn't saved and
+    // checked, without it, so its text is the one "Paste Last Transcript"
+    // reaches; what couldn't be saved goes to the notice (review of
+    // 2026-12-05, finding 24).
     let mut saved_entry_id: Option<i64> = None;
-    if wav_saved {
+    let mut history_notice: Option<Notice> = None;
+    {
         // DanyWhere: with the spoken instruction's text and audio, if
         // any (`HistoryManager::save_entry_with_instruction`).
         match ports.save_entry(
@@ -720,8 +726,17 @@ async fn finish_transcribed<P: DictationPorts>(
                         warn!("Failed to store the dictation's selection: {}", err);
                     }
                 }
+                if let Err(reason) = &wav_saved {
+                    history_notice = Some(recording_not_saved(ports, entry.id, reason));
+                }
             }
-            Err(err) => error!("Failed to save history entry: {}", err),
+            Err(err) => {
+                error!("Failed to save history entry: {}", err);
+                history_notice = Some(
+                    Notice::new(NoticeCode::HistoryNotSaved, NoticeSource::Dictation)
+                        .with_detail(err.to_string()),
+                );
+            }
         }
     }
     // DanyWhere: the recording while no entry names it (it wasn't saved and
@@ -815,6 +830,7 @@ async fn finish_transcribed<P: DictationPorts>(
                     anchor: selection.anchor,
                     source: selection.source,
                 }),
+            history_notice,
         };
         // DanyWhere: the paste thread's ports carry the dictation's
         // settings from its snapshot, so its sounds and notices follow
@@ -834,6 +850,17 @@ async fn finish_transcribed<P: DictationPorts>(
     }
 }
 
+/// DanyWhere: the entry `entry_id` was saved, but its recording wasn't
+/// saved and checked (`reason`): History keeps it without one, and the
+/// notice says so (review of 2026-12-05, finding 24).
+fn recording_not_saved<P: History>(ports: &P, entry_id: i64, reason: &str) -> Notice {
+    if let Err(err) = ports.recording_not_saved(entry_id) {
+        warn!("Failed to mark the dictation's recording as not saved: {err}");
+    }
+    Notice::new(NoticeCode::RecordingNotSaved, NoticeSource::Dictation)
+        .with_detail(reason.to_string())
+}
+
 /// DanyWhere: `selection` as History keeps it, `sent` now or not
 /// (`selected_text::history`); an application without a name (Linux) has
 /// none.
@@ -850,7 +877,8 @@ fn entry_selection(selection: &SelectedText, sent: bool) -> EntrySelection {
 /// What a dictation whose transcription failed keeps in History.
 struct TranscriptionFailure {
     file_name: String,
-    wav_saved: bool,
+    /// DanyWhere: if the recording wasn't saved and checked, why.
+    wav_saved: Result<(), String>,
     /// What was transcribed anyway: the text before a spoken instruction
     /// whose own transcription failed.
     text: String,
@@ -887,7 +915,10 @@ fn fail_transcription<P: DictationPorts>(
     // retry. DanyWhere: saved before the notice, which says whether a text
     // was kept.
     let text_kept = !failure.text.trim().is_empty();
-    let saved = failure.wav_saved
+    // DanyWhere: without its recording only when it keeps a text: an empty
+    // entry without one couldn't be transcribed again (review of
+    // 2026-12-05, finding 24).
+    let saved = (failure.wav_saved.is_ok() || text_kept)
         && match ports.save_entry(
             failure.file_name,
             failure.text,
@@ -896,7 +927,13 @@ fn fail_transcription<P: DictationPorts>(
             Default::default(),
             failure.instruction,
         ) {
-            Ok(_) => true,
+            Ok(entry) => {
+                if let Err(reason) = &failure.wav_saved {
+                    // The failed transcription's notice weighs more.
+                    recording_not_saved(ports, entry.id, reason);
+                }
+                true
+            }
             Err(save_err) => {
                 error!("Failed to save failed history entry: {}", save_err);
                 false
@@ -1399,6 +1436,8 @@ struct Delivery {
     /// DanyWhere: the selection that went along with it (`selected_text`),
     /// for the cursor before the text goes in; `None` without one.
     selection: Option<Placement>,
+    /// DanyWhere: what of it History couldn't save, and why.
+    history_notice: Option<Notice>,
 }
 
 /// The paste thread: puts the dictation's text where it goes, says how it
@@ -1418,6 +1457,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         paste_time,
         mut input_source,
         selection,
+        history_notice,
     } = delivery;
     let session = snapshot.session;
     let use_streaming_overlay = snapshot.use_streaming_overlay;
@@ -1687,7 +1727,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         put_on_clipboard: put_on_clipboard.is_some(),
         owns_ui: owns_ui(),
     });
-    match (owns_ui(), notice, put_on_clipboard) {
+    // DanyWhere: what History couldn't save, unless the dictation has a
+    // notice of its own, which says what happened to its text (review of
+    // 2026-12-05, finding 24).
+    match (owns_ui(), notice.or(history_notice), put_on_clipboard) {
         (true, Some(notice), _) => ports.raise(notice),
         (true, None, _) if inserted_by_service => ports.overlay(Overlay::Hide),
         (true, None, Some(reason)) => ports.overlay(Overlay::OnClipboard(reason)),

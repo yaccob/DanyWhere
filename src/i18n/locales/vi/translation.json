@@ -1971,6 +1971,10 @@
     "filePostProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được lưu nguyên trạng.",
     "historyPostProcessFailedTitle": "Xử lý sau thất bại",
     "historyPostProcessFailed": "Xử lý sau chưa hoàn tất nên mục này vẫn giữ nguyên.",
+    "historyNotSavedTitle": "Chưa lưu vào lịch sử",
+    "historyNotSaved": "DanyWhere không lưu được lần đọc chính tả này vào lịch sử, nên Dán bản chép gần nhất vẫn chèn lần trước. Chi tiết: {{reason}}",
+    "recordingNotSavedTitle": "Chưa lưu bản ghi âm",
+    "recordingNotSaved": "DanyWhere không lưu được bản ghi âm của lần đọc chính tả này, nên mục của nó trong lịch sử không có bản ghi âm và không thể phát hay phiên âm lại. Chi tiết: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Chưa chọn nhà cung cấp cho xử lý sau.",
       "noModel": "Chưa chọn mô hình cho {{provider}}.",

@@ -289,12 +289,11 @@ fn read_text(path: &Path) -> Option<String> {
 /// `None` when it isn't well-formed XML.
 fn parse_definition(text: &str) -> Option<DefinitionFile> {
     let mut reader = quick_xml::Reader::from_str(text);
-    let decoder = reader.decoder();
-    let attribute = |element: &BytesStart, name: &[u8]| -> Option<String> {
+    let attribute = |element: &BytesStart, name: &str| -> Option<String> {
         element
             .try_get_attribute(name)
             .ok()??
-            .decode_and_unescape_value(decoder)
+            .unescape_value()
             .ok()
             .map(|value| value.into_owned())
     };
@@ -315,28 +314,27 @@ fn parse_definition(text: &str) -> Option<DefinitionFile> {
             _ => continue,
         };
         let class = match element.local_name().as_ref() {
-            b"class" => attribute(element, b"name").map(|name| {
+            "class" => attribute(element, "name").map(|name| {
                 let mut class = ClassInfo::default();
-                class.inherits.extend(attribute(element, b"inherits"));
+                class.inherits.extend(attribute(element, "inherits"));
                 file.classes.push((name, class));
                 file.classes.len() - 1
             }),
-            b"class-extension" => attribute(element, b"extends").map(|name| {
+            "class-extension" => attribute(element, "extends").map(|name| {
                 file.classes.push((name, ClassInfo::default()));
                 file.classes.len() - 1
             }),
-            b"property" => {
-                if let (Some(Some(index)), Some(name)) = (open.last(), attribute(element, b"name"))
-                {
+            "property" => {
+                if let (Some(Some(index)), Some(name)) = (open.last(), attribute(element, "name")) {
                     file.classes[*index]
                         .1
                         .properties
-                        .insert(name, attribute(element, b"type"));
+                        .insert(name, attribute(element, "type"));
                 }
                 None
             }
-            b"include" => {
-                file.includes.extend(attribute(element, b"href"));
+            "include" => {
+                file.includes.extend(attribute(element, "href"));
                 None
             }
             _ => None,

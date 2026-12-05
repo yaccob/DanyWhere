@@ -193,6 +193,10 @@ pub trait History {
     /// Remembers what a saved dictation was made with, for redoing it for
     /// another profile (`profile_redo::LastDictation::remember`).
     fn remember(&self, made: MadeWith);
+    /// DanyWhere: the entry `entry_id` was saved, but its recording couldn't
+    /// be saved and checked: History keeps it without one, and deletes what
+    /// of the file is there (`HistoryManager::recording_not_saved`).
+    fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()>;
 }
 
 /// Getting the text where it goes.

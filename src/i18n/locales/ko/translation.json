@@ -1971,6 +1971,10 @@
     "filePostProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 저장했습니다.",
     "historyPostProcessFailedTitle": "후처리 실패",
     "historyPostProcessFailed": "후처리가 완료되지 않아 항목이 그대로 유지됩니다.",
+    "historyNotSavedTitle": "히스토리에 저장 안 됨",
+    "historyNotSaved": "DanyWhere가 이 받아쓰기를 히스토리에 저장하지 못했습니다. 그래서 '마지막 받아쓰기 붙여넣기'는 여전히 이전 것을 삽입합니다. 자세한 내용: {{reason}}",
+    "recordingNotSavedTitle": "녹음이 저장되지 않음",
+    "recordingNotSaved": "DanyWhere가 이 받아쓰기의 녹음을 저장하지 못했습니다. 그래서 히스토리 항목에 녹음이 없으며 재생하거나 다시 받아쓸 수 없습니다. 자세한 내용: {{reason}}",
     "postProcessFailure": {
       "noProvider": "후처리 제공자가 선택되지 않았습니다.",
       "noModel": "{{provider}}: 선택된 모델이 없습니다.",

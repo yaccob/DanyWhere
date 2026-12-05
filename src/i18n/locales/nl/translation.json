@@ -1971,6 +1971,10 @@
     "filePostProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd opgeslagen.",
     "historyPostProcessFailedTitle": "Naverwerking mislukt",
     "historyPostProcessFailed": "De naverwerking is niet voltooid, dus het item blijft ongewijzigd.",
+    "historyNotSavedTitle": "Niet in geschiedenis bewaard",
+    "historyNotSaved": "DanyWhere kon dit dictaat niet in de geschiedenis bewaren, dus Laatste transcriptie plakken voegt nog het vorige in. Details: {{reason}}",
+    "recordingNotSavedTitle": "Opname niet bewaard",
+    "recordingNotSaved": "DanyWhere kon de opname van dit dictaat niet bewaren, dus het item in de geschiedenis heeft er geen en kan niet worden afgespeeld of opnieuw getranscribeerd. Details: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",
       "noModel": "Er is geen model gekozen voor {{provider}}.",

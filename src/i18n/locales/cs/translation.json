@@ -1971,6 +1971,10 @@
     "filePostProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis uložen beze změn.",
     "historyPostProcessFailedTitle": "Následné zpracování selhalo",
     "historyPostProcessFailed": "Následné zpracování se nedokončilo, takže záznam zůstává beze změn.",
+    "historyNotSavedTitle": "Neuloženo do historie",
+    "historyNotSaved": "DanyWhere nemohl uložit tento diktát do historie, proto „Vložit poslední přepis“ stále vloží ten předchozí. Podrobnosti: {{reason}}",
+    "recordingNotSavedTitle": "Nahrávka neuložena",
+    "recordingNotSaved": "DanyWhere nemohl uložit nahrávku tohoto diktátu, proto jeho záznam v historii žádnou nemá a nelze ho přehrát ani znovu přepsat. Podrobnosti: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
       "noModel": "{{provider}}: není vybrán žádný model.",
