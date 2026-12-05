@@ -66,6 +66,29 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
   );
 }
 
+// a scheduled workflow runs the default branch's latest commit, nothing sent
+// from outside
+{
+  assert.deepEqual(
+    violationsOf(
+      workflow(
+        "on:",
+        "  schedule:",
+        '    - cron: "23 5 * * 1"',
+        "  workflow_dispatch:",
+        "permissions:",
+        "  contents: read",
+        "jobs:",
+        "  audit:",
+        "    runs-on: ubuntu-latest",
+        "    steps:",
+        CHECKOUT,
+      ),
+    ),
+    [],
+  );
+}
+
 // triggers that run this repository's workflow on what someone else sent
 {
   for (const trigger of [
