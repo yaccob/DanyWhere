@@ -172,6 +172,13 @@ pub struct HistoryManager {
     /// Decoded WAV copies of Opus recordings for the player.
     playback_dir: PathBuf,
     db_path: PathBuf,
+    /// DanyWhere: `history.db` was there before it was opened, so its
+    /// entries name the recordings in `recordings_dir`
+    /// (`recordings_without_entry`).
+    opened_existing: bool,
+    /// When it was opened (Unix seconds): recordings saved since belong to
+    /// dictations of this start.
+    opened_at: i64,
 }
 
 /// A transcription's language as its two columns.
@@ -195,7 +202,7 @@ pub fn spoken_instruction_file_name(recording: &str) -> String {
 
 /// DanyWhere: deletes the recording file `file_name` in `recordings_dir`,
 /// if it is there; whether it is gone.
-fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
+pub(crate) fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
     let path = recordings_dir.join(file_name);
     match fs::remove_file(&path) {
         Ok(()) => true,
@@ -242,12 +249,15 @@ impl HistoryManager {
             debug!("Created recordings directory: {:?}", recordings_dir);
         }
 
+        let opened_existing = db_path.is_file();
         let manager = Self {
             events,
             storage_limit,
             recordings_dir,
             playback_dir,
             db_path,
+            opened_existing,
+            opened_at: Utc::now().timestamp(),
         };
 
         // Initialize database and run migrations synchronously
@@ -430,6 +440,12 @@ impl HistoryManager {
 
     pub fn recordings_dir(&self) -> &std::path::Path {
         &self.recordings_dir
+    }
+
+    /// DanyWhere: whether `history.db` was there before it was opened, and
+    /// when it was opened (Unix seconds); see `recordings_without_entry`.
+    pub(crate) fn opened(&self) -> (bool, i64) {
+        (self.opened_existing, self.opened_at)
     }
 
     /// Save a new history entry to the database.
@@ -620,7 +636,7 @@ impl HistoryManager {
     }
 
     /// Insert `entry`, filling in its id and title, and announce it.
-    fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
+    pub(crate) fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
         entry.title = self.format_timestamp_title(entry.timestamp);
 
         let conn = self.get_connection()?;

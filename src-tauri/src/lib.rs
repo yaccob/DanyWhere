@@ -144,10 +144,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     commands::local_llm::start_background(app_handle, recording_manager.clone());
 
     // Recordings from before Opus are converted once, in the background, and
-    // the storage limit is applied to what they take afterwards.
+    // the storage limit is applied to what they take afterwards. DanyWhere:
+    // first, a recording a quit or crash left without its entry gets one,
+    // to be transcribed again (`recordings_without_entry`).
     {
         let history_manager = history_manager.clone();
         std::thread::spawn(move || {
+            if let Err(e) = history_manager.keep_recordings_without_entry() {
+                log::warn!("Looking for recordings without an entry failed: {}", e);
+            }
             if let Err(e) = history_manager.convert_wav_recordings() {
                 log::warn!("Converting WAV recordings failed: {}", e);
             }

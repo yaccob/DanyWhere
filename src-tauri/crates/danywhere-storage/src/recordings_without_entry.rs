@@ -1,0 +1,396 @@
+//! DanyWhere: recordings that no History entry names. A dictation's
+//! recording is saved as soon as its recording stops, and its entry only
+//! once it is transcribed and post-processed
+//! (`dictation_flow::finish_dictation`). A dictation cancelled in between
+//! deletes its recording ([`HistoryManager::discard_recording`]); one cut
+//! off by a quit, a crash or an update's restart leaves it behind, and
+//! the next start gives it an entry of its own
+//! ([`HistoryManager::keep_recordings_without_entry`]), never deleting it:
+//! it may be all that is left of that dictation.
+
+use std::collections::HashSet;
+use std::path::Path;
+
+use anyhow::Result;
+use danywhere_core::history_entry::HistoryEntry;
+use log::{info, warn};
+
+use crate::history::{remove_recording_file, HistoryManager};
+
+/// A file in the recordings folder: its name, and when it was last written
+/// (Unix seconds), if that can be read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordingFile {
+    pub name: String,
+    pub modified: Option<i64>,
+}
+
+/// The recordings among `files` that no entry names (`named`), saved
+/// before `opened_at` (when History was opened, Unix seconds), oldest
+/// first, each with the time it was recorded: the time in its name
+/// (`handy-<seconds>`), else when it was last written. Left alone: the
+/// audio of spoken instructions, unfinished `.partial` files, anything that
+/// is no recording, and a file whose time can't be told.
+pub fn recordings_without_entry(
+    files: &[RecordingFile],
+    named: &HashSet<String>,
+    opened_at: i64,
+) -> Vec<(String, i64)> {
+    let mut found: Vec<(String, i64)> = files
+        .iter()
+        .filter(|file| is_recording(&file.name) && !named.contains(&file.name))
+        .filter_map(|file| {
+            let time = time_in_name(&file.name).or(file.modified)?;
+            (time < opened_at).then(|| (file.name.clone(), time))
+        })
+        .collect();
+    found.sort_by(|a, b| (a.1, &a.0).cmp(&(b.1, &b.0)));
+    found
+}
+
+/// A dictation's recording: Opus, or WAV from before Opus; not the audio
+/// of a spoken instruction, which belongs to its dictation's recording.
+fn is_recording(name: &str) -> bool {
+    let path = Path::new(name);
+    let audio = path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("opus") || extension.eq_ignore_ascii_case("wav")
+        });
+    let instruction = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .is_some_and(|stem| stem.ends_with("-instruction"));
+    audio && !instruction
+}
+
+/// The time a recording's name holds: `handy-<Unix seconds>.opus`.
+fn time_in_name(name: &str) -> Option<i64> {
+    Path::new(name)
+        .file_stem()?
+        .to_str()?
+        .strip_prefix("handy-")?
+        .parse()
+        .ok()
+}
+
+/// What the recordings folder `dir` holds, with when each file was last
+/// written.
+fn files_in(dir: &Path) -> Result<Vec<RecordingFile>> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let metadata = match entry.metadata() {
+            Ok(metadata) if metadata.is_file() => metadata,
+            _ => continue,
+        };
+        let modified = metadata
+            .modified()
+            .ok()
+            .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+            .and_then(|since| i64::try_from(since.as_secs()).ok());
+        files.push(RecordingFile {
+            name: entry.file_name().to_string_lossy().into_owned(),
+            modified,
+        });
+    }
+    Ok(files)
+}
+
+impl HistoryManager {
+    /// Deletes the recording `file_name` of a dictation that was cancelled
+    /// before an entry named it, if it is there; whether it is gone.
+    pub fn discard_recording(&self, file_name: &str) -> bool {
+        remove_recording_file(self.recordings_dir(), file_name)
+    }
+
+    /// Gives every recording that no entry names, saved before History was
+    /// opened, an entry of its own: without a transcript, like a dictation
+    /// whose transcription failed, at the time it was recorded, so it can be
+    /// played and transcribed again instead of staying on disk unseen. Only
+    /// when `history.db` was there before it was opened: a new database
+    /// names no recording yet, and the ones in the folder may belong to a
+    /// database that was set aside. The entries it made.
+    pub fn keep_recordings_without_entry(&self) -> Result<Vec<HistoryEntry>> {
+        let (opened_existing, opened_at) = self.opened();
+        if !opened_existing {
+            return Ok(Vec::new());
+        }
+        let named = self.named_files()?;
+        let found = recordings_without_entry(&files_in(self.recordings_dir())?, &named, opened_at);
+        let mut made = Vec::new();
+        for (file_name, time) in found {
+            match self.insert_entry(entry_for(file_name.clone(), time)) {
+                Ok(entry) => made.push(entry),
+                Err(e) => warn!("Couldn't give the recording {file_name} an entry: {e}"),
+            }
+        }
+        if !made.is_empty() {
+            info!(
+                "Gave {} recording(s) left without an entry an entry to transcribe again",
+                made.len()
+            );
+        }
+        Ok(made)
+    }
+
+    /// Every file an entry names: its recording, and the audio of its
+    /// spoken instruction.
+    fn named_files(&self) -> Result<HashSet<String>> {
+        let conn = self.get_connection()?;
+        let mut statement =
+            conn.prepare("SELECT file_name, spoken_instruction_file FROM transcription_history")?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+        })?;
+        let mut named = HashSet::new();
+        for row in rows {
+            let (recording, instruction) = row?;
+            named.insert(recording);
+            named.extend(instruction);
+        }
+        Ok(named)
+    }
+}
+
+/// The entry of a recording left without one, recorded at `time` (Unix
+/// seconds): no transcript, as after a failed transcription.
+fn entry_for(file_name: String, time: i64) -> HistoryEntry {
+    HistoryEntry {
+        id: 0,
+        file_name,
+        timestamp: time,
+        saved: false,
+        title: String::new(),
+        transcription_text: String::new(),
+        post_processed_text: None,
+        post_process_prompt: None,
+        post_process_requested: false,
+        source_name: None,
+        language: None,
+        language_source: None,
+        transcription_model: None,
+        recording_removed: false,
+        versions: danywhere_core::history_versions::versions_of_new_entry(
+            "",
+            None,
+            Some(time.saturating_mul(1000)),
+            None,
+        ),
+        window_context: Default::default(),
+        spoken_instruction: None,
+        spoken_instruction_file: None,
+        selection: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use danywhere_core::events::testing::RecordingSink;
+    use danywhere_core::history_entry::TranscribedWith;
+    use danywhere_core::settings::RecordingStorageLimit;
+    use std::path::Path;
+    use std::sync::Arc;
+
+    fn file(name: &str, modified: Option<i64>) -> RecordingFile {
+        RecordingFile {
+            name: name.to_string(),
+            modified,
+        }
+    }
+
+    fn named(names: &[&str]) -> HashSet<String> {
+        names.iter().map(|name| name.to_string()).collect()
+    }
+
+    const OPENED: i64 = 1_796_440_000;
+
+    #[test]
+    fn a_recording_no_entry_names_from_before_the_start_is_found_with_its_time() {
+        let files = [
+            file("handy-1796430000.opus", Some(OPENED - 5)),
+            file("handy-1796420000.wav", None),
+        ];
+        assert_eq!(
+            recordings_without_entry(&files, &named(&[]), OPENED),
+            [
+                ("handy-1796420000.wav".to_string(), 1_796_420_000),
+                ("handy-1796430000.opus".to_string(), 1_796_430_000),
+            ],
+            "oldest first, at the time in their names"
+        );
+    }
+
+    #[test]
+    fn recordings_entries_name_and_files_that_are_no_recording_stay_alone() {
+        let files = [
+            file("handy-1796430000.opus", None),
+            file("handy-1796430000-instruction.opus", None),
+            file("handy-1796431000-instruction.opus", None),
+            file("handy-1796432000.opus.partial", None),
+            file(".DS_Store", Some(OPENED - 100)),
+            file("notes.txt", Some(OPENED - 100)),
+        ];
+        assert_eq!(
+            recordings_without_entry(
+                &files,
+                &named(&["handy-1796430000.opus", "handy-1796430000-instruction.opus"]),
+                OPENED
+            ),
+            Vec::<(String, i64)>::new()
+        );
+    }
+
+    #[test]
+    fn a_recording_of_this_start_is_left_to_its_dictation() {
+        let files = [
+            file(&format!("handy-{OPENED}.opus"), None),
+            file(&format!("handy-{}.opus", OPENED + 30), None),
+        ];
+        assert_eq!(
+            recordings_without_entry(&files, &named(&[]), OPENED),
+            Vec::<(String, i64)>::new()
+        );
+    }
+
+    #[test]
+    fn a_recording_without_a_time_in_its_name_goes_by_when_it_was_written() {
+        let files = [
+            file("imported.opus", Some(OPENED - 60)),
+            file("written-now.opus", Some(OPENED + 1)),
+            file("unknown.opus", None),
+        ];
+        assert_eq!(
+            recordings_without_entry(&files, &named(&[]), OPENED),
+            [("imported.opus".to_string(), OPENED - 60)]
+        );
+    }
+
+    fn open(dir: &Path) -> HistoryManager {
+        HistoryManager::open(
+            dir,
+            Arc::new(RecordingSink::default()),
+            Arc::new(RecordingStorageLimit::default),
+        )
+        .expect("open history")
+    }
+
+    fn tone(samples: usize) -> Vec<f32> {
+        (0..samples)
+            .map(|i| (i as f32 * 440.0 * std::f32::consts::TAU / 16_000.0).sin() * 0.3)
+            .collect()
+    }
+
+    /// A recording saved as a dictation's, `seconds_ago` before now.
+    fn left_behind(history: &HistoryManager, seconds_ago: i64) -> String {
+        let time = chrono::Utc::now().timestamp() - seconds_ago;
+        let name = crate::recording::recording_file_name(&format!("handy-{time}"));
+        crate::recording::save_recording(history.recordings_dir().join(&name), &tone(8_000))
+            .expect("save the recording");
+        name
+    }
+
+    fn files_in(history: &HistoryManager) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(history.recordings_dir())
+            .expect("the recordings folder")
+            .map(|entry| {
+                entry
+                    .expect("a file")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn the_next_start_gives_a_recording_left_behind_an_entry_to_transcribe_again() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let (kept, orphan) = {
+            let history = open(dir.path());
+            let kept = left_behind(&history, 600);
+            history
+                .save_entry(
+                    kept.clone(),
+                    "an earlier dictation".to_string(),
+                    false,
+                    None,
+                    TranscribedWith::default(),
+                )
+                .expect("save the entry");
+            // Cut off by a quit before its entry was saved.
+            (kept, left_behind(&history, 300))
+        };
+
+        let history = open(dir.path());
+        let made = history
+            .keep_recordings_without_entry()
+            .expect("keep the recordings");
+
+        assert_eq!(made.len(), 1, "{made:?}");
+        let entry = &made[0];
+        assert_eq!(entry.file_name, orphan);
+        assert_eq!(entry.transcription_text, "");
+        assert!(!entry.recording_removed);
+        let time: i64 = orphan
+            .trim_start_matches("handy-")
+            .trim_end_matches(".opus")
+            .parse()
+            .expect("the time in its name");
+        assert_eq!(entry.timestamp, time, "at the time it was recorded");
+        assert_eq!(
+            HistoryManager::recording_samples_in(entry, history.recordings_dir())
+                .expect("its recording plays")
+                .len(),
+            8_000
+        );
+        assert_eq!(files_in(&history), {
+            let mut both = vec![kept, orphan];
+            both.sort();
+            both
+        });
+
+        assert!(
+            history
+                .keep_recordings_without_entry()
+                .expect("again")
+                .is_empty(),
+            "an entry names it now"
+        );
+    }
+
+    #[test]
+    fn a_new_database_adopts_no_recording() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let recordings = dir.path().join("recordings");
+        std::fs::create_dir_all(&recordings).expect("the recordings folder");
+        let time = chrono::Utc::now().timestamp() - 300;
+        let name = crate::recording::recording_file_name(&format!("handy-{time}"));
+        crate::recording::save_recording(recordings.join(&name), &tone(8_000))
+            .expect("save the recording");
+
+        let history = open(dir.path());
+        assert!(history
+            .keep_recordings_without_entry()
+            .expect("keep the recordings")
+            .is_empty());
+        assert_eq!(files_in(&history), [name], "and deletes none");
+    }
+
+    #[test]
+    fn a_recording_saved_since_history_opened_is_left_to_its_dictation() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        drop(open(dir.path()));
+        let history = open(dir.path());
+        let name = left_behind(&history, -5);
+        assert!(history
+            .keep_recordings_without_entry()
+            .expect("keep the recordings")
+            .is_empty());
+        assert_eq!(files_in(&history), [name]);
+    }
+}

@@ -202,6 +202,10 @@ impl History for AppPorts {
         save_recording_in_background(self.hm.recordings_dir(), samples)
     }
 
+    fn discard_recording(&self, file_name: &str) {
+        self.hm.discard_recording(file_name);
+    }
+
     fn save_entry(
         &self,
         file_name: String,
