@@ -77,6 +77,7 @@ pub mod post_process_stored;
 pub mod post_processing;
 pub mod profile_effects;
 pub mod profile_export;
+pub mod profile_import_trust;
 pub mod profile_layers;
 pub mod profile_redo;
 pub mod profile_transfer;

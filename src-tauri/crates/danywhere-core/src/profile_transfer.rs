@@ -23,6 +23,7 @@ use crate::notices::NoticeStoreHost;
 use crate::profile_export::{
     self, EncryptedSecret, ExportError, ExportedApiKey, ProfileExportFile,
 };
+use crate::profile_import_trust::{self, ImportConsent};
 use crate::profiles::{self, Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
 use crate::settings_access::{self, SettingsAccess};
@@ -92,8 +93,8 @@ impl From<ExportError> for TransferError {
     }
 }
 
-/// What the import dialog needs to know about a file before asking for a
-/// password.
+/// What the import dialog needs to know about a file before anything is
+/// imported.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
 pub struct ImportPreview {
     /// The profile's name as stored in the file.
@@ -102,6 +103,22 @@ pub struct ImportPreview {
     pub has_api_key: bool,
     /// The provider the key belongs to.
     pub provider_id: Option<String>,
+    /// The applications the profile would be used for by itself: the
+    /// file's, without those another profile here already has.
+    pub apps: Vec<String>,
+    /// Where its dictations would be post-processed; `None` while it never
+    /// post-processes.
+    pub post_process: Option<PreviewPostProcess>,
+    /// What the import takes from the file only when the user allows it
+    /// ([`profile_import_trust`]), each as the dialog shows it.
+    pub needs_consent: ImportConsent,
+}
+
+/// The provider and model an imported profile would post-process with.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
+pub struct PreviewPostProcess {
+    pub provider_id: String,
+    pub model: String,
 }
 
 /// What to do when the file's key differs from the key stored here for the
@@ -312,17 +329,53 @@ pub fn build_export(
     )
 }
 
-/// What the import dialog shows before asking for a password.
-pub fn preview(text: &str) -> Result<ImportPreview, TransferError> {
+/// What the import dialog shows before anything is imported: the profile's
+/// name, whether a key travels with it, and what importing the file into
+/// `settings` would bring along.
+pub fn preview(text: &str, settings: &AppSettings) -> Result<ImportPreview, TransferError> {
     let file: ProfileExportFile<Profile> = profile_export::from_yaml(text)?;
     if let Some(api_key) = &file.api_key {
         // An unknown algorithm is reported before anyone types a password.
         api_key.secret.check_supported()?;
     }
+    // The profile as an import without the key would make it.
+    let (mut imported, _) = read_import(text, None)?;
+    let here = profiles::default_values(settings);
+    prepare_import_values(text, &mut imported.values, settings);
+    let needs_consent = profile_import_trust::needs_consent(&imported.values, &here);
+    profile_import_trust::settle(&mut imported.values, &here, &ImportConsent::default());
+    let values = &imported.values;
+    let post_process = values
+        .post_process_mode
+        .allows()
+        .then(|| PreviewPostProcess {
+            provider_id: values.post_process_provider_id.clone(),
+            model: values
+                .post_process_models
+                .get(&values.post_process_provider_id)
+                .cloned()
+                .unwrap_or_default(),
+        });
+    let (apps, _) = split_apps(settings, imported.profile.apps);
     Ok(ImportPreview {
         name: file.profile.name,
         has_api_key: file.api_key.is_some(),
         provider_id: file.api_key.map(|key| key.provider_id),
+        apps,
+        post_process,
+        needs_consent,
+    })
+}
+
+/// `apps` (an imported profile's) as the ones it keeps and the ones another
+/// profile of `settings` already has: an application belongs to at most one
+/// profile.
+fn split_apps(settings: &AppSettings, apps: Vec<String>) -> (Vec<String>, Vec<String>) {
+    apps.into_iter().partition(|app| {
+        !settings
+            .profiles
+            .iter()
+            .any(|existing| existing.apps.contains(app))
     })
 }
 
@@ -464,14 +517,7 @@ pub fn apply_import(
     profile.id = new_profile_id(settings, now_millis);
 
     // An application belongs to at most one profile.
-    let (kept, dropped): (Vec<String>, Vec<String>) = std::mem::take(&mut profile.apps)
-        .into_iter()
-        .partition(|app| {
-            !settings
-                .profiles
-                .iter()
-                .any(|existing| existing.apps.contains(app))
-        });
+    let (kept, dropped) = split_apps(settings, std::mem::take(&mut profile.apps));
     profile.apps = kept;
 
     if let Some(key) = key {
@@ -549,12 +595,15 @@ pub fn export_text(
 /// window, the tray and the prompts' warning (its prompts, now in the
 /// library, may still contain `${output}`). With a password the file's key
 /// is decrypted and stored as `key_conflict` says; without one the key is
-/// left out. Nothing is written when no profile came in.
+/// left out. Programs and addresses come from the file only as `consent`
+/// allows ([`profile_import_trust`]). Nothing is written when no profile
+/// came in.
 pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
     app: &A,
     text: &str,
     password: Option<&str>,
     key_conflict: KeyConflictChoice,
+    consent: &ImportConsent,
     now_millis: i64,
 ) -> Result<ImportResult, TransferError> {
     // The slow part first, so the settings are read and written in one go.
@@ -563,6 +612,11 @@ pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
     // Nothing is written when no profile came in.
     let _ = settings_access::update(app, |settings| {
         prepare_import_values(text, &mut profile.values, settings);
+        profile_import_trust::settle(
+            &mut profile.values,
+            &profiles::default_values(settings),
+            consent,
+        );
         let default_name = profiles::default_profile_name(settings);
         let imported = apply_import(
             settings,
@@ -937,33 +991,29 @@ mod tests {
     fn the_preview_tells_whether_the_file_carries_a_key() {
         let s = settings();
         let with_key = export(&s, "default", Some("geheim")).unwrap();
-        assert_eq!(
-            preview(&with_key),
-            Ok(ImportPreview {
-                name: DEFAULT_NAME.to_string(),
-                has_api_key: true,
-                provider_id: Some("anthropic".to_string()),
-            })
-        );
+        let shown = preview(&with_key, &s).expect("a preview");
+        assert_eq!(shown.name, DEFAULT_NAME);
+        assert!(shown.has_api_key);
+        assert_eq!(shown.provider_id, Some("anthropic".to_string()));
         let without = export(&s, "work", None).unwrap();
-        assert_eq!(
-            preview(&without),
-            Ok(ImportPreview {
-                name: "Work".to_string(),
-                has_api_key: false,
-                provider_id: None,
-            })
-        );
+        let shown = preview(&without, &s).expect("a preview");
+        assert_eq!(shown.name, "Work");
+        assert!(!shown.has_api_key);
+        assert_eq!(shown.provider_id, None);
     }
 
     #[test]
     fn other_files_are_refused_with_a_code() {
         assert_eq!(
-            preview("format: something-else\nversion: 1\nprofile: {}\n").map_err(|e| e.code),
+            preview(
+                "format: something-else\nversion: 1\nprofile: {}\n",
+                &settings()
+            )
+            .map_err(|e| e.code),
             Err(TransferErrorCode::UnsupportedFormat)
         );
         assert_eq!(
-            preview("this is: [not: valid").map_err(|e| e.code),
+            preview("this is: [not: valid", &settings()).map_err(|e| e.code),
             Err(TransferErrorCode::Malformed)
         );
         let s = settings();
@@ -992,6 +1042,7 @@ mod tests {
             &yaml,
             None,
             KeyConflictChoice::Keep,
+            &ImportConsent::default(),
             1_795_300_000_001,
         )
         .expect("imported");
@@ -1015,7 +1066,15 @@ mod tests {
         // The first read completes the stored settings and writes them back.
         app.settings();
         let writes = app.file.writes();
-        assert!(import_stored(&app, "not: a profile", None, KeyConflictChoice::Keep, 1).is_err());
+        assert!(import_stored(
+            &app,
+            "not: a profile",
+            None,
+            KeyConflictChoice::Keep,
+            &ImportConsent::default(),
+            1
+        )
+        .is_err());
         assert_eq!(app.file.writes(), writes);
         assert!(app.sink.take().is_empty());
     }

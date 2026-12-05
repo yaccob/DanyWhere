@@ -805,8 +805,8 @@ async exportProfile(id: string, path: string, password: string | null) : Promise
 }
 },
 /**
- * What the import dialog shows about the file at `path`, before asking for
- * a password.
+ * What the import dialog shows about the file at `path`, before anything
+ * is imported.
  */
 async inspectProfileImport(path: string) : Promise<Result<ImportPreview, TransferError>> {
     try {
@@ -819,11 +819,13 @@ async inspectProfileImport(path: string) : Promise<Result<ImportPreview, Transfe
 /**
  * Imports the profile at `path` as a new profile, without switching to it.
  * With a password the file's key is decrypted and stored as `key_conflict`
- * says; without one the key is left out. The password is wiped afterwards.
+ * says; without one the key is left out. `consent` is what the user allowed
+ * the import to take from the file (`profile_import_trust`). The password
+ * is wiped afterwards.
  */
-async importProfile(path: string, password: string | null, keyConflict: KeyConflictChoice) : Promise<Result<ImportResult, TransferError>> {
+async importProfile(path: string, password: string | null, keyConflict: KeyConflictChoice, consent: ImportConsent) : Promise<Result<ImportResult, TransferError>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("import_profile", { path, password, keyConflict }) };
+    return { status: "ok", data: await TAURI_INVOKE("import_profile", { path, password, keyConflict, consent }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2771,8 +2773,21 @@ export type ImplementationChangeResult = { success: boolean;
  */
 reset_bindings: string[] }
 /**
- * What the import dialog needs to know about a file before asking for a
- * password.
+ * What an import takes from the file only with the user's consent, each as
+ * the value the dialog showed: a consent holds for exactly that value.
+ */
+export type ImportConsent = { 
+/**
+ * The program the profile's paste method runs.
+ */
+external_script_path: string | null; 
+/**
+ * The address of the profile's custom provider.
+ */
+custom_base_url: string | null }
+/**
+ * What the import dialog needs to know about a file before anything is
+ * imported.
  */
 export type ImportPreview = { 
 /**
@@ -2786,7 +2801,22 @@ has_api_key: boolean;
 /**
  * The provider the key belongs to.
  */
-provider_id: string | null }
+provider_id: string | null; 
+/**
+ * The applications the profile would be used for by itself: the
+ * file's, without those another profile here already has.
+ */
+apps: string[]; 
+/**
+ * Where its dictations would be post-processed; `None` while it never
+ * post-processes.
+ */
+post_process: PreviewPostProcess | null; 
+/**
+ * What the import takes from the file only when the user allows it
+ * ([`profile_import_trust`]), each as the dialog shows it.
+ */
+needs_consent: ImportConsent }
 /**
  * The result of an import.
  */
@@ -3436,6 +3466,10 @@ export type PostProcessSignInFinished = { provider: SignInProvider; ok: boolean;
  * OpenRouter after a sign-in: whether the account is on the free tier.
  */
 free_tier: boolean | null }
+/**
+ * The provider and model an imported profile would post-process with.
+ */
+export type PreviewPostProcess = { provider_id: string; model: string }
 export type Profile = { id: string; 
 /**
  * Empty only in a store from before the defaults, where it was the
