@@ -1,5 +1,5 @@
 use crate::input;
-use crate::platform_host::{Host, PlatformHost};
+use crate::platform_host::{ClipboardImage, Host, PlatformHost};
 #[cfg(target_os = "linux")]
 use danywhere_core::settings::TypingTool;
 use danywhere_core::settings::{AppSettings, AutoSubmitKey, PasteMethod};
@@ -74,6 +74,71 @@ fn finish_clipboard_paste(
     paste_result
 }
 
+/// What a paste through the clipboard found there before it, and puts back
+/// after it ([`save_clipboard`], [`restore_clipboard`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SavedClipboard {
+    /// Text, put back as plain text.
+    Text(String),
+    /// An image and no text, put back as an image.
+    Image(ClipboardImage),
+    /// Nothing at all: emptied again after the paste.
+    Empty,
+    /// DanyWhere: something DanyWhere can't read back (a file copied in the
+    /// Finder or Explorer, an app's own format, a read that failed), or a
+    /// clipboard the platform can't tell empty. The paste replaces it
+    /// either way, so the dictation stays on the clipboard afterwards
+    /// rather than an empty clipboard: the user's content is gone in both
+    /// cases, the dictation can still be pasted by hand where the paste
+    /// missed, and clearing wouldn't take it back from clipboard managers,
+    /// which saw it during the paste (review finding 28).
+    Unsaved,
+}
+
+/// What the clipboard holds now, for [`restore_clipboard`] after a paste.
+pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
+    if let Some(text) = host.clipboard_read_text().ok().filter(|t| !t.is_empty()) {
+        return SavedClipboard::Text(text);
+    }
+    // Only probe for an image when there is no text to restore. Text is by far the
+    // common case, and reading an image decodes the full bitmap, so this keeps the
+    // text path exactly as cheap as it was before.
+    if let Ok(image) = host.clipboard_read_image() {
+        return SavedClipboard::Image(image);
+    }
+    // DanyWhere: the plugin reads only text and images, and says the same for
+    // an empty clipboard and for one holding anything else.
+    match host.clipboard_is_empty() {
+        Ok(true) => SavedClipboard::Empty,
+        Ok(false) => {
+            info!("The clipboard holds something DanyWhere can't put back; the dictation stays on it after the paste");
+            SavedClipboard::Unsaved
+        }
+        Err(e) => {
+            info!("Can't tell whether the clipboard is empty ({e}); the dictation stays on it after the paste");
+            SavedClipboard::Unsaved
+        }
+    }
+}
+
+/// Puts back what [`save_clipboard`] found, after a paste.
+pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard) {
+    match saved {
+        SavedClipboard::Text(text) => {
+            let _ = write_text_to_clipboard(host, text);
+        }
+        SavedClipboard::Image(image) => {
+            info!("Restoring image to clipboard");
+            let _ = host.clipboard_write_image(image);
+        }
+        // Nothing was there to begin with — don't leave the transcription behind.
+        SavedClipboard::Empty => {
+            let _ = host.clipboard_clear();
+        }
+        SavedClipboard::Unsaved => {}
+    }
+}
+
 /// Pastes text using the clipboard: saves current content, writes text, sends paste keystroke, restores clipboard.
 fn paste_via_clipboard(
     text: &str,
@@ -82,15 +147,7 @@ fn paste_via_clipboard(
     paste_delay_ms: u64,
     paste_delay_after_ms: u64,
 ) -> Result<(), String> {
-    let saved_text = host.clipboard_read_text().ok().filter(|t| !t.is_empty());
-    // Only probe for an image when there is no text to restore. Text is by far the
-    // common case, and reading an image decodes the full bitmap, so this keeps the
-    // text path exactly as cheap as it was before.
-    let saved_image = if saved_text.is_none() {
-        host.clipboard_read_image().ok()
-    } else {
-        None
-    };
+    let saved = save_clipboard(&**host);
 
     // Shift+Insert reads PRIMARY in many terminals and the clipboard in GUI
     // apps, so put the transcript on both. Only for Shift+Insert: Ctrl+V never
@@ -151,15 +208,7 @@ fn paste_via_clipboard(
         // Text takes priority so this path stays identical to the previous behavior;
         // an image is only restored when the clipboard held no text at all, which is
         // the case that used to silently wipe screenshots.
-        if let Some(clipboard_content) = saved_text {
-            let _ = write_text_to_clipboard(&**host, &clipboard_content);
-        } else if let Some(image) = saved_image {
-            info!("Restoring image to clipboard");
-            let _ = host.clipboard_write_image(&image);
-        } else {
-            // Nothing was there to begin with — don't leave the transcription behind.
-            let _ = host.clipboard_clear();
-        }
+        restore_clipboard(&**host, &saved);
         #[cfg(target_os = "linux")]
         if let Some(saved) = saved_primary {
             crate::primary_selection::restore(saved);
@@ -1304,11 +1353,18 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
     // A4: the clipboard and the shared Enigo come from the app's host
     // (`platform_host`), not from the `AppHandle`.
     mod through_the_host {
-        use super::super::{leave_on_clipboard, paste_with_values, press_keys};
+        #[cfg(not(target_os = "linux"))]
+        use super::super::paste_via_clipboard;
+        use super::super::{
+            leave_on_clipboard, paste_with_values, press_keys, restore_clipboard, save_clipboard,
+            SavedClipboard,
+        };
         use crate::platform_host::testing::{Clip, FakeHost};
+        use crate::platform_host::{ClipboardImage, Host};
         use danywhere_core::append_text::AppendKey;
         use danywhere_core::insertion::PasteOutcome;
         use danywhere_core::settings::{get_default_settings, ClipboardHandling, PasteMethod};
+        use std::sync::{Arc, Mutex};
 
         #[test]
         fn a_text_left_on_the_clipboard_goes_through_the_host() {
@@ -1333,6 +1389,133 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
                 let outcome = paste_with_values("Hallo Welt".into(), host, None, r"\s").unwrap();
                 assert_eq!(outcome, PasteOutcome::Pasted, "{handling:?}");
                 assert_eq!(fake.clip(), expected, "{handling:?}");
+            }
+        }
+
+        /// A fake host whose clipboard holds `clip`, telling an empty one or
+        /// not (`tells_empty`, as macOS and Windows do and Linux doesn't).
+        fn host_holding(clip: Clip, tells_empty: bool) -> (Arc<FakeHost>, Host) {
+            FakeHost {
+                clipboard: Mutex::new(clip),
+                tells_empty,
+                ..FakeHost::with_settings(&get_default_settings())
+            }
+            .host()
+        }
+
+        /// What the clipboard holds after a paste of "Hallo Welt" through
+        /// it, when it held `clip` before. The fake host has no Enigo, so
+        /// the paste keys fail and only the save and the restore run. Not
+        /// on Linux, where the paste keys go to the desktop's own tools
+        /// before Enigo.
+        #[cfg(not(target_os = "linux"))]
+        fn after_a_paste(clip: Clip, tells_empty: bool) -> Clip {
+            let (fake, host) = host_holding(clip, tells_empty);
+            let result = paste_via_clipboard("Hallo Welt", &host, &PasteMethod::CtrlV, 0, 0);
+            assert_eq!(result, Err("Enigo state not initialized".to_string()));
+            fake.clip()
+        }
+
+        // Review finding 28: the user copied something DanyWhere can't read
+        // back (a file in the Finder, an app's own format). It is gone once
+        // the dictation is on the clipboard; emptying the clipboard
+        // afterwards would lose the dictation too.
+        #[cfg(not(target_os = "linux"))]
+        #[test]
+        fn a_clipboard_holding_what_danywhere_cannot_read_keeps_the_dictation() {
+            assert_eq!(
+                after_a_paste(Clip::Unreadable("a file copied in the Finder".into()), true),
+                Clip::Text("Hallo Welt".into())
+            );
+        }
+
+        // Where the platform can't tell an empty clipboard (Linux), an
+        // unreadable one may have held something: don't empty it.
+        #[cfg(not(target_os = "linux"))]
+        #[test]
+        fn a_clipboard_that_may_not_have_been_empty_keeps_the_dictation() {
+            assert_eq!(
+                after_a_paste(Clip::Empty, false),
+                Clip::Text("Hallo Welt".into())
+            );
+        }
+
+        #[cfg(not(target_os = "linux"))]
+        #[test]
+        fn an_empty_clipboard_is_empty_again_after_the_paste() {
+            assert_eq!(after_a_paste(Clip::Empty, true), Clip::Empty);
+        }
+
+        #[cfg(not(target_os = "linux"))]
+        #[test]
+        fn a_text_or_an_image_comes_back_after_the_paste() {
+            let image = ClipboardImage {
+                rgba: vec![0, 0, 0, 255],
+                width: 1,
+                height: 1,
+            };
+            for clip in [Clip::Text("vorher".into()), Clip::Image(image)] {
+                for tells_empty in [true, false] {
+                    assert_eq!(
+                        after_a_paste(clip.clone(), tells_empty),
+                        clip,
+                        "tells empty: {tells_empty}"
+                    );
+                }
+            }
+        }
+
+        // The same on every platform, Linux included, without the paste
+        // keys: what a paste saves, and what is on the clipboard once it
+        // put that back over the dictation.
+        #[test]
+        fn a_paste_puts_back_what_it_saved_and_empties_only_an_empty_clipboard() {
+            let image = ClipboardImage {
+                rgba: vec![0, 0, 0, 255],
+                width: 1,
+                height: 1,
+            };
+            let dictation = Clip::Text("Hallo Welt".into());
+            let unreadable = Clip::Unreadable("a file copied in Explorer".into());
+            for (before, tells_empty, saved, after) in [
+                (
+                    Clip::Text("vorher".into()),
+                    true,
+                    SavedClipboard::Text("vorher".into()),
+                    Clip::Text("vorher".into()),
+                ),
+                (
+                    Clip::Image(image.clone()),
+                    true,
+                    SavedClipboard::Image(image.clone()),
+                    Clip::Image(image.clone()),
+                ),
+                (Clip::Empty, true, SavedClipboard::Empty, Clip::Empty),
+                (
+                    Clip::Empty,
+                    false,
+                    SavedClipboard::Unsaved,
+                    dictation.clone(),
+                ),
+                (
+                    unreadable.clone(),
+                    true,
+                    SavedClipboard::Unsaved,
+                    dictation.clone(),
+                ),
+                (
+                    unreadable,
+                    false,
+                    SavedClipboard::Unsaved,
+                    dictation.clone(),
+                ),
+            ] {
+                let label = format!("{before:?}, tells empty: {tells_empty}");
+                let (fake, host) = host_holding(before, tells_empty);
+                assert_eq!(save_clipboard(&*host), saved, "{label}");
+                host.clipboard_write_text("Hallo Welt").unwrap();
+                restore_clipboard(&*host, &saved);
+                assert_eq!(fake.clip(), after, "{label}");
             }
         }
 
