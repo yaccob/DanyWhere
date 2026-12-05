@@ -1443,6 +1443,7 @@
       "postProcessOff": "Naverwerking staat uit in de instellingen",
       "postProcessNotSetUp": "Kies eerst een aanbieder, een model en een prompt onder Naverwerking",
       "recordingRemoved": "Opname verwijderd om binnen de opslaglimiet te blijven",
+      "recordingNotSaved": "Opname kon niet worden bewaard",
       "spokenInstruction": {
         "label": "Gesproken instructie:",
         "nothingHeard": "niets verstaan",

@@ -1443,6 +1443,7 @@
       "postProcessOff": "设置中已关闭后处理",
       "postProcessNotSetUp": "请先在“后处理”中选择提供商、模型和提示词",
       "recordingRemoved": "为保持在存储上限内，已删除录音",
+      "recordingNotSaved": "无法保存录音",
       "spokenInstruction": {
         "label": "语音指令：",
         "nothingHeard": "未识别到内容",

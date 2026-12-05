@@ -1443,6 +1443,7 @@
       "postProcessOff": "Son işlem ayarlarda kapalı",
       "postProcessNotSetUp": "Önce Son İşlem altında bir sağlayıcı, model ve istem seçin",
       "recordingRemoved": "Depolama sınırında kalmak için kayıt silindi",
+      "recordingNotSaved": "Ses kaydı saklanamadı",
       "spokenInstruction": {
         "label": "Sesli talimat:",
         "nothingHeard": "hiçbir şey duyulmadı",

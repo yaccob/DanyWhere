@@ -41,7 +41,8 @@ static MIGRATIONS: &[M] = &[
 /// Nullable columns added outside [`MIGRATIONS`]; see
 /// [`HistoryManager::apply_migrations`].
 /// `recording_removed` holds when the storage limit deleted the entry's
-/// recording (Unix seconds); the transcript stays.
+/// recording (Unix seconds); the transcript stays. DanyWhere: or
+/// [`RECORDING_NOT_SAVED`] when its recording couldn't be saved.
 /// DanyWhere: `transcription_correction` to `post_processed_from_correction`
 /// hold the user's corrections from before versions, which an entry's
 /// versions are derived from until `versions` holds them, see
@@ -199,6 +200,13 @@ pub fn spoken_instruction_file_name(recording: &str) -> String {
         .unwrap_or(recording);
     crate::recording::recording_file_name(&format!("{stem}-instruction"))
 }
+
+/// DanyWhere: what `recording_removed` holds instead of a time for an entry
+/// whose recording couldn't be saved and checked
+/// ([`HistoryManager::recording_not_saved`]). A text, as the times are:
+/// 0.9.0 reads the column as an optional text and takes any value as
+/// removed, so it shows such an entry as one the storage limit emptied.
+const RECORDING_NOT_SAVED: &str = "not-saved";
 
 /// DanyWhere: deletes the recording file `file_name` in `recordings_dir`,
 /// if it is there; whether it is gone.
@@ -430,6 +438,10 @@ impl HistoryManager {
                 .and_then(LanguageSource::parse),
             transcription_model: row.get("transcription_model")?,
             recording_removed: row.get::<_, Option<String>>("recording_removed")?.is_some(),
+            recording_not_saved: row
+                .get::<_, Option<String>>("recording_removed")?
+                .as_deref()
+                == Some(RECORDING_NOT_SAVED),
             versions: super::history_stack::stack_columns(row)?.versions(),
             window_context: crate::history_context::window_context_from_row(row)?,
             spoken_instruction: row.get("spoken_instruction")?,
@@ -539,6 +551,7 @@ impl HistoryManager {
             language_source,
             transcription_model: made_with.model,
             recording_removed: false,
+            recording_not_saved: false,
             versions,
             window_context: Default::default(),
             spoken_instruction,
@@ -586,6 +599,7 @@ impl HistoryManager {
             language_source: None,
             transcription_model: None,
             recording_removed: false,
+            recording_not_saved: false,
             versions: danywhere_core::history_versions::versions_of_new_entry(
                 "",
                 None,
@@ -823,7 +837,8 @@ impl HistoryManager {
 
     /// DanyWhere: the recording of entry `id` couldn't be saved and checked
     /// (`dictation_flow`; review of 2026-12-05, finding 24): the entry stays
-    /// without one, and whatever of the file is there is deleted.
+    /// without one, marked [`RECORDING_NOT_SAVED`], and whatever of the file
+    /// is there is deleted.
     pub fn recording_not_saved(&self, id: i64) -> Result<()> {
         let conn = self.get_connection()?;
         let now = Utc::now().timestamp();
@@ -831,9 +846,8 @@ impl HistoryManager {
         // with it; marked removed also where the file can't be deleted.
         Self::remove_recordings_with_conn(&conn, &self.recordings_dir, &[id], now)?;
         conn.execute(
-            "UPDATE transcription_history SET recording_removed = ?1
-             WHERE id = ?2 AND recording_removed IS NULL",
-            params![now.to_string(), id],
+            "UPDATE transcription_history SET recording_removed = ?1 WHERE id = ?2",
+            params![RECORDING_NOT_SAVED, id],
         )?;
         self.emit_updated(&conn, id);
         Ok(())
@@ -1834,6 +1848,7 @@ mod tests {
             language_source: None,
             transcription_model: model.map(str::to_string),
             recording_removed: false,
+            recording_not_saved: false,
             versions: danywhere_core::history_versions::versions_of_new_entry(
                 "seven words",
                 None,
@@ -2096,6 +2111,8 @@ mod tests {
         assert!(open.entry(a.id).unwrap().recording_removed);
         assert!(open.entry(b.id).unwrap().recording_removed);
         assert!(!open.entry(c.id).unwrap().recording_removed);
+        // DanyWhere: removed by the limit, not unsaved.
+        assert!(!open.entry(a.id).unwrap().recording_not_saved);
         assert_eq!(open.entry(a.id).unwrap().transcription_text, "first");
     }
 
@@ -2151,9 +2168,26 @@ mod tests {
 
         let entry = open.entry(a.id).expect("the entry stays");
         assert!(entry.recording_removed);
+        assert!(
+            entry.recording_not_saved,
+            "History says why it has no recording"
+        );
         assert_eq!(entry.transcription_text, "first");
         assert!(!path.exists(), "nothing of the recording stays behind");
         assert_eq!(open.announced_about(), vec![("updated", a.id)]);
+        // 0.9.0 reads the column as an optional text and takes any value
+        // as removed (`map_history_entry`): the mark must be a text.
+        let stored: String = open
+            .history
+            .get_connection()
+            .unwrap()
+            .query_row(
+                "SELECT typeof(recording_removed) FROM transcription_history WHERE id = ?1",
+                params![a.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored, "text");
     }
 
     /// DanyWhere (layer rework, step 1e-a): History in the app's data folder

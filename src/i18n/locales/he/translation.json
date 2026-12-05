@@ -1443,6 +1443,7 @@
       "postProcessOff": "העיבוד המשלים כבוי בהגדרות",
       "postProcessNotSetUp": "בחר תחילה ספק, מודל והנחיה תחת עיבוד משלים",
       "recordingRemoved": "ההקלטה נמחקה כדי לא לחרוג ממגבלת האחסון",
+      "recordingNotSaved": "לא ניתן היה לשמור את ההקלטה",
       "spokenInstruction": {
         "label": "הוראה קולית:",
         "nothingHeard": "לא זוהה דבר",

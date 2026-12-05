@@ -1443,6 +1443,7 @@
       "postProcessOff": "Xử lý sau đang tắt trong cài đặt",
       "postProcessNotSetUp": "Hãy chọn nhà cung cấp, mô hình và lời nhắc trong mục Xử lý sau trước",
       "recordingRemoved": "Đã xóa bản ghi âm để không vượt giới hạn dung lượng",
+      "recordingNotSaved": "Không lưu được bản ghi âm",
       "spokenInstruction": {
         "label": "Hướng dẫn bằng giọng nói:",
         "nothingHeard": "không nhận dạng được gì",

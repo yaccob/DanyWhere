@@ -1443,6 +1443,7 @@
       "postProcessOff": "المعالجة اللاحقة متوقفة في الإعدادات",
       "postProcessNotSetUp": "اختر أولاً مزوّدًا ونموذجًا وموجّهًا ضمن المعالجة اللاحقة",
       "recordingRemoved": "حُذف التسجيل للبقاء ضمن حد المساحة",
+      "recordingNotSaved": "تعذّر حفظ التسجيل",
       "spokenInstruction": {
         "label": "التعليمات المنطوقة:",
         "nothingHeard": "لم يُتعرَّف على شيء",
