@@ -956,7 +956,11 @@ fn localize_in_place(text: &mut String, platform: KeyPlatform) -> bool {
     if *text == local {
         return false;
     }
-    log::info!("\"Append\" takes this system's key names: {text:?} → {local:?}");
+    log::info!(
+        "\"Append\" takes this system's key names: {:?} → {:?}",
+        crate::redaction::redact_text(text),
+        crate::redaction::redact_text(&local)
+    );
     *text = local;
     true
 }
