@@ -81,6 +81,13 @@ pub enum NoticeCode {
     /// selection (`dictation_flow::missing_selection`). Detail: the
     /// reason's code (`MissingSelection::code`).
     InstructionGaveNoText,
+    /// DanyWhere: the dictation's History entry couldn't be saved, so
+    /// "Paste Last Transcript" still reaches the one before
+    /// (`dictation_flow`; review of 2026-12-05, finding 24). Detail: why.
+    HistoryNotSaved,
+    /// DanyWhere: the dictation's recording couldn't be saved and checked,
+    /// so its History entry was saved without it. Detail: why.
+    RecordingNotSaved,
 }
 
 impl NoticeCode {
@@ -104,7 +111,9 @@ impl NoticeCode {
             | Self::AppMissedShortcut
             | Self::OutdatedPrompts
             | Self::PostProcessEffortRefused
-            | Self::RestartAppForInputMethod => NoticeLevel::Warning,
+            | Self::RestartAppForInputMethod
+            | Self::HistoryNotSaved
+            | Self::RecordingNotSaved => NoticeLevel::Warning,
         }
     }
 
@@ -130,6 +139,8 @@ impl NoticeCode {
             Self::InstructionTranscriptionFailed => &strings.instruction_transcription_failed_title,
             Self::RestartAppForInputMethod => &strings.restart_app_for_input_method_title,
             Self::InstructionGaveNoText => &strings.instruction_gave_no_text_title,
+            Self::HistoryNotSaved => &strings.history_not_saved_title,
+            Self::RecordingNotSaved => &strings.recording_not_saved_title,
         }
     }
 }

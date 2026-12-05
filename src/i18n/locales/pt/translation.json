@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "O pós-processamento não terminou, então a transcrição foi salva como está.",
     "historyPostProcessFailedTitle": "Falha no pós-processamento",
     "historyPostProcessFailed": "O pós-processamento não terminou, então a entrada ficou como estava.",
+    "historyNotSavedTitle": "Não salvo no histórico",
+    "historyNotSaved": "O DanyWhere não conseguiu salvar este ditado no histórico, então “Colar a última transcrição” ainda insere o anterior. Detalhes: {{reason}}",
+    "recordingNotSavedTitle": "Gravação não salva",
+    "recordingNotSaved": "O DanyWhere não conseguiu salvar a gravação deste ditado, então a entrada dele no histórico não tem gravação e não pode ser reproduzida nem transcrita de novo. Detalhes: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Nenhum provedor está selecionado para o pós-processamento.",
       "noModel": "Nenhum modelo está selecionado para {{provider}}.",

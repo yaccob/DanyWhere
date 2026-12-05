@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "Naknadna obdelava se ni dokončala, zato je bil prepis shranjen nespremenjen.",
     "historyPostProcessFailedTitle": "Naknadna obdelava ni uspela",
     "historyPostProcessFailed": "Naknadna obdelava se ni dokončala, zato vnos ostaja nespremenjen.",
+    "historyNotSavedTitle": "Ni shranjeno v zgodovino",
+    "historyNotSaved": "DanyWhere tega nareka ni mogel shraniti v zgodovino, zato »Prilepi zadnji prepis« še vedno vstavi prejšnjega. Podrobnosti: {{reason}}",
+    "recordingNotSavedTitle": "Posnetek ni shranjen",
+    "recordingNotSaved": "DanyWhere ni mogel shraniti posnetka tega nareka, zato njegov vnos v zgodovini nima posnetka in ga ni mogoče predvajati ali znova prepisati. Podrobnosti: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",
       "noModel": "Za ponudnika {{provider}} ni izbran noben model.",

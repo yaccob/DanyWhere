@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen sparades som den är.",
     "historyPostProcessFailedTitle": "Efterbearbetningen misslyckades",
     "historyPostProcessFailed": "Efterbearbetningen slutfördes inte, så posten är oförändrad.",
+    "historyNotSavedTitle": "Inte sparad i historiken",
+    "historyNotSaved": "DanyWhere kunde inte spara den här dikteringen i historiken, så Klistra in senaste transkriptionen infogar fortfarande den förra. Detaljer: {{reason}}",
+    "recordingNotSavedTitle": "Inspelningen sparades inte",
+    "recordingNotSaved": "DanyWhere kunde inte spara inspelningen av den här dikteringen, så dess post i historiken saknar inspelning och kan inte spelas upp eller transkriberas igen. Detaljer: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Ingen leverantör är vald för efterbearbetningen.",
       "noModel": "Ingen modell är vald för {{provider}}.",

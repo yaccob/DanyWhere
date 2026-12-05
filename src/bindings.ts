@@ -3180,7 +3180,18 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * selection (`dictation_flow::missing_selection`). Detail: the
  * reason's code (`MissingSelection::code`).
  */
-"InstructionGaveNoText"
+"InstructionGaveNoText" | 
+/**
+ * DanyWhere: the dictation's History entry couldn't be saved, so
+ * "Paste Last Transcript" still reaches the one before
+ * (`dictation_flow`; review of 2026-12-05, finding 24). Detail: why.
+ */
+"HistoryNotSaved" | 
+/**
+ * DanyWhere: the dictation's recording couldn't be saved and checked,
+ * so its History entry was saved without it. Detail: why.
+ */
+"RecordingNotSaved"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été enregistrée telle quelle.",
     "historyPostProcessFailedTitle": "Échec du post-traitement",
     "historyPostProcessFailed": "Le post-traitement n'a pas abouti, l'entrée reste donc inchangée.",
+    "historyNotSavedTitle": "Non enregistré dans l'historique",
+    "historyNotSaved": "DanyWhere n'a pas pu enregistrer cette dictée dans l'historique, donc « Coller la dernière transcription » insère encore la précédente. Détails : {{reason}}",
+    "recordingNotSavedTitle": "Enregistrement audio non sauvegardé",
+    "recordingNotSaved": "DanyWhere n'a pas pu sauvegarder l'enregistrement de cette dictée : son entrée dans l'historique n'en a pas et ne peut être ni écoutée ni retranscrite. Détails : {{reason}}",
     "postProcessFailure": {
       "noProvider": "Aucun fournisseur n'est sélectionné pour le post-traitement.",
       "noModel": "Aucun modèle n'est sélectionné pour {{provider}}.",

@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול נשמר כפי שהוא.",
     "historyPostProcessFailedTitle": "העיבוד המשלים נכשל",
     "historyPostProcessFailed": "העיבוד המשלים לא הסתיים, ולכן הרשומה נשארה ללא שינוי.",
+    "historyNotSavedTitle": "לא נשמר בהיסטוריה",
+    "historyNotSaved": "DanyWhere לא הצליח לשמור את ההכתבה הזו בהיסטוריה, ולכן „הדבק את התמלול האחרון” עדיין מכניס את הקודמת. פרטים: {{reason}}",
+    "recordingNotSavedTitle": "ההקלטה לא נשמרה",
+    "recordingNotSaved": "DanyWhere לא הצליח לשמור את ההקלטה של ההכתבה הזו, ולכן לרשומה שלה בהיסטוריה אין הקלטה ואי אפשר להשמיע אותה או לתמלל אותה מחדש. פרטים: {{reason}}",
     "postProcessFailure": {
       "noProvider": "לא נבחר ספק לעיבוד המשלים.",
       "noModel": "{{provider}}: לא נבחר מודל.",

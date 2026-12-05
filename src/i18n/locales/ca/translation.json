@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",
     "historyPostProcessFailedTitle": "El postprocessament ha fallat",
     "historyPostProcessFailed": "El postprocessament no ha acabat, així que l'entrada es queda com estava.",
+    "historyNotSavedTitle": "No desat a l'historial",
+    "historyNotSaved": "DanyWhere no ha pogut desar aquest dictat a l'historial, així que «Enganxa l'última transcripció» encara insereix l'anterior. Detalls: {{reason}}",
+    "recordingNotSavedTitle": "Enregistrament no desat",
+    "recordingNotSaved": "DanyWhere no ha pogut desar l'enregistrament d'aquest dictat, així que la seva entrada a l'historial no en té i no es pot reproduir ni tornar a transcriure. Detalls: {{reason}}",
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",
       "noModel": "No hi ha cap model seleccionat per a {{provider}}.",

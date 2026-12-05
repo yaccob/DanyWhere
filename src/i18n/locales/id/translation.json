@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "Pascaproses tidak selesai, jadi transkrip disimpan apa adanya.",
     "historyPostProcessFailedTitle": "Pascaproses Gagal",
     "historyPostProcessFailed": "Pascaproses tidak selesai, jadi entri tetap seperti semula.",
+    "historyNotSavedTitle": "Tidak tersimpan di riwayat",
+    "historyNotSaved": "DanyWhere tidak dapat menyimpan dikte ini di riwayat, jadi Tempel transkripsi terakhir masih menyisipkan yang sebelumnya. Detail: {{reason}}",
+    "recordingNotSavedTitle": "Rekaman tidak tersimpan",
+    "recordingNotSaved": "DanyWhere tidak dapat menyimpan rekaman dikte ini, jadi entrinya di riwayat tidak punya rekaman dan tidak dapat diputar atau ditranskripsi ulang. Detail: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Tidak ada penyedia yang dipilih untuk pascaproses.",
       "noModel": "Tidak ada model yang dipilih untuk {{provider}}.",

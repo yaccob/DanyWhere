@@ -3173,3 +3173,7 @@ mod selection_flow;
 // DanyWhere: a dictation's language on its way to post-processing
 // (`tests/language_flow.rs`).
 mod language_flow;
+
+// DanyWhere: a dictation whose History entry or recording can't be saved
+// (`flow/history_write_flow.rs`).
+mod history_write_flow;

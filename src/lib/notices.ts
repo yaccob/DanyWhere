@@ -115,6 +115,21 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     detailInExplanation: isPostProcessFailureDetail,
     action: postProcessAction,
   },
+  // DanyWhere: a dictation's History entry or its recording couldn't be
+  // saved; the detail is the raw error
+  // (crates/danywhere-core/src/dictation_flow/mod.rs).
+  HistoryNotSaved: {
+    title: "errors.historyNotSavedTitle",
+    explanation: (t, detail) =>
+      t("errors.historyNotSaved", { reason: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  RecordingNotSaved: {
+    title: "errors.recordingNotSavedTitle",
+    explanation: (t, detail) =>
+      t("errors.recordingNotSaved", { reason: detail ?? "" }),
+    detailInExplanation: true,
+  },
   // DanyWhere: the detail is the app that missed the dictation shortcut.
   AppMissedShortcut: {
     title: "errors.appMissedShortcutTitle",

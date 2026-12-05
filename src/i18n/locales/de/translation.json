@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",
     "historyPostProcessFailedTitle": "Nachbearbeitung fehlgeschlagen",
     "historyPostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher bleibt der Eintrag unverändert.",
+    "historyNotSavedTitle": "Nicht im Verlauf gespeichert",
+    "historyNotSaved": "DanyWhere konnte dieses Diktat nicht im Verlauf speichern, darum fügt „Letzte Transkription einfügen“ noch das vorige ein. Details: {{reason}}",
+    "recordingNotSavedTitle": "Aufnahme nicht gespeichert",
+    "recordingNotSaved": "DanyWhere konnte die Aufnahme dieses Diktats nicht speichern, darum hat sein Eintrag im Verlauf keine und lässt sich weder abspielen noch neu transkribieren. Details: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Für die Nachbearbeitung ist kein Anbieter ausgewählt.",
       "noModel": "Beim Anbieter „{{provider}}“ ist kein Modell ausgewählt.",

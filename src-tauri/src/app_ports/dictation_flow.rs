@@ -249,6 +249,10 @@ impl History for AppPorts {
             .last_dictation()
             .remember(made);
     }
+
+    fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()> {
+        self.hm.recording_not_saved(entry_id)
+    }
 }
 
 impl Deliver for AppPorts {

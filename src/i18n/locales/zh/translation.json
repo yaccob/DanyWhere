@@ -1935,6 +1935,10 @@
     "filePostProcessFailed": "后处理未完成，因此按原样保存转录内容。",
     "historyPostProcessFailedTitle": "后处理失败",
     "historyPostProcessFailed": "后处理未完成，因此该条目保持不变。",
+    "historyNotSavedTitle": "未保存到历史记录",
+    "historyNotSaved": "DanyWhere 无法将这次听写保存到历史记录，因此“粘贴最近的转录”仍会插入上一次的内容。详情：{{reason}}",
+    "recordingNotSavedTitle": "录音未保存",
+    "recordingNotSaved": "DanyWhere 无法保存这次听写的录音，因此它在历史记录中的条目没有录音，无法播放或重新转录。详情：{{reason}}",
     "postProcessFailure": {
       "noProvider": "未选择后处理提供商。",
       "noModel": "未为 {{provider}} 选择模型。",
