@@ -293,7 +293,7 @@ fn parse_definition(text: &str) -> Option<DefinitionFile> {
         element
             .try_get_attribute(name)
             .ok()??
-            .unescape_value()
+            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .ok()
             .map(|value| value.into_owned())
     };
@@ -591,6 +591,31 @@ mod tests {
         let path = dir.join("CocoaStandard.sdef");
         fs::write(&path, sdef(STANDARD_SUITE)).unwrap();
         path
+    }
+
+    /// Attribute values come out as XML 1.0 reads them: entities resolved,
+    /// and a tab or line break written into the value read as a space.
+    #[test]
+    fn attribute_values_are_unescaped_and_normalized() {
+        let text = concat!(
+            "<dictionary><suite name=\"S\">\n",
+            "<class name=\"tab &amp; window\" inherits=\"it&#101;m\">\n",
+            "<property name=\"active\ttab\" type=\"tab &lt;x&gt;\"/>\n",
+            "</class>\n",
+            "<class-extension extends=\"front\nwindow\"/>\n",
+            "<xi:include href=\"file:///System/A%20B.sdef?a=1&amp;b=2\"/>\n",
+            "</suite></dictionary>\n",
+        );
+        let file = parse_definition(text).unwrap();
+        let names: Vec<&str> = file.classes.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["tab & window", "front window"]);
+        let class = &file.classes[0].1;
+        assert_eq!(class.inherits, HashSet::from(["item".to_string()]));
+        assert_eq!(
+            class.properties,
+            HashMap::from([("active tab".to_string(), Some("tab <x>".to_string()))])
+        );
+        assert_eq!(file.includes, ["file:///System/A%20B.sdef?a=1&b=2"]);
     }
 
     #[test]
