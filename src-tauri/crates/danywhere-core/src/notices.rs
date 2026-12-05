@@ -129,6 +129,13 @@ pub enum NoticeCode {
     /// rest (`transcription_result::CutShort`). Detail: the reason's code
     /// (`CutShort::code`).
     TranscriptCutShort,
+    /// DanyWhere: the recording broke off before the user ended it (the
+    /// microphone failed, or the recording couldn't be stopped), and
+    /// nothing came out of it (`dictation_flow::ports::RecordingFault`).
+    RecordingInterrupted,
+    /// DanyWhere: the microphone failed during the recording; what was said
+    /// before it went in as usual, the rest is missing.
+    RecordingCutShort,
 }
 
 impl NoticeCode {
@@ -149,7 +156,8 @@ impl NoticeCode {
             | Self::InstructionGaveNoText
             | Self::SettingsReset
             | Self::SettingsNotSaved
-            | Self::DictationInterrupted => NoticeLevel::Error,
+            | Self::DictationInterrupted
+            | Self::RecordingInterrupted => NoticeLevel::Error,
             Self::PostProcessFailed
             | Self::FilePostProcessFailed
             | Self::AppMissedShortcut
@@ -163,7 +171,8 @@ impl NoticeCode {
             | Self::UpdateAvailable
             | Self::HistorySetAside
             | Self::HistoryUnavailable
-            | Self::TranscriptCutShort => NoticeLevel::Warning,
+            | Self::TranscriptCutShort
+            | Self::RecordingCutShort => NoticeLevel::Warning,
         }
     }
 
@@ -198,6 +207,8 @@ impl NoticeCode {
             Self::HistoryUnavailable => &strings.history_unavailable_title,
             Self::DictationInterrupted => &strings.dictation_interrupted_title,
             Self::TranscriptCutShort => &strings.transcript_cut_short_title,
+            Self::RecordingInterrupted => &strings.recording_interrupted_title,
+            Self::RecordingCutShort => &strings.recording_cut_short_title,
         }
     }
 }

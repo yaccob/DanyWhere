@@ -41,6 +41,7 @@ use crate::text_selection::{
 use crate::transcript_text::WordListMatch;
 use crate::transcription_result::{CutShort, Transcription};
 use crate::tray_state::TrayIconState;
+use ports::RecordingFault;
 // DanyWhere: the spoken instruction (its cut, its state, its building
 // blocks); the coordinator cuts with `begin_instruction` when an
 // instruction shortcut is pressed (strand Z2). Some blocks serve only the
@@ -216,6 +217,26 @@ fn finish_without_text<P: Report + Session>(
     ports.complete(empty_outcome(input_silent), sample_count, stop_time);
 }
 
+/// DanyWhere: ends a dictation without text whose recording broke off
+/// before the user ended it (`fault`): the notice says so, instead of the
+/// silence of a dictation in which nothing was said (review of 2026-12-05,
+/// finding 13).
+fn finish_interrupted<P: Report + Session>(
+    ports: &P,
+    fault: RecordingFault,
+    sample_count: usize,
+    stop_time: Instant,
+) {
+    warn!("The recording broke off before it was ended ({fault:?}); no text came out of it");
+    ports.discard_selection();
+    ports.raise(Notice::new(
+        NoticeCode::RecordingInterrupted,
+        NoticeSource::Dictation,
+    ));
+    ports.tray(TrayIconState::Idle);
+    ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
+}
+
 /// DanyWhere: `transcription` with the candidates the word list check
 /// confirmed replaced by their terms (`checked`), and what was replaced;
 /// as heard when the check failed (`word_list_check`).
@@ -290,6 +311,8 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
         ..
     }) = ports.stop_recording(&binding_id)
     {
+        // DanyWhere: read now, as `input_silent` is.
+        let recording_fault = ports.recording_fault();
         debug!(
             "Recording stopped and samples retrieved in {:?}, sample count: {}",
             stop_recording_time.elapsed(),
@@ -314,7 +337,10 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
             // Tear down any streaming worker so its channel doesn't leak
             // and block the next start_stream.
             ports.cancel_stream();
-            finish_without_text(&ports, input_silent, 0, stop_time);
+            match recording_fault {
+                Some(fault) => finish_interrupted(&ports, fault, 0, stop_time),
+                None => finish_without_text(&ports, input_silent, 0, stop_time),
+            }
         } else {
             // Save the recording (Opus) and check it by decoding it,
             // concurrently with transcription
@@ -360,6 +386,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
                             transcription,
                             instruction: None,
                             input_silent,
+                            recording_fault,
                             sample_count,
                             stop_time,
                         },
@@ -479,6 +506,8 @@ struct Transcribed {
     instruction: Option<SpokenInstruction>,
     /// The microphone sent only digital silence.
     input_silent: bool,
+    /// DanyWhere: how its recording broke off before the user ended it.
+    recording_fault: Option<RecordingFault>,
     sample_count: usize,
     stop_time: Instant,
 }
@@ -506,6 +535,7 @@ async fn finish_transcribed<P: DictationPorts>(
             },
         instruction,
         input_silent,
+        recording_fault,
         sample_count,
         stop_time,
     } = transcribed;
@@ -756,7 +786,10 @@ async fn finish_transcribed<P: DictationPorts>(
             ports.complete(TranscriptionOutcome::Empty, sample_count, stop_time);
             return;
         }
-        finish_without_text(ports, input_silent, sample_count, stop_time);
+        match recording_fault {
+            Some(fault) => finish_interrupted(ports, fault, sample_count, stop_time),
+            None => finish_without_text(ports, input_silent, sample_count, stop_time),
+        }
     } else {
         let delivery = Delivery {
             // DanyWhere: this dictation's session, taken
@@ -769,6 +802,7 @@ async fn finish_transcribed<P: DictationPorts>(
             post_process_failure: processed.post_process_failure.clone(),
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
             cut_short,
+            recording_fault,
             sample_count,
             stop_time,
             paste_time: Instant::now(),
@@ -915,6 +949,8 @@ async fn finish_with_instruction<P: DictationPorts>(
         }
         return;
     };
+    // DanyWhere: read now, as `input_silent` is.
+    let recording_fault = ports.recording_fault();
     if ports.cancelled() {
         debug!("Transcription operation cancelled after recording stop");
         text.discard();
@@ -930,7 +966,10 @@ async fn finish_with_instruction<P: DictationPorts>(
     if dictated.samples.is_empty() && !instruction_heard {
         debug!("Neither the dictation nor its spoken instruction has speech");
         text.discard();
-        finish_without_text(ports, input_silent, 0, stop_time);
+        match recording_fault {
+            Some(fault) => finish_interrupted(ports, fault, 0, stop_time),
+            None => finish_without_text(ports, input_silent, 0, stop_time),
+        }
         return;
     }
 
@@ -1036,6 +1075,7 @@ async fn finish_with_instruction<P: DictationPorts>(
                     transcription,
                     instruction: Some(spoken(heard)),
                     input_silent,
+                    recording_fault,
                     sample_count,
                     stop_time,
                 },
@@ -1348,6 +1388,8 @@ struct Delivery {
     effort_refused_by: Option<String>,
     /// DanyWhere: the speech model stopped before the end of the recording.
     cut_short: Option<CutShort>,
+    /// DanyWhere: how its recording broke off before the user ended it.
+    recording_fault: Option<RecordingFault>,
     sample_count: usize,
     stop_time: Instant,
     paste_time: Instant,
@@ -1370,6 +1412,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         post_process_failure,
         effort_refused_by,
         cut_short,
+        recording_fault,
         sample_count,
         stop_time,
         paste_time,
@@ -1619,6 +1662,15 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 NoticeSource::Dictation,
             )
             .with_detail(app)
+        })
+    });
+    // DanyWhere: what was said before the recording broke off went in; the
+    // notice says the rest is missing, unless the dictation has one of its
+    // own (review of 2026-12-05, finding 13).
+    let notice = notice.or_else(|| {
+        recording_fault.map(|fault| {
+            warn!("The recording broke off before it was ended ({fault:?}); its beginning went in");
+            Notice::new(NoticeCode::RecordingCutShort, NoticeSource::Dictation)
         })
     });
     // DanyWhere: one sound says the dictation
