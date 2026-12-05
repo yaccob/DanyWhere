@@ -51,6 +51,10 @@ on:
       - "src-llm-host/**"
       - ".github/workflows/**"
 
+# The token only reads, unless a job says what it writes.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -85,6 +89,14 @@ jobs:
 
       - name: Test the layer check's rules
         run: bun run test:layers
+
+      # No secret and no write token for code that is not this repository's
+      # own (scripts/check-workflows.ts).
+      - name: Check the workflows keep secrets from foreign code
+        run: bun run check:workflows
+
+      - name: Test the workflow check's rules
+        run: bun run test:workflows
 
       - name: Run ESLint
         run: bun run lint
