@@ -1952,6 +1952,13 @@ async dismissOverlayNotice() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_notice");
 },
 /**
+ * DanyWhere: what the window's look for updates found: the version waiting
+ * to be installed, or none (`notices::report_update`).
+ */
+async reportUpdateAvailable(version: string | null) : Promise<void> {
+    await TAURI_INVOKE("report_update_available", { version });
+},
+/**
  * At startup: raises the warning, or clears it. The frontend calls this
  * once its notices listen, so the warning also pops up in the window; after
  * a dismissal it comes back at the next start while a prompt still has old
@@ -3197,7 +3204,20 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * DanyWhere: the settings can't be written, so changes may be lost when
  * the app quits. Detail: the raw error.
  */
-"SettingsNotSaved"
+"SettingsNotSaved" | 
+/**
+ * DanyWhere: a spoken instruction reworked a selection longer than
+ * `text_selection::CHAR_LIMIT`, of which the model saw only the
+ * beginning, and the selection couldn't be collapsed, so the result
+ * waits on the clipboard instead of taking the whole selection's place
+ * (`text_selection::may_insert`). Detail: the limit in characters.
+ */
+"CutSelectionKept" | 
+/**
+ * DanyWhere: a newer DanyWhere waits to be installed; the window's
+ * footer installs it ([`report_update`]). Detail: its version.
+ */
+"UpdateAvailable"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -3226,7 +3246,12 @@ export type NoticeSource = "dictation" | "file" | "model" |
  * DanyWhere: writing the settings file; it ends when a write works
  * again.
  */
-"settingssave"
+"settingssave" | 
+/**
+ * DanyWhere: the window's look for updates (`UpdateChecker.tsx`), so the
+ * tray says an update waits while the window is closed.
+ */
+"update"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
