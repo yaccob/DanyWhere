@@ -424,6 +424,8 @@
         "none": "No shortcuts configured",
         "notFound": "Shortcut not found",
         "pressKeys": "Press keys...",
+        "changeKeys": "Change {{name}}, now {{keys}}",
+        "capturingKeys": "{{name}}: press the new keys. Esc keeps {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Cancel Shortcut",

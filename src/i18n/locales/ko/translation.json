@@ -424,6 +424,8 @@
         "none": "설정된 단축키 없음",
         "notFound": "단축키를 찾을 수 없음",
         "pressKeys": "키를 눌러주세요...",
+        "changeKeys": "{{name}} 변경, 현재 {{keys}}",
+        "capturingKeys": "{{name}}: 새 키를 누르세요. Esc를 누르면 {{keys}} 그대로 유지됩니다.",
         "bindings": {
           "cancel": {
             "name": "취소 단축키",

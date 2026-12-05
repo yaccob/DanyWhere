@@ -7,7 +7,7 @@
 // since 2026-11-26 (start-keys/StartKeysSettings.test.tsx); the field is the
 // other shortcuts', here "Paste Last Transcript".
 import { describe, expect, test } from "bun:test";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
@@ -20,9 +20,10 @@ import {
   pressKeys,
   raisedNotices,
   renderPage,
+  settle,
   typeKeys,
 } from "@/test/render";
-import { ipcCalls, setOsType } from "@/test/tauri-mock";
+import { emitTauriEvent, ipcCalls, setOsType } from "@/test/tauri-mock";
 
 const WORK = "profile_1795300000001";
 
@@ -172,5 +173,156 @@ describe("recording while macOS Secure Input blocks the keys", () => {
     expect(
       ipcCalls().filter((call) => call.cmd === "plugin:opener|open_url"),
     ).toEqual([]);
+  });
+});
+
+// The five fields on General (Cancel, the last transcript's two, the word
+// list, choosing the profile by application) work without a mouse (review
+// 2026-12-05, finding 31): a button that Tab reaches, Enter or Space starts,
+// a screen reader names with the shortcut and its keys, and Escape ends
+// without changing the combination.
+describe("the field without a mouse", () => {
+  const IDLE = "Change Paste Last Transcript, now ⌃⇧V";
+  const CAPTURING = "Paste Last Transcript: press the new keys. Esc keeps ⌃⇧V.";
+
+  const renderWith = (keyboard: "tauri" | "handy_keys") =>
+    renderPage(<ShortcutInput shortcutId={PASTE} />, {
+      settings: settingsWith({ app: { keyboard_implementation: keyboard } }),
+      scope: DEFAULTS_SCOPE,
+    });
+
+  /** A key event as DanyWhere's own keyboard reading reports it while it
+   * records (handy_keys.rs, `FrontendKeyEvent`). */
+  const backendKey = async (
+    key: string | null,
+    isKeyDown: boolean,
+    hotkey: string,
+    modifiers: string[] = [],
+  ) => {
+    await act(async () => {
+      await emitTauriEvent("handy-keys-event", {
+        modifiers,
+        key,
+        is_key_down: isKeyDown,
+        hotkey_string: hotkey,
+      });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+
+  test("is a button Tab stops at, named by the shortcut and its keys", async () => {
+    await renderWith("tauri");
+    const field = screen.getByRole("button", { name: IDLE });
+
+    expect(field.tagName).toBe("BUTTON");
+    expect(field.getAttribute("type")).toBe("button");
+    // Stated, so that WebKit's Tab reaches it even while macOS keyboard
+    // navigation is off (there Tab skips buttons without a tabindex).
+    expect(field.getAttribute("tabindex")).toBe("0");
+  });
+
+  test("starting it names what to do and that Escape keeps the keys", async () => {
+    await renderWith("tauri");
+    await press(screen.getByRole("button", { name: IDLE }));
+
+    expect(screen.getByRole("button", { name: CAPTURING })).toBeTruthy();
+  });
+
+  test("Escape alone ends the capture and keeps the combination", async () => {
+    await renderWith("tauri");
+    await press(screen.getByText("⌃⇧V"));
+    await pressKeys("Escape");
+
+    expect(callsOf("setProfileEntry").length).toBe(0);
+    expect(callsOf("resumeAllBindings").length).toBe(1);
+    expect(screen.getAllByText("⌃⇧V").length).toBe(1);
+  });
+
+  test("with DanyWhere reading the keyboard, Escape ends it too", async () => {
+    await renderWith("handy_keys");
+    await press(screen.getByText("⌃⇧V"));
+    await backendKey("escape", true, "escape");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "Escape", key: "Escape" });
+    });
+    await settle();
+    await backendKey("escape", false, "escape");
+
+    expect(callsOf("setProfileEntry").length).toBe(0);
+    expect(callsOf("stopHandyKeysRecording").length).toBe(1);
+  });
+
+  test("an Escape with a modifier is still recorded, as before", async () => {
+    await renderWith("tauri");
+    await press(screen.getByText("⌃⇧V"));
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "ControlLeft", key: "Control" });
+      fireEvent.keyDown(window, {
+        code: "Escape",
+        key: "Escape",
+        ctrlKey: true,
+      });
+      fireEvent.keyUp(window, { code: "Escape", key: "Escape", ctrlKey: true });
+      fireEvent.keyUp(window, { code: "ControlLeft", key: "Control" });
+    });
+    await settle();
+
+    expect(callsOf("setProfileEntry").map((call) => call[3])).toEqual([
+      binding(PASTE, "ctrl+shift+v", { current_binding: "ctrl+esc" }),
+    ]);
+  });
+
+  test("Tab is recorded as a key, as before", async () => {
+    await renderWith("tauri");
+    await press(screen.getByText("⌃⇧V"));
+    await pressKeys("ControlLeft", "Tab");
+
+    expect(callsOf("setProfileEntry").map((call) => call[3])).toEqual([
+      binding(PASTE, "ctrl+shift+v", { current_binding: "ctrl+tab" }),
+    ]);
+  });
+
+  test("the release of the Enter that started it records nothing", async () => {
+    // Enter clicks a button when it goes down; DanyWhere's keyboard reading
+    // starts on that click and then sees only the key's release.
+    await renderWith("handy_keys");
+    await press(screen.getByText("⌃⇧V"));
+    await backendKey("enter", false, "enter");
+
+    expect(callsOf("setProfileEntry").length).toBe(0);
+    expect(callsOf("stopHandyKeysRecording").length).toBe(0);
+    // Still recording: the next combination is taken.
+    await backendKey("e", true, "ctrl+e", ["ctrl"]);
+    await backendKey("e", false, "ctrl+e", ["ctrl"]);
+    expect(callsOf("setProfileEntry").map((call) => call[3])).toEqual([
+      binding(PASTE, "ctrl+shift+v", { current_binding: "ctrl+e" }),
+    ]);
+  });
+
+  test("a key pressed on it while recording doesn't press it again", async () => {
+    await renderWith("handy_keys");
+    await press(screen.getByText("⌃⇧V"));
+    const field = screen.getByRole("button", { name: CAPTURING });
+
+    // Space and Enter would click a focused button: the combination ⌃Space
+    // must not start a new capture once it's stored.
+    expect(fireEvent.keyDown(field, { code: "Space", key: " " })).toBe(false);
+    expect(fireEvent.keyDown(field, { code: "Enter", key: "Enter" })).toBe(
+      false,
+    );
+  });
+
+  test("the field keeps the focus once the keys are recorded", async () => {
+    await renderWith("tauri");
+    const field = screen.getByRole("button", { name: IDLE });
+    act(() => field.focus());
+    await press(field);
+    await pressKeys("ControlLeft", "KeyE");
+
+    expect(callsOf("setProfileEntry").length).toBe(1);
+    // A boolean: a failing comparison of elements formats the whole DOM.
+    expect(document.activeElement === field).toBe(true);
   });
 });

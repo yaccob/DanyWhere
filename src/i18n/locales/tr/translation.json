@@ -424,6 +424,8 @@
         "none": "Kısayol yapılandırılmadı",
         "notFound": "Kısayol bulunamadı",
         "pressKeys": "Tuşlara basın...",
+        "changeKeys": "Değiştir: {{name}}, şu an {{keys}}",
+        "capturingKeys": "{{name}}: yeni tuşlara basın. Esc ile {{keys}} korunur.",
         "bindings": {
           "cancel": {
             "name": "İptal Kısayolu",

@@ -424,6 +424,8 @@
         "none": "Ingen genveje konfigureret",
         "notFound": "Genvej ikke fundet",
         "pressKeys": "Tryk på ønskede taster...",
+        "changeKeys": "Skift {{name}}, nu {{keys}}",
+        "capturingKeys": "{{name}}: tryk på de nye taster. Esc beholder {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Annulleringsgenvej",

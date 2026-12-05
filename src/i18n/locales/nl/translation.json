@@ -424,6 +424,8 @@
         "none": "Geen sneltoetsen geconfigureerd",
         "notFound": "Sneltoets niet gevonden",
         "pressKeys": "Druk op toetsen...",
+        "changeKeys": "{{name}} wijzigen, nu {{keys}}",
+        "capturingKeys": "{{name}}: druk op de nieuwe toetsen. Esc behoudt {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Sneltoets voor annuleren",

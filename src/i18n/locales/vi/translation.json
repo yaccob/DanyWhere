@@ -424,6 +424,8 @@
         "none": "Chưa cấu hình phím tắt",
         "notFound": "Không tìm thấy phím tắt",
         "pressKeys": "Nhấn phím...",
+        "changeKeys": "Đổi {{name}}, hiện là {{keys}}",
+        "capturingKeys": "{{name}}: nhấn các phím mới. Esc giữ nguyên {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Phím tắt hủy",

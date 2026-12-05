@@ -424,6 +424,8 @@
         "none": "No hi ha cap drecera configurada",
         "notFound": "No s'ha trobat la drecera",
         "pressKeys": "Premeu les tecles...",
+        "changeKeys": "Canvia {{name}}, ara {{keys}}",
+        "capturingKeys": "{{name}}: premeu les tecles noves. Esc manté {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Drecera de cancel·lació",

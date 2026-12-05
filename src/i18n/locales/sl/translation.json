@@ -424,6 +424,8 @@
         "none": "Ni nastavljenih bližnjic",
         "notFound": "Bližnjice ni mogoče najti",
         "pressKeys": "Pritisnite tipke...",
+        "changeKeys": "Spremeni: {{name}}, zdaj {{keys}}",
+        "capturingKeys": "{{name}}: pritisnite nove tipke. Esc ohrani {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Bližnjica za preklic",

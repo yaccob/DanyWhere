@@ -38,9 +38,26 @@ const bindingErrorTitle = (
   t("settings.general.shortcut.errors.set", { error });
 
 /**
+ * DanyWhere: whether this Escape ends a capture. `"alone"` leaves an Escape
+ * with a modifier (⌃Esc) to be recorded; `true` ends on any Escape.
+ */
+const endsCapture = (
+  escapeCancels: boolean | "alone",
+  e: KeyboardEvent,
+): boolean =>
+  e.key === "Escape" &&
+  (escapeCancels === true ||
+    (escapeCancels === "alone" &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.shiftKey));
+
+/**
  * Records a new binding via handy-keys events, or this window's key events
  * with all bindings suspended. `inert` records without saving;
- * `escapeCancels` makes Escape exit instead of recording. DanyWhere:
+ * `escapeCancels` makes Escape exit instead of recording (`"alone"`: only
+ * an Escape without a modifier). DanyWhere:
  * `onCapture` takes the recorded combination instead of storing it as the
  * binding (an end shortcut's, end_keys.rs); a thrown error is shown.
  */
@@ -55,7 +72,7 @@ export const useShortcutCapture = (
   }: {
     onDone?: () => void;
     inert?: boolean;
-    escapeCancels?: boolean;
+    escapeCancels?: boolean | "alone";
     onCapture?: (binding: string) => Promise<void> | void;
   } = {},
 ) => {
@@ -163,7 +180,7 @@ export const useShortcutCapture = (
   useEffect(() => {
     if (!capturing || !escapeCancels) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (!endsCapture(escapeCancels, e)) return;
       e.preventDefault();
       e.stopPropagation();
       finish();
@@ -178,13 +195,21 @@ export const useShortcutCapture = (
     let keyed = "";
     let modifierOnly = "";
     let stopped = false;
+    // DanyWhere: the keys that went down during this capture. Enter clicks
+    // a focused field when it goes down, so the capture it starts sees only
+    // its release, which must not become the combination.
+    const down = new Set<string>();
     const pending = listen<HandyKeysEvent>("handy-keys-event", (event) => {
       if (stopped) return;
       const { hotkey_string, is_key_down, key, modifiers } = event.payload;
+      if (is_key_down && key) down.add(key);
       if (is_key_down && hotkey_string) {
         if (key) keyed = hotkey_string;
         else modifierOnly = hotkey_string;
         setPartial(hotkey_string);
+      } else if (!is_key_down && key && !down.has(key)) {
+        // A release of a key pressed before the capture began.
+        return;
       } else if (!is_key_down && key) {
         // Commit the keyed combo, never bare modifiers (that overwrote bindings).
         const binding = keyed || hotkey_string;
@@ -211,7 +236,7 @@ export const useShortcutCapture = (
     const pressed = new Set<string>();
     const recorded: string[] = [];
     const onDown = (e: KeyboardEvent) => {
-      if (escapeCancels && e.key === "Escape") return;
+      if (endsCapture(escapeCancels, e)) return;
       e.preventDefault();
       const key = normalizeKey(getKeyName(e, osType));
       pressed.add(key);

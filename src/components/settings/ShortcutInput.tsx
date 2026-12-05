@@ -16,8 +16,12 @@ interface ShortcutInputProps {
 }
 
 /**
- * A binding's shortcut; click to record a new one. Clicking elsewhere cancels;
- * Escape is recorded like any key (Cancel's default is Escape).
+ * A binding's shortcut; click it, or press Enter or Space on it, to record a
+ * new one. Clicking elsewhere cancels. DanyWhere: an Escape alone cancels
+ * too and keeps the combination (review 2026-12-05, finding 31); one with a
+ * modifier is recorded, and Cancel's factory Escape comes back with the
+ * factory button. The field stays one button while it records, so the focus
+ * stays on it.
  */
 export const ShortcutInput: React.FC<ShortcutInputProps> = ({
   descriptionMode = "tooltip",
@@ -31,8 +35,9 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
   const { capturing, partial, start, cancel } = useShortcutCapture(
     shortcutId,
     osType,
+    { escapeCancels: "alone" },
   );
-  const shortcutRef = useRef<HTMLDivElement | null>(null);
+  const shortcutRef = useRef<HTMLButtonElement | null>(null);
 
   const bindings = getSetting("bindings") || {};
 
@@ -95,6 +100,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
     `settings.general.shortcut.bindings.${shortcutId}.description`,
     binding.description,
   );
+  const currentKeys = formatKeyCombination(binding.current_binding, osType, t);
 
   return (
     <SettingContainer
@@ -106,23 +112,46 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
       layout="horizontal"
     >
       <div className="flex items-center space-x-1">
-        {capturing ? (
-          <div
-            ref={shortcutRef}
-            className="px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md"
-          >
-            {partial
+        <button
+          ref={shortcutRef}
+          type="button"
+          // Stated, so that WebKit's Tab stops here even while macOS keyboard
+          // navigation is off.
+          tabIndex={0}
+          aria-label={
+            capturing
+              ? t("settings.general.shortcut.capturingKeys", {
+                  name: translatedName,
+                  keys: currentKeys,
+                })
+              : t("settings.general.shortcut.changeKeys", {
+                  name: translatedName,
+                  keys: currentKeys,
+                })
+          }
+          className={
+            capturing
+              ? "px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+              : "px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          }
+          onClick={() => {
+            if (!capturing) void start();
+          }}
+          // While it records, a key pressed on it is part of the combination:
+          // Space or Enter must not click it, Tab must not move on.
+          onKeyDown={(e) => {
+            if (capturing) e.preventDefault();
+          }}
+          onKeyUp={(e) => {
+            if (capturing) e.preventDefault();
+          }}
+        >
+          {capturing
+            ? partial
               ? formatKeyCombination(partial, osType, t)
-              : t("settings.general.shortcut.pressKeys")}
-          </div>
-        ) : (
-          <div
-            className="px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary"
-            onClick={start}
-          >
-            {formatKeyCombination(binding.current_binding, osType, t)}
-          </div>
-        )}
+              : t("settings.general.shortcut.pressKeys")
+            : currentKeys}
+        </button>
         <FactoryResetButton
           setting={translatedName}
           onClick={() => resetBinding(shortcutId)}

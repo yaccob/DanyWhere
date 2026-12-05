@@ -424,6 +424,8 @@
         "none": "Belum ada pintasan yang diatur",
         "notFound": "Pintasan tidak ditemukan",
         "pressKeys": "Tekan tombol...",
+        "changeKeys": "Ubah {{name}}, sekarang {{keys}}",
+        "capturingKeys": "{{name}}: tekan tombol baru. Esc mempertahankan {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Pintasan Batal",

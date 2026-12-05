@@ -424,6 +424,8 @@
         "none": "Keine Tastenkürzel konfiguriert",
         "notFound": "Tastenkürzel nicht gefunden",
         "pressKeys": "Tasten drücken...",
+        "changeKeys": "{{name}} ändern, jetzt {{keys}}",
+        "capturingKeys": "{{name}}: Drücke die neuen Tasten. Esc behält {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Abbrechen-Tastenkürzel",

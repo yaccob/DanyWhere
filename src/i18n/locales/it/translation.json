@@ -424,6 +424,8 @@
         "none": "Nessuna scorciatoia configurata",
         "notFound": "Scorciatoia non trovata",
         "pressKeys": "Premi i tasti...",
+        "changeKeys": "Cambia {{name}}, ora {{keys}}",
+        "capturingKeys": "{{name}}: premi i nuovi tasti. Esc mantiene {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Scorciatoia Annulla",

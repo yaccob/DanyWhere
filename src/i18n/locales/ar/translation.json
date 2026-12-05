@@ -424,6 +424,8 @@
         "none": "لا توجد اختصارات مجهزة",
         "notFound": "الاختصار غير موجود",
         "pressKeys": "اضغط على المفاتيح...",
+        "changeKeys": "غيّر {{name}}، الآن {{keys}}",
+        "capturingKeys": "{{name}}: اضغط المفاتيح الجديدة. Esc يُبقي {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "اختصار الإلغاء",
