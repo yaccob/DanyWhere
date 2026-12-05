@@ -1934,6 +1934,12 @@
       "title": "Markierung nicht überarbeitet",
       "explanation": "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert."
     },
+    "historySetAsideTitle": "Verlaufsdatei war unlesbar",
+    "historySetAside": "DanyWhere konnte seinen Verlauf nicht lesen und hat mit einem leeren begonnen. Die unlesbare Datei liegt hier: {{file}}",
+    "historyUnavailableTitle": "Verlauf nicht verfügbar",
+    "historyUnavailable": "DanyWhere kann seinen Verlauf gerade nicht öffnen: Vielleicht benutzt ein anderes Programm {{file}}, oder in den Ordner lässt sich nicht schreiben. Diktieren geht, aber neue Diktate kommen erst in den Verlauf, wenn er sich öffnen lässt. DanyWhere versucht es von selbst wieder.",
+    "dictationInterruptedTitle": "Diktat abgebrochen",
+    "dictationInterrupted": "Ein interner Fehler hat dieses Diktat abgebrochen, seine Aufnahme ist verworfen. DanyWhere ist für das nächste bereit; Einzelheiten stehen in der Log-Datei.",
     "cutSelectionKeptTitle": "Kopiert – Markierung zu lang",
     "cutSelectionKept": "Die Markierung ist länger als {{limit}} Zeichen, daher hat die Anweisung nur ihren Anfang überarbeitet. Damit der Rest nicht verloren geht, hat das Ergebnis die Markierung nicht ersetzt; es liegt in der Zwischenablage.",
     "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",

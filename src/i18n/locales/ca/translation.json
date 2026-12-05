@@ -1934,6 +1934,12 @@
       "title": "Text seleccionat sense reelaborar",
       "explanation": "El postprocessament no ha acabat, així que el text seleccionat es queda com estava."
     },
+    "historySetAsideTitle": "No s'ha pogut llegir l'historial",
+    "historySetAside": "DanyWhere no ha pogut llegir el seu historial i n'ha començat un de buit. El fitxer illegible es conserva aquí: {{file}}",
+    "historyUnavailableTitle": "Historial no disponible",
+    "historyUnavailable": "DanyWhere no pot obrir el seu historial ara mateix: potser un altre programa fa servir {{file}}, o no es pot escriure a la carpeta. El dictat funciona, però els dictats nous no es desen a l'historial fins que s'obri. DanyWhere ho tornarà a provar tot sol.",
+    "dictationInterruptedTitle": "Dictat interromput",
+    "dictationInterrupted": "Un error intern ha aturat aquest dictat i se n'ha descartat la gravació. DanyWhere està a punt per al següent; el fitxer de registre en té els detalls.",
     "cutSelectionKeptTitle": "Copiat – selecció massa llarga",
     "cutSelectionKept": "El text seleccionat té més de {{limit}} caràcters, així que la instrucció només n'ha reelaborat el principi. Perquè la resta no es perdi, el resultat no ha substituït el text seleccionat; és al porta-retalls.",
     "instructionGaveNoTextTitle": "Instrucció sense resultat",

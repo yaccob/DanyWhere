@@ -1934,6 +1934,12 @@
       "title": "Texto seleccionado sin reelaborar",
       "explanation": "El post proceso no terminó, así que el texto seleccionado quedó como estaba."
     },
+    "historySetAsideTitle": "No se pudo leer el historial",
+    "historySetAside": "DanyWhere no pudo leer su historial y empezó con uno vacío. El archivo ilegible se conserva aquí: {{file}}",
+    "historyUnavailableTitle": "Historial no disponible",
+    "historyUnavailable": "DanyWhere no puede abrir su historial ahora mismo: quizá otro programa está usando {{file}}, o no se puede escribir en la carpeta. El dictado funciona, pero los dictados nuevos no se guardan en el historial hasta que se pueda abrir. DanyWhere lo volverá a intentar por sí solo.",
+    "dictationInterruptedTitle": "Dictado interrumpido",
+    "dictationInterrupted": "Un error interno detuvo este dictado y se descartó su grabación. DanyWhere está listo para el siguiente; el archivo de registro tiene los detalles.",
     "cutSelectionKeptTitle": "Copiado – selección muy larga",
     "cutSelectionKept": "El texto seleccionado tiene más de {{limit}} caracteres, así que la instrucción solo reelaboró su comienzo. Para que no se pierda el resto, el resultado no reemplazó el texto seleccionado; está en el portapapeles.",
     "instructionGaveNoTextTitle": "Instrucción sin resultado",

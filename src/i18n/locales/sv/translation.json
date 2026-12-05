@@ -1934,6 +1934,12 @@
       "title": "Markerad text inte omarbetad",
       "explanation": "Efterbearbetningen slutfördes inte, så den markerade texten är oförändrad."
     },
+    "historySetAsideTitle": "Historikfilen kunde inte läsas",
+    "historySetAside": "DanyWhere kunde inte läsa sin historik och började med en tom. Den oläsbara filen finns här: {{file}}",
+    "historyUnavailableTitle": "Historiken är inte tillgänglig",
+    "historyUnavailable": "DanyWhere kan inte öppna sin historik just nu: kanske använder ett annat program {{file}}, eller så går det inte att skriva i mappen. Diktering fungerar, men nya dikteringar sparas inte i historiken förrän den går att öppna. DanyWhere försöker igen av sig själv.",
+    "dictationInterruptedTitle": "Dikteringen avbröts",
+    "dictationInterrupted": "Ett internt fel stoppade den här dikteringen och inspelningen kastades. DanyWhere är redo för nästa; loggfilen har detaljerna.",
     "cutSelectionKeptTitle": "Kopierat – markeringen för lång",
     "cutSelectionKept": "Den markerade texten är längre än {{limit}} tecken, så instruktionen omarbetade bara början. För att resten inte ska gå förlorad ersatte resultatet inte den markerade texten; det ligger i urklipp.",
     "instructionGaveNoTextTitle": "Instruktion utan resultat",

@@ -1934,6 +1934,12 @@
       "title": "선택한 텍스트 변경 안 됨",
       "explanation": "후처리가 완료되지 않아 선택한 텍스트가 그대로 유지됩니다."
     },
+    "historySetAsideTitle": "히스토리 파일을 읽을 수 없음",
+    "historySetAside": "DanyWhere가 히스토리를 읽지 못해 빈 히스토리로 시작했습니다. 읽을 수 없는 파일은 여기에 보관되어 있습니다: {{file}}",
+    "historyUnavailableTitle": "히스토리를 사용할 수 없음",
+    "historyUnavailable": "DanyWhere가 지금 히스토리를 열 수 없습니다. 다른 프로그램이 {{file}}을(를) 사용 중이거나 폴더에 쓸 수 없을 수 있습니다. 받아쓰기는 되지만, 히스토리가 열릴 때까지 새 받아쓰기는 히스토리에 저장되지 않습니다. DanyWhere가 자동으로 다시 시도합니다.",
+    "dictationInterruptedTitle": "받아쓰기 중단됨",
+    "dictationInterrupted": "내부 오류로 이 받아쓰기가 중단되었고 녹음은 삭제되었습니다. DanyWhere는 다음 받아쓰기를 할 준비가 되었습니다. 자세한 내용은 로그 파일에 있습니다.",
     "cutSelectionKeptTitle": "복사됨 – 선택이 너무 깁니다",
     "cutSelectionKept": "선택한 텍스트가 {{limit}}자를 넘어 지시는 앞부분만 다시 작성했습니다. 나머지가 사라지지 않도록 결과는 선택한 텍스트를 바꾸지 않았으며 클립보드에 있습니다.",
     "instructionGaveNoTextTitle": "지시 결과 없음",

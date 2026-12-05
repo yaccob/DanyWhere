@@ -42,6 +42,8 @@ pub enum NoticeSource {
     /// DanyWhere: the window's look for updates (`UpdateChecker.tsx`), so the
     /// tray says an update waits while the window is closed.
     Update,
+    /// DanyWhere: the History database (`danywhere_storage::history_open`).
+    History,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -110,6 +112,18 @@ pub enum NoticeCode {
     /// DanyWhere: a newer DanyWhere waits to be installed; the window's
     /// footer installs it ([`report_update`]). Detail: its version.
     UpdateAvailable,
+    /// DanyWhere: History's database couldn't be read as one, so it was
+    /// moved aside and History started empty
+    /// (`danywhere_storage::history_open`). Detail: where the file is now.
+    HistorySetAside,
+    /// DanyWhere: History's database can't be opened now (another program
+    /// holds it, or the folder isn't writable); dictating works without
+    /// History, which is tried again on its next use. Detail: the file.
+    HistoryUnavailable,
+    /// DanyWhere: an internal error (a panic) stopped the dictation on the
+    /// coordinator's thread; its take was dropped and the next one works
+    /// (`transcription_coordinator`).
+    DictationInterrupted,
 }
 
 impl NoticeCode {
@@ -129,7 +143,8 @@ impl NoticeCode {
             | Self::InstructionTranscriptionFailed
             | Self::InstructionGaveNoText
             | Self::SettingsReset
-            | Self::SettingsNotSaved => NoticeLevel::Error,
+            | Self::SettingsNotSaved
+            | Self::DictationInterrupted => NoticeLevel::Error,
             Self::PostProcessFailed
             | Self::FilePostProcessFailed
             | Self::AppMissedShortcut
@@ -140,7 +155,9 @@ impl NoticeCode {
             | Self::CutSelectionKept
             // Nothing failed, but the user runs an older DanyWhere than the
             // one they'd get; the tray's badge is what makes it seen.
-            | Self::UpdateAvailable => NoticeLevel::Warning,
+            | Self::UpdateAvailable
+            | Self::HistorySetAside
+            | Self::HistoryUnavailable => NoticeLevel::Warning,
         }
     }
 
@@ -171,6 +188,9 @@ impl NoticeCode {
             Self::SettingsNotSaved => &strings.settings_not_saved_title,
             Self::CutSelectionKept => &strings.cut_selection_kept_title,
             Self::UpdateAvailable => &strings.update_available_title,
+            Self::HistorySetAside => &strings.history_set_aside_title,
+            Self::HistoryUnavailable => &strings.history_unavailable_title,
+            Self::DictationInterrupted => &strings.dictation_interrupted_title,
         }
     }
 }

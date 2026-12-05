@@ -10,6 +10,7 @@
 pub mod dictation_history;
 pub mod history;
 pub mod history_context;
+pub mod history_open;
 pub mod history_query;
 pub mod history_stack;
 pub mod latest_dictation;

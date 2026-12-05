@@ -1934,6 +1934,12 @@
       "title": "Testo selezionato non rielaborato",
       "explanation": "La post-elaborazione non è terminata, quindi il testo selezionato resta com'era."
     },
+    "historySetAsideTitle": "Cronologia illeggibile",
+    "historySetAside": "DanyWhere non è riuscito a leggere la cronologia e ne ha iniziata una vuota. Il file illeggibile è conservato qui: {{file}}",
+    "historyUnavailableTitle": "Cronologia non disponibile",
+    "historyUnavailable": "DanyWhere non riesce ad aprire la cronologia in questo momento: forse un altro programma sta usando {{file}}, oppure non è possibile scrivere nella cartella. La dettatura funziona, ma le nuove dettature non vengono salvate nella cronologia finché non si apre. DanyWhere riproverà da solo.",
+    "dictationInterruptedTitle": "Dettatura interrotta",
+    "dictationInterrupted": "Un errore interno ha interrotto questa dettatura e la sua registrazione è stata scartata. DanyWhere è pronto per la prossima; i dettagli sono nel file di log.",
     "cutSelectionKeptTitle": "Copiato – selezione troppo lunga",
     "cutSelectionKept": "Il testo selezionato supera i {{limit}} caratteri, quindi l'istruzione ne ha rielaborato solo l'inizio. Perché il resto non vada perso, il risultato non ha sostituito il testo selezionato; è negli appunti.",
     "instructionGaveNoTextTitle": "Istruzione senza risultato",

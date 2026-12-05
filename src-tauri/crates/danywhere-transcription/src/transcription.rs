@@ -177,6 +177,21 @@ impl Drop for LoadingGuard {
     }
 }
 
+/// DanyWhere: runs `load` on a thread of its own and ends the load that
+/// `loading` marks when it returns (review finding 25).
+fn load_in_background(
+    loading: LoadingGuard,
+    load: impl FnOnce() + Send + 'static,
+) -> thread::JoinHandle<()> {
+    // The guard ends the load however `load` ends, a panic included;
+    // cleared by hand after it, a panic left the flag set, and every
+    // transcription waited for a load that never finished.
+    thread::spawn(move || {
+        let _loading = loading;
+        load();
+    })
+}
+
 /// RAII guard that clears the streaming worker flags on any worker exit -
 /// normal return, early return, or a panic that unwinds the detached worker
 /// thread. Tokens prevent an older worker from clearing a newer worker's
@@ -694,8 +709,12 @@ impl TranscriptionManager {
         }
 
         *is_loading = true;
+        let loading = LoadingGuard {
+            is_loading: self.is_loading.clone(),
+            loading_condvar: self.loading_condvar.clone(),
+        };
         let self_clone = self.clone();
-        thread::spawn(move || {
+        load_in_background(loading, move || {
             if reload_pending {
                 self_clone
                     .reload_model_on_next_use
@@ -707,9 +726,6 @@ impl TranscriptionManager {
                     self_clone.raise_model_load_failed(&wanted, &e);
                 }
             }
-            let mut is_loading = self_clone.is_loading.lock().unwrap();
-            *is_loading = false;
-            self_clone.loading_condvar.notify_all();
         });
         true
     }
@@ -2103,6 +2119,37 @@ pub fn get_available_accelerators(tm: &TranscriptionManager) -> AvailableAcceler
     AvailableAccelerators {
         transcribe: transcribe_options,
         gpu_devices: gpu_device_options(&tm.engine),
+    }
+}
+
+#[cfg(test)]
+mod loading_tests {
+    use super::*;
+    use std::sync::PoisonError;
+
+    #[test]
+    fn a_load_that_panics_still_ends_the_load_so_no_transcription_waits_for_ever() {
+        let is_loading = Arc::new(Mutex::new(true));
+        let loading_condvar = Arc::new(Condvar::new());
+        let loading = LoadingGuard {
+            is_loading: Arc::clone(&is_loading),
+            loading_condvar: Arc::clone(&loading_condvar),
+        };
+        let load = load_in_background(loading, || panic!("a model load that panics (test)"));
+        assert!(load.join().is_err());
+        let still_loading = *is_loading.lock().unwrap_or_else(PoisonError::into_inner);
+        assert!(!still_loading, "the load flag stays set after a panic");
+    }
+
+    #[test]
+    fn a_load_that_returns_ends_the_load() {
+        let is_loading = Arc::new(Mutex::new(true));
+        let loading = LoadingGuard {
+            is_loading: Arc::clone(&is_loading),
+            loading_condvar: Arc::new(Condvar::new()),
+        };
+        load_in_background(loading, || {}).join().unwrap();
+        assert!(!*is_loading.lock().unwrap());
     }
 }
 

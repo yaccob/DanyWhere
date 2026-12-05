@@ -1934,6 +1934,12 @@
       "title": "選択したテキストは未変更",
       "explanation": "後処理が完了しなかったため、選択したテキストはそのままです。"
     },
+    "historySetAsideTitle": "履歴ファイルを読み込めません",
+    "historySetAside": "DanyWhere は履歴を読み込めなかったため、空の履歴で開始しました。読み込めなかったファイルはここに保管されています：{{file}}",
+    "historyUnavailableTitle": "履歴を利用できません",
+    "historyUnavailable": "DanyWhere は現在履歴を開けません。別のプログラムが {{file}} を使用しているか、フォルダーに書き込めない可能性があります。音声入力は使えますが、履歴が開けるまで新しい音声入力は履歴に保存されません。DanyWhere は自動的に再試行します。",
+    "dictationInterruptedTitle": "音声入力を中断しました",
+    "dictationInterrupted": "内部エラーによりこの音声入力が停止し、録音は破棄されました。DanyWhere は次の音声入力の準備ができています。詳細はログファイルにあります。",
     "cutSelectionKeptTitle": "コピー済み – 選択が長すぎます",
     "cutSelectionKept": "選択したテキストが {{limit}} 文字を超えているため、指示はその冒頭だけを書き直しました。残りが失われないよう、結果は選択したテキストを置き換えず、クリップボードにあります。",
     "instructionGaveNoTextTitle": "指示に結果がありません",

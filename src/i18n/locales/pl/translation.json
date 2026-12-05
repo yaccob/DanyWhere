@@ -1934,6 +1934,12 @@
       "title": "Zaznaczony tekst bez zmian",
       "explanation": "Postproces nie został ukończony, więc zaznaczony tekst pozostaje bez zmian."
     },
+    "historySetAsideTitle": "Nie można odczytać historii",
+    "historySetAside": "DanyWhere nie mógł odczytać swojej historii i zaczął od pustej. Nieczytelny plik zachowano tutaj: {{file}}",
+    "historyUnavailableTitle": "Historia niedostępna",
+    "historyUnavailable": "DanyWhere nie może teraz otworzyć swojej historii: być może inny program używa pliku {{file}} albo nie można zapisywać w folderze. Dyktowanie działa, ale nowe dyktowania nie trafiają do historii, dopóki nie da się jej otworzyć. DanyWhere spróbuje ponownie sam.",
+    "dictationInterruptedTitle": "Dyktowanie przerwane",
+    "dictationInterrupted": "Wewnętrzny błąd zatrzymał to dyktowanie, a jego nagranie zostało odrzucone. DanyWhere jest gotowy na kolejne; szczegóły są w pliku logów.",
     "cutSelectionKeptTitle": "Skopiowano – za długie zaznaczenie",
     "cutSelectionKept": "Zaznaczony tekst ma ponad {{limit}} znaków, więc instrukcja przerobiła tylko jego początek. Aby reszta nie przepadła, wynik nie zastąpił zaznaczonego tekstu; jest w schowku.",
     "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
