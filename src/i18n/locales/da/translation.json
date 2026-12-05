@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Tjekker for opdateringer...",
     "updateAvailableShort": "Opdatering tilgængelig",
+    "updateCheckFailed": "Søgning efter opdateringer mislykkedes",
+    "updateInstallFailed": "Opdatering ikke installeret",
+    "updateFailureReason": {
+      "offline": "DanyWhere kunne ikke nå opdateringsserveren. Er computeren online?",
+      "server": "Opdateringsserverens svar kunne ikke læses.",
+      "platform": "Den nye version findes endnu ikke til dette system.",
+      "signature": "Downloadens signatur passede ikke, så intet blev installeret.",
+      "other": "Noget uventet gik galt: {{error}}"
+    },
     "upToDate": "Opdateret",
     "updateCheckingDisabled": "Tjek for opdateringer deaktiveret",
     "downloading": "Downloader... {{progress}}%",
@@ -1976,6 +1985,8 @@
     "appMissedShortcut": "{{app}} var allerede åben, da DanyWhere satte dikteringsgenvejen op, så den kender den først efter en genstart. Teksten er i udklipsholderen.",
     "restartAppForInputMethodTitle": "Klar – genstart appen",
     "restartAppForInputMethod": "{{app}} var allerede åben, da DanyWheres indtastningsenhed blev tilgængelig i den, så den tager først imod tekst fra indtastningsenheden efter en genstart. Genstart {{app}} én gang; denne gang indsætter Indsæt seneste transskription teksten.",
+    "updateAvailableTitle": "Opdatering tilgængelig",
+    "updateAvailable": "DanyWhere {{version}} er klar til at blive installeret: klik på »{{button}}« nederst i vinduet.",
     "outdatedPromptsTitle": "Opdatér prompts",
     "outdatedPrompts": "DanyWhere sender nu transskriptionen og en forklaring af den med hver prompt. Fjern ${output}, <transcript>-tags og enhver sætning, der forklarer dem, fra disse prompts: {{prompts}}. Indtil da sendes en prompt med ${output} som hidtil.",
     "outdatedPromptsAlone": "Mens en prompt med ${output} er aktiv, kører den alene, og profilens andre aktive prompts udelades.",

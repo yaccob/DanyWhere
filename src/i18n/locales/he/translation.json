@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "בודק עדכונים...",
     "updateAvailableShort": "יש עדכון זמין",
+    "updateCheckFailed": "בדיקת העדכונים נכשלה",
+    "updateInstallFailed": "העדכון לא הותקן",
+    "updateFailureReason": {
+      "offline": "DanyWhere לא הצליח להתחבר לשרת העדכונים. האם המחשב מחובר לאינטרנט?",
+      "server": "לא ניתן היה לקרוא את התשובה של שרת העדכונים.",
+      "platform": "הגרסה החדשה עדיין לא זמינה למערכת הזו.",
+      "signature": "החתימה של ההורדה לא תאמה, ולכן שום דבר לא הותקן.",
+      "other": "משהו לא צפוי השתבש: {{error}}"
+    },
     "upToDate": "מעודכן",
     "updateCheckingDisabled": "בדיקת העדכונים כבויה",
     "downloading": "מוריד... {{progress}}%",
@@ -1976,6 +1985,8 @@
     "appMissedShortcut": "{{app}} כבר היה פתוח כש־DanyWhere הגדיר את קיצור ההכתבה, ולכן יכיר אותו רק אחרי הפעלה מחדש. הטקסט נמצא בלוח.",
     "restartAppForInputMethodTitle": "מוכן – נדרשת הפעלה מחדש",
     "restartAppForInputMethod": "{{app}} כבר היה פתוח כשמקור הקלט של DanyWhere נעשה זמין בו, ולכן יקבל טקסט ממקור הקלט רק אחרי הפעלה מחדש. הפעל מחדש את {{app}} פעם אחת; הפעם „הדבק את התמלול האחרון” מכניס את הטקסט.",
+    "updateAvailableTitle": "יש עדכון זמין",
+    "updateAvailable": "DanyWhere {{version}} מוכן להתקנה: לחץ על „{{button}}“ בתחתית החלון.",
     "outdatedPromptsTitle": "עדכן את הפרומפטים",
     "outdatedPrompts": "DanyWhere שולח עכשיו עם כל פרומפט את התמלול והסבר עליו. הסר מהפרומפטים האלה את ${output}, את תגיות <transcript> ואת כל משפט שמסביר אותן: {{prompts}}. עד אז, פרומפט עם ${output} נשלח כמו קודם.",
     "outdatedPromptsAlone": "כל עוד פרומפט עם ${output} פעיל, הוא פועל לבד, ושאר הפרומפטים הפעילים של הפרופיל לא נכללים.",

@@ -28,3 +28,11 @@ pub fn dismiss_notice(app: AppHandle, source: NoticeSource, code: NoticeCode) {
 pub fn dismiss_overlay_notice(app: AppHandle) {
     Surface::dismiss_overlay_notice(&AppSide::of(&app));
 }
+
+/// DanyWhere: what the window's look for updates found: the version waiting
+/// to be installed, or none (`notices::report_update`).
+#[tauri::command]
+#[specta::specta]
+pub fn report_update_available(app: AppHandle, version: Option<String>) {
+    notices::report_update(&AppSide::of(&app), version);
+}

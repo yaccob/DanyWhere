@@ -1952,6 +1952,13 @@ async dismissOverlayNotice() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_notice");
 },
 /**
+ * DanyWhere: what the window's look for updates found: the version waiting
+ * to be installed, or none (`notices::report_update`).
+ */
+async reportUpdateAvailable(version: string | null) : Promise<void> {
+    await TAURI_INVOKE("report_update_available", { version });
+},
+/**
  * At startup: raises the warning, or clears it. The frontend calls this
  * once its notices listen, so the warning also pops up in the window; after
  * a dismissal it comes back at the next start while a prompt still has old
@@ -3180,7 +3187,12 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * selection (`dictation_flow::missing_selection`). Detail: the
  * reason's code (`MissingSelection::code`).
  */
-"InstructionGaveNoText"
+"InstructionGaveNoText" | 
+/**
+ * DanyWhere: a newer DanyWhere waits to be installed; the window's
+ * footer installs it ([`report_update`]). Detail: its version.
+ */
+"UpdateAvailable"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -3199,7 +3211,12 @@ export type NoticeSource = "dictation" | "file" | "model" |
 /**
  * DanyWhere: the post-processing prompts (`prompt_frame`).
  */
-"prompts"
+"prompts" | 
+/**
+ * DanyWhere: the window's look for updates (`UpdateChecker.tsx`), so the
+ * tray says an update waits while the window is closed.
+ */
+"update"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.

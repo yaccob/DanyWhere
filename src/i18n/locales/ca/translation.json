@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "S'està comprovant si hi ha actualitzacions...",
     "updateAvailableShort": "Hi ha una actualització disponible",
+    "updateCheckFailed": "No s'han pogut cercar actualitzacions",
+    "updateInstallFailed": "Actualització no instal·lada",
+    "updateFailureReason": {
+      "offline": "El DanyWhere no ha pogut connectar amb el servidor d'actualitzacions. Aquest ordinador està connectat?",
+      "server": "No s'ha pogut llegir la resposta del servidor d'actualitzacions.",
+      "platform": "La nova versió encara no està disponible per a aquest sistema.",
+      "signature": "La signatura de la baixada no coincidia, així que no s'ha instal·lat res.",
+      "other": "Alguna cosa inesperada ha fallat: {{error}}"
+    },
     "upToDate": "Actualitzat",
     "updateCheckingDisabled": "Comprovació d'actualitzacions desactivada",
     "downloading": "S'està baixant... {{progress}}%",
@@ -1976,6 +1985,8 @@
     "appMissedShortcut": "{{app}} ja estava obert quan DanyWhere va configurar la drecera de dictat, així que només la reconeixerà després de reiniciar-lo. El text és al porta-retalls.",
     "restartAppForInputMethodTitle": "A punt – reinicia l'app",
     "restartAppForInputMethod": "{{app}} ja estava obert quan la font d'entrada del DanyWhere s'hi va poder fer servir, així que només n'accepta text després de reiniciar-lo. Reinicia {{app}} un cop; aquesta vegada, «Enganxa l'última transcripció» insereix el text.",
+    "updateAvailableTitle": "Actualització disponible",
+    "updateAvailable": "El DanyWhere {{version}} està a punt per instal·lar: fes clic a «{{button}}» a la part inferior de la finestra.",
     "outdatedPromptsTitle": "Actualitzeu les indicacions",
     "outdatedPrompts": "Ara DanyWhere envia amb cada indicació la transcripció i una explicació sobre ella. Elimineu d'aquestes indicacions ${output}, les etiquetes <transcript> i qualsevol frase que les expliqui: {{prompts}}. Fins aleshores, una indicació amb ${output} s'envia com abans.",
     "outdatedPromptsAlone": "Mentre una indicació amb ${output} és activa, s'executa sola i les altres indicacions actives del perfil queden fora.",

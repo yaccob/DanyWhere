@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Güncellemeler kontrol ediliyor...",
     "updateAvailableShort": "Güncelleme mevcut",
+    "updateCheckFailed": "Güncelleme kontrolü başarısız",
+    "updateInstallFailed": "Güncelleme yüklenmedi",
+    "updateFailureReason": {
+      "offline": "DanyWhere güncelleme sunucusuna ulaşamadı. Bu bilgisayar internete bağlı mı?",
+      "server": "Güncelleme sunucusunun yanıtı okunamadı.",
+      "platform": "Yeni sürüm bu sistem için henüz mevcut değil.",
+      "signature": "İndirilen dosyanın imzası eşleşmedi, bu yüzden hiçbir şey yüklenmedi.",
+      "other": "Beklenmeyen bir hata oluştu: {{error}}"
+    },
     "upToDate": "Güncel",
     "updateCheckingDisabled": "Güncelleme Kontrolü Devre Dışı",
     "downloading": "İndiriliyor... %{{progress}}",
@@ -1976,6 +1985,8 @@
     "appMissedShortcut": "DanyWhere dikte kısayolunu ayarladığında {{app}} zaten açıktı, bu yüzden kısayolu ancak yeniden başlatıldıktan sonra tanır. Metin panoda.",
     "restartAppForInputMethodTitle": "Hazır – yeniden başlatın",
     "restartAppForInputMethod": "DanyWhere'in giriş kaynağı kullanılabilir hale geldiğinde {{app}} zaten açıktı, bu yüzden giriş kaynağından gelen metni ancak yeniden başlatıldıktan sonra kabul eder. {{app}} uygulamasını bir kez yeniden başlatın; bu kez metni Son transkripti yapıştır ekler.",
+    "updateAvailableTitle": "Güncelleme Mevcut",
+    "updateAvailable": "DanyWhere {{version}} yüklenmeye hazır: pencerenin altındaki \"{{button}}\" öğesine tıklayın.",
     "outdatedPromptsTitle": "Promptları güncelleyin",
     "outdatedPrompts": "DanyWhere artık her promptla birlikte transkripti ve onun bir açıklamasını gönderiyor. Bu promptlardan ${output} ifadesini, <transcript> etiketlerini ve bunları açıklayan her cümleyi kaldırın: {{prompts}}. O zamana kadar ${output} içeren bir prompt eskisi gibi gönderilir.",
     "outdatedPromptsAlone": "${output} içeren bir prompt etkin olduğu sürece tek başına çalışır ve profilin diğer etkin promptları dışarıda kalır.",

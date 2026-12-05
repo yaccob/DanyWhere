@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Checking for updates...",
     "updateAvailableShort": "Update available",
+    "updateCheckFailed": "Update check failed",
+    "updateInstallFailed": "Update not installed",
+    "updateFailureReason": {
+      "offline": "DanyWhere couldn't reach the update server. Is this computer online?",
+      "server": "The update server's answer couldn't be read.",
+      "platform": "The new version isn't available for this system yet.",
+      "signature": "The download's signature didn't match, so nothing was installed.",
+      "other": "Something unexpected went wrong: {{error}}"
+    },
     "upToDate": "Up to date",
     "updateCheckingDisabled": "Update Checking Disabled",
     "downloading": "Downloading... {{progress}}%",
@@ -1976,6 +1985,8 @@
     "appMissedShortcut": "{{app}} was already open when DanyWhere set up the dictation shortcut, so it only knows it after a restart. Your text is on the clipboard.",
     "restartAppForInputMethodTitle": "Ready – Restart the App",
     "restartAppForInputMethod": "{{app}} was already open when DanyWhere's input source became usable in it, so it only takes text from the input source after a restart. Restart {{app}} once; this time, Paste Last Transcript inserts the text.",
+    "updateAvailableTitle": "Update Available",
+    "updateAvailable": "DanyWhere {{version}} is ready to install: click “{{button}}” at the bottom of the window.",
     "outdatedPromptsTitle": "Prompts Need Updating",
     "outdatedPrompts": "DanyWhere now sends the transcript and an explanation of it along with every prompt. Remove ${output}, the <transcript> tags and any sentence that explains them from these prompts: {{prompts}}. Until then, a prompt with ${output} is sent as before.",
     "outdatedPromptsAlone": "While a prompt with ${output} is active, it runs alone, and the profile's other active prompts are left out.",

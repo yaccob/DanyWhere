@@ -33,6 +33,9 @@ pub enum NoticeSource {
     Model,
     /// DanyWhere: the post-processing prompts (`prompt_frame`).
     Prompts,
+    /// DanyWhere: the window's look for updates (`UpdateChecker.tsx`), so the
+    /// tray says an update waits while the window is closed.
+    Update,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -81,6 +84,9 @@ pub enum NoticeCode {
     /// selection (`dictation_flow::missing_selection`). Detail: the
     /// reason's code (`MissingSelection::code`).
     InstructionGaveNoText,
+    /// DanyWhere: a newer DanyWhere waits to be installed; the window's
+    /// footer installs it ([`report_update`]). Detail: its version.
+    UpdateAvailable,
 }
 
 impl NoticeCode {
@@ -104,7 +110,10 @@ impl NoticeCode {
             | Self::AppMissedShortcut
             | Self::OutdatedPrompts
             | Self::PostProcessEffortRefused
-            | Self::RestartAppForInputMethod => NoticeLevel::Warning,
+            | Self::RestartAppForInputMethod
+            // Nothing failed, but the user runs an older DanyWhere than the
+            // one they'd get; the tray's badge is what makes it seen.
+            | Self::UpdateAvailable => NoticeLevel::Warning,
         }
     }
 
@@ -130,6 +139,7 @@ impl NoticeCode {
             Self::InstructionTranscriptionFailed => &strings.instruction_transcription_failed_title,
             Self::RestartAppForInputMethod => &strings.restart_app_for_input_method_title,
             Self::InstructionGaveNoText => &strings.instruction_gave_no_text_title,
+            Self::UpdateAvailable => &strings.update_available_title,
         }
     }
 }
@@ -340,6 +350,40 @@ pub fn clear_matching<A: NoticeStoreHost>(app: &A, source: NoticeSource, code: O
     clear_matching_in(app.notice_store(), app, app, source, code);
 }
 
+/// [`report_update`] with the store, the event sink and the surface passed
+/// in.
+pub fn report_update_in(
+    store: &NoticeStore,
+    events: &dyn EventSink,
+    surface: &dyn Surface,
+    version: Option<String>,
+) {
+    match version {
+        Some(version) => raise_without_overlay_in(
+            store,
+            events,
+            surface,
+            Notice::new(NoticeCode::UpdateAvailable, NoticeSource::Update).with_detail(version),
+        ),
+        None => {
+            clear_matching_in(
+                store,
+                events,
+                surface,
+                NoticeSource::Update,
+                Some(NoticeCode::UpdateAvailable),
+            );
+        }
+    }
+}
+
+/// DanyWhere: what the window's look for updates found: the version waiting
+/// to be installed, or none. A found one is a notice of its own source, so
+/// the tray shows it while the window is closed; none ends it.
+pub fn report_update<A: NoticeStoreHost>(app: &A, version: Option<String>) {
+    report_update_in(app.notice_store(), app, app, version);
+}
+
 /// The notice the tray names: the newest at the highest level.
 pub fn tray_headline(store: &NoticeStore) -> Option<Notice> {
     headline(&store.lock()).cloned()
@@ -442,6 +486,44 @@ mod tests {
 
     fn dictation(code: NoticeCode) -> Notice {
         Notice::new(code, NoticeSource::Dictation)
+    }
+
+    // DanyWhere: a found update reaches the tray as a notice of its own,
+    // with its version, and leaves the overlay alone; when none waits any
+    // more, it ends (review finding 18).
+    #[test]
+    fn a_found_update_is_a_notice_for_the_tray_until_none_waits() {
+        let (store, sink, surface) = (
+            NoticeStore::default(),
+            RecordingSink::default(),
+            RecordingSurface::default(),
+        );
+        report_update_in(&store, &sink, &surface, Some("0.9.1".into()));
+        assert_eq!(
+            active(&store),
+            vec![
+                Notice::new(NoticeCode::UpdateAvailable, NoticeSource::Update)
+                    .with_detail(Some("0.9.1".to_string()))
+            ]
+        );
+        assert_eq!(surface.take(), vec![SurfaceCall::RefreshTray]);
+
+        report_update_in(&store, &sink, &surface, None);
+        assert_eq!(active(&store), vec![]);
+        assert_eq!(surface.take(), vec![SurfaceCall::RefreshTray]);
+    }
+
+    #[test]
+    fn no_update_leaves_another_sources_notice_alone() {
+        let (store, sink, surface) = (
+            NoticeStore::default(),
+            RecordingSink::default(),
+            RecordingSurface::default(),
+        );
+        let pasted = dictation(NoticeCode::PasteFailed);
+        store.raise(&sink, pasted.clone());
+        report_update_in(&store, &sink, &surface, None);
+        assert_eq!(active(&store), vec![pasted]);
     }
 
     #[test]

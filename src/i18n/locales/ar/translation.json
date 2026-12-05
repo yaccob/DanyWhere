@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "جاري التحقق من وجود تحديثات...",
     "updateAvailableShort": "تحديث متاح",
+    "updateCheckFailed": "تعذّر البحث عن تحديثات",
+    "updateInstallFailed": "لم يُثبَّت التحديث",
+    "updateFailureReason": {
+      "offline": "تعذّر على DanyWhere الوصول إلى خادم التحديثات. هل هذا الحاسوب متصل بالإنترنت؟",
+      "server": "تعذّرت قراءة رد خادم التحديثات.",
+      "platform": "الإصدار الجديد غير متاح لهذا النظام بعد.",
+      "signature": "لم يتطابق توقيع الملف الذي نُزِّل، لذا لم يُثبَّت أي شيء.",
+      "other": "حدث خطأ غير متوقع: {{error}}"
+    },
     "upToDate": "محدث",
     "updateCheckingDisabled": "تم تعطيل التحقق من التحديث",
     "downloading": "جاري التنزيل {{progress}}%...",
@@ -1976,6 +1985,8 @@
     "appMissedShortcut": "كان {{app}} مفتوحًا بالفعل عندما أعدّ DanyWhere اختصار الإملاء، لذا لن يعرفه إلا بعد إعادة تشغيله. النص في الحافظة.",
     "restartAppForInputMethodTitle": "جاهز – أعد تشغيل التطبيق",
     "restartAppForInputMethod": "كان {{app}} مفتوحًا بالفعل عندما أصبح مصدر الإدخال الخاص بـ DanyWhere متاحًا فيه، لذا لن يقبل النص من مصدر الإدخال إلا بعد إعادة تشغيله. أعد تشغيل {{app}} مرة واحدة؛ أما هذه المرة فيُدرج «لصق آخر نص مفرَّغ» النص.",
+    "updateAvailableTitle": "تحديث متاح",
+    "updateAvailable": "DanyWhere {{version}} جاهز للتثبيت: انقر على \"{{button}}\" أسفل النافذة.",
     "outdatedPromptsTitle": "حدِّث المطالبات",
     "outdatedPrompts": "يرسل DanyWhere الآن مع كل مطالبة النص المفرَّغ وشرحًا له. احذف من هذه المطالبات ${output} ووسوم <transcript> وكل جملة تشرحها: {{prompts}}. وحتى ذلك الحين، تُرسَل المطالبة التي تحتوي على ${output} كما كانت من قبل.",
     "outdatedPromptsAlone": "ما دامت مطالبة تحتوي على ${output} نشطة، فإنها تعمل وحدها وتُستبعد المطالبات النشطة الأخرى في الملف الشخصي.",
