@@ -757,13 +757,15 @@ pub fn run(cli_args: CliArgs) {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_macos_permissions::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![]),
         ))
         .manage(cli_args.clone())
+        // DanyWhere: the settings file, opened at its first use; a one-shot
+        // run from the command line only reads it (`settings_store`).
+        .manage(settings_store::SettingsFileSlot::new(headless_mode))
         .manage(danywhere_core::notices::NoticeStore::default())
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
@@ -964,6 +966,10 @@ pub fn run(cli_args: CliArgs) {
 
             initialize_core_logic(&app_handle);
 
+            // DanyWhere: what opening the settings file found (a file set
+            // aside, settings from a backup or the factory), as a notice.
+            settings_store::report_opened(&app_handle);
+
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.
@@ -1064,8 +1070,6 @@ pub fn run(cli_args: CliArgs) {
     #[cfg(target_os = "macos")]
     app_ports::main_window::apply_startup_activation_policy(&mut app, headless_mode);
 
-    // `app` is only used by the macOS arm.
-    #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
     app.run(|app, event| match &event {
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => {
@@ -1085,7 +1089,11 @@ pub fn run(cli_args: CliArgs) {
             app_ports::main_window::show_main_window(app);
         }
         // DanyWhere: the local model's server is a process of its own.
-        tauri::RunEvent::Exit => local_llm::shutdown(),
+        tauri::RunEvent::Exit => {
+            local_llm::shutdown();
+            // DanyWhere: the last change on disk, and a backup of it.
+            settings_store::finish(app);
+        }
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end
         // of its stdin closes, even if it is hung. Waiting on an unload here

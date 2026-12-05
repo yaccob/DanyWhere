@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Bez dostępności DanyWhere czyta zaznaczony tekst z pól, w których możesz pisać (po dodaniu źródła wprowadzania DanyWhere), oraz z iTerm2.",
       "nothingSelected": "Nic nie było zaznaczone albo DanyWhere nie mógł tego odczytać."
     },
+    "settingsRestoredTitle": "Ustawienia przywrócone z kopii",
+    "settingsRestored": "DanyWhere nie mógł odczytać pliku ustawień i przywrócił ostatnią kopię zapasową, więc może brakować zmian wprowadzonych od tamtej pory. Nieczytelny plik zachowano tutaj: {{file}}",
+    "settingsResetTitle": "Ustawienia zresetowane",
+    "settingsReset": "DanyWhere nie mógł odczytać pliku ustawień i nie znalazł kopii zapasowej, więc uruchomił się z ustawieniami fabrycznymi. Nieczytelny plik zachowano tutaj: {{file}}",
+    "settingsNotSavedTitle": "Ustawienia nie zostały zapisane",
+    "settingsNotSaved": "DanyWhere nie może zapisać ustawień, więc zmiany wprowadzone teraz mogą zostać utracone po jego zamknięciu. Szczegóły: {{reason}}",
     "filePostProcessFailedTitle": "Przetranskrybowano bez postprocesu",
     "filePostProcessFailed": "Postproces nie został ukończony, więc transkrypcja została zapisana bez zmian.",
     "historyPostProcessFailedTitle": "Postproces nie powiódł się",

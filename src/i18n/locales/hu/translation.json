@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Kisegítő lehetőségek nélkül a DanyWhere azokból a mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud (ha a DanyWhere beviteli forrás hozzá van adva), valamint az iTerm2-ből.",
       "nothingSelected": "Nem volt kijelölve semmi, vagy a DanyWhere nem tudta kiolvasni."
     },
+    "settingsRestoredTitle": "Beállítások visszaállítva mentésből",
+    "settingsRestored": "A DanyWhere nem tudta beolvasni a beállítási fájlját, ezért visszaállította a legutóbbi biztonsági mentést; az azóta végzett módosítások hiányozhatnak. Az olvashatatlan fájl itt található: {{file}}",
+    "settingsResetTitle": "Gyári beállítások betöltve",
+    "settingsReset": "A DanyWhere nem tudta beolvasni a beállítási fájlját, és biztonsági mentést sem talált, ezért a gyári beállításokkal indult. Az olvashatatlan fájl itt található: {{file}}",
+    "settingsNotSavedTitle": "A beállítások nincsenek mentve",
+    "settingsNotSaved": "A DanyWhere nem tudja menteni a beállításait, ezért a most végzett módosítások kilépéskor elveszhetnek. Részletek: {{reason}}",
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlanul lett mentve.",
     "historyPostProcessFailedTitle": "Az utófeldolgozás sikertelen",

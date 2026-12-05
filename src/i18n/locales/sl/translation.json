@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2.",
       "nothingSelected": "Nič ni bilo označeno ali pa ga DanyWhere ni mogel prebrati."
     },
+    "settingsRestoredTitle": "Nastavitve obnovljene iz varnostne kopije",
+    "settingsRestored": "DanyWhere ni mogel prebrati datoteke z nastavitvami in je obnovil zadnjo varnostno kopijo, zato spremembe od takrat morda manjkajo. Neberljiva datoteka je shranjena tukaj: {{file}}",
+    "settingsResetTitle": "Nastavitve ponastavljene",
+    "settingsReset": "DanyWhere ni mogel prebrati datoteke z nastavitvami in ni našel varnostne kopije, zato se je zagnal s tovarniškimi nastavitvami. Neberljiva datoteka je shranjena tukaj: {{file}}",
+    "settingsNotSavedTitle": "Nastavitve niso shranjene",
+    "settingsNotSaved": "DanyWhere ne more shraniti nastavitev, zato se lahko spremembe, ki jih naredite zdaj, ob zaprtju izgubijo. Podrobnosti: {{reason}}",
     "filePostProcessFailedTitle": "Prepisano brez naknadne obdelave",
     "filePostProcessFailed": "Naknadna obdelava se ni dokončala, zato je bil prepis shranjen nespremenjen.",
     "historyPostProcessFailedTitle": "Naknadna obdelava ni uspela",

@@ -3180,7 +3180,24 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * selection (`dictation_flow::missing_selection`). Detail: the
  * reason's code (`MissingSelection::code`).
  */
-"InstructionGaveNoText"
+"InstructionGaveNoText" | 
+/**
+ * DanyWhere: the settings file was unreadable, so it was set aside and
+ * the newest readable backup became the settings. Detail: where the
+ * unreadable file lies now.
+ */
+"SettingsRestored" | 
+/**
+ * DanyWhere: the settings file was unreadable and no backup could be
+ * read, so it was set aside and the factory settings apply. Detail:
+ * where the unreadable file lies now.
+ */
+"SettingsReset" | 
+/**
+ * DanyWhere: the settings can't be written, so changes may be lost when
+ * the app quits. Detail: the raw error.
+ */
+"SettingsNotSaved"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -3199,7 +3216,17 @@ export type NoticeSource = "dictation" | "file" | "model" |
 /**
  * DanyWhere: the post-processing prompts (`prompt_frame`).
  */
-"prompts"
+"prompts" | 
+/**
+ * DanyWhere: what the start found in the settings file
+ * (`danywhere_storage::settings_disk`).
+ */
+"settingsfile" | 
+/**
+ * DanyWhere: writing the settings file; it ends when a write works
+ * again.
+ */
+"settingssave"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.

@@ -69,7 +69,7 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 | `danywhere-platform`                                 | Accessibility, input method, reading the selection, window titles, clipboard, pasting and key presses, Secure Input, primary selection, system languages and memory                                                                                                                                                                                                   | core                                                                                         |
 | `danywhere-audio`                                    | `audio_toolkit` (devices, resampling, VAD), the recorder, feedback sounds                                                                                                                                                                                                                                                                                             | core                                                                                         |
 | `danywhere-transcription`                            | models and downloads, the transcription manager and jobs, the engine supervisor, language detection                                                                                                                                                                                                                                                                   | core, audio, storage                                                                         |
-| `danywhere-storage`                                  | History in SQLite and the recording files                                                                                                                                                                                                                                                                                                                             | core                                                                                         |
+| `danywhere-storage`                                  | History in SQLite, the recording files and the settings file (`settings_disk`: atomic writes, backups, an unreadable file set aside)                                                                                                                                                                                                                                                                                                                             | core                                                                                         |
 | `danywhere-core` (`src-tauri/crates/danywhere-core`) | the settings model and its migrations, profiles and layers, start, end and instruction shortcuts, prompts, word lists, History versions and search, the dictation flow and start, the coordinator, delivery logic, notices; the ports for everything outside                                                                                                          | none of the above: no Tauri, no OS bindings, no network, audio, engine or database libraries |
 
 **Rules for new code:**
@@ -96,7 +96,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 
 - `main.rs` - the process entry: environment fixes per platform, the transcription worker's own entry, then the CLI and `run`; `lib.rs` - Tauri setup, plugins, the managers in Tauri state, every command registered in `collect_commands!`
 - `commands/` - the Tauri commands, one file per domain; `app_ports/` - the app side of the core's ports (`AppSide`); `coordinator_effects.rs` - what the coordinator's decisions do to recordings and windows
-- `shortcut/` - registering the shortcuts through one of two backends behind `backend.rs`, chosen by the setting `keyboard_implementation` (`handy_keys.rs`: the handy-keys library; `tauri_impl.rs`: Tauri's global-shortcut plugin); `overlay.rs`, `tray.rs` - the recording overlay and the tray; `settings_store.rs` - the settings file through the store plugin
+- `shortcut/` - registering the shortcuts through one of two backends behind `backend.rs`, chosen by the setting `keyboard_implementation` (`handy_keys.rs`: the handy-keys library; `tauri_impl.rs`: Tauri's global-shortcut plugin); `overlay.rs`, `tray.rs` - the recording overlay and the tray; `settings_store.rs` - opens the settings file (`danywhere-storage`'s `settings_disk`) and reports what it found
 - `cli.rs`, `headless.rs`, `signal_handle.rs` - the command line, the windowless `--transcribe-file`, `--list-devices` and `--list-models`, and remote control (see [CLI Parameters](#cli-parameters))
 - Still here until a crate `danywhere-llm` takes them: `llm_client.rs` (the providers' HTTP client), `local_llm/` (the local post-processing model and its helper process), `post_process_signin/` (sign-ins with OpenRouter and ChatGPT), `managers/model/local_model.rs` (the local model's download); `dictation_tests/` runs a dictation as a whole in `cargo test`
 
@@ -133,6 +133,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 - `history.rs` - the History database (SQLite): entries, their versions, the window and selection they were dictated in
 - `history_query.rs`, `history_stack.rs` - History's search and each entry's stack of versions in the database (what matches and how a stack changes is decided in the core)
 - `recording.rs`, `recording/` - the recording files History keeps (Ogg Opus, older WAV)
+- `settings_disk.rs` - the settings file `settings_store.json`: written atomically, backups in `settings-backups` beside it, a file that can't be read set aside and never overwritten
 
 ### Frontend Structure (src/)
 
@@ -161,7 +162,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 
 **Pipeline Processing:** Audio → voice activity detection → transcribe.cpp (Whisper, Parakeet, …) in its worker process → optional post-processing (a provider's API or the local model) → History → paste or another way of delivery
 
-**State Flow:** Zustand store → Tauri command → `update_settings` in the core, under its lock → the settings file through tauri-plugin-store
+**State Flow:** Zustand store → Tauri command → `update_settings` in the core, under its lock → `settings_store.json` through `danywhere-storage`'s `settings_disk`
 
 ### Technology Stack
 
@@ -187,7 +188,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 ### Settings System
 
 - The settings model, its factory defaults and migrations are in `src-tauri/crates/danywhere-core/src/settings/`. Most values exist once as a default and, per profile, as the profile's own value (`src-tauri/crates/danywhere-core/src/profile_layers.rs`); a profile can follow the application in front.
-- `src-tauri/src/settings_store.rs` keeps them in `settings_store.json` through Tauri's store plugin. Every change goes through `update_settings` (rule 2 above).
+- `src-tauri/src/settings_store.rs` keeps them in `settings_store.json` in the app's data folder through `danywhere-storage`'s `settings_disk`: written atomically, with backups in `settings-backups` beside it; a file that can't be read is set aside, never overwritten. Every change goes through `update_settings` (rule 2 above).
 - The frontend reads and changes them through commands (`src-tauri/src/commands/app_settings.rs`, `src-tauri/src/commands/profile_values.rs`) and holds them in `src/stores/settingsStore.ts`.
 
 ### Single Instance Architecture

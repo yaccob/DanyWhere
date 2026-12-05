@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "손쉬운 사용 권한이 없으면 DanyWhere는 입력할 수 있는 필드(DanyWhere 입력 소스를 추가한 경우)와 iTerm2에서 선택한 텍스트를 읽습니다.",
       "nothingSelected": "선택된 텍스트가 없었거나 DanyWhere가 읽지 못했습니다."
     },
+    "settingsRestoredTitle": "백업에서 설정 복원됨",
+    "settingsRestored": "DanyWhere가 설정 파일을 읽지 못해 마지막 백업을 복원했습니다. 그 이후의 변경 사항은 빠져 있을 수 있습니다. 읽을 수 없는 파일은 여기에 보관되어 있습니다: {{file}}",
+    "settingsResetTitle": "설정 초기화됨",
+    "settingsReset": "DanyWhere가 설정 파일을 읽지 못했고 백업도 찾지 못해 공장 설정으로 시작했습니다. 읽을 수 없는 파일은 여기에 보관되어 있습니다: {{file}}",
+    "settingsNotSavedTitle": "설정 저장 안 됨",
+    "settingsNotSaved": "DanyWhere가 설정을 저장할 수 없어 지금 변경한 내용은 종료할 때 사라질 수 있습니다. 자세한 내용: {{reason}}",
     "filePostProcessFailedTitle": "후처리 없이 받아씀",
     "filePostProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 저장했습니다.",
     "historyPostProcessFailedTitle": "후처리 실패",

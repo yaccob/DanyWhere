@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2.",
       "nothingSelected": "Inget var markerat, eller så kunde DanyWhere inte läsa det."
     },
+    "settingsRestoredTitle": "Inställningar återställda från säkerhetskopia",
+    "settingsRestored": "DanyWhere kunde inte läsa sin inställningsfil och återställde den senaste säkerhetskopian, så ändringar sedan dess kan saknas. Den oläsbara filen finns här: {{file}}",
+    "settingsResetTitle": "Inställningarna nollställda",
+    "settingsReset": "DanyWhere kunde inte läsa sin inställningsfil och hittade ingen säkerhetskopia, så det startade med fabriksinställningarna. Den oläsbara filen finns här: {{file}}",
+    "settingsNotSavedTitle": "Inställningarna sparades inte",
+    "settingsNotSaved": "DanyWhere kan inte spara sina inställningar, så ändringar du gör nu kan försvinna när det avslutas. Detaljer: {{reason}}",
     "filePostProcessFailedTitle": "Transkriberat utan efterbearbetning",
     "filePostProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen sparades som den är.",
     "historyPostProcessFailedTitle": "Efterbearbetningen misslyckades",

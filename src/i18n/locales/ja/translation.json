@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "アクセシビリティがない場合、DanyWhere は入力できるフィールド（入力ソース「DanyWhere」を追加した場合）と iTerm2 から選択したテキストを読み取ります。",
       "nothingSelected": "何も選択されていなかったか、DanyWhere が読み取れませんでした。"
     },
+    "settingsRestoredTitle": "バックアップから設定を復元しました",
+    "settingsRestored": "DanyWhere は設定ファイルを読み込めなかったため、最新のバックアップを復元しました。それ以降の変更は失われている可能性があります。読み込めなかったファイルはここに保存されています: {{file}}",
+    "settingsResetTitle": "設定をリセットしました",
+    "settingsReset": "DanyWhere は設定ファイルを読み込めず、バックアップも見つからなかったため、工場出荷時の設定で起動しました。読み込めなかったファイルはここに保存されています: {{file}}",
+    "settingsNotSavedTitle": "設定を保存できません",
+    "settingsNotSaved": "DanyWhere は設定を保存できないため、今行った変更は終了時に失われる可能性があります。詳細: {{reason}}",
     "filePostProcessFailedTitle": "後処理なしで文字起こししました",
     "filePostProcessFailed": "後処理が完了しなかったため、文字起こしをそのまま保存しました。",
     "historyPostProcessFailedTitle": "後処理に失敗しました",

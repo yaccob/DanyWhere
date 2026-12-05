@@ -171,6 +171,27 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       }),
     detailInExplanation: true,
   },
+  // DanyWhere: the settings file was unreadable; the detail is where it
+  // lies now (src-tauri/crates/danywhere-storage/src/settings_disk.rs).
+  SettingsRestored: {
+    title: "errors.settingsRestoredTitle",
+    explanation: (t, detail) =>
+      t("errors.settingsRestored", { file: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  SettingsReset: {
+    title: "errors.settingsResetTitle",
+    explanation: (t, detail) =>
+      t("errors.settingsReset", { file: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: the detail is the raw error of writing the settings file.
+  SettingsNotSaved: {
+    title: "errors.settingsNotSavedTitle",
+    explanation: (t, detail) =>
+      t("errors.settingsNotSaved", { reason: detail ?? "" }),
+    detailInExplanation: true,
+  },
 };
 
 export const noticeDisplay = (code: NoticeCode) => NOTICE_DISPLAY[code];

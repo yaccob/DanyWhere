@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2.",
       "nothingSelected": "No hi havia res seleccionat, o el DanyWhere no ho ha pogut llegir."
     },
+    "settingsRestoredTitle": "Configuració restaurada d'una còpia",
+    "settingsRestored": "DanyWhere no ha pogut llegir el fitxer de configuració i ha restaurat l'última còpia de seguretat, així que poden faltar els canvis fets des d'aleshores. El fitxer il·legible es conserva aquí: {{file}}",
+    "settingsResetTitle": "Configuració restablerta",
+    "settingsReset": "DanyWhere no ha pogut llegir el fitxer de configuració ni ha trobat cap còpia de seguretat, així que ha començat amb la configuració de fàbrica. El fitxer il·legible es conserva aquí: {{file}}",
+    "settingsNotSavedTitle": "Configuració no desada",
+    "settingsNotSaved": "DanyWhere no pot desar la configuració, així que els canvis que facis ara es poden perdre en tancar-lo. Detalls: {{reason}}",
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",
     "historyPostProcessFailedTitle": "El postprocessament ha fallat",

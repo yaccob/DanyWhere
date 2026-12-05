@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Tanpa Aksesibilitas, DanyWhere membaca teks terpilih dari kolom yang dapat Anda ketik (setelah sumber input DanyWhere ditambahkan) dan dari iTerm2.",
       "nothingSelected": "Tidak ada yang dipilih, atau DanyWhere tidak dapat membacanya."
     },
+    "settingsRestoredTitle": "Setelan Dipulihkan dari Cadangan",
+    "settingsRestored": "DanyWhere tidak dapat membaca file setelannya dan memulihkan cadangan terakhir, jadi perubahan sejak saat itu mungkin hilang. File yang tidak terbaca disimpan di sini: {{file}}",
+    "settingsResetTitle": "Setelan Diatur Ulang",
+    "settingsReset": "DanyWhere tidak dapat membaca file setelannya dan tidak menemukan cadangan, jadi dimulai dengan setelan pabrik. File yang tidak terbaca disimpan di sini: {{file}}",
+    "settingsNotSavedTitle": "Setelan Tidak Tersimpan",
+    "settingsNotSaved": "DanyWhere tidak dapat menyimpan setelannya, jadi perubahan yang dibuat sekarang mungkin hilang saat ditutup. Detail: {{reason}}",
     "filePostProcessFailedTitle": "Ditranskripsi Tanpa Pascaproses",
     "filePostProcessFailed": "Pascaproses tidak selesai, jadi transkrip disimpan apa adanya.",
     "historyPostProcessFailedTitle": "Pascaproses Gagal",

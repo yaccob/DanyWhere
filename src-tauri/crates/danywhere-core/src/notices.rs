@@ -33,6 +33,12 @@ pub enum NoticeSource {
     Model,
     /// DanyWhere: the post-processing prompts (`prompt_frame`).
     Prompts,
+    /// DanyWhere: what the start found in the settings file
+    /// (`danywhere_storage::settings_disk`).
+    SettingsFile,
+    /// DanyWhere: writing the settings file; it ends when a write works
+    /// again.
+    SettingsSave,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -81,6 +87,17 @@ pub enum NoticeCode {
     /// selection (`dictation_flow::missing_selection`). Detail: the
     /// reason's code (`MissingSelection::code`).
     InstructionGaveNoText,
+    /// DanyWhere: the settings file was unreadable, so it was set aside and
+    /// the newest readable backup became the settings. Detail: where the
+    /// unreadable file lies now.
+    SettingsRestored,
+    /// DanyWhere: the settings file was unreadable and no backup could be
+    /// read, so it was set aside and the factory settings apply. Detail:
+    /// where the unreadable file lies now.
+    SettingsReset,
+    /// DanyWhere: the settings can't be written, so changes may be lost when
+    /// the app quits. Detail: the raw error.
+    SettingsNotSaved,
 }
 
 impl NoticeCode {
@@ -98,13 +115,16 @@ impl NoticeCode {
             | Self::FileTranscriptionFailed
             | Self::HistoryPostProcessFailed
             | Self::InstructionTranscriptionFailed
-            | Self::InstructionGaveNoText => NoticeLevel::Error,
+            | Self::InstructionGaveNoText
+            | Self::SettingsReset
+            | Self::SettingsNotSaved => NoticeLevel::Error,
             Self::PostProcessFailed
             | Self::FilePostProcessFailed
             | Self::AppMissedShortcut
             | Self::OutdatedPrompts
             | Self::PostProcessEffortRefused
-            | Self::RestartAppForInputMethod => NoticeLevel::Warning,
+            | Self::RestartAppForInputMethod
+            | Self::SettingsRestored => NoticeLevel::Warning,
         }
     }
 
@@ -130,6 +150,9 @@ impl NoticeCode {
             Self::InstructionTranscriptionFailed => &strings.instruction_transcription_failed_title,
             Self::RestartAppForInputMethod => &strings.restart_app_for_input_method_title,
             Self::InstructionGaveNoText => &strings.instruction_gave_no_text_title,
+            Self::SettingsRestored => &strings.settings_restored_title,
+            Self::SettingsReset => &strings.settings_reset_title,
+            Self::SettingsNotSaved => &strings.settings_not_saved_title,
         }
     }
 }

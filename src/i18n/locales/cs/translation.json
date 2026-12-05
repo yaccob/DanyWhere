@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Bez zpřístupnění čte DanyWhere označený text z polí, do kterých můžete psát (s přidaným vstupním zdrojem DanyWhere), a z iTerm2.",
       "nothingSelected": "Nic nebylo označeno, nebo to DanyWhere nedokázal přečíst."
     },
+    "settingsRestoredTitle": "Nastavení obnoveno ze zálohy",
+    "settingsRestored": "DanyWhere nemohl přečíst svůj soubor s nastavením a obnovil poslední zálohu, takže změny provedené od té doby mohou chybět. Nečitelný soubor je uložen zde: {{file}}",
+    "settingsResetTitle": "Nastavení vráceno na tovární",
+    "settingsReset": "DanyWhere nemohl přečíst svůj soubor s nastavením a nenašel žádnou zálohu, proto začal s továrním nastavením. Nečitelný soubor je uložen zde: {{file}}",
+    "settingsNotSavedTitle": "Nastavení nebylo uloženo",
+    "settingsNotSaved": "DanyWhere nemůže uložit své nastavení, takže změny provedené nyní se mohou při ukončení ztratit. Podrobnosti: {{reason}}",
     "filePostProcessFailedTitle": "Přepsáno bez následného zpracování",
     "filePostProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis uložen beze změn.",
     "historyPostProcessFailedTitle": "Následné zpracování selhalo",

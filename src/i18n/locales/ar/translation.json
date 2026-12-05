@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "بدون «تسهيلات الاستخدام» يقرأ DanyWhere النص المحدد من الحقول التي يمكنك الكتابة فيها (بعد إضافة مصدر الإدخال DanyWhere) ومن iTerm2.",
       "nothingSelected": "لم يكن هناك نص محدد، أو تعذّر على DanyWhere قراءته."
     },
+    "settingsRestoredTitle": "استُعيدت الإعدادات من نسخة احتياطية",
+    "settingsRestored": "تعذّر على DanyWhere قراءة ملف إعداداته، فاستعاد آخر نسخة احتياطية، لذا قد تكون التغييرات التي أُجريت منذ ذلك الحين مفقودة. الملف غير المقروء محفوظ هنا: {{file}}",
+    "settingsResetTitle": "أُعيد ضبط الإعدادات",
+    "settingsReset": "تعذّر على DanyWhere قراءة ملف إعداداته ولم يجد نسخة احتياطية، فبدأ بإعدادات المصنع. الملف غير المقروء محفوظ هنا: {{file}}",
+    "settingsNotSavedTitle": "لم تُحفظ الإعدادات",
+    "settingsNotSaved": "لا يستطيع DanyWhere حفظ إعداداته، لذا قد تضيع التغييرات التي تُجرى الآن عند إغلاقه. التفاصيل: {{reason}}",
     "filePostProcessFailedTitle": "نُسخ بدون معالجة لاحقة",
     "filePostProcessFailed": "لم تكتمل المعالجة اللاحقة، لذا حُفظ النص المنسوخ كما هو.",
     "historyPostProcessFailedTitle": "فشلت المعالجة اللاحقة",

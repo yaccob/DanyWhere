@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "没有辅助功能权限时，DanyWhere 会从你可以输入的文本框（需已添加输入法“DanyWhere”）和 iTerm2 中读取选中的文本。",
       "nothingSelected": "没有选中任何内容，或者 DanyWhere 无法读取。"
     },
+    "settingsRestoredTitle": "已从备份恢复设置",
+    "settingsRestored": "DanyWhere 无法读取其设置文件，已恢复最近的备份，此后所做的更改可能会缺失。无法读取的文件保存在此处：{{file}}",
+    "settingsResetTitle": "设置已重置",
+    "settingsReset": "DanyWhere 无法读取其设置文件，也未找到备份，因此以出厂设置启动。无法读取的文件保存在此处：{{file}}",
+    "settingsNotSavedTitle": "设置未保存",
+    "settingsNotSaved": "DanyWhere 无法保存其设置，现在所做的更改可能会在退出时丢失。详情：{{reason}}",
     "filePostProcessFailedTitle": "已转录，未经后处理",
     "filePostProcessFailed": "后处理未完成，因此按原样保存转录内容。",
     "historyPostProcessFailedTitle": "后处理失败",

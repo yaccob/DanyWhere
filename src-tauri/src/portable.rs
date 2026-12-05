@@ -83,17 +83,6 @@ pub fn data_dir() -> Option<&'static PathBuf> {
     PORTABLE_DATA_DIR.get().and_then(|v| v.as_ref())
 }
 
-/// Get the path to use with `tauri-plugin-store`.
-/// Returns an absolute path in portable mode (so the store plugin writes to
-/// the portable Data dir) or the original relative path otherwise.
-pub fn store_path(relative: &str) -> PathBuf {
-    if let Some(dir) = data_dir() {
-        dir.join(relative)
-    } else {
-        PathBuf::from(relative)
-    }
-}
-
 /// The app's folders ([`AppPaths`]), as Tauri's path resolver names them
 /// and portable mode moves them. Called once, by [`app_paths_plugin`]; the
 /// rest of the app reads them from the app's state.

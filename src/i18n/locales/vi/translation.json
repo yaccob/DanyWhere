@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Khi không có Trợ năng, DanyWhere đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào (khi đã thêm nguồn đầu vào DanyWhere) và trong iTerm2.",
       "nothingSelected": "Không có gì được chọn, hoặc DanyWhere không đọc được."
     },
+    "settingsRestoredTitle": "Đã khôi phục cài đặt từ bản sao lưu",
+    "settingsRestored": "DanyWhere không đọc được tệp cài đặt nên đã khôi phục bản sao lưu gần nhất; các thay đổi từ đó đến nay có thể bị thiếu. Tệp không đọc được được giữ tại đây: {{file}}",
+    "settingsResetTitle": "Đã đặt lại cài đặt",
+    "settingsReset": "DanyWhere không đọc được tệp cài đặt và không tìm thấy bản sao lưu nào nên đã khởi động với cài đặt gốc. Tệp không đọc được được giữ tại đây: {{file}}",
+    "settingsNotSavedTitle": "Chưa lưu được cài đặt",
+    "settingsNotSaved": "DanyWhere không lưu được cài đặt, nên các thay đổi thực hiện bây giờ có thể mất khi thoát. Chi tiết: {{reason}}",
     "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
     "filePostProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được lưu nguyên trạng.",
     "historyPostProcessFailedTitle": "Xử lý sau thất bại",

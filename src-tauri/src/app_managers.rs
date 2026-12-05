@@ -10,7 +10,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 
 use crate::app_ports::AppSide;
-use crate::settings_store::StoreFile;
+use crate::settings_store::AppSettingsFile;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::dictation_context::ContextQuery;
@@ -25,14 +25,14 @@ use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionMan
 use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
 
 /// The app's settings file (`settings_store.json`), kept by a manager:
-/// [`StoreFile`] only borrows the handle.
+/// [`AppSettingsFile`] only borrows the handle.
 impl SettingsFile for AppSide {
     fn read(&self) -> Option<serde_json::Value> {
-        StoreFile(&self.0).read()
+        AppSettingsFile(&self.0).read()
     }
 
     fn write(&self, value: serde_json::Value) {
-        StoreFile(&self.0).write(value);
+        AppSettingsFile(&self.0).write(value);
     }
 }
 

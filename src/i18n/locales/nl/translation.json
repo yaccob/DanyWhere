@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2.",
       "nothingSelected": "Er was niets geselecteerd, of DanyWhere kon het niet lezen."
     },
+    "settingsRestoredTitle": "Instellingen hersteld uit back-up",
+    "settingsRestored": "DanyWhere kon het instellingenbestand niet lezen en heeft de laatste back-up hersteld; wijzigingen sinds die back-up kunnen ontbreken. Het onleesbare bestand staat hier: {{file}}",
+    "settingsResetTitle": "Instellingen teruggezet",
+    "settingsReset": "DanyWhere kon het instellingenbestand niet lezen en vond geen back-up, dus is het gestart met de fabrieksinstellingen. Het onleesbare bestand staat hier: {{file}}",
+    "settingsNotSavedTitle": "Instellingen niet opgeslagen",
+    "settingsNotSaved": "DanyWhere kan de instellingen niet opslaan, dus wijzigingen die je nu maakt kunnen bij het afsluiten verloren gaan. Details: {{reason}}",
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",
     "filePostProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd opgeslagen.",
     "historyPostProcessFailedTitle": "Naverwerking mislukt",
