@@ -113,7 +113,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 - `accessibility.rs`, `secure_input.rs` - the Accessibility permission and Secure Input
 - `clipboard.rs`, `input.rs`, `paste_tx/`, `insert_service.rs`, `input_method/` - inserting text: clipboard and key presses, the receipt-sequenced paste, the "Insert Last Dictation" service and DanyWhere's input method on macOS
 - `selected_text.rs`, `title_query.rs`, `window_capture.rs`, `primary_selection.rs` - the selection and the window title of the application in front
-- `system_languages.rs`, `system_memory.rs` - what the system says about its languages and memory; `utils.rs` - small platform helpers (the GTK display backend on Linux, the window in front running as administrator on Windows); `platform_host.rs` - the port the app implements for this crate
+- `system_languages.rs`, `system_memory.rs`, `system_proxy.rs` - what the system says about its languages, its memory and the hosts its proxy settings exempt; `utils.rs` - small platform helpers (the GTK display backend on Linux, the window in front running as administrator on Windows); `platform_host.rs` - the port the app implements for this crate
 
 #### Audio adapter (`src-tauri/crates/danywhere-audio/src/`)
 

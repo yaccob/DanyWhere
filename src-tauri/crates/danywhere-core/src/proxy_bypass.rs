@@ -4,8 +4,10 @@
 //! helper, Ollama on `localhost`, a model server on another computer at
 //! home) goes straight there: a proxy, usually a company's, can't reach a
 //! loopback or private address of the user's network, and one that could
-//! would read a dictation that was meant to stay inside it. Every other
-//! request takes the way the system prescribes, its proxy included.
+//! would read a dictation that was meant to stay inside it. So does a
+//! request to a host the system's own proxy settings exempt (macOS: "Bypass
+//! proxy settings for these hosts and domains", [`ProxyExceptions`]). Every
+//! other request takes the way the system prescribes, its proxy included.
 //!
 //! The host is judged as the URL writes it; no name is looked up. A lookup
 //! would cost time before every request, and what a name resolves to here
@@ -92,10 +94,173 @@ fn reach_of_name(name: &str) -> Reach {
     }
 }
 
+/// The hosts the system's proxy settings exempt from the proxy, as written
+/// there: on macOS the list "Bypass proxy settings for these hosts and
+/// domains" (`*.local`, `169.254/16` from the factory). An entry is
+///
+/// - `*`: every host;
+/// - an address or a network: `203.0.113.7`, `10.20.0.0/16`, `fd00::/8`,
+///   also shortened as macOS writes it (`169.254/16`);
+/// - a pattern with `*`: `*.corp.example.com`, `192.168.1.*`, matched
+///   against the whole host as the URL writes it;
+/// - a domain, with or without a leading dot: the name itself and every
+///   name under it.
+///
+/// An entry that is none of these (a port, a scheme) never matches.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ProxyExceptions(Vec<Exception>);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Exception {
+    Every,
+    Network(IpAddr, u8),
+    Pattern(String),
+    Domain(String),
+}
+
+impl ProxyExceptions {
+    /// The exceptions in `entries`, as the system lists them.
+    pub fn parse<S: AsRef<str>>(entries: &[S]) -> Self {
+        Self(
+            entries
+                .iter()
+                .filter_map(|entry| Exception::parse(entry.as_ref()))
+                .collect(),
+        )
+    }
+
+    /// Whether one of the exceptions names `host`.
+    pub fn matches(&self, host: Host<'_>) -> bool {
+        let host = match host {
+            Host::Ip(address) => Judged::Ip(address.to_canonical()),
+            Host::Name(name) => Judged::Name(name.trim_end_matches('.').to_ascii_lowercase()),
+        };
+        self.0.iter().any(|exception| exception.matches(&host))
+    }
+}
+
+/// A host ready to be matched: an address in its canonical form, a name in
+/// lower case without a trailing dot.
+enum Judged {
+    Ip(IpAddr),
+    Name(String),
+}
+
+impl Exception {
+    fn parse(entry: &str) -> Option<Self> {
+        let entry = entry.trim().trim_end_matches('.').to_ascii_lowercase();
+        if entry.is_empty() {
+            return None;
+        }
+        if entry == "*" {
+            return Some(Self::Every);
+        }
+        if let Some((address, bits)) = entry.split_once('/') {
+            return network(address, bits);
+        }
+        let unbracketed = entry.trim_start_matches('[').trim_end_matches(']');
+        if let Ok(address) = unbracketed.parse::<IpAddr>() {
+            let address = address.to_canonical();
+            let bits = if address.is_ipv4() { 32 } else { 128 };
+            return Some(Self::Network(address, bits));
+        }
+        if entry.contains(':') {
+            // A port or a scheme: no host is written so.
+            return None;
+        }
+        if entry.contains('*') {
+            return Some(Self::Pattern(entry));
+        }
+        let domain = entry.trim_start_matches('.');
+        (!domain.is_empty()).then(|| Self::Domain(domain.to_string()))
+    }
+
+    fn matches(&self, host: &Judged) -> bool {
+        match (self, host) {
+            (Self::Every, _) => true,
+            (Self::Network(network, bits), Judged::Ip(address)) => {
+                in_network(*address, *network, *bits)
+            }
+            (Self::Pattern(pattern), Judged::Ip(address)) => {
+                wildcard_match(pattern, &address.to_string())
+            }
+            (Self::Pattern(pattern), Judged::Name(name)) => wildcard_match(pattern, name),
+            (Self::Domain(domain), Judged::Name(name)) => {
+                name == domain
+                    || name
+                        .strip_suffix(domain.as_str())
+                        .is_some_and(|rest| rest.ends_with('.'))
+            }
+            (Self::Network(..), Judged::Name(_)) | (Self::Domain(_), Judged::Ip(_)) => false,
+        }
+    }
+}
+
+/// A network written `address/bits`; macOS shortens an IPv4 address to its
+/// leading parts (`169.254/16` is `169.254.0.0/16`).
+fn network(address: &str, bits: &str) -> Option<Exception> {
+    let bits: u8 = bits.parse().ok()?;
+    let address = match address.parse::<IpAddr>() {
+        Ok(address) => address.to_canonical(),
+        Err(_) => {
+            let parts: Vec<&str> = address.split('.').collect();
+            if parts.is_empty() || parts.len() > 4 {
+                return None;
+            }
+            let mut octets = [0_u8; 4];
+            for (octet, part) in octets.iter_mut().zip(parts) {
+                *octet = part.parse().ok()?;
+            }
+            IpAddr::V4(Ipv4Addr::from(octets))
+        }
+    };
+    let longest = if address.is_ipv4() { 32 } else { 128 };
+    (bits <= longest).then_some(Exception::Network(address, bits))
+}
+
+/// Whether `address` lies in `network/bits`; an address of the other family
+/// never does.
+fn in_network(address: IpAddr, network: IpAddr, bits: u8) -> bool {
+    match (address, network) {
+        (IpAddr::V4(address), IpAddr::V4(network)) => {
+            let mask = u32::MAX.checked_shl(32 - u32::from(bits)).unwrap_or(0);
+            u32::from(address) & mask == u32::from(network) & mask
+        }
+        (IpAddr::V6(address), IpAddr::V6(network)) => {
+            let mask = u128::MAX.checked_shl(128 - u32::from(bits)).unwrap_or(0);
+            u128::from(address) & mask == u128::from(network) & mask
+        }
+        _ => false,
+    }
+}
+
+/// Whether `text` matches `pattern` as a whole, `*` standing for any run
+/// of characters, dots included.
+fn wildcard_match(pattern: &str, text: &str) -> bool {
+    let mut parts = pattern.split('*');
+    let first = parts.next().unwrap_or_default();
+    let Some(mut rest) = text.strip_prefix(first) else {
+        return false;
+    };
+    let middle_and_last: Vec<&str> = parts.collect();
+    let Some((last, middle)) = middle_and_last.split_last() else {
+        // No `*`: the whole text must have been the prefix.
+        return rest.is_empty();
+    };
+    for part in middle {
+        match rest.find(part) {
+            Some(at) => rest = &rest[at + part.len()..],
+            None => return false,
+        }
+    }
+    rest.len() >= last.len() && rest.ends_with(last)
+}
+
 /// Whether a request to `host` goes straight there, past any proxy: one to
-/// this computer or to the local network.
-pub fn bypasses_proxy(host: Host<'_>) -> bool {
-    reach_of(host) != Reach::Elsewhere
+/// this computer or to the local network, or one to a host the system's
+/// proxy settings exempt.
+pub fn bypasses_proxy(host: Host<'_>, exceptions: &ProxyExceptions) -> bool {
+    reach_of(host) != Reach::Elsewhere || exceptions.matches(host)
 }
 
 #[cfg(test)]
@@ -190,11 +355,118 @@ mod tests {
 
     #[test]
     fn only_requests_elsewhere_take_a_proxy() {
-        assert!(bypasses_proxy(ip("127.0.0.1")));
-        assert!(bypasses_proxy(ip("192.168.1.10")));
-        assert!(bypasses_proxy(Host::Name("nas.local")));
-        assert!(bypasses_proxy(Host::Name("ollama")));
-        assert!(!bypasses_proxy(Host::Name("api.openai.com")));
-        assert!(!bypasses_proxy(ip("8.8.8.8")));
+        let none = ProxyExceptions::default();
+        assert!(bypasses_proxy(ip("127.0.0.1"), &none));
+        assert!(bypasses_proxy(ip("192.168.1.10"), &none));
+        assert!(bypasses_proxy(Host::Name("nas.local"), &none));
+        assert!(bypasses_proxy(Host::Name("ollama"), &none));
+        assert!(!bypasses_proxy(Host::Name("api.openai.com"), &none));
+        assert!(!bypasses_proxy(ip("8.8.8.8"), &none));
+    }
+
+    /// A list as a company might set it, the factory's two entries first.
+    fn company_list() -> ProxyExceptions {
+        ProxyExceptions::parse(&[
+            "*.local",
+            "169.254/16",
+            "*.corp.example.com",
+            "intranet.example.org",
+            ".example.net",
+            "10.20.0.0/16",
+            "172.20/16",
+            "192.168.1.*",
+            "203.0.113.7",
+            "2001:db8:42::/48",
+            "LLM-Gateway.Example.COM",
+            "  spaced.example.com  ",
+            "gateway.example.edu.",
+        ])
+    }
+
+    #[test]
+    fn the_system_s_exceptions_name_hosts_and_networks() {
+        let list = company_list();
+        for host in [
+            Host::Name("nas.local"),
+            ip("169.254.3.4"),
+            Host::Name("gpu.corp.example.com"),
+            Host::Name("a.b.corp.example.com"),
+            Host::Name("intranet.example.org"),
+            Host::Name("wiki.intranet.example.org"),
+            Host::Name("example.net"),
+            Host::Name("x.example.net"),
+            ip("10.20.0.1"),
+            ip("10.20.255.254"),
+            ip("172.20.9.9"),
+            ip("192.168.1.20"),
+            ip("203.0.113.7"),
+            ip("::ffff:203.0.113.7"),
+            ip("2001:db8:42:1::5"),
+            Host::Name("llm-gateway.example.com"),
+            Host::Name("spaced.example.com"),
+            Host::Name("gateway.example.edu"),
+            Host::Name("gateway.example.edu."),
+        ] {
+            assert!(list.matches(host), "{host:?}");
+        }
+        for host in [
+            Host::Name("corp.example.com"),
+            Host::Name("corp.example.com.evil.example"),
+            Host::Name("notintranet.example.org"),
+            Host::Name("example.org"),
+            Host::Name("example.network"),
+            Host::Name("api.openai.com"),
+            Host::Name("local"),
+            ip("10.21.0.1"),
+            ip("172.21.0.1"),
+            ip("192.168.2.20"),
+            ip("203.0.113.8"),
+            ip("2001:db8:43::1"),
+            Host::Name("llm-gateway.example.com.evil.example"),
+        ] {
+            assert!(!list.matches(host), "{host:?}");
+        }
+    }
+
+    #[test]
+    fn a_star_exempts_every_host_and_an_empty_list_none() {
+        let every = ProxyExceptions::parse(&["*"]);
+        assert!(every.matches(Host::Name("api.openai.com")));
+        assert!(every.matches(ip("8.8.8.8")));
+        let none = ProxyExceptions::parse::<&str>(&[]);
+        assert!(!none.matches(Host::Name("api.openai.com")));
+        assert!(!none.matches(ip("10.20.0.1")));
+    }
+
+    #[test]
+    fn entries_that_are_no_host_never_match() {
+        let list = ProxyExceptions::parse(&[
+            "",
+            "   ",
+            "300.1/8",
+            "10.0.0.0/40",
+            "fd00::/129",
+            "a/b",
+            "/16",
+            "example.com:8080",
+            "http://example.com",
+        ]);
+        for host in [
+            Host::Name("example.com"),
+            Host::Name("api.openai.com"),
+            ip("10.0.0.1"),
+            ip("8.8.8.8"),
+        ] {
+            assert!(!list.matches(host), "{host:?}");
+        }
+    }
+
+    #[test]
+    fn a_host_the_system_exempts_takes_no_proxy() {
+        let list = company_list();
+        assert!(bypasses_proxy(Host::Name("gpu.corp.example.com"), &list));
+        assert!(bypasses_proxy(ip("203.0.113.7"), &list));
+        assert!(!bypasses_proxy(Host::Name("api.openai.com"), &list));
+        assert!(!bypasses_proxy(ip("203.0.113.8"), &list));
     }
 }

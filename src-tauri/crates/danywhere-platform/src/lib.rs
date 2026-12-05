@@ -2,7 +2,8 @@
 //! presses, the receipt-sequenced paste, the input method and the "Insert
 //! Last Dictation" service on macOS), reading the selection and the window
 //! title of the application in front, Accessibility and Secure Input, and
-//! what the operating system says about its languages and memory.
+//! what the operating system says about its languages, its memory and the
+//! hosts its proxy settings exempt.
 //!
 //! The backend has three layers: the core (`danywhere-core`), the adapters
 //! (this crate among them) and the app. This crate depends on the core and on
@@ -28,6 +29,7 @@ pub mod secure_input;
 pub mod selected_text;
 pub mod system_languages;
 pub mod system_memory;
+pub mod system_proxy;
 #[cfg(target_os = "macos")]
 pub mod title_query;
 pub mod utils;

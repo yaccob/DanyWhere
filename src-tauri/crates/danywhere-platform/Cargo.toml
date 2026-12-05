@@ -44,6 +44,9 @@ objc2-app-kit = "0.3"
 # its window title without Accessibility (`title_query`).
 plist = "1.8"
 quick-xml = "0.42"
+# `system_proxy`: the hosts macOS's proxy settings exempt, which reqwest
+# doesn't read (the same crate reqwest reads the proxy itself with).
+system-configuration = "0.7"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61.3", features = [

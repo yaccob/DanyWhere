@@ -6,11 +6,14 @@
 //! computer's loopback address or the user's own network, and one that
 //! could would read a dictation that was meant to stay inside it. Every
 //! other request takes the way the system prescribes, its proxy included,
-//! as before. Which hosts go straight there decides
+//! as before; only the hosts the system's proxy settings exempt (on macOS
+//! "Bypass proxy settings for these hosts and domains", which reqwest
+//! doesn't read) go past it as well. Which hosts go straight there decides
 //! `danywhere_core::proxy_bypass`; this module reads the host from the URL
 //! with reqwest's own parser, so it judges the host reqwest connects to.
 
-use danywhere_core::proxy_bypass::{self, Host, Reach};
+use danywhere_core::proxy_bypass::{self, Host, ProxyExceptions, Reach};
+use std::sync::OnceLock;
 
 /// The way a request takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,10 +24,10 @@ pub enum Route {
     System,
 }
 
-/// Where the host of `url` lies (`proxy_bypass::reach_of`), or `None` when
-/// `url` isn't an `http` or `https` address with a host. A user name before
-/// an `@`, a path or a fragment never passes for the host.
-pub fn reach_of_url(url: &str) -> Option<Reach> {
+/// Calls `judge` with the host of `url`, or gives `None` when `url` isn't an
+/// `http` or `https` address with a host. A user name before an `@`, a path
+/// or a fragment never passes for the host.
+fn with_host<R>(url: &str, judge: impl FnOnce(Host<'_>) -> R) -> Option<R> {
     let url = reqwest::Url::parse(url.trim()).ok()?;
     if !matches!(url.scheme(), "http" | "https") {
         return None;
@@ -32,21 +35,42 @@ pub fn reach_of_url(url: &str) -> Option<Reach> {
     let host = url.host_str()?;
     // An IPv6 host comes in brackets: `[::1]`.
     let unbracketed = host.trim_start_matches('[').trim_end_matches(']');
-    let host = match unbracketed.parse::<std::net::IpAddr>() {
-        Ok(address) => Host::Ip(address),
-        Err(_) => Host::Name(host),
-    };
-    Some(proxy_bypass::reach_of(host))
+    Some(match unbracketed.parse::<std::net::IpAddr>() {
+        Ok(address) => judge(Host::Ip(address)),
+        Err(_) => judge(Host::Name(host)),
+    })
+}
+
+/// Where the host of `url` lies (`proxy_bypass::reach_of`), or `None` when
+/// `url` isn't an `http` or `https` address with a host.
+pub fn reach_of_url(url: &str) -> Option<Reach> {
+    with_host(url, proxy_bypass::reach_of)
 }
 
 /// The way a request to `url` takes: [`Route::Direct`] for an address on
-/// this computer or in the local network (`proxy_bypass`), [`Route::System`]
-/// for anything else.
+/// this computer or in the local network, or for a host the system's proxy
+/// settings exempt (`proxy_bypass::bypasses_proxy`), [`Route::System`] for
+/// anything else.
 pub fn route_for(url: &str) -> Route {
-    match reach_of_url(url) {
-        Some(Reach::ThisComputer | Reach::LocalNetwork) => Route::Direct,
-        Some(Reach::Elsewhere) | None => Route::System,
+    route_with(url, system_exceptions())
+}
+
+/// [`route_for`] with the system's proxy exceptions given.
+fn route_with(url: &str, exceptions: &ProxyExceptions) -> Route {
+    match with_host(url, |host| proxy_bypass::bypasses_proxy(host, exceptions)) {
+        Some(true) => Route::Direct,
+        Some(false) | None => Route::System,
     }
+}
+
+/// The system's proxy exceptions, read once, as reqwest reads the proxy
+/// itself once, when the shared client is built: a change in the settings
+/// takes effect at the app's next start.
+fn system_exceptions() -> &'static ProxyExceptions {
+    static EXCEPTIONS: OnceLock<ProxyExceptions> = OnceLock::new();
+    EXCEPTIONS.get_or_init(|| {
+        ProxyExceptions::parse(&danywhere_platform::system_proxy::proxy_exceptions())
+    })
 }
 
 /// A client builder for requests to `url`, on the way [`route_for`] names.
@@ -106,6 +130,28 @@ mod tests {
         ] {
             assert_eq!(route_for(url), Route::Direct, "{url}");
             assert_eq!(reach_of_url(url), Some(Reach::LocalNetwork), "{url}");
+        }
+    }
+
+    #[test]
+    fn a_host_the_system_s_settings_exempt_is_asked_directly() {
+        let exceptions = ProxyExceptions::parse(&["*.corp.example.com", "203.0.113.0/24"]);
+        for url in [
+            "https://llm.corp.example.com/v1",
+            "http://203.0.113.5:8080/v1",
+            "http://192.168.1.10:11434/v1",
+            "http://localhost:11434/v1",
+        ] {
+            assert_eq!(route_with(url, &exceptions), Route::Direct, "{url}");
+        }
+        for url in [
+            "https://api.openai.com/v1",
+            "https://corp.example.com/v1",
+            "http://198.51.100.5/v1",
+            "http://llm.corp.example.com@example.com/v1",
+            "ftp://llm.corp.example.com/",
+        ] {
+            assert_eq!(route_with(url, &exceptions), Route::System, "{url}");
         }
     }
 
