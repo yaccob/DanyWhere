@@ -34,6 +34,8 @@
     "test:layers": "bun scripts/check-layers.test.ts",
     "check:workflows": "bun scripts/check-workflows.ts",
     "test:workflows": "bun scripts/check-workflows.test.ts",
+    "check:docs": "bun scripts/check-doc-paths.ts",
+    "test:docs": "bun scripts/check-doc-paths.test.ts",
     "postinstall": "bun scripts/check-nix-deps.ts"
   },
   "dependencies": {

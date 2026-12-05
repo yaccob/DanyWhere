@@ -9,6 +9,7 @@ This guide covers how to set up the development environment and build DanyWhere 
 - [Rust](https://rustup.rs/) (latest stable)
 - [Bun](https://bun.sh/) package manager
 - [Tauri Prerequisites](https://tauri.app/start/prerequisites/)
+- Optional, only for the local post-processing model: the [.NET SDK](https://dotnet.microsoft.com/download) in the exact version `src-llm-host/global.json` names (see [The local model helper](#the-local-model-helper-src-llm-host))
 
 ### Platform-Specific Requirements
 
@@ -100,6 +101,55 @@ bun run tauri build
 ```
 
 This compiles a release binary and generates platform-specific bundles (deb, rpm, AppImage on Linux; dmg on macOS; msi on Windows).
+
+### 5. Run the Tests
+
+```bash
+(cd src-tauri && cargo test --workspace)
+bun run check:layers
+```
+
+`src-tauri/` is a Cargo workspace: the app crate plus the crates under `src-tauri/crates/` (see [AGENTS.md](AGENTS.md#backend-layers-crates)). `--workspace` tests all of them; [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) lists the other checks to run before a pull request.
+
+## The local model helper (`src-llm-host/`)
+
+DanyWhere's local post-processing model runs in a helper program of its own, `danywhere-llm-host`: a .NET program built on [Sharplight](https://www.nuget.org/packages/Sharplight.Core) that loads one GGUF chat model and answers the app over HTTP on `127.0.0.1`. The release packages for Macs with Apple silicon, Windows and Linux (x64 and ARM64) carry it; Intel Macs have no local model.
+
+**Without the helper** DanyWhere builds and runs as usual: `bun run tauri dev` and `bun run tauri build` don't build it, and the local model then shows "not in this build" in the settings. A provider's API or a server of your own (such as Ollama) still post-processes.
+
+**What it needs:**
+
+- the .NET SDK in the version of `src-llm-host/global.json`, exactly (`rollForward` is off); `src-llm-host/build.sh` looks for `dotnet` on `PATH`, then in `DOTNET_ROOT`, then in `~/.dotnet`
+- the Sharplight packages, pinned to one version in `src-llm-host/DanyWhere.LlmHost.csproj` and restored from nuget.org only (`src-llm-host/nuget.config`)
+- for Native AOT on Linux: `clang` and the zlib headers (`sudo apt install clang zlib1g-dev`)
+
+**Building it:**
+
+```bash
+src-llm-host/build.sh --rid <rid> --out <dir> [--publish jit|aot] [--sign <identity> [--hardened] [--identifier <id>]]
+```
+
+- `--rid` is `osx-arm64`, `win-x64`, `win-arm64`, `linux-x64` or `linux-arm64`.
+- Native AOT (`aot`) is the default (`DanyWhereHostPublish` in `src-llm-host/DanyWhere.LlmHost.csproj`); it compiles only for the system it runs on, so each platform builds its own helper. `jit` publishes a self-contained ReadyToRun build instead.
+- `--sign` (macOS) signs every Mach-O file of the helper, since Tauri doesn't sign what `bundle.macOS.files` adds; `--hardened` adds the hardened runtime and a timestamp for notarization.
+
+**How the app finds it**, first match wins (`src-tauri/src/local_llm/engine.rs`, `sharplight_locations`):
+
+1. the executable named by the environment variable `DANYWHERE_LLM_HOST`, handy for a development build: `DANYWHERE_LLM_HOST=/path/to/helper/danywhere-llm-host bun run tauri dev`
+2. `<resources>/danywhere-llm-host/` inside the installed app
+3. `engines/danywhere-llm-host/<version>/` in the app's data folder, kept for a helper downloaded later (no release downloads one yet)
+
+**How a package gets it:**
+
+- Windows and Linux: build it into `src-tauri/llm-host/` (`src-llm-host/build.sh --rid linux-x64 --out src-tauri/llm-host`) before `bun run tauri build`; `src-tauri/tauri.windows.conf.json` and `src-tauri/tauri.linux.conf.json` bundle that folder as `<resources>/danywhere-llm-host/`. `src-tauri/build.rs` creates the folder empty when nothing was built into it.
+- macOS: build it into a folder of its own, sign it (`--sign -` signs ad hoc, as a local build is), and add it to the build with a configuration of one line, as `Contents/Resources/danywhere-llm-host/` (not `Contents/Helpers/`, where codesign takes a JIT build's .NET assemblies for unsigned nested code):
+
+  ```bash
+  echo '{"bundle":{"macOS":{"files":{"Resources/danywhere-llm-host":"/abs/path/to/helper"}}}}' > /tmp/llm-host.conf.json
+  bun run tauri build --config /tmp/llm-host.conf.json
+  ```
+
+- The CI does both in `.github/workflows/build.yml` (steps "Determine the danywhere-llm-host build", "Build danywhere-llm-host (Windows, Linux)" and "Build and sign danywhere-llm-host (macOS)"), with the SDK from `src-llm-host/global.json` through GitHub's setup-dotnet action.
 
 ## Linux Install (from source)
 
