@@ -111,6 +111,13 @@ jobs:
         shell: pwsh
         run: Add-Content $env:GITHUB_PATH "$env:GITHUB_WORKSPACE\src-tauri\transcribe-libs"
 
+      # The app's test programs need the Windows manifest tauri-build gives
+      # the binaries only (src-tauri/build.rs, windows_test_manifest).
+      - name: Give the test programs the app manifest (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_ENV "DANYWHERE_TEST_MANIFEST=1"
+
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy
@@ -140,9 +147,13 @@ jobs:
         working-directory: src-tauri
         run: cargo test --workspace --no-fail-fast
 
-      # Clippy runs after failed tests too, and on past a crate it fails in
-      # (--keep-going), for the same reason.
+      # Clippy runs after failed tests too, for the same reason. A lint
+      # denied in one crate would leave the crates built on it unchecked, so
+      # the first pass only lists every warning of every crate; the second
+      # fails on any of them (and checks only the workspace's crates again).
       - name: Run Clippy
         if: ${{ !cancelled() }}
         working-directory: src-tauri
-        run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
+        run: |
+          cargo clippy --workspace --all-targets --keep-going
+          cargo clippy --workspace --all-targets --keep-going -- -D warnings
