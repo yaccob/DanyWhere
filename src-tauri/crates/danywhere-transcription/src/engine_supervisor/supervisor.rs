@@ -1495,21 +1495,29 @@ fn request_name(request: &Request) -> &'static str {
     }
 }
 
-/// Re-log a worker stderr line in the parent. Structured lines keep their
-/// level; anything else is raw native output.
+/// Re-log a worker stderr line in the parent ([`worker_log_record`]).
 fn forward_worker_log(line: &str) {
-    const TARGET: &str = "transcribe_worker";
+    let (level, target, message) = worker_log_record(line);
+    log::log!(target: target.as_str(), level, "{}", message);
+}
+
+/// A worker stderr line as the parent logs it again: its level, target and
+/// message. Structured lines keep their level and, after the worker's
+/// target, their own, so the log file's filter knows whether a library
+/// logged them (`log_origin`); anything else is raw native output, under the
+/// worker's target alone.
+fn worker_log_record(line: &str) -> (Level, String, String) {
+    use danywhere_core::log_origin::{worker_target, WORKER_TARGET};
     if let Some(rest) = line.strip_prefix(LOG_LINE_PREFIX) {
         let mut parts = rest.splitn(3, '\t');
         if let (Some(level), Some(target), Some(message)) =
             (parts.next(), parts.next(), parts.next())
         {
             let level = level.parse::<Level>().unwrap_or(Level::Info);
-            log::log!(target: TARGET, level, "[{}] {}", target, message);
-            return;
+            return (level, worker_target(target), message.to_string());
         }
     }
-    log::info!(target: TARGET, "{}", line);
+    (Level::Info, WORKER_TARGET.to_string(), line.to_string())
 }
 
 #[cfg(test)]
@@ -1540,6 +1548,64 @@ mod unit_tests {
 
         assert_eq!(ms_to_samples(1500), 24_000);
         assert_eq!(ms_to_samples(-5), 0);
+    }
+
+    /// A worker's line keeps the origin it had in the worker, so the log
+    /// file's filter (`log_origin`) treats a library's line in the worker as
+    /// it treats one in the app.
+    #[test]
+    fn a_worker_line_keeps_its_origin() {
+        use danywhere_core::log_origin::{
+            file_takes, origin_of, Origin, THIRD_PARTY_LEVEL, WORKER_TARGET,
+        };
+        use log::LevelFilter;
+
+        let own = format!(
+            "{LOG_LINE_PREFIX}INFO\tdanywhere_transcription::engine_supervisor::worker\tmodel loaded"
+        );
+        let (level, target, message) = worker_log_record(&own);
+        assert_eq!(level, Level::Info);
+        assert_eq!(
+            target,
+            "transcribe_worker::danywhere_transcription::engine_supervisor::worker"
+        );
+        assert_eq!(message, "model loaded");
+        assert_eq!(origin_of(&target), Origin::Own);
+
+        let library = format!("{LOG_LINE_PREFIX}DEBUG\tsome_library::decoder\tsegment: Hello Anna");
+        let (level, target, message) = worker_log_record(&library);
+        assert_eq!(level, Level::Debug);
+        assert_eq!(target, "transcribe_worker::some_library::decoder");
+        assert_eq!(message, "segment: Hello Anna");
+        assert_eq!(origin_of(&target), Origin::ThirdParty);
+        assert!(!file_takes(
+            level,
+            &target,
+            LevelFilter::Debug,
+            THIRD_PARTY_LEVEL
+        ));
+
+        let native = "ggml_metal_init: found device: Apple M1 Pro";
+        let (level, target, message) = worker_log_record(native);
+        assert_eq!(level, Level::Info);
+        assert_eq!(target, WORKER_TARGET);
+        assert_eq!(message, native);
+        assert!(!file_takes(
+            level,
+            &target,
+            LevelFilter::Debug,
+            THIRD_PARTY_LEVEL
+        ));
+
+        // A native warning still reaches the file.
+        let warning = format!("{LOG_LINE_PREFIX}WARN\tsome_library::gpu\tfalling back to the CPU");
+        let (level, target, _) = worker_log_record(&warning);
+        assert!(file_takes(
+            level,
+            &target,
+            LevelFilter::Debug,
+            THIRD_PARTY_LEVEL
+        ));
     }
 }
 

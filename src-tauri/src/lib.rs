@@ -699,20 +699,16 @@ pub fn run(cli_args: CliArgs) {
                             file_name: Some(log_file::LOG_FILE_NAME.into()),
                         }
                     })
-                    .filter(|metadata| {
-                        let file_level = logging::FILE_LOG_LEVEL.load(Ordering::Relaxed);
-                        metadata.level() <= logging::level_filter_from_u8(file_level)
-                    }),
+                    // DanyWhere: Debug and Trace only from its own crates,
+                    // libraries from Warn (`logging::file_takes`).
+                    .filter(logging::file_takes),
                     // Stream logs to the webview (via the `log://log` event) so the
                     // debug panel's live log viewer can show them in real time. Only
                     // active while debug mode is on (its sole consumer), and shares the
                     // file log level so the "Log Level" setting controls verbosity.
                     Target::new(TargetKind::Webview).filter(|metadata| {
                         logging::WEBVIEW_LOG_STREAMING.load(Ordering::Relaxed)
-                            && metadata.level()
-                                <= logging::level_filter_from_u8(
-                                    logging::FILE_LOG_LEVEL.load(Ordering::Relaxed),
-                                )
+                            && logging::file_takes(metadata)
                     }),
                 ])
                 .build(),
@@ -940,6 +936,7 @@ pub fn run(cli_args: CliArgs) {
             let file_log_level: log::Level = tauri_log_level.into();
             // Store the file log level in the atomic for the filter to use
             logging::FILE_LOG_LEVEL.store(file_log_level.to_level_filter() as u8, Ordering::Relaxed);
+            logging::init_third_party_level();
             // Only forward logs to the webview while debug mode is on (the live log
             // viewer is the sole consumer and only exists in debug mode). This also
             // honors the runtime `--debug` override applied to `settings` above.
