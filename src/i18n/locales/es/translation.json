@@ -1923,6 +1923,8 @@
       "title": "Texto seleccionado sin reelaborar",
       "explanation": "El post proceso no terminó, así que el texto seleccionado quedó como estaba."
     },
+    "cutSelectionKeptTitle": "Copiado – selección muy larga",
+    "cutSelectionKept": "El texto seleccionado tiene más de {{limit}} caracteres, así que la instrucción solo reelaboró su comienzo. Para que no se pierda el resto, el resultado no reemplazó el texto seleccionado; está en el portapapeles.",
     "instructionGaveNoTextTitle": "Instrucción sin resultado",
     "instructionGaveNoText": "La instrucción no devolvió ningún texto. Si debía reelaborar un texto seleccionado, el motivo probable es el siguiente. {{reason}}",
     "instructionGaveNoTextReason": {

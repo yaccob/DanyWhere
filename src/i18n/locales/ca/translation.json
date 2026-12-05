@@ -1923,6 +1923,8 @@
       "title": "Text seleccionat sense reelaborar",
       "explanation": "El postprocessament no ha acabat, així que el text seleccionat es queda com estava."
     },
+    "cutSelectionKeptTitle": "Copiat – selecció massa llarga",
+    "cutSelectionKept": "El text seleccionat té més de {{limit}} caràcters, així que la instrucció només n'ha reelaborat el principi. Perquè la resta no es perdi, el resultat no ha substituït el text seleccionat; és al porta-retalls.",
     "instructionGaveNoTextTitle": "Instrucció sense resultat",
     "instructionGaveNoText": "La instrucció no ha retornat cap text. Si havia de reelaborar text seleccionat, el motiu probable és el següent. {{reason}}",
     "instructionGaveNoTextReason": {

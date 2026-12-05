@@ -201,49 +201,61 @@ pub enum BeforeInsert {
 /// Whether the selection collapses before the text goes in, for a
 /// selection `used` as it was (`None`: none went along), `truncated` or
 /// not, with the cursor `at_end`. A selection that went along as context is
-/// never replaced; a reworked one is, unless the model saw only part of it.
+/// never replaced; a reworked one is, unless the model saw only part of it:
+/// then, as for context, whatever is selected collapses to its end.
 pub fn before_insert(
     used: Option<SelectionUse>,
     truncated: bool,
     at_end: CursorAtEnd,
 ) -> BeforeInsert {
+    let after_a_selection = match at_end {
+        CursorAtEnd::SameSelection | CursorAtEnd::OtherSelection => BeforeInsert::CollapseToEnd,
+        CursorAtEnd::Caret | CursorAtEnd::Unknown => BeforeInsert::Nothing,
+    };
     match used {
         // As before the selection went along: the text replaces it.
         None => BeforeInsert::Nothing,
-        Some(SelectionUse::Context) => match at_end {
-            CursorAtEnd::SameSelection | CursorAtEnd::OtherSelection => BeforeInsert::CollapseToEnd,
-            CursorAtEnd::Caret | CursorAtEnd::Unknown => BeforeInsert::Nothing,
-        },
+        Some(SelectionUse::Context) => after_a_selection,
         // The result replaces the selection; where the cursor moved, it
         // goes there and the original stays.
         Some(SelectionUse::Rework) if !truncated => BeforeInsert::Nothing,
-        Some(SelectionUse::Rework) => BeforeInsert::CollapseToEnd,
+        Some(SelectionUse::Rework) => after_a_selection,
     }
 }
 
 /// Whether the text may go in where the cursor is now, for a selection
-/// `used` as it was, with the cursor `at_end`, in the application the
-/// selection was read in or not (`same_app`), once collapsing gave
-/// `collapsed` (`None`: none was tried). With context, the user's selection
-/// is never replaced in its application (coordinator, 2026-11-30): unless
-/// nothing is selected there or the selection was collapsed, the text waits
-/// on the clipboard. Another application in front, and a rework, as before.
+/// `used` as it was, `truncated` or not, with the cursor `at_end`, in the
+/// application the selection was read in or not (`same_app`), once
+/// collapsing gave `collapsed` (`None`: none was tried). With context, the
+/// user's selection is never replaced in its application (coordinator,
+/// 2026-11-30): unless nothing is selected there or the selection was
+/// collapsed, the text waits on the clipboard; another application in
+/// front as before. A rework the model saw all of replaces on purpose. One
+/// it saw only the beginning of goes in only where it replaces nothing,
+/// whatever application is in front (review of 2026-12-05, finding 3):
+/// at a caret, or after a selection that collapsed; where that can't be
+/// told (Linux and Windows always), it waits on the clipboard too, since
+/// `same_app` is `false` there also when the selection's application is in
+/// front.
 pub fn may_insert(
     used: SelectionUse,
+    truncated: bool,
     at_end: CursorAtEnd,
     same_app: bool,
     collapsed: Option<Collapsed>,
 ) -> bool {
+    let collapsed_or_nothing_selected = || match at_end {
+        CursorAtEnd::Caret => true,
+        CursorAtEnd::SameSelection | CursorAtEnd::OtherSelection => {
+            collapsed.is_some_and(|collapsed| collapsed != Collapsed::NotPossible)
+        }
+        CursorAtEnd::Unknown => false,
+    };
     match used {
-        SelectionUse::Rework => true,
+        SelectionUse::Rework if !truncated => true,
+        SelectionUse::Rework => collapsed_or_nothing_selected(),
         SelectionUse::Context if !same_app => true,
-        SelectionUse::Context => match at_end {
-            CursorAtEnd::Caret => true,
-            CursorAtEnd::SameSelection | CursorAtEnd::OtherSelection => {
-                collapsed.is_some_and(|collapsed| collapsed != Collapsed::NotPossible)
-            }
-            CursorAtEnd::Unknown => false,
-        },
+        SelectionUse::Context => collapsed_or_nothing_selected(),
     }
 }
 
@@ -280,6 +292,12 @@ impl Placement {
             self.source,
             SelectionSource::InputMethod | SelectionSource::AppleEvent
         )
+    }
+
+    /// A rework the model saw only the beginning of: its answer never takes
+    /// the selection's place.
+    pub fn cut_rework(&self) -> bool {
+        self.used == SelectionUse::Rework && self.truncated
     }
 
     /// Whether the input method puts the text right after the field's
@@ -410,10 +428,18 @@ mod tests {
                 BeforeInsert::Nothing,
                 "{at_end:?}"
             );
-            // The model saw only part of it.
+        }
+        // The model saw only part of it: the cursor is placed as for
+        // context, after whatever is selected.
+        for (at_end, expected) in [
+            (CursorAtEnd::SameSelection, BeforeInsert::CollapseToEnd),
+            (CursorAtEnd::OtherSelection, BeforeInsert::CollapseToEnd),
+            (CursorAtEnd::Caret, BeforeInsert::Nothing),
+            (CursorAtEnd::Unknown, BeforeInsert::Nothing),
+        ] {
             assert_eq!(
                 before_insert(Some(SelectionUse::Rework), true, at_end),
-                BeforeInsert::CollapseToEnd,
+                expected,
                 "{at_end:?}, cut"
             );
         }
@@ -432,41 +458,109 @@ mod tests {
         }
     }
 
+    const COLLAPSED: [Collapsed; 3] = [
+        Collapsed::ByRange,
+        Collapsed::ByTextMarkers,
+        Collapsed::ByArrowKey,
+    ];
+
     #[test]
     fn with_context_the_selection_is_never_replaced_in_its_application() {
         use CursorAtEnd::*;
         use SelectionUse::*;
-        let collapsed = [
-            Collapsed::ByRange,
-            Collapsed::ByTextMarkers,
-            Collapsed::ByArrowKey,
-        ];
-        // In its application: only once collapsed, or with nothing selected.
-        for done in collapsed {
-            assert!(may_insert(Context, SameSelection, true, Some(done)));
-            assert!(may_insert(Context, OtherSelection, true, Some(done)));
-        }
-        for at_end in [SameSelection, OtherSelection] {
+        // Cut or not makes no difference to a selection sent as context.
+        for cut in [false, true] {
+            // In its application: only once collapsed, or with nothing selected.
+            for done in COLLAPSED {
+                assert!(may_insert(Context, cut, SameSelection, true, Some(done)));
+                assert!(may_insert(Context, cut, OtherSelection, true, Some(done)));
+            }
+            for at_end in [SameSelection, OtherSelection] {
+                assert!(
+                    !may_insert(Context, cut, at_end, true, Some(Collapsed::NotPossible)),
+                    "{at_end:?}"
+                );
+            }
             assert!(
-                !may_insert(Context, at_end, true, Some(Collapsed::NotPossible)),
-                "{at_end:?}"
+                !may_insert(Context, cut, Unknown, true, None),
+                "can't be told"
             );
-        }
-        assert!(!may_insert(Context, Unknown, true, None), "can't be told");
-        assert!(may_insert(Context, Caret, true, None));
-        // Another application in front: as before.
-        for at_end in CURSORS {
-            assert!(may_insert(Context, at_end, false, None), "{at_end:?}");
-            assert!(
-                may_insert(Context, at_end, false, Some(Collapsed::NotPossible)),
-                "{at_end:?}"
-            );
-        }
-        // A rework replaces on purpose.
-        for at_end in CURSORS {
-            for done in [None, Some(Collapsed::NotPossible)] {
-                assert!(may_insert(Rework, at_end, true, done), "{at_end:?}");
+            assert!(may_insert(Context, cut, Caret, true, None));
+            // Another application in front: as before.
+            for at_end in CURSORS {
+                assert!(may_insert(Context, cut, at_end, false, None), "{at_end:?}");
+                assert!(
+                    may_insert(Context, cut, at_end, false, Some(Collapsed::NotPossible)),
+                    "{at_end:?}"
+                );
             }
         }
+    }
+
+    #[test]
+    fn a_rework_the_model_saw_all_of_replaces_on_purpose() {
+        for at_end in CURSORS {
+            for same_app in [true, false] {
+                for done in [None, Some(Collapsed::NotPossible), Some(Collapsed::ByRange)] {
+                    assert!(
+                        may_insert(SelectionUse::Rework, false, at_end, same_app, done),
+                        "{at_end:?}, same app {same_app}, {done:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_cut_rework_goes_in_only_where_it_replaces_nothing() {
+        use CursorAtEnd::*;
+        let cut = |at_end, same_app, collapsed| {
+            may_insert(SelectionUse::Rework, true, at_end, same_app, collapsed)
+        };
+        // Whatever application is in front, and where that can't be told
+        // (`same_app` is `false` there too): the model saw only the
+        // selection's beginning, so its answer never takes a selection's
+        // place.
+        for same_app in [true, false] {
+            // Nothing is selected: nothing to replace.
+            assert!(cut(Caret, same_app, None), "same app {same_app}");
+            for at_end in [SameSelection, OtherSelection] {
+                // Collapsed: the text goes after it.
+                for done in COLLAPSED {
+                    assert!(
+                        cut(at_end, same_app, Some(done)),
+                        "{at_end:?}, same app {same_app}, {done:?}"
+                    );
+                }
+                // Still selected: it waits.
+                for failed in [Some(Collapsed::NotPossible), None] {
+                    assert!(
+                        !cut(at_end, same_app, failed),
+                        "{at_end:?}, same app {same_app}, {failed:?}"
+                    );
+                }
+            }
+            // Can't be told (Linux and Windows always): it waits.
+            for done in [None, Some(Collapsed::NotPossible)] {
+                assert!(
+                    !cut(Unknown, same_app, done),
+                    "same app {same_app}, {done:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_cut_rework_is_a_rework_that_stays() {
+        let placement = |used, truncated| Placement {
+            used,
+            truncated,
+            anchor: None,
+            source: SelectionSource::Accessibility,
+        };
+        assert!(placement(SelectionUse::Rework, true).cut_rework());
+        assert!(!placement(SelectionUse::Rework, false).cut_rework());
+        assert!(!placement(SelectionUse::Context, true).cut_rework());
+        assert!(!placement(SelectionUse::Context, false).cut_rework());
     }
 }

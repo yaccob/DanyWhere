@@ -192,6 +192,16 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       t("errors.settingsNotSaved", { reason: detail ?? "" }),
     detailInExplanation: true,
   },
+  // DanyWhere: a spoken instruction reworked a selection of which the model
+  // saw only the beginning, and the result waits on the clipboard instead of
+  // replacing all of it; the detail is the limit in characters
+  // (src-tauri/crates/danywhere-core/src/text_selection.rs).
+  CutSelectionKept: {
+    title: "errors.cutSelectionKeptTitle",
+    explanation: (t, detail) =>
+      t("errors.cutSelectionKept", { limit: detail ?? "" }),
+    detailInExplanation: true,
+  },
 };
 
 export const noticeDisplay = (code: NoticeCode) => NOTICE_DISPLAY[code];

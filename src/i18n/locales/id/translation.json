@@ -1923,6 +1923,8 @@
       "title": "Teks Terpilih Tidak Diolah Ulang",
       "explanation": "Pascaproses tidak selesai, jadi teks terpilih tetap seperti semula."
     },
+    "cutSelectionKeptTitle": "Disalin – Teks Terlalu Panjang",
+    "cutSelectionKept": "Teks terpilih lebih dari {{limit}} karakter, jadi instruksi hanya mengolah ulang bagian awalnya. Agar sisanya tidak hilang, hasilnya tidak menggantikan teks terpilih; hasilnya ada di papan klip.",
     "instructionGaveNoTextTitle": "Instruksi Tanpa Hasil",
     "instructionGaveNoText": "Tidak ada teks yang kembali dari instruksi. Jika instruksi itu untuk mengolah ulang teks terpilih, kemungkinan penyebabnya sebagai berikut. {{reason}}",
     "instructionGaveNoTextReason": {

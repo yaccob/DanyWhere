@@ -1923,6 +1923,8 @@
       "title": "Texto selecionado não reescrito",
       "explanation": "O pós-processamento não terminou, então o texto selecionado ficou como estava."
     },
+    "cutSelectionKeptTitle": "Copiado – seleção longa demais",
+    "cutSelectionKept": "O texto selecionado tem mais de {{limit}} caracteres, então a instrução reescreveu só o começo. Para o resto não se perder, o resultado não substituiu o texto selecionado; ele está na área de transferência.",
     "instructionGaveNoTextTitle": "Instrução sem resultado",
     "instructionGaveNoText": "A instrução não devolveu nenhum texto. Se ela devia reescrever um texto selecionado, o motivo provável é o seguinte. {{reason}}",
     "instructionGaveNoTextReason": {

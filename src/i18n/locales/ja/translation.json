@@ -1923,6 +1923,8 @@
       "title": "選択したテキストは未変更",
       "explanation": "後処理が完了しなかったため、選択したテキストはそのままです。"
     },
+    "cutSelectionKeptTitle": "コピー済み – 選択が長すぎます",
+    "cutSelectionKept": "選択したテキストが {{limit}} 文字を超えているため、指示はその冒頭だけを書き直しました。残りが失われないよう、結果は選択したテキストを置き換えず、クリップボードにあります。",
     "instructionGaveNoTextTitle": "指示に結果がありません",
     "instructionGaveNoText": "指示に対してテキストが返されませんでした。選択したテキストを書き直すための指示だった場合：{{reason}}",
     "instructionGaveNoTextReason": {

@@ -1923,6 +1923,8 @@
       "title": "Seçili metin yeniden işlenmedi",
       "explanation": "Son işlem tamamlanmadı, bu yüzden seçili metin olduğu gibi kaldı."
     },
+    "cutSelectionKeptTitle": "Kopyalandı – seçim çok uzun",
+    "cutSelectionKept": "Seçili metin {{limit}} karakterden uzun, bu yüzden talimat yalnızca başını yeniden işledi. Kalanı kaybolmasın diye sonuç seçili metnin yerine geçmedi; panoda duruyor.",
     "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
     "instructionGaveNoText": "Talimattan hiç metin dönmedi. Seçili metni yeniden işlemesi gerekiyorduysa: {{reason}}",
     "instructionGaveNoTextReason": {

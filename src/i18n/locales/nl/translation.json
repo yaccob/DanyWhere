@@ -1923,6 +1923,8 @@
       "title": "Geselecteerde tekst niet herwerkt",
       "explanation": "De naverwerking is niet voltooid, dus de geselecteerde tekst blijft ongewijzigd."
     },
+    "cutSelectionKeptTitle": "Gekopieerd – selectie te lang",
+    "cutSelectionKept": "De geselecteerde tekst is langer dan {{limit}} tekens, dus de instructie heeft alleen het begin herwerkt. Zodat de rest niet verloren gaat, heeft het resultaat de geselecteerde tekst niet vervangen; het staat op het klembord.",
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
     "instructionGaveNoText": "Op de instructie kwam geen tekst terug. Was die bedoeld om geselecteerde tekst te herwerken, dan is dit waarschijnlijk de reden. {{reason}}",
     "instructionGaveNoTextReason": {

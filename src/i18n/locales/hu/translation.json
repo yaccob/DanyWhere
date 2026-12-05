@@ -1923,6 +1923,8 @@
       "title": "A kijelölt szöveg nincs átdolgozva",
       "explanation": "Az utófeldolgozás nem fejeződött be, ezért a kijelölt szöveg változatlan maradt."
     },
+    "cutSelectionKeptTitle": "Másolva – túl hosszú kijelölés",
+    "cutSelectionKept": "A kijelölt szöveg hosszabb {{limit}} karakternél, ezért az utasítás csak az elejét dolgozta át. Hogy a többi ne vesszen el, az eredmény nem cserélte le a kijelölt szöveget; a vágólapon van.",
     "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
     "instructionGaveNoText": "Az utasításra nem érkezett vissza szöveg. Ha kijelölt szöveget kellett volna átdolgoznia, a valószínű ok a következő. {{reason}}",
     "instructionGaveNoTextReason": {

@@ -98,6 +98,12 @@ pub enum NoticeCode {
     /// DanyWhere: the settings can't be written, so changes may be lost when
     /// the app quits. Detail: the raw error.
     SettingsNotSaved,
+    /// DanyWhere: a spoken instruction reworked a selection longer than
+    /// `text_selection::CHAR_LIMIT`, of which the model saw only the
+    /// beginning, and the selection couldn't be collapsed, so the result
+    /// waits on the clipboard instead of taking the whole selection's place
+    /// (`text_selection::may_insert`). Detail: the limit in characters.
+    CutSelectionKept,
 }
 
 impl NoticeCode {
@@ -124,7 +130,8 @@ impl NoticeCode {
             | Self::OutdatedPrompts
             | Self::PostProcessEffortRefused
             | Self::RestartAppForInputMethod
-            | Self::SettingsRestored => NoticeLevel::Warning,
+            | Self::SettingsRestored
+            | Self::CutSelectionKept => NoticeLevel::Warning,
         }
     }
 
@@ -153,6 +160,7 @@ impl NoticeCode {
             Self::SettingsRestored => &strings.settings_restored_title,
             Self::SettingsReset => &strings.settings_reset_title,
             Self::SettingsNotSaved => &strings.settings_not_saved_title,
+            Self::CutSelectionKept => &strings.cut_selection_kept_title,
         }
     }
 }

@@ -1923,6 +1923,8 @@
       "title": "Zaznaczony tekst bez zmian",
       "explanation": "Postproces nie został ukończony, więc zaznaczony tekst pozostaje bez zmian."
     },
+    "cutSelectionKeptTitle": "Skopiowano – za długie zaznaczenie",
+    "cutSelectionKept": "Zaznaczony tekst ma ponad {{limit}} znaków, więc instrukcja przerobiła tylko jego początek. Aby reszta nie przepadła, wynik nie zastąpił zaznaczonego tekstu; jest w schowku.",
     "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
     "instructionGaveNoText": "Instrukcja nie zwróciła żadnego tekstu. Jeśli miała przerobić zaznaczony tekst, prawdopodobny powód jest następujący. {{reason}}",
     "instructionGaveNoTextReason": {
