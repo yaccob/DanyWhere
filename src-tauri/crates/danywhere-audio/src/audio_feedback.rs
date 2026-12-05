@@ -1364,6 +1364,13 @@ mod tests {
 
     #[test]
     fn the_sound_file_names_a_file_next_to_it_in_the_home_folder_or_anywhere() {
+        // An absolute path on the system the tests run on (on Windows a
+        // path without a drive letter is not absolute).
+        let anywhere = if cfg!(windows) {
+            r"C:\Library\Sounds\stop.wav"
+        } else {
+            "/Library/Sounds/stop.wav"
+        };
         for (written, location) in [
             ("my-stop.wav", app_data("my-stop.wav")),
             ("sounds/my-stop.wav", app_data("sounds/my-stop.wav")),
@@ -1371,10 +1378,7 @@ mod tests {
                 "~/Sounds/stop.flac",
                 SoundLocation::File(PathBuf::from("/Users/me/Sounds/stop.flac")),
             ),
-            (
-                "/Library/Sounds/stop.wav",
-                SoundLocation::File(PathBuf::from("/Library/Sounds/stop.wav")),
-            ),
+            (anywhere, SoundLocation::File(PathBuf::from(anywhere))),
         ] {
             let (choice, problem) = chosen(
                 SoundTheme::Marimba,
