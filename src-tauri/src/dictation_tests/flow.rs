@@ -1318,11 +1318,13 @@ fn a_cancel_ends_the_dictation_at_every_check_without_a_result() {
     }
 }
 
-/// DanyWhere (review of 2026-12-05, finding 12): a recording that read back
-/// otherwise gets no History entry; cancelled after that, while the hook
-/// runs or when the paste thread starts, it doesn't stay either.
+/// DanyWhere (review of 2026-12-05, findings 12 and 24): a recording that
+/// read back otherwise leaves its History entry without it, and its file
+/// goes (`History::recording_not_saved`); cancelled after that, while the
+/// hook runs or when the paste thread starts, the entry stays without a
+/// recording, and nothing of the file stays.
 #[test]
-fn a_cancel_after_history_kept_no_entry_keeps_no_recording() {
+fn a_cancel_after_a_recording_that_failed_its_check_keeps_no_recording() {
     for at in [CancelAt::Hook, CancelAt::PasteThread] {
         let ports = FakePorts::new(Script {
             cancel_at: Some(at),
@@ -1330,7 +1332,9 @@ fn a_cancel_after_history_kept_no_entry_keeps_no_recording() {
             ..Script::default()
         });
         finish(&ports, snapshot_with(get_default_settings()));
-        assert!(ports.entries().is_empty(), "cancelled at {at:?}");
+        let entries = ports.entries();
+        assert_eq!(entries.len(), 1, "cancelled at {at:?}");
+        assert!(entries[0].recording_removed, "cancelled at {at:?}");
         assert_eq!(
             ports.recordings(),
             Vec::<String>::new(),

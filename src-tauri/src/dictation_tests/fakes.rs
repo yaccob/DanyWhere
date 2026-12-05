@@ -723,20 +723,26 @@ impl History for FakePorts {
         let (file_name, saving) =
             save_recording_in_background(self.0.history.recordings_dir(), samples);
         self.0.saves_started.fetch_add(1, Ordering::SeqCst);
-        let check_fails = self.script().recording_check_fails;
-        // DanyWhere: written, then failed: what of it is there stays behind.
-        let save_fails = self.script().recording_save_fails;
+        let (save_fails, check_fails) = {
+            let script = self.script();
+            (script.recording_save_fails, script.recording_check_fails)
+        };
         let ports = self.clone();
         let saving = danywhere_core::runtime::spawn(async move {
             let saved = saving
                 .await
                 .unwrap_or_else(|e| Err((false, anyhow::anyhow!("the save panicked: {e}"))))
                 .and_then(|()| match save_fails {
+                    // Written, then failed: what of it is there stays behind.
                     Some(error) => Err((false, anyhow::anyhow!(error))),
-                    None if check_fails => {
-                        Err((true, anyhow::anyhow!("decoded fewer samples than recorded")))
-                    }
                     None => Ok(()),
+                })
+                .and_then(|()| {
+                    if check_fails {
+                        Err((true, anyhow::anyhow!("decoded fewer samples than recorded")))
+                    } else {
+                        Ok(())
+                    }
                 });
             ports.0.saves_ended.fetch_add(1, Ordering::SeqCst);
             saved

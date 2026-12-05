@@ -17,22 +17,6 @@ fn warned(code: NoticeCode, reason: &str) -> Event {
     Event::Raise(notice(code).with_detail(reason.to_string()))
 }
 
-/// The files in History's recordings folder, by name.
-fn recordings(ports: &FakePorts) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(ports.history().recordings_dir())
-        .expect("the recordings folder")
-        .map(|entry| {
-            entry
-                .expect("a file in the recordings folder")
-                .file_name()
-                .to_string_lossy()
-                .into_owned()
-        })
-        .collect();
-    names.sort();
-    names
-}
-
 /// How the paste thread ends a dictation delivered with the warning
 /// `warning` in the overlay's place.
 fn typed_end_warning(warning: Event) -> Vec<Event> {
@@ -88,7 +72,7 @@ fn a_recording_that_could_not_be_saved_leaves_its_entry_without_it_and_warns() {
             "{access:?}: the entry says it has no recording"
         );
         assert_eq!(
-            recordings(&ports),
+            ports.recordings(),
             Vec::<String>::new(),
             "{access:?}: nothing of the recording stays behind"
         );
@@ -200,7 +184,7 @@ fn a_dictation_saved_as_usual_warns_of_nothing() {
         assert_eq!(entries.len(), 1, "{access:?}");
         assert!(!entries[0].recording_removed, "{access:?}");
         assert_eq!(
-            recordings(&ports),
+            ports.recordings(),
             vec![entries[0].file_name.clone()],
             "{access:?}"
         );
