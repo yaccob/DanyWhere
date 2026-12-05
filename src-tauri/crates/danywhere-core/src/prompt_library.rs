@@ -200,6 +200,26 @@ pub fn request_names(prompts: &[&LLMPrompt]) -> Option<String> {
     })
 }
 
+/// What the log says about the prompts a post-processing request sends: how
+/// many and their ids, never their names, which the user chose (the log file
+/// holds no text of the user's, review finding 4).
+pub fn request_log_line(prompts: &[&LLMPrompt]) -> String {
+    if prompts.is_empty() {
+        return "Post-processing without an active prompt".to_string();
+    }
+    let ids = prompts
+        .iter()
+        .map(|prompt| prompt.id.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let noun = if prompts.len() == 1 {
+        "prompt"
+    } else {
+        "prompts"
+    };
+    format!("Post-processing with {} {noun}: {ids}", prompts.len())
+}
+
 /// `order` with exactly the prompts `ids` active, first and in that order,
 /// the rest inactive: for running chosen prompts instead of the profile's
 /// (History's wand menu, H6). Ids the library doesn't have are left out.
@@ -820,6 +840,23 @@ mod tests {
         assert_eq!(request_names(&two).as_deref(), Some("Diktat → Absätze"));
         assert_eq!(request_instructions(&[]), "");
         assert_eq!(request_names(&[]), None);
+    }
+
+    #[test]
+    fn the_log_line_names_the_prompts_by_id_never_by_name() {
+        let lib = library();
+        let two = request_prompts(&lib, &[entry("a", true), entry("b", true)]);
+        let line = request_log_line(&two);
+        for prompt in &two {
+            assert!(!line.contains(prompt.name.as_str()), "{line}");
+        }
+        assert_eq!(line, "Post-processing with 2 prompts: a, b");
+        let one = request_prompts(&lib, &[entry("a", true)]);
+        assert_eq!(request_log_line(&one), "Post-processing with 1 prompt: a");
+        assert_eq!(
+            request_log_line(&[]),
+            "Post-processing without an active prompt"
+        );
     }
 
     #[test]

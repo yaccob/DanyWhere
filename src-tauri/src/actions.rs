@@ -402,10 +402,10 @@ async fn post_process_outcome(
     }
     let prompt = danywhere_core::prompt_library::request_instructions(&prompts);
     let prompt = danywhere_core::prompt_frame::with_known_terms(&prompt, settings, misheard);
-    match danywhere_core::prompt_library::request_names(&prompts) {
-        Some(names) => log::info!("Post-processing with {names}"),
-        None => log::info!("Post-processing without an active prompt"),
-    }
+    log::info!(
+        "{}",
+        danywhere_core::prompt_library::request_log_line(&prompts)
+    );
     if spoken_instruction.is_some() {
         log::info!("Post-processing with a spoken instruction");
     }
