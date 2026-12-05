@@ -14,11 +14,13 @@ use crate::append_text::KeyPlatform;
 // I2). Every item keeps its path `crate::settings::<item>`.
 mod defaults;
 mod facts;
+mod log_line;
 mod migrations;
 mod values;
 
 pub use defaults::*;
 pub use facts::*;
+pub use log_line::log_line;
 pub use migrations::*;
 pub use values::*;
 
@@ -425,6 +427,18 @@ pub fn update(
         |settings| store(file, settings),
         change,
     )
+}
+
+/// Runs `f` under the lock of [`update`], or at once when this thread holds
+/// it already (a read inside a change, which `update` itself does).
+fn with_change_lock<T>(f: impl FnOnce() -> T) -> T {
+    let Some(_mine) = HeldLock::take(&SETTINGS_CHANGE) else {
+        return f();
+    };
+    let _held = SETTINGS_CHANGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    f()
 }
 
 thread_local! {

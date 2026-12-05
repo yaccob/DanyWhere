@@ -424,6 +424,8 @@
         "none": "לא הוגדרו קיצורי מקשים",
         "notFound": "קיצור הדרך לא נמצא",
         "pressKeys": "לחץ על המקשים...",
+        "changeKeys": "שנה את {{name}}, כעת {{keys}}",
+        "capturingKeys": "{{name}}: לחץ על המקשים החדשים. Esc שומר על {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "קיצור מקשים לביטול",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "העיבוד המשלים כבוי בהגדרות",
       "postProcessNotSetUp": "בחר תחילה ספק, מודל והנחיה תחת עיבוד משלים",
       "recordingRemoved": "ההקלטה נמחקה כדי לא לחרוג ממגבלת האחסון",
+      "recordingNotSaved": "לא ניתן היה לשמור את ההקלטה",
       "spokenInstruction": {
         "label": "הוראה קולית:",
         "nothingHeard": "לא זוהה דבר",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "בודק עדכונים...",
     "updateAvailableShort": "יש עדכון זמין",
+    "updateCheckFailed": "בדיקת העדכונים נכשלה",
+    "updateInstallFailed": "העדכון לא הותקן",
+    "updateFailureReason": {
+      "offline": "DanyWhere לא הצליח להתחבר לשרת העדכונים. האם המחשב מחובר לאינטרנט?",
+      "server": "לא ניתן היה לקרוא את התשובה של שרת העדכונים.",
+      "platform": "הגרסה החדשה עדיין לא זמינה למערכת הזו.",
+      "signature": "החתימה של ההורדה לא תאמה, ולכן שום דבר לא הותקן.",
+      "other": "משהו לא צפוי השתבש: {{error}}"
+    },
     "upToDate": "מעודכן",
     "updateCheckingDisabled": "בדיקת העדכונים כבויה",
     "downloading": "מוריד... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "לא זוהה התקן קלט שמע. חבר מיקרופון או אוזנייה ונסה שוב.",
     "microphoneSilentTitle": "המיקרופון שקט",
     "microphoneSilent": "המיקרופון שלח רק שקט. ודאו שהוא לא מושתק, או בחרו מיקרופון אחר בהגדרות.",
+    "recordingInterruptedTitle": "ההקלטה נקטעה",
+    "recordingInterrupted": "ההקלטה נקטעה לפני שסיימתם אותה: המיקרופון נותק או הפסיק לעבוד. שום דבר לא תומלל. בדקו את המיקרופון והכתיבו שוב.",
+    "recordingCutShortTitle": "ההקלטה חלקית",
+    "recordingCutShort": "המיקרופון הפסיק לעבוד במהלך ההקלטה, למשל כי אוזניות התנתקו. תומלל רק מה שנאמר לפני כן.",
     "recordingFailedTitle": "הפעלת ההקלטה נכשלה",
     "modelLoadFailed": "DanyWhere לא הצליח לטעון את המודל הזה. נסו שוב או בחרו מודל אחר.",
     "modelLoadFailedTitle": "טעינת המודל נכשלה",
@@ -1923,6 +1939,14 @@
       "title": "הטקסט המסומן לא עובד מחדש",
       "explanation": "העיבוד המשלים לא הסתיים, ולכן הטקסט המסומן נשאר ללא שינוי."
     },
+    "historySetAsideTitle": "קובץ ההיסטוריה לא נקרא",
+    "historySetAside": "DanyWhere לא הצליח לקרוא את ההיסטוריה שלו והתחיל היסטוריה ריקה. הקובץ שלא נקרא נשמר כאן: {{file}}",
+    "historyUnavailableTitle": "ההיסטוריה אינה זמינה",
+    "historyUnavailable": "DanyWhere לא יכול לפתוח את ההיסטוריה כרגע: ייתכן שתוכנה אחרת משתמשת ב־{{file}}, או שאי אפשר לכתוב בתיקייה. ההכתבה עובדת, אבל הכתבות חדשות לא נשמרות בהיסטוריה עד שהיא תיפתח. DanyWhere ינסה שוב בעצמו.",
+    "dictationInterruptedTitle": "ההכתבה הופסקה",
+    "dictationInterrupted": "שגיאה פנימית עצרה את ההכתבה הזו, וההקלטה שלה נמחקה. DanyWhere מוכן להכתבה הבאה; הפרטים בקובץ הלוג.",
+    "cutSelectionKeptTitle": "הועתק – הסימון ארוך מדי",
+    "cutSelectionKept": "הטקסט המסומן ארוך מ־{{limit}} תווים, ולכן ההוראה עיבדה מחדש רק את תחילתו. כדי שהשאר לא יאבד, התוצאה לא החליפה את הטקסט המסומן; היא נמצאת בלוח.",
     "instructionGaveNoTextTitle": "ההוראה לא החזירה טקסט",
     "instructionGaveNoText": "לא חזר טקסט מההוראה. אם היא הייתה אמורה לעבד מחדש טקסט מסומן: {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "ללא נגישות, DanyWhere קורא טקסט מסומן משדות שאפשר להקליד בהם (כשמקור הקלט DanyWhere נוסף) ומ-iTerm2.",
       "nothingSelected": "שום דבר לא היה מסומן, או ש-DanyWhere לא הצליח לקרוא אותו."
     },
+    "settingsRestoredTitle": "ההגדרות שוחזרו מגיבוי",
+    "settingsRestored": "DanyWhere לא הצליח לקרוא את קובץ ההגדרות שלו ושחזר את הגיבוי האחרון, כך שייתכן ששינויים שנעשו מאז חסרים. הקובץ שלא ניתן לקריאה נשמר כאן: {{file}}",
+    "settingsResetTitle": "ההגדרות אופסו",
+    "settingsReset": "DanyWhere לא הצליח לקרוא את קובץ ההגדרות שלו ולא מצא גיבוי, ולכן הופעל עם הגדרות היצרן. הקובץ שלא ניתן לקריאה נשמר כאן: {{file}}",
+    "settingsNotSavedTitle": "ההגדרות לא נשמרו",
+    "settingsNotSaved": "DanyWhere לא יכול לשמור את ההגדרות שלו, ולכן שינויים שנעשים עכשיו עלולים ללכת לאיבוד ביציאה. פרטים: {{reason}}",
     "filePostProcessFailedTitle": "תומלל ללא עיבוד משלים",
     "filePostProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול נשמר כפי שהוא.",
     "historyPostProcessFailedTitle": "העיבוד המשלים נכשל",
     "historyPostProcessFailed": "העיבוד המשלים לא הסתיים, ולכן הרשומה נשארה ללא שינוי.",
+    "historyNotSavedTitle": "לא נשמר בהיסטוריה",
+    "historyNotSaved": "DanyWhere לא הצליח לשמור את ההכתבה הזו בהיסטוריה, ולכן „הדבק את התמלול האחרון” עדיין מכניס את הקודמת. פרטים: {{reason}}",
+    "recordingNotSavedTitle": "ההקלטה לא נשמרה",
+    "recordingNotSaved": "DanyWhere לא הצליח לשמור את ההקלטה של ההכתבה הזו, ולכן לרשומה שלה בהיסטוריה אין הקלטה ואי אפשר להשמיע אותה או לתמלל אותה מחדש. פרטים: {{reason}}",
     "postProcessFailure": {
       "noProvider": "לא נבחר ספק לעיבוד המשלים.",
       "noModel": "{{provider}}: לא נבחר מודל.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} כבר היה פתוח כש־DanyWhere הגדיר את קיצור ההכתבה, ולכן יכיר אותו רק אחרי הפעלה מחדש. הטקסט נמצא בלוח.",
     "restartAppForInputMethodTitle": "מוכן – נדרשת הפעלה מחדש",
     "restartAppForInputMethod": "{{app}} כבר היה פתוח כשמקור הקלט של DanyWhere נעשה זמין בו, ולכן יקבל טקסט ממקור הקלט רק אחרי הפעלה מחדש. הפעל מחדש את {{app}} פעם אחת; הפעם „הדבק את התמלול האחרון” מכניס את הטקסט.",
+    "updateAvailableTitle": "יש עדכון זמין",
+    "updateAvailable": "DanyWhere {{version}} מוכן להתקנה: לחץ על „{{button}}“ בתחתית החלון.",
     "outdatedPromptsTitle": "עדכן את הפרומפטים",
     "outdatedPrompts": "DanyWhere שולח עכשיו עם כל פרומפט את התמלול והסבר עליו. הסר מהפרומפטים האלה את ${output}, את תגיות <transcript> ואת כל משפט שמסביר אותן: {{prompts}}. עד אז, פרומפט עם ${output} נשלח כמו קודם.",
     "outdatedPromptsAlone": "כל עוד פרומפט עם ${output} פעיל, הוא פועל לבד, ושאר הפרומפטים הפעילים של הפרופיל לא נכללים.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} דחה את המאמץ שנבחר, ולכן הטקסט הגיע בברירת המחדל של המודל. בחר מאמץ אחר, או „ברירת המחדל של המודל”, ליד מודל העיבוד המשלים.",
     "fileTranscriptionFailedTitle": "תמלול הקובץ נכשל",
     "transcriptionFailedTitle": "התמלול נכשל",
+    "transcriptCutShortTitle": "ייתכן שהטקסט חלקי",
+    "transcriptCutShortRepetition": "מודל הדיבור התחיל לחזור על עצמו ונעצר שם, ולכן ייתכן שמה שאמרת אחר כך חסר. ההיסטוריה שומרת את ההקלטה: בחר מודל דיבור אחר והשתמש שם ב„תמלל מחדש“.",
+    "transcriptCutShortLimit": "מודל הדיבור הגיע לכמות הטקסט המרבית שהוא כותב להקלטה אחת, ולכן ייתכן שסוף מה שאמרת חסר. ההיסטוריה שומרת את ההקלטה: בחר מודל דיבור אחר והשתמש שם ב„תמלל מחדש“, או הכתב בחלקים קצרים יותר.",
     "instructionTranscriptionFailedTitle": "ההוראה נכשלה – הטקסט מוכן",
     "instructionTranscriptionFailed": "לא ניתן היה לתמלל את ההוראה הקולית, ולכן לא הוכנס דבר. הטקסט שלפניה מוכן: „הדבק את התמלול האחרון” מכניס אותו, „העתק את התמלול האחרון” מעתיק אותו ללוח."
   },

@@ -424,6 +424,8 @@
         "none": "Geen sneltoetsen geconfigureerd",
         "notFound": "Sneltoets niet gevonden",
         "pressKeys": "Druk op toetsen...",
+        "changeKeys": "{{name}} wijzigen, nu {{keys}}",
+        "capturingKeys": "{{name}}: druk op de nieuwe toetsen. Esc behoudt {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Sneltoets voor annuleren",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Naverwerking staat uit in de instellingen",
       "postProcessNotSetUp": "Kies eerst een aanbieder, een model en een prompt onder Naverwerking",
       "recordingRemoved": "Opname verwijderd om binnen de opslaglimiet te blijven",
+      "recordingNotSaved": "Opname kon niet worden bewaard",
       "spokenInstruction": {
         "label": "Gesproken instructie:",
         "nothingHeard": "niets verstaan",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Controleren op updates...",
     "updateAvailableShort": "Update beschikbaar",
+    "updateCheckFailed": "Zoeken naar updates mislukt",
+    "updateInstallFailed": "Update niet geïnstalleerd",
+    "updateFailureReason": {
+      "offline": "DanyWhere kon de updateserver niet bereiken. Is deze computer online?",
+      "server": "Het antwoord van de updateserver kon niet worden gelezen.",
+      "platform": "De nieuwe versie is nog niet beschikbaar voor dit systeem.",
+      "signature": "De handtekening van de download klopte niet, dus er is niets geïnstalleerd.",
+      "other": "Er ging iets onverwachts mis: {{error}}"
+    },
     "upToDate": "Up-to-date",
     "updateCheckingDisabled": "Updatecontrole uitgeschakeld",
     "downloading": "Downloaden... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Er is geen audio-invoerapparaat gedetecteerd. Sluit een microfoon of headset aan en probeer het opnieuw.",
     "microphoneSilentTitle": "Microfoon is stil",
     "microphoneSilent": "Je microfoon stuurde alleen stilte. Controleer of hij niet gedempt is, of kies een andere microfoon via Instellingen.",
+    "recordingInterruptedTitle": "Opname onderbroken",
+    "recordingInterrupted": "De opname stopte voordat je hem beëindigde: de microfoon werd losgekoppeld of werkte niet meer. Er is niets getranscribeerd. Controleer de microfoon en dicteer opnieuw.",
+    "recordingCutShortTitle": "Opname onvolledig",
+    "recordingCutShort": "De microfoon werkte tijdens de opname niet meer, bijvoorbeeld omdat een headset werd losgekoppeld. Alleen wat je daarvoor zei is getranscribeerd.",
     "recordingFailedTitle": "Opname starten mislukt",
     "modelLoadFailed": "DanyWhere kon dit model niet laden. Probeer het opnieuw of kies een ander model.",
     "modelLoadFailedTitle": "Model laden mislukt",
@@ -1923,6 +1939,14 @@
       "title": "Geselecteerde tekst niet herwerkt",
       "explanation": "De naverwerking is niet voltooid, dus de geselecteerde tekst blijft ongewijzigd."
     },
+    "historySetAsideTitle": "Geschiedenisbestand onleesbaar",
+    "historySetAside": "DanyWhere kon zijn geschiedenis niet lezen en is met een lege begonnen. Het onleesbare bestand staat hier: {{file}}",
+    "historyUnavailableTitle": "Geschiedenis niet beschikbaar",
+    "historyUnavailable": "DanyWhere kan zijn geschiedenis nu niet openen: misschien gebruikt een ander programma {{file}}, of er kan niet in de map worden geschreven. Dicteren werkt, maar nieuwe dictaten komen pas in de geschiedenis als die weer opent. DanyWhere probeert het vanzelf opnieuw.",
+    "dictationInterruptedTitle": "Dictaat onderbroken",
+    "dictationInterrupted": "Een interne fout heeft dit dictaat gestopt en de opname is weggegooid. DanyWhere is klaar voor het volgende; het logbestand bevat de details.",
+    "cutSelectionKeptTitle": "Gekopieerd – selectie te lang",
+    "cutSelectionKept": "De geselecteerde tekst is langer dan {{limit}} tekens, dus de instructie heeft alleen het begin herwerkt. Zodat de rest niet verloren gaat, heeft het resultaat de geselecteerde tekst niet vervangen; het staat op het klembord.",
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
     "instructionGaveNoText": "Op de instructie kwam geen tekst terug. Was die bedoeld om geselecteerde tekst te herwerken, dan is dit waarschijnlijk de reden. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2.",
       "nothingSelected": "Er was niets geselecteerd, of DanyWhere kon het niet lezen."
     },
+    "settingsRestoredTitle": "Instellingen hersteld uit back-up",
+    "settingsRestored": "DanyWhere kon het instellingenbestand niet lezen en heeft de laatste back-up hersteld; wijzigingen sinds die back-up kunnen ontbreken. Het onleesbare bestand staat hier: {{file}}",
+    "settingsResetTitle": "Instellingen teruggezet",
+    "settingsReset": "DanyWhere kon het instellingenbestand niet lezen en vond geen back-up, dus is het gestart met de fabrieksinstellingen. Het onleesbare bestand staat hier: {{file}}",
+    "settingsNotSavedTitle": "Instellingen niet opgeslagen",
+    "settingsNotSaved": "DanyWhere kan de instellingen niet opslaan, dus wijzigingen die je nu maakt kunnen bij het afsluiten verloren gaan. Details: {{reason}}",
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",
     "filePostProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd opgeslagen.",
     "historyPostProcessFailedTitle": "Naverwerking mislukt",
     "historyPostProcessFailed": "De naverwerking is niet voltooid, dus het item blijft ongewijzigd.",
+    "historyNotSavedTitle": "Niet in geschiedenis bewaard",
+    "historyNotSaved": "DanyWhere kon dit dictaat niet in de geschiedenis bewaren, dus Laatste transcriptie plakken voegt nog het vorige in. Details: {{reason}}",
+    "recordingNotSavedTitle": "Opname niet bewaard",
+    "recordingNotSaved": "DanyWhere kon de opname van dit dictaat niet bewaren, dus het item in de geschiedenis heeft er geen en kan niet worden afgespeeld of opnieuw getranscribeerd. Details: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",
       "noModel": "Er is geen model gekozen voor {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} was al open toen DanyWhere de dicteersneltoets instelde, dus kent die pas na een herstart. De tekst staat op het klembord.",
     "restartAppForInputMethodTitle": "Klaar – herstart de app",
     "restartAppForInputMethod": "{{app}} was al open toen de invoerbron van DanyWhere daarin beschikbaar werd, dus accepteert die pas na een herstart tekst van de invoerbron. Herstart {{app}} één keer; deze keer voegt Laatste transcriptie plakken de tekst in.",
+    "updateAvailableTitle": "Update beschikbaar",
+    "updateAvailable": "DanyWhere {{version}} staat klaar om te installeren: klik onderaan het venster op ‘{{button}}’.",
     "outdatedPromptsTitle": "Prompts bijwerken",
     "outdatedPrompts": "DanyWhere stuurt nu bij elke prompt de transcriptie en een uitleg ervan mee. Verwijder uit deze prompts ${output}, de <transcript>-tags en elke zin die ze uitlegt: {{prompts}}. Tot dan wordt een prompt met ${output} verstuurd zoals voorheen.",
     "outdatedPromptsAlone": "Zolang een prompt met ${output} actief is, draait die alleen, en blijven de andere actieve prompts van het profiel buiten beschouwing.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} weigerde de gekozen inspanning, dus kwam de tekst met de standaard van het model. Kies naast het naverwerkingsmodel een andere inspanning of ‘Standaard van het model’.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
     "transcriptionFailedTitle": "Transcriptie mislukt",
+    "transcriptCutShortTitle": "Tekst mogelijk onvolledig",
+    "transcriptCutShortRepetition": "Het spraakmodel begon zichzelf te herhalen en werd daar gestopt, dus wat je daarna zei kan ontbreken. De geschiedenis bewaart de opname: kies een ander spraakmodel en gebruik daar ‘Opnieuw transcriberen’.",
+    "transcriptCutShortLimit": "Het spraakmodel bereikte de grootste hoeveelheid tekst die het voor één opname schrijft, dus het einde van wat je zei kan ontbreken. De geschiedenis bewaart de opname: kies een ander spraakmodel en gebruik daar ‘Opnieuw transcriberen’, of dicteer in kortere stukken.",
     "instructionTranscriptionFailedTitle": "Instructie mislukt – tekst klaar",
     "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, Laatste transcriptie kopiëren zet hem op het klembord."
   },

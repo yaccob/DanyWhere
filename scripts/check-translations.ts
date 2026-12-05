@@ -4,16 +4,173 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Configuration
-const LOCALES_DIR = path.join(__dirname, "..", "src", "i18n", "locales");
+// Configuration. Another checkout's locales can be checked with
+//   bun scripts/check-translations.ts <path to src/i18n/locales>
+const LOCALES_DIR =
+  import.meta.main && process.argv[2]
+    ? path.resolve(process.argv[2])
+    : path.join(__dirname, "..", "src", "i18n", "locales");
 const REFERENCE_LANG = "en";
 
-type TranslationData = Record<string, unknown>;
+export type TranslationData = Record<string, unknown>;
+
+export type PlaceholderProblem = {
+  key: string;
+  missing: string[];
+  extra: string[];
+};
+
+// What a translation must carry over from its English source unchanged:
+// i18next interpolations (`{{name}}`), nesting (`$t(key)`), the tags of
+// `<Trans>` (`<0>`, `<keys/>`, `<guide>`) and of the prompt texts
+// (`<transcript>`), and the literal `${output}` the user types into prompts.
+const PLACEHOLDER_PATTERNS: [RegExp, (match: string) => string][] = [
+  [/\{\{[^{}]*\}\}/g, (m) => `{{${m.slice(2, -2).trim()}}}`],
+  [/\$t\([^()]*\)/g, (m) => m],
+  [/\$\{[^{}]+\}/g, (m) => m],
+  [/<\/?[\p{L}\p{N}_-]+\s*\/?>/gu, (m) => m.replace(/\s+/g, "")],
+];
+
+export function placeholdersOf(text: string): Set<string> {
+  const found = new Set<string>();
+  for (const [pattern, normalize] of PLACEHOLDER_PATTERNS) {
+    for (const match of text.match(pattern) ?? []) found.add(normalize(match));
+  }
+  return found;
+}
+
+const PLURAL_FORMS = ["zero", "one", "two", "few", "many", "other"];
+const PLURAL_KEY = new RegExp(`^(.+)_(${PLURAL_FORMS.join("|")})$`);
+const COUNT = "{{count}}";
+// Counts to ask the plural rules about: enough to see every integer a form
+// stands for, the millions included (French, Spanish, Italian, Portuguese
+// and Catalan have a form for them).
+const SAMPLE_COUNTS = [
+  ...Array.from({ length: 1101 }, (_, n) => n),
+  10_000,
+  100_000,
+  1_000_000,
+  2_000_000,
+  10_000_000,
+  1_000_000_000,
+];
+
+/**
+ * How many of the sample counts show this form of a counted text in the
+ * language: 0 for a form the language never uses, 1 for a form that stands
+ * for one number alone (which may then spell it out instead of `{{count}}`).
+ */
+function countsShowingForm(
+  lang: string,
+  form: string,
+  pickedByCode: boolean,
+): number {
+  // A text whose English has only `_one` and `_other` picks the form in code:
+  // `_one` for 1, `_other` for every other count (see src/i18n/plurals.test.ts).
+  if (pickedByCode) {
+    return form === "one" ? 1 : form === "other" ? SAMPLE_COUNTS.length - 1 : 0;
+  }
+  let perForm = countsPerForm.get(lang);
+  if (!perForm) {
+    // i18next looks up `_zero` for the count 0 in every language first, and
+    // the language's own plural rule for every other count.
+    const rules = new Intl.PluralRules(lang);
+    perForm = new Map();
+    for (const n of SAMPLE_COUNTS) {
+      const shown = n === 0 ? "zero" : rules.select(n);
+      perForm.set(shown, (perForm.get(shown) ?? 0) + 1);
+    }
+    countsPerForm.set(lang, perForm);
+  }
+  return perForm.get(form) ?? 0;
+}
+const countsPerForm = new Map<string, Map<string, number>>();
+
+function difference(a: Set<string>, b: Set<string>): string[] {
+  return [...a].filter((item) => !b.has(item)).sort();
+}
+
+function leafTexts(obj: TranslationData, prefix = ""): Map<string, string> {
+  const texts = new Map<string, string>();
+  for (const [key, value] of Object.entries(obj)) {
+    const keyPath = prefix ? `${prefix}.${key}` : key;
+    if (typeof value === "string") {
+      texts.set(keyPath, value);
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const [k, v] of leafTexts(value as TranslationData, keyPath)) {
+        texts.set(k, v);
+      }
+    }
+  }
+  return texts;
+}
+
+/**
+ * Texts of `translation` whose placeholders differ from their English source.
+ * A plain text has exactly the source's placeholders. A counted text
+ * (`_zero` … `_other`) has its form's placeholders apart from `{{count}}`,
+ * and `{{count}}` wherever the language shows that form for more than one
+ * number; it shows no `{{count}}` when no English form does. Keys missing
+ * from the translation are left to the key check.
+ */
+export function findPlaceholderProblems(
+  reference: TranslationData,
+  translation: TranslationData,
+  lang: string,
+): PlaceholderProblem[] {
+  const source = leafTexts(reference);
+  const translated = leafTexts(translation);
+
+  const formsOf = new Map<string, Set<string>>();
+  for (const key of source.keys()) {
+    const match = key.match(PLURAL_KEY);
+    if (!match) continue;
+    const forms = formsOf.get(match[1]) ?? new Set<string>();
+    forms.add(match[2]);
+    formsOf.set(match[1], forms);
+  }
+
+  const problems: PlaceholderProblem[] = [];
+  for (const [key, english] of source) {
+    const text = translated.get(key);
+    if (text === undefined) continue;
+    const expected = placeholdersOf(english);
+    const actual = placeholdersOf(text);
+
+    const match = key.match(PLURAL_KEY);
+    const forms = match ? formsOf.get(match[1]) : undefined;
+    if (match && forms) {
+      const [, base, form] = match;
+      const englishShowsCount = [...forms].some((f) =>
+        placeholdersOf(source.get(`${base}_${f}`) ?? "").has(COUNT),
+      );
+      const pickedByCode = PLURAL_FORMS.some((f) => !forms.has(f));
+      expected.delete(COUNT);
+      const hasCount = actual.delete(COUNT);
+      if (englishShowsCount) {
+        // A form for one number alone may spell it out or show it.
+        if (!hasCount && countsShowingForm(lang, form, pickedByCode) > 1) {
+          expected.add(COUNT);
+        }
+      } else if (hasCount) {
+        actual.add(COUNT);
+      }
+    }
+
+    const missing = difference(expected, actual);
+    const extra = difference(actual, expected);
+    if (missing.length > 0 || extra.length > 0) {
+      problems.push({ key, missing, extra });
+    }
+  }
+  return problems;
+}
 
 interface ValidationResult {
   valid: boolean;
   missing: string[][];
   extra: string[][];
+  placeholders: PlaceholderProblem[];
 }
 
 function getLanguages(): string[] {
@@ -117,7 +274,12 @@ function validateTranslations(): void {
 
     if (!langData) {
       hasErrors = true;
-      results[lang] = { valid: false, missing: [], extra: [] };
+      results[lang] = {
+        valid: false,
+        missing: [],
+        extra: [],
+        placeholders: [],
+      };
       continue;
     }
 
@@ -132,13 +294,18 @@ function validateTranslations(): void {
       (keyPath) => !hasKeyPath(referenceData, keyPath),
     );
 
+    // Find texts whose placeholders differ from the reference
+    const placeholders = findPlaceholderProblems(referenceData, langData, lang);
+
     results[lang] = {
-      valid: missing.length === 0 && extra.length === 0,
+      valid:
+        missing.length === 0 && extra.length === 0 && placeholders.length === 0,
       missing,
       extra,
+      placeholders,
     };
 
-    if (missing.length > 0 || extra.length > 0) {
+    if (!results[lang].valid) {
       hasErrors = true;
     }
   }
@@ -152,7 +319,10 @@ function validateTranslations(): void {
 
     if (result.valid) {
       console.log(
-        colorize(`✓ ${lang.toUpperCase()}: All keys present`, "green"),
+        colorize(
+          `✓ ${lang.toUpperCase()}: All keys present, placeholders kept`,
+          "green",
+        ),
       );
     } else {
       console.log(colorize(`✗ ${lang.toUpperCase()}: Issues found`, "red"));
@@ -191,6 +361,23 @@ function validateTranslations(): void {
         }
       }
 
+      // Every one of them: each is a text the app shows wrong.
+      if (result.placeholders.length > 0) {
+        console.log(
+          colorize(
+            `  ${result.placeholders.length} texts change the placeholders:`,
+            "yellow",
+          ),
+        );
+        for (const { key, missing, extra } of result.placeholders) {
+          const parts = [
+            missing.length > 0 ? `missing ${missing.join(" ")}` : "",
+            extra.length > 0 ? `not in English ${extra.join(" ")}` : "",
+          ].filter(Boolean);
+          console.log(`    - ${key}: ${parts.join("; ")}`);
+        }
+      }
+
       console.log("");
     }
   }
@@ -221,4 +408,4 @@ function validateTranslations(): void {
 }
 
 // Run validation
-validateTranslations();
+if (import.meta.main) validateTranslations();

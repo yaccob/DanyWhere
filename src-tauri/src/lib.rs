@@ -18,6 +18,7 @@ mod coordinator_effects;
 #[cfg(test)]
 mod dictation_tests;
 mod headless;
+mod http_route;
 mod last_dictation;
 mod license_notices;
 mod llm_client;
@@ -118,10 +119,21 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         )
         .expect("Failed to initialize recording manager"),
     );
-    let history_manager = Arc::new(
-        danywhere_storage::history::HistoryManager::new(&paths, events.clone(), settings)
-            .expect("Failed to initialize history manager"),
-    );
+    // DanyWhere: History opens whatever state its database is in; without
+    // it the app starts and dictates, and a notice says why (review finding
+    // 8, `danywhere_storage::history_open`).
+    let (history_manager, history_start) = danywhere_storage::history::HistoryManager::new(
+        &paths,
+        events.clone(),
+        settings,
+        app_managers::notice_board(app_handle),
+    )
+    .expect("Failed to find the app's data folder for History");
+    let history_opened = history_start == danywhere_storage::history_open::HistoryStart::Opened;
+    if !history_opened {
+        log::warn!("History started as {history_start:?}");
+    }
+    let history_manager = Arc::new(history_manager);
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
@@ -143,10 +155,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     commands::local_llm::start_background(app_handle, recording_manager.clone());
 
     // Recordings from before Opus are converted once, in the background, and
-    // the storage limit is applied to what they take afterwards.
+    // the storage limit is applied to what they take afterwards. DanyWhere:
+    // first, a recording a quit or crash left without its entry gets one,
+    // to be transcribed again (`recordings_without_entry`); only when History
+    // opened as it was, never after its file was set aside or while it is
+    // unavailable, since then no entry names the recordings.
     {
         let history_manager = history_manager.clone();
         std::thread::spawn(move || {
+            if history_opened {
+                if let Err(e) = history_manager.keep_recordings_without_entry() {
+                    log::warn!("Looking for recordings without an entry failed: {}", e);
+                }
+            }
             if let Err(e) = history_manager.convert_wav_recordings() {
                 log::warn!("Converting WAV recordings failed: {}", e);
             }
@@ -359,6 +380,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run(cli_args: CliArgs) {
+    // DanyWhere: every panic from here on leaves its place and message in
+    // the log, once the log plugin is up (`panic_log`, review finding 8).
+    danywhere_core::panic_log::install();
+
     // Avoid ggml-metal residency-set teardown assertions when a native engine
     // outlives the Tauri shutdown sequence (#1902). This must happen before
     // transcribe-cpp initializes its Metal device. Advanced users can restore
@@ -623,6 +648,7 @@ pub fn run(cli_args: CliArgs) {
             commands::notices::get_active_notices,
             commands::notices::dismiss_notice,
             commands::notices::dismiss_overlay_notice,
+            commands::notices::report_update_available,
             commands::post_processing::check_prompts_for_old_parts,
             commands::user_files::get_user_theme,
             commands::user_files::open_theme_file,
@@ -699,20 +725,16 @@ pub fn run(cli_args: CliArgs) {
                             file_name: Some(log_file::LOG_FILE_NAME.into()),
                         }
                     })
-                    .filter(|metadata| {
-                        let file_level = logging::FILE_LOG_LEVEL.load(Ordering::Relaxed);
-                        metadata.level() <= logging::level_filter_from_u8(file_level)
-                    }),
+                    // DanyWhere: Debug and Trace only from its own crates,
+                    // libraries from Warn (`logging::file_takes`).
+                    .filter(logging::file_takes),
                     // Stream logs to the webview (via the `log://log` event) so the
                     // debug panel's live log viewer can show them in real time. Only
                     // active while debug mode is on (its sole consumer), and shares the
                     // file log level so the "Log Level" setting controls verbosity.
                     Target::new(TargetKind::Webview).filter(|metadata| {
                         logging::WEBVIEW_LOG_STREAMING.load(Ordering::Relaxed)
-                            && metadata.level()
-                                <= logging::level_filter_from_u8(
-                                    logging::FILE_LOG_LEVEL.load(Ordering::Relaxed),
-                                )
+                            && logging::file_takes(metadata)
                     }),
                 ])
                 .build(),
@@ -760,13 +782,15 @@ pub fn run(cli_args: CliArgs) {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_macos_permissions::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![]),
         ))
         .manage(cli_args.clone())
+        // DanyWhere: the settings file, opened at its first use; a one-shot
+        // run from the command line only reads it (`settings_store`).
+        .manage(settings_store::SettingsFileSlot::new(headless_mode))
         .manage(danywhere_core::notices::NoticeStore::default())
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
@@ -940,6 +964,7 @@ pub fn run(cli_args: CliArgs) {
             let file_log_level: log::Level = tauri_log_level.into();
             // Store the file log level in the atomic for the filter to use
             logging::FILE_LOG_LEVEL.store(file_log_level.to_level_filter() as u8, Ordering::Relaxed);
+            logging::init_third_party_level();
             // Only forward logs to the webview while debug mode is on (the live log
             // viewer is the sole consumer and only exists in debug mode). This also
             // honors the runtime `--debug` override applied to `settings` above.
@@ -965,6 +990,10 @@ pub fn run(cli_args: CliArgs) {
             post_process_signin::openrouter_tier::start(app_handle.clone());
 
             initialize_core_logic(&app_handle);
+
+            // DanyWhere: what opening the settings file found (a file set
+            // aside, settings from a backup or the factory), as a notice.
+            settings_store::report_opened(&app_handle);
 
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
@@ -1066,8 +1095,6 @@ pub fn run(cli_args: CliArgs) {
     #[cfg(target_os = "macos")]
     app_ports::main_window::apply_startup_activation_policy(&mut app, headless_mode);
 
-    // `app` is only used by the macOS arm.
-    #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
     app.run(|app, event| match &event {
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => {
@@ -1087,7 +1114,11 @@ pub fn run(cli_args: CliArgs) {
             app_ports::main_window::show_main_window(app);
         }
         // DanyWhere: the local model's server is a process of its own.
-        tauri::RunEvent::Exit => local_llm::shutdown(),
+        tauri::RunEvent::Exit => {
+            local_llm::shutdown();
+            // DanyWhere: the last change on disk, and a backup of it.
+            settings_store::finish(app);
+        }
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end
         // of its stdin closes, even if it is hung. Waiting on an unload here

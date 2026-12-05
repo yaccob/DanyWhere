@@ -8,10 +8,21 @@ import { arch, platform } from "@tauri-apps/plugin-os";
 import { ProgressBar } from "../shared";
 import { useSettings } from "../../hooks/useSettings";
 import { commands } from "../../bindings";
+import { useNoticeStore } from "@/stores/noticeStore";
 import {
   resolvePortableInstallerUrl,
   PORTABLE_RELEASES_URL,
 } from "./portableInstaller";
+import { ASK_EVERY_MS, type CheckHistory, isCheckDue } from "./schedule";
+import {
+  describeUpdateFailure,
+  failureReasonKey,
+  type UpdateFailure,
+} from "./updateFailure";
+
+// DanyWhere: a failed install stays in the footer under this key until the
+// next try (`notify`).
+const INSTALL_FAILED_KEY = "update-install-failed";
 
 interface UpdateCheckerProps {
   className?: string;
@@ -30,6 +41,10 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   const [portableInstallerUrl, setPortableInstallerUrl] = useState<string>(
     PORTABLE_RELEASES_URL,
   );
+  // DanyWhere: the last look's failure, shown quietly in the footer.
+  const [checkFailure, setCheckFailure] = useState<UpdateFailure | null>(null);
+  const notify = useNoticeStore((s) => s.notify);
+  const clearLocal = useNoticeStore((s) => s.clearLocal);
 
   const { settings, isLoading, updateChecksLocked } = useSettings();
   // Wait for the lock state too (null = not loaded yet), otherwise the first
@@ -43,9 +58,94 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     (settings?.update_checks_enabled ?? false) && updateChecksLocked === false;
 
   const upToDateTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const isManualCheckRef = useRef(false);
   const downloadedBytesRef = useRef(0);
   const contentLengthRef = useRef(0);
+  // DanyWhere: when the last looks got an answer or failed (`schedule.ts`),
+  // whether one runs, and the version the tray was last told about.
+  const historyRef = useRef<CheckHistory>({
+    lastSuccessAt: null,
+    lastFailureAt: null,
+  });
+  const checkingRef = useRef(false);
+  const reportedVersionRef = useRef<string | null>(null);
+
+  // The sentence that names a failure's reason.
+  const reasonSentence = (failure: UpdateFailure) =>
+    t(failureReasonKey(failure.reason), { error: failure.raw });
+
+  // DanyWhere: tells the backend which version waits, so the tray shows it
+  // while the window is closed (`notices::report_update`); once per change.
+  const reportVersion = (version: string | null) => {
+    if (reportedVersionRef.current === version) return;
+    reportedVersionRef.current = version;
+    commands.reportUpdateAvailable(version).catch((error) => {
+      console.error("Failed to report the update to the tray:", error);
+    });
+  };
+
+  // Update checking functions. `manual`: the user asked (the footer button or
+  // the tray's Check for Updates), so a failure pops up; a look of its own
+  // only shows in the footer.
+  const checkForUpdates = async (manual: boolean) => {
+    if (!updateChecksEnabled || checkingRef.current) return;
+    checkingRef.current = true;
+
+    try {
+      setIsChecking(true);
+      const update = await check();
+      historyRef.current = {
+        ...historyRef.current,
+        lastSuccessAt: Date.now(),
+      };
+      setCheckFailure(null);
+
+      if (update) {
+        setUpdateAvailable(true);
+        setShowUpToDate(false);
+        // Portable installs can't self-update in place — the manual dialog links
+        // straight at the matching installer from this manifest instead.
+        setPortableInstallerUrl(
+          resolvePortableInstallerUrl(update.rawJson, platform(), arch()),
+        );
+        reportVersion(update.version);
+      } else {
+        setUpdateAvailable(false);
+        reportVersion(null);
+
+        if (manual) {
+          setShowUpToDate(true);
+          if (upToDateTimeoutRef.current) {
+            clearTimeout(upToDateTimeoutRef.current);
+          }
+          upToDateTimeoutRef.current = setTimeout(() => {
+            setShowUpToDate(false);
+          }, 3000);
+        }
+      }
+    } catch (error) {
+      historyRef.current = {
+        ...historyRef.current,
+        lastFailureAt: Date.now(),
+      };
+      const failure = describeUpdateFailure(error);
+      console.error("Failed to check for updates:", failure.raw);
+      setCheckFailure(failure);
+      if (manual) {
+        notify({
+          title: t("footer.updateCheckFailed"),
+          detail: reasonSentence(failure),
+        });
+      }
+    } finally {
+      setIsChecking(false);
+      checkingRef.current = false;
+    }
+  };
+
+  // The timer, the window's events and the tray's event call the newest
+  // render's function, which knows the current settings and language.
+  const checkRef = useRef(checkForUpdates);
+  checkRef.current = checkForUpdates;
 
   useEffect(() => {
     // Wait for settings to load before doing anything
@@ -58,10 +158,21 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       setIsChecking(false);
       setUpdateAvailable(false);
       setShowUpToDate(false);
+      setCheckFailure(null);
+      reportVersion(null);
       return;
     }
 
-    checkForUpdates();
+    checkRef.current(false);
+
+    // DanyWhere: DanyWhere runs for weeks in the tray, so it looks again
+    // once a look is due (`schedule.ts`): asked every few minutes, and when
+    // the network comes back, e.g. after the Mac wakes.
+    const lookIfDue = () => {
+      if (isCheckDue(Date.now(), historyRef.current)) checkRef.current(false);
+    };
+    const timer = setInterval(lookIfDue, ASK_EVERY_MS);
+    window.addEventListener("online", lookIfDue);
 
     // Listen for update check events
     const updateUnlisten = listen("check-for-updates", () => {
@@ -72,51 +183,15 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       if (upToDateTimeoutRef.current) {
         clearTimeout(upToDateTimeoutRef.current);
       }
+      clearInterval(timer);
+      window.removeEventListener("online", lookIfDue);
       updateUnlisten.then((fn) => fn());
     };
   }, [settingsLoaded, updateChecksEnabled]);
 
-  // Update checking functions
-  const checkForUpdates = async () => {
-    if (!updateChecksEnabled || isChecking) return;
-
-    try {
-      setIsChecking(true);
-      const update = await check();
-
-      if (update) {
-        setUpdateAvailable(true);
-        setShowUpToDate(false);
-        // Portable installs can't self-update in place — the manual dialog links
-        // straight at the matching installer from this manifest instead.
-        setPortableInstallerUrl(
-          resolvePortableInstallerUrl(update.rawJson, platform(), arch()),
-        );
-      } else {
-        setUpdateAvailable(false);
-
-        if (isManualCheckRef.current) {
-          setShowUpToDate(true);
-          if (upToDateTimeoutRef.current) {
-            clearTimeout(upToDateTimeoutRef.current);
-          }
-          upToDateTimeoutRef.current = setTimeout(() => {
-            setShowUpToDate(false);
-          }, 3000);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to check for updates:", error);
-    } finally {
-      setIsChecking(false);
-      isManualCheckRef.current = false;
-    }
-  };
-
   const handleManualUpdateCheck = () => {
     if (!updateChecksEnabled) return;
-    isManualCheckRef.current = true;
-    checkForUpdates();
+    checkRef.current(true);
   };
 
   const installUpdate = async () => {
@@ -128,6 +203,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       return;
     }
 
+    clearLocal(INSTALL_FAILED_KEY);
     try {
       setIsInstalling(true);
       setDownloadProgress(0);
@@ -161,7 +237,13 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       });
       await relaunch();
     } catch (error) {
-      console.error("Failed to install update:", error);
+      const failure = describeUpdateFailure(error);
+      console.error("Failed to install update:", failure.raw);
+      notify({
+        title: t("footer.updateInstallFailed"),
+        detail: reasonSentence(failure),
+        key: INSTALL_FAILED_KEY,
+      });
     } finally {
       setIsInstalling(false);
       setDownloadProgress(0);
@@ -187,6 +269,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     if (isChecking) return t("footer.checkingUpdates");
     if (showUpToDate) return t("footer.upToDate");
     if (updateAvailable) return t("footer.updateAvailableShort");
+    if (checkFailure) return t("footer.updateCheckFailed");
     return t("footer.checkForUpdates");
   };
 
@@ -197,6 +280,12 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       return handleManualUpdateCheck;
     return undefined;
   };
+
+  // DanyWhere: a failed look names its reason on hover, without a pop-up.
+  const statusTitle =
+    checkFailure && !updateAvailable && !isChecking && !isInstalling
+      ? reasonSentence(checkFailure)
+      : undefined;
 
   const isUpdateDisabled = !updateChecksEnabled || isChecking || isInstalling;
   const isUpdateClickable =
@@ -246,6 +335,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
           <button
             onClick={getUpdateStatusAction()}
             disabled={isUpdateDisabled}
+            title={statusTitle}
             className={`transition-colors disabled:opacity-50 tabular-nums ${
               updateAvailable
                 ? "text-logo-primary hover:text-logo-primary font-medium"
@@ -255,7 +345,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
             {getUpdateStatusText()}
           </button>
         ) : (
-          <span className="text-ink-2 tabular-nums">
+          <span className="text-ink-2 tabular-nums" title={statusTitle}>
             {getUpdateStatusText()}
           </span>
         )}

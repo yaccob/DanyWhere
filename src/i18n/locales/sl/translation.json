@@ -424,6 +424,8 @@
         "none": "Ni nastavljenih bližnjic",
         "notFound": "Bližnjice ni mogoče najti",
         "pressKeys": "Pritisnite tipke...",
+        "changeKeys": "Spremeni: {{name}}, zdaj {{keys}}",
+        "capturingKeys": "{{name}}: pritisnite nove tipke. Esc ohrani {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Bližnjica za preklic",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Naknadna obdelava je v nastavitvah izklopljena",
       "postProcessNotSetUp": "Najprej na strani Naknadna obdelava izberite ponudnika, model in poziv",
       "recordingRemoved": "Posnetek je izbrisan, da ne bi presegli omejitve prostora",
+      "recordingNotSaved": "Posnetka ni bilo mogoče shraniti",
       "spokenInstruction": {
         "label": "Izgovorjeno navodilo:",
         "nothingHeard": "ničesar ni bilo slišati",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Preverjanje posodobitev...",
     "updateAvailableShort": "Na voljo je posodobitev",
+    "updateCheckFailed": "Iskanje posodobitev ni uspelo",
+    "updateInstallFailed": "Posodobitev ni nameščena",
+    "updateFailureReason": {
+      "offline": "DanyWhere ni mogel doseči strežnika za posodobitve. Ali je ta računalnik povezan v internet?",
+      "server": "Odgovora strežnika za posodobitve ni bilo mogoče prebrati.",
+      "platform": "Nova različica za ta sistem še ni na voljo.",
+      "signature": "Podpis prenosa se ni ujemal, zato ni bilo nameščeno nič.",
+      "other": "Prišlo je do nepričakovane napake: {{error}}"
+    },
     "upToDate": "Posodobljeno",
     "updateCheckingDisabled": "Preverjanje posodobitev je izklopljeno",
     "downloading": "Prenašanje... {{progress}} %",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Zaznana ni bila nobena zvočna vhodna naprava. Priključite mikrofon ali slušalke z mikrofonom in poskusite znova.",
     "microphoneSilentTitle": "Mikrofon je tiho",
     "microphoneSilent": "Vaš mikrofon je pošiljal samo tišino. Preverite, ali ni utišan, ali pa v nastavitvah izberite drug mikrofon.",
+    "recordingInterruptedTitle": "Snemanje prekinjeno",
+    "recordingInterrupted": "Snemanje se je prekinilo, preden ste ga končali: mikrofon se je odklopil ali prenehal delovati. Nič ni bilo prepisano. Preverite mikrofon in narekujte znova.",
+    "recordingCutShortTitle": "Posnetek ni popoln",
+    "recordingCutShort": "Mikrofon je med snemanjem prenehal delovati, na primer ker so se slušalke odklopile. Prepisano je bilo le, kar je bilo povedano pred tem.",
     "recordingFailedTitle": "Snemanja ni bilo mogoče začeti",
     "modelLoadFailed": "Aplikacija DanyWhere ni mogla naložiti tega modela. Poskusite znova ali izberite drugega.",
     "modelLoadFailedTitle": "Modela ni bilo mogoče naložiti",
@@ -1923,6 +1939,14 @@
       "title": "Označeno besedilo ni predelano",
       "explanation": "Naknadna obdelava se ni dokončala, zato označeno besedilo ostaja nespremenjeno."
     },
+    "historySetAsideTitle": "Datoteke zgodovine ni bilo mogoče prebrati",
+    "historySetAside": "DanyWhere ni mogel prebrati svoje zgodovine in je začel s prazno. Neberljiva datoteka je shranjena tukaj: {{file}}",
+    "historyUnavailableTitle": "Zgodovina ni na voljo",
+    "historyUnavailable": "DanyWhere trenutno ne more odpreti svoje zgodovine: morda datoteko {{file}} uporablja drug program ali pa v mapo ni mogoče pisati. Narekovanje deluje, vendar se novi nareki ne shranijo v zgodovino, dokler je ni mogoče odpreti. DanyWhere bo samodejno poskusil znova.",
+    "dictationInterruptedTitle": "Narekovanje prekinjeno",
+    "dictationInterrupted": "Notranja napaka je ustavila to narekovanje, njegov posnetek je bil zavržen. DanyWhere je pripravljen na naslednje; podrobnosti so v datoteki dnevnika.",
+    "cutSelectionKeptTitle": "Kopirano – besedilo predolgo",
+    "cutSelectionKept": "Označeno besedilo je daljše od {{limit}} znakov, zato je navodilo predelalo le njegov začetek. Da se preostanek ne izgubi, rezultat ni nadomestil označenega besedila; je v odložišču.",
     "instructionGaveNoTextTitle": "Navodilo brez rezultata",
     "instructionGaveNoText": "Navodilo ni vrnilo nobenega besedila. Če naj bi predelalo označeno besedilo, je verjetni razlog naslednji. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2.",
       "nothingSelected": "Nič ni bilo označeno ali pa ga DanyWhere ni mogel prebrati."
     },
+    "settingsRestoredTitle": "Nastavitve obnovljene iz varnostne kopije",
+    "settingsRestored": "DanyWhere ni mogel prebrati datoteke z nastavitvami in je obnovil zadnjo varnostno kopijo, zato spremembe od takrat morda manjkajo. Neberljiva datoteka je shranjena tukaj: {{file}}",
+    "settingsResetTitle": "Nastavitve ponastavljene",
+    "settingsReset": "DanyWhere ni mogel prebrati datoteke z nastavitvami in ni našel varnostne kopije, zato se je zagnal s tovarniškimi nastavitvami. Neberljiva datoteka je shranjena tukaj: {{file}}",
+    "settingsNotSavedTitle": "Nastavitve niso shranjene",
+    "settingsNotSaved": "DanyWhere ne more shraniti nastavitev, zato se lahko spremembe, ki jih naredite zdaj, ob zaprtju izgubijo. Podrobnosti: {{reason}}",
     "filePostProcessFailedTitle": "Prepisano brez naknadne obdelave",
     "filePostProcessFailed": "Naknadna obdelava se ni dokončala, zato je bil prepis shranjen nespremenjen.",
     "historyPostProcessFailedTitle": "Naknadna obdelava ni uspela",
     "historyPostProcessFailed": "Naknadna obdelava se ni dokončala, zato vnos ostaja nespremenjen.",
+    "historyNotSavedTitle": "Ni shranjeno v zgodovino",
+    "historyNotSaved": "DanyWhere tega nareka ni mogel shraniti v zgodovino, zato »Prilepi zadnji prepis« še vedno vstavi prejšnjega. Podrobnosti: {{reason}}",
+    "recordingNotSavedTitle": "Posnetek ni shranjen",
+    "recordingNotSaved": "DanyWhere ni mogel shraniti posnetka tega nareka, zato njegov vnos v zgodovini nima posnetka in ga ni mogoče predvajati ali znova prepisati. Podrobnosti: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",
       "noModel": "Za ponudnika {{provider}} ni izbran noben model.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "Aplikacija {{app}} je bila odprta že pred nastavitvijo bližnjice za narekovanje, zato jo bo poznala šele po ponovnem zagonu. Vaše besedilo je v odložišču.",
     "restartAppForInputMethodTitle": "Pripravljeno – znova zaženite",
     "restartAppForInputMethod": "Aplikacija {{app}} je bila že odprta, ko je v njej postal na voljo vir vnosa aplikacije DanyWhere, zato bo besedilo iz vira vnosa sprejemala šele po ponovnem zagonu. Enkrat znova zaženite aplikacijo {{app}}; tokrat besedilo vstavi »Prilepi zadnji prepis«.",
+    "updateAvailableTitle": "Na voljo je posodobitev",
+    "updateAvailable": "DanyWhere {{version}} je pripravljen za namestitev: kliknite »{{button}}« na dnu okna.",
     "outdatedPromptsTitle": "Pozive je treba posodobiti",
     "outdatedPrompts": "DanyWhere zdaj z vsakim pozivom pošlje tudi prepis in njegovo razlago. Iz teh pozivov odstranite ${output}, oznake <transcript> in vsak stavek, ki jih pojasnjuje: {{prompts}}. Do takrat se poziv z ${output} pošilja kot doslej.",
     "outdatedPromptsAlone": "Dokler je aktiven poziv z ${output}, se izvaja sam, drugi aktivni pozivi profila pa so izpuščeni.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "Model {{model}} je zavrnil izbrano stopnjo razmisleka, zato je besedilo nastalo s privzeto stopnjo modela. Poleg modela za naknadno obdelavo izberite drugo stopnjo razmisleka ali »Privzeto za model«.",
     "fileTranscriptionFailedTitle": "Prepis datoteke ni uspel",
     "transcriptionFailedTitle": "Prepis ni uspel",
+    "transcriptCutShortTitle": "Besedilo je morda nepopolno",
+    "transcriptCutShortRepetition": "Model za govor se je začel ponavljati in se je tam ustavil, zato morda manjka, kar ste povedali pozneje. Zgodovina ohrani posnetek: izberite drug model za govor in tam uporabite »Znova prepiši«.",
+    "transcriptCutShortLimit": "Model za govor je dosegel največjo količino besedila, ki jo zapiše za en posnetek, zato morda manjka konec povedanega. Zgodovina ohrani posnetek: izberite drug model za govor in tam uporabite »Znova prepiši« ali narekujte v krajših delih.",
     "instructionTranscriptionFailedTitle": "Navodilo ni uspelo – besedilo čaka",
     "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, »Kopiraj zadnji prepis« ga kopira v odložišče."
   },

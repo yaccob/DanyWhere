@@ -424,6 +424,8 @@
         "none": "未配置快捷键",
         "notFound": "未找到快捷键",
         "pressKeys": "请按键...",
+        "changeKeys": "更改{{name}}，当前为 {{keys}}",
+        "capturingKeys": "{{name}}：请按下新的按键。按 Esc 保留 {{keys}}。",
         "bindings": {
           "cancel": {
             "name": "取消快捷键",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "设置中已关闭后处理",
       "postProcessNotSetUp": "请先在“后处理”中选择提供商、模型和提示词",
       "recordingRemoved": "为保持在存储上限内，已删除录音",
+      "recordingNotSaved": "无法保存录音",
       "spokenInstruction": {
         "label": "语音指令：",
         "nothingHeard": "未识别到内容",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "检查更新中...",
     "updateAvailableShort": "有可用更新",
+    "updateCheckFailed": "检查更新失败",
+    "updateInstallFailed": "更新未安装",
+    "updateFailureReason": {
+      "offline": "DanyWhere 无法连接更新服务器。这台电脑联网了吗？",
+      "server": "无法读取更新服务器的回复。",
+      "platform": "新版本暂不支持此系统。",
+      "signature": "下载文件的签名不匹配，因此没有安装任何内容。",
+      "other": "发生意外错误：{{error}}"
+    },
     "upToDate": "已是最新版本",
     "updateCheckingDisabled": "更新检查已禁用",
     "downloading": "下载中... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "未检测到音频输入设备。请连接麦克风或耳机后重试。",
     "microphoneSilentTitle": "麦克风没有声音",
     "microphoneSilent": "麦克风只传来了静音。请检查它是否已静音，或在 设置 中选择其他麦克风。",
+    "recordingInterruptedTitle": "录音中断",
+    "recordingInterrupted": "录音在你结束之前就中断了：麦克风已断开或停止工作。没有转录任何内容。请检查麦克风后重新听写。",
+    "recordingCutShortTitle": "录音不完整",
+    "recordingCutShort": "录音过程中麦克风停止工作，例如耳机断开连接。只转录了此前说的内容。",
     "recordingFailedTitle": "录音启动失败",
     "modelLoadFailed": "DanyWhere 无法加载此模型。请重试或选择其他模型。",
     "modelLoadFailedTitle": "加载模型失败",
@@ -1923,6 +1939,14 @@
       "title": "选中的文本未改写",
       "explanation": "后处理未完成，因此选中的文本保持不变。"
     },
+    "historySetAsideTitle": "无法读取历史记录文件",
+    "historySetAside": "DanyWhere 无法读取历史记录，已使用空的历史记录启动。无法读取的文件保存在：{{file}}",
+    "historyUnavailableTitle": "历史记录不可用",
+    "historyUnavailable": "DanyWhere 目前无法打开历史记录：可能有其他程序正在使用 {{file}}，或文件夹无法写入。听写仍可使用，但在历史记录能打开之前，新的听写不会保存到历史记录。DanyWhere 会自动重试。",
+    "dictationInterruptedTitle": "听写已中断",
+    "dictationInterrupted": "内部错误中止了本次听写，其录音已丢弃。DanyWhere 已准备好下一次听写；详情见日志文件。",
+    "cutSelectionKeptTitle": "已复制 – 选中的文本过长",
+    "cutSelectionKept": "选中的文本超过 {{limit}} 个字符，因此指令只改写了开头部分。为免其余部分丢失，结果没有替换选中的文本，而是放在剪贴板中。",
     "instructionGaveNoTextTitle": "指令没有返回文本",
     "instructionGaveNoText": "指令没有返回任何文本。如果它本应改写选中的文本：{{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "没有辅助功能权限时，DanyWhere 会从你可以输入的文本框（需已添加输入法“DanyWhere”）和 iTerm2 中读取选中的文本。",
       "nothingSelected": "没有选中任何内容，或者 DanyWhere 无法读取。"
     },
+    "settingsRestoredTitle": "已从备份恢复设置",
+    "settingsRestored": "DanyWhere 无法读取其设置文件，已恢复最近的备份，此后所做的更改可能会缺失。无法读取的文件保存在此处：{{file}}",
+    "settingsResetTitle": "设置已重置",
+    "settingsReset": "DanyWhere 无法读取其设置文件，也未找到备份，因此以出厂设置启动。无法读取的文件保存在此处：{{file}}",
+    "settingsNotSavedTitle": "设置未保存",
+    "settingsNotSaved": "DanyWhere 无法保存其设置，现在所做的更改可能会在退出时丢失。详情：{{reason}}",
     "filePostProcessFailedTitle": "已转录，未经后处理",
     "filePostProcessFailed": "后处理未完成，因此按原样保存转录内容。",
     "historyPostProcessFailedTitle": "后处理失败",
     "historyPostProcessFailed": "后处理未完成，因此该条目保持不变。",
+    "historyNotSavedTitle": "未保存到历史记录",
+    "historyNotSaved": "DanyWhere 无法将这次听写保存到历史记录，因此“粘贴最近的转录”仍会插入上一次的内容。详情：{{reason}}",
+    "recordingNotSavedTitle": "录音未保存",
+    "recordingNotSaved": "DanyWhere 无法保存这次听写的录音，因此它在历史记录中的条目没有录音，无法播放或重新转录。详情：{{reason}}",
     "postProcessFailure": {
       "noProvider": "未选择后处理提供商。",
       "noModel": "未为 {{provider}} 选择模型。",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "DanyWhere 设置听写快捷键时 {{app}} 已经打开，因此要重启后才能识别该快捷键。文本已在剪贴板中。",
     "restartAppForInputMethodTitle": "就绪 – 请重启该应用",
     "restartAppForInputMethod": "DanyWhere 的输入法变为可用时 {{app}} 已经打开，因此要重启后才会接收来自该输入法的文本。请将 {{app}} 重启一次；这次可用“粘贴最近的转录”插入文本。",
+    "updateAvailableTitle": "有可用更新",
+    "updateAvailable": "DanyWhere {{version}} 已可安装：请点击窗口底部的“{{button}}”。",
     "outdatedPromptsTitle": "请更新提示词",
     "outdatedPrompts": "DanyWhere 现在会随每个提示词一起发送转录及其说明。请从以下提示词中删除 ${output}、<transcript> 标签以及解释它们的每个句子：{{prompts}}。在此之前，包含 ${output} 的提示词仍按原来的方式发送。",
     "outdatedPromptsAlone": "当包含 ${output} 的提示词处于启用状态时，它会单独运行，配置文件中其他已启用的提示词不会被使用。",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
     "fileTranscriptionFailedTitle": "文件转录失败",
     "transcriptionFailedTitle": "转录失败",
+    "transcriptCutShortTitle": "文本可能不完整",
+    "transcriptCutShortRepetition": "语音模型开始重复自身，已在该处停止，因此你之后说的内容可能缺失。历史记录保留了录音：请选择其他语音模型，然后在那里使用“重新转录”。",
+    "transcriptCutShortLimit": "语音模型已达到单次录音可写出的最大文本量，因此你所说内容的结尾可能缺失。历史记录保留了录音：请选择其他语音模型，然后在那里使用“重新转录”，或分成较短的段落听写。",
     "instructionTranscriptionFailedTitle": "指令失败 – 文本已就绪",
     "instructionTranscriptionFailed": "无法转录语音指令，因此没有插入任何内容。指令之前的文本已就绪：“粘贴最近的转录”可将其插入，“复制最近的转录”可将其放入剪贴板。"
   },

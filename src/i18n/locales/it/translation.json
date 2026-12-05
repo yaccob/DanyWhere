@@ -424,6 +424,8 @@
         "none": "Nessuna scorciatoia configurata",
         "notFound": "Scorciatoia non trovata",
         "pressKeys": "Premi i tasti...",
+        "changeKeys": "Cambia {{name}}, ora {{keys}}",
+        "capturingKeys": "{{name}}: premi i nuovi tasti. Esc mantiene {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Scorciatoia Annulla",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "La post-elaborazione è disattivata nelle impostazioni",
       "postProcessNotSetUp": "Scegli prima un provider, un modello e un prompt in Post-elaborazione",
       "recordingRemoved": "Registrazione eliminata per restare entro il limite di spazio",
+      "recordingNotSaved": "Non è stato possibile salvare la registrazione",
       "spokenInstruction": {
         "label": "Istruzione vocale:",
         "nothingHeard": "nulla di comprensibile",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Controllo aggiornamenti...",
     "updateAvailableShort": "Aggiornamento disponibile",
+    "updateCheckFailed": "Ricerca aggiornamenti non riuscita",
+    "updateInstallFailed": "Aggiornamento non installato",
+    "updateFailureReason": {
+      "offline": "DanyWhere non è riuscito a raggiungere il server degli aggiornamenti. Questo computer è connesso?",
+      "server": "Non è stato possibile leggere la risposta del server degli aggiornamenti.",
+      "platform": "La nuova versione non è ancora disponibile per questo sistema.",
+      "signature": "La firma del download non corrispondeva, quindi non è stato installato nulla.",
+      "other": "Si è verificato un errore imprevisto: {{error}}"
+    },
     "upToDate": "Aggiornato",
     "updateCheckingDisabled": "Controllo Aggiornamenti Disabilitato",
     "downloading": "Download... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Non è stato rilevato alcun dispositivo di ingresso audio. Collega un microfono o delle cuffie e riprova.",
     "microphoneSilentTitle": "Il microfono è muto",
     "microphoneSilent": "Il microfono ha inviato solo silenzio. Verifica che non sia disattivato o scegli un altro microfono in Impostazioni.",
+    "recordingInterruptedTitle": "Registrazione interrotta",
+    "recordingInterrupted": "La registrazione si è interrotta prima che la terminassi: il microfono è stato scollegato o ha smesso di funzionare. Non è stato trascritto nulla. Verifica il microfono e detta di nuovo.",
+    "recordingCutShortTitle": "Registrazione incompleta",
+    "recordingCutShort": "Il microfono ha smesso di funzionare durante la registrazione, ad esempio perché si sono scollegate le cuffie. È stato trascritto solo ciò che hai detto prima.",
     "recordingFailedTitle": "Impossibile avviare la registrazione",
     "modelLoadFailed": "DanyWhere non è riuscito a caricare questo modello. Riprova o scegline un altro.",
     "modelLoadFailedTitle": "Impossibile caricare il modello",
@@ -1923,6 +1939,14 @@
       "title": "Testo selezionato non rielaborato",
       "explanation": "La post-elaborazione non è terminata, quindi il testo selezionato resta com'era."
     },
+    "historySetAsideTitle": "Cronologia illeggibile",
+    "historySetAside": "DanyWhere non è riuscito a leggere la cronologia e ne ha iniziata una vuota. Il file illeggibile è conservato qui: {{file}}",
+    "historyUnavailableTitle": "Cronologia non disponibile",
+    "historyUnavailable": "DanyWhere non riesce ad aprire la cronologia in questo momento: forse un altro programma sta usando {{file}}, oppure non è possibile scrivere nella cartella. La dettatura funziona, ma le nuove dettature non vengono salvate nella cronologia finché non si apre. DanyWhere riproverà da solo.",
+    "dictationInterruptedTitle": "Dettatura interrotta",
+    "dictationInterrupted": "Un errore interno ha interrotto questa dettatura e la sua registrazione è stata scartata. DanyWhere è pronto per la prossima; i dettagli sono nel file di log.",
+    "cutSelectionKeptTitle": "Copiato – selezione troppo lunga",
+    "cutSelectionKept": "Il testo selezionato supera i {{limit}} caratteri, quindi l'istruzione ne ha rielaborato solo l'inizio. Perché il resto non vada perso, il risultato non ha sostituito il testo selezionato; è negli appunti.",
     "instructionGaveNoTextTitle": "Istruzione senza risultato",
     "instructionGaveNoText": "L'istruzione non ha restituito alcun testo. Se doveva rielaborare un testo selezionato, il motivo probabile è il seguente. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2.",
       "nothingSelected": "Non era selezionato nulla, oppure DanyWhere non è riuscito a leggerlo."
     },
+    "settingsRestoredTitle": "Impostazioni ripristinate da un backup",
+    "settingsRestored": "DanyWhere non è riuscito a leggere il file delle impostazioni e ha ripristinato l'ultimo backup, quindi le modifiche fatte da allora potrebbero mancare. Il file illeggibile è conservato qui: {{file}}",
+    "settingsResetTitle": "Impostazioni reimpostate",
+    "settingsReset": "DanyWhere non è riuscito a leggere il file delle impostazioni e non ha trovato alcun backup, quindi è partito con le impostazioni di fabbrica. Il file illeggibile è conservato qui: {{file}}",
+    "settingsNotSavedTitle": "Impostazioni non salvate",
+    "settingsNotSaved": "DanyWhere non riesce a salvare le impostazioni, quindi le modifiche fatte ora potrebbero andare perse alla chiusura. Dettagli: {{reason}}",
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",
     "historyPostProcessFailedTitle": "Post-elaborazione non riuscita",
     "historyPostProcessFailed": "La post-elaborazione non è terminata, quindi la voce resta com'era.",
+    "historyNotSavedTitle": "Non salvato nella cronologia",
+    "historyNotSaved": "DanyWhere non è riuscito a salvare questa dettatura nella cronologia, quindi «Incolla l'ultima trascrizione» inserisce ancora quella precedente. Dettagli: {{reason}}",
+    "recordingNotSavedTitle": "Registrazione non salvata",
+    "recordingNotSaved": "DanyWhere non è riuscito a salvare la registrazione di questa dettatura, quindi la sua voce nella cronologia non ne ha una e non si può riprodurre né trascrivere di nuovo. Dettagli: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Nessun provider è selezionato per la post-elaborazione.",
       "noModel": "Nessun modello è selezionato per {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} era già aperta quando DanyWhere ha impostato la scorciatoia di dettatura, quindi la riconoscerà solo dopo un riavvio. Il testo è negli appunti.",
     "restartAppForInputMethodTitle": "Pronto – riavvia l'app",
     "restartAppForInputMethod": "{{app}} era già aperta quando la sorgente di input di DanyWhere è diventata disponibile al suo interno, quindi accetta il testo della sorgente di input solo dopo un riavvio. Riavvia {{app}} una volta; questa volta, «Incolla l'ultima trascrizione» inserisce il testo.",
+    "updateAvailableTitle": "Aggiornamento disponibile",
+    "updateAvailable": "DanyWhere {{version}} è pronto da installare: fai clic su «{{button}}» in fondo alla finestra.",
     "outdatedPromptsTitle": "Aggiorna i prompt",
     "outdatedPrompts": "Ora DanyWhere invia con ogni prompt la trascrizione e una sua spiegazione. Rimuovi da questi prompt ${output}, i tag <transcript> e ogni frase che li spiega: {{prompts}}. Fino ad allora, un prompt con ${output} viene inviato come prima.",
     "outdatedPromptsAlone": "Finché è attivo un prompt con ${output}, viene eseguito da solo e gli altri prompt attivi del profilo restano esclusi.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
+    "transcriptCutShortTitle": "Testo forse incompleto",
+    "transcriptCutShortRepetition": "Il modello vocale ha iniziato a ripetersi ed è stato fermato lì, quindi ciò che hai detto dopo potrebbe mancare. La cronologia conserva la registrazione: scegli un altro modello vocale e usa lì «Ri-trascrivere».",
+    "transcriptCutShortLimit": "Il modello vocale ha raggiunto la quantità massima di testo che scrive per una registrazione, quindi la fine di ciò che hai detto potrebbe mancare. La cronologia conserva la registrazione: scegli un altro modello vocale e usa lì «Ri-trascrivere», oppure detta in parti più brevi.",
     "instructionTranscriptionFailedTitle": "Istruzione non riuscita – testo pronto",
     "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, «Copia l'ultima trascrizione» lo mette negli appunti."
   },

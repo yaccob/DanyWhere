@@ -6,6 +6,7 @@
 //! deliberate: transcribe-cpp's serde impls round-trip NaN confidences through
 //! `null`, which only works with a self-describing format.
 
+use danywhere_core::transcription_result::CutShort;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
@@ -73,6 +74,12 @@ pub enum Response {
     },
     Loaded(LoadedInfo),
     Transcript(Transcript),
+    /// The model stopped before the end of the audio (`cut`); `transcript`
+    /// is what it decoded up to there, which transcribe.cpp keeps.
+    CutShort {
+        transcript: Transcript,
+        cut: CutShort,
+    },
     Fed {
         update: StreamUpdate,
         /// Present only when the committed or tentative text changed.

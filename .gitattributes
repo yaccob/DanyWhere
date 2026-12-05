@@ -1,5 +1,11 @@
-src-tauri/crates/danywhere-core/src/catalog/catalog.json -text
+# Every text file is checked out with LF on every system. The Windows
+# runners check out with core.autocrlf=true: the texts the app compiles in
+# (include_str!: the factory prompt and its translations, the model lists)
+# then carried CRLF into the Windows build and no longer matched, and the CI
+# runs src-llm-host/build.sh with Git Bash there.
+* text=auto eol=lf
 
-# Shell scripts keep LF on Windows too (the runners check out with
-# core.autocrlf=true): the CI runs src-llm-host/build.sh with Git Bash there.
-*.sh text eol=lf
+# Licence texts stay byte for byte as their authors wrote them
+licenses/native/** -text
+
+src-tauri/crates/danywhere-core/src/catalog/catalog.json -text

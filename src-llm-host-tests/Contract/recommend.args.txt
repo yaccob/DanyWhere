@@ -1,0 +1,5 @@
+--recommend
+--models-dir
+/m/llm
+--candidates
+[{"id":"gemma-4-12b","family":"gemma","download_bytes":6975879296,"memory_bytes":8424914374,"memory_includes_context":false},{"id":"schein-zu-viel-speicher","family":"test","download_bytes":20000000000,"memory_bytes":64000000000,"memory_includes_context":true}]

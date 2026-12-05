@@ -221,3 +221,140 @@ describe("the notice of an instruction alone that gave no text", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+// DanyWhere: an unreadable settings file is set aside, never overwritten,
+// and the user hears where it lies; the settings came from a backup or the
+// factory (src-tauri/crates/danywhere-storage/src/settings_disk.rs). A write
+// that fails says so with its raw error.
+describe("the notices of the settings file", () => {
+  const SET_ASIDE =
+    "/Users/someone/Library/Application Support/com.yaccob.danywhere/settings_store.unreadable-20261205-041500.json";
+
+  test("say the settings came from a backup and where the file lies", async () => {
+    await showToast(notice("SettingsRestored", "settingsfile", SET_ASIDE));
+
+    const text = visibleText();
+    expect(text).toContain("Settings Restored from Backup");
+    expect(text).toContain(
+      `DanyWhere couldn't read its settings file and restored the last backup, so changes made since then may be missing. The unreadable file is kept here: ${SET_ASIDE}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("say the factory settings apply and where the file lies", async () => {
+    await showToast(notice("SettingsReset", "settingsfile", SET_ASIDE));
+
+    const text = visibleText();
+    expect(text).toContain("Settings Reset");
+    expect(text).toContain(
+      `DanyWhere couldn't read its settings file and found no backup, so it started with the factory settings. The unreadable file is kept here: ${SET_ASIDE}`,
+    );
+    // The path shows in the explanation only, not again as the detail.
+    const shown = text.split("Settings Reset").length - 1;
+    expect(text.split(SET_ASIDE).length - 1).toBe(shown);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("say the settings aren't saved, with the error", async () => {
+    const error =
+      "Cannot write the settings file: No space left on device (os error 28)";
+    await showToast(notice("SettingsNotSaved", "settingssave", error));
+
+    const text = visibleText();
+    expect(text).toContain("Settings Not Saved");
+    expect(text).toContain(
+      `DanyWhere can't save its settings, so changes made now may be lost when it quits. Details: ${error}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("say it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(notice("SettingsReset", "settingsfile", SET_ASIDE));
+
+    const text = visibleText();
+    expect(text).toContain("Einstellungen zurückgesetzt");
+    expect(text).toContain(
+      `DanyWhere konnte seine Einstellungsdatei nicht lesen und hat keine Sicherung gefunden, deshalb gelten jetzt die Werkseinstellungen. Die unlesbare Datei liegt hier: ${SET_ASIDE}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+describe("the notice of a cut selection kept from being replaced", () => {
+  test("says the selection was too long and where the result is", async () => {
+    await showToast(notice("CutSelectionKept", "dictation", "8000"));
+
+    const text = visibleText();
+    expect(text).toContain("Copied – Selection Too Long");
+    expect(text).toContain(
+      "The selected text is longer than 8000 characters, so the instruction reworked only its beginning. To keep the rest from being lost, the result didn't replace the selection; it's on the clipboard.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(notice("CutSelectionKept", "dictation", "8000"));
+
+    const text = visibleText();
+    expect(text).toContain("Kopiert – Markierung zu lang");
+    expect(text).toContain(
+      "Die Markierung ist länger als 8000 Zeichen, daher hat die Anweisung nur ihren Anfang überarbeitet. Damit der Rest nicht verloren geht, hat das Ergebnis die Markierung nicht ersetzt; es liegt in der Zwischenablage.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: History that couldn't be opened at the start, and a dictation
+// an internal error stopped (review findings 8 and 25). The detail is the
+// place of History's file, which shows once, inside the sentence.
+describe("History's notices", () => {
+  const SET_ASIDE =
+    "/Users/someone/Library/Application Support/com.yaccob.danywhere/history.unreadable-20261205-041500.db";
+  const FILE =
+    "/Users/someone/Library/Application Support/com.yaccob.danywhere/history.db";
+
+  test("say where an unreadable file is kept, once", async () => {
+    await showToast(notice("HistorySetAside", "history", SET_ASIDE));
+
+    const text = visibleText();
+    expect(text).toContain("History File Was Unreadable");
+    expect(text).toContain(
+      `DanyWhere couldn't read its History and started with an empty one. The unreadable file is kept here: ${SET_ASIDE}`,
+    );
+    const shown = text.split("History File Was Unreadable").length - 1;
+    expect(text.split(SET_ASIDE).length - 1).toBe(shown);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("say that dictating works while History can't be opened", async () => {
+    await showToast(notice("HistoryUnavailable", "history", FILE));
+
+    const text = visibleText();
+    expect(text).toContain("History Not Available");
+    expect(text).toContain(`another program may be using ${FILE}`);
+    expect(text).toContain("Dictating works");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("say it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(notice("HistorySetAside", "history", SET_ASIDE));
+    expect(visibleText()).toContain(
+      `Die unlesbare Datei liegt hier: ${SET_ASIDE}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+describe("an interrupted dictation's notice", () => {
+  test("says the next one works", async () => {
+    await showToast(notice("DictationInterrupted", "dictation", null));
+
+    const text = visibleText();
+    expect(text).toContain("Dictation Interrupted");
+    expect(text).toContain("DanyWhere is ready for the next one");
+    expect(rawTextIn()).toEqual([]);
+  });
+});

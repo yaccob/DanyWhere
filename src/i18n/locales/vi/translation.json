@@ -424,6 +424,8 @@
         "none": "Chưa cấu hình phím tắt",
         "notFound": "Không tìm thấy phím tắt",
         "pressKeys": "Nhấn phím...",
+        "changeKeys": "Đổi {{name}}, hiện là {{keys}}",
+        "capturingKeys": "{{name}}: nhấn các phím mới. Esc giữ nguyên {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Phím tắt hủy",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Xử lý sau đang tắt trong cài đặt",
       "postProcessNotSetUp": "Hãy chọn nhà cung cấp, mô hình và lời nhắc trong mục Xử lý sau trước",
       "recordingRemoved": "Đã xóa bản ghi âm để không vượt giới hạn dung lượng",
+      "recordingNotSaved": "Không lưu được bản ghi âm",
       "spokenInstruction": {
         "label": "Hướng dẫn bằng giọng nói:",
         "nothingHeard": "không nhận dạng được gì",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Đang kiểm tra cập nhật...",
     "updateAvailableShort": "Có bản cập nhật",
+    "updateCheckFailed": "Kiểm tra cập nhật thất bại",
+    "updateInstallFailed": "Chưa cài đặt bản cập nhật",
+    "updateFailureReason": {
+      "offline": "DanyWhere không kết nối được với máy chủ cập nhật. Máy tính này có đang trực tuyến không?",
+      "server": "Không đọc được phản hồi của máy chủ cập nhật.",
+      "platform": "Phiên bản mới chưa có cho hệ thống này.",
+      "signature": "Chữ ký của tệp tải xuống không khớp nên không có gì được cài đặt.",
+      "other": "Đã xảy ra lỗi không mong muốn: {{error}}"
+    },
     "upToDate": "Đã cập nhật",
     "updateCheckingDisabled": "Đã tắt kiểm tra cập nhật",
     "downloading": "Đang tải... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Không phát hiện thiết bị đầu vào âm thanh nào. Vui lòng kết nối micrô hoặc tai nghe và thử lại.",
     "microphoneSilentTitle": "Micrô không có âm thanh",
     "microphoneSilent": "Micrô chỉ gửi về khoảng lặng. Hãy kiểm tra xem micrô có bị tắt tiếng không, hoặc chọn micrô khác trong Cài đặt.",
+    "recordingInterruptedTitle": "Ghi âm bị gián đoạn",
+    "recordingInterrupted": "Bản ghi âm bị ngắt trước khi bạn kết thúc: micrô đã bị ngắt kết nối hoặc ngừng hoạt động. Không có gì được phiên âm. Hãy kiểm tra micrô và đọc lại.",
+    "recordingCutShortTitle": "Bản ghi âm không đầy đủ",
+    "recordingCutShort": "Micrô đã ngừng hoạt động trong lúc ghi âm, chẳng hạn vì tai nghe bị ngắt kết nối. Chỉ phần bạn nói trước đó được phiên âm.",
     "recordingFailedTitle": "Không thể bắt đầu ghi âm",
     "modelLoadFailed": "DanyWhere không thể tải mô hình này. Hãy thử lại hoặc chọn mô hình khác.",
     "modelLoadFailedTitle": "Không thể tải mô hình",
@@ -1923,6 +1939,14 @@
       "title": "Văn bản đã chọn không được viết lại",
       "explanation": "Xử lý sau chưa hoàn tất nên văn bản đã chọn vẫn giữ nguyên."
     },
+    "historySetAsideTitle": "Không đọc được tệp lịch sử",
+    "historySetAside": "DanyWhere không đọc được lịch sử của mình nên đã bắt đầu với lịch sử trống. Tệp không đọc được được giữ ở đây: {{file}}",
+    "historyUnavailableTitle": "Lịch sử không khả dụng",
+    "historyUnavailable": "DanyWhere hiện không mở được lịch sử: có thể một chương trình khác đang dùng {{file}}, hoặc không ghi được vào thư mục. Đọc chính tả vẫn hoạt động, nhưng các lần đọc mới sẽ không được lưu vào lịch sử cho đến khi mở được. DanyWhere sẽ tự thử lại.",
+    "dictationInterruptedTitle": "Đọc chính tả bị gián đoạn",
+    "dictationInterrupted": "Một lỗi nội bộ đã dừng lần đọc chính tả này và bản ghi âm đã bị bỏ. DanyWhere đã sẵn sàng cho lần tiếp theo; chi tiết có trong tệp nhật ký.",
+    "cutSelectionKeptTitle": "Đã sao chép – vùng chọn quá dài",
+    "cutSelectionKept": "Văn bản đã chọn dài hơn {{limit}} ký tự nên hướng dẫn chỉ viết lại phần đầu. Để phần còn lại không bị mất, kết quả không thay thế văn bản đã chọn; kết quả nằm trong bảng nhớ tạm.",
     "instructionGaveNoTextTitle": "Hướng dẫn không có kết quả",
     "instructionGaveNoText": "Hướng dẫn không trả về văn bản nào. Nếu nó dùng để viết lại văn bản đã chọn, lý do có thể là như sau. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Khi không có Trợ năng, DanyWhere đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào (khi đã thêm nguồn đầu vào DanyWhere) và trong iTerm2.",
       "nothingSelected": "Không có gì được chọn, hoặc DanyWhere không đọc được."
     },
+    "settingsRestoredTitle": "Đã khôi phục cài đặt từ bản sao lưu",
+    "settingsRestored": "DanyWhere không đọc được tệp cài đặt nên đã khôi phục bản sao lưu gần nhất; các thay đổi từ đó đến nay có thể bị thiếu. Tệp không đọc được được giữ tại đây: {{file}}",
+    "settingsResetTitle": "Đã đặt lại cài đặt",
+    "settingsReset": "DanyWhere không đọc được tệp cài đặt và không tìm thấy bản sao lưu nào nên đã khởi động với cài đặt gốc. Tệp không đọc được được giữ tại đây: {{file}}",
+    "settingsNotSavedTitle": "Chưa lưu được cài đặt",
+    "settingsNotSaved": "DanyWhere không lưu được cài đặt, nên các thay đổi thực hiện bây giờ có thể mất khi thoát. Chi tiết: {{reason}}",
     "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
     "filePostProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được lưu nguyên trạng.",
     "historyPostProcessFailedTitle": "Xử lý sau thất bại",
     "historyPostProcessFailed": "Xử lý sau chưa hoàn tất nên mục này vẫn giữ nguyên.",
+    "historyNotSavedTitle": "Chưa lưu vào lịch sử",
+    "historyNotSaved": "DanyWhere không lưu được lần đọc chính tả này vào lịch sử, nên Dán bản chép gần nhất vẫn chèn lần trước. Chi tiết: {{reason}}",
+    "recordingNotSavedTitle": "Chưa lưu bản ghi âm",
+    "recordingNotSaved": "DanyWhere không lưu được bản ghi âm của lần đọc chính tả này, nên mục của nó trong lịch sử không có bản ghi âm và không thể phát hay phiên âm lại. Chi tiết: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Chưa chọn nhà cung cấp cho xử lý sau.",
       "noModel": "Chưa chọn mô hình cho {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} đã mở sẵn khi DanyWhere thiết lập phím tắt đọc chính tả, nên chỉ nhận ra phím tắt sau khi khởi động lại. Văn bản đang ở trong bảng nhớ tạm.",
     "restartAppForInputMethodTitle": "Sẵn sàng – cần khởi động lại",
     "restartAppForInputMethod": "{{app}} đã mở sẵn khi nguồn đầu vào của DanyWhere bắt đầu dùng được trong ứng dụng đó, nên chỉ nhận văn bản từ nguồn đầu vào sau khi khởi động lại. Hãy khởi động lại {{app}} một lần; lần này, Dán bản chép gần nhất sẽ chèn văn bản.",
+    "updateAvailableTitle": "Có bản cập nhật",
+    "updateAvailable": "DanyWhere {{version}} đã sẵn sàng để cài đặt: hãy nhấp vào \"{{button}}\" ở cuối cửa sổ.",
     "outdatedPromptsTitle": "Cập nhật prompt",
     "outdatedPrompts": "Giờ đây DanyWhere gửi bản chép lời và phần giải thích về nó kèm theo mọi prompt. Hãy xóa ${output}, các thẻ <transcript> và mọi câu giải thích chúng khỏi các prompt sau: {{prompts}}. Cho đến lúc đó, prompt có ${output} vẫn được gửi như trước.",
     "outdatedPromptsAlone": "Khi một câu lệnh có ${output} đang bật, nó chạy một mình, và các câu lệnh đang bật khác của hồ sơ bị bỏ qua.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} đã từ chối mức suy nghĩ đã chọn, nên văn bản đến với mặc định của mô hình. Hãy chọn mức khác, hoặc “Mặc định của mô hình”, bên cạnh mô hình xử lý sau.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại",
+    "transcriptCutShortTitle": "Văn bản có thể chưa đầy đủ",
+    "transcriptCutShortRepetition": "Mô hình giọng nói bắt đầu tự lặp lại và đã bị dừng ở đó, nên phần bạn nói sau đó có thể bị thiếu. Lịch sử vẫn giữ bản ghi âm: hãy chọn mô hình giọng nói khác và dùng \"Phiên âm lại\" ở đó.",
+    "transcriptCutShortLimit": "Mô hình giọng nói đã đạt lượng văn bản tối đa mà nó viết cho một bản ghi âm, nên phần cuối những gì bạn nói có thể bị thiếu. Lịch sử vẫn giữ bản ghi âm: hãy chọn mô hình giọng nói khác và dùng \"Phiên âm lại\" ở đó, hoặc đọc chính tả thành các phần ngắn hơn.",
     "instructionTranscriptionFailedTitle": "Lỗi hướng dẫn – văn bản sẵn sàng",
     "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm."
   },

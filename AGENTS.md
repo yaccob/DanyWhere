@@ -8,6 +8,7 @@ This file provides guidance to AI coding assistants working with code in this re
 
 - [Rust](https://rustup.rs/) (latest stable)
 - [Bun](https://bun.sh/) package manager
+- Only for the local post-processing model: the [.NET SDK](https://dotnet.microsoft.com/download) named in `src-llm-host/global.json`, to build the helper `src-llm-host/` (see [BUILD.md](BUILD.md#the-local-model-helper-src-llm-host))
 
 **Core Development:**
 
@@ -40,12 +41,17 @@ bun run format:frontend   # Prettier only
 bun run format:backend    # cargo fmt only
 ```
 
-**Model Setup (Required for Development):**
+**Tests and checks (run before committing):**
 
 ```bash
-mkdir -p src-tauri/resources/models
-curl -L -o src-tauri/resources/models/silero-vad-v6.2-F32.gguf https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/main/silero-vad-v6.2-F32.gguf
+(cd src-tauri && cargo test --workspace)   # every crate; plain `cargo test --lib` tests only the app crate
+bun run check:layers        # no crate reaches past its layer
+bun run check:translations  # every locale has every key
+bun run check:docs          # every path AGENTS.md, CONTRIBUTING.md and BUILD.md name exists
+bun run test:components     # component tests (see Component tests)
 ```
+
+**Models:** nothing to download for development. The voice activity model (`src-tauri/resources/models/silero-vad-v6.2-F32.gguf`) is checked in and bundled with the other resources. Speech models are not part of the repository: the app downloads the one the user picks (see [Application Flow](#application-flow)).
 
 For detailed platform-specific build setup, see [BUILD.md](BUILD.md).
 
@@ -57,14 +63,14 @@ DanyWhere is a cross-platform desktop speech-to-text application built with Taur
 
 The Rust backend is split into crates by layer. Logic lives in the core and reaches the outside world only through ports (traits); adapters implement the ports for one kind of outside world; the app crate wires everything to Tauri. `bun run check:layers` (`scripts/check-layers.ts`, run by the `test` workflow) fails when a crate reaches past its layer.
 
-| Crate                                                | Holds                                                                                                                                                                                                                                                                                                                                                   | May depend on                                                                                |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| app (`src-tauri/`, crate `danywhere`)                | all Tauri commands (`commands/<domain>.rs`), windows, tray, overlay, shortcut registration, wiring in `lib.rs`, the ports' app side (`AppSide`, `app_ports/`), settings file and events through Tauri, autostart, updater, license notices; for now also the LLM client, local models and sign-ins, until `danywhere-llm` follows the Sharplight engine | every crate below                                                                            |
-| `danywhere-platform`                                 | Accessibility, input method, reading the selection, window titles, clipboard, pasting and key presses, Secure Input, primary selection, system languages and memory                                                                                                                                                                                     | core                                                                                         |
-| `danywhere-audio`                                    | `audio_toolkit` (devices, resampling, VAD), the recorder, feedback sounds                                                                                                                                                                                                                                                                               | core                                                                                         |
-| `danywhere-transcription`                            | models and downloads, the transcription manager and jobs, the engine supervisor, language detection                                                                                                                                                                                                                                                     | core, audio, storage                                                                         |
-| `danywhere-storage`                                  | History in SQLite and the recording files                                                                                                                                                                                                                                                                                                               | core                                                                                         |
-| `danywhere-core` (`src-tauri/crates/danywhere-core`) | the settings model and its migrations, profiles and layers, start, end and instruction shortcuts, prompts, word lists, History versions and search, the dictation flow and start, the coordinator, delivery logic, notices; the ports for everything outside                                                                                            | none of the above: no Tauri, no OS bindings, no network, audio, engine or database libraries |
+| Crate                                                | Holds                                                                                                                                                                                                                                                                                                                                                                 | May depend on                                                                                |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| app (`src-tauri/`, crate `danywhere`)                | all Tauri commands (`commands/<domain>.rs`), windows, tray, overlay, shortcut registration, wiring in `src-tauri/src/lib.rs`, the ports' app side (`AppSide`, `app_ports/`), settings file and events through Tauri, autostart, updater, license notices; for now also the LLM client, local models and sign-ins, until `danywhere-llm` follows the Sharplight engine | every crate below                                                                            |
+| `danywhere-platform`                                 | Accessibility, input method, reading the selection, window titles, clipboard, pasting and key presses, Secure Input, primary selection, system languages and memory                                                                                                                                                                                                   | core                                                                                         |
+| `danywhere-audio`                                    | `audio_toolkit` (devices, resampling, VAD), the recorder, feedback sounds                                                                                                                                                                                                                                                                                             | core                                                                                         |
+| `danywhere-transcription`                            | models and downloads, the transcription manager and jobs, the engine supervisor, language detection                                                                                                                                                                                                                                                                   | core, audio, storage                                                                         |
+| `danywhere-storage`                                  | History in SQLite, the recording files and the settings file (`settings_disk`: atomic writes, backups, an unreadable file set aside)                                                                                                                                                                                                                                  | core                                                                                         |
+| `danywhere-core` (`src-tauri/crates/danywhere-core`) | the settings model and its migrations, profiles and layers, start, end and instruction shortcuts, prompts, word lists, History versions and search, the dictation flow and start, the coordinator, delivery logic, notices; the ports for everything outside                                                                                                          | none of the above: no Tauri, no OS bindings, no network, audio, engine or database libraries |
 
 **Rules for new code:**
 
@@ -80,27 +86,54 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 
 **Test helpers across crates:** `cfg(test)` doesn't cross crate boundaries, so each crate puts its fakes and test helpers behind a `test-support` feature (`#[cfg(any(test, feature = "test-support"))]`). The app enables it only as a dev-dependency, so release builds don't contain them.
 
-**Where things go:** a new command goes into `commands/<domain>.rs` and is registered in `collect_commands!` in `lib.rs`; its logic goes into the core. A new top-level module in the app is wiring or an adapter; if it decides anything, the deciding part belongs in the core.
+**Where things go:** a new command goes into `commands/<domain>.rs` and is registered in `collect_commands!` in `src-tauri/src/lib.rs`; its logic goes into the core. A new top-level module in the app is wiring or an adapter; if it decides anything, the deciding part belongs in the core.
 
-### Backend Structure (src-tauri/src/)
+### Backend Structure
 
-- `lib.rs` - Main entry point, Tauri setup, manager initialization
-- `managers/` - Core business logic:
-  - `audio.rs` - Audio recording and device management
-  - `model.rs` - Model downloading and management
-  - `transcription.rs` - Speech-to-text processing pipeline
-  - `history.rs` - Transcription history storage
-- `audio_toolkit/` - Low-level audio processing:
-  - `audio/` - Recording sink (VAD, levels, live streaming feed), output devices, WAV I/O
-  - `vad/` - Voice Activity Detection (Silero VAD)
-- `commands/` - Tauri command handlers for frontend communication
-- `cli.rs` - CLI argument definitions (clap derive)
-- `shortcut.rs` - Global keyboard shortcut handling
-- `settings_store.rs` - Reads and writes the settings file (the settings model is `danywhere-core`'s `settings/`)
-- `notices` - Background errors for the user live in `danywhere-core`'s `notices.rs` (see [Error notices](#error-notices))
-- `overlay.rs` - Recording overlay window (platform-specific)
-- `signal_handle.rs` - `send_transcription_input()` reusable function
-- `utils.rs` - Platform detection helpers
+Where to look first in each crate. The doc comment at the top of each crate's lib.rs says what the crate holds and what it may depend on.
+
+#### App (`src-tauri/src/`)
+
+- `main.rs` - the process entry: environment fixes per platform, the transcription worker's own entry, then the CLI and `run`; `lib.rs` - Tauri setup, plugins, the managers in Tauri state, every command registered in `collect_commands!`
+- `commands/` - the Tauri commands, one file per domain; `app_ports/` - the app side of the core's ports (`AppSide`); `coordinator_effects.rs` - what the coordinator's decisions do to recordings and windows
+- `shortcut/` - registering the shortcuts through one of two backends behind `backend.rs`, chosen by the setting `keyboard_implementation` (`handy_keys.rs`: the handy-keys library; `tauri_impl.rs`: Tauri's global-shortcut plugin); `overlay.rs`, `tray.rs` - the recording overlay and the tray; `settings_store.rs` - opens the settings file (`danywhere-storage`'s `settings_disk`) and reports what it found
+- `cli.rs`, `headless.rs`, `signal_handle.rs` - the command line, the windowless `--transcribe-file`, `--list-devices` and `--list-models`, and remote control (see [CLI Parameters](#cli-parameters))
+- Still here until a crate `danywhere-llm` takes them: `llm_client.rs` (the providers' HTTP client), `local_llm/` (the local post-processing model and its helper process), `post_process_signin/` (sign-ins with OpenRouter and ChatGPT), `managers/model/local_model.rs` (the local model's download); `dictation_tests/` runs a dictation as a whole in `cargo test`
+
+#### Core (`src-tauri/crates/danywhere-core/src/`)
+
+- `settings/` - the settings model, factory defaults and migrations; `profiles.rs`, `profile_layers.rs` - profiles and how a profile's own values lie over the defaults; `settings_access.rs` - the port settings are read and changed through (`update_settings`)
+- `start_keys.rs`, `end_keys.rs`, `instruction_keys.rs` - the shortcuts that start, end and instruct a dictation; `prompt_library.rs`, `factory_prompts.rs`, `post_processing.rs` - prompts and post-processing; `word_lists.rs`
+- `dictation_start.rs`, `dictation_flow/`, `transcription_coordinator.rs`, `delivery.rs` - a dictation from the shortcut to the inserted text: the coordinator's state machine decides, the flow transcribes, post-processes, stores and delivers
+- `notices.rs` - errors and warnings for the user (see [Error notices](#error-notices)); `history_versions.rs`, `history_search.rs` - History's versions and search
+- `catalog/`, `model_selection.toml` - the speech models on offer and which one is recommended; `local_models/` - the local post-processing models on offer; the ports (`events.rs`, `surface.rs`, `machinery.rs`, …) and `fake_app.rs`, the fake app for tests
+
+#### Platform adapter (`src-tauri/crates/danywhere-platform/src/`)
+
+- `accessibility.rs`, `secure_input.rs` - the Accessibility permission and Secure Input
+- `clipboard.rs`, `input.rs`, `paste_tx/`, `insert_service.rs`, `input_method/` - inserting text: clipboard and key presses, the receipt-sequenced paste, the "Insert Last Dictation" service and DanyWhere's input method on macOS
+- `selected_text.rs`, `title_query.rs`, `window_capture.rs`, `primary_selection.rs` - the selection and the window title of the application in front
+- `system_languages.rs`, `system_memory.rs` - what the system says about its languages and memory; `utils.rs` - small platform helpers (the GTK display backend on Linux, the window in front running as administrator on Windows); `platform_host.rs` - the port the app implements for this crate
+
+#### Audio adapter (`src-tauri/crates/danywhere-audio/src/`)
+
+- `audio_toolkit/` - devices, the recording sink and decoding of audio files (`audio/`), voice activity detection with Silero (`vad/`), splitting long audio at pauses (`chunking.rs`)
+- `recorder.rs`, `recorder/` - the microphone recorder, which hands its frames to the core's port `audio_stream::LiveFrames`
+- `audio_feedback.rs`, `sound_file.rs` - the feedback sounds and the user's sound file; `test_audio.rs` - the test builds' switch `DANYWHERE_TEST_AUDIO_FILE`
+
+#### Transcription adapter (`src-tauri/crates/danywhere-transcription/src/`)
+
+- `model.rs`, `model/download.rs` - the speech models on disk and their downloads (Hugging Face, then the mirror)
+- `transcription.rs`, `transcription/` - the transcription manager: loads a model, transcribes a dictation, a file or the live preview
+- `engine_supervisor/` - runs transcribe.cpp in a worker process (the same executable started again, see `src-tauri/src/main.rs`), so a driver fault, an abort or a hang ends the worker, not the app
+- `transcription_jobs.rs` - background jobs that transcribe and post-process History entries again; `language_detection/` - spoken language detection
+
+#### Storage adapter (`src-tauri/crates/danywhere-storage/src/`)
+
+- `history.rs` - the History database (SQLite): entries, their versions, the window and selection they were dictated in
+- `history_query.rs`, `history_stack.rs` - History's search and each entry's stack of versions in the database (what matches and how a stack changes is decided in the core)
+- `recording.rs`, `recording/` - the recording files History keeps (Ogg Opus, older WAV)
+- `settings_disk.rs` - the settings file `settings_store.json`: written atomically, backups in `settings-backups` beside it, a file that can't be read set aside and never overwritten
 
 ### Frontend Structure (src/)
 
@@ -108,29 +141,28 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 - `components/` - React UI components:
   - `settings/` - Settings UI
   - `model-selector/` - Model management interface
-  - `onboarding/` - First-run experience
-  - `overlay/` - Recording overlay UI
-  - `update-checker/` - App update notifications
+  - `onboarding/` - First-run experience (its steps in `onboarding/onboardingStore.ts`)
+  - `notices/`, `whats-new/`, `update-checker/` - Notices, the release notes after an update, app update notifications
   - `shared/`, `ui/`, `icons/`, `footer/` - Shared components
 - `hooks/useSettings.ts` - Settings state management hook
 - `stores/settingsStore.ts` - Zustand store for settings
 - `bindings.ts` - Auto-generated Tauri type bindings (via tauri-specta)
-- `overlay/` - Recording overlay window entry point
+- `overlay/` - Recording overlay window entry point and its UI
 - `lib/notices.ts` - Maps each notice code to its text
 - `stores/noticeStore.ts` - The one place notices are handled: what's active and what's on screen
 - `components/notices/NoticePanel.tsx` - The one place notices are drawn, as a toast or the full list
-- `lib/types.ts` - Shared TypeScript type definitions
+- `lib/types/events.ts` - Types of the events the backend sends
 - `test/` - The component test environment (see [Component tests](#component-tests))
 
 ### Key Architecture Patterns
 
-**Manager Pattern:** Core functionality organized into managers (Audio, Model, Transcription) initialized at startup and managed via Tauri state.
+**Managers:** the long-lived services live in the adapter crates (`AudioRecordingManager` in danywhere-audio, `ModelManager` and `TranscriptionManager` in danywhere-transcription, `HistoryManager` in danywhere-storage). `src-tauri/src/lib.rs` creates them at startup and keeps them in Tauri state for the commands.
 
-**Command-Event Architecture:** Frontend → Backend via Tauri commands; Backend → Frontend via events.
+**Command-Event Architecture:** Frontend → Backend via Tauri commands; Backend → Frontend via typed events.
 
-**Pipeline Processing:** Audio → VAD → Whisper/Parakeet → Text output → Clipboard/Paste
+**Pipeline Processing:** Audio → voice activity detection → transcribe.cpp (Whisper, Parakeet, …) in its worker process → optional post-processing (a provider's API or the local model) → History → paste or another way of delivery
 
-**State Flow:** Zustand → Tauri Command → Rust State → Persistence (tauri-plugin-store)
+**State Flow:** Zustand store → Tauri command → `update_settings` in the core, under its lock → `settings_store.json` through `danywhere-storage`'s `settings_disk`
 
 ### Technology Stack
 
@@ -141,23 +173,23 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 - `transcribe-cpp` (Silero VAD v6, CPU-only, in-process) / `earshot` - Voice Activity Detection
 - `handy-keys` - Global keyboard shortcuts
 - `rodio` - Audio playback for feedback sounds
+- `rusqlite` - The History database
+- Sharplight (.NET, in the helper `src-llm-host/`) - Runs the local post-processing model; the app talks to the helper over HTTP on `127.0.0.1`
 
 ### Application Flow
 
-1. **Initialization:** App starts minimized to tray, loads settings, initializes managers
-2. **Model Setup:** First-run downloads preferred Whisper model (Small/Medium/Turbo/Large)
-3. **Recording:** Global shortcut triggers audio recording with VAD filtering
-4. **Processing:** Audio sent to Whisper model for transcription
-5. **Output:** Text pasted to active application via system clipboard
+1. **Initialization:** the app loads and migrates the settings, starts the managers and registers the shortcuts; the main window stays hidden with `start_hidden` or `--start-hidden`.
+2. **First run:** onboarding asks for the spoken languages, then for a speech model (`src/components/onboarding/onboardingStore.ts` has the steps). Nothing downloads by itself: the model is downloaded when the user clicks for it, here or later under Models. Downloads come from Hugging Face, or from the mirror in `src-tauri/crates/danywhere-core/src/model_selection.toml` when that fails, into the `models` folder of the app's data. The list of models is `src-tauri/crates/danywhere-core/src/catalog/catalog.json`, a copy that `bun run sync:catalog` takes from the `@handy-computer/models` package.
+3. **Recording:** a start shortcut (toggle or hold) starts the recorder; voice activity detection leaves out the silence.
+4. **Transcription:** the transcription manager runs the selected model in the engine's worker process.
+5. **Post-processing (optional, per profile):** an LLM provider, or the local model through the helper `danywhere-llm-host`, reworks the text with the profile's prompts, a spoken instruction or the selected text as context.
+6. **Output:** the shortcut that ended the dictation decides what follows the text (such as Enter). With Accessibility the text is pasted into the application in front; without it, on macOS, it waits for the input method or the "Insert Last Dictation" service (`src-tauri/crates/danywhere-core/src/delivery.rs`). Every dictation goes to History.
 
 ### Settings System
 
-Settings are stored using Tauri's store plugin with reactive updates:
-
-- Keyboard shortcuts (configurable, supports push-to-talk)
-- Audio devices (microphone/output selection)
-- Model preferences (Small/Medium/Turbo/Large Whisper variants)
-- Audio feedback and translation options
+- The settings model, its factory defaults and migrations are in `src-tauri/crates/danywhere-core/src/settings/`. Most values exist once as a default and, per profile, as the profile's own value (`src-tauri/crates/danywhere-core/src/profile_layers.rs`); a profile can follow the application in front.
+- `src-tauri/src/settings_store.rs` keeps them in `settings_store.json` in the app's data folder through `danywhere-storage`'s `settings_disk`: written atomically, with backups in `settings-backups` beside it; a file that can't be read is set aside, never overwritten. Every change goes through `update_settings` (rule 2 above).
+- The frontend reads and changes them through commands (`src-tauri/src/commands/app_settings.rs`, `src-tauri/src/commands/profile_values.rs`) and holds them in `src/stores/settingsStore.ts`.
 
 ### Single Instance Architecture
 
@@ -170,9 +202,9 @@ The app enforces single instance behavior — launching when already running bri
 **Adding a new error:**
 
 1. Add a `NoticeCode` in `src-tauri/crates/danywhere-core/src/notices.rs`, with its level in `NoticeCode::level` and its title in `NoticeCode::tray_title`. **Error** means nothing came out, or DanyWhere can't do its job. **Warning** means the user got a result, but not the one they set up.
-2. Add the title as `errors.<name>Title` in `src/i18n/locales/en/translation.json`, in Title Case and using the app's terms, then add the key to the other locales (`bun run check:translations` fails otherwise). The `Title` suffix is what makes `build.rs` give the tray `strings.<name>_title`. A dictation title has to fit the overlay pill, at most 215px of 12px text.
+2. Add the title as `errors.<name>Title` in `src/i18n/locales/en/translation.json`, in Title Case and using the app's terms, then add the key to the other locales (`bun run check:translations` fails otherwise). The `Title` suffix is what makes `src-tauri/build.rs` give the tray `strings.<name>_title`. A dictation title has to fit the overlay pill, at most 215px of 12px text.
 3. Map the code to its title and optional explanation in `NOTICE_DISPLAY` in `src/lib/notices.ts`. TypeScript won't compile until you do.
-4. Call `notices::raise` where the failure happens, and regenerate `bindings.ts` by running the app in debug:
+4. Call `notices::raise` where the failure happens, and regenerate `src/bindings.ts` by running the app in debug:
 
 ```rust
 notices::raise(
@@ -228,7 +260,7 @@ bun test ProfileOverview           # files whose path contains the filter
 - `visibleText()`, `isVisible(element)` and `rawTextIn()` (`src/test/visible.ts`) read only what the markup shows (happy-dom applies no stylesheet, so `hidden`, `aria-hidden` and the `hidden` attribute count as hidden). `rawTextIn()` lists every readable text, tooltips and labels included, that holds an unfilled `{{placeholder}}`, a translation key or an internal id; expect it to be `[]`.
 - The texts are the real English locale (`src/test/i18n.ts`); `switchTestLanguage("de")` switches for one test.
 
-**How `bindings.ts` is replaced:** `src/test/bindings-mock.ts` stands in for it (`mock.module` in the preload). Every command of the real `bindings.ts` exists, records its call and answers with a default by its return type (`{ status: "ok", data: [] }` for a list, `false`, `null`, …). In a test, `mockCommand("setProfileValue", async () => err("end-key-last"))` sets an answer, `callsOf("resetProfileEntry")` gives the arguments of each call, `emitEvent("noticesChanged", payload)` sends an event. Tauri plugins stay real; their IPC goes to Tauri's `mockIPC` (`src/test/tauri-mock.ts`: `mockIpc("plugin:dialog|open", …)`, `ipcCalls()`), and `setOsType("linux")` changes what `@tauri-apps/plugin-os` reports (macOS by default). A module that needs Vite's `import.meta.glob` gets a stand-in in the preload, as `src/i18n/index.ts` and the release notes do.
+**How `src/bindings.ts` is replaced:** `src/test/bindings-mock.ts` stands in for it (`mock.module` in the preload). Every command of the real `src/bindings.ts` exists, records its call and answers with a default by its return type (`{ status: "ok", data: [] }` for a list, `false`, `null`, …). In a test, `mockCommand("setProfileValue", async () => err("end-key-last"))` sets an answer, `callsOf("resetProfileEntry")` gives the arguments of each call, `emitEvent("noticesChanged", payload)` sends an event. Tauri plugins stay real; their IPC goes to Tauri's `mockIPC` (`src/test/tauri-mock.ts`: `mockIpc("plugin:dialog|open", …)`, `ipcCalls()`), and `setOsType("linux")` changes what `@tauri-apps/plugin-os` reports (macOS by default). A module that needs Vite's `import.meta.glob` gets a stand-in in the preload, as `src/i18n/index.ts` and the release notes do.
 
 ## Code Style
 
@@ -249,22 +281,43 @@ bun test ProfileOverview           # files whose path contains the filter
 
 DanyWhere supports command-line parameters on all platforms for integration with scripts, window managers, and autostart configurations.
 
-**Implementation:** `cli.rs` (definitions), `main.rs` (parsing), `lib.rs` (applying), `signal_handle.rs` (shared logic)
+**Implementation:** `src-tauri/src/cli.rs` (definitions), `src-tauri/src/main.rs` (parsing), `src-tauri/src/lib.rs` (applying), `src-tauri/src/signal_handle.rs` (shared logic), `src-tauri/src/headless.rs` (the windowless one-shot)
 
-| Flag                     | Description                                                |
-| ------------------------ | ---------------------------------------------------------- |
-| `--toggle-transcription` | Toggle recording on/off on a running instance              |
-| `--toggle-post-process`  | Toggle recording with post-processing on/off               |
-| `--cancel`               | Cancel the current operation on a running instance         |
-| `--start-hidden`         | Launch without showing the main window (tray icon visible) |
-| `--no-tray`              | Launch without system tray (closing window quits the app)  |
-| `--debug`                | Enable debug mode with verbose (Trace) logging             |
+**Remote control** (sent to the running instance, then the second process exits):
+
+| Flag                     | Description                                  |
+| ------------------------ | -------------------------------------------- |
+| `--toggle-transcription` | Toggle recording on/off                      |
+| `--toggle-post-process`  | Toggle recording with post-processing on/off |
+| `--cancel`               | Cancel the current operation                 |
+
+**Launch options:**
+
+| Flag             | Description                                                |
+| ---------------- | ---------------------------------------------------------- |
+| `--start-hidden` | Launch without showing the main window (tray icon visible) |
+| `--no-tray`      | Launch without system tray (closing window quits the app)  |
+| `--debug`        | Enable debug mode with verbose (Trace) logging             |
+
+**Headless one-shot** (no window; runs as its own instance even when the app is open, prints the result on stdout and logs on stderr, exits 0 on success, 1 on a runtime failure, 2 on bad input):
+
+| Flag                            | Description                                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `-f`, `--transcribe-file <WAV>` | Transcribe a 16 kHz mono WAV through the app's batch path and exit (no microphone, no download: the model must be installed) |
+| `--model <ID>`                  | The model for `--transcribe-file` (default: the selected one)                                                                |
+| `--device-index <N>`            | The compute device for `--transcribe-file`, by its index from `--list-devices` (transcribe.cpp models only)                  |
+| `--repeat <N>`                  | Transcribe N times; `best_ms` reports the fastest run                                                                        |
+| `--json`                        | Print the results of `--transcribe-file` and `--list-models` as JSON                                                         |
+| `--list-devices`                | List transcribe.cpp's compute devices with their indices and exit                                                            |
+| `--list-models`                 | List the available models with their ids and exit                                                                            |
+
+**Signals (macOS and Linux):** `SIGUSR2` toggles recording like `--toggle-transcription`. On macOS `SIGUSR1` toggles recording with post-processing; on Linux it is left to WebKitGTK's garbage collector, so use `--toggle-post-process` there.
 
 **Key design decisions:**
 
 - CLI flags are runtime-only overrides — they do NOT modify persisted settings
 - Remote control flags work via `tauri_plugin_single_instance`: second instance sends args, then exits
-- `send_transcription_input()` in `signal_handle.rs` is shared between signal handlers and CLI
+- `send_transcription_input()` in `src-tauri/src/signal_handle.rs` is shared between signal handlers and CLI
 
 ## Debug Mode
 
@@ -272,8 +325,8 @@ Access debug features: `Cmd+Shift+D` (macOS) or `Ctrl+Shift+D` (Windows/Linux)
 
 ## Platform Notes
 
-- **macOS**: Metal acceleration, accessibility permissions required for keyboard shortcuts
-- **Windows**: Vulkan acceleration, code signing. Implicit Vulkan layers (overlays, capture hooks) are disabled for the DanyWhere process via `VK_LOADER_LAYERS_DISABLE=~implicit~` set in `main.rs`; opt out with `DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS=1` or by setting `VK_LOADER_LAYERS_DISABLE` yourself
+- **macOS**: Metal acceleration. Accessibility lets DanyWhere watch the keyboard (handy-keys) and paste; "Continue without Accessibility" in onboarding switches to Tauri's shortcut plugin, and the text then waits for the input method or the "Insert Last Dictation" service (`src-tauri/crates/danywhere-core/src/accessibility_choice.rs`)
+- **Windows**: Vulkan acceleration, code signing. Implicit Vulkan layers (overlays, capture hooks) are disabled for the DanyWhere process via `VK_LOADER_LAYERS_DISABLE=~implicit~` set in `src-tauri/src/main.rs`; opt out with `DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS=1` or by setting `VK_LOADER_LAYERS_DISABLE` yourself
 - **Linux**: OpenBLAS + Vulkan, limited Wayland support, overlay uses GTK layer shell (disable with `DANYWHERE_NO_GTK_LAYER_SHELL=1`)
 - **Nix/NixOS**: the Nix package sets `DANYWHERE_DISABLE_UPDATER=1` to force-disable the self-updater at runtime without touching the persisted setting (self-update can't work against an immutable `/nix/store`)
 - **Test builds (Dev, NoAX)**: started with `DANYWHERE_TEST_AUDIO_FILE=<absolute path>` (e.g. `open -g --env DANYWHERE_TEST_AUDIO_FILE=/path/to/dictation.wav "DanyWhere Dev.app"`), every recording plays that file at real-time pace instead of opening the microphone, so scripted checks need neither the microphone nor a quiet room (`danywhere_core::test_audio`, `danywhere_audio::test_audio`). A file that can't be read makes every recording fail rather than fall back to the microphone. Only the test builds' bundle identifiers honour it; the release ignores it

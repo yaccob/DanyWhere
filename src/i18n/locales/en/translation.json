@@ -424,6 +424,8 @@
         "none": "No shortcuts configured",
         "notFound": "Shortcut not found",
         "pressKeys": "Press keys...",
+        "changeKeys": "Change {{name}}, now {{keys}}",
+        "capturingKeys": "{{name}}: press the new keys. Esc keeps {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Cancel Shortcut",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Post Process is turned off in the settings",
       "postProcessNotSetUp": "Choose a provider, a model and a prompt under Post Process first",
       "recordingRemoved": "Recording deleted to stay within the storage limit",
+      "recordingNotSaved": "Recording couldn't be saved",
       "spokenInstruction": {
         "label": "Spoken instruction:",
         "nothingHeard": "nothing heard",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Checking for updates...",
     "updateAvailableShort": "Update available",
+    "updateCheckFailed": "Update check failed",
+    "updateInstallFailed": "Update not installed",
+    "updateFailureReason": {
+      "offline": "DanyWhere couldn't reach the update server. Is this computer online?",
+      "server": "The update server's answer couldn't be read.",
+      "platform": "The new version isn't available for this system yet.",
+      "signature": "The download's signature didn't match, so nothing was installed.",
+      "other": "Something unexpected went wrong: {{error}}"
+    },
     "upToDate": "Up to date",
     "updateCheckingDisabled": "Update Checking Disabled",
     "downloading": "Downloading... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "No audio input device was detected. Please connect a microphone or headset and try again.",
     "microphoneSilentTitle": "Microphone Is Silent",
     "microphoneSilent": "Your microphone sent only silence. Check that it isn't muted, or choose a different microphone in Settings.",
+    "recordingInterruptedTitle": "Recording Interrupted",
+    "recordingInterrupted": "The recording broke off before you ended it: the microphone was disconnected or stopped working. Nothing was transcribed. Check the microphone and dictate again.",
+    "recordingCutShortTitle": "Recording Cut Short",
+    "recordingCutShort": "The microphone stopped working during the recording, for example because a headset disconnected. Only what you said before that was transcribed.",
     "recordingFailedTitle": "Failed to Start Recording",
     "modelLoadFailed": "DanyWhere couldn't load this model. Try again or choose a different one.",
     "modelLoadFailedTitle": "Failed to Load Model",
@@ -1923,6 +1939,14 @@
       "title": "Selected Text Not Reworked",
       "explanation": "Post Process didn't finish, so the selected text stayed as it was."
     },
+    "historySetAsideTitle": "History File Was Unreadable",
+    "historySetAside": "DanyWhere couldn't read its History and started with an empty one. The unreadable file is kept here: {{file}}",
+    "historyUnavailableTitle": "History Not Available",
+    "historyUnavailable": "DanyWhere can't open its History right now: another program may be using {{file}}, or the folder isn't writable. Dictating works, but new dictations aren't kept in History until it opens. DanyWhere tries again by itself.",
+    "dictationInterruptedTitle": "Dictation Interrupted",
+    "dictationInterrupted": "An internal error stopped this dictation, and its recording was dropped. DanyWhere is ready for the next one; the log file has the details.",
+    "cutSelectionKeptTitle": "Copied – Selection Too Long",
+    "cutSelectionKept": "The selected text is longer than {{limit}} characters, so the instruction reworked only its beginning. To keep the rest from being lost, the result didn't replace the selection; it's on the clipboard.",
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
     "instructionGaveNoText": "No text came back for the instruction. If it was meant to rework selected text: {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2.",
       "nothingSelected": "Nothing was selected, or DanyWhere couldn't read it."
     },
+    "settingsRestoredTitle": "Settings Restored from Backup",
+    "settingsRestored": "DanyWhere couldn't read its settings file and restored the last backup, so changes made since then may be missing. The unreadable file is kept here: {{file}}",
+    "settingsResetTitle": "Settings Reset",
+    "settingsReset": "DanyWhere couldn't read its settings file and found no backup, so it started with the factory settings. The unreadable file is kept here: {{file}}",
+    "settingsNotSavedTitle": "Settings Not Saved",
+    "settingsNotSaved": "DanyWhere can't save its settings, so changes made now may be lost when it quits. Details: {{reason}}",
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
     "filePostProcessFailed": "Post Process didn't finish, so the transcript was saved as is.",
     "historyPostProcessFailedTitle": "Post-Processing Failed",
     "historyPostProcessFailed": "Post Process didn't finish, so the entry stays as it was.",
+    "historyNotSavedTitle": "Not Saved in History",
+    "historyNotSaved": "DanyWhere couldn't save this dictation in History, so Paste Last Transcript still gives the one before. Details: {{reason}}",
+    "recordingNotSavedTitle": "Recording Not Saved",
+    "recordingNotSaved": "DanyWhere couldn't save this dictation's recording, so its History entry has none and can't be played or transcribed again. Details: {{reason}}",
     "postProcessFailure": {
       "noProvider": "No provider is selected for post-processing.",
       "noModel": "No model is selected for {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} was already open when DanyWhere set up the dictation shortcut, so it only knows it after a restart. Your text is on the clipboard.",
     "restartAppForInputMethodTitle": "Ready – Restart the App",
     "restartAppForInputMethod": "{{app}} was already open when DanyWhere's input source became usable in it, so it only takes text from the input source after a restart. Restart {{app}} once; this time, Paste Last Transcript inserts the text.",
+    "updateAvailableTitle": "Update Available",
+    "updateAvailable": "DanyWhere {{version}} is ready to install: click “{{button}}” at the bottom of the window.",
     "outdatedPromptsTitle": "Prompts Need Updating",
     "outdatedPrompts": "DanyWhere now sends the transcript and an explanation of it along with every prompt. Remove ${output}, the <transcript> tags and any sentence that explains them from these prompts: {{prompts}}. Until then, a prompt with ${output} is sent as before.",
     "outdatedPromptsAlone": "While a prompt with ${output} is active, it runs alone, and the profile's other active prompts are left out.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} refused the chosen effort, so the text came at the model's default. Choose another effort, or Model Default, next to the post-processing model.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
     "transcriptionFailedTitle": "Transcription Failed",
+    "transcriptCutShortTitle": "Text May Be Incomplete",
+    "transcriptCutShortRepetition": "The speech model began repeating itself and was stopped there, so what you said after that point may be missing. History keeps the recording: choose another speech model and use Re-transcribe there.",
+    "transcriptCutShortLimit": "The speech model reached the most text it writes for one recording, so the end of what you said may be missing. History keeps the recording: choose another speech model and use Re-transcribe there, or dictate in shorter parts.",
     "instructionTranscriptionFailedTitle": "Instruction Failed – Text Ready",
     "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard."
   },

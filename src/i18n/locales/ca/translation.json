@@ -424,6 +424,8 @@
         "none": "No hi ha cap drecera configurada",
         "notFound": "No s'ha trobat la drecera",
         "pressKeys": "Premeu les tecles...",
+        "changeKeys": "Canvia {{name}}, ara {{keys}}",
+        "capturingKeys": "{{name}}: premeu les tecles noves. Esc manté {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Drecera de cancel·lació",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "El postprocessament està desactivat a la configuració",
       "postProcessNotSetUp": "Primer trieu un proveïdor, un model i una indicació a Postprocessament",
       "recordingRemoved": "Enregistrament eliminat per no superar el límit d'espai",
+      "recordingNotSaved": "No s'ha pogut desar l'enregistrament",
       "spokenInstruction": {
         "label": "Instrucció parlada:",
         "nothingHeard": "no s'ha entès res",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "S'està comprovant si hi ha actualitzacions...",
     "updateAvailableShort": "Hi ha una actualització disponible",
+    "updateCheckFailed": "No s'han pogut cercar actualitzacions",
+    "updateInstallFailed": "Actualització no instal·lada",
+    "updateFailureReason": {
+      "offline": "El DanyWhere no ha pogut connectar amb el servidor d'actualitzacions. Aquest ordinador està connectat?",
+      "server": "No s'ha pogut llegir la resposta del servidor d'actualitzacions.",
+      "platform": "La nova versió encara no està disponible per a aquest sistema.",
+      "signature": "La signatura de la baixada no coincidia, així que no s'ha instal·lat res.",
+      "other": "Alguna cosa inesperada ha fallat: {{error}}"
+    },
     "upToDate": "Actualitzat",
     "updateCheckingDisabled": "Comprovació d'actualitzacions desactivada",
     "downloading": "S'està baixant... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "No s'ha detectat cap dispositiu d'entrada d'àudio. Connecteu un micròfon o uns auriculars amb micròfon i torneu-ho a provar.",
     "microphoneSilentTitle": "El micròfon està en silenci",
     "microphoneSilent": "El micròfon només ha enviat silenci. Comprova que no estigui silenciat o tria un altre micròfon a Configuració.",
+    "recordingInterruptedTitle": "Enregistrament interromput",
+    "recordingInterrupted": "L'enregistrament s'ha interromput abans que l'acabessis: el micròfon s'ha desconnectat o ha deixat de funcionar. No s'ha transcrit res. Comprova el micròfon i torna a dictar.",
+    "recordingCutShortTitle": "Enregistrament incomplet",
+    "recordingCutShort": "El micròfon ha deixat de funcionar durant l'enregistrament, per exemple perquè s'han desconnectat els auriculars. Només s'ha transcrit el que has dit abans.",
     "recordingFailedTitle": "No s'ha pogut iniciar l'enregistrament",
     "modelLoadFailed": "DanyWhere no ha pogut carregar aquest model. Torna-ho a provar o tria'n un altre.",
     "modelLoadFailedTitle": "No s'ha pogut carregar el model",
@@ -1923,6 +1939,14 @@
       "title": "Text seleccionat sense reelaborar",
       "explanation": "El postprocessament no ha acabat, així que el text seleccionat es queda com estava."
     },
+    "historySetAsideTitle": "No s'ha pogut llegir l'historial",
+    "historySetAside": "DanyWhere no ha pogut llegir el seu historial i n'ha començat un de buit. El fitxer illegible es conserva aquí: {{file}}",
+    "historyUnavailableTitle": "Historial no disponible",
+    "historyUnavailable": "DanyWhere no pot obrir el seu historial ara mateix: potser un altre programa fa servir {{file}}, o no es pot escriure a la carpeta. El dictat funciona, però els dictats nous no es desen a l'historial fins que s'obri. DanyWhere ho tornarà a provar tot sol.",
+    "dictationInterruptedTitle": "Dictat interromput",
+    "dictationInterrupted": "Un error intern ha aturat aquest dictat i se n'ha descartat la gravació. DanyWhere està a punt per al següent; el fitxer de registre en té els detalls.",
+    "cutSelectionKeptTitle": "Copiat – selecció massa llarga",
+    "cutSelectionKept": "El text seleccionat té més de {{limit}} caràcters, així que la instrucció només n'ha reelaborat el principi. Perquè la resta no es perdi, el resultat no ha substituït el text seleccionat; és al porta-retalls.",
     "instructionGaveNoTextTitle": "Instrucció sense resultat",
     "instructionGaveNoText": "La instrucció no ha retornat cap text. Si havia de reelaborar text seleccionat, el motiu probable és el següent. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2.",
       "nothingSelected": "No hi havia res seleccionat, o el DanyWhere no ho ha pogut llegir."
     },
+    "settingsRestoredTitle": "Configuració restaurada d'una còpia",
+    "settingsRestored": "DanyWhere no ha pogut llegir el fitxer de configuració i ha restaurat l'última còpia de seguretat, així que poden faltar els canvis fets des d'aleshores. El fitxer il·legible es conserva aquí: {{file}}",
+    "settingsResetTitle": "Configuració restablerta",
+    "settingsReset": "DanyWhere no ha pogut llegir el fitxer de configuració ni ha trobat cap còpia de seguretat, així que ha començat amb la configuració de fàbrica. El fitxer il·legible es conserva aquí: {{file}}",
+    "settingsNotSavedTitle": "Configuració no desada",
+    "settingsNotSaved": "DanyWhere no pot desar la configuració, així que els canvis que facis ara es poden perdre en tancar-lo. Detalls: {{reason}}",
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",
     "historyPostProcessFailedTitle": "El postprocessament ha fallat",
     "historyPostProcessFailed": "El postprocessament no ha acabat, així que l'entrada es queda com estava.",
+    "historyNotSavedTitle": "No desat a l'historial",
+    "historyNotSaved": "DanyWhere no ha pogut desar aquest dictat a l'historial, així que «Enganxa l'última transcripció» encara insereix l'anterior. Detalls: {{reason}}",
+    "recordingNotSavedTitle": "Enregistrament no desat",
+    "recordingNotSaved": "DanyWhere no ha pogut desar l'enregistrament d'aquest dictat, així que la seva entrada a l'historial no en té i no es pot reproduir ni tornar a transcriure. Detalls: {{reason}}",
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",
       "noModel": "No hi ha cap model seleccionat per a {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} ja estava obert quan DanyWhere va configurar la drecera de dictat, així que només la reconeixerà després de reiniciar-lo. El text és al porta-retalls.",
     "restartAppForInputMethodTitle": "A punt – reinicia l'app",
     "restartAppForInputMethod": "{{app}} ja estava obert quan la font d'entrada del DanyWhere s'hi va poder fer servir, així que només n'accepta text després de reiniciar-lo. Reinicia {{app}} un cop; aquesta vegada, «Enganxa l'última transcripció» insereix el text.",
+    "updateAvailableTitle": "Actualització disponible",
+    "updateAvailable": "El DanyWhere {{version}} està a punt per instal·lar: fes clic a «{{button}}» a la part inferior de la finestra.",
     "outdatedPromptsTitle": "Actualitzeu les indicacions",
     "outdatedPrompts": "Ara DanyWhere envia amb cada indicació la transcripció i una explicació sobre ella. Elimineu d'aquestes indicacions ${output}, les etiquetes <transcript> i qualsevol frase que les expliqui: {{prompts}}. Fins aleshores, una indicació amb ${output} s'envia com abans.",
     "outdatedPromptsAlone": "Mentre una indicació amb ${output} és activa, s'executa sola i les altres indicacions actives del perfil queden fora.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
+    "transcriptCutShortTitle": "El text pot estar incomplet",
+    "transcriptCutShortRepetition": "El model de veu ha començat a repetir-se i s'ha aturat allà, així que pot faltar el que has dit després. L'historial conserva la gravació: tria un altre model de veu i fes servir «Torneu a transcriure» allà.",
+    "transcriptCutShortLimit": "El model de veu ha arribat al màxim de text que escriu per a una gravació, així que pot faltar el final del que has dit. L'historial conserva la gravació: tria un altre model de veu i fes servir «Torneu a transcriure» allà, o dicta en parts més curtes.",
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
     "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls."
   },

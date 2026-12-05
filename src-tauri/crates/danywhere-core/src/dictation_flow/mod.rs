@@ -39,8 +39,9 @@ use crate::text_selection::{
     BeforeInsert, Collapsed, CursorAtEnd, Placement, SelectedText, SelectionUse,
 };
 use crate::transcript_text::WordListMatch;
-use crate::transcription_result::Transcription;
+use crate::transcription_result::{CutShort, Transcription};
 use crate::tray_state::TrayIconState;
+use ports::RecordingFault;
 // DanyWhere: the spoken instruction (its cut, its state, its building
 // blocks); the coordinator cuts with `begin_instruction` when an
 // instruction shortcut is pressed (strand Z2). Some blocks serve only the
@@ -51,7 +52,7 @@ pub mod instruction;
 pub mod missing_selection;
 pub mod ports;
 
-use ports::{Deliver, DictationPorts, Overlay, Recording, Report, Session};
+use ports::{Deliver, DictationPorts, History, Overlay, Recording, Report, Session};
 
 /// How a dictation ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -161,6 +162,28 @@ fn end_cancelled<P: Report + Session>(ports: &P) {
     ports.tray(TrayIconState::Idle);
 }
 
+/// DanyWhere: [`end_cancelled`] for a dictation whose recording was saved
+/// as `file_name` and that no History entry names: the recording goes too,
+/// since nothing else would ever delete it (review of 2026-12-05,
+/// finding 12). A cancelled dictation leaves nothing behind.
+fn end_cancelled_discarding<P: History + Report + Session>(ports: &P, file_name: &str) {
+    end_cancelled(ports);
+    ports.discard_recording(file_name);
+}
+
+/// DanyWhere: [`end_cancelled_discarding`] while the recording may still
+/// be saved in the background (`saving`): deleted once its save ended, so
+/// the save can't write it after it was deleted.
+async fn end_cancelled_once_saved<P: History + Report + Session>(
+    ports: &P,
+    file_name: &str,
+    saving: RecordingSave,
+) {
+    end_cancelled(ports);
+    let _ = saving.await;
+    ports.discard_recording(file_name);
+}
+
 /// Nothing to type: `Silent` if the microphone sent only zeros, else `Empty`.
 fn empty_outcome(input_silent: bool) -> TranscriptionOutcome {
     if input_silent {
@@ -192,6 +215,26 @@ fn finish_without_text<P: Report + Session>(
     }
     ports.tray(TrayIconState::Idle);
     ports.complete(empty_outcome(input_silent), sample_count, stop_time);
+}
+
+/// DanyWhere: ends a dictation without text whose recording broke off
+/// before the user ended it (`fault`): the notice says so, instead of the
+/// silence of a dictation in which nothing was said (review of 2026-12-05,
+/// finding 13).
+fn finish_interrupted<P: Report + Session>(
+    ports: &P,
+    fault: RecordingFault,
+    sample_count: usize,
+    stop_time: Instant,
+) {
+    warn!("The recording broke off before it was ended ({fault:?}); no text came out of it");
+    ports.discard_selection();
+    ports.raise(Notice::new(
+        NoticeCode::RecordingInterrupted,
+        NoticeSource::Dictation,
+    ));
+    ports.tray(TrayIconState::Idle);
+    ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
 }
 
 /// DanyWhere: `transcription` with the candidates the word list check
@@ -268,6 +311,8 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
         ..
     }) = ports.stop_recording(&binding_id)
     {
+        // DanyWhere: read now, as `input_silent` is.
+        let recording_fault = ports.recording_fault();
         debug!(
             "Recording stopped and samples retrieved in {:?}, sample count: {}",
             stop_recording_time.elapsed(),
@@ -292,7 +337,10 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
             // Tear down any streaming worker so its channel doesn't leak
             // and block the next start_stream.
             ports.cancel_stream();
-            finish_without_text(&ports, input_silent, 0, stop_time);
+            match recording_fault {
+                Some(fault) => finish_interrupted(&ports, fault, 0, stop_time),
+                None => finish_without_text(&ports, input_silent, 0, stop_time),
+            }
         } else {
             // Save the recording (Opus) and check it by decoding it,
             // concurrently with transcription
@@ -317,7 +365,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
 
             if ports.cancelled() {
                 debug!("Transcription operation cancelled before output handling");
-                end_cancelled(&ports);
+                end_cancelled_discarding(&ports, &file_name);
                 return;
             }
 
@@ -338,6 +386,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
                             transcription,
                             instruction: None,
                             input_silent,
+                            recording_fault,
                             sample_count,
                             stop_time,
                         },
@@ -426,21 +475,22 @@ fn finish_into_field<P: DictationPorts>(
 pub type RecordingSave = crate::runtime::JoinHandle<Result<(), (bool, anyhow::Error)>>;
 
 /// Whether the recording [`ports::History::save_recording`] saves was saved
-/// and checked.
-async fn recording_saved(saving: RecordingSave) -> bool {
+/// and checked. DanyWhere: if not, why, for the notice that says so (review
+/// of 2026-12-05, finding 24).
+async fn recording_saved(saving: RecordingSave) -> Result<(), String> {
     match saving.await {
-        Ok(Ok(())) => true,
+        Ok(Ok(())) => Ok(()),
         Ok(Err((true, e))) => {
             error!("Recording verification failed: {}", e);
-            false
+            Err(e.to_string())
         }
         Ok(Err((false, e))) => {
             error!("Failed to save recording: {}", e);
-            false
+            Err(e.to_string())
         }
         Err(e) => {
             error!("Recording save task panicked: {}", e);
-            false
+            Err(e.to_string())
         }
     }
 }
@@ -450,13 +500,16 @@ struct Transcribed {
     /// Its recording, next to History.
     file_name: String,
     /// The recording was saved and checked; only then is it kept in History.
-    wav_saved: bool,
+    /// DanyWhere: if not, why; its entry is kept without it.
+    wav_saved: Result<(), String>,
     transcription: Transcription,
     /// DanyWhere: the spoken instruction as heard, with its audio for
     /// History; `None`: dictated without the instruction key.
     instruction: Option<SpokenInstruction>,
     /// The microphone sent only digital silence.
     input_silent: bool,
+    /// DanyWhere: how its recording broke off before the user ended it.
+    recording_fault: Option<RecordingFault>,
     sample_count: usize,
     stop_time: Instant,
 }
@@ -480,9 +533,11 @@ async fn finish_transcribed<P: DictationPorts>(
                 mut word_replacements,
                 model_id,
                 takes_vocabulary,
+                cut_short,
             },
         instruction,
         input_silent,
+        recording_fault,
         sample_count,
         stop_time,
     } = transcribed;
@@ -510,7 +565,7 @@ async fn finish_transcribed<P: DictationPorts>(
         .await
         else {
             debug!("Transcription operation cancelled during the word list check");
-            end_cancelled(ports);
+            end_cancelled_discarding(ports, &file_name);
             return;
         };
         let (text, replaced) = apply_word_list_check(&snapshot.settings, transcription, checked);
@@ -604,23 +659,27 @@ async fn finish_transcribed<P: DictationPorts>(
     .await
     else {
         debug!("Transcription operation cancelled during output handling");
-        end_cancelled(ports);
+        end_cancelled_discarding(ports, &file_name);
         return;
     };
 
     if ports.cancelled() {
         debug!("Transcription operation cancelled before paste");
-        end_cancelled(ports);
+        end_cancelled_discarding(ports, &file_name);
         return;
     }
 
-    // Save to history if WAV was saved
+    // Save to history. DanyWhere: also when its recording wasn't saved and
+    // checked, without it, so its text is the one "Paste Last Transcript"
+    // reaches; what couldn't be saved goes to the notice (review of
+    // 2026-12-05, finding 24).
     let mut saved_entry_id: Option<i64> = None;
-    if wav_saved {
+    let mut history_notice: Option<Notice> = None;
+    {
         // DanyWhere: with the spoken instruction's text and audio, if
         // any (`HistoryManager::save_entry_with_instruction`).
         match ports.save_entry(
-            file_name,
+            file_name.clone(),
             transcription,
             snapshot.post_process,
             // DanyWhere: with its prompt's name, for the
@@ -667,10 +726,22 @@ async fn finish_transcribed<P: DictationPorts>(
                         warn!("Failed to store the dictation's selection: {}", err);
                     }
                 }
+                if let Err(reason) = &wav_saved {
+                    history_notice = Some(recording_not_saved(ports, entry.id, reason));
+                }
             }
-            Err(err) => error!("Failed to save history entry: {}", err),
+            Err(err) => {
+                error!("Failed to save history entry: {}", err);
+                history_notice = Some(
+                    Notice::new(NoticeCode::HistoryNotSaved, NoticeSource::Dictation)
+                        .with_detail(err.to_string()),
+                );
+            }
         }
     }
+    // DanyWhere: the recording while no entry names it (it wasn't saved and
+    // checked, or its entry wasn't saved): a cancel from here on deletes it.
+    let unnamed_recording = saved_entry_id.is_none().then_some(file_name);
 
     // DanyWhere: a rework that failed, for whatever reason, inserts nothing:
     // the selection stays as it was (user, 2026-11-30), and the notice says
@@ -698,7 +769,10 @@ async fn finish_transcribed<P: DictationPorts>(
             .await
     else {
         debug!("Transcription operation cancelled during hook");
-        end_cancelled(ports);
+        match &unnamed_recording {
+            Some(file_name) => end_cancelled_discarding(ports, file_name),
+            None => end_cancelled(ports),
+        }
         return;
     };
 
@@ -727,7 +801,10 @@ async fn finish_transcribed<P: DictationPorts>(
             ports.complete(TranscriptionOutcome::Empty, sample_count, stop_time);
             return;
         }
-        finish_without_text(ports, input_silent, sample_count, stop_time);
+        match recording_fault {
+            Some(fault) => finish_interrupted(ports, fault, sample_count, stop_time),
+            None => finish_without_text(ports, input_silent, sample_count, stop_time),
+        }
     } else {
         let delivery = Delivery {
             // DanyWhere: this dictation's session, taken
@@ -736,8 +813,11 @@ async fn finish_transcribed<P: DictationPorts>(
             snapshot,
             text: final_text,
             entry_id: saved_entry_id,
+            unnamed_recording,
             post_process_failure: processed.post_process_failure.clone(),
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
+            cut_short,
+            recording_fault,
             sample_count,
             stop_time,
             paste_time: Instant::now(),
@@ -750,6 +830,7 @@ async fn finish_transcribed<P: DictationPorts>(
                     anchor: selection.anchor,
                     source: selection.source,
                 }),
+            history_notice,
         };
         // DanyWhere: the paste thread's ports carry the dictation's
         // settings from its snapshot, so its sounds and notices follow
@@ -769,6 +850,17 @@ async fn finish_transcribed<P: DictationPorts>(
     }
 }
 
+/// DanyWhere: the entry `entry_id` was saved, but its recording wasn't
+/// saved and checked (`reason`): History keeps it without one, and the
+/// notice says so (review of 2026-12-05, finding 24).
+fn recording_not_saved<P: History>(ports: &P, entry_id: i64, reason: &str) -> Notice {
+    if let Err(err) = ports.recording_not_saved(entry_id) {
+        warn!("Failed to mark the dictation's recording as not saved: {err}");
+    }
+    Notice::new(NoticeCode::RecordingNotSaved, NoticeSource::Dictation)
+        .with_detail(reason.to_string())
+}
+
 /// DanyWhere: `selection` as History keeps it, `sent` now or not
 /// (`selected_text::history`); an application without a name (Linux) has
 /// none.
@@ -785,7 +877,8 @@ fn entry_selection(selection: &SelectedText, sent: bool) -> EntrySelection {
 /// What a dictation whose transcription failed keeps in History.
 struct TranscriptionFailure {
     file_name: String,
-    wav_saved: bool,
+    /// DanyWhere: if the recording wasn't saved and checked, why.
+    wav_saved: Result<(), String>,
     /// What was transcribed anyway: the text before a spoken instruction
     /// whose own transcription failed.
     text: String,
@@ -813,7 +906,7 @@ fn fail_transcription<P: DictationPorts>(
     ports.discard_selection();
     if ports.cancelled() {
         debug!("Transcription operation cancelled after transcription error");
-        end_cancelled(ports);
+        end_cancelled_discarding(ports, &failure.file_name);
         return;
     }
 
@@ -822,7 +915,10 @@ fn fail_transcription<P: DictationPorts>(
     // retry. DanyWhere: saved before the notice, which says whether a text
     // was kept.
     let text_kept = !failure.text.trim().is_empty();
-    let saved = failure.wav_saved
+    // DanyWhere: without its recording only when it keeps a text: an empty
+    // entry without one couldn't be transcribed again (review of
+    // 2026-12-05, finding 24).
+    let saved = (failure.wav_saved.is_ok() || text_kept)
         && match ports.save_entry(
             failure.file_name,
             failure.text,
@@ -831,7 +927,13 @@ fn fail_transcription<P: DictationPorts>(
             Default::default(),
             failure.instruction,
         ) {
-            Ok(_) => true,
+            Ok(entry) => {
+                if let Err(reason) = &failure.wav_saved {
+                    // The failed transcription's notice weighs more.
+                    recording_not_saved(ports, entry.id, reason);
+                }
+                true
+            }
             Err(save_err) => {
                 error!("Failed to save failed history entry: {}", save_err);
                 false
@@ -884,6 +986,8 @@ async fn finish_with_instruction<P: DictationPorts>(
         }
         return;
     };
+    // DanyWhere: read now, as `input_silent` is.
+    let recording_fault = ports.recording_fault();
     if ports.cancelled() {
         debug!("Transcription operation cancelled after recording stop");
         text.discard();
@@ -899,7 +1003,10 @@ async fn finish_with_instruction<P: DictationPorts>(
     if dictated.samples.is_empty() && !instruction_heard {
         debug!("Neither the dictation nor its spoken instruction has speech");
         text.discard();
-        finish_without_text(ports, input_silent, 0, stop_time);
+        match recording_fault {
+            Some(fault) => finish_interrupted(ports, fault, 0, stop_time),
+            None => finish_without_text(ports, input_silent, 0, stop_time),
+        }
         return;
     }
 
@@ -915,7 +1022,7 @@ async fn finish_with_instruction<P: DictationPorts>(
             .is_none()
         {
             debug!("Transcription operation cancelled while the text was transcribed");
-            end_cancelled(ports);
+            end_cancelled_once_saved(ports, &file_name, saving).await;
             return;
         }
         let transcription = if dictated.samples.is_empty() {
@@ -925,6 +1032,7 @@ async fn finish_with_instruction<P: DictationPorts>(
                 word_replacements: Vec::new(),
                 model_id: None,
                 takes_vocabulary: false,
+                cut_short: None,
             })
         } else {
             ports.transcribe(dictated.samples.clone(), &snapshot.settings, true)
@@ -932,7 +1040,7 @@ async fn finish_with_instruction<P: DictationPorts>(
         // ✕ or Escape meanwhile: the instruction isn't transcribed any more.
         if ports.cancelled() {
             debug!("Transcription operation cancelled while the text was transcribed again");
-            end_cancelled(ports);
+            end_cancelled_once_saved(ports, &file_name, saving).await;
             return;
         }
         instruction::SplitTranscripts {
@@ -952,7 +1060,7 @@ async fn finish_with_instruction<P: DictationPorts>(
         .await
         else {
             debug!("Transcription operation cancelled while the text was transcribed");
-            end_cancelled(ports);
+            end_cancelled_once_saved(ports, &file_name, saving).await;
             return;
         };
         transcripts
@@ -965,7 +1073,7 @@ async fn finish_with_instruction<P: DictationPorts>(
     let wav_saved = recording_saved(saving).await;
     if ports.cancelled() {
         debug!("Transcription operation cancelled before output handling");
-        end_cancelled(ports);
+        end_cancelled_discarding(ports, &file_name);
         return;
     }
 
@@ -1004,6 +1112,7 @@ async fn finish_with_instruction<P: DictationPorts>(
                     transcription,
                     instruction: Some(spoken(heard)),
                     input_silent,
+                    recording_fault,
                     sample_count,
                     stop_time,
                 },
@@ -1064,13 +1173,22 @@ fn redo_for_app_in_front<P: DictationPorts>(
     ports.redo_for_app_in_front(&entry, show)
 }
 
-/// DanyWhere: the notice a pasted dictation gets: a failed post-processing,
-/// else a refused effort (the text came, but at the model's default). The
-/// failure's notice names its reason (`post_process_failure`).
+/// DanyWhere: the notice a pasted dictation gets: a transcript the speech
+/// model cut short (words may be missing, which weighs most), else a failed
+/// post-processing, else a refused effort (the text came, but at the
+/// model's default). The failure's notice names its reason
+/// (`post_process_failure`), the cut its own (`CutShort::code`).
 pub fn pasted_dictation_notice(
     post_process_failure: Option<&PostProcessFailure>,
     effort_refused_by: Option<&str>,
+    cut_short: Option<CutShort>,
 ) -> Option<Notice> {
+    if let Some(cut) = cut_short {
+        return Some(
+            Notice::new(NoticeCode::TranscriptCutShort, NoticeSource::Dictation)
+                .with_detail(cut.code().to_string()),
+        );
+    }
     if let Some(failure) = post_process_failure {
         return Some(failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation));
     }
@@ -1228,17 +1346,19 @@ fn deliver_text<P: Deliver>(
 
 /// DanyWhere: before a text goes in where the selection of its start went
 /// along (`text_selection::before_insert`): after a selection sent as context,
-/// never over it; a reworked one is replaced, unless it was cut. Only a
-/// selection sent as context asks where the cursor is: a cut rework is
-/// collapsed without asking, since collapsing looks by itself. Whether the
-/// text may go in now (`text_selection::may_insert`): a selection sent as
-/// context that may still be selected in its application and couldn't be
-/// collapsed is never replaced (coordinator, 2026-11-30).
+/// never over it; a reworked one is replaced, unless it was cut. A selection
+/// sent as context and a cut rework ask where the cursor is; a rework the
+/// model saw all of doesn't need to. Whether the text may go in now
+/// (`text_selection::may_insert`): a selection sent as context that may
+/// still be selected in its application and couldn't be collapsed is never
+/// replaced (coordinator, 2026-11-30); neither is any selection by a cut
+/// rework's result (review of 2026-12-05, finding 3).
 fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) -> bool {
     let anchor = placement.anchor.as_ref();
-    let at_end = match placement.used {
-        SelectionUse::Context => ports.cursor_at_end(anchor),
-        SelectionUse::Rework => CursorAtEnd::Unknown,
+    let at_end = if placement.used == SelectionUse::Context || placement.cut_rework() {
+        ports.cursor_at_end(anchor)
+    } else {
+        CursorAtEnd::Unknown
     };
     let collapsed = match crate::text_selection::before_insert(
         Some(placement.used),
@@ -1268,8 +1388,19 @@ fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) -> bool {
         }
     };
     let same_app = placement.used == SelectionUse::Context && ports.selection_app_in_front(anchor);
-    let may = crate::text_selection::may_insert(placement.used, at_end, same_app, collapsed);
-    if !may {
+    let may = crate::text_selection::may_insert(
+        placement.used,
+        placement.truncated,
+        at_end,
+        same_app,
+        collapsed,
+    );
+    if !may && placement.cut_rework() {
+        log::warn!(
+            "The reworked selection was cut to {} characters and may still be selected (cursor {at_end:?}, collapsed {collapsed:?}); the result waits on the clipboard instead of replacing all of it.",
+            crate::text_selection::CHAR_LIMIT
+        );
+    } else if !may {
         log::warn!(
             "The selection that went along as context may still be selected in its application (cursor {at_end:?}, collapsed {collapsed:?}); the text waits on the clipboard instead of replacing it."
         );
@@ -1286,9 +1417,16 @@ struct Delivery {
     text: String,
     /// The History entry it was saved as.
     entry_id: Option<i64>,
+    /// DanyWhere: its recording, when no History entry names it; deleted
+    /// when the dictation is cancelled before its text goes in.
+    unnamed_recording: Option<String>,
     /// Why its post-processing failed, if it did.
     post_process_failure: Option<PostProcessFailure>,
     effort_refused_by: Option<String>,
+    /// DanyWhere: the speech model stopped before the end of the recording.
+    cut_short: Option<CutShort>,
+    /// DanyWhere: how its recording broke off before the user ended it.
+    recording_fault: Option<RecordingFault>,
     sample_count: usize,
     stop_time: Instant,
     paste_time: Instant,
@@ -1298,6 +1436,8 @@ struct Delivery {
     /// DanyWhere: the selection that went along with it (`selected_text`),
     /// for the cursor before the text goes in; `None` without one.
     selection: Option<Placement>,
+    /// DanyWhere: what of it History couldn't save, and why.
+    history_notice: Option<Notice>,
 }
 
 /// The paste thread: puts the dictation's text where it goes, says how it
@@ -1307,13 +1447,17 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         snapshot,
         text: final_text,
         entry_id: saved_entry_id,
+        unnamed_recording,
         post_process_failure,
         effort_refused_by,
+        cut_short,
+        recording_fault,
         sample_count,
         stop_time,
         paste_time,
         mut input_source,
         selection,
+        history_notice,
     } = delivery;
     let session = snapshot.session;
     let use_streaming_overlay = snapshot.use_streaming_overlay;
@@ -1321,7 +1465,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     let service_available = ports.insert_service_available();
     if ports.cancelled() {
         debug!("Transcription operation cancelled before paste");
-        end_cancelled(ports);
+        match &unnamed_recording {
+            Some(file_name) => end_cancelled_discarding(ports, file_name),
+            None => end_cancelled(ports),
+        }
         return;
     }
 
@@ -1463,6 +1610,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             let notice = pasted_dictation_notice(
                 post_process_failure.as_ref(),
                 effort_refused_by.as_deref(),
+                cut_short,
             );
             (TranscriptionOutcome::Typed, notice)
         }
@@ -1520,6 +1668,22 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     } else {
         None
     };
+    // DanyWhere: the result of a rework the model
+    // saw only the beginning of, kept from
+    // replacing the selection, says why it waits
+    // on the clipboard (review of 2026-12-05,
+    // finding 3); that matters more than a
+    // refused effort's notice.
+    let cut_rework_kept =
+        kept_for_selection && selection.as_ref().is_some_and(Placement::cut_rework);
+    let notice = if cut_rework_kept {
+        Some(
+            Notice::new(NoticeCode::CutSelectionKept, NoticeSource::Dictation)
+                .with_detail(crate::text_selection::CHAR_LIMIT.to_string()),
+        )
+    } else {
+        notice
+    };
     // DanyWhere: a text that waits because the
     // app in front ignores DanyWhere's input
     // source until it restarts: the notice
@@ -1540,6 +1704,15 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             .with_detail(app)
         })
     });
+    // DanyWhere: what was said before the recording broke off went in; the
+    // notice says the rest is missing, unless the dictation has one of its
+    // own (review of 2026-12-05, finding 13).
+    let notice = notice.or_else(|| {
+        recording_fault.map(|fault| {
+            warn!("The recording broke off before it was ended ({fault:?}); its beginning went in");
+            Notice::new(NoticeCode::RecordingCutShort, NoticeSource::Dictation)
+        })
+    });
     // DanyWhere: one sound says the dictation
     // is done, post-processing included, also
     // when post-processing failed (or, with
@@ -1554,7 +1727,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         put_on_clipboard: put_on_clipboard.is_some(),
         owns_ui: owns_ui(),
     });
-    match (owns_ui(), notice, put_on_clipboard) {
+    // DanyWhere: what History couldn't save, unless the dictation has a
+    // notice of its own, which says what happened to its text (review of
+    // 2026-12-05, finding 24).
+    match (owns_ui(), notice.or(history_notice), put_on_clipboard) {
         (true, Some(notice), _) => ports.raise(notice),
         (true, None, _) if inserted_by_service => ports.overlay(Overlay::Hide),
         (true, None, Some(reason)) => ports.overlay(Overlay::OnClipboard(reason)),

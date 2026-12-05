@@ -44,11 +44,30 @@ pub struct Recording {
     pub speech: bool,
 }
 
+/// DanyWhere: how a recording failed before the user ended it, so what it
+/// handed over is not all that was said, or nothing at all, though not
+/// because nothing was said (review of 2026-12-05, finding 13).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecordingFault {
+    /// The microphone failed while recording (unplugged, a Bluetooth
+    /// headset gone, the device stopped): the audio before it is kept.
+    MicrophoneLost,
+    /// The recording couldn't be stopped, or its audio processing failed:
+    /// what it took, or its end, is lost.
+    StopFailed,
+}
+
 /// The recording and its transcription.
 pub trait Transcribe {
     /// Stops the recording of `binding_id` and hands over what it took;
     /// `None`: there was no recording to stop.
     fn stop_recording(&self, binding_id: &str) -> Option<Recording>;
+    /// DanyWhere: how the recording [`stop_recording`](Self::stop_recording)
+    /// handed over last failed; `None`: it ended as asked. Read right after
+    /// the stop, as a later recording replaces it.
+    fn recording_fault(&self) -> Option<RecordingFault> {
+        None
+    }
     /// Tears down a live stream, so its channel doesn't leak and block the
     /// next one.
     fn cancel_stream(&self);
@@ -136,6 +155,10 @@ pub trait History {
     /// to History and checking it by reading it back, in the background;
     /// the file's name and the wait for that (`super::recording_saved`).
     fn save_recording(&self, samples: Vec<f32>) -> (String, RecordingSave);
+    /// DanyWhere: deletes the recording file `file_name` that
+    /// [`save_recording`](Self::save_recording) saved, if it is there: its
+    /// dictation was cancelled, and no entry names it.
+    fn discard_recording(&self, file_name: &str);
     /// Saves the dictation as a new entry, with the spoken `instruction`'s
     /// text and audio, if any
     /// (`HistoryManager::save_entry_with_instruction`).
@@ -170,6 +193,10 @@ pub trait History {
     /// Remembers what a saved dictation was made with, for redoing it for
     /// another profile (`profile_redo::LastDictation::remember`).
     fn remember(&self, made: MadeWith);
+    /// DanyWhere: the entry `entry_id` was saved, but its recording couldn't
+    /// be saved and checked: History keeps it without one, and deletes what
+    /// of the file is there (`HistoryManager::recording_not_saved`).
+    fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()>;
 }
 
 /// Getting the text where it goes.

@@ -1,0 +1,180 @@
+// DanyWhere: a running DanyWhere looks for updates again, says where an
+// update waits even with the window closed, and a failure names its reason
+// (review finding 18; sidecar qa 2026-12-05_0450_updatesuche-regelmaessig.md).
+// The updater plugin's answers are made up here; nothing reaches a release
+// server.
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { act, screen } from "@testing-library/react";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { callsOf } from "@/test/bindings-mock";
+import { settingsWith } from "@/test/fixtures";
+import { press, raisedNotices, renderPage, settle } from "@/test/render";
+import { emitTauriEvent, ipcCalls, mockIpc } from "@/test/tauri-mock";
+import { rawTextIn, visibleText } from "@/test/visible";
+import { CHECK_EVERY_MS } from "./schedule";
+import UpdateChecker from "./UpdateChecker";
+
+const HOUR = 60 * 60 * 1000;
+const T0 = Date.UTC(2026, 11, 5, 4, 0);
+
+const OFFLINE =
+  "error sending request for url (https://github.com/yaccob/DanyWhere/releases/latest/download/latest.json)";
+const OFFLINE_SENTENCE =
+  "DanyWhere couldn't reach the update server. Is this computer online?";
+
+const release = (version: string) => ({
+  rid: 7,
+  currentVersion: "0.9.0",
+  version,
+  date: null,
+  body: "",
+  rawJson: { version, platforms: {} },
+});
+
+type Answer = ReturnType<typeof release> | null | Error;
+
+/** The plugin's looks answer these, one per look; the last one repeats. */
+const looksAnswer = (...answers: Answer[]) => {
+  let next = 0;
+  mockIpc("plugin:updater|check", () => {
+    const answer = answers[Math.min(next, answers.length - 1)];
+    next += 1;
+    if (answer instanceof Error) throw answer.message;
+    return answer;
+  });
+};
+
+const looks = () =>
+  ipcCalls().filter((call) => call.cmd === "plugin:updater|check").length;
+
+const render = async (enabled = true) => {
+  useSettingsStore.setState({ updateChecksLocked: false });
+  await renderPage(<UpdateChecker />, {
+    settings: settingsWith({ app: { update_checks_enabled: enabled } }),
+  });
+};
+
+/** What the window gets when the network comes back, e.g. after waking. */
+const online = async () => {
+  await act(async () => {
+    window.dispatchEvent(new Event("online"));
+  });
+  await settle();
+};
+
+afterEach(() => {
+  setSystemTime();
+});
+
+describe("looking for updates while DanyWhere runs", () => {
+  test("at start it looks once", async () => {
+    setSystemTime(new Date(T0));
+    looksAnswer(null);
+    await render();
+    expect(looks()).toBe(1);
+  });
+
+  test("a day later it looks again; earlier it doesn't", async () => {
+    setSystemTime(new Date(T0));
+    looksAnswer(null);
+    await render();
+
+    setSystemTime(new Date(T0 + 2 * HOUR));
+    await online();
+    expect(looks()).toBe(1);
+
+    setSystemTime(new Date(T0 + CHECK_EVERY_MS + HOUR));
+    await online();
+    expect(looks()).toBe(2);
+  });
+
+  test("with update checks off it never looks", async () => {
+    looksAnswer(null);
+    await render(false);
+    await online();
+    expect(looks()).toBe(0);
+  });
+});
+
+describe("a found update", () => {
+  test("goes to the tray as a notice, once per version", async () => {
+    setSystemTime(new Date(T0));
+    looksAnswer(release("0.9.1"));
+    await render();
+    expect(visibleText()).toContain("Update available");
+    expect(callsOf("reportUpdateAvailable")).toEqual([["0.9.1"]]);
+
+    setSystemTime(new Date(T0 + CHECK_EVERY_MS + HOUR));
+    await online();
+    expect(looks()).toBe(2);
+    expect(callsOf("reportUpdateAvailable")).toEqual([["0.9.1"]]);
+  });
+
+  test("its notice ends when no update is waiting any more", async () => {
+    setSystemTime(new Date(T0));
+    looksAnswer(release("0.9.1"), null);
+    await render();
+    setSystemTime(new Date(T0 + CHECK_EVERY_MS + HOUR));
+    await online();
+    expect(callsOf("reportUpdateAvailable")).toEqual([["0.9.1"], [null]]);
+  });
+});
+
+describe("a failed look", () => {
+  test("by itself: quiet, the footer says it with the reason", async () => {
+    looksAnswer(new Error(OFFLINE));
+    await render();
+    const status = screen.getByText("Update check failed");
+    expect(status.getAttribute("title")).toBe(OFFLINE_SENTENCE);
+    expect(raisedNotices()).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("by hand: a toast with the reason", async () => {
+    looksAnswer(null, new Error(OFFLINE));
+    await render();
+    await press(screen.getByRole("button", { name: "Check for updates" }));
+    expect(raisedNotices()).toEqual([
+      `Update check failed | ${OFFLINE_SENTENCE}`,
+    ]);
+  });
+
+  test("from the tray's Check for Updates: a toast with the reason", async () => {
+    looksAnswer(null, new Error(OFFLINE));
+    await render();
+    await act(async () => {
+      await emitTauriEvent("check-for-updates");
+    });
+    await settle();
+    expect(raisedNotices()).toEqual([
+      `Update check failed | ${OFFLINE_SENTENCE}`,
+    ]);
+  });
+
+  test("a missing platform in latest.json says so", async () => {
+    looksAnswer(
+      new Error(
+        "the platform `darwin-aarch64` was not found in the response `platforms` object",
+      ),
+    );
+    await render();
+    expect(screen.getByText("Update check failed").getAttribute("title")).toBe(
+      "The new version isn't available for this system yet.",
+    );
+  });
+});
+
+describe("a failed install", () => {
+  test("stays in the footer with its reason", async () => {
+    looksAnswer(release("0.9.1"));
+    mockIpc("plugin:updater|download_and_install", () => {
+      throw "Signature verification failed";
+    });
+    await render();
+    await press(screen.getByRole("button", { name: "Update available" }));
+    expect(raisedNotices()).toEqual([
+      "Update not installed | The download's signature didn't match, so nothing was installed.",
+    ]);
+    expect(rawTextIn()).toEqual([]);
+  });
+});

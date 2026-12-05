@@ -289,12 +289,11 @@ fn read_text(path: &Path) -> Option<String> {
 /// `None` when it isn't well-formed XML.
 fn parse_definition(text: &str) -> Option<DefinitionFile> {
     let mut reader = quick_xml::Reader::from_str(text);
-    let decoder = reader.decoder();
-    let attribute = |element: &BytesStart, name: &[u8]| -> Option<String> {
+    let attribute = |element: &BytesStart, name: &str| -> Option<String> {
         element
             .try_get_attribute(name)
             .ok()??
-            .decode_and_unescape_value(decoder)
+            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .ok()
             .map(|value| value.into_owned())
     };
@@ -315,28 +314,27 @@ fn parse_definition(text: &str) -> Option<DefinitionFile> {
             _ => continue,
         };
         let class = match element.local_name().as_ref() {
-            b"class" => attribute(element, b"name").map(|name| {
+            "class" => attribute(element, "name").map(|name| {
                 let mut class = ClassInfo::default();
-                class.inherits.extend(attribute(element, b"inherits"));
+                class.inherits.extend(attribute(element, "inherits"));
                 file.classes.push((name, class));
                 file.classes.len() - 1
             }),
-            b"class-extension" => attribute(element, b"extends").map(|name| {
+            "class-extension" => attribute(element, "extends").map(|name| {
                 file.classes.push((name, ClassInfo::default()));
                 file.classes.len() - 1
             }),
-            b"property" => {
-                if let (Some(Some(index)), Some(name)) = (open.last(), attribute(element, b"name"))
-                {
+            "property" => {
+                if let (Some(Some(index)), Some(name)) = (open.last(), attribute(element, "name")) {
                     file.classes[*index]
                         .1
                         .properties
-                        .insert(name, attribute(element, b"type"));
+                        .insert(name, attribute(element, "type"));
                 }
                 None
             }
-            b"include" => {
-                file.includes.extend(attribute(element, b"href"));
+            "include" => {
+                file.includes.extend(attribute(element, "href"));
                 None
             }
             _ => None,
@@ -593,6 +591,31 @@ mod tests {
         let path = dir.join("CocoaStandard.sdef");
         fs::write(&path, sdef(STANDARD_SUITE)).unwrap();
         path
+    }
+
+    /// Attribute values come out as XML 1.0 reads them: entities resolved,
+    /// and a tab or line break written into the value read as a space.
+    #[test]
+    fn attribute_values_are_unescaped_and_normalized() {
+        let text = concat!(
+            "<dictionary><suite name=\"S\">\n",
+            "<class name=\"tab &amp; window\" inherits=\"it&#101;m\">\n",
+            "<property name=\"active\ttab\" type=\"tab &lt;x&gt;\"/>\n",
+            "</class>\n",
+            "<class-extension extends=\"front\nwindow\"/>\n",
+            "<xi:include href=\"file:///System/A%20B.sdef?a=1&amp;b=2\"/>\n",
+            "</suite></dictionary>\n",
+        );
+        let file = parse_definition(text).unwrap();
+        let names: Vec<&str> = file.classes.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["tab & window", "front window"]);
+        let class = &file.classes[0].1;
+        assert_eq!(class.inherits, HashSet::from(["item".to_string()]));
+        assert_eq!(
+            class.properties,
+            HashMap::from([("active tab".to_string(), Some("tab <x>".to_string()))])
+        );
+        assert_eq!(file.includes, ["file:///System/A%20B.sdef?a=1&b=2"]);
     }
 
     #[test]

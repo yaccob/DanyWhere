@@ -58,13 +58,18 @@ pub mod llm_timeouts;
 // DanyWhere: the local models for post-processing as data (catalog file,
 // measurements) and the rule that ranks them (2026-12-04).
 pub mod local_models;
+// DanyWhere: which log records the log file takes, by their origin
+// (2026-12-05).
+pub mod log_origin;
 pub mod machinery;
+pub mod model_removal;
 pub mod model_selection;
 pub mod model_spec;
 // DanyWhere: the port through which the adapters raise notices (step 1e-a).
 pub mod notice_board;
 pub mod notices;
 pub mod overlay_look;
+pub mod panic_log;
 pub mod post_process_effort;
 pub mod post_process_failure;
 pub mod post_process_mode;

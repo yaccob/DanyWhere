@@ -424,6 +424,8 @@
         "none": "Žádné zkratky nejsou nastavené",
         "notFound": "Zkratka nenalezena",
         "pressKeys": "Stiskněte klávesy...",
+        "changeKeys": "Změnit: {{name}}, nyní {{keys}}",
+        "capturingKeys": "{{name}}: stiskněte nové klávesy. Esc ponechá {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Zkratka zrušení",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Následné zpracování je v nastavení vypnuté",
       "postProcessNotSetUp": "Nejprve v Následném zpracování vyberte poskytovatele, model a prompt",
       "recordingRemoved": "Nahrávka smazána kvůli limitu místa",
+      "recordingNotSaved": "Nahrávku se nepodařilo uložit",
       "spokenInstruction": {
         "label": "Mluvený pokyn:",
         "nothingHeard": "nic nezachyceno",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Kontroluji aktualizace...",
     "updateAvailableShort": "Dostupná aktualizace",
+    "updateCheckFailed": "Kontrola aktualizací selhala",
+    "updateInstallFailed": "Aktualizace nebyla nainstalována",
+    "updateFailureReason": {
+      "offline": "DanyWhere se nepodařilo spojit se serverem aktualizací. Je tento počítač online?",
+      "server": "Odpověď serveru aktualizací se nepodařilo přečíst.",
+      "platform": "Nová verze pro tento systém zatím není k dispozici.",
+      "signature": "Podpis staženého souboru nesouhlasil, proto se nic nenainstalovalo.",
+      "other": "Něco se nečekaně pokazilo: {{error}}"
+    },
     "upToDate": "Vše aktuální",
     "updateCheckingDisabled": "Kontrola aktualizací vypnuta",
     "downloading": "Stahování... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Nebylo detekováno žádné zvukové vstupní zařízení. Připojte mikrofon nebo sluchátka a zkuste to znovu.",
     "microphoneSilentTitle": "Mikrofon je tichý",
     "microphoneSilent": "Mikrofon posílá jen ticho. Zkontrolujte, že není ztlumený, nebo vyberte jiný mikrofon v Nastavení.",
+    "recordingInterruptedTitle": "Nahrávání přerušeno",
+    "recordingInterrupted": "Nahrávání se přerušilo dřív, než jste ho ukončili: mikrofon se odpojil nebo přestal fungovat. Nic nebylo přepsáno. Zkontrolujte mikrofon a diktujte znovu.",
+    "recordingCutShortTitle": "Nahrávka je neúplná",
+    "recordingCutShort": "Mikrofon během nahrávání přestal fungovat, například kvůli odpojeným sluchátkům. Přepsáno bylo jen to, co zaznělo předtím.",
     "recordingFailedTitle": "Nepodařilo se spustit nahrávání",
     "modelLoadFailed": "DanyWhere nemohl načíst tento model. Zkuste to znovu nebo vyberte jiný.",
     "modelLoadFailedTitle": "Nepodařilo se načíst model",
@@ -1923,6 +1939,14 @@
       "title": "Označený text nepřepracován",
       "explanation": "Následné zpracování se nedokončilo, takže označený text zůstává beze změn."
     },
+    "historySetAsideTitle": "Soubor historie nešel přečíst",
+    "historySetAside": "DanyWhere nemohl přečíst svou historii a začal s prázdnou. Nečitelný soubor je uložen zde: {{file}}",
+    "historyUnavailableTitle": "Historie není dostupná",
+    "historyUnavailable": "DanyWhere teď nemůže otevřít svou historii: soubor {{file}} možná používá jiný program, nebo do složky nelze zapisovat. Diktování funguje, ale nová diktování se do historie neukládají, dokud ji nepůjde otevřít. DanyWhere to zkusí znovu sám.",
+    "dictationInterruptedTitle": "Diktování přerušeno",
+    "dictationInterrupted": "Interní chyba zastavila toto diktování a jeho nahrávka byla zahozena. DanyWhere je připraven na další; podrobnosti jsou v souboru logu.",
+    "cutSelectionKeptTitle": "Zkopírováno – dlouhé označení",
+    "cutSelectionKept": "Označený text je delší než {{limit}} znaků, takže pokyn přepracoval jen jeho začátek. Aby se zbytek neztratil, výsledek označený text nenahradil; je ve schránce.",
     "instructionGaveNoTextTitle": "Pokyn bez výsledku",
     "instructionGaveNoText": "Pokyn nevrátil žádný text. Pokud měl přepracovat označený text, pravděpodobný důvod je tento. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Bez zpřístupnění čte DanyWhere označený text z polí, do kterých můžete psát (s přidaným vstupním zdrojem DanyWhere), a z iTerm2.",
       "nothingSelected": "Nic nebylo označeno, nebo to DanyWhere nedokázal přečíst."
     },
+    "settingsRestoredTitle": "Nastavení obnoveno ze zálohy",
+    "settingsRestored": "DanyWhere nemohl přečíst svůj soubor s nastavením a obnovil poslední zálohu, takže změny provedené od té doby mohou chybět. Nečitelný soubor je uložen zde: {{file}}",
+    "settingsResetTitle": "Nastavení vráceno na tovární",
+    "settingsReset": "DanyWhere nemohl přečíst svůj soubor s nastavením a nenašel žádnou zálohu, proto začal s továrním nastavením. Nečitelný soubor je uložen zde: {{file}}",
+    "settingsNotSavedTitle": "Nastavení nebylo uloženo",
+    "settingsNotSaved": "DanyWhere nemůže uložit své nastavení, takže změny provedené nyní se mohou při ukončení ztratit. Podrobnosti: {{reason}}",
     "filePostProcessFailedTitle": "Přepsáno bez následného zpracování",
     "filePostProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis uložen beze změn.",
     "historyPostProcessFailedTitle": "Následné zpracování selhalo",
     "historyPostProcessFailed": "Následné zpracování se nedokončilo, takže záznam zůstává beze změn.",
+    "historyNotSavedTitle": "Neuloženo do historie",
+    "historyNotSaved": "DanyWhere nemohl uložit tento diktát do historie, proto „Vložit poslední přepis“ stále vloží ten předchozí. Podrobnosti: {{reason}}",
+    "recordingNotSavedTitle": "Nahrávka neuložena",
+    "recordingNotSaved": "DanyWhere nemohl uložit nahrávku tohoto diktátu, proto jeho záznam v historii žádnou nemá a nelze ho přehrát ani znovu přepsat. Podrobnosti: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
       "noModel": "{{provider}}: není vybrán žádný model.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} už byla otevřená, když DanyWhere nastavil zkratku diktování, takže ji rozpozná až po restartu. Text je ve schránce.",
     "restartAppForInputMethodTitle": "Připraveno – nutný restart",
     "restartAppForInputMethod": "{{app}} už byla otevřená, když v ní začal být k dispozici vstupní zdroj DanyWhere, takže text z něj přijme až po restartu. Restartujte {{app}} jednou; tentokrát text vloží „Vložit poslední přepis“.",
+    "updateAvailableTitle": "Dostupná aktualizace",
+    "updateAvailable": "DanyWhere {{version}} je připraven k instalaci: klikněte dole v okně na „{{button}}“.",
     "outdatedPromptsTitle": "Upravte prompty",
     "outdatedPrompts": "DanyWhere teď s každým promptem posílá přepis a jeho vysvětlení. Odstraňte z těchto promptů ${output}, značky <transcript> a každou větu, která je vysvětluje: {{prompts}}. Do té doby se prompt s ${output} odesílá jako dřív.",
     "outdatedPromptsAlone": "Dokud je aktivní prompt s ${output}, běží sám a ostatní aktivní prompty profilu se vynechají.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
+    "transcriptCutShortTitle": "Text může být neúplný",
+    "transcriptCutShortRepetition": "Model řeči se začal opakovat a byl tam zastaven, takže to, co jste řekli potom, může chybět. Historie nahrávku uchovává: zvolte jiný model řeči a použijte tam „Přepsat znovu“.",
+    "transcriptCutShortLimit": "Model řeči dosáhl největšího množství textu, které pro jednu nahrávku napíše, takže konec toho, co jste řekli, může chybět. Historie nahrávku uchovává: zvolte jiný model řeči a použijte tam „Přepsat znovu“, nebo diktujte po kratších částech.",
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
     "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky."
   },

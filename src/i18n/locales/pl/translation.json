@@ -424,6 +424,8 @@
         "none": "Brak skonfigurowanych skrótów",
         "notFound": "Nie znaleziono skrótu",
         "pressKeys": "Naciśnij klawisze...",
+        "changeKeys": "Zmień: {{name}}, teraz {{keys}}",
+        "capturingKeys": "{{name}}: naciśnij nowe klawisze. Esc zachowuje {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Skrót anulowania",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Postproces jest wyłączony w ustawieniach",
       "postProcessNotSetUp": "Najpierw wybierz dostawcę, model i prompt w sekcji Postproces",
       "recordingRemoved": "Nagranie usunięte, aby zmieścić się w limicie miejsca",
+      "recordingNotSaved": "Nie udało się zapisać nagrania",
       "spokenInstruction": {
         "label": "Instrukcja głosowa:",
         "nothingHeard": "nic nie usłyszano",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Sprawdzanie aktualizacji...",
     "updateAvailableShort": "Dostępna aktualizacja",
+    "updateCheckFailed": "Nie udało się sprawdzić aktualizacji",
+    "updateInstallFailed": "Aktualizacja niezainstalowana",
+    "updateFailureReason": {
+      "offline": "DanyWhere nie mógł połączyć się z serwerem aktualizacji. Czy ten komputer jest online?",
+      "server": "Nie udało się odczytać odpowiedzi serwera aktualizacji.",
+      "platform": "Nowa wersja nie jest jeszcze dostępna dla tego systemu.",
+      "signature": "Podpis pobranego pliku się nie zgadzał, więc nic nie zostało zainstalowane.",
+      "other": "Coś nieoczekiwanie poszło nie tak: {{error}}"
+    },
     "upToDate": "Aktualne",
     "updateCheckingDisabled": "Sprawdzanie aktualizacji wyłączone",
     "downloading": "Pobieranie... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Nie wykryto żadnego urządzenia wejściowego audio. Podłącz mikrofon lub słuchawki i spróbuj ponownie.",
     "microphoneSilentTitle": "Mikrofon milczy",
     "microphoneSilent": "Mikrofon przesyła tylko ciszę. Sprawdź, czy nie jest wyciszony, lub wybierz inny mikrofon w Ustawieniach.",
+    "recordingInterruptedTitle": "Nagrywanie przerwane",
+    "recordingInterrupted": "Nagrywanie urwało się przed czasem: mikrofon został odłączony lub przestał działać. Nic nie zostało przepisane. Sprawdź mikrofon i podyktuj ponownie.",
+    "recordingCutShortTitle": "Nagranie niepełne",
+    "recordingCutShort": "Mikrofon przestał działać podczas nagrywania, na przykład po odłączeniu słuchawek. Przepisano tylko to, co zostało powiedziane wcześniej.",
     "recordingFailedTitle": "Nie udało się rozpocząć nagrywania",
     "modelLoadFailed": "DanyWhere nie mógł załadować tego modelu. Spróbuj ponownie lub wybierz inny.",
     "modelLoadFailedTitle": "Nie udało się załadować modelu",
@@ -1923,6 +1939,14 @@
       "title": "Zaznaczony tekst bez zmian",
       "explanation": "Postproces nie został ukończony, więc zaznaczony tekst pozostaje bez zmian."
     },
+    "historySetAsideTitle": "Nie można odczytać historii",
+    "historySetAside": "DanyWhere nie mógł odczytać swojej historii i zaczął od pustej. Nieczytelny plik zachowano tutaj: {{file}}",
+    "historyUnavailableTitle": "Historia niedostępna",
+    "historyUnavailable": "DanyWhere nie może teraz otworzyć swojej historii: być może inny program używa pliku {{file}} albo nie można zapisywać w folderze. Dyktowanie działa, ale nowe dyktowania nie trafiają do historii, dopóki nie da się jej otworzyć. DanyWhere spróbuje ponownie sam.",
+    "dictationInterruptedTitle": "Dyktowanie przerwane",
+    "dictationInterrupted": "Wewnętrzny błąd zatrzymał to dyktowanie, a jego nagranie zostało odrzucone. DanyWhere jest gotowy na kolejne; szczegóły są w pliku logów.",
+    "cutSelectionKeptTitle": "Skopiowano – za długie zaznaczenie",
+    "cutSelectionKept": "Zaznaczony tekst ma ponad {{limit}} znaków, więc instrukcja przerobiła tylko jego początek. Aby reszta nie przepadła, wynik nie zastąpił zaznaczonego tekstu; jest w schowku.",
     "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
     "instructionGaveNoText": "Instrukcja nie zwróciła żadnego tekstu. Jeśli miała przerobić zaznaczony tekst, prawdopodobny powód jest następujący. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Bez dostępności DanyWhere czyta zaznaczony tekst z pól, w których możesz pisać (po dodaniu źródła wprowadzania DanyWhere), oraz z iTerm2.",
       "nothingSelected": "Nic nie było zaznaczone albo DanyWhere nie mógł tego odczytać."
     },
+    "settingsRestoredTitle": "Ustawienia przywrócone z kopii",
+    "settingsRestored": "DanyWhere nie mógł odczytać pliku ustawień i przywrócił ostatnią kopię zapasową, więc może brakować zmian wprowadzonych od tamtej pory. Nieczytelny plik zachowano tutaj: {{file}}",
+    "settingsResetTitle": "Ustawienia zresetowane",
+    "settingsReset": "DanyWhere nie mógł odczytać pliku ustawień i nie znalazł kopii zapasowej, więc uruchomił się z ustawieniami fabrycznymi. Nieczytelny plik zachowano tutaj: {{file}}",
+    "settingsNotSavedTitle": "Ustawienia nie zostały zapisane",
+    "settingsNotSaved": "DanyWhere nie może zapisać ustawień, więc zmiany wprowadzone teraz mogą zostać utracone po jego zamknięciu. Szczegóły: {{reason}}",
     "filePostProcessFailedTitle": "Przetranskrybowano bez postprocesu",
     "filePostProcessFailed": "Postproces nie został ukończony, więc transkrypcja została zapisana bez zmian.",
     "historyPostProcessFailedTitle": "Postproces nie powiódł się",
     "historyPostProcessFailed": "Postproces nie został ukończony, więc wpis pozostaje bez zmian.",
+    "historyNotSavedTitle": "Nie zapisano w historii",
+    "historyNotSaved": "DanyWhere nie mógł zapisać tego dyktowania w historii, więc „Wklej ostatnią transkrypcję” nadal wstawia poprzednie. Szczegóły: {{reason}}",
+    "recordingNotSavedTitle": "Nie zapisano nagrania",
+    "recordingNotSaved": "DanyWhere nie mógł zapisać nagrania tego dyktowania, więc jego wpis w historii go nie ma i nie da się go odtworzyć ani ponownie transkrybować. Szczegóły: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Nie wybrano dostawcy dla postprocesu.",
       "noModel": "{{provider}}: nie wybrano modelu.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} była już otwarta, gdy DanyWhere ustawił skrót dyktowania, więc rozpozna go dopiero po ponownym uruchomieniu. Tekst jest w schowku.",
     "restartAppForInputMethodTitle": "Gotowe – wymagany restart",
     "restartAppForInputMethod": "{{app}} była już otwarta, gdy źródło wprowadzania DanyWhere stało się w niej dostępne, więc przyjmie z niego tekst dopiero po ponownym uruchomieniu. Uruchom {{app}} ponownie jeden raz; tym razem tekst wstawi „Wklej ostatnią transkrypcję”.",
+    "updateAvailableTitle": "Dostępna aktualizacja",
+    "updateAvailable": "DanyWhere {{version}} jest gotowy do instalacji: kliknij „{{button}}” na dole okna.",
     "outdatedPromptsTitle": "Zaktualizuj prompty",
     "outdatedPrompts": "DanyWhere wysyła teraz z każdym promptem transkrypcję i jej wyjaśnienie. Usuń z tych promptów ${output}, tagi <transcript> i każde zdanie, które je wyjaśnia: {{prompts}}. Do tego czasu prompt z ${output} jest wysyłany jak dotąd.",
     "outdatedPromptsAlone": "Dopóki aktywny jest prompt z ${output}, działa on sam, a pozostałe aktywne prompty profilu są pomijane.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} odrzucił wybrany wysiłek, więc tekst przyszedł z ustawieniem domyślnym modelu. Wybierz inny wysiłek albo „Domyślny modelu” obok modelu postprocesu.",
     "fileTranscriptionFailedTitle": "Transkrypcja pliku nie powiodła się",
     "transcriptionFailedTitle": "Transkrypcja nie powiodła się",
+    "transcriptCutShortTitle": "Tekst może być niepełny",
+    "transcriptCutShortRepetition": "Model mowy zaczął się powtarzać i został w tym miejscu zatrzymany, więc może brakować tego, co zostało powiedziane później. Historia zachowuje nagranie: wybierz inny model mowy i użyj tam „Transkrybuj ponownie”.",
+    "transcriptCutShortLimit": "Model mowy osiągnął największą ilość tekstu, jaką zapisuje dla jednego nagrania, więc może brakować końca wypowiedzi. Historia zachowuje nagranie: wybierz inny model mowy i użyj tam „Transkrybuj ponownie” albo dyktuj krótszymi częściami.",
     "instructionTranscriptionFailedTitle": "Instrukcja nieudana – tekst gotowy",
     "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku."
   },

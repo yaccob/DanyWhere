@@ -424,6 +424,8 @@
         "none": "Kısayol yapılandırılmadı",
         "notFound": "Kısayol bulunamadı",
         "pressKeys": "Tuşlara basın...",
+        "changeKeys": "Değiştir: {{name}}, şu an {{keys}}",
+        "capturingKeys": "{{name}}: yeni tuşlara basın. Esc ile {{keys}} korunur.",
         "bindings": {
           "cancel": {
             "name": "İptal Kısayolu",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Son işlem ayarlarda kapalı",
       "postProcessNotSetUp": "Önce Son İşlem altında bir sağlayıcı, model ve istem seçin",
       "recordingRemoved": "Depolama sınırında kalmak için kayıt silindi",
+      "recordingNotSaved": "Ses kaydı saklanamadı",
       "spokenInstruction": {
         "label": "Sesli talimat:",
         "nothingHeard": "hiçbir şey duyulmadı",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Güncellemeler kontrol ediliyor...",
     "updateAvailableShort": "Güncelleme mevcut",
+    "updateCheckFailed": "Güncelleme kontrolü başarısız",
+    "updateInstallFailed": "Güncelleme yüklenmedi",
+    "updateFailureReason": {
+      "offline": "DanyWhere güncelleme sunucusuna ulaşamadı. Bu bilgisayar internete bağlı mı?",
+      "server": "Güncelleme sunucusunun yanıtı okunamadı.",
+      "platform": "Yeni sürüm bu sistem için henüz mevcut değil.",
+      "signature": "İndirilen dosyanın imzası eşleşmedi, bu yüzden hiçbir şey yüklenmedi.",
+      "other": "Beklenmeyen bir hata oluştu: {{error}}"
+    },
     "upToDate": "Güncel",
     "updateCheckingDisabled": "Güncelleme Kontrolü Devre Dışı",
     "downloading": "İndiriliyor... %{{progress}}",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Ses giriş aygıtı algılanamadı. Lütfen bir mikrofon veya kulaklık bağlayın ve tekrar deneyin.",
     "microphoneSilentTitle": "Mikrofon sessiz",
     "microphoneSilent": "Mikrofonunuz yalnızca sessizlik gönderdi. Sesinin kapalı olmadığını kontrol edin veya Ayarlar'dan başka bir mikrofon seçin.",
+    "recordingInterruptedTitle": "Kayıt kesildi",
+    "recordingInterrupted": "Kayıt, siz bitirmeden kesildi: mikrofonun bağlantısı kesildi ya da mikrofon çalışmayı durdurdu. Hiçbir şey yazıya dökülmedi. Mikrofonu kontrol edip yeniden dikte edin.",
+    "recordingCutShortTitle": "Kayıt eksik",
+    "recordingCutShort": "Mikrofon kayıt sırasında çalışmayı durdurdu, örneğin bir kulaklığın bağlantısı kesildiği için. Yalnızca öncesinde söyledikleriniz yazıya döküldü.",
     "recordingFailedTitle": "Kayıt başlatılamadı",
     "modelLoadFailed": "DanyWhere bu modeli yükleyemedi. Yeniden deneyin veya başka bir model seçin.",
     "modelLoadFailedTitle": "Model yüklenemedi",
@@ -1923,6 +1939,14 @@
       "title": "Seçili metin yeniden işlenmedi",
       "explanation": "Son işlem tamamlanmadı, bu yüzden seçili metin olduğu gibi kaldı."
     },
+    "historySetAsideTitle": "Geçmiş dosyası okunamadı",
+    "historySetAside": "DanyWhere geçmişini okuyamadı ve boş bir geçmişle başladı. Okunamayan dosya burada saklanıyor: {{file}}",
+    "historyUnavailableTitle": "Geçmiş kullanılamıyor",
+    "historyUnavailable": "DanyWhere şu anda geçmişini açamıyor: başka bir program {{file}} dosyasını kullanıyor olabilir ya da klasöre yazılamıyor olabilir. Dikte çalışıyor, ancak geçmiş açılana kadar yeni dikteler geçmişe kaydedilmez. DanyWhere kendiliğinden yeniden dener.",
+    "dictationInterruptedTitle": "Dikte kesildi",
+    "dictationInterrupted": "Dahili bir hata bu dikteyi durdurdu ve kaydı atıldı. DanyWhere bir sonraki için hazır; ayrıntılar log dosyasında.",
+    "cutSelectionKeptTitle": "Kopyalandı – seçim çok uzun",
+    "cutSelectionKept": "Seçili metin {{limit}} karakterden uzun, bu yüzden talimat yalnızca başını yeniden işledi. Kalanı kaybolmasın diye sonuç seçili metnin yerine geçmedi; panoda duruyor.",
     "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
     "instructionGaveNoText": "Talimattan hiç metin dönmedi. Seçili metni yeniden işlemesi gerekiyorduysa: {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Erişilebilirlik olmadan DanyWhere seçili metni yazabildiğiniz alanlardan (DanyWhere giriş kaynağı eklendiyse) ve iTerm2'den okur.",
       "nothingSelected": "Hiçbir şey seçili değildi ya da DanyWhere onu okuyamadı."
     },
+    "settingsRestoredTitle": "Ayarlar yedekten geri yüklendi",
+    "settingsRestored": "DanyWhere ayar dosyasını okuyamadı ve son yedeği geri yükledi; o zamandan beri yapılan değişiklikler eksik olabilir. Okunamayan dosya burada saklanıyor: {{file}}",
+    "settingsResetTitle": "Ayarlar sıfırlandı",
+    "settingsReset": "DanyWhere ayar dosyasını okuyamadı ve yedek bulamadı, bu yüzden fabrika ayarlarıyla başladı. Okunamayan dosya burada saklanıyor: {{file}}",
+    "settingsNotSavedTitle": "Ayarlar kaydedilmedi",
+    "settingsNotSaved": "DanyWhere ayarlarını kaydedemiyor; şimdi yapılan değişiklikler kapanırken kaybolabilir. Ayrıntılar: {{reason}}",
     "filePostProcessFailedTitle": "Son işlem olmadan yazıya döküldü",
     "filePostProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaydedildi.",
     "historyPostProcessFailedTitle": "Son işlem başarısız oldu",
     "historyPostProcessFailed": "Son işlem tamamlanmadı, bu yüzden kayıt olduğu gibi kaldı.",
+    "historyNotSavedTitle": "Geçmişe kaydedilmedi",
+    "historyNotSaved": "DanyWhere bu dikteyi geçmişe kaydedemedi, bu yüzden Son transkripti yapıştır hâlâ bir öncekini ekler. Ayrıntılar: {{reason}}",
+    "recordingNotSavedTitle": "Kayıt saklanmadı",
+    "recordingNotSaved": "DanyWhere bu diktenin ses kaydını saklayamadı, bu yüzden geçmişteki girdisinin kaydı yok; çalınamaz ve yeniden transkribe edilemez. Ayrıntılar: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Son işlem için bir sağlayıcı seçilmedi.",
       "noModel": "{{provider}}: model seçilmedi.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "DanyWhere dikte kısayolunu ayarladığında {{app}} zaten açıktı, bu yüzden kısayolu ancak yeniden başlatıldıktan sonra tanır. Metin panoda.",
     "restartAppForInputMethodTitle": "Hazır – yeniden başlatın",
     "restartAppForInputMethod": "DanyWhere'in giriş kaynağı kullanılabilir hale geldiğinde {{app}} zaten açıktı, bu yüzden giriş kaynağından gelen metni ancak yeniden başlatıldıktan sonra kabul eder. {{app}} uygulamasını bir kez yeniden başlatın; bu kez metni Son transkripti yapıştır ekler.",
+    "updateAvailableTitle": "Güncelleme Mevcut",
+    "updateAvailable": "DanyWhere {{version}} yüklenmeye hazır: pencerenin altındaki \"{{button}}\" öğesine tıklayın.",
     "outdatedPromptsTitle": "Promptları güncelleyin",
     "outdatedPrompts": "DanyWhere artık her promptla birlikte transkripti ve onun bir açıklamasını gönderiyor. Bu promptlardan ${output} ifadesini, <transcript> etiketlerini ve bunları açıklayan her cümleyi kaldırın: {{prompts}}. O zamana kadar ${output} içeren bir prompt eskisi gibi gönderilir.",
     "outdatedPromptsAlone": "${output} içeren bir prompt etkin olduğu sürece tek başına çalışır ve profilin diğer etkin promptları dışarıda kalır.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} seçilen düşünme düzeyini reddetti, bu yüzden metin modelin varsayılanıyla geldi. Son işlem modelinin yanında başka bir düzey veya “Model varsayılanı” seçin.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
     "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",
+    "transcriptCutShortTitle": "Metin eksik olabilir",
+    "transcriptCutShortRepetition": "Konuşma modeli kendini tekrarlamaya başladı ve orada durduruldu, bu yüzden sonrasında söyledikleriniz eksik olabilir. Geçmiş kaydı saklar: başka bir konuşma modeli seçin ve orada \"Yeniden transkribe et\" seçeneğini kullanın.",
+    "transcriptCutShortLimit": "Konuşma modeli bir kayıt için yazdığı en fazla metne ulaştı, bu yüzden söylediklerinizin sonu eksik olabilir. Geçmiş kaydı saklar: başka bir konuşma modeli seçin ve orada \"Yeniden transkribe et\" seçeneğini kullanın ya da daha kısa parçalar halinde dikte edin.",
     "instructionTranscriptionFailedTitle": "Talimat başarısız – metin hazır",
     "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, Son transkripti kopyala onu panoya koyar."
   },

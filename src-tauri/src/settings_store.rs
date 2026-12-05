@@ -2,16 +2,24 @@
 //! handle: the app-layer part of the settings (layer rework, step S1). The
 //! settings' model, defaults, migrations and the rules of reading and
 //! changing them are in the core module `settings`, which knows neither
-//! Tauri nor the OS; this module gives it the store plugin's file
-//! ([`StoreFile`]) and the [`SystemFacts`] of this system.
+//! Tauri nor the OS; the file itself is `danywhere_storage::settings_disk`
+//! (atomic writes, an unreadable file set aside, backups); this module
+//! opens it in the app's data folder, tells the user what it found and
+//! gives the core the [`SystemFacts`] of this system.
+
+use std::sync::{Arc, OnceLock};
 
 use log::debug;
-use tauri::AppHandle;
-use tauri_plugin_store::StoreExt;
+use tauri::{AppHandle, Manager};
 
+use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::notices::{self, NoticeSource};
 use danywhere_core::settings;
 use danywhere_core::settings::{AppSettings, SettingsFile, SystemFacts, SETTINGS_STORE_PATH};
+use danywhere_storage::settings_disk::{self, Options, SettingsDisk};
+
+use crate::app_ports::AppSide;
 
 /// Whether `a` and `b` are the same text, at compile time.
 const fn same_text(a: &str, b: &str) -> bool {
@@ -44,44 +52,119 @@ const _: () = assert!(same_text(
     crate::post_process_signin::chatgpt::API_BASE
 ));
 
-/// The app's settings file, `settings_store.json` of the store plugin.
-pub struct StoreFile<'a>(pub &'a AppHandle);
+/// The app's settings file, `settings_store.json` in its data folder (the
+/// portable `Data/` folder in portable mode), kept in the app's state and
+/// opened at its first use: after the app's folders are known, and never in
+/// a second instance that only hands its arguments to the running app.
+pub struct SettingsFileSlot {
+    /// A one-shot run from the command line (`--transcribe-file`,
+    /// `--list-devices`, `--list-models`), which may run next to the app:
+    /// it reads the file and changes nothing on disk.
+    passive: bool,
+    disk: OnceLock<Arc<SettingsDisk>>,
+}
 
-impl StoreFile<'_> {
-    fn store(&self) -> std::sync::Arc<tauri_plugin_store::Store<tauri::Wry>> {
-        self.0
-            .store(crate::portable::store_path(SETTINGS_STORE_PATH))
-            .expect("Failed to initialize store")
+impl SettingsFileSlot {
+    pub fn new(passive: bool) -> Self {
+        Self {
+            passive,
+            disk: OnceLock::new(),
+        }
     }
 }
 
-impl SettingsFile for StoreFile<'_> {
+/// The app's settings file, opened at the first call.
+fn disk(app: &AppHandle) -> Arc<SettingsDisk> {
+    let slot = app.state::<SettingsFileSlot>();
+    slot.disk.get_or_init(|| open(app, slot.passive)).clone()
+}
+
+/// Opens the file. Nothing here may read the settings or raise a notice:
+/// both would ask for the file being opened.
+fn open(app: &AppHandle, passive: bool) -> Arc<SettingsDisk> {
+    let path = app
+        .state::<AppPaths>()
+        .data_file(SETTINGS_STORE_PATH)
+        .expect("The app's data folder is unknown, so its settings can't be kept");
+    let disk = Arc::new(SettingsDisk::open_with(
+        path,
+        Options {
+            passive,
+            ..Options::default()
+        },
+    ));
+    if !passive {
+        let handle = app.clone();
+        disk.on_save(move |outcome| report_save(&handle, outcome));
+    }
+    disk
+}
+
+/// A notice while writing the settings fails; it ends when a write works.
+fn report_save(app: &AppHandle, outcome: &Result<(), String>) {
+    let side = AppSide::of(app);
+    match settings_disk::save_notice(outcome) {
+        Some(notice) => notices::raise_without_overlay(&side, notice),
+        None => notices::clear(&side, NoticeSource::SettingsSave),
+    }
+}
+
+/// Tells the user what opening the settings file found, if they must hear
+/// of it (a file set aside, settings from a backup or the factory), and
+/// writes a restored file that couldn't be written when it was opened.
+/// Called once the app is set up.
+pub fn report_opened(app: &AppHandle) {
+    let disk = disk(app);
+    if let Some(notice) = settings_disk::opened_notice(disk.opened()) {
+        notices::raise_without_overlay(&AppSide::of(app), notice);
+    }
+    let _ = disk.flush();
+}
+
+/// Writes what is not on disk yet and keeps a backup of what the run leaves;
+/// at the app's end.
+pub fn finish(app: &AppHandle) {
+    let Some(slot) = app.try_state::<SettingsFileSlot>() else {
+        return;
+    };
+    if let Some(disk) = slot.disk.get() {
+        if let Err(error) = disk.finish() {
+            log::error!("The settings could not be saved at the end: {error}");
+        }
+    }
+}
+
+/// The app's settings file as the core's [`SettingsFile`].
+pub struct AppSettingsFile<'a>(pub &'a AppHandle);
+
+impl SettingsFile for AppSettingsFile<'_> {
     fn read(&self) -> Option<serde_json::Value> {
-        self.store().get("settings")
+        disk(self.0).read()
     }
 
     fn write(&self, value: serde_json::Value) {
-        self.store().set("settings", value);
+        disk(self.0).write(value);
     }
 }
 
 impl danywhere_core::settings_access::SettingsAccess for crate::app_ports::AppSide {
     fn settings_file(&self) -> Box<dyn SettingsFile + '_> {
-        Box::new(StoreFile(&self.0))
+        Box::new(AppSettingsFile(&self.0))
     }
 }
 
-/// The app's settings ([`settings::load`] from its [`StoreFile`]).
+/// The app's settings ([`settings::load`] from its [`AppSettingsFile`]).
 pub fn get_settings(app: &AppHandle) -> AppSettings {
-    settings::load(&StoreFile(app))
+    settings::load(&AppSettingsFile(app))
 }
 
 /// Startup entry point. Same load-or-create/salvage/migrate behavior as
-/// [`get_settings`]; kept as a named alias for call-site clarity, plus a
-/// one-time debug dump of the loaded settings.
+/// [`get_settings`]; kept as a named alias for call-site clarity, plus one
+/// line about the loaded settings that holds none of the user's texts
+/// ([`settings::log_line`]).
 pub fn load_or_create_app_settings(app: &AppHandle) -> AppSettings {
     let settings = get_settings(app);
-    debug!("Loaded settings: {:?}", settings);
+    debug!("{}", settings::log_line(&settings));
     settings
 }
 
@@ -90,7 +173,7 @@ pub fn update_settings(
     app: &AppHandle,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
-    settings::update(&StoreFile(app), change)
+    settings::update(&AppSettingsFile(app), change)
 }
 
 /// What the settings' defaults take from this system and this build: its

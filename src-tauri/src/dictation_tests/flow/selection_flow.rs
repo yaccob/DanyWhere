@@ -464,25 +464,239 @@ fn another_application_in_front_gets_the_text_as_before() {
     }
 }
 
-#[test]
-fn a_reworked_selection_that_cant_be_collapsed_is_replaced_as_before() {
-    let long = "Wort ".repeat(CHAR_LIMIT / 5 + 1);
-    let ports = FakePorts::new(Script {
-        collapsed: Collapsed::NotPossible,
-        ..reworking(&long, POLITER, CursorAtEnd::SameSelection)
-    });
+// ---- A rework of a selection the model saw only part of -------------------
+//
+// Review of 2026-12-05, finding 3: a selection longer than `CHAR_LIMIT` goes
+// out cut, so the answer covers only its beginning. It goes in only where
+// it replaces nothing: after the selection once that collapsed, or at a
+// caret; otherwise it waits on the clipboard and the notice says why.
+
+/// A selection one character longer than the limit, and one exactly at it.
+fn over_the_limit() -> String {
+    format!("{}x", "Wort ".repeat(CHAR_LIMIT / 5))
+}
+
+fn at_the_limit() -> String {
+    "Wort ".repeat(CHAR_LIMIT / 5)
+}
+
+/// A rework of `selection` with [`POLITER`], answered with [`REWORKED`],
+/// with the cursor `at_end`, collapsing giving `collapsed`, the selection's
+/// application in front or not; the ports and their events from the end on.
+fn rework_with(
+    selection: &str,
+    at_end: CursorAtEnd,
+    collapsed: Collapsed,
+    selection_app_in_front: bool,
+) -> (FakePorts, Vec<Event>) {
     let (url, _requests) = llm_server(vec![("200 OK", REWORKED)]);
+    let ports = FakePorts::new(Script {
+        collapsed,
+        selection_app_in_front,
+        ..reworking(selection, POLITER, at_end)
+    });
     let slot = slot();
     press(&ports, slot, true);
     ports.take_events();
     end(&ports, slot, ended(settings_at(&url, true)));
+    (ports.clone(), ports.take_events())
+}
+
+/// The notice of a cut rework whose result waits on the clipboard.
+fn cut_selection_kept() -> Notice {
+    notice(NoticeCode::CutSelectionKept).with_detail(CHAR_LIMIT.to_string())
+}
+
+fn pasted_polite(events: &[Event]) -> bool {
+    events.iter().any(|event| {
+        matches!(
+            event,
+            Event::Paste { text, append_text, .. } if text == POLITE && append_text.is_empty()
+        )
+    })
+}
+
+#[test]
+fn the_limit_cuts_a_selection_one_character_over_it() {
+    assert_eq!(at_the_limit().chars().count(), CHAR_LIMIT);
+    assert!(!selected(&at_the_limit()).truncated);
+    assert_eq!(over_the_limit().chars().count(), CHAR_LIMIT + 1);
+    assert!(selected(&over_the_limit()).truncated);
+}
+
+#[test]
+fn a_cut_rework_that_may_still_replace_the_selection_waits_on_the_clipboard_and_says_why() {
+    let long = over_the_limit();
+    for (case, at_end, collapsed, same_app) in [
+        // Couldn't be collapsed (a web page, a terminal on macOS).
+        (
+            "still selected",
+            CursorAtEnd::SameSelection,
+            Collapsed::NotPossible,
+            true,
+        ),
+        (
+            "other text selected",
+            CursorAtEnd::OtherSelection,
+            Collapsed::NotPossible,
+            true,
+        ),
+        // Can't be told: Linux and Windows always, macOS where the
+        // application gives no answer.
+        (
+            "can't be told",
+            CursorAtEnd::Unknown,
+            Collapsed::NotPossible,
+            true,
+        ),
+        (
+            "can't be told, no app known",
+            CursorAtEnd::Unknown,
+            Collapsed::NotPossible,
+            false,
+        ),
+        (
+            "can't be told, collapsing would work",
+            CursorAtEnd::Unknown,
+            Collapsed::ByRange,
+            true,
+        ),
+        // Another application in front with a selection that stays.
+        (
+            "another app's selection",
+            CursorAtEnd::OtherSelection,
+            Collapsed::NotPossible,
+            false,
+        ),
+    ] {
+        let (ports, events) = rework_with(&long, at_end, collapsed, same_app);
+        assert!(
+            !pasted_polite(&events)
+                && !events
+                    .iter()
+                    .any(|event| matches!(event, Event::Paste { .. } | Event::PressKeys(_))),
+            "{case}: {events:#?}"
+        );
+        // The result exactly, without the end's "Append" text.
+        assert!(
+            events.contains(&Event::LeftOnClipboard(POLITE.to_string())),
+            "{case}: {events:#?}"
+        );
+        assert!(
+            events.contains(&Event::Raise(cut_selection_kept())),
+            "{case}: {events:#?}"
+        );
+        assert!(events.contains(&Event::SelectionDiscarded), "{case}");
+        assert!(
+            events.contains(&Event::Complete(TranscriptionOutcome::Typed, SAID)),
+            "{case}: {events:#?}"
+        );
+        // History keeps the result, to insert it from there too.
+        assert_eq!(
+            ports.entries()[0].post_processed_text.as_deref(),
+            Some(POLITE),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn a_cut_rework_goes_in_after_the_selection_once_collapsed() {
+    for (at_end, same_app) in [
+        (CursorAtEnd::SameSelection, true),
+        (CursorAtEnd::OtherSelection, true),
+        (CursorAtEnd::OtherSelection, false),
+    ] {
+        let (_, events) = rework_with(&over_the_limit(), at_end, Collapsed::ByRange, same_app);
+        let steps = selection_steps(&events);
+        assert_eq!(steps.len(), 4, "{at_end:?}: {steps:#?}");
+        assert_eq!(
+            steps[..3],
+            [
+                Event::SelectionSent(SelectionUse::Rework),
+                Event::CursorLookedAt,
+                Event::SelectionCollapsed(Collapsed::ByRange),
+            ],
+            "{at_end:?}"
+        );
+        assert!(pasted_polite(&steps[3..]), "{at_end:?}: {steps:#?}");
+        assert!(!events.contains(&Event::Raise(cut_selection_kept())));
+    }
+}
+
+#[test]
+fn a_cut_rework_goes_to_a_caret_where_nothing_is_selected_any_more() {
+    for same_app in [true, false] {
+        let (_, events) = rework_with(
+            &over_the_limit(),
+            CursorAtEnd::Caret,
+            Collapsed::NotPossible,
+            same_app,
+        );
+        let steps = selection_steps(&events);
+        assert_eq!(
+            steps[..2],
+            [
+                Event::SelectionSent(SelectionUse::Rework),
+                Event::CursorLookedAt,
+            ],
+            "{same_app}"
+        );
+        assert!(pasted_polite(&steps[2..]), "{same_app}: {steps:#?}");
+        assert!(!events.contains(&Event::Raise(cut_selection_kept())));
+    }
+}
+
+#[test]
+fn a_rework_of_a_selection_at_the_limit_replaces_it_as_before() {
+    // The model saw all of it: no look at the cursor, no collapse, also
+    // where collapsing wouldn't work.
+    for at_end in [CursorAtEnd::SameSelection, CursorAtEnd::Unknown] {
+        let (_, events) = rework_with(&at_the_limit(), at_end, Collapsed::NotPossible, true);
+        let steps = selection_steps(&events);
+        assert_eq!(steps.len(), 2, "{at_end:?}: {steps:#?}");
+        assert_eq!(steps[0], Event::SelectionSent(SelectionUse::Rework));
+        assert!(pasted_polite(&steps[1..]), "{at_end:?}: {steps:#?}");
+        assert!(!events.contains(&Event::Raise(cut_selection_kept())));
+    }
+}
+
+#[test]
+fn a_cut_selection_sent_as_context_is_treated_as_before() {
+    // Context never replaces the selection, cut or not: after it once
+    // collapsed, else on the clipboard with the "On the clipboard" notice.
+    let long = over_the_limit();
+    let script = |at_end, collapsed| Script {
+        selection: Some(selected(&long)),
+        collapsed,
+        ..answering(at_end)
+    };
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(script(CursorAtEnd::SameSelection, Collapsed::ByRange));
+    let snapshot = ended(settings_at(&url, true));
+    let values = snapshot.values.clone();
+    finish(&ports, snapshot);
     let events = ports.take_events();
+    assert!(events.contains(&Event::SelectionCollapsed(Collapsed::ByRange)));
     assert!(
-        events
-            .iter()
-            .any(|event| matches!(event, Event::Paste { text, .. } if text == POLITE)),
+        events.contains(&paste(ANSWER, &values, " (sent)")),
         "{events:#?}"
     );
+
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(script(CursorAtEnd::SameSelection, Collapsed::NotPossible));
+    finish(&ports, ended(settings_at(&url, true)));
+    let events = ports.take_events();
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { .. })),
+        "{events:#?}"
+    );
+    assert!(events.contains(&Event::Overlay(Overlay::OnClipboard(
+        ClipboardReason::SelectionKept
+    ))));
+    assert!(!events.contains(&Event::Raise(cut_selection_kept())));
 }
 
 // ---- History -----------------------------------------------------------------
@@ -630,18 +844,6 @@ fn a_rework_appends_no_text() {
         events.contains(&Event::LeftOnClipboard(POLITE.to_string())),
         "{events:#?}"
     );
-}
-
-#[test]
-fn a_reworked_selection_that_was_cut_is_never_replaced() {
-    let long = "Wort ".repeat(CHAR_LIMIT / 5 + 1);
-    let (_, events, _) = rework(&long, CursorAtEnd::SameSelection, REWORKED, Access::With);
-    // Collapsed without asking first: collapsing looks by itself.
-    assert!(
-        events.contains(&Event::SelectionCollapsed(Collapsed::ByRange)),
-        "{events:#?}"
-    );
-    assert!(!events.contains(&Event::CursorLookedAt), "{events:#?}");
 }
 
 #[test]
@@ -964,6 +1166,32 @@ fn an_instruction_alone_without_a_selection_that_gets_nothing_says_why() {
         assert!(entry.spoken_instruction_file.is_some(), "{case}");
         assert_eq!(entry.selection, None, "{case}");
     }
+}
+
+#[test]
+fn the_reason_follows_the_tests_answer_for_accessibility_not_the_macs() {
+    // The fakes take macOS's answer from the test (`with_system_trusted`),
+    // never from the system itself: a CI runner without Accessibility and
+    // a Mac with it give the same results.
+    use danywhere_core::accessibility_choice::testing::with_system_trusted;
+    let why = |trusted| {
+        with_system_trusted(trusted, || {
+            let (_, events) = instruction_alone(None, true, Access::With, Some(NOTHING));
+            events.into_iter().find_map(|event| match event {
+                Event::Raise(notice) if notice.code == NoticeCode::InstructionGaveNoText => {
+                    notice.detail
+                }
+                _ => None,
+            })
+        })
+    };
+    let (granted, not_granted) = if cfg!(target_os = "macos") {
+        ("nothing-selected", "without-accessibility")
+    } else {
+        ("not-read-here", "not-read-here")
+    };
+    assert_eq!(why(true).as_deref(), Some(granted), "granted");
+    assert_eq!(why(false).as_deref(), Some(not_granted), "not granted");
 }
 
 #[test]

@@ -424,6 +424,8 @@
         "none": "Ingen genveje konfigureret",
         "notFound": "Genvej ikke fundet",
         "pressKeys": "Tryk på ønskede taster...",
+        "changeKeys": "Skift {{name}}, nu {{keys}}",
+        "capturingKeys": "{{name}}: tryk på de nye taster. Esc beholder {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Annulleringsgenvej",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Efterbehandling er slået fra i indstillingerne",
       "postProcessNotSetUp": "Vælg først en udbyder, en model og en prompt under Efterbehandling",
       "recordingRemoved": "Optagelse slettet for at holde lagergrænsen",
+      "recordingNotSaved": "Optagelsen kunne ikke gemmes",
       "spokenInstruction": {
         "label": "Talt instruktion:",
         "nothingHeard": "intet hørt",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Tjekker for opdateringer...",
     "updateAvailableShort": "Opdatering tilgængelig",
+    "updateCheckFailed": "Søgning efter opdateringer mislykkedes",
+    "updateInstallFailed": "Opdatering ikke installeret",
+    "updateFailureReason": {
+      "offline": "DanyWhere kunne ikke nå opdateringsserveren. Er computeren online?",
+      "server": "Opdateringsserverens svar kunne ikke læses.",
+      "platform": "Den nye version findes endnu ikke til dette system.",
+      "signature": "Downloadens signatur passede ikke, så intet blev installeret.",
+      "other": "Noget uventet gik galt: {{error}}"
+    },
     "upToDate": "Opdateret",
     "updateCheckingDisabled": "Tjek for opdateringer deaktiveret",
     "downloading": "Downloader... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Ingen lydinputenhed blev registreret. Tilslut en mikrofon eller et headset, og prøv igen.",
     "microphoneSilentTitle": "Mikrofonen er tavs",
     "microphoneSilent": "Mikrofonen sendte kun stilhed. Tjek, at den ikke er slået fra, eller vælg en anden mikrofon under Indstillinger.",
+    "recordingInterruptedTitle": "Optagelsen blev afbrudt",
+    "recordingInterrupted": "Optagelsen stoppede, før du afsluttede den: mikrofonen blev frakoblet eller holdt op med at virke. Intet blev transskriberet. Tjek mikrofonen, og diktér igen.",
+    "recordingCutShortTitle": "Optagelsen er ufuldstændig",
+    "recordingCutShort": "Mikrofonen holdt op med at virke under optagelsen, fx fordi et headset blev afbrudt. Kun det, du sagde før, blev transskriberet.",
     "recordingFailedTitle": "Kunne ikke starte optagelse",
     "modelLoadFailed": "DanyWhere kunne ikke indlæse denne model. Prøv igen, eller vælg en anden.",
     "modelLoadFailedTitle": "Kunne ikke indlæse model",
@@ -1923,6 +1939,14 @@
       "title": "Markeret tekst ikke omarbejdet",
       "explanation": "Efterbehandlingen blev ikke færdig, så den markerede tekst er uændret."
     },
+    "historySetAsideTitle": "Historikfilen kunne ikke læses",
+    "historySetAside": "DanyWhere kunne ikke læse sin historik og startede med en tom. Den ulæselige fil ligger her: {{file}}",
+    "historyUnavailableTitle": "Historik ikke tilgængelig",
+    "historyUnavailable": "DanyWhere kan ikke åbne sin historik lige nu: Et andet program bruger måske {{file}}, eller der kan ikke skrives i mappen. Diktering virker, men nye dikteringer gemmes ikke i historikken, før den kan åbnes. DanyWhere prøver igen af sig selv.",
+    "dictationInterruptedTitle": "Diktering afbrudt",
+    "dictationInterrupted": "En intern fejl stoppede denne diktering, og optagelsen blev kasseret. DanyWhere er klar til den næste; logfilen har detaljerne.",
+    "cutSelectionKeptTitle": "Kopieret – markering for lang",
+    "cutSelectionKept": "Den markerede tekst er længere end {{limit}} tegn, så instruktionen omarbejdede kun begyndelsen. For at resten ikke skal gå tabt, erstattede resultatet ikke den markerede tekst; det ligger i udklipsholderen.",
     "instructionGaveNoTextTitle": "Instruktion uden resultat",
     "instructionGaveNoText": "Instruktionen gav ingen tekst tilbage. Hvis den skulle omarbejde markeret tekst: {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Uden Tilgængelighed læser DanyWhere markeret tekst fra felter, du kan skrive i (med indtastningsenheden DanyWhere tilføjet), og fra iTerm2.",
       "nothingSelected": "Intet var markeret, eller DanyWhere kunne ikke læse det."
     },
+    "settingsRestoredTitle": "Indstillinger gendannet fra sikkerhedskopi",
+    "settingsRestored": "DanyWhere kunne ikke læse sin indstillingsfil og gendannede den seneste sikkerhedskopi, så ændringer siden da kan mangle. Den ulæselige fil ligger her: {{file}}",
+    "settingsResetTitle": "Indstillinger nulstillet",
+    "settingsReset": "DanyWhere kunne ikke læse sin indstillingsfil og fandt ingen sikkerhedskopi, så det startede med fabriksindstillingerne. Den ulæselige fil ligger her: {{file}}",
+    "settingsNotSavedTitle": "Indstillinger ikke gemt",
+    "settingsNotSaved": "DanyWhere kan ikke gemme sine indstillinger, så ændringer, du laver nu, kan gå tabt, når det lukkes. Detaljer: {{reason}}",
     "filePostProcessFailedTitle": "Transskriberet uden efterbehandling",
     "filePostProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev gemt, som den er.",
     "historyPostProcessFailedTitle": "Efterbehandling mislykkedes",
     "historyPostProcessFailed": "Efterbehandlingen blev ikke færdig, så posten er uændret.",
+    "historyNotSavedTitle": "Ikke gemt i historikken",
+    "historyNotSaved": "DanyWhere kunne ikke gemme denne diktering i historikken, så Indsæt seneste transskription indsætter stadig den forrige. Detaljer: {{reason}}",
+    "recordingNotSavedTitle": "Optagelse ikke gemt",
+    "recordingNotSaved": "DanyWhere kunne ikke gemme optagelsen af denne diktering, så dens post i historikken har ingen og kan ikke afspilles eller transskriberes igen. Detaljer: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Der er ikke valgt nogen udbyder til efterbehandlingen.",
       "noModel": "Der er ikke valgt nogen model til {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} var allerede åben, da DanyWhere satte dikteringsgenvejen op, så den kender den først efter en genstart. Teksten er i udklipsholderen.",
     "restartAppForInputMethodTitle": "Klar – genstart appen",
     "restartAppForInputMethod": "{{app}} var allerede åben, da DanyWheres indtastningsenhed blev tilgængelig i den, så den tager først imod tekst fra indtastningsenheden efter en genstart. Genstart {{app}} én gang; denne gang indsætter Indsæt seneste transskription teksten.",
+    "updateAvailableTitle": "Opdatering tilgængelig",
+    "updateAvailable": "DanyWhere {{version}} er klar til at blive installeret: klik på »{{button}}« nederst i vinduet.",
     "outdatedPromptsTitle": "Opdatér prompts",
     "outdatedPrompts": "DanyWhere sender nu transskriptionen og en forklaring af den med hver prompt. Fjern ${output}, <transcript>-tags og enhver sætning, der forklarer dem, fra disse prompts: {{prompts}}. Indtil da sendes en prompt med ${output} som hidtil.",
     "outdatedPromptsAlone": "Mens en prompt med ${output} er aktiv, kører den alene, og profilens andre aktive prompts udelades.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
+    "transcriptCutShortTitle": "Teksten er måske ufuldstændig",
+    "transcriptCutShortRepetition": "Talemodellen begyndte at gentage sig selv og blev stoppet der, så det, du sagde derefter, mangler måske. Historikken gemmer optagelsen: vælg en anden talemodel, og brug »Transskribér igen« der.",
+    "transcriptCutShortLimit": "Talemodellen nåede den største mængde tekst, den skriver for én optagelse, så slutningen af det, du sagde, mangler måske. Historikken gemmer optagelsen: vælg en anden talemodel, og brug »Transskribér igen« der, eller dikter i kortere dele.",
     "instructionTranscriptionFailedTitle": "Instruktion mislykkedes – tekst klar",
     "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen."
   },

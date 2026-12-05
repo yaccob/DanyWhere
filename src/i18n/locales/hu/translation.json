@@ -424,6 +424,8 @@
         "none": "Nincs beállított billentyűparancs",
         "notFound": "A billentyűparancs nem található",
         "pressKeys": "Nyomja meg a billentyűket...",
+        "changeKeys": "Módosítás: {{name}}, jelenleg {{keys}}",
+        "capturingKeys": "{{name}}: nyomja le az új billentyűket. Az Esc megtartja ezt: {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Megszakítóbillentyű",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Az utófeldolgozás ki van kapcsolva a beállításokban",
       "postProcessNotSetUp": "Előbb válasszon szolgáltatót, modellt és promptot az Utófeldolgozás oldalon",
       "recordingRemoved": "Felvétel törölve a tárhelykorlát miatt",
+      "recordingNotSaved": "A felvételt nem sikerült menteni",
       "spokenInstruction": {
         "label": "Szóbeli utasítás:",
         "nothingHeard": "nem hallatszott semmi",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Frissítések keresése...",
     "updateAvailableShort": "Frissítés érhető el",
+    "updateCheckFailed": "Nem sikerült frissítést keresni",
+    "updateInstallFailed": "A frissítés nem települt",
+    "updateFailureReason": {
+      "offline": "A DanyWhere nem érte el a frissítési szervert. Van internetkapcsolata ennek a gépnek?",
+      "server": "A frissítési szerver válaszát nem sikerült beolvasni.",
+      "platform": "Az új verzió erre a rendszerre még nem érhető el.",
+      "signature": "A letöltés aláírása nem egyezett, ezért semmi sem települt.",
+      "other": "Váratlan hiba történt: {{error}}"
+    },
     "upToDate": "Naprakész",
     "updateCheckingDisabled": "Frissítéskeresés kikapcsolva",
     "downloading": "Letöltés... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Nem található hangbemeneti eszköz. Csatlakoztasson mikrofont vagy headsetet, és próbálja újra.",
     "microphoneSilentTitle": "A mikrofon néma",
     "microphoneSilent": "A mikrofonja csak csendet küldött. Ellenőrizze, hogy nincs-e lenémítva, vagy válasszon másik mikrofont a Beállításokban.",
+    "recordingInterruptedTitle": "A felvétel megszakadt",
+    "recordingInterrupted": "A felvétel megszakadt, mielőtt befejezte volna: a mikrofon levált vagy leállt. Semmi sem lett átírva. Ellenőrizze a mikrofont, és diktáljon újra.",
+    "recordingCutShortTitle": "A felvétel hiányos",
+    "recordingCutShort": "A mikrofon a felvétel közben leállt, például mert egy headset levált. Csak az lett átírva, amit előtte mondott.",
     "recordingFailedTitle": "A felvétel nem indult el",
     "modelLoadFailed": "A DanyWhere nem tudta betölteni ezt a modellt. Próbálja újra, vagy válasszon másikat.",
     "modelLoadFailedTitle": "A modell betöltése sikertelen",
@@ -1923,6 +1939,14 @@
       "title": "A kijelölt szöveg nincs átdolgozva",
       "explanation": "Az utófeldolgozás nem fejeződött be, ezért a kijelölt szöveg változatlan maradt."
     },
+    "historySetAsideTitle": "Az előzményfájl olvashatatlan",
+    "historySetAside": "A DanyWhere nem tudta beolvasni az előzményeit, ezért üres előzményekkel indult. Az olvashatatlan fájl itt található: {{file}}",
+    "historyUnavailableTitle": "Az előzmények nem érhetők el",
+    "historyUnavailable": "A DanyWhere most nem tudja megnyitni az előzményeit: lehet, hogy egy másik program használja a(z) {{file}} fájlt, vagy a mappa nem írható. A diktálás működik, de az új diktálások csak akkor kerülnek az előzményekbe, ha azok megnyithatók. A DanyWhere magától újra megpróbálja.",
+    "dictationInterruptedTitle": "Diktálás megszakítva",
+    "dictationInterrupted": "Egy belső hiba leállította ezt a diktálást, a felvételét elvetettük. A DanyWhere kész a következőre; a részletek a naplófájlban vannak.",
+    "cutSelectionKeptTitle": "Másolva – túl hosszú kijelölés",
+    "cutSelectionKept": "A kijelölt szöveg hosszabb {{limit}} karakternél, ezért az utasítás csak az elejét dolgozta át. Hogy a többi ne vesszen el, az eredmény nem cserélte le a kijelölt szöveget; a vágólapon van.",
     "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
     "instructionGaveNoText": "Az utasításra nem érkezett vissza szöveg. Ha kijelölt szöveget kellett volna átdolgoznia, a valószínű ok a következő. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Kisegítő lehetőségek nélkül a DanyWhere azokból a mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud (ha a DanyWhere beviteli forrás hozzá van adva), valamint az iTerm2-ből.",
       "nothingSelected": "Nem volt kijelölve semmi, vagy a DanyWhere nem tudta kiolvasni."
     },
+    "settingsRestoredTitle": "Beállítások visszaállítva mentésből",
+    "settingsRestored": "A DanyWhere nem tudta beolvasni a beállítási fájlját, ezért visszaállította a legutóbbi biztonsági mentést; az azóta végzett módosítások hiányozhatnak. Az olvashatatlan fájl itt található: {{file}}",
+    "settingsResetTitle": "Gyári beállítások betöltve",
+    "settingsReset": "A DanyWhere nem tudta beolvasni a beállítási fájlját, és biztonsági mentést sem talált, ezért a gyári beállításokkal indult. Az olvashatatlan fájl itt található: {{file}}",
+    "settingsNotSavedTitle": "A beállítások nincsenek mentve",
+    "settingsNotSaved": "A DanyWhere nem tudja menteni a beállításait, ezért a most végzett módosítások kilépéskor elveszhetnek. Részletek: {{reason}}",
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlanul lett mentve.",
     "historyPostProcessFailedTitle": "Az utófeldolgozás sikertelen",
     "historyPostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért a bejegyzés változatlan marad.",
+    "historyNotSavedTitle": "Nem került az előzményekbe",
+    "historyNotSaved": "A DanyWhere nem tudta menteni ezt a diktálást az előzményekbe, ezért az „Utolsó átirat beillesztése” még az előzőt szúrja be. Részletek: {{reason}}",
+    "recordingNotSavedTitle": "A felvétel nem lett mentve",
+    "recordingNotSaved": "A DanyWhere nem tudta menteni ennek a diktálásnak a felvételét, ezért az előzményekben lévő bejegyzéséhez nem tartozik felvétel, és nem játszható le, sem nem írható át újra. Részletek: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
       "noModel": "Nincs kiválasztott modell a(z) {{provider}} szolgáltatónál.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "A(z) {{app}} app már nyitva volt, amikor a DanyWhere beállította a diktálás billentyűparancsát, ezért csak újraindítás után ismeri. A szövege a vágólapon van.",
     "restartAppForInputMethodTitle": "Kész – indítsa újra az appot",
     "restartAppForInputMethod": "A(z) {{app}} app már nyitva volt, amikor a DanyWhere beviteli forrása használhatóvá vált benne, ezért csak újraindítás után fogad el szöveget a beviteli forrásból. Indítsa újra egyszer a(z) {{app}} appot; ezúttal az „Utolsó átirat beillesztése” szúrja be a szöveget.",
+    "updateAvailableTitle": "Frissítés érhető el",
+    "updateAvailable": "A DanyWhere {{version}} telepíthető: kattintson az ablak alján a(z) „{{button}}” gombra.",
     "outdatedPromptsTitle": "Frissítse a promptokat",
     "outdatedPrompts": "A DanyWhere mostantól minden prompttal együtt elküldi az átiratot és a hozzá tartozó magyarázatot. Távolítsa el ezekből a promptokból a ${output} jelölőt, a <transcript> címkéket és minden mondatot, amely ezeket magyarázza: {{prompts}}. Addig a ${output} jelölőt tartalmazó prompt a korábbiak szerint megy ki.",
     "outdatedPromptsAlone": "Amíg egy ${output} jelölőt tartalmazó prompt aktív, egyedül fut, a profil többi aktív promptja pedig kimarad.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "A(z) {{model}} modell elutasította a választott gondolkodási szintet, ezért a szöveg a modell alapértelmezett szintjével készült. Válasszon másik szintet vagy a „Modell alapértelmezése” lehetőséget az utófeldolgozási modell mellett.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
     "transcriptionFailedTitle": "Az átírás sikertelen",
+    "transcriptCutShortTitle": "A szöveg hiányos lehet",
+    "transcriptCutShortRepetition": "A beszédmodell ismételni kezdte önmagát, ezért ott leállt, így az ezután elmondottak hiányozhatnak. Az Előzmények megőrzik a felvételt: válasszon másik beszédmodellt, és használja ott az „Újraátírás” lehetőséget.",
+    "transcriptCutShortLimit": "A beszédmodell elérte az egy felvételhez írható legtöbb szöveget, így az elmondottak vége hiányozhat. Az Előzmények megőrzik a felvételt: válasszon másik beszédmodellt, és használja ott az „Újraátírás” lehetőséget, vagy diktáljon rövidebb részekben.",
     "instructionTranscriptionFailedTitle": "Utasítás sikertelen – szöveg kész",
     "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, az „Utolsó átirat másolása” a vágólapra teszi."
   },

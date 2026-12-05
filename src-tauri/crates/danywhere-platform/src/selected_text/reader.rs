@@ -2227,9 +2227,9 @@ mod tests {
 
     #[test]
     fn a_collapse_without_a_look_first_looks_itself() {
-        // A reworked selection that was cut collapses without anyone asking
-        // where the cursor is (`before_insert`); → still needs to know that
-        // the selection of the start is there.
+        // A collapse nobody looked before (the flow looks first since
+        // 2026-12-05, also for a cut rework; `before_insert`); → still needs
+        // to know that the selection of the start is there.
         let fake = vscode().copying(Some("let x = 1;"));
         let selection = read(&fake).expect("a selection");
         assert_eq!(collapse(&fake, &selection), Collapsed::ByArrowKey);

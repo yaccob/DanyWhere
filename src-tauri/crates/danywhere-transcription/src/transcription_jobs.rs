@@ -150,6 +150,7 @@ fn hear_again(
             word_replacements: Vec::new(),
             model_id: None,
             takes_vocabulary: false,
+            cut_short: None,
         }
     } else {
         let Some(text) = transcribe(samples, Part::Text)? else {
@@ -1406,6 +1407,7 @@ mod tests {
             word_replacements: Vec::new(),
             model_id: Some("fake-model".into()),
             takes_vocabulary: false,
+            cut_short: None,
         }
     }
 

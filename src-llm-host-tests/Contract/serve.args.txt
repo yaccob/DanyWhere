@@ -1,0 +1,17 @@
+--model
+/Users/a/Library/Application Support/x/models/llm/m.gguf
+--listen
+http://127.0.0.1:54321
+--api-key
+k3y
+--ctx
+8192
+--slots
+2
+--kv-tokens
+8192
+--kv-type
+q8_0
+--idle-timeout
+1800
+--exit-on-stdin-eof

@@ -1103,117 +1103,36 @@ impl TranscriptionCoordinator {
         let (tx, rx) = mpsc::channel();
 
         thread::spawn(move || {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let mut state = CoordinatorState::new();
-                // DanyWhere: whether a locked recording runs, as last reported
-                // to `dictation_key_inserts`, which releases the dictation
-                // shortcuts meanwhile.
-                let mut reported_locked = false;
+            let mut state = CoordinatorState::new();
+            // DanyWhere: whether a locked recording runs, as last reported
+            // to `dictation_key_inserts`, which releases the dictation
+            // shortcuts meanwhile.
+            let mut reported_locked = false;
 
-                loop {
-                    let cmd = if let Some(deadline) = state.grace_deadline() {
-                        match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                            Ok(cmd) => cmd,
-                            Err(mpsc::RecvTimeoutError::Timeout) => {
-                                let was_locked = state.is_recording_locked();
-                                if let Some(effect) = state.on_grace_expired() {
-                                    run_effect(&mut runner, &mut state, effect);
-                                }
-                                if !was_locked && state.is_recording_locked() {
-                                    runner.phase(RecordingPhase::Locked);
-                                }
-                                report_recording_locked(&mut runner, &state, &mut reported_locked);
-                                continue;
-                            }
-                            Err(mpsc::RecvTimeoutError::Disconnected) => break,
-                        }
-                    } else {
-                        match rx.recv() {
-                            Ok(cmd) => cmd,
-                            Err(_) => break,
-                        }
-                    };
-
-                    let was_locked = state.is_recording_locked();
-                    match cmd {
-                        Command::Input(mut input) => {
-                            // Hold durations are measured edge-to-edge via the
-                            // sender's stamp, so time spent blocked in a prior
-                            // effect (first-activation mic init) cannot turn a
-                            // tap into a hold (#2089).
-                            let now = input.received_at;
-                            // DanyWhere: what the pressed combination is in
-                            // the profile that applies now.
-                            if input.is_pressed && input.external.is_none() {
-                                input.roles = runner.roles(&input.binding_id);
-                            }
-                            if let Some(effect) = state.on_input(input, now) {
-                                run_effect(&mut runner, &mut state, effect);
-                            }
-                        }
-                        Command::Cancel {
-                            recording_was_active,
-                        } => {
-                            // A cancel while transcribing ends the take too.
-                            let busy =
-                                recording_was_active || matches!(state.stage, Stage::Processing);
-                            // DanyWhere: a recording dropped before its
-                            // stop; a stopped one is the dictation's.
-                            let dropped = state.recording_binding().is_some();
-                            state.on_cancel(recording_was_active);
-                            if busy {
-                                runner.phase(RecordingPhase::Cancelled);
-                            }
-                            if dropped {
-                                runner.recording_cancelled();
-                            }
-                        }
-                        Command::ProcessingFinished => {
-                            if let Some(effect) = state.on_processing_finished() {
-                                run_effect(&mut runner, &mut state, effect);
-                            }
-                        }
-                        Command::Finish { end } => {
-                            if let Some(effect) = state.on_finish_as(end) {
-                                run_effect(&mut runner, &mut state, effect);
-                            }
-                        }
-                        Command::StartLocked { binding_id } => {
-                            match state.on_start_locked(binding_id, Instant::now()) {
-                                Some(effect) => run_effect(&mut runner, &mut state, effect),
-                                None => debug!("Not starting a recording: one runs already"),
-                            }
-                        }
-                        Command::EndKey { end_id } => match state.on_end_key(&end_id) {
-                            Some(effect) => run_effect(&mut runner, &mut state, effect),
-                            None => debug!("End shortcut '{end_id}' without a recording"),
-                        },
-                        Command::InstructionKey {
-                            instruction_id,
-                            is_pressed,
-                            hold_threshold,
-                            received_at,
-                        } => {
-                            if let Some(effect) = state.on_instruction_key(
-                                &instruction_id,
-                                is_pressed,
-                                received_at,
-                                hold_threshold,
-                            ) {
-                                run_effect(&mut runner, &mut state, effect);
-                            }
-                        }
+            loop {
+                let step = if let Some(deadline) = state.grace_deadline() {
+                    match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                        Ok(cmd) => Step::Command(cmd),
+                        Err(mpsc::RecvTimeoutError::Timeout) => Step::GraceExpired,
+                        Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     }
-                    if !was_locked && state.is_recording_locked() {
-                        runner.phase(RecordingPhase::Locked);
+                } else {
+                    match rx.recv() {
+                        Ok(cmd) => Step::Command(cmd),
+                        Err(_) => break,
                     }
-                    report_recording_locked(&mut runner, &state, &mut reported_locked);
+                };
+                // DanyWhere: a panic drops only the take this step was
+                // about (review finding 25); before, it ended the thread,
+                // and no shortcut started a recording until a restart.
+                let handled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    handle_step(&mut runner, &mut state, &mut reported_locked, step)
+                }));
+                if handled.is_err() {
+                    recover_after_panic(&mut runner, &mut state, &mut reported_locked);
                 }
-                debug!("Transcription coordinator exited");
-            }));
-            if let Err(e) = result {
-                error!("Transcription coordinator panicked: {e:?}");
             }
+            debug!("Transcription coordinator exited");
         });
 
         Self { tx }
@@ -1373,6 +1292,140 @@ pub trait EffectRunner: Send + 'static {
     /// instruction key `instruction_id`; whether it was cut (STUB).
     fn begin_instruction(&mut self, _binding_id: &str, _instruction_id: &str) -> bool {
         false
+    }
+    /// DanyWhere: handling a command panicked; the take it was about is
+    /// dropped and the coordinator takes the next command as if idle. The
+    /// app tells the user (`NoticeCode::DictationInterrupted`).
+    fn panicked(&mut self) {}
+}
+
+/// DanyWhere: what the coordinator thread waited for. One exists at a
+/// time, moved straight into [`handle_step`], so its size doesn't matter.
+#[allow(clippy::large_enum_variant)]
+enum Step {
+    Command(Command),
+    /// A hold's grace window passed without a command.
+    GraceExpired,
+}
+
+/// DanyWhere: one step of the coordinator thread.
+fn handle_step(
+    runner: &mut impl EffectRunner,
+    state: &mut CoordinatorState,
+    reported_locked: &mut bool,
+    step: Step,
+) {
+    let cmd = match step {
+        Step::Command(cmd) => cmd,
+        Step::GraceExpired => {
+            let was_locked = state.is_recording_locked();
+            if let Some(effect) = state.on_grace_expired() {
+                run_effect(runner, state, effect);
+            }
+            if !was_locked && state.is_recording_locked() {
+                runner.phase(RecordingPhase::Locked);
+            }
+            report_recording_locked(runner, state, reported_locked);
+            return;
+        }
+    };
+    let was_locked = state.is_recording_locked();
+    match cmd {
+        Command::Input(mut input) => {
+            // Hold durations are measured edge-to-edge via the
+            // sender's stamp, so time spent blocked in a prior
+            // effect (first-activation mic init) cannot turn a
+            // tap into a hold (#2089).
+            let now = input.received_at;
+            // DanyWhere: what the pressed combination is in
+            // the profile that applies now.
+            if input.is_pressed && input.external.is_none() {
+                input.roles = runner.roles(&input.binding_id);
+            }
+            if let Some(effect) = state.on_input(input, now) {
+                run_effect(runner, state, effect);
+            }
+        }
+        Command::Cancel {
+            recording_was_active,
+        } => {
+            // A cancel while transcribing ends the take too.
+            let busy = recording_was_active || matches!(state.stage, Stage::Processing);
+            // DanyWhere: a recording dropped before its
+            // stop; a stopped one is the dictation's.
+            let dropped = state.recording_binding().is_some();
+            state.on_cancel(recording_was_active);
+            if busy {
+                runner.phase(RecordingPhase::Cancelled);
+            }
+            if dropped {
+                runner.recording_cancelled();
+            }
+        }
+        Command::ProcessingFinished => {
+            if let Some(effect) = state.on_processing_finished() {
+                run_effect(runner, state, effect);
+            }
+        }
+        Command::Finish { end } => {
+            if let Some(effect) = state.on_finish_as(end) {
+                run_effect(runner, state, effect);
+            }
+        }
+        Command::StartLocked { binding_id } => {
+            match state.on_start_locked(binding_id, Instant::now()) {
+                Some(effect) => run_effect(runner, state, effect),
+                None => debug!("Not starting a recording: one runs already"),
+            }
+        }
+        Command::EndKey { end_id } => match state.on_end_key(&end_id) {
+            Some(effect) => run_effect(runner, state, effect),
+            None => debug!("End shortcut '{end_id}' without a recording"),
+        },
+        Command::InstructionKey {
+            instruction_id,
+            is_pressed,
+            hold_threshold,
+            received_at,
+        } => {
+            if let Some(effect) =
+                state.on_instruction_key(&instruction_id, is_pressed, received_at, hold_threshold)
+            {
+                run_effect(runner, state, effect);
+            }
+        }
+    }
+    if !was_locked && state.is_recording_locked() {
+        runner.phase(RecordingPhase::Locked);
+    }
+    report_recording_locked(runner, state, reported_locked);
+}
+
+/// DanyWhere: after a panic while handling a step, the take it was about is
+/// dropped: a recording that runs is discarded, the windows hear it was
+/// cancelled, what the recording held is let go, the app tells the user,
+/// and the machine starts over idle. A panic in this clean-up only goes to
+/// the log (the panic hook, `panic_log`).
+fn recover_after_panic(
+    runner: &mut impl EffectRunner,
+    state: &mut CoordinatorState,
+    reported_locked: &mut bool,
+) {
+    error!("Transcription coordinator: a step panicked; its take is dropped");
+    let recording = state.recording_binding().map(str::to_string);
+    *state = CoordinatorState::new();
+    let cleaned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if let Some(binding_id) = &recording {
+            runner.discard(binding_id);
+        }
+        runner.phase(RecordingPhase::Cancelled);
+        runner.recording_cancelled();
+        runner.panicked();
+        report_recording_locked(runner, state, reported_locked);
+    }));
+    if cleaned.is_err() {
+        error!("Transcription coordinator: dropping the take after a panic panicked too");
+        *reported_locked = false;
     }
 }
 
@@ -2930,6 +2983,7 @@ mod tests {
             binding: String,
             instruction: String,
         },
+        Panicked,
     }
 
     /// An executor that reports what it was asked to do.
@@ -2943,11 +2997,19 @@ mod tests {
         start_results: VecDeque<bool>,
         /// Whether a recording is cut for its instruction.
         cuts: bool,
+        /// How many of the next starts panic.
+        panicking_starts: usize,
+        /// How many of the next stops panic.
+        panicking_stops: usize,
     }
 
     impl EffectRunner for FakeEffects {
         fn start(&mut self, binding_id: &str, _hotkey: &str) -> bool {
             let _ = self.did.send(Did::Start(binding_id.to_string()));
+            if self.panicking_starts > 0 {
+                self.panicking_starts -= 1;
+                panic!("a start that panics (test)");
+            }
             self.start_results.pop_front().unwrap_or(true)
         }
 
@@ -2956,6 +3018,14 @@ mod tests {
                 binding: binding_id.to_string(),
                 end: end.clone(),
             });
+            if self.panicking_stops > 0 {
+                self.panicking_stops -= 1;
+                panic!("a stop that panics (test)");
+            }
+        }
+
+        fn panicked(&mut self) {
+            let _ = self.did.send(Did::Panicked);
         }
 
         fn phase(&mut self, phase: RecordingPhase) {
@@ -3010,6 +3080,22 @@ mod tests {
     /// [`running`] whose recordings are cut for an instruction, or not
     /// (`cuts`).
     fn running_cutting(keys_ends: &[(&str, &str)], start_results: &[bool], cuts: bool) -> Running {
+        running_with(keys_ends, start_results, cuts, 0, 0)
+    }
+
+    /// [`running`] whose next `panicking_starts` starts and
+    /// `panicking_stops` stops panic.
+    fn running_panicking(panicking_starts: usize, panicking_stops: usize) -> Running {
+        running_with(&[], &[], true, panicking_starts, panicking_stops)
+    }
+
+    fn running_with(
+        keys_ends: &[(&str, &str)],
+        start_results: &[bool],
+        cuts: bool,
+        panicking_starts: usize,
+        panicking_stops: usize,
+    ) -> Running {
         let (tx, did) = mpsc::channel();
         let mode = Arc::new(std::sync::Mutex::new(ShortcutActivation::Toggle));
         let coordinator = TranscriptionCoordinator::with_runner(FakeEffects {
@@ -3021,6 +3107,8 @@ mod tests {
             mode: Arc::clone(&mode),
             start_results: start_results.iter().copied().collect(),
             cuts,
+            panicking_starts,
+            panicking_stops,
         });
         Running {
             coordinator,
@@ -3082,6 +3170,50 @@ mod tests {
             did.push(Did::LockedChanged(false));
         }
         did
+    }
+
+    // DanyWhere: a panic while handling one command drops that take only
+    // (review finding 25): the thread goes on, and the next press records.
+
+    #[test]
+    fn a_start_that_panics_drops_its_take_and_the_next_press_records_again() {
+        let run = running_panicking(1, 0);
+        run.toggle_press();
+        assert_eq!(
+            run.next(4),
+            vec![
+                Did::Start(TRANSCRIBE.into()),
+                Did::Discard(TRANSCRIBE.into()),
+                Did::Phase(RecordingPhase::Cancelled),
+                Did::Panicked,
+            ]
+        );
+        std::thread::sleep(AFTER_DEBOUNCE);
+        run.toggle_press();
+        assert_eq!(run.next(4), locked_start());
+    }
+
+    #[test]
+    fn a_stop_that_panics_ends_the_lock_and_the_next_press_records_again() {
+        let run = running_panicking(0, 1);
+        run.toggle_press();
+        assert_eq!(run.next(4), locked_start());
+        run.coordinator.finish_with_end_key("send");
+        assert_eq!(
+            run.next(4),
+            vec![
+                Did::Stop {
+                    binding: TRANSCRIBE.into(),
+                    end: EndChoice::Key("send".into()),
+                },
+                Did::Phase(RecordingPhase::Cancelled),
+                Did::Panicked,
+                Did::LockedChanged(false),
+            ]
+        );
+        std::thread::sleep(AFTER_DEBOUNCE);
+        run.toggle_press();
+        assert_eq!(run.next(4), locked_start());
     }
 
     // DanyWhere: the instruction key through the thread (variant b).

@@ -316,6 +316,11 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   const { t, i18n } = useTranslation();
   const osType = useOsType();
   const models = useModelStore((s) => s.models);
+  // DanyWhere: why an entry has no recording (review of 2026-12-05,
+  // finding 24).
+  const recordingGoneKey = entry.recording_not_saved
+    ? "settings.history.recordingNotSaved"
+    : "settings.history.recordingRemoved";
   const detailsId = useId();
   const [showCopied, setShowCopied] = useState(false);
   // Pressed cancel: a running job stops after its current chunk.
@@ -709,8 +714,8 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
           {entry.recording_removed ? (
             <span
               role="img"
-              aria-label={t("settings.history.recordingRemoved")}
-              title={t("settings.history.recordingRemoved")}
+              aria-label={t(recordingGoneKey)}
+              title={t(recordingGoneKey)}
               className="p-1.5 text-text/20"
             >
               <Play width={14} height={14} />
@@ -859,9 +864,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
           </div>
 
           {entry.recording_removed && (
-            <p className="text-xs text-ink-3">
-              {t("settings.history.recordingRemoved")}
-            </p>
+            <p className="text-xs text-ink-3">{t(recordingGoneKey)}</p>
           )}
         </div>
       )}

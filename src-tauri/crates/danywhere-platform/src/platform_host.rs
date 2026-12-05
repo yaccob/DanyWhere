@@ -44,6 +44,19 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     fn clipboard_write_image(&self, image: &ClipboardImage) -> Result<(), String>;
     /// Empties the clipboard.
     fn clipboard_clear(&self) -> Result<(), String>;
+    /// Whether the clipboard holds nothing at all, in no format: `Ok(true)`
+    /// when it is empty, `Ok(false)` when it holds something, whether
+    /// DanyWhere can read that or not (a copied file, a format of one app
+    /// only). `Err` when the platform can't tell.
+    fn clipboard_is_empty(&self) -> Result<bool, String>;
+    /// The marks of nspasteboard.org on what the clipboard holds
+    /// (`clipboard_probe`): a password manager marks a copied password as
+    /// concealed, so that clipboard managers skip it. None where the
+    /// platform has no such marks.
+    fn clipboard_marks(&self) -> Vec<String>;
+    /// Puts `text` on the clipboard with `marks` (from `clipboard_marks`);
+    /// without marks as `clipboard_write_text` does.
+    fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String>;
 
     /// The app's bundle identifier (`tauri.conf.json`), e.g.
     /// `com.yaccob.danywhere`.
@@ -86,6 +99,15 @@ pub mod testing {
         Empty,
         Text(String),
         Image(ClipboardImage),
+        /// Something DanyWhere reads neither as text nor as an image, such
+        /// as a file copied in the Finder or Explorer: every read fails.
+        Unreadable(String),
+        /// Text with marks of nspasteboard.org, such as a password a
+        /// password manager copied as concealed.
+        MarkedText {
+            text: String,
+            marks: Vec<String>,
+        },
     }
 
     /// A host with its settings in memory, a clipboard of its own, no
@@ -93,6 +115,9 @@ pub mod testing {
     pub struct FakeHost {
         pub settings: MemoryFile,
         pub clipboard: Mutex<Clip>,
+        /// Whether the platform can tell an empty clipboard (as macOS and
+        /// Windows can, Linux not); without, `clipboard_is_empty` fails.
+        pub tells_empty: bool,
         /// Every write to the clipboard, in order.
         pub clipboard_writes: Mutex<Vec<Clip>>,
         /// Every selection handed to the overlay, as `(session, shown)`.
@@ -107,6 +132,7 @@ pub mod testing {
             Self {
                 settings: MemoryFile::holding(serde_json::to_value(settings).unwrap()),
                 clipboard: Mutex::new(Clip::Empty),
+                tells_empty: true,
                 clipboard_writes: Mutex::new(Vec::new()),
                 shown: Mutex::new(Vec::new()),
                 answer: None,
@@ -165,7 +191,7 @@ pub mod testing {
 
         fn clipboard_read_text(&self) -> Result<String, String> {
             match self.clip() {
-                Clip::Text(text) => Ok(text),
+                Clip::Text(text) | Clip::MarkedText { text, .. } => Ok(text),
                 _ => Err("no text on the clipboard".into()),
             }
         }
@@ -189,6 +215,31 @@ pub mod testing {
 
         fn clipboard_clear(&self) -> Result<(), String> {
             self.put(Clip::Empty);
+            Ok(())
+        }
+
+        fn clipboard_is_empty(&self) -> Result<bool, String> {
+            if !self.tells_empty {
+                return Err("this platform can't tell an empty clipboard".into());
+            }
+            Ok(self.clip() == Clip::Empty)
+        }
+
+        fn clipboard_marks(&self) -> Vec<String> {
+            match self.clip() {
+                Clip::MarkedText { marks, .. } => marks,
+                _ => Vec::new(),
+            }
+        }
+
+        fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String> {
+            if marks.is_empty() {
+                return self.clipboard_write_text(text);
+            }
+            self.put(Clip::MarkedText {
+                text: text.to_string(),
+                marks: marks.to_vec(),
+            });
             Ok(())
         }
 

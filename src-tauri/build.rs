@@ -38,7 +38,38 @@ fn main() {
 
     ensure_llm_host_staging();
 
-    tauri_build::build()
+    if windows_test_manifest() {
+        // The manifest goes in through the linker instead (above).
+        let attributes = tauri_build::Attributes::new()
+            .windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest());
+        if let Err(error) = tauri_build::try_build(attributes) {
+            panic!("tauri-build failed: {error:#}");
+        }
+    } else {
+        tauri_build::build()
+    }
+}
+
+/// Windows test programs (`cargo test`): tauri-build links its app manifest,
+/// with the dependency on Common Controls v6, into the binaries only, so a
+/// test program of this crate failed to start (STATUS_ENTRYPOINT_NOT_FOUND).
+/// With `DANYWHERE_TEST_MANIFEST` set, as the CI's test job does, the linker
+/// embeds the same manifest (`windows-test-manifest.xml`, tauri-build's own)
+/// into every program of the crate instead, as Tauri does for its own tests.
+/// Release builds leave it unset and keep tauri-build's way.
+fn windows_test_manifest() -> bool {
+    println!("cargo:rerun-if-env-changed=DANYWHERE_TEST_MANIFEST");
+    if std::env::var_os("DANYWHERE_TEST_MANIFEST").is_none()
+        || std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc")
+    {
+        return false;
+    }
+    let manifest = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap())
+        .join("windows-test-manifest.xml");
+    println!("cargo:rerun-if-changed={}", manifest.display());
+    println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+    println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
+    true
 }
 
 /// Make sure `llm-host/` exists on Windows and Linux, where

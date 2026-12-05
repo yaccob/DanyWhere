@@ -424,6 +424,8 @@
         "none": "Aucun raccourci configuré",
         "notFound": "Raccourci non trouvé",
         "pressKeys": "Appuyez sur les touches...",
+        "changeKeys": "Modifier {{name}}, actuellement {{keys}}",
+        "capturingKeys": "{{name}} : appuyez sur les nouvelles touches. Échap conserve {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Raccourci d'Annulation",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Le post-traitement est désactivé dans les paramètres",
       "postProcessNotSetUp": "Choisissez d'abord un fournisseur, un modèle et un prompt dans Post-traitement",
       "recordingRemoved": "Enregistrement supprimé pour respecter la limite d'espace",
+      "recordingNotSaved": "L'enregistrement n'a pas pu être sauvegardé",
       "spokenInstruction": {
         "label": "Instruction orale :",
         "nothingHeard": "rien entendu",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Recherche de mises à jour...",
     "updateAvailableShort": "Mise à jour disponible",
+    "updateCheckFailed": "Échec de la recherche de mises à jour",
+    "updateInstallFailed": "Mise à jour non installée",
+    "updateFailureReason": {
+      "offline": "DanyWhere n'a pas pu joindre le serveur de mises à jour. Cet ordinateur est-il connecté ?",
+      "server": "La réponse du serveur de mises à jour n'a pas pu être lue.",
+      "platform": "La nouvelle version n'est pas encore disponible pour ce système.",
+      "signature": "La signature du téléchargement ne correspondait pas, rien n'a donc été installé.",
+      "other": "Une erreur inattendue s'est produite : {{error}}"
+    },
     "upToDate": "À jour",
     "updateCheckingDisabled": "Vérification des mises à jour désactivée",
     "downloading": "Téléchargement... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Aucun périphérique d'entrée audio n'a été détecté. Veuillez connecter un microphone ou un casque et réessayer.",
     "microphoneSilentTitle": "Le microphone est muet",
     "microphoneSilent": "Votre microphone n'envoie que du silence. Vérifiez qu'il n'est pas coupé, ou choisissez un autre microphone dans Paramètres.",
+    "recordingInterruptedTitle": "Enregistrement interrompu",
+    "recordingInterrupted": "L'enregistrement s'est arrêté avant que vous ne le terminiez : le microphone a été déconnecté ou a cessé de fonctionner. Rien n'a été transcrit. Vérifiez le microphone et dictez à nouveau.",
+    "recordingCutShortTitle": "Enregistrement incomplet",
+    "recordingCutShort": "Le microphone a cessé de fonctionner pendant l'enregistrement, par exemple parce qu'un casque s'est déconnecté. Seul ce que vous avez dit avant a été transcrit.",
     "recordingFailedTitle": "Échec de l'enregistrement",
     "modelLoadFailed": "DanyWhere n'a pas pu charger ce modèle. Réessayez ou choisissez-en un autre.",
     "modelLoadFailedTitle": "Échec du chargement du modèle",
@@ -1923,6 +1939,14 @@
       "title": "Texte sélectionné non retravaillé",
       "explanation": "Le post-traitement n'a pas abouti, le texte sélectionné reste donc inchangé."
     },
+    "historySetAsideTitle": "Historique illisible",
+    "historySetAside": "DanyWhere n'a pas pu lire son historique et a commencé avec un historique vide. Le fichier illisible est conservé ici : {{file}}",
+    "historyUnavailableTitle": "Historique indisponible",
+    "historyUnavailable": "DanyWhere ne peut pas ouvrir son historique pour le moment : un autre programme utilise peut-être {{file}}, ou le dossier n'est pas accessible en écriture. La dictée fonctionne, mais les nouvelles dictées ne sont pas enregistrées dans l'historique tant qu'il ne s'ouvre pas. DanyWhere réessaie de lui-même.",
+    "dictationInterruptedTitle": "Dictée interrompue",
+    "dictationInterrupted": "Une erreur interne a arrêté cette dictée et son enregistrement a été abandonné. DanyWhere est prêt pour la suivante ; le fichier journal contient les détails.",
+    "cutSelectionKeptTitle": "Copié – sélection trop longue",
+    "cutSelectionKept": "Le texte sélectionné dépasse {{limit}} caractères, l'instruction n'en a donc retravaillé que le début. Pour que le reste ne soit pas perdu, le résultat n'a pas remplacé le texte sélectionné. Il est dans le presse-papiers.",
     "instructionGaveNoTextTitle": "Instruction sans résultat",
     "instructionGaveNoText": "L'instruction n'a renvoyé aucun texte. Si elle devait retravailler un texte sélectionné, en voici la raison probable. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Sans l'autorisation Accessibilité, DanyWhere lit le texte sélectionné dans les champs où vous pouvez écrire (une fois la méthode de saisie DanyWhere ajoutée) et dans iTerm2.",
       "nothingSelected": "Rien n'était sélectionné, ou DanyWhere n'a pas pu le lire."
     },
+    "settingsRestoredTitle": "Réglages restaurés depuis une sauvegarde",
+    "settingsRestored": "DanyWhere n'a pas pu lire son fichier de réglages et a restauré la dernière sauvegarde ; les modifications faites depuis peuvent manquer. Le fichier illisible est conservé ici : {{file}}",
+    "settingsResetTitle": "Réglages réinitialisés",
+    "settingsReset": "DanyWhere n'a pas pu lire son fichier de réglages et n'a trouvé aucune sauvegarde ; il a donc démarré avec les réglages d'usine. Le fichier illisible est conservé ici : {{file}}",
+    "settingsNotSavedTitle": "Réglages non enregistrés",
+    "settingsNotSaved": "DanyWhere ne peut pas enregistrer ses réglages ; les modifications faites maintenant peuvent être perdues à la fermeture. Détails : {{reason}}",
     "filePostProcessFailedTitle": "Transcrit sans post-traitement",
     "filePostProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été enregistrée telle quelle.",
     "historyPostProcessFailedTitle": "Échec du post-traitement",
     "historyPostProcessFailed": "Le post-traitement n'a pas abouti, l'entrée reste donc inchangée.",
+    "historyNotSavedTitle": "Non enregistré dans l'historique",
+    "historyNotSaved": "DanyWhere n'a pas pu enregistrer cette dictée dans l'historique, donc « Coller la dernière transcription » insère encore la précédente. Détails : {{reason}}",
+    "recordingNotSavedTitle": "Enregistrement audio non sauvegardé",
+    "recordingNotSaved": "DanyWhere n'a pas pu sauvegarder l'enregistrement de cette dictée : son entrée dans l'historique n'en a pas et ne peut être ni écoutée ni retranscrite. Détails : {{reason}}",
     "postProcessFailure": {
       "noProvider": "Aucun fournisseur n'est sélectionné pour le post-traitement.",
       "noModel": "Aucun modèle n'est sélectionné pour {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} était déjà ouverte quand DanyWhere a configuré le raccourci de dictée ; elle ne le reconnaîtra qu'après un redémarrage. Le texte est dans le presse-papiers.",
     "restartAppForInputMethodTitle": "Prêt – redémarrez l'app",
     "restartAppForInputMethod": "{{app}} était déjà ouverte quand la méthode de saisie de DanyWhere y est devenue disponible ; elle n'accepte le texte de la méthode de saisie qu'après un redémarrage. Redémarrez {{app}} une fois ; cette fois-ci, « Coller la dernière transcription » insère le texte.",
+    "updateAvailableTitle": "Mise à jour disponible",
+    "updateAvailable": "DanyWhere {{version}} est prêt à être installé : cliquez sur « {{button}} » en bas de la fenêtre.",
     "outdatedPromptsTitle": "Mettez à jour les prompts",
     "outdatedPrompts": "DanyWhere envoie désormais avec chaque prompt la transcription et une explication de celle-ci. Supprimez de ces prompts ${output}, les balises <transcript> et toute phrase qui les explique : {{prompts}}. D'ici là, un prompt contenant ${output} est envoyé comme avant.",
     "outdatedPromptsAlone": "Tant qu'un prompt avec ${output} est actif, il s'exécute seul et les autres prompts actifs du profil sont laissés de côté.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} a refusé l'effort choisi, le texte est donc arrivé avec le réglage par défaut du modèle. Choisissez un autre effort, ou « Par défaut du modèle », à côté du modèle de post-traitement.",
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
     "transcriptionFailedTitle": "Échec de la transcription",
+    "transcriptCutShortTitle": "Texte peut-être incomplet",
+    "transcriptCutShortRepetition": "Le modèle vocal a commencé à se répéter et a été arrêté là, donc ce que vous avez dit ensuite peut manquer. L'historique conserve l'enregistrement : choisissez un autre modèle vocal et utilisez-y « Re-transcrire ».",
+    "transcriptCutShortLimit": "Le modèle vocal a atteint la quantité maximale de texte qu'il écrit pour un enregistrement, donc la fin de ce que vous avez dit peut manquer. L'historique conserve l'enregistrement : choisissez un autre modèle vocal et utilisez-y « Re-transcrire », ou dictez en parties plus courtes.",
     "instructionTranscriptionFailedTitle": "Échec de l'instruction – texte prêt",
     "instructionTranscriptionFailed": "L'instruction orale n'a pas pu être transcrite, donc rien n'a été inséré. Le texte qui la précède est prêt : « Coller la dernière transcription » l'insère, « Copier la dernière transcription » le place dans le presse-papiers."
   },

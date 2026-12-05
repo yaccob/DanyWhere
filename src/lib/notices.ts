@@ -115,6 +115,21 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     detailInExplanation: isPostProcessFailureDetail,
     action: postProcessAction,
   },
+  // DanyWhere: a dictation's History entry or its recording couldn't be
+  // saved; the detail is the raw error
+  // (crates/danywhere-core/src/dictation_flow/mod.rs).
+  HistoryNotSaved: {
+    title: "errors.historyNotSavedTitle",
+    explanation: (t, detail) =>
+      t("errors.historyNotSaved", { reason: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  RecordingNotSaved: {
+    title: "errors.recordingNotSavedTitle",
+    explanation: (t, detail) =>
+      t("errors.recordingNotSaved", { reason: detail ?? "" }),
+    detailInExplanation: true,
+  },
   // DanyWhere: the detail is the app that missed the dictation shortcut.
   AppMissedShortcut: {
     title: "errors.appMissedShortcutTitle",
@@ -125,6 +140,16 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   // DanyWhere: the detail is the app that ignores DanyWhere's input source
   // until it restarts; the dictation waits for Paste Last Transcript
   // (src-tauri/src/input_method/app_caches.rs).
+  // DanyWhere: a recording that broke off before the user ended it
+  // (`RecordingFault` in src-tauri/crates/danywhere-core/src/dictation_flow/ports.rs).
+  RecordingInterrupted: {
+    title: "errors.recordingInterruptedTitle",
+    explanation: (t) => t("errors.recordingInterrupted"),
+  },
+  RecordingCutShort: {
+    title: "errors.recordingCutShortTitle",
+    explanation: (t) => t("errors.recordingCutShort"),
+  },
   RestartAppForInputMethod: {
     title: "errors.restartAppForInputMethodTitle",
     explanation: (t, detail) =>
@@ -154,10 +179,43 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.instructionTranscriptionFailedTitle",
     explanation: (t) => t("errors.instructionTranscriptionFailed"),
   },
+  // DanyWhere: History's database couldn't be read and was moved aside; the
+  // detail is where it is now (danywhere-storage/src/history_open.rs).
+  HistorySetAside: {
+    title: "errors.historySetAsideTitle",
+    explanation: (t, detail) =>
+      t("errors.historySetAside", { file: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: History can't be opened now; the detail is its file.
+  HistoryUnavailable: {
+    title: "errors.historyUnavailableTitle",
+    explanation: (t, detail) =>
+      t("errors.historyUnavailable", { file: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: a panic on the coordinator's thread dropped the dictation
+  // (crates/danywhere-core/src/transcription_coordinator.rs).
+  DictationInterrupted: {
+    title: "errors.dictationInterruptedTitle",
+    explanation: (t) => t("errors.dictationInterrupted"),
+  },
   // DanyWhere: a spoken instruction alone got no text back, with no
   // selected text going along; the detail is the code of the reason there
   // was none, should one have been meant
   // (src-tauri/src/dictation_flow/missing_selection.rs).
+  // DanyWhere: the detail says why the speech model stopped early
+  // (`CutShort::code` in src-tauri/crates/danywhere-core/src/transcription_result.rs).
+  TranscriptCutShort: {
+    title: "errors.transcriptCutShortTitle",
+    explanation: (t, detail) =>
+      t(
+        detail === "limit"
+          ? "errors.transcriptCutShortLimit"
+          : "errors.transcriptCutShortRepetition",
+      ),
+    detailInExplanation: true,
+  },
   InstructionGaveNoText: {
     title: "errors.instructionGaveNoTextTitle",
     explanation: (t, detail) =>
@@ -168,6 +226,49 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
           }`,
           { sendContext: t("settings.endKeys.sendContext") },
         ),
+      }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: the settings file was unreadable; the detail is where it
+  // lies now (src-tauri/crates/danywhere-storage/src/settings_disk.rs).
+  SettingsRestored: {
+    title: "errors.settingsRestoredTitle",
+    explanation: (t, detail) =>
+      t("errors.settingsRestored", { file: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  SettingsReset: {
+    title: "errors.settingsResetTitle",
+    explanation: (t, detail) =>
+      t("errors.settingsReset", { file: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: the detail is the raw error of writing the settings file.
+  SettingsNotSaved: {
+    title: "errors.settingsNotSavedTitle",
+    explanation: (t, detail) =>
+      t("errors.settingsNotSaved", { reason: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: a spoken instruction reworked a selection of which the model
+  // saw only the beginning, and the result waits on the clipboard instead of
+  // replacing all of it; the detail is the limit in characters
+  // (src-tauri/crates/danywhere-core/src/text_selection.rs).
+  CutSelectionKept: {
+    title: "errors.cutSelectionKeptTitle",
+    explanation: (t, detail) =>
+      t("errors.cutSelectionKept", { limit: detail ?? "" }),
+    detailInExplanation: true,
+  },
+  // DanyWhere: the detail is the version waiting to be installed; the
+  // window's footer button installs it
+  // (src/components/update-checker/UpdateChecker.tsx).
+  UpdateAvailable: {
+    title: "errors.updateAvailableTitle",
+    explanation: (t, detail) =>
+      t("errors.updateAvailable", {
+        version: detail ?? "",
+        button: t("footer.updateAvailableShort"),
       }),
     detailInExplanation: true,
   },

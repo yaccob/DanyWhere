@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tests of danywhere-llm-host (../src-llm-host) that need no model and no GPU: its command line (HostArguments), the candidates of
+    recommend (Recommending.ParseCandidates), and the arguments DanyWhere starts it with, which Contract/ holds and DanyWhere's
+    own tests (src-tauri/src/local_llm) check it builds. Run from this folder with `dotnet test`, on the SDK of global.json, the
+    helper's. A folder of its own beside src-llm-host/, not inside it: the helper's project compiles every .cs file below its folder.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>DanyWhere.LlmHost.Tests</RootNamespace>
+    <!-- As the helper: no ICU (see its project). -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="[4.0.4]" />
+  </ItemGroup>
+
+  <!--
+    The helper's project brings the pinned Sharplight packages. The code under test is compiled into this assembly from the helper's
+    own files, rather than reached through InternalsVisibleTo: that attribute alone changes the helper's Native AOT executable
+    (measured 2026-12-05: same size, 10.4 million bytes different), and the helper is built exactly as without these tests.
+    Recommending.cs needs Engine.cs (AddEngine), which needs HostArguments.cs; nothing else of the helper.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../src-llm-host/DanyWhere.LlmHost.csproj" />
+    <Compile Include="../src-llm-host/HostArguments.cs" Link="Helper/HostArguments.cs" />
+    <Compile Include="../src-llm-host/Recommending.cs" Link="Helper/Recommending.cs" />
+    <Compile Include="../src-llm-host/Engine.cs" Link="Helper/Engine.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Contract/*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

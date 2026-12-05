@@ -282,7 +282,8 @@ impl Drop for ChildProcess {
 
 /// Whether `name`, a process's name as `ps -o comm=` gives it, is the
 /// helper: macOS gives the executable's path, Linux its file name cut to
-/// 15 bytes.
+/// 15 bytes. Only [`end_stale`] on Unix asks; its tests run everywhere.
+#[cfg(any(unix, test))]
 pub fn is_helper_process(name: &str) -> bool {
     /// Linux's limit on a process's name (`TASK_COMM_LEN` - 1).
     const LINUX_NAME_BYTES: usize = 15;
@@ -905,6 +906,17 @@ mod tests {
         assert_eq!(value_after(&args, "--kv-type"), Some("q8_0"));
         assert_eq!(value_after(&args, "--idle-timeout"), Some("1800"));
         assert_eq!(args.last().map(String::as_str), Some("--exit-on-stdin-eof"));
+    }
+
+    /// The helper's own tests (`src-llm-host-tests/ContractTests.cs`) check
+    /// that it accepts exactly these arguments, read from the same file.
+    #[test]
+    fn the_server_s_arguments_are_the_helper_s_contract() {
+        let contract: Vec<&str> =
+            include_str!("../../../src-llm-host-tests/Contract/serve.args.txt")
+                .lines()
+                .collect();
+        assert_eq!(arguments(&spec()), contract);
     }
 
     #[test]

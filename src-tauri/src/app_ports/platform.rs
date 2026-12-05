@@ -63,6 +63,21 @@ impl PlatformHost for AppSide {
         self.0.clipboard().clear().map_err(|e| e.to_string())
     }
 
+    fn clipboard_is_empty(&self) -> Result<bool, String> {
+        danywhere_platform::clipboard_probe::is_empty()
+    }
+
+    fn clipboard_marks(&self) -> Vec<String> {
+        danywhere_platform::clipboard_probe::marks()
+    }
+
+    fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String> {
+        if marks.is_empty() {
+            return self.clipboard_write_text(text);
+        }
+        danywhere_platform::clipboard_probe::write_marked_text(text, marks)
+    }
+
     fn app_identifier(&self) -> String {
         self.0.config().identifier.clone()
     }

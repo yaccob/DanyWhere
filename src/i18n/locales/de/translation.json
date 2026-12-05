@@ -424,6 +424,8 @@
         "none": "Keine Tastenkürzel konfiguriert",
         "notFound": "Tastenkürzel nicht gefunden",
         "pressKeys": "Tasten drücken...",
+        "changeKeys": "{{name}} ändern, jetzt {{keys}}",
+        "capturingKeys": "{{name}}: Drücke die neuen Tasten. Esc behält {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Abbrechen-Tastenkürzel",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Die Nachbearbeitung ist in den Einstellungen ausgeschaltet",
       "postProcessNotSetUp": "Wähle zuerst unter Nachbearbeitung einen Anbieter, ein Modell und einen Prompt",
       "recordingRemoved": "Aufnahme gelöscht, um im Speicherlimit zu bleiben",
+      "recordingNotSaved": "Aufnahme ließ sich nicht speichern",
       "spokenInstruction": {
         "label": "Gesprochene Anweisung:",
         "nothingHeard": "nichts verstanden",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Suche nach Updates...",
     "updateAvailableShort": "Update verfügbar",
+    "updateCheckFailed": "Updatesuche fehlgeschlagen",
+    "updateInstallFailed": "Update nicht installiert",
+    "updateFailureReason": {
+      "offline": "DanyWhere hat den Update-Server nicht erreicht. Ist der Computer online?",
+      "server": "Die Antwort des Update-Servers ließ sich nicht lesen.",
+      "platform": "Die neue Version gibt es für dieses System noch nicht.",
+      "signature": "Die Signatur des Downloads stimmte nicht, deshalb wurde nichts installiert.",
+      "other": "Etwas Unerwartetes ist schiefgegangen: {{error}}"
+    },
     "upToDate": "Aktuell",
     "updateCheckingDisabled": "Update-Prüfung deaktiviert",
     "downloading": "Wird heruntergeladen... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Es wurde kein Audio-Eingabegerät erkannt. Bitte schließe ein Mikrofon oder Headset an und versuche es erneut.",
     "microphoneSilentTitle": "Mikrofon ist stumm",
     "microphoneSilent": "Dein Mikrofon hat nur Stille geliefert. Prüfe, ob es stummgeschaltet ist, oder wähle unter Einstellungen ein anderes Mikrofon.",
+    "recordingInterruptedTitle": "Aufnahme unterbrochen",
+    "recordingInterrupted": "Die Aufnahme ist abgebrochen, bevor du sie beendet hast: Das Mikrofon wurde getrennt oder hat aufgehört zu arbeiten. Es wurde nichts transkribiert. Prüfe das Mikrofon und diktiere noch einmal.",
+    "recordingCutShortTitle": "Aufnahme unvollständig",
+    "recordingCutShort": "Das Mikrofon ist während der Aufnahme ausgefallen, etwa weil sich ein Headset getrennt hat. Transkribiert wurde nur, was du davor gesagt hast.",
     "recordingFailedTitle": "Aufnahmestart fehlgeschlagen",
     "modelLoadFailed": "DanyWhere konnte dieses Modell nicht laden. Versuche es erneut oder wähle ein anderes.",
     "modelLoadFailedTitle": "Modell konnte nicht geladen werden",
@@ -1923,6 +1939,14 @@
       "title": "Markierung nicht überarbeitet",
       "explanation": "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert."
     },
+    "historySetAsideTitle": "Verlaufsdatei war unlesbar",
+    "historySetAside": "DanyWhere konnte seinen Verlauf nicht lesen und hat mit einem leeren begonnen. Die unlesbare Datei liegt hier: {{file}}",
+    "historyUnavailableTitle": "Verlauf nicht verfügbar",
+    "historyUnavailable": "DanyWhere kann seinen Verlauf gerade nicht öffnen: Vielleicht benutzt ein anderes Programm {{file}}, oder in den Ordner lässt sich nicht schreiben. Diktieren geht, aber neue Diktate kommen erst in den Verlauf, wenn er sich öffnen lässt. DanyWhere versucht es von selbst wieder.",
+    "dictationInterruptedTitle": "Diktat abgebrochen",
+    "dictationInterrupted": "Ein interner Fehler hat dieses Diktat abgebrochen, seine Aufnahme ist verworfen. DanyWhere ist für das nächste bereit; Einzelheiten stehen in der Log-Datei.",
+    "cutSelectionKeptTitle": "Kopiert – Markierung zu lang",
+    "cutSelectionKept": "Die Markierung ist länger als {{limit}} Zeichen, daher hat die Anweisung nur ihren Anfang überarbeitet. Damit der Rest nicht verloren geht, hat das Ergebnis die Markierung nicht ersetzt; es liegt in der Zwischenablage.",
     "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
     "instructionGaveNoText": "Auf die Anweisung kam kein Text zurück. Sollte sie markierten Text überarbeiten: {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2.",
       "nothingSelected": "Es war keiner markiert, oder DanyWhere konnte ihn nicht lesen."
     },
+    "settingsRestoredTitle": "Einstellungen aus Sicherung wiederhergestellt",
+    "settingsRestored": "DanyWhere konnte seine Einstellungsdatei nicht lesen und hat die letzte Sicherung wiederhergestellt; Änderungen seit dieser Sicherung können fehlen. Die unlesbare Datei liegt hier: {{file}}",
+    "settingsResetTitle": "Einstellungen zurückgesetzt",
+    "settingsReset": "DanyWhere konnte seine Einstellungsdatei nicht lesen und hat keine Sicherung gefunden, deshalb gelten jetzt die Werkseinstellungen. Die unlesbare Datei liegt hier: {{file}}",
+    "settingsNotSavedTitle": "Einstellungen nicht gespeichert",
+    "settingsNotSaved": "DanyWhere kann seine Einstellungen nicht speichern; was du jetzt änderst, kann beim Beenden verloren gehen. Details: {{reason}}",
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",
     "historyPostProcessFailedTitle": "Nachbearbeitung fehlgeschlagen",
     "historyPostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher bleibt der Eintrag unverändert.",
+    "historyNotSavedTitle": "Nicht im Verlauf gespeichert",
+    "historyNotSaved": "DanyWhere konnte dieses Diktat nicht im Verlauf speichern, darum fügt „Letzte Transkription einfügen“ noch das vorige ein. Details: {{reason}}",
+    "recordingNotSavedTitle": "Aufnahme nicht gespeichert",
+    "recordingNotSaved": "DanyWhere konnte die Aufnahme dieses Diktats nicht speichern, darum hat sein Eintrag im Verlauf keine und lässt sich weder abspielen noch neu transkribieren. Details: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Für die Nachbearbeitung ist kein Anbieter ausgewählt.",
       "noModel": "Beim Anbieter „{{provider}}“ ist kein Modell ausgewählt.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} war schon offen, als DanyWhere die Tastenkombination fürs Diktieren eingerichtet hat, und kennt sie erst nach einem Neustart. Der Text liegt in der Zwischenablage.",
     "restartAppForInputMethodTitle": "Bereit – App neu starten",
     "restartAppForInputMethod": "{{app}} war schon offen, als die Eingabequelle von DanyWhere dort nutzbar wurde, und nimmt Text von ihr erst nach einem Neustart an. Starte {{app}} einmal neu; diesmal fügt „Letzte Transkription einfügen“ den Text ein.",
+    "updateAvailableTitle": "Update verfügbar",
+    "updateAvailable": "DanyWhere {{version}} kann installiert werden: Klicke unten im Fenster auf „{{button}}“.",
     "outdatedPromptsTitle": "Prompts anpassen",
     "outdatedPrompts": "DanyWhere schickt die Transkription und eine Erklärung dazu jetzt mit jedem Prompt mit. Entferne aus diesen Prompts ${output}, die <transcript>-Tags und jeden Satz, der sie erklärt: {{prompts}}. Bis dahin geht ein Prompt mit ${output} wie bisher hinaus.",
     "outdatedPromptsAlone": "Solange ein Prompt mit ${output} aktiv ist, läuft er allein, und die anderen aktiven Prompts des Profils bleiben unberücksichtigt.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} hat den gewählten Denkaufwand abgelehnt, darum kam der Text mit dem Standard des Modells. Wähle neben dem Modell der Nachbearbeitung einen anderen Denkaufwand oder „Standard des Modells“.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
+    "transcriptCutShortTitle": "Text womöglich unvollständig",
+    "transcriptCutShortRepetition": "Das Sprachmodell hat begonnen, sich zu wiederholen, und wurde dort angehalten; was du danach gesagt hast, fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“.",
+    "transcriptCutShortLimit": "Das Sprachmodell hat die größte Textmenge erreicht, die es für eine Aufnahme schreibt; das Ende des Gesagten fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“, oder diktiere in kürzeren Stücken.",
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
     "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage."
   },

@@ -2,6 +2,10 @@ name: "Build Test"
 
 on: workflow_dispatch
 
+# The token only reads, unless a job says what it writes.
+permissions:
+  contents: read
+
 jobs:
   build-test:
     permissions:

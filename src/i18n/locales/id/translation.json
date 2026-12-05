@@ -424,6 +424,8 @@
         "none": "Belum ada pintasan yang diatur",
         "notFound": "Pintasan tidak ditemukan",
         "pressKeys": "Tekan tombol...",
+        "changeKeys": "Ubah {{name}}, sekarang {{keys}}",
+        "capturingKeys": "{{name}}: tekan tombol baru. Esc mempertahankan {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Pintasan Batal",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "Pascaproses dinonaktifkan di pengaturan",
       "postProcessNotSetUp": "Pilih penyedia, model, dan prompt di Pascaproses terlebih dahulu",
       "recordingRemoved": "Rekaman dihapus agar tetap dalam batas penyimpanan",
+      "recordingNotSaved": "Rekaman tidak dapat disimpan",
       "spokenInstruction": {
         "label": "Instruksi lisan:",
         "nothingHeard": "tidak ada yang terdengar",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Memeriksa pembaruan...",
     "updateAvailableShort": "Pembaruan tersedia",
+    "updateCheckFailed": "Gagal memeriksa pembaruan",
+    "updateInstallFailed": "Pembaruan tidak terpasang",
+    "updateFailureReason": {
+      "offline": "DanyWhere tidak dapat menjangkau server pembaruan. Apakah komputer ini terhubung ke internet?",
+      "server": "Jawaban server pembaruan tidak dapat dibaca.",
+      "platform": "Versi baru belum tersedia untuk sistem ini.",
+      "signature": "Tanda tangan unduhan tidak cocok, jadi tidak ada yang dipasang.",
+      "other": "Terjadi kesalahan yang tidak terduga: {{error}}"
+    },
     "upToDate": "Sudah versi terbaru",
     "updateCheckingDisabled": "Pemeriksaan Pembaruan Dinonaktifkan",
     "downloading": "Mengunduh... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Tidak ada perangkat masukan audio yang terdeteksi. Hubungkan mikrofon atau headset lalu coba lagi.",
     "microphoneSilentTitle": "Mikrofon Senyap",
     "microphoneSilent": "Mikrofon Anda hanya mengirim keheningan. Pastikan mikrofon tidak dibisukan, atau pilih mikrofon lain di Pengaturan.",
+    "recordingInterruptedTitle": "Perekaman Terputus",
+    "recordingInterrupted": "Perekaman terhenti sebelum Anda mengakhirinya: mikrofon terputus atau berhenti berfungsi. Tidak ada yang ditranskripsi. Periksa mikrofon dan diktekan lagi.",
+    "recordingCutShortTitle": "Rekaman Tidak Lengkap",
+    "recordingCutShort": "Mikrofon berhenti berfungsi selama perekaman, misalnya karena headset terputus. Hanya ucapan Anda sebelum itu yang ditranskripsi.",
     "recordingFailedTitle": "Gagal Memulai Perekaman",
     "modelLoadFailed": "DanyWhere tidak dapat memuat model ini. Coba lagi atau pilih model lain.",
     "modelLoadFailedTitle": "Gagal Memuat Model",
@@ -1923,6 +1939,14 @@
       "title": "Teks Terpilih Tidak Diolah Ulang",
       "explanation": "Pascaproses tidak selesai, jadi teks terpilih tetap seperti semula."
     },
+    "historySetAsideTitle": "File Riwayat Tidak Terbaca",
+    "historySetAside": "DanyWhere tidak dapat membaca riwayatnya dan mulai dengan riwayat kosong. File yang tidak terbaca disimpan di sini: {{file}}",
+    "historyUnavailableTitle": "Riwayat Tidak Tersedia",
+    "historyUnavailable": "DanyWhere tidak dapat membuka riwayatnya saat ini: mungkin program lain sedang memakai {{file}}, atau folder tidak dapat ditulisi. Dikte tetap berfungsi, tetapi dikte baru tidak disimpan di riwayat sampai riwayat bisa dibuka. DanyWhere akan mencoba lagi dengan sendirinya.",
+    "dictationInterruptedTitle": "Dikte Terhenti",
+    "dictationInterrupted": "Sebuah kesalahan internal menghentikan dikte ini, dan rekamannya dibuang. DanyWhere siap untuk dikte berikutnya; detailnya ada di file log.",
+    "cutSelectionKeptTitle": "Disalin – Teks Terlalu Panjang",
+    "cutSelectionKept": "Teks terpilih lebih dari {{limit}} karakter, jadi instruksi hanya mengolah ulang bagian awalnya. Agar sisanya tidak hilang, hasilnya tidak menggantikan teks terpilih; hasilnya ada di papan klip.",
     "instructionGaveNoTextTitle": "Instruksi Tanpa Hasil",
     "instructionGaveNoText": "Tidak ada teks yang kembali dari instruksi. Jika instruksi itu untuk mengolah ulang teks terpilih, kemungkinan penyebabnya sebagai berikut. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Tanpa Aksesibilitas, DanyWhere membaca teks terpilih dari kolom yang dapat Anda ketik (setelah sumber input DanyWhere ditambahkan) dan dari iTerm2.",
       "nothingSelected": "Tidak ada yang dipilih, atau DanyWhere tidak dapat membacanya."
     },
+    "settingsRestoredTitle": "Setelan Dipulihkan dari Cadangan",
+    "settingsRestored": "DanyWhere tidak dapat membaca file setelannya dan memulihkan cadangan terakhir, jadi perubahan sejak saat itu mungkin hilang. File yang tidak terbaca disimpan di sini: {{file}}",
+    "settingsResetTitle": "Setelan Diatur Ulang",
+    "settingsReset": "DanyWhere tidak dapat membaca file setelannya dan tidak menemukan cadangan, jadi dimulai dengan setelan pabrik. File yang tidak terbaca disimpan di sini: {{file}}",
+    "settingsNotSavedTitle": "Setelan Tidak Tersimpan",
+    "settingsNotSaved": "DanyWhere tidak dapat menyimpan setelannya, jadi perubahan yang dibuat sekarang mungkin hilang saat ditutup. Detail: {{reason}}",
     "filePostProcessFailedTitle": "Ditranskripsi Tanpa Pascaproses",
     "filePostProcessFailed": "Pascaproses tidak selesai, jadi transkrip disimpan apa adanya.",
     "historyPostProcessFailedTitle": "Pascaproses Gagal",
     "historyPostProcessFailed": "Pascaproses tidak selesai, jadi entri tetap seperti semula.",
+    "historyNotSavedTitle": "Tidak tersimpan di riwayat",
+    "historyNotSaved": "DanyWhere tidak dapat menyimpan dikte ini di riwayat, jadi Tempel transkripsi terakhir masih menyisipkan yang sebelumnya. Detail: {{reason}}",
+    "recordingNotSavedTitle": "Rekaman tidak tersimpan",
+    "recordingNotSaved": "DanyWhere tidak dapat menyimpan rekaman dikte ini, jadi entrinya di riwayat tidak punya rekaman dan tidak dapat diputar atau ditranskripsi ulang. Detail: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Tidak ada penyedia yang dipilih untuk pascaproses.",
       "noModel": "Tidak ada model yang dipilih untuk {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} sudah terbuka saat DanyWhere menyiapkan pintasan dikte, jadi aplikasi itu baru mengenalinya setelah dimulai ulang. Teksnya ada di papan klip.",
     "restartAppForInputMethodTitle": "Siap – Mulai Ulang Aplikasi",
     "restartAppForInputMethod": "{{app}} sudah terbuka saat sumber input DanyWhere mulai dapat dipakai di dalamnya, jadi aplikasi itu baru menerima teks dari sumber input setelah dimulai ulang. Mulai ulang {{app}} sekali; kali ini, Tempel transkripsi terakhir menyisipkan teksnya.",
+    "updateAvailableTitle": "Pembaruan Tersedia",
+    "updateAvailable": "DanyWhere {{version}} siap dipasang: klik \"{{button}}\" di bagian bawah jendela.",
     "outdatedPromptsTitle": "Perbarui Prompt",
     "outdatedPrompts": "Kini DanyWhere mengirimkan transkripsi beserta penjelasannya bersama setiap prompt. Hapus ${output}, tag <transcript>, dan setiap kalimat yang menjelaskannya dari prompt berikut: {{prompts}}. Sampai saat itu, prompt dengan ${output} dikirim seperti sebelumnya.",
     "outdatedPromptsAlone": "Selama prompt dengan ${output} aktif, ia berjalan sendiri, dan prompt aktif lainnya di profil tidak diikutkan.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} menolak upaya yang dipilih, jadi teks datang dengan bawaan model. Pilih upaya lain, atau “Bawaan model”, di samping model pascaproses.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
     "transcriptionFailedTitle": "Transkripsi Gagal",
+    "transcriptCutShortTitle": "Teks mungkin tidak lengkap",
+    "transcriptCutShortRepetition": "Model suara mulai mengulang dirinya dan dihentikan di situ, jadi apa yang Anda katakan setelahnya mungkin hilang. Riwayat menyimpan rekamannya: pilih model suara lain dan gunakan \"Transkripsikan ulang\" di sana.",
+    "transcriptCutShortLimit": "Model suara mencapai batas teks terbanyak yang ditulisnya untuk satu rekaman, jadi akhir ucapan Anda mungkin hilang. Riwayat menyimpan rekamannya: pilih model suara lain dan gunakan \"Transkripsikan ulang\" di sana, atau diktekan dalam bagian yang lebih pendek.",
     "instructionTranscriptionFailedTitle": "Instruksi Gagal – Teks Siap",
     "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip."
   },

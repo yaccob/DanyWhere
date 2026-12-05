@@ -41,7 +41,8 @@ static MIGRATIONS: &[M] = &[
 /// Nullable columns added outside [`MIGRATIONS`]; see
 /// [`HistoryManager::apply_migrations`].
 /// `recording_removed` holds when the storage limit deleted the entry's
-/// recording (Unix seconds); the transcript stays.
+/// recording (Unix seconds); the transcript stays. DanyWhere: or
+/// [`RECORDING_NOT_SAVED`] when its recording couldn't be saved.
 /// DanyWhere: `transcription_correction` to `post_processed_from_correction`
 /// hold the user's corrections from before versions, which an entry's
 /// versions are derived from until `versions` holds them, see
@@ -172,6 +173,16 @@ pub struct HistoryManager {
     /// Decoded WAV copies of Opus recordings for the player.
     playback_dir: PathBuf,
     db_path: PathBuf,
+    /// DanyWhere: whether the database is open for use, and trying again
+    /// while it isn't (`history_open`).
+    pub(crate) availability: crate::history_open::Availability,
+    /// DanyWhere: whether `history.db` was there before the start opened
+    /// it as it was, so its entries name the recordings in
+    /// `recordings_dir`, and when that was (Unix seconds): recordings saved
+    /// since belong to dictations of this start (`recordings_without_entry`).
+    /// Set once by [`Self::open`] or [`Self::open_or_recover`]; never by a
+    /// later try after History was unavailable or its file was set aside.
+    pub(crate) opened: std::sync::OnceLock<(bool, i64)>,
 }
 
 /// A transcription's language as its two columns.
@@ -193,9 +204,16 @@ pub fn spoken_instruction_file_name(recording: &str) -> String {
     crate::recording::recording_file_name(&format!("{stem}-instruction"))
 }
 
+/// DanyWhere: what `recording_removed` holds instead of a time for an entry
+/// whose recording couldn't be saved and checked
+/// ([`HistoryManager::recording_not_saved`]). A text, as the times are:
+/// 0.9.0 reads the column as an optional text and takes any value as
+/// removed, so it shows such an entry as one the storage limit emptied.
+const RECORDING_NOT_SAVED: &str = "not-saved";
+
 /// DanyWhere: deletes the recording file `file_name` in `recordings_dir`,
 /// if it is there; whether it is gone.
-fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
+pub(crate) fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> bool {
     let path = recordings_dir.join(file_name);
     match fs::remove_file(&path) {
         Ok(()) => true,
@@ -212,54 +230,93 @@ impl HistoryManager {
     /// (the frontend's `history-update-payload`), and the storage limit is
     /// the one in `settings`, read whenever it is applied. Needs no app
     /// (layer rework, step 1e-a).
+    ///
+    /// DanyWhere: opens whatever state the database is in, and tells
+    /// `notices` when it couldn't use it as it was (review finding 8,
+    /// [`Self::open_or_recover`]); fails only without a data folder.
     pub fn new(
         paths: &AppPaths,
         events: Arc<dyn EventSink>,
         settings: Arc<dyn danywhere_core::settings::SettingsFile + Send + Sync>,
-    ) -> Result<Self> {
+        notices: Arc<dyn danywhere_core::notice_board::NoticeBoard>,
+    ) -> Result<(Self, crate::history_open::HistoryStart)> {
         let app_data_dir = paths.data_dir()?;
-        Self::open(
+        Ok(Self::open_or_recover(
             &app_data_dir,
             events,
             Arc::new(move || danywhere_core::settings::load(&*settings).recording_storage_limit),
-        )
+            notices,
+            Local::now().naive_local(),
+        ))
     }
 
     /// DanyWhere: History in `app_data_dir`, without the app: changes go to
     /// `events`, and `storage_limit` is asked whenever the limit is applied.
+    /// Fails when the database can't be opened as it is; the app opens with
+    /// [`Self::open_or_recover`].
     pub fn open(
         app_data_dir: &Path,
         events: Arc<dyn EventSink>,
         storage_limit: StorageLimit,
     ) -> Result<Self> {
-        let recordings_dir = app_data_dir.join("recordings");
-        let playback_dir = app_data_dir.join("recording-playback");
-        let db_path = app_data_dir.join("history.db");
-
-        // Ensure recordings directory exists
-        if !recordings_dir.exists() {
-            fs::create_dir_all(&recordings_dir)?;
-            debug!("Created recordings directory: {:?}", recordings_dir);
-        }
-
-        let manager = Self {
+        let manager = Self::unopened(
+            app_data_dir,
             events,
             storage_limit,
-            recordings_dir,
-            playback_dir,
-            db_path,
-        };
-
-        // Initialize database and run migrations synchronously
-        manager.init_database()?;
-
+            crate::history_open::Availability::open(),
+        );
+        let existed = manager.db_path().is_file();
+        manager.prepare()?;
+        manager.mark_opened(existed);
         Ok(manager)
+    }
+
+    /// DanyWhere: History in `app_data_dir` before its folder and database
+    /// are prepared ([`Self::prepare`]).
+    pub(crate) fn unopened(
+        app_data_dir: &Path,
+        events: Arc<dyn EventSink>,
+        storage_limit: StorageLimit,
+        availability: crate::history_open::Availability,
+    ) -> Self {
+        Self {
+            events,
+            storage_limit,
+            recordings_dir: app_data_dir.join("recordings"),
+            playback_dir: app_data_dir.join("recording-playback"),
+            db_path: app_data_dir.join("history.db"),
+            availability,
+            opened: std::sync::OnceLock::new(),
+        }
+    }
+
+    /// DanyWhere: notes once that the start opened History, and whether
+    /// `history.db` `existed` before (see [`Self::opened`]).
+    pub(crate) fn mark_opened(&self, existed: bool) {
+        let _ = self.opened.set((existed, Utc::now().timestamp()));
+    }
+
+    /// DanyWhere: makes the recordings' folder and brings the database up
+    /// to date, synchronously.
+    pub(crate) fn prepare(&self) -> Result<()> {
+        if !self.recordings_dir.exists() {
+            fs::create_dir_all(&self.recordings_dir)?;
+            debug!("Created recordings directory: {:?}", self.recordings_dir);
+        }
+        self.init_database()
+    }
+
+    /// DanyWhere: the database's file.
+    pub(crate) fn db_path(&self) -> &Path {
+        &self.db_path
     }
 
     fn init_database(&self) -> Result<()> {
         info!("Initializing database at {:?}", self.db_path);
 
         let mut conn = Connection::open(&self.db_path)?;
+        // DanyWhere: how long to wait for another program's lock.
+        conn.busy_timeout(self.availability.busy_timeout())?;
 
         // Handle migration from tauri-plugin-sql to rusqlite_migration
         // tauri-plugin-sql used _sqlx_migrations table, rusqlite_migration uses user_version pragma
@@ -386,8 +443,11 @@ impl HistoryManager {
         Ok(())
     }
 
-    // DanyWhere: pub for `history_versions`.
+    // DanyWhere: pub for `history_versions`. Fails at once while History
+    // is unavailable, and tries to open it again now and then
+    // (`history_open`).
     pub fn get_connection(&self) -> Result<Connection> {
+        self.ensure_available()?;
         Ok(Connection::open(&self.db_path)?)
     }
 
@@ -420,6 +480,10 @@ impl HistoryManager {
                 .and_then(LanguageSource::parse),
             transcription_model: row.get("transcription_model")?,
             recording_removed: row.get::<_, Option<String>>("recording_removed")?.is_some(),
+            recording_not_saved: row
+                .get::<_, Option<String>>("recording_removed")?
+                .as_deref()
+                == Some(RECORDING_NOT_SAVED),
             versions: super::history_stack::stack_columns(row)?.versions(),
             window_context: crate::history_context::window_context_from_row(row)?,
             spoken_instruction: row.get("spoken_instruction")?,
@@ -430,6 +494,12 @@ impl HistoryManager {
 
     pub fn recordings_dir(&self) -> &std::path::Path {
         &self.recordings_dir
+    }
+
+    /// DanyWhere: whether `history.db` was there before it was opened, and
+    /// when it was opened (Unix seconds); see `recordings_without_entry`.
+    pub(crate) fn opened(&self) -> (bool, i64) {
+        self.opened.get().copied().unwrap_or((false, 0))
     }
 
     /// Save a new history entry to the database.
@@ -523,6 +593,7 @@ impl HistoryManager {
             language_source,
             transcription_model: made_with.model,
             recording_removed: false,
+            recording_not_saved: false,
             versions,
             window_context: Default::default(),
             spoken_instruction,
@@ -540,7 +611,12 @@ impl HistoryManager {
             }
         };
 
-        self.cleanup_old_entries()?;
+        // DanyWhere: the entry is saved; a storage limit that can't be
+        // applied now is applied with the next one, as for a file's entry
+        // (review of 2026-12-05, finding 24).
+        if let Err(e) = self.cleanup_old_entries() {
+            warn!("Failed to apply the storage limit: {}", e);
+        }
 
         Ok(entry)
     }
@@ -565,6 +641,7 @@ impl HistoryManager {
             language_source: None,
             transcription_model: None,
             recording_removed: false,
+            recording_not_saved: false,
             versions: danywhere_core::history_versions::versions_of_new_entry(
                 "",
                 None,
@@ -620,7 +697,7 @@ impl HistoryManager {
     }
 
     /// Insert `entry`, filling in its id and title, and announce it.
-    fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
+    pub(crate) fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
         entry.title = self.format_timestamp_title(entry.timestamp);
 
         let conn = self.get_connection()?;
@@ -797,6 +874,24 @@ impl HistoryManager {
         for id in remove {
             self.emit_updated(&conn, id);
         }
+        Ok(())
+    }
+
+    /// DanyWhere: the recording of entry `id` couldn't be saved and checked
+    /// (`dictation_flow`; review of 2026-12-05, finding 24): the entry stays
+    /// without one, marked [`RECORDING_NOT_SAVED`], and whatever of the file
+    /// is there is deleted.
+    pub fn recording_not_saved(&self, id: i64) -> Result<()> {
+        let conn = self.get_connection()?;
+        let now = Utc::now().timestamp();
+        // As the storage limit removes one, the spoken instruction's audio
+        // with it; marked removed also where the file can't be deleted.
+        Self::remove_recordings_with_conn(&conn, &self.recordings_dir, &[id], now)?;
+        conn.execute(
+            "UPDATE transcription_history SET recording_removed = ?1 WHERE id = ?2",
+            params![RECORDING_NOT_SAVED, id],
+        )?;
+        self.emit_updated(&conn, id);
         Ok(())
     }
 
@@ -1795,6 +1890,7 @@ mod tests {
             language_source: None,
             transcription_model: model.map(str::to_string),
             recording_removed: false,
+            recording_not_saved: false,
             versions: danywhere_core::history_versions::versions_of_new_entry(
                 "seven words",
                 None,
@@ -2057,7 +2153,83 @@ mod tests {
         assert!(open.entry(a.id).unwrap().recording_removed);
         assert!(open.entry(b.id).unwrap().recording_removed);
         assert!(!open.entry(c.id).unwrap().recording_removed);
+        // DanyWhere: removed by the limit, not unsaved.
+        assert!(!open.entry(a.id).unwrap().recording_not_saved);
         assert_eq!(open.entry(a.id).unwrap().transcription_text, "first");
+    }
+
+    /// DanyWhere (review of 2026-12-05, finding 24): a storage limit that
+    /// can't be applied after the entry is saved doesn't make the saved
+    /// entry look failed; the limit is applied with the next one.
+    #[test]
+    fn a_storage_limit_that_cant_be_applied_keeps_the_saved_entry() {
+        let open = open_history(RecordingStorageLimit::Mb100);
+        open.recording("a.opus", 60 * MB);
+        open.save("a.opus", "first");
+        // Marking a recording removed fails, as on a full disk.
+        open.history
+            .get_connection()
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER no_room BEFORE UPDATE OF recording_removed
+                 ON transcription_history
+                 BEGIN SELECT RAISE(FAIL, 'database or disk is full'); END;",
+            )
+            .unwrap();
+        open.take_announced();
+        open.recording("b.opus", 60 * MB);
+
+        let saved = open.history.save_entry(
+            "b.opus".into(),
+            "second".into(),
+            false,
+            None,
+            TranscribedWith::default(),
+        );
+
+        let saved = saved.expect("the entry is saved, so saving it didn't fail");
+        assert_eq!(
+            open.entry(saved.id).map(|entry| entry.transcription_text),
+            Some("second".to_string())
+        );
+        assert_eq!(open.announced_about(), vec![("added", saved.id)]);
+    }
+
+    /// DanyWhere (finding 24): an entry whose recording couldn't be saved
+    /// and checked stays without one, and what of the file is there goes.
+    #[test]
+    fn an_entry_whose_recording_was_not_saved_is_kept_without_it() {
+        let open = open_history(RecordingStorageLimit::Unlimited);
+        let path = open.recording("a.opus", 1_000);
+        let a = open.save("a.opus", "first");
+        open.take_announced();
+
+        open.history
+            .recording_not_saved(a.id)
+            .expect("marked as without recording");
+
+        let entry = open.entry(a.id).expect("the entry stays");
+        assert!(entry.recording_removed);
+        assert!(
+            entry.recording_not_saved,
+            "History says why it has no recording"
+        );
+        assert_eq!(entry.transcription_text, "first");
+        assert!(!path.exists(), "nothing of the recording stays behind");
+        assert_eq!(open.announced_about(), vec![("updated", a.id)]);
+        // 0.9.0 reads the column as an optional text and takes any value
+        // as removed (`map_history_entry`): the mark must be a text.
+        let stored: String = open
+            .history
+            .get_connection()
+            .unwrap()
+            .query_row(
+                "SELECT typeof(recording_removed) FROM transcription_history WHERE id = ?1",
+                params![a.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored, "text");
     }
 
     /// DanyWhere (layer rework, step 1e-a): History in the app's data folder
@@ -2082,8 +2254,17 @@ mod tests {
         let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
         let announced = Arc::new(RecordingSink::default());
         let open = OpenHistory {
-            history: HistoryManager::new(&paths, announced.clone(), file.clone())
-                .expect("history in the app's folder"),
+            history: {
+                let (history, start) = HistoryManager::new(
+                    &paths,
+                    announced.clone(),
+                    file.clone(),
+                    Arc::new(danywhere_core::notice_board::testing::RecordingNotices::default()),
+                )
+                .expect("history in the app's folder");
+                assert_eq!(start, crate::history_open::HistoryStart::Opened);
+                history
+            },
             dir,
             announced,
             limit: Arc::new(Mutex::new(RecordingStorageLimit::Unlimited)),

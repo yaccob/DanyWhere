@@ -19,6 +19,7 @@ use super::protocol::{
 };
 use super::worker::LOG_LINE_PREFIX;
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV, WORKER_FLAG};
+use danywhere_core::transcription_result::CutShort;
 use log::{debug, error, info, warn, Level};
 use std::collections::VecDeque;
 use std::fmt;
@@ -167,6 +168,16 @@ pub struct StreamProgress {
     pub elapsed: Duration,
 }
 
+/// A batch run's transcript, and whether the model stopped before the end of
+/// the audio.
+#[derive(Debug)]
+pub struct Decoded {
+    pub transcript: Transcript,
+    /// `Some`: the model stopped early, and `transcript` is what it decoded
+    /// up to there.
+    pub cut_short: Option<CutShort>,
+}
+
 pub struct Finalized {
     pub update: StreamUpdate,
     pub text: StreamText,
@@ -185,7 +196,7 @@ enum Command {
         pcm: Vec<f32>,
         run: RunOptions,
         epoch: u64,
-        reply: Reply<Result<Transcript, EngineError>>,
+        reply: Reply<Result<Decoded, EngineError>>,
     },
     StreamBegin {
         active: ActiveStream,
@@ -405,7 +416,7 @@ impl EngineSupervisor {
 
     /// Transcribe 16 kHz mono PCM with the loaded model. A worker crash or
     /// hang is retried once in a fresh worker (on CPU if it was on the GPU).
-    pub fn transcribe(&self, pcm: Vec<f32>, run: RunOptions) -> Result<Transcript, EngineError> {
+    pub fn transcribe(&self, pcm: Vec<f32>, run: RunOptions) -> Result<Decoded, EngineError> {
         self.transcribe_since(self.cancel_mark(), pcm, run)
     }
 
@@ -422,7 +433,7 @@ impl EngineSupervisor {
         mark: CancelMark,
         pcm: Vec<f32>,
         run: RunOptions,
-    ) -> Result<Transcript, EngineError> {
+    ) -> Result<Decoded, EngineError> {
         let epoch = mark.0;
         self.ask(|reply| Command::Transcribe {
             pcm,
@@ -915,7 +926,7 @@ impl Owner {
         pcm: &[f32],
         run: &RunOptions,
         epoch: u64,
-    ) -> Result<Transcript, EngineError> {
+    ) -> Result<Decoded, EngineError> {
         // A stream left open would make the worker refuse the run.
         self.end_stream();
         let request = Request::Run {
@@ -933,7 +944,22 @@ impl Owner {
             match self.call_work(&request, Some(pcm), deadline, epoch) {
                 Ok(Response::Transcript(transcript)) => {
                     self.run_succeeded();
-                    return Ok(transcript);
+                    return Ok(Decoded {
+                        transcript,
+                        cut_short: None,
+                    });
+                }
+                Ok(Response::CutShort { transcript, cut }) => {
+                    self.run_succeeded();
+                    warn!(
+                        "The model stopped before the end of the audio ({}); keeping the {} characters it decoded",
+                        cut.code(),
+                        transcript.text.chars().count()
+                    );
+                    return Ok(Decoded {
+                        transcript,
+                        cut_short: Some(cut),
+                    });
                 }
                 Ok(other) => return Err(unexpected(&other).into()),
                 Err(failure) if failure.worker_lost() => {
@@ -1495,21 +1521,29 @@ fn request_name(request: &Request) -> &'static str {
     }
 }
 
-/// Re-log a worker stderr line in the parent. Structured lines keep their
-/// level; anything else is raw native output.
+/// Re-log a worker stderr line in the parent ([`worker_log_record`]).
 fn forward_worker_log(line: &str) {
-    const TARGET: &str = "transcribe_worker";
+    let (level, target, message) = worker_log_record(line);
+    log::log!(target: target.as_str(), level, "{}", message);
+}
+
+/// A worker stderr line as the parent logs it again: its level, target and
+/// message. Structured lines keep their level and, after the worker's
+/// target, their own, so the log file's filter knows whether a library
+/// logged them (`log_origin`); anything else is raw native output, under the
+/// worker's target alone.
+fn worker_log_record(line: &str) -> (Level, String, String) {
+    use danywhere_core::log_origin::{worker_target, WORKER_TARGET};
     if let Some(rest) = line.strip_prefix(LOG_LINE_PREFIX) {
         let mut parts = rest.splitn(3, '\t');
         if let (Some(level), Some(target), Some(message)) =
             (parts.next(), parts.next(), parts.next())
         {
             let level = level.parse::<Level>().unwrap_or(Level::Info);
-            log::log!(target: TARGET, level, "[{}] {}", target, message);
-            return;
+            return (level, worker_target(target), message.to_string());
         }
     }
-    log::info!(target: TARGET, "{}", line);
+    (Level::Info, WORKER_TARGET.to_string(), line.to_string())
 }
 
 #[cfg(test)]
@@ -1541,15 +1575,75 @@ mod unit_tests {
         assert_eq!(ms_to_samples(1500), 24_000);
         assert_eq!(ms_to_samples(-5), 0);
     }
+
+    /// A worker's line keeps the origin it had in the worker, so the log
+    /// file's filter (`log_origin`) treats a library's line in the worker as
+    /// it treats one in the app.
+    #[test]
+    fn a_worker_line_keeps_its_origin() {
+        use danywhere_core::log_origin::{
+            file_takes, origin_of, Origin, THIRD_PARTY_LEVEL, WORKER_TARGET,
+        };
+        use log::LevelFilter;
+
+        let own = format!(
+            "{LOG_LINE_PREFIX}INFO\tdanywhere_transcription::engine_supervisor::worker\tmodel loaded"
+        );
+        let (level, target, message) = worker_log_record(&own);
+        assert_eq!(level, Level::Info);
+        assert_eq!(
+            target,
+            "transcribe_worker::danywhere_transcription::engine_supervisor::worker"
+        );
+        assert_eq!(message, "model loaded");
+        assert_eq!(origin_of(&target), Origin::Own);
+
+        let library = format!("{LOG_LINE_PREFIX}DEBUG\tsome_library::decoder\tsegment: Hello Anna");
+        let (level, target, message) = worker_log_record(&library);
+        assert_eq!(level, Level::Debug);
+        assert_eq!(target, "transcribe_worker::some_library::decoder");
+        assert_eq!(message, "segment: Hello Anna");
+        assert_eq!(origin_of(&target), Origin::ThirdParty);
+        assert!(!file_takes(
+            level,
+            &target,
+            LevelFilter::Debug,
+            THIRD_PARTY_LEVEL
+        ));
+
+        let native = "ggml_metal_init: found device: Apple M1 Pro";
+        let (level, target, message) = worker_log_record(native);
+        assert_eq!(level, Level::Info);
+        assert_eq!(target, WORKER_TARGET);
+        assert_eq!(message, native);
+        assert!(!file_takes(
+            level,
+            &target,
+            LevelFilter::Debug,
+            THIRD_PARTY_LEVEL
+        ));
+
+        // A native warning still reaches the file.
+        let warning = format!("{LOG_LINE_PREFIX}WARN\tsome_library::gpu\tfalling back to the CPU");
+        let (level, target, _) = worker_log_record(&warning);
+        assert!(file_takes(
+            level,
+            &target,
+            LevelFilter::Debug,
+            THIRD_PARTY_LEVEL
+        ));
+    }
 }
 
 /// End-to-end checks against a real worker and model. Crash and hang tests
-/// need a debug worker exe (fault injection is compiled out of release), and
-/// the stream tests a model that can stream.
-/// Run with:
+/// need a debug worker exe (fault injection is compiled out of release), the
+/// stream tests a model that can stream, and the GPU fault tests a GPU.
+/// Build the worker with `cargo build`, then run from `src-tauri` with:
 /// `DANYWHERE_TRANSCRIBE_WORKER_EXE=target/debug/danywhere DANYWHERE_TEST_MODEL=<gguf>
-///  DANYWHERE_TEST_WAV=<16 kHz mono wav> cargo test --lib engine_supervisor --
-///  --ignored --nocapture --test-threads=1`
+///  DANYWHERE_TEST_WAV=<16 kHz mono 16-bit wav> cargo test --workspace --lib
+///  engine_supervisor -- --ignored --nocapture --test-threads=1`
+/// (the tests live in `danywhere-transcription`, so a plain `--lib` in the
+/// app package finds none).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1620,9 +1714,9 @@ mod tests {
     /// after it, however fast the model is.
     fn wait_in_flight(engine: &EngineSupervisor, what: &str) {
         let started = Instant::now();
-        while !lock(&engine.shared.in_flight)
+        while lock(&engine.shared.in_flight)
             .as_ref()
-            .is_some_and(|call| call.what == what)
+            .is_none_or(|call| call.what != what)
         {
             assert!(
                 started.elapsed() < Duration::from_secs(60),
@@ -1632,10 +1726,15 @@ mod tests {
         }
     }
 
-    /// The test clip repeated to at least `secs` seconds.
+    /// The test clip followed by silence, to at least `secs` seconds: a run
+    /// as long as a long dictation. Not the clip looped: an autoregressive
+    /// decoder such as Canary's then writes the same sentence again and
+    /// again, transcribe.cpp's repetition guard stops the decode after eight
+    /// copies, and the run fails although the supervisor did nothing wrong.
     fn long_pcm(secs: usize) -> Vec<f32> {
-        let clip = test_pcm();
-        clip.repeat((secs * 16_000).div_ceil(clip.len()))
+        let mut pcm = test_pcm();
+        pcm.resize(pcm.len().max(secs * 16_000), 0.0);
+        pcm
     }
 
     /// Never two workers: a reload or unload has fully stopped the old
@@ -1690,7 +1789,10 @@ mod tests {
         engine.load(spec()).unwrap();
         assert!(stream_all(&engine, &pcm).unwrap().is_none());
         let t = Instant::now();
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine
+            .transcribe(pcm, RunOptions::default())
+            .unwrap()
+            .transcript;
         println!(
             "batch fallback after crash {:?} on '{}': {}",
             t.elapsed(),
@@ -1715,7 +1817,10 @@ mod tests {
         assert!(stream_all(&engine, &pcm).unwrap().is_none());
         println!("stream + hung finalize gave up after {:?}", t.elapsed());
         let t = Instant::now();
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine
+            .transcribe(pcm, RunOptions::default())
+            .unwrap()
+            .transcript;
         println!(
             "batch fallback after hang {:?}: {}",
             t.elapsed(),
@@ -1846,7 +1951,8 @@ mod tests {
         assert!(info.on_gpu, "needs a GPU to test GPU-only faults");
         let transcript = engine
             .transcribe(pcm.clone(), RunOptions::default())
-            .unwrap();
+            .unwrap()
+            .transcript;
         println!("recovered on CPU: {}", transcript.text);
         assert!(engine.shared.gpu_unavailable());
         assert!(!engine.loaded().unwrap().on_gpu);
@@ -1870,7 +1976,10 @@ mod tests {
         let engine = EngineSupervisor::new(true);
         let info = engine.load(spec()).unwrap();
         assert!(info.on_gpu, "needs a GPU to test GPU backend errors");
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine
+            .transcribe(pcm, RunOptions::default())
+            .unwrap()
+            .transcript;
         println!("recovered on a fresh GPU worker: {}", transcript.text);
         assert!(!engine.shared.gpu_unavailable());
         assert!(engine.loaded().unwrap().on_gpu);
@@ -1888,7 +1997,10 @@ mod tests {
         let engine = EngineSupervisor::new(true);
         let info = engine.load(spec()).unwrap();
         assert!(info.on_gpu, "needs a GPU to test GPU backend errors");
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine
+            .transcribe(pcm, RunOptions::default())
+            .unwrap()
+            .transcript;
         println!("recovered on CPU: {}", transcript.text);
         assert!(engine.shared.gpu_unavailable());
         assert!(!engine.loaded().unwrap().on_gpu);
@@ -2101,5 +2213,41 @@ mod tests {
         );
         assert!(status.success());
         set_fault(None, false);
+    }
+
+    /// A run whose output starts repeating itself keeps its text up to the
+    /// loop: it answers with that text and says it stopped early, instead of
+    /// failing with nothing. The test clip said over and over for a minute
+    /// makes a model with an autoregressive decoder (Canary) loop.
+    #[test]
+    #[ignore]
+    fn a_run_stopped_on_repetition_keeps_its_text() {
+        set_fault(None, false);
+        let engine = EngineSupervisor::new(true);
+        engine.load(spec()).unwrap();
+        let clip = test_pcm();
+        let looping = clip.repeat((60 * 16_000usize).div_ceil(clip.len()));
+        let once = engine
+            .transcribe(clip, RunOptions::default())
+            .unwrap()
+            .transcript
+            .text;
+        let decoded = engine
+            .transcribe(looping, RunOptions::default())
+            .unwrap_or_else(|e| panic!("the looping run failed: {e}"));
+        let kept = decoded.transcript.text.trim();
+        println!(
+            "the clip once: {once:?}; the loop, cut short ({:?}): {kept:?}",
+            decoded.cut_short
+        );
+        assert_eq!(decoded.cut_short, Some(CutShort::Repetition));
+        assert!(!kept.is_empty(), "no text before the loop");
+        // One copy of what repeated, not eleven.
+        assert!(
+            kept.len() <= 2 * once.trim().len() + 16,
+            "the repeats were kept: {} characters for a clip of {}",
+            kept.len(),
+            once.trim().len()
+        );
     }
 }

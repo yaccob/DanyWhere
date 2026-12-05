@@ -7,12 +7,22 @@ use super::*;
 /// Reads the settings from `file`. A read also completes and migrates them
 /// and writes that back; the helpers are idempotent, so this converges after
 /// the first read of an older store.
+///
+/// DanyWhere (review of 2026-12-05, no. 33): the write-back takes the lock
+/// of [`update`] and starts again from what is stored then, so a change
+/// another writer made after the first read stays.
 pub fn load(file: &dyn SettingsFile) -> AppSettings {
     let (settings, changed) = loaded(file.read());
-    if changed {
-        file.write(serde_json::to_value(&settings).unwrap());
+    if !changed {
+        return settings;
     }
-    settings
+    super::with_change_lock(|| {
+        let (settings, changed) = loaded(file.read());
+        if changed {
+            file.write(serde_json::to_value(&settings).unwrap());
+        }
+        settings
+    })
 }
 
 /// The settings in `stored`, completed and migrated, and whether that

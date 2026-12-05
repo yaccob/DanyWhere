@@ -424,6 +424,8 @@
         "none": "Nenhum atalho configurado",
         "notFound": "Atalho não encontrado",
         "pressKeys": "Pressione as teclas...",
+        "changeKeys": "Alterar {{name}}, agora {{keys}}",
+        "capturingKeys": "{{name}}: pressione as novas teclas. Esc mantém {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Atalho de Cancelar",
@@ -1443,6 +1445,7 @@
       "postProcessOff": "O pós-processamento está desativado nas configurações",
       "postProcessNotSetUp": "Escolha primeiro um provedor, um modelo e um prompt em Pós-processamento",
       "recordingRemoved": "Gravação excluída para ficar dentro do limite de espaço",
+      "recordingNotSaved": "Não foi possível salvar a gravação",
       "spokenInstruction": {
         "label": "Instrução falada:",
         "nothingHeard": "nada entendido",
@@ -1865,6 +1868,15 @@
   "footer": {
     "checkingUpdates": "Verificando atualizações...",
     "updateAvailableShort": "Atualização disponível",
+    "updateCheckFailed": "Falha ao verificar atualizações",
+    "updateInstallFailed": "Atualização não instalada",
+    "updateFailureReason": {
+      "offline": "O DanyWhere não conseguiu acessar o servidor de atualizações. Este computador está conectado?",
+      "server": "Não foi possível ler a resposta do servidor de atualizações.",
+      "platform": "A nova versão ainda não está disponível para este sistema.",
+      "signature": "A assinatura do download não confere, então nada foi instalado.",
+      "other": "Algo inesperado deu errado: {{error}}"
+    },
     "upToDate": "Atualizado",
     "updateCheckingDisabled": "Verificação de Atualização Desabilitada",
     "downloading": "Baixando... {{progress}}%",
@@ -1907,6 +1919,10 @@
     "noInputDevice": "Nenhum dispositivo de entrada de áudio foi detectado. Conecte um microfone ou fone de ouvido e tente novamente.",
     "microphoneSilentTitle": "O microfone está mudo",
     "microphoneSilent": "Seu microfone enviou apenas silêncio. Verifique se ele não está silenciado ou escolha outro microfone em Configurações.",
+    "recordingInterruptedTitle": "Gravação interrompida",
+    "recordingInterrupted": "A gravação parou antes de você encerrá-la: o microfone foi desconectado ou parou de funcionar. Nada foi transcrito. Verifique o microfone e dite novamente.",
+    "recordingCutShortTitle": "Gravação incompleta",
+    "recordingCutShort": "O microfone parou de funcionar durante a gravação, por exemplo porque um headset foi desconectado. Só foi transcrito o que você disse antes disso.",
     "recordingFailedTitle": "Falha ao iniciar a gravação",
     "modelLoadFailed": "O DanyWhere não conseguiu carregar este modelo. Tente novamente ou escolha outro.",
     "modelLoadFailedTitle": "Falha ao carregar o modelo",
@@ -1923,6 +1939,14 @@
       "title": "Texto selecionado não reescrito",
       "explanation": "O pós-processamento não terminou, então o texto selecionado ficou como estava."
     },
+    "historySetAsideTitle": "Arquivo do histórico ilegível",
+    "historySetAside": "O DanyWhere não conseguiu ler o histórico e começou com um vazio. O arquivo ilegível foi salvo aqui: {{file}}",
+    "historyUnavailableTitle": "Histórico indisponível",
+    "historyUnavailable": "O DanyWhere não consegue abrir o histórico agora: talvez outro programa esteja usando {{file}}, ou não seja possível gravar na pasta. O ditado funciona, mas os novos ditados não vão para o histórico até que ele abra. O DanyWhere tenta de novo sozinho.",
+    "dictationInterruptedTitle": "Ditado interrompido",
+    "dictationInterrupted": "Um erro interno interrompeu este ditado, e a gravação foi descartada. O DanyWhere está pronto para o próximo; o arquivo de log tem os detalhes.",
+    "cutSelectionKeptTitle": "Copiado – seleção longa demais",
+    "cutSelectionKept": "O texto selecionado tem mais de {{limit}} caracteres, então a instrução reescreveu só o começo. Para o resto não se perder, o resultado não substituiu o texto selecionado; ele está na área de transferência.",
     "instructionGaveNoTextTitle": "Instrução sem resultado",
     "instructionGaveNoText": "A instrução não devolveu nenhum texto. Se ela devia reescrever um texto selecionado, o motivo provável é o seguinte. {{reason}}",
     "instructionGaveNoTextReason": {
@@ -1931,10 +1955,20 @@
       "withoutAccessibility": "Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2.",
       "nothingSelected": "Nada estava selecionado, ou o DanyWhere não conseguiu ler."
     },
+    "settingsRestoredTitle": "Configurações restauradas de um backup",
+    "settingsRestored": "O DanyWhere não conseguiu ler o arquivo de configurações e restaurou o último backup, então alterações feitas desde então podem estar faltando. O arquivo ilegível está salvo aqui: {{file}}",
+    "settingsResetTitle": "Configurações redefinidas",
+    "settingsReset": "O DanyWhere não conseguiu ler o arquivo de configurações nem encontrou um backup, então começou com as configurações de fábrica. O arquivo ilegível está salvo aqui: {{file}}",
+    "settingsNotSavedTitle": "Configurações não salvas",
+    "settingsNotSaved": "O DanyWhere não consegue salvar as configurações, então alterações feitas agora podem se perder ao fechá-lo. Detalhes: {{reason}}",
     "filePostProcessFailedTitle": "Transcrito sem pós-processamento",
     "filePostProcessFailed": "O pós-processamento não terminou, então a transcrição foi salva como está.",
     "historyPostProcessFailedTitle": "Falha no pós-processamento",
     "historyPostProcessFailed": "O pós-processamento não terminou, então a entrada ficou como estava.",
+    "historyNotSavedTitle": "Não salvo no histórico",
+    "historyNotSaved": "O DanyWhere não conseguiu salvar este ditado no histórico, então “Colar a última transcrição” ainda insere o anterior. Detalhes: {{reason}}",
+    "recordingNotSavedTitle": "Gravação não salva",
+    "recordingNotSaved": "O DanyWhere não conseguiu salvar a gravação deste ditado, então a entrada dele no histórico não tem gravação e não pode ser reproduzida nem transcrita de novo. Detalhes: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Nenhum provedor está selecionado para o pós-processamento.",
       "noModel": "Nenhum modelo está selecionado para {{provider}}.",
@@ -1976,6 +2010,8 @@
     "appMissedShortcut": "{{app}} já estava aberto quando o DanyWhere configurou o atalho de ditado, por isso só o reconhece depois de reiniciado. O texto está na área de transferência.",
     "restartAppForInputMethodTitle": "Pronto – reinicie o app",
     "restartAppForInputMethod": "{{app}} já estava aberto quando o layout de teclado do DanyWhere ficou disponível nele, por isso só aceita texto desse layout depois de reiniciado. Reinicie {{app}} uma vez; desta vez, “Colar a última transcrição” insere o texto.",
+    "updateAvailableTitle": "Atualização disponível",
+    "updateAvailable": "O DanyWhere {{version}} está pronto para instalar: clique em “{{button}}” na parte de baixo da janela.",
     "outdatedPromptsTitle": "Atualize os prompts",
     "outdatedPrompts": "Agora o DanyWhere envia com cada prompt a transcrição e uma explicação sobre ela. Remova destes prompts ${output}, as tags <transcript> e qualquer frase que as explique: {{prompts}}. Até lá, um prompt com ${output} é enviado como antes.",
     "outdatedPromptsAlone": "Enquanto um prompt com ${output} estiver ativo, ele é executado sozinho, e os outros prompts ativos do perfil ficam de fora.",
@@ -1983,6 +2019,9 @@
     "postProcessEffortRefused": "{{model}} recusou o esforço escolhido, por isso o texto chegou com o padrão do modelo. Escolha outro esforço, ou “Padrão do modelo”, ao lado do modelo de pós-processamento.",
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
     "transcriptionFailedTitle": "Falha na transcrição",
+    "transcriptCutShortTitle": "O texto pode estar incompleto",
+    "transcriptCutShortRepetition": "O modelo de voz começou a se repetir e foi interrompido ali, então o que você disse depois pode estar faltando. O histórico guarda a gravação: escolha outro modelo de voz e use “Re-transcrever” lá.",
+    "transcriptCutShortLimit": "O modelo de voz atingiu o máximo de texto que escreve para uma gravação, então o final do que você disse pode estar faltando. O histórico guarda a gravação: escolha outro modelo de voz e use “Re-transcrever” lá, ou dite em partes menores.",
     "instructionTranscriptionFailedTitle": "Falha na instrução – texto pronto",
     "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência."
   },

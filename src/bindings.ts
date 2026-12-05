@@ -1952,6 +1952,13 @@ async dismissOverlayNotice() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_notice");
 },
 /**
+ * DanyWhere: what the window's look for updates found: the version waiting
+ * to be installed, or none (`notices::report_update`).
+ */
+async reportUpdateAvailable(version: string | null) : Promise<void> {
+    await TAURI_INVOKE("report_update_available", { version });
+},
+/**
  * At startup: raises the warning, or clears it. The frontend calls this
  * once its notices listen, so the warning also pops up in the window; after
  * a dismissal it comes back at the next start while a prompt still has old
@@ -2678,6 +2685,13 @@ transcription_model: string | null;
  */
 recording_removed: boolean; 
 /**
+ * DanyWhere: it has no recording (`recording_removed` holds too)
+ * because its recording couldn't be saved and checked when it was
+ * dictated, not because of the storage limit (review of 2026-12-05,
+ * finding 24).
+ */
+recording_not_saved?: boolean; 
+/**
  * DanyWhere: the entry's versions, a stack of texts: at least one, the
  * entry's result last (`history_versions`).
  */
@@ -3180,7 +3194,84 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * selection (`dictation_flow::missing_selection`). Detail: the
  * reason's code (`MissingSelection::code`).
  */
-"InstructionGaveNoText"
+"InstructionGaveNoText" | 
+/**
+ * DanyWhere: the settings file was unreadable, so it was set aside and
+ * the newest readable backup became the settings. Detail: where the
+ * unreadable file lies now.
+ */
+"SettingsRestored" | 
+/**
+ * DanyWhere: the settings file was unreadable and no backup could be
+ * read, so it was set aside and the factory settings apply. Detail:
+ * where the unreadable file lies now.
+ */
+"SettingsReset" | 
+/**
+ * DanyWhere: the settings can't be written, so changes may be lost when
+ * the app quits. Detail: the raw error.
+ */
+"SettingsNotSaved" | 
+/**
+ * DanyWhere: a spoken instruction reworked a selection longer than
+ * `text_selection::CHAR_LIMIT`, of which the model saw only the
+ * beginning, and the selection couldn't be collapsed, so the result
+ * waits on the clipboard instead of taking the whole selection's place
+ * (`text_selection::may_insert`). Detail: the limit in characters.
+ */
+"CutSelectionKept" | 
+/**
+ * DanyWhere: a newer DanyWhere waits to be installed; the window's
+ * footer installs it ([`report_update`]). Detail: its version.
+ */
+"UpdateAvailable" | 
+/**
+ * DanyWhere: History's database couldn't be read as one, so it was
+ * moved aside and History started empty
+ * (`danywhere_storage::history_open`). Detail: where the file is now.
+ */
+"HistorySetAside" | 
+/**
+ * DanyWhere: History's database can't be opened now (another program
+ * holds it, or the folder isn't writable); dictating works without
+ * History, which is tried again on its next use. Detail: the file.
+ */
+"HistoryUnavailable" | 
+/**
+ * DanyWhere: an internal error (a panic) stopped the dictation on the
+ * coordinator's thread; its take was dropped and the next one works
+ * (`transcription_coordinator`).
+ */
+"DictationInterrupted" | 
+/**
+ * DanyWhere: the speech model stopped before the end of the recording,
+ * so the text that came is what it decoded up to there and may miss the
+ * rest (`transcription_result::CutShort`). Detail: the reason's code
+ * (`CutShort::code`).
+ */
+"TranscriptCutShort" | 
+/**
+ * DanyWhere: the recording broke off before the user ended it (the
+ * microphone failed, or the recording couldn't be stopped), and
+ * nothing came out of it (`dictation_flow::ports::RecordingFault`).
+ */
+"RecordingInterrupted" | 
+/**
+ * DanyWhere: the microphone failed during the recording; what was said
+ * before it went in as usual, the rest is missing.
+ */
+"RecordingCutShort" | 
+/**
+ * DanyWhere: the dictation's History entry couldn't be saved, so
+ * "Paste Last Transcript" still reaches the one before
+ * (`dictation_flow`; review of 2026-12-05, finding 24). Detail: why.
+ */
+"HistoryNotSaved" | 
+/**
+ * DanyWhere: the dictation's recording couldn't be saved and checked,
+ * so its History entry was saved without it. Detail: why.
+ */
+"RecordingNotSaved"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -3199,7 +3290,26 @@ export type NoticeSource = "dictation" | "file" | "model" |
 /**
  * DanyWhere: the post-processing prompts (`prompt_frame`).
  */
-"prompts"
+"prompts" | 
+/**
+ * DanyWhere: what the start found in the settings file
+ * (`danywhere_storage::settings_disk`).
+ */
+"settingsfile" | 
+/**
+ * DanyWhere: writing the settings file; it ends when a write works
+ * again.
+ */
+"settingssave" | 
+/**
+ * DanyWhere: the window's look for updates (`UpdateChecker.tsx`), so the
+ * tray says an update waits while the window is closed.
+ */
+"update" | 
+/**
+ * DanyWhere: the History database (`danywhere_storage::history_open`).
+ */
+"history"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
