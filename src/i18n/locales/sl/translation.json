@@ -2010,6 +2010,9 @@
     "postProcessEffortRefused": "Model {{model}} je zavrnil izbrano stopnjo razmisleka, zato je besedilo nastalo s privzeto stopnjo modela. Poleg modela za naknadno obdelavo izberite drugo stopnjo razmisleka ali »Privzeto za model«.",
     "fileTranscriptionFailedTitle": "Prepis datoteke ni uspel",
     "transcriptionFailedTitle": "Prepis ni uspel",
+    "transcriptCutShortTitle": "Besedilo je morda nepopolno",
+    "transcriptCutShortRepetition": "Model za govor se je začel ponavljati in se je tam ustavil, zato morda manjka, kar ste povedali pozneje. Zgodovina ohrani posnetek: izberite drug model za govor in tam uporabite »Znova prepiši«.",
+    "transcriptCutShortLimit": "Model za govor je dosegel največjo količino besedila, ki jo zapiše za en posnetek, zato morda manjka konec povedanega. Zgodovina ohrani posnetek: izberite drug model za govor in tam uporabite »Znova prepiši« ali narekujte v krajših delih.",
     "instructionTranscriptionFailedTitle": "Navodilo ni uspelo – besedilo čaka",
     "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, »Kopiraj zadnji prepis« ga kopira v odložišče."
   },

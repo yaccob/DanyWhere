@@ -2010,6 +2010,9 @@
     "postProcessEffortRefused": "{{model}} weigerde de gekozen inspanning, dus kwam de tekst met de standaard van het model. Kies naast het naverwerkingsmodel een andere inspanning of ‘Standaard van het model’.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
     "transcriptionFailedTitle": "Transcriptie mislukt",
+    "transcriptCutShortTitle": "Tekst mogelijk onvolledig",
+    "transcriptCutShortRepetition": "Het spraakmodel begon zichzelf te herhalen en werd daar gestopt, dus wat je daarna zei kan ontbreken. De geschiedenis bewaart de opname: kies een ander spraakmodel en gebruik daar ‘Opnieuw transcriberen’.",
+    "transcriptCutShortLimit": "Het spraakmodel bereikte de grootste hoeveelheid tekst die het voor één opname schrijft, dus het einde van wat je zei kan ontbreken. De geschiedenis bewaart de opname: kies een ander spraakmodel en gebruik daar ‘Opnieuw transcriberen’, of dicteer in kortere stukken.",
     "instructionTranscriptionFailedTitle": "Instructie mislukt – tekst klaar",
     "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, Laatste transcriptie kopiëren zet hem op het klembord."
   },

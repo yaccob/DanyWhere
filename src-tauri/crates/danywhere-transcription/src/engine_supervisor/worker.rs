@@ -9,6 +9,7 @@ use super::protocol::{
     read_message, write_message, DeviceInfo, DeviceSelector, LoadedInfo, Request, Response,
 };
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV};
+use danywhere_core::transcription_result::CutShort;
 use log::{debug, error, warn, LevelFilter, Log, Metadata, Record};
 use std::fs::File;
 use std::io::{self, BufReader, Write};
@@ -17,6 +18,7 @@ use std::sync::mpsc;
 use std::thread;
 use transcribe_cpp::{
     Backend, BackendMask, DeviceType, ErrorKind, Feature, Model, ModelOptions, Session, Stream,
+    Transcript,
 };
 
 /// Prefix on worker log lines so the parent can tell them apart from raw
@@ -117,10 +119,7 @@ pub fn run() -> i32 {
                     if inject_fault("run", info.on_gpu) {
                         injected_backend_error()
                     } else {
-                        match session.run(&pcm, &options) {
-                            Ok(transcript) => Response::Transcript(transcript),
-                            Err(e) => run_error(e),
-                        }
+                        run_response(session.run(&pcm, &options))
                     }
                 }
                 None => not_loaded(),
@@ -255,6 +254,32 @@ fn serve_stream(
         }
     }
     Ok(())
+}
+
+/// The response to a run. A decode transcribe.cpp stopped early, because
+/// its output began repeating itself or it reached its most output, keeps
+/// the text up to there (one copy of what repeated): that text goes back
+/// with the reason, so the dictation keeps it.
+fn run_response(result: Result<Transcript, transcribe_cpp::Error>) -> Response {
+    use transcribe_cpp::Error::{OutputRepetition, OutputTruncated};
+    match result {
+        Ok(transcript) => Response::Transcript(transcript),
+        Err(OutputRepetition {
+            partial: Some(partial),
+            ..
+        }) => Response::CutShort {
+            transcript: *partial,
+            cut: CutShort::Repetition,
+        },
+        Err(OutputTruncated {
+            partial: Some(partial),
+            ..
+        }) => Response::CutShort {
+            transcript: *partial,
+            cut: CutShort::Limit,
+        },
+        Err(e) => run_error(e),
+    }
 }
 
 fn not_loaded() -> Response {
@@ -513,5 +538,105 @@ fn take_stdout_for_protocol() -> io::Result<File> {
             return Err(io::Error::last_os_error());
         }
         Ok(File::from_raw_handle(handle as _))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn decoded(text: &str) -> Option<Box<Transcript>> {
+        Some(Box::new(Transcript {
+            text: text.to_string(),
+            ..Default::default()
+        }))
+    }
+
+    /// What `response` hands the parent as text, and why it ends early.
+    fn cut_text(response: &Response) -> Option<(&str, CutShort)> {
+        match response {
+            Response::CutShort { transcript, cut } => Some((transcript.text.as_str(), *cut)),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn a_run_stopped_on_repetition_answers_with_the_text_before_it() {
+        let response = run_response(Err(transcribe_cpp::Error::OutputRepetition {
+            message: "run: output repetition".to_string(),
+            partial: decoded("Hello there, this is a test."),
+        }));
+        assert_eq!(
+            cut_text(&response),
+            Some(("Hello there, this is a test.", CutShort::Repetition)),
+            "{response:?}"
+        );
+    }
+
+    #[test]
+    fn a_run_at_its_limit_answers_with_the_text_up_to_it() {
+        let response = run_response(Err(transcribe_cpp::Error::OutputTruncated {
+            message: "run: output truncated".to_string(),
+            partial: decoded("Hello there"),
+        }));
+        assert_eq!(
+            cut_text(&response),
+            Some(("Hello there", CutShort::Limit)),
+            "{response:?}"
+        );
+    }
+
+    #[test]
+    fn a_cut_without_text_or_any_other_failure_stays_an_error() {
+        let without_text = run_response(Err(transcribe_cpp::Error::OutputRepetition {
+            message: "run: output repetition".to_string(),
+            partial: None,
+        }));
+        assert!(
+            matches!(without_text, Response::Error(_)),
+            "{without_text:?}"
+        );
+        // A cancel kills the worker; its partial text never counts.
+        let aborted = run_response(Err(transcribe_cpp::Error::Aborted {
+            message: "run: aborted".to_string(),
+            partial: decoded("Hello"),
+        }));
+        assert!(matches!(aborted, Response::Error(_)), "{aborted:?}");
+        let backend = run_response(Err(transcribe_cpp::Error::Backend(
+            "device lost".to_string(),
+        )));
+        assert!(matches!(backend, Response::BackendError(_)), "{backend:?}");
+    }
+
+    #[test]
+    fn a_whole_run_answers_with_its_transcript() {
+        let response = run_response(Ok(Transcript {
+            text: "Hello".to_string(),
+            ..Default::default()
+        }));
+        assert!(
+            matches!(&response, Response::Transcript(t) if t.text == "Hello"),
+            "{response:?}"
+        );
+    }
+
+    #[test]
+    fn a_cut_short_run_crosses_the_pipe_with_its_text_and_reason() {
+        let mut frame = Vec::new();
+        write_message(
+            &mut frame,
+            &Response::CutShort {
+                transcript: Transcript {
+                    text: "Hello".to_string(),
+                    ..Default::default()
+                },
+                cut: CutShort::Repetition,
+            },
+            None,
+        )
+        .unwrap();
+        let (response, _): (Response, Vec<f32>) =
+            read_message(&mut frame.as_slice()).unwrap().unwrap();
+        assert_eq!(cut_text(&response), Some(("Hello", CutShort::Repetition)));
     }
 }

@@ -2010,6 +2010,9 @@
     "postProcessEffortRefused": "{{model}} refused the chosen effort, so the text came at the model's default. Choose another effort, or Model Default, next to the post-processing model.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
     "transcriptionFailedTitle": "Transcription Failed",
+    "transcriptCutShortTitle": "Text May Be Incomplete",
+    "transcriptCutShortRepetition": "The speech model began repeating itself and was stopped there, so what you said after that point may be missing. History keeps the recording: choose another speech model and use Re-transcribe there.",
+    "transcriptCutShortLimit": "The speech model reached the most text it writes for one recording, so the end of what you said may be missing. History keeps the recording: choose another speech model and use Re-transcribe there, or dictate in shorter parts.",
     "instructionTranscriptionFailedTitle": "Instruction Failed – Text Ready",
     "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard."
   },

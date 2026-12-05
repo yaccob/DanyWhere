@@ -2010,6 +2010,9 @@
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
+    "transcriptCutShortTitle": "Text může být neúplný",
+    "transcriptCutShortRepetition": "Model řeči se začal opakovat a byl tam zastaven, takže to, co jste řekli potom, může chybět. Historie nahrávku uchovává: zvolte jiný model řeči a použijte tam „Přepsat znovu“.",
+    "transcriptCutShortLimit": "Model řeči dosáhl největšího množství textu, které pro jednu nahrávku napíše, takže konec toho, co jste řekli, může chybět. Historie nahrávku uchovává: zvolte jiný model řeči a použijte tam „Přepsat znovu“, nebo diktujte po kratších částech.",
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
     "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky."
   },

@@ -36,7 +36,7 @@ use danywhere_core::profiles::ProfileValues;
 use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::settings::{AppSettings, RecordingStorageLimit};
 use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
-use danywhere_core::transcription_result::Transcription;
+use danywhere_core::transcription_result::{CutShort, Transcription};
 use danywhere_core::tray_state::TrayIconState;
 use danywhere_storage::dictation_history::{entry_in, save_recording_in_background};
 use danywhere_storage::history::HistoryManager;
@@ -89,6 +89,9 @@ pub struct Script {
     pub word_replacements: Vec<WordReplacement>,
     /// The speech model took the word lists as vocabulary.
     pub takes_vocabulary: bool,
+    /// DanyWhere: the speech model stopped before the end of the
+    /// recording, and why.
+    pub cut_short: Option<CutShort>,
     /// What the word list check answers: the heard words of the candidates
     /// it confirms, or its error.
     pub word_list_check: Result<Vec<&'static str>, String>,
@@ -189,6 +192,7 @@ impl Default for Script {
             language: None,
             word_replacements: Vec::new(),
             takes_vocabulary: false,
+            cut_short: None,
             word_list_check: Ok(Vec::new()),
             cancel_at: None,
             owns_ui: true,
@@ -550,6 +554,7 @@ impl Transcribe for FakePorts {
                 word_replacements: script.word_replacements.clone(),
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
+                cut_short: script.cut_short,
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
@@ -582,6 +587,7 @@ impl Transcribe for FakePorts {
                 word_replacements: script.word_replacements.clone(),
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
+                cut_short: script.cut_short,
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }
@@ -606,6 +612,7 @@ impl Transcribe for FakePorts {
                 word_replacements: Vec::new(),
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
+                cut_short: script.cut_short,
             }),
             Err(error) => Err(anyhow::anyhow!(error.clone())),
         }

@@ -2010,6 +2010,9 @@
     "postProcessEffortRefused": "{{model}} đã từ chối mức suy nghĩ đã chọn, nên văn bản đến với mặc định của mô hình. Hãy chọn mức khác, hoặc “Mặc định của mô hình”, bên cạnh mô hình xử lý sau.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại",
+    "transcriptCutShortTitle": "Văn bản có thể chưa đầy đủ",
+    "transcriptCutShortRepetition": "Mô hình giọng nói bắt đầu tự lặp lại và đã bị dừng ở đó, nên phần bạn nói sau đó có thể bị thiếu. Lịch sử vẫn giữ bản ghi âm: hãy chọn mô hình giọng nói khác và dùng \"Phiên âm lại\" ở đó.",
+    "transcriptCutShortLimit": "Mô hình giọng nói đã đạt lượng văn bản tối đa mà nó viết cho một bản ghi âm, nên phần cuối những gì bạn nói có thể bị thiếu. Lịch sử vẫn giữ bản ghi âm: hãy chọn mô hình giọng nói khác và dùng \"Phiên âm lại\" ở đó, hoặc đọc chính tả thành các phần ngắn hơn.",
     "instructionTranscriptionFailedTitle": "Lỗi hướng dẫn – văn bản sẵn sàng",
     "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm."
   },

@@ -2010,6 +2010,9 @@
     "postProcessEffortRefused": "{{model}} recusou o esforço escolhido, por isso o texto chegou com o padrão do modelo. Escolha outro esforço, ou “Padrão do modelo”, ao lado do modelo de pós-processamento.",
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
     "transcriptionFailedTitle": "Falha na transcrição",
+    "transcriptCutShortTitle": "O texto pode estar incompleto",
+    "transcriptCutShortRepetition": "O modelo de voz começou a se repetir e foi interrompido ali, então o que você disse depois pode estar faltando. O histórico guarda a gravação: escolha outro modelo de voz e use “Re-transcrever” lá.",
+    "transcriptCutShortLimit": "O modelo de voz atingiu o máximo de texto que escreve para uma gravação, então o final do que você disse pode estar faltando. O histórico guarda a gravação: escolha outro modelo de voz e use “Re-transcrever” lá, ou dite em partes menores.",
     "instructionTranscriptionFailedTitle": "Falha na instrução – texto pronto",
     "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência."
   },

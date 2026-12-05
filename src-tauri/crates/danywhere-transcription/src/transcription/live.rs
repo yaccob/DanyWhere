@@ -9,7 +9,7 @@ use transcribe_cpp::StreamOptions;
 
 use super::chunked::{ChunkSetup, ChunkedDecode, PendingSetup};
 use super::{
-    emit_stream_text, join_chunks, lock_perf, PreviewScript, RunOutcome, RunSetup,
+    emit_stream_text, join_chunks, lock_perf, Joined, PreviewScript, RunOutcome, RunSetup,
     StreamFinalizeReply, StreamPerf, TranscriptionManager,
 };
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
@@ -99,6 +99,9 @@ impl<'a> LiveSession<'a> {
                         text,
                         model_detected_language,
                         model_id,
+                        // A stream that stops early fails its finalize, and
+                        // the recording is transcribed in batch.
+                        cut_short: None,
                     }))
             }
             LiveDecoder::Chunked(chunks) => finish_chunks(*chunks, recorded_samples),
@@ -130,12 +133,17 @@ fn finish_chunks(
                     transcripts.len()
                 );
             }
-            let (text, model_detected_language) = join_chunks(transcripts);
+            let Joined {
+                text,
+                model_detected_language,
+                cut_short,
+            } = join_chunks(transcripts);
             Ok(Some(RunOutcome {
                 setup,
                 text,
                 model_detected_language,
                 model_id,
+                cut_short,
             }))
         }
         Err(EngineError::Cancelled) => Err(EngineError::Cancelled),

@@ -2010,6 +2010,9 @@
     "postProcessEffortRefused": "{{model}} avvisade den valda ansträngningen, så texten kom med modellens standard. Välj en annan ansträngning, eller ”Modellens standard”, bredvid modellen för efterbearbetning.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
     "transcriptionFailedTitle": "Transkriptionen misslyckades",
+    "transcriptCutShortTitle": "Texten kan vara ofullständig",
+    "transcriptCutShortRepetition": "Talmodellen började upprepa sig och stoppades där, så det du sa efter det kan saknas. Historiken sparar inspelningen: välj en annan talmodell och använd ”Transkribera igen” där.",
+    "transcriptCutShortLimit": "Talmodellen nådde den största mängd text den skriver för en inspelning, så slutet av det du sa kan saknas. Historiken sparar inspelningen: välj en annan talmodell och använd ”Transkribera igen” där, eller diktera i kortare delar.",
     "instructionTranscriptionFailedTitle": "Instruktion misslyckad – text klar",
     "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, Kopiera senaste transkriptionen lägger den i urklipp."
   },

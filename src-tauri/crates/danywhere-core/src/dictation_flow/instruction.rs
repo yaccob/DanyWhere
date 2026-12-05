@@ -74,6 +74,7 @@ fn nothing_heard() -> Transcription {
         word_replacements: Vec::new(),
         model_id: None,
         takes_vocabulary: false,
+        cut_short: None,
     }
 }
 

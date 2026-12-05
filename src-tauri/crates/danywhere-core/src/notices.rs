@@ -124,6 +124,11 @@ pub enum NoticeCode {
     /// coordinator's thread; its take was dropped and the next one works
     /// (`transcription_coordinator`).
     DictationInterrupted,
+    /// DanyWhere: the speech model stopped before the end of the recording,
+    /// so the text that came is what it decoded up to there and may miss the
+    /// rest (`transcription_result::CutShort`). Detail: the reason's code
+    /// (`CutShort::code`).
+    TranscriptCutShort,
 }
 
 impl NoticeCode {
@@ -157,7 +162,8 @@ impl NoticeCode {
             // one they'd get; the tray's badge is what makes it seen.
             | Self::UpdateAvailable
             | Self::HistorySetAside
-            | Self::HistoryUnavailable => NoticeLevel::Warning,
+            | Self::HistoryUnavailable
+            | Self::TranscriptCutShort => NoticeLevel::Warning,
         }
     }
 
@@ -191,6 +197,7 @@ impl NoticeCode {
             Self::HistorySetAside => &strings.history_set_aside_title,
             Self::HistoryUnavailable => &strings.history_unavailable_title,
             Self::DictationInterrupted => &strings.dictation_interrupted_title,
+            Self::TranscriptCutShort => &strings.transcript_cut_short_title,
         }
     }
 }

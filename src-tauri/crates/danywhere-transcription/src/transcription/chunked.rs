@@ -4,10 +4,9 @@
 use std::time::Instant;
 
 use log::info;
-use transcribe_cpp::Transcript;
 
 use super::{RunSetup, TranscriptionManager};
-use crate::engine_supervisor::{CancelMark, EngineError, LoadedInfo};
+use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadedInfo};
 use crate::language_detection::Plan;
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
@@ -50,7 +49,7 @@ pub(super) struct ChunkedDecode<'a> {
     setup: ChunkSetup,
     model_id: String,
     chunker: Chunker,
-    transcripts: Vec<Transcript>,
+    transcripts: Vec<Decoded>,
     /// The first run that failed or was cancelled; nothing more is decoded
     /// after it.
     failure: Option<EngineError>,
@@ -85,7 +84,7 @@ impl<'a> ChunkedDecode<'a> {
         audio: Vec<f32>,
         model_id: &str,
         backend: VadBackend,
-    ) -> Result<(Vec<Transcript>, RunSetup), EngineError> {
+    ) -> Result<(Vec<Decoded>, RunSetup), EngineError> {
         let mut decode = Self::new(tm, mark, setup, model_id, backend);
         decode.push(audio);
         decode.finish()
@@ -123,7 +122,7 @@ impl<'a> ChunkedDecode<'a> {
 
     /// Decodes what is left. Every chunk's transcript in order and the setup
     /// they ran with, or the run that failed or was cancelled.
-    pub(super) fn finish(mut self) -> Result<(Vec<Transcript>, RunSetup), EngineError> {
+    pub(super) fn finish(mut self) -> Result<(Vec<Decoded>, RunSetup), EngineError> {
         if self.failure.is_none() {
             let chunks = self.chunker.finish();
             self.decode(chunks);

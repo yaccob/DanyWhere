@@ -179,6 +179,18 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   // selected text going along; the detail is the code of the reason there
   // was none, should one have been meant
   // (src-tauri/src/dictation_flow/missing_selection.rs).
+  // DanyWhere: the detail says why the speech model stopped early
+  // (`CutShort::code` in src-tauri/crates/danywhere-core/src/transcription_result.rs).
+  TranscriptCutShort: {
+    title: "errors.transcriptCutShortTitle",
+    explanation: (t, detail) =>
+      t(
+        detail === "limit"
+          ? "errors.transcriptCutShortLimit"
+          : "errors.transcriptCutShortRepetition",
+      ),
+    detailInExplanation: true,
+  },
   InstructionGaveNoText: {
     title: "errors.instructionGaveNoTextTitle",
     explanation: (t, detail) =>
