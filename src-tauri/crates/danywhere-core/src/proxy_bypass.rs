@@ -2,8 +2,9 @@
 //!
 //! A request to this computer or to the local network (the local model's
 //! helper, Ollama on `localhost`, a model server on another computer at
-//! home) goes straight there: a proxy, usually a company's, can't reach a
-//! loopback or private address of the user's network, and one that could
+//! home or in the user's tailnet) goes straight there: a proxy, usually a
+//! company's, can't reach a loopback or private address of the user's
+//! network, and one that could
 //! would read a dictation that was meant to stay inside it. So does a
 //! request to a host the system's own proxy settings exempt (macOS: "Bypass
 //! proxy settings for these hosts and domains", [`ProxyExceptions`]). Every
@@ -16,8 +17,8 @@
 //! only through the proxy. And a public name that resolves to a private
 //! address would steer a request past a proxy the user didn't choose to
 //! bypass. Who runs a server in the local network under such a name can
-//! write its address, a `.local` name or a name without a dot instead, or
-//! list the name among the system's proxy exceptions.
+//! write its address, a `.local` or `.home.arpa` name or a name without a
+//! dot instead, or list the name among the system's proxy exceptions.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
@@ -36,9 +37,9 @@ pub enum Reach {
     /// `localhost`.
     ThisComputer,
     /// The local network: a private IPv4 address (`10/8`, `172.16/12`,
-    /// `192.168/16`), a link-local one (`169.254/16`, `fe80::/10`), an IPv6
-    /// unique local address (`fc00::/7`), a `.local` name or a name without
-    /// a dot.
+    /// `192.168/16`), a link-local one (`169.254/16`, `fe80::/10`), a shared
+    /// one (`100.64/10`, Tailscale's), an IPv6 unique local address
+    /// (`fc00::/7`), a `.local` or `.home.arpa` name or a name without a dot.
     LocalNetwork,
     /// Anywhere else.
     Elsewhere,
@@ -63,11 +64,19 @@ fn reach_of_address(address: IpAddr) -> Reach {
 fn reach_of_v4(address: Ipv4Addr) -> Reach {
     if address.is_loopback() {
         Reach::ThisComputer
-    } else if address.is_private() || address.is_link_local() {
+    } else if address.is_private() || address.is_link_local() || is_shared(address) {
         Reach::LocalNetwork
     } else {
         Reach::Elsewhere
     }
+}
+
+/// Whether `address` lies in `100.64.0.0/10`, the shared address space
+/// (RFC 6598) Tailscale gives the computers of a tailnet and carriers use
+/// behind their NAT; never a public server's address.
+fn is_shared(address: Ipv4Addr) -> bool {
+    let [first, second, ..] = address.octets();
+    first == 100 && second & 0xc0 == 64
 }
 
 fn reach_of_v6(address: Ipv6Addr) -> Reach {
@@ -87,7 +96,12 @@ fn reach_of_name(name: &str) -> Reach {
     let name = name.trim_end_matches('.').to_ascii_lowercase();
     if name == "localhost" {
         Reach::ThisComputer
-    } else if !name.is_empty() && (!name.contains('.') || name.ends_with(".local")) {
+    } else if !name.is_empty()
+        && (!name.contains('.')
+            || name.ends_with(".local")
+            || name == "home.arpa"
+            || name.ends_with(".home.arpa"))
+    {
         Reach::LocalNetwork
     } else {
         Reach::Elsewhere
@@ -308,6 +322,26 @@ mod tests {
     }
 
     #[test]
+    fn shared_addresses_and_home_arpa_names_are_the_local_network() {
+        for host in [
+            // `100.64/10`: Tailscale's addresses, a carrier's shared ones.
+            ip("100.64.0.1"),
+            ip("100.100.100.100"),
+            ip("100.101.102.103"),
+            ip("100.127.255.254"),
+            ip("::ffff:100.101.102.103"),
+            // `.home.arpa`: the home network's own domain (RFC 8375).
+            Host::Name("home.arpa"),
+            Host::Name("nas.home.arpa"),
+            Host::Name("NAS.Home.Arpa"),
+            Host::Name("ollama.home.arpa."),
+            Host::Name("gpu.lab.home.arpa"),
+        ] {
+            assert_eq!(reach_of(host), Reach::LocalNetwork, "{host:?}");
+        }
+    }
+
+    #[test]
     fn local_names_and_names_without_a_dot_are_the_local_network() {
         for host in [
             Host::Name("nas.local"),
@@ -333,7 +367,8 @@ mod tests {
             ip("192.169.0.1"),
             ip("11.0.0.1"),
             ip("169.253.0.1"),
-            ip("100.64.0.1"),
+            ip("100.63.255.255"),
+            ip("100.128.0.1"),
             ip("0.0.0.0"),
             ip("2001:db8::1"),
             ip("fec0::1"),
@@ -346,6 +381,9 @@ mod tests {
             Host::Name("local.example.com"),
             Host::Name("nas.local.example.com"),
             Host::Name("example.localdomain"),
+            Host::Name("myhome.arpa"),
+            Host::Name("home.arpa.example.com"),
+            Host::Name("nas.home.arpa.example.com"),
             Host::Name("127.0.0.1.example.com"),
             Host::Name("provider.example.invalid"),
         ] {
@@ -360,6 +398,8 @@ mod tests {
         assert!(bypasses_proxy(ip("192.168.1.10"), &none));
         assert!(bypasses_proxy(Host::Name("nas.local"), &none));
         assert!(bypasses_proxy(Host::Name("ollama"), &none));
+        assert!(bypasses_proxy(ip("100.101.102.103"), &none));
+        assert!(bypasses_proxy(Host::Name("nas.home.arpa"), &none));
         assert!(!bypasses_proxy(Host::Name("api.openai.com"), &none));
         assert!(!bypasses_proxy(ip("8.8.8.8"), &none));
     }

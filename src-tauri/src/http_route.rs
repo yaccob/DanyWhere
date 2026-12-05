@@ -126,6 +126,9 @@ mod tests {
             "http://Studio-Mac.local./v1",
             "http://ollama:11434/v1",
             "http://gpu-box/v1",
+            "http://100.101.102.103:11434/v1",
+            "http://[::ffff:100.101.102.103]:11434/v1",
+            "http://ollama.home.arpa:11434/v1",
             "  http://192.168.1.10:11434/v1  ",
         ] {
             assert_eq!(route_for(url), Route::Direct, "{url}");
@@ -162,8 +165,10 @@ mod tests {
             "https://openrouter.ai/api/v1",
             "http://203.0.113.5:11434/v1",
             "http://172.32.0.1/v1",
-            "http://100.64.0.1/v1",
+            "http://100.63.255.255/v1",
+            "http://100.128.0.1/v1",
             "http://nas.local.example.com/v1",
+            "http://nas.home.arpa.example.com/v1",
             // A name that may point at a private address is not looked up.
             "http://ollama.home.example.com:11434/v1",
             "http://localhost.example.com/v1",
@@ -294,14 +299,16 @@ mod tests {
 
     /// Servers in the local network, one of each kind `proxy_bypass` names,
     /// at addresses and names that answer nowhere (port 9, discard).
-    const LOCAL_NETWORK: [&str; 8] = [
+    const LOCAL_NETWORK: [&str; 10] = [
         "http://10.255.255.254:9/v1",
         "http://172.31.255.254:9/v1",
         "http://192.168.255.254:9/v1",
         "http://169.254.255.254:9/v1",
+        "http://100.127.255.254:9/v1",
         "http://[fd00::dead:beef]:9/v1",
         "http://[fe80::dead:beef]:9/v1",
         "http://danywhere-proxy-probe.local:9/v1",
+        "http://danywhere-proxy-probe.home.arpa:9/v1",
         "http://danywhere-proxy-probe:9/v1",
     ];
     /// A public address (TEST-NET-3, never routed): through the proxy.
