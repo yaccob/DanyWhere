@@ -80,6 +80,10 @@ fn finish_clipboard_paste(
 pub(crate) enum SavedClipboard {
     /// Text, put back as plain text.
     Text(String),
+    /// DanyWhere: text with marks of nspasteboard.org, such as a password a
+    /// password manager copied as concealed: put back with the same marks,
+    /// so clipboard managers keep skipping it (review task Z).
+    MarkedText { text: String, marks: Vec<String> },
     /// An image and no text, put back as an image.
     Image(ClipboardImage),
     /// Nothing at all: emptied again after the paste.
@@ -98,7 +102,12 @@ pub(crate) enum SavedClipboard {
 /// What the clipboard holds now, for [`restore_clipboard`] after a paste.
 pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
     if let Some(text) = host.clipboard_read_text().ok().filter(|t| !t.is_empty()) {
-        return SavedClipboard::Text(text);
+        let marks = host.clipboard_marks();
+        if marks.is_empty() {
+            return SavedClipboard::Text(text);
+        }
+        info!("The clipboard's text is marked {marks:?}; it goes back with these marks");
+        return SavedClipboard::MarkedText { text, marks };
     }
     // Only probe for an image when there is no text to restore. Text is by far the
     // common case, and reading an image decodes the full bitmap, so this keeps the
@@ -126,6 +135,15 @@ pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard)
     match saved {
         SavedClipboard::Text(text) => {
             let _ = write_text_to_clipboard(host, text);
+        }
+        SavedClipboard::MarkedText { text, marks } => {
+            if let Err(e) = host.clipboard_write_marked_text(text, marks) {
+                // Never put a password back unmarked.
+                log::warn!(
+                    "Could not put the marked text back on the clipboard ({e}); emptying it"
+                );
+                let _ = host.clipboard_clear();
+            }
         }
         SavedClipboard::Image(image) => {
             info!("Restoring image to clipboard");
@@ -1517,6 +1535,35 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
                 restore_clipboard(&*host, &saved);
                 assert_eq!(fake.clip(), after, "{label}");
             }
+        }
+
+        /// A password as a password manager copies it: concealed from
+        /// clipboard managers (nspasteboard.org).
+        fn concealed_password() -> Clip {
+            Clip::MarkedText {
+                text: "geheim".into(),
+                marks: vec!["org.nspasteboard.ConcealedType".into()],
+            }
+        }
+
+        // Task Z: put back unmarked, clipboard managers would keep the
+        // password, and the password manager wouldn't clear it any more.
+        #[cfg(not(target_os = "linux"))]
+        #[test]
+        fn a_concealed_password_comes_back_concealed_after_a_paste() {
+            assert_eq!(
+                after_a_paste(concealed_password(), true),
+                concealed_password()
+            );
+        }
+
+        #[test]
+        fn a_concealed_password_keeps_its_marks_when_it_is_put_back() {
+            let (fake, host) = host_holding(concealed_password(), true);
+            let saved = save_clipboard(&*host);
+            host.clipboard_write_text("Hallo Welt").unwrap();
+            restore_clipboard(&*host, &saved);
+            assert_eq!(fake.clip(), concealed_password());
         }
 
         #[test]
