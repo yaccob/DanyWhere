@@ -3242,7 +3242,18 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * rest (`transcription_result::CutShort`). Detail: the reason's code
  * (`CutShort::code`).
  */
-"TranscriptCutShort"
+"TranscriptCutShort" | 
+/**
+ * DanyWhere: the recording broke off before the user ended it (the
+ * microphone failed, or the recording couldn't be stopped), and
+ * nothing came out of it (`dictation_flow::ports::RecordingFault`).
+ */
+"RecordingInterrupted" | 
+/**
+ * DanyWhere: the microphone failed during the recording; what was said
+ * before it went in as usual, the rest is missing.
+ */
+"RecordingCutShort"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
