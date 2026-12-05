@@ -481,6 +481,42 @@ fn a_microphone_that_fails_while_recording_keeps_the_audio_before_it_and_opens_a
     assert!(finish(&rm, &usb));
 }
 
+// DanyWhere: an always-on microphone that can't be opened at the start
+// (none plugged in, access refused) doesn't stop the app from starting
+// (review finding 8); the first recording opens it, or reports why not.
+#[test]
+fn an_always_on_microphone_that_cannot_open_at_the_start_opens_for_the_first_recording() {
+    let mic = fake_microphone::mic();
+    let mut settings = fake_microphone::settings();
+    settings.always_on_microphone = true;
+    let mut host = fake_microphone::host(&mic, settings);
+    let refusing = Arc::new(AtomicBool::new(true));
+    let open = Arc::clone(&host.open_recorder);
+    let still_refusing = Arc::clone(&refusing);
+    host.open_recorder = Arc::new(move |config, handler| {
+        if still_refusing.load(Ordering::Acquire) {
+            // A device the fake doesn't know fails as one that isn't there.
+            fake_microphone::mic().open(
+                RecorderConfig {
+                    device: Some("not-plugged-in".into()),
+                    ..config
+                },
+                Some(handler),
+                Duration::from_secs(2),
+            )
+        } else {
+            open(config, handler)
+        }
+    });
+
+    let rm = AudioRecordingManager::with_host(host, Arc::new(|_| {}))
+        .expect("the app starts without the microphone");
+
+    refusing.store(false, Ordering::Release);
+    start(&rm);
+    assert!(finish(&rm, &mic));
+}
+
 // DanyWhere: cutting a recording in two while the microphone runs
 // (`split_recording`), for the spoken instruction.
 

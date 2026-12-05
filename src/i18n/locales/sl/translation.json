@@ -1941,6 +1941,12 @@
       "title": "Označeno besedilo ni predelano",
       "explanation": "Naknadna obdelava se ni dokončala, zato označeno besedilo ostaja nespremenjeno."
     },
+    "historySetAsideTitle": "Datoteke zgodovine ni bilo mogoče prebrati",
+    "historySetAside": "DanyWhere ni mogel prebrati svoje zgodovine in je začel s prazno. Neberljiva datoteka je shranjena tukaj: {{file}}",
+    "historyUnavailableTitle": "Zgodovina ni na voljo",
+    "historyUnavailable": "DanyWhere trenutno ne more odpreti svoje zgodovine: morda datoteko {{file}} uporablja drug program ali pa v mapo ni mogoče pisati. Narekovanje deluje, vendar se novi nareki ne shranijo v zgodovino, dokler je ni mogoče odpreti. DanyWhere bo samodejno poskusil znova.",
+    "dictationInterruptedTitle": "Narekovanje prekinjeno",
+    "dictationInterrupted": "Notranja napaka je ustavila to narekovanje, njegov posnetek je bil zavržen. DanyWhere je pripravljen na naslednje; podrobnosti so v datoteki dnevnika.",
     "cutSelectionKeptTitle": "Kopirano – besedilo predolgo",
     "cutSelectionKept": "Označeno besedilo je daljše od {{limit}} znakov, zato je navodilo predelalo le njegov začetek. Da se preostanek ne izgubi, rezultat ni nadomestil označenega besedila; je v odložišču.",
     "instructionGaveNoTextTitle": "Navodilo brez rezultata",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "Model {{model}} je zavrnil izbrano stopnjo razmisleka, zato je besedilo nastalo s privzeto stopnjo modela. Poleg modela za naknadno obdelavo izberite drugo stopnjo razmisleka ali »Privzeto za model«.",
     "fileTranscriptionFailedTitle": "Prepis datoteke ni uspel",
     "transcriptionFailedTitle": "Prepis ni uspel",
+    "transcriptCutShortTitle": "Besedilo je morda nepopolno",
+    "transcriptCutShortRepetition": "Model za govor se je začel ponavljati in se je tam ustavil, zato morda manjka, kar ste povedali pozneje. Zgodovina ohrani posnetek: izberite drug model za govor in tam uporabite »Znova prepiši«.",
+    "transcriptCutShortLimit": "Model za govor je dosegel največjo količino besedila, ki jo zapiše za en posnetek, zato morda manjka konec povedanega. Zgodovina ohrani posnetek: izberite drug model za govor in tam uporabite »Znova prepiši« ali narekujte v krajših delih.",
     "instructionTranscriptionFailedTitle": "Navodilo ni uspelo – besedilo čaka",
     "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, »Kopiraj zadnji prepis« ga kopira v odložišče."
   },

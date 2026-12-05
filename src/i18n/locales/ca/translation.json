@@ -1941,6 +1941,12 @@
       "title": "Text seleccionat sense reelaborar",
       "explanation": "El postprocessament no ha acabat, així que el text seleccionat es queda com estava."
     },
+    "historySetAsideTitle": "No s'ha pogut llegir l'historial",
+    "historySetAside": "DanyWhere no ha pogut llegir el seu historial i n'ha començat un de buit. El fitxer illegible es conserva aquí: {{file}}",
+    "historyUnavailableTitle": "Historial no disponible",
+    "historyUnavailable": "DanyWhere no pot obrir el seu historial ara mateix: potser un altre programa fa servir {{file}}, o no es pot escriure a la carpeta. El dictat funciona, però els dictats nous no es desen a l'historial fins que s'obri. DanyWhere ho tornarà a provar tot sol.",
+    "dictationInterruptedTitle": "Dictat interromput",
+    "dictationInterrupted": "Un error intern ha aturat aquest dictat i se n'ha descartat la gravació. DanyWhere està a punt per al següent; el fitxer de registre en té els detalls.",
     "cutSelectionKeptTitle": "Copiat – selecció massa llarga",
     "cutSelectionKept": "El text seleccionat té més de {{limit}} caràcters, així que la instrucció només n'ha reelaborat el principi. Perquè la resta no es perdi, el resultat no ha substituït el text seleccionat; és al porta-retalls.",
     "instructionGaveNoTextTitle": "Instrucció sense resultat",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
+    "transcriptCutShortTitle": "El text pot estar incomplet",
+    "transcriptCutShortRepetition": "El model de veu ha començat a repetir-se i s'ha aturat allà, així que pot faltar el que has dit després. L'historial conserva la gravació: tria un altre model de veu i fes servir «Torneu a transcriure» allà.",
+    "transcriptCutShortLimit": "El model de veu ha arribat al màxim de text que escriu per a una gravació, així que pot faltar el final del que has dit. L'historial conserva la gravació: tria un altre model de veu i fes servir «Torneu a transcriure» allà, o dicta en parts més curtes.",
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
     "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls."
   },

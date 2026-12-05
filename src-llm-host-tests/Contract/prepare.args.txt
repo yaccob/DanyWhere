@@ -1,0 +1,12 @@
+--prepare
+--model
+/data/models/llm/m.gguf
+--ctx
+8192
+--slots
+2
+--kv-tokens
+8192
+--kv-type
+q8_0
+--exit-on-stdin-eof

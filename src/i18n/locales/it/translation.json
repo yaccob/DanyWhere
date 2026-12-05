@@ -1941,6 +1941,12 @@
       "title": "Testo selezionato non rielaborato",
       "explanation": "La post-elaborazione non è terminata, quindi il testo selezionato resta com'era."
     },
+    "historySetAsideTitle": "Cronologia illeggibile",
+    "historySetAside": "DanyWhere non è riuscito a leggere la cronologia e ne ha iniziata una vuota. Il file illeggibile è conservato qui: {{file}}",
+    "historyUnavailableTitle": "Cronologia non disponibile",
+    "historyUnavailable": "DanyWhere non riesce ad aprire la cronologia in questo momento: forse un altro programma sta usando {{file}}, oppure non è possibile scrivere nella cartella. La dettatura funziona, ma le nuove dettature non vengono salvate nella cronologia finché non si apre. DanyWhere riproverà da solo.",
+    "dictationInterruptedTitle": "Dettatura interrotta",
+    "dictationInterrupted": "Un errore interno ha interrotto questa dettatura e la sua registrazione è stata scartata. DanyWhere è pronto per la prossima; i dettagli sono nel file di log.",
     "cutSelectionKeptTitle": "Copiato – selezione troppo lunga",
     "cutSelectionKept": "Il testo selezionato supera i {{limit}} caratteri, quindi l'istruzione ne ha rielaborato solo l'inizio. Perché il resto non vada perso, il risultato non ha sostituito il testo selezionato; è negli appunti.",
     "instructionGaveNoTextTitle": "Istruzione senza risultato",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
+    "transcriptCutShortTitle": "Testo forse incompleto",
+    "transcriptCutShortRepetition": "Il modello vocale ha iniziato a ripetersi ed è stato fermato lì, quindi ciò che hai detto dopo potrebbe mancare. La cronologia conserva la registrazione: scegli un altro modello vocale e usa lì «Ri-trascrivere».",
+    "transcriptCutShortLimit": "Il modello vocale ha raggiunto la quantità massima di testo che scrive per una registrazione, quindi la fine di ciò che hai detto potrebbe mancare. La cronologia conserva la registrazione: scegli un altro modello vocale e usa lì «Ri-trascrivere», oppure detta in parti più brevi.",
     "instructionTranscriptionFailedTitle": "Istruzione non riuscita – testo pronto",
     "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, «Copia l'ultima trascrizione» lo mette negli appunti."
   },

@@ -627,6 +627,17 @@ mod tests {
             .map(String::as_str)
     }
 
+    /// The helper's own tests (`src-llm-host-tests/ContractTests.cs`) check
+    /// that it accepts exactly these arguments, read from the same file.
+    #[test]
+    fn the_preparation_s_arguments_are_the_contract() {
+        let contract: Vec<&str> =
+            include_str!("../../../src-llm-host-tests/Contract/prepare.args.txt")
+                .lines()
+                .collect();
+        assert_eq!(arguments(Path::new("/data/models/llm/m.gguf")), contract);
+    }
+
     #[test]
     fn the_preparation_loads_with_the_server_s_options_and_opens_no_port() {
         let model = Path::new("/data/models/llm/m.gguf");

@@ -1941,6 +1941,12 @@
       "title": "Văn bản đã chọn không được viết lại",
       "explanation": "Xử lý sau chưa hoàn tất nên văn bản đã chọn vẫn giữ nguyên."
     },
+    "historySetAsideTitle": "Không đọc được tệp lịch sử",
+    "historySetAside": "DanyWhere không đọc được lịch sử của mình nên đã bắt đầu với lịch sử trống. Tệp không đọc được được giữ ở đây: {{file}}",
+    "historyUnavailableTitle": "Lịch sử không khả dụng",
+    "historyUnavailable": "DanyWhere hiện không mở được lịch sử: có thể một chương trình khác đang dùng {{file}}, hoặc không ghi được vào thư mục. Đọc chính tả vẫn hoạt động, nhưng các lần đọc mới sẽ không được lưu vào lịch sử cho đến khi mở được. DanyWhere sẽ tự thử lại.",
+    "dictationInterruptedTitle": "Đọc chính tả bị gián đoạn",
+    "dictationInterrupted": "Một lỗi nội bộ đã dừng lần đọc chính tả này và bản ghi âm đã bị bỏ. DanyWhere đã sẵn sàng cho lần tiếp theo; chi tiết có trong tệp nhật ký.",
     "cutSelectionKeptTitle": "Đã sao chép – vùng chọn quá dài",
     "cutSelectionKept": "Văn bản đã chọn dài hơn {{limit}} ký tự nên hướng dẫn chỉ viết lại phần đầu. Để phần còn lại không bị mất, kết quả không thay thế văn bản đã chọn; kết quả nằm trong bảng nhớ tạm.",
     "instructionGaveNoTextTitle": "Hướng dẫn không có kết quả",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "{{model}} đã từ chối mức suy nghĩ đã chọn, nên văn bản đến với mặc định của mô hình. Hãy chọn mức khác, hoặc “Mặc định của mô hình”, bên cạnh mô hình xử lý sau.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại",
+    "transcriptCutShortTitle": "Văn bản có thể chưa đầy đủ",
+    "transcriptCutShortRepetition": "Mô hình giọng nói bắt đầu tự lặp lại và đã bị dừng ở đó, nên phần bạn nói sau đó có thể bị thiếu. Lịch sử vẫn giữ bản ghi âm: hãy chọn mô hình giọng nói khác và dùng \"Phiên âm lại\" ở đó.",
+    "transcriptCutShortLimit": "Mô hình giọng nói đã đạt lượng văn bản tối đa mà nó viết cho một bản ghi âm, nên phần cuối những gì bạn nói có thể bị thiếu. Lịch sử vẫn giữ bản ghi âm: hãy chọn mô hình giọng nói khác và dùng \"Phiên âm lại\" ở đó, hoặc đọc chính tả thành các phần ngắn hơn.",
     "instructionTranscriptionFailedTitle": "Lỗi hướng dẫn – văn bản sẵn sàng",
     "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm."
   },

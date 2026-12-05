@@ -4,17 +4,16 @@
 use anyhow::Result;
 use log::{debug, info, warn};
 use std::time::Instant;
-use transcribe_cpp::Transcript;
 
 use super::{
     agreed_language, engine_error, post_process_transcription_text_reporting, real_time_factor,
     BatchContext, TranscriptionManager,
 };
-use crate::engine_supervisor::EngineError;
+use crate::engine_supervisor::{Decoded, EngineError};
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
 use danywhere_core::settings::AppSettings;
-use danywhere_core::transcription_result::Transcription;
+use danywhere_core::transcription_result::{CutShort, Transcription};
 
 /// Tries per chunk when a dictation's cancel interrupts it.
 const MAX_CHUNK_ATTEMPTS: usize = 3;
@@ -52,6 +51,7 @@ impl TranscriptionManager {
                 word_replacements: Vec::new(),
                 model_id: None,
                 takes_vocabulary: false,
+                cut_short: None,
             }));
         }
 
@@ -70,7 +70,7 @@ impl TranscriptionManager {
         let mut chunker = Chunker::new(Box::new(move || create_detector(backend, &paths)));
         let mut pieces = audio.chunks(FEED_SAMPLES);
 
-        let mut transcripts: Vec<Transcript> = Vec::new();
+        let mut transcripts: Vec<Decoded> = Vec::new();
         let mut done = 0;
         control.progress(done, total);
         loop {
@@ -112,12 +112,14 @@ impl TranscriptionManager {
 
         debug!("Transcribed {} chunks in the background", transcripts.len());
         let language = setup.spoken_language(agreed_language(&transcripts).as_deref());
+        // DanyWhere: a chunk the model stopped early keeps its text.
+        let cut_short = CutShort::of_runs(transcripts.iter().map(|d| d.cut_short));
         // DanyWhere: also collect what the word list replaced in each chunk.
         let mut word_replacements: Vec<danywhere_core::dictation_context::WordReplacement> =
             Vec::new();
         let paragraphs: Vec<String> = transcripts
             .into_iter()
-            .map(|t| {
+            .map(|Decoded { transcript: t, .. }| {
                 let output_language = setup.output_language(&settings, t.language);
                 let (text, replaced) = post_process_transcription_text_reporting(
                     t.text,
@@ -150,6 +152,7 @@ impl TranscriptionManager {
             word_replacements,
             model_id: Some(active_model),
             takes_vocabulary: setup.takes_vocabulary,
+            cut_short,
         }))
     }
 }

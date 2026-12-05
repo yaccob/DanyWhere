@@ -1941,6 +1941,12 @@
       "title": "Markerad text inte omarbetad",
       "explanation": "Efterbearbetningen slutfördes inte, så den markerade texten är oförändrad."
     },
+    "historySetAsideTitle": "Historikfilen kunde inte läsas",
+    "historySetAside": "DanyWhere kunde inte läsa sin historik och började med en tom. Den oläsbara filen finns här: {{file}}",
+    "historyUnavailableTitle": "Historiken är inte tillgänglig",
+    "historyUnavailable": "DanyWhere kan inte öppna sin historik just nu: kanske använder ett annat program {{file}}, eller så går det inte att skriva i mappen. Diktering fungerar, men nya dikteringar sparas inte i historiken förrän den går att öppna. DanyWhere försöker igen av sig själv.",
+    "dictationInterruptedTitle": "Dikteringen avbröts",
+    "dictationInterrupted": "Ett internt fel stoppade den här dikteringen och inspelningen kastades. DanyWhere är redo för nästa; loggfilen har detaljerna.",
     "cutSelectionKeptTitle": "Kopierat – markeringen för lång",
     "cutSelectionKept": "Den markerade texten är längre än {{limit}} tecken, så instruktionen omarbetade bara början. För att resten inte ska gå förlorad ersatte resultatet inte den markerade texten; det ligger i urklipp.",
     "instructionGaveNoTextTitle": "Instruktion utan resultat",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "{{model}} avvisade den valda ansträngningen, så texten kom med modellens standard. Välj en annan ansträngning, eller ”Modellens standard”, bredvid modellen för efterbearbetning.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
     "transcriptionFailedTitle": "Transkriptionen misslyckades",
+    "transcriptCutShortTitle": "Texten kan vara ofullständig",
+    "transcriptCutShortRepetition": "Talmodellen började upprepa sig och stoppades där, så det du sa efter det kan saknas. Historiken sparar inspelningen: välj en annan talmodell och använd ”Transkribera igen” där.",
+    "transcriptCutShortLimit": "Talmodellen nådde den största mängd text den skriver för en inspelning, så slutet av det du sa kan saknas. Historiken sparar inspelningen: välj en annan talmodell och använd ”Transkribera igen” där, eller diktera i kortare delar.",
     "instructionTranscriptionFailedTitle": "Instruktion misslyckad – text klar",
     "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, Kopiera senaste transkriptionen lägger den i urklipp."
   },

@@ -1941,6 +1941,12 @@
       "title": "Označený text nepřepracován",
       "explanation": "Následné zpracování se nedokončilo, takže označený text zůstává beze změn."
     },
+    "historySetAsideTitle": "Soubor historie nešel přečíst",
+    "historySetAside": "DanyWhere nemohl přečíst svou historii a začal s prázdnou. Nečitelný soubor je uložen zde: {{file}}",
+    "historyUnavailableTitle": "Historie není dostupná",
+    "historyUnavailable": "DanyWhere teď nemůže otevřít svou historii: soubor {{file}} možná používá jiný program, nebo do složky nelze zapisovat. Diktování funguje, ale nová diktování se do historie neukládají, dokud ji nepůjde otevřít. DanyWhere to zkusí znovu sám.",
+    "dictationInterruptedTitle": "Diktování přerušeno",
+    "dictationInterrupted": "Interní chyba zastavila toto diktování a jeho nahrávka byla zahozena. DanyWhere je připraven na další; podrobnosti jsou v souboru logu.",
     "cutSelectionKeptTitle": "Zkopírováno – dlouhé označení",
     "cutSelectionKept": "Označený text je delší než {{limit}} znaků, takže pokyn přepracoval jen jeho začátek. Aby se zbytek neztratil, výsledek označený text nenahradil; je ve schránce.",
     "instructionGaveNoTextTitle": "Pokyn bez výsledku",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
+    "transcriptCutShortTitle": "Text může být neúplný",
+    "transcriptCutShortRepetition": "Model řeči se začal opakovat a byl tam zastaven, takže to, co jste řekli potom, může chybět. Historie nahrávku uchovává: zvolte jiný model řeči a použijte tam „Přepsat znovu“.",
+    "transcriptCutShortLimit": "Model řeči dosáhl největšího množství textu, které pro jednu nahrávku napíše, takže konec toho, co jste řekli, může chybět. Historie nahrávku uchovává: zvolte jiný model řeči a použijte tam „Přepsat znovu“, nebo diktujte po kratších částech.",
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
     "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky."
   },

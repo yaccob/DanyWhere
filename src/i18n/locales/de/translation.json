@@ -1941,6 +1941,12 @@
       "title": "Markierung nicht überarbeitet",
       "explanation": "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert."
     },
+    "historySetAsideTitle": "Verlaufsdatei war unlesbar",
+    "historySetAside": "DanyWhere konnte seinen Verlauf nicht lesen und hat mit einem leeren begonnen. Die unlesbare Datei liegt hier: {{file}}",
+    "historyUnavailableTitle": "Verlauf nicht verfügbar",
+    "historyUnavailable": "DanyWhere kann seinen Verlauf gerade nicht öffnen: Vielleicht benutzt ein anderes Programm {{file}}, oder in den Ordner lässt sich nicht schreiben. Diktieren geht, aber neue Diktate kommen erst in den Verlauf, wenn er sich öffnen lässt. DanyWhere versucht es von selbst wieder.",
+    "dictationInterruptedTitle": "Diktat abgebrochen",
+    "dictationInterrupted": "Ein interner Fehler hat dieses Diktat abgebrochen, seine Aufnahme ist verworfen. DanyWhere ist für das nächste bereit; Einzelheiten stehen in der Log-Datei.",
     "cutSelectionKeptTitle": "Kopiert – Markierung zu lang",
     "cutSelectionKept": "Die Markierung ist länger als {{limit}} Zeichen, daher hat die Anweisung nur ihren Anfang überarbeitet. Damit der Rest nicht verloren geht, hat das Ergebnis die Markierung nicht ersetzt; es liegt in der Zwischenablage.",
     "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "{{model}} hat den gewählten Denkaufwand abgelehnt, darum kam der Text mit dem Standard des Modells. Wähle neben dem Modell der Nachbearbeitung einen anderen Denkaufwand oder „Standard des Modells“.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
+    "transcriptCutShortTitle": "Text womöglich unvollständig",
+    "transcriptCutShortRepetition": "Das Sprachmodell hat begonnen, sich zu wiederholen, und wurde dort angehalten; was du danach gesagt hast, fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“.",
+    "transcriptCutShortLimit": "Das Sprachmodell hat die größte Textmenge erreicht, die es für eine Aufnahme schreibt; das Ende des Gesagten fehlt womöglich. Der Verlauf behält die Aufnahme: Wähle ein anderes Sprachmodell und nutze dort „Erneut transkribieren“, oder diktiere in kürzeren Stücken.",
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
     "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage."
   },

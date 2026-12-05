@@ -1941,6 +1941,12 @@
       "title": "Selected Text Not Reworked",
       "explanation": "Post Process didn't finish, so the selected text stayed as it was."
     },
+    "historySetAsideTitle": "History File Was Unreadable",
+    "historySetAside": "DanyWhere couldn't read its History and started with an empty one. The unreadable file is kept here: {{file}}",
+    "historyUnavailableTitle": "History Not Available",
+    "historyUnavailable": "DanyWhere can't open its History right now: another program may be using {{file}}, or the folder isn't writable. Dictating works, but new dictations aren't kept in History until it opens. DanyWhere tries again by itself.",
+    "dictationInterruptedTitle": "Dictation Interrupted",
+    "dictationInterrupted": "An internal error stopped this dictation, and its recording was dropped. DanyWhere is ready for the next one; the log file has the details.",
     "cutSelectionKeptTitle": "Copied – Selection Too Long",
     "cutSelectionKept": "The selected text is longer than {{limit}} characters, so the instruction reworked only its beginning. To keep the rest from being lost, the result didn't replace the selection; it's on the clipboard.",
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "{{model}} refused the chosen effort, so the text came at the model's default. Choose another effort, or Model Default, next to the post-processing model.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
     "transcriptionFailedTitle": "Transcription Failed",
+    "transcriptCutShortTitle": "Text May Be Incomplete",
+    "transcriptCutShortRepetition": "The speech model began repeating itself and was stopped there, so what you said after that point may be missing. History keeps the recording: choose another speech model and use Re-transcribe there.",
+    "transcriptCutShortLimit": "The speech model reached the most text it writes for one recording, so the end of what you said may be missing. History keeps the recording: choose another speech model and use Re-transcribe there, or dictate in shorter parts.",
     "instructionTranscriptionFailedTitle": "Instruction Failed – Text Ready",
     "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard."
   },

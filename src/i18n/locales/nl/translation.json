@@ -1941,6 +1941,12 @@
       "title": "Geselecteerde tekst niet herwerkt",
       "explanation": "De naverwerking is niet voltooid, dus de geselecteerde tekst blijft ongewijzigd."
     },
+    "historySetAsideTitle": "Geschiedenisbestand onleesbaar",
+    "historySetAside": "DanyWhere kon zijn geschiedenis niet lezen en is met een lege begonnen. Het onleesbare bestand staat hier: {{file}}",
+    "historyUnavailableTitle": "Geschiedenis niet beschikbaar",
+    "historyUnavailable": "DanyWhere kan zijn geschiedenis nu niet openen: misschien gebruikt een ander programma {{file}}, of er kan niet in de map worden geschreven. Dicteren werkt, maar nieuwe dictaten komen pas in de geschiedenis als die weer opent. DanyWhere probeert het vanzelf opnieuw.",
+    "dictationInterruptedTitle": "Dictaat onderbroken",
+    "dictationInterrupted": "Een interne fout heeft dit dictaat gestopt en de opname is weggegooid. DanyWhere is klaar voor het volgende; het logbestand bevat de details.",
     "cutSelectionKeptTitle": "Gekopieerd – selectie te lang",
     "cutSelectionKept": "De geselecteerde tekst is langer dan {{limit}} tekens, dus de instructie heeft alleen het begin herwerkt. Zodat de rest niet verloren gaat, heeft het resultaat de geselecteerde tekst niet vervangen; het staat op het klembord.",
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
@@ -2011,6 +2017,9 @@
     "postProcessEffortRefused": "{{model}} weigerde de gekozen inspanning, dus kwam de tekst met de standaard van het model. Kies naast het naverwerkingsmodel een andere inspanning of ‘Standaard van het model’.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
     "transcriptionFailedTitle": "Transcriptie mislukt",
+    "transcriptCutShortTitle": "Tekst mogelijk onvolledig",
+    "transcriptCutShortRepetition": "Het spraakmodel begon zichzelf te herhalen en werd daar gestopt, dus wat je daarna zei kan ontbreken. De geschiedenis bewaart de opname: kies een ander spraakmodel en gebruik daar ‘Opnieuw transcriberen’.",
+    "transcriptCutShortLimit": "Het spraakmodel bereikte de grootste hoeveelheid tekst die het voor één opname schrijft, dus het einde van wat je zei kan ontbreken. De geschiedenis bewaart de opname: kies een ander spraakmodel en gebruik daar ‘Opnieuw transcriberen’, of dicteer in kortere stukken.",
     "instructionTranscriptionFailedTitle": "Instructie mislukt – tekst klaar",
     "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, Laatste transcriptie kopiëren zet hem op het klembord."
   },

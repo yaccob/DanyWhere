@@ -75,6 +75,21 @@ impl EffectRunner for AppEffects {
         danywhere_platform::selected_text::discard();
     }
 
+    /// DanyWhere: a step of the coordinator panicked (review finding 25):
+    /// whatever the take still holds is dropped, as a cancel would, and the
+    /// overlay says the dictation was interrupted; the next shortcut starts
+    /// a new one.
+    fn panicked(&mut self) {
+        crate::app_ports::cancel::discard_current_recording(&self.0);
+        danywhere_core::notices::raise(
+            &crate::app_ports::AppSide::of(&self.0),
+            danywhere_core::notices::Notice::new(
+                danywhere_core::notices::NoticeCode::DictationInterrupted,
+                danywhere_core::notices::NoticeSource::Dictation,
+            ),
+        );
+    }
+
     /// DanyWhere: cuts the recording for its instruction (strand Z1,
     /// `dictation_flow::instruction`), only while the profile that applies
     /// now takes this instruction key (`instruction_keys::is_taken_now`: not

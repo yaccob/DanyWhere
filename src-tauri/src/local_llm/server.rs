@@ -907,6 +907,17 @@ mod tests {
         assert_eq!(args.last().map(String::as_str), Some("--exit-on-stdin-eof"));
     }
 
+    /// The helper's own tests (`src-llm-host-tests/ContractTests.cs`) check
+    /// that it accepts exactly these arguments, read from the same file.
+    #[test]
+    fn the_server_s_arguments_are_the_helper_s_contract() {
+        let contract: Vec<&str> =
+            include_str!("../../../src-llm-host-tests/Contract/serve.args.txt")
+                .lines()
+                .collect();
+        assert_eq!(arguments(&spec()), contract);
+    }
+
     #[test]
     fn the_helper_gets_storage_of_its_own() {
         let home = Path::new("/data/com.yaccob.danywhere/sharplight");
