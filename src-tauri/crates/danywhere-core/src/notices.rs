@@ -136,6 +136,13 @@ pub enum NoticeCode {
     /// DanyWhere: the microphone failed during the recording; what was said
     /// before it went in as usual, the rest is missing.
     RecordingCutShort,
+    /// DanyWhere: the dictation's History entry couldn't be saved, so
+    /// "Paste Last Transcript" still reaches the one before
+    /// (`dictation_flow`; review of 2026-12-05, finding 24). Detail: why.
+    HistoryNotSaved,
+    /// DanyWhere: the dictation's recording couldn't be saved and checked,
+    /// so its History entry was saved without it. Detail: why.
+    RecordingNotSaved,
 }
 
 impl NoticeCode {
@@ -172,7 +179,9 @@ impl NoticeCode {
             | Self::HistorySetAside
             | Self::HistoryUnavailable
             | Self::TranscriptCutShort
-            | Self::RecordingCutShort => NoticeLevel::Warning,
+            | Self::RecordingCutShort
+            | Self::HistoryNotSaved
+            | Self::RecordingNotSaved => NoticeLevel::Warning,
         }
     }
 
@@ -209,6 +218,8 @@ impl NoticeCode {
             Self::TranscriptCutShort => &strings.transcript_cut_short_title,
             Self::RecordingInterrupted => &strings.recording_interrupted_title,
             Self::RecordingCutShort => &strings.recording_cut_short_title,
+            Self::HistoryNotSaved => &strings.history_not_saved_title,
+            Self::RecordingNotSaved => &strings.recording_not_saved_title,
         }
     }
 }

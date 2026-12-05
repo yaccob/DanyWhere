@@ -1964,6 +1964,10 @@
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",
     "historyPostProcessFailedTitle": "Post-elaborazione non riuscita",
     "historyPostProcessFailed": "La post-elaborazione non è terminata, quindi la voce resta com'era.",
+    "historyNotSavedTitle": "Non salvato nella cronologia",
+    "historyNotSaved": "DanyWhere non è riuscito a salvare questa dettatura nella cronologia, quindi «Incolla l'ultima trascrizione» inserisce ancora quella precedente. Dettagli: {{reason}}",
+    "recordingNotSavedTitle": "Registrazione non salvata",
+    "recordingNotSaved": "DanyWhere non è riuscito a salvare la registrazione di questa dettatura, quindi la sua voce nella cronologia non ne ha una e non si può riprodurre né trascrivere di nuovo. Dettagli: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Nessun provider è selezionato per la post-elaborazione.",
       "noModel": "Nessun modello è selezionato per {{provider}}.",

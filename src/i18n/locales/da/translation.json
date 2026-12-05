@@ -1964,6 +1964,10 @@
     "filePostProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev gemt, som den er.",
     "historyPostProcessFailedTitle": "Efterbehandling mislykkedes",
     "historyPostProcessFailed": "Efterbehandlingen blev ikke færdig, så posten er uændret.",
+    "historyNotSavedTitle": "Ikke gemt i historikken",
+    "historyNotSaved": "DanyWhere kunne ikke gemme denne diktering i historikken, så Indsæt seneste transskription indsætter stadig den forrige. Detaljer: {{reason}}",
+    "recordingNotSavedTitle": "Optagelse ikke gemt",
+    "recordingNotSaved": "DanyWhere kunne ikke gemme optagelsen af denne diktering, så dens post i historikken har ingen og kan ikke afspilles eller transskriberes igen. Detaljer: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Der er ikke valgt nogen udbyder til efterbehandlingen.",
       "noModel": "Der er ikke valgt nogen model til {{provider}}.",

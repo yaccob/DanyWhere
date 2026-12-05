@@ -1964,6 +1964,10 @@
     "filePostProcessFailed": "Post Process didn't finish, so the transcript was saved as is.",
     "historyPostProcessFailedTitle": "Post-Processing Failed",
     "historyPostProcessFailed": "Post Process didn't finish, so the entry stays as it was.",
+    "historyNotSavedTitle": "Not Saved in History",
+    "historyNotSaved": "DanyWhere couldn't save this dictation in History, so Paste Last Transcript still gives the one before. Details: {{reason}}",
+    "recordingNotSavedTitle": "Recording Not Saved",
+    "recordingNotSaved": "DanyWhere couldn't save this dictation's recording, so its History entry has none and can't be played or transcribed again. Details: {{reason}}",
     "postProcessFailure": {
       "noProvider": "No provider is selected for post-processing.",
       "noModel": "No model is selected for {{provider}}.",

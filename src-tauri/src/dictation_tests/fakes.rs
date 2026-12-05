@@ -159,6 +159,12 @@ pub struct Script {
     pub collapsed: Collapsed,
     /// The application the selection was read in is in front at the end.
     pub selection_app_in_front: bool,
+    /// DanyWhere: saving the recording fails with this error once it is
+    /// written (a full disk, say), so it isn't saved and checked (review of
+    /// 2026-12-05, finding 24).
+    pub recording_save_fails: Option<&'static str>,
+    /// DanyWhere: saving the History entry fails with this error.
+    pub entry_save_fails: Option<&'static str>,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -227,6 +233,8 @@ impl Default for Script {
             cursor_at_end: CursorAtEnd::default(),
             collapsed: Collapsed::default(),
             selection_app_in_front: true,
+            recording_save_fails: None,
+            entry_save_fails: None,
         }
     }
 }
@@ -716,17 +724,19 @@ impl History for FakePorts {
             save_recording_in_background(self.0.history.recordings_dir(), samples);
         self.0.saves_started.fetch_add(1, Ordering::SeqCst);
         let check_fails = self.script().recording_check_fails;
+        // DanyWhere: written, then failed: what of it is there stays behind.
+        let save_fails = self.script().recording_save_fails;
         let ports = self.clone();
         let saving = danywhere_core::runtime::spawn(async move {
             let saved = saving
                 .await
                 .unwrap_or_else(|e| Err((false, anyhow::anyhow!("the save panicked: {e}"))))
-                .and_then(|()| {
-                    if check_fails {
+                .and_then(|()| match save_fails {
+                    Some(error) => Err((false, anyhow::anyhow!(error))),
+                    None if check_fails => {
                         Err((true, anyhow::anyhow!("decoded fewer samples than recorded")))
-                    } else {
-                        Ok(())
                     }
+                    None => Ok(()),
                 });
             ports.0.saves_ended.fetch_add(1, Ordering::SeqCst);
             saved
@@ -747,6 +757,10 @@ impl History for FakePorts {
         made_with: TranscribedWith,
         instruction: Option<SpokenInstruction>,
     ) -> anyhow::Result<HistoryEntry> {
+        let fails = self.script().entry_save_fails;
+        if let Some(error) = fails {
+            return Err(anyhow::anyhow!(error));
+        }
         self.0.history.save_entry_with_instruction(
             file_name,
             transcription_text,
@@ -787,6 +801,10 @@ impl History for FakePorts {
             profile_id: made.profile_id,
             end_id: made.end.id,
         });
+    }
+
+    fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()> {
+        self.0.history.recording_not_saved(entry_id)
     }
 }
 

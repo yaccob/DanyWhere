@@ -1964,6 +1964,10 @@
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlanul lett mentve.",
     "historyPostProcessFailedTitle": "Az utófeldolgozás sikertelen",
     "historyPostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért a bejegyzés változatlan marad.",
+    "historyNotSavedTitle": "Nem került az előzményekbe",
+    "historyNotSaved": "A DanyWhere nem tudta menteni ezt a diktálást az előzményekbe, ezért az „Utolsó átirat beillesztése” még az előzőt szúrja be. Részletek: {{reason}}",
+    "recordingNotSavedTitle": "A felvétel nem lett mentve",
+    "recordingNotSaved": "A DanyWhere nem tudta menteni ennek a diktálásnak a felvételét, ezért az előzményekben lévő bejegyzéséhez nem tartozik felvétel, és nem játszható le, sem nem írható át újra. Részletek: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
       "noModel": "Nincs kiválasztott modell a(z) {{provider}} szolgáltatónál.",

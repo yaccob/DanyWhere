@@ -1964,6 +1964,10 @@
     "filePostProcessFailed": "後處理未完成，因此按原樣儲存轉錄內容。",
     "historyPostProcessFailedTitle": "後處理失敗",
     "historyPostProcessFailed": "後處理未完成，因此該項目保持不變。",
+    "historyNotSavedTitle": "未儲存到歷史紀錄",
+    "historyNotSaved": "DanyWhere 無法將這次聽寫儲存到歷史紀錄，因此「貼上最近的轉錄」仍會插入上一次的內容。詳細資訊：{{reason}}",
+    "recordingNotSavedTitle": "錄音未儲存",
+    "recordingNotSaved": "DanyWhere 無法儲存這次聽寫的錄音，因此它在歷史紀錄中的項目沒有錄音，無法播放或重新轉錄。詳細資訊：{{reason}}",
     "postProcessFailure": {
       "noProvider": "未選擇後處理供應商。",
       "noModel": "未替 {{provider}} 選擇模型。",

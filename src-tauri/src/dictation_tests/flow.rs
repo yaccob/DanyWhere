@@ -3279,3 +3279,7 @@ mod language_flow;
 // DanyWhere: a dictation whose recording broke off before the user ended
 // it (`flow/broken_recording_flow.rs`).
 mod broken_recording_flow;
+
+// DanyWhere: a dictation whose History entry or recording can't be saved
+// (`flow/history_write_flow.rs`).
+mod history_write_flow;

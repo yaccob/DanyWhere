@@ -894,6 +894,48 @@ fn a_failed_instruction_keeps_its_text_ready_for_paste_last_and_pastes_nothing()
     assert_eq!((last.id, text.as_str()), (entry.id, "hello"));
 }
 
+/// DanyWhere: the same when the recording couldn't be saved either (review
+/// of 2026-12-05, finding 24): the text before the instruction is kept in
+/// History without the recording, so "Paste Last Transcript" still reaches
+/// it, as the notice says.
+#[test]
+fn a_failed_instruction_keeps_its_text_ready_also_when_its_recording_was_not_saved() {
+    let ports = FakePorts::new(Script {
+        instruction: Err("the model failed".to_string()),
+        recording_save_fails: Some("No space left on device (os error 28)"),
+        ..script(tone(SAMPLES), tone(SAID), POLISH)
+    });
+    let slot = slot();
+    cut(&ports, slot);
+    ports.take_events();
+    end(
+        &ports,
+        slot,
+        ended_without_post_processing(&no_server(), "", false),
+    );
+
+    let raised: Vec<Event> = ports
+        .take_events()
+        .into_iter()
+        .filter(|event| matches!(event, Event::Raise(_)))
+        .collect();
+    assert_eq!(
+        raised,
+        vec![Event::Raise(
+            notice(NoticeCode::InstructionTranscriptionFailed)
+                .with_detail("the model failed".to_string()),
+        )]
+    );
+    let entries = ports.entries();
+    assert_eq!(entries.len(), 1, "History keeps the text");
+    assert_eq!(entries[0].transcription_text, "hello");
+    assert!(entries[0].recording_removed);
+    let (last, text) =
+        danywhere_storage::latest_dictation::latest_entry_and_text_in(ports.history())
+            .expect("the text is the last transcript");
+    assert_eq!((last.id, text.as_str()), (entries[0].id, "hello"));
+}
+
 /// A failed instruction with no text before it, or with a text that failed
 /// itself, leaves nothing to paste: the notice says only that the
 /// transcription failed, and "Paste Last Transcript" finds nothing.

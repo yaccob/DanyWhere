@@ -1964,6 +1964,10 @@
     "filePostProcessFailed": "El post proceso no terminó, así que la transcripción se guardó tal cual.",
     "historyPostProcessFailedTitle": "Falló el post proceso",
     "historyPostProcessFailed": "El post proceso no terminó, así que la entrada queda como estaba.",
+    "historyNotSavedTitle": "No guardado en el historial",
+    "historyNotSaved": "DanyWhere no pudo guardar este dictado en el historial, así que «Pegar la última transcripción» todavía inserta el anterior. Detalles: {{reason}}",
+    "recordingNotSavedTitle": "Grabación no guardada",
+    "recordingNotSaved": "DanyWhere no pudo guardar la grabación de este dictado, así que su entrada en el historial no la tiene y no se puede reproducir ni volver a transcribir. Detalles: {{reason}}",
     "postProcessFailure": {
       "noProvider": "No hay ningún proveedor seleccionado para el post proceso.",
       "noModel": "No hay ningún modelo seleccionado para {{provider}}.",

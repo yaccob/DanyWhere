@@ -1964,6 +1964,10 @@
     "filePostProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaydedildi.",
     "historyPostProcessFailedTitle": "Son işlem başarısız oldu",
     "historyPostProcessFailed": "Son işlem tamamlanmadı, bu yüzden kayıt olduğu gibi kaldı.",
+    "historyNotSavedTitle": "Geçmişe kaydedilmedi",
+    "historyNotSaved": "DanyWhere bu dikteyi geçmişe kaydedemedi, bu yüzden Son transkripti yapıştır hâlâ bir öncekini ekler. Ayrıntılar: {{reason}}",
+    "recordingNotSavedTitle": "Kayıt saklanmadı",
+    "recordingNotSaved": "DanyWhere bu diktenin ses kaydını saklayamadı, bu yüzden geçmişteki girdisinin kaydı yok; çalınamaz ve yeniden transkribe edilemez. Ayrıntılar: {{reason}}",
     "postProcessFailure": {
       "noProvider": "Son işlem için bir sağlayıcı seçilmedi.",
       "noModel": "{{provider}}: model seçilmedi.",
