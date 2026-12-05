@@ -1946,7 +1946,7 @@
       "explanation": "O pós-processamento não terminou, então o texto selecionado ficou como estava."
     },
     "historySetAsideTitle": "Arquivo do histórico ilegível",
-    "historySetAside": "O DanyWhere não conseguiu ler o histórico e começou com um vazio. O arquivo ilegível foi guardado aqui: {{file}}",
+    "historySetAside": "O DanyWhere não conseguiu ler o histórico e começou com um vazio. O arquivo ilegível foi salvo aqui: {{file}}",
     "historyUnavailableTitle": "Histórico indisponível",
     "historyUnavailable": "O DanyWhere não consegue abrir o histórico agora: talvez outro programa esteja usando {{file}}, ou não seja possível gravar na pasta. O ditado funciona, mas os novos ditados não vão para o histórico até que ele abra. O DanyWhere tenta de novo sozinho.",
     "dictationInterruptedTitle": "Ditado interrompido",
@@ -1962,9 +1962,9 @@
       "nothingSelected": "Nada estava selecionado, ou o DanyWhere não conseguiu ler."
     },
     "settingsRestoredTitle": "Configurações restauradas de um backup",
-    "settingsRestored": "O DanyWhere não conseguiu ler o arquivo de configurações e restaurou o último backup, então alterações feitas desde então podem estar faltando. O arquivo ilegível está guardado aqui: {{file}}",
+    "settingsRestored": "O DanyWhere não conseguiu ler o arquivo de configurações e restaurou o último backup, então alterações feitas desde então podem estar faltando. O arquivo ilegível está salvo aqui: {{file}}",
     "settingsResetTitle": "Configurações redefinidas",
-    "settingsReset": "O DanyWhere não conseguiu ler o arquivo de configurações nem encontrou um backup, então começou com as configurações de fábrica. O arquivo ilegível está guardado aqui: {{file}}",
+    "settingsReset": "O DanyWhere não conseguiu ler o arquivo de configurações nem encontrou um backup, então começou com as configurações de fábrica. O arquivo ilegível está salvo aqui: {{file}}",
     "settingsNotSavedTitle": "Configurações não salvas",
     "settingsNotSaved": "O DanyWhere não consegue salvar as configurações, então alterações feitas agora podem se perder ao fechá-lo. Detalhes: {{reason}}",
     "filePostProcessFailedTitle": "Transcrito sem pós-processamento",

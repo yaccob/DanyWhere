@@ -38,13 +38,15 @@ import { join, resolve } from "path";
 export type WorkflowFile = { path: string; text: string };
 
 /** Triggers that start a workflow on this repository's own commits, plus
- * `pull_request`, which GitHub runs without secrets for a fork. */
+ * `pull_request`, which GitHub runs without secrets for a fork. A `schedule`
+ * runs the default branch's latest commit. */
 export const ALLOWED_TRIGGERS = [
   "push",
   "pull_request",
   "workflow_dispatch",
   "workflow_call",
   "release",
+  "schedule",
 ];
 
 /** Contexts whose text someone outside the repository can choose. */
