@@ -140,6 +140,17 @@ fn hf_cached_path_in(
         .find(|path| path.is_file())
 }
 
+/// Whether `name` can be a snapshot folder of the HF cache: one plain name of
+/// ASCII letters, digits, `-` and `_` (a commit hash is 40 hex characters),
+/// never a path.
+fn is_snapshot_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 128
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
 /// Snapshot directories in lookup order, with the active cache winning ties.
 /// Shared by lookup, discovery and deletion; no catalog revision history needed.
 fn hf_snapshot_paths(caches: &[Cache], repo_id: &str, revision: &str) -> Vec<PathBuf> {
@@ -150,10 +161,12 @@ fn hf_snapshot_paths(caches: &[Cache], repo_id: &str, revision: &str) -> Vec<Pat
             .join(Repo::new(repo_id.to_string(), RepoType::Model).folder_name());
         let root = repo_dir.join("snapshots");
         let refs = repo_dir.join("refs");
+        // A ref names a commit; anything else (a path) is not followed.
         let read_ref = |name: &str| {
             fs::read_to_string(refs.join(name))
                 .ok()
                 .map(|s| s.trim().to_string())
+                .filter(|commit| is_snapshot_name(commit))
         };
         let pin = read_ref(revision).unwrap_or_else(|| revision.to_string());
         let main = read_ref("main");
@@ -2711,6 +2724,40 @@ mod tests {
             fs::remove_file(expected).unwrap();
         }
         assert!(hf_cached_path_in(&caches, repo, &revision, "model.gguf").is_none());
+    }
+
+    /// A ref file names a commit; one that holds a path (absolute or with
+    /// `..`) leads neither the lookup nor a delete out of the cache.
+    #[test]
+    fn test_cache_lookup_follows_only_refs_that_name_a_commit() {
+        let root = TempDir::new().unwrap();
+        let cache = root.path().join("cache");
+        let repo = "someone/model";
+        let repo_dir = cache.join(Repo::new(repo.to_string(), RepoType::Model).folder_name());
+        fs::create_dir_all(repo_dir.join("snapshots")).unwrap();
+        fs::create_dir_all(repo_dir.join("refs")).unwrap();
+        let outside = root.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        let caches = vec![Cache::new(cache.clone())];
+
+        let mut followed = Vec::new();
+        for target in [
+            outside.to_string_lossy().into_owned(),
+            "../../../outside".to_string(),
+        ] {
+            fs::write(outside.join("model.gguf"), b"not from the cache").unwrap();
+            fs::write(repo_dir.join("refs").join("main"), &target).unwrap();
+            let found = hf_cached_paths_in(&caches, repo, "main", "model.gguf");
+            ModelManager::delete_hf_cache_file_in(&caches, repo, "main", "model.gguf").unwrap();
+            if !found.is_empty() || !outside.join("model.gguf").exists() {
+                followed.push(target);
+            }
+        }
+        assert!(
+            followed.is_empty(),
+            "{} of 2 refs led out of the cache: {followed:?}",
+            followed.len()
+        );
     }
 
     #[test]
