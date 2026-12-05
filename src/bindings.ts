@@ -3217,7 +3217,32 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * DanyWhere: a newer DanyWhere waits to be installed; the window's
  * footer installs it ([`report_update`]). Detail: its version.
  */
-"UpdateAvailable"
+"UpdateAvailable" | 
+/**
+ * DanyWhere: History's database couldn't be read as one, so it was
+ * moved aside and History started empty
+ * (`danywhere_storage::history_open`). Detail: where the file is now.
+ */
+"HistorySetAside" | 
+/**
+ * DanyWhere: History's database can't be opened now (another program
+ * holds it, or the folder isn't writable); dictating works without
+ * History, which is tried again on its next use. Detail: the file.
+ */
+"HistoryUnavailable" | 
+/**
+ * DanyWhere: an internal error (a panic) stopped the dictation on the
+ * coordinator's thread; its take was dropped and the next one works
+ * (`transcription_coordinator`).
+ */
+"DictationInterrupted" | 
+/**
+ * DanyWhere: the speech model stopped before the end of the recording,
+ * so the text that came is what it decoded up to there and may miss the
+ * rest (`transcription_result::CutShort`). Detail: the reason's code
+ * (`CutShort::code`).
+ */
+"TranscriptCutShort"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -3251,7 +3276,11 @@ export type NoticeSource = "dictation" | "file" | "model" |
  * DanyWhere: the window's look for updates (`UpdateChecker.tsx`), so the
  * tray says an update waits while the window is closed.
  */
-"update"
+"update" | 
+/**
+ * DanyWhere: the History database (`danywhere_storage::history_open`).
+ */
+"history"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
