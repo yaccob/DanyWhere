@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { listen } from "@tauri-apps/api/event";
+import i18n from "i18next";
 import type {
   AppSettings as Settings,
   AudioDevice,
@@ -32,6 +33,9 @@ interface SettingsStore {
   postProcessModelOptions: Record<string, string[]>;
   // null until loadUpdateChecksLocked() resolves
   updateChecksLocked: boolean | null;
+  /** DanyWhere: the values `updateSetting` sent and the backend hasn't
+   * answered yet, per key, so a refresh in between keeps showing them. */
+  pendingWrites: PendingWrites;
 
   // Actions
   initialize: () => Promise<void>;
@@ -100,6 +104,42 @@ const DEFAULT_AUDIO_DEVICE: AudioDevice = {
   is_default: true,
 };
 
+/** A value `updateSetting` sent, and which of its writes sent it. */
+interface PendingWrite {
+  value: unknown;
+  write: number;
+}
+
+type PendingWrites = Partial<Record<keyof Settings, PendingWrite>>;
+
+/** Counts the writes of `updateSetting`, so a write knows whether a newer
+ * one of the same key followed it. */
+let writeCount = 0;
+
+/** `settings` as the page should show them: the backend's, and on top the
+ * values still on their way to it. */
+const withPendingWrites = (
+  settings: Settings,
+  pending: PendingWrites,
+): Settings => {
+  const values = Object.fromEntries(
+    Object.entries(pending).map(([key, write]) => [key, write?.value]),
+  );
+  return { ...settings, ...values } as Settings;
+};
+
+/** The backend's reason when a command's answer is a refusal
+ * (`{ status: "error" }`), else `null`. */
+const refusalOf = (answer: unknown): string | null =>
+  typeof answer === "object" &&
+  answer !== null &&
+  (answer as { status?: unknown }).status === "error"
+    ? String((answer as { error?: unknown }).error)
+    : null;
+
+// DanyWhere: each updater returns its command's answer; `updateSetting`
+// checks it, so a refusal (`{ status: "error" }`, which the commands answer
+// instead of throwing) never leaves the refused value on screen.
 const settingUpdaters: {
   [K in keyof Settings]?: (value: Settings[K]) => Promise<unknown>;
 } = {
@@ -123,18 +163,10 @@ const settingUpdaters: {
     commands.changeWhatsNewLastSeenVersionSetting(value as string),
   // DanyWhere: the start and hold shortcuts of the values in use, each
   // list as a whole (qa 2026-11-26_1810).
-  start_keys: async (value) => {
-    const result = await commands.changeStartKeysSetting(
-      (value as StartKey[] | undefined) ?? [],
-    );
-    if (result.status === "error") throw new Error(result.error);
-  },
-  hold_keys: async (value) => {
-    const result = await commands.changeHoldKeysSetting(
-      (value as EndKey[] | undefined) ?? [],
-    );
-    if (result.status === "error") throw new Error(result.error);
-  },
+  start_keys: (value) =>
+    commands.changeStartKeysSetting((value as StartKey[] | undefined) ?? []),
+  hold_keys: (value) =>
+    commands.changeHoldKeysSetting((value as EndKey[] | undefined) ?? []),
   hold_threshold_ms: (value) =>
     commands.changeHoldThresholdMsSetting(value as number),
   selected_microphone: (value) =>
@@ -143,14 +175,8 @@ const settingUpdaters: {
         ? "default"
         : (value as string),
     ),
-  selected_channel: async (value) => {
-    const result = await commands.setSelectedChannel(
-      (value as number | null | undefined) ?? null,
-    );
-    if (result.status === "error") {
-      throw new Error(result.error);
-    }
-  },
+  selected_channel: (value) =>
+    commands.setSelectedChannel((value as number | null | undefined) ?? null),
   clamshell_microphone: (value) =>
     commands.setClamshellMicrophone(
       (value as string) === "Default" ? "default" : (value as string),
@@ -178,12 +204,8 @@ const settingUpdaters: {
   active_word_list_id: (value) =>
     commands.setActiveWordList((value as string | null | undefined) ?? null),
   // DanyWhere: context from earlier dictations in the same window.
-  dictation_context: async (value) => {
-    const result = await commands.setDictationContextSettings(
-      value as DictationContextSettings,
-    );
-    if (result.status === "error") throw new Error(result.error);
-  },
+  dictation_context: (value) =>
+    commands.setDictationContextSettings(value as DictationContextSettings),
   paste_delay_ms: (value) =>
     commands.changePasteDelayMsSetting(value as number),
   clipboard_notice_ms: (value) =>
@@ -191,18 +213,10 @@ const settingUpdaters: {
   // DanyWhere: the sound once a dictation is completely done.
   done_sound: (value) => commands.changeDoneSoundSetting(value as boolean),
   // DanyWhere: Handy's fixed post-processing time limits as settings.
-  post_process_timeout_secs: async (value) => {
-    const result = await commands.changePostProcessTimeoutSetting(
-      value as number,
-    );
-    if (result.status === "error") throw new Error(result.error);
-  },
-  model_list_timeout_secs: async (value) => {
-    const result = await commands.changeModelListTimeoutSetting(
-      value as number,
-    );
-    if (result.status === "error") throw new Error(result.error);
-  },
+  post_process_timeout_secs: (value) =>
+    commands.changePostProcessTimeoutSetting(value as number),
+  model_list_timeout_secs: (value) =>
+    commands.changeModelListTimeoutSetting(value as number),
   paste_delay_after_ms: (value) =>
     commands.changePasteDelayAfterMsSetting(value as number),
   reliable_paste: (value) =>
@@ -230,22 +244,16 @@ const settingUpdaters: {
     commands.setPostProcessSelectedPrompt(value as string),
   // DanyWhere: which prompts of the library the active profile runs, and
   // their order (src-tauri/src/prompt_library.rs).
-  post_process_prompt_order: async (value) => {
-    const result = await commands.changePostProcessPromptOrderSetting(
-      value as PromptOrderEntry[],
-    );
-    if (result.status === "error") throw new Error(result.error);
-  },
+  post_process_prompt_order: (value) =>
+    commands.changePostProcessPromptOrderSetting(value as PromptOrderEntry[]),
   mute_while_recording: (value) =>
     commands.changeMuteWhileRecordingSetting(value as boolean),
   append_trailing_space: (value) =>
     commands.changeAppendTrailingSpaceSetting(value as boolean),
   dictation_key_inserts: (value) =>
     commands.changeDictationKeyInsertsSetting(value as boolean),
-  input_method_guide_seen: async (value) => {
-    const result = await commands.setInputMethodGuideSeen(value as boolean);
-    if (result.status === "error") throw new Error(result.error);
-  },
+  input_method_guide_seen: (value) =>
+    commands.setInputMethodGuideSeen(value as boolean),
   dictation_service_when_idle: (value) =>
     commands.changeDictationServiceWhenIdleSetting(
       value as DictationServiceWhenIdle,
@@ -257,28 +265,15 @@ const settingUpdaters: {
     commands.changeExperimentalEnabledSetting(value as boolean),
   lazy_stream_close: (value) =>
     commands.changeLazyStreamCloseSetting(value as boolean),
-  airpods_mode: async (value) => {
-    const result = await commands.changeAirpodsModeSetting(value as boolean);
-    if (result.status === "error") {
-      // Rejected changes (e.g. mid-recording) roll the toggle back via the
-      // throw below; the notice tells the user why.
-      notify({ title: result.error });
-      throw new Error(result.error);
-    }
-  },
+  // A refusal (e.g. mid-recording) rolls the toggle back, and the notice
+  // of `updateSetting` tells the user why.
+  airpods_mode: (value) => commands.changeAirpodsModeSetting(value as boolean),
   overlay_style: (value) => commands.changeOverlayStyleSetting(value as string),
   vad_enabled: (value) => commands.changeVadEnabledSetting(value as boolean),
   long_form_chunking: (value) =>
     commands.changeLongFormChunkingSetting(value as boolean),
-  vad_backend: async (value) => {
-    const result = await commands.changeVadBackendSetting(value as VadBackend);
-    if (result.status === "error") {
-      // Rejected switches (e.g. mid-recording) roll the dropdown back via the
-      // throw below; the notice tells the user why.
-      notify({ title: result.error });
-      throw new Error(result.error);
-    }
-  },
+  // As with AirPods mode: a refused switch rolls the dropdown back.
+  vad_backend: (value) => commands.changeVadBackendSetting(value as VadBackend),
   filler_word_removal_enabled: (value) =>
     commands.changeFillerWordRemovalEnabledSetting(value as boolean),
   // DanyWhere: the LLM check of the word lists for models without
@@ -314,6 +309,7 @@ export const useSettingsStore = create<SettingsStore>()(
     customSounds: { start: false, stop: false },
     postProcessModelOptions: {},
     updateChecksLocked: null,
+    pendingWrites: {},
 
     // Internal setters
     setSettings: (settings) => set({ settings }),
@@ -345,7 +341,15 @@ export const useSettingsStore = create<SettingsStore>()(
             selected_output_device:
               settings.selected_output_device ?? "Default",
           };
-          set({ settings: normalizedSettings, isLoading: false });
+          // DanyWhere: a value still on its way to the backend stays on
+          // screen until the backend answers it.
+          set((state) => ({
+            settings: withPendingWrites(
+              normalizedSettings,
+              state.pendingWrites,
+            ),
+            isLoading: false,
+          }));
         } else {
           console.error("Failed to load settings:", result.error);
           set({ isLoading: false });
@@ -418,36 +422,67 @@ export const useSettingsStore = create<SettingsStore>()(
       }
     },
 
-    // Update a specific setting
+    // Update a specific setting. DanyWhere: the page shows the value at
+    // once; when the backend refuses it (or the command throws), only this
+    // key goes back, a notice says saving didn't work, and the settings are
+    // read again, as the scoped pages do (`profileWriter.ts`). Values of
+    // other writes still on their way stay on screen meanwhile.
     updateSetting: async <K extends keyof Settings>(
       key: K,
       value: Settings[K],
     ) => {
-      const { settings, setUpdating } = get();
+      const { setUpdating } = get();
       const updateKey = String(key);
-      const originalValue = settings?.[key];
+      const originalValue = get().settings?.[key];
+      writeCount += 1;
+      const write = writeCount;
 
       setUpdating(updateKey, true);
+      set((state) => ({
+        settings: state.settings ? { ...state.settings, [key]: value } : null,
+        pendingWrites: { ...state.pendingWrites, [key]: { value, write } },
+      }));
 
+      let refusal: string | null = null;
       try {
-        set((state) => ({
-          settings: state.settings ? { ...state.settings, [key]: value } : null,
-        }));
-
         const updater = settingUpdaters[key];
         if (updater) {
-          await updater(value);
+          refusal = refusalOf(await updater(value));
         } else if (key !== "bindings" && key !== "selected_model") {
           console.warn(`No handler for setting: ${String(key)}`);
         }
       } catch (error) {
-        console.error(`Failed to update setting ${String(key)}:`, error);
-        if (settings) {
-          set({ settings: { ...settings, [key]: originalValue } });
-        }
-      } finally {
+        refusal = error instanceof Error ? error.message : String(error);
+      }
+
+      // This write is answered. A newer write of the same key, still on
+      // its way, keeps its value and its spinner.
+      const newest = get().pendingWrites[key]?.write === write;
+      if (newest) {
+        set((state) => {
+          const pendingWrites = { ...state.pendingWrites };
+          delete pendingWrites[key];
+          return { pendingWrites };
+        });
         setUpdating(updateKey, false);
       }
+      if (refusal === null) return;
+
+      console.error(`The backend refused setting ${updateKey}:`, refusal);
+      if (newest) {
+        set((state) => ({
+          settings: state.settings
+            ? { ...state.settings, [key]: originalValue }
+            : null,
+        }));
+      }
+      // The scoped pages' text for the same case (`profileWriter.ts`).
+      notify({
+        title: i18n.t("settings.profileView.errors.save"),
+        detail: refusal,
+        level: "warning",
+      });
+      await get().refreshSettings();
     },
 
     // Reset a setting to its default value
