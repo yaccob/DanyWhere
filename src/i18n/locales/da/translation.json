@@ -1983,6 +1983,9 @@
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
+    "transcriptCutShortTitle": "Teksten er måske ufuldstændig",
+    "transcriptCutShortRepetition": "Talemodellen begyndte at gentage sig selv og blev stoppet der, så det, du sagde derefter, mangler måske. Historikken gemmer optagelsen: vælg en anden talemodel, og brug »Transskribér igen« der.",
+    "transcriptCutShortLimit": "Talemodellen nåede den største mængde tekst, den skriver for én optagelse, så slutningen af det, du sagde, mangler måske. Historikken gemmer optagelsen: vælg en anden talemodel, og brug »Transskribér igen« der, eller dikter i kortere dele.",
     "instructionTranscriptionFailedTitle": "Instruktion mislykkedes – tekst klar",
     "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen."
   },

@@ -26,6 +26,7 @@ use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
 use danywhere_core::profile_redo::{ForInsert, Working};
 use danywhere_core::profiles::{ensure_profiles, ProfileValues, DEFAULT_PROFILE_ID};
 use danywhere_core::settings::{AppSettings, ClipboardHandling, PasteMethod};
+use danywhere_core::transcription_result::CutShort;
 use danywhere_core::tray_state::TrayIconState;
 use std::time::{Duration, Instant};
 
@@ -801,6 +802,73 @@ fn a_refused_effort_still_pastes_the_text_and_names_the_model() {
             Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
             Event::Finished,
         ]
+    );
+}
+
+// ---- A speech model that stopped early ----------------------------------
+
+/// DanyWhere: a transcription the speech model cut short (it began
+/// repeating itself, or reached its limit) still delivers and keeps the
+/// text it made, and the notice says that it may be incomplete and why.
+#[test]
+fn a_transcript_cut_short_is_delivered_and_kept_and_says_it_may_be_incomplete() {
+    for (cut, code) in [
+        (CutShort::Repetition, "repetition"),
+        (CutShort::Limit, "limit"),
+    ] {
+        let ports = FakePorts::new(Script {
+            transcription: Ok("hello".to_string()),
+            cut_short: Some(cut),
+            ..Access::With.script(Script::default())
+        });
+        let snapshot = snapshot_with(get_default_settings());
+        let values = snapshot.values.clone();
+        let append_text = snapshot.end.append_text.clone();
+        finish(&ports, snapshot);
+
+        let events = ports.take_events();
+        assert_eq!(
+            after(&events, &Event::SpawnPaste),
+            vec![
+                Event::RedoLookedAt(1),
+                paste("hello", &values, &append_text),
+                Event::ClearNotice,
+                Event::SoundAfterDictation(pasted_end()),
+                Event::Raise(notice(NoticeCode::TranscriptCutShort).with_detail(code.to_string())),
+                Event::Tray(TrayIconState::Idle),
+                Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
+                Event::Finished,
+            ],
+            "{cut:?}"
+        );
+        let entries = ports.entries();
+        assert_eq!(entries.len(), 1, "{cut:?}");
+        assert_eq!(entries[0].transcription_text, "hello", "{cut:?}");
+    }
+}
+
+/// DanyWhere: of the notices a pasted dictation can get, missing words
+/// weigh most: a cut-short transcript's notice comes before a failed or
+/// refused post-processing's.
+#[test]
+fn a_cut_short_transcript_comes_first_among_a_pasted_dictations_notices() {
+    let cut = Notice::new(NoticeCode::TranscriptCutShort, NoticeSource::Dictation)
+        .with_detail("limit".to_string());
+    assert_eq!(
+        pasted_dictation_notice(None, None, Some(CutShort::Limit)),
+        Some(cut.clone())
+    );
+    let failure = PostProcessFailure::new(
+        &post_process_settings(&no_server()),
+        FailureReason::Unreachable,
+    );
+    assert_eq!(
+        pasted_dictation_notice(
+            Some(&failure),
+            Some("claude-sonnet-4-6"),
+            Some(CutShort::Limit)
+        ),
+        Some(cut)
     );
 }
 
@@ -2236,9 +2304,9 @@ fn never_post_processing_no_shortcut_post_processes() {
 
 #[test]
 fn a_refused_effort_is_a_warning_unless_post_processing_failed() {
-    assert_eq!(pasted_dictation_notice(None, None), None);
+    assert_eq!(pasted_dictation_notice(None, None, None), None);
     assert_eq!(
-        pasted_dictation_notice(None, Some("claude-sonnet-4-6")),
+        pasted_dictation_notice(None, Some("claude-sonnet-4-6"), None),
         Some(
             Notice::new(
                 NoticeCode::PostProcessEffortRefused,
@@ -2253,7 +2321,7 @@ fn a_refused_effort_is_a_warning_unless_post_processing_failed() {
         FailureReason::Unreachable,
     );
     assert_eq!(
-        pasted_dictation_notice(Some(&failure), Some("claude-sonnet-4-6")),
+        pasted_dictation_notice(Some(&failure), Some("claude-sonnet-4-6"), None),
         Some(post_process_failed("unreachable"))
     );
 }

@@ -1983,6 +1983,9 @@
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
     "fileTranscriptionFailedTitle": "文件转录失败",
     "transcriptionFailedTitle": "转录失败",
+    "transcriptCutShortTitle": "文本可能不完整",
+    "transcriptCutShortRepetition": "语音模型开始重复自身，已在该处停止，因此你之后说的内容可能缺失。历史记录保留了录音：请选择其他语音模型，然后在那里使用“重新转录”。",
+    "transcriptCutShortLimit": "语音模型已达到单次录音可写出的最大文本量，因此你所说内容的结尾可能缺失。历史记录保留了录音：请选择其他语音模型，然后在那里使用“重新转录”，或分成较短的段落听写。",
     "instructionTranscriptionFailedTitle": "指令失败 – 文本已就绪",
     "instructionTranscriptionFailed": "无法转录语音指令，因此没有插入任何内容。指令之前的文本已就绪：“粘贴最近的转录”可将其插入，“复制最近的转录”可将其放入剪贴板。"
   },

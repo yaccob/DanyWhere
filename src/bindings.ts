@@ -3180,7 +3180,14 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * selection (`dictation_flow::missing_selection`). Detail: the
  * reason's code (`MissingSelection::code`).
  */
-"InstructionGaveNoText"
+"InstructionGaveNoText" | 
+/**
+ * DanyWhere: the speech model stopped before the end of the recording,
+ * so the text that came is what it decoded up to there and may miss the
+ * rest (`transcription_result::CutShort`). Detail: the reason's code
+ * (`CutShort::code`).
+ */
+"TranscriptCutShort"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

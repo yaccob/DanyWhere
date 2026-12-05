@@ -19,6 +19,7 @@ use super::protocol::{
 };
 use super::worker::LOG_LINE_PREFIX;
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV, WORKER_FLAG};
+use danywhere_core::transcription_result::CutShort;
 use log::{debug, error, info, warn, Level};
 use std::collections::VecDeque;
 use std::fmt;
@@ -167,6 +168,16 @@ pub struct StreamProgress {
     pub elapsed: Duration,
 }
 
+/// A batch run's transcript, and whether the model stopped before the end of
+/// the audio.
+#[derive(Debug)]
+pub struct Decoded {
+    pub transcript: Transcript,
+    /// `Some`: the model stopped early, and `transcript` is what it decoded
+    /// up to there.
+    pub cut_short: Option<CutShort>,
+}
+
 pub struct Finalized {
     pub update: StreamUpdate,
     pub text: StreamText,
@@ -185,7 +196,7 @@ enum Command {
         pcm: Vec<f32>,
         run: RunOptions,
         epoch: u64,
-        reply: Reply<Result<Transcript, EngineError>>,
+        reply: Reply<Result<Decoded, EngineError>>,
     },
     StreamBegin {
         active: ActiveStream,
@@ -405,7 +416,7 @@ impl EngineSupervisor {
 
     /// Transcribe 16 kHz mono PCM with the loaded model. A worker crash or
     /// hang is retried once in a fresh worker (on CPU if it was on the GPU).
-    pub fn transcribe(&self, pcm: Vec<f32>, run: RunOptions) -> Result<Transcript, EngineError> {
+    pub fn transcribe(&self, pcm: Vec<f32>, run: RunOptions) -> Result<Decoded, EngineError> {
         self.transcribe_since(self.cancel_mark(), pcm, run)
     }
 
@@ -422,7 +433,7 @@ impl EngineSupervisor {
         mark: CancelMark,
         pcm: Vec<f32>,
         run: RunOptions,
-    ) -> Result<Transcript, EngineError> {
+    ) -> Result<Decoded, EngineError> {
         let epoch = mark.0;
         self.ask(|reply| Command::Transcribe {
             pcm,
@@ -915,7 +926,7 @@ impl Owner {
         pcm: &[f32],
         run: &RunOptions,
         epoch: u64,
-    ) -> Result<Transcript, EngineError> {
+    ) -> Result<Decoded, EngineError> {
         // A stream left open would make the worker refuse the run.
         self.end_stream();
         let request = Request::Run {
@@ -933,7 +944,22 @@ impl Owner {
             match self.call_work(&request, Some(pcm), deadline, epoch) {
                 Ok(Response::Transcript(transcript)) => {
                     self.run_succeeded();
-                    return Ok(transcript);
+                    return Ok(Decoded {
+                        transcript,
+                        cut_short: None,
+                    });
+                }
+                Ok(Response::CutShort { transcript, cut }) => {
+                    self.run_succeeded();
+                    warn!(
+                        "The model stopped before the end of the audio ({}); keeping the {} characters it decoded",
+                        cut.code(),
+                        transcript.text.chars().count()
+                    );
+                    return Ok(Decoded {
+                        transcript,
+                        cut_short: Some(cut),
+                    });
                 }
                 Ok(other) => return Err(unexpected(&other).into()),
                 Err(failure) if failure.worker_lost() => {
@@ -1690,7 +1716,10 @@ mod tests {
         engine.load(spec()).unwrap();
         assert!(stream_all(&engine, &pcm).unwrap().is_none());
         let t = Instant::now();
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine
+            .transcribe(pcm, RunOptions::default())
+            .unwrap()
+            .transcript;
         println!(
             "batch fallback after crash {:?} on '{}': {}",
             t.elapsed(),
@@ -1715,7 +1744,10 @@ mod tests {
         assert!(stream_all(&engine, &pcm).unwrap().is_none());
         println!("stream + hung finalize gave up after {:?}", t.elapsed());
         let t = Instant::now();
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine
+            .transcribe(pcm, RunOptions::default())
+            .unwrap()
+            .transcript;
         println!(
             "batch fallback after hang {:?}: {}",
             t.elapsed(),
@@ -1846,7 +1878,8 @@ mod tests {
         assert!(info.on_gpu, "needs a GPU to test GPU-only faults");
         let transcript = engine
             .transcribe(pcm.clone(), RunOptions::default())
-            .unwrap();
+            .unwrap()
+            .transcript;
         println!("recovered on CPU: {}", transcript.text);
         assert!(engine.shared.gpu_unavailable());
         assert!(!engine.loaded().unwrap().on_gpu);
@@ -1870,7 +1903,10 @@ mod tests {
         let engine = EngineSupervisor::new(true);
         let info = engine.load(spec()).unwrap();
         assert!(info.on_gpu, "needs a GPU to test GPU backend errors");
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine
+            .transcribe(pcm, RunOptions::default())
+            .unwrap()
+            .transcript;
         println!("recovered on a fresh GPU worker: {}", transcript.text);
         assert!(!engine.shared.gpu_unavailable());
         assert!(engine.loaded().unwrap().on_gpu);
@@ -1888,7 +1924,10 @@ mod tests {
         let engine = EngineSupervisor::new(true);
         let info = engine.load(spec()).unwrap();
         assert!(info.on_gpu, "needs a GPU to test GPU backend errors");
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine
+            .transcribe(pcm, RunOptions::default())
+            .unwrap()
+            .transcript;
         println!("recovered on CPU: {}", transcript.text);
         assert!(engine.shared.gpu_unavailable());
         assert!(!engine.loaded().unwrap().on_gpu);
@@ -2101,5 +2140,41 @@ mod tests {
         );
         assert!(status.success());
         set_fault(None, false);
+    }
+
+    /// A run whose output starts repeating itself keeps its text up to the
+    /// loop: it answers with that text and says it stopped early, instead of
+    /// failing with nothing. The test clip said over and over for a minute
+    /// makes a model with an autoregressive decoder (Canary) loop.
+    #[test]
+    #[ignore]
+    fn a_run_stopped_on_repetition_keeps_its_text() {
+        set_fault(None, false);
+        let engine = EngineSupervisor::new(true);
+        engine.load(spec()).unwrap();
+        let clip = test_pcm();
+        let looping = clip.repeat((60 * 16_000usize).div_ceil(clip.len()));
+        let once = engine
+            .transcribe(clip, RunOptions::default())
+            .unwrap()
+            .transcript
+            .text;
+        let decoded = engine
+            .transcribe(looping, RunOptions::default())
+            .unwrap_or_else(|e| panic!("the looping run failed: {e}"));
+        let kept = decoded.transcript.text.trim();
+        println!(
+            "the clip once: {once:?}; the loop, cut short ({:?}): {kept:?}",
+            decoded.cut_short
+        );
+        assert_eq!(decoded.cut_short, Some(CutShort::Repetition));
+        assert!(!kept.is_empty(), "no text before the loop");
+        // One copy of what repeated, not eleven.
+        assert!(
+            kept.len() <= 2 * once.trim().len() + 16,
+            "the repeats were kept: {} characters for a clip of {}",
+            kept.len(),
+            once.trim().len()
+        );
     }
 }

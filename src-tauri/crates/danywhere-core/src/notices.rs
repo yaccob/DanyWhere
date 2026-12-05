@@ -81,6 +81,11 @@ pub enum NoticeCode {
     /// selection (`dictation_flow::missing_selection`). Detail: the
     /// reason's code (`MissingSelection::code`).
     InstructionGaveNoText,
+    /// DanyWhere: the speech model stopped before the end of the recording,
+    /// so the text that came is what it decoded up to there and may miss the
+    /// rest (`transcription_result::CutShort`). Detail: the reason's code
+    /// (`CutShort::code`).
+    TranscriptCutShort,
 }
 
 impl NoticeCode {
@@ -104,7 +109,8 @@ impl NoticeCode {
             | Self::AppMissedShortcut
             | Self::OutdatedPrompts
             | Self::PostProcessEffortRefused
-            | Self::RestartAppForInputMethod => NoticeLevel::Warning,
+            | Self::RestartAppForInputMethod
+            | Self::TranscriptCutShort => NoticeLevel::Warning,
         }
     }
 
@@ -130,6 +136,7 @@ impl NoticeCode {
             Self::InstructionTranscriptionFailed => &strings.instruction_transcription_failed_title,
             Self::RestartAppForInputMethod => &strings.restart_app_for_input_method_title,
             Self::InstructionGaveNoText => &strings.instruction_gave_no_text_title,
+            Self::TranscriptCutShort => &strings.transcript_cut_short_title,
         }
     }
 }

@@ -1983,6 +1983,9 @@
     "postProcessEffortRefused": "{{model}}이(가) 선택한 사고 수준을 거부해 텍스트가 모델 기본값으로 왔습니다. 후처리 모델 옆에서 다른 수준이나 “모델 기본값”을 선택하세요.",
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",
     "transcriptionFailedTitle": "음성 인식 실패",
+    "transcriptCutShortTitle": "텍스트가 불완전할 수 있음",
+    "transcriptCutShortRepetition": "음성 모델이 같은 내용을 반복하기 시작해 그 지점에서 멈췄으므로, 그 뒤에 말한 내용이 빠졌을 수 있습니다. 히스토리에 녹음이 남아 있습니다. 다른 음성 모델을 선택한 뒤 그곳에서 '다시 전사'를 사용하세요.",
+    "transcriptCutShortLimit": "음성 모델이 한 녹음에 쓸 수 있는 최대 텍스트 양에 도달해, 말한 내용의 끝부분이 빠졌을 수 있습니다. 히스토리에 녹음이 남아 있습니다. 다른 음성 모델을 선택한 뒤 그곳에서 '다시 전사'를 사용하거나, 더 짧게 나누어 받아쓰세요.",
     "instructionTranscriptionFailedTitle": "지시 실패 – 텍스트 준비됨",
     "instructionTranscriptionFailed": "음성 지시를 받아쓰지 못해 아무것도 삽입되지 않았습니다. 그 앞의 텍스트는 준비되어 있습니다. '마지막 받아쓰기 붙여넣기'로 삽입하고, '마지막 받아쓰기 복사'로 클립보드에 넣을 수 있습니다."
   },

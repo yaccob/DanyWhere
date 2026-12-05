@@ -1,6 +1,6 @@
 use crate::engine_supervisor::{
-    CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
-    Unloading,
+    CancelMark, Decoded, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec,
+    LoadedInfo, Unloading,
 };
 use crate::language_detection::speech::speech_head;
 use crate::language_detection::{IdentifyError, LanguageDetector, Plan};
@@ -34,7 +34,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
-use transcribe_cpp::{Backend, RunOptions, Task, Transcript};
+use transcribe_cpp::{Backend, RunOptions, Task};
 
 mod chunked;
 mod emulation;
@@ -1071,6 +1071,7 @@ impl TranscriptionManager {
                 word_replacements: Vec::new(),
                 model_id: None,
                 takes_vocabulary: false,
+                cut_short: None,
             });
         }
 
@@ -1083,6 +1084,7 @@ impl TranscriptionManager {
             .spoken_language(outcome.model_detected_language.as_deref());
         let model_id = outcome.model_id.clone();
         let takes_vocabulary = outcome.setup.takes_vocabulary;
+        let cut_short = outcome.cut_short;
         let (final_result, word_replacements) = finish_text(outcome, settings);
 
         let translation_note = if settings.translate_to_english {
@@ -1120,6 +1122,7 @@ impl TranscriptionManager {
             word_replacements,
             model_id: Some(model_id),
             takes_vocabulary,
+            cut_short,
         })
     }
 
@@ -1261,12 +1264,17 @@ impl TranscriptionManager {
                     (vec![transcript], setup)
                 }
             };
-        let (text, model_detected_language) = join_chunks(transcripts);
+        let Joined {
+            text,
+            model_detected_language,
+            cut_short,
+        } = join_chunks(transcripts);
         Ok(RunOutcome {
             setup,
             text,
             model_detected_language,
             model_id: active_model,
+            cut_short,
         })
     }
 
@@ -1279,7 +1287,7 @@ impl TranscriptionManager {
         pcm: Vec<f32>,
         run_options: &RunOptions,
         active_model: &str,
-    ) -> Result<Transcript, EngineError> {
+    ) -> Result<Decoded, EngineError> {
         self.touch_activity();
         self.engine
             .transcribe_since(mark, pcm, run_options.clone())
@@ -1288,12 +1296,12 @@ impl TranscriptionManager {
                     self.forget_model_if_engine_dropped(active_model, &e.to_string());
                 }
             })
-            .map(|mut transcript| {
-                if echoes_vocabulary(&transcript.text, &run_options.vocabulary) {
+            .map(|mut decoded| {
+                if echoes_vocabulary(&decoded.transcript.text, &run_options.vocabulary) {
                     info!("The model returned the custom words, not speech; dropping them");
-                    transcript.text.clear();
+                    decoded.transcript.text.clear();
                 }
-                transcript
+                decoded
             })
     }
 }
@@ -1308,7 +1316,7 @@ struct BatchContext {
 
 // DanyWhere: a finished transcription, a value of the core since the
 // dictation ports were cleaned (`transcription_result`).
-use danywhere_core::transcription_result::Transcription;
+use danywhere_core::transcription_result::{CutShort, Transcription};
 
 /// What one transcription decoded (live or in batch), with how its runs were
 /// set up, which post-processing needs to know.
@@ -1319,6 +1327,8 @@ struct RunOutcome {
     model_detected_language: Option<String>,
     /// DanyWhere: the id of the model that decoded it.
     model_id: String,
+    /// DanyWhere: a run stopped before the end of its audio, and why.
+    cut_short: Option<CutShort>,
 }
 
 /// One transcription's final text: its output language resolved, then
@@ -1472,20 +1482,38 @@ fn engine_error(e: EngineError) -> anyhow::Error {
 /// detected language (Whisper's audio-based LID, auto mode only; `None` when a
 /// language hint was passed). Chunks that disagree leave it unknown. A single
 /// transcript passes through untouched.
-fn join_chunks(transcripts: Vec<Transcript>) -> (String, Option<String>) {
-    let language = agreed_language(&transcripts);
-    let text = match <[Transcript; 1]>::try_from(transcripts) {
-        Ok([one]) => one.text,
-        Err(many) => {
-            chunking::join_transcripts(&many.iter().map(|t| t.text.as_str()).collect::<Vec<_>>())
-        }
+fn join_chunks(decoded: Vec<Decoded>) -> Joined {
+    let model_detected_language = agreed_language(&decoded);
+    let cut_short = CutShort::of_runs(decoded.iter().map(|d| d.cut_short));
+    let text = match <[Decoded; 1]>::try_from(decoded) {
+        Ok([one]) => one.transcript.text,
+        Err(many) => chunking::join_transcripts(
+            &many
+                .iter()
+                .map(|d| d.transcript.text.as_str())
+                .collect::<Vec<_>>(),
+        ),
     };
-    (text, language)
+    Joined {
+        text,
+        model_detected_language,
+        cut_short,
+    }
+}
+
+/// One transcription's chunks joined ([`join_chunks`]).
+#[derive(Debug)]
+struct Joined {
+    text: String,
+    model_detected_language: Option<String>,
+    /// DanyWhere: a chunk's run stopped before the end of its audio
+    /// (`CutShort::of_runs`).
+    cut_short: Option<CutShort>,
 }
 
 /// The language every chunk's model reported, if they all agree.
-fn agreed_language(transcripts: &[Transcript]) -> Option<String> {
-    let mut detected = transcripts.iter().map(|t| t.language.clone());
+fn agreed_language(decoded: &[Decoded]) -> Option<String> {
+    let mut detected = decoded.iter().map(|d| d.transcript.language.clone());
     detected
         .next()
         .flatten()
@@ -2109,6 +2137,44 @@ pub fn get_available_accelerators(tm: &TranscriptionManager) -> AvailableAcceler
 #[cfg(test)]
 mod tests {
     use super::*;
+    use transcribe_cpp::Transcript;
+
+    fn chunk(text: &str, cut_short: Option<CutShort>) -> Decoded {
+        Decoded {
+            transcript: Transcript {
+                text: text.to_string(),
+                ..Default::default()
+            },
+            cut_short,
+        }
+    }
+
+    /// DanyWhere: a chunk whose run stopped early keeps its text and marks
+    /// the whole transcription; the chunks after it still count.
+    #[test]
+    fn a_chunk_cut_short_marks_the_transcription_and_keeps_every_text() {
+        let joined = join_chunks(vec![
+            chunk("First part.", None),
+            chunk("Second part.", Some(CutShort::Repetition)),
+            chunk("Third part.", None),
+        ]);
+        assert_eq!(joined.cut_short, Some(CutShort::Repetition));
+        for part in ["First part.", "Second part.", "Third part."] {
+            assert!(joined.text.contains(part), "{part} in {:?}", joined.text);
+        }
+        let one = join_chunks(vec![chunk("Only part.", Some(CutShort::Limit))]);
+        assert_eq!(
+            (one.text.as_str(), one.cut_short),
+            ("Only part.", Some(CutShort::Limit))
+        );
+        let both = join_chunks(vec![
+            chunk("One.", Some(CutShort::Limit)),
+            chunk("Two.", Some(CutShort::Repetition)),
+        ]);
+        assert_eq!(both.cut_short, Some(CutShort::Repetition));
+        let whole = join_chunks(vec![chunk("One.", None), chunk("Two.", None)]);
+        assert_eq!(whole.cut_short, None);
+    }
 
     /// The recorder hands its frames to the router through the core's port
     /// (`LiveFrames`), and they reach a stream only while one is open.

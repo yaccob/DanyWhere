@@ -1983,6 +1983,9 @@
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
+    "transcriptCutShortTitle": "El text pot estar incomplet",
+    "transcriptCutShortRepetition": "El model de veu ha començat a repetir-se i s'ha aturat allà, així que pot faltar el que has dit després. L'historial conserva la gravació: tria un altre model de veu i fes servir «Torneu a transcriure» allà.",
+    "transcriptCutShortLimit": "El model de veu ha arribat al màxim de text que escriu per a una gravació, així que pot faltar el final del que has dit. L'historial conserva la gravació: tria un altre model de veu i fes servir «Torneu a transcriure» allà, o dicta en parts més curtes.",
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
     "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls."
   },

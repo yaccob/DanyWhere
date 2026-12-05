@@ -1983,6 +1983,9 @@
     "postProcessEffortRefused": "{{model}} 拒絕了所選的思考程度，因此文字以模型預設值傳回。請在後處理模型旁邊選擇其他程度或「模型預設」。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
     "transcriptionFailedTitle": "轉錄失敗",
+    "transcriptCutShortTitle": "文字可能不完整",
+    "transcriptCutShortRepetition": "語音模型開始重複自身，已在該處停止，因此你之後說的內容可能缺漏。歷史紀錄保留了錄音：請選擇其他語音模型，然後在那裡使用「重新轉錄」。",
+    "transcriptCutShortLimit": "語音模型已達到單次錄音可寫出的最大文字量，因此你所說內容的結尾可能缺漏。歷史紀錄保留了錄音：請選擇其他語音模型，然後在那裡使用「重新轉錄」，或分成較短的段落聽寫。",
     "instructionTranscriptionFailedTitle": "指令失敗 – 文字已就緒",
     "instructionTranscriptionFailed": "無法轉錄語音指令，因此沒有插入任何內容。指令之前的文字已就緒：「貼上最近的轉錄」可將其插入，「複製最近的轉錄」可將其放入剪貼簿。"
   },

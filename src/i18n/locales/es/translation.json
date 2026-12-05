@@ -1983,6 +1983,9 @@
     "postProcessEffortRefused": "{{model}} rechazó el esfuerzo elegido, así que el texto llegó con el valor predeterminado del modelo. Elige otro esfuerzo, o «Predeterminado del modelo», junto al modelo de post proceso.",
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",
     "transcriptionFailedTitle": "Error de transcripción",
+    "transcriptCutShortTitle": "El texto puede estar incompleto",
+    "transcriptCutShortRepetition": "El modelo de voz empezó a repetirse y se detuvo ahí, así que puede faltar lo que dijiste después. El historial conserva la grabación: elige otro modelo de voz y usa «Re-transcribir» allí.",
+    "transcriptCutShortLimit": "El modelo de voz alcanzó el máximo de texto que escribe para una grabación, así que puede faltar el final de lo que dijiste. El historial conserva la grabación: elige otro modelo de voz y usa «Re-transcribir» allí, o dicta en partes más cortas.",
     "instructionTranscriptionFailedTitle": "Instrucción fallida – texto listo",
     "instructionTranscriptionFailed": "No se pudo transcribir la instrucción hablada, así que no se insertó nada. El texto de antes está listo: «Pegar la última transcripción» lo inserta y «Copiar la última transcripción» lo pone en el portapapeles."
   },

@@ -1983,6 +1983,9 @@
     "postProcessEffortRefused": "A(z) {{model}} modell elutasította a választott gondolkodási szintet, ezért a szöveg a modell alapértelmezett szintjével készült. Válasszon másik szintet vagy a „Modell alapértelmezése” lehetőséget az utófeldolgozási modell mellett.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
     "transcriptionFailedTitle": "Az átírás sikertelen",
+    "transcriptCutShortTitle": "A szöveg hiányos lehet",
+    "transcriptCutShortRepetition": "A beszédmodell ismételni kezdte önmagát, ezért ott leállt, így az ezután elmondottak hiányozhatnak. Az Előzmények megőrzik a felvételt: válasszon másik beszédmodellt, és használja ott az „Újraátírás” lehetőséget.",
+    "transcriptCutShortLimit": "A beszédmodell elérte az egy felvételhez írható legtöbb szöveget, így az elmondottak vége hiányozhat. Az Előzmények megőrzik a felvételt: válasszon másik beszédmodellt, és használja ott az „Újraátírás” lehetőséget, vagy diktáljon rövidebb részekben.",
     "instructionTranscriptionFailedTitle": "Utasítás sikertelen – szöveg kész",
     "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, az „Utolsó átirat másolása” a vágólapra teszi."
   },
