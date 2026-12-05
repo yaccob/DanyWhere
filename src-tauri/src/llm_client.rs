@@ -439,26 +439,35 @@ impl ProviderClient {
     }
 }
 
-/// Process-wide client. A short idle timeout and TCP keepalive keep the pool
-/// from handing out connections that died during sleep or a network change.
-fn shared_client() -> Result<&'static reqwest::Client, String> {
-    static SHARED: OnceLock<reqwest::Client> = OnceLock::new();
-    if let Some(client) = SHARED.get() {
+/// Process-wide clients, one per way a request takes (`http_route`): a
+/// request to this computer (the local model's helper, a server on
+/// `localhost`) never goes through a proxy, any other takes the system's
+/// way. A short idle timeout and TCP keepalive keep the pools from handing
+/// out connections that died during sleep or a network change.
+fn shared_client(url: &str) -> Result<&'static reqwest::Client, String> {
+    use crate::http_route::Route;
+    static SYSTEM: OnceLock<reqwest::Client> = OnceLock::new();
+    static DIRECT: OnceLock<reqwest::Client> = OnceLock::new();
+    let shared = match crate::http_route::route_for(url) {
+        Route::Direct => &DIRECT,
+        Route::System => &SYSTEM,
+    };
+    if let Some(client) = shared.get() {
         return Ok(client);
     }
-    let client = reqwest::Client::builder()
+    let client = crate::http_route::builder_for(url)
         .pool_idle_timeout(Duration::from_secs(30))
         .tcp_keepalive(Duration::from_secs(15))
         .connect_timeout(Duration::from_secs(10))
         .build()
         .map_err(|e| report_reqwest_error("Failed to build HTTP client", &e))?;
-    Ok(SHARED.get_or_init(|| client))
+    Ok(shared.get_or_init(|| client))
 }
 
 /// Create an HTTP client with provider-specific headers
 fn create_client(provider: &PostProcessProvider, api_key: &str) -> Result<ProviderClient, String> {
     Ok(ProviderClient {
-        client: shared_client()?,
+        client: shared_client(&provider.base_url)?,
         headers: build_headers(provider, api_key)?,
     })
 }
@@ -893,7 +902,7 @@ async fn send_responses_with(
     let token_client = crate::post_process_signin::commands::token_client()?;
     let signed_in =
         session::fresh_session(store, &token_client, token_url, session::unix_now()).await?;
-    let client = shared_client()?;
+    let client = shared_client(&provider.base_url)?;
     // `X-Title`, `Referer`, `User-Agent`; the bearer and the content type
     // are `llm_responses`'.
     let mut headers = build_headers(provider, "")?;
@@ -1095,7 +1104,7 @@ pub async fn fetch_models(
     // session's token (`chatgpt::list_models`).
     if provider.api_format == PostProcessApiFormat::Responses {
         let session = crate::post_process_signin::session::current().await?;
-        let client = reqwest::Client::builder()
+        let client = crate::http_route::builder_for(&provider.base_url)
             .timeout(time_limit)
             .connect_timeout(Duration::from_secs(10))
             .build()

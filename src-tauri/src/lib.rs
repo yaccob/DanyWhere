@@ -18,6 +18,7 @@ mod coordinator_effects;
 #[cfg(test)]
 mod dictation_tests;
 mod headless;
+mod http_route;
 mod last_dictation;
 mod license_notices;
 mod llm_client;
