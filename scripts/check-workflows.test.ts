@@ -288,8 +288,40 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
   );
 }
 
-// called workflows are our own
+// actions are pinned to a full commit, called workflows are our own
 {
+  const withAction = (action: string) =>
+    workflow(
+      "on: push",
+      "permissions:",
+      "  contents: read",
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Set up",
+      `        uses: ${action}`,
+    );
+
+  for (const action of [
+    "actions/checkout@v5",
+    "dtolnay/rust-toolchain@stable",
+    "humbletim/install-vulkan-sdk@v1.2",
+    "tauri-apps/tauri-action@0123456",
+    "docker://alpine:3",
+  ]) {
+    assert.deepEqual(violationsOf(withAction(action)), [
+      `job \`build\` step "Set up" uses \`${action}\`, which is not pinned to a full commit`,
+    ]);
+  }
+  for (const action of [
+    `tauri-apps/tauri-action@${SHA} # v0`,
+    `github/codeql-action/init@${SHA}`,
+    "./.github/actions/setup",
+  ]) {
+    assert.deepEqual(violationsOf(withAction(action)), []);
+  }
+
   assert.deepEqual(
     violationsOf(
       workflow(

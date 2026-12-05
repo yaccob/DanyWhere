@@ -5,7 +5,7 @@
 // certificate and tokens that may write releases. Code from outside must
 // never run next to them. It could come in three ways: as a pull request's
 // code, as text someone outside controls (a title, a branch name) pasted into
-// a script, or as a workflow of another repository.
+// a script, or as an action or workflow of another repository whose tag moves.
 // This check fails when a workflow opens one of those ways:
 //
 //   - a trigger that is not on the list below. `pull_request_target`,
@@ -20,7 +20,8 @@
 //   - `github.event.…` or `github.head_ref` inside a `run:` or a
 //     github-script `script:`. The expression is pasted into the script
 //     before it runs; pass such a value through `env:` instead.
-//   - a called workflow that is not this repository's own.
+//   - an action that is not pinned to a full commit, or a called workflow
+//     that is not this repository's own.
 //
 // The check guards `main` against a slip. It is no defence against a pull
 // request that edits the workflows or this file: for pull requests from
@@ -48,6 +49,9 @@ export const ALLOWED_TRIGGERS = [
 
 /** Contexts whose text someone outside the repository can choose. */
 const UNTRUSTED_CONTEXTS = [/\bgithub\.event\./, /\bgithub\.head_ref\b/];
+
+/** `owner/repo[/path]@<40 hex digits>` */
+const PINNED_ACTION = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonMap = { [key: string]: Json };
@@ -168,6 +172,9 @@ export function findViolations(files: WorkflowFile[]): string[] {
         const action = step["uses"];
         const inputs = isMap(step["with"]) ? step["with"] : {};
         if (typeof action === "string") {
+          if (!action.startsWith("./") && !PINNED_ACTION.test(action)) {
+            inStep(`uses \`${action}\`, which is not pinned to a full commit`);
+          }
           if (/^actions\/checkout@/.test(action)) {
             for (const key of ["ref", "repository"]) {
               if (key in inputs) {
