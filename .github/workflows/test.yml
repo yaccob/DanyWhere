@@ -102,13 +102,25 @@ jobs:
           $combined = if ($env:CMAKE_PREFIX_PATH) { "$prefix;$env:CMAKE_PREFIX_PATH" } else { $prefix }
           Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
 
+      # On Windows transcribe-cpp is a DLL (the dynamic-backends build), which
+      # build.rs puts into src-tauri/transcribe-libs/ for the bundle. The test
+      # programs load it from there; without it they don't start
+      # (STATUS_DLL_NOT_FOUND).
+      - name: Let the tests find transcribe-cpp's DLLs (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "$env:GITHUB_WORKSPACE\src-tauri\transcribe-libs"
+
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy
 
+      # Kept when a test or Clippy fails too: the dependencies compiled
+      # all the same, and the next run after the fix needs them.
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
+          cache-on-failure: true
 
       # The core and the adapter crates stay in their layers (AGENTS.md,
       # "Architecture"): no Tauri below the app, no OS binding in the core.
@@ -122,10 +134,15 @@ jobs:
         if: runner.os == 'Linux'
         run: bun run check:layers
 
+      # Every crate's tests, even after one crate failed (--no-fail-fast),
+      # so a run shows every failing test at once.
       - name: Run Rust tests
         working-directory: src-tauri
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
 
+      # Clippy runs after failed tests too, and on past a crate it fails in
+      # (--keep-going), for the same reason.
       - name: Run Clippy
+        if: ${{ !cancelled() }}
         working-directory: src-tauri
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
