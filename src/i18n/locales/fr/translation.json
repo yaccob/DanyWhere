@@ -424,6 +424,8 @@
         "none": "Aucun raccourci configuré",
         "notFound": "Raccourci non trouvé",
         "pressKeys": "Appuyez sur les touches...",
+        "changeKeys": "Modifier {{name}}, actuellement {{keys}}",
+        "capturingKeys": "{{name}} : appuyez sur les nouvelles touches. Échap conserve {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Raccourci d'Annulation",

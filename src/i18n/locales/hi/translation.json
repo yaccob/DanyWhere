@@ -424,6 +424,8 @@
         "none": "कोई शॉर्टकट सेट नहीं है",
         "notFound": "शॉर्टकट नहीं मिला",
         "pressKeys": "बटन दबाएं...",
+        "changeKeys": "{{name}} बदलें, अभी {{keys}}",
+        "capturingKeys": "{{name}}: नई कुंजियां दबाएं। Esc {{keys}} को बनाए रखता है।",
         "bindings": {
           "cancel": {
             "name": "रद्द करने का शॉर्टकट",

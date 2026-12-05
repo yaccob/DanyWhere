@@ -424,6 +424,8 @@
         "none": "未配置快捷键",
         "notFound": "未找到快捷键",
         "pressKeys": "请按键...",
+        "changeKeys": "更改{{name}}，当前为 {{keys}}",
+        "capturingKeys": "{{name}}：请按下新的按键。按 Esc 保留 {{keys}}。",
         "bindings": {
           "cancel": {
             "name": "取消快捷键",

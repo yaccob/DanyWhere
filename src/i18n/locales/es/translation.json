@@ -424,6 +424,8 @@
         "none": "No hay atajos configurados",
         "notFound": "Atajo no encontrado",
         "pressKeys": "Presiona teclas...",
+        "changeKeys": "Cambiar {{name}}, ahora {{keys}}",
+        "capturingKeys": "{{name}}: pulsa las teclas nuevas. Esc conserva {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Atajo de cancelar",

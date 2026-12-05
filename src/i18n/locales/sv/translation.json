@@ -424,6 +424,8 @@
         "none": "Inga kortkommandon konfigurerade",
         "notFound": "Kortkommando hittades inte",
         "pressKeys": "Tryck på tangenter...",
+        "changeKeys": "Ändra {{name}}, nu {{keys}}",
+        "capturingKeys": "{{name}}: tryck de nya tangenterna. Esc behåller {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Kortkommando för att avbryta",

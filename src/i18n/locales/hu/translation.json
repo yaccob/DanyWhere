@@ -424,6 +424,8 @@
         "none": "Nincs beállított billentyűparancs",
         "notFound": "A billentyűparancs nem található",
         "pressKeys": "Nyomja meg a billentyűket...",
+        "changeKeys": "Módosítás: {{name}}, jelenleg {{keys}}",
+        "capturingKeys": "{{name}}: nyomja le az új billentyűket. Az Esc megtartja ezt: {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Megszakítóbillentyű",

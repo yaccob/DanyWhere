@@ -424,6 +424,8 @@
         "none": "לא הוגדרו קיצורי מקשים",
         "notFound": "קיצור הדרך לא נמצא",
         "pressKeys": "לחץ על המקשים...",
+        "changeKeys": "שנה את {{name}}, כעת {{keys}}",
+        "capturingKeys": "{{name}}: לחץ על המקשים החדשים. Esc שומר על {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "קיצור מקשים לביטול",

@@ -424,6 +424,8 @@
         "none": "Brak skonfigurowanych skrótów",
         "notFound": "Nie znaleziono skrótu",
         "pressKeys": "Naciśnij klawisze...",
+        "changeKeys": "Zmień: {{name}}, teraz {{keys}}",
+        "capturingKeys": "{{name}}: naciśnij nowe klawisze. Esc zachowuje {{keys}}.",
         "bindings": {
           "cancel": {
             "name": "Skrót anulowania",

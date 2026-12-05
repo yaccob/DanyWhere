@@ -424,6 +424,8 @@
         "none": "ショートカットが設定されていません",
         "notFound": "ショートカットが見つかりません",
         "pressKeys": "キーを押してください…",
+        "changeKeys": "{{name}}を変更、現在 {{keys}}",
+        "capturingKeys": "{{name}}：新しいキーを押してください。Esc で {{keys}} のままになります。",
         "bindings": {
           "cancel": {
             "name": "キャンセルのショートカット",
