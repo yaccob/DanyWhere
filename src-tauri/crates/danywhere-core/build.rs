@@ -1,9 +1,49 @@
 //! Generates the tray's and the notices' strings from the frontend's locale
 //! files (`tray_i18n`), moved here with that module from the app's build
-//! script.
+//! script; and the list of the factory prompt's translations
+//! (`factory_prompts`).
 
 fn main() {
     generate_tray_translations();
+    generate_factory_prompt_list();
+}
+
+/// DanyWhere: every `data/factory-prompts/<code>.txt` compiled in as
+/// `(code, text)`, ordered by code, so that a new language is only a file.
+fn generate_factory_prompt_list() {
+    use std::fs;
+    use std::path::Path;
+
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    let dir = Path::new(&manifest_dir)
+        .join("data")
+        .join("factory-prompts");
+    println!("cargo:rerun-if-changed={}", dir.display());
+
+    let mut files: Vec<_> = fs::read_dir(&dir)
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|extension| extension == "txt"))
+        .collect();
+    files.sort();
+
+    let mut out = String::from(
+        "// Auto-generated from data/factory-prompts/*.txt - do not edit\n\n\
+         pub static FILES: &[(&str, &str)] = &[\n",
+    );
+    for path in files {
+        println!("cargo:rerun-if-changed={}", path.display());
+        let code = path.file_stem().unwrap().to_str().unwrap();
+        out.push_str(&format!(
+            "    ({code:?}, include_str!({:?})),\n",
+            path.display().to_string()
+        ));
+    }
+    out.push_str("];\n");
+
+    let out_dir = std::env::var("OUT_DIR").unwrap();
+    fs::write(Path::new(&out_dir).join("factory_prompt_files.rs"), out).unwrap();
 }
 
 /// Generate tray menu translations from frontend locale files.

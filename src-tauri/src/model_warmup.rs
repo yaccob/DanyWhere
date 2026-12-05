@@ -66,7 +66,19 @@ pub struct Warmup {
 /// on an M1 Pro that is 2.5 s for the factory prompt and 9 s for a long
 /// one of one's own (sidecar note `2026-11-28_1346_auftrag-lokales-modell`).
 /// `None` for a prompt with `${output}`, which goes without the frame.
+/// DanyWhere: the factory prompt in the language a local model will most
+/// likely get it in, the dictation's expected language
+/// (`prompt_choice::expected_dictation_language`); when the dictation turns
+/// out to be in another, the server reads the prompt again after the frame.
 pub fn warmup_system(settings: &AppSettings) -> Option<String> {
+    use danywhere_core::local_models::prompt_choice;
+    let choice = prompt_choice::for_dictation(
+        settings,
+        danywhere_core::local_models::bundled(),
+        prompt_choice::expected_dictation_language(settings).as_deref(),
+    );
+    let localized = prompt_choice::localized(settings, &choice);
+    let settings: &AppSettings = &localized;
     let prompts = danywhere_core::prompt_library::requested(settings);
     let instructions = danywhere_core::prompt_library::request_instructions(&prompts);
     if danywhere_core::prompt_frame::uses_output_placeholder(&instructions) {
@@ -381,6 +393,76 @@ mod tests {
             .post_process_models
             .insert(APPLE_INTELLIGENCE_PROVIDER_ID.to_string(), "0".to_string());
         assert!(warmup_for(&settings, true).is_none());
+    }
+
+    /// Settings with DanyWhere's local model `model` and the factory prompt
+    /// active.
+    fn local_settings(model: &str) -> AppSettings {
+        use crate::local_llm::{BASE_URL, PROVIDER_ID};
+        let mut settings = custom_settings("http://localhost:11434/v1", "gemma4:12b");
+        if settings.post_process_provider(PROVIDER_ID).is_none() {
+            settings.post_process_providers.push(PostProcessProvider {
+                id: PROVIDER_ID.to_string(),
+                label: "DanyWhere".to_string(),
+                base_url: BASE_URL.to_string(),
+                allow_base_url_edit: false,
+                models_endpoint: None,
+                supports_structured_output: true,
+                api_format: danywhere_core::settings::PostProcessApiFormat::OpenAi,
+            });
+        }
+        settings.post_process_provider_id = PROVIDER_ID.to_string();
+        settings
+            .post_process_models
+            .insert(PROVIDER_ID.to_string(), model.to_string());
+        settings.post_process_prompt_order =
+            vec![danywhere_core::prompt_library::PromptOrderEntry::new(
+                "default_improve_transcriptions",
+                true,
+            )];
+        settings
+    }
+
+    /// DanyWhere: the warm-up reads the factory prompt in the language the
+    /// dictation's request will most likely carry it in: the language set
+    /// for the transcription, else the first one picked in the setup
+    /// (`prompt_choice::expected_dictation_language`).
+    #[test]
+    fn the_warmup_reads_the_factory_prompt_in_the_expected_language() {
+        use danywhere_core::factory_prompts::in_language;
+        use danywhere_core::prompt_frame::IMPROVE_TRANSCRIPTIONS;
+        let spanish = in_language("es").expect("Spanish");
+
+        let mut settings = local_settings("gemma-4-12b");
+        settings.selected_language = "es".to_string();
+        let system = warmup_system(&settings).expect("a system prompt");
+        assert!(system.contains(spanish), "{system}");
+        assert!(!system.contains(IMPROVE_TRANSCRIPTIONS));
+
+        settings.selected_language = "auto".to_string();
+        settings.spoken_languages = vec!["es".to_string(), "de".to_string()];
+        assert!(warmup_system(&settings).unwrap().contains(spanish));
+
+        // Nothing to expect: the English text.
+        settings.spoken_languages.clear();
+        assert!(warmup_system(&settings)
+            .unwrap()
+            .contains(IMPROVE_TRANSCRIPTIONS));
+
+        // Gemma 4 12B did as well with the English text in German.
+        let mut german = local_settings("gemma-4-12b");
+        german.selected_language = "de".to_string();
+        assert!(warmup_system(&german)
+            .unwrap()
+            .contains(IMPROVE_TRANSCRIPTIONS));
+
+        // Another server on this computer gets the English text.
+        let mut other = custom_settings("http://localhost:11434/v1", "gemma4:12b");
+        other.selected_language = "es".to_string();
+        other.post_process_prompt_order = settings.post_process_prompt_order.clone();
+        assert!(warmup_system(&other)
+            .unwrap()
+            .contains(IMPROVE_TRANSCRIPTIONS));
     }
 
     // Review of feat/more-local-models, finding 1: for DanyWhere's own model

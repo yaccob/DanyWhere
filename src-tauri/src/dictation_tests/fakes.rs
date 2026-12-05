@@ -80,6 +80,8 @@ pub struct Script {
     pub recording: Option<Recording>,
     /// The transcript, or the error transcribing gives.
     pub transcription: Result<String, String>,
+    /// DanyWhere: the language the speech recognition names for it.
+    pub language: Option<LanguageDecision>,
     /// What the word list replaced in the transcript.
     pub word_replacements: Vec<WordReplacement>,
     /// The speech model took the word lists as vocabulary.
@@ -180,6 +182,7 @@ impl Default for Script {
                 speech: true,
             }),
             transcription: Ok("hello".to_string()),
+            language: None,
             word_replacements: Vec::new(),
             takes_vocabulary: false,
             word_list_check: Ok(Vec::new()),
@@ -253,6 +256,9 @@ pub enum Event {
     /// DanyWhere: that request goes with the selected text, for this use
     /// (recorded only when it has one).
     SelectionSent(SelectionUse),
+    /// DanyWhere: that request goes with the dictation's language (recorded
+    /// only when it has one).
+    DictationLanguage(String),
     /// History told the frontend about a new entry.
     HistoryAdded(i64),
     /// History told the frontend about a changed entry.
@@ -504,7 +510,7 @@ impl Transcribe for FakePorts {
         match &script.transcription {
             Ok(text) => Ok(Transcription {
                 text: text.clone(),
-                language: None,
+                language: script.language.clone(),
                 word_replacements: script.word_replacements.clone(),
                 model_id: Some(MODEL.to_string()),
                 takes_vocabulary: script.takes_vocabulary,
@@ -592,6 +598,9 @@ impl PostProcess for FakePorts {
         });
         if let Some(selection) = &context.selection {
             self.record(Event::SelectionSent(selection.used));
+        }
+        if let Some(language) = &context.dictation_language {
+            self.record(Event::DictationLanguage(language.clone()));
         }
         let pend = self.cancel_if(CancelAt::PostProcessing);
         async move {

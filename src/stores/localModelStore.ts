@@ -6,15 +6,20 @@
 // events under that model's `download_id`; `useModelStore` keeps them
 // (`downloadProgress`, `verifyingModels`), so they aren't kept twice.
 //
-// An action without a model id acts on the suggested model, as the setup's
-// suggestion does; the connected card names the model the setup uses.
+// An action without a model id acts on the catalog's first model, the one a
+// blank stored id stands for; the setup's suggestion and the connected card
+// name their model. Which model suits this computer and the user's
+// languages comes from the offer (`get_local_model_offer`, sidecar qa
+// 2026-12-04_1800, part D), asked whenever the menu or the setup is shown.
 import { useEffect } from "react";
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import {
   commands,
   events,
+  type AppSettings,
   type LocalModelActivityChanged,
+  type LocalModelOffer,
   type LocalModelStatus,
 } from "@/bindings";
 import { hasRoom } from "@/lib/postProcessSetup/localModel";
@@ -26,6 +31,7 @@ import {
 } from "@/lib/postProcessSetup/localModels";
 import { downloadNoticeKey, useModelStore } from "./modelStore";
 import { useNoticeStore } from "./noticeStore";
+import { useSettingsStore } from "./settingsStore";
 
 interface LocalModelState {
   /** Every local model DanyWhere offers, in the catalog's order, as the
@@ -37,10 +43,16 @@ interface LocalModelState {
   /** Why a model's last download or deleting failed, as the backend said
    * it, by model id; cleared by the next try and by deleting. */
   errors: Record<string, string>;
-  /** The suggested model's status and error (the setup's suggestion);
-   * kept in step with `models` and `errors`. */
+  /** The status and error of the model a blank stored id stands for (the
+   * catalog's first); kept in step with `models` and `errors`. */
   status: LocalModelStatus | null;
   error: string | null;
+  /** Which models fit this computer and how each did in the user's
+   * languages, as the backend last said (`get_local_model_offer`); never
+   * kept beyond this window, free memory and disk space change. */
+  offer: LocalModelOffer | null;
+  /** The backend answered the offer at least once (or failed to). */
+  offerRead: boolean;
   /** The downloads' end events and the activity are listened to. */
   listening: boolean;
   /** Downloads a choice started by itself (`ensureDownloaded`), by model
@@ -64,6 +76,8 @@ interface LocalModelState {
   /** Asks for the list unless the store has one or a read is under way:
    * for places that only name a model (`useLocalModelList`). */
   list: () => Promise<void>;
+  /** Asks the backend for the offer anew; a read under way is joined. */
+  loadOffer: () => Promise<void>;
   listen: () => Promise<void>;
   /** Downloads a model (the suggested one without an id), going on from an
    * interrupted download; true once its file is complete. */
@@ -121,6 +135,14 @@ const readModels = async (
 export const useLocalModelStore = create<LocalModelState>()((set, get) => {
   /** The read `list` started, until it ends. */
   let listing: Promise<void> | null = null;
+  /** The offer's read under way. */
+  let offering: Promise<void> | null = null;
+
+  /** The offer again, where a place has asked for one: a download or a
+   * deletion changes the free space. */
+  const refreshOffer = () => {
+    if (get().offerRead) void get().loadOffer();
+  };
 
   /** Changes kept fields and the suggested model's status with them. */
   const put = (change: Partial<Kept>) =>
@@ -154,6 +176,8 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
     errors: {},
     status: null,
     error: null,
+    offer: null,
+    offerRead: false,
     listening: false,
     auto: {},
     lastActivity: null,
@@ -172,6 +196,21 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
           listing = null;
         });
       await listing;
+    },
+
+    loadOffer: async () => {
+      offering ??= (async () => {
+        try {
+          const offer = await commands.getLocalModelOffer();
+          set({ offer: offer ?? null, offerRead: true });
+        } catch (error) {
+          console.error("Couldn't read the local model offer:", error);
+          set({ offerRead: true });
+        }
+      })().finally(() => {
+        offering = null;
+      });
+      await offering;
     },
 
     listen: async () => {
@@ -241,6 +280,7 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
         errors:
           error === null ? get().errors : { ...get().errors, [id]: error },
       });
+      refreshOffer();
       return (
         error === null &&
         models.find((model) => model.model_id === id)?.downloaded === true
@@ -290,6 +330,7 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
       const deleting = (async () => {
         const outcome = await commands.deleteLocalModel(id);
         const models = await readFresh();
+        refreshOffer();
         const errors = without(get().errors, id);
         if (outcome.status === "error") {
           put({ models, errors: { ...errors, [id]: outcome.error } });
@@ -304,9 +345,41 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
   };
 });
 
+/** What of the settings the offer depends on: the languages dictated in
+ * and, for the prompts' language, where the local model is used and the
+ * app's language. A change asks for the offer anew. */
+const offerInputs = (settings: AppSettings | null | undefined): string => {
+  if (!settings) return "";
+  const layers = [
+    settings,
+    settings.default_values,
+    ...(settings.profiles ?? []).map((profile) => profile.values),
+  ];
+  return JSON.stringify([
+    settings.app_language,
+    layers.map((layer) => [
+      layer?.spoken_languages,
+      layer?.selected_language,
+      layer?.post_process_provider_id,
+    ]),
+  ]);
+};
+
+/** The offer of local models for this computer and the user's languages,
+ * asked anew while `active` each time a place shows it and when the
+ * languages change; null until the backend answered. */
+export const useLocalModelOffer = (active = true): LocalModelOffer | null => {
+  const offer = useLocalModelStore((s) => s.offer);
+  const inputs = useSettingsStore((s) => offerInputs(s.settings));
+  useEffect(() => {
+    if (active) void useLocalModelStore.getState().loadOffer();
+  }, [active, inputs]);
+  return offer;
+};
+
 /** A model's status: the one `modelId` names (the one stored for the
- * provider `local` where it is shown), else the suggested one; null until
- * the backend answered. */
+ * provider `local` where it is shown), else the catalog's first, the one a
+ * blank stored id stands for; null until the backend answered. */
 export const useLocalModel = (
   modelId?: string | null,
 ): LocalModelStatus | null =>
@@ -326,7 +399,7 @@ export const useLocalModelList = (active = true): LocalModelStatus[] => {
 
 /** A local model's download as a place shows it: running (with its
  * progress once one came, and whether its file is being checked). Without
- * an id, the suggested model's. */
+ * an id, the catalog's first model's. */
 export const useLocalModelDownload = (modelId?: string | null) => {
   const model = useLocalModel(modelId);
   const running = useLocalModelStore((s) =>

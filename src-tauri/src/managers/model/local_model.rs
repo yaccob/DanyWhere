@@ -239,7 +239,7 @@ mod tests {
         Box::leak(Box::new(LocalModel {
             size_bytes: body.len() as u64,
             sha256: Box::leak(format!("{:x}", Sha256::digest(body)).into_boxed_str()),
-            ..crate::local_llm::catalog::GEMMA_4_12B
+            ..*crate::local_llm::catalog::testing::gemma_4_12b()
         }))
     }
 
@@ -536,7 +536,7 @@ mod tests {
     #[test]
     fn the_download_reports_under_an_id_of_its_own() {
         assert_eq!(
-            download_id(&crate::local_llm::catalog::GEMMA_4_12B),
+            download_id(crate::local_llm::catalog::testing::gemma_4_12b()),
             "local-llm:gemma-4-12b"
         );
     }

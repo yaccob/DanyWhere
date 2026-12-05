@@ -1368,6 +1368,15 @@ async listLocalModels() : Promise<LocalModelStatus[]> {
     return await TAURI_INVOKE("list_local_models");
 },
 /**
+ * Which local models fit this computer and how each did in the user's
+ * languages, best first, and the one the setup suggests
+ * (`local_llm::offer`). Asked fresh every time (free memory and disk space
+ * change), off the main thread: it asks the Sharplight helper.
+ */
+async getLocalModelOffer() : Promise<LocalModelOffer> {
+    return await TAURI_INVOKE("get_local_model_offer");
+},
+/**
  * Downloads the local model stored as `model_id`; returns once it is
  * complete, cancelled or failed. Its events (progress, check, end) come
  * from the model manager. A completed one is prepared in the background
@@ -2843,6 +2852,22 @@ added: boolean;
  * The input method is running and linked to DanyWhere.
  */
 connected: boolean }
+/**
+ * How well a model follows spoken instructions in a language.
+ */
+export type InstructionLevel = 
+/**
+ * At least [`WELL`].
+ */
+"well" | 
+/**
+ * At least [`PARTLY`].
+ */
+"partly" | 
+/**
+ * Below [`PARTLY`].
+ */
+"hardly"
 export type JsonValue = null | boolean | number | string | JsonValue[] | Partial<{ [key in string]: JsonValue }>
 /**
  * What a checked key reaches.
@@ -2978,6 +3003,35 @@ model_id: string | null; activity: LocalModelActivity;
  */
 request_waits: boolean }
 /**
+ * The local models for this computer and user, as the settings window
+ * shows them.
+ */
+export type LocalModelOffer = { 
+/**
+ * Every model of the catalog, best first.
+ */
+models: OfferedModel[]; 
+/**
+ * The model the setup suggests: the first in rank that fits and is
+ * suitable; `None` when none is, and the setup suggests no local model.
+ */
+suggested: string | null; 
+/**
+ * The model a blank stored id stands for: the catalog's first, whatever
+ * is suggested.
+ */
+default_model: string; 
+/**
+ * The languages the user dictates in, normalized, as judged.
+ */
+user_languages: string[]; 
+/**
+ * The languages the prompts go out in to any of the models, as judged,
+ * each once: the factory prompt's depends on the model and the
+ * dictation language (`prompt_choice`).
+ */
+prompt_languages: string[] }
+/**
  * A local model as the setup and Storage show it.
  */
 export type LocalModelStatus = { 
@@ -2986,7 +3040,8 @@ export type LocalModelStatus = {
  */
 model_id: string; name: string; size_bytes: number; 
 /**
- * The model the setup suggests (the catalog's first).
+ * The model a blank stored id stands for (the catalog's first). Which
+ * model the setup suggests comes from `get_local_model_offer`.
  */
 suggested: boolean; 
 /**
@@ -3154,6 +3209,96 @@ notices: Notice[];
  * `None` when a notice was cleared (DanyWhere: or updated in place).
  */
 raised: Notice | null }
+/**
+ * Whether a model fits this computer, as the frontend names it.
+ */
+export type OfferFit = 
+/**
+ * Sharplight: runs on the graphics processor.
+ */
+"gpu" | 
+/**
+ * Sharplight: runs, on the processor only.
+ */
+"cpu" | 
+/**
+ * Too little memory: as Sharplight judged it, or by the memory rule
+ * when it didn't.
+ */
+"too_little_memory" | 
+/**
+ * Sharplight: too little free disk space for what is left to download.
+ */
+"too_little_disk" | 
+/**
+ * Not judged by Sharplight, and the memory rule lets it run.
+ */
+"unknown"
+/**
+ * How a model is judged for one language of the user, over the languages
+ * its prompts go out in: the weakest share and the slowest time.
+ */
+export type OfferedLanguage = { 
+/**
+ * The language dictated in, normalized.
+ */
+language: string; 
+/**
+ * Share of spoken instructions followed, 0 to 1; `None` when nothing
+ * could judge it.
+ */
+instructions: number | null; 
+/**
+ * Share of dictations cleaned up, 0 to 1.
+ */
+cleanup: number | null; 
+/**
+ * Seconds per request on the measuring computer.
+ */
+seconds: number | null; 
+/**
+ * [`InstructionLevel::of`] the share of instructions.
+ */
+level: InstructionLevel | null; 
+/**
+ * The clean-up reaches [`offer::MIN_CLEANUP`].
+ */
+cleans_up: boolean; 
+/**
+ * Every prompt language was measured with this language itself.
+ */
+measured: boolean; 
+/**
+ * The numbers are this language's own, although for a prompt language
+ * the factory prompt's may stand in.
+ */
+own_numbers: boolean; 
+/**
+ * When the numbers aren't this language's own: the language whose
+ * numbers stand in; `None` when nothing could.
+ */
+replaced_by: string | null }
+/**
+ * One model of the offer.
+ */
+export type OfferedModel = { model_id: string; 
+/**
+ * Its place in the ranking, from 1.
+ */
+rank: number; fit: OfferFit; 
+/**
+ * Whether it fits: as Sharplight said, or by the memory rule.
+ */
+fits: boolean; 
+/**
+ * Whether it cleans up dictations reliably in every language of the
+ * user ([`offer::MIN_CLEANUP`]).
+ */
+suitable: boolean; 
+/**
+ * One per language of the user, in their order.
+ */
+languages: OfferedLanguage[] }
 /**
  * What OpenRouter said about the key of its sign-in (`GET /api/v1/key`).
  */

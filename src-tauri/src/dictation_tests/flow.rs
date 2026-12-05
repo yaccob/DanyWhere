@@ -3169,3 +3169,7 @@ mod instruction_flow;
 // DanyWhere: a dictation with the selected text, as a whole
 // (`tests/selection_flow.rs`).
 mod selection_flow;
+
+// DanyWhere: a dictation's language on its way to post-processing
+// (`tests/language_flow.rs`).
+mod language_flow;

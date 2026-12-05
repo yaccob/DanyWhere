@@ -297,6 +297,7 @@ mod tests {
             word_replacements: Vec::new(),
             misheard: Vec::new(),
             selection: None,
+            dictation_language: None,
         }
     }
 

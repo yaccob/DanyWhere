@@ -409,7 +409,7 @@ pub fn apply_choice(settings: &mut AppSettings, choice: &SetupChoice) -> Result<
 /// Makes a finished setup usable (lead's decision, 2026-11-26): defaults
 /// that never post-process do so with the instruction shortcut, and with no
 /// prompt active the factory prompt (the one the sample runs) becomes
-/// active in the defaults.
+/// active in the defaults ([`prompt_order_once_usable`]).
 pub fn make_usable(settings: &mut AppSettings) -> Result<(), String> {
     let layer = with_defaults(settings);
     let mut next = settings.clone();
@@ -422,19 +422,34 @@ pub fn make_usable(settings: &mut AppSettings) -> Result<(), String> {
                 .map_err(|error| error.to_string())?,
         )?;
     }
-    if crate::prompt_library::requested(&layer).is_empty() {
-        let mut prompts = layer.clone();
-        with_a_prompt(&mut prompts);
+    if let Some(order) = prompt_order_once_usable(&layer) {
         profile_layers::set_value(
             &mut next,
             &Scope::Defaults,
             "post_process_prompt_order",
-            serde_json::to_value(&prompts.post_process_prompt_order)
-                .map_err(|error| error.to_string())?,
+            serde_json::to_value(&order).map_err(|error| error.to_string())?,
         )?;
     }
     *settings = next;
     Ok(())
+}
+
+/// The defaults' prompt order once a setup is finished ([`make_usable`]):
+/// `None` while a prompt is active; else their order with the factory
+/// prompt (or the library's first) active. `layer` holds the defaults'
+/// values in its flat fields ([`with_defaults`]). The local model offer
+/// judges a setup that is about to offer the model with this order
+/// (`local_models::languages::offer_prompt_languages`).
+pub fn prompt_order_once_usable(
+    layer: &AppSettings,
+) -> Option<Vec<crate::prompt_library::PromptOrderEntry>> {
+    if !crate::prompt_library::requested(layer).is_empty() {
+        return None;
+    }
+    Some(with_a_prompt_active(
+        &layer.post_process_prompt_order,
+        &layer.post_process_prompts,
+    ))
 }
 
 /// [`apply_choice`], and when the defaults can post-process after it,
@@ -726,13 +741,14 @@ pub struct SampleResult {
 /// The library's factory prompt ("Improve Transcriptions").
 const FACTORY_PROMPT_ID: &str = "default_improve_transcriptions";
 
-/// Activates the factory prompt (or the library's first) in `layer`'s
-/// order, for a sample whose defaults run none.
-fn with_a_prompt(layer: &mut AppSettings) {
-    let mut order = crate::prompt_library::normalized(
-        &layer.post_process_prompt_order,
-        &layer.post_process_prompts,
-    );
+/// `order` over `library` with the factory prompt (or the library's first)
+/// active: what a sample whose defaults run none runs, and what a finished
+/// setup turns on.
+fn with_a_prompt_active(
+    order: &[crate::prompt_library::PromptOrderEntry],
+    library: &[settings::LLMPrompt],
+) -> Vec<crate::prompt_library::PromptOrderEntry> {
+    let mut order = crate::prompt_library::normalized(order, library);
     let at = order
         .iter()
         .position(|entry| entry.id == FACTORY_PROMPT_ID)
@@ -740,7 +756,16 @@ fn with_a_prompt(layer: &mut AppSettings) {
     if let Some(at) = at {
         order[at].active = true;
     }
-    layer.post_process_prompt_order = order;
+    order
+}
+
+/// Activates the factory prompt (or the library's first) in `layer`'s
+/// order, for a sample whose defaults run none.
+fn with_a_prompt(layer: &mut AppSettings) {
+    layer.post_process_prompt_order = with_a_prompt_active(
+        &layer.post_process_prompt_order,
+        &layer.post_process_prompts,
+    );
 }
 
 /// Post-processes `text` with `settings`' defaults, as a dictation would

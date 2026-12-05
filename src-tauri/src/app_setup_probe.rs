@@ -95,12 +95,16 @@ impl SetupProbe for NetworkProbe {
         layer: &AppSettings,
         text: &str,
     ) -> (Option<String>, Option<PostProcessFailure>) {
+        // The sample text is in the app's language (the setup's
+        // `sample.text`), as a dictation would be in its own: the local
+        // model gets the factory prompt as it would for a dictation.
         let processed = crate::actions::process_transcription_with_settings(
             layer,
             text,
             None,
             true,
             &[],
+            Some(&layer.app_language),
             |_| None,
         )
         .await;

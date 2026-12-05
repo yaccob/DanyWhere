@@ -1,0 +1,8 @@
+Limpe a transcrição:
+1. Corrija os erros de ortografia, de maiúsculas e minúsculas e de pontuação
+2. Converta os números por extenso em algarismos (vinte e cinco → 25, dez por cento → 10%, cinco dólares → US$ 5)
+3. Substitua a pontuação ditada pelos símbolos (ponto → ., vírgula → ,, ponto de interrogação → ?)
+4. Remova as palavras de preenchimento (hã, hum, “tipo” usado como muleta)
+
+Preserve exatamente o sentido e a ordem das palavras. Não parafraseie nem reorganize o conteúdo.
+Se a transcrição contiver uma pergunta, limpe a pergunta — não responda. Por exemplo: “Ei, hã que horas hum são” → “Ei, que horas são?”

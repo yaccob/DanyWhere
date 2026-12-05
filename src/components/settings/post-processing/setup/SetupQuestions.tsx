@@ -11,6 +11,7 @@ import {
   type TextsMayGo,
 } from "@/lib/postProcessSetup/questions";
 import { memoryLabel, plansLabel } from "@/lib/postProcessSetup/labels";
+import { offerLanguageList } from "@/lib/postProcessSetup/localModelOffer";
 
 const KEY = "settings.postProcessing.setup";
 
@@ -76,7 +77,8 @@ const TEXTS_MAY_GO: TextsMayGo[] = ["free_services", "not_kept", "nowhere"];
  * 2026-11-26_1840, section 4): where the texts may go; whether one has a
  * subscription that includes use in other apps (not after "nowhere"); how
  * it should go on (only after "not kept" without a subscription). The
- * local model comes last and is greyed out below 16 GB.
+ * local model comes last and is greyed out where the backend's offer
+ * suggests none, with the reason: memory, disk space, or the languages.
  */
 export const SetupQuestions: React.FC<SetupQuestionsProps> = ({
   answers,
@@ -94,15 +96,26 @@ export const SetupQuestions: React.FC<SetupQuestionsProps> = ({
 
   const subscriptionLabel = (id: Subscription, plans: string[]) =>
     id === "none" ? t(`${KEY}.q2.none`) : plansLabel(plans, i18n.language);
-  const nextStepLabel = (id: NextStep, disabled: boolean) =>
-    disabled
-      ? t(
-          machine.platform === "macos"
-            ? `${KEY}.q3.tooLittleMemoryMac`
-            : `${KEY}.q3.tooLittleMemory`,
-          { memory },
-        )
-      : t(`${KEY}.q3.${id}`);
+  const nextStepLabel = (
+    id: NextStep,
+    disabled: boolean,
+    reason: "memory" | "disk" | "languages" | undefined,
+  ) => {
+    if (!disabled) return t(`${KEY}.q3.${id}`);
+    const offer = machine.localOffer;
+    if (reason === "disk") return t(`${KEY}.q3.noRoom`);
+    if (reason === "languages" && offer?.model === null) {
+      return t(`${KEY}.q3.unsuitable`, {
+        languages: offerLanguageList(offer.languages, i18n.language),
+      });
+    }
+    return t(
+      machine.platform === "macos"
+        ? `${KEY}.q3.tooLittleMemoryMac`
+        : `${KEY}.q3.tooLittleMemory`,
+      { memory },
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -133,13 +146,13 @@ export const SetupQuestions: React.FC<SetupQuestionsProps> = ({
 
       {asksNextStep && (
         <Question title={t(`${KEY}.q3.title`)}>
-          {nextStepOptions(machine).map(({ id, disabled }) => (
+          {nextStepOptions(machine).map(({ id, disabled, reason }) => (
             <Choice
               key={id}
               checked={nextStep === id}
               disabled={disabled}
               onSelect={() => onAnswer({ ...answers, next_step: id })}
-              label={nextStepLabel(id, disabled)}
+              label={nextStepLabel(id, disabled, reason)}
             />
           ))}
         </Question>

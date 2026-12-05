@@ -555,6 +555,7 @@ pub fn run(cli_args: CliArgs) {
             commands::models::download_model,
             commands::local_llm::get_local_model_status,
             commands::local_llm::list_local_models,
+            commands::local_llm::get_local_model_offer,
             commands::local_llm::download_local_model,
             commands::local_llm::cancel_local_model_download,
             commands::local_llm::delete_local_model,

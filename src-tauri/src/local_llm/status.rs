@@ -47,7 +47,8 @@ pub struct LocalModelStatus {
     pub model_id: String,
     pub name: String,
     pub size_bytes: u64,
-    /// The model the setup suggests (the catalog's first).
+    /// The model a blank stored id stands for (the catalog's first). Which
+    /// model the setup suggests comes from `get_local_model_offer`.
     pub suggested: bool,
     /// The file is complete.
     pub downloaded: bool,
@@ -185,7 +186,7 @@ fn here_now() -> Here<'static> {
 /// fits, which takes seconds once: call it off the main thread.
 pub fn status_now(files: &dyn ModelFiles, id: Option<&str>) -> LocalModelStatus {
     status_for(
-        catalog::MODELS,
+        catalog::models(),
         id,
         files,
         &here_now(),
@@ -198,7 +199,7 @@ pub fn status_now(files: &dyn ModelFiles, id: Option<&str>) -> LocalModelStatus 
 /// the main thread, as [`status_now`].
 pub fn statuses_now(files: &dyn ModelFiles) -> Vec<LocalModelStatus> {
     statuses(
-        catalog::MODELS,
+        catalog::models(),
         files,
         &here_now(),
         &super::AppPlanner,

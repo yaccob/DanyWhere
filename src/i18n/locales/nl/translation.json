@@ -1184,9 +1184,11 @@
           "title": "3. Hoe wil je verder?",
           "credit": "Eenmalig tegoed aanvullen vanaf $ 5, zonder abonnement",
           "groq": "Gratis bij Groq, met een sleutel om te kopiëren",
-          "this_computer": "Op deze computer (trager, vanaf 16 GB werkgeheugen)",
-          "tooLittleMemoryMac": "Op deze computer: heeft 16 GB nodig, deze Mac heeft {{memory}}.",
-          "tooLittleMemory": "Op deze computer: heeft 16 GB nodig, deze computer heeft {{memory}}."
+          "this_computer": "Op deze computer (trager, vraagt veel werkgeheugen)",
+          "tooLittleMemoryMac": "Op deze computer: heeft meer werkgeheugen nodig dan deze Mac heeft ({{memory}}).",
+          "tooLittleMemory": "Op deze computer: heeft meer werkgeheugen nodig dan deze computer heeft ({{memory}}).",
+          "noRoom": "Op deze computer: niet genoeg vrije ruimte voor een model.",
+          "unsuitable": "Op deze computer: geen model voor het {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Voorstel: OpenRouter, gratis",
@@ -1260,10 +1262,12 @@
           "notOfferedTitle": "Op deze computer: niet op Intel-Macs",
           "notOfferedBody": "Voor Macs met een Intel-processor heeft DanyWhere geen eigen model. Een eigen server werkt, bijvoorbeeld Ollama of LM Studio op deze computer, of die van je bedrijf.",
           "unavailableTitle": "Op deze computer kan dat niet",
-          "unavailableBodyMac": "Een model op deze computer heeft 16 GB werkgeheugen nodig; deze Mac heeft {{memory}}. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
-          "unavailableBody": "Een model op deze computer heeft 16 GB werkgeheugen nodig; deze computer heeft {{memory}}. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
+          "unavailableBodyMac": "Een model op deze computer heeft meer werkgeheugen nodig dan deze Mac heeft ({{memory}}). Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
+          "unavailableBody": "Een model op deze computer heeft meer werkgeheugen nodig dan deze computer heeft ({{memory}}). Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
           "unavailableBodyFit": "Het model past niet in het werkgeheugen en het grafische geheugen van deze computer. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
           "unavailableBodyProcessor": "Het model heeft een processor met AVX2 nodig, en die van deze computer heeft dat niet. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
+          "unavailableBodyDisk": "Geen enkel lokaal model past in de vrije ruimte op deze computer. Maak ruimte vrij, of gebruik een eigen server, bijvoorbeeld die van je bedrijf.",
+          "unavailableBodyLanguages": "Geen van de modellen van DanyWhere voor deze computer strijkt dictaten in het {{languages}} betrouwbaar genoeg glad. Een eigen server werkt wel, bijvoorbeeld die van je bedrijf.",
           "ownServer": "Eigen server instellen",
           "ownServerHint": "Vul hieronder het adres en het model in.",
           "ownServerLater": "Een eigen server vul je later in via Basisinstellingen › Naverwerking, achter „Alle providers …”.",
@@ -1322,12 +1326,21 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Aanbevolen. Volgt gesproken instructies en strijkt dictaten glad"
-            },
             "gemma_4_e4b": {
-              "description": "Twee keer zo snel als Gemma 4 12B. Strijkt dictaten glad, maar volgt gesproken instructies nauwelijks"
+              "description": "Twee keer zo snel als Gemma 4 12B"
             }
+          },
+          "offer": {
+            "fits": "past op deze computer",
+            "tooLittleMemory": "te weinig werkgeheugen op deze computer",
+            "tooLittleDisk": "te weinig vrije ruimte op deze computer",
+            "instructions": "Volgt gesproken instructies {{levels}}",
+            "well": "goed in het {{languages}}",
+            "partly": "deels in het {{languages}}",
+            "hardly": "nauwelijks in het {{languages}}",
+            "notMeasured": "Nog niet gemeten in het {{languages}}",
+            "cleansUpBadly": "Strijkt dictaten in het {{languages}} niet betrouwbaar glad",
+            "suggestedFor": "Voorgesteld voor deze computer en voor dicteren in het {{languages}}."
           }
         },
         "signIn": {

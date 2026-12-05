@@ -1110,7 +1110,7 @@ pub async fn fetch_models(
     // DanyWhere: the local models are DanyWhere's own; listing them needs
     // no server.
     if provider.id == crate::local_llm::PROVIDER_ID {
-        return Ok(crate::local_llm::catalog::MODELS
+        return Ok(crate::local_llm::catalog::models()
             .iter()
             .map(|model| model.id.to_string())
             .collect());
@@ -2861,7 +2861,7 @@ mod tests {
         let models = fetch_models(&local_provider(), String::new(), Duration::from_secs(1))
             .await
             .unwrap();
-        let catalog: Vec<String> = crate::local_llm::catalog::MODELS
+        let catalog: Vec<String> = crate::local_llm::catalog::models()
             .iter()
             .map(|model| model.id.to_string())
             .collect();

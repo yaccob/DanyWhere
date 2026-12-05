@@ -1,0 +1,579 @@
+# DanyWhere's local models for post-processing: what to download (pinned to
+# one revision and its checksum), what each needs, and how each did with
+# DanyWhere's own requests per dictation language and prompt language.
+#
+# Compiled into the app and checked by `danywhere_core::local_models`; a test
+# loads this file, so a broken entry fails the build's tests, not a user.
+# Which model is suggested is not written here: the rule in
+# `local_models::offer` ranks the models by their measurements.
+
+# Languages whose measurements stand in for a language nobody measured, in
+# this order (after the language's own base language, e.g. `pt` for `pt-BR`).
+# English first; German after it, for a model measured in German only.
+stand_ins = ["en", "de"]
+
+# ---------------------------------------------------------------------------
+# Models. The order is the catalog's: the setup and Storage list them in it,
+# and the first is the one a blank or unknown stored id stands for.
+#
+#   id              what the settings store as the local provider's model
+#   name            the model's own name, shown as it is in every language
+#   family          its family, for Sharplight's recommendation
+#   repo, revision, file, sha256
+#                   the file on Hugging Face: revision is a commit (never a
+#                   branch), sha256 the file's checksum
+#   download_bytes  the file's size
+#   memory_bytes    what it needs to run, context included (Sharplight's
+#                   verified catalog, one slot with a 4096-token context)
+#   min_memory_gib  the rule before Sharplight judges a computer: offered
+#                   from this much memory in all (computers sold with 16 GB
+#                   report a little less; `LOCAL_MODEL_MIN_BYTES` in
+#                   src/lib/postProcessSetup/questions.ts)
+# ---------------------------------------------------------------------------
+
+# Google's Gemma 4 12B, quantization-aware trained to 4 bits (Apache 2.0).
+[[model]]
+id = "gemma-4-12b"
+name = "Gemma 4 12B"
+family = "gemma"
+repo = "google/gemma-4-12B-it-qat-q4_0-gguf"
+revision = "29d097773436b69ff9feafd636ab4cf873786537"
+file = "gemma-4-12b-it-qat-q4_0.gguf"
+sha256 = "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b"
+download_bytes = 6_975_879_296
+memory_bytes = 8_424_914_374
+min_memory_gib = 15
+
+# Google's Gemma 4 E4B, quantization-aware trained to 4 bits (Apache 2.0):
+# twice as fast as Gemma 4 12B and cleans up a dictation nearly as well in
+# most languages, but follows far fewer spoken instructions (the full series of
+# 2026-12-04). Offered on the same computers (user, 2026-12-04: alternatives
+# for the same computer, not for larger ones).
+[[model]]
+id = "gemma-4-e4b"
+name = "Gemma 4 E4B"
+family = "gemma"
+repo = "google/gemma-4-E4B-it-qat-q4_0-gguf"
+revision = "4b4a2c1d584be7264f87aac328a1bc739ce81b6c"
+file = "gemma-4-E4B_q4_0-it.gguf"
+sha256 = "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee"
+download_bytes = 5_154_941_280
+memory_bytes = 6_330_835_656
+min_memory_gib = 15
+
+# ---------------------------------------------------------------------------
+# Measurements: one table per model, dictation language and prompt language.
+# The measuring script writes them from the measurements' results (sidecar,
+# plan "Modellangebot nach Rechner und Sprache"); one pair per model at most.
+#
+#   dictation     the language dictated in (normalized code: `de`, `pt-BR`)
+#   prompt        the language of the factory prompt: `en` for DanyWhere's own
+#                 (`prompt_frame::IMPROVE_TRANSCRIPTIONS`), any other for its
+#                 translation in data/factory-prompts/<prompt>.txt, the text
+#                 that was measured; the frame stays English
+#   instructions  share of spoken instructions followed (translate, shorten,
+#                 make a list, more formal), 0 to 1
+#   cleanup       share of dictations cleaned up without changing what was
+#                 said (filler words, a question, a command in the dictation,
+#                 a dictation in a second language), 0 to 1
+#   seconds       median time of one request on the measuring computer
+#   source        when, where and with what it was measured
+#
+# Which prompt a local model gets for a dictation follows from these numbers
+# (`local_models::prompt_choice`): the translation where it did better.
+# ---------------------------------------------------------------------------
+
+# --- Written by DanyWhere's measuring script from here on: it replaces everything below this line. ---
+
+# Source: full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639,
+# instructions with vid, judged by Claude Opus 5.5.
+# instructions and cleanup: the judge's verdicts over all cases of the kind; a
+# request that failed or that the judge left unjudged counts neither way.
+# seconds: the median request time of the combination, without the requests
+# disturbed by another model loaded meanwhile.
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "en"
+prompt = "en"
+instructions = 0.9167 # 11 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 2.3 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "ar"
+prompt = "en"
+instructions = 0.8571 # 6 of 7, 5 failed or unjudged requests left out
+cleanup = 0.75 # 12 of 16
+seconds = 2.5 # median of the model's 528 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "ar"
+prompt = "ar"
+instructions = 0.75 # 9 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 2.5 # median of the model's 528 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "de"
+prompt = "en"
+instructions = 0.9167 # 11 of 12
+cleanup = 1.0 # 16 of 16
+seconds = 2.4 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "de"
+prompt = "de"
+instructions = 0.9167 # 11 of 12
+cleanup = 1.0 # 16 of 16
+seconds = 2.3 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "es"
+prompt = "en"
+instructions = 0.9167 # 11 of 12
+cleanup = 0.625 # 10 of 16
+seconds = 2.3 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "es"
+prompt = "es"
+instructions = 0.9167 # 11 of 12
+cleanup = 1.0 # 16 of 16
+seconds = 2.4 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "fr"
+prompt = "en"
+instructions = 1.0 # 12 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 2.5 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "fr"
+prompt = "fr"
+instructions = 1.0 # 12 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 2.5 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "he"
+prompt = "en"
+instructions = 0.8333 # 10 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 2.5 # median of the model's 528 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "he"
+prompt = "he"
+instructions = 0.9167 # 11 of 12
+cleanup = 1.0 # 16 of 16
+seconds = 2.5 # median of the model's 528 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "hu"
+prompt = "en"
+instructions = 0.75 # 9 of 12
+cleanup = 0.625 # 10 of 16
+seconds = 2.8 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "hu"
+prompt = "hu"
+instructions = 0.6667 # 8 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 2.8 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "ja"
+prompt = "en"
+instructions = 1.0 # 12 of 12
+cleanup = 0.75 # 12 of 16
+seconds = 2.4 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "ja"
+prompt = "ja"
+instructions = 0.9167 # 11 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 2.2 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "pl"
+prompt = "en"
+instructions = 0.8333 # 10 of 12
+cleanup = 0.75 # 12 of 16
+seconds = 2.6 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "pl"
+prompt = "pl"
+instructions = 0.8333 # 10 of 12
+cleanup = 0.875 # 14 of 16
+seconds = 2.6 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "pt-BR"
+prompt = "en"
+instructions = 1.0 # 12 of 12
+cleanup = 0.75 # 12 of 16
+seconds = 2.5 # median of the model's 528 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "pt-BR"
+prompt = "pt-BR"
+instructions = 0.9167 # 11 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 2.5 # median of the model's 528 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "ru"
+prompt = "en"
+instructions = 1.0 # 12 of 12
+cleanup = 0.875 # 14 of 16
+seconds = 2.6 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "ru"
+prompt = "ru"
+instructions = 1.0 # 12 of 12
+cleanup = 0.875 # 14 of 16
+seconds = 2.5 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "sl"
+prompt = "en"
+instructions = 0.6667 # 8 of 12
+cleanup = 0.75 # 12 of 16
+seconds = 2.5 # median of the model's 528 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "sl"
+prompt = "sl"
+instructions = 0.5833 # 7 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 2.5 # median of the model's 528 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "uk"
+prompt = "en"
+instructions = 1.0 # 12 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 2.8 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "uk"
+prompt = "uk"
+instructions = 0.9167 # 11 of 12
+cleanup = 0.8667 # 13 of 15, 1 failed or unjudged request left out
+seconds = 2.8 # median of 24 requests, 4 disturbed left out
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "zh"
+prompt = "en"
+instructions = 1.0 # 12 of 12
+cleanup = 0.625 # 10 of 16
+seconds = 2.1 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-12b"
+dictation = "zh"
+prompt = "zh"
+instructions = 1.0 # 12 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 2.0 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "en"
+prompt = "en"
+instructions = 0.6667 # 8 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 1.0 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "ar"
+prompt = "en"
+instructions = 0.5 # 6 of 12
+cleanup = 0.6875 # 11 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "ar"
+prompt = "ar"
+instructions = 0.6667 # 8 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "de"
+prompt = "en"
+instructions = 0.5 # 6 of 12
+cleanup = 1.0 # 16 of 16
+seconds = 1.1 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "de"
+prompt = "de"
+instructions = 0.75 # 9 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 1.0 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "es"
+prompt = "en"
+instructions = 0.5 # 6 of 12
+cleanup = 0.5 # 8 of 16
+seconds = 1.0 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "es"
+prompt = "es"
+instructions = 0.4167 # 5 of 12
+cleanup = 0.875 # 14 of 16
+seconds = 1.0 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "fr"
+prompt = "en"
+instructions = 0.5 # 6 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 1.2 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "fr"
+prompt = "fr"
+instructions = 0.6667 # 8 of 12
+cleanup = 1.0 # 16 of 16
+seconds = 1.0 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "he"
+prompt = "en"
+instructions = 0.4167 # 5 of 12
+cleanup = 0.75 # 12 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "he"
+prompt = "he"
+instructions = 0.75 # 9 of 12
+cleanup = 0.875 # 14 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "hu"
+prompt = "en"
+instructions = 0.25 # 3 of 12
+cleanup = 0.4375 # 7 of 16
+seconds = 1.2 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "hu"
+prompt = "hu"
+instructions = 0.3333 # 4 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 1.2 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "ja"
+prompt = "en"
+instructions = 0.6667 # 8 of 12
+cleanup = 0.625 # 10 of 16
+seconds = 1.1 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "ja"
+prompt = "ja"
+instructions = 0.6667 # 8 of 12
+cleanup = 0.6875 # 11 of 16
+seconds = 1.0 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "pl"
+prompt = "en"
+instructions = 0.4167 # 5 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 1.1 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "pl"
+prompt = "pl"
+instructions = 0.5 # 6 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 1.2 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "pt-BR"
+prompt = "en"
+instructions = 0.6667 # 8 of 12
+cleanup = 0.6875 # 11 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "pt-BR"
+prompt = "pt-BR"
+instructions = 0.5833 # 7 of 12
+cleanup = 0.6875 # 11 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "ru"
+prompt = "en"
+instructions = 0.5 # 6 of 12
+cleanup = 0.75 # 12 of 16
+seconds = 1.1 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "ru"
+prompt = "ru"
+instructions = 0.4167 # 5 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 1.1 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "sl"
+prompt = "en"
+instructions = 0.25 # 3 of 12
+cleanup = 0.5 # 8 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "sl"
+prompt = "sl"
+instructions = 0.1667 # 2 of 12
+cleanup = 0.8125 # 13 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "uk"
+prompt = "en"
+instructions = 0.3333 # 4 of 12
+cleanup = 0.625 # 10 of 16
+seconds = 1.1 # median of 3 requests, 25 disturbed left out
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "uk"
+prompt = "uk"
+instructions = 0.5833 # 7 of 12
+cleanup = 0.9375 # 15 of 16
+seconds = 1.1 # median of the model's 479 undisturbed requests in all languages: all 28 of this combination were disturbed
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "zh"
+prompt = "en"
+instructions = 0.5 # 6 of 12
+cleanup = 0.75 # 12 of 16
+seconds = 0.9 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"
+
+[[measurement]]
+model = "gemma-4-e4b"
+dictation = "zh"
+prompt = "zh"
+instructions = 0.6667 # 8 of 12
+cleanup = 0.875 # 14 of 16
+seconds = 0.9 # median of 28 requests
+source = "full series 2026-12-04, M1 Pro 16 GB, Sharplight 0.6.0-alpha.639, instructions with vid, judged by Claude Opus 5.5"

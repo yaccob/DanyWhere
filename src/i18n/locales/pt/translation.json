@@ -1184,9 +1184,11 @@
           "title": "3. Como você quer continuar?",
           "credit": "Recarregar uma vez a partir de US$ 5, sem assinatura",
           "groq": "Grátis com o Groq, com uma chave para copiar",
-          "this_computer": "Neste computador (mais lento, a partir de 16 GB de memória)",
-          "tooLittleMemoryMac": "Neste computador: precisa de 16 GB, este Mac tem {{memory}}.",
-          "tooLittleMemory": "Neste computador: precisa de 16 GB, este computador tem {{memory}}."
+          "this_computer": "Neste computador (mais lento, precisa de muita memória)",
+          "tooLittleMemoryMac": "Neste computador: precisa de mais memória do que este Mac tem ({{memory}}).",
+          "tooLittleMemory": "Neste computador: precisa de mais memória do que este computador tem ({{memory}}).",
+          "noRoom": "Neste computador: não há espaço livre suficiente para um modelo.",
+          "unsuitable": "Neste computador: nenhum modelo para {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Sugestão: OpenRouter, grátis",
@@ -1260,10 +1262,12 @@
           "notOfferedTitle": "Neste computador: não em Macs com Intel",
           "notOfferedBody": "O DanyWhere não traz um modelo próprio para Macs com processador Intel. Funciona um servidor próprio, por exemplo o Ollama ou o LM Studio neste computador, ou o da sua empresa.",
           "unavailableTitle": "Não é possível neste computador",
-          "unavailableBodyMac": "Um modelo neste computador precisa de 16 GB de memória; este Mac tem {{memory}}. Um servidor próprio funciona, por exemplo o da sua empresa.",
-          "unavailableBody": "Um modelo neste computador precisa de 16 GB de memória; este computador tem {{memory}}. Um servidor próprio funciona, por exemplo o da sua empresa.",
+          "unavailableBodyMac": "Um modelo neste computador precisa de mais memória do que este Mac tem ({{memory}}). Um servidor próprio funciona, por exemplo o da sua empresa.",
+          "unavailableBody": "Um modelo neste computador precisa de mais memória do que este computador tem ({{memory}}). Um servidor próprio funciona, por exemplo o da sua empresa.",
           "unavailableBodyFit": "O modelo não cabe na memória e na memória gráfica deste computador. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "unavailableBodyProcessor": "O modelo precisa de um processador com AVX2, e o deste computador não tem. Um servidor próprio funciona, por exemplo o da sua empresa.",
+          "unavailableBodyDisk": "Nenhum modelo local cabe no espaço livre deste computador. Libere espaço ou use um servidor próprio, por exemplo o da sua empresa.",
+          "unavailableBodyLanguages": "Nenhum dos modelos do DanyWhere para este computador dá acabamento aos ditados em {{languages}} de forma confiável o bastante. Um servidor próprio funciona, por exemplo o da sua empresa.",
           "ownServer": "Configurar um servidor próprio",
           "ownServerHint": "Informe abaixo o endereço e o modelo dele.",
           "ownServerLater": "Um servidor próprio você informa depois em Configurações básicas › Pós-Processamento, em “Todos os provedores …”.",
@@ -1322,12 +1326,21 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Recomendado. Segue instruções faladas e dá acabamento aos ditados"
-            },
             "gemma_4_e4b": {
-              "description": "Duas vezes mais rápido que o Gemma 4 12B. Dá acabamento aos ditados, mas quase não segue instruções faladas"
+              "description": "Duas vezes mais rápido que o Gemma 4 12B"
             }
+          },
+          "offer": {
+            "fits": "cabe neste computador",
+            "tooLittleMemory": "pouca memória neste computador",
+            "tooLittleDisk": "pouco espaço livre neste computador",
+            "instructions": "Segue instruções faladas {{levels}}",
+            "well": "bem em {{languages}}",
+            "partly": "em parte em {{languages}}",
+            "hardly": "quase nada em {{languages}}",
+            "notMeasured": "Ainda não medido em {{languages}}",
+            "cleansUpBadly": "Não dá acabamento confiável aos ditados em {{languages}}",
+            "suggestedFor": "Sugerido para este computador e para ditar em {{languages}}."
           }
         },
         "signIn": {

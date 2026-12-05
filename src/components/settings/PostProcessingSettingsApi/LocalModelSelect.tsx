@@ -10,7 +10,16 @@ import {
   chosenLocalModel,
   localModelDescriptionKey,
 } from "@/lib/postProcessSetup/localModels";
-import { useLocalModelStore } from "@/stores/localModelStore";
+import {
+  fitText,
+  localModelBlock,
+  offerLines,
+  offeredModel,
+} from "@/lib/postProcessSetup/localModelOffer";
+import {
+  useLocalModelOffer,
+  useLocalModelStore,
+} from "@/stores/localModelStore";
 import { useModelStore } from "@/stores/modelStore";
 import { useWatchLocalModel } from "../post-processing/setup/LocalModelState";
 
@@ -37,6 +46,13 @@ interface LocalModelSelectProps {
  * "bitte eine Beschreibung für jedes Modell"), and so does a line under the
  * closed menu for the chosen one. A model without a text of its own shows
  * none.
+ *
+ * By computer and language (sidecar qa 2026-12-04_1800, part D): each entry
+ * says whether its model fits this computer as Sharplight judged it ("6.5 GB
+ * · fits this computer · downloaded"), or is greyed out with the reason
+ * ("too little memory on this computer", "too little free space …"); under
+ * its own description, lines from the numbers measured in the user's
+ * languages (`offerLines`), for the chosen one under the closed menu too.
  */
 export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
   value,
@@ -45,15 +61,20 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
-  /** What the model `modelId` is good for; none without a text. */
-  const describe = useCallback(
-    (modelId: string): string | undefined => {
-      const key = localModelDescriptionKey(modelId);
-      return i18n.exists(key) ? t(key) : undefined;
-    },
-    [i18n, t],
-  );
   useWatchLocalModel(true);
+  const offer = useLocalModelOffer(true);
+  /** What the model `modelId` is good for (none without a text), then
+   * what was measured of it in the user's languages. */
+  const detailOf = useCallback(
+    (modelId: string): string[] => {
+      const key = localModelDescriptionKey(modelId);
+      return [
+        ...(i18n.exists(key) ? [t(key)] : []),
+        ...offerLines(offeredModel(offer, modelId), t, language),
+      ];
+    },
+    [i18n, t, language, offer],
+  );
   const models = useLocalModelStore((s) => s.models);
   const running = useLocalModelStore((s) => s.running);
   const errors = useLocalModelStore((s) => s.errors);
@@ -63,8 +84,16 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
   const options = useMemo<DropdownOption[]>(
     () =>
       models.map((model) => {
+        const offered = offeredModel(offer, model.model_id);
+        const block = localModelBlock(model, offered);
+        // The memory rule's "too little" gives way where the offer says it
+        // fits (Sharplight's word).
+        const status =
+          block === null && model.unavailable === "too_little_memory"
+            ? { ...model, unavailable: null }
+            : model;
         const shown = localModelShown(
-          model,
+          status,
           {
             downloading: running[model.model_id] === true || model.downloading,
             progress: progress[model.download_id],
@@ -74,24 +103,40 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
           { models, running },
         );
         const short = shortStateKey(shown);
-        const state = short
-          ? t(short.key, {
-              percent: percentLabel(short.percent ?? 0, language),
-            })
-          : t(UNAVAILABLE);
+        const fit = fitText(offered, block, t);
+        const state =
+          block === "memory" || block === "disk"
+            ? null
+            : short
+              ? t(short.key, {
+                  percent: percentLabel(short.percent ?? 0, language),
+                })
+              : t(UNAVAILABLE);
         return {
           value: model.model_id,
           label: model.name,
-          description: `${bytesLabel(model.size_bytes, language)} · ${state}`,
-          detail: describe(model.model_id),
-          disabled: model.unavailable !== null,
+          description: [bytesLabel(model.size_bytes, language), fit, state]
+            .filter((part) => part !== null)
+            .join(" · "),
+          detail: detailOf(model.model_id),
+          disabled: block !== null,
         };
       }),
-    [models, running, errors, progress, verifying, t, language, describe],
+    [
+      models,
+      offer,
+      running,
+      errors,
+      progress,
+      verifying,
+      t,
+      language,
+      detailOf,
+    ],
   );
 
   const chosen = chosenLocalModel(models, value);
-  const chosenDetail = chosen ? describe(chosen.model_id) : undefined;
+  const chosenDetail = chosen ? detailOf(chosen.model_id) : [];
 
   return (
     <div className="flex-1 min-w-[380px]">
@@ -103,9 +148,11 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
         placeholder={t("common.loading")}
         className="w-full"
       />
-      {chosenDetail && (
-        <p className="mt-1 text-xs text-ink-3">{chosenDetail}</p>
-      )}
+      {chosenDetail.map((line) => (
+        <p key={line} className="mt-1 text-xs text-ink-3">
+          {line}
+        </p>
+      ))}
     </div>
   );
 };

@@ -38,6 +38,19 @@ if (arguments.Prepare)
 }
 
 var storage = Engine.UseOwnStorage();
+if (arguments.Recommend)
+{
+    try
+    {
+        return await Recommending.RunAsync(arguments, storage, sharplight);
+    }
+    catch (Exception error)
+    {
+        Console.Error.WriteLine($"danywhere-llm-host: cannot describe this computer: {error.Message}");
+        return 1;
+    }
+}
+
 if (arguments.PlanFit)
 {
     try

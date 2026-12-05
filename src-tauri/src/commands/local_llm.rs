@@ -3,7 +3,8 @@
 //! delete; and the app's wiring of their background work
 //! (`local_llm::prewarm`): the start, a completed download and the profile
 //! that applies now; and of what the server is doing and with which model
-//! (`local_llm::activity`), sent to the frontend.
+//! (`local_llm::activity`), sent to the frontend; and which of them suit this
+//! computer and the user's languages (`local_llm::offer`).
 
 use crate::app_events::LocalModelActivityChanged;
 use crate::local_llm::prewarm::{self, Background, Event};
@@ -11,6 +12,7 @@ use crate::local_llm::status::{self, LocalModelStatus};
 use crate::local_llm::{self, catalog};
 use crate::managers::model::{local_model_download_id, LocalModelDownloads};
 use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::local_models::view::LocalModelOffer;
 use danywhere_core::settings::AppSettings;
 use danywhere_transcription::model::ModelManager;
 use std::sync::Arc;
@@ -99,6 +101,22 @@ pub async fn list_local_models(app: AppHandle) -> Vec<LocalModelStatus> {
     danywhere_core::runtime::spawn_blocking(move || status::statuses_now(model_manager.as_ref()))
         .await
         .expect("the local models' status")
+}
+
+/// Which local models fit this computer and how each did in the user's
+/// languages, best first, and the one the setup suggests
+/// (`local_llm::offer`). Asked fresh every time (free memory and disk space
+/// change), off the main thread: it asks the Sharplight helper.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_local_model_offer(app: AppHandle) -> LocalModelOffer {
+    let model_manager = app.state::<Arc<ModelManager>>().inner().clone();
+    let settings = crate::settings_store::get_settings(&app);
+    danywhere_core::runtime::spawn_blocking(move || {
+        local_llm::offer::offer_now(model_manager.as_ref(), &settings)
+    })
+    .await
+    .expect("the local model offer")
 }
 
 /// Downloads the local model stored as `model_id`; returns once it is

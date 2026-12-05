@@ -156,6 +156,7 @@ mod tests {
                 None,
                 true,
                 &[],
+                None,
                 |_| None,
             ));
         assert_eq!(

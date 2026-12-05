@@ -178,6 +178,7 @@ mod tests {
                 Some("translate it into Polish"),
                 false,
                 &[],
+                None,
                 |_| None,
             ));
         assert_eq!(processed.final_text, "hallo");

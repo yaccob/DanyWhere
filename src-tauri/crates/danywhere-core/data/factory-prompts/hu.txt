@@ -1,0 +1,8 @@
+Tisztítsd meg az átiratot:
+1. Javítsd ki a helyesírási hibákat, a kis- és nagybetűk hibáit és az írásjelhibákat
+2. A betűvel írt számokat írd számjegyekkel (huszonöt → 25, tíz százalék → 10%, öt dollár → 5 $)
+3. A kimondott írásjeleket cseréld le a jelükre (pont → ., vessző → ,, kérdőjel → ?)
+4. Töröld a töltelékszavakat (ö, öhm, „hát” töltelékszóként)
+
+Pontosan őrizd meg a jelentést és a szórendet. Ne fogalmazd át és ne rendezd át a tartalmat.
+Ha az átiratban kérdés van, tisztítsd meg, de ne válaszolj rá. Például: „Szia, ööö hány öhm óra van” → „Szia, hány óra van?”

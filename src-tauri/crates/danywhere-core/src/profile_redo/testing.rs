@@ -63,7 +63,11 @@ pub struct FakeRedo {
     pub post_processed: Result<String, PostProcessFailure>,
     /// What transcribing again hears.
     pub heard: String,
+    /// DanyWhere: the language transcribing again names.
+    pub heard_language: Option<String>,
     calls: Mutex<Vec<RedoCall>>,
+    /// DanyWhere: the dictation language of each post-processing's query.
+    languages: Mutex<Vec<Option<String>>>,
 }
 
 impl FakeRedo {
@@ -79,8 +83,19 @@ impl FakeRedo {
             made: Mutex::new(made),
             post_processed: Ok("POLISHED".to_string()),
             heard: "hallo".to_string(),
+            heard_language: None,
             calls: Mutex::new(Vec::new()),
+            languages: Mutex::new(Vec::new()),
         }
+    }
+
+    /// DanyWhere: the dictation language each post-processing went with,
+    /// in order.
+    pub fn languages_sent(&self) -> Vec<Option<String>> {
+        self.languages
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// The requests since the last call.
@@ -147,6 +162,10 @@ impl RedoPorts for FakeRedo {
             with_context: query.window.is_some(),
             instruction: instruction.map(str::to_string),
         });
+        self.languages
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(query.dictation_language.clone());
         let (text, failure) = match (&self.post_processed, post_process) {
             (_, false) => (None, None),
             (Ok(text), true) => (Some(text.clone()), None),
@@ -209,7 +228,12 @@ impl RedoPorts for FakeRedo {
         self.push(RedoCall::Transcribe(settings.selected_model.clone()));
         Ok(Transcription {
             text: self.heard.clone(),
-            language: None,
+            language: self.heard_language.clone().map(|language| {
+                crate::language_decision::LanguageDecision {
+                    language: Some(language),
+                    source: crate::language_decision::LanguageSource::Detected,
+                }
+            }),
             word_replacements: Vec::new(),
             model_id: Some(settings.selected_model.clone()),
             takes_vocabulary: false,

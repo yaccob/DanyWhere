@@ -21,7 +21,9 @@ export const plansLabel = (plans: readonly string[], language: string) => {
   }).format([plans[0], ...rest]);
 };
 
-/** Memory in whole gigabytes ("8 GB"), as the questions name 16 GB. */
+/** Memory in whole gigabytes ("8 GB"), as the setup names this computer's
+ * where a local model needs more ("needs more memory than this Mac has
+ * (8 GB)"); no text names a fixed limit, Sharplight judges per computer. */
 export const memoryLabel = (bytes: number, language: string) =>
   new Intl.NumberFormat(language, {
     style: "unit",

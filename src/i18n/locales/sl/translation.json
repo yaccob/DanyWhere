@@ -1184,9 +1184,11 @@
           "title": "3. Kako naprej?",
           "credit": "Enkratno polnjenje dobroimetja od 5 $, brez naročnine",
           "groq": "Brezplačno pri ponudniku Groq, s ključem za kopiranje",
-          "this_computer": "V tem računalniku (počasneje, od 16 GB pomnilnika)",
-          "tooLittleMemoryMac": "V tem računalniku: potrebnih je 16 GB, ta Mac ima {{memory}}.",
-          "tooLittleMemory": "V tem računalniku: potrebnih je 16 GB, ta računalnik ima {{memory}}."
+          "this_computer": "V tem računalniku (počasneje, potrebuje veliko pomnilnika)",
+          "tooLittleMemoryMac": "V tem računalniku: potrebuje več pomnilnika, kot ga ima ta Mac ({{memory}}).",
+          "tooLittleMemory": "V tem računalniku: potrebuje več pomnilnika, kot ga ima ta računalnik ({{memory}}).",
+          "noRoom": "V tem računalniku: premalo prostega prostora za model.",
+          "unsuitable": "V tem računalniku: ni ustreznega modela (jeziki: {{languages}})."
         },
         "openrouter": {
           "freeTitle": "Predlog: OpenRouter, brezplačno",
@@ -1260,10 +1262,12 @@
           "notOfferedTitle": "V tem računalniku: ni na voljo za Mace z Intelom",
           "notOfferedBody": "Za Mace s procesorjem Intel DanyWhere nima lastnega modela. Uporabite lahko lasten strežnik, na primer Ollama ali LM Studio v tem računalniku ali strežnik vašega podjetja.",
           "unavailableTitle": "V tem računalniku to ni mogoče",
-          "unavailableBodyMac": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta Mac ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
-          "unavailableBody": "Model v tem računalniku potrebuje 16 GB pomnilnika; ta računalnik ima {{memory}}. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
+          "unavailableBodyMac": "Model v tem računalniku potrebuje več pomnilnika, kot ga ima ta Mac ({{memory}}). Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
+          "unavailableBody": "Model v tem računalniku potrebuje več pomnilnika, kot ga ima ta računalnik ({{memory}}). Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "unavailableBodyFit": "Model ne gre v pomnilnik in grafični pomnilnik tega računalnika. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "unavailableBodyProcessor": "Model potrebuje procesor s podporo za AVX2, procesor tega računalnika pa je nima. Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
+          "unavailableBodyDisk": "Noben lokalni model ne gre v prosti prostor v tem računalniku. Sprostite prostor ali uporabite lasten strežnik, na primer strežnik vašega podjetja.",
+          "unavailableBodyLanguages": "Noben model DanyWhere za ta računalnik ne izgladi narekov dovolj zanesljivo (jeziki: {{languages}}). Uporabite lahko lasten strežnik, na primer strežnik vašega podjetja.",
           "ownServer": "Nastavi lasten strežnik",
           "ownServerHint": "Spodaj vnesite njegov naslov in model.",
           "ownServerLater": "Lasten strežnik lahko pozneje vnesete pod Osnovne nastavitve › Naknadna obdelava, za »Vsi ponudniki …«.",
@@ -1322,12 +1326,21 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Priporočen. Upošteva izgovorjena navodila in izgladi nareke"
-            },
             "gemma_4_e4b": {
-              "description": "Dvakrat hitrejši kot Gemma 4 12B. Izgladi nareke, izgovorjenih navodil pa skoraj ne upošteva"
+              "description": "Dvakrat hitrejši kot Gemma 4 12B"
             }
+          },
+          "offer": {
+            "fits": "ustreza temu računalniku",
+            "tooLittleMemory": "premalo pomnilnika v tem računalniku",
+            "tooLittleDisk": "premalo prostega prostora v tem računalniku",
+            "instructions": "Izgovorjena navodila: {{levels}}",
+            "well": "{{languages}} – dobro",
+            "partly": "{{languages}} – delno",
+            "hardly": "{{languages}} – skoraj nič",
+            "notMeasured": "Še ni izmerjeno: {{languages}}",
+            "cleansUpBadly": "Narekov ne izgladi zanesljivo: {{languages}}",
+            "suggestedFor": "Predlagano za ta računalnik; jeziki nareka: {{languages}}."
           }
         },
         "signIn": {

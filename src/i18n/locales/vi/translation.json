@@ -1184,9 +1184,11 @@
           "title": "3. Tiếp theo thế nào?",
           "credit": "Nạp tiền một lần từ $5, không cần gói đăng ký",
           "groq": "Miễn phí với Groq, kèm một khóa để sao chép",
-          "this_computer": "Trên máy tính này (chậm hơn, cần từ 16 GB bộ nhớ)",
-          "tooLittleMemoryMac": "Trên máy tính này: cần 16 GB, máy Mac này có {{memory}}.",
-          "tooLittleMemory": "Trên máy tính này: cần 16 GB, máy tính này có {{memory}}."
+          "this_computer": "Trên máy tính này (chậm hơn, cần nhiều bộ nhớ)",
+          "tooLittleMemoryMac": "Trên máy tính này: cần nhiều bộ nhớ hơn máy Mac này có ({{memory}}).",
+          "tooLittleMemory": "Trên máy tính này: cần nhiều bộ nhớ hơn máy tính này có ({{memory}}).",
+          "noRoom": "Trên máy tính này: không đủ dung lượng trống cho mô hình.",
+          "unsuitable": "Trên máy tính này: không có mô hình cho {{languages}}."
         },
         "openrouter": {
           "freeTitle": "Gợi ý: OpenRouter, miễn phí",
@@ -1260,10 +1262,12 @@
           "notOfferedTitle": "Trên máy tính này: không có trên Mac dùng Intel",
           "notOfferedBody": "DanyWhere không có mô hình riêng cho Mac dùng bộ xử lý Intel. Bạn có thể dùng máy chủ riêng, ví dụ Ollama hoặc LM Studio trên máy tính này, hoặc máy chủ của công ty bạn.",
           "unavailableTitle": "Không thể dùng trên máy tính này",
-          "unavailableBodyMac": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy Mac này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
-          "unavailableBody": "Mô hình chạy trên máy tính này cần 16 GB bộ nhớ; máy tính này có {{memory}}. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
+          "unavailableBodyMac": "Mô hình chạy trên máy tính này cần nhiều bộ nhớ hơn máy Mac này có ({{memory}}). Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
+          "unavailableBody": "Mô hình chạy trên máy tính này cần nhiều bộ nhớ hơn máy tính này có ({{memory}}). Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "unavailableBodyFit": "Mô hình không vừa bộ nhớ và bộ nhớ đồ họa của máy tính này. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "unavailableBodyProcessor": "Mô hình cần bộ xử lý hỗ trợ AVX2, nhưng bộ xử lý của máy tính này không có. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
+          "unavailableBodyDisk": "Không có mô hình cục bộ nào vừa với dung lượng trống trên máy tính này. Hãy giải phóng dung lượng, hoặc dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
+          "unavailableBodyLanguages": "Không có mô hình nào của DanyWhere cho máy tính này chuốt lại bản đọc chính tả bằng {{languages}} đủ đáng tin cậy. Bạn có thể dùng máy chủ riêng, ví dụ máy chủ của công ty bạn.",
           "ownServer": "Thiết lập máy chủ riêng",
           "ownServerHint": "Nhập địa chỉ và mô hình của máy chủ ở bên dưới.",
           "ownServerLater": "Bạn có thể nhập máy chủ của riêng mình sau trong Cài đặt cơ bản › Xử lý sau, ở mục “Tất cả nhà cung cấp …”.",
@@ -1322,12 +1326,21 @@
             }
           },
           "models": {
-            "gemma_4_12b": {
-              "description": "Được đề xuất. Làm theo hướng dẫn bằng giọng nói và chuốt lại bản đọc chính tả"
-            },
             "gemma_4_e4b": {
-              "description": "Nhanh gấp đôi Gemma 4 12B. Chuốt lại bản đọc chính tả, nhưng hầu như không làm theo hướng dẫn bằng giọng nói"
+              "description": "Nhanh gấp đôi Gemma 4 12B"
             }
+          },
+          "offer": {
+            "fits": "vừa với máy tính này",
+            "tooLittleMemory": "không đủ bộ nhớ trên máy tính này",
+            "tooLittleDisk": "không đủ dung lượng trống trên máy tính này",
+            "instructions": "Làm theo hướng dẫn bằng giọng nói {{levels}}",
+            "well": "tốt bằng {{languages}}",
+            "partly": "một phần bằng {{languages}}",
+            "hardly": "hầu như không bằng {{languages}}",
+            "notMeasured": "Chưa đo với {{languages}}",
+            "cleansUpBadly": "Chuốt lại bản đọc chính tả bằng {{languages}} chưa đáng tin cậy",
+            "suggestedFor": "Được đề xuất cho máy tính này và cho việc đọc chính tả bằng {{languages}}."
           }
         },
         "signIn": {
