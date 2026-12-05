@@ -429,6 +429,18 @@ pub fn update(
     )
 }
 
+/// Runs `f` under the lock of [`update`], or at once when this thread holds
+/// it already (a read inside a change, which `update` itself does).
+fn with_change_lock<T>(f: impl FnOnce() -> T) -> T {
+    let Some(_mine) = HeldLock::take(&SETTINGS_CHANGE) else {
+        return f();
+    };
+    let _held = SETTINGS_CHANGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    f()
+}
+
 thread_local! {
     /// The locks of [`locked_update`] this thread holds, by address.
     static HELD_LOCKS: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
