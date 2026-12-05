@@ -21,7 +21,8 @@ use danywhere_core::dictation_context::{CapturedApp, ContextQuery, WordReplaceme
 use danywhere_core::dictation_flow::instruction;
 use danywhere_core::dictation_flow::instruction::Cut;
 use danywhere_core::dictation_flow::ports::{
-    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, Report, Session, Transcribe,
+    CheckWordList, Deliver, History, Overlay, PostProcess, Recording, RecordingFault, Report,
+    Session, Transcribe,
 };
 use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
@@ -107,6 +108,10 @@ impl Transcribe for AppPorts {
             input_silent: self.rm.last_input_silent(),
             speech: self.rm.last_heard_speech(),
         })
+    }
+
+    fn recording_fault(&self) -> Option<RecordingFault> {
+        self.rm.last_recording_fault()
     }
 
     fn cancel_stream(&self) {

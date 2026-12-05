@@ -154,7 +154,14 @@ impl Microphones {
 
     /// A manager over these microphones, with `settings`.
     pub fn manager(&self, settings: AppSettings) -> AudioRecordingManager {
-        let mut host = host(&self.default, settings);
+        self.manager_with(Arc::new(Mutex::new(settings)))
+    }
+
+    /// [`manager`](Self::manager) with settings a test changes as it
+    /// goes, as the settings page writes them while the app runs.
+    pub fn manager_with(&self, settings: Arc<Mutex<AppSettings>>) -> AudioRecordingManager {
+        let mut host = host(&self.default, settings.lock().unwrap().clone());
+        host.settings = Arc::new(move || settings.lock().unwrap().clone());
         let this = self.clone();
         host.open_recorder = Arc::new(move |config, handler| this.open(config, handler));
         let this = self.clone();

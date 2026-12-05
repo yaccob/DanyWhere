@@ -6,20 +6,42 @@ on:
     paths:
       - "src-tauri/**"
       - "scripts/check-layers.ts"
+      # Read by the Rust build or its tests: the tray's texts (danywhere-core's
+      # build.rs), the bindings and the theme files (theme_file.rs)
+      - "src/i18n/locales/**"
+      - "src/bindings.ts"
+      - "src/styles/theme.css"
+      - "src/styles/danywhere-wordmark.css"
       # license_notices.rs reads these (the workflows: the AppImage list's pins)
       - "LICENSE"
       - "licenses/**"
       - ".github/workflows/build.yml"
       - ".github/workflows/release.yml"
+      - ".github/workflows/test.yml"
+      # The local model's helper and its tests, and the app's side of their
+      # contract (src-llm-host-tests/ContractTests.cs)
+      - "src-llm-host/**"
+      - "src-llm-host-tests/**"
   pull_request:
     paths:
       - "src-tauri/**"
       - "scripts/check-layers.ts"
+      # Read by the Rust build or its tests: the tray's texts (danywhere-core's
+      # build.rs), the bindings and the theme files (theme_file.rs)
+      - "src/i18n/locales/**"
+      - "src/bindings.ts"
+      - "src/styles/theme.css"
+      - "src/styles/danywhere-wordmark.css"
       # license_notices.rs reads these (the workflows: the AppImage list's pins)
       - "LICENSE"
       - "licenses/**"
       - ".github/workflows/build.yml"
       - ".github/workflows/release.yml"
+      - ".github/workflows/test.yml"
+      # The local model's helper and its tests, and the app's side of their
+      # contract (src-llm-host-tests/ContractTests.cs)
+      - "src-llm-host/**"
+      - "src-llm-host-tests/**"
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -30,12 +52,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Every system the app ships for runs its own tests: a good part of them is
+  # compiled only for macOS (input method, window titles, the selection) or
+  # only for Windows, and Clippy sees only the code of the system it runs on.
   rust-tests:
-    runs-on: ubuntu-24.04
+    name: Rust tests (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            runner: ubuntu-24.04
+          - name: macOS
+            runner: macos-26
+          - name: Windows
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
     steps:
+      # transcribe-cpp-sys copes with long paths by itself; git may not.
+      - name: Enable long paths (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" `
+            -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+          git config --system core.longpaths true
+
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Install system dependencies
+      - name: Install system dependencies (Linux)
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           # libvulkan-dev + glslc + spirv-headers let transcribe-cpp-sys build
@@ -44,19 +91,98 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libssl-dev libgtk-layer-shell-dev \
             libvulkan-dev glslc spirv-headers
 
+      # The Windows x64 build has the `vulkan` feature too (src-tauri/Cargo.toml),
+      # set up as build.yml does.
+      - name: Install Vulkan SDK (Windows)
+        if: runner.os == 'Windows'
+        uses: humbletim/install-vulkan-sdk@30ba978f977e81b72d091fc8888feb1fb26f9aff # v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+
+      - name: Install SPIRV-Headers (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          vcpkg install spirv-headers:x64-windows
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers failed" }
+          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
+          $combined = if ($env:CMAKE_PREFIX_PATH) { "$prefix;$env:CMAKE_PREFIX_PATH" } else { $prefix }
+          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
+
+      # On Windows transcribe-cpp is a DLL (the dynamic-backends build), which
+      # build.rs puts into src-tauri/transcribe-libs/ for the bundle. The test
+      # programs load it from there; without it they don't start
+      # (STATUS_DLL_NOT_FOUND).
+      - name: Let the tests find transcribe-cpp's DLLs (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "$env:GITHUB_WORKSPACE\src-tauri\transcribe-libs"
+
+      # The app's test programs need the Windows manifest tauri-build gives
+      # the binaries only (src-tauri/build.rs, windows_test_manifest).
+      - name: Give the test programs the app manifest (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_ENV "DANYWHERE_TEST_MANIFEST=1"
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: clippy
+
+      # Kept when a test or Clippy fails too: the dependencies compiled
+      # all the same, and the next run after the fix needs them.
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: latest
+          cache-on-failure: true
 
       # The core and the adapter crates stay in their layers (AGENTS.md,
       # "Architecture"): no Tauri below the app, no OS binding in the core.
+      # The same on every system, so once.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: runner.os == 'Linux'
+        with:
+          bun-version: latest
+
       - name: Check the crate layers
+        if: runner.os == 'Linux'
         run: bun run check:layers
 
+      # Every crate's tests, even after one crate failed (--no-fail-fast),
+      # so a run shows every failing test at once.
       - name: Run Rust tests
         working-directory: src-tauri
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
+
+      # Clippy runs after failed tests too, for the same reason. A lint
+      # denied in one crate would leave the crates built on it unchecked, so
+      # the first pass only lists every warning of every crate; the second
+      # fails on any of them (and checks only the workspace's crates again).
+      - name: Run Clippy
+        if: ${{ !cancelled() }}
+        working-directory: src-tauri
+        run: |
+          cargo clippy --workspace --all-targets --keep-going
+          cargo clippy --workspace --all-targets --keep-going -- -D warnings
+
+  # The helper's own tests (src-llm-host-tests): its command line and the
+  # candidates --recommend reads, without a model or a GPU. The same on
+  # every system, so once.
+  llm-host-tests:
+    name: Local model helper tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: src-llm-host-tests/global.json
+
+      - name: Run the helper's tests
+        working-directory: src-llm-host-tests
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          DOTNET_NOLOGO: "1"
+        run: dotnet test

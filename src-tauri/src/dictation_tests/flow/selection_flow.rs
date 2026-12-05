@@ -1169,6 +1169,32 @@ fn an_instruction_alone_without_a_selection_that_gets_nothing_says_why() {
 }
 
 #[test]
+fn the_reason_follows_the_tests_answer_for_accessibility_not_the_macs() {
+    // The fakes take macOS's answer from the test (`with_system_trusted`),
+    // never from the system itself: a CI runner without Accessibility and
+    // a Mac with it give the same results.
+    use danywhere_core::accessibility_choice::testing::with_system_trusted;
+    let why = |trusted| {
+        with_system_trusted(trusted, || {
+            let (_, events) = instruction_alone(None, true, Access::With, Some(NOTHING));
+            events.into_iter().find_map(|event| match event {
+                Event::Raise(notice) if notice.code == NoticeCode::InstructionGaveNoText => {
+                    notice.detail
+                }
+                _ => None,
+            })
+        })
+    };
+    let (granted, not_granted) = if cfg!(target_os = "macos") {
+        ("nothing-selected", "without-accessibility")
+    } else {
+        ("not-read-here", "not-read-here")
+    };
+    assert_eq!(why(true).as_deref(), Some(granted), "granted");
+    assert_eq!(why(false).as_deref(), Some(not_granted), "not granted");
+}
+
+#[test]
 fn an_instruction_alone_that_asks_for_a_text_of_its_own_still_gets_it() {
     // F5 i (user, 2026-11-26): "write a polite no", nothing dictated and
     // nothing selected, with an end that sends context.

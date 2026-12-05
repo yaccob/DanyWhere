@@ -78,6 +78,16 @@ mod tests {
         Some(OsString::from(value))
     }
 
+    /// An absolute path on the system the tests run on (on Windows a path
+    /// without a drive letter is not absolute).
+    fn absolute(file: &str) -> String {
+        if cfg!(windows) {
+            format!(r"C:\tmp\{file}")
+        } else {
+            format!("/tmp/{file}")
+        }
+    }
+
     #[test]
     fn without_the_switch_every_build_records_the_microphone() {
         for identifier in [DEV, NOAX, RELEASE] {
@@ -89,16 +99,18 @@ mod tests {
 
     #[test]
     fn dev_takes_the_file_instead_of_the_microphone() {
-        let choice = TestAudio::choose(DEV, set("/tmp/dictation.wav"));
-        assert_eq!(choice, TestAudio::File(PathBuf::from("/tmp/dictation.wav")));
+        let path = absolute("dictation.wav");
+        let choice = TestAudio::choose(DEV, set(&path));
+        assert_eq!(choice, TestAudio::File(PathBuf::from(&path)));
         assert!(!choice.uses_microphone());
     }
 
     #[test]
     fn noax_takes_the_file_instead_of_the_microphone() {
+        let path = absolute("dictation.opus");
         assert_eq!(
-            TestAudio::choose(NOAX, set("/tmp/dictation.opus")),
-            TestAudio::File(PathBuf::from("/tmp/dictation.opus"))
+            TestAudio::choose(NOAX, set(&path)),
+            TestAudio::File(PathBuf::from(&path))
         );
     }
 

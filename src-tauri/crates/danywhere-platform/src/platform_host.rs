@@ -44,6 +44,11 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     fn clipboard_write_image(&self, image: &ClipboardImage) -> Result<(), String>;
     /// Empties the clipboard.
     fn clipboard_clear(&self) -> Result<(), String>;
+    /// Whether the clipboard holds nothing at all, in no format: `Ok(true)`
+    /// when it is empty, `Ok(false)` when it holds something, whether
+    /// DanyWhere can read that or not (a copied file, a format of one app
+    /// only). `Err` when the platform can't tell.
+    fn clipboard_is_empty(&self) -> Result<bool, String>;
 
     /// The app's bundle identifier (`tauri.conf.json`), e.g.
     /// `com.yaccob.danywhere`.
@@ -86,6 +91,9 @@ pub mod testing {
         Empty,
         Text(String),
         Image(ClipboardImage),
+        /// Something DanyWhere reads neither as text nor as an image, such
+        /// as a file copied in the Finder or Explorer: every read fails.
+        Unreadable(String),
     }
 
     /// A host with its settings in memory, a clipboard of its own, no
@@ -93,6 +101,9 @@ pub mod testing {
     pub struct FakeHost {
         pub settings: MemoryFile,
         pub clipboard: Mutex<Clip>,
+        /// Whether the platform can tell an empty clipboard (as macOS and
+        /// Windows can, Linux not); without, `clipboard_is_empty` fails.
+        pub tells_empty: bool,
         /// Every write to the clipboard, in order.
         pub clipboard_writes: Mutex<Vec<Clip>>,
         /// Every selection handed to the overlay, as `(session, shown)`.
@@ -107,6 +118,7 @@ pub mod testing {
             Self {
                 settings: MemoryFile::holding(serde_json::to_value(settings).unwrap()),
                 clipboard: Mutex::new(Clip::Empty),
+                tells_empty: true,
                 clipboard_writes: Mutex::new(Vec::new()),
                 shown: Mutex::new(Vec::new()),
                 answer: None,
@@ -190,6 +202,13 @@ pub mod testing {
         fn clipboard_clear(&self) -> Result<(), String> {
             self.put(Clip::Empty);
             Ok(())
+        }
+
+        fn clipboard_is_empty(&self) -> Result<bool, String> {
+            if !self.tells_empty {
+                return Err("this platform can't tell an empty clipboard".into());
+            }
+            Ok(self.clip() == Clip::Empty)
         }
 
         fn app_identifier(&self) -> String {

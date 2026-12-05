@@ -98,20 +98,22 @@ pub fn state(settings: &AppSettings) -> AccessibilityState {
     }
 }
 
-/// macOS's answer, replaced in tests ([`testing::with_system_trusted`]).
-#[cfg(not(test))]
+/// macOS's answer, replaced in tests ([`testing::with_system_trusted`]):
+/// this crate's own and, through `test-support`, the app's, so that no test
+/// depends on whether the process running it has the permission.
+#[cfg(not(any(test, feature = "test-support")))]
 fn system_trusted() -> bool {
     platform_trusted()
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 fn system_trusted() -> bool {
     danywhere_core::accessibility_choice::testing::answer()
 }
 
 /// Asks the system: `AXIsProcessTrusted` on macOS, which never shows a
 /// prompt; nothing to grant elsewhere.
-#[cfg_attr(test, allow(dead_code))]
+#[cfg_attr(any(test, feature = "test-support"), allow(dead_code))]
 fn platform_trusted() -> bool {
     #[cfg(target_os = "macos")]
     {
