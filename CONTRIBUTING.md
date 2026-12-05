@@ -20,8 +20,12 @@ Ideas and questions are welcome as ordinary issues.
   bun run lint
   bun run format:check
   bun run check:translations
-  (cd src-tauri && cargo test --lib)
+  bun run check:layers
+  bun run check:docs
+  (cd src-tauri && cargo test --workspace)
   ```
+
+  The backend is a Cargo workspace: the app in `src-tauri/` and the crates under `src-tauri/crates/`. `cargo test --workspace` runs the tests of every crate; a plain `cargo test --lib` would test only the app crate, not the core. `check:layers` fails when a crate reaches past its layer ([AGENTS.md](AGENTS.md#backend-layers-crates) explains the layers), `check:docs` when AGENTS.md, CONTRIBUTING.md or BUILD.md name a path that doesn't exist.
 
 - Use [conventional commit](https://www.conventionalcommits.org/) messages (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`) and say why a change is needed, not only what it does.
 - Contributions made with AI assistance are fine; say so in the pull request.
