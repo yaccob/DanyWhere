@@ -1452,6 +1452,7 @@
       "postProcessOff": "設定中已關閉後處理",
       "postProcessNotSetUp": "請先在「後處理」中選擇提供者、模型和提示詞",
       "recordingRemoved": "為維持在儲存上限內，已刪除錄音",
+      "recordingNotSaved": "無法儲存錄音",
       "spokenInstruction": {
         "label": "語音指令：",
         "nothingHeard": "未辨識到內容",

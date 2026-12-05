@@ -1452,6 +1452,7 @@
       "postProcessOff": "後処理は設定でオフになっています",
       "postProcessNotSetUp": "先に「後処理」でプロバイダー、モデル、プロンプトを選んでください",
       "recordingRemoved": "保存容量の上限を超えないよう録音を削除しました",
+      "recordingNotSaved": "録音を保存できませんでした",
       "spokenInstruction": {
         "label": "音声指示：",
         "nothingHeard": "聞き取れませんでした",

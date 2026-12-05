@@ -1452,6 +1452,7 @@
       "postProcessOff": "El postprocessament està desactivat a la configuració",
       "postProcessNotSetUp": "Primer trieu un proveïdor, un model i una indicació a Postprocessament",
       "recordingRemoved": "Enregistrament eliminat per no superar el límit d'espai",
+      "recordingNotSaved": "No s'ha pogut desar l'enregistrament",
       "spokenInstruction": {
         "label": "Instrucció parlada:",
         "nothingHeard": "no s'ha entès res",

@@ -1452,6 +1452,7 @@
       "postProcessOff": "El post proceso está desactivado en la configuración",
       "postProcessNotSetUp": "Primero elige un proveedor, un modelo y un prompt en Post proceso",
       "recordingRemoved": "Grabación eliminada para no superar el límite de espacio",
+      "recordingNotSaved": "No se pudo guardar la grabación",
       "spokenInstruction": {
         "label": "Instrucción hablada:",
         "nothingHeard": "no se entendió nada",

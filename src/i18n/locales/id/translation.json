@@ -1452,6 +1452,7 @@
       "postProcessOff": "Pascaproses dinonaktifkan di pengaturan",
       "postProcessNotSetUp": "Pilih penyedia, model, dan prompt di Pascaproses terlebih dahulu",
       "recordingRemoved": "Rekaman dihapus agar tetap dalam batas penyimpanan",
+      "recordingNotSaved": "Rekaman tidak dapat disimpan",
       "spokenInstruction": {
         "label": "Instruksi lisan:",
         "nothingHeard": "tidak ada yang terdengar",

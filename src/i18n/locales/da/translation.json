@@ -1452,6 +1452,7 @@
       "postProcessOff": "Efterbehandling er slået fra i indstillingerne",
       "postProcessNotSetUp": "Vælg først en udbyder, en model og en prompt under Efterbehandling",
       "recordingRemoved": "Optagelse slettet for at holde lagergrænsen",
+      "recordingNotSaved": "Optagelsen kunne ikke gemmes",
       "spokenInstruction": {
         "label": "Talt instruktion:",
         "nothingHeard": "intet hørt",

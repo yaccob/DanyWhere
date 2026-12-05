@@ -1452,6 +1452,7 @@
       "postProcessOff": "La post-elaborazione è disattivata nelle impostazioni",
       "postProcessNotSetUp": "Scegli prima un provider, un modello e un prompt in Post-elaborazione",
       "recordingRemoved": "Registrazione eliminata per restare entro il limite di spazio",
+      "recordingNotSaved": "Non è stato possibile salvare la registrazione",
       "spokenInstruction": {
         "label": "Istruzione vocale:",
         "nothingHeard": "nulla di comprensibile",

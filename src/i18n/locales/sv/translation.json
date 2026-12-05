@@ -1452,6 +1452,7 @@
       "postProcessOff": "Efterbearbetning är avstängd i inställningarna",
       "postProcessNotSetUp": "Välj först en leverantör, en modell och en prompt under Efterbearbetning",
       "recordingRemoved": "Inspelningen raderades för att hålla lagringsgränsen",
+      "recordingNotSaved": "Inspelningen kunde inte sparas",
       "spokenInstruction": {
         "label": "Talad instruktion:",
         "nothingHeard": "inget hördes",

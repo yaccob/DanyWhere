@@ -1452,6 +1452,7 @@
       "postProcessOff": "Post Process is turned off in the settings",
       "postProcessNotSetUp": "Choose a provider, a model and a prompt under Post Process first",
       "recordingRemoved": "Recording deleted to stay within the storage limit",
+      "recordingNotSaved": "Recording couldn't be saved",
       "spokenInstruction": {
         "label": "Spoken instruction:",
         "nothingHeard": "nothing heard",
