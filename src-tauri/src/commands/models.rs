@@ -1,7 +1,8 @@
 use crate::app_events::EventSinkExt;
 use crate::app_ports::AppSide;
-use crate::settings_store::{get_settings, update_settings};
+use crate::settings_store::{get_settings, update_settings, AppSettingsFile};
 use danywhere_core::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
+use danywhere_core::model_removal;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeSource;
@@ -116,6 +117,32 @@ pub async fn delete_retired_model(
     })
 }
 
+/// The transcription side of deleting a model ([`model_removal::ModelRemoval`]).
+struct Removal {
+    models: Arc<ModelManager>,
+    transcription: Arc<TranscriptionManager>,
+}
+
+impl model_removal::ModelRemoval for Removal {
+    fn ensure_unlocked(&self) -> Result<(), String> {
+        self.transcription.ensure_model_unlocked()
+    }
+
+    fn unload(&self) -> Result<(), String> {
+        self.transcription
+            .unload_model()
+            .map_err(|e| format!("Failed to unload model: {}", e))
+    }
+
+    fn delete(&self, model_id: &str) -> Result<(), String> {
+        self.models.delete_model(model_id).map_err(|e| {
+            // The UI only shows a generic failure message, so the cause has to be logged.
+            error!("Model delete failed for {}: {}", model_id, e);
+            e.to_string()
+        })
+    }
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_model(
@@ -124,29 +151,17 @@ pub async fn delete_model(
     transcription_manager: State<'_, Arc<TranscriptionManager>>,
     model_id: String,
 ) -> Result<(), String> {
-    // If deleting the active model, unload it and clear the setting
-    let settings = get_settings(&app_handle);
-    if settings.selected_model == model_id {
-        transcription_manager.ensure_model_unlocked()?;
-        // Waits for the worker to exit (behind any transcription in progress)
-        // before the file is deleted, so keep it off the async workers.
-        let tm = Arc::clone(&transcription_manager);
-        danywhere_core::runtime::spawn_blocking(move || tm.unload_model())
-            .await
-            .map_err(|e| format!("Failed to unload model: {}", e))?
-            .map_err(|e| format!("Failed to unload model: {}", e))?;
-
-        update_settings(&app_handle, |settings| {
-            settings.selected_model = String::new();
-            Ok(())
-        })?;
-    }
-
-    model_manager.delete_model(&model_id).map_err(|e| {
-        // The UI only shows a generic failure message, so the cause has to be logged.
-        error!("Model delete failed for {}: {}", model_id, e);
-        e.to_string()
+    let removal = Removal {
+        models: Arc::clone(&model_manager),
+        transcription: Arc::clone(&transcription_manager),
+    };
+    // Unloading waits for the worker to exit (behind any transcription in
+    // progress) before the file is deleted, so keep it off the async workers.
+    danywhere_core::runtime::spawn_blocking(move || {
+        model_removal::delete_model(&AppSettingsFile(&app_handle), &removal, &model_id)
     })
+    .await
+    .map_err(|e| format!("Failed to delete model: {}", e))?
 }
 
 /// Shared logic for switching the active model, used by both the Tauri command

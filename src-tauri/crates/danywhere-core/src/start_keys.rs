@@ -665,6 +665,77 @@ pub fn reset_to_factory(
     }
 }
 
+/// The key combination `settings` hold for the shortcut registered as
+/// `binding_id`: a start or hold shortcut's, else the stored binding's.
+fn stored_keys<'a>(settings: &'a AppSettings, binding_id: &str) -> Option<&'a str> {
+    if let Some(id) = start_id_of(binding_id) {
+        return settings
+            .start_keys
+            .iter()
+            .find(|key| key.id == id)
+            .map(|key| key.shortcut.as_str());
+    }
+    if let Some(id) = hold_id_of(binding_id) {
+        return settings
+            .hold_keys
+            .iter()
+            .find(|key| key.id == id)
+            .map(|key| key.shortcut.as_str());
+    }
+    settings
+        .bindings
+        .get(binding_id)
+        .map(|binding| binding.current_binding.as_str())
+}
+
+/// DanyWhere (review of 2026-12-05, no. 33): carries the resets of the
+/// shortcuts `reset`, planned on the settings `read` and found in
+/// `planned`, into `stored`, the settings as they are when the reset is
+/// stored (inside `update_settings`). Only those shortcuts change, and each
+/// only while `stored` still holds what `read` held; a combination changed
+/// meanwhile stays, and so does everything else another writer stored.
+/// Returns the ids carried over.
+pub fn keep_planned_resets(
+    stored: &mut AppSettings,
+    read: &AppSettings,
+    planned: &AppSettings,
+    reset: &[String],
+) -> Vec<String> {
+    let mut carried = Vec::new();
+    for binding_id in reset {
+        if stored_keys(stored, binding_id) != stored_keys(read, binding_id) {
+            continue;
+        }
+        let Some(keys) = stored_keys(planned, binding_id).map(str::to_string) else {
+            continue;
+        };
+        let target = if let Some(id) = start_id_of(binding_id) {
+            stored
+                .start_keys
+                .iter_mut()
+                .find(|key| key.id == id)
+                .map(|key| &mut key.shortcut)
+        } else if let Some(id) = hold_id_of(binding_id) {
+            stored
+                .hold_keys
+                .iter_mut()
+                .find(|key| key.id == id)
+                .map(|key| &mut key.shortcut)
+        } else {
+            if let Some(binding) = planned.bindings.get(binding_id) {
+                stored.bindings.insert(binding_id.clone(), binding.clone());
+                carried.push(binding_id.clone());
+            }
+            continue;
+        };
+        if let Some(shortcut) = target {
+            *shortcut = keys;
+            carried.push(binding_id.clone());
+        }
+    }
+    carried
+}
+
 /// Every start and hold shortcut of the flat values of `settings` that
 /// `valid` refuses, back to its factory combination where there is one it
 /// takes ([`reset_to_factory`]). Returns the binding ids reset.
@@ -1991,5 +2062,59 @@ mod tests {
         let first = roles_of(&values, &start_binding_id(FACTORY_START_ID), taken);
         assert_eq!(first.instruction, None);
         assert_eq!(first.start.as_deref(), Some(FACTORY_START_ID));
+    }
+
+    // ---- Storing the resets of a backend switch (review 2026-12-05, no. 33) ----
+
+    /// A start shortcut, a hold shortcut and a plain binding reset as
+    /// planned; a hold shortcut changed meanwhile and another writer's field
+    /// stay as stored.
+    #[test]
+    fn planned_resets_change_only_their_shortcuts_and_only_while_unchanged() {
+        let mut read = get_default_settings();
+        read.start_keys = vec![start("start", "fn+space")];
+        read.hold_keys = vec![key("hold", "fn+shift+space"), key("other", "fn+f5")];
+        let cycle = read.bindings["cycle_word_list"].clone();
+        read.bindings
+            .get_mut("cycle_word_list")
+            .unwrap()
+            .current_binding = "fn+l".into();
+
+        let mut planned = read.clone();
+        planned.start_keys[0].shortcut = "ctrl+space".into();
+        planned.hold_keys[0].shortcut = "ctrl+shift+space".into();
+        planned.hold_keys[1].shortcut = "ctrl+f5".into();
+        planned
+            .bindings
+            .insert("cycle_word_list".into(), cycle.clone());
+
+        let mut stored = read.clone();
+        stored.hold_keys[1].shortcut = "alt+f5".into();
+        stored.selected_model = "parakeet-tdt-0.6b-v3".into();
+
+        let reset: Vec<String> = vec![
+            start_binding_id("start"),
+            hold_binding_id("hold"),
+            hold_binding_id("other"),
+            "cycle_word_list".into(),
+        ];
+        let carried = keep_planned_resets(&mut stored, &read, &planned, &reset);
+
+        assert_eq!(
+            carried,
+            [
+                start_binding_id("start"),
+                hold_binding_id("hold"),
+                "cycle_word_list".to_string()
+            ]
+        );
+        assert_eq!(stored.start_keys[0].shortcut, "ctrl+space");
+        assert_eq!(stored.hold_keys[0].shortcut, "ctrl+shift+space");
+        assert_eq!(stored.hold_keys[1].shortcut, "alt+f5", "changed meanwhile");
+        assert_eq!(
+            stored.bindings["cycle_word_list"].current_binding,
+            cycle.current_binding
+        );
+        assert_eq!(stored.selected_model, "parakeet-tdt-0.6b-v3");
     }
 }

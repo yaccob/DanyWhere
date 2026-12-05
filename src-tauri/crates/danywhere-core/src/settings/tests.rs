@@ -1514,6 +1514,107 @@ fn loading_migrates_an_older_store_once() {
     );
 }
 
+/// An older store, which a read migrates and writes back.
+fn older_store() -> serde_json::Value {
+    serde_json::json!({
+        "selected_model": "parakeet-tdt-0.6b-v3",
+        "app_language": "en"
+    })
+}
+
+/// What another writer stores after `update` changed `older_store`'s
+/// settings: migrated, with `history_limit` at 42.
+fn older_store_changed_by_another_writer() -> serde_json::Value {
+    let (mut settings, _) = loaded(Some(older_store()));
+    settings.history_limit = 42;
+    serde_json::to_value(&settings).unwrap()
+}
+
+/// A file on which another writer's change lands right after the first
+/// read: the moment between a read and the write of what it migrated.
+struct ChangedAfterFirstRead {
+    file: MemoryFile,
+    then: std::sync::Mutex<Option<serde_json::Value>>,
+}
+
+impl SettingsFile for ChangedAfterFirstRead {
+    fn read(&self) -> Option<serde_json::Value> {
+        let value = self.file.read();
+        if let Some(next) = self.then.lock().unwrap().take() {
+            self.file.write(next);
+        }
+        value
+    }
+
+    fn write(&self, value: serde_json::Value) {
+        self.file.write(value);
+    }
+}
+
+/// Review of 2026-12-05, no. 33: a read that migrates writes back only
+/// what is stored when it writes, so a change another writer made after
+/// the read stays.
+#[test]
+fn a_read_that_migrates_keeps_a_change_made_after_it_read() {
+    let file = ChangedAfterFirstRead {
+        file: MemoryFile::holding(older_store()),
+        then: std::sync::Mutex::new(Some(older_store_changed_by_another_writer())),
+    };
+    let settings = load(&file);
+    assert_eq!(
+        file.file.stored().unwrap()["history_limit"],
+        serde_json::json!(42),
+        "the other writer's change is gone"
+    );
+    assert_eq!(settings.history_limit, 42);
+    assert!(settings.onboarding_completed, "still migrated");
+}
+
+/// Review of 2026-12-05, no. 33: a read that migrates writes under the
+/// lock of `update`, so it waits for a change in progress and doesn't undo
+/// it.
+#[test]
+fn a_read_that_migrates_waits_for_a_change_in_progress() {
+    let file = std::sync::Arc::new(MemoryFile::holding(older_store()));
+    let held = SETTINGS_CHANGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let reader = {
+        let file = std::sync::Arc::clone(&file);
+        std::thread::spawn(move || load(&*file).history_limit)
+    };
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let writes_while_held = file.writes();
+    // The change in progress lands, then lets go of the lock.
+    file.write(older_store_changed_by_another_writer());
+    drop(held);
+    let read = reader.join().expect("the read ends");
+    assert_eq!(writes_while_held, 0, "written while a change held the lock");
+    assert_eq!(
+        file.stored().unwrap()["history_limit"],
+        serde_json::json!(42),
+        "the change in progress is gone"
+    );
+    assert_eq!(read, 42);
+}
+
+/// A read inside a change (`update` reads with `load`) migrates and writes
+/// as before, without waiting for its own lock.
+#[test]
+fn a_change_of_an_older_store_migrates_it_and_lands() {
+    let file = MemoryFile::holding(older_store());
+    let (before, after) = update(&file, |settings| {
+        settings.history_limit = 42;
+        Ok(())
+    })
+    .expect("the change lands");
+    assert!(before.onboarding_completed, "read migrated");
+    assert_eq!(after.history_limit, 42);
+    let stored = file.stored().unwrap();
+    assert_eq!(stored["history_limit"], serde_json::json!(42));
+    assert_eq!(stored["onboarding_completed"], serde_json::json!(true));
+}
+
 /// `update` writes the change and returns the settings before and after
 /// it; a refused change writes nothing.
 #[test]
