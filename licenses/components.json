@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "496963989d6d79bd284a072f3e77f5e0bdb992a63a820056b6c5880516280f60"
+    "sha256": "c9bad91cdb5e1e1d6607b42c56c8d612253b8e2b897354e2cc0095312cba9ba9"
   },
   "cargo": {
     "targets": [
@@ -699,6 +699,11 @@
         "license": "Zlib"
       },
       {
+        "name": "foldhash",
+        "version": "0.2.0",
+        "license": "Zlib"
+      },
+      {
         "name": "foreign-types",
         "version": "0.3.2",
         "license": "MIT OR Apache-2.0"
@@ -940,7 +945,7 @@
       },
       {
         "name": "hashlink",
-        "version": "0.10.0",
+        "version": "0.12.2",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -1180,7 +1185,7 @@
       },
       {
         "name": "libsqlite3-sys",
-        "version": "0.35.0",
+        "version": "0.39.1",
         "license": "MIT"
       },
       {
@@ -1745,12 +1750,12 @@
       },
       {
         "name": "rusqlite",
-        "version": "0.37.0",
+        "version": "0.41.1",
         "license": "MIT"
       },
       {
         "name": "rusqlite_migration",
-        "version": "2.3.0",
+        "version": "2.7.0",
         "license": "Apache-2.0"
       },
       {
@@ -2200,7 +2205,7 @@
       },
       {
         "name": "thiserror",
-        "version": "2.0.18",
+        "version": "2.0.21",
         "license": "MIT OR Apache-2.0"
       },
       {
