@@ -256,7 +256,7 @@ pub async fn check<A: AskProvider>(
         .get(&provider.id)
         .cloned()
         .unwrap_or_default();
-    let limit = crate::llm_timeouts::post_process_timeout(settings);
+    let limit = time_limit(settings, text);
     info!(
         "Checking {} word list candidate(s) with provider '{}' (model: {})",
         candidates.len(),
@@ -290,6 +290,19 @@ pub async fn check<A: AskProvider>(
         candidates.len()
     );
     Ok(confirmed)
+}
+
+/// How long the check of `text` may take: post-processing's limit, which
+/// for the local model grows with the text it reads
+/// (`llm_timeouts::post_process_timeout_for`); the answer is a few numbers.
+fn time_limit(settings: &AppSettings, text: &str) -> std::time::Duration {
+    crate::llm_timeouts::post_process_timeout_for(
+        settings,
+        crate::llm_timeouts::RequestSize {
+            read_bytes: text.len(),
+            answer_bytes: 0,
+        },
+    )
 }
 
 /// The request, the way post-processing sends one: with structured output
@@ -802,6 +815,22 @@ mod tests {
         assert_eq!(confirmed, Ok(found.clone()));
         assert_eq!(provider.asked().len(), 1);
         assert_eq!(provider.asked()[0].provider_id, LOCAL_MODEL_PROVIDER_ID);
+    }
+
+    // User, 2026-12-05: the local model's time limit grows with the
+    // dictation; the check reads the whole of it.
+    #[test]
+    fn the_local_model_gets_longer_to_check_a_longer_dictation() {
+        let mut settings = check_settings("http://localhost", true);
+        settings.post_process_provider_id = crate::settings::LOCAL_MODEL_PROVIDER_ID.to_string();
+        let ten_minutes = "Deniware ".repeat(1022);
+        assert_eq!(time_limit(&settings, "Deniware").as_secs(), 61);
+        assert_eq!(time_limit(&settings, &ten_minutes).as_secs(), 60 + 128);
+        // Another provider, or a limit the user set, stays as it is.
+        let cloud = check_settings("http://localhost", true);
+        assert_eq!(time_limit(&cloud, &ten_minutes).as_secs(), 60);
+        settings.post_process_timeout_secs = 45;
+        assert_eq!(time_limit(&settings, &ten_minutes).as_secs(), 45);
     }
 
     #[test]

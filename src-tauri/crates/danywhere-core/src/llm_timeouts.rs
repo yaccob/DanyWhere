@@ -7,6 +7,7 @@
 //! the model picker forever. DanyWhere keeps Handy's values as defaults and
 //! lets the user change them under Advanced.
 
+use crate::dictation_context::ContextBlock;
 use crate::settings::AppSettings;
 use std::time::Duration;
 
@@ -34,6 +35,85 @@ pub fn post_process_timeout(settings: &AppSettings) -> Duration {
 /// How long the model list request may take.
 pub fn model_list_timeout(settings: &AppSettings) -> Duration {
     within_range(settings.model_list_timeout_secs)
+}
+
+/// What a post-processing request carries besides its fixed prompt, for
+/// the local model's time limit ([`post_process_timeout_for`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RequestSize {
+    /// UTF-8 bytes the model reads: the dictation, the spoken instruction,
+    /// earlier dictations as context, the selection.
+    pub read_bytes: usize,
+    /// UTF-8 bytes the answer is expected to hold: the dictation, and the
+    /// selection when the request reworks it.
+    pub answer_bytes: usize,
+}
+
+impl RequestSize {
+    /// The request that post-processes a dictation's `transcription`.
+    pub fn of_dictation(
+        transcription: &str,
+        spoken_instruction: Option<&str>,
+        context: Option<&ContextBlock>,
+    ) -> Self {
+        let selection = context.and_then(ContextBlock::request_selection);
+        let earlier = context.map_or(0, |context| context.system.len().max(context.legacy.len()));
+        let selected = selection.map_or(0, |selection| selection.text.len());
+        let reworked = selection
+            .filter(|selection| selection.reworks)
+            .map_or(0, |selection| selection.text.len());
+        Self {
+            read_bytes: transcription.len()
+                + spoken_instruction.map_or(0, str::len)
+                + earlier
+                + selected,
+            answer_bytes: transcription.len() + reworked,
+        }
+    }
+}
+
+/// The longest answer the local model's helper writes, in tokens
+/// (`src-llm-host/Server.cs`, `RequestDefaults`).
+pub const LOCAL_ANSWER_TOKENS: u64 = 2048;
+
+/// A careful count of tokens: one for every three bytes of UTF-8. Gemma's
+/// tokenizer takes about four characters of German or English, two to
+/// three of Cyrillic and one to one and a half of Chinese or Japanese per
+/// token, so this counts high in every script.
+const BYTES_PER_TOKEN: usize = 3;
+
+/// How fast a slow computer reads the request, in tokens a second: about
+/// half of what Gemma 4 12B reads on the M1 Pro (110 to 130).
+const LOCAL_READ_TOKENS_PER_SEC: f64 = 60.0;
+
+/// How fast a slow computer writes the answer, in tokens a second: about
+/// half of what Gemma 4 12B writes on the M1 Pro (11 to 17, 16.5 at best).
+const LOCAL_WRITE_TOKENS_PER_SEC: f64 = 8.0;
+
+/// What the limit allows over the estimate (user: "mit relativ viel
+/// Reserve"). With the rates above a computer that writes 3 tokens a
+/// second still finishes.
+const LOCAL_RESERVE: f64 = 2.5;
+
+/// How long post-processing `request` may take, retries included.
+/// DanyWhere (user, 2026-12-05): the local model's limit grows with the
+/// dictation, with plenty to spare: the limit from the settings plus
+/// [`LOCAL_RESERVE`] times the time a slow computer takes to read the
+/// request and write the answer (at most [`LOCAL_ANSWER_TOKENS`]). It does
+/// so only while the setting holds its factory value; a limit the user
+/// set stays as it is, and so does every other provider's.
+pub fn post_process_timeout_for(settings: &AppSettings, request: RequestSize) -> Duration {
+    let limit = post_process_timeout(settings);
+    let grows = settings.post_process_provider_id == crate::settings::LOCAL_MODEL_PROVIDER_ID
+        && settings.post_process_timeout_secs == default_post_process_timeout_secs();
+    if !grows {
+        return limit;
+    }
+    let tokens = |bytes: usize| bytes.div_ceil(BYTES_PER_TOKEN) as f64;
+    let read = tokens(request.read_bytes);
+    let answer = tokens(request.answer_bytes).min(LOCAL_ANSWER_TOKENS as f64);
+    let estimate = read / LOCAL_READ_TOKENS_PER_SEC + answer / LOCAL_WRITE_TOKENS_PER_SEC;
+    limit + Duration::from_secs((LOCAL_RESERVE * estimate).ceil() as u64)
 }
 
 /// A value outside the range, which only a hand-edited settings file can
@@ -221,6 +301,197 @@ mod tests {
         for secs in [0, MIN_SECS - 1, MAX_SECS + 1] {
             assert!(check_range(secs).is_err(), "{secs} s");
         }
+    }
+
+    // ---- The local model's limit grows with the dictation -----------------
+    //
+    // User, 2026-12-05: "das Zeitlimit beim lokalen Modell, das würde ich
+    // schon dynamisch machen und mit etwas Reserve, mit relativ viel
+    // Reserve. Also mit dynamisch meine ich für längere Aufnahmen ein
+    // höheres Zeitlimit."
+
+    /// A minute of German dictation: about 130 words, 920 bytes.
+    const ONE_MINUTE: usize = 920;
+
+    fn local_settings() -> AppSettings {
+        let mut settings = get_default_settings();
+        settings.post_process_provider_id = crate::settings::LOCAL_MODEL_PROVIDER_ID.to_string();
+        settings
+    }
+
+    /// A dictation of `bytes`, answered with as many.
+    fn dictation(bytes: usize) -> RequestSize {
+        RequestSize {
+            read_bytes: bytes,
+            answer_bytes: bytes,
+        }
+    }
+
+    fn local_limit_secs(request: RequestSize) -> u64 {
+        post_process_timeout_for(&local_settings(), request).as_secs()
+    }
+
+    #[test]
+    fn the_local_model_s_limit_grows_with_the_dictation() {
+        assert_eq!(
+            [
+                local_limit_secs(dictation(ONE_MINUTE)),
+                local_limit_secs(dictation(3 * ONE_MINUTE)),
+                local_limit_secs(dictation(10 * ONE_MINUTE)),
+            ],
+            [169, 386, 828],
+            "1, 3 and 10 minutes of dictation"
+        );
+    }
+
+    #[test]
+    fn a_short_dictation_keeps_at_least_the_factory_limit() {
+        assert_eq!(local_limit_secs(RequestSize::default()), 60);
+        for bytes in [1, 50, 300] {
+            let secs = local_limit_secs(dictation(bytes));
+            assert!((60..120).contains(&secs), "{bytes} bytes: {secs} s");
+        }
+    }
+
+    // Measured: 2048 tokens in 98.9 s with Ministral 3 3B, Gemma 4 12B
+    // writes 16.5 tokens/s on the M1 Pro (124 s). A dictation that long
+    // gets at least 2.5 times the time for it at a careful 8 tokens/s.
+    #[test]
+    fn the_longest_answer_the_helper_writes_fits_into_the_limit() {
+        let longest = LOCAL_ANSWER_TOKENS as usize * 3;
+        let secs = local_limit_secs(dictation(longest));
+        assert!(secs >= 2048 * 5 / 2 / 8, "{secs} s");
+    }
+
+    #[test]
+    fn the_answer_counts_no_more_than_the_helper_writes() {
+        // Past 2048 tokens only the reading grows the limit.
+        let longest = LOCAL_ANSWER_TOKENS as usize * 3;
+        let at_the_cap = RequestSize {
+            read_bytes: longest,
+            answer_bytes: longest,
+        };
+        let past_it = RequestSize {
+            answer_bytes: 20 * longest,
+            ..at_the_cap
+        };
+        assert_eq!(local_limit_secs(past_it), local_limit_secs(at_the_cap));
+        assert!(local_limit_secs(at_the_cap) > local_limit_secs(dictation(longest / 2)));
+    }
+
+    #[test]
+    fn reading_counts_less_than_writing() {
+        // Context and a selection that goes along only as context are read,
+        // not written: about 60 tokens a second against 8.
+        let read_only = RequestSize {
+            read_bytes: 3 * ONE_MINUTE,
+            answer_bytes: 0,
+        };
+        assert_eq!(local_limit_secs(read_only), 60 + 39);
+    }
+
+    #[test]
+    fn a_limit_the_user_set_stays_as_it_is() {
+        for own in [30, 90, 600] {
+            let mut settings = local_settings();
+            settings.post_process_timeout_secs = own;
+            assert_eq!(
+                post_process_timeout_for(&settings, dictation(10 * ONE_MINUTE)),
+                Duration::from_secs(own)
+            );
+        }
+    }
+
+    #[test]
+    fn other_providers_keep_the_limit_from_the_settings() {
+        let mut settings = local_settings();
+        for provider in [
+            "openai",
+            "openrouter",
+            "custom",
+            "anthropic",
+            "apple_intelligence",
+        ] {
+            settings.post_process_provider_id = provider.to_string();
+            assert_eq!(
+                post_process_timeout_for(&settings, dictation(10 * ONE_MINUTE)),
+                Duration::from_secs(60),
+                "{provider}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_answer_limit_is_the_helper_s() {
+        let server = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../src-llm-host/Server.cs");
+        let server = std::fs::read_to_string(&server).unwrap();
+        assert!(
+            server.contains(&format!("MaxTokens = {LOCAL_ANSWER_TOKENS}")),
+            "src-llm-host/Server.cs sets another answer limit"
+        );
+    }
+
+    fn context(
+        system: &str,
+        selection: Option<(&str, crate::prompt_frame::SelectionUse)>,
+    ) -> ContextBlock {
+        ContextBlock {
+            system: system.to_string(),
+            legacy: system.to_string(),
+            entry_ids: Vec::new(),
+            selection: selection.map(|(_, used)| used),
+            selected_text: selection.map(|(text, _)| text.to_string()),
+        }
+    }
+
+    #[test]
+    fn a_dictation_s_request_reads_all_it_carries_and_answers_with_the_dictation() {
+        use crate::prompt_frame::SelectionUse;
+        assert_eq!(
+            RequestSize::of_dictation("Hallo Welt", None, None),
+            RequestSize {
+                read_bytes: 10,
+                answer_bytes: 10,
+            }
+        );
+        // The spoken instruction and earlier dictations are read only.
+        let earlier = "x".repeat(400);
+        assert_eq!(
+            RequestSize::of_dictation(
+                "Hallo Welt",
+                Some("formeller"),
+                Some(&context(&earlier, None))
+            ),
+            RequestSize {
+                read_bytes: 10 + 9 + 400,
+                answer_bytes: 10,
+            }
+        );
+        // A selection as context is read; one to rework is written too.
+        let selected = "ü".repeat(100);
+        assert_eq!(
+            RequestSize::of_dictation(
+                "Hallo Welt",
+                None,
+                Some(&context("", Some((&selected, SelectionUse::Context))))
+            ),
+            RequestSize {
+                read_bytes: 10 + 200,
+                answer_bytes: 10,
+            }
+        );
+        assert_eq!(
+            RequestSize::of_dictation(
+                "",
+                Some("übersetze ins Englische"),
+                Some(&context("", Some((&selected, SelectionUse::Rework))))
+            ),
+            RequestSize {
+                read_bytes: 24 + 200,
+                answer_bytes: 200,
+            }
+        );
     }
 
     // The local model's server takes up to a minute to start (Sharplight's

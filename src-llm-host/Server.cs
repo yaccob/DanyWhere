@@ -94,7 +94,8 @@ internal static class Server
 
     /// <summary>
     /// The server's defaults plus an answer limit for requests that set none (DanyWhere sets none for its local model): 2048 tokens,
-    /// so that a model that runs away stops long before the request's time limit.
+    /// so that a model that runs away stops. DanyWhere's time limit for the local model grows with the dictation and leaves room for
+    /// an answer this long (<c>llm_timeouts::post_process_timeout_for</c>, whose tests read the number here).
     /// </summary>
     private sealed class RequestDefaults : IModelEndpointResolver
     {

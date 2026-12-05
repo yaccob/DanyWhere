@@ -159,6 +159,17 @@ impl PostProcessFailure {
         }
     }
 
+    /// A timeout after `limit`, with the provider and model `settings`
+    /// post-process with. DanyWhere: the local model's limit grows with the
+    /// dictation (`llm_timeouts::post_process_timeout_for`), so the notice
+    /// names the one that ran out.
+    pub fn timed_out(settings: &AppSettings, limit: std::time::Duration) -> Self {
+        Self {
+            seconds: Some(limit.as_secs()),
+            ..Self::new(settings, FailureReason::Timeout)
+        }
+    }
+
     /// A failure whose reason isn't known: its notice has no detail.
     pub fn unknown() -> Self {
         Self {
@@ -913,6 +924,17 @@ mod tests {
                 "model": "gemma4-12b-qat",
             })
         );
+    }
+
+    #[test]
+    fn a_timeout_names_the_limit_that_ran_out() {
+        // The local model's limit grew with the dictation past the 60 s
+        // of the settings.
+        let mut settings = custom_settings("gemma-4-12b");
+        settings.post_process_provider_id = crate::settings::LOCAL_MODEL_PROVIDER_ID.to_string();
+        let failure = PostProcessFailure::timed_out(&settings, std::time::Duration::from_secs(386));
+        assert_eq!(failure.reason, FailureReason::Timeout);
+        assert_eq!(detail_of(&failure)["seconds"], json!(386));
     }
 
     #[test]
