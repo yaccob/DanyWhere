@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Sans l'autorisation Accessibilité, DanyWhere lit le texte sélectionné dans les champs où vous pouvez écrire (une fois la méthode de saisie DanyWhere ajoutée) et dans iTerm2.",
       "nothingSelected": "Rien n'était sélectionné, ou DanyWhere n'a pas pu le lire."
     },
+    "settingsRestoredTitle": "Réglages restaurés depuis une sauvegarde",
+    "settingsRestored": "DanyWhere n'a pas pu lire son fichier de réglages et a restauré la dernière sauvegarde ; les modifications faites depuis peuvent manquer. Le fichier illisible est conservé ici : {{file}}",
+    "settingsResetTitle": "Réglages réinitialisés",
+    "settingsReset": "DanyWhere n'a pas pu lire son fichier de réglages et n'a trouvé aucune sauvegarde ; il a donc démarré avec les réglages d'usine. Le fichier illisible est conservé ici : {{file}}",
+    "settingsNotSavedTitle": "Réglages non enregistrés",
+    "settingsNotSaved": "DanyWhere ne peut pas enregistrer ses réglages ; les modifications faites maintenant peuvent être perdues à la fermeture. Détails : {{reason}}",
     "filePostProcessFailedTitle": "Transcrit sans post-traitement",
     "filePostProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été enregistrée telle quelle.",
     "historyPostProcessFailedTitle": "Échec du post-traitement",

@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2.",
       "nothingSelected": "Non era selezionato nulla, oppure DanyWhere non è riuscito a leggerlo."
     },
+    "settingsRestoredTitle": "Impostazioni ripristinate da un backup",
+    "settingsRestored": "DanyWhere non è riuscito a leggere il file delle impostazioni e ha ripristinato l'ultimo backup, quindi le modifiche fatte da allora potrebbero mancare. Il file illeggibile è conservato qui: {{file}}",
+    "settingsResetTitle": "Impostazioni reimpostate",
+    "settingsReset": "DanyWhere non è riuscito a leggere il file delle impostazioni e non ha trovato alcun backup, quindi è partito con le impostazioni di fabbrica. Il file illeggibile è conservato qui: {{file}}",
+    "settingsNotSavedTitle": "Impostazioni non salvate",
+    "settingsNotSaved": "DanyWhere non riesce a salvare le impostazioni, quindi le modifiche fatte ora potrebbero andare perse alla chiusura. Dettagli: {{reason}}",
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",
     "historyPostProcessFailedTitle": "Post-elaborazione non riuscita",

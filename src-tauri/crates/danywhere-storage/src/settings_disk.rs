@@ -37,6 +37,7 @@ use std::time::Duration;
 use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::Value;
 
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::settings::SettingsFile;
 
 /// The key of the settings in the file.
@@ -383,6 +384,31 @@ impl Shared {
             lock(&self.state).backed_up = now;
         }
     }
+}
+
+/// The notice for what opening the file found, if the user must hear of
+/// it.
+pub fn opened_notice(opened: &Opened) -> Option<Notice> {
+    let (code, detail) = match opened {
+        Opened::Fresh | Opened::Read => return None,
+        Opened::Restored { set_aside, .. } => (
+            NoticeCode::SettingsRestored,
+            set_aside.display().to_string(),
+        ),
+        Opened::Reset { set_aside } => (NoticeCode::SettingsReset, set_aside.display().to_string()),
+        Opened::Blocked { reason } => (NoticeCode::SettingsNotSaved, reason.clone()),
+    };
+    Some(Notice::new(code, NoticeSource::SettingsFile).with_detail(detail))
+}
+
+/// The notice for the outcome of a write: one while writing fails, none
+/// once it works again.
+pub fn save_notice(outcome: &Result<(), String>) -> Option<Notice> {
+    let error = outcome.as_ref().err()?;
+    Some(
+        Notice::new(NoticeCode::SettingsNotSaved, NoticeSource::SettingsSave)
+            .with_detail(error.clone()),
+    )
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

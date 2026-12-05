@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2.",
       "nothingSelected": "Nothing was selected, or DanyWhere couldn't read it."
     },
+    "settingsRestoredTitle": "Settings Restored from Backup",
+    "settingsRestored": "DanyWhere couldn't read its settings file and restored the last backup, so changes made since then may be missing. The unreadable file is kept here: {{file}}",
+    "settingsResetTitle": "Settings Reset",
+    "settingsReset": "DanyWhere couldn't read its settings file and found no backup, so it started with the factory settings. The unreadable file is kept here: {{file}}",
+    "settingsNotSavedTitle": "Settings Not Saved",
+    "settingsNotSaved": "DanyWhere can't save its settings, so changes made now may be lost when it quits. Details: {{reason}}",
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
     "filePostProcessFailed": "Post Process didn't finish, so the transcript was saved as is.",
     "historyPostProcessFailedTitle": "Post-Processing Failed",

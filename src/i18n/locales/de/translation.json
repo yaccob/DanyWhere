@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2.",
       "nothingSelected": "Es war keiner markiert, oder DanyWhere konnte ihn nicht lesen."
     },
+    "settingsRestoredTitle": "Einstellungen aus Sicherung wiederhergestellt",
+    "settingsRestored": "DanyWhere konnte seine Einstellungsdatei nicht lesen und hat die letzte Sicherung wiederhergestellt; Änderungen seit dieser Sicherung können fehlen. Die unlesbare Datei liegt hier: {{file}}",
+    "settingsResetTitle": "Einstellungen zurückgesetzt",
+    "settingsReset": "DanyWhere konnte seine Einstellungsdatei nicht lesen und hat keine Sicherung gefunden, deshalb gelten jetzt die Werkseinstellungen. Die unlesbare Datei liegt hier: {{file}}",
+    "settingsNotSavedTitle": "Einstellungen nicht gespeichert",
+    "settingsNotSaved": "DanyWhere kann seine Einstellungen nicht speichern; was du jetzt änderst, kann beim Beenden verloren gehen. Details: {{reason}}",
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",
     "historyPostProcessFailedTitle": "Nachbearbeitung fehlgeschlagen",

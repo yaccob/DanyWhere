@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "ללא נגישות, DanyWhere קורא טקסט מסומן משדות שאפשר להקליד בהם (כשמקור הקלט DanyWhere נוסף) ומ-iTerm2.",
       "nothingSelected": "שום דבר לא היה מסומן, או ש-DanyWhere לא הצליח לקרוא אותו."
     },
+    "settingsRestoredTitle": "ההגדרות שוחזרו מגיבוי",
+    "settingsRestored": "DanyWhere לא הצליח לקרוא את קובץ ההגדרות שלו ושחזר את הגיבוי האחרון, כך שייתכן ששינויים שנעשו מאז חסרים. הקובץ שלא ניתן לקריאה נשמר כאן: {{file}}",
+    "settingsResetTitle": "ההגדרות אופסו",
+    "settingsReset": "DanyWhere לא הצליח לקרוא את קובץ ההגדרות שלו ולא מצא גיבוי, ולכן הופעל עם הגדרות היצרן. הקובץ שלא ניתן לקריאה נשמר כאן: {{file}}",
+    "settingsNotSavedTitle": "ההגדרות לא נשמרו",
+    "settingsNotSaved": "DanyWhere לא יכול לשמור את ההגדרות שלו, ולכן שינויים שנעשים עכשיו עלולים ללכת לאיבוד ביציאה. פרטים: {{reason}}",
     "filePostProcessFailedTitle": "תומלל ללא עיבוד משלים",
     "filePostProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול נשמר כפי שהוא.",
     "historyPostProcessFailedTitle": "העיבוד המשלים נכשל",

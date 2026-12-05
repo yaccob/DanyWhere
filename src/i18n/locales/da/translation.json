@@ -1931,6 +1931,12 @@
       "withoutAccessibility": "Uden Tilgængelighed læser DanyWhere markeret tekst fra felter, du kan skrive i (med indtastningsenheden DanyWhere tilføjet), og fra iTerm2.",
       "nothingSelected": "Intet var markeret, eller DanyWhere kunne ikke læse det."
     },
+    "settingsRestoredTitle": "Indstillinger gendannet fra sikkerhedskopi",
+    "settingsRestored": "DanyWhere kunne ikke læse sin indstillingsfil og gendannede den seneste sikkerhedskopi, så ændringer siden da kan mangle. Den ulæselige fil ligger her: {{file}}",
+    "settingsResetTitle": "Indstillinger nulstillet",
+    "settingsReset": "DanyWhere kunne ikke læse sin indstillingsfil og fandt ingen sikkerhedskopi, så det startede med fabriksindstillingerne. Den ulæselige fil ligger her: {{file}}",
+    "settingsNotSavedTitle": "Indstillinger ikke gemt",
+    "settingsNotSaved": "DanyWhere kan ikke gemme sine indstillinger, så ændringer, du laver nu, kan gå tabt, når det lukkes. Detaljer: {{reason}}",
     "filePostProcessFailedTitle": "Transskriberet uden efterbehandling",
     "filePostProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev gemt, som den er.",
     "historyPostProcessFailedTitle": "Efterbehandling mislykkedes",

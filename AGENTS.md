@@ -63,7 +63,7 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 | `danywhere-platform`                                 | Accessibility, input method, reading the selection, window titles, clipboard, pasting and key presses, Secure Input, primary selection, system languages and memory                                                                                                                                                                                     | core                                                                                         |
 | `danywhere-audio`                                    | `audio_toolkit` (devices, resampling, VAD), the recorder, feedback sounds                                                                                                                                                                                                                                                                               | core                                                                                         |
 | `danywhere-transcription`                            | models and downloads, the transcription manager and jobs, the engine supervisor, language detection                                                                                                                                                                                                                                                     | core, audio, storage                                                                         |
-| `danywhere-storage`                                  | History in SQLite and the recording files                                                                                                                                                                                                                                                                                                               | core                                                                                         |
+| `danywhere-storage`                                  | History in SQLite, the recording files and the settings file (`settings_disk`: atomic writes, backups, an unreadable file set aside)                                                                                                                                                                                                                    | core                                                                                         |
 | `danywhere-core` (`src-tauri/crates/danywhere-core`) | the settings model and its migrations, profiles and layers, start, end and instruction shortcuts, prompts, word lists, History versions and search, the dictation flow and start, the coordinator, delivery logic, notices; the ports for everything outside                                                                                            | none of the above: no Tauri, no OS bindings, no network, audio, engine or database libraries |
 
 **Rules for new code:**
@@ -96,7 +96,7 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 - `commands/` - Tauri command handlers for frontend communication
 - `cli.rs` - CLI argument definitions (clap derive)
 - `shortcut.rs` - Global keyboard shortcut handling
-- `settings_store.rs` - Reads and writes the settings file (the settings model is `danywhere-core`'s `settings/`)
+- `settings_store.rs` - Opens the settings file (`danywhere-storage`'s `settings_disk`) and reports what it found (the settings model is `danywhere-core`'s `settings/`)
 - `notices` - Background errors for the user live in `danywhere-core`'s `notices.rs` (see [Error notices](#error-notices))
 - `overlay.rs` - Recording overlay window (platform-specific)
 - `signal_handle.rs` - `send_transcription_input()` reusable function
@@ -130,7 +130,7 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 
 **Pipeline Processing:** Audio → VAD → Whisper/Parakeet → Text output → Clipboard/Paste
 
-**State Flow:** Zustand → Tauri Command → Rust State → Persistence (tauri-plugin-store)
+**State Flow:** Zustand → Tauri Command → Rust State → Persistence (`settings_store.json`, through `danywhere-storage`'s `settings_disk`)
 
 ### Technology Stack
 
@@ -152,7 +152,7 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 
 ### Settings System
 
-Settings are stored using Tauri's store plugin with reactive updates:
+Settings are stored in `settings_store.json` in the app's data folder, written atomically, with backups in `settings-backups` beside it; a file that can't be read is set aside, never overwritten (`danywhere-storage`'s `settings_disk`). They hold:
 
 - Keyboard shortcuts (configurable, supports push-to-talk)
 - Audio devices (microphone/output selection)

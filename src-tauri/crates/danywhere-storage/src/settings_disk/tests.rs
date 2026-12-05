@@ -523,3 +523,68 @@ fn old_backups_thin_out_to_the_last_of_each_day() {
     assert_eq!(kept[0], "settings_store.20261220-091500.json");
     assert_eq!(kept[9], "settings_store.20261211-091500.json");
 }
+
+/// The user hears of a file set aside, with where it lies, and of a file
+/// that can't be written; not of a file read as it should be.
+#[test]
+fn what_the_start_found_becomes_a_notice() {
+    use danywhere_core::notices::{NoticeCode, NoticeSource};
+    let set_aside = PathBuf::from("/data/settings_store.unreadable-20261205-041500.json");
+
+    assert_eq!(opened_notice(&Opened::Fresh), None);
+    assert_eq!(opened_notice(&Opened::Read), None);
+    assert_eq!(
+        opened_notice(&Opened::Restored {
+            set_aside: set_aside.clone(),
+            backup: PathBuf::from("/data/settings-backups/settings_store.20261204-221000.json"),
+        }),
+        Some(
+            Notice::new(NoticeCode::SettingsRestored, NoticeSource::SettingsFile)
+                .with_detail(set_aside.display().to_string())
+        )
+    );
+    assert_eq!(
+        opened_notice(&Opened::Reset {
+            set_aside: set_aside.clone()
+        }),
+        Some(
+            Notice::new(NoticeCode::SettingsReset, NoticeSource::SettingsFile)
+                .with_detail(set_aside.display().to_string())
+        )
+    );
+    assert_eq!(
+        opened_notice(&Opened::Blocked {
+            reason: "it can't be moved".to_string()
+        }),
+        Some(
+            Notice::new(NoticeCode::SettingsNotSaved, NoticeSource::SettingsFile)
+                .with_detail("it can't be moved".to_string())
+        )
+    );
+}
+
+#[test]
+fn a_failed_write_is_a_notice_until_a_write_works() {
+    use danywhere_core::notices::{NoticeCode, NoticeLevel, NoticeSource};
+    let failed = save_notice(&Err("Cannot write the settings file: disk full".to_string()))
+        .expect("a notice");
+    assert_eq!(failed.code, NoticeCode::SettingsNotSaved);
+    assert_eq!(failed.source, NoticeSource::SettingsSave);
+    assert_eq!(failed.level, NoticeLevel::Error);
+    assert_eq!(
+        failed.detail.as_deref(),
+        Some("Cannot write the settings file: disk full")
+    );
+    assert_eq!(save_notice(&Ok(())), None);
+}
+
+/// A restored file is a warning (the settings are there, perhaps not the
+/// newest); factory settings and a failed write are errors.
+#[test]
+fn the_notices_have_their_levels() {
+    use danywhere_core::notices::{NoticeCode, NoticeLevel, NoticeSource};
+    let level = |code| Notice::new(code, NoticeSource::SettingsFile).level;
+    assert_eq!(level(NoticeCode::SettingsRestored), NoticeLevel::Warning);
+    assert_eq!(level(NoticeCode::SettingsReset), NoticeLevel::Error);
+    assert_eq!(level(NoticeCode::SettingsNotSaved), NoticeLevel::Error);
+}
