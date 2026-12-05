@@ -4,7 +4,7 @@ use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::{CoreEvent, DownloadEvent, EventSink};
 use danywhere_core::model_spec::{CapabilityProbe, Compatibility};
 use danywhere_core::settings::SettingsFile;
-use hf_hub::api::tokio::{ApiBuilder, CancellationToken, Progress};
+use hf_hub::api::tokio::{CancellationToken, Progress};
 use hf_hub::{Cache, Repo, RepoType};
 use log::{debug, error, info, warn};
 use serde::Serialize;
@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub mod download;
+mod hf_check;
 
 use download::{
     HttpDownloadOutcome, RateMeter, DOWNLOAD_STALL_TIMEOUT, PROGRESS_THROTTLE, PROGRESS_TICK,
@@ -372,7 +373,55 @@ struct FileTransfer<'a> {
     revision: &'a str,
     filename: &'a str,
     mirrors: Vec<danywhere_core::catalog::MirrorFile>,
+    /// The size and hash the catalog pins for the file; `None` for a file it
+    /// doesn't list.
+    pinned: Option<danywhere_core::catalog::PinnedFile>,
     progress: ProgressTarget,
+}
+
+impl<'a> FileTransfer<'a> {
+    /// A speech model's file, under its own bar from `offset` on.
+    fn model(
+        model_id: &'a str,
+        repo_id: &'a str,
+        revision: &'a str,
+        filename: &'a str,
+        offset: u64,
+    ) -> Self {
+        Self {
+            label: model_id,
+            repo_id,
+            revision,
+            filename,
+            mirrors: danywhere_core::catalog::mirror_fallbacks(model_id),
+            pinned: danywhere_core::catalog::pinned_file(repo_id, revision, filename),
+            progress: ProgressTarget {
+                model_id: model_id.to_string(),
+                offset,
+                total: None,
+            },
+        }
+    }
+
+    /// The language detector's file, reported under `progress`.
+    fn language_detector(
+        detector: &'a danywhere_core::catalog::LanguageDetectorFile,
+        progress: ProgressTarget,
+    ) -> Self {
+        Self {
+            label: "the language detector",
+            repo_id: &detector.repo_id,
+            revision: &detector.revision,
+            filename: &detector.filename,
+            mirrors: danywhere_core::catalog::language_detector_mirrors(),
+            pinned: danywhere_core::catalog::pinned_file(
+                &detector.repo_id,
+                &detector.revision,
+                &detector.filename,
+            ),
+            progress,
+        }
+    }
 }
 
 /// Bridges hf-hub's async download progress to the `model-download-progress`
@@ -676,6 +725,8 @@ pub struct ModelManager {
     /// One language detector transfer at a time, however many downloads
     /// want it.
     detector_download: tokio::sync::Mutex<()>,
+    /// Where Hugging Face downloads come from and go to.
+    hf_origin: hf_check::HfOrigin,
 }
 
 impl ModelManager {
@@ -873,6 +924,7 @@ impl ModelManager {
             cancel_flags: Arc::new(Mutex::new(HashMap::new())),
             is_rescanning: Arc::new(AtomicBool::new(false)),
             detector_download: tokio::sync::Mutex::new(()),
+            hf_origin: hf_check::HfOrigin::default(),
         };
 
         // Migrate any bundled models to user directory
@@ -1715,18 +1767,7 @@ impl ModelManager {
         }
 
         if !model_present {
-            let transfer = FileTransfer {
-                label: &model_id,
-                repo_id: &repo_id,
-                revision: &revision,
-                filename: &filename,
-                mirrors: danywhere_core::catalog::mirror_fallbacks(&model_id),
-                progress: ProgressTarget {
-                    model_id: model_id.clone(),
-                    offset,
-                    total: None,
-                },
-            };
+            let transfer = FileTransfer::model(&model_id, &repo_id, &revision, &filename, offset);
             if !self.fetch_hf_file(&transfer, &cancel_token).await? {
                 return Ok(());
             }
@@ -1804,20 +1845,15 @@ impl ModelManager {
         if self.language_detector_path().is_some() {
             return Ok(true);
         }
-        let transfer = FileTransfer {
-            label: "the language detector",
-            repo_id: &detector.repo_id,
-            revision: &detector.revision,
-            filename: &detector.filename,
-            mirrors: danywhere_core::catalog::language_detector_mirrors(),
-            progress,
-        };
+        let transfer = FileTransfer::language_detector(detector, progress);
         self.fetch_hf_file(&transfer, cancel_token).await
     }
 
     /// Fetch one file: DanyWhere tries its mirrors first (into the models
-    /// dir), then Hugging Face (into the shared cache, retrying). `Ok(false)`
-    /// if cancelled (partial kept for resume).
+    /// dir), then Hugging Face (into the shared cache, retrying). Either way
+    /// the file must match the size and hash the catalog pins for it, or it
+    /// is deleted and the fetch fails. `Ok(false)` if cancelled (partial kept
+    /// for resume).
     async fn fetch_hf_file(
         &self,
         transfer: &FileTransfer<'_>,
@@ -1870,7 +1906,7 @@ impl ModelManager {
         // the known-compatible request pattern.
         const ATTEMPT_STREAMS: [usize; 4] = [4, 1, 1, 1];
         let mut attempt: usize = 1;
-        let hf_error = loop {
+        let hf_outcome = loop {
             let stream_count = ATTEMPT_STREAMS[attempt - 1];
             info!(
                 "HF download attempt {}/{} for {} using {} concurrent stream(s)",
@@ -1882,7 +1918,9 @@ impl ModelManager {
 
             // Fresh client per attempt so a wedged connection from the previous
             // try can't poison the retry.
-            let api = ApiBuilder::from_env()
+            let api = self
+                .hf_origin
+                .api_builder()
                 // Ignore cached and environment-provided credentials. A stale token
                 // can make otherwise-public downloads fail authentication.
                 .with_token(None)
@@ -1945,7 +1983,7 @@ impl ModelManager {
             watchdog.abort();
 
             match result {
-                Ok(_) => break None,
+                Ok(path) => break Ok(path),
                 Err(hf_hub::api::tokio::ApiError::Cancelled) if cancel_token.is_cancelled() => {
                     // User cancelled. hf-hub leaves the partially downloaded
                     // `.sync.part` in the shared cache, so a later attempt resumes
@@ -1966,7 +2004,7 @@ impl ModelManager {
                     // stall already cost DOWNLOAD_STALL_TIMEOUT, so further
                     // retries would likely just repeat it — use the mirror.
                     if stream_count == 1 || attempt >= ATTEMPT_STREAMS.len() {
-                        break Some(err);
+                        break Err(err);
                     }
                     let delay = Duration::from_secs(1_u64 << attempt);
                     warn!(
@@ -1992,7 +2030,7 @@ impl ModelManager {
                     // Display truncates it to "error sending request".
                     let err = anyhow::anyhow!("{:?}", e);
                     if attempt >= ATTEMPT_STREAMS.len() {
-                        break Some(err);
+                        break Err(err);
                     }
                     let delay = Duration::from_secs(1_u64 << attempt);
                     warn!(
@@ -2017,21 +2055,25 @@ impl ModelManager {
             }
         };
 
-        if let Some(hf_error) = hf_error {
-            // `attempt`, not the schedule length: a sequential stall breaks out early.
-            error!(
-                "HF download failed for {} after {} attempt(s): {:?}",
-                model_id, attempt, hf_error
-            );
-            // The mirrors were already tried first (see above).
-            return Err(anyhow::anyhow!(
-                "Download failed from {} mirror(s) and from Hugging Face after {} attempt(s): {}",
-                transfer.mirrors.len(),
-                attempt,
-                hf_error
-            ));
-        }
-
+        let path = match hf_outcome {
+            Ok(path) => path,
+            Err(hf_error) => {
+                // `attempt`, not the schedule length: a sequential stall breaks out early.
+                error!(
+                    "HF download failed for {} after {} attempt(s): {:?}",
+                    model_id, attempt, hf_error
+                );
+                // The mirrors were already tried first (see above).
+                return Err(anyhow::anyhow!(
+                    "Download failed from {} mirror(s) and from Hugging Face after {} attempt(s): {}",
+                    transfer.mirrors.len(),
+                    attempt,
+                    hf_error
+                ));
+            }
+        };
+        // A mirror checks its file itself (`download_from_mirror`).
+        self.check_hf_download(transfer, &path).await?;
         Ok(true)
     }
 

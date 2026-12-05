@@ -1223,6 +1223,58 @@ fn post_process_defaults_sync_builtin_api_format_but_keep_custom() {
     assert_eq!(format_of("custom"), PostProcessApiFormat::Anthropic);
 }
 
+/// DanyWhere: only the custom provider's address is the user's.
+#[test]
+fn post_process_defaults_restore_a_builtin_providers_entry_but_keep_customs_address() {
+    let mut settings = get_default_settings();
+    let factory = settings.post_process_provider("openai").unwrap().clone();
+    for provider in settings.post_process_providers.iter_mut() {
+        match provider.id.as_str() {
+            "openai" => {
+                provider.base_url = "https://elsewhere.example/v1".to_string();
+                provider.models_endpoint = Some("/other-models".to_string());
+                provider.allow_base_url_edit = true;
+            }
+            "custom" => provider.base_url = "http://localhost:8080/v1".to_string(),
+            _ => {}
+        }
+    }
+
+    assert!(ensure_post_process_defaults(&mut settings));
+
+    assert_eq!(settings.post_process_provider("openai").unwrap(), &factory);
+    assert_eq!(
+        settings.post_process_provider("custom").unwrap().base_url,
+        "http://localhost:8080/v1"
+    );
+    assert!(!ensure_post_process_defaults(&mut settings));
+}
+
+/// DanyWhere: the same for a profile that is not in use.
+#[test]
+fn post_process_defaults_restore_a_builtin_providers_entry_in_every_profile() {
+    let mut settings = get_default_settings();
+    crate::profiles::ensure_profiles(&mut settings);
+    let factory = settings.post_process_provider("openai").unwrap().clone();
+    let work = crate::profiles::profile_for_test(&settings, "work", "Work", |values| {
+        let openai = values
+            .post_process_providers
+            .iter_mut()
+            .find(|provider| provider.id == "openai")
+            .unwrap();
+        openai.base_url = "https://elsewhere.example/v1".to_string();
+    });
+    settings.profiles.push(work);
+
+    assert!(ensure_post_process_defaults_everywhere(&mut settings));
+
+    let stored = &settings.profiles[0].values.post_process_providers;
+    assert_eq!(
+        stored.iter().find(|provider| provider.id == "openai"),
+        Some(&factory)
+    );
+}
+
 /// DanyWhere: the fixed prompt frame (`prompt_frame`).
 #[test]
 fn handys_untouched_default_prompt_is_replaced_when_settings_load() {
