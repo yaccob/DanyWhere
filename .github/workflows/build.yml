@@ -73,6 +73,14 @@ jobs:
   build:
     permissions:
       contents: write
+    # The signing secrets are kept only in the environment "release", which
+    # GitHub opens to runs on main and release/* alone; a caller still hands
+    # them on with `secrets: inherit`. A build that doesn't sign uses no
+    # environment and gets none. `deployment: false`: the secrets without a
+    # deployment record for every build.
+    environment:
+      name: ${{ inputs.sign-binaries && 'release' || '' }}
+      deployment: false
     runs-on: ${{ inputs.platform }}
     steps:
       # Kept for git checkout and general tooling headroom. The native
@@ -549,6 +557,17 @@ jobs:
           sha256sum "$tools_dir/linuxdeploy-${arch}.AppImage"
           "$tools_dir/linuxdeploy-${arch}.AppImage" --appimage-extract-and-run --version
 
+      # Tauri refuses to make updater artifacts without the updater key, which
+      # a build that doesn't sign never gets (Build Test off main and
+      # release/*): such a build makes none.
+      - name: No updater artifacts without signing
+        if: ${{ !inputs.sign-binaries }}
+        shell: bash
+        run: |
+          config="$RUNNER_TEMP/no-updater.conf.json"
+          printf '{"bundle":{"createUpdaterArtifacts":false}}\n' > "$config"
+          echo "NO_UPDATER_TAURI_ARGS=--config $config" >> "$GITHUB_ENV"
+
       - name: Build with Tauri
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
@@ -580,7 +599,7 @@ jobs:
           releaseName: ${{ inputs.release-id && format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) || '' }}
           releaseId: ${{ inputs.release-id }}
           assetNamePattern: ${{ steps.patch-release-name.outputs.platform }}
-          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
 
       # tauri-action uploads release assets before returning. All AppImage
       # filtering therefore happens inside linuxdeploy above; this verifies the

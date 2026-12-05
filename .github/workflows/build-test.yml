@@ -41,7 +41,11 @@ jobs:
       platform: ${{ matrix.platform }}
       target: ${{ matrix.target }}
       build-args: ${{ matrix.args }}
-      sign-binaries: true
+      # Signs and notarizes only on main and release/*, the branches the
+      # environment "release" with the signing secrets is open to. On any
+      # other branch it builds and audits every package unsigned, without
+      # updater artifacts.
+      sign-binaries: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
       asset-prefix: "handy-test"
       upload-artifacts: true
       is-debug-build: ${{ contains(matrix.args, '--debug') }}

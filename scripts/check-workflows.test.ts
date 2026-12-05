@@ -190,7 +190,10 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
         "          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}",
       ),
     ),
-    ["runs on pull requests and names a secret"],
+    [
+      "runs on pull requests and names a secret",
+      "job `build` names `secrets.TAURI_SIGNING_PRIVATE_KEY` without the environment `release`, the only place secrets are kept",
+    ],
   );
   assert.deepEqual(
     violationsOf(
@@ -359,6 +362,62 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
     [
       `job \`build\` calls \`someone/workflows/.github/workflows/build.yml@${SHA}\`, a workflow of another repository`,
     ],
+  );
+}
+
+// the secrets live in the environment `release`, which only `main` and
+// `release/*` may use: a job that names one says so
+{
+  const withJob = (...jobLines: string[]) =>
+    workflow(
+      "on: workflow_call",
+      "permissions:",
+      "  contents: read",
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+      ...jobLines,
+      "    steps:",
+      "      - run: make",
+      "        env:",
+      "          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}",
+      "          TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+    );
+  const outside = [
+    "job `build` names `secrets.TAURI_SIGNING_PRIVATE_KEY` without the environment `release`, the only place secrets are kept",
+  ];
+
+  assert.deepEqual(violationsOf(withJob()), outside);
+  assert.deepEqual(violationsOf(withJob("    environment: staging")), outside);
+  assert.deepEqual(violationsOf(withJob("    environment: release")), []);
+  assert.deepEqual(
+    violationsOf(
+      withJob(
+        "    environment:",
+        "      name: ${{ inputs.sign-binaries && 'release' || '' }}",
+        "      deployment: false",
+      ),
+    ),
+    [],
+  );
+
+  // the token GitHub gives every run is no secret of the repository
+  assert.deepEqual(
+    violationsOf(
+      workflow(
+        "on: workflow_dispatch",
+        "permissions:",
+        "  contents: read",
+        "jobs:",
+        "  notes:",
+        "    runs-on: ubuntu-latest",
+        "    steps:",
+        "      - run: gh release view",
+        "        env:",
+        "          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+      ),
+    ),
+    [],
   );
 }
 
