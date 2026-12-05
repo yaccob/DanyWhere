@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Đang kiểm tra cập nhật...",
     "updateAvailableShort": "Có bản cập nhật",
+    "updateCheckFailed": "Kiểm tra cập nhật thất bại",
+    "updateInstallFailed": "Chưa cài đặt bản cập nhật",
+    "updateFailureReason": {
+      "offline": "DanyWhere không kết nối được với máy chủ cập nhật. Máy tính này có đang trực tuyến không?",
+      "server": "Không đọc được phản hồi của máy chủ cập nhật.",
+      "platform": "Phiên bản mới chưa có cho hệ thống này.",
+      "signature": "Chữ ký của tệp tải xuống không khớp nên không có gì được cài đặt.",
+      "other": "Đã xảy ra lỗi không mong muốn: {{error}}"
+    },
     "upToDate": "Đã cập nhật",
     "updateCheckingDisabled": "Đã tắt kiểm tra cập nhật",
     "downloading": "Đang tải... {{progress}}%",
@@ -1984,6 +1993,8 @@
     "appMissedShortcut": "{{app}} đã mở sẵn khi DanyWhere thiết lập phím tắt đọc chính tả, nên chỉ nhận ra phím tắt sau khi khởi động lại. Văn bản đang ở trong bảng nhớ tạm.",
     "restartAppForInputMethodTitle": "Sẵn sàng – cần khởi động lại",
     "restartAppForInputMethod": "{{app}} đã mở sẵn khi nguồn đầu vào của DanyWhere bắt đầu dùng được trong ứng dụng đó, nên chỉ nhận văn bản từ nguồn đầu vào sau khi khởi động lại. Hãy khởi động lại {{app}} một lần; lần này, Dán bản chép gần nhất sẽ chèn văn bản.",
+    "updateAvailableTitle": "Có bản cập nhật",
+    "updateAvailable": "DanyWhere {{version}} đã sẵn sàng để cài đặt: hãy nhấp vào \"{{button}}\" ở cuối cửa sổ.",
     "outdatedPromptsTitle": "Cập nhật prompt",
     "outdatedPrompts": "Giờ đây DanyWhere gửi bản chép lời và phần giải thích về nó kèm theo mọi prompt. Hãy xóa ${output}, các thẻ <transcript> và mọi câu giải thích chúng khỏi các prompt sau: {{prompts}}. Cho đến lúc đó, prompt có ${output} vẫn được gửi như trước.",
     "outdatedPromptsAlone": "Khi một câu lệnh có ${output} đang bật, nó chạy một mình, và các câu lệnh đang bật khác của hồ sơ bị bỏ qua.",

@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Memeriksa pembaruan...",
     "updateAvailableShort": "Pembaruan tersedia",
+    "updateCheckFailed": "Gagal memeriksa pembaruan",
+    "updateInstallFailed": "Pembaruan tidak terpasang",
+    "updateFailureReason": {
+      "offline": "DanyWhere tidak dapat menjangkau server pembaruan. Apakah komputer ini terhubung ke internet?",
+      "server": "Jawaban server pembaruan tidak dapat dibaca.",
+      "platform": "Versi baru belum tersedia untuk sistem ini.",
+      "signature": "Tanda tangan unduhan tidak cocok, jadi tidak ada yang dipasang.",
+      "other": "Terjadi kesalahan yang tidak terduga: {{error}}"
+    },
     "upToDate": "Sudah versi terbaru",
     "updateCheckingDisabled": "Pemeriksaan Pembaruan Dinonaktifkan",
     "downloading": "Mengunduh... {{progress}}%",
@@ -1984,6 +1993,8 @@
     "appMissedShortcut": "{{app}} sudah terbuka saat DanyWhere menyiapkan pintasan dikte, jadi aplikasi itu baru mengenalinya setelah dimulai ulang. Teksnya ada di papan klip.",
     "restartAppForInputMethodTitle": "Siap – Mulai Ulang Aplikasi",
     "restartAppForInputMethod": "{{app}} sudah terbuka saat sumber input DanyWhere mulai dapat dipakai di dalamnya, jadi aplikasi itu baru menerima teks dari sumber input setelah dimulai ulang. Mulai ulang {{app}} sekali; kali ini, Tempel transkripsi terakhir menyisipkan teksnya.",
+    "updateAvailableTitle": "Pembaruan Tersedia",
+    "updateAvailable": "DanyWhere {{version}} siap dipasang: klik \"{{button}}\" di bagian bawah jendela.",
     "outdatedPromptsTitle": "Perbarui Prompt",
     "outdatedPrompts": "Kini DanyWhere mengirimkan transkripsi beserta penjelasannya bersama setiap prompt. Hapus ${output}, tag <transcript>, dan setiap kalimat yang menjelaskannya dari prompt berikut: {{prompts}}. Sampai saat itu, prompt dengan ${output} dikirim seperti sebelumnya.",
     "outdatedPromptsAlone": "Selama prompt dengan ${output} aktif, ia berjalan sendiri, dan prompt aktif lainnya di profil tidak diikutkan.",

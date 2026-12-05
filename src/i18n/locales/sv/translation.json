@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Söker efter uppdateringar...",
     "updateAvailableShort": "Uppdatering tillgänglig",
+    "updateCheckFailed": "Sökningen efter uppdateringar misslyckades",
+    "updateInstallFailed": "Uppdateringen installerades inte",
+    "updateFailureReason": {
+      "offline": "DanyWhere kunde inte nå uppdateringsservern. Är datorn ansluten?",
+      "server": "Uppdateringsserverns svar gick inte att läsa.",
+      "platform": "Den nya versionen finns ännu inte för det här systemet.",
+      "signature": "Nedladdningens signatur stämde inte, så inget installerades.",
+      "other": "Något oväntat gick fel: {{error}}"
+    },
     "upToDate": "Uppdaterad",
     "updateCheckingDisabled": "Uppdateringskontroll inaktiverad",
     "downloading": "Laddar ner... {{progress}}%",
@@ -1984,6 +1993,8 @@
     "appMissedShortcut": "{{app}} var redan öppen när DanyWhere ställde in kortkommandot för diktering, så den känner till det först efter en omstart. Texten finns i urklipp.",
     "restartAppForInputMethodTitle": "Klar – starta om appen",
     "restartAppForInputMethod": "{{app}} var redan öppen när DanyWheres inmatningskälla blev tillgänglig i den, så den tar emot text från inmatningskällan först efter en omstart. Starta om {{app}} en gång; den här gången infogar Klistra in senaste transkriptionen texten.",
+    "updateAvailableTitle": "Uppdatering tillgänglig",
+    "updateAvailable": "DanyWhere {{version}} är redo att installeras: klicka på ”{{button}}” längst ned i fönstret.",
     "outdatedPromptsTitle": "Uppdatera prompterna",
     "outdatedPrompts": "DanyWhere skickar nu transkriptionen och en förklaring av den tillsammans med varje prompt. Ta bort ${output}, <transcript>-taggarna och varje mening som förklarar dem från de här prompterna: {{prompts}}. Fram till dess skickas en prompt med ${output} som tidigare.",
     "outdatedPromptsAlone": "Så länge en prompt med ${output} är aktiv körs den ensam, och profilens andra aktiva prompter utelämnas.",

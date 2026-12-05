@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Buscando actualizaciones...",
     "updateAvailableShort": "Actualización disponible",
+    "updateCheckFailed": "No se pudo buscar actualizaciones",
+    "updateInstallFailed": "Actualización no instalada",
+    "updateFailureReason": {
+      "offline": "DanyWhere no pudo conectar con el servidor de actualizaciones. ¿Está conectado este equipo?",
+      "server": "No se pudo leer la respuesta del servidor de actualizaciones.",
+      "platform": "La nueva versión aún no está disponible para este sistema.",
+      "signature": "La firma de la descarga no coincidía, así que no se instaló nada.",
+      "other": "Algo inesperado salió mal: {{error}}"
+    },
     "upToDate": "Actualizado",
     "updateCheckingDisabled": "Búsqueda de actualizaciones deshabilitada",
     "downloading": "Descargando... {{progress}}%",
@@ -1984,6 +1993,8 @@
     "appMissedShortcut": "{{app}} ya estaba abierta cuando DanyWhere configuró el atajo de dictado, así que solo lo reconocerá tras reiniciarla. El texto está en el portapapeles.",
     "restartAppForInputMethodTitle": "Listo – reinicia la app",
     "restartAppForInputMethod": "{{app}} ya estaba abierta cuando la fuente de entrada de DanyWhere quedó disponible en ella, así que solo acepta texto de la fuente de entrada tras reiniciarla. Reinicia {{app}} una vez; esta vez, «Pegar la última transcripción» inserta el texto.",
+    "updateAvailableTitle": "Actualización disponible",
+    "updateAvailable": "DanyWhere {{version}} está lista para instalar: haz clic en «{{button}}» en la parte inferior de la ventana.",
     "outdatedPromptsTitle": "Actualiza los prompts",
     "outdatedPrompts": "Ahora DanyWhere envía con cada prompt la transcripción y una explicación de ella. Quita de estos prompts ${output}, las etiquetas <transcript> y cualquier frase que las explique: {{prompts}}. Hasta entonces, un prompt con ${output} se envía como antes.",
     "outdatedPromptsAlone": "Mientras un prompt con ${output} está activo, se ejecuta solo y los demás prompts activos del perfil quedan fuera.",

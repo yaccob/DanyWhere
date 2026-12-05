@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Controleren op updates...",
     "updateAvailableShort": "Update beschikbaar",
+    "updateCheckFailed": "Zoeken naar updates mislukt",
+    "updateInstallFailed": "Update niet geïnstalleerd",
+    "updateFailureReason": {
+      "offline": "DanyWhere kon de updateserver niet bereiken. Is deze computer online?",
+      "server": "Het antwoord van de updateserver kon niet worden gelezen.",
+      "platform": "De nieuwe versie is nog niet beschikbaar voor dit systeem.",
+      "signature": "De handtekening van de download klopte niet, dus er is niets geïnstalleerd.",
+      "other": "Er ging iets onverwachts mis: {{error}}"
+    },
     "upToDate": "Up-to-date",
     "updateCheckingDisabled": "Updatecontrole uitgeschakeld",
     "downloading": "Downloaden... {{progress}}%",
@@ -1984,6 +1993,8 @@
     "appMissedShortcut": "{{app}} was al open toen DanyWhere de dicteersneltoets instelde, dus kent die pas na een herstart. De tekst staat op het klembord.",
     "restartAppForInputMethodTitle": "Klaar – herstart de app",
     "restartAppForInputMethod": "{{app}} was al open toen de invoerbron van DanyWhere daarin beschikbaar werd, dus accepteert die pas na een herstart tekst van de invoerbron. Herstart {{app}} één keer; deze keer voegt Laatste transcriptie plakken de tekst in.",
+    "updateAvailableTitle": "Update beschikbaar",
+    "updateAvailable": "DanyWhere {{version}} staat klaar om te installeren: klik onderaan het venster op ‘{{button}}’.",
     "outdatedPromptsTitle": "Prompts bijwerken",
     "outdatedPrompts": "DanyWhere stuurt nu bij elke prompt de transcriptie en een uitleg ervan mee. Verwijder uit deze prompts ${output}, de <transcript>-tags en elke zin die ze uitlegt: {{prompts}}. Tot dan wordt een prompt met ${output} verstuurd zoals voorheen.",
     "outdatedPromptsAlone": "Zolang een prompt met ${output} actief is, draait die alleen, en blijven de andere actieve prompts van het profiel buiten beschouwing.",

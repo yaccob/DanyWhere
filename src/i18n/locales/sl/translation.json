@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Preverjanje posodobitev...",
     "updateAvailableShort": "Na voljo je posodobitev",
+    "updateCheckFailed": "Iskanje posodobitev ni uspelo",
+    "updateInstallFailed": "Posodobitev ni nameščena",
+    "updateFailureReason": {
+      "offline": "DanyWhere ni mogel doseči strežnika za posodobitve. Ali je ta računalnik povezan v internet?",
+      "server": "Odgovora strežnika za posodobitve ni bilo mogoče prebrati.",
+      "platform": "Nova različica za ta sistem še ni na voljo.",
+      "signature": "Podpis prenosa se ni ujemal, zato ni bilo nameščeno nič.",
+      "other": "Prišlo je do nepričakovane napake: {{error}}"
+    },
     "upToDate": "Posodobljeno",
     "updateCheckingDisabled": "Preverjanje posodobitev je izklopljeno",
     "downloading": "Prenašanje... {{progress}} %",
@@ -1984,6 +1993,8 @@
     "appMissedShortcut": "Aplikacija {{app}} je bila odprta že pred nastavitvijo bližnjice za narekovanje, zato jo bo poznala šele po ponovnem zagonu. Vaše besedilo je v odložišču.",
     "restartAppForInputMethodTitle": "Pripravljeno – znova zaženite",
     "restartAppForInputMethod": "Aplikacija {{app}} je bila že odprta, ko je v njej postal na voljo vir vnosa aplikacije DanyWhere, zato bo besedilo iz vira vnosa sprejemala šele po ponovnem zagonu. Enkrat znova zaženite aplikacijo {{app}}; tokrat besedilo vstavi »Prilepi zadnji prepis«.",
+    "updateAvailableTitle": "Na voljo je posodobitev",
+    "updateAvailable": "DanyWhere {{version}} je pripravljen za namestitev: kliknite »{{button}}« na dnu okna.",
     "outdatedPromptsTitle": "Pozive je treba posodobiti",
     "outdatedPrompts": "DanyWhere zdaj z vsakim pozivom pošlje tudi prepis in njegovo razlago. Iz teh pozivov odstranite ${output}, oznake <transcript> in vsak stavek, ki jih pojasnjuje: {{prompts}}. Do takrat se poziv z ${output} pošilja kot doslej.",
     "outdatedPromptsAlone": "Dokler je aktiven poziv z ${output}, se izvaja sam, drugi aktivni pozivi profila pa so izpuščeni.",

@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Sprawdzanie aktualizacji...",
     "updateAvailableShort": "Dostępna aktualizacja",
+    "updateCheckFailed": "Nie udało się sprawdzić aktualizacji",
+    "updateInstallFailed": "Aktualizacja niezainstalowana",
+    "updateFailureReason": {
+      "offline": "DanyWhere nie mógł połączyć się z serwerem aktualizacji. Czy ten komputer jest online?",
+      "server": "Nie udało się odczytać odpowiedzi serwera aktualizacji.",
+      "platform": "Nowa wersja nie jest jeszcze dostępna dla tego systemu.",
+      "signature": "Podpis pobranego pliku się nie zgadzał, więc nic nie zostało zainstalowane.",
+      "other": "Coś nieoczekiwanie poszło nie tak: {{error}}"
+    },
     "upToDate": "Aktualne",
     "updateCheckingDisabled": "Sprawdzanie aktualizacji wyłączone",
     "downloading": "Pobieranie... {{progress}}%",
@@ -1984,6 +1993,8 @@
     "appMissedShortcut": "{{app}} była już otwarta, gdy DanyWhere ustawił skrót dyktowania, więc rozpozna go dopiero po ponownym uruchomieniu. Tekst jest w schowku.",
     "restartAppForInputMethodTitle": "Gotowe – wymagany restart",
     "restartAppForInputMethod": "{{app}} była już otwarta, gdy źródło wprowadzania DanyWhere stało się w niej dostępne, więc przyjmie z niego tekst dopiero po ponownym uruchomieniu. Uruchom {{app}} ponownie jeden raz; tym razem tekst wstawi „Wklej ostatnią transkrypcję”.",
+    "updateAvailableTitle": "Dostępna aktualizacja",
+    "updateAvailable": "DanyWhere {{version}} jest gotowy do instalacji: kliknij „{{button}}” na dole okna.",
     "outdatedPromptsTitle": "Zaktualizuj prompty",
     "outdatedPrompts": "DanyWhere wysyła teraz z każdym promptem transkrypcję i jej wyjaśnienie. Usuń z tych promptów ${output}, tagi <transcript> i każde zdanie, które je wyjaśnia: {{prompts}}. Do tego czasu prompt z ${output} jest wysyłany jak dotąd.",
     "outdatedPromptsAlone": "Dopóki aktywny jest prompt z ${output}, działa on sam, a pozostałe aktywne prompty profilu są pomijane.",

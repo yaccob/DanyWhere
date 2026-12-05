@@ -1865,6 +1865,15 @@
   "footer": {
     "checkingUpdates": "Recherche de mises à jour...",
     "updateAvailableShort": "Mise à jour disponible",
+    "updateCheckFailed": "Échec de la recherche de mises à jour",
+    "updateInstallFailed": "Mise à jour non installée",
+    "updateFailureReason": {
+      "offline": "DanyWhere n'a pas pu joindre le serveur de mises à jour. Cet ordinateur est-il connecté ?",
+      "server": "La réponse du serveur de mises à jour n'a pas pu être lue.",
+      "platform": "La nouvelle version n'est pas encore disponible pour ce système.",
+      "signature": "La signature du téléchargement ne correspondait pas, rien n'a donc été installé.",
+      "other": "Une erreur inattendue s'est produite : {{error}}"
+    },
     "upToDate": "À jour",
     "updateCheckingDisabled": "Vérification des mises à jour désactivée",
     "downloading": "Téléchargement... {{progress}}%",
@@ -1984,6 +1993,8 @@
     "appMissedShortcut": "{{app}} était déjà ouverte quand DanyWhere a configuré le raccourci de dictée ; elle ne le reconnaîtra qu'après un redémarrage. Le texte est dans le presse-papiers.",
     "restartAppForInputMethodTitle": "Prêt – redémarrez l'app",
     "restartAppForInputMethod": "{{app}} était déjà ouverte quand la méthode de saisie de DanyWhere y est devenue disponible ; elle n'accepte le texte de la méthode de saisie qu'après un redémarrage. Redémarrez {{app}} une fois ; cette fois-ci, « Coller la dernière transcription » insère le texte.",
+    "updateAvailableTitle": "Mise à jour disponible",
+    "updateAvailable": "DanyWhere {{version}} est prêt à être installé : cliquez sur « {{button}} » en bas de la fenêtre.",
     "outdatedPromptsTitle": "Mettez à jour les prompts",
     "outdatedPrompts": "DanyWhere envoie désormais avec chaque prompt la transcription et une explication de celle-ci. Supprimez de ces prompts ${output}, les balises <transcript> et toute phrase qui les explique : {{prompts}}. D'ici là, un prompt contenant ${output} est envoyé comme avant.",
     "outdatedPromptsAlone": "Tant qu'un prompt avec ${output} est actif, il s'exécute seul et les autres prompts actifs du profil sont laissés de côté.",

@@ -202,6 +202,18 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       t("errors.cutSelectionKept", { limit: detail ?? "" }),
     detailInExplanation: true,
   },
+  // DanyWhere: the detail is the version waiting to be installed; the
+  // window's footer button installs it
+  // (src/components/update-checker/UpdateChecker.tsx).
+  UpdateAvailable: {
+    title: "errors.updateAvailableTitle",
+    explanation: (t, detail) =>
+      t("errors.updateAvailable", {
+        version: detail ?? "",
+        button: t("footer.updateAvailableShort"),
+      }),
+    detailInExplanation: true,
+  },
 };
 
 export const noticeDisplay = (code: NoticeCode) => NOTICE_DISPLAY[code];
