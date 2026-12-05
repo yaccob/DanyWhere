@@ -1,0 +1,13 @@
+# cargo-audit's settings for the workflow `dependency audit` (audit.yml).
+# Every ignored advisory says why DanyWhere is not affected and how to check
+# that it still holds.
+
+[advisories]
+ignore = [
+  # rkyv 0.7.46 (out-of-bounds reads in Rc/Arc archives) is in Cargo.lock
+  # only as an optional dependency of rust_decimal (through byte-unit) that no
+  # build enables: `cargo tree --target all -e all -i rkyv` prints nothing.
+  # cargo-audit reads the lockfile without features, so it reports it anyway.
+  # Drop this entry once that command prints a path.
+  "RUSTSEC-2026-0235",
+]

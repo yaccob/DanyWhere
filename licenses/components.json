@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "60bf01f6b2a1606ad67c62ec4749561bf653a99d276dbc271e5e2e8db0d2d2a4"
+    "sha256": "707b18391d875ef9445b2e59f9a009e964267b5d22782375b8f184edd314663e"
   },
   "cargo": {
     "targets": [
@@ -380,7 +380,7 @@
       },
       {
         "name": "cookie",
-        "version": "0.18.1",
+        "version": "0.18.3",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -715,7 +715,7 @@
       },
       {
         "name": "form_urlencoded",
-        "version": "1.2.2",
+        "version": "1.2.3",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -895,7 +895,7 @@
       },
       {
         "name": "h2",
-        "version": "0.4.13",
+        "version": "0.4.21",
         "license": "MIT"
       },
       {
@@ -2085,7 +2085,7 @@
       },
       {
         "name": "tar",
-        "version": "0.4.44",
+        "version": "0.4.46",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -2400,7 +2400,7 @@
       },
       {
         "name": "url",
-        "version": "2.5.8",
+        "version": "2.5.9",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -2485,12 +2485,12 @@
       },
       {
         "name": "webpki-root-certs",
-        "version": "1.0.6",
+        "version": "1.0.12",
         "license": "CDLA-Permissive-2.0"
       },
       {
         "name": "webpki-roots",
-        "version": "1.0.8",
+        "version": "1.0.12",
         "license": "CDLA-Permissive-2.0"
       },
       {
