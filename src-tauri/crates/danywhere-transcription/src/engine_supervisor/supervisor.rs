@@ -1544,12 +1544,14 @@ mod unit_tests {
 }
 
 /// End-to-end checks against a real worker and model. Crash and hang tests
-/// need a debug worker exe (fault injection is compiled out of release), and
-/// the stream tests a model that can stream.
-/// Run with:
+/// need a debug worker exe (fault injection is compiled out of release), the
+/// stream tests a model that can stream, and the GPU fault tests a GPU.
+/// Build the worker with `cargo build`, then run from `src-tauri` with:
 /// `DANYWHERE_TRANSCRIBE_WORKER_EXE=target/debug/danywhere DANYWHERE_TEST_MODEL=<gguf>
-///  DANYWHERE_TEST_WAV=<16 kHz mono wav> cargo test --lib engine_supervisor --
-///  --ignored --nocapture --test-threads=1`
+///  DANYWHERE_TEST_WAV=<16 kHz mono 16-bit wav> cargo test --workspace --lib
+///  engine_supervisor -- --ignored --nocapture --test-threads=1`
+/// (the tests live in `danywhere-transcription`, so a plain `--lib` in the
+/// app package finds none).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1632,10 +1634,15 @@ mod tests {
         }
     }
 
-    /// The test clip repeated to at least `secs` seconds.
+    /// The test clip followed by silence, to at least `secs` seconds: a run
+    /// as long as a long dictation. Not the clip looped: an autoregressive
+    /// decoder such as Canary's then writes the same sentence again and
+    /// again, transcribe.cpp's repetition guard stops the decode after eight
+    /// copies, and the run fails although the supervisor did nothing wrong.
     fn long_pcm(secs: usize) -> Vec<f32> {
-        let clip = test_pcm();
-        clip.repeat((secs * 16_000).div_ceil(clip.len()))
+        let mut pcm = test_pcm();
+        pcm.resize(pcm.len().max(secs * 16_000), 0.0);
+        pcm
     }
 
     /// Never two workers: a reload or unload has fully stopped the old
