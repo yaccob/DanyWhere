@@ -26,6 +26,14 @@ on:
       # Pins of the helper's licence notices (Sharplight version, .NET SDK)
       - "src-llm-host/**"
       - ".github/workflows/**"
+      # The component tests' preload, and files the tests read
+      - "bunfig.toml"
+      - "public/release-notes/**"
+      - "docs/manual/src/content/docs/**"
+      - "src-tauri/tauri.conf.json"
+      - "src-tauri/src/overlay.rs"
+      - "src-tauri/crates/danywhere-core/src/model_selection.toml"
+      - "src-tauri/crates/danywhere-core/data/local-models.toml"
   pull_request:
     paths:
       - "src/**"
@@ -50,6 +58,14 @@ on:
       # Pins of the helper's licence notices (Sharplight version, .NET SDK)
       - "src-llm-host/**"
       - ".github/workflows/**"
+      # The component tests' preload, and files the tests read
+      - "bunfig.toml"
+      - "public/release-notes/**"
+      - "docs/manual/src/content/docs/**"
+      - "src-tauri/tauri.conf.json"
+      - "src-tauri/src/overlay.rs"
+      - "src-tauri/crates/danywhere-core/src/model_selection.toml"
+      - "src-tauri/crates/danywhere-core/data/local-models.toml"
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -62,6 +78,7 @@ concurrency:
 jobs:
   code-quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -84,19 +101,23 @@ jobs:
       - name: Check the license notices match the app
         run: bun run check:licenses
 
-      - name: Test keyboard utilities
-        run: bun run test:keyboard
-
-      - name: Test the layer check's rules
-        run: bun run test:layers
-
       # No secret and no write token for code that is not this repository's
       # own (scripts/check-workflows.ts).
       - name: Check the workflows keep secrets from foreign code
         run: bun run check:workflows
 
-      - name: Test the workflow check's rules
-        run: bun run test:workflows
+      - name: Check the types
+        run: bun run typecheck
+
+      # Every *.test.ts under src/ and scripts/, found by
+      # scripts/run-test-scripts.ts: a new one runs without being listed.
+      - name: Run the test scripts
+        run: bun run test:scripts
+
+      # Every *.test.tsx under src/ (AGENTS.md, "Component tests").
+      - name: Run the component tests
+        timeout-minutes: 15
+        run: bun run test:components
 
       - name: Run ESLint
         run: bun run lint

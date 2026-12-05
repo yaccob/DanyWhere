@@ -103,10 +103,7 @@ pub fn off_handler_thread(work: impl FnOnce() + Send + 'static) {
 fn reconcile_cancel_shortcut(app: &AppHandle) {
     // Cancel shortcut is disabled on Linux due to instability with dynamic shortcut registration
     #[cfg(target_os = "linux")]
-    {
-        let _ = app;
-        return;
-    }
+    let _ = app;
 
     #[cfg(not(target_os = "linux"))]
     {
