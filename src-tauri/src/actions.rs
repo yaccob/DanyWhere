@@ -237,7 +237,7 @@ async fn post_process_within_time_limit(
     context: Option<&danywhere_core::dictation_context::ContextBlock>,
     misheard: &[WordListMatch],
 ) -> PostProcessReport {
-    let limit = danywhere_core::llm_timeouts::post_process_timeout(settings);
+    let limit = time_limit(settings, transcription, spoken_instruction, context);
     match danywhere_core::llm_timeouts::within_limit_once_ready(
         limit,
         post_process_transcription(
@@ -256,9 +256,28 @@ async fn post_process_within_time_limit(
                 "Post-processing timed out after {:?}; pasting the original transcription",
                 limit
             );
-            failed(settings, FailureReason::Timeout).into()
+            PostProcessOutcome::Failed(PostProcessFailure::timed_out(settings, limit)).into()
         }
     }
+}
+
+/// DanyWhere: how long this dictation's post-processing may take: the
+/// limit from the settings, which for the local model grows with what the
+/// request carries (user, 2026-12-05; `llm_timeouts::post_process_timeout_for`).
+fn time_limit(
+    settings: &AppSettings,
+    transcription: &str,
+    spoken_instruction: Option<&str>,
+    context: Option<&danywhere_core::dictation_context::ContextBlock>,
+) -> std::time::Duration {
+    danywhere_core::llm_timeouts::post_process_timeout_for(
+        settings,
+        danywhere_core::llm_timeouts::RequestSize::of_dictation(
+            transcription,
+            spoken_instruction,
+            context,
+        ),
+    )
 }
 
 /// DanyWhere: a post-processing with `settings` that failed for `reason`
@@ -1290,6 +1309,34 @@ mod tests {
         assert!(
             elapsed >= Duration::from_millis(4900) && elapsed < Duration::from_secs(10),
             "gave up after {elapsed:?}"
+        );
+    }
+
+    // User, 2026-12-05: the local model's limit grows with the dictation,
+    // with plenty to spare; other providers keep the settings' limit.
+    #[test]
+    fn the_local_model_gets_a_longer_limit_for_a_longer_dictation() {
+        let mut settings = post_process_settings("http://127.0.0.1:9");
+        let three_minutes = "x".repeat(2760);
+        assert_eq!(
+            super::time_limit(&settings, &three_minutes, None, None),
+            Duration::from_secs(60),
+            "a provider on the network"
+        );
+        settings.post_process_provider_id =
+            danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID.to_string();
+        assert_eq!(
+            super::time_limit(&settings, &three_minutes, None, None),
+            Duration::from_secs(386)
+        );
+        assert_eq!(
+            super::time_limit(&settings, &three_minutes, Some("formeller"), None),
+            Duration::from_secs(386),
+            "nine bytes more to read"
+        );
+        assert_eq!(
+            super::time_limit(&settings, "ok", None, None),
+            Duration::from_secs(61)
         );
     }
 
