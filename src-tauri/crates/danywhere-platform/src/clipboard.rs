@@ -109,14 +109,18 @@ fn paste_via_clipboard(
         None
     };
 
-    // Write text to clipboard first
-    if let Err(e) = write_text_to_clipboard(&**host, text) {
-        #[cfg(target_os = "linux")]
+    // Write text to clipboard first; on Linux, a failure gives the primary
+    // selection back first.
+    let written = write_text_to_clipboard(&**host, text);
+    #[cfg(target_os = "linux")]
+    if let Err(e) = written {
         if let Some(saved) = saved_primary {
             crate::primary_selection::restore(saved);
         }
         return Err(e);
     }
+    #[cfg(not(target_os = "linux"))]
+    written?;
 
     std::thread::sleep(Duration::from_millis(paste_delay_ms));
 
