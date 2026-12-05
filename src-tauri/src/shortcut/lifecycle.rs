@@ -277,29 +277,25 @@ fn start_handy_keys_with_rollback(host: &dyn ShortcutHost) -> Result<bool, Strin
 
 /// Registers the start shortcuts with the backend `implementation` selects,
 /// each one it can't register reset to its default first (and stored).
-/// Returns the ids reset.
+/// Returns the ids reset and stored.
 fn register_start_bindings_with(
     host: &dyn ShortcutHost,
     implementation: KeyboardImplementation,
 ) -> Vec<String> {
-    let mut current_settings = host.settings();
+    let read = host.settings();
+    let mut planned = read.clone();
     let target = host.backend(implementation);
     // Skip cancel shortcut as it's dynamically registered, and those
     // `registers_binding` leaves out.
-    let mut bindings = backend::start_bindings(
-        &current_settings,
-        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
-    );
+    let mut bindings =
+        backend::start_bindings(&planned, danywhere_core::delivery::INSERT_SERVICE_AVAILABLE);
     // Validate the shortcuts for the target implementation
-    let reset_bindings =
-        backend::reset_invalid(target.as_ref(), &mut bindings, &mut current_settings);
+    let reset_bindings = backend::reset_invalid(target.as_ref(), &mut bindings, &mut planned);
     // DanyWhere: a start or hold shortcut reset may now have another one's
     // combination, which is taken once (`start_keys::bindings_to_register`).
     if !reset_bindings.is_empty() {
-        bindings = backend::start_bindings(
-            &current_settings,
-            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
-        );
+        bindings =
+            backend::start_bindings(&planned, danywhere_core::delivery::INSERT_SERVICE_AVAILABLE);
     }
     // Nothing counts as registered with "None".
     let report = backend::register_all(target.as_ref(), &bindings, |binding, e| {
@@ -312,14 +308,24 @@ fn register_start_bindings_with(
         host.note_registered(binding);
     }
 
-    // Save settings if any bindings were reset. They were planned on the
-    // settings read above (start or switch of the backend, nothing else
-    // changes them meanwhile), so they are stored as planned.
-    if !reset_bindings.is_empty() {
-        host.update_settings(&mut |settings| *settings = current_settings.clone());
+    // Store the resets. They were planned on the settings read above, and
+    // writers in the background (a sign-in, the model manager) may have
+    // changed the settings since (review of 2026-12-05, no. 33): so only the
+    // reset shortcuts change, each only while it still has the combination
+    // read, and everything else stays as it is stored now.
+    if reset_bindings.is_empty() {
+        return reset_bindings;
     }
-
-    reset_bindings
+    let mut stored_resets = Vec::new();
+    host.update_settings(&mut |settings| {
+        stored_resets = danywhere_core::start_keys::keep_planned_resets(
+            settings,
+            &read,
+            &planned,
+            &reset_bindings,
+        );
+    });
+    stored_resets
 }
 
 /// One pass of the cancel shortcut's reconciliation
@@ -370,7 +376,14 @@ mod tests {
         handy_keys_running: Mutex<bool>,
         handy_keys_fails: Option<String>,
         refuse: Vec<(KeyboardImplementation, String)>,
+        /// Another writer's change of the stored settings, made while the
+        /// first shortcut is noted as registered: between the switch's read
+        /// of the settings and its write.
+        while_registering: Mutex<Option<Change>>,
     }
+
+    /// Another writer's change of the stored settings.
+    type Change = Box<dyn FnOnce(&mut AppSettings) + Send>;
 
     impl FakeHost {
         fn new(implementation: KeyboardImplementation) -> Self {
@@ -383,7 +396,18 @@ mod tests {
                 handy_keys_running: Mutex::new(false),
                 handy_keys_fails: None,
                 refuse: Vec::new(),
+                while_registering: Mutex::new(None),
             }
+        }
+
+        /// `change` lands on the stored settings while the new backend
+        /// registers.
+        fn changed_while_registering(
+            self,
+            change: impl FnOnce(&mut AppSettings) + Send + 'static,
+        ) -> Self {
+            *self.while_registering.lock().unwrap() = Some(Box::new(change));
+            self
         }
 
         /// The first start shortcut on `keys`.
@@ -483,6 +507,10 @@ mod tests {
                 .lock()
                 .unwrap()
                 .insert(binding.id.clone(), binding.clone());
+            let change = self.while_registering.lock().unwrap().take();
+            if let Some(change) = change {
+                change(&mut self.settings.lock().unwrap());
+            }
         }
 
         fn take_registered(&self) -> Vec<ShortcutBinding> {
@@ -670,6 +698,49 @@ mod tests {
         assert!(host
             .registered_ids()
             .contains(&"start_key:start".to_string()));
+    }
+
+    /// Review of 2026-12-05, no. 33: the reset of a shortcut the new backend
+    /// can't register stores only that shortcut; what another writer stored
+    /// meanwhile (here the model manager's choice of a model) stays.
+    #[test]
+    fn a_switch_that_resets_a_shortcut_keeps_what_another_writer_stored_meanwhile() {
+        let host = FakeHost::new(KeyboardImplementation::HandyKeys)
+            .with_start_key("fn+space")
+            .changed_while_registering(|settings| {
+                settings.selected_model = "parakeet-tdt-0.6b-v3".to_string()
+            });
+        let result = switch(&host, "tauri").expect("switched");
+        assert_eq!(result.reset_bindings, ["start_key:start"]);
+        let stored = host.stored();
+        assert_eq!(
+            stored.selected_model, "parakeet-tdt-0.6b-v3",
+            "the other writer's change is gone"
+        );
+        assert_eq!(stored.start_keys[0].shortcut, factory_start(), "reset");
+        assert_eq!(
+            stored.keyboard_implementation,
+            KeyboardImplementation::Tauri
+        );
+    }
+
+    /// The reset is planned on the settings read before registering: a
+    /// shortcut changed meanwhile keeps its new combination and is not
+    /// reported as reset.
+    #[test]
+    fn a_switch_keeps_a_shortcut_changed_while_it_registered() {
+        let host = FakeHost::new(KeyboardImplementation::HandyKeys)
+            .with_start_key("fn+space")
+            .changed_while_registering(|settings| {
+                settings.start_keys[0].shortcut = "ctrl+alt+space".to_string()
+            });
+        let result = switch(&host, "tauri").expect("switched");
+        assert_eq!(host.stored().start_keys[0].shortcut, "ctrl+alt+space");
+        assert!(
+            result.reset_bindings.is_empty(),
+            "{:?}",
+            result.reset_bindings
+        );
     }
 
     #[test]
