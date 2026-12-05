@@ -1923,6 +1923,8 @@
       "title": "Označený text nepřepracován",
       "explanation": "Následné zpracování se nedokončilo, takže označený text zůstává beze změn."
     },
+    "cutSelectionKeptTitle": "Zkopírováno – dlouhé označení",
+    "cutSelectionKept": "Označený text je delší než {{limit}} znaků, takže pokyn přepracoval jen jeho začátek. Aby se zbytek neztratil, výsledek označený text nenahradil; je ve schránce.",
     "instructionGaveNoTextTitle": "Pokyn bez výsledku",
     "instructionGaveNoText": "Pokyn nevrátil žádný text. Pokud měl přepracovat označený text, pravděpodobný důvod je tento. {{reason}}",
     "instructionGaveNoTextReason": {

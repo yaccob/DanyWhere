@@ -1923,6 +1923,8 @@
       "title": "選取的文字未改寫",
       "explanation": "後處理未完成，因此選取的文字保持不變。"
     },
+    "cutSelectionKeptTitle": "已複製 – 選取的文字過長",
+    "cutSelectionKept": "選取的文字超過 {{limit}} 個字元，因此指令只改寫了開頭部分。為免其餘部分遺失，結果沒有取代選取的文字，而是放在剪貼簿中。",
     "instructionGaveNoTextTitle": "指令沒有傳回文字",
     "instructionGaveNoText": "指令沒有傳回任何文字。如果它本應改寫選取的文字：{{reason}}",
     "instructionGaveNoTextReason": {

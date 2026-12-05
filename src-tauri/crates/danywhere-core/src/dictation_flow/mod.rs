@@ -1228,17 +1228,19 @@ fn deliver_text<P: Deliver>(
 
 /// DanyWhere: before a text goes in where the selection of its start went
 /// along (`text_selection::before_insert`): after a selection sent as context,
-/// never over it; a reworked one is replaced, unless it was cut. Only a
-/// selection sent as context asks where the cursor is: a cut rework is
-/// collapsed without asking, since collapsing looks by itself. Whether the
-/// text may go in now (`text_selection::may_insert`): a selection sent as
-/// context that may still be selected in its application and couldn't be
-/// collapsed is never replaced (coordinator, 2026-11-30).
+/// never over it; a reworked one is replaced, unless it was cut. A selection
+/// sent as context and a cut rework ask where the cursor is; a rework the
+/// model saw all of doesn't need to. Whether the text may go in now
+/// (`text_selection::may_insert`): a selection sent as context that may
+/// still be selected in its application and couldn't be collapsed is never
+/// replaced (coordinator, 2026-11-30); neither is any selection by a cut
+/// rework's result (review of 2026-12-05, finding 3).
 fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) -> bool {
     let anchor = placement.anchor.as_ref();
-    let at_end = match placement.used {
-        SelectionUse::Context => ports.cursor_at_end(anchor),
-        SelectionUse::Rework => CursorAtEnd::Unknown,
+    let at_end = if placement.used == SelectionUse::Context || placement.cut_rework() {
+        ports.cursor_at_end(anchor)
+    } else {
+        CursorAtEnd::Unknown
     };
     let collapsed = match crate::text_selection::before_insert(
         Some(placement.used),
@@ -1268,8 +1270,19 @@ fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) -> bool {
         }
     };
     let same_app = placement.used == SelectionUse::Context && ports.selection_app_in_front(anchor);
-    let may = crate::text_selection::may_insert(placement.used, at_end, same_app, collapsed);
-    if !may {
+    let may = crate::text_selection::may_insert(
+        placement.used,
+        placement.truncated,
+        at_end,
+        same_app,
+        collapsed,
+    );
+    if !may && placement.cut_rework() {
+        log::warn!(
+            "The reworked selection was cut to {} characters and may still be selected (cursor {at_end:?}, collapsed {collapsed:?}); the result waits on the clipboard instead of replacing all of it.",
+            crate::text_selection::CHAR_LIMIT
+        );
+    } else if !may {
         log::warn!(
             "The selection that went along as context may still be selected in its application (cursor {at_end:?}, collapsed {collapsed:?}); the text waits on the clipboard instead of replacing it."
         );
@@ -1519,6 +1532,22 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         ports.put_on_clipboard_if_requested(session, &service_text)
     } else {
         None
+    };
+    // DanyWhere: the result of a rework the model
+    // saw only the beginning of, kept from
+    // replacing the selection, says why it waits
+    // on the clipboard (review of 2026-12-05,
+    // finding 3); that matters more than a
+    // refused effort's notice.
+    let cut_rework_kept =
+        kept_for_selection && selection.as_ref().is_some_and(Placement::cut_rework);
+    let notice = if cut_rework_kept {
+        Some(
+            Notice::new(NoticeCode::CutSelectionKept, NoticeSource::Dictation)
+                .with_detail(crate::text_selection::CHAR_LIMIT.to_string()),
+        )
+    } else {
+        notice
     };
     // DanyWhere: a text that waits because the
     // app in front ignores DanyWhere's input

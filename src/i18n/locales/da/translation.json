@@ -1923,6 +1923,8 @@
       "title": "Markeret tekst ikke omarbejdet",
       "explanation": "Efterbehandlingen blev ikke færdig, så den markerede tekst er uændret."
     },
+    "cutSelectionKeptTitle": "Kopieret – markering for lang",
+    "cutSelectionKept": "Den markerede tekst er længere end {{limit}} tegn, så instruktionen omarbejdede kun begyndelsen. For at resten ikke skal gå tabt, erstattede resultatet ikke den markerede tekst; det ligger i udklipsholderen.",
     "instructionGaveNoTextTitle": "Instruktion uden resultat",
     "instructionGaveNoText": "Instruktionen gav ingen tekst tilbage. Hvis den skulle omarbejde markeret tekst: {{reason}}",
     "instructionGaveNoTextReason": {

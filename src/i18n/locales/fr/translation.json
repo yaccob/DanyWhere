@@ -1923,6 +1923,8 @@
       "title": "Texte sélectionné non retravaillé",
       "explanation": "Le post-traitement n'a pas abouti, le texte sélectionné reste donc inchangé."
     },
+    "cutSelectionKeptTitle": "Copié – sélection trop longue",
+    "cutSelectionKept": "Le texte sélectionné dépasse {{limit}} caractères, l'instruction n'en a donc retravaillé que le début. Pour que le reste ne soit pas perdu, le résultat n'a pas remplacé le texte sélectionné. Il est dans le presse-papiers.",
     "instructionGaveNoTextTitle": "Instruction sans résultat",
     "instructionGaveNoText": "L'instruction n'a renvoyé aucun texte. Si elle devait retravailler un texte sélectionné, en voici la raison probable. {{reason}}",
     "instructionGaveNoTextReason": {

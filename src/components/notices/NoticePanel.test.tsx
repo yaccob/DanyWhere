@@ -221,3 +221,28 @@ describe("the notice of an instruction alone that gave no text", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+describe("the notice of a cut selection kept from being replaced", () => {
+  test("says the selection was too long and where the result is", async () => {
+    await showToast(notice("CutSelectionKept", "dictation", "8000"));
+
+    const text = visibleText();
+    expect(text).toContain("Copied – Selection Too Long");
+    expect(text).toContain(
+      "The selected text is longer than 8000 characters, so the instruction reworked only its beginning. To keep the rest from being lost, the result didn't replace the selection; it's on the clipboard.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(notice("CutSelectionKept", "dictation", "8000"));
+
+    const text = visibleText();
+    expect(text).toContain("Kopiert – Markierung zu lang");
+    expect(text).toContain(
+      "Die Markierung ist länger als 8000 Zeichen, daher hat die Anweisung nur ihren Anfang überarbeitet. Damit der Rest nicht verloren geht, hat das Ergebnis die Markierung nicht ersetzt; es liegt in der Zwischenablage.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});

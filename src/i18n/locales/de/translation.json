@@ -1923,6 +1923,8 @@
       "title": "Markierung nicht überarbeitet",
       "explanation": "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert."
     },
+    "cutSelectionKeptTitle": "Kopiert – Markierung zu lang",
+    "cutSelectionKept": "Die Markierung ist länger als {{limit}} Zeichen, daher hat die Anweisung nur ihren Anfang überarbeitet. Damit der Rest nicht verloren geht, hat das Ergebnis die Markierung nicht ersetzt; es liegt in der Zwischenablage.",
     "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
     "instructionGaveNoText": "Auf die Anweisung kam kein Text zurück. Sollte sie markierten Text überarbeiten: {{reason}}",
     "instructionGaveNoTextReason": {

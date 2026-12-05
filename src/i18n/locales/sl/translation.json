@@ -1923,6 +1923,8 @@
       "title": "Označeno besedilo ni predelano",
       "explanation": "Naknadna obdelava se ni dokončala, zato označeno besedilo ostaja nespremenjeno."
     },
+    "cutSelectionKeptTitle": "Kopirano – besedilo predolgo",
+    "cutSelectionKept": "Označeno besedilo je daljše od {{limit}} znakov, zato je navodilo predelalo le njegov začetek. Da se preostanek ne izgubi, rezultat ni nadomestil označenega besedila; je v odložišču.",
     "instructionGaveNoTextTitle": "Navodilo brez rezultata",
     "instructionGaveNoText": "Navodilo ni vrnilo nobenega besedila. Če naj bi predelalo označeno besedilo, je verjetni razlog naslednji. {{reason}}",
     "instructionGaveNoTextReason": {

@@ -1923,6 +1923,8 @@
       "title": "Văn bản đã chọn không được viết lại",
       "explanation": "Xử lý sau chưa hoàn tất nên văn bản đã chọn vẫn giữ nguyên."
     },
+    "cutSelectionKeptTitle": "Đã sao chép – vùng chọn quá dài",
+    "cutSelectionKept": "Văn bản đã chọn dài hơn {{limit}} ký tự nên hướng dẫn chỉ viết lại phần đầu. Để phần còn lại không bị mất, kết quả không thay thế văn bản đã chọn; kết quả nằm trong bảng nhớ tạm.",
     "instructionGaveNoTextTitle": "Hướng dẫn không có kết quả",
     "instructionGaveNoText": "Hướng dẫn không trả về văn bản nào. Nếu nó dùng để viết lại văn bản đã chọn, lý do có thể là như sau. {{reason}}",
     "instructionGaveNoTextReason": {

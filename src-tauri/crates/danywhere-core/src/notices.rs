@@ -81,6 +81,12 @@ pub enum NoticeCode {
     /// selection (`dictation_flow::missing_selection`). Detail: the
     /// reason's code (`MissingSelection::code`).
     InstructionGaveNoText,
+    /// DanyWhere: a spoken instruction reworked a selection longer than
+    /// `text_selection::CHAR_LIMIT`, of which the model saw only the
+    /// beginning, and the selection couldn't be collapsed, so the result
+    /// waits on the clipboard instead of taking the whole selection's place
+    /// (`text_selection::may_insert`). Detail: the limit in characters.
+    CutSelectionKept,
 }
 
 impl NoticeCode {
@@ -104,7 +110,8 @@ impl NoticeCode {
             | Self::AppMissedShortcut
             | Self::OutdatedPrompts
             | Self::PostProcessEffortRefused
-            | Self::RestartAppForInputMethod => NoticeLevel::Warning,
+            | Self::RestartAppForInputMethod
+            | Self::CutSelectionKept => NoticeLevel::Warning,
         }
     }
 
@@ -130,6 +137,7 @@ impl NoticeCode {
             Self::InstructionTranscriptionFailed => &strings.instruction_transcription_failed_title,
             Self::RestartAppForInputMethod => &strings.restart_app_for_input_method_title,
             Self::InstructionGaveNoText => &strings.instruction_gave_no_text_title,
+            Self::CutSelectionKept => &strings.cut_selection_kept_title,
         }
     }
 }

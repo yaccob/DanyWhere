@@ -1923,6 +1923,8 @@
       "title": "Testo selezionato non rielaborato",
       "explanation": "La post-elaborazione non è terminata, quindi il testo selezionato resta com'era."
     },
+    "cutSelectionKeptTitle": "Copiato – selezione troppo lunga",
+    "cutSelectionKept": "Il testo selezionato supera i {{limit}} caratteri, quindi l'istruzione ne ha rielaborato solo l'inizio. Perché il resto non vada perso, il risultato non ha sostituito il testo selezionato; è negli appunti.",
     "instructionGaveNoTextTitle": "Istruzione senza risultato",
     "instructionGaveNoText": "L'istruzione non ha restituito alcun testo. Se doveva rielaborare un testo selezionato, il motivo probabile è il seguente. {{reason}}",
     "instructionGaveNoTextReason": {

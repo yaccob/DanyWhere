@@ -3180,7 +3180,15 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * selection (`dictation_flow::missing_selection`). Detail: the
  * reason's code (`MissingSelection::code`).
  */
-"InstructionGaveNoText"
+"InstructionGaveNoText" | 
+/**
+ * DanyWhere: a spoken instruction reworked a selection longer than
+ * `text_selection::CHAR_LIMIT`, of which the model saw only the
+ * beginning, and the selection couldn't be collapsed, so the result
+ * waits on the clipboard instead of taking the whole selection's place
+ * (`text_selection::may_insert`). Detail: the limit in characters.
+ */
+"CutSelectionKept"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

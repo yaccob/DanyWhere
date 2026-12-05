@@ -1923,6 +1923,8 @@
       "title": "Selected Text Not Reworked",
       "explanation": "Post Process didn't finish, so the selected text stayed as it was."
     },
+    "cutSelectionKeptTitle": "Copied – Selection Too Long",
+    "cutSelectionKept": "The selected text is longer than {{limit}} characters, so the instruction reworked only its beginning. To keep the rest from being lost, the result didn't replace the selection; it's on the clipboard.",
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
     "instructionGaveNoText": "No text came back for the instruction. If it was meant to rework selected text: {{reason}}",
     "instructionGaveNoTextReason": {
