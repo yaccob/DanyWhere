@@ -19,6 +19,8 @@
     "format:backend": "cd src-tauri && cargo fmt --all",
     "test:keyboard": "bun src/lib/utils/keyboard.test.ts",
     "test:components": "bun test .test.tsx",
+    "test:scripts": "bun scripts/run-test-scripts.ts",
+    "typecheck": "tsc --noEmit",
     "test:playwright": "playwright test",
     "test:playwright:ui": "playwright test --ui",
     "manual:screenshots": "playwright test -c docs/manual/screenshots/playwright.config.ts",
