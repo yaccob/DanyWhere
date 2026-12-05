@@ -282,7 +282,8 @@ impl Drop for ChildProcess {
 
 /// Whether `name`, a process's name as `ps -o comm=` gives it, is the
 /// helper: macOS gives the executable's path, Linux its file name cut to
-/// 15 bytes.
+/// 15 bytes. Only [`end_stale`] on Unix asks; its tests run everywhere.
+#[cfg(any(unix, test))]
 pub fn is_helper_process(name: &str) -> bool {
     /// Linux's limit on a process's name (`TASK_COMM_LEN` - 1).
     const LINUX_NAME_BYTES: usize = 15;
