@@ -169,24 +169,34 @@ pub fn offer_user_languages(settings: &AppSettings) -> Vec<String> {
 /// The prompts' languages the local model is judged by ([`prompt_language`]
 /// with [`own_prompt_language`]): the prompts of the defaults and profiles
 /// that post-process with the provider `local_provider`; while none does
-/// (the setup is about to offer it), the defaults'.
+/// (the setup is about to offer it), the defaults', with the prompt that
+/// finishing the setup turns on where they have none active
+/// (`post_process_setup::make_usable`), as a rule the factory prompt.
+///
+/// The setup asks for the offer before it finishes: a fresh user has no
+/// prompt active, and the English frame alone would judge the model by
+/// numbers it never runs with (with it Gemma 4 12B cleans up 10 to 12 of 16
+/// in eight of the 14 measured languages, with the factory prompt as it
+/// then goes out at least 13).
 pub fn offer_prompt_languages(settings: &AppSettings, local_provider: &str) -> Vec<PromptLanguage> {
-    let layers = layers(settings);
-    let with_local: Vec<&AppSettings> = layers
-        .iter()
-        .filter(|layer| {
-            layer.post_process_mode.allows() && layer.post_process_provider_id == local_provider
-        })
-        .collect();
-    let judged = if with_local.is_empty() {
-        // The defaults come first.
-        layers.iter().take(1).collect()
-    } else {
-        with_local
+    let mut judged = layers(settings);
+    let uses_local = |layer: &AppSettings| {
+        layer.post_process_mode.allows() && layer.post_process_provider_id == local_provider
     };
+    if judged.iter().any(uses_local) {
+        judged.retain(uses_local);
+    } else {
+        // The defaults come first.
+        judged.truncate(1);
+        if let Some(defaults) = judged.first_mut() {
+            if let Some(order) = crate::post_process_setup::prompt_order_once_usable(defaults) {
+                defaults.post_process_prompt_order = order;
+            }
+        }
+    }
     let own = own_prompt_language(settings);
     let mut languages = Vec::new();
-    for layer in judged {
+    for layer in &judged {
         let texts: Vec<&str> = crate::prompt_library::requested(layer)
             .iter()
             .map(|prompt| prompt.prompt.as_str())
@@ -389,7 +399,8 @@ mod tests {
     }
 
     /// The prompts of the places that post-process with the local model
-    /// count; while none does, the defaults'.
+    /// count; while none does, the defaults', with the prompt a finished
+    /// setup turns on where they have none active.
     #[test]
     fn the_prompts_of_the_places_with_the_local_model_count() {
         use crate::prompt_library::PromptOrderEntry;
@@ -399,8 +410,9 @@ mod tests {
         };
         assert_eq!(
             offer_prompt_languages(&settings, "local"),
-            [written("en")],
-            "no place uses it: the defaults', which have no active prompt"
+            [PromptLanguage::Factory],
+            "no place uses it: the defaults' have no active prompt, so the factory prompt \
+             the finished setup turns on"
         );
         settings.post_process_prompt_order = vec![PromptOrderEntry::new(
             &settings.post_process_prompts[0].id.clone(),
@@ -441,7 +453,105 @@ mod tests {
         assert_eq!(
             offer_prompt_languages(&settings, "local"),
             [written("en"), written("de")],
-            "the defaults have no active prompt: the frame alone, English"
+            "the defaults use it with no active prompt: the frame alone, English"
+        );
+    }
+
+    fn requested_ids(settings: &AppSettings) -> Vec<String> {
+        let defaults = crate::post_process_setup::with_defaults(settings);
+        crate::prompt_library::requested(&defaults)
+            .iter()
+            .map(|prompt| prompt.id.clone())
+            .collect()
+    }
+
+    /// The setup asks for the offer with the settings as stored, before
+    /// finishing it turns the factory prompt on (`make_usable`; the setup
+    /// downloads the model it suggests and applies it only then): a fresh
+    /// user is judged with that prompt already, as after the setup.
+    #[test]
+    fn a_fresh_setup_is_judged_with_the_prompt_finishing_it_turns_on() {
+        let fresh = AppSettings {
+            spoken_languages: codes(&["ja"]),
+            app_language: "de".to_string(),
+            ..AppSettings::default()
+        };
+        assert!(
+            requested_ids(&fresh).is_empty(),
+            "a fresh user has no prompt active"
+        );
+        let mut finished = fresh.clone();
+        crate::post_process_setup::make_usable(&mut finished).unwrap();
+        assert_eq!(
+            requested_ids(&finished),
+            ["default_improve_transcriptions"],
+            "finishing the setup turns the factory prompt on"
+        );
+        assert_eq!(
+            offer_prompt_languages(&finished, "local"),
+            [PromptLanguage::Factory]
+        );
+        assert_eq!(
+            offer_prompt_languages(&fresh, "local"),
+            offer_prompt_languages(&finished, "local"),
+            "before finishing, the offer judges with the prompt finishing turns on"
+        );
+    }
+
+    /// What finishing the setup turns on counts as written: a factory prompt
+    /// the user changed is their own, and without the factory prompt the
+    /// library's first is turned on. An active prompt stays as it is.
+    #[test]
+    fn the_prompt_finishing_turns_on_counts_as_written() {
+        use crate::prompt_library::PromptOrderEntry;
+        let mut changed = AppSettings {
+            app_language: "de".to_string(),
+            ..AppSettings::default()
+        };
+        changed.post_process_prompts[0].prompt = "Korrigiere nur die Rechtschreibung.".to_string();
+        assert_eq!(
+            offer_prompt_languages(&changed, "local"),
+            [written("de")],
+            "the factory prompt the user changed, in the app's language"
+        );
+
+        let mut without_factory = AppSettings {
+            app_language: "fr".to_string(),
+            ..AppSettings::default()
+        };
+        without_factory.post_process_prompts = vec![crate::settings::LLMPrompt {
+            id: "prompt_1795300000002".to_string(),
+            name: "Court".to_string(),
+            prompt: "Raccourcis le texte.".to_string(),
+        }];
+        without_factory.post_process_prompt_order =
+            crate::prompt_library::default_order(&without_factory.post_process_prompts);
+        let mut finished = without_factory.clone();
+        crate::post_process_setup::make_usable(&mut finished).unwrap();
+        assert_eq!(requested_ids(&finished), ["prompt_1795300000002"]);
+        assert_eq!(
+            offer_prompt_languages(&without_factory, "local"),
+            [written("fr")],
+            "the library's first, which finishing turns on"
+        );
+
+        let mut own_active = AppSettings {
+            app_language: "en".to_string(),
+            ..AppSettings::default()
+        };
+        own_active
+            .post_process_prompts
+            .push(crate::settings::LLMPrompt {
+                id: "prompt_1795300000003".to_string(),
+                name: "Spelling".to_string(),
+                prompt: "Fix the spelling only.".to_string(),
+            });
+        own_active.post_process_prompt_order =
+            vec![PromptOrderEntry::new("prompt_1795300000003", true)];
+        assert_eq!(
+            offer_prompt_languages(&own_active, "local"),
+            [written("en")],
+            "an active prompt of one's own stays; finishing turns nothing on"
         );
     }
 }

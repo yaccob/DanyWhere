@@ -311,7 +311,12 @@ mod tests {
         );
         assert_eq!(offer.models[1].fit, OfferFit::Gpu);
         assert_eq!(offer.user_languages, vec!["de".to_string()]);
-        assert_eq!(offer.prompt_languages, vec!["en".to_string()]);
+        // The factory prompt the setup turns on: Gemma 4 12B gets it in
+        // English for German (a tie), Gemma 4 E4B in German.
+        assert_eq!(
+            offer.prompt_languages,
+            vec!["en".to_string(), "de".to_string()]
+        );
     }
 
     /// On Linux "too little memory" leaves it to the memory rule (and after
@@ -402,6 +407,123 @@ mod tests {
             (portuguese.cleanup, portuguese.own_numbers),
             (Some(0.8125), true)
         );
+    }
+
+    /// A user in a fresh setup has no prompt active; finishing the setup
+    /// turns the factory prompt on (`make_usable`), and the offer, asked
+    /// before that, judges with it (user, 2026-12-04 23:14: Gemma 4 12B
+    /// suitable in all 14 measured languages). With the English frame alone
+    /// Gemma 4 12B cleans up 12 of 16 in these three and nothing would be
+    /// suggested; with the translated factory prompt 13 of 16.
+    #[test]
+    fn a_fresh_setup_suggests_gemma_4_12b_in_japanese_slovenian_and_portuguese() {
+        for (picked, judged) in [("ja", "ja"), ("sl", "sl"), ("pt", "pt-BR")] {
+            let settings = AppSettings {
+                spoken_languages: vec![picked.to_string()],
+                app_language: picked.to_string(),
+                ..AppSettings::default()
+            };
+            assert!(
+                danywhere_core::prompt_library::requested(
+                    &danywhere_core::post_process_setup::with_defaults(&settings)
+                )
+                .is_empty(),
+                "{picked}: no prompt active"
+            );
+            let offer = offer_for(local_models::bundled(), None, &settings, "macos", 16 * GIB);
+            assert_eq!(
+                offer.suggested.as_deref(),
+                Some("gemma-4-12b"),
+                "{picked}: suggested"
+            );
+            let twelve_b = offer
+                .models
+                .iter()
+                .find(|model| model.model_id == "gemma-4-12b")
+                .unwrap();
+            assert!(twelve_b.suitable, "{picked}: Gemma 4 12B suitable");
+            let language = &twelve_b.languages[0];
+            assert_eq!(
+                (
+                    language.language.as_str(),
+                    language.cleanup,
+                    language.own_numbers
+                ),
+                (judged, Some(0.8125), true),
+                "{picked}: 13 of 16 with the translated factory prompt"
+            );
+            assert!(
+                offer.prompt_languages.contains(&judged.to_string()),
+                "{picked}: the factory prompt counts in {judged}, not only in English: {:?}",
+                offer.prompt_languages
+            );
+        }
+    }
+
+    /// The user's decision covers every measured language (2026-12-04
+    /// 23:14): with the factory prompt a fresh setup turns on, Gemma 4 12B
+    /// is suggested in all 14. With the English frame alone it cleaned up
+    /// 10 to 12 of 16 in eight of them (ar, es, hu, ja, pl, pt-BR, sl, zh).
+    #[test]
+    fn a_fresh_setup_suggests_gemma_4_12b_in_every_measured_language() {
+        let mut not_suggested: Vec<(&str, Option<String>)> = Vec::new();
+        for picked in [
+            "en", "de", "es", "fr", "pl", "ru", "uk", "hu", "sl", "pt", "ar", "he", "ja", "zh",
+        ] {
+            let settings = AppSettings {
+                spoken_languages: vec![picked.to_string()],
+                app_language: picked.to_string(),
+                ..AppSettings::default()
+            };
+            let offer = offer_for(local_models::bundled(), None, &settings, "macos", 16 * GIB);
+            if offer.suggested.as_deref() != Some("gemma-4-12b") {
+                not_suggested.push((picked, offer.suggested));
+            }
+        }
+        assert!(
+            not_suggested.is_empty(),
+            "languages without Gemma 4 12B suggested, with what is suggested instead: \
+             {not_suggested:?}"
+        );
+    }
+
+    /// An active prompt of one's own stays as it is, written in the app's
+    /// language: a Japanese user with an English one of their own is judged
+    /// with English, Gemma 4 12B cleans up 12 of 16, and no model is
+    /// suggested, as before.
+    #[test]
+    fn an_active_prompt_of_ones_own_is_judged_as_written() {
+        let mut settings = AppSettings {
+            spoken_languages: vec!["ja".to_string()],
+            app_language: "en".to_string(),
+            ..AppSettings::default()
+        };
+        settings
+            .post_process_prompts
+            .push(danywhere_core::settings::LLMPrompt {
+                id: "prompt_1795300000002".to_string(),
+                name: "Spelling".to_string(),
+                prompt: "Fix the spelling only.".to_string(),
+            });
+        settings.post_process_prompt_order =
+            vec![danywhere_core::prompt_library::PromptOrderEntry::new(
+                "prompt_1795300000002",
+                true,
+            )];
+        let offer = offer_for(local_models::bundled(), None, &settings, "macos", 16 * GIB);
+        assert_eq!(offer.prompt_languages, vec!["en".to_string()]);
+        assert_eq!(offer.suggested, None);
+        let twelve_b = offer
+            .models
+            .iter()
+            .find(|model| model.model_id == "gemma-4-12b")
+            .unwrap();
+        let japanese = &twelve_b.languages[0];
+        assert_eq!(
+            (japanese.language.as_str(), japanese.cleanup),
+            ("ja", Some(0.75))
+        );
+        assert!(!twelve_b.suitable);
     }
 
     /// The user's languages and the prompts' come from the settings: a
