@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { commands, type ModelInfo } from "@/bindings";
 import i18n from "@/i18n";
 import { notify, useNoticeStore } from "@/stores/noticeStore";
+import { downloadFailureDetail } from "@/lib/modelDownloadFailure";
 
 /** The key of a download's failure notice in the footer. */
 export const downloadNoticeKey = (modelId: string) =>
@@ -302,7 +303,10 @@ export const useModelStore = create<ModelsStore>()(
           );
           notify({
             title: i18n.t("errors.modelDownloadFailed"),
-            detail: error,
+            detail: downloadFailureDetail(
+              (key, options) => i18n.t(key, options),
+              error,
+            ),
             key: downloadNoticeKey(modelId),
           });
         },
