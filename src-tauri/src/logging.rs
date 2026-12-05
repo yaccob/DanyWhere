@@ -4,7 +4,7 @@
 //! backend rework).
 
 use env_filter::Builder as EnvFilterBuilder;
-use std::sync::atomic::{AtomicBool, AtomicU8};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 // Global atomic to store the file log level filter
 // We use u8 to store the log::LevelFilter as a number
@@ -17,6 +17,33 @@ pub static FILE_LOG_LEVEL: AtomicU8 = AtomicU8::new(log::LevelFilter::Debug as u
 /// paths or transcribed text) onto the frontend event bus. Synced at startup
 /// and whenever debug mode is toggled (see `commands::app_settings::change_debug_mode_setting`).
 pub static WEBVIEW_LOG_STREAMING: AtomicBool = AtomicBool::new(false);
+
+/// DanyWhere: the level from which the log file takes a library's lines
+/// (`danywhere_core::log_origin`): Warn, unless the variable
+/// `DANYWHERE_LOG_THIRD_PARTY` names another level at the start
+/// ([`init_third_party_level`]).
+pub static THIRD_PARTY_LOG_LEVEL: AtomicU8 = AtomicU8::new(log::LevelFilter::Warn as u8);
+
+/// Reads `DANYWHERE_LOG_THIRD_PARTY` once, at the start.
+pub(crate) fn init_third_party_level() {
+    use danywhere_core::log_origin::{third_party_level_from, THIRD_PARTY_LEVEL_ENV};
+    let level =
+        third_party_level_from(danywhere_core::env_vars::env_var(THIRD_PARTY_LEVEL_ENV).as_deref());
+    THIRD_PARTY_LOG_LEVEL.store(level as u8, Ordering::Relaxed);
+}
+
+/// Whether the log file, and the debug panel's live log viewer, take a
+/// record with `metadata`: the "Log Level" setting for DanyWhere's own lines,
+/// and no line of a library below [`THIRD_PARTY_LOG_LEVEL`]
+/// (`danywhere_core::log_origin::file_takes`).
+pub(crate) fn file_takes(metadata: &log::Metadata) -> bool {
+    danywhere_core::log_origin::file_takes(
+        metadata.level(),
+        metadata.target(),
+        level_filter_from_u8(FILE_LOG_LEVEL.load(Ordering::Relaxed)),
+        level_filter_from_u8(THIRD_PARTY_LOG_LEVEL.load(Ordering::Relaxed)),
+    )
+}
 
 pub(crate) fn level_filter_from_u8(value: u8) -> log::LevelFilter {
     match value {
@@ -50,4 +77,52 @@ pub(crate) fn build_console_filter() -> env_filter::Filter {
     }
 
     builder.build()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use log::{Level, MetadataBuilder};
+
+    fn metadata(level: Level, target: &str) -> log::Metadata<'_> {
+        MetadataBuilder::new().level(level).target(target).build()
+    }
+
+    /// With the factory levels (Debug for the file, Warn for libraries), the
+    /// file takes DanyWhere's Debug lines and a library's warnings, never a
+    /// library's Debug line, such as the text a typing library logs.
+    #[test]
+    fn the_file_takes_own_debug_lines_and_no_library_debug_line() {
+        assert_eq!(
+            FILE_LOG_LEVEL.load(Ordering::Relaxed),
+            log::LevelFilter::Debug as u8
+        );
+        assert_eq!(
+            THIRD_PARTY_LOG_LEVEL.load(Ordering::Relaxed),
+            log::LevelFilter::Warn as u8
+        );
+        assert!(file_takes(&metadata(
+            Level::Debug,
+            "danywhere_app_lib::actions"
+        )));
+        assert!(file_takes(&metadata(
+            Level::Debug,
+            "danywhere_core::dictation_flow"
+        )));
+        assert!(!file_takes(&metadata(
+            Level::Trace,
+            "danywhere_core::dictation_flow"
+        )));
+        assert!(!file_takes(&metadata(
+            Level::Debug,
+            "enigo::platform::linux"
+        )));
+        assert!(!file_takes(&metadata(
+            Level::Info,
+            "enigo::platform::win_impl"
+        )));
+        assert!(!file_takes(&metadata(Level::Info, "transcribe_worker")));
+        assert!(file_takes(&metadata(Level::Warn, "enigo")));
+        assert!(file_takes(&metadata(Level::Error, "tauri::manager")));
+    }
 }

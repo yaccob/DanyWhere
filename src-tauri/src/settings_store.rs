@@ -77,11 +77,12 @@ pub fn get_settings(app: &AppHandle) -> AppSettings {
 }
 
 /// Startup entry point. Same load-or-create/salvage/migrate behavior as
-/// [`get_settings`]; kept as a named alias for call-site clarity, plus a
-/// one-time debug dump of the loaded settings.
+/// [`get_settings`]; kept as a named alias for call-site clarity, plus one
+/// line about the loaded settings that holds none of the user's texts
+/// ([`settings::log_line`]).
 pub fn load_or_create_app_settings(app: &AppHandle) -> AppSettings {
     let settings = get_settings(app);
-    debug!("Loaded settings: {:?}", settings);
+    debug!("{}", settings::log_line(&settings));
     settings
 }
 
