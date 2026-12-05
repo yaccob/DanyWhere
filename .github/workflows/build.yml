@@ -690,7 +690,9 @@ jobs:
           # danywhere-llm-host sits at <resources>/danywhere-llm-host/, where
           # local_llm::engine looks (resources: /usr/lib/<LIBDIR>), executable,
           # and starts: --version loads the .NET runtime (or the Native AOT
-          # program) and Sharplight.
+          # program) and Sharplight. --recommend lists the devices (Vulkan,
+          # the CPU) and judges made-up candidates, as the app's model offer
+          # asks it (local_llm::recommend); it loads and downloads nothing.
           llm_host_smoke() {
             local dir="$1"
             local label="$2"
@@ -701,6 +703,7 @@ jobs:
             fi
             "${dir}/danywhere-llm-host" --version
             echo "${label} danywhere-llm-host --version smoke passed"
+            bash "${GITHUB_WORKSPACE}/scripts/ci/llm-host-recommend-smoke.sh" "${dir}/danywhere-llm-host" "$label"
           }
 
           if compgen -G "${BUNDLE_DIR}/deb/*.deb" > /dev/null; then
@@ -889,6 +892,137 @@ jobs:
             }
           }
 
+          # Runs danywhere-llm-host with its own storage and a time limit; the
+          # arguments go through ProcessStartInfo.ArgumentList, quoted as the
+          # app's std::process::Command quotes them.
+          function Invoke-LlmHost {
+            param([string]$Exe, [string[]]$Arguments, [string]$StorageDir)
+            $psi = [System.Diagnostics.ProcessStartInfo]::new($Exe)
+            foreach ($argument in $Arguments) { $psi.ArgumentList.Add($argument) }
+            $psi.UseShellExecute = $false
+            $psi.RedirectStandardOutput = $true
+            $psi.RedirectStandardError = $true
+            $psi.Environment["SHARPLIGHT_HOME"] = $StorageDir
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            $process = [System.Diagnostics.Process]::Start($psi)
+            $stdout = $process.StandardOutput.ReadToEndAsync()
+            $stderr = $process.StandardError.ReadToEndAsync()
+            if (-not $process.WaitForExit(120000)) {
+              $process.Kill($true)
+              throw "danywhere-llm-host $($Arguments -join ' ') gave no answer within 120 s"
+            }
+            $process.WaitForExit()
+            [pscustomobject]@{
+              Code = $process.ExitCode
+              Out = $stdout.Result
+              Err = $stderr.Result
+              Seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+            }
+          }
+
+          # danywhere-llm-host --recommend as the app's model offer asks it
+          # (src-tauri/src/local_llm/recommend.rs): candidates on the command
+          # line, a models folder that does not exist yet. It lists the devices
+          # (Vulkan, the CPU) and loads and downloads nothing. The same checks
+          # as scripts/ci/llm-host-recommend-smoke.sh on Linux.
+          function Test-LlmHostRecommend {
+            param([string]$Exe, [string]$Label)
+            $work = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
+            $storage = Join-Path $work "home"
+            New-Item -ItemType Directory -Path $storage, (Join-Path $work "models") | Out-Null
+            $models = [System.IO.Path]::GetFullPath((Join-Path $work "models\llm"))
+            $candidates = '[{"id":"smoke-tiny","family":"smoke","download_bytes":1048576,"memory_bytes":1048576},{"id":"smoke-too-much-memory","family":"smoke","download_bytes":2000000000,"memory_bytes":100000000000000,"memory_includes_context":true},{"id":"smoke-too-large-for-disk","family":"smoke","download_bytes":1000000000000000,"memory_bytes":1048576,"memory_includes_context":true}]'
+
+            $run = Invoke-LlmHost -Exe $Exe -Arguments @("--recommend", "--models-dir", $models, "--candidates", $candidates) -StorageDir $storage
+            Write-Host "$Label danywhere-llm-host --recommend: exit $($run.Code) in $($run.Seconds) s"
+            Write-Host "--- stderr of the helper (first 20 lines)"
+            ($run.Err -split "`r?`n" | Select-Object -First 20) -join "`n" | Write-Host
+            Write-Host "--- answer"
+            Write-Host $run.Out
+            if ($run.Code -ne 0) {
+              throw "$Label danywhere-llm-host --recommend exited $($run.Code): $($run.Err)"
+            }
+            if ($run.Seconds -gt 30) {
+              Write-Host "::warning::$Label danywhere-llm-host --recommend took $($run.Seconds) s; the app waits 30 s"
+            }
+            $lines = @($run.Out -split "`r?`n" | Where-Object { $_.Trim() })
+            if ($lines.Count -ne 1) {
+              throw "$Label danywhere-llm-host --recommend: expected exactly one line on stdout, got $($lines.Count)"
+            }
+            $answer = $lines[0] | ConvertFrom-Json
+            $problems = [System.Collections.Generic.List[string]]::new()
+            $has = { param($object, $name) $null -ne $object -and $object.PSObject.Properties.Name -contains $name }
+            $whole = { param($value) $value -is [int] -or $value -is [long] }
+            foreach ($key in "sharplight", "models_dir", "machine", "candidates") {
+              if (-not (& $has $answer $key)) { $problems.Add("no '$key'") }
+            }
+            if ($answer.models_dir -ne $models) { $problems.Add("models_dir '$($answer.models_dir)', expected '$models'") }
+            $machine = $answer.machine
+            foreach ($key in "gpu_count", "system_memory_bytes", "disk_reserve_bytes", "memory_budget_bytes") {
+              if (-not (& $whole $machine.$key)) { $problems.Add("machine.$key is no whole number: '$($machine.$key)'") }
+            }
+            foreach ($key in "gpu", "system_free_bytes", "disk_free_bytes") {
+              if (-not (& $has $machine $key)) { $problems.Add("no machine.$key") }
+            }
+            if ($machine.cpu_only -isnot [bool]) { $problems.Add("machine.cpu_only is no boolean") }
+            if ($machine.system_memory_bytes -le 0) { $problems.Add("machine.system_memory_bytes is not positive") }
+            if ($machine.memory_budget_bytes -le 0) { $problems.Add("machine.memory_budget_bytes is not positive") }
+            if ($null -eq $machine.gpu) {
+              if ($machine.cpu_only -ne $true) { $problems.Add("no GPU, but cpu_only is not true") }
+            } else {
+              foreach ($key in "id", "name", "total_bytes", "usable_bytes", "free_bytes", "free_now_bytes", "unified") {
+                if (-not (& $has $machine.gpu $key)) { $problems.Add("machine.gpu has no '$key'") }
+              }
+            }
+            if ($null -eq $machine.disk_free_bytes) {
+              $problems.Add("machine.disk_free_bytes is null for a models folder that does not exist yet")
+            }
+            $ids = @($answer.candidates | ForEach-Object { $_.id })
+            if (($ids -join ",") -ne "smoke-tiny,smoke-too-much-memory,smoke-too-large-for-disk") {
+              $problems.Add("candidates $($ids -join ', ')")
+            }
+            $fits = @{}
+            foreach ($candidate in @($answer.candidates)) {
+              foreach ($key in "fits", "device", "reason", "need_bytes", "download_bytes", "message") {
+                if (-not (& $has $candidate $key)) { $problems.Add("candidate $($candidate.id): no '$key'") }
+              }
+              if ($candidate.fits -eq $true) {
+                if ($candidate.device -notin "gpu", "cpu" -or $null -ne $candidate.reason) {
+                  $problems.Add("candidate $($candidate.id): fits, but device '$($candidate.device)', reason '$($candidate.reason)'")
+                }
+              } elseif ($candidate.device -ne "none" -or $candidate.reason -notin "memory", "disk") {
+                $problems.Add("candidate $($candidate.id): does not fit, but device '$($candidate.device)', reason '$($candidate.reason)'")
+              }
+              $fits[$candidate.id] = "$($candidate.fits)/$($candidate.reason)"
+              Write-Host "candidate $($candidate.id): fits $($candidate.fits), reason $($candidate.reason)"
+            }
+            if ($fits["smoke-tiny"] -ne "True/") { $problems.Add("smoke-tiny: $($fits['smoke-tiny']), expected it to fit") }
+            if ($fits["smoke-too-much-memory"] -ne "False/memory") { $problems.Add("smoke-too-much-memory: $($fits['smoke-too-much-memory'])") }
+            if ($null -ne $machine.disk_free_bytes -and $fits["smoke-too-large-for-disk"] -ne "False/disk") {
+              $problems.Add("smoke-too-large-for-disk: $($fits['smoke-too-large-for-disk'])")
+            }
+            $gpuText = if ($null -eq $machine.gpu) { "none" } else { "$($machine.gpu.id) '$($machine.gpu.name)'" }
+            Write-Host "machine: gpu $gpuText, gpu_count $($machine.gpu_count), cpu_only $($machine.cpu_only), system memory $($machine.system_memory_bytes), budget $($machine.memory_budget_bytes), disk free $($machine.disk_free_bytes)"
+            if ($problems.Count -gt 0) {
+              throw "$Label danywhere-llm-host --recommend answer does not match HostArguments.Usage:`n  - $($problems -join "`n  - ")"
+            }
+
+            # Invalid input: exit 2 and nothing on stdout.
+            $invalid = @(
+              @("--recommend", "--models-dir", $models, "--candidates", '[{"id":"a",'),
+              @("--recommend", "--models-dir", $models, "--candidates", '[{"id":"a","family":"x"}]'),
+              @("--recommend", "--candidates", $candidates)
+            )
+            foreach ($arguments in $invalid) {
+              $bad = Invoke-LlmHost -Exe $Exe -Arguments $arguments -StorageDir $storage
+              if ($bad.Code -ne 2 -or $bad.Out.Trim()) {
+                throw "$Label danywhere-llm-host $($arguments -join ' '): exit $($bad.Code), expected 2 and no stdout; stdout: $($bad.Out) stderr: $($bad.Err)"
+              }
+            }
+            Remove-Item -Recurse -Force $work
+            Write-Host "$Label danywhere-llm-host --recommend smoke passed"
+          }
+
           # Both installer types must contain every staged DLL and launch.
           function Assert-PackageContents {
             param([string]$Root, [string]$Label)
@@ -931,6 +1065,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) {
                 throw "$Label danywhere-llm-host.exe --version failed"
               }
+              Test-LlmHostRecommend -Exe $llmHost.FullName -Label $Label
             }
           }
 
