@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "707b18391d875ef9445b2e59f9a009e964267b5d22782375b8f184edd314663e"
+    "sha256": "496963989d6d79bd284a072f3e77f5e0bdb992a63a820056b6c5880516280f60"
   },
   "cargo": {
     "targets": [
@@ -201,6 +201,11 @@
       {
         "name": "base64",
         "version": "0.22.1",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "name": "base64",
+        "version": "0.23.1",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -930,7 +935,7 @@
       },
       {
         "name": "hashbrown",
-        "version": "0.16.1",
+        "version": "0.17.2",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -1065,7 +1070,7 @@
       },
       {
         "name": "indexmap",
-        "version": "2.13.0",
+        "version": "2.14.2",
         "license": "Apache-2.0 OR MIT"
       },
       {
@@ -1585,7 +1590,7 @@
       },
       {
         "name": "plist",
-        "version": "1.8.0",
+        "version": "1.10.5",
         "license": "MIT"
       },
       {
@@ -1650,7 +1655,7 @@
       },
       {
         "name": "quick-xml",
-        "version": "0.38.4",
+        "version": "0.42.0",
         "license": "MIT"
       },
       {
