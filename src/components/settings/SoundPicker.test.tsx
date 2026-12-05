@@ -20,7 +20,7 @@ describe("Sound theme preview", () => {
       ["start"],
       ["instruction"],
       ["stop"],
-      ["done"],
+      ["waiting"],
     ]);
   });
 
