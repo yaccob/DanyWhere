@@ -63,6 +63,10 @@ impl PlatformHost for AppSide {
         self.0.clipboard().clear().map_err(|e| e.to_string())
     }
 
+    fn clipboard_is_empty(&self) -> Result<bool, String> {
+        danywhere_platform::clipboard_probe::is_empty()
+    }
+
     fn app_identifier(&self) -> String {
         self.0.config().identifier.clone()
     }
