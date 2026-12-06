@@ -211,6 +211,12 @@ impl History for AppPorts {
         self.hm.discard_recording(file_name);
     }
 
+    fn keep_transcript(&self, file_name: &str, text: &str) {
+        if let Err(e) = self.hm.keep_transcript(file_name, text) {
+            log::warn!("Couldn't keep the transcript of {file_name} until its entry is saved: {e}");
+        }
+    }
+
     fn save_entry(
         &self,
         file_name: String,

@@ -6,7 +6,10 @@
 //! off by a quit, a crash or an update's restart leaves it behind, and
 //! the next start gives it an entry of its own
 //! ([`HistoryManager::keep_recordings_without_entry`]), never deleting it:
-//! it may be all that is left of that dictation.
+//! it may be all that is left of that dictation. DanyWhere: once the
+//! dictation is transcribed, its text waits next to the recording until the
+//! entry is saved ([`HistoryManager::keep_transcript`], review finding 12),
+//! and that entry takes it.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -75,6 +78,18 @@ fn time_in_name(name: &str) -> Option<i64> {
         .ok()
 }
 
+/// DanyWhere: the end of the file that keeps a dictation's transcript next
+/// to its recording until its entry is saved
+/// ([`HistoryManager::keep_transcript`]). Not audio, so it is never taken
+/// for a recording.
+const TRANSCRIPT_SUFFIX: &str = ".transcript.txt";
+
+/// The file that keeps the transcript of recording `recording`:
+/// `handy-1764180000.opus` → `handy-1764180000.opus.transcript.txt`.
+pub fn transcript_file_name(recording: &str) -> String {
+    format!("{recording}{TRANSCRIPT_SUFFIX}")
+}
+
 /// What the recordings folder `dir` holds, with when each file was last
 /// written.
 fn files_in(dir: &Path) -> Result<Vec<RecordingFile>> {
@@ -102,7 +117,33 @@ impl HistoryManager {
     /// Deletes the recording `file_name` of a dictation that was cancelled
     /// before an entry named it, if it is there; whether it is gone.
     pub fn discard_recording(&self, file_name: &str) -> bool {
+        // DanyWhere: and its transcript, if one was kept.
+        self.drop_transcript(file_name);
         remove_recording_file(self.recordings_dir(), file_name)
+    }
+
+    /// DanyWhere: drops the transcript kept for recording `file_name`
+    /// ([`Self::keep_transcript`]), if there is one: its entry is saved, or
+    /// its dictation cancelled.
+    pub(crate) fn drop_transcript(&self, file_name: &str) {
+        remove_recording_file(self.recordings_dir(), &transcript_file_name(file_name));
+    }
+
+    /// DanyWhere: keeps the transcript `text` of the dictation whose
+    /// recording is `file_name` next to that recording until its entry is
+    /// saved (review finding 12). A quit, a crash or an update's restart
+    /// during the word list check or post-processing then leaves the text
+    /// with the recording, and the next start's entry for the recording
+    /// takes it ([`Self::keep_recordings_without_entry`]). Written to a file
+    /// of its own and renamed, so a crash leaves the old text or the new.
+    pub fn keep_transcript(&self, file_name: &str, text: &str) -> Result<()> {
+        let path = self.recordings_dir().join(transcript_file_name(file_name));
+        let partial = self
+            .recordings_dir()
+            .join(format!("{}.partial", transcript_file_name(file_name)));
+        std::fs::write(&partial, text)?;
+        std::fs::rename(&partial, &path)?;
+        Ok(())
     }
 
     /// Gives every recording that no entry names, saved before History was
@@ -117,15 +158,26 @@ impl HistoryManager {
         if !opened_existing {
             return Ok(Vec::new());
         }
-        let named = self.named_files()?;
-        let found = recordings_without_entry(&files_in(self.recordings_dir())?, &named, opened_at);
+        let mut named = self.named_files()?;
+        let files = files_in(self.recordings_dir())?;
+        let found = recordings_without_entry(&files, &named, opened_at);
         let mut made = Vec::new();
         for (file_name, time) in found {
-            match self.insert_entry(entry_for(file_name.clone(), time)) {
-                Ok(entry) => made.push(entry),
+            // DanyWhere: with the transcript kept for it, if it was
+            // transcribed before the app ended (review finding 12).
+            let transcript = std::fs::read_to_string(
+                self.recordings_dir().join(transcript_file_name(&file_name)),
+            )
+            .unwrap_or_default();
+            match self.insert_entry(entry_for(file_name.clone(), time, &transcript)) {
+                Ok(entry) => {
+                    named.insert(entry.file_name.clone());
+                    made.push(entry);
+                }
                 Err(e) => warn!("Couldn't give the recording {file_name} an entry: {e}"),
             }
         }
+        self.drop_transcripts_left(&files, &named, opened_at);
         if !made.is_empty() {
             info!(
                 "Gave {} recording(s) left without an entry an entry to transcribe again",
@@ -133,6 +185,30 @@ impl HistoryManager {
             );
         }
         Ok(made)
+    }
+
+    /// DanyWhere: drops the transcripts kept from before History was opened
+    /// (`opened_at`, Unix seconds) whose recording an entry names now, or
+    /// which have no recording: nothing else would. One whose recording
+    /// couldn't get an entry stays for the next start.
+    fn drop_transcripts_left(
+        &self,
+        files: &[RecordingFile],
+        named: &HashSet<String>,
+        opened_at: i64,
+    ) {
+        for file in files {
+            let Some(recording) = file.name.strip_suffix(TRANSCRIPT_SUFFIX) else {
+                continue;
+            };
+            let Some(time) = time_in_name(recording).or(file.modified) else {
+                continue;
+            };
+            let recording_there = files.iter().any(|other| other.name == recording);
+            if time < opened_at && (named.contains(recording) || !recording_there) {
+                self.drop_transcript(recording);
+            }
+        }
     }
 
     /// Every file an entry names: its recording, and the audio of its
@@ -155,15 +231,16 @@ impl HistoryManager {
 }
 
 /// The entry of a recording left without one, recorded at `time` (Unix
-/// seconds): no transcript, as after a failed transcription.
-fn entry_for(file_name: String, time: i64) -> HistoryEntry {
+/// seconds), with the `transcript` kept for it; with none, as after a
+/// failed transcription.
+fn entry_for(file_name: String, time: i64, transcript: &str) -> HistoryEntry {
     HistoryEntry {
         id: 0,
         file_name,
         timestamp: time,
         saved: false,
         title: String::new(),
-        transcription_text: String::new(),
+        transcription_text: transcript.to_string(),
         post_processed_text: None,
         post_process_prompt: None,
         post_process_requested: false,
@@ -174,7 +251,7 @@ fn entry_for(file_name: String, time: i64) -> HistoryEntry {
         recording_removed: false,
         recording_not_saved: false,
         versions: danywhere_core::history_versions::versions_of_new_entry(
-            "",
+            transcript,
             None,
             Some(time.saturating_mul(1000)),
             None,
@@ -362,6 +439,91 @@ mod tests {
                 .is_empty(),
             "an entry names it now"
         );
+    }
+
+    // DanyWhere: a dictation's transcript kept next to its recording until
+    // its entry is saved (review finding 12).
+
+    #[test]
+    fn the_next_start_gives_a_recording_left_behind_the_transcript_kept_with_it() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let orphan = {
+            let history = open(dir.path());
+            let orphan = left_behind(&history, 300);
+            // Transcribed, then cut off by a quit while post-processed.
+            history
+                .keep_transcript(&orphan, "what was said")
+                .expect("keep the transcript");
+            orphan
+        };
+
+        let history = open(dir.path());
+        let made = history
+            .keep_recordings_without_entry()
+            .expect("keep the recordings");
+
+        assert_eq!(made.len(), 1, "{made:?}");
+        assert_eq!(made[0].file_name, orphan);
+        assert_eq!(made[0].transcription_text, "what was said");
+        let stored = HistoryManager::entry_with_conn(
+            &history.get_connection().expect("connection"),
+            made[0].id,
+        )
+        .expect("read the entry");
+        assert_eq!(stored.transcription_text, "what was said");
+        assert_eq!(files_in(&history), [orphan], "the transcript went");
+    }
+
+    #[test]
+    fn saving_the_entry_drops_the_transcript_kept_for_it() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let history = open(dir.path());
+        let name = left_behind(&history, 5);
+        history
+            .keep_transcript(&name, "what was said")
+            .expect("keep the transcript");
+        history
+            .save_entry(
+                name.clone(),
+                "what was said".to_string(),
+                false,
+                None,
+                TranscribedWith::default(),
+            )
+            .expect("save the entry");
+        assert_eq!(files_in(&history), [name]);
+    }
+
+    #[test]
+    fn discarding_the_recording_drops_the_transcript_kept_for_it() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let history = open(dir.path());
+        let name = left_behind(&history, 5);
+        history
+            .keep_transcript(&name, "what was said")
+            .expect("keep the transcript");
+        assert!(history.discard_recording(&name));
+        assert_eq!(files_in(&history), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_transcript_left_without_its_recording_goes_at_the_next_start() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        {
+            let history = open(dir.path());
+            // Its recording couldn't be saved; the app quit before the entry.
+            let time = chrono::Utc::now().timestamp() - 300;
+            let name = crate::recording::recording_file_name(&format!("handy-{time}"));
+            history
+                .keep_transcript(&name, "what was said")
+                .expect("keep the transcript");
+        }
+        let history = open(dir.path());
+        assert!(history
+            .keep_recordings_without_entry()
+            .expect("keep the recordings")
+            .is_empty());
+        assert_eq!(files_in(&history), Vec::<String>::new());
     }
 
     #[test]

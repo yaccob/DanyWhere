@@ -159,6 +159,11 @@ pub trait History {
     /// [`save_recording`](Self::save_recording) saved, if it is there: its
     /// dictation was cancelled, and no entry names it.
     fn discard_recording(&self, file_name: &str);
+    /// DanyWhere: keeps the dictation's transcript `text` next to its
+    /// recording `file_name` until its entry is saved, so the app ending
+    /// before that leaves the text with the recording for the next start
+    /// (`HistoryManager::keep_transcript`, review finding 12).
+    fn keep_transcript(&self, file_name: &str, text: &str);
     /// Saves the dictation as a new entry, with the spoken `instruction`'s
     /// text and audio, if any
     /// (`HistoryManager::save_entry_with_instruction`).

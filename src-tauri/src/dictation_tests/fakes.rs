@@ -340,6 +340,8 @@ pub struct Fake {
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
+    /// [`FakePorts::transcripts_kept`].
+    transcripts_kept: Mutex<Vec<(String, usize)>>,
     /// [`FakePorts::restart_asks`].
     restart_asks: AtomicUsize,
     /// [`FakePorts::transcribed_with`].
@@ -393,6 +395,7 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
+            transcripts_kept: Mutex::new(Vec::new()),
             restart_asks: AtomicUsize::new(0),
             transcribed_with: Mutex::new(Vec::new()),
             finished: {
@@ -404,6 +407,13 @@ impl FakePorts {
             history,
             _dir: dir,
         }))
+    }
+
+    /// Each transcript the dictation kept next to its recording until its
+    /// entry is saved, with how many events were recorded before it; kept
+    /// apart from the events, which tests compare as a whole.
+    pub fn transcripts_kept(&self) -> Vec<(String, usize)> {
+        self.0.transcripts_kept.lock().unwrap().clone()
     }
 
     /// How often a dictation's text was in the application in front
@@ -752,6 +762,19 @@ impl History for FakePorts {
 
     fn discard_recording(&self, file_name: &str) {
         self.0.history.discard_recording(file_name);
+    }
+
+    fn keep_transcript(&self, file_name: &str, text: &str) {
+        let before = self.0.events.lock().unwrap().len();
+        self.0
+            .transcripts_kept
+            .lock()
+            .unwrap()
+            .push((text.to_string(), before));
+        self.0
+            .history
+            .keep_transcript(file_name, text)
+            .expect("keep the transcript");
     }
 
     fn save_entry(
