@@ -86,6 +86,7 @@ pub mod profile_transfer;
 pub mod profiles;
 pub mod prompt_frame;
 pub mod prompt_library;
+pub mod proxy_bypass;
 pub mod redaction;
 pub mod reply_check;
 pub mod runtime;

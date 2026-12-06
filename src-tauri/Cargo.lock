@@ -1441,6 +1441,7 @@ dependencies = [
  "serde_json",
  "specta",
  "sys-locale",
+ "system-configuration",
  "tempfile",
  "webkit2gtk-sys",
  "windows 0.61.3",
