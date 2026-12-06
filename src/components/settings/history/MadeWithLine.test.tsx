@@ -66,7 +66,7 @@ describe("what made the version shown", () => {
     // Provider, model and what was sent are the line Sent's.
     expect(text).not.toContain("Anthropic");
     expect(text).not.toContain("claude-sonnet-4-5");
-    expect(showButton()).toBeNull();
+    expect(showButton() === null).toBe(true);
     expect(text).not.toContain("Fix the grammar.");
     expect(rawTextIn(document.body)).toEqual([]);
   });

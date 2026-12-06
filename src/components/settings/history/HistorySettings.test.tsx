@@ -304,9 +304,13 @@ describe("a compact row", () => {
       instructed.getByRole("img", { name: "Recording kept permanently" }),
     ).toBeTruthy();
     const terminal = within(toggleOf(5));
+    // Context asked for but none went along: no paperclip (user,
+    // 2026-12-06: context lines only where context went).
     expect(
-      terminal.getByRole("img", { name: "Earlier dictations as context: 0" }),
-    ).toBeTruthy();
+      terminal.queryByRole("img", {
+        name: /Earlier dictations as context/u,
+      }) === null,
+    ).toBe(true);
     expect(terminal.queryByRole("img", { name: "Post-processed" })).toBeNull();
   });
 
@@ -839,11 +843,24 @@ describe("the cloud in a closed row", () => {
     ).toBeTruthy();
   });
 
+  test("the paperclip names the earlier dictations that went along", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    await press(toggleOf(9));
+    expect(isOpen(9)).toBe(false);
+    expect(
+      within(toggleOf(9)).getByRole("img", {
+        name: "Earlier dictations as context: 1",
+      }),
+    ).toBeTruthy();
+  });
+
   test("an entry that sent nothing has none", async () => {
     await showHistory();
     expect(
-      within(toggleOf(5)).queryByRole("img", { name: /Left this computer/u }),
-    ).toBeNull();
+      within(toggleOf(5)).queryByRole("img", {
+        name: /Left this computer/u,
+      }) === null,
+    ).toBe(true);
   });
 
   test("in the app's language", async () => {

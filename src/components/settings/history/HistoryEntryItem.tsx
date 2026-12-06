@@ -79,7 +79,13 @@ import {
   versionText,
 } from "./versions";
 // DanyWhere (V5): the compact row and the days.
-import { rowBadges, rowSnippet, rowSource, type RowBadge } from "./historyRow";
+import {
+  earlierContextCount,
+  rowBadges,
+  rowSnippet,
+  rowSource,
+  type RowBadge,
+} from "./historyRow";
 import { timeOfDay } from "./historyDays";
 
 export const IconButton: React.FC<{
@@ -172,13 +178,11 @@ const RowBadges: React.FC<{
         }`;
       }
       case "context": {
-        const context = entry.window_context;
+        const earlier = earlierContextCount(entry);
         const app = entry.selection?.app_name?.trim();
         return [
-          context?.context_requested
-            ? t("settings.history.contextUsed", {
-                count: context.context_entry_ids.length,
-              })
+          earlier > 0
+            ? t("settings.history.contextUsed", { count: earlier })
             : null,
           entry.selection
             ? app

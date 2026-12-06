@@ -123,7 +123,7 @@ describe("the line Sent", () => {
     expect(visibleText(document.body)).toContain(
       "Sent: nothing. Everything stayed on this computer.",
     );
-    expect(toggle()).toBeNull();
+    expect(toggle() === null).toBe(true);
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
@@ -258,7 +258,7 @@ describe("sent as context of later dictations", () => {
       `Sent as context of ${times[0]} and ${times[1]} to Anthropic`,
     );
     // Only its own requests are shown; it made none.
-    expect(toggle()).toBeNull();
+    expect(toggle() === null).toBe(true);
   });
 
   test("as context of a model on this computer it stayed here", () => {

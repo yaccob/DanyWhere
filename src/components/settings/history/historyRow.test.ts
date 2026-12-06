@@ -190,8 +190,12 @@ check("a microphone for a spoken instruction, even one not understood", () => {
   assert.deepEqual(rowBadges(entry({ spoken_instruction: undefined }), 0), []);
 });
 
-check("context when it was requested or a selection went along", () => {
-  const requested = { ...context("Mail"), context_requested: true };
+check("context when earlier dictations or a selection went along", () => {
+  const requested = {
+    ...context("Mail"),
+    context_requested: true,
+    context_entry_ids: [1851, 1852],
+  };
   assert.deepEqual(rowBadges(entry({ window_context: requested }), 0), [
     "context",
   ]);
@@ -227,6 +231,13 @@ check("a cloud when the entry left this computer", () => {
   ]);
 });
 
+// DanyWhere (user, 2026-12-06): context lines only where context went
+// along; asked for but none sent is no reason for the paperclip.
+check("no context for context asked for but none sent", () => {
+  const empty = { ...context("Mail"), context_requested: true };
+  assert.deepEqual(rowBadges(entry({ window_context: empty }), 0), []);
+});
+
 check("a star when the recording is kept; all in a fixed order", () => {
   assert.deepEqual(rowBadges(entry({ saved: true }), 0), ["saved"]);
   assert.deepEqual(
@@ -234,7 +245,11 @@ check("a star when the recording is kept; all in a fixed order", () => {
       entry({
         saved: true,
         spoken_instruction: "formal",
-        window_context: { ...context("Mail"), context_requested: true },
+        window_context: {
+          ...context("Mail"),
+          context_requested: true,
+          context_entry_ids: [1851],
+        },
       }),
       1,
       true,

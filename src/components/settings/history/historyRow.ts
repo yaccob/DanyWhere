@@ -72,6 +72,18 @@ export type RowBadge =
   | "sent"
   | "saved";
 
+/** How many earlier dictations went along as context of the entry; 0 when
+ * none did, also where context was asked for (user, 2026-12-06: context
+ * lines only where context went). */
+export const earlierContextCount = (
+  entry: Pick<HistoryEntry, "window_context">,
+): number => {
+  const context = entry.window_context;
+  return context?.context_requested
+    ? (context.context_entry_ids?.length ?? 0)
+    : 0;
+};
+
 /** The badges of a row, in this order: the version shown was
  * post-processed; the dictation had a spoken instruction (one not
  * understood too); context went along (earlier dictations, the selected
@@ -99,8 +111,7 @@ export const rowBadges = (
   ) {
     badges.push("spoken_instruction");
   }
-  const context = entry.window_context;
-  if (context?.context_requested || (entry.selection ?? null) !== null) {
+  if (earlierContextCount(entry) > 0 || (entry.selection ?? null) !== null) {
     badges.push("context");
   }
   if (leftComputer) badges.push("sent");
