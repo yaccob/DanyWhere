@@ -1,6 +1,7 @@
 // danywhere-live-host (a trial): the live preview's speech model in a process of its own.
 //
-//   danywhere-live-host --model <gguf> [--provider metal|cpu] [--update-ms 320]
+//   danywhere-live-host --model <gguf> [--provider metal|vulkan|cpu] [--update-ms 320]
+//   danywhere-live-host --info        the Sharplight build and each provider's devices, as one JSON line, without a model
 //
 // Loads the streaming speech model once (Sharplight warms it up at load), then serves one live transcription at a time.
 //
@@ -46,26 +47,88 @@ internal static class Program
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly Stream Out = Console.OpenStandardOutput();
 
+    /// <summary>The GPU provider of this system: Metal on macOS, Vulkan elsewhere (as in src-llm-host).</summary>
+    private static string GpuProvider => OperatingSystem.IsMacOS() ? "metal" : "vulkan";
+
+    /// <summary>The importer, the task layer and the providers: one GPU provider per system, and the CPU.</summary>
+    private static ServiceProvider BuildServices()
+    {
+        var services = new ServiceCollection().AddSharplightStorage().AddSharplightArchitectures().AddGgufImporter().AddSharplightTasks();
+        if (OperatingSystem.IsMacOS())
+        {
+            services.AddMetalProvider();
+        }
+        else
+        {
+            services.AddVulkanProvider();
+        }
+
+        return services.AddCpuProvider().BuildServiceProvider();
+    }
+
+    /// <summary>--info: the Sharplight build and each provider's devices as one JSON line, without a model. What a package
+    /// check starts to see that the helper runs on the system it was built for.</summary>
+    private static int Info()
+    {
+        using var services = BuildServices();
+        var catalog = services.GetRequiredService<ExecutionProviderCatalog>();
+        Emit("info", w =>
+        {
+            w.WriteString("sharplight", SharplightVersion());
+            w.WriteString("os", RuntimeInformation.RuntimeIdentifier);
+            w.WriteStartObject("providers");
+            foreach (string name in new[] { GpuProvider, "cpu" })
+            {
+                try
+                {
+                    if (!catalog.TryFind(name, out var provider))
+                    {
+                        w.WriteString(name, "not registered");
+                        continue;
+                    }
+
+                    w.WriteStartArray(name);
+                    foreach (var info in provider.GetDevices())
+                    {
+                        w.WriteStringValue(info.ToString());
+                    }
+
+                    w.WriteEndArray();
+                }
+                catch (Exception e)
+                {
+                    // A system without a Vulkan loader or driver (a CI runner): the provider is there, its devices are not.
+                    w.WriteString(name + "_error", e.GetType().Name + ": " + e.Message);
+                }
+            }
+
+            w.WriteEndObject();
+        });
+        return 0;
+    }
+
     private static async Task<int> Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--info")
+        {
+            return Info();
+        }
+
         var opts = Parse(args);
         if (!opts.TryGetValue("--model", out string? model))
         {
-            Console.Error.WriteLine("usage: danywhere-live-host --model <gguf> [--provider metal|cpu] [--update-ms 320]");
+            Console.Error.WriteLine("usage: danywhere-live-host --model <gguf> [--provider metal|vulkan|cpu] [--update-ms 320] | --info");
             return 2;
         }
 
-        string providerName = opts.GetValueOrDefault("--provider", "metal");
+        string providerName = opts.GetValueOrDefault("--provider", GpuProvider);
         double updateMs = double.Parse(opts.GetValueOrDefault("--update-ms", "320"), CultureInfo.InvariantCulture);
         var live = new LiveTranscriptionOptions { UpdateInterval = TimeSpan.FromMilliseconds(updateMs) };
 
         try
         {
             var started = Clock.Elapsed;
-            using var services = new ServiceCollection()
-                .AddSharplightStorage().AddSharplightArchitectures().AddGgufImporter().AddSharplightTasks()
-                .AddMetalProvider().AddCpuProvider()
-                .BuildServiceProvider();
+            using var services = BuildServices();
             if (!services.GetRequiredService<ExecutionProviderCatalog>().TryFind(providerName, out var provider))
             {
                 throw new InvalidOperationException($"provider {providerName} is not available");

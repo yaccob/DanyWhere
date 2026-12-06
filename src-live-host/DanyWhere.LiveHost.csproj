@@ -26,11 +26,15 @@
     <Error Text="Name the Sharplight version to build against: -p:SharplightVersion=&lt;version of your feed&gt;." />
   </Target>
 
-  <!-- Only what a speech model on a Mac needs: the GGUF importer and the Metal and CPU providers. -->
+  <!--
+    Only what a speech model needs: the GGUF importer and the Metal (macOS), Vulkan (Windows, Linux) and CPU providers, as in
+    src-llm-host. All of them are managed code and the same files on every system; Program.cs registers one GPU provider per system.
+  -->
   <ItemGroup>
     <PackageReference Include="Sharplight.Core" Version="[$(SharplightVersion)]" />
     <PackageReference Include="Sharplight.Import.Gguf" Version="[$(SharplightVersion)]" />
     <PackageReference Include="Sharplight.Metal" Version="[$(SharplightVersion)]" />
+    <PackageReference Include="Sharplight.Vulkan" Version="[$(SharplightVersion)]" />
     <PackageReference Include="Sharplight.Cpu" Version="[$(SharplightVersion)]" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
   </ItemGroup>
