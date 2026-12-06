@@ -1,5 +1,7 @@
 import type { EndKey, StartKey } from "../bindings";
 import { sameKeys } from "./endKeys";
+import type { KeyboardImplementation } from "../bindings";
+import { keyRegistration } from "./keyRegistration";
 import { hasCombination, type KeyKind } from "./startKeys";
 
 /** The four lists of one layer: the defaults', a profile's or the values in
@@ -45,6 +47,7 @@ export const keyProblems = (
   entry: { id: string; shortcut: string },
   lists: KeyLists,
   os: string,
+  implementation: KeyboardImplementation | undefined = "handy_keys",
 ): KeyProblem[] => {
   if (entry.shortcut.trim() === "") {
     return [{ code: `${kind}-key-needs-shortcut:${entry.id}`, level: "error" }];
@@ -88,6 +91,31 @@ export const keyProblems = (
       code: `instruction-key-needs-start-or-hold:${entry.id}`,
       level: "warning",
     });
+  }
+  // DanyWhere: a start or hold shortcut that this computer leaves untaken,
+  // since it would take its key from typing (`keyRegistration`, user
+  // 2026-12-06). The entry stays: profiles move between computers.
+  if (kind === "start" || kind === "hold") {
+    const registration = keyRegistration(
+      kind,
+      entry.shortcut,
+      kind === "hold" && hasCombination(lists.start, entry.shortcut),
+      os,
+      implementation,
+    );
+    if (
+      registration === "needs_modifier_on_system_shortcuts" ||
+      registration === "needs_modifier_here"
+    ) {
+      problems.push({
+        code: `${
+          registration === "needs_modifier_here"
+            ? "key-needs-modifier-here"
+            : "key-needs-modifier-on-system-shortcuts"
+        }:${entry.id}`,
+        level: "warning",
+      });
+    }
   }
   return problems;
 };

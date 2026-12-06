@@ -500,6 +500,12 @@
       "addPressKeys": "Tryck på tangentkombinationen för det nya startkortkommandot",
       "delete": "Ta bort startkortkommando {{shortcut}}",
       "lastOne": "Ett start- eller hållkortkommando måste finnas kvar, så att en inspelning alltid kan startas.",
+      "notTaken": {
+        "systemShortcuts": "Inte upptagen här: utan Ctrl, Alt eller ⌘/Win skulle systemkortkommandona som DanyWhere lyssnar genom här ta tangenten från skrivandet. Lägg till en av dem.",
+        "remedyMac": "Eller ge DanyWhere behörigheten ”Hjälpmedel”.",
+        "remedyLinux": "Eller välj ”Läs tangentbordet direkt” under ”Tangentbordsimplementering” på Debug-sidan.",
+        "notYetHere": "Ännu inte upptagen i Windows och Linux: tills det har kontrollerats där att ett kort tryck skickas vidare till appen skulle en tangent utan Ctrl, Alt eller Win/Super gå förlorad för skrivandet. Lägg till en av dem."
+      },
       "refName": "Startkortkommando {{shortcut}}",
       "errors": {
         "save": "Startkortkommandona kunde inte sparas: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Så länge du håller den här tangentkombinationen nere spelas det in; när du släpper den avslutas inspelningen på det här sättet.",
       "alsoStart": "Även ett startkortkommando: ett kort tryck startar en inspelning som fortsätter.",
       "holdOnly": "Bara hållkortkommando: ett kort tryck gör ingenting.",
+      "holdOnlyTapThrough": "Bara hållkortkommando: ett kort tryck når appen i förgrunden som om DanyWhere inte fanns; hållen under hålltiden spelar den in.",
       "alsoInstruction": "Även ett instruktionskortkommando: under en inspelning växlar det till instruktionen.",
       "add": "Lägg till hållkortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya hållkortkommandot",

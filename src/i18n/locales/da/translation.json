@@ -500,6 +500,12 @@
       "addPressKeys": "Tryk på tastekombinationen til den nye startgenvej",
       "delete": "Slet startgenvej {{shortcut}}",
       "lastOne": "Én start- eller holdegenvej skal blive, så en optagelse altid kan startes.",
+      "notTaken": {
+        "systemShortcuts": "Ikke optaget her: uden Ctrl, Alt eller ⌘/Win ville systemgenvejene, som DanyWhere lytter gennem her, tage tasten fra skrivningen. Tilføj en af dem.",
+        "remedyMac": "Eller giv DanyWhere tilladelsen “Hjælpemidler”.",
+        "remedyLinux": "Eller vælg “Læs tastaturet direkte” under “Tastaturimplementering” på Debug-siden.",
+        "notYetHere": "Endnu ikke optaget på Windows og Linux: indtil det er kontrolleret der, at et kort tryk sendes videre til appen, ville en tast uden Ctrl, Alt eller Win/Super gå tabt for skrivningen. Tilføj en af dem."
+      },
       "refName": "Startgenvej {{shortcut}}",
       "errors": {
         "save": "Startgenvejene kunne ikke gemmes: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Når du holder denne tastekombination nede, optages der; når du slipper den, afsluttes optagelsen på denne måde.",
       "alsoStart": "Også en startgenvej: et kort tryk starter en optagelse, der kører videre.",
       "holdOnly": "Kun holdegenvej: et kort tryk gør ingenting.",
+      "holdOnlyTapThrough": "Kun holdegenvej: et kort tryk når appen i forgrunden, som om DanyWhere ikke var der; holdt i holdetiden optager den.",
       "alsoInstruction": "Også en instruktionsgenvej: under en optagelse skifter den til instruktionen.",
       "add": "Tilføj holdegenvej",
       "addPressKeys": "Tryk på tastekombinationen til den nye holdegenvej",

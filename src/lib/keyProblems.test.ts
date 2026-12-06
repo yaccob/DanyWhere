@@ -44,16 +44,50 @@ const codes = (
   id: string,
   lists: KeyLists,
   os = "macos",
+  implementation: "tauri" | "handy_keys" | "none" = "handy_keys",
 ) => {
   const list = lists[kind];
   const entry = list.find((item) => item.id === id);
   if (!entry) throw new Error(`no ${kind} ${id}`);
-  return keyProblems(kind, entry, lists, os).map(
+  return keyProblems(kind, entry, lists, os, implementation).map(
     (problem) => `${problem.level} ${problem.code}`,
   );
 };
 
 const cases: Array<[string, () => void]> = [
+  [
+    "a start or hold shortcut without Ctrl, Alt or Cmd is left untaken where it would take the key from typing",
+    () => {
+      const lists = factory();
+      lists.hold.push(key("hold_space", "space"));
+      lists.start.push(start("start_f5", "f5"));
+      for (const os of ["linux", "macos", "windows"]) {
+        assert.deepEqual(codes("hold", "hold_space", lists, os, "tauri"), [
+          "warning key-needs-modifier-on-system-shortcuts:hold_space",
+        ]);
+        assert.deepEqual(codes("start", "start_f5", lists, os, "tauri"), [
+          "warning key-needs-modifier-on-system-shortcuts:start_f5",
+        ]);
+      }
+      for (const os of ["linux", "windows"]) {
+        assert.deepEqual(codes("hold", "hold_space", lists, os), [
+          "warning key-needs-modifier-here:hold_space",
+        ]);
+      }
+      // On macOS with Accessibility its tap reaches the app.
+      assert.deepEqual(codes("hold", "hold_space", lists, "macos"), []);
+      assert.deepEqual(codes("hold", "hold_space", lists, "linux", "none"), []);
+      // With Ctrl it is taken everywhere.
+      assert.deepEqual(
+        codes("hold", "hold_ctrl_shift_space", lists, "linux", "tauri"),
+        [],
+      );
+      assert.deepEqual(
+        codes("start", "start_ctrl_space", lists, "windows"),
+        [],
+      );
+    },
+  ],
   [
     "out of the box no entry of any list has a problem",
     () => {

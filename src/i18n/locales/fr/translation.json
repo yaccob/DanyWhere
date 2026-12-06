@@ -500,6 +500,12 @@
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de début",
       "delete": "Supprimer le raccourci de début {{shortcut}}",
       "lastOne": "Un raccourci de début ou de maintien doit rester, pour qu'un enregistrement puisse toujours être démarré.",
+      "notTaken": {
+        "systemShortcuts": "Non pris ici : sans Ctrl, Alt ou ⌘/Win, les raccourcis système par lesquels DanyWhere écoute ici retireraient cette touche à la saisie. Ajoutez-en une.",
+        "remedyMac": "Ou accordez à DanyWhere l'autorisation « Accessibilité ».",
+        "remedyLinux": "Ou choisissez « Lire le clavier directement » sous « Gestion du clavier » sur la page Debug.",
+        "notYetHere": "Pas encore pris sous Windows et Linux : tant que la transmission d'un appui bref à l'app n'y a pas été vérifiée, une touche sans Ctrl, Alt ou Win/Super serait perdue pour la saisie. Ajoutez-en une."
+      },
       "refName": "Raccourci de début {{shortcut}}",
       "errors": {
         "save": "Impossible d'enregistrer les raccourcis de début : {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Maintenir cette combinaison enregistre ; la relâcher termine l'enregistrement de cette façon.",
       "alsoStart": "Aussi raccourci de début : un appui bref démarre un enregistrement qui continue.",
       "holdOnly": "Raccourci de maintien uniquement : un appui bref ne fait rien.",
+      "holdOnlyTapThrough": "Raccourci de maintien uniquement : un appui bref parvient à l'app au premier plan comme si DanyWhere n'était pas là ; l'enregistrement commence après le délai de maintien.",
       "alsoInstruction": "Aussi raccourci d'instruction : pendant un enregistrement, il passe à l'instruction.",
       "add": "Ajouter un raccourci de maintien",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de maintien",

@@ -500,6 +500,12 @@
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu rozpoczynającego",
       "delete": "Usuń skrót rozpoczynający {{shortcut}}",
       "lastOne": "Jeden skrót rozpoczynający lub przytrzymywany musi zostać, aby nagranie zawsze dało się rozpocząć.",
+      "notTaken": {
+        "systemShortcuts": "Tu niezajęty: bez Ctrl, Alt lub ⌘/Win skróty systemowe, przez które DanyWhere tu nasłuchuje, odebrałyby ten klawisz pisaniu. Dodaj jeden z nich.",
+        "remedyMac": "Albo nadaj DanyWhere uprawnienie „Dostępność”.",
+        "remedyLinux": "Albo wybierz „Bezpośredni odczyt klawiatury” w „Implementacja klawiatury” na stronie Debug.",
+        "notYetHere": "Jeszcze niezajęty w Windows i Linuksie: dopóki nie sprawdzono tam przekazywania krótkiego dotknięcia do aplikacji, klawisz bez Ctrl, Alt lub Win/Super przepadłby dla pisania. Dodaj jeden z nich."
+      },
       "refName": "Skrót rozpoczynający {{shortcut}}",
       "errors": {
         "save": "Nie udało się zapisać skrótów rozpoczynających: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Przytrzymanie tej kombinacji nagrywa; jej puszczenie kończy nagranie w ten sposób.",
       "alsoStart": "Także skrót rozpoczynający: krótkie dotknięcie rozpoczyna nagranie, które trwa dalej.",
       "holdOnly": "Tylko skrót przytrzymywany: krótkie dotknięcie nic nie robi.",
+      "holdOnlyTapThrough": "Tylko skrót przytrzymywany: krótkie dotknięcie trafia do aplikacji na pierwszym planie, jakby DanyWhere nie było; przytrzymany przez czas przytrzymania nagrywa.",
       "alsoInstruction": "Także skrót instrukcji: podczas nagrywania przełącza na instrukcję.",
       "add": "Dodaj skrót przytrzymywany",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu przytrzymywanego",

@@ -226,6 +226,38 @@ mod tests {
         );
     }
 
+    /// The table the settings page's copy of the rule is checked against
+    /// too (`src/lib/keyRegistration.test.ts`).
+    #[test]
+    fn every_shared_case_registers_as_the_settings_page_expects() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("registration_cases.json")).expect("the table");
+        let cases = table["cases"].as_array().expect("its cases");
+        assert!(cases.len() > 40, "too few cases: {}", cases.len());
+        for case in cases {
+            let text = |field: &str| case[field].as_str().expect(field).to_string();
+            let combination = text("combination");
+            let binding = if text("kind") == "start" || case["also_start"] == true {
+                format!("start_key:start_{combination}")
+            } else {
+                format!("hold_key:hold_{combination}")
+            };
+            let platform = KeyPlatform::named(&text("platform"));
+            let implementation = match text("implementation").as_str() {
+                "handy_keys" => HandyKeys,
+                "tauri" => Tauri,
+                _ => KeyboardImplementation::None,
+            };
+            let expected: KeyRegistration =
+                serde_json::from_value(case["expected"].clone()).expect("an expected value");
+            assert_eq!(
+                key_registration(&binding, &combination, platform, implementation),
+                expected,
+                "{case}"
+            );
+        }
+    }
+
     #[test]
     fn a_combination_left_unregistered_says_why() {
         assert_eq!(

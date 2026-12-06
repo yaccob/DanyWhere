@@ -500,6 +500,12 @@
       "addPressKeys": "Drück die Tastenkombination für die neue Starttaste",
       "delete": "Starttaste {{shortcut}} löschen",
       "lastOne": "Eine Start- oder Haltetaste muss bleiben, damit sich eine Aufnahme immer starten lässt.",
+      "notTaken": {
+        "systemShortcuts": "Hier nicht belegt: Ohne Strg, Alt oder ⌘/Win würden die System-Tastenkürzel, über die DanyWhere hier hört, diese Taste dem Schreiben wegnehmen. Füge eine davon hinzu.",
+        "remedyMac": "Oder gib DanyWhere die Berechtigung „Bedienungshilfen“.",
+        "remedyLinux": "Oder wähle „Tastatur direkt lesen“ unter „Tastatur-Implementierung“ auf der Debug-Seite.",
+        "notYetHere": "Unter Windows und Linux noch nicht belegt: Bis das Weiterreichen eines kurzen Antippens dort geprüft ist, ginge eine Taste ohne Strg, Alt oder Win/Super dem Schreiben verloren. Füge eine davon hinzu."
+      },
       "refName": "Starttaste {{shortcut}}",
       "errors": {
         "save": "Die Starttasten konnten nicht gespeichert werden: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Gedrückt halten dieser Tastenkombination nimmt auf; das Loslassen beendet die Aufnahme so.",
       "alsoStart": "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
       "holdOnly": "Nur Haltetaste: kurzes Antippen tut nichts.",
+      "holdOnlyTapThrough": "Nur Haltetaste: Kurzes Antippen erreicht die App im Vordergrund, als gäbe es DanyWhere nicht; erst nach der Haltezeit wird aufgenommen.",
       "alsoInstruction": "Auch Anweisungstaste: Während einer Aufnahme schaltet sie zur Anweisung.",
       "add": "Haltetaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Haltetaste",

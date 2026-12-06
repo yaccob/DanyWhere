@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useOsType } from "@/hooks/useOsType";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import type { KeyProblem } from "@/lib/keyProblems";
 import { storeKeyRefLabel } from "./keyRefLabel";
@@ -40,6 +41,7 @@ export interface ShownProblem {
  */
 export const useDescribeKeyProblems = () => {
   const { t } = useTranslation();
+  const os = useOsType();
   const describe = useDescribeEndKeyError();
   return useCallback(
     (problems: KeyProblem[]): ShownProblem[] =>
@@ -47,8 +49,21 @@ export const useDescribeKeyProblems = () => {
         level: problem.level,
         text: problem.code.startsWith("instruction-key-needs-start-or-hold:")
           ? t("settings.instructionKeys.linuxNotTaken")
-          : describe(problem.code),
+          : problem.code.startsWith("key-needs-modifier-on-system-shortcuts:")
+            ? // DanyWhere: why a start or hold shortcut isn't taken, and
+              // what helps on this system (`keyRegistration`).
+              [
+                t("settings.startKeys.notTaken.systemShortcuts"),
+                ...(os === "macos"
+                  ? [t("settings.startKeys.notTaken.remedyMac")]
+                  : os === "linux"
+                    ? [t("settings.startKeys.notTaken.remedyLinux")]
+                    : []),
+              ].join(" ")
+            : problem.code.startsWith("key-needs-modifier-here:")
+              ? t("settings.startKeys.notTaken.notYetHere")
+              : describe(problem.code),
       })),
-    [t, describe],
+    [t, os, describe],
   );
 };

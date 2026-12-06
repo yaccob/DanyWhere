@@ -1,0 +1,413 @@
+{
+  "about": "How a start or hold shortcut registers on each system (key_combo::registration in the core, src/lib/keyRegistration.ts on the settings page); both tests read this table. kind: the list the entry is in; also_start: a start shortcut has the same combination, so it registers as that one.",
+  "cases": [
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "macos",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "start",
+      "combination": "f5",
+      "platform": "macos",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "start",
+      "combination": "shift+space",
+      "platform": "macos",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "hold",
+      "combination": "fn+space",
+      "platform": "macos",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+space",
+      "platform": "macos",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "start",
+      "combination": "alt+d",
+      "platform": "macos",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl_left+space",
+      "platform": "macos",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "macos",
+      "implementation": "none",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "windows",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "start",
+      "combination": "f5",
+      "platform": "windows",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "start",
+      "combination": "shift+space",
+      "platform": "windows",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "hold",
+      "combination": "fn+space",
+      "platform": "windows",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+space",
+      "platform": "windows",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "start",
+      "combination": "alt+d",
+      "platform": "windows",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl_left+space",
+      "platform": "windows",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "windows",
+      "implementation": "none",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "linux",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "start",
+      "combination": "f5",
+      "platform": "linux",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "start",
+      "combination": "shift+space",
+      "platform": "linux",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "hold",
+      "combination": "fn+space",
+      "platform": "linux",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "needs_modifier_on_system_shortcuts"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+space",
+      "platform": "linux",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "start",
+      "combination": "alt+d",
+      "platform": "linux",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl_left+space",
+      "platform": "linux",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "linux",
+      "implementation": "none",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "tap_through"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+shift+space",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "tap_through"
+    },
+    {
+      "kind": "hold",
+      "combination": "f5",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "tap_through"
+    },
+    {
+      "kind": "hold",
+      "combination": "option_right",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "fn",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+mousemiddle",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+space",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": true,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": true,
+      "expected": "plain"
+    },
+    {
+      "kind": "start",
+      "combination": "space",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "start",
+      "combination": "ctrl+space",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "command_right+k",
+      "platform": "macos",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "tap_through"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "needs_modifier_here"
+    },
+    {
+      "kind": "start",
+      "combination": "f13",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "needs_modifier_here"
+    },
+    {
+      "kind": "hold",
+      "combination": "shift+space",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "needs_modifier_here"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": true,
+      "expected": "needs_modifier_here"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+shift+space",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "super+k",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "start",
+      "combination": "alt_right+d",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "needs_modifier_here"
+    },
+    {
+      "kind": "start",
+      "combination": "f13",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "needs_modifier_here"
+    },
+    {
+      "kind": "hold",
+      "combination": "shift+space",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "needs_modifier_here"
+    },
+    {
+      "kind": "hold",
+      "combination": "space",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": true,
+      "expected": "needs_modifier_here"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+shift+space",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "super+k",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "start",
+      "combination": "alt_right+d",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    }
+  ]
+}

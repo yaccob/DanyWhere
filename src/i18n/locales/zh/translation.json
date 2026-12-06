@@ -500,6 +500,12 @@
       "addPressKeys": "按下新开始快捷键的按键组合",
       "delete": "删除开始快捷键 {{shortcut}}",
       "lastOne": "必须保留一个开始快捷键或按住快捷键，以便始终能够开始录音。",
+      "notTaken": {
+        "systemShortcuts": "此处未占用：没有 Ctrl、Alt 或 ⌘/Win 时，DanyWhere 在此使用的系统快捷键会让这个键无法用于输入。请添加其中一个。",
+        "remedyMac": "或者授予 DanyWhere“辅助功能”权限。",
+        "remedyLinux": "或者在 Debug 页面的“键盘实现”中选择“直接读取键盘”。",
+        "notYetHere": "在 Windows 和 Linux 上暂不占用：在那里确认能把短暂轻按传给应用之前，没有 Ctrl、Alt 或 Win/Super 的键会无法用于输入。请添加其中一个。"
+      },
       "refName": "开始快捷键 {{shortcut}}",
       "errors": {
         "save": "无法保存开始快捷键：{{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "按住此按键组合时录音；松开会以这种方式结束录音。",
       "alsoStart": "也是开始快捷键：短暂轻按会开始录音，录音会持续进行。",
       "holdOnly": "仅为按住快捷键：短暂轻按不会有任何作用。",
+      "holdOnlyTapThrough": "仅为按住快捷键：短暂轻按会像没有 DanyWhere 一样传给前台应用；按住达到按住时长后开始录音。",
       "alsoInstruction": "也是指令快捷键：录音时会切换到指令。",
       "add": "添加按住快捷键",
       "addPressKeys": "按下新按住快捷键的按键组合",

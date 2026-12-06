@@ -500,6 +500,12 @@
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia di avvio",
       "delete": "Elimina la scorciatoia di avvio {{shortcut}}",
       "lastOne": "Deve restare una scorciatoia di avvio o da tenere premuta, così una registrazione si può sempre avviare.",
+      "notTaken": {
+        "systemShortcuts": "Non occupata qui: senza Ctrl, Alt o ⌘/Win, le scorciatoie di sistema con cui DanyWhere ascolta qui toglierebbero questo tasto alla scrittura. Aggiungine uno.",
+        "remedyMac": "Oppure concedi a DanyWhere il permesso «Accessibilità».",
+        "remedyLinux": "Oppure scegli «Leggi la tastiera direttamente» in «Implementazione tastiera» nella pagina Debug.",
+        "notYetHere": "Non ancora occupata su Windows e Linux: finché lì non è stato verificato il passaggio di un tocco breve all'app, un tasto senza Ctrl, Alt o Win/Super andrebbe perso per la scrittura. Aggiungine uno."
+      },
       "refName": "Scorciatoia di avvio {{shortcut}}",
       "errors": {
         "save": "Impossibile salvare le scorciatoie di avvio: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Tenere premuta questa combinazione registra; rilasciarla termina la registrazione in questo modo.",
       "alsoStart": "Anche scorciatoia di avvio: un tocco breve avvia una registrazione che continua.",
       "holdOnly": "Solo scorciatoia da tenere premuta: un tocco breve non fa nulla.",
+      "holdOnlyTapThrough": "Solo scorciatoia da tenere premuta: un tocco breve arriva all'app in primo piano come se DanyWhere non ci fosse; tenuta per il tempo di pressione, registra.",
       "alsoInstruction": "Anche scorciatoia di istruzione: durante una registrazione passa all'istruzione.",
       "add": "Aggiungi scorciatoia da tenere premuta",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia da tenere premuta",
