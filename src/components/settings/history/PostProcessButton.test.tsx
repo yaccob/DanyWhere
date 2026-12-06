@@ -167,3 +167,89 @@ describe("✨ with an instruction of one's own", () => {
     expect(withItem()).toBeNull();
   });
 });
+
+// DanyWhere (ROADMAP section 3, item 6): with no prompt active, an
+// instruction of one's own still runs (actions.rs runs it alone): the wand
+// needs only post-processing on and a provider with a model, as a prompt
+// chosen by name (`menuUsable`).
+describe("✨ with no prompt active", () => {
+  const INSTRUCTION_ONLY = "Post-process with an instruction of your own";
+  const inactive = PROMPTS.map((prompt) => ({ ...prompt, active: false }));
+  const withItem = () =>
+    screen.queryByRole("menuitem", { name: "With an Instruction …" });
+
+  test("its menu still offers an instruction of one's own", async () => {
+    const ran: Ran = [];
+    render(
+      button(ran, {
+        availability: "not_set_up",
+        prompts: inactive,
+        onRunWithInstruction: () => ran.push("field"),
+        onRunWithoutInstruction: withoutInstruction(ran),
+      }),
+    );
+    await openMenu();
+    expect(withItem()).not.toBeNull();
+    // Without the spoken instruction nothing would be left to run.
+    expect(withoutItem()).toBeNull();
+    await press(withItem()!);
+    expect(ran).toEqual(["field"]);
+  });
+
+  test("a click on the wand opens the field for one", async () => {
+    const ran: Ran = [];
+    render(
+      button(ran, {
+        availability: "not_set_up",
+        prompts: inactive,
+        onRunWithInstruction: () => ran.push("field"),
+      }),
+    );
+    const wand = screen.getByRole("button", { name: INSTRUCTION_ONLY });
+    expect(wand.getAttribute("aria-disabled")).toBeNull();
+    expect(wand.getAttribute("title")).toBe(
+      `${INSTRUCTION_ONLY}\nNo prompt is active, so the instruction runs alone. Its result is added as a new version.`,
+    );
+    await press(wand);
+    expect(ran).toEqual(["field"]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("not without a provider with a model", async () => {
+    const ran: Ran = [];
+    render(
+      button(ran, {
+        availability: "not_set_up",
+        prompts: inactive,
+        menuUsable: false,
+        onRunWithInstruction: () => ran.push("field"),
+      }),
+    );
+    const wand = screen.getByRole("button", {
+      name: "Choose a provider, a model and a prompt under Post Process first",
+    });
+    expect(wand.getAttribute("aria-disabled")).toBe("true");
+    await press(wand);
+    await openMenu();
+    expect(withItem()).toBeNull();
+    expect(ran).toEqual([]);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    const ran: Ran = [];
+    render(
+      button(ran, {
+        availability: "not_set_up",
+        prompts: inactive,
+        onRunWithInstruction: () => ran.push("field"),
+      }),
+    );
+    await press(
+      screen.getByRole("button", {
+        name: "Mit eigener Anweisung nachbearbeiten",
+      }),
+    );
+    expect(ran).toEqual(["field"]);
+  });
+});

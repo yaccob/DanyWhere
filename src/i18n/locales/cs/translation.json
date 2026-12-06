@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Přepsat znovu (s Shiftem: a následně zpracovat)",
       "postProcessOff": "Následné zpracování je v nastavení vypnuté",
       "postProcessNotSetUp": "Nejprve v Následném zpracování vyberte poskytovatele, model a prompt",
+      "postProcessInstructionOnly": "Následně zpracovat vlastním pokynem",
+      "postProcessInstructionOnlyHint": "Žádný pokyn ze seznamu není aktivní, takže se vlastní pokyn použije samostatně. Výsledek se přidá jako nová verze.",
       "recordingRemoved": "Nahrávka smazána kvůli limitu místa",
       "recordingNotSaved": "Nahrávku se nepodařilo uložit",
       "spokenInstruction": {

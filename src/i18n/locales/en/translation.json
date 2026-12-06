@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Re-transcribe (with Shift: and post-process)",
       "postProcessOff": "Post Process is turned off in the settings",
       "postProcessNotSetUp": "Choose a provider, a model and a prompt under Post Process first",
+      "postProcessInstructionOnly": "Post-process with an instruction of your own",
+      "postProcessInstructionOnlyHint": "No prompt is active, so the instruction runs alone. Its result is added as a new version.",
       "recordingRemoved": "Recording deleted to stay within the storage limit",
       "recordingNotSaved": "Recording couldn't be saved",
       "spokenInstruction": {

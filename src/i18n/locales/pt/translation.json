@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Re-transcrever (com Shift: e pós-processar)",
       "postProcessOff": "O pós-processamento está desativado nas configurações",
       "postProcessNotSetUp": "Escolha primeiro um provedor, um modelo e um prompt em Pós-processamento",
+      "postProcessInstructionOnly": "Pós-processar com uma instrução sua",
+      "postProcessInstructionOnlyHint": "Nenhum prompt está ativo, então a instrução é executada sozinha. O resultado é adicionado como nova versão.",
       "recordingRemoved": "Gravação excluída para ficar dentro do limite de espaço",
       "recordingNotSaved": "Não foi possível salvar a gravação",
       "spokenInstruction": {

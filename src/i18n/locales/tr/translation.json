@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Yeniden transkribe et (Shift ile: son işlem de uygula)",
       "postProcessOff": "Son işlem ayarlarda kapalı",
       "postProcessNotSetUp": "Önce Son İşlem altında bir sağlayıcı, model ve istem seçin",
+      "postProcessInstructionOnly": "Kendi talimatınızla son işlem yap",
+      "postProcessInstructionOnlyHint": "Etkin bir istem yok, bu yüzden talimat tek başına çalışır. Sonucu yeni bir sürüm olarak eklenir.",
       "recordingRemoved": "Depolama sınırında kalmak için kayıt silindi",
       "recordingNotSaved": "Ses kaydı saklanamadı",
       "spokenInstruction": {

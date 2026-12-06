@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Ri-trascrivere (con Maiusc: e post-elaborare)",
       "postProcessOff": "La post-elaborazione è disattivata nelle impostazioni",
       "postProcessNotSetUp": "Scegli prima un provider, un modello e un prompt in Post-elaborazione",
+      "postProcessInstructionOnly": "Post-elabora con un'istruzione tua",
+      "postProcessInstructionOnlyHint": "Nessun prompt è attivo, quindi l'istruzione viene eseguita da sola. Il risultato viene aggiunto come nuova versione.",
       "recordingRemoved": "Registrazione eliminata per restare entro il limite di spazio",
       "recordingNotSaved": "Non è stato possibile salvare la registrazione",
       "spokenInstruction": {

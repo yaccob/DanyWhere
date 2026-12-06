@@ -1451,6 +1451,8 @@
       "retranscribeShift": "إعادة النسخ (مع Shift: ومعالجة لاحقة)",
       "postProcessOff": "المعالجة اللاحقة متوقفة في الإعدادات",
       "postProcessNotSetUp": "اختر أولاً مزوّدًا ونموذجًا وموجّهًا ضمن المعالجة اللاحقة",
+      "postProcessInstructionOnly": "معالجة لاحقة بتعليماتك الخاصة",
+      "postProcessInstructionOnlyHint": "لا يوجد موجِّه نشط، لذا تُنفَّذ التعليمات وحدها. وتُضاف نتيجتها كنسخة جديدة.",
       "recordingRemoved": "حُذف التسجيل للبقاء ضمن حد المساحة",
       "recordingNotSaved": "تعذّر حفظ التسجيل",
       "spokenInstruction": {

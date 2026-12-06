@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Újraátírás (Shift billentyűvel: utófeldolgozással is)",
       "postProcessOff": "Az utófeldolgozás ki van kapcsolva a beállításokban",
       "postProcessNotSetUp": "Előbb válasszon szolgáltatót, modellt és promptot az Utófeldolgozás oldalon",
+      "postProcessInstructionOnly": "Utófeldolgozás saját utasítással",
+      "postProcessInstructionOnlyHint": "Nincs aktív prompt, ezért az utasítás önmagában fut le. Az eredménye új változatként kerül mellé.",
       "recordingRemoved": "Felvétel törölve a tárhelykorlát miatt",
       "recordingNotSaved": "A felvételt nem sikerült menteni",
       "spokenInstruction": {

@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Phiên âm lại (giữ Shift: và xử lý sau)",
       "postProcessOff": "Xử lý sau đang tắt trong cài đặt",
       "postProcessNotSetUp": "Hãy chọn nhà cung cấp, mô hình và lời nhắc trong mục Xử lý sau trước",
+      "postProcessInstructionOnly": "Hậu xử lý bằng hướng dẫn của riêng bạn",
+      "postProcessInstructionOnlyHint": "Không có prompt nào đang bật, nên hướng dẫn chạy một mình. Kết quả được thêm vào thành một phiên bản mới.",
       "recordingRemoved": "Đã xóa bản ghi âm để không vượt giới hạn dung lượng",
       "recordingNotSaved": "Không lưu được bản ghi âm",
       "spokenInstruction": {

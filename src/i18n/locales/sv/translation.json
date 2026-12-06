@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Transkribera igen (med Skift: och efterbearbeta)",
       "postProcessOff": "Efterbearbetning är avstängd i inställningarna",
       "postProcessNotSetUp": "Välj först en leverantör, en modell och en prompt under Efterbearbetning",
+      "postProcessInstructionOnly": "Efterbearbeta med en egen instruktion",
+      "postProcessInstructionOnlyHint": "Ingen prompt är aktiv, så instruktionen körs ensam. Resultatet läggs till som en ny version.",
       "recordingRemoved": "Inspelningen raderades för att hålla lagringsgränsen",
       "recordingNotSaved": "Inspelningen kunde inte sparas",
       "spokenInstruction": {

@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Opnieuw transcriberen (met Shift: en naverwerken)",
       "postProcessOff": "Naverwerking staat uit in de instellingen",
       "postProcessNotSetUp": "Kies eerst een aanbieder, een model en een prompt onder Naverwerking",
+      "postProcessInstructionOnly": "Nabewerken met een eigen instructie",
+      "postProcessInstructionOnlyHint": "Er is geen prompt actief, dus de instructie draait alleen. Het resultaat komt erbij als nieuwe versie.",
       "recordingRemoved": "Opname verwijderd om binnen de opslaglimiet te blijven",
       "recordingNotSaved": "Opname kon niet worden bewaard",
       "spokenInstruction": {

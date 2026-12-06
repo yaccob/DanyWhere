@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Erneut transkribieren (mit Umschalt: und nachbearbeiten)",
       "postProcessOff": "Die Nachbearbeitung ist in den Einstellungen ausgeschaltet",
       "postProcessNotSetUp": "Wähle zuerst unter Nachbearbeitung einen Anbieter, ein Modell und einen Prompt",
+      "postProcessInstructionOnly": "Mit eigener Anweisung nachbearbeiten",
+      "postProcessInstructionOnlyHint": "Kein Prompt ist aktiv, deshalb läuft die Anweisung allein. Ihr Ergebnis kommt als neue Fassung dazu.",
       "recordingRemoved": "Aufnahme gelöscht, um im Speicherlimit zu bleiben",
       "recordingNotSaved": "Aufnahme ließ sich nicht speichern",
       "spokenInstruction": {

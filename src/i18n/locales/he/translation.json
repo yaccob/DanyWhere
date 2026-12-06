@@ -1451,6 +1451,8 @@
       "retranscribeShift": "תמלל מחדש (עם Shift: ועבד)",
       "postProcessOff": "העיבוד המשלים כבוי בהגדרות",
       "postProcessNotSetUp": "בחר תחילה ספק, מודל והנחיה תחת עיבוד משלים",
+      "postProcessInstructionOnly": "עיבוד נוסף עם הוראה משלך",
+      "postProcessInstructionOnlyHint": "אין הנחיה פעילה, ולכן ההוראה פועלת לבדה. התוצאה נוספת כגרסה חדשה.",
       "recordingRemoved": "ההקלטה נמחקה כדי לא לחרוג ממגבלת האחסון",
       "recordingNotSaved": "לא ניתן היה לשמור את ההקלטה",
       "spokenInstruction": {

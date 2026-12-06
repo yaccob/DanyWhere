@@ -1451,6 +1451,8 @@
       "retranscribeShift": "फेरि ट्रान्सक्राइब गर्नुहोस् (Shift सँग: र पोस्ट प्रोसेस गर्नुहोस्)",
       "postProcessOff": "सेटिङमा पोस्ट प्रोसेस बन्द छ",
       "postProcessNotSetUp": "पहिले पोस्ट प्रोसेसमा प्रदायक, मोडेल र प्रम्प्ट छान्नुहोस्",
+      "postProcessInstructionOnly": "आफ्नै निर्देशनले पोस्ट-प्रोसेस गर्नुहोस्",
+      "postProcessInstructionOnlyHint": "कुनै प्रम्प्ट सक्रिय छैन, त्यसैले निर्देशन एक्लै चल्छ। यसको परिणाम नयाँ संस्करणको रूपमा थपिन्छ।",
       "recordingRemoved": "भण्डारण सीमाभित्र रहन रेकर्डिङ मेटाइयो",
       "recordingNotSaved": "रेकर्डिङ सेभ गर्न सकिएन",
       "spokenInstruction": {

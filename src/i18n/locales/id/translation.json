@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Transkripsikan ulang (dengan Shift: dan pascaproses)",
       "postProcessOff": "Pascaproses dinonaktifkan di pengaturan",
       "postProcessNotSetUp": "Pilih penyedia, model, dan prompt di Pascaproses terlebih dahulu",
+      "postProcessInstructionOnly": "Pascaproses dengan instruksi Anda sendiri",
+      "postProcessInstructionOnlyHint": "Tidak ada prompt yang aktif, jadi instruksi berjalan sendiri. Hasilnya ditambahkan sebagai versi baru.",
       "recordingRemoved": "Rekaman dihapus agar tetap dalam batas penyimpanan",
       "recordingNotSaved": "Rekaman tidak dapat disimpan",
       "spokenInstruction": {

@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Transskribér igen (med Skift: og efterbehandl)",
       "postProcessOff": "Efterbehandling er slået fra i indstillingerne",
       "postProcessNotSetUp": "Vælg først en udbyder, en model og en prompt under Efterbehandling",
+      "postProcessInstructionOnly": "Efterbehandl med din egen instruktion",
+      "postProcessInstructionOnlyHint": "Ingen prompt er aktiv, så instruktionen kører alene. Resultatet tilføjes som en ny version.",
       "recordingRemoved": "Optagelse slettet for at holde lagergrænsen",
       "recordingNotSaved": "Optagelsen kunne ikke gemmes",
       "spokenInstruction": {

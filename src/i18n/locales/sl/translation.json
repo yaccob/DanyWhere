@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Znova prepiši (s tipko Shift: in naknadno obdelaj)",
       "postProcessOff": "Naknadna obdelava je v nastavitvah izklopljena",
       "postProcessNotSetUp": "Najprej na strani Naknadna obdelava izberite ponudnika, model in poziv",
+      "postProcessInstructionOnly": "Naknadno obdelaj z lastnim navodilom",
+      "postProcessInstructionOnlyHint": "Noben poziv ni aktiven, zato se navodilo izvede samo. Rezultat se doda kot nova različica.",
       "recordingRemoved": "Posnetek je izbrisan, da ne bi presegli omejitve prostora",
       "recordingNotSaved": "Posnetka ni bilo mogoče shraniti",
       "spokenInstruction": {

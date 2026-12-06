@@ -1451,6 +1451,8 @@
       "retranscribeShift": "重新转录（按住 Shift：并进行后处理）",
       "postProcessOff": "设置中已关闭后处理",
       "postProcessNotSetUp": "请先在“后处理”中选择提供商、模型和提示词",
+      "postProcessInstructionOnly": "用自己的指令进行后处理",
+      "postProcessInstructionOnlyHint": "没有启用的提示词，因此只按指令运行。结果作为新版本添加。",
       "recordingRemoved": "为保持在存储上限内，已删除录音",
       "recordingNotSaved": "无法保存录音",
       "spokenInstruction": {

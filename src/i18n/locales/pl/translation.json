@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Transkrybuj ponownie (z Shiftem: i uruchom postproces)",
       "postProcessOff": "Postproces jest wyłączony w ustawieniach",
       "postProcessNotSetUp": "Najpierw wybierz dostawcę, model i prompt w sekcji Postproces",
+      "postProcessInstructionOnly": "Przetwórz własną instrukcją",
+      "postProcessInstructionOnlyHint": "Żadne polecenie nie jest aktywne, więc instrukcja działa sama. Wynik zostaje dodany jako nowa wersja.",
       "recordingRemoved": "Nagranie usunięte, aby zmieścić się w limicie miejsca",
       "recordingNotSaved": "Nie udało się zapisać nagrania",
       "spokenInstruction": {

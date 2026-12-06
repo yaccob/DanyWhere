@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Перетранскрибувати (із Shift: і виконати постобробку)",
       "postProcessOff": "Постобробку вимкнено в налаштуваннях",
       "postProcessNotSetUp": "Спершу виберіть постачальника, модель і промпт у розділі «Постобробка»",
+      "postProcessInstructionOnly": "Обробити власною інструкцією",
+      "postProcessInstructionOnlyHint": "Жоден промпт не активний, тож інструкція виконується сама. Результат додається як нова версія.",
       "recordingRemoved": "Запис видалено, щоб не перевищити ліміт місця",
       "recordingNotSaved": "Не вдалося зберегти запис",
       "spokenInstruction": {
