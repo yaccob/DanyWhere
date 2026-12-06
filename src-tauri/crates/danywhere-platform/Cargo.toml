@@ -1,6 +1,6 @@
 [package]
 name = "danywhere-platform"
-version = "0.9.3"
+version = "0.9.4"
 description = "DanyWhere's platform adapters: inserting, the clipboard, keys, the selection, window titles and the input method on macOS, Windows and Linux, without Tauri"
 authors = ["yaccob"]
 edition = "2021"
