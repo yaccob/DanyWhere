@@ -1,6 +1,6 @@
 [package]
 name = "danywhere"
-version = "0.9.3"
+version = "0.9.4"
 description = "DanyWhere"
 authors = ["yaccob"]
 edition = "2021"
