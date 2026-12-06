@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} no usa las listas de palabras por sí mismo. Funcionan en dictados con post proceso, donde el LLM las recibe como términos conocidos.",
         "modelIgnoresNoPostProcess": "{{model}} no usa las listas de palabras por sí mismo, y sin post proceso no tienen efecto.",
         "llmCheckTitle": "Comprobar nombres con el LLM, también sin post proceso",
-        "llmCheckDescription": "Solo en dictados con una palabra que se parece a una entrada de una lista de palabras. La frase se envía entonces a {{provider}}.",
+        "llmCheckDescription": "Solo en dictados con una palabra que se parece a una entrada de una lista de palabras. El dictado completo se envía entonces a {{provider}}.",
         "llmCheckNeedsProvider": "Necesita un proveedor de post proceso con un modelo.",
         "llmCheckNever": "No mientras el posprocesamiento esté en «{{mode}}»: entonces no se envía nada a ningún proveedor.",
         "llmCheckNotWith": "No con {{provider}}: necesita otro proveedor de post proceso con un modelo.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Suelta para transcribir",
       "dropDescription": "Aparecerá en el historial.",
       "promptMenu": {
-        "button": "Posprocesar con una instrucción",
+        "button": "Posprocesar con una instrucción o un prompt",
         "title": "Posprocesar con",
         "active": "activa",
         "withoutSpokenInstruction": "Sin la instrucción hablada",

@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} bruger ikke selv ordlister. De virker i dikteringer med efterbehandling, hvor LLM'en får dem som kendte udtryk.",
         "modelIgnoresNoPostProcess": "{{model}} bruger ikke selv ordlister, og uden efterbehandling har de ingen virkning.",
         "llmCheckTitle": "Kontrollér navne med LLM'en, også uden efterbehandling",
-        "llmCheckDescription": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Sætningen sendes så til {{provider}}.",
+        "llmCheckDescription": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til {{provider}}.",
         "llmCheckNeedsProvider": "Kræver en udbyder til efterbehandling med en model.",
         "llmCheckNever": "Ikke så længe efterbehandling er sat til »{{mode}}«: så sendes intet til en udbyder.",
         "llmCheckNotWith": "Ikke med {{provider}}: kræver en anden udbyder til efterbehandling med en model.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Slip for at transskribere",
       "dropDescription": "Den vises i historikken.",
       "promptMenu": {
-        "button": "Efterbehandl med én prompt",
+        "button": "Efterbehandl med en instruktion eller én prompt",
         "title": "Efterbehandl med",
         "active": "aktiv",
         "withoutSpokenInstruction": "Uden den talte instruktion",

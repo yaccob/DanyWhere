@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} sam ne uporablja seznamov besed. Učinkujejo pri narekih z naknadno obdelavo, kjer jih LLM dobi kot znane izraze.",
         "modelIgnoresNoPostProcess": "{{model}} sam ne uporablja seznamov besed, brez naknadne obdelave pa nimajo učinka.",
         "llmCheckTitle": "Preveri imena z modelom LLM, tudi brez naknadne obdelave",
-        "llmCheckDescription": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Stavek se nato pošlje ponudniku {{provider}}.",
+        "llmCheckDescription": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje ponudniku {{provider}}.",
         "llmCheckNeedsProvider": "Potrebuje ponudnika za naknadno obdelavo z izbranim modelom.",
         "llmCheckNever": "Ni na voljo, dokler je naknadna obdelava nastavljena na »{{mode}}«: takrat se ponudniku ne pošlje nič.",
         "llmCheckNotWith": "Ni na voljo s ponudnikom {{provider}}: potrebuje drugega ponudnika za naknadno obdelavo z izbranim modelom.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Spustite za prepis",
       "dropDescription": "Prikaže se v zgodovini.",
       "promptMenu": {
-        "button": "Naknadno obdelaj z enim pozivom",
+        "button": "Naknadno obdelaj z navodilom ali enim pozivom",
         "title": "Naknadno obdelaj s pozivom",
         "active": "aktiven",
         "withoutSpokenInstruction": "Brez izgovorjenega navodila",

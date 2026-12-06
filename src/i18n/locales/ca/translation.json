@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} no fa servir les llistes de paraules. Funcionen en els dictats amb postprocessament, on l'LLM les rep com a termes coneguts.",
         "modelIgnoresNoPostProcess": "{{model}} no fa servir les llistes de paraules, i sense postprocessament no tenen cap efecte.",
         "llmCheckTitle": "Comprova els noms amb l'LLM, també sense postprocessament",
-        "llmCheckDescription": "Només en dictats amb una paraula que s'assembla a una entrada d'una llista de paraules. Aleshores la frase va a {{provider}}.",
+        "llmCheckDescription": "Només en dictats amb una paraula que s'assembla a una entrada d'una llista de paraules. Aleshores tot el dictat va a {{provider}}.",
         "llmCheckNeedsProvider": "Cal un proveïdor de postprocessament amb un model.",
         "llmCheckNever": "No mentre el posprocessament estigui configurat a «{{mode}}»: llavors no s'envia res a cap proveïdor.",
         "llmCheckNotWith": "No amb {{provider}}: cal un altre proveïdor de postprocessament amb un model.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Deixa anar per transcriure",
       "dropDescription": "Apareixerà a l'historial.",
       "promptMenu": {
-        "button": "Postprocessa amb una indicació",
+        "button": "Postprocessa amb una instrucció o amb una indicació",
         "title": "Postprocessa amb",
         "active": "activa",
         "withoutSpokenInstruction": "Sense la instrucció parlada",

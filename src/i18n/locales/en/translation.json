@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} doesn't use word lists itself. They work in dictations with post-processing, where the LLM gets them as known terms.",
         "modelIgnoresNoPostProcess": "{{model}} doesn't use word lists itself, and without post-processing they have no effect.",
         "llmCheckTitle": "Check Names with the LLM, Also Without Post-Processing",
-        "llmCheckDescription": "Only in dictations with a word that resembles a word list entry. The sentence then goes to {{provider}}.",
+        "llmCheckDescription": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to {{provider}}.",
         "llmCheckNeedsProvider": "Needs a post-processing provider with a model.",
         "llmCheckNever": "Not while post-processing is set to “{{mode}}”: then nothing goes to a provider.",
         "llmCheckNotWith": "Not with {{provider}}: needs another post-processing provider with a model.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Drop to transcribe",
       "dropDescription": "It'll show up in History.",
       "promptMenu": {
-        "button": "Post-process with one prompt",
+        "button": "Post-process with an instruction or one prompt",
         "title": "Post-process with",
         "active": "active",
         "withoutSpokenInstruction": "Without the spoken instruction",

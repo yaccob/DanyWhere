@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} maga nem használja a szólistákat. Az utófeldolgozással készülő diktálásokban hatnak, ahol az LLM ismert kifejezésekként kapja meg őket.",
         "modelIgnoresNoPostProcess": "{{model}} maga nem használja a szólistákat, utófeldolgozás nélkül pedig nincs hatásuk.",
         "llmCheckTitle": "Nevek ellenőrzése LLM-mel, utófeldolgozás nélkül is",
-        "llmCheckDescription": "Csak olyan diktálásoknál, amelyekben van egy szólista-bejegyzéshez hasonló szó. A mondat ekkor a(z) {{provider}} szolgáltatóhoz kerül.",
+        "llmCheckDescription": "Csak olyan diktálásoknál, amelyekben van egy szólista-bejegyzéshez hasonló szó. A teljes diktálás ekkor a(z) {{provider}} szolgáltatóhoz kerül.",
         "llmCheckNeedsProvider": "Modellel beállított utófeldolgozási szolgáltató kell hozzá.",
         "llmCheckNever": "Nem érhető el, amíg az utófeldolgozás beállítása „{{mode}}”: ilyenkor semmi sem kerül szolgáltatóhoz.",
         "llmCheckNotWith": "Nem a(z) {{provider}} szolgáltatóval: másik, modellel beállított utófeldolgozási szolgáltató kell hozzá.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Engedje el az átíráshoz",
       "dropDescription": "Az előzmények között jelenik meg.",
       "promptMenu": {
-        "button": "Utófeldolgozás egy prompttal",
+        "button": "Utófeldolgozás utasítással vagy egy prompttal",
         "title": "Utófeldolgozás ezzel:",
         "active": "aktív",
         "withoutSpokenInstruction": "A szóbeli utasítás nélkül",

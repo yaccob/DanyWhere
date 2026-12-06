@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} sam nie korzysta z list słów. Działają one w dyktowaniach z postprocesem, gdzie LLM dostaje je jako znane terminy.",
         "modelIgnoresNoPostProcess": "{{model}} sam nie korzysta z list słów, a bez postprocesu nie mają one żadnego efektu.",
         "llmCheckTitle": "Sprawdzaj nazwy za pomocą LLM, także bez postprocesu",
-        "llmCheckDescription": "Tylko w dyktowaniach ze słowem podobnym do wpisu na liście słów. Zdanie trafia wtedy do {{provider}}.",
+        "llmCheckDescription": "Tylko w dyktowaniach ze słowem podobnym do wpisu na liście słów. Całe dyktowanie trafia wtedy do {{provider}}.",
         "llmCheckNeedsProvider": "Wymaga dostawcy postprocesu z modelem.",
         "llmCheckNever": "Nie, dopóki postprocess jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
         "llmCheckNotWith": "Nie z {{provider}}: wymaga innego dostawcy postprocesu z modelem.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Upuść, aby transkrybować",
       "dropDescription": "Pojawi się w historii.",
       "promptMenu": {
-        "button": "Przetwórz jednym poleceniem",
+        "button": "Przetwórz z instrukcją lub jednym poleceniem",
         "title": "Przetwórz za pomocą",
         "active": "aktywne",
         "withoutSpokenInstruction": "Bez instrukcji głosowej",

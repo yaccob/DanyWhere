@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}}은(는) 단어 목록을 직접 사용하지 않습니다. 후처리가 있는 받아쓰기에서 효과가 있으며, LLM이 이를 알려진 용어로 받습니다.",
         "modelIgnoresNoPostProcess": "{{model}}은(는) 단어 목록을 직접 사용하지 않으며, 후처리 없이는 효과가 없습니다.",
         "llmCheckTitle": "후처리 없이도 LLM으로 이름 확인",
-        "llmCheckDescription": "단어 목록의 항목과 비슷한 단어가 있는 받아쓰기에서만 작동합니다. 그러면 문장이 {{provider}}(으)로 전송됩니다.",
+        "llmCheckDescription": "단어 목록의 항목과 비슷한 단어가 있는 받아쓰기에서만 작동합니다. 그러면 받아쓰기 전체가 {{provider}}(으)로 전송됩니다.",
         "llmCheckNeedsProvider": "모델이 설정된 후처리 제공자가 필요합니다.",
         "llmCheckNever": "후처리가 ‘{{mode}}’(으)로 설정되어 있는 동안에는 사용할 수 없습니다. 이때는 제공자에게 아무것도 보내지 않습니다.",
         "llmCheckNotWith": "{{provider}}에서는 사용할 수 없습니다. 모델이 설정된 다른 후처리 제공자가 필요합니다.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "놓아서 받아쓰기",
       "dropDescription": "기록에 표시됩니다.",
       "promptMenu": {
-        "button": "프롬프트 하나로 후처리",
+        "button": "지시 또는 프롬프트 하나로 후처리",
         "title": "후처리에 사용",
         "active": "활성",
         "withoutSpokenInstruction": "음성 지시 없이",

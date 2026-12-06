@@ -40,7 +40,11 @@ const button = (
 const withoutInstruction = (ran: Ran) => () => ran.push("without");
 
 const openMenu = () =>
-  press(screen.getByRole("button", { name: "Post-process with one prompt" }));
+  press(
+    screen.getByRole("button", {
+      name: "Post-process with an instruction or one prompt",
+    }),
+  );
 
 const withoutItem = () =>
   screen.queryByRole("menuitem", { name: "Without the spoken instruction" });
@@ -107,7 +111,9 @@ describe("✨ for an entry with a spoken instruction", () => {
     const ran: Ran = [];
     render(button(ran, { onRunWithoutInstruction: withoutInstruction(ran) }));
     await press(
-      screen.getByRole("button", { name: "Mit einem Prompt nachbearbeiten" }),
+      screen.getByRole("button", {
+        name: "Mit Anweisung oder einem Prompt nachbearbeiten",
+      }),
     );
     expect(
       screen.queryByRole("menuitem", {

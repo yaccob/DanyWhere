@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} använder inte själv ordlistor. De fungerar i dikteringar med efterbearbetning, där LLM:en får dem som kända termer.",
         "modelIgnoresNoPostProcess": "{{model}} använder inte själv ordlistor, och utan efterbearbetning har de ingen effekt.",
         "llmCheckTitle": "Kontrollera namn med LLM:en, även utan efterbearbetning",
-        "llmCheckDescription": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Meningen skickas då till {{provider}}.",
+        "llmCheckDescription": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Hela dikteringen skickas då till {{provider}}.",
         "llmCheckNeedsProvider": "Kräver en leverantör för efterbearbetning med en modell.",
         "llmCheckNever": "Inte så länge efterbearbetning är inställd på ”{{mode}}”: då skickas inget till en leverantör.",
         "llmCheckNotWith": "Inte med {{provider}}: kräver en annan leverantör för efterbearbetning med en modell.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Släpp för att transkribera",
       "dropDescription": "Den visas i historiken.",
       "promptMenu": {
-        "button": "Efterbearbeta med en prompt",
+        "button": "Efterbearbeta med en instruktion eller en prompt",
         "title": "Efterbearbeta med",
         "active": "aktiv",
         "withoutSpokenInstruction": "Utan den talade instruktionen",

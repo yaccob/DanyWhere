@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} seznamy slov sám nepoužívá. Fungují v diktátech s následným zpracováním, kde je LLM dostane jako známé pojmy.",
         "modelIgnoresNoPostProcess": "{{model}} seznamy slov sám nepoužívá a bez následného zpracování nemají žádný účinek.",
         "llmCheckTitle": "Kontrolovat jména pomocí LLM, i bez následného zpracování",
-        "llmCheckDescription": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Věta pak putuje k {{provider}}.",
+        "llmCheckDescription": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje k {{provider}}.",
         "llmCheckNeedsProvider": "Vyžaduje poskytovatele následného zpracování s modelem.",
         "llmCheckNever": "Ne, dokud je následné zpracování nastaveno na „{{mode}}“: pak se nic neposílá žádnému poskytovateli.",
         "llmCheckNotWith": "Ne s {{provider}}: vyžaduje jiného poskytovatele následného zpracování s modelem.",
@@ -1605,7 +1605,7 @@
       "dropTitle": "Pusťte pro přepis",
       "dropDescription": "Zobrazí se v historii.",
       "promptMenu": {
-        "button": "Následně zpracovat jedním pokynem",
+        "button": "Následně zpracovat vlastním pokynem nebo jedním z pokynů",
         "title": "Následně zpracovat pomocí",
         "active": "aktivní",
         "withoutSpokenInstruction": "Bez mluveného pokynu",

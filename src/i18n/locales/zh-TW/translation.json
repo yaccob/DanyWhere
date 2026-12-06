@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} 本身不使用詞彙清單。它們在有後處理的聽寫中生效，由 LLM 當作已知術語接收。",
         "modelIgnoresNoPostProcess": "{{model}} 本身不使用詞彙清單，沒有後處理時它們不會有作用。",
         "llmCheckTitle": "不進行後處理時也用 LLM 核對名稱",
-        "llmCheckDescription": "僅限含有與詞彙清單項目相似之詞的聽寫。此時該句會傳送到 {{provider}}。",
+        "llmCheckDescription": "僅限含有與詞彙清單項目相似之詞的聽寫。此時整段聽寫會傳送到 {{provider}}。",
         "llmCheckNeedsProvider": "需要一個已設定模型的後處理供應商。",
         "llmCheckNever": "後處理設為「{{mode}}」時無法使用：此時不會向任何供應商傳送內容。",
         "llmCheckNotWith": "不適用於 {{provider}}：需要另一個已設定模型的後處理供應商。",
@@ -1605,7 +1605,7 @@
       "dropTitle": "拖放到此處進行轉錄",
       "dropDescription": "它會出現在歷史記錄中。",
       "promptMenu": {
-        "button": "用一個提示詞進行後處理",
+        "button": "用指令或一個提示詞進行後處理",
         "title": "後處理使用",
         "active": "啟用",
         "withoutSpokenInstruction": "不含語音指令",
