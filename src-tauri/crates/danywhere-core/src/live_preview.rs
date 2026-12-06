@@ -333,7 +333,11 @@ mod tests {
         // So the streaming model is never loaded twice: once by the engine
         // that writes the text and once by the helper.
         for choice in [PreviewChoice::OwnModel, PreviewChoice::Helper] {
-            for style in [OverlayStyle::Live, OverlayStyle::Minimal, OverlayStyle::None] {
+            for style in [
+                OverlayStyle::Live,
+                OverlayStyle::Minimal,
+                OverlayStyle::None,
+            ] {
                 assert_eq!(
                     preview_source(choice, style, true, "de-DE"),
                     PreviewSource::OwnModel,
