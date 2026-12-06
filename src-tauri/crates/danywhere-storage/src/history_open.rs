@@ -490,7 +490,10 @@ mod tests {
             .expect("a good History");
         let holder = Connection::open(dir.path().join("history.db")).unwrap();
         holder.execute_batch("BEGIN EXCLUSIVE").unwrap();
-        let wait = Duration::from_millis(400);
+        // Long enough that the slack of SQLite's many short sleeps on a busy
+        // CI runner stays below one more wait: on GitHub's macOS runner a
+        // single wait of 400 ms once took 1.02 s (2026-12-06).
+        let wait = Duration::from_secs(2);
 
         let began = Instant::now();
         let (_history, start, _notices) = recover(
@@ -504,8 +507,9 @@ mod tests {
 
         assert_eq!(start, HistoryStart::Unavailable);
         assert!(took >= wait, "it waits for the lock once ({took:?})");
+        // Two waits take at least twice the wait, whatever the machine.
         assert!(
-            took < wait * 3 / 2,
+            took < wait * 2,
             "it waits for the lock only once: {took:?} for a wait of {wait:?}"
         );
     }
