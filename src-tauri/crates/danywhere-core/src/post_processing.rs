@@ -14,9 +14,10 @@ pub struct ProcessedTranscription {
     /// (`history_versions`).
     pub post_process_prompt_name: Option<String>,
     /// DanyWhere: what else made `post_processed_text`, for History's ✨
-    /// step: the prompts with their texts, the provider, its model and the
-    /// instruction, as sent; the profile is the caller's to add
-    /// (`AiStepDetails::in_profile`). Empty without a post-processed text.
+    /// step: the prompts with their texts, the provider, its model, the
+    /// instruction and the request word for word, as sent; the profile is
+    /// the caller's to add (`AiStepDetails::in_profile`). Empty without a
+    /// post-processed text.
     pub post_process_details: crate::history_versions::AiStepDetails,
     /// `final_text` is the bare transcript because post-processing failed;
     /// DanyWhere: why, for the notice (`post_process_failure`).

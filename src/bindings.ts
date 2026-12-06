@@ -3876,6 +3876,22 @@ export type SelectionUse =
  */
 "rework"
 /**
+ * DanyWhere: the request an AI step sent, as it went out (user, 2026-12-06).
+ */
+export type SentRequest = { 
+/**
+ * The system message; `None` when everything went in one message.
+ */
+system: string | null; 
+/**
+ * The user message, or the one message.
+ */
+user: string; 
+/**
+ * The earlier entries that went along as context; empty without.
+ */
+context_entry_ids?: number[] }
+/**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */
 export type SetupAnswers = { texts_may_go: TextsMayGo | null; subscription: Subscription | null; next_step: NextStep | null }
@@ -4259,7 +4275,13 @@ instruction?: string | null;
  * for (`selected_text`); `None` without one, or before it was
  * recorded. Left out of the column when `None`.
  */
-selection?: SelectionUse | null }
+selection?: SelectionUse | null; 
+/**
+ * DanyWhere: for an AI step, the request it sent to the language
+ * model, word for word (user, 2026-12-06); `None` before it was
+ * recorded. Left out of the column when `None`.
+ */
+request?: SentRequest | null }
 /**
  * What the settings show about window titles on this computer.
  */

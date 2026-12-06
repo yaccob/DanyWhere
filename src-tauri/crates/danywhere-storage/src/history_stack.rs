@@ -679,6 +679,7 @@ mod tests {
                 provider: None,
                 instruction: None,
                 selection: None,
+                request: None,
             }]
         );
         assert_eq!(e.post_processed_text.as_deref(), Some("Clean words."));
