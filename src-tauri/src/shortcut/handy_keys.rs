@@ -40,10 +40,10 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::settings_store::get_settings;
-use danywhere_core::settings;
-use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_combo::registration::{key_registration, KeyRegistration};
+use danywhere_core::settings;
+use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::TapThroughPhase;
 
 use super::backend::ShortcutBackend;
@@ -295,22 +295,18 @@ impl HandyKeysState {
             })
             .collect();
         for (binding_id, hotkey_string) in tapping {
-            let result = Self::do_unregister(
-                manager,
-                binding_to_hotkey,
-                hotkey_to_binding,
-                &binding_id,
-            )
-            .and_then(|()| {
-                Self::do_register(
-                    manager,
-                    binding_to_hotkey,
-                    hotkey_to_binding,
-                    &binding_id,
-                    &hotkey_string,
-                    Some(hold_time),
-                )
-            });
+            let result =
+                Self::do_unregister(manager, binding_to_hotkey, hotkey_to_binding, &binding_id)
+                    .and_then(|()| {
+                        Self::do_register(
+                            manager,
+                            binding_to_hotkey,
+                            hotkey_to_binding,
+                            &binding_id,
+                            &hotkey_string,
+                            Some(hold_time),
+                        )
+                    });
             if let Err(e) = result {
                 error!("Couldn't register '{binding_id}' again with hold time {hold_time:?}: {e}");
             }
