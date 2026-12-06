@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Límite de tiempo del post procesamiento",
-        "postProcessDescription": "Cuánto puede tardar el post procesamiento, incluido un segundo intento. Después se usa la transcripción sin post procesamiento. El arranque de un modelo en este ordenador no cuenta. En segundos enteros, de {{min}} a {{max}}.",
+        "postProcessDescription": "Cuánto puede tardar el post procesamiento, incluido un segundo intento. Después se usa la transcripción sin post procesamiento. El arranque de un modelo en este ordenador no cuenta. Mientras se mantenga la configuración de fábrica, un modelo en este ordenador tiene más tiempo para los dictados más largos. En segundos enteros, de {{min}} a {{max}}.",
         "modelListTitle": "Límite de tiempo de la lista de modelos",
         "modelListDescription": "Cuánto se espera la lista de modelos de un proveedor en Post procesamiento. En segundos enteros, de {{min}} a {{max}}.",
         "unit": "s",
@@ -2032,6 +2032,7 @@
       "emptyReply": "{{provider}} no devolvió ningún texto.",
       "truncated": "La respuesta se cortó en el límite de salida del modelo.",
       "implausibleReply": "El modelo no devolvió ningún texto útil.",
+      "tooLongForLocalModel": "El dictado es demasiado largo para el modelo de este ordenador; dicta en partes más cortas o usa un proveedor en línea para los dictados largos.",
       "unavailable": "{{provider}} no está disponible en este ordenador.",
       "other": "Error: {{error}}",
       "freeBusy": "Los modelos gratuitos de {{provider}} están saturados ahora mismo; vuelve a intentarlo en un momento.",

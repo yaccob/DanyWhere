@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Batas Waktu Pascaproses",
-        "postProcessDescription": "Berapa lama pascaproses boleh berlangsung, termasuk percobaan kedua. Setelah itu transkrip digunakan tanpa pascaproses. Waktu untuk memulai model di komputer ini tidak dihitung. Detik bulat dari {{min}} sampai {{max}}.",
+        "postProcessDescription": "Berapa lama pascaproses boleh berlangsung, termasuk percobaan kedua. Setelah itu transkrip digunakan tanpa pascaproses. Waktu untuk memulai model di komputer ini tidak dihitung. Selama setelan pabrik tetap dipakai, model di komputer ini mendapat lebih banyak waktu untuk dikte yang lebih panjang. Detik bulat dari {{min}} sampai {{max}}.",
         "modelListTitle": "Batas Waktu Daftar Model",
         "modelListDescription": "Berapa lama menunggu daftar model dari penyedia di Pascaproses. Detik bulat dari {{min}} sampai {{max}}.",
         "unit": "dtk",
@@ -2032,6 +2032,7 @@
       "emptyReply": "{{provider}} tidak mengembalikan teks.",
       "truncated": "Jawaban terpotong pada batas keluaran model.",
       "implausibleReply": "Model tidak mengembalikan teks yang bisa dipakai.",
+      "tooLongForLocalModel": "Dikte terlalu panjang untuk model di komputer ini; diktekan dalam bagian yang lebih pendek, atau gunakan penyedia online untuk dikte yang panjang.",
       "unavailable": "{{provider}} tidak tersedia di komputer ini.",
       "other": "Galat: {{error}}",
       "freeBusy": "Model gratis di {{provider}} sedang sibuk; coba lagi sebentar lagi.",

@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Délai du post-traitement",
-        "postProcessDescription": "Durée maximale du post-traitement, nouvelle tentative comprise. Au-delà, la transcription est utilisée sans post-traitement. Le démarrage d'un modèle sur cet ordinateur ne compte pas. En secondes entières, de {{min}} à {{max}}.",
+        "postProcessDescription": "Durée maximale du post-traitement, nouvelle tentative comprise. Au-delà, la transcription est utilisée sans post-traitement. Le démarrage d'un modèle sur cet ordinateur ne compte pas. Tant que le réglage d'usine est conservé, un modèle sur cet ordinateur dispose de plus de temps pour les dictées plus longues. En secondes entières, de {{min}} à {{max}}.",
         "modelListTitle": "Délai de la liste des modèles",
         "modelListDescription": "Durée d'attente de la liste des modèles d'un fournisseur, sous Post-traitement. En secondes entières, de {{min}} à {{max}}.",
         "unit": "s",
@@ -2032,6 +2032,7 @@
       "emptyReply": "{{provider}} n'a renvoyé aucun texte.",
       "truncated": "La réponse a été coupée à la limite de sortie du modèle.",
       "implausibleReply": "Le modèle n'a renvoyé aucun texte utilisable.",
+      "tooLongForLocalModel": "La dictée est trop longue pour le modèle sur cet ordinateur ; dictez en parties plus courtes, ou utilisez un fournisseur en ligne pour les longues dictées.",
       "unavailable": "{{provider}} n'est pas disponible sur cet ordinateur.",
       "other": "Erreur : {{error}}",
       "freeBusy": "Les modèles gratuits de {{provider}} sont saturés pour le moment ; réessayez dans un instant.",

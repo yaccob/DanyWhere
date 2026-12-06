@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Zeitgrenze der Nachbearbeitung",
-        "postProcessDescription": "Wie lange die Nachbearbeitung dauern darf, einschließlich eines zweiten Versuchs. Danach wird die Transkription ohne Nachbearbeitung verwendet. Der Start eines Modells auf diesem Computer zählt nicht mit. Ganze Sekunden von {{min}} bis {{max}}.",
+        "postProcessDescription": "Wie lange die Nachbearbeitung dauern darf, einschließlich eines zweiten Versuchs. Danach wird die Transkription ohne Nachbearbeitung verwendet. Der Start eines Modells auf diesem Computer zählt nicht mit. Solange die Werkseinstellung gilt, bekommt ein Modell auf diesem Computer für längere Diktate mehr Zeit. Ganze Sekunden von {{min}} bis {{max}}.",
         "modelListTitle": "Zeitgrenze der Modellliste",
         "modelListDescription": "Wie lange auf die Liste der Modelle eines Anbieters unter Nachbearbeitung gewartet wird. Ganze Sekunden von {{min}} bis {{max}}.",
         "unit": "s",
@@ -2032,6 +2032,7 @@
       "emptyReply": "Der Anbieter „{{provider}}“ hat keinen Text zurückgegeben.",
       "truncated": "Die Antwort wurde an der Ausgabegrenze des Modells abgeschnitten.",
       "implausibleReply": "Das Modell gab keinen brauchbaren Text zurück.",
+      "tooLongForLocalModel": "Das Diktat ist zu lang für das Modell auf diesem Computer; diktiere in kürzeren Teilen oder nimm für lange Diktate einen Anbieter im Internet.",
       "unavailable": "Der Anbieter „{{provider}}“ ist auf diesem Computer nicht verfügbar.",
       "other": "Fehler: {{error}}",
       "freeBusy": "Die Gratismodelle beim Anbieter „{{provider}}“ sind gerade ausgelastet; versuch es gleich noch einmal.",

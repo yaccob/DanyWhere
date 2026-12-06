@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tidsgrænse for efterbehandling",
-        "postProcessDescription": "Hvor længe efterbehandlingen må tage, et ekstra forsøg medregnet. Derefter bruges transskriptionen uden efterbehandling. Opstarten af en model på denne computer tæller ikke med. Hele sekunder fra {{min}} til {{max}}.",
+        "postProcessDescription": "Hvor længe efterbehandlingen må tage, et ekstra forsøg medregnet. Derefter bruges transskriptionen uden efterbehandling. Opstarten af en model på denne computer tæller ikke med. Så længe fabriksindstillingen gælder, får en model på denne computer mere tid til længere dikteringer. Hele sekunder fra {{min}} til {{max}}.",
         "modelListTitle": "Tidsgrænse for modellisten",
         "modelListDescription": "Hvor længe der ventes på en udbyders liste over modeller under Efterbehandling. Hele sekunder fra {{min}} til {{max}}.",
         "unit": "s",
@@ -2032,6 +2032,7 @@
       "emptyReply": "{{provider}} sendte ingen tekst tilbage.",
       "truncated": "Svaret blev afkortet ved modellens outputgrænse.",
       "implausibleReply": "Modellen sendte ingen brugbar tekst tilbage.",
+      "tooLongForLocalModel": "Dikteringen er for lang til modellen på denne computer; diktér i kortere dele, eller brug en onlineudbyder til lange dikteringer.",
       "unavailable": "{{provider}} er ikke tilgængelig på denne computer.",
       "other": "Fejl: {{error}}",
       "freeBusy": "De gratis modeller hos {{provider}} er optaget lige nu; prøv igen om lidt.",

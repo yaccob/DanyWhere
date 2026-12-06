@@ -34,6 +34,7 @@
 //! | `empty-reply`     | the answer had no text                                      |           |
 //! | `truncated`       | the answer was cut off at the output limit                  |           |
 //! | `implausible-reply` | the answer was no text: a placeholder, the answer format as text, an echo of the frame (`reply_check`) | |
+//! | `too-long-for-local-model` | the model on this computer: the request and its answer don't fit into what it holds at once (an answer cut off, or `context_length_exceeded`; [`classify_provider_error`]) | |
 //! | `unavailable`     | the provider can't run here (Apple Intelligence)            |           |
 //! | `other`           | anything else                                               | `error`, the raw error, shortened |
 //!
@@ -104,6 +105,10 @@ pub enum FailureReason {
     Truncated,
     /// DanyWhere: the answer was no text (`reply_check`).
     ImplausibleReply,
+    /// DanyWhere: the model on this computer can't hold the request and its
+    /// answer at once (user, 2026-12-05 16:32, option a of the time limit's
+    /// session): its own notice instead of "cut off".
+    TooLongForLocalModel,
     Unavailable,
     /// DanyWhere: the local model's file is not on this computer (not yet
     /// downloaded, or deleted in Storage).
@@ -305,6 +310,31 @@ pub fn classify_llm_error(error: &str, api_key_set: bool) -> FailureReason {
     FailureReason::other(error)
 }
 
+/// DanyWhere: [`classify_llm_error`] for a request to `provider_id`. For
+/// the model on this computer an answer cut off at its limit, or a request
+/// its context can't hold (Sharplight's `context_length_exceeded`), is a
+/// dictation too long for it (user, 2026-12-05 16:32, option a of the time
+/// limit's session): its answer limit grows with the dictation up to the
+/// context (`llm_timeouts::local_answer_limit`), so only a request past
+/// what it holds ends there. Other providers keep their reasons.
+pub fn classify_provider_error(provider_id: &str, error: &str, api_key_set: bool) -> FailureReason {
+    let reason = classify_llm_error(error, api_key_set);
+    if provider_id != crate::settings::LOCAL_MODEL_PROVIDER_ID {
+        return reason;
+    }
+    let context_exceeded =
+        error_status(error) == Some(400) && error.contains(CONTEXT_LENGTH_EXCEEDED);
+    if reason == FailureReason::Truncated || context_exceeded {
+        FailureReason::TooLongForLocalModel
+    } else {
+        reason
+    }
+}
+
+/// The code of an OpenAI-compatible error answer for a request longer than
+/// the model's context (Sharplight's `PromptTooLongException`, OpenAI's own).
+const CONTEXT_LENGTH_EXCEEDED: &str = "\"context_length_exceeded\"";
+
 /// The status of an error answer in `llm_client`'s form
 /// (`llm_client::STATUS_ERROR_PREFIX`), e.g. 429.
 pub fn error_status(error: &str) -> Option<u16> {
@@ -377,6 +407,7 @@ impl FailureReason {
             FailureReason::EmptyReply => "empty-reply",
             FailureReason::Truncated => "truncated",
             FailureReason::ImplausibleReply => "implausible-reply",
+            FailureReason::TooLongForLocalModel => "too-long-for-local-model",
             FailureReason::Unavailable => "unavailable",
             FailureReason::LocalModelMissing => "local-model-missing",
             FailureReason::Other(_) => "other",
@@ -876,6 +907,77 @@ mod tests {
             classify_llm_error(ANTHROPIC_TRUNCATED, true),
             FailureReason::Truncated
         );
+    }
+
+    // ---- The model on this computer: too long for it ----------------------
+    //
+    // User, 2026-12-05 16:32 (option a of the time limit's session): a
+    // dictation that doesn't fit gets a notice of its own, not "cut off".
+
+    /// Sharplight's answer to a prompt its context can't hold
+    /// (`PromptTooLongException`, `ApiErrors.WriteAsync`; alpha 639).
+    const LOCAL_CONTEXT_400: &str = r#"API request failed with status 400 Bad Request: {"error":{"message":"The prompt has 8420 tokens, but the model context holds at most 8191 (a prompt needs room for at least one generated token).","type":"invalid_request_error","param":null,"code":"context_length_exceeded"}}"#;
+    /// OpenAI's answer to the same.
+    const OPENAI_CONTEXT_400: &str = r#"API request failed with status 400 Bad Request: {"error":{"message":"This model's maximum context length is 128000 tokens. However, your messages resulted in 130412 tokens. Please reduce the length of the messages.","type":"invalid_request_error","param":"messages","code":"context_length_exceeded"}}"#;
+
+    const LOCAL: &str = crate::settings::LOCAL_MODEL_PROVIDER_ID;
+
+    #[test]
+    fn an_answer_of_the_local_model_cut_off_is_a_dictation_too_long_for_it() {
+        assert_eq!(
+            classify_provider_error(LOCAL, TRUNCATED, false),
+            FailureReason::TooLongForLocalModel
+        );
+    }
+
+    #[test]
+    fn a_request_the_local_model_can_t_hold_is_a_dictation_too_long_for_it() {
+        assert_eq!(
+            classify_provider_error(LOCAL, LOCAL_CONTEXT_400, false),
+            FailureReason::TooLongForLocalModel
+        );
+    }
+
+    #[test]
+    fn other_providers_keep_their_reasons_for_the_same_answers() {
+        for provider in ["openai", "openrouter", "custom", "anthropic"] {
+            assert_eq!(
+                classify_provider_error(provider, TRUNCATED, true),
+                FailureReason::Truncated,
+                "{provider}"
+            );
+            assert_eq!(
+                classify_provider_error(provider, OPENAI_CONTEXT_400, true),
+                FailureReason::Status(400),
+                "{provider}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_local_model_s_other_failures_keep_their_reasons() {
+        for (error, reason) in [
+            (REFUSED, FailureReason::Unreachable),
+            (TIMED_OUT, FailureReason::Timeout),
+            (SERVER_500, FailureReason::Status(500)),
+            (OPENROUTER_400, FailureReason::ModelNotFound),
+        ] {
+            assert_eq!(
+                classify_provider_error(LOCAL, error, false),
+                reason,
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_notice_names_the_dictation_too_long_for_the_local_model() {
+        // The name `src/lib/postProcessFailure.ts` reads.
+        let detail = detail_of(&PostProcessFailure::new(
+            &custom_settings("gemma-4-12b"),
+            FailureReason::TooLongForLocalModel,
+        ));
+        assert_eq!(detail["reason"], json!("too-long-for-local-model"));
     }
 
     #[test]

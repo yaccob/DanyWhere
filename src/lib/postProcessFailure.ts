@@ -89,6 +89,10 @@ const reasonSentence = (t: Translate, failure: Failure): string | null => {
     // or the answer format itself (user, 2026-11-30).
     case "implausible-reply":
       return t(`${KEY}.implausibleReply`);
+    // DanyWhere: the dictation and its answer don't fit into what the model
+    // on this computer holds at once (user, 2026-12-05 16:32, option a).
+    case "too-long-for-local-model":
+      return t(`${KEY}.tooLongForLocalModel`);
     case "unavailable":
       return withProvider("unavailable");
     // DanyWhere: where a way of the setup ends (qa 2026-11-26_2250, 4.3).

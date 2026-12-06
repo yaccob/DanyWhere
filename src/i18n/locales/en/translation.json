@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Post-Processing Time Limit",
-        "postProcessDescription": "How long post-processing may take, a second attempt included. After that the transcript is used without post-processing. Starting a model on this computer doesn't count. Whole seconds from {{min}} to {{max}}.",
+        "postProcessDescription": "How long post-processing may take, a second attempt included. After that the transcript is used without post-processing. Starting a model on this computer doesn't count. While it stays at the factory setting, a model on this computer gets more time for longer dictations. Whole seconds from {{min}} to {{max}}.",
         "modelListTitle": "Model List Time Limit",
         "modelListDescription": "How long to wait for a provider's list of models under Post Process. Whole seconds from {{min}} to {{max}}.",
         "unit": "s",
@@ -2032,6 +2032,7 @@
       "emptyReply": "{{provider}} sent back no text.",
       "truncated": "The answer was cut off at the model's output limit.",
       "implausibleReply": "The model sent back no usable text.",
+      "tooLongForLocalModel": "The dictation is too long for the model on this computer; dictate in shorter parts, or use an online provider for long dictations.",
       "unavailable": "{{provider}} isn't available on this computer.",
       "other": "Error: {{error}}",
       "freeBusy": "The free models at {{provider}} are busy right now; try again in a moment.",
