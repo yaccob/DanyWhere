@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Itt nincs lefoglalva: Ctrl, Alt vagy ⌘/Win nélkül a rendszer-billentyűparancsok, amelyeken át a DanyWhere itt figyel, elvennék ezt a billentyűt a gépeléstől. Adjon hozzá egyet közülük.",
         "remedyMac": "Vagy adja meg a DanyWhere-nek a(z) „Kisegítő lehetőségek” engedélyt.",
-        "remedyLinux": "Vagy válassza a(z) „A billentyűzet közvetlen olvasása” lehetőséget a(z) „Billentyűzetkezelés” alatt a Debug oldalon.",
+        "remedyLinux": "Vagy válassza a(z) „A billentyűzet közvetlen olvasása” lehetőséget a(z) „Billentyűzetkezelés” alatt itt: Programbeállítások › Kisegítő lehetőségek.",
         "notYetHere": "Windowson és Linuxon még nincs lefoglalva: amíg ott nem ellenőrizték a rövid megnyomás továbbadását az alkalmazásnak, a Ctrl, Alt vagy Win/Super nélküli billentyű elveszne a gépelés számára. Adjon hozzá egyet közülük."
       },
       "refName": "Indítóbillentyű {{shortcut}}",

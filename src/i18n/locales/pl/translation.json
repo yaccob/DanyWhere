@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Tu niezajęty: bez Ctrl, Alt lub ⌘/Win skróty systemowe, przez które DanyWhere tu nasłuchuje, odebrałyby ten klawisz pisaniu. Dodaj jeden z nich.",
         "remedyMac": "Albo nadaj DanyWhere uprawnienie „Dostępność”.",
-        "remedyLinux": "Albo wybierz „Bezpośredni odczyt klawiatury” w „Implementacja klawiatury” na stronie Debug.",
+        "remedyLinux": "Albo wybierz „Bezpośredni odczyt klawiatury” w „Implementacja klawiatury” w Ustawienia aplikacji › Dostępność.",
         "notYetHere": "Jeszcze niezajęty w Windows i Linuksie: dopóki nie sprawdzono tam przekazywania krótkiego dotknięcia do aplikacji, klawisz bez Ctrl, Alt lub Win/Super przepadłby dla pisania. Dodaj jeden z nich."
       },
       "refName": "Skrót rozpoczynający {{shortcut}}",

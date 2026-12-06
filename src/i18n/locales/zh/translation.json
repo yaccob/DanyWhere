@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "此处未占用：没有 Ctrl、Alt 或 ⌘/Win 时，DanyWhere 在此使用的系统快捷键会让这个键无法用于输入。请添加其中一个。",
         "remedyMac": "或者授予 DanyWhere“辅助功能”权限。",
-        "remedyLinux": "或者在 Debug 页面的“键盘实现”中选择“直接读取键盘”。",
+        "remedyLinux": "或者在 应用程序设置 › 辅助功能 的“键盘实现”中选择“直接读取键盘”。",
         "notYetHere": "在 Windows 和 Linux 上暂不占用：在那里确认能把短暂轻按传给应用之前，没有 Ctrl、Alt 或 Win/Super 的键会无法用于输入。请添加其中一个。"
       },
       "refName": "开始快捷键 {{shortcut}}",

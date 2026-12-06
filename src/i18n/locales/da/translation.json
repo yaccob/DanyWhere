@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Ikke optaget her: uden Ctrl, Alt eller ⌘/Win ville systemgenvejene, som DanyWhere lytter gennem her, tage tasten fra skrivningen. Tilføj en af dem.",
         "remedyMac": "Eller giv DanyWhere tilladelsen “Hjælpemidler”.",
-        "remedyLinux": "Eller vælg “Læs tastaturet direkte” under “Tastaturimplementering” på Debug-siden.",
+        "remedyLinux": "Eller vælg “Læs tastaturet direkte” under “Tastaturimplementering” i Programindstillinger › Hjælpemidler.",
         "notYetHere": "Endnu ikke optaget på Windows og Linux: indtil det er kontrolleret der, at et kort tryk sendes videre til appen, ville en tast uden Ctrl, Alt eller Win/Super gå tabt for skrivningen. Tilføj en af dem."
       },
       "refName": "Startgenvej {{shortcut}}",

@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Burada atanmadı: Ctrl, Alt veya ⌘/Win olmadan, DanyWhere'in burada dinlediği sistem kısayolları bu tuşu yazmadan alırdı. Bunlardan birini ekleyin.",
         "remedyMac": "Ya da DanyWhere'e “Erişilebilirlik” iznini verin.",
-        "remedyLinux": "Ya da Debug sayfasında “Klavye Uygulaması” altında “Klavyeyi Doğrudan Oku” seçeneğini seçin.",
+        "remedyLinux": "Ya da Uygulama Ayarları › Erişilebilirlik içinde “Klavye Uygulaması” altında “Klavyeyi Doğrudan Oku” seçeneğini seçin.",
         "notYetHere": "Windows ve Linux'ta henüz atanmadı: kısa bir dokunuşun uygulamaya iletilmesi orada denetlenene kadar Ctrl, Alt veya Win/Super olmayan bir tuş yazma için kaybolurdu. Bunlardan birini ekleyin."
       },
       "refName": "Başlatma kısayolu {{shortcut}}",

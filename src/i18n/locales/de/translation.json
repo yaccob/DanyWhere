@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Hier nicht belegt: Ohne Strg, Alt oder ⌘/Win würden die System-Tastenkürzel, über die DanyWhere hier hört, diese Taste dem Schreiben wegnehmen. Füge eine davon hinzu.",
         "remedyMac": "Oder gib DanyWhere die Berechtigung „Bedienungshilfen“.",
-        "remedyLinux": "Oder wähle „Tastatur direkt lesen“ unter „Tastatur-Implementierung“ auf der Debug-Seite.",
+        "remedyLinux": "Oder wähle „Tastatur direkt lesen“ unter „Tastatur-Implementierung“ in App-Einstellungen › Bedienungshilfen.",
         "notYetHere": "Unter Windows und Linux noch nicht belegt: Bis das Weiterreichen eines kurzen Antippens dort geprüft ist, ginge eine Taste ohne Strg, Alt oder Win/Super dem Schreiben verloren. Füge eine davon hinzu."
       },
       "refName": "Starttaste {{shortcut}}",

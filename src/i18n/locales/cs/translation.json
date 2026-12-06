@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Zde neobsazeno: bez Ctrl, Alt nebo ⌘/Win by systémové zkratky, přes které tu DanyWhere naslouchá, vzaly tuto klávesu psaní. Přidejte jednu z nich.",
         "remedyMac": "Nebo udělte DanyWhere oprávnění „Zpřístupnění“.",
-        "remedyLinux": "Nebo zvolte „Číst klávesnici přímo“ v „Implementace klávesnice“ na stránce Debug.",
+        "remedyLinux": "Nebo zvolte „Číst klávesnici přímo“ v „Implementace klávesnice“ v Nastavení aplikace › Zpřístupnění.",
         "notYetHere": "Ve Windows a Linuxu zatím neobsazeno: dokud tam nebude ověřeno předávání krátkého klepnutí aplikaci, klávesa bez Ctrl, Alt nebo Win/Super by se pro psaní ztratila. Přidejte jednu z nich."
       },
       "refName": "Spouštěcí zkratka {{shortcut}}",

@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Tidak dipakai di sini: tanpa Ctrl, Alt, atau ⌘/Win, pintasan sistem yang dipakai DanyWhere untuk mendengar di sini akan mengambil tombol ini dari pengetikan. Tambahkan salah satunya.",
         "remedyMac": "Atau beri DanyWhere izin “Aksesibilitas”.",
-        "remedyLinux": "Atau pilih “Baca Keyboard Langsung” di “Implementasi Keyboard” pada halaman Debug.",
+        "remedyLinux": "Atau pilih “Baca Keyboard Langsung” di “Implementasi Keyboard”, di Pengaturan Aplikasi › Aksesibilitas.",
         "notYetHere": "Belum dipakai di Windows dan Linux: sampai penerusan ketukan singkat ke aplikasi diperiksa di sana, tombol tanpa Ctrl, Alt, atau Win/Super akan hilang untuk pengetikan. Tambahkan salah satunya."
       },
       "refName": "Pintasan mulai {{shortcut}}",

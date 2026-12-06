@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "No s'ocupa aquí: sense Ctrl, Alt o ⌘/Win, les dreceres del sistema per les quals DanyWhere escolta aquí traurien aquesta tecla a l'escriptura. Afegeix-ne una.",
         "remedyMac": "O dona a DanyWhere el permís «Accessibilitat».",
-        "remedyLinux": "O tria «Llegeix el teclat directament» a «Implementació del teclat» a la pàgina Debug.",
+        "remedyLinux": "O tria «Llegeix el teclat directament» a «Implementació del teclat», a Configuració de l'aplicació › Accessibilitat.",
         "notYetHere": "Encara no s'ocupa a Windows i Linux: fins que no s'hi hagi comprovat el pas d'un toc breu a l'app, una tecla sense Ctrl, Alt o Win/Super es perdria per a l'escriptura. Afegeix-ne una."
       },
       "refName": "Drecera d'inici {{shortcut}}",

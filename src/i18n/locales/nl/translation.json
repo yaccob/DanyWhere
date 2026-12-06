@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Hier niet bezet: zonder Ctrl, Alt of ⌘/Win zouden de systeemsneltoetsen waarmee DanyWhere hier luistert deze toets van het typen afnemen. Voeg er een toe.",
         "remedyMac": "Of geef DanyWhere de toestemming ‘Toegankelijkheid’.",
-        "remedyLinux": "Of kies ‘Toetsenbord direct uitlezen’ onder ‘Toetsenbord-implementatie’ op de Debug-pagina.",
+        "remedyLinux": "Of kies ‘Toetsenbord direct uitlezen’ onder ‘Toetsenbord-implementatie’ in Applicatie-instellingen › Toegankelijkheid.",
         "notYetHere": "Op Windows en Linux nog niet bezet: zolang het doorgeven van kort tikken aan de app daar niet is gecontroleerd, zou een toets zonder Ctrl, Alt of Win/Super verloren gaan voor het typen. Voeg er een toe."
       },
       "refName": "Startsneltoets {{shortcut}}",

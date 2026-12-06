@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "여기서는 지정되지 않음: Ctrl, Alt, ⌘/Win이 없으면 DanyWhere가 여기서 듣는 시스템 단축키가 이 키를 입력에서 빼앗습니다. 그중 하나를 추가하세요.",
         "remedyMac": "또는 DanyWhere에 '손쉬운 사용' 권한을 주세요.",
-        "remedyLinux": "또는 Debug 페이지의 '키보드 구현'에서 '키보드 직접 읽기'을(를) 선택하세요.",
+        "remedyLinux": "또는 애플리케이션 설정 › 손쉬운 사용의 '키보드 구현'에서 '키보드 직접 읽기'을(를) 선택하세요.",
         "notYetHere": "Windows와 Linux에서는 아직 지정되지 않음: 짧은 탭을 앱에 전달하는 기능이 그곳에서 확인될 때까지 Ctrl, Alt, Win/Super가 없는 키는 입력에 쓸 수 없게 됩니다. 그중 하나를 추가하세요."
       },
       "refName": "시작 단축키 {{shortcut}}",

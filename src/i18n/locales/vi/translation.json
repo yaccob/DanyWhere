@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Không được gán ở đây: thiếu Ctrl, Alt hoặc ⌘/Win, các phím tắt hệ thống mà DanyWhere dùng để nghe ở đây sẽ lấy mất phím này khỏi việc gõ. Hãy thêm một trong số chúng.",
         "remedyMac": "Hoặc cấp cho DanyWhere quyền “Trợ năng”.",
-        "remedyLinux": "Hoặc chọn “Đọc bàn phím trực tiếp” trong “Triển khai bàn phím” ở trang Debug.",
+        "remedyLinux": "Hoặc chọn “Đọc bàn phím trực tiếp” trong “Triển khai bàn phím” ở Cài đặt ứng dụng › Trợ năng.",
         "notYetHere": "Chưa được gán trên Windows và Linux: cho đến khi việc chuyển một lần nhấn nhanh tới ứng dụng được kiểm tra ở đó, một phím không có Ctrl, Alt hoặc Win/Super sẽ bị mất cho việc gõ. Hãy thêm một trong số chúng."
       },
       "refName": "Phím tắt bắt đầu {{shortcut}}",

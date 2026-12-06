@@ -197,7 +197,7 @@ describe("Hold Shortcuts: a key without Ctrl, Alt or Cmd", () => {
     });
 
     expect(visibleText(holdCard())).toContain(
-      `${NOT_TAKEN} Or choose “Read the keyboard directly” under “Keyboard Implementation” on the Debug page.`,
+      `${NOT_TAKEN} Or choose “Read the keyboard directly” under “Keyboard Implementation” in App Settings › Accessibility.`,
     );
     expect(rawTextIn()).toEqual([]);
   });

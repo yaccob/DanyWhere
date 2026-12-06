@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "No se ocupa aquí: sin Ctrl, Alt o ⌘/Win, los atajos del sistema con los que DanyWhere escucha aquí le quitarían esta tecla a la escritura. Añade una de ellas.",
         "remedyMac": "O da a DanyWhere el permiso «Accesibilidad».",
-        "remedyLinux": "O elige «Leer el teclado directamente» en «Implementación del teclado» en la página Debug.",
+        "remedyLinux": "O elige «Leer el teclado directamente» en «Implementación del teclado», en Configuración de la aplicación › Accesibilidad.",
         "notYetHere": "Aún no se ocupa en Windows y Linux: hasta que se haya comprobado allí cómo pasar un toque breve a la app, una tecla sin Ctrl, Alt o Win/Super se perdería para la escritura. Añade una de ellas."
       },
       "refName": "Atajo de inicio {{shortcut}}",

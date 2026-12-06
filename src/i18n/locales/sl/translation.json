@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Tukaj ni zasedena: brez Ctrl, Alt ali ⌘/Win bi sistemske bližnjice, prek katerih DanyWhere tukaj posluša, to tipko vzele pisanju. Dodajte eno od njih.",
         "remedyMac": "Ali pa DanyWhere dodelite dovoljenje »Dostopnost«.",
-        "remedyLinux": "Ali pa izberite »Neposredno branje tipkovnice« pod »Implementacija tipkovnice« na strani Debug.",
+        "remedyLinux": "Ali pa izberite »Neposredno branje tipkovnice« pod »Implementacija tipkovnice« v Nastavitve aplikacije › Dostopnost.",
         "notYetHere": "V sistemih Windows in Linux še ni zasedena: dokler tam ni preverjeno posredovanje kratkega pritiska aplikaciji, bi se tipka brez Ctrl, Alt ali Win/Super izgubila za pisanje. Dodajte eno od njih."
       },
       "refName": "Bližnjica za začetek {{shortcut}}",

@@ -503,7 +503,7 @@
       "notTaken": {
         "systemShortcuts": "Non occupata qui: senza Ctrl, Alt o ⌘/Win, le scorciatoie di sistema con cui DanyWhere ascolta qui toglierebbero questo tasto alla scrittura. Aggiungine uno.",
         "remedyMac": "Oppure concedi a DanyWhere il permesso «Accessibilità».",
-        "remedyLinux": "Oppure scegli «Leggi la tastiera direttamente» in «Implementazione tastiera» nella pagina Debug.",
+        "remedyLinux": "Oppure scegli «Leggi la tastiera direttamente» in «Implementazione tastiera», in Impostazioni dell'applicazione › Accessibilità.",
         "notYetHere": "Non ancora occupata su Windows e Linux: finché lì non è stato verificato il passaggio di un tocco breve all'app, un tasto senza Ctrl, Alt o Win/Super andrebbe perso per la scrittura. Aggiungine uno."
       },
       "refName": "Scorciatoia di avvio {{shortcut}}",
