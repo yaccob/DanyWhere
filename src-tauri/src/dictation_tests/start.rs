@@ -269,6 +269,16 @@ impl Bench {
     fn log(&self) -> Vec<Did> {
         self.log.lock().unwrap().clone()
     }
+
+    fn ports(&self) -> StartPorts<'_> {
+        StartPorts {
+            profile: &self.app,
+            model: &self.app,
+            microphone: Arc::clone(&self.rm) as Arc<dyn Microphone>,
+            report: Arc::clone(&self.report) as Arc<dyn StartReport>,
+            session: &self.app,
+        }
+    }
 }
 
 /// Waits for the thread that waits for the microphone.
@@ -674,4 +684,99 @@ fn a_start_that_does_not_record_leaves_the_source_alone() {
     bench.app.settings.paste_method = danywhere_core::settings::PasteMethod::CtrlV;
     assert!(matches!(bench.start(START), StartOutcome::RecordingFailed));
     assert_eq!(input_method_calls(&bench.log()), Vec::new());
+}
+
+// DanyWhere: a hold shortcut's tap-through press starts its dictation
+// secretly; the hold reveals it, a tap drops it (user, 2026-12-06).
+
+#[test]
+fn a_secret_start_chooses_the_profile_and_opens_the_microphone_only() {
+    let bench = Bench::new(fake_microphone::mic());
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    assert!(bench.mic.is_streaming(), "the microphone is open");
+    assert!(bench.rm.is_recording());
+    assert_eq!(bench.log(), vec![Did::ProfileBegun]);
+    discard_secret_start(secret, &bench.ports());
+}
+
+#[test]
+fn the_reveal_does_the_rest_in_order_and_keeps_what_was_said_before_it() {
+    let bench = Bench::new(fake_microphone::mic());
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    let before = fake_microphone::speech(12_000);
+    fake_microphone::play(&bench.mic, &before);
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    let after = fake_microphone::speech(12_000);
+    fake_microphone::play(&bench.mic, &after);
+    cues_given(outcome);
+    assert_eq!(
+        bench.log(),
+        vec![
+            Did::ProfileBegun,
+            Did::LoadAsked,
+            Did::SessionBegun,
+            Did::Tray(TrayIconState::Recording),
+            Did::SelectionRead { sends: false },
+            Did::PillProfile,
+            Did::ContextBubble(false),
+            Did::Overlay(StartOverlay::Recording),
+            Did::TitleQueryPrimed,
+            Did::CancelShortcutRegistered,
+            Did::WarmUp {
+                post_process: false
+            },
+            Did::Ready,
+            Did::StartSound,
+            Did::Mute,
+        ]
+    );
+    let recorded = fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE)
+        .expect("the recording's samples");
+    assert_eq!(recorded, [before, after].concat());
+}
+
+#[test]
+fn a_microphone_that_waits_for_the_reveal_opens_then() {
+    // A Bluetooth microphone that isn't on anyway: opening it for every
+    // tapped key would switch the headset to its call mode.
+    let bench = Bench::new(fake_microphone::mic());
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), false);
+    assert!(!bench.mic.is_streaming());
+    assert!(!bench.rm.is_recording());
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    assert!(bench.mic.is_streaming(), "opened at the reveal");
+    let speech = fake_microphone::speech(24_000);
+    fake_microphone::play(&bench.mic, &speech);
+    cues_given(outcome);
+    assert_eq!(
+        fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE),
+        Some(speech)
+    );
+}
+
+#[test]
+fn a_tap_drops_the_secret_start_without_a_trace() {
+    let bench = Bench::new(fake_microphone::mic());
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    discard_secret_start(secret, &bench.ports());
+    assert_eq!(bench.log(), vec![Did::ProfileBegun, Did::ProfileEnded]);
+}
+
+#[test]
+fn a_reveal_without_a_model_refuses_with_its_notice() {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.settings.selected_model = String::new();
+    bench.app.loaded = None;
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    assert_eq!(bench.log(), vec![Did::ProfileBegun], "nothing said yet");
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    assert!(matches!(outcome, StartOutcome::NoModel));
+    assert_eq!(
+        bench.log(),
+        vec![
+            Did::ProfileBegun,
+            Did::ProfileEnded,
+            Did::Notice(StartNotice::NoModelSelected),
+        ]
+    );
 }

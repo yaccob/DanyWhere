@@ -481,6 +481,142 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     outcome
 }
 
+/// DanyWhere: a dictation started secretly by a hold shortcut's
+/// tap-through press ([`start_secretly`]): the profile is chosen and the
+/// microphone may run, nothing else happened. [`reveal_dictation`] goes on
+/// from it once the press is a hold, [`discard_secret_start`] drops it.
+pub struct SecretStart {
+    profile: ProfileStart,
+    plan: StartPlan,
+    /// The microphone's readiness; `Ok(None)` while it waits for the
+    /// reveal; why it didn't start, reported at the reveal.
+    microphone: Result<Option<RecordingReadiness>, MicrophoneFailure>,
+}
+
+/// DanyWhere: starts a dictation secretly (user, 2026-12-06, T1 (2)): only
+/// the profile and, with `open_microphone`, the microphone, so that what is
+/// said from the key-down on is kept. Nothing shows, sounds or loads, no
+/// app is asked anything. Without `open_microphone` (a Bluetooth
+/// microphone that isn't on anyway, B (a)) the microphone opens at the
+/// reveal.
+pub fn start_secretly(binding_id: &str, ports: &StartPorts, open_microphone: bool) -> SecretStart {
+    let profile = ports.profile.begin();
+    let plan = plan_start(
+        &profile.settings,
+        &profile.values,
+        binding_id,
+        ports.model.streams(&profile.settings.selected_model),
+    );
+    let microphone = if open_microphone {
+        ports
+            .microphone
+            .try_start(binding_id, plan.vad_policy, profile.own_values.clone())
+            .map(Some)
+    } else {
+        Ok(None)
+    };
+    debug!(
+        "Secret start for '{binding_id}': microphone {}",
+        match &microphone {
+            Ok(Some(_)) => "open",
+            Ok(None) => "waits for the hold",
+            Err(_) => "failed",
+        }
+    );
+    SecretStart {
+        profile,
+        plan,
+        microphone,
+    }
+}
+
+/// DanyWhere: the secret dictation's press is a hold: everything else
+/// [`start_dictation`] does happens now, in its order, and the microphone
+/// opens now if it waited. A refused start leaves the microphone to the
+/// caller, who drops the recording.
+pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPorts) -> StartOutcome {
+    let SecretStart {
+        profile,
+        plan,
+        microphone,
+    } = secret;
+    let settings = &profile.settings;
+
+    let selected_model = settings.selected_model.clone();
+    let load_started = !selected_model.is_empty() && ports.model.initiate_load(&selected_model);
+    ports.microphone.preload_vad_in_background();
+    if let ModelCheck::Refuse(notice) = check_model(
+        &selected_model,
+        ports.model.loaded().as_deref(),
+        load_started,
+        || ports.model.files(&selected_model),
+    ) {
+        ports.profile.end();
+        if let Some(notice) = notice {
+            ports.report.notice(notice);
+        }
+        return StartOutcome::NoModel;
+    }
+
+    ports.session.begin();
+    ports.report.tray(TrayIconState::Recording);
+    if plan.live_decode {
+        ports.model.start_stream(settings);
+    }
+    ports.session.read_selection(settings, plan.sends_context);
+    ports.report.profile(settings, profile.shown.clone());
+    ports.report.context_bubble(plan.sends_context);
+    ports.report.overlay(plan.overlay);
+
+    let microphone = match microphone {
+        Ok(Some(readiness)) => Ok(readiness),
+        Ok(None) => {
+            ports
+                .microphone
+                .try_start(binding_id, plan.vad_policy, profile.own_values.clone())
+        }
+        Err(failure) => Err(failure),
+    };
+    match microphone {
+        Ok(readiness) => {
+            ports.session.prime_title_query(settings);
+            ports.session.register_cancel_shortcut();
+            ports.session.warm_up(settings, plan.post_process);
+            if let Some(hold) =
+                crate::delivery::begin_input_source(settings, &ports.session.input_method())
+            {
+                ports.session.keep_input_source(hold);
+            }
+            // Last: the microphone may have delivered long ago, and its
+            // cues follow everything else, as at a start.
+            StartOutcome::Recording(give_cues_when_ready(
+                readiness,
+                Arc::clone(&ports.microphone),
+                Arc::clone(&ports.report),
+                settings.clone(),
+            ))
+        }
+        Err(failure) => {
+            debug!("Failed to start recording at the reveal: {}", failure);
+            ports.model.cancel_stream();
+            ports.profile.end();
+            ports.report.tray(TrayIconState::Idle);
+            ports.report.notice(StartNotice::RecordingFailed {
+                code: failure.code,
+                detail: failure.detail,
+            });
+            StartOutcome::RecordingFailed
+        }
+    }
+}
+
+/// DanyWhere: the secret dictation's key was tapped: its profile ends. The
+/// caller drops the recording without a sound.
+pub fn discard_secret_start(secret: SecretStart, ports: &StartPorts) {
+    drop(secret);
+    ports.profile.end();
+}
+
 /// Waits on its own thread for the microphone's first audio, then gives the
 /// cues: ready, the start sound (as the dictation's `settings` say),
 /// muting. Each only while the recording that got `readiness` still runs,
