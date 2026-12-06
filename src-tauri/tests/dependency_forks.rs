@@ -21,8 +21,8 @@ const OWN_FORKS: &str = "https://github.com/yaccob/";
 /// dropping a fork is a decision: change this list with it, and the list of
 /// forks the release checklist looks at.
 /// (tao and tao-macros left with Tauri 2.12, whose tao 0.37 carries both fixes
-/// the fork had.)
-const EXPECTED_FORKS: [&str; 2] = ["hf-hub", "tauri-nspanel"];
+/// the fork had; tauri-nspanel comes from crates.io since its release 2.1.1.)
+const EXPECTED_FORKS: [&str; 1] = ["hf-hub"];
 
 /// A package a manifest takes from a git repository.
 #[derive(Debug, Clone, PartialEq, Eq)]
