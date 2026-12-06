@@ -23,6 +23,8 @@ Solange Secure Input eingeschaltet ist, bemerkt DanyWhere zwar noch die Sonderta
 
 Ein Passwortfeld, das kurz den Fokus hat, ist normal, und DanyWhere lässt es in Ruhe. Bleibt Secure Input länger als drei Sekunden eingeschaltet, lauscht DanyWhere auf anderem Weg auf seine Tastenkombinationen: über das eigene System von macOS für Tastenkombinationen, das Secure Input nicht blockiert. Die Start- und Haltetasten und die weiteren Tastenkombinationen wie **Letzte Transkription einfügen** funktionieren weiter, und du merkst nichts davon. Während einer Aufnahme bricht <kbd>Esc</kbd> sie weiterhin ab.
 
+Eine Start- oder Haltetaste ohne ⌃, ⌥ oder ⌘, etwa die <kbd>Leertaste</kbd> allein, belegt DanyWhere auf diesem anderen Weg nicht: Die Tastenkombinationen von macOS würden die Taste dem Schreiben wegnehmen, solange Secure Input anhält. Sobald Secure Input endet, funktioniert sie wieder. Sonst reicht DanyWhere ein kurzes Antippen einer solchen Haltetaste an die App im Vordergrund weiter; während Secure Input schreibt die Taste einfach.
+
 End- und Anweisungstasten mit eigener Tastenkombination kommen auf diesem Weg nicht durch. Während einer Aufnahme gehen <kbd>↩</kbd>, <kbd>⌥↩</kbd> oder <kbd>⇥</kbd> dann an die App, die vorn ist: Das Terminal führt die Zeile aus oder ergänzt ein Wort. Beende das Diktat stattdessen mit einer Start- oder Haltetaste: Tipp <kbd>⌃ Leertaste</kbd> erneut an, oder lass die Haltetaste los. Mit den Tastenkombinationen ab Werk kannst du währenddessen keine Anweisung sprechen. Auch den markierten Text liest DanyWhere nicht, solange Secure Input eingeschaltet ist; die Nachbearbeitung bekommt ihn dann nicht.
 
 Bei Start-, Halte- und weiteren Tastenkombinationen warnt dich DanyWhere, wo sein anderer Weg nicht reicht:
