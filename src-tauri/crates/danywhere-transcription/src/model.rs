@@ -1321,7 +1321,54 @@ impl ModelManager {
         Ok(deleted)
     }
 
+    /// The catalog model that now owns the file a model named `id` stood
+    /// for. A file put into the models folder is a model named after the
+    /// file (its name without the extension) until the catalog offers that
+    /// very file; then the registry holds it under the catalog's id only.
+    fn catalog_model_of_file(models: &HashMap<String, ModelInfo>, id: &str) -> Option<String> {
+        if id.is_empty() || models.contains_key(id) {
+            return None;
+        }
+        let mut owners = models.values().filter(|model| {
+            !model.is_custom
+                && model.is_downloaded
+                && matches!(model.source, ModelSource::HuggingFace { .. })
+                && [".gguf", ".bin"]
+                    .iter()
+                    .any(|extension| model.filename.strip_suffix(extension) == Some(id))
+        });
+        let owner = owners.next()?;
+        owners.next().is_none().then(|| owner.id.clone())
+    }
+
+    /// A choice saved under a file's name follows the file to the catalog's
+    /// id, in the values in use, the defaults and every profile. Without
+    /// this the choice would count as a model whose files are gone.
+    fn follow_files_into_the_catalog(&self) {
+        let settings = danywhere_core::settings::load(&*self.settings);
+        let renames: Vec<(String, String)> = {
+            let models = self.available_models.lock().unwrap();
+            danywhere_core::selected_model::ids(&settings)
+                .into_iter()
+                .filter_map(|id| Self::catalog_model_of_file(&models, &id).map(|to| (id, to)))
+                .collect()
+        };
+        if renames.is_empty() {
+            return;
+        }
+        for (from, to) in &renames {
+            info!("The chosen model '{from}' is the catalog's '{to}' now; the choice follows its file");
+        }
+        let _ = danywhere_core::settings::update(&*self.settings, |stored| {
+            for (from, to) in &renames {
+                danywhere_core::selected_model::rename(stored, from, to);
+            }
+            Ok(())
+        });
+    }
+
     fn auto_select_model_if_needed(&self) -> Result<()> {
+        self.follow_files_into_the_catalog();
         let mut settings = danywhere_core::settings::load(&*self.settings);
 
         // A model cannot remain selected after its files disappear. Catalog
@@ -2558,6 +2605,83 @@ mod tests {
         assert_eq!(after.selected_model, "");
         assert_eq!(manager.models_dir(), data.path().join("models").as_path());
         assert!(manager.models_dir().is_dir());
+    }
+    /// A file put into the models folder is a model named after the file.
+    /// Once the catalog offers that very file, it is the catalog's model
+    /// under the catalog's id. A choice saved under the file's name follows
+    /// the file, in the defaults and in the profiles that follow them,
+    /// instead of being cleared as a model whose files are gone and replaced
+    /// by the first model on disk.
+    #[test]
+    fn a_choice_follows_its_file_from_the_models_folder_into_the_catalog() {
+        use danywhere_core::app_paths::SystemDirs;
+        use danywhere_core::profiles::{Profile, ProfileValues};
+        use danywhere_core::settings::testing::MemoryFile;
+
+        const FILE_ID: &str = "nemotron-3.5-asr-streaming-0.6b-Q8_0";
+        const GONE: &str = "a-model-never-downloaded";
+        let nemotron = catalog_model("handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/")
+            .id
+            .clone();
+        let parakeet = catalog_model("handy-computer/parakeet-ultra-gguf/");
+
+        let data = TempDir::new().unwrap();
+        let models = data.path().join("models");
+        fs::create_dir_all(&models).unwrap();
+        fs::write(models.join(format!("{FILE_ID}.gguf")), b"a model file").unwrap();
+        // The offer's first model is on disk too: what an emptied choice
+        // would be replaced by.
+        let parakeet_file = &parakeet.default_file().unwrap().filename;
+        fs::write(models.join(parakeet_file), b"a model file").unwrap();
+        let paths = AppPaths::new(
+            SystemDirs {
+                app_data: Some(data.path().to_path_buf()),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        );
+
+        let mut stored = danywhere_core::settings::get_default_settings();
+        stored.onboarding_completed = true;
+        stored.selected_model = FILE_ID.to_string();
+        let defaults = ProfileValues::from_settings(&stored);
+        stored.profiles.push(Profile::new(
+            "profile_1795300000001",
+            "Private",
+            defaults.clone(),
+        ));
+        let mut work = Profile::new("profile_1795300000002", "Work", defaults.clone());
+        work.values.selected_model = GONE.to_string();
+        work.own.insert("selected_model".to_string());
+        stored.profiles.push(work);
+        stored.default_values = Some(defaults);
+        let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
+
+        let manager =
+            ModelManager::new(&paths, Arc::new(RecordingSink::default()), file.clone()).unwrap();
+
+        // One entry for the file, the catalog's; none under the file's name.
+        let listed = manager.get_available_models();
+        assert!(listed.iter().any(|m| m.id == nemotron && m.is_downloaded));
+        assert!(listed.iter().all(|m| m.id != FILE_ID));
+
+        let after: danywhere_core::settings::AppSettings =
+            serde_json::from_value(file.stored().unwrap()).unwrap();
+        assert_eq!(after.selected_model, nemotron, "the values in use");
+        assert_eq!(
+            after.default_values.as_ref().unwrap().selected_model,
+            nemotron,
+            "the defaults"
+        );
+        assert_eq!(
+            after.profiles[0].values.selected_model, nemotron,
+            "a profile that follows the defaults"
+        );
+        assert!(after.profiles[0].own.is_empty());
+        // A profile's own choice of another model is left alone.
+        assert_eq!(after.profiles[1].values.selected_model, GONE);
+        assert!(after.profiles[1].own.contains("selected_model"));
     }
     use std::fs::File;
     use std::io::Write;
