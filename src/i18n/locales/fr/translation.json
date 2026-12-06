@@ -578,7 +578,6 @@
       "postProcessAlways": "Le post-traitement est réglé ici sur « Toujours » : chaque dictée est post-traitée.",
       "sendContext": "Envoyer le contexte",
       "contextShort": "Contexte",
-      "wordsPostProcessed": "{{words}}, post-traitée",
       "sendContextHint": "Les dictées précédentes de la même fenêtre et le texte sélectionné au démarrage sont envoyés comme contexte. Cela ne compte que si la dictée est post-traitée.",
       "sendContextHintWithoutAccessibility": "Les dictées précédentes de la même fenêtre sont envoyées comme contexte. Sans l'autorisation Accessibilité, DanyWhere lit le texte sélectionné dans les champs où vous pouvez écrire (une fois la méthode de saisie DanyWhere ajoutée) et dans iTerm2. Cela ne compte que si la dictée est post-traitée.",
       "sendContextHintWithoutSelection": "Les dictées précédentes de la même fenêtre sont envoyées comme contexte. Cela ne compte que si la dictée est post-traitée.",

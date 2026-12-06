@@ -578,7 +578,6 @@
       "postProcessAlways": "Aqui o pós-processamento está em “Sempre”, então cada ditado é pós-processado.",
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
-      "wordsPostProcessed": "{{words}}, pós-processado",
       "sendContextHint": "Os ditados anteriores da mesma janela e o texto selecionado no início são enviados como contexto. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutAccessibility": "Os ditados anteriores da mesma janela são enviados como contexto. Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutSelection": "Os ditados anteriores da mesma janela são enviados como contexto. Só conta quando o ditado é pós-processado.",

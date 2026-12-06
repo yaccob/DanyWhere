@@ -578,7 +578,6 @@
       "postProcessAlways": "Die Nachbearbeitung steht hier auf „Immer“: Jedes Diktat wird nachbearbeitet.",
       "sendContext": "Kontext senden",
       "contextShort": "Kontext",
-      "wordsPostProcessed": "{{words}}, nachbearbeitet",
       "sendContextHint": "Frühere Diktate aus demselben Fenster und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutAccessibility": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutSelection": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",

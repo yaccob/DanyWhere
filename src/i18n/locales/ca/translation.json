@@ -578,7 +578,6 @@
       "postProcessAlways": "Aquí el postprocessament està a «Sempre», així que cada dictat es postprocessa.",
       "sendContext": "Envia el context",
       "contextShort": "Context",
-      "wordsPostProcessed": "{{words}}, postprocessat",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra i el text seleccionat en començar s'envien com a context. Només compta quan el dictat es posprocessa.",
       "sendContextHintWithoutAccessibility": "Els dictats anteriors de la mateixa finestra s'envien com a context. Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2. Només compta quan el dictat es posprocessa.",
       "sendContextHintWithoutSelection": "Els dictats anteriors de la mateixa finestra s'envien com a context. Només compta quan el dictat es posprocessa.",

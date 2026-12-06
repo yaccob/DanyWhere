@@ -124,6 +124,18 @@ export const postProcessBox = (
   return { counts: false, hint: "settings.endKeys.postProcessNever" };
 };
 
+/** Whether a dictation that ends with the end or hold shortcut `entry` is
+ * post-processed without an instruction shortcut, under a level's `mode`:
+ * with "On Request" its box says, with "Always" every one is, with "Never"
+ * (and a mode not known) none. Its row marks this (user, 2026-12-06: the
+ * row showed only Context, which counts only with post-processing). */
+export const endKeyPostProcesses = (
+  mode: PostProcessMode | null | undefined,
+  entry: { post_processes: boolean },
+): boolean =>
+  mode === "always" ||
+  (mode === "with_instruction_key" && entry.post_processes);
+
 /** DanyWhere: the translation key of the hint next to "Send Context" on
  * `os`, which says where the selected text goes along (sidecar qa
  * 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D): on macOS

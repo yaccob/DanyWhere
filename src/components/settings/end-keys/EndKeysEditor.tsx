@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, Trash2 } from "lucide-react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import type { EndKey } from "@/bindings";
 import { Input } from "../../ui/Input";
 import { AppendTextInput, useAppendWords } from "../AppendText";
@@ -14,6 +14,7 @@ import {
   KEY_ROW_SLOT,
   KeyCap,
   ProblemLines,
+  RowMark,
 } from "./keyRows";
 import type { ShownProblem } from "./describeEndKeyError";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
@@ -23,9 +24,11 @@ import { useAccessibility } from "@/hooks/useAccessibility";
 import { useSettings } from "@/hooks/useSettings";
 import {
   canRemove,
+  endKeyPostProcesses,
   nameToStore,
   newEndKey,
   postProcessBox,
+  postProcessingOn,
   removeEndKey,
   sendContextHintKey,
   updateEndKey,
@@ -124,10 +127,14 @@ interface EndKeysEditorProps {
  * profile's own list alike.
  *
  * Each entry is one compact row (sidecar qa
- * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): its name, its
- * combination, what follows in words (", post-processed" where its box
- * counts) and whether it sends context, and rightmost its delete button,
- * as in every list (sidecar qa 2026-12-06_0545, question 3). A click on the
+ * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): its name, what
+ * follows in words, its combination, its marks and rightmost its delete
+ * button, as in every list (sidecar qa 2026-12-06_0545, question 3). The
+ * marks say what a dictation that ends with it gets (user, 2026-12-06):
+ * "Post-process" where it is post-processed without an instruction
+ * shortcut (`endKeyPostProcesses`; never in an instruction shortcut's row,
+ * which always asks for it), and under it "Context", greyed where the mode
+ * is "Never". A click on the
  * row opens its editor below it, one at a time; a second click or Escape
  * closes it. A new entry opens with its name field focused. Hints wait
  * behind the row's info icon; problems show under the row even while it
@@ -149,11 +156,13 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
   // Where the selected text goes along, which differs by system.
   const contextHint = t(sendContextHintKey(osType, runsWithoutAccessibility));
   const texts = KINDS[kind];
-  // The box "Post-process" by the mode of the level being edited (the
-  // page's scope: the defaults or a profile); none for instruction keys.
-  const box = texts.postProcessBox
-    ? postProcessBox(getSetting("post_process_mode"))
-    : null;
+  // The mode of the level being edited (the page's scope: the defaults or
+  // a profile) says what the box "Post-process" does; instruction keys
+  // have none.
+  const mode = getSetting("post_process_mode");
+  const box = texts.postProcessBox ? postProcessBox(mode) : null;
+  // Context goes along only with post-processing, so with "Never" never.
+  const contextCounts = postProcessingOn({ post_process_mode: mode });
   const format = useCallback<FormatShortcut>(
     (keys) => formatKeyCombination(keys, osType, t),
     [osType, t],
@@ -211,7 +220,9 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
               hints={hintsOf?.(entry) ?? []}
               problems={problemsOf?.(entry) ?? []}
               contextHint={contextHint}
+              contextCounts={contextCounts}
               box={box}
+              postProcesses={box !== null && endKeyPostProcesses(mode, entry)}
               open={openId === entry.id}
               focusName={focusNameOf === entry.id}
               onNameFocused={() => setFocusNameOf(null)}
@@ -265,9 +276,16 @@ interface KeyRowProps {
   problems: ShownProblem[];
   /** "Send Context"'s tooltip: what goes along on this system. */
   contextHint: string;
+  /** Whether context can go along at all: not while the level's mode is
+   * "Never". */
+  contextCounts: boolean;
   /** What its box "Post-process" does under the level's mode; none for an
    * instruction shortcut. */
   box: PostProcessBox | null;
+  /** A dictation that ends with it is post-processed without an
+   * instruction shortcut (`endKeyPostProcesses`): its row says so. Never
+   * for an instruction shortcut, which always asks for it. */
+  postProcesses: boolean;
   open: boolean;
   /** Its name field takes the focus when it shows (a new entry). */
   focusName: boolean;
@@ -292,7 +310,9 @@ const KeyRow: React.FC<KeyRowProps> = ({
   hints,
   problems,
   contextHint,
+  contextCounts,
   box,
+  postProcesses,
   open,
   focusName,
   onNameFocused,
@@ -308,15 +328,10 @@ const KeyRow: React.FC<KeyRowProps> = ({
   const ids = useId();
   const labelId = `${ids}-name`;
   const wordsId = `${ids}-words`;
-  const contextId = `${ids}-context`;
+  const marksId = `${ids}-marks`;
   const editorId = `${kind}-key-editor-${entry.id}`;
   const shownName = entry.name.trim() !== "" ? entry.name : followed;
-  const appended = useAppendWords(entry.append_text);
-  // ", post-processed" where its box is set and counts.
-  const words =
-    appended && box?.counts && entry.post_processes
-      ? t("settings.endKeys.wordsPostProcessed", { words: appended })
-      : appended;
+  const words = useAppendWords(entry.append_text);
   const texts = KINDS[kind];
   const deleteLabel = t("settings.endKeys.delete", { name: shownName });
 
@@ -334,7 +349,7 @@ const KeyRow: React.FC<KeyRowProps> = ({
           aria-expanded={open}
           aria-controls={open ? editorId : undefined}
           aria-labelledby={labelId}
-          aria-describedby={`${wordsId} ${contextId}`}
+          aria-describedby={`${wordsId} ${marksId}`}
           onClick={(event) => {
             event.stopPropagation();
             onToggle();
@@ -345,23 +360,41 @@ const KeyRow: React.FC<KeyRowProps> = ({
             <span id={labelId} className="truncate text-sm font-medium">
               {shownName}
             </span>
-            <span id={wordsId} className="min-h-4 truncate text-xs text-ink-3">
+            <span
+              id={wordsId}
+              className="min-h-4 truncate text-xs text-ink-3"
+              title={words ?? undefined}
+            >
               {words ?? ""}
             </span>
           </span>
           <KeyCap keys={keys} />
-          <span id={contextId} className="text-xs text-ink-2">
+          {/* DanyWhere: what a dictation that ends this way gets, the more
+              important first: post-processing, then context, which counts
+              only with it (user, 2026-12-06). An end without the first
+              keeps the second: it counts after an instruction shortcut. */}
+          <span
+            id={marksId}
+            className="flex min-w-0 flex-col gap-0.5 text-xs text-ink-2"
+          >
+            {postProcesses && (
+              <RowMark
+                name="post-process"
+                label={t("settings.endKeys.postProcess")}
+                title={t(box?.hint ?? "settings.endKeys.postProcessHint")}
+              />
+            )}
             {entry.send_context && (
-              <span
-                className="inline-flex items-center gap-1"
-                title={contextHint}
-              >
-                <Check
-                  className="size-3.5 shrink-0 text-logo-primary"
-                  aria-hidden="true"
-                />
-                {t("settings.endKeys.contextShort")}
-              </span>
+              <RowMark
+                name="context"
+                label={t("settings.endKeys.contextShort")}
+                title={
+                  contextCounts
+                    ? contextHint
+                    : t("settings.endKeys.postProcessNever")
+                }
+                counts={contextCounts}
+              />
             )}
           </span>
         </button>

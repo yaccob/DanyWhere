@@ -578,7 +578,6 @@
       "postProcessAlways": "ここでは後処理が「常に」になっているため、すべての音声入力が後処理されます。",
       "sendContext": "コンテキストを送信",
       "contextShort": "コンテキスト",
-      "wordsPostProcessed": "{{words}}、後処理あり",
       "sendContextHint": "同じウィンドウの以前の音声入力と、開始時に選択していたテキストがコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
       "sendContextHintWithoutAccessibility": "同じウィンドウの以前の音声入力がコンテキストとして送られます。アクセシビリティがない場合、DanyWhere は入力できるフィールド（入力ソース「DanyWhere」を追加した場合）と iTerm2 から選択したテキストを読み取ります。音声入力が後処理されるときだけ有効です。",
       "sendContextHintWithoutSelection": "同じウィンドウの以前の音声入力がコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",

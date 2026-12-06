@@ -528,7 +528,15 @@ describe("End Shortcuts and the post-processing mode", () => {
     expect(visibleText()).toContain(NEVER);
   });
 
-  test("the compact row says post-processed only where the box counts", async () => {
+  /** The closed row of the end called `name`. */
+  const closedRow = (name: string) =>
+    screen
+      .getByRole("button", { name, expanded: false })
+      .closest("li") as HTMLElement;
+  /** A row's mark "Post-process" or "Context", if it shows. */
+  const mark = (row: HTMLElement, label: string) =>
+    within(row).queryByText(label)?.closest("[data-mark]") ?? null;
+  const appendsSpace = () => {
     mockCommand("splitAppendText", async (value) => ({
       text: value as string,
       keys: [],
@@ -538,26 +546,126 @@ describe("End Shortcuts and the post-processing mode", () => {
       value: text as string,
       parts: text === "\\s" ? [{ kind: "space" as const }] : [],
     }));
+  };
+
+  // The row says whether a dictation that ends this way is post-processed
+  // (user, 2026-12-06: the row showed only Context, though context counts
+  // only with post-processing): what the level's mode makes of the box.
+  test("the row marks an end that post-processes: its box with On Request, every end with Always, none with Never", async () => {
+    appendsSpace();
     const SPACE = { ...POLISH, append_text: "\\s" };
-    for (const [mode, shows] of [
-      ["with_instruction_key", true],
-      ["never", false],
-      ["always", false],
+    for (const [mode, polish, plain] of [
+      ["with_instruction_key", true, false],
+      ["always", true, true],
+      ["never", false, false],
     ] as const) {
       await renderEnds([PLAIN, SPACE], DEFAULTS_SCOPE, {
         defaults: { post_process_mode: mode },
       });
       await settle();
-      const row = screen
-        .getByRole("button", { name: "⌥↩", expanded: false })
-        .closest("li") as HTMLElement;
-      expect(visibleText(row).includes("Space, post-processed")).toBe(shows);
-      const plain = screen
-        .getByRole("button", { name: "⌃ Space", expanded: false })
-        .closest("li") as HTMLElement;
-      expect(visibleText(plain)).not.toContain("post-processed");
+      expect(mark(closedRow("⌥↩"), "Post-process") !== null).toBe(polish);
+      expect(mark(closedRow("⌃ Space"), "Post-process") !== null).toBe(plain);
+      // Said once, by the mark: the words under the name name only what
+      // follows the text.
+      expect(visibleText(closedRow("⌥↩"))).toContain("Space");
+      expect(visibleText()).not.toContain("post-processed");
+      expect(rawTextIn()).toEqual([]);
       cleanup();
     }
+  });
+
+  test("the mark says why: the box with On Request, the mode with Always", async () => {
+    for (const [mode, why] of [
+      [
+        "with_instruction_key",
+        "A dictation that ends this way is post-processed, as after an instruction shortcut. It counts while Post Processing is set to On Request.",
+      ],
+      ["always", ALWAYS],
+    ] as const) {
+      await renderEnds([PLAIN, POLISH], DEFAULTS_SCOPE, {
+        defaults: { post_process_mode: mode },
+      });
+      expect(
+        mark(closedRow("⌥↩"), "Post-process")?.getAttribute("title"),
+      ).toBe(why);
+      cleanup();
+    }
+  });
+
+  test("Post-process stands above Context, and the row's button is described by both", async () => {
+    const BOTH = { ...POLISH, send_context: true };
+    await renderEnds([PLAIN, BOTH], DEFAULTS_SCOPE, {
+      defaults: { post_process_mode: "with_instruction_key" },
+    });
+
+    const row = closedRow("⌥↩");
+    const text = visibleText(row);
+    expect(text).toContain("Post-process");
+    expect(text.indexOf("Post-process")).toBeLessThan(text.indexOf("Context"));
+    const described = (
+      screen
+        .getByRole("button", { name: "⌥↩", expanded: false })
+        .getAttribute("aria-describedby") ?? ""
+    )
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    expect(described).toContain("Post-process");
+    expect(described).toContain("Context");
+  });
+
+  // Context counts only when the dictation is post-processed: an end
+  // without the box sends it after an instruction shortcut, so its mark
+  // stays; with Never nothing goes out, and the mark is greyed.
+  test("Context stays marked on an end without the box, greyed where the mode is Never", async () => {
+    for (const [mode, counts] of [
+      ["with_instruction_key", "true"],
+      ["always", "true"],
+      ["never", "false"],
+    ] as const) {
+      await renderEnds([PLAIN, WITH_CONTEXT], DEFAULTS_SCOPE, {
+        defaults: { post_process_mode: mode },
+      });
+      const context = mark(closedRow("⌥⌃K"), "Context");
+      expect(context?.getAttribute("data-counts")).toBe(counts);
+      expect(mark(closedRow("⌃ Space"), "Context")).toBeNull();
+      cleanup();
+    }
+  });
+
+  test("in a profile the row follows the profile's own mode", async () => {
+    await renderEnds(
+      [PLAIN, POLISH],
+      { kind: "profile", id: "profile_1795300000001" },
+      {
+        defaults: { post_process_mode: "with_instruction_key" },
+        profiles: [
+          {
+            id: "profile_1795300000001",
+            name: "Arbeit",
+            values: { post_process_mode: "always" },
+            own: ["post_process_mode"],
+          },
+        ],
+      },
+    );
+    expect(mark(closedRow("⌃ Space"), "Post-process")).not.toBeNull();
+  });
+
+  test("in German the row says Nachbearbeiten", async () => {
+    await switchTestLanguage("de");
+    await renderEnds(
+      [PLAIN, { ...POLISH, send_context: true }],
+      DEFAULTS_SCOPE,
+      {
+        defaults: { post_process_mode: "with_instruction_key" },
+      },
+    );
+
+    const row = closedRow("⌥↩");
+    expect(mark(row, "Nachbearbeiten")).not.toBeNull();
+    expect(mark(row, "Kontext")).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("the description names the box", async () => {
