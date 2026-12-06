@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} não usa as listas de palavras por conta própria. Elas funcionam em ditados com pós-processamento, onde o LLM as recebe como termos conhecidos.",
         "modelIgnoresNoPostProcess": "{{model}} não usa as listas de palavras por conta própria, e sem pós-processamento elas não têm efeito.",
         "llmCheckTitle": "Verificar nomes com o LLM, também sem pós-processamento",
-        "llmCheckDescription": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. A frase vai então para o provedor de pós-processamento: {{provider}}.",
+        "llmCheckDescription": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para o provedor de pós-processamento: {{provider}}.",
         "llmCheckNeedsProvider": "Precisa de um provedor de pós-processamento com um modelo.",
         "llmCheckNever": "Não enquanto o pós-processamento estiver definido como “{{mode}}”: nesse caso, nada é enviado a um provedor.",
         "llmCheckNotWith": "Não com {{provider}}: precisa de outro provedor de pós-processamento com um modelo.",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Re-transcrever (com Shift: e pós-processar)",
       "postProcessOff": "O pós-processamento está desativado nas configurações",
       "postProcessNotSetUp": "Escolha primeiro um provedor, um modelo e um prompt em Pós-processamento",
+      "postProcessInstructionOnly": "Pós-processar com uma instrução sua",
+      "postProcessInstructionOnlyHint": "Nenhum prompt está ativo, então a instrução é executada sozinha. O resultado é adicionado como nova versão.",
       "recordingRemoved": "Gravação excluída para ficar dentro do limite de espaço",
       "recordingNotSaved": "Não foi possível salvar a gravação",
       "spokenInstruction": {
@@ -1605,7 +1607,7 @@
       "dropTitle": "Solte para transcrever",
       "dropDescription": "Ele aparecerá no histórico.",
       "promptMenu": {
-        "button": "Pós-processar com um prompt",
+        "button": "Pós-processar com uma instrução ou um prompt",
         "title": "Pós-processar com",
         "active": "ativo",
         "withoutSpokenInstruction": "Sem a instrução falada",

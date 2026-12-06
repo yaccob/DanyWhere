@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} 本身不使用詞彙清單。它們在有後處理的聽寫中生效，由 LLM 當作已知術語接收。",
         "modelIgnoresNoPostProcess": "{{model}} 本身不使用詞彙清單，沒有後處理時它們不會有作用。",
         "llmCheckTitle": "不進行後處理時也用 LLM 核對名稱",
-        "llmCheckDescription": "僅限含有與詞彙清單項目相似之詞的聽寫。此時該句會傳送到 {{provider}}。",
+        "llmCheckDescription": "僅限含有與詞彙清單項目相似之詞的聽寫。此時整段聽寫會傳送到 {{provider}}。",
         "llmCheckNeedsProvider": "需要一個已設定模型的後處理供應商。",
         "llmCheckNever": "後處理設為「{{mode}}」時無法使用：此時不會向任何供應商傳送內容。",
         "llmCheckNotWith": "不適用於 {{provider}}：需要另一個已設定模型的後處理供應商。",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "重新轉錄（按住 Shift：並進行後處理）",
       "postProcessOff": "設定中已關閉後處理",
       "postProcessNotSetUp": "請先在「後處理」中選擇提供者、模型和提示詞",
+      "postProcessInstructionOnly": "用自己的指令進行後處理",
+      "postProcessInstructionOnlyHint": "沒有啟用的提示詞，因此只依指令執行。結果會作為新版本加入。",
       "recordingRemoved": "為維持在儲存上限內，已刪除錄音",
       "recordingNotSaved": "無法儲存錄音",
       "spokenInstruction": {
@@ -1605,7 +1607,7 @@
       "dropTitle": "拖放到此處進行轉錄",
       "dropDescription": "它會出現在歷史記錄中。",
       "promptMenu": {
-        "button": "用一個提示詞進行後處理",
+        "button": "用指令或一個提示詞進行後處理",
         "title": "後處理使用",
         "active": "啟用",
         "withoutSpokenInstruction": "不含語音指令",

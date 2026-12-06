@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} gebruikt woordenlijsten niet zelf. Ze werken in dictaten met naverwerking, waar de LLM ze als bekende termen krijgt.",
         "modelIgnoresNoPostProcess": "{{model}} gebruikt woordenlijsten niet zelf, en zonder naverwerking hebben ze geen effect.",
         "llmCheckTitle": "Namen controleren met de LLM, ook zonder naverwerking",
-        "llmCheckDescription": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. De zin gaat dan naar {{provider}}.",
+        "llmCheckDescription": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar {{provider}}.",
         "llmCheckNeedsProvider": "Vereist een aanbieder voor naverwerking met een model.",
         "llmCheckNever": "Niet zolang naverwerking op „{{mode}}” staat: dan gaat er niets naar een aanbieder.",
         "llmCheckNotWith": "Niet met {{provider}}: vereist een andere aanbieder voor naverwerking met een model.",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Opnieuw transcriberen (met Shift: en naverwerken)",
       "postProcessOff": "Naverwerking staat uit in de instellingen",
       "postProcessNotSetUp": "Kies eerst een aanbieder, een model en een prompt onder Naverwerking",
+      "postProcessInstructionOnly": "Nabewerken met een eigen instructie",
+      "postProcessInstructionOnlyHint": "Er is geen prompt actief, dus de instructie draait alleen. Het resultaat komt erbij als nieuwe versie.",
       "recordingRemoved": "Opname verwijderd om binnen de opslaglimiet te blijven",
       "recordingNotSaved": "Opname kon niet worden bewaard",
       "spokenInstruction": {
@@ -1605,7 +1607,7 @@
       "dropTitle": "Loslaten om te transcriberen",
       "dropDescription": "Het verschijnt in de geschiedenis.",
       "promptMenu": {
-        "button": "Nabewerken met één prompt",
+        "button": "Nabewerken met een instructie of één prompt",
         "title": "Nabewerken met",
         "active": "actief",
         "withoutSpokenInstruction": "Zonder de gesproken instructie",

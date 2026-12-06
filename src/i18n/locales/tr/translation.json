@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} kelime listelerini kendisi kullanmaz. Son işlem uygulanan diktelerde etkilidirler; LLM onları orada bilinen terimler olarak alır.",
         "modelIgnoresNoPostProcess": "{{model}} kelime listelerini kendisi kullanmaz ve son işlem olmadan hiçbir etkileri olmaz.",
         "llmCheckTitle": "Adları LLM ile denetle, son işlem olmadan da",
-        "llmCheckDescription": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Cümle o zaman {{provider}} sağlayıcısına gider.",
+        "llmCheckDescription": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{provider}} sağlayıcısına gider.",
         "llmCheckNeedsProvider": "Modeli seçilmiş bir son işlem sağlayıcısı gerekir.",
         "llmCheckNever": "Son işlem “{{mode}}” olarak ayarlı olduğu sürece olmaz: o zaman hiçbir sağlayıcıya bir şey gönderilmez.",
         "llmCheckNotWith": "{{provider}} ile olmaz: modeli seçilmiş başka bir son işlem sağlayıcısı gerekir.",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Yeniden transkribe et (Shift ile: son işlem de uygula)",
       "postProcessOff": "Son işlem ayarlarda kapalı",
       "postProcessNotSetUp": "Önce Son İşlem altında bir sağlayıcı, model ve istem seçin",
+      "postProcessInstructionOnly": "Kendi talimatınızla son işlem yap",
+      "postProcessInstructionOnlyHint": "Etkin bir istem yok, bu yüzden talimat tek başına çalışır. Sonucu yeni bir sürüm olarak eklenir.",
       "recordingRemoved": "Depolama sınırında kalmak için kayıt silindi",
       "recordingNotSaved": "Ses kaydı saklanamadı",
       "spokenInstruction": {
@@ -1605,7 +1607,7 @@
       "dropTitle": "Yazıya dökmek için bırakın",
       "dropDescription": "Geçmiş'te görünecek.",
       "promptMenu": {
-        "button": "Tek bir istemle son işlem yap",
+        "button": "Talimatla veya tek bir istemle son işlem yap",
         "title": "Şununla son işlem",
         "active": "etkin",
         "withoutSpokenInstruction": "Sesli talimat olmadan",

@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} không tự dùng danh sách từ. Chúng có tác dụng trong các lần đọc chính tả có xử lý sau, khi LLM nhận chúng như các thuật ngữ đã biết.",
         "modelIgnoresNoPostProcess": "{{model}} không tự dùng danh sách từ, và nếu không có xử lý sau thì chúng không có tác dụng.",
         "llmCheckTitle": "Kiểm tra tên bằng LLM, cả khi không xử lý sau",
-        "llmCheckDescription": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó câu được gửi đến {{provider}}.",
+        "llmCheckDescription": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến {{provider}}.",
         "llmCheckNeedsProvider": "Cần một nhà cung cấp xử lý sau có mô hình.",
         "llmCheckNever": "Không dùng được khi xử lý sau đang đặt là “{{mode}}”: lúc đó không có gì được gửi đến nhà cung cấp.",
         "llmCheckNotWith": "Không dùng được với {{provider}}: cần một nhà cung cấp xử lý sau khác có mô hình.",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Phiên âm lại (giữ Shift: và xử lý sau)",
       "postProcessOff": "Xử lý sau đang tắt trong cài đặt",
       "postProcessNotSetUp": "Hãy chọn nhà cung cấp, mô hình và lời nhắc trong mục Xử lý sau trước",
+      "postProcessInstructionOnly": "Hậu xử lý bằng hướng dẫn của riêng bạn",
+      "postProcessInstructionOnlyHint": "Không có prompt nào đang bật, nên hướng dẫn chạy một mình. Kết quả được thêm vào thành một phiên bản mới.",
       "recordingRemoved": "Đã xóa bản ghi âm để không vượt giới hạn dung lượng",
       "recordingNotSaved": "Không lưu được bản ghi âm",
       "spokenInstruction": {
@@ -1605,7 +1607,7 @@
       "dropTitle": "Thả để chép lời",
       "dropDescription": "Nó sẽ xuất hiện trong Lịch sử.",
       "promptMenu": {
-        "button": "Hậu xử lý bằng một prompt",
+        "button": "Hậu xử lý bằng hướng dẫn hoặc một prompt",
         "title": "Hậu xử lý bằng",
         "active": "đang bật",
         "withoutSpokenInstruction": "Không có hướng dẫn bằng giọng nói",

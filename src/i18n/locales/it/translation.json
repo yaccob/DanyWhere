@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} non usa da sé gli elenchi di parole. Funzionano nelle dettature con post-elaborazione, dove l'LLM li riceve come termini noti.",
         "modelIgnoresNoPostProcess": "{{model}} non usa da sé gli elenchi di parole, e senza post-elaborazione non hanno effetto.",
         "llmCheckTitle": "Verifica i nomi con l'LLM, anche senza post-elaborazione",
-        "llmCheckDescription": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. La frase va allora a {{provider}}.",
+        "llmCheckDescription": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. L'intera dettatura va allora a {{provider}}.",
         "llmCheckNeedsProvider": "Richiede un provider di post-elaborazione con un modello.",
         "llmCheckNever": "Non finché la post-elaborazione è impostata su «{{mode}}»: allora nulla va a un provider.",
         "llmCheckNotWith": "Non con {{provider}}: richiede un altro provider di post-elaborazione con un modello.",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Ri-trascrivere (con Maiusc: e post-elaborare)",
       "postProcessOff": "La post-elaborazione è disattivata nelle impostazioni",
       "postProcessNotSetUp": "Scegli prima un provider, un modello e un prompt in Post-elaborazione",
+      "postProcessInstructionOnly": "Post-elabora con un'istruzione tua",
+      "postProcessInstructionOnlyHint": "Nessun prompt è attivo, quindi l'istruzione viene eseguita da sola. Il risultato viene aggiunto come nuova versione.",
       "recordingRemoved": "Registrazione eliminata per restare entro il limite di spazio",
       "recordingNotSaved": "Non è stato possibile salvare la registrazione",
       "spokenInstruction": {
@@ -1605,7 +1607,7 @@
       "dropTitle": "Rilascia per trascrivere",
       "dropDescription": "Comparirà nella cronologia.",
       "promptMenu": {
-        "button": "Post-elabora con un'istruzione",
+        "button": "Post-elabora con un'istruzione o un prompt",
         "title": "Post-elabora con",
         "active": "attiva",
         "withoutSpokenInstruction": "Senza l'istruzione vocale",

@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} tidak memakai daftar kata sendiri. Daftar kata berlaku pada dikte dengan pascaproses, tempat LLM menerimanya sebagai istilah yang dikenal.",
         "modelIgnoresNoPostProcess": "{{model}} tidak memakai daftar kata sendiri, dan tanpa pascaproses daftar kata tidak berpengaruh.",
         "llmCheckTitle": "Periksa nama dengan LLM, juga tanpa pascaproses",
-        "llmCheckDescription": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Kalimatnya lalu dikirim ke {{provider}}.",
+        "llmCheckDescription": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke {{provider}}.",
         "llmCheckNeedsProvider": "Memerlukan penyedia pascaproses dengan model.",
         "llmCheckNever": "Tidak selama pascaproses diatur ke “{{mode}}”: saat itu tidak ada yang dikirim ke penyedia.",
         "llmCheckNotWith": "Tidak dengan {{provider}}: memerlukan penyedia pascaproses lain dengan model.",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Transkripsikan ulang (dengan Shift: dan pascaproses)",
       "postProcessOff": "Pascaproses dinonaktifkan di pengaturan",
       "postProcessNotSetUp": "Pilih penyedia, model, dan prompt di Pascaproses terlebih dahulu",
+      "postProcessInstructionOnly": "Pascaproses dengan instruksi Anda sendiri",
+      "postProcessInstructionOnlyHint": "Tidak ada prompt yang aktif, jadi instruksi berjalan sendiri. Hasilnya ditambahkan sebagai versi baru.",
       "recordingRemoved": "Rekaman dihapus agar tetap dalam batas penyimpanan",
       "recordingNotSaved": "Rekaman tidak dapat disimpan",
       "spokenInstruction": {
@@ -1605,7 +1607,7 @@
       "dropTitle": "Lepaskan untuk mentranskripsi",
       "dropDescription": "Akan muncul di Riwayat.",
       "promptMenu": {
-        "button": "Pascaproses dengan satu prompt",
+        "button": "Pascaproses dengan instruksi atau satu prompt",
         "title": "Pascaproses dengan",
         "active": "aktif",
         "withoutSpokenInstruction": "Tanpa instruksi lisan",

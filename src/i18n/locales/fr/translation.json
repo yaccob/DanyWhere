@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} n'utilise pas lui-même les listes de mots. Elles agissent dans les dictées avec post-traitement, où le LLM les reçoit comme termes connus.",
         "modelIgnoresNoPostProcess": "{{model}} n'utilise pas lui-même les listes de mots, et sans post-traitement elles n'ont aucun effet.",
         "llmCheckTitle": "Vérifier les noms avec le LLM, même sans post-traitement",
-        "llmCheckDescription": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La phrase est alors envoyée à {{provider}}.",
+        "llmCheckDescription": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La dictée entière est alors envoyée à {{provider}}.",
         "llmCheckNeedsProvider": "Nécessite un fournisseur de post-traitement avec un modèle.",
         "llmCheckNever": "Pas tant que le post-traitement est réglé sur « {{mode}} » : rien n'est alors envoyé à un fournisseur.",
         "llmCheckNotWith": "Pas avec {{provider}} : nécessite un autre fournisseur de post-traitement avec un modèle.",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Re-transcrire (avec Maj : et post-traiter)",
       "postProcessOff": "Le post-traitement est désactivé dans les paramètres",
       "postProcessNotSetUp": "Choisissez d'abord un fournisseur, un modèle et un prompt dans Post-traitement",
+      "postProcessInstructionOnly": "Post-traiter avec votre propre instruction",
+      "postProcessInstructionOnlyHint": "Aucun prompt n'est actif : l'instruction s'exécute donc seule. Son résultat est ajouté comme nouvelle version.",
       "recordingRemoved": "Enregistrement supprimé pour respecter la limite d'espace",
       "recordingNotSaved": "L'enregistrement n'a pas pu être sauvegardé",
       "spokenInstruction": {
@@ -1605,7 +1607,7 @@
       "dropTitle": "Déposez pour transcrire",
       "dropDescription": "Il apparaîtra dans l'historique.",
       "promptMenu": {
-        "button": "Post-traiter avec une instruction",
+        "button": "Post-traiter avec une instruction ou un prompt",
         "title": "Post-traiter avec",
         "active": "active",
         "withoutSpokenInstruction": "Sans l'instruction orale",
