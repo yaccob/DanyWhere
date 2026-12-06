@@ -391,14 +391,14 @@ impl HistoryManager {
     /// SQLite's user_version pragma. This function checks if the old system was in use
     /// and sets the user_version accordingly so migrations don't re-run.
     fn migrate_from_tauri_plugin_sql(&self, conn: &Connection) -> Result<()> {
-        // Check if the old _sqlx_migrations table exists
-        let has_sqlx_migrations: bool = conn
-            .query_row(
-                "SELECT COUNT(*) > 0 FROM sqlite_master WHERE type='table' AND name='_sqlx_migrations'",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap_or(false);
+        // Check if the old _sqlx_migrations table exists. DanyWhere: a
+        // failure goes up; taken as "no table", a file another program holds
+        // cost the start its lock wait twice, here and at the next query.
+        let has_sqlx_migrations: bool = conn.query_row(
+            "SELECT COUNT(*) > 0 FROM sqlite_master WHERE type='table' AND name='_sqlx_migrations'",
+            [],
+            |row| row.get(0),
+        )?;
 
         if !has_sqlx_migrations {
             return Ok(());
