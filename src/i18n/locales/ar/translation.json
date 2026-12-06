@@ -1561,7 +1561,10 @@
         "onlyName": "لم يُحفظ من هذه النسخة إلا اسم الموجِّه.",
         "none": "لم تتم المعالجة اللاحقة",
         "notThisVersion": "هذه النسخة لم تخضع للمعالجة اللاحقة",
-        "noResult": "طُلبت المعالجة اللاحقة دون نتيجة"
+        "noResult": "طُلبت المعالجة اللاحقة دون نتيجة",
+        "endedWith": "انتهى بـ {{keys}}",
+        "endedWithNamed": "انتهى بـ «{{name}}» ({{keys}})",
+        "noResultBecause": "طُلبت المعالجة اللاحقة دون نتيجة: {{reason}}"
       },
       "sent": {
         "label": "ما غادر هذا الكمبيوتر",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "{{count}} إملاءً سابقًا",
           "earlierDictations_other": "{{count}} إملاء سابق"
         }
+      },
+      "inserted": {
+        "inputMethod": "أُدرج في {{app}} عبر طريقة الإدخال الخاصة بـ DanyWhere",
+        "pasted": "أُدرج في {{app}}: {{method}}",
+        "service": "أُدرج في {{app}} عبر خدمة macOS",
+        "clipboard": "تُرك في الحافظة ولم يُدرج",
+        "kept": "لم يُدرج: انتظر في السجل",
+        "copied": "نُسخ إلى الحافظة بدلًا من إدراجه",
+        "failed": "لم يُدرج في {{app}}: فشل الإدراج",
+        "appInFront": "التطبيق في المقدمة",
+        "text": "النص كما غادر DanyWhere"
       },
       "contextEntryJump": "عرضه في السجل لتصحيحه",
       "dropTitle": "أفلت الملف لنسخه",

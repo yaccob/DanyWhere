@@ -1561,7 +1561,10 @@
         "onlyName": "Bu sürüm için yalnızca istemin adı saklandı.",
         "none": "Son işlem uygulanmadı",
         "notThisVersion": "Bu sürüme son işlem uygulanmadı",
-        "noResult": "Son işlem istendi, sonuç yok"
+        "noResult": "Son işlem istendi, sonuç yok",
+        "endedWith": "{{keys}} ile bitirildi",
+        "endedWithNamed": "“{{name}}” ({{keys}}) ile bitirildi",
+        "noResultBecause": "Son işlem istendi, sonuç yok: {{reason}}"
       },
       "sent": {
         "label": "Bu bilgisayardan çıkanlar",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "{{count}} önceki dikte",
           "earlierDictations_other": "{{count}} önceki dikte"
         }
+      },
+      "inserted": {
+        "inputMethod": "DanyWhere giriş yöntemiyle {{app}} uygulamasına eklendi",
+        "pasted": "{{app}} uygulamasına eklendi: {{method}}",
+        "service": "macOS hizmetiyle {{app}} uygulamasına eklendi",
+        "clipboard": "Panoda bırakıldı, eklenmedi",
+        "kept": "Eklenmedi: geçmişte bekledi",
+        "copied": "Eklemek yerine panoya kopyalandı",
+        "failed": "{{app}} uygulamasına eklenmedi: ekleme başarısız oldu",
+        "appInFront": "öndeki uygulama",
+        "text": "DanyWhere'den çıktığı hâliyle metin"
       },
       "contextEntryJump": "Düzeltmek için geçmişte göster",
       "dropTitle": "Yazıya dökmek için bırakın",

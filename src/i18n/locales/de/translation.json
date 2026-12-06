@@ -1561,7 +1561,10 @@
         "onlyName": "Von dieser Fassung ist nur der Name des Prompts bekannt.",
         "none": "Nicht nachbearbeitet",
         "notThisVersion": "Diese Fassung ist nicht nachbearbeitet",
-        "noResult": "Nachbearbeitung angefordert, ohne Ergebnis"
+        "noResult": "Nachbearbeitung angefordert, ohne Ergebnis",
+        "endedWith": "Beendet mit {{keys}}",
+        "endedWithNamed": "Beendet mit „{{name}}“ ({{keys}})",
+        "noResultBecause": "Nachbearbeitung angefordert, ohne Ergebnis: {{reason}}"
       },
       "sent": {
         "label": "Was diesen Computer verlassen hat",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "{{count}} frühere Diktate",
           "earlierDictations_other": "{{count}} frühere Diktate"
         }
+      },
+      "inserted": {
+        "inputMethod": "Eingefügt in {{app}} über die Eingabemethode von DanyWhere",
+        "pasted": "Eingefügt in {{app}}: {{method}}",
+        "service": "Eingefügt in {{app}} vom macOS-Dienst",
+        "clipboard": "In der Zwischenablage gelassen, nicht eingefügt",
+        "kept": "Nicht eingefügt: Der Text wartete im Verlauf",
+        "copied": "In die Zwischenablage kopiert statt eingefügt",
+        "failed": "Nicht in {{app}} eingefügt: Das Einfügen schlug fehl",
+        "appInFront": "die App im Vordergrund",
+        "text": "Text, wie er DanyWhere verließ"
       },
       "contextEntryJump": "Im Verlauf zeigen, um es zu korrigieren",
       "dropTitle": "Zum Transkribieren ablegen",

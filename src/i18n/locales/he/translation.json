@@ -1561,7 +1561,10 @@
         "onlyName": "מהגרסה הזו נשמר רק שם ההנחיה.",
         "none": "לא עבר עיבוד משלים",
         "notThisVersion": "הגרסה הזו לא עברה עיבוד משלים",
-        "noResult": "התבקש עיבוד משלים, ללא תוצאה"
+        "noResult": "התבקש עיבוד משלים, ללא תוצאה",
+        "endedWith": "הסתיים עם {{keys}}",
+        "endedWithNamed": "הסתיים עם „{{name}}” ({{keys}})",
+        "noResultBecause": "התבקש עיבוד משלים, ללא תוצאה: {{reason}}"
       },
       "sent": {
         "label": "מה יצא מהמחשב הזה",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "{{count}} הכתבות קודמות",
           "earlierDictations_other": "{{count}} הכתבות קודמות"
         }
+      },
+      "inserted": {
+        "inputMethod": "הוכנס אל {{app}} דרך שיטת הקלט של DanyWhere",
+        "pasted": "הוכנס אל {{app}}: {{method}}",
+        "service": "הוכנס אל {{app}} על ידי שירות macOS",
+        "clipboard": "נשאר בלוח, לא הוכנס",
+        "kept": "לא הוכנס: המתין בהיסטוריה",
+        "copied": "הועתק ללוח במקום להיות מוכנס",
+        "failed": "לא הוכנס אל {{app}}: ההכנסה נכשלה",
+        "appInFront": "האפליקציה שבחזית",
+        "text": "הטקסט כפי שיצא מ-DanyWhere"
       },
       "contextEntryJump": "הצג בהיסטוריה כדי לתקן",
       "dropTitle": "שחררו כדי לתמלל",

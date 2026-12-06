@@ -1561,7 +1561,10 @@
         "onlyName": "Với phiên bản này, chỉ tên của prompt được lưu lại.",
         "none": "Chưa xử lý sau",
         "notThisVersion": "Phiên bản này chưa được xử lý sau",
-        "noResult": "Đã yêu cầu xử lý sau nhưng không có kết quả"
+        "noResult": "Đã yêu cầu xử lý sau nhưng không có kết quả",
+        "endedWith": "Kết thúc bằng {{keys}}",
+        "endedWithNamed": "Kết thúc bằng “{{name}}” ({{keys}})",
+        "noResultBecause": "Đã yêu cầu xử lý sau nhưng không có kết quả: {{reason}}"
       },
       "sent": {
         "label": "Những gì đã rời khỏi máy tính này",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "{{count}} lần đọc chính tả trước",
           "earlierDictations_other": "{{count}} lần đọc chính tả trước"
         }
+      },
+      "inserted": {
+        "inputMethod": "Đã chèn vào {{app}} qua phương thức nhập của DanyWhere",
+        "pasted": "Đã chèn vào {{app}}: {{method}}",
+        "service": "Đã chèn vào {{app}} bằng dịch vụ macOS",
+        "clipboard": "Để lại trong bảng nhớ tạm, không chèn",
+        "kept": "Không chèn: đã chờ trong Lịch sử",
+        "copied": "Đã sao chép vào bảng nhớ tạm thay vì chèn",
+        "failed": "Không chèn vào {{app}}: chèn thất bại",
+        "appInFront": "ứng dụng ở phía trước",
+        "text": "Văn bản khi rời DanyWhere"
       },
       "contextEntryJump": "Hiện trong lịch sử để sửa",
       "dropTitle": "Thả để chép lời",

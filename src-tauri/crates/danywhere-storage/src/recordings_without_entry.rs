@@ -260,6 +260,7 @@ fn entry_for(file_name: String, time: i64, transcript: &str) -> HistoryEntry {
         spoken_instruction: None,
         spoken_instruction_file: None,
         selection: None,
+        dictation: None,
     }
 }
 

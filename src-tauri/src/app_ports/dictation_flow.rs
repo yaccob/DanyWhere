@@ -225,15 +225,25 @@ impl History for AppPorts {
         post_processed: Option<PostProcessed>,
         made_with: TranscribedWith,
         instruction: Option<SpokenInstruction>,
+        record: Option<danywhere_core::dictation_record::DictationRecord>,
     ) -> anyhow::Result<HistoryEntry> {
-        self.hm.save_entry_with_instruction(
+        self.hm.save_entry_with_record(
             file_name,
             transcription_text,
             post_process_requested,
             post_processed,
             made_with,
             instruction,
+            record,
         )
+    }
+
+    fn record_entry_delivered(
+        &self,
+        entry_id: i64,
+        delivered: &danywhere_core::dictation_record::RecordedDelivery,
+    ) -> anyhow::Result<()> {
+        self.hm.record_entry_delivered(entry_id, delivered)
     }
 
     fn record_entry_context(
@@ -273,6 +283,12 @@ impl History for AppPorts {
 impl Deliver for AppPorts {
     fn insert_service_available(&self) -> bool {
         danywhere_core::delivery::INSERT_SERVICE_AVAILABLE
+    }
+
+    fn app_in_front(&self) -> Option<String> {
+        danywhere_platform::window_capture::frontmost_app()
+            .map(|(_, name)| danywhere_core::dictation_context::clean_app_name(&name))
+            .filter(|name| !name.trim().is_empty())
     }
 
     fn copies_instead_of_pasting(&self, session: u64) -> bool {

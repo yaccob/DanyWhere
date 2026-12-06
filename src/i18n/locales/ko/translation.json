@@ -1561,7 +1561,10 @@
         "onlyName": "이 버전에는 프롬프트 이름만 남아 있습니다.",
         "none": "후처리 안 됨",
         "notThisVersion": "이 버전은 후처리되지 않았습니다",
-        "noResult": "후처리를 요청했지만 결과가 없습니다"
+        "noResult": "후처리를 요청했지만 결과가 없습니다",
+        "endedWith": "{{keys}}(으)로 종료",
+        "endedWithNamed": "“{{name}}”({{keys}})(으)로 종료",
+        "noResultBecause": "후처리를 요청했지만 결과가 없습니다: {{reason}}"
       },
       "sent": {
         "label": "이 컴퓨터를 떠난 내용",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "이전 받아쓰기 {{count}}개",
           "earlierDictations_other": "이전 받아쓰기 {{count}}개"
         }
+      },
+      "inserted": {
+        "inputMethod": "DanyWhere 입력기로 {{app}}에 삽입함",
+        "pasted": "{{app}}에 삽입함: {{method}}",
+        "service": "macOS 서비스가 {{app}}에 삽입함",
+        "clipboard": "클립보드에 남김, 삽입하지 않음",
+        "kept": "삽입하지 않음: 기록에서 대기함",
+        "copied": "삽입하는 대신 클립보드에 복사함",
+        "failed": "{{app}}에 삽입하지 못함: 삽입 실패",
+        "appInFront": "앞에 있는 앱",
+        "text": "DanyWhere를 떠날 때의 텍스트"
       },
       "contextEntryJump": "수정하려면 히스토리에서 보기",
       "dropTitle": "놓아서 받아쓰기",

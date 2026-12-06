@@ -279,6 +279,7 @@ mod tests {
             spoken_instruction: None,
             spoken_instruction_file: None,
             selection: None,
+            dictation: None,
         }
     }
 

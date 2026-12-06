@@ -1561,7 +1561,10 @@
         "onlyName": "För den här versionen sparades bara promptens namn.",
         "none": "Inte efterbearbetad",
         "notThisVersion": "Den här versionen är inte efterbearbetad",
-        "noResult": "Efterbearbetning begärd, utan resultat"
+        "noResult": "Efterbearbetning begärd, utan resultat",
+        "endedWith": "Avslutad med {{keys}}",
+        "endedWithNamed": "Avslutad med ”{{name}}” ({{keys}})",
+        "noResultBecause": "Efterbearbetning begärd, utan resultat: {{reason}}"
       },
       "sent": {
         "label": "Vad som lämnade den här datorn",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "{{count}} tidigare dikteringar",
           "earlierDictations_other": "{{count}} tidigare dikteringar"
         }
+      },
+      "inserted": {
+        "inputMethod": "Infogad i {{app}} via DanyWheres inmatningsmetod",
+        "pasted": "Infogad i {{app}}: {{method}}",
+        "service": "Infogad i {{app}} av macOS-tjänsten",
+        "clipboard": "Lämnad i urklipp, inte infogad",
+        "kept": "Inte infogad: den väntade i historiken",
+        "copied": "Kopierad till urklipp i stället för infogad",
+        "failed": "Inte infogad i {{app}}: infogningen misslyckades",
+        "appInFront": "appen i förgrunden",
+        "text": "Texten så som den lämnade DanyWhere"
       },
       "contextEntryJump": "Visa i historiken för att rätta",
       "dropTitle": "Släpp för att transkribera",

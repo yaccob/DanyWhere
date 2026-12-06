@@ -2439,6 +2439,51 @@ export type ChineseScript =
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 export type CustomSounds = { start: boolean; stop: boolean }
 /**
+ * How a dictation's text got where it went (`dictation_flow::deliver_dictation`).
+ */
+export type DeliveryWay = 
+/**
+ * Inserted through DanyWhere's input method (or sent to it, without
+ * its confirmation).
+ */
+"input_method" | 
+/**
+ * Pasted or typed into the application in front with
+ * [`RecordedDelivery::paste_method`].
+ */
+"pasted" | 
+/**
+ * Inserted by the "Insert Last Dictation" service, which waited for it.
+ */
+"service" | 
+/**
+ * Left on the clipboard, not inserted: without Accessibility, pasting
+ * off, or an application that asked for it there.
+ */
+"clipboard" | 
+/**
+ * Not inserted: kept in History, for "Insert Last Dictation" or "Paste
+ * Last Transcript".
+ */
+"kept" | 
+/**
+ * "Copy Last Transcript" during the dictation: copied, not inserted.
+ */
+"copied" | 
+/**
+ * Left on the clipboard so the selection that went along stays.
+ */
+"selection_kept" | 
+/**
+ * Not inserted: the application in front runs as administrator
+ * (Windows).
+ */
+"blocked" | 
+/**
+ * Inserting failed.
+ */
+"failed"
+/**
  * The user's settings for context from earlier dictations.
  */
 export type DictationContextSettings = { 
@@ -2461,6 +2506,29 @@ char_budget?: number;
  * ignoring case.
  */
 excluded_apps?: string[] }
+/**
+ * What a dictation's entry keeps of its making and delivery; every part
+ * `None` when it wasn't recorded.
+ */
+export type DictationRecord = { 
+/**
+ * The profile the dictation ended with, as it was named then.
+ */
+profile?: StepProfile | null; 
+/**
+ * The end it took (`end_keys::resolve`).
+ */
+end?: RecordedEnd | null; 
+/**
+ * Why its post-processing, asked for, failed: the detail of the notice
+ * that said so (`PostProcessFailure::notice_detail`, read by the
+ * frontend's `postProcessFailure.ts`), `"{}"` for a reason not known.
+ */
+post_process_failure?: string | null; 
+/**
+ * How and where its text went.
+ */
+delivered?: RecordedDelivery | null }
 /**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
@@ -2723,7 +2791,14 @@ spoken_instruction_file?: string | null;
  * the spoken instruction it belongs to the entry: never searched,
  * copied or pasted.
  */
-selection?: EntrySelection | null }
+selection?: EntrySelection | null; 
+/**
+ * DanyWhere: what it keeps of its dictation's making and delivery
+ * (`dictation_record`): its profile, its end, why its post-processing
+ * failed, and how and where its text went; `None` for an entry from
+ * before, or a file's.
+ */
+dictation?: DictationRecord | null }
 /**
  * What History is searched for. An empty field asks for nothing.
  */
@@ -3722,6 +3797,45 @@ export type Readiness = "ready" |
  * The provider needs a sign-in (ChatGPT) and has none.
  */
 "sign_in"
+/**
+ * How and where a dictation's text went, word for word.
+ */
+export type RecordedDelivery = { way: DeliveryWay; 
+/**
+ * The paste method, for [`DeliveryWay::Pasted`].
+ */
+paste_method?: PasteMethod | null; 
+/**
+ * The application it went into, by name; `None` when it went into
+ * none, or the system didn't say (Linux).
+ */
+app_name?: string | null; 
+/**
+ * The text as it went, after the user's hook and a redo for the
+ * application in front; without the end's "Append" text.
+ */
+text: string; 
+/**
+ * The end's "Append" text that followed it, in its syntax
+ * (`append_text`); empty: none. A reworked selection takes none.
+ */
+append_text: string; 
+/**
+ * When (Unix seconds).
+ */
+at: number }
+/**
+ * The end a dictation took, as it was then.
+ */
+export type RecordedEnd = { id: string; 
+/**
+ * Its name of its own; empty: none, it is shown by its combination.
+ */
+name: string; 
+/**
+ * Its key combination, as the settings store it.
+ */
+shortcut: string }
 /**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */

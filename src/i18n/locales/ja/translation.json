@@ -1561,7 +1561,10 @@
         "onlyName": "このバージョンにはプロンプトの名前しか残っていません。",
         "none": "後処理なし",
         "notThisVersion": "このバージョンは後処理されていません",
-        "noResult": "後処理を要求しましたが、結果はありません"
+        "noResult": "後処理を要求しましたが、結果はありません",
+        "endedWith": "{{keys}} で終了",
+        "endedWithNamed": "「{{name}}」({{keys}})で終了",
+        "noResultBecause": "後処理を要求しましたが、結果はありません：{{reason}}"
       },
       "sent": {
         "label": "このコンピュータから送られたもの",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "以前の音声入力 {{count}} 件",
           "earlierDictations_other": "以前の音声入力 {{count}} 件"
         }
+      },
+      "inserted": {
+        "inputMethod": "DanyWhere の入力メソッドで {{app}} に挿入",
+        "pasted": "{{app}} に挿入：{{method}}",
+        "service": "macOS のサービスで {{app}} に挿入",
+        "clipboard": "クリップボードに残し、挿入していません",
+        "kept": "挿入していません：履歴で待機しました",
+        "copied": "挿入せずにクリップボードへコピー",
+        "failed": "{{app}} に挿入できませんでした：挿入に失敗",
+        "appInFront": "最前面のアプリ",
+        "text": "DanyWhere から出たときのテキスト"
       },
       "contextEntryJump": "修正するために履歴で表示",
       "dropTitle": "ドロップして文字起こし",

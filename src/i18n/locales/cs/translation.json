@@ -1561,7 +1561,10 @@
         "onlyName": "U této verze se uchoval jen název pokynu.",
         "none": "Bez následného zpracování",
         "notThisVersion": "Tato verze není následně zpracovaná",
-        "noResult": "Následné zpracování vyžádáno, bez výsledku"
+        "noResult": "Následné zpracování vyžádáno, bez výsledku",
+        "endedWith": "Ukončeno pomocí {{keys}}",
+        "endedWithNamed": "Ukončeno pomocí „{{name}}“ ({{keys}})",
+        "noResultBecause": "Následné zpracování vyžádáno, bez výsledku: {{reason}}"
       },
       "sent": {
         "label": "Co opustilo tento počítač",
@@ -1602,6 +1605,17 @@
           "earlierDictations_many": "{{count}} dřívějšího diktátu",
           "earlierDictations_other": "{{count}} dřívějších diktátů"
         }
+      },
+      "inserted": {
+        "inputMethod": "Vloženo do {{app}} vstupní metodou DanyWhere",
+        "pasted": "Vloženo do {{app}}: {{method}}",
+        "service": "Vloženo do {{app}} službou macOS",
+        "clipboard": "Ponecháno ve schránce, nevloženo",
+        "kept": "Nevloženo: čekalo v historii",
+        "copied": "Zkopírováno do schránky místo vložení",
+        "failed": "Nevloženo do {{app}}: vložení selhalo",
+        "appInFront": "aplikace v popředí",
+        "text": "Text, jak opustil DanyWhere"
       },
       "contextEntryJump": "Zobrazit v historii a opravit",
       "dropTitle": "Pusťte pro přepis",
