@@ -294,9 +294,10 @@ mod win {
         #[cfg(test)]
         pub(super) fn text(&self) -> Option<String> {
             let data = self.data(u32::from(CF_UNICODETEXT.0))?;
-            let units: Vec<u16> = data
-                .chunks_exact(2)
-                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            let (pairs, _) = data.as_chunks::<2>();
+            let units: Vec<u16> = pairs
+                .iter()
+                .map(|pair| u16::from_le_bytes(*pair))
                 .take_while(|&unit| unit != 0)
                 .collect();
             Some(String::from_utf16_lossy(&units))
