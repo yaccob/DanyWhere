@@ -792,6 +792,9 @@ pub fn run(cli_args: CliArgs) {
         // run from the command line only reads it (`settings_store`).
         .manage(settings_store::SettingsFileSlot::new(headless_mode))
         .manage(danywhere_core::notices::NoticeStore::default())
+        // DanyWhere: the clipboard a paste puts back once the app in front
+        // could pick up the dictation (`clipboard_restore`).
+        .manage(danywhere_platform::platform_host::PendingRestore::default())
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
         .manage(danywhere_core::app_profiles::CurrentDictation::default())
@@ -1116,6 +1119,9 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
             local_llm::shutdown();
+            // DanyWhere: a paste's pending restore would end with the
+            // process and leave the dictation on the clipboard.
+            danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));
             // DanyWhere: the last change on disk, and a backup of it.
             settings_store::finish(app);
         }

@@ -540,6 +540,15 @@ impl SelectionPlatform for MacPlatform {
     fn with_paste_lock(&self, run: &mut dyn FnMut()) -> bool {
         let lock = crate::clipboard::paste_lock();
         let deadline = Instant::now() + PASTE_LOCK_WAIT;
+        // DanyWhere: the copy saves and puts back the clipboard; while the
+        // last paste's restore is pending, that is the dictation, so the
+        // user's content goes back first (`clipboard_restore`).
+        let mut run = || {
+            if let Some(host) = host() {
+                crate::clipboard_restore::settle_now(&*host);
+            }
+            run();
+        };
         loop {
             match lock.try_lock() {
                 Ok(_guard) => {

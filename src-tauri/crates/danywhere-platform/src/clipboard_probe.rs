@@ -65,6 +65,35 @@ pub fn is_empty() -> Result<bool, String> {
     Err("this platform can't tell an empty clipboard".into())
 }
 
+/// The general pasteboard's `changeCount`: it moves whenever any program
+/// puts something on it.
+#[cfg(target_os = "macos")]
+pub fn change_count() -> Option<i64> {
+    Some(change_count_on(&NSPasteboard::generalPasteboard()))
+}
+
+#[cfg(target_os = "macos")]
+fn change_count_on(board: &NSPasteboard) -> i64 {
+    board.changeCount() as i64
+}
+
+/// The clipboard's sequence number: it moves whenever any program puts
+/// something on it. 0 means the window station can't read it.
+#[cfg(windows)]
+pub fn change_count() -> Option<i64> {
+    use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
+
+    // SAFETY: a plain Win32 call without arguments.
+    let number = unsafe { GetClipboardSequenceNumber() };
+    (number != 0).then_some(i64::from(number))
+}
+
+/// X11 and Wayland count no changes that DanyWhere could ask for.
+#[cfg(not(any(target_os = "macos", windows)))]
+pub fn change_count() -> Option<i64> {
+    None
+}
+
 /// The marks of nspasteboard.org on what the general pasteboard holds.
 #[cfg(target_os = "macos")]
 pub fn marks() -> Vec<String> {
@@ -177,6 +206,19 @@ mod tests {
         assert_eq!(board.text().as_deref(), Some("geheim"));
         assert_eq!(marks_on(&board.0), concealed);
         assert!(!is_empty_on(&board.0));
+    }
+
+    // A paste's restore later reads in it whether the dictation is still
+    // what the clipboard holds (`clipboard_restore`).
+    #[test]
+    fn the_change_count_moves_with_every_write() {
+        let board = Scratch::new();
+        let before = change_count_on(&board.0);
+        write_marked_text_on(&board.0, "Hallo", &[]).unwrap();
+        let after = change_count_on(&board.0);
+        assert!(after > before, "{before} → {after}");
+        board.0.clearContents();
+        assert!(change_count_on(&board.0) > after);
     }
 
     #[test]
