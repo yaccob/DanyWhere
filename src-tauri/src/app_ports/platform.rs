@@ -15,7 +15,7 @@ use danywhere_core::overlay_look::DictationSelection;
 use danywhere_platform::input::EnigoState;
 #[cfg(target_os = "macos")]
 use danywhere_platform::insert_service::ServiceKind;
-use danywhere_platform::platform_host::{ClipboardImage, Host, PlatformHost};
+use danywhere_platform::platform_host::{ClipboardImage, Host, PendingRestore, PlatformHost};
 
 /// The app as the platform adapters' [`Host`].
 pub fn host(app: &tauri::AppHandle) -> Host {
@@ -76,6 +76,16 @@ impl PlatformHost for AppSide {
             return self.clipboard_write_text(text);
         }
         danywhere_platform::clipboard_probe::write_marked_text(text, marks)
+    }
+
+    fn clipboard_change_count(&self) -> Option<i64> {
+        danywhere_platform::clipboard_probe::change_count()
+    }
+
+    fn pending_restore(&self) -> Option<&PendingRestore> {
+        self.0
+            .try_state::<PendingRestore>()
+            .map(|state| state.inner())
     }
 
     fn app_identifier(&self) -> String {

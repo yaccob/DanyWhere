@@ -165,6 +165,9 @@ pub struct Script {
     pub recording_save_fails: Option<&'static str>,
     /// DanyWhere: saving the History entry fails with this error.
     pub entry_save_fails: Option<&'static str>,
+    /// DanyWhere: the name of the application in front when the text goes
+    /// (`Deliver::app_in_front`); `None`: the system doesn't say.
+    pub app_in_front: Option<String>,
 }
 
 /// DanyWhere: holds a scripted step until a test opens it. Clones share it.
@@ -235,6 +238,7 @@ impl Default for Script {
             selection_app_in_front: true,
             recording_save_fails: None,
             entry_save_fails: None,
+            app_in_front: None,
         }
     }
 }
@@ -340,6 +344,8 @@ pub struct Fake {
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
+    /// [`FakePorts::transcripts_kept`].
+    transcripts_kept: Mutex<Vec<(String, usize)>>,
     /// [`FakePorts::restart_asks`].
     restart_asks: AtomicUsize,
     /// [`FakePorts::transcribed_with`].
@@ -393,6 +399,7 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
+            transcripts_kept: Mutex::new(Vec::new()),
             restart_asks: AtomicUsize::new(0),
             transcribed_with: Mutex::new(Vec::new()),
             finished: {
@@ -404,6 +411,13 @@ impl FakePorts {
             history,
             _dir: dir,
         }))
+    }
+
+    /// Each transcript the dictation kept next to its recording until its
+    /// entry is saved, with how many events were recorded before it; kept
+    /// apart from the events, which tests compare as a whole.
+    pub fn transcripts_kept(&self) -> Vec<(String, usize)> {
+        self.0.transcripts_kept.lock().unwrap().clone()
     }
 
     /// How often a dictation's text was in the application in front
@@ -754,6 +768,19 @@ impl History for FakePorts {
         self.0.history.discard_recording(file_name);
     }
 
+    fn keep_transcript(&self, file_name: &str, text: &str) {
+        let before = self.0.events.lock().unwrap().len();
+        self.0
+            .transcripts_kept
+            .lock()
+            .unwrap()
+            .push((text.to_string(), before));
+        self.0
+            .history
+            .keep_transcript(file_name, text)
+            .expect("keep the transcript");
+    }
+
     fn save_entry(
         &self,
         file_name: String,
@@ -762,19 +789,34 @@ impl History for FakePorts {
         post_processed: Option<PostProcessed>,
         made_with: TranscribedWith,
         instruction: Option<SpokenInstruction>,
+        record: Option<danywhere_core::dictation_record::DictationRecord>,
     ) -> anyhow::Result<HistoryEntry> {
         let fails = self.script().entry_save_fails;
         if let Some(error) = fails {
             return Err(anyhow::anyhow!(error));
         }
-        self.0.history.save_entry_with_instruction(
+        self.0.history.save_entry_with_record(
             file_name,
             transcription_text,
             post_process_requested,
             post_processed,
             made_with,
             instruction,
+            record,
         )
+    }
+
+    /// Stores it without telling anyone: the events the tests compare are
+    /// the flow's, and the app's History tells the frontend by itself
+    /// (`dictation_record_history`).
+    fn record_entry_delivered(
+        &self,
+        entry_id: i64,
+        delivered: &danywhere_core::dictation_record::RecordedDelivery,
+    ) -> anyhow::Result<()> {
+        self.0
+            .history
+            .record_entry_delivered_quietly(entry_id, delivered)
     }
 
     fn record_entry_context(
@@ -817,6 +859,10 @@ impl History for FakePorts {
 impl Deliver for FakePorts {
     fn insert_service_available(&self) -> bool {
         self.script().service_available
+    }
+
+    fn app_in_front(&self) -> Option<String> {
+        self.script().app_in_front.clone()
     }
 
     fn copies_instead_of_pasting(&self, _session: u64) -> bool {

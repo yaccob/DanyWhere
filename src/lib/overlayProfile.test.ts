@@ -308,16 +308,17 @@ const cases: Array<[string, () => void]> = [
     () => {
       const none = { named: false, glyph: false, context: false };
       // 20 row padding, 44 sides, 68 waveform; 19 glyph, 6 after the
-      // label, 18 check mark.
-      assert.strictEqual(instructionPill(60, 0, none).width, 235);
-      assert.strictEqual(instructionPill(80, 0, none).width, 255);
+      // label, 24 check mark (4 before it, 14, and 6 after it, so it
+      // keeps clear of the cancel button as a profile's name does).
+      assert.strictEqual(instructionPill(60, 0, none).width, 241);
+      assert.strictEqual(instructionPill(80, 0, none).width, 261);
     },
   ],
   [
     "the instruction pill keeps the profile after the waveform",
     () => {
       const named = { named: true, glyph: false, context: false };
-      assert.strictEqual(instructionPill(60, 50, named).width, 235 + 14 + 50);
+      assert.strictEqual(instructionPill(60, 50, named).width, 241 + 14 + 50);
       const long = instructionPill(60, 400, named);
       assert.ok(fits(long.width, OVERLAY_WINDOW.session), `${long.width}`);
     },
@@ -388,9 +389,11 @@ const cases: Array<[string, () => void]> = [
           recordingPill(60, named, true).width,
         53,
       );
+      // A label of 54px: with 60px the count no longer fits the Live
+      // window since the check mark keeps 6px from the cancel button.
       assert.strictEqual(
-        instructionPill(60, 20, taken, true).width -
-          instructionPill(60, 20, named, true).width,
+        instructionPill(54, 20, taken, true).width -
+          instructionPill(54, 20, named, true).width,
         53,
       );
       assert.strictEqual(recordingPill(60, taken).count, true);
@@ -407,10 +410,11 @@ const cases: Array<[string, () => void]> = [
         layout.width - instructionPill(60, 20, named).width,
         20,
       );
-      // Without a profile's name the count fits.
+      // Without a profile's name the count fits (with a label of 54px;
+      // the check mark keeps 6px from the cancel button).
       const unnamed = { named: false, glyph: false, context: true };
       assert.strictEqual(
-        instructionPill(60, 0, { ...unnamed, selection: 30 }).count,
+        instructionPill(54, 0, { ...unnamed, selection: 30 }).count,
         true,
       );
     },
@@ -492,9 +496,9 @@ const cases: Array<[string, () => void]> = [
   [
     "the selection's sizes are RecordingOverlay.css's",
     () => {
-      assert.match(cssRule(".ssel"), /margin-right: 6px;/);
+      assert.match(cssRule(".ssel"), /margin-inline-end: 6px;/);
       assert.match(cssRule(".ssel-glyph"), /width: 14px;/);
-      assert.match(cssRule(".ssel-count"), /margin-left: 3px;/);
+      assert.match(cssRule(".ssel-count"), /margin-inline-start: 3px;/);
       assert.match(cssRule(".ssel-count"), /font-size: 12px;/);
     },
   ],

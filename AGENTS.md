@@ -98,6 +98,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 - `commands/` - the Tauri commands, one file per domain; `app_ports/` - the app side of the core's ports (`AppSide`); `coordinator_effects.rs` - what the coordinator's decisions do to recordings and windows
 - `shortcut/` - registering the shortcuts through one of two backends behind `backend.rs`, chosen by the setting `keyboard_implementation` (`handy_keys.rs`: the handy-keys library; `tauri_impl.rs`: Tauri's global-shortcut plugin); `overlay.rs`, `tray.rs` - the recording overlay and the tray; `settings_store.rs` - opens the settings file (`danywhere-storage`'s `settings_disk`) and reports what it found
 - `cli.rs`, `headless.rs`, `signal_handle.rs` - the command line, the windowless `--transcribe-file`, `--list-devices` and `--list-models`, and remote control (see [CLI Parameters](#cli-parameters))
+- `build_info.rs` - the commit the binary was built from, which `src-tauri/build.rs` takes from git (or from `DANYWHERE_BUILD_COMMIT` in a build without `.git`); `--version` and the log's first line name it, and the CI's package checks compare it with the commit they built
 - Still here until a crate `danywhere-llm` takes them: `llm_client.rs` (the providers' HTTP client), `local_llm/` (the local post-processing model and its helper process), `post_process_signin/` (sign-ins with OpenRouter and ChatGPT), `managers/model/local_model.rs` (the local model's download); `dictation_tests/` runs a dictation as a whole in `cargo test`
 
 #### Core (`src-tauri/crates/danywhere-core/src/`)
@@ -113,7 +114,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 - `accessibility.rs`, `secure_input.rs` - the Accessibility permission and Secure Input
 - `clipboard.rs`, `input.rs`, `paste_tx/`, `insert_service.rs`, `input_method/` - inserting text: clipboard and key presses, the receipt-sequenced paste, the "Insert Last Dictation" service and DanyWhere's input method on macOS
 - `selected_text.rs`, `title_query.rs`, `window_capture.rs`, `primary_selection.rs` - the selection and the window title of the application in front
-- `system_languages.rs`, `system_memory.rs` - what the system says about its languages and memory; `utils.rs` - small platform helpers (the GTK display backend on Linux, the window in front running as administrator on Windows); `platform_host.rs` - the port the app implements for this crate
+- `system_languages.rs`, `system_memory.rs`, `system_proxy.rs` - what the system says about its languages, its memory and the hosts its proxy settings exempt; `utils.rs` - small platform helpers (the GTK display backend on Linux, the window in front running as administrator on Windows); `platform_host.rs` - the port the app implements for this crate
 
 #### Audio adapter (`src-tauri/crates/danywhere-audio/src/`)
 

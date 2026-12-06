@@ -20,7 +20,9 @@ const OWN_FORKS: &str = "https://github.com/yaccob/";
 /// The packages the manifests take from DanyWhere's forks today. Adding or
 /// dropping a fork is a decision: change this list with it, and the list of
 /// forks the release checklist looks at.
-const EXPECTED_FORKS: [&str; 4] = ["hf-hub", "tao", "tao-macros", "tauri-nspanel"];
+/// (tao and tao-macros left with Tauri 2.12, whose tao 0.37 carries both fixes
+/// the fork had.)
+const EXPECTED_FORKS: [&str; 2] = ["hf-hub", "tauri-nspanel"];
 
 /// A package a manifest takes from a git repository.
 #[derive(Debug, Clone, PartialEq, Eq)]

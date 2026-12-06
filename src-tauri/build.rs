@@ -38,6 +38,8 @@ fn main() {
 
     ensure_llm_host_staging();
 
+    embed_build_commit();
+
     if windows_test_manifest() {
         // The manifest goes in through the linker instead (above).
         let attributes = tauri_build::Attributes::new()
@@ -48,6 +50,59 @@ fn main() {
     } else {
         tauri_build::build()
     }
+}
+
+/// Gives the crate `DANYWHERE_BUILD_COMMIT`, the commit it is built from
+/// (`src/build_info.rs`): the variable's own value when the build sets it (a
+/// source without `.git`, such as Nix's), else `git rev-parse HEAD` of this
+/// checkout, else `unknown`.
+///
+/// Reruns when HEAD moves: on a commit, a checkout or a fetch into a detached
+/// HEAD. Only paths that exist are named, since Cargo reruns a build script
+/// on every build for a path that doesn't.
+fn embed_build_commit() {
+    println!("cargo:rerun-if-env-changed=DANYWHERE_BUILD_COMMIT");
+    let given = std::env::var("DANYWHERE_BUILD_COMMIT")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty());
+    let commit = given.or_else(|| {
+        let commit = git(&["rev-parse", "HEAD"])?;
+        // HEAD itself, the branch it names, and packed-refs, where a branch
+        // can live instead of its own file.
+        let mut watched = vec![git(&["rev-parse", "--git-path", "HEAD"])];
+        if let Some(branch) = git(&["symbolic-ref", "-q", "HEAD"]) {
+            watched.push(git(&["rev-parse", "--git-path", &branch]));
+        }
+        watched.push(git(&["rev-parse", "--git-path", "packed-refs"]));
+        let manifest_dir = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+        for path in watched.into_iter().flatten() {
+            let path = manifest_dir.join(path);
+            if path.exists() {
+                println!("cargo:rerun-if-changed={}", path.display());
+            }
+        }
+        Some(commit)
+    });
+    let commit = commit
+        .filter(|c| c.len() == 40 && c.chars().all(|ch| ch.is_ascii_hexdigit()))
+        .unwrap_or_else(|| "unknown".to_string());
+    println!("cargo:rustc-env=DANYWHERE_BUILD_COMMIT={commit}");
+}
+
+/// The trimmed output of a git command run in this crate's directory, or
+/// `None` when git is missing or fails.
+fn git(args: &[&str]) -> Option<String> {
+    let output = std::process::Command::new("git")
+        .args(args)
+        .current_dir(std::env::var("CARGO_MANIFEST_DIR").ok()?)
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8(output.stdout).ok()?.trim().to_string();
+    (!text.is_empty()).then_some(text)
 }
 
 /// Windows test programs (`cargo test`): tauri-build links its app manifest,

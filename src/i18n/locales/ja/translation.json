@@ -927,7 +927,7 @@
         "modelIgnores": "{{model}} 自体は単語リストを使いません。後処理付きの音声入力で効果があり、LLM が既知の用語として受け取ります。",
         "modelIgnoresNoPostProcess": "{{model}} 自体は単語リストを使いません。後処理がなければ効果はありません。",
         "llmCheckTitle": "後処理なしでも LLM で名前を確認",
-        "llmCheckDescription": "単語リストの項目に似た語を含む音声入力のときだけです。その文が {{provider}} に送られます。",
+        "llmCheckDescription": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が {{provider}} に送られます。",
         "llmCheckNeedsProvider": "モデルを設定した後処理のプロバイダーが必要です。",
         "llmCheckNever": "後処理が「{{mode}}」に設定されている間は使えません。その場合、プロバイダーには何も送られません。",
         "llmCheckNotWith": "{{provider}} では使えません。モデルを設定した別の後処理プロバイダーが必要です。",
@@ -991,7 +991,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "後処理の制限時間",
-        "postProcessDescription": "後処理にかけられる最大時間です（再試行を含む）。これを過ぎると、後処理なしの文字起こしが使われます。このコンピュータ上のモデルの起動時間は含まれません。{{min}}〜{{max}} 秒の整数。",
+        "postProcessDescription": "後処理にかけられる最大時間です（再試行を含む）。これを過ぎると、後処理なしの文字起こしが使われます。このコンピュータ上のモデルの起動時間は含まれません。工場出荷時の設定のままなら、このコンピュータ上のモデルには長い音声入力ほど多くの時間が与えられます。{{min}}〜{{max}} 秒の整数。",
         "modelListTitle": "モデル一覧の制限時間",
         "modelListDescription": "後処理でプロバイダーのモデル一覧を待つ最大時間です。{{min}}〜{{max}} 秒の整数。",
         "unit": "秒",
@@ -1456,6 +1456,8 @@
       "retranscribeShift": "再文字起こし（Shift で後処理も）",
       "postProcessOff": "後処理は設定でオフになっています",
       "postProcessNotSetUp": "先に「後処理」でプロバイダー、モデル、プロンプトを選んでください",
+      "postProcessInstructionOnly": "自分の指示で後処理",
+      "postProcessInstructionOnlyHint": "有効なプロンプトがないため、指示だけで実行します。結果は新しいバージョンとして追加されます。",
       "recordingRemoved": "保存容量の上限を超えないよう録音を削除しました",
       "recordingNotSaved": "録音を保存できませんでした",
       "spokenInstruction": {
@@ -1564,7 +1566,10 @@
         "onlyName": "このバージョンにはプロンプトの名前しか残っていません。",
         "none": "後処理なし",
         "notThisVersion": "このバージョンは後処理されていません",
-        "noResult": "後処理を要求しましたが、結果はありません"
+        "noResult": "後処理を要求しましたが、結果はありません",
+        "endedWith": "{{keys}} で終了",
+        "endedWithNamed": "「{{name}}」({{keys}})で終了",
+        "noResultBecause": "後処理を要求しましたが、結果はありません：{{reason}}"
       },
       "sent": {
         "label": "このコンピュータから送られたもの",
@@ -1606,11 +1611,22 @@
           "earlierDictations_other": "以前の音声入力 {{count}} 件"
         }
       },
+      "inserted": {
+        "inputMethod": "DanyWhere の入力メソッドで {{app}} に挿入",
+        "pasted": "{{app}} に挿入：{{method}}",
+        "service": "macOS のサービスで {{app}} に挿入",
+        "clipboard": "クリップボードに残し、挿入していません",
+        "kept": "挿入していません：履歴で待機しました",
+        "copied": "挿入せずにクリップボードへコピー",
+        "failed": "{{app}} に挿入できませんでした：挿入に失敗",
+        "appInFront": "最前面のアプリ",
+        "text": "DanyWhere から出たときのテキスト"
+      },
       "contextEntryJump": "修正するために履歴で表示",
       "dropTitle": "ドロップして文字起こし",
       "dropDescription": "履歴に表示されます。",
       "promptMenu": {
-        "button": "1つのプロンプトで後処理",
+        "button": "指示または1つのプロンプトで後処理",
         "title": "後処理に使う",
         "active": "有効",
         "withoutSpokenInstruction": "音声指示なし",
@@ -2037,6 +2053,7 @@
       "emptyReply": "{{provider}} からテキストが返されませんでした。",
       "truncated": "応答がモデルの出力上限で途切れました。",
       "implausibleReply": "モデルから使えるテキストが返されませんでした。",
+      "tooLongForLocalModel": "この音声入力はこのコンピュータ上のモデルには長すぎます。短く区切って入力するか、長い音声入力にはオンラインのプロバイダーを使ってください。",
       "unavailable": "{{provider}} はこのコンピューターでは利用できません。",
       "other": "エラー: {{error}}",
       "freeBusy": "{{provider}} の無料モデルは現在混み合っています。少し待ってからもう一度お試しください。",

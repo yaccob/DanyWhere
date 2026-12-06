@@ -301,7 +301,7 @@ export function workingPill(
 // DanyWhere: the spoken instruction's pill, mirrored from `RecordingOverlay.css`.
 const INSTRUCTION_GLYPH = 19; // .sinstr-glyph: 14px and 5px after it
 const INSTRUCTION_LABEL_GAP = 6; // .sinstr-label: 6px after it
-const TEXT_READY = 18; // .sready: 4px before it and 14px
+const TEXT_READY = 24; // .sready: 4px before it, 14px and 6px after it
 
 /**
  * DanyWhere: the recording pill while it records a spoken instruction

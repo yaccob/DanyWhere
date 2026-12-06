@@ -254,6 +254,24 @@ describe("the field without a mouse", () => {
     expect(callsOf("stopHandyKeysRecording").length).toBe(1);
   });
 
+  test("an Escape DanyWhere reports before the window sees it ends it too", async () => {
+    // Its own keyboard reading may report both edges of the key before the
+    // window gets the key down; Escape alone must not become the
+    // combination then.
+    await renderWith("handy_keys");
+    await press(screen.getByText("⌃⇧V"));
+    await backendKey("escape", true, "escape");
+    await backendKey("escape", false, "escape");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "Escape", key: "Escape" });
+    });
+    await settle();
+
+    expect(callsOf("setProfileEntry").length).toBe(0);
+    expect(callsOf("stopHandyKeysRecording").length).toBe(1);
+    expect(screen.getByRole("button", { name: IDLE })).toBeTruthy();
+  });
+
   test("an Escape with a modifier is still recorded, as before", async () => {
     await renderWith("tauri");
     await press(screen.getByText("⌃⇧V"));
@@ -312,6 +330,46 @@ describe("the field without a mouse", () => {
     expect(fireEvent.keyDown(field, { code: "Enter", key: "Enter" })).toBe(
       false,
     );
+  });
+
+  // In Dev (2026-12-05, twice) Escape ended the capture, but the keyboard
+  // focus then stood on "Defaults" in the sidebar. The page alone keeps it
+  // (WebKit and a native WKWebView, qa 2026-12-06_0720, section C); the
+  // field takes it back once its capture ends, whatever moved it meanwhile.
+  for (const keyboard of ["tauri", "handy_keys"] as const) {
+    test(`after Escape the focus is back on the field (${keyboard})`, async () => {
+      await renderWith(keyboard);
+      const field = screen.getByRole("button", { name: IDLE });
+      const elsewhere = document.createElement("button");
+      document.body.append(elsewhere);
+      act(() => field.focus());
+      await press(field);
+      act(() => elsewhere.focus());
+      await act(async () => {
+        fireEvent.keyDown(window, { code: "Escape", key: "Escape" });
+        fireEvent.keyUp(window, { code: "Escape", key: "Escape" });
+      });
+      await settle();
+
+      expect(screen.getByRole("button", { name: IDLE }) === field).toBe(true);
+      // A boolean: a failing comparison of elements formats the whole DOM.
+      expect(document.activeElement === field).toBe(true);
+      elsewhere.remove();
+    });
+  }
+
+  test("a capture a click started leaves the focus where it is", async () => {
+    // WebKit gives a clicked button no focus; the field takes it only back.
+    await renderWith("tauri");
+    const field = screen.getByRole("button", { name: IDLE });
+    const elsewhere = document.createElement("button");
+    document.body.append(elsewhere);
+    act(() => elsewhere.focus());
+    await press(field);
+    await pressKeys("Escape");
+
+    expect(document.activeElement === elsewhere).toBe(true);
+    elsewhere.remove();
   });
 
   test("the field keeps the focus once the keys are recorded", async () => {

@@ -927,7 +927,7 @@
         "modelIgnores": "{{model}} 本身不使用詞彙清單。它們在有後處理的聽寫中生效，由 LLM 當作已知術語接收。",
         "modelIgnoresNoPostProcess": "{{model}} 本身不使用詞彙清單，沒有後處理時它們不會有作用。",
         "llmCheckTitle": "不進行後處理時也用 LLM 核對名稱",
-        "llmCheckDescription": "僅限含有與詞彙清單項目相似之詞的聽寫。此時該句會傳送到 {{provider}}。",
+        "llmCheckDescription": "僅限含有與詞彙清單項目相似之詞的聽寫。此時整段聽寫會傳送到 {{provider}}。",
         "llmCheckNeedsProvider": "需要一個已設定模型的後處理供應商。",
         "llmCheckNever": "後處理設為「{{mode}}」時無法使用：此時不會向任何供應商傳送內容。",
         "llmCheckNotWith": "不適用於 {{provider}}：需要另一個已設定模型的後處理供應商。",
@@ -991,7 +991,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "後處理時間限制",
-        "postProcessDescription": "後處理（含重試）最多可用的時間。逾時後將使用未經後處理的轉錄文字。在這台電腦上啟動模型的時間不計入。{{min}} 到 {{max}} 之間的整數秒。",
+        "postProcessDescription": "後處理（含重試）最多可用的時間。逾時後將使用未經後處理的轉錄文字。在這台電腦上啟動模型的時間不計入。保持原廠設定時，這台電腦上的模型會為較長的聽寫獲得更多時間。{{min}} 到 {{max}} 之間的整數秒。",
         "modelListTitle": "模型清單時間限制",
         "modelListDescription": "在後處理中等待供應商模型清單的最長時間。{{min}} 到 {{max}} 之間的整數秒。",
         "unit": "秒",
@@ -1456,6 +1456,8 @@
       "retranscribeShift": "重新轉錄（按住 Shift：並進行後處理）",
       "postProcessOff": "設定中已關閉後處理",
       "postProcessNotSetUp": "請先在「後處理」中選擇提供者、模型和提示詞",
+      "postProcessInstructionOnly": "用自己的指令進行後處理",
+      "postProcessInstructionOnlyHint": "沒有啟用的提示詞，因此只依指令執行。結果會作為新版本加入。",
       "recordingRemoved": "為維持在儲存上限內，已刪除錄音",
       "recordingNotSaved": "無法儲存錄音",
       "spokenInstruction": {
@@ -1564,7 +1566,10 @@
         "onlyName": "此版本只保留了提示詞的名稱。",
         "none": "未後處理",
         "notThisVersion": "此版本未經後處理",
-        "noResult": "已要求後處理，但沒有結果"
+        "noResult": "已要求後處理，但沒有結果",
+        "endedWith": "以 {{keys}} 結束",
+        "endedWithNamed": "以「{{name}}」({{keys}})結束",
+        "noResultBecause": "已要求後處理，但沒有結果：{{reason}}"
       },
       "sent": {
         "label": "離開這台電腦的內容",
@@ -1606,11 +1611,22 @@
           "earlierDictations_other": "{{count}} 則先前聽寫"
         }
       },
+      "inserted": {
+        "inputMethod": "透過 DanyWhere 輸入法插入到 {{app}}",
+        "pasted": "插入到 {{app}}：{{method}}",
+        "service": "由 macOS 服務插入到 {{app}}",
+        "clipboard": "留在剪貼簿中，未插入",
+        "kept": "未插入：在歷史記錄中等待",
+        "copied": "複製到剪貼簿，而不是插入",
+        "failed": "未插入到 {{app}}：插入失敗",
+        "appInFront": "前景的 App",
+        "text": "離開 DanyWhere 時的文字"
+      },
       "contextEntryJump": "在記錄中顯示以便更正",
       "dropTitle": "拖放到此處進行轉錄",
       "dropDescription": "它會出現在歷史記錄中。",
       "promptMenu": {
-        "button": "用一個提示詞進行後處理",
+        "button": "用指令或一個提示詞進行後處理",
         "title": "後處理使用",
         "active": "啟用",
         "withoutSpokenInstruction": "不含語音指令",
@@ -2037,6 +2053,7 @@
       "emptyReply": "{{provider}} 沒有傳回任何文字。",
       "truncated": "回覆在模型的輸出上限處被截斷。",
       "implausibleReply": "模型沒有傳回可用的文字。",
+      "tooLongForLocalModel": "此次聽寫對這台電腦上的模型來說太長；請分成較短的幾段聽寫，或對長聽寫使用線上供應商。",
       "unavailable": "{{provider}} 在這台電腦上無法使用。",
       "other": "錯誤：{{error}}",
       "freeBusy": "{{provider}} 的免費模型目前忙碌中，請稍後再試。",

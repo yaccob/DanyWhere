@@ -1,4 +1,6 @@
-//! DanyWhere: how long DanyWhere waits for a post-processing provider.
+//! DanyWhere: how long DanyWhere waits for a post-processing provider,
+//! and how long an answer of the model on this computer may grow
+//! ([`local_answer_limit`]).
 //!
 //! Handy bounds two waits with fixed values: the whole post-processing step
 //! (60 s, retries included) and the request for a provider's model list
@@ -72,9 +74,45 @@ impl RequestSize {
     }
 }
 
-/// The longest answer the local model's helper writes, in tokens
-/// (`src-llm-host/Server.cs`, `RequestDefaults`).
+/// The answer limit of the local model's helper for a request that names
+/// none, in tokens (`src-llm-host/Server.cs`, `RequestDefaults`), and the
+/// least DanyWhere asks of it for a post-processing
+/// ([`local_answer_limit`]).
 pub const LOCAL_ANSWER_TOKENS: u64 = 2048;
+
+/// What the local model's helper holds at once, in tokens: frame, prompts,
+/// context block, dictation and answer together (its `--ctx`,
+/// `local_llm::server::CONTEXT_TOKENS`).
+pub const LOCAL_CONTEXT_TOKENS: u32 = 8192;
+
+/// What the answer limit allows over the answer expected: a quarter more,
+/// and [`LOCAL_ANSWER_MARGIN`] tokens on top.
+const LOCAL_ANSWER_GROWTH: (u64, u64) = (5, 4);
+
+/// Tokens the answer limit allows on top, for the answer's JSON frame and a
+/// cleaned-up text a little longer than the dictation.
+const LOCAL_ANSWER_MARGIN: u64 = 256;
+
+/// The longest answer DanyWhere asks of the local model for `request`, in
+/// tokens (`max_tokens`). DanyWhere (user, 2026-12-05 16:32, option a of
+/// the time limit's session): it grows with the dictation, a quarter more
+/// than the answer expected plus [`LOCAL_ANSWER_MARGIN`], never less than
+/// the helper's [`LOCAL_ANSWER_TOKENS`] (a spoken instruction may ask a
+/// short dictation for a long text) and never more than the context holds.
+///
+/// The context holds the prompt too, which this doesn't subtract: the token
+/// count here is careful (high by about half for German), and the helper
+/// itself cuts the limit to what is left once it has counted the prompt's
+/// real tokens (Sharplight's `InferenceEngine.Submit`). An answer that
+/// doesn't fit ends cut off, or a prompt that doesn't fit is refused, and
+/// the notice says the dictation is too long for the local model
+/// (`post_process_failure::classify_provider_error`).
+pub fn local_answer_limit(request: RequestSize) -> u64 {
+    let expected = request.answer_bytes.div_ceil(BYTES_PER_TOKEN) as u64;
+    let (times, per) = LOCAL_ANSWER_GROWTH;
+    let grown = (expected * times).div_ceil(per) + LOCAL_ANSWER_MARGIN;
+    grown.clamp(LOCAL_ANSWER_TOKENS, u64::from(LOCAL_CONTEXT_TOKENS))
+}
 
 /// A careful count of tokens: one for every three bytes of UTF-8. Gemma's
 /// tokenizer takes about four characters of German or English, two to
@@ -99,9 +137,9 @@ const LOCAL_RESERVE: f64 = 2.5;
 /// DanyWhere (user, 2026-12-05): the local model's limit grows with the
 /// dictation, with plenty to spare: the limit from the settings plus
 /// [`LOCAL_RESERVE`] times the time a slow computer takes to read the
-/// request and write the answer (at most [`LOCAL_ANSWER_TOKENS`]). It does
-/// so only while the setting holds its factory value; a limit the user
-/// set stays as it is, and so does every other provider's.
+/// request and write the answer (at most its [`local_answer_limit`]). It
+/// does so only while the setting holds its factory value; a limit the
+/// user set stays as it is, and so does every other provider's.
 pub fn post_process_timeout_for(settings: &AppSettings, request: RequestSize) -> Duration {
     let limit = post_process_timeout(settings);
     let grows = settings.post_process_provider_id == crate::settings::LOCAL_MODEL_PROVIDER_ID
@@ -111,7 +149,7 @@ pub fn post_process_timeout_for(settings: &AppSettings, request: RequestSize) ->
     }
     let tokens = |bytes: usize| bytes.div_ceil(BYTES_PER_TOKEN) as f64;
     let read = tokens(request.read_bytes);
-    let answer = tokens(request.answer_bytes).min(LOCAL_ANSWER_TOKENS as f64);
+    let answer = tokens(request.answer_bytes).min(local_answer_limit(request) as f64);
     let estimate = read / LOCAL_READ_TOKENS_PER_SEC + answer / LOCAL_WRITE_TOKENS_PER_SEC;
     limit + Duration::from_secs((LOCAL_RESERVE * estimate).ceil() as u64)
 }
@@ -339,9 +377,11 @@ mod tests {
                 local_limit_secs(dictation(3 * ONE_MINUTE)),
                 local_limit_secs(dictation(10 * ONE_MINUTE)),
             ],
-            [169, 386, 828],
+            [169, 386, 1147],
             "1, 3 and 10 minutes of dictation"
         );
+        // The probe of 2026-12-05: 1892 words, 152 s on the M1 Pro.
+        assert_eq!(local_limit_secs(dictation(11_719)), 1444, "14 minutes");
     }
 
     #[test]
@@ -354,19 +394,23 @@ mod tests {
     }
 
     // Measured: 2048 tokens in 98.9 s with Ministral 3 3B, Gemma 4 12B
-    // writes 16.5 tokens/s on the M1 Pro (124 s). A dictation that long
-    // gets at least 2.5 times the time for it at a careful 8 tokens/s.
+    // writes 16.5 tokens/s on the M1 Pro (124 s). The longest answer the
+    // local model may write fills its context; a dictation that long gets
+    // at least 2.5 times the time for it at a careful 8 tokens/s.
     #[test]
-    fn the_longest_answer_the_helper_writes_fits_into_the_limit() {
-        let longest = LOCAL_ANSWER_TOKENS as usize * 3;
+    fn the_longest_answer_the_local_model_may_write_fits_into_the_limit() {
+        let longest = LOCAL_CONTEXT_TOKENS as usize * 3;
         let secs = local_limit_secs(dictation(longest));
-        assert!(secs >= 2048 * 5 / 2 / 8, "{secs} s");
+        assert!(
+            secs >= u64::from(LOCAL_CONTEXT_TOKENS) * 5 / 2 / 8,
+            "{secs} s"
+        );
     }
 
     #[test]
-    fn the_answer_counts_no_more_than_the_helper_writes() {
-        // Past 2048 tokens only the reading grows the limit.
-        let longest = LOCAL_ANSWER_TOKENS as usize * 3;
+    fn the_answer_counts_no_more_than_the_context_holds() {
+        // Past the context only the reading grows the limit.
+        let longest = LOCAL_CONTEXT_TOKENS as usize * 3;
         let at_the_cap = RequestSize {
             read_bytes: longest,
             answer_bytes: longest,
@@ -377,6 +421,95 @@ mod tests {
         };
         assert_eq!(local_limit_secs(past_it), local_limit_secs(at_the_cap));
         assert!(local_limit_secs(at_the_cap) > local_limit_secs(dictation(longest / 2)));
+    }
+
+    #[test]
+    fn an_answer_past_the_helper_s_default_counts_in_full() {
+        // User, 2026-12-05 16:32 (option a): the answer limit grows with the
+        // dictation, and the time limit with it (`local_answer_limit`).
+        let three_thousand_tokens = RequestSize {
+            read_bytes: 9_000,
+            answer_bytes: 9_000,
+        };
+        let helper_s_default = RequestSize {
+            answer_bytes: LOCAL_ANSWER_TOKENS as usize * 3,
+            ..three_thousand_tokens
+        };
+        assert!(
+            local_limit_secs(three_thousand_tokens) > local_limit_secs(helper_s_default),
+            "{} s against {} s",
+            local_limit_secs(three_thousand_tokens),
+            local_limit_secs(helper_s_default)
+        );
+    }
+
+    // ---- The local model's answer grows with the dictation -----------------
+    //
+    // User, 2026-12-05 16:32: "Alle wie empfohlen", option (a) of the time
+    // limit's session: `max_tokens` about 1.25 times the dictation's tokens
+    // plus 256, at most what the context of 8192 tokens holds.
+
+    #[test]
+    fn the_local_answer_limit_grows_with_the_dictation() {
+        assert_eq!(
+            [
+                local_answer_limit(dictation(10 * ONE_MINUTE)),
+                local_answer_limit(dictation(11_719)),
+            ],
+            [4090, 5140],
+            "10 and 14 minutes of dictation"
+        );
+    }
+
+    #[test]
+    fn a_short_dictation_keeps_the_helper_s_answer_limit() {
+        // A spoken instruction may ask a short dictation for a long text
+        // ("schreib einen Brief an …"): never less than before.
+        for bytes in [0, 1, ONE_MINUTE, 3 * ONE_MINUTE] {
+            assert_eq!(
+                local_answer_limit(dictation(bytes)),
+                LOCAL_ANSWER_TOKENS,
+                "{bytes} bytes"
+            );
+        }
+    }
+
+    #[test]
+    fn the_local_answer_limit_is_at_most_the_context() {
+        assert_eq!(
+            local_answer_limit(dictation(30 * ONE_MINUTE)),
+            u64::from(LOCAL_CONTEXT_TOKENS)
+        );
+    }
+
+    #[test]
+    fn the_expected_answer_fits_into_the_answer_limit_with_room_to_spare() {
+        // Up to the context: a cleaned-up version is about as long as the
+        // dictation, so it gets a quarter more and 256 tokens on top.
+        for minutes in 1..=16 {
+            let request = dictation(minutes * ONE_MINUTE);
+            let expected = request.answer_bytes.div_ceil(3) as u64;
+            let limit = local_answer_limit(request);
+            assert!(
+                limit >= expected * 5 / 4 + 256,
+                "{minutes} min: {limit} tokens for an answer of {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_context_constant_is_the_helper_s_default() {
+        // `src-llm-host/HostArguments.cs`: the helper's own default context,
+        // which DanyWhere also passes as `--ctx`.
+        let arguments = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../src-llm-host/HostArguments.cs");
+        let arguments = std::fs::read_to_string(&arguments).unwrap();
+        assert!(
+            arguments.contains(&format!(
+                "Context {{ get; private init; }} = {LOCAL_CONTEXT_TOKENS};"
+            )),
+            "src-llm-host/HostArguments.cs has another default context"
+        );
     }
 
     #[test]
@@ -429,6 +562,12 @@ mod tests {
         assert!(
             server.contains(&format!("MaxTokens = {LOCAL_ANSWER_TOKENS}")),
             "src-llm-host/Server.cs sets another answer limit"
+        );
+        // A ceiling there would cut the answer limit that grows with the
+        // dictation (`local_answer_limit`) back again.
+        assert!(
+            !server.contains("MaxTokensLimit ="),
+            "src-llm-host/Server.cs caps the answer limit DanyWhere asks for"
         );
     }
 

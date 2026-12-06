@@ -927,7 +927,7 @@
         "modelIgnores": "{{model}} sam ne uporablja seznamov besed. Učinkujejo pri narekih z naknadno obdelavo, kjer jih LLM dobi kot znane izraze.",
         "modelIgnoresNoPostProcess": "{{model}} sam ne uporablja seznamov besed, brez naknadne obdelave pa nimajo učinka.",
         "llmCheckTitle": "Preveri imena z modelom LLM, tudi brez naknadne obdelave",
-        "llmCheckDescription": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Stavek se nato pošlje ponudniku {{provider}}.",
+        "llmCheckDescription": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje ponudniku {{provider}}.",
         "llmCheckNeedsProvider": "Potrebuje ponudnika za naknadno obdelavo z izbranim modelom.",
         "llmCheckNever": "Ni na voljo, dokler je naknadna obdelava nastavljena na »{{mode}}«: takrat se ponudniku ne pošlje nič.",
         "llmCheckNotWith": "Ni na voljo s ponudnikom {{provider}}: potrebuje drugega ponudnika za naknadno obdelavo z izbranim modelom.",
@@ -991,7 +991,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Časovna omejitev naknadne obdelave",
-        "postProcessDescription": "Kako dolgo sme trajati naknadna obdelava, vključno z drugim poskusom. Potem se prepis uporabi brez naknadne obdelave. Zagon modela v tem računalniku se ne šteje. Cele sekunde od {{min}} do {{max}}.",
+        "postProcessDescription": "Kako dolgo sme trajati naknadna obdelava, vključno z drugim poskusom. Potem se prepis uporabi brez naknadne obdelave. Zagon modela v tem računalniku se ne šteje. Dokler velja tovarniška nastavitev, dobi model v tem računalniku za daljše nareke več časa. Cele sekunde od {{min}} do {{max}}.",
         "modelListTitle": "Časovna omejitev seznama modelov",
         "modelListDescription": "Kako dolgo naj se na strani »Naknadna obdelava« čaka na seznam modelov ponudnika. Cele sekunde od {{min}} do {{max}}.",
         "unit": "s",
@@ -1456,6 +1456,8 @@
       "retranscribeShift": "Znova prepiši (s tipko Shift: in naknadno obdelaj)",
       "postProcessOff": "Naknadna obdelava je v nastavitvah izklopljena",
       "postProcessNotSetUp": "Najprej na strani Naknadna obdelava izberite ponudnika, model in poziv",
+      "postProcessInstructionOnly": "Naknadno obdelaj z lastnim navodilom",
+      "postProcessInstructionOnlyHint": "Noben poziv ni aktiven, zato se navodilo izvede samo. Rezultat se doda kot nova različica.",
       "recordingRemoved": "Posnetek je izbrisan, da ne bi presegli omejitve prostora",
       "recordingNotSaved": "Posnetka ni bilo mogoče shraniti",
       "spokenInstruction": {
@@ -1564,7 +1566,10 @@
         "onlyName": "Pri tej različici se je ohranilo samo ime poziva.",
         "none": "Ni naknadno obdelano",
         "notThisVersion": "Ta različica ni naknadno obdelana",
-        "noResult": "Naknadna obdelava zahtevana, brez rezultata"
+        "noResult": "Naknadna obdelava zahtevana, brez rezultata",
+        "endedWith": "Končano s {{keys}}",
+        "endedWithNamed": "Končano s „{{name}}“ ({{keys}})",
+        "noResultBecause": "Naknadna obdelava zahtevana, brez rezultata: {{reason}}"
       },
       "sent": {
         "label": "Kaj je zapustilo ta računalnik",
@@ -1606,11 +1611,22 @@
           "earlierDictations_other": "{{count}} prejšnjih narekov"
         }
       },
+      "inserted": {
+        "inputMethod": "Vstavljeno v {{app}} prek vnosne metode DanyWhere",
+        "pasted": "Vstavljeno v {{app}}: {{method}}",
+        "service": "Vstavljeno v {{app}} s storitvijo macOS",
+        "clipboard": "Puščeno v odložišču, ni vstavljeno",
+        "kept": "Ni vstavljeno: čakalo je v zgodovini",
+        "copied": "Kopirano v odložišče namesto vstavljeno",
+        "failed": "Ni vstavljeno v {{app}}: vstavljanje ni uspelo",
+        "appInFront": "aplikacija v ospredju",
+        "text": "Besedilo, kot je zapustilo DanyWhere"
+      },
       "contextEntryJump": "Pokaži v zgodovini, da ga popravite",
       "dropTitle": "Spustite za prepis",
       "dropDescription": "Prikaže se v zgodovini.",
       "promptMenu": {
-        "button": "Naknadno obdelaj z enim pozivom",
+        "button": "Naknadno obdelaj z navodilom ali enim pozivom",
         "title": "Naknadno obdelaj s pozivom",
         "active": "aktiven",
         "withoutSpokenInstruction": "Brez izgovorjenega navodila",
@@ -2037,6 +2053,7 @@
       "emptyReply": "Ponudnik {{provider}} ni vrnil nobenega besedila.",
       "truncated": "Odgovor je bil odrezan, ker je dosegel omejitev izhoda modela.",
       "implausibleReply": "Model ni vrnil uporabnega besedila.",
+      "tooLongForLocalModel": "Narek je predolg za model v tem računalniku; narekujte v krajših delih ali za dolge nareke uporabite spletnega ponudnika.",
       "unavailable": "Ponudnik {{provider}} v tem računalniku ni na voljo.",
       "other": "Napaka: {{error}}",
       "freeBusy": "Brezplačni modeli pri ponudniku {{provider}} so trenutno zasedeni; poskusite znova čez trenutek.",

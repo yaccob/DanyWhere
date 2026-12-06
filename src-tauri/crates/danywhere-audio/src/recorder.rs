@@ -1720,6 +1720,10 @@ impl danywhere_core::dictation_start::Microphone for AudioRecordingManager {
     fn readiness_current(&self, generation: u64) -> bool {
         self.is_recording_readiness_current(generation)
     }
+
+    fn is_recording(&self) -> bool {
+        AudioRecordingManager::is_recording(self)
+    }
 }
 
 /// DanyWhere: a manager over handy-recorder's fake microphone, for the tests

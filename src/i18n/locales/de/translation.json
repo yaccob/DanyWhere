@@ -927,7 +927,7 @@
         "modelIgnores": "{{model}} nutzt Wortlisten nicht selbst. Sie wirken in Diktaten mit Nachbearbeitung, wo das LLM sie als bekannte Begriffe bekommt.",
         "modelIgnoresNoPostProcess": "{{model}} nutzt Wortlisten nicht selbst, und ohne Nachbearbeitung wirken sie nicht.",
         "llmCheckTitle": "Namen mit dem LLM prüfen, auch ohne Nachbearbeitung",
-        "llmCheckDescription": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Der Satz geht dann an {{provider}}.",
+        "llmCheckDescription": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an {{provider}}.",
         "llmCheckNeedsProvider": "Braucht einen Anbieter für die Nachbearbeitung mit einem Modell.",
         "llmCheckNever": "Nicht, solange die Nachbearbeitung auf „{{mode}}“ steht: Dann geht nichts an einen Anbieter.",
         "llmCheckNotWith": "Nicht mit {{provider}}: braucht einen anderen Anbieter für die Nachbearbeitung mit einem Modell.",
@@ -991,7 +991,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Zeitgrenze der Nachbearbeitung",
-        "postProcessDescription": "Wie lange die Nachbearbeitung dauern darf, einschließlich eines zweiten Versuchs. Danach wird die Transkription ohne Nachbearbeitung verwendet. Der Start eines Modells auf diesem Computer zählt nicht mit. Ganze Sekunden von {{min}} bis {{max}}.",
+        "postProcessDescription": "Wie lange die Nachbearbeitung dauern darf, einschließlich eines zweiten Versuchs. Danach wird die Transkription ohne Nachbearbeitung verwendet. Der Start eines Modells auf diesem Computer zählt nicht mit. Solange die Werkseinstellung gilt, bekommt ein Modell auf diesem Computer für längere Diktate mehr Zeit. Ganze Sekunden von {{min}} bis {{max}}.",
         "modelListTitle": "Zeitgrenze der Modellliste",
         "modelListDescription": "Wie lange auf die Liste der Modelle eines Anbieters unter Nachbearbeitung gewartet wird. Ganze Sekunden von {{min}} bis {{max}}.",
         "unit": "s",
@@ -1456,6 +1456,8 @@
       "retranscribeShift": "Erneut transkribieren (mit Umschalt: und nachbearbeiten)",
       "postProcessOff": "Die Nachbearbeitung ist in den Einstellungen ausgeschaltet",
       "postProcessNotSetUp": "Wähle zuerst unter Nachbearbeitung einen Anbieter, ein Modell und einen Prompt",
+      "postProcessInstructionOnly": "Mit eigener Anweisung nachbearbeiten",
+      "postProcessInstructionOnlyHint": "Kein Prompt ist aktiv, deshalb läuft die Anweisung allein. Ihr Ergebnis kommt als neue Fassung dazu.",
       "recordingRemoved": "Aufnahme gelöscht, um im Speicherlimit zu bleiben",
       "recordingNotSaved": "Aufnahme ließ sich nicht speichern",
       "spokenInstruction": {
@@ -1564,7 +1566,10 @@
         "onlyName": "Von dieser Fassung ist nur der Name des Prompts bekannt.",
         "none": "Nicht nachbearbeitet",
         "notThisVersion": "Diese Fassung ist nicht nachbearbeitet",
-        "noResult": "Nachbearbeitung angefordert, ohne Ergebnis"
+        "noResult": "Nachbearbeitung angefordert, ohne Ergebnis",
+        "endedWith": "Beendet mit {{keys}}",
+        "endedWithNamed": "Beendet mit „{{name}}“ ({{keys}})",
+        "noResultBecause": "Nachbearbeitung angefordert, ohne Ergebnis: {{reason}}"
       },
       "sent": {
         "label": "Was diesen Computer verlassen hat",
@@ -1606,11 +1611,22 @@
           "earlierDictations_other": "{{count}} frühere Diktate"
         }
       },
+      "inserted": {
+        "inputMethod": "Eingefügt in {{app}} über die Eingabemethode von DanyWhere",
+        "pasted": "Eingefügt in {{app}}: {{method}}",
+        "service": "Eingefügt in {{app}} vom macOS-Dienst",
+        "clipboard": "In der Zwischenablage gelassen, nicht eingefügt",
+        "kept": "Nicht eingefügt: Der Text wartete im Verlauf",
+        "copied": "In die Zwischenablage kopiert statt eingefügt",
+        "failed": "Nicht in {{app}} eingefügt: Das Einfügen schlug fehl",
+        "appInFront": "die App im Vordergrund",
+        "text": "Text, wie er DanyWhere verließ"
+      },
       "contextEntryJump": "Im Verlauf zeigen, um es zu korrigieren",
       "dropTitle": "Zum Transkribieren ablegen",
       "dropDescription": "Es erscheint im Verlauf.",
       "promptMenu": {
-        "button": "Mit einem Prompt nachbearbeiten",
+        "button": "Mit Anweisung oder einem Prompt nachbearbeiten",
         "title": "Nachbearbeiten mit",
         "active": "aktiv",
         "withoutSpokenInstruction": "Ohne die gesprochene Anweisung",
@@ -2037,6 +2053,7 @@
       "emptyReply": "Der Anbieter „{{provider}}“ hat keinen Text zurückgegeben.",
       "truncated": "Die Antwort wurde an der Ausgabegrenze des Modells abgeschnitten.",
       "implausibleReply": "Das Modell gab keinen brauchbaren Text zurück.",
+      "tooLongForLocalModel": "Das Diktat ist zu lang für das Modell auf diesem Computer; diktiere in kürzeren Teilen oder nimm für lange Diktate einen Anbieter im Internet.",
       "unavailable": "Der Anbieter „{{provider}}“ ist auf diesem Computer nicht verfügbar.",
       "other": "Fehler: {{error}}",
       "freeBusy": "Die Gratismodelle beim Anbieter „{{provider}}“ sind gerade ausgelastet; versuch es gleich noch einmal.",

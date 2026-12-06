@@ -22,24 +22,12 @@ const WARMUP_TIME_LIMIT: Duration = Duration::from_secs(180);
 static IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
 /// Whether `base_url` points at this computer: `localhost` or a loopback
-/// address (`127.0.0.0/8`, `::1`). Anything else, including an address in
-/// the local network, counts as leaving the computer.
+/// address (`127.0.0.0/8`, `::1`; `proxy_bypass::Reach::ThisComputer`).
+/// Anything else, including an address in the local network, counts as
+/// leaving the computer: a server there is not warmed up.
 pub fn is_local_base_url(base_url: &str) -> bool {
-    let Ok(url) = reqwest::Url::parse(base_url.trim()) else {
-        return false;
-    };
-    if !matches!(url.scheme(), "http" | "https") {
-        return false;
-    }
-    let Some(host) = url.host_str() else {
-        return false;
-    };
-    // An IPv6 host comes in brackets: `[::1]`.
-    let host = host.trim_start_matches('[').trim_end_matches(']');
-    if let Ok(address) = host.parse::<std::net::IpAddr>() {
-        return address.is_loopback();
-    }
-    host.trim_end_matches('.').eq_ignore_ascii_case("localhost")
+    crate::http_route::reach_of_url(base_url)
+        == Some(danywhere_core::proxy_bypass::Reach::ThisComputer)
 }
 
 /// What a warm-up loads: the provider, its model and its key (no `Debug`,

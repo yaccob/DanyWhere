@@ -927,7 +927,7 @@
         "modelIgnores": "{{model}} gebruikt woordenlijsten niet zelf. Ze werken in dictaten met naverwerking, waar de LLM ze als bekende termen krijgt.",
         "modelIgnoresNoPostProcess": "{{model}} gebruikt woordenlijsten niet zelf, en zonder naverwerking hebben ze geen effect.",
         "llmCheckTitle": "Namen controleren met de LLM, ook zonder naverwerking",
-        "llmCheckDescription": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. De zin gaat dan naar {{provider}}.",
+        "llmCheckDescription": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar {{provider}}.",
         "llmCheckNeedsProvider": "Vereist een aanbieder voor naverwerking met een model.",
         "llmCheckNever": "Niet zolang naverwerking op „{{mode}}” staat: dan gaat er niets naar een aanbieder.",
         "llmCheckNotWith": "Niet met {{provider}}: vereist een andere aanbieder voor naverwerking met een model.",
@@ -991,7 +991,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tijdslimiet voor naverwerking",
-        "postProcessDescription": "Hoe lang de naverwerking mag duren, een tweede poging inbegrepen. Daarna wordt de transcriptie zonder naverwerking gebruikt. Het starten van een model op deze computer telt niet mee. Hele seconden van {{min}} tot {{max}}.",
+        "postProcessDescription": "Hoe lang de naverwerking mag duren, een tweede poging inbegrepen. Daarna wordt de transcriptie zonder naverwerking gebruikt. Het starten van een model op deze computer telt niet mee. Zolang de fabrieksinstelling geldt, krijgt een model op deze computer meer tijd voor langere dictaten. Hele seconden van {{min}} tot {{max}}.",
         "modelListTitle": "Tijdslimiet voor de modellenlijst",
         "modelListDescription": "Hoe lang er wordt gewacht op de lijst met modellen van een provider onder Naverwerking. Hele seconden van {{min}} tot {{max}}.",
         "unit": "s",
@@ -1456,6 +1456,8 @@
       "retranscribeShift": "Opnieuw transcriberen (met Shift: en naverwerken)",
       "postProcessOff": "Naverwerking staat uit in de instellingen",
       "postProcessNotSetUp": "Kies eerst een aanbieder, een model en een prompt onder Naverwerking",
+      "postProcessInstructionOnly": "Nabewerken met een eigen instructie",
+      "postProcessInstructionOnlyHint": "Er is geen prompt actief, dus de instructie draait alleen. Het resultaat komt erbij als nieuwe versie.",
       "recordingRemoved": "Opname verwijderd om binnen de opslaglimiet te blijven",
       "recordingNotSaved": "Opname kon niet worden bewaard",
       "spokenInstruction": {
@@ -1564,7 +1566,10 @@
         "onlyName": "Van deze versie is alleen de naam van de prompt bewaard.",
         "none": "Niet naverwerkt",
         "notThisVersion": "Deze versie is niet naverwerkt",
-        "noResult": "Naverwerking gevraagd, zonder resultaat"
+        "noResult": "Naverwerking gevraagd, zonder resultaat",
+        "endedWith": "Beëindigd met {{keys}}",
+        "endedWithNamed": "Beëindigd met ‘{{name}}’ ({{keys}})",
+        "noResultBecause": "Naverwerking gevraagd, zonder resultaat: {{reason}}"
       },
       "sent": {
         "label": "Wat deze computer heeft verlaten",
@@ -1606,11 +1611,22 @@
           "earlierDictations_other": "{{count}} eerdere dicteringen"
         }
       },
+      "inserted": {
+        "inputMethod": "Ingevoegd in {{app}} via de invoermethode van DanyWhere",
+        "pasted": "Ingevoegd in {{app}}: {{method}}",
+        "service": "Ingevoegd in {{app}} door de macOS-dienst",
+        "clipboard": "Op het klembord gelaten, niet ingevoegd",
+        "kept": "Niet ingevoegd: wachtte in de geschiedenis",
+        "copied": "Naar het klembord gekopieerd in plaats van ingevoegd",
+        "failed": "Niet ingevoegd in {{app}}: invoegen mislukt",
+        "appInFront": "de app op de voorgrond",
+        "text": "Tekst zoals die DanyWhere verliet"
+      },
       "contextEntryJump": "In de geschiedenis tonen om te corrigeren",
       "dropTitle": "Loslaten om te transcriberen",
       "dropDescription": "Het verschijnt in de geschiedenis.",
       "promptMenu": {
-        "button": "Nabewerken met één prompt",
+        "button": "Nabewerken met een instructie of één prompt",
         "title": "Nabewerken met",
         "active": "actief",
         "withoutSpokenInstruction": "Zonder de gesproken instructie",
@@ -2037,6 +2053,7 @@
       "emptyReply": "{{provider}} heeft geen tekst teruggestuurd.",
       "truncated": "Het antwoord is afgekapt bij de uitvoerlimiet van het model.",
       "implausibleReply": "Het model heeft geen bruikbare tekst teruggestuurd.",
+      "tooLongForLocalModel": "Het dictaat is te lang voor het model op deze computer; dicteer in kortere delen, of gebruik voor lange dictaten een onlineprovider.",
       "unavailable": "{{provider}} is niet beschikbaar op deze computer.",
       "other": "Fout: {{error}}",
       "freeBusy": "De gratis modellen bij {{provider}} zijn nu druk bezet; probeer het zo opnieuw.",

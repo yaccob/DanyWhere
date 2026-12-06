@@ -139,6 +139,10 @@ impl StartSession for AppStart {
         crate::shortcut::register_cancel_shortcut(&self.app);
     }
 
+    fn unregister_cancel_shortcut(&self) {
+        crate::shortcut::unregister_cancel_shortcut(&self.app);
+    }
+
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
         crate::model_warmup::start(settings, post_process);
     }

@@ -927,7 +927,7 @@
         "modelIgnores": "{{model}} n'utilise pas lui-même les listes de mots. Elles agissent dans les dictées avec post-traitement, où le LLM les reçoit comme termes connus.",
         "modelIgnoresNoPostProcess": "{{model}} n'utilise pas lui-même les listes de mots, et sans post-traitement elles n'ont aucun effet.",
         "llmCheckTitle": "Vérifier les noms avec le LLM, même sans post-traitement",
-        "llmCheckDescription": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La phrase est alors envoyée à {{provider}}.",
+        "llmCheckDescription": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La dictée entière est alors envoyée à {{provider}}.",
         "llmCheckNeedsProvider": "Nécessite un fournisseur de post-traitement avec un modèle.",
         "llmCheckNever": "Pas tant que le post-traitement est réglé sur « {{mode}} » : rien n'est alors envoyé à un fournisseur.",
         "llmCheckNotWith": "Pas avec {{provider}} : nécessite un autre fournisseur de post-traitement avec un modèle.",
@@ -991,7 +991,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Délai du post-traitement",
-        "postProcessDescription": "Durée maximale du post-traitement, nouvelle tentative comprise. Au-delà, la transcription est utilisée sans post-traitement. Le démarrage d'un modèle sur cet ordinateur ne compte pas. En secondes entières, de {{min}} à {{max}}.",
+        "postProcessDescription": "Durée maximale du post-traitement, nouvelle tentative comprise. Au-delà, la transcription est utilisée sans post-traitement. Le démarrage d'un modèle sur cet ordinateur ne compte pas. Tant que le réglage d'usine est conservé, un modèle sur cet ordinateur dispose de plus de temps pour les dictées plus longues. En secondes entières, de {{min}} à {{max}}.",
         "modelListTitle": "Délai de la liste des modèles",
         "modelListDescription": "Durée d'attente de la liste des modèles d'un fournisseur, sous Post-traitement. En secondes entières, de {{min}} à {{max}}.",
         "unit": "s",
@@ -1456,6 +1456,8 @@
       "retranscribeShift": "Re-transcrire (avec Maj : et post-traiter)",
       "postProcessOff": "Le post-traitement est désactivé dans les paramètres",
       "postProcessNotSetUp": "Choisissez d'abord un fournisseur, un modèle et un prompt dans Post-traitement",
+      "postProcessInstructionOnly": "Post-traiter avec votre propre instruction",
+      "postProcessInstructionOnlyHint": "Aucun prompt n'est actif : l'instruction s'exécute donc seule. Son résultat est ajouté comme nouvelle version.",
       "recordingRemoved": "Enregistrement supprimé pour respecter la limite d'espace",
       "recordingNotSaved": "L'enregistrement n'a pas pu être sauvegardé",
       "spokenInstruction": {
@@ -1564,7 +1566,10 @@
         "onlyName": "Pour cette version, seul le nom de l'instruction a été conservé.",
         "none": "Non post-traitée",
         "notThisVersion": "Cette version n'est pas post-traitée",
-        "noResult": "Post-traitement demandé, sans résultat"
+        "noResult": "Post-traitement demandé, sans résultat",
+        "endedWith": "Terminé avec {{keys}}",
+        "endedWithNamed": "Terminé avec « {{name}} » ({{keys}})",
+        "noResultBecause": "Post-traitement demandé, sans résultat : {{reason}}"
       },
       "sent": {
         "label": "Ce qui a quitté cet ordinateur",
@@ -1606,11 +1611,22 @@
           "earlierDictations_other": "{{count}} dictées précédentes"
         }
       },
+      "inserted": {
+        "inputMethod": "Inséré dans {{app}} via la méthode de saisie de DanyWhere",
+        "pasted": "Inséré dans {{app}} : {{method}}",
+        "service": "Inséré dans {{app}} par le service macOS",
+        "clipboard": "Laissé dans le presse-papiers, non inséré",
+        "kept": "Non inséré : il a attendu dans l'historique",
+        "copied": "Copié dans le presse-papiers au lieu d'être inséré",
+        "failed": "Non inséré dans {{app}} : l'insertion a échoué",
+        "appInFront": "l'app au premier plan",
+        "text": "Texte tel qu'il a quitté DanyWhere"
+      },
       "contextEntryJump": "L'afficher dans l'historique pour la corriger",
       "dropTitle": "Déposez pour transcrire",
       "dropDescription": "Il apparaîtra dans l'historique.",
       "promptMenu": {
-        "button": "Post-traiter avec une instruction",
+        "button": "Post-traiter avec une instruction ou un prompt",
         "title": "Post-traiter avec",
         "active": "active",
         "withoutSpokenInstruction": "Sans l'instruction orale",
@@ -2037,6 +2053,7 @@
       "emptyReply": "{{provider}} n'a renvoyé aucun texte.",
       "truncated": "La réponse a été coupée à la limite de sortie du modèle.",
       "implausibleReply": "Le modèle n'a renvoyé aucun texte utilisable.",
+      "tooLongForLocalModel": "La dictée est trop longue pour le modèle sur cet ordinateur ; dictez en parties plus courtes, ou utilisez un fournisseur en ligne pour les longues dictées.",
       "unavailable": "{{provider}} n'est pas disponible sur cet ordinateur.",
       "other": "Erreur : {{error}}",
       "freeBusy": "Les modèles gratuits de {{provider}} sont saturés pour le moment ; réessayez dans un instant.",

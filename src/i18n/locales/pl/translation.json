@@ -927,7 +927,7 @@
         "modelIgnores": "{{model}} sam nie korzysta z list słów. Działają one w dyktowaniach z postprocesem, gdzie LLM dostaje je jako znane terminy.",
         "modelIgnoresNoPostProcess": "{{model}} sam nie korzysta z list słów, a bez postprocesu nie mają one żadnego efektu.",
         "llmCheckTitle": "Sprawdzaj nazwy za pomocą LLM, także bez postprocesu",
-        "llmCheckDescription": "Tylko w dyktowaniach ze słowem podobnym do wpisu na liście słów. Zdanie trafia wtedy do {{provider}}.",
+        "llmCheckDescription": "Tylko w dyktowaniach ze słowem podobnym do wpisu na liście słów. Całe dyktowanie trafia wtedy do {{provider}}.",
         "llmCheckNeedsProvider": "Wymaga dostawcy postprocesu z modelem.",
         "llmCheckNever": "Nie, dopóki postprocess jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
         "llmCheckNotWith": "Nie z {{provider}}: wymaga innego dostawcy postprocesu z modelem.",
@@ -991,7 +991,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limit czasu postprocessu",
-        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Pełne sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, model na tym komputerze dostaje więcej czasu na dłuższe dyktowania. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
         "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",
@@ -1456,6 +1456,8 @@
       "retranscribeShift": "Transkrybuj ponownie (z Shiftem: i uruchom postproces)",
       "postProcessOff": "Postproces jest wyłączony w ustawieniach",
       "postProcessNotSetUp": "Najpierw wybierz dostawcę, model i prompt w sekcji Postproces",
+      "postProcessInstructionOnly": "Przetwórz własną instrukcją",
+      "postProcessInstructionOnlyHint": "Żadne polecenie nie jest aktywne, więc instrukcja działa sama. Wynik zostaje dodany jako nowa wersja.",
       "recordingRemoved": "Nagranie usunięte, aby zmieścić się w limicie miejsca",
       "recordingNotSaved": "Nie udało się zapisać nagrania",
       "spokenInstruction": {
@@ -1564,7 +1566,10 @@
         "onlyName": "Dla tej wersji zachowano tylko nazwę polecenia.",
         "none": "Bez postprocesu",
         "notThisVersion": "Ta wersja nie przeszła postprocesu",
-        "noResult": "Zlecono postproces, bez wyniku"
+        "noResult": "Zlecono postproces, bez wyniku",
+        "endedWith": "Zakończono przez {{keys}}",
+        "endedWithNamed": "Zakończono przez „{{name}}” ({{keys}})",
+        "noResultBecause": "Zlecono postproces, bez wyniku: {{reason}}"
       },
       "sent": {
         "label": "Co opuściło ten komputer",
@@ -1606,11 +1611,22 @@
           "earlierDictations_other": "{{count}} wcześniejszego dyktowania"
         }
       },
+      "inserted": {
+        "inputMethod": "Wstawiono do {{app}} przez metodę wprowadzania DanyWhere",
+        "pasted": "Wstawiono do {{app}}: {{method}}",
+        "service": "Wstawiono do {{app}} przez usługę macOS",
+        "clipboard": "Pozostawiono w schowku, nie wstawiono",
+        "kept": "Nie wstawiono: czekał w historii",
+        "copied": "Skopiowano do schowka zamiast wstawić",
+        "failed": "Nie wstawiono do {{app}}: wstawianie nie powiodło się",
+        "appInFront": "aplikacja na pierwszym planie",
+        "text": "Tekst w postaci, w jakiej opuścił DanyWhere"
+      },
       "contextEntryJump": "Pokaż w historii, aby poprawić",
       "dropTitle": "Upuść, aby transkrybować",
       "dropDescription": "Pojawi się w historii.",
       "promptMenu": {
-        "button": "Przetwórz jednym poleceniem",
+        "button": "Przetwórz z instrukcją lub jednym poleceniem",
         "title": "Przetwórz za pomocą",
         "active": "aktywne",
         "withoutSpokenInstruction": "Bez instrukcji głosowej",
@@ -2037,6 +2053,7 @@
       "emptyReply": "{{provider}}: odpowiedź nie zawiera tekstu.",
       "truncated": "Odpowiedź została ucięta na limicie wyjścia modelu.",
       "implausibleReply": "Model nie zwrócił żadnego użytecznego tekstu.",
+      "tooLongForLocalModel": "Dyktowanie jest za długie dla modelu na tym komputerze; dyktuj krótszymi częściami albo do długich dyktowań użyj dostawcy online.",
       "unavailable": "{{provider}}: niedostępny na tym komputerze.",
       "other": "Błąd: {{error}}",
       "freeBusy": "{{provider}}: darmowe modele są teraz przeciążone; spróbuj ponownie za chwilę.",

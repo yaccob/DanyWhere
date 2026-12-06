@@ -274,6 +274,9 @@ pub trait Microphone: Send + Sync {
     ) -> Result<RecordingReadiness, MicrophoneFailure>;
     /// Whether the recording that got readiness `generation` still runs.
     fn readiness_current(&self, generation: u64) -> bool;
+    /// Whether a recording runs now (a cancel on another thread may have
+    /// stopped the one this start began).
+    fn is_recording(&self) -> bool;
 }
 
 /// What the user sees and hears of a dictation that starts: tray, overlay,
@@ -311,6 +314,8 @@ pub trait StartSession {
     fn read_selection(&self, settings: &AppSettings, sends: bool);
     /// Registers the cancel shortcut while the recording runs.
     fn register_cancel_shortcut(&self);
+    /// Unregisters the cancel shortcut and the end shortcuts again.
+    fn unregister_cancel_shortcut(&self);
     /// Warms up a local post-processing model, if the dictation needs one.
     fn warm_up(&self, settings: &AppSettings, post_process: bool);
     /// DanyWhere's input method (`input_method::current`), whose source the
@@ -462,6 +467,17 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     crate::delivery::begin_input_source(settings, &ports.session.input_method())
                 {
                     ports.session.keep_input_source(hold);
+                }
+                // DanyWhere: a cancel on another thread that came while the
+                // microphone opened unregistered the keys before they were
+                // registered above, and stopped this recording (review
+                // finding 14). Nothing records, so the keys go again; the
+                // app tells the coordinator that nothing records
+                // (`coordinator_effects::start`), and the cues' thread ends
+                // without cues.
+                if !ports.microphone.is_recording() {
+                    debug!("The recording was cancelled while it started; its keys go again");
+                    ports.session.unregister_cancel_shortcut();
                 }
                 StartOutcome::Recording(cues)
             }

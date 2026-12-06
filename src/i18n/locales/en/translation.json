@@ -927,7 +927,7 @@
         "modelIgnores": "{{model}} doesn't use word lists itself. They work in dictations with post-processing, where the LLM gets them as known terms.",
         "modelIgnoresNoPostProcess": "{{model}} doesn't use word lists itself, and without post-processing they have no effect.",
         "llmCheckTitle": "Check Names with the LLM, Also Without Post-Processing",
-        "llmCheckDescription": "Only in dictations with a word that resembles a word list entry. The sentence then goes to {{provider}}.",
+        "llmCheckDescription": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to {{provider}}.",
         "llmCheckNeedsProvider": "Needs a post-processing provider with a model.",
         "llmCheckNever": "Not while post-processing is set to “{{mode}}”: then nothing goes to a provider.",
         "llmCheckNotWith": "Not with {{provider}}: needs another post-processing provider with a model.",
@@ -991,7 +991,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Post-Processing Time Limit",
-        "postProcessDescription": "How long post-processing may take, a second attempt included. After that the transcript is used without post-processing. Starting a model on this computer doesn't count. Whole seconds from {{min}} to {{max}}.",
+        "postProcessDescription": "How long post-processing may take, a second attempt included. After that the transcript is used without post-processing. Starting a model on this computer doesn't count. While it stays at the factory setting, a model on this computer gets more time for longer dictations. Whole seconds from {{min}} to {{max}}.",
         "modelListTitle": "Model List Time Limit",
         "modelListDescription": "How long to wait for a provider's list of models under Post Process. Whole seconds from {{min}} to {{max}}.",
         "unit": "s",
@@ -1456,6 +1456,8 @@
       "retranscribeShift": "Re-transcribe (with Shift: and post-process)",
       "postProcessOff": "Post Process is turned off in the settings",
       "postProcessNotSetUp": "Choose a provider, a model and a prompt under Post Process first",
+      "postProcessInstructionOnly": "Post-process with an instruction of your own",
+      "postProcessInstructionOnlyHint": "No prompt is active, so the instruction runs alone. Its result is added as a new version.",
       "recordingRemoved": "Recording deleted to stay within the storage limit",
       "recordingNotSaved": "Recording couldn't be saved",
       "spokenInstruction": {
@@ -1564,7 +1566,10 @@
         "onlyName": "Only the prompt's name was kept for this version.",
         "none": "Not post-processed",
         "notThisVersion": "This version is not post-processed",
-        "noResult": "Post-processing requested, without a result"
+        "noResult": "Post-processing requested, without a result",
+        "endedWith": "Ended with {{keys}}",
+        "endedWithNamed": "Ended with “{{name}}” ({{keys}})",
+        "noResultBecause": "Post-processing requested, without a result: {{reason}}"
       },
       "sent": {
         "label": "What left this computer",
@@ -1606,11 +1611,22 @@
           "earlierDictations_other": "{{count}} earlier dictations"
         }
       },
+      "inserted": {
+        "inputMethod": "Inserted into {{app}} through DanyWhere's input method",
+        "pasted": "Inserted into {{app}}: {{method}}",
+        "service": "Inserted into {{app}} by the macOS service",
+        "clipboard": "Left on the clipboard, not inserted",
+        "kept": "Not inserted: it waited in History",
+        "copied": "Copied to the clipboard instead of inserted",
+        "failed": "Not inserted into {{app}}: inserting failed",
+        "appInFront": "the app in front",
+        "text": "Text as it left DanyWhere"
+      },
       "contextEntryJump": "Show it in the History to correct it",
       "dropTitle": "Drop to transcribe",
       "dropDescription": "It'll show up in History.",
       "promptMenu": {
-        "button": "Post-process with one prompt",
+        "button": "Post-process with an instruction or one prompt",
         "title": "Post-process with",
         "active": "active",
         "withoutSpokenInstruction": "Without the spoken instruction",
@@ -2037,6 +2053,7 @@
       "emptyReply": "{{provider}} sent back no text.",
       "truncated": "The answer was cut off at the model's output limit.",
       "implausibleReply": "The model sent back no usable text.",
+      "tooLongForLocalModel": "The dictation is too long for the model on this computer; dictate in shorter parts, or use an online provider for long dictations.",
       "unavailable": "{{provider}} isn't available on this computer.",
       "other": "Error: {{error}}",
       "freeBusy": "The free models at {{provider}} are busy right now; try again in a moment.",

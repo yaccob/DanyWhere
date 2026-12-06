@@ -8,6 +8,7 @@
 //! Nothing here knows Tauri, the operating system or the app.
 
 pub mod dictation_history;
+pub mod dictation_record_history;
 pub mod history;
 pub mod history_context;
 pub mod history_open;
