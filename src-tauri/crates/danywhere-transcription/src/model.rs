@@ -2935,6 +2935,45 @@ mod tests {
     }
 
     #[test]
+    fn nemotron_streaming_resolves_a_language_to_its_own_variant() {
+        // The offered model whose languages carry a region. The picker saves
+        // a bare language and the engine wants the model's exact code; of two
+        // variants of one language the catalog's first is taken.
+        let info = catalog_model("handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/")
+            .to_model_info(&DiskStatus::default());
+        let languages = &info.supported_languages;
+        assert_eq!(languages.len(), 32);
+        assert!(info.supports_language_selection);
+        assert!(info.supports_language_detection);
+        for (intent, code) in [
+            ("de", "de-DE"),
+            ("en", "en-US"),
+            ("es", "es-US"),
+            ("fr", "fr-FR"),
+            ("pt", "pt-BR"),
+            ("zh", "zh-CN"),
+            ("zh-Hant", "zh-CN"),
+            ("no", "nb-NO"),
+            ("hu", "hu-HU"),
+        ] {
+            assert_eq!(
+                effective_language(intent, &[], languages, true),
+                code,
+                "{intent}"
+            );
+        }
+        // A language it doesn't hear, such as Slovenian or Hebrew, is left to
+        // its own detection, like Auto.
+        for intent in ["auto", "sl", "he"] {
+            assert_eq!(
+                effective_language(intent, &[], languages, true),
+                "auto",
+                "{intent}"
+            );
+        }
+    }
+
+    #[test]
     fn test_effective_language_preserves_intent_across_model_code_variants() {
         assert_eq!(
             effective_language("no", &[], &["nb".to_string()], true),

@@ -659,10 +659,13 @@ mod tests {
     }
 
     #[test]
-    fn offers_the_selection_decided_on_2026_11_05() {
+    fn offers_the_selection_decided_on_2026_11_05_and_nemotron_streaming() {
         // Variant B of qa/2026-11-04_2337_model-offer-and-auto-download.md in
         // the DanyWhere sidecar: Parakeet Ultra replaces Parakeet TDT 0.6B v3,
-        // Canary 1B v2 replaces Whisper medium.
+        // Canary 1B v2 replaces Whisper medium. Nemotron Streaming 3.5 joined
+        // on 2026-12-06 (qa/2026-12-06_2005_auftrag-nemotron-ins-angebot.md
+        // there): the only offered model with a live preview in languages
+        // other than English, so it stands next to the English one.
         let order: Vec<&str> = crate::model_selection::offered()
             .iter()
             .map(|o| o.id.as_str())
@@ -674,10 +677,46 @@ mod tests {
                 "whisper-large-v3-turbo",
                 "canary-1b-v2",
                 "parakeet-unified-en-0.6b",
+                "nemotron-3.5-asr-streaming-0.6b",
                 "whisper-small",
                 "canary-180m-flash",
             ]
         );
+    }
+
+    #[test]
+    fn a_live_preview_is_on_offer_beyond_english() {
+        // "Live" in the overlay shows words only with a streaming model. One
+        // that hears nothing but English leaves everyone else without it.
+        let streaming: Vec<&CatalogModel> = transcription_models()
+            .filter(|m| m.is_offered() && m.capabilities.streaming)
+            .collect();
+        for language in ["de", "fr", "es", "it", "pl", "pt", "uk", "ru", "ja", "hu"] {
+            assert!(
+                streaming
+                    .iter()
+                    .any(|m| m.languages.iter().any(|l| language_identity(l) == language)),
+                "no offered model shows a live preview for {language}"
+            );
+        }
+    }
+
+    #[test]
+    fn nemotron_streaming_is_no_general_favourite() {
+        // On FLEURS it makes about twice the errors of Parakeet Ultra in
+        // German and English; it is offered for its live preview, not as a
+        // model to steer new users to.
+        let (_, recommended) = crate::model_selection::rank("nemotron-3.5-asr-streaming-0.6b")
+            .expect("Nemotron Streaming is on offer");
+        assert!(!recommended);
+        let nemotron = CATALOG
+            .iter()
+            .find(|d| catalog_id_of(d) == "nemotron-3.5-asr-streaming-0.6b")
+            .expect("Nemotron Streaming is in the offered catalog");
+        assert!(!nemotron.recommended);
+        assert_eq!(nemotron.caps.supports_streaming, Some(true));
+        assert_eq!(nemotron.caps.supports_language_detect, Some(true));
+        assert_eq!(nemotron.caps.supports_translation, Some(false));
     }
 
     #[test]
