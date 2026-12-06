@@ -100,3 +100,18 @@ pub fn handle_shortcut_event(
         action.stop(app, binding_id, hotkey_string);
     }
 }
+
+/// DanyWhere: a report of handy-keys on a hold shortcut registered
+/// tap-through (`key_combo::registration`): the library decided tap or
+/// hold, the coordinator follows it.
+pub fn handle_tap_through_event(
+    app: &AppHandle,
+    binding_id: &str,
+    hotkey_string: &str,
+    phase: danywhere_core::transcription_coordinator::TapThroughPhase,
+) {
+    match app.try_state::<TranscriptionCoordinator>() {
+        Some(coordinator) => coordinator.send_tap_through(binding_id, hotkey_string, phase),
+        None => warn!("TranscriptionCoordinator is not initialized"),
+    }
+}

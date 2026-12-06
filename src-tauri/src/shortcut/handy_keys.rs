@@ -28,7 +28,7 @@
 //! via Tauri's event system.
 
 use handy_keys::{Hotkey, HotkeyId, HotkeyManager, HotkeyState, KeyboardListener};
-use log::{debug, error, info};
+use log::{debug, error, info, warn};
 use serde::Serialize;
 use specta::Type;
 use std::collections::HashMap;
@@ -36,22 +36,44 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::settings_store::get_settings;
 use danywhere_core::settings;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
+use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::key_combo::registration::{key_registration, KeyRegistration};
+use danywhere_core::transcription_coordinator::TapThroughPhase;
 
 use super::backend::ShortcutBackend;
-use super::handler::handle_shortcut_event;
+use super::handler::{handle_shortcut_event, handle_tap_through_event};
+
+/// DanyWhere: a hotkey registered with the manager, under the binding it
+/// stands for.
+struct Registered {
+    binding_id: String,
+    hotkey_string: String,
+    /// Registered tap-through (its press may reach the app).
+    tap_through: bool,
+}
 
 /// Commands that can be sent to the hotkey manager thread
 enum ManagerCommand {
     Register {
         binding_id: String,
         hotkey_string: String,
+        /// DanyWhere: registered tap-through with this hold time
+        /// (`key_combo::registration`), else as a plain hotkey.
+        tap_through: Option<Duration>,
         response: Sender<Result<(), String>>,
     },
+    /// DanyWhere: the hold time changed; the tap-through hotkeys register
+    /// again with it.
+    SetHoldTime(Duration),
+    /// DanyWhere: a recording shows (or no longer does): tap-through pauses
+    /// (`HotkeyManager::set_tap_through_paused`).
+    SetTapThroughPaused(bool),
     Unregister {
         binding_id: String,
         response: Sender<Result<(), String>>,
@@ -61,6 +83,8 @@ enum ManagerCommand {
 
 /// State for the handy-keys shortcut manager
 pub struct HandyKeysState {
+    /// DanyWhere: for the hold time a tap-through registration takes.
+    app: AppHandle,
     /// Channel to send commands to the manager thread (wrapped in Mutex for Sync)
     command_sender: Mutex<Sender<ManagerCommand>>,
     /// Handle to the manager thread (wrapped in Mutex for Sync, allows proper join on drop)
@@ -105,6 +129,7 @@ impl HandyKeysState {
         });
 
         Ok(Self {
+            app,
             command_sender: Mutex::new(cmd_tx),
             thread_handle: Mutex::new(Some(thread_handle)),
             recording_listener: Mutex::new(None),
@@ -120,18 +145,32 @@ impl HandyKeysState {
 
         // Maps binding IDs to HotkeyIds and hotkey strings
         let mut binding_to_hotkey: HashMap<String, HotkeyId> = HashMap::new();
-        let mut hotkey_to_binding: HashMap<HotkeyId, (String, String)> = HashMap::new(); // (binding_id, hotkey_string)
+        let mut hotkey_to_binding: HashMap<HotkeyId, Registered> = HashMap::new();
 
         loop {
             // Check for hotkey events (non-blocking)
             while let Some(event) = manager.try_recv() {
-                if let Some((binding_id, hotkey_string)) = hotkey_to_binding.get(&event.id) {
+                if let Some(registered) = hotkey_to_binding.get(&event.id) {
                     debug!(
                         "handy-keys event: binding={}, hotkey={}, state={:?}",
-                        binding_id, hotkey_string, event.state
+                        registered.binding_id, registered.hotkey_string, event.state
                     );
-                    let is_pressed = event.state == HotkeyState::Pressed;
-                    handle_shortcut_event(&app, binding_id, hotkey_string, is_pressed);
+                    if registered.tap_through {
+                        handle_tap_through_event(
+                            &app,
+                            &registered.binding_id,
+                            &registered.hotkey_string,
+                            tap_through_phase(event.state),
+                        );
+                    } else {
+                        let is_pressed = event.state == HotkeyState::Pressed;
+                        handle_shortcut_event(
+                            &app,
+                            &registered.binding_id,
+                            &registered.hotkey_string,
+                            is_pressed,
+                        );
+                    }
                 }
             }
 
@@ -141,6 +180,7 @@ impl HandyKeysState {
                     ManagerCommand::Register {
                         binding_id,
                         hotkey_string,
+                        tap_through,
                         response,
                     } => {
                         let result = Self::do_register(
@@ -149,8 +189,21 @@ impl HandyKeysState {
                             &mut hotkey_to_binding,
                             &binding_id,
                             &hotkey_string,
+                            tap_through,
                         );
                         let _ = response.send(result);
+                    }
+                    ManagerCommand::SetHoldTime(hold_time) => {
+                        Self::re_register_tap_through(
+                            &manager,
+                            &mut binding_to_hotkey,
+                            &mut hotkey_to_binding,
+                            hold_time,
+                        );
+                    }
+                    ManagerCommand::SetTapThroughPaused(paused) => {
+                        debug!("handy-keys tap-through paused: {paused}");
+                        manager.set_tap_through_paused(paused);
                     }
                     ManagerCommand::Unregister {
                         binding_id,
@@ -186,33 +239,89 @@ impl HandyKeysState {
     fn do_register(
         manager: &HotkeyManager,
         binding_to_hotkey: &mut HashMap<String, HotkeyId>,
-        hotkey_to_binding: &mut HashMap<HotkeyId, (String, String)>,
+        hotkey_to_binding: &mut HashMap<HotkeyId, Registered>,
         binding_id: &str,
         hotkey_string: &str,
+        tap_through: Option<Duration>,
     ) -> Result<(), String> {
         let hotkey: Hotkey = hotkey_string
             .parse()
             .map_err(|e| format!("Failed to parse hotkey '{}': {}", hotkey_string, e))?;
 
-        let id = manager
-            .register(hotkey)
-            .map_err(|e| format!("Failed to register hotkey: {}", e))?;
+        let id = match tap_through {
+            Some(hold_time) => manager.register_tap_through(hotkey, hold_time),
+            None => manager.register(hotkey),
+        }
+        .map_err(|e| format!("Failed to register hotkey: {}", e))?;
 
         binding_to_hotkey.insert(binding_id.to_string(), id);
-        hotkey_to_binding.insert(id, (binding_id.to_string(), hotkey_string.to_string()));
+        hotkey_to_binding.insert(
+            id,
+            Registered {
+                binding_id: binding_id.to_string(),
+                hotkey_string: hotkey_string.to_string(),
+                tap_through: tap_through.is_some(),
+            },
+        );
 
         debug!(
-            "Registered handy-keys shortcut: {} -> {:?}",
-            binding_id, hotkey
+            "Registered handy-keys shortcut: {} -> {:?}{}",
+            binding_id,
+            hotkey,
+            match tap_through {
+                Some(hold_time) => format!(" (tap-through, hold time {hold_time:?})"),
+                None => String::new(),
+            }
         );
         Ok(())
+    }
+
+    /// DanyWhere: registers every tap-through hotkey again with the new
+    /// `hold_time` (the library keeps the one given at registration).
+    fn re_register_tap_through(
+        manager: &HotkeyManager,
+        binding_to_hotkey: &mut HashMap<String, HotkeyId>,
+        hotkey_to_binding: &mut HashMap<HotkeyId, Registered>,
+        hold_time: Duration,
+    ) {
+        let tapping: Vec<(String, String)> = hotkey_to_binding
+            .values()
+            .filter(|registered| registered.tap_through)
+            .map(|registered| {
+                (
+                    registered.binding_id.clone(),
+                    registered.hotkey_string.clone(),
+                )
+            })
+            .collect();
+        for (binding_id, hotkey_string) in tapping {
+            let result = Self::do_unregister(
+                manager,
+                binding_to_hotkey,
+                hotkey_to_binding,
+                &binding_id,
+            )
+            .and_then(|()| {
+                Self::do_register(
+                    manager,
+                    binding_to_hotkey,
+                    hotkey_to_binding,
+                    &binding_id,
+                    &hotkey_string,
+                    Some(hold_time),
+                )
+            });
+            if let Err(e) = result {
+                error!("Couldn't register '{binding_id}' again with hold time {hold_time:?}: {e}");
+            }
+        }
     }
 
     /// Unregister a hotkey
     fn do_unregister(
         manager: &HotkeyManager,
         binding_to_hotkey: &mut HashMap<String, HotkeyId>,
-        hotkey_to_binding: &mut HashMap<HotkeyId, (String, String)>,
+        hotkey_to_binding: &mut HashMap<HotkeyId, Registered>,
         binding_id: &str,
     ) -> Result<(), String> {
         if let Some(id) = binding_to_hotkey.remove(binding_id) {
@@ -362,6 +471,23 @@ impl ShortcutBackend for HandyKeysState {
     }
 
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
+        // DanyWhere: a start or hold shortcut registers as this computer
+        // allows (`key_combo::registration`): tap-through, or not at all.
+        let registration = key_registration(
+            &binding.id,
+            &binding.current_binding,
+            KeyPlatform::current(),
+            KeyboardImplementation::HandyKeys,
+        );
+        if let Some(refusal) = registration.refusal() {
+            debug!(
+                "Not registering '{}' ({}): {refusal}",
+                binding.id, binding.current_binding
+            );
+            return Err(refusal.to_string());
+        }
+        let tap_through = (registration == KeyRegistration::TapThrough)
+            .then(|| Duration::from_millis(get_settings(&self.app).hold_threshold_ms));
         let (tx, rx) = mpsc::channel();
         self.command_sender
             .lock()
@@ -369,6 +495,7 @@ impl ShortcutBackend for HandyKeysState {
             .send(ManagerCommand::Register {
                 binding_id: binding.id.clone(),
                 hotkey_string: binding.current_binding.clone(),
+                tap_through,
                 response: tx,
             })
             .map_err(|_| "Failed to send register command")?;
@@ -457,6 +584,17 @@ fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
     result
 }
 
+/// DanyWhere: what handy-keys reported for a tap-through hotkey
+/// (`HotkeyManager::register_tap_through`), as the coordinator takes it.
+fn tap_through_phase(state: HotkeyState) -> TapThroughPhase {
+    match state {
+        HotkeyState::Pressed => TapThroughPhase::Pressed,
+        HotkeyState::Held => TapThroughPhase::Held,
+        HotkeyState::Released => TapThroughPhase::Released,
+        HotkeyState::Tapped => TapThroughPhase::Tapped,
+    }
+}
+
 /// DanyWhere: a combination handy-keys reported, as the core's copy of its
 /// types (`key_combo`): the same modifier bits, the key by its name. `None`
 /// only for a key the copy doesn't know, which the tests below rule out.
@@ -473,6 +611,38 @@ fn to_core(hotkey: Hotkey) -> Option<danywhere_core::key_combo::Hotkey> {
         modifiers: danywhere_core::key_combo::Modifiers::from_bits_retain(hotkey.modifiers.bits()),
         key,
     })
+}
+
+impl HandyKeysState {
+    /// DanyWhere: tells the manager thread without waiting for it, so the
+    /// coordinator's thread never waits on the keyboard's.
+    fn tell(&self, command: ManagerCommand) {
+        match self.command_sender.lock() {
+            Ok(sender) => {
+                if sender.send(command).is_err() {
+                    warn!("handy-keys manager thread is gone");
+                }
+            }
+            Err(_) => warn!("Failed to lock command_sender"),
+        }
+    }
+}
+
+/// DanyWhere: whether a recording shows, so tap-through pauses meanwhile
+/// (`transcription_coordinator::EffectRunner::tap_through_paused`). Nothing
+/// without a running manager.
+pub(crate) fn set_tap_through_paused(app: &AppHandle, paused: bool) {
+    if let Some(state) = app.try_state::<HandyKeysState>() {
+        state.tell(ManagerCommand::SetTapThroughPaused(paused));
+    }
+}
+
+/// DanyWhere: the hold time is now `ms`; the tap-through hotkeys take it.
+/// Nothing without a running manager.
+pub(crate) fn hold_time_changed(app: &AppHandle, ms: u64) {
+    if let Some(state) = app.try_state::<HandyKeysState>() {
+        state.tell(ManagerCommand::SetHoldTime(Duration::from_millis(ms)));
+    }
 }
 
 /// DanyWhere: starts the manager; `register` registers the start shortcuts
@@ -565,6 +735,23 @@ mod tests {
     const KEY_SOURCE: &str = include_str!("../../crates/danywhere-core/src/key_combo/key.rs");
     const MODIFIER_SOURCE: &str =
         include_str!("../../crates/danywhere-core/src/key_combo/modifiers.rs");
+
+    #[test]
+    fn each_report_on_a_tap_through_hotkey_reaches_the_coordinator_as_itself() {
+        assert_eq!(
+            tap_through_phase(HotkeyState::Pressed),
+            TapThroughPhase::Pressed
+        );
+        assert_eq!(tap_through_phase(HotkeyState::Held), TapThroughPhase::Held);
+        assert_eq!(
+            tap_through_phase(HotkeyState::Released),
+            TapThroughPhase::Released
+        );
+        assert_eq!(
+            tap_through_phase(HotkeyState::Tapped),
+            TapThroughPhase::Tapped
+        );
+    }
 
     #[test]
     fn the_core_copy_parses_every_key_name_as_handy_keys_does() {

@@ -63,6 +63,9 @@ pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), S
         settings.hold_threshold_ms = ms;
         Ok(())
     })?;
+    // DanyWhere: the tap-through hold shortcuts keep the hold time they
+    // were registered with.
+    shortcut::handy_keys::hold_time_changed(&app, ms);
     Ok(())
 }
 

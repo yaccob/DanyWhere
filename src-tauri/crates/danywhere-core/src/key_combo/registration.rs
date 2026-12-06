@@ -45,7 +45,24 @@ impl KeyRegistration {
     pub fn registers(self) -> bool {
         matches!(self, Self::Plain | Self::TapThrough)
     }
+
+    /// What registering a combination that isn't registered here answers:
+    /// a marker for the log (the settings page works the rule out itself,
+    /// `src/lib/keyRegistration.ts`); `None` when it registers.
+    pub fn refusal(self) -> Option<&'static str> {
+        match self {
+            Self::Plain | Self::TapThrough => None,
+            Self::NeedsModifierOnSystemShortcuts => Some(NEEDS_MODIFIER_ON_SYSTEM_SHORTCUTS),
+            Self::NeedsModifierHere => Some(NEEDS_MODIFIER_HERE),
+        }
+    }
 }
+
+/// [`KeyRegistration::refusal`] of
+/// [`KeyRegistration::NeedsModifierOnSystemShortcuts`].
+pub const NEEDS_MODIFIER_ON_SYSTEM_SHORTCUTS: &str = "needs-modifier-on-system-shortcuts";
+/// [`KeyRegistration::refusal`] of [`KeyRegistration::NeedsModifierHere`].
+pub const NEEDS_MODIFIER_HERE: &str = "needs-modifier-here";
 
 /// How the start or hold shortcut registered as `binding_id`
 /// (`start_keys::bindings_to_register`: `hold_key:` only when no start
@@ -207,6 +224,17 @@ mod tests {
             key_registration(HOLD, "space", Linux, KeyboardImplementation::None),
             Plain
         );
+    }
+
+    #[test]
+    fn a_combination_left_unregistered_says_why() {
+        assert_eq!(
+            NeedsModifierOnSystemShortcuts.refusal(),
+            Some(NEEDS_MODIFIER_ON_SYSTEM_SHORTCUTS)
+        );
+        assert_eq!(NeedsModifierHere.refusal(), Some(NEEDS_MODIFIER_HERE));
+        assert_eq!(Plain.refusal(), None);
+        assert_eq!(TapThrough.refusal(), None);
     }
 
     #[test]
