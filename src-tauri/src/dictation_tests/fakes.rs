@@ -334,12 +334,25 @@ pub enum Event {
     Finished,
 }
 
+/// A change to the keys a dictation holds (review finding 14), kept apart
+/// from the events, which tests compare as a whole
+/// ([`FakePorts::key_changes`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyChange {
+    /// The recording ended: its end shortcuts went, Escape stayed.
+    EndKeysReleased,
+    /// The dictation is over: Escape went too.
+    CancelKeyReleased,
+}
+
 pub struct Fake {
     script: Mutex<Script>,
     events: Arc<Mutex<Vec<Event>>>,
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
+    /// [`FakePorts::key_changes`].
+    key_changes: Mutex<Vec<(KeyChange, usize)>>,
     /// [`FakePorts::restart_asks`].
     restart_asks: AtomicUsize,
     /// [`FakePorts::transcribed_with`].
@@ -393,6 +406,7 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
+            key_changes: Mutex::new(Vec::new()),
             restart_asks: AtomicUsize::new(0),
             transcribed_with: Mutex::new(Vec::new()),
             finished: {
@@ -404,6 +418,17 @@ impl FakePorts {
             history,
             _dir: dir,
         }))
+    }
+
+    /// Each change to the keys the dictation holds, with how many events
+    /// were recorded before it.
+    pub fn key_changes(&self) -> Vec<(KeyChange, usize)> {
+        self.0.key_changes.lock().unwrap().clone()
+    }
+
+    fn change_keys(&self, change: KeyChange) {
+        let before = self.0.events.lock().unwrap().len();
+        self.0.key_changes.lock().unwrap().push((change, before));
     }
 
     /// How often a dictation's text was in the application in front
@@ -1042,6 +1067,14 @@ impl Session for FakePorts {
     fn finished(&self) {
         self.record(Event::Finished);
         let _ = self.0.finished.0.lock().unwrap().send(());
+    }
+
+    fn end_recording_keys(&self) {
+        self.change_keys(KeyChange::EndKeysReleased);
+    }
+
+    fn release_cancel_key(&self) {
+        self.change_keys(KeyChange::CancelKeyReleased);
     }
 
     fn warm_up_post_processing(&self) {

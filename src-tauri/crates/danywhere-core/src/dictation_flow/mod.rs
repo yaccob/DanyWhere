@@ -88,6 +88,10 @@ pub struct Dictation {
 /// What the user sees and hears right when the recording of `snapshot`'s
 /// dictation stops, before it is finished in the background.
 pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
+    // DanyWhere: the end shortcuts go with the recording; Escape stays
+    // until the dictation is over ([`Finished`]), so it still cancels the
+    // transcription and post-processing (review finding 14).
+    ports.end_recording_keys();
     ports.tray(TrayIconState::Transcribing);
     // Stop should give immediate visual feedback. Live streaming can keep
     // the larger panel, but it still switches from listening to a working
@@ -115,10 +119,12 @@ pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
 }
 
 /// Tells the session the pipeline is done when the dictation's task ends,
-/// however it ends.
+/// however it ends. DanyWhere: Escape goes first, before the coordinator
+/// may start the next recording (review finding 14).
 struct Finished<'a, P: Session>(&'a P);
 impl<P: Session> Drop for Finished<'_, P> {
     fn drop(&mut self) {
+        self.0.release_cancel_key();
         self.0.finished();
     }
 }

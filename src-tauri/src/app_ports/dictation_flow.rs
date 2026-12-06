@@ -461,6 +461,14 @@ impl Session for AppPorts {
         danywhere_platform::accessibility::state(settings).can_read_windows()
     }
 
+    fn end_recording_keys(&self) {
+        crate::shortcut::end_recording_keys(&self.app);
+    }
+
+    fn release_cancel_key(&self) {
+        crate::shortcut::unregister_cancel_shortcut(&self.app);
+    }
+
     fn warm_up_post_processing(&self) {
         crate::model_warmup::start(&self.settings, true);
     }
