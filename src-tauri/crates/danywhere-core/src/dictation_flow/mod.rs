@@ -543,6 +543,15 @@ async fn finish_transcribed<P: DictationPorts>(
     } = transcribed;
     let use_streaming_overlay = snapshot.use_streaming_overlay;
 
+    // DanyWhere: the text is kept next to the recording until the entry is
+    // saved, so the app ending during the word list check or
+    // post-processing (a quit, a crash, an update's restart) leaves it for
+    // the next start, which gives the recording an entry with it (review
+    // finding 12). A cancel drops it with the recording.
+    if !transcription.trim().is_empty() {
+        ports.keep_transcript(&file_name, &transcription);
+    }
+
     // DanyWhere: words that resemble a word list's term,
     // after a model that didn't take the lists: checked
     // with the post-processing provider when the user
@@ -569,6 +578,10 @@ async fn finish_transcribed<P: DictationPorts>(
             return;
         };
         let (text, replaced) = apply_word_list_check(&snapshot.settings, transcription, checked);
+        if !replaced.is_empty() && !text.trim().is_empty() {
+            // The text as checked, for the next start too.
+            ports.keep_transcript(&file_name, &text);
+        }
         for replacement in replaced {
             if !word_replacements.contains(&replacement) {
                 word_replacements.push(replacement);
