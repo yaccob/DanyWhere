@@ -61,11 +61,16 @@ cpal = { version = "0.18.2", features = ["custom"], optional = true }
 
 # The recorder mutes and unmutes the system's output while recording.
 [target.'cfg(windows)'.dependencies]
+# IMMDevice::Activate needs Win32_System_Com_StructuredStorage and
+# Win32_System_Variant. Until Tauri 2.12 the app crate's windows 0.61 turned
+# them on for this crate too; since the app takes windows 0.62, Tauri's.
 windows = { version = "0.61.3", features = [
   "Win32_Foundation",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
   "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
 ] }
 
 [dev-dependencies]
