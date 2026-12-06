@@ -260,13 +260,13 @@ describe("Instruction Shortcuts: adding and deleting", () => {
       shortcut: "ctrl+e",
       append_text: "",
       send_context: false,
+      post_processes: false,
     });
     expect(callsOf("resumeAllBindings")).toEqual([[]]);
   });
 
-  test("the list may become empty: the last one can be deleted, and added again", async () => {
+  test("the list may become empty: the last one can be deleted from its row, and added again", async () => {
     await renderGeneral({ defaults: READY });
-    await openRow("⇥");
 
     const remove = screen.getByRole("button", { name: "Delete ⇥" });
     expect((remove as HTMLButtonElement).disabled).toBe(false);

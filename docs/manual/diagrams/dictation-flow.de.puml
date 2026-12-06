@@ -22,7 +22,7 @@
 !$cancelled = "Abgebrochen: ein tiefer Ton,\nnichts wird behalten. ✕ und\n„Abbrechen“ halten auch die\nTranskription und die\nNachbearbeitung an"
 !$transcribe = "Das Sprachmodell transkribiert"
 !$noteWords = "Wortlisten: Ein Modell, das sie\nnimmt, wie Whisper, nutzt sie hier"
-!$qPost = "Mit Anweisung, oder\n„Nachbearbeitung“ auf „Immer“?"
+!$qPost = "Mit Anweisung oder einer\nTaste mit „Nachbearbeiten“, oder\n„Nachbearbeitung“ auf „Immer“?"
 !$qContext = "„Kontext senden“\nbei diesem Ende?"
 !$context = "Frühere Diktate aus demselben\nFenster gehen als Kontext mit"
 !$noteSelection = "Auf einem Mac mit Bedienungs-\nhilfen auch der beim Start\nmarkierte Text. Nur eine Anweisung\ngesprochen: Das Modell überarbeitet\nstattdessen diesen Text"

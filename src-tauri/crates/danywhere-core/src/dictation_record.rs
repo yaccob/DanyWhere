@@ -168,6 +168,7 @@ mod tests {
             shortcut: "ctrl+enter".to_string(),
             append_text: "{enter}".to_string(),
             send_context: true,
+            post_processes: false,
         }
     }
 

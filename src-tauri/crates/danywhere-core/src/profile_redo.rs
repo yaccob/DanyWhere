@@ -17,9 +17,10 @@
 //!
 //! Context and "Append" come from the end shortcut the dictation ended with
 //! (`end_keys`); in the target profile the end shortcut with the same id
-//! applies ([`end_in`]). Whether it post-processes follows the target's mode
-//! and whether an instruction key was pressed during the recording
-//! (variant b, 2026-11-26; [`post_processes_in`]).
+//! applies ([`end_in`]). Whether it post-processes follows the target's mode,
+//! whether an instruction key was pressed during the recording (variant b,
+//! 2026-11-26) and the box "Post-process" of that end in the target
+//! (2026-12-06; [`post_processes_in`]).
 //!
 //! Only while choosing the profile by application is on; otherwise
 //! everything stays as before. "Copy Last Transcript" has no target, so it
@@ -179,8 +180,8 @@ pub fn redo_from_with_instruction(
         return RedoFrom::Transcription;
     }
     // As the dictation decided, and as it would decide in the target.
-    let made_post_processed = post_processes_in(made_with, instruction_key);
-    let target_post_processes = post_processes_in(target, instruction_key);
+    let made_post_processed = post_processes_in(made_with, instruction_key, made_end);
+    let target_post_processes = post_processes_in(target, instruction_key, target_end);
     if made_post_processed != target_post_processes
         || (made_post_processed
             && post_processing_differs(
@@ -200,11 +201,11 @@ pub fn redo_from_with_instruction(
 }
 
 /// DanyWhere: whether a dictation post-processes in the profile with
-/// `values`, after an instruction key (`instruction_key`) or without one
-/// (`dictation_snapshot::wants_post_processing`; variant b: the end
-/// doesn't say it).
-pub fn post_processes_in(values: &ProfileValues, instruction_key: bool) -> bool {
-    crate::dictation_snapshot::wants_post_processing(values, instruction_key)
+/// `values`, after an instruction key (`instruction_key`) or without one,
+/// ending with `end` there, whose box "Post-process" counts
+/// (`dictation_snapshot::wants_post_processing`).
+pub fn post_processes_in(values: &ProfileValues, instruction_key: bool, end: &EndKey) -> bool {
+    crate::dictation_snapshot::wants_post_processing(values, instruction_key, end.post_processes)
 }
 
 /// DanyWhere: whether an instruction key was pressed during the recording
@@ -514,7 +515,7 @@ pub fn for_insert(
         &target_end,
         instruction_key,
     );
-    let target_post_processes = post_processes_in(&target_values, instruction_key);
+    let target_post_processes = post_processes_in(&target_values, instruction_key, &target_end);
     let plan = plan(from, entry, target_post_processes);
     if plan != RedoPlan::Keep {
         info!(
@@ -672,7 +673,7 @@ fn post_processing_after_transcribing_again(
     instruction_key: bool,
     target_end: &EndKey,
 ) -> (bool, bool) {
-    let post_process = post_processes_in(target, instruction_key);
+    let post_process = post_processes_in(target, instruction_key, target_end);
     (post_process, post_process && target_end.send_context)
 }
 
@@ -957,9 +958,48 @@ mod tests {
             (Always, true, true),
         ] {
             values.post_process_mode = mode;
-            assert_eq!(post_processes_in(&values, false), without, "{mode:?}");
-            assert_eq!(post_processes_in(&values, true), with, "{mode:?}");
+            assert_eq!(
+                post_processes_in(&values, false, &EndKey::default()),
+                without,
+                "{mode:?}"
+            );
+            assert_eq!(
+                post_processes_in(&values, true, &EndKey::default()),
+                with,
+                "{mode:?}"
+            );
         }
+    }
+
+    /// The box "Post-process" (user, 2026-12-06, question 1 (a) of sidecar
+    /// qa 2026-12-06_0545): a redo takes the box of the end the dictation
+    /// ended with, as that end is in the target profile.
+    #[test]
+    fn a_redo_takes_the_box_of_the_end_in_the_target() {
+        let settings = settings_with_mail();
+        let made = default_values(&settings);
+        let target = made.clone();
+        let made_end = end_with(false);
+        let boxed = EndKey {
+            post_processes: true,
+            ..made_end.clone()
+        };
+        assert!(post_processes_in(&made, false, &boxed));
+        assert!(!post_processes_in(&made, false, &made_end));
+        assert_eq!(
+            redo_from_with_instruction(&settings, &made, &target, &made_end, &boxed, false),
+            RedoFrom::PostProcessing,
+            "the end has the box in the target only"
+        );
+        assert_eq!(
+            redo_from_with_instruction(&settings, &made, &target, &boxed, &made_end, false),
+            RedoFrom::PostProcessing,
+            "the end had the box where it was dictated only"
+        );
+        assert_eq!(
+            redo_from_with_instruction(&settings, &made, &target, &boxed, &boxed, false),
+            RedoFrom::Nothing
+        );
     }
 
     #[test]

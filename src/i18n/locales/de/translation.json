@@ -511,7 +511,7 @@
     },
     "holdKeys": {
       "title": "Haltetasten",
-      "description": "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen.",
+      "description": "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen. Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
       "summary": "Gedrückt halten nimmt auf, Loslassen beendet die Aufnahme.",
       "shortcutHint": "Gedrückt halten dieser Tastenkombination nimmt auf; das Loslassen beendet die Aufnahme so.",
       "alsoStart": "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
@@ -549,7 +549,7 @@
     },
     "endKeys": {
       "title": "Endtasten",
-      "description": "Wie eine Aufnahme endet und was folgt. Jede Endtaste hat eine eigene Tastenkombination, die nur während einer Aufnahme belegt ist, und legt fest, was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen. Eine Endtaste darf die Tastenkombination einer Start- oder Haltetaste haben: Antippen dieser Tastenkombination während einer Aufnahme beendet dann so.",
+      "description": "Wie eine Aufnahme endet und was folgt. Jede Endtaste hat eine eigene Tastenkombination, die nur während einer Aufnahme belegt ist, und legt fest, was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen. Eine Endtaste darf die Tastenkombination einer Start- oder Haltetaste haben: Antippen dieser Tastenkombination während einer Aufnahme beendet dann so. Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
       "summary": "Wie eine Aufnahme endet und was folgt.",
       "name": "Name",
       "shortcutHint": "Diese Tastenkombination beendet eine laufende Aufnahme auf diese Weise. Sie ist nur während einer Aufnahme belegt.",
@@ -560,8 +560,13 @@
       "waitsForInsertLast": "Der Text wartet auf „{{pasteLast}}“.",
       "append": "Anhängen",
       "appendDescription": "Wird an ein Diktat angehängt, das so endet: der Text, dann der gewählte Tastendruck. Im Text ist \\s ein Leerzeichen, \\n ein Zeilenumbruch, \\t ein Tabulator und \\\\ ein Backslash; alles andere wird angehängt, wie es dasteht. Der Tastendruck wird nur gesendet, wenn der Text eingefügt wird.",
+      "postProcess": "Nachbearbeiten",
+      "postProcessHint": "Ein Diktat, das so endet, wird nachbearbeitet, wie nach einer Anweisungstaste. Das zählt, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
+      "postProcessNever": "Die Nachbearbeitung steht hier auf „Nie“: Es geht nichts an einen Anbieter.",
+      "postProcessAlways": "Die Nachbearbeitung steht hier auf „Immer“: Jedes Diktat wird nachbearbeitet.",
       "sendContext": "Kontext senden",
       "contextShort": "Kontext",
+      "wordsPostProcessed": "{{words}}, nachbearbeitet",
       "sendContextHint": "Frühere Diktate aus demselben Fenster und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutAccessibility": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
       "sendContextHintWithoutSelection": "Frühere Diktate aus demselben Fenster gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
@@ -1149,15 +1154,15 @@
       },
       "mode": {
         "title": "Nachbearbeitung",
-        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Mit Anweisungstaste: nur ein Diktat, in dem eine Anweisungstaste gedrückt wurde. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
         "options": {
           "never": "Nie",
-          "withInstructionKey": "Mit Anweisungstaste",
+          "withInstructionKey": "Auf Wunsch",
           "always": "Immer"
         },
         "hints": {
           "never": "Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt.",
-          "withInstructionKey": "Nur ein Diktat, in dem du eine Anweisungstaste drückst, geht an den Anbieter.",
+          "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
           "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },

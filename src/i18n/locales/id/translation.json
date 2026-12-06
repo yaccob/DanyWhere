@@ -511,7 +511,7 @@
     },
     "holdKeys": {
       "title": "Pintasan Tahan",
-      "description": "Tahan untuk merekam. Melepasnya mengakhiri rekaman dengan cara ini: apa yang ditambahkan dan apakah dikte sebelumnya dan teks terpilih ikut dikirim sebagai konteks.",
+      "description": "Tahan untuk merekam. Melepasnya mengakhiri rekaman dengan cara ini: apa yang ditambahkan dan apakah dikte sebelumnya dan teks terpilih ikut dikirim sebagai konteks. Dengan \"Pascaproses\" dicentang, dikte yang berakhir dengan cara ini dipascaproses selama pascaproses diatur ke \"Sesuai permintaan\".",
       "summary": "Tahan untuk merekam; melepasnya mengakhiri rekaman.",
       "shortcutHint": "Menahan kombinasi ini merekam; melepasnya mengakhiri rekaman dengan cara ini.",
       "alsoStart": "Juga pintasan mulai: ketukan singkat memulai rekaman yang terus berjalan.",
@@ -549,7 +549,7 @@
     },
     "endKeys": {
       "title": "Pintasan Akhir",
-      "description": "Cara rekaman berakhir dan apa yang menyusul. Setiap pintasan akhir punya kombinasi tombolnya sendiri, yang hanya dipakai selama merekam, dan menentukan apa yang ditambahkan dan apakah dikte sebelumnya dan teks terpilih ikut dikirim sebagai konteks. Pintasan akhir boleh memakai kombinasi tombol sebuah pintasan mulai atau pintasan tahan: mengetuknya selama rekaman lalu mengakhiri rekaman dengan cara ini.",
+      "description": "Cara rekaman berakhir dan apa yang menyusul. Setiap pintasan akhir punya kombinasi tombolnya sendiri, yang hanya dipakai selama merekam, dan menentukan apa yang ditambahkan dan apakah dikte sebelumnya dan teks terpilih ikut dikirim sebagai konteks. Pintasan akhir boleh memakai kombinasi tombol sebuah pintasan mulai atau pintasan tahan: mengetuknya selama rekaman lalu mengakhiri rekaman dengan cara ini. Dengan \"Pascaproses\" dicentang, dikte yang berakhir dengan cara ini dipascaproses selama pascaproses diatur ke \"Sesuai permintaan\".",
       "summary": "Cara rekaman berakhir dan apa yang menyusul.",
       "name": "Nama",
       "shortcutHint": "Menekan kombinasi ini selama rekaman mengakhirinya dengan cara ini. Kombinasi ini hanya dipakai selama merekam.",
@@ -560,8 +560,13 @@
       "waitsForInsertLast": "Teks menunggu “{{pasteLast}}”.",
       "append": "Tambahkan di akhir",
       "appendDescription": "Ditambahkan ke dikte yang berakhir dengan cara ini: teksnya, lalu tombol yang Anda pilih. Dalam teks, \\s adalah spasi, \\n baris baru, \\t tab, dan \\\\ garis miring terbalik; selebihnya ditambahkan seperti yang tertulis. Tombol hanya dikirim saat teks ditempelkan.",
+      "postProcess": "Pascaproses",
+      "postProcessHint": "Dikte yang berakhir dengan cara ini dipascaproses, seperti setelah pintasan instruksi. Ini berlaku selama pascaproses diatur ke \"Sesuai permintaan\".",
+      "postProcessNever": "Pascaproses di sini diatur ke \"Tidak pernah\", jadi tidak ada yang dikirim ke penyedia.",
+      "postProcessAlways": "Pascaproses di sini diatur ke \"Selalu\", jadi setiap dikte dipascaproses.",
       "sendContext": "Kirim Konteks",
       "contextShort": "Konteks",
+      "wordsPostProcessed": "{{words}}, dipascaproses",
       "sendContextHint": "Dikte sebelumnya dari jendela yang sama dan teks yang dipilih saat mulai ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
       "sendContextHintWithoutAccessibility": "Dikte sebelumnya dari jendela yang sama ikut dikirim sebagai konteks. Tanpa Aksesibilitas, DanyWhere membaca teks terpilih dari kolom yang dapat Anda ketik (setelah sumber input DanyWhere ditambahkan) dan dari iTerm2. Ini hanya berlaku jika dikte diproses lanjut.",
       "sendContextHintWithoutSelection": "Dikte sebelumnya dari jendela yang sama ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
@@ -1149,15 +1154,15 @@
       },
       "mode": {
         "title": "Pascaproses",
-        "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Dengan pintasan instruksi: hanya dikte yang di dalamnya pintasan instruksi ditekan. Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
+        "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
         "options": {
           "never": "Tidak pernah",
-          "withInstructionKey": "Dengan pintasan instruksi",
+          "withInstructionKey": "Sesuai permintaan",
           "always": "Selalu"
         },
         "hints": {
           "never": "Tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai.",
-          "withInstructionKey": "Hanya dikte yang di dalamnya Anda menekan pintasan instruksi yang dikirim ke penyedia.",
+          "withInstructionKey": "Dikte dikirim ke penyedia jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
           "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
         }
       },

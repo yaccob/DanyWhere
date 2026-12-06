@@ -511,7 +511,7 @@
     },
     "holdKeys": {
       "title": "Phím tắt giữ",
-      "description": "Giữ để ghi âm. Khi thả ra, bản ghi kết thúc theo cách này: thêm gì và có gửi các lần đọc chính tả trước và văn bản đã chọn làm ngữ cảnh không.",
+      "description": "Giữ để ghi âm. Khi thả ra, bản ghi kết thúc theo cách này: thêm gì và có gửi các lần đọc chính tả trước và văn bản đã chọn làm ngữ cảnh không. Khi chọn “Xử lý sau”, bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, miễn là xử lý sau được đặt là “Khi yêu cầu”.",
       "summary": "Giữ để ghi âm; thả ra thì bản ghi kết thúc.",
       "shortcutHint": "Giữ tổ hợp phím này sẽ ghi âm; thả ra sẽ kết thúc bản ghi theo cách này.",
       "alsoStart": "Cũng là phím tắt bắt đầu: nhấn nhanh sẽ bắt đầu một bản ghi tiếp tục chạy.",
@@ -549,7 +549,7 @@
     },
     "endKeys": {
       "title": "Phím tắt kết thúc",
-      "description": "Cách một bản ghi kết thúc và điều gì tiếp theo. Mỗi phím tắt kết thúc có tổ hợp phím riêng, chỉ được chiếm trong khi ghi, và quyết định thêm gì và có gửi các lần đọc chính tả trước và văn bản đã chọn làm ngữ cảnh không. Một phím tắt kết thúc có thể dùng tổ hợp phím của một phím tắt bắt đầu hoặc phím tắt giữ: khi đó nhấn nhanh tổ hợp này trong khi ghi sẽ kết thúc theo cách này.",
+      "description": "Cách một bản ghi kết thúc và điều gì tiếp theo. Mỗi phím tắt kết thúc có tổ hợp phím riêng, chỉ được chiếm trong khi ghi, và quyết định thêm gì và có gửi các lần đọc chính tả trước và văn bản đã chọn làm ngữ cảnh không. Một phím tắt kết thúc có thể dùng tổ hợp phím của một phím tắt bắt đầu hoặc phím tắt giữ: khi đó nhấn nhanh tổ hợp này trong khi ghi sẽ kết thúc theo cách này. Khi chọn “Xử lý sau”, bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, miễn là xử lý sau được đặt là “Khi yêu cầu”.",
       "summary": "Cách một bản ghi kết thúc và điều gì tiếp theo.",
       "name": "Tên",
       "shortcutHint": "Nhấn tổ hợp phím này trong khi ghi sẽ kết thúc bản ghi theo cách này. Tổ hợp chỉ được chiếm trong khi ghi.",
@@ -560,8 +560,13 @@
       "waitsForInsertLast": "Văn bản chờ “{{pasteLast}}”.",
       "append": "Thêm vào cuối",
       "appendDescription": "Được thêm vào lần đọc chính tả kết thúc theo cách này: văn bản, rồi đến phím bạn chọn. Trong văn bản, \\s là dấu cách, \\n là xuống dòng, \\t là tab và \\\\ là dấu gạch chéo ngược; mọi thứ khác được thêm đúng như đã viết. Phím chỉ được gửi khi văn bản được dán.",
+      "postProcess": "Xử lý sau",
+      "postProcessHint": "Bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, như sau một phím tắt hướng dẫn. Điều này áp dụng khi xử lý sau được đặt là “Khi yêu cầu”.",
+      "postProcessNever": "Ở đây xử lý sau được đặt là “Không bao giờ”, nên không có gì được gửi đến nhà cung cấp.",
+      "postProcessAlways": "Ở đây xử lý sau được đặt là “Luôn luôn”, nên mọi bản đọc chính tả đều được xử lý sau.",
       "sendContext": "Gửi ngữ cảnh",
       "contextShort": "Ngữ cảnh",
+      "wordsPostProcessed": "{{words}}, đã xử lý sau",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ và văn bản được chọn lúc bắt đầu được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "sendContextHintWithoutAccessibility": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Khi không có Trợ năng, DanyWhere đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào (khi đã thêm nguồn đầu vào DanyWhere) và trong iTerm2. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "sendContextHintWithoutSelection": "Các lần đọc chính tả trước từ cùng cửa sổ được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
@@ -1149,15 +1154,15 @@
       },
       "mode": {
         "title": "Xử lý sau",
-        "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi có phím tắt hướng dẫn: chỉ bản đọc chính tả có nhấn phím tắt hướng dẫn. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc kết thúc bằng phím tắt kết thúc hay phím tắt giữ có chọn “Xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
         "options": {
           "never": "Không bao giờ",
-          "withInstructionKey": "Khi có phím tắt hướng dẫn",
+          "withInstructionKey": "Khi yêu cầu",
           "always": "Luôn luôn"
         },
         "hints": {
           "never": "Không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm.",
-          "withInstructionKey": "Chỉ bản đọc chính tả mà bạn nhấn phím tắt hướng dẫn mới được gửi đến nhà cung cấp.",
+          "withInstructionKey": "Bản đọc chính tả được gửi đến nhà cung cấp khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc kết thúc bằng một phím tắt có chọn “Xử lý sau”.",
           "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp; phím tắt hướng dẫn thêm một hướng dẫn."
         }
       },

@@ -27,12 +27,18 @@ import {
 export const KEY_ROW_COLUMNS =
   "grid grid-cols-[minmax(0,1fr)_6.5rem_4.75rem] items-center gap-x-3";
 
-/** The row's frame: the summary, then the slots for the info icon and the
- * chevron (or a start shortcut's delete button). */
+/** The row's frame: the summary, then the slots for the info icon, the
+ * chevron and, rightmost in every card, the delete button (sidecar qa
+ * 2026-12-06_0545, question 3); a start shortcut leaves the first two
+ * empty. */
 export const KEY_ROW_FRAME = "flex min-h-11 items-center gap-1 px-4 py-1.5";
 
 /** A slot at the row's end, as wide in every card. */
 export const KEY_ROW_SLOT = "grid w-6 shrink-0 place-items-center";
+
+/** A row's delete button, in its last slot. */
+export const KEY_ROW_DELETE =
+  "p-1 rounded-md text-ink-3 hover:text-text hover:bg-logo-primary/10 disabled:opacity-40 disabled:cursor-not-allowed";
 
 /** A combination as the rows show it: the look of the shortcut button,
  * smaller, not a control. */

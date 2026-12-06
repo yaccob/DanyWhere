@@ -27,7 +27,7 @@
 !$instrHeld = "Endet mit\nihren eigenen\nWerten"
 !$cancel = "„Abbrechen-\nTastenkürzel“\n(Esc), das ✕\nim Overlay oder\n„Abbrechen“\nim Tray"
 !$cancelled = "Abgebrochen:\nnichts wird\ntranskribiert\noder behalten"
-!$qPost = "Mit Anweisung, oder\n„Nachbearbeitung“ auf „Immer“?"
+!$qPost = "Mit Anweisung oder einer\nTaste mit „Nachbearbeiten“, oder\n„Nachbearbeitung“ auf „Immer“?"
 !$post = "Nachbearbeitet mit den aktiven\nPrompts des Profils und der\ngesprochenen Anweisung, falls es\neine gibt"
 !$qContext = "„Kontext senden“\nbei diesem Ende?"
 !$context = "Frühere Diktate aus demselben\nFenster gehen als Kontext mit,\nauf einem Mac mit Bedienungs-\nhilfen auch der beim Start\nmarkierte Text"

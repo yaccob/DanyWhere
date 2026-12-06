@@ -511,7 +511,7 @@
     },
     "holdKeys": {
       "title": "Basılı Tutma Kısayolları",
-      "description": "Kaydetmek için basılı tutun. Bırakmak kaydı bu şekilde bitirir: neyin ekleneceği ve önceki diktelerin ve seçili metnin bağlam olarak gönderilip gönderilmeyeceği.",
+      "description": "Kaydetmek için basılı tutun. Bırakmak kaydı bu şekilde bitirir: neyin ekleneceği ve önceki diktelerin ve seçili metnin bağlam olarak gönderilip gönderilmeyeceği. \"Son işle\" seçiliyken bu şekilde biten bir dikte, son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece son işlemden geçer.",
       "summary": "Kaydetmek için basılı tutun; bırakmak kaydı bitirir.",
       "shortcutHint": "Bu kombinasyonu basılı tutmak kaydeder; bırakmak kaydı bu şekilde bitirir.",
       "alsoStart": "Aynı zamanda bir başlatma kısayolu: kısa bir dokunuş, devam eden bir kayıt başlatır.",
@@ -549,7 +549,7 @@
     },
     "endKeys": {
       "title": "Bitirme Kısayolları",
-      "description": "Kaydın nasıl bittiği ve ardından ne olduğu. Her bitirme kısayolunun yalnızca kayıt sırasında kullanılan kendi tuş kombinasyonu vardır ve neyin ekleneceğini ve önceki diktelerin ve seçili metnin bağlam olarak gönderilip gönderilmeyeceğini belirler. Bir bitirme kısayolu, bir başlatma veya basılı tutma kısayolunun tuş kombinasyonuna sahip olabilir: kayıt sırasında ona dokunmak kaydı bu durumda bu şekilde bitirir.",
+      "description": "Kaydın nasıl bittiği ve ardından ne olduğu. Her bitirme kısayolunun yalnızca kayıt sırasında kullanılan kendi tuş kombinasyonu vardır ve neyin ekleneceğini ve önceki diktelerin ve seçili metnin bağlam olarak gönderilip gönderilmeyeceğini belirler. Bir bitirme kısayolu, bir başlatma veya basılı tutma kısayolunun tuş kombinasyonuna sahip olabilir: kayıt sırasında ona dokunmak kaydı bu durumda bu şekilde bitirir. \"Son işle\" seçiliyken bu şekilde biten bir dikte, son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece son işlemden geçer.",
       "summary": "Kaydın nasıl bittiği ve ardından ne olduğu.",
       "name": "Ad",
       "shortcutHint": "Kayıt sırasında bu kombinasyona basmak kaydı bu şekilde bitirir. Yalnızca kayıt sırasında kullanılır.",
@@ -560,8 +560,13 @@
       "waitsForInsertLast": "Metin “{{pasteLast}}” komutunu bekler.",
       "append": "Sona ekle",
       "appendDescription": "Bu şekilde biten bir diktenin sonuna eklenir: metin, ardından seçtiğiniz tuş. Metinde \\s boşluk, \\n yeni satır, \\t sekme ve \\\\ ters eğik çizgidir; geri kalan her şey yazıldığı gibi eklenir. Tuş yalnızca metin yapıştırıldığında gönderilir.",
+      "postProcess": "Son işle",
+      "postProcessHint": "Bu şekilde biten bir dikte, bir talimat kısayolundan sonraki gibi son işlemden geçer. Son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece geçerlidir.",
+      "postProcessNever": "Son işlem burada \"Asla\" olarak ayarlı, bu yüzden hiçbir sağlayıcıya bir şey gönderilmez.",
+      "postProcessAlways": "Son işlem burada \"Her zaman\" olarak ayarlı, bu yüzden her dikte son işlemden geçer.",
       "sendContext": "Bağlam Gönder",
       "contextShort": "Bağlam",
+      "wordsPostProcessed": "{{words}}, son işlemli",
       "sendContextHint": "Aynı penceredeki önceki dikteler ve başlangıçta seçili olan metin bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutAccessibility": "Aynı penceredeki önceki dikteler bağlam olarak gönderilir. Erişilebilirlik olmadan DanyWhere seçili metni yazabildiğiniz alanlardan (DanyWhere giriş kaynağı eklendiyse) ve iTerm2'den okur. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutSelection": "Aynı penceredeki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
@@ -1149,15 +1154,15 @@
       },
       "mode": {
         "title": "Son İşlem",
-        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. Talimat kısayoluyla: yalnızca içinde bir talimat kısayoluna basılan dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
-          "withInstructionKey": "Talimat kısayoluyla",
+          "withInstructionKey": "İstek üzerine",
           "always": "Her zaman"
         },
         "hints": {
           "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
-          "withInstructionKey": "Sağlayıcıya yalnızca içinde bir talimat kısayoluna bastığınız dikte gider.",
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde sağlayıcıya gider.",
           "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
         }
       },

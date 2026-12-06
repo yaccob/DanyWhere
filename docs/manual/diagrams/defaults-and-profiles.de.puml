@@ -22,7 +22,7 @@
 ' installation brings, unnamed, so they show "{{shortcut}} gehalten"
 ' (settings.endKeys.held, keyNames.space); the profile Chat has its own
 ' version of the first, which appends Enter (screenshots/example-data.ts).
-!$on = "Mit Anweisungstaste"
+!$on = "Auf Wunsch"
 !$off = "Nie"
 !$holdSpace = "⌃ Leertaste gehalten"
 !$holdShiftSpace = "⌃⇧ Leertaste gehalten"

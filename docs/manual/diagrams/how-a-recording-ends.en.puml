@@ -27,7 +27,7 @@
 !$instrHeld = "Ends with its\nown values"
 !$cancel = "“Cancel\nShortcut”\n(Esc), the ✕\non the overlay,\nor “Cancel”\nin the tray"
 !$cancelled = "Cancelled:\nnothing is\ntranscribed\nor kept"
-!$qPost = "With an instruction, or\n“Post Processing” set to “Always”?"
+!$qPost = "With an instruction or an\nend with “Post-process”, or\n“Post Processing” set to “Always”?"
 !$post = "Post-processed with the profile's\nactive prompts and the spoken\ninstruction, if there is one"
 !$qContext = "“Send Context” on\nfor this end?"
 !$context = "Earlier dictations from the\nsame window go along, and on\na Mac with Accessibility the\ntext selected at the start"

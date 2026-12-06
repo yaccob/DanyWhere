@@ -4,7 +4,12 @@ import { Trash2 } from "lucide-react";
 import type { StartKey } from "@/bindings";
 import { EndKeyShortcut } from "../end-keys/EndKeyShortcut";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
-import { KEY_ROW_FRAME, KEY_ROW_SLOT, ProblemLines } from "../end-keys/keyRows";
+import {
+  KEY_ROW_DELETE,
+  KEY_ROW_FRAME,
+  KEY_ROW_SLOT,
+  ProblemLines,
+} from "../end-keys/keyRows";
 import type { ShownProblem } from "../end-keys/describeEndKeyError";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useOsType } from "@/hooks/useOsType";
@@ -34,7 +39,8 @@ interface StartKeysEditorProps {
  * lists' compact rows (sidecar qa
  * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): its combination
  * where they show a name, since it has none, its hint beside it, its delete
- * button where they have their chevron; a problem shows under it.
+ * button rightmost, in the same column as theirs (sidecar qa
+ * 2026-12-06_0545, question 3); a problem shows under it.
  */
 export const StartKeysEditor: React.FC<StartKeysEditorProps> = ({
   value,
@@ -74,6 +80,7 @@ export const StartKeysEditor: React.FC<StartKeysEditorProps> = ({
                     <span className="min-w-0 text-xs text-ink-3">{hint}</span>
                   </div>
                   <span className={KEY_ROW_SLOT} />
+                  <span className={KEY_ROW_SLOT} />
                   <span className={KEY_ROW_SLOT}>
                     <button
                       type="button"
@@ -85,9 +92,9 @@ export const StartKeysEditor: React.FC<StartKeysEditorProps> = ({
                       title={
                         removable ? remove : t("settings.startKeys.lastOne")
                       }
-                      className="p-1 rounded-md text-ink-3 hover:text-text hover:bg-logo-primary/10 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className={KEY_ROW_DELETE}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </span>
                 </div>

@@ -511,7 +511,7 @@
     },
     "holdKeys": {
       "title": "Hold Shortcuts",
-      "description": "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations and the selected text go along as context.",
+      "description": "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations and the selected text go along as context. With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
       "summary": "Hold to record; releasing ends the recording.",
       "shortcutHint": "Holding this combination records; releasing it ends the recording this way.",
       "alsoStart": "Also a start shortcut: a short tap starts a recording that keeps running.",
@@ -549,7 +549,7 @@
     },
     "endKeys": {
       "title": "End Shortcuts",
-      "description": "How a recording ends and what follows. Each end shortcut has a key combination of its own, taken only while recording, and says what is appended and whether earlier dictations and the selected text go along as context. An end shortcut may have the combination of a start or hold shortcut: tapping it during a recording then ends this way.",
+      "description": "How a recording ends and what follows. Each end shortcut has a key combination of its own, taken only while recording, and says what is appended and whether earlier dictations and the selected text go along as context. An end shortcut may have the combination of a start or hold shortcut: tapping it during a recording then ends this way. With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
       "summary": "How a recording ends and what follows.",
       "name": "Name",
       "shortcutHint": "Pressing this combination during a recording ends it this way. It is taken only while recording.",
@@ -560,8 +560,13 @@
       "waitsForInsertLast": "The text waits for {{pasteLast}}.",
       "append": "Append",
       "appendDescription": "Appended to a dictation that ends this way: the text, then the key press you choose. In the text, \\s is a space, \\n a new line, \\t a tab and \\\\ a backslash; everything else is appended as written. The key press is sent only when the text is pasted.",
+      "postProcess": "Post-process",
+      "postProcessHint": "A dictation that ends this way is post-processed, as after an instruction shortcut. It counts while Post Processing is set to On Request.",
+      "postProcessNever": "Post Processing is set to Never here, so nothing goes to a provider.",
+      "postProcessAlways": "Post Processing is set to Always here, so every dictation is post-processed.",
       "sendContext": "Send Context",
       "contextShort": "Context",
+      "wordsPostProcessed": "{{words}}, post-processed",
       "sendContextHint": "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutAccessibility": "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutSelection": "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",
@@ -1149,15 +1154,15 @@
       },
       "mode": {
         "title": "Post Processing",
-        "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. With Instruction Shortcut: only a dictation in which an instruction shortcut was pressed. Always: every dictation; an instruction shortcut adds an instruction.",
+        "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.",
         "options": {
           "never": "Never",
-          "withInstructionKey": "With Instruction Shortcut",
+          "withInstructionKey": "On Request",
           "always": "Always"
         },
         "hints": {
           "never": "Nothing goes to a provider, and instruction shortcuts aren't taken.",
-          "withInstructionKey": "Only a dictation in which you press an instruction shortcut goes to the provider.",
+          "withInstructionKey": "A dictation goes to the provider when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.",
           "always": "Every dictation goes to the provider; an instruction shortcut adds an instruction."
         }
       },

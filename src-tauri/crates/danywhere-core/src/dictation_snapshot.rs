@@ -84,7 +84,7 @@ impl DictationSnapshot {
     /// `use_streaming_overlay` is what the overlay showed at the cut, since
     /// the live stream ended there.
     pub fn with_spoken_instruction(self, use_streaming_overlay: bool) -> Self {
-        let post_process = wants_post_processing(&self.values, true);
+        let post_process = wants_post_processing(&self.values, true, self.end.post_processes);
         Self {
             with_context: sends_context(post_process, &self.end),
             post_process,
@@ -96,21 +96,28 @@ impl DictationSnapshot {
 }
 
 /// DanyWhere: whether a dictation with `values`, those of the profile it
-/// ends with, post-processes (variant b, user, 2026-11-26): when an
-/// instruction key was pressed in it (`instruction_key`: an instruction is
-/// never lost, F2 i, and one heard as nothing still asks for the profile's
-/// prompts), or always, by the profile's mode (`settings::PostProcessMode`);
-/// never with "never": then no text goes to a language model, and the
-/// context it would send stays home too (user, 2026-11-23, option a). The
-/// end shortcuts lost their box "Post-process".
+/// ends with, post-processes, by the profile's mode
+/// (`settings::PostProcessMode`):
+///
+/// - "Never": never; then no text goes to a language model, and the context
+///   it would send stays home too (user, 2026-11-23, option a);
+/// - "On Request" (out of the box): when it asks, i.e. an instruction key
+///   was pressed in it (`instruction_key`: an instruction is never lost,
+///   F2 i, and one heard as nothing still asks for the profile's prompts;
+///   variant b, user, 2026-11-26), or the end or hold shortcut it ends with
+///   has the box "Post-process" (`end_box`; user, 2026-12-06, question 1 (a)
+///   of sidecar qa 2026-12-06_0545);
+/// - "Always": always.
 ///
 /// The one rule for what a dictation expects at its start
-/// (`dictation_start::plan_start`, no instruction key yet), what it does
-/// when it ends (here) and what a redo for another profile counts and does
-/// (`profile_redo`). History's own actions (✨, "Post-process with") don't
-/// ask it.
-pub fn wants_post_processing(values: &ProfileValues, instruction_key: bool) -> bool {
-    values.post_process_mode.post_processes(instruction_key)
+/// (`dictation_start::plan_start`: no instruction key yet, and only a hold
+/// shortcut knows its end), what it does when it ends (here) and what a
+/// redo for another profile counts and does (`profile_redo`). History's own
+/// actions (✨, "Post-process with") don't ask it.
+pub fn wants_post_processing(values: &ProfileValues, instruction_key: bool, end_box: bool) -> bool {
+    values
+        .post_process_mode
+        .post_processes(instruction_key || end_box)
 }
 
 /// DanyWhere: whether earlier dictations go along as context: only when it
@@ -156,7 +163,7 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     };
     let end = crate::end_keys::resolve(&values, inputs.end, inputs.binding_id);
     let instruction_key = inputs.end.after_instruction_key();
-    let post_process = wants_post_processing(&values, instruction_key);
+    let post_process = wants_post_processing(&values, instruction_key, end.post_processes);
     DictationSnapshot {
         use_streaming_overlay: should_use_streaming_overlay(
             settings.overlay_style,
@@ -196,6 +203,7 @@ mod tests {
             shortcut: format!("ctrl+option+{}", &id[..1]),
             append_text: append_text.to_string(),
             send_context,
+            post_processes: false,
         }
     }
 
@@ -445,10 +453,18 @@ mod tests {
             post_process_mode: mode,
             ..ProfileValues::default()
         };
-        assert!(wants_post_processing(&values(WithInstructionKey), true));
-        assert!(!wants_post_processing(&values(WithInstructionKey), false));
-        assert!(wants_post_processing(&values(Always), false));
-        assert!(!wants_post_processing(&values(Never), true));
+        assert!(wants_post_processing(
+            &values(WithInstructionKey),
+            true,
+            false
+        ));
+        assert!(!wants_post_processing(
+            &values(WithInstructionKey),
+            false,
+            false
+        ));
+        assert!(wants_post_processing(&values(Always), false, false));
+        assert!(!wants_post_processing(&values(Never), true, false));
     }
 
     #[test]
@@ -591,6 +607,89 @@ mod tests {
         assert!(instructed.post_process);
         assert!(instructed.instruction_key);
         assert!(instructed.made_with(7).instruction_key, "a redo knows it");
+    }
+
+    // ---- The box "Post-process" of an end or hold shortcut (user,
+    // 2026-12-06, question 1 (a) of sidecar qa 2026-12-06_0545) ----------
+
+    /// [`in_mode`] with a third end "polish" (⌥↩, a paragraph, context)
+    /// whose box is set, and the box set on the first hold shortcut.
+    fn with_polish(mode: crate::settings::PostProcessMode) -> AppSettings {
+        let mut settings = in_mode(mode);
+        settings.end_keys.push(EndKey {
+            id: "polish".to_string(),
+            shortcut: "option+return".to_string(),
+            append_text: r"\n\n".to_string(),
+            send_context: true,
+            post_processes: true,
+            ..Default::default()
+        });
+        settings.hold_keys[0].post_processes = true;
+        settings.hold_keys[0].send_context = true;
+        settings
+    }
+
+    #[test]
+    fn on_request_an_end_with_the_box_post_processes_without_an_instruction_key() {
+        let settings = with_polish(crate::settings::PostProcessMode::WithInstructionKey);
+        let polished = ended(&settings, EndChoice::Key("polish".to_string()));
+        assert!(polished.post_process);
+        assert!(polished.with_context, "as its end says");
+        assert!(!polished.instruction_key, "no instruction key was pressed");
+        assert_eq!(polished.end.id, "polish");
+        for id in [crate::end_keys::PLAIN_ID, crate::end_keys::POST_PROCESS_ID] {
+            let direct = ended(&settings, EndChoice::Key(id.to_string()));
+            assert!(!direct.post_process, "{id} has no box");
+        }
+    }
+
+    #[test]
+    fn on_request_a_released_hold_shortcut_with_the_box_post_processes() {
+        let settings = with_polish(crate::settings::PostProcessMode::WithInstructionKey);
+        let boxed = settings.hold_keys[0].id.clone();
+        let plain = settings.hold_keys[1].id.clone();
+        let held = ended(&settings, EndChoice::Held(boxed));
+        assert!(held.post_process);
+        assert!(held.with_context);
+        assert!(!ended(&settings, EndChoice::Held(plain)).post_process);
+    }
+
+    #[test]
+    fn never_and_always_decide_without_the_box() {
+        use crate::settings::PostProcessMode::*;
+        let never = with_polish(Never);
+        let polished = ended(&never, EndChoice::Key("polish".to_string()));
+        assert!(!polished.post_process, "no text goes to a provider");
+        assert!(!polished.with_context);
+        let always = with_polish(Always);
+        assert!(
+            ended(
+                &always,
+                EndChoice::Key(crate::end_keys::PLAIN_ID.to_string())
+            )
+            .post_process
+        );
+    }
+
+    #[test]
+    fn the_box_asks_as_an_instruction_key_does() {
+        use crate::settings::PostProcessMode::*;
+        let values = |mode| ProfileValues {
+            post_process_mode: mode,
+            ..ProfileValues::default()
+        };
+        assert!(wants_post_processing(
+            &values(WithInstructionKey),
+            false,
+            true
+        ));
+        assert!(wants_post_processing(
+            &values(WithInstructionKey),
+            true,
+            true
+        ));
+        assert!(!wants_post_processing(&values(Never), false, true));
+        assert!(wants_post_processing(&values(Always), false, false));
     }
 
     #[test]

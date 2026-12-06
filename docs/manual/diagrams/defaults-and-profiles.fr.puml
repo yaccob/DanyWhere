@@ -25,7 +25,7 @@
 ' installation brings, unnamed, so they show "{{shortcut}} maintenu"
 ' (settings.endKeys.held, keyNames.space); the profile Chat has its own
 ' version of the first, which appends Enter (screenshots/example-data.ts).
-!$on = "Avec raccourci" + $br + "d'instruction"
+!$on = "Sur demande"
 !$off = "Jamais"
 !$holdSpace = "⌃ Espace maintenu"
 !$holdShiftSpace = "⌃⇧ Espace maintenu"

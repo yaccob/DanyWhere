@@ -2275,6 +2275,7 @@ mod tests {
             shortcut: "tab".to_string(),
             append_text: String::new(),
             send_context: true,
+            post_processes: false,
         }];
         let mut on_tab = defaults(&s).bindings["copy_last_transcript"].clone();
         on_tab.current_binding = "tab".to_string();
@@ -2299,6 +2300,7 @@ mod tests {
             shortcut: "option+f10".to_string(),
             append_text: "{Enter}".to_string(),
             send_context: false,
+            post_processes: false,
         };
         set_entry(
             &mut s,

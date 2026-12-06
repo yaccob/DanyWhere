@@ -22,7 +22,7 @@
 !$cancelled = "Cancelada: un tono grave,\nno se guarda nada. La ✕ y\n«Cancelar» también detienen\nla transcripción y el\nposprocesamiento"
 !$transcribe = "El modelo de voz transcribe"
 !$noteWords = "Listas de palabras: un modelo que las\nadmite, como Whisper, las usa aquí"
-!$qPost = "¿Con instrucción, o\n«Post procesamiento»\nen «Siempre»?"
+!$qPost = "¿Con instrucción o un\natajo con «Posprocesar», o\n«Post procesamiento»\nen «Siempre»?"
 !$qContext = "¿«Enviar contexto»\nen este final?"
 !$context = "Los dictados anteriores de la\nmisma ventana se envían\ncomo contexto"
 !$noteSelection = "En un Mac con Accesibilidad,\ntambién el texto seleccionado al\nempezar. Si solo se dijo una\ninstrucción, el modelo reelabora\nese texto en su lugar"

@@ -1938,6 +1938,7 @@ mod tests {
             shortcut: "f13".to_string(),
             append_text: String::new(),
             send_context,
+            post_processes: false,
         }
     }
 
