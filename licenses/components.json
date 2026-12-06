@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "bf339ec6a5273e9632dcf7f85ddcba450e8cd08024551acfdb547800b6ace137"
+    "sha256": "d0f7658d92a139875d04581878337c352ffeb83c732388930d91aa8b8f59e0ee"
   },
   "cargo": {
     "targets": [
@@ -402,6 +402,11 @@
         "name": "console",
         "version": "0.16.3",
         "license": "MIT"
+      },
+      {
+        "name": "constant_time_eq",
+        "version": "0.6.2",
+        "license": "CC0-1.0 OR MIT-0 OR Apache-2.0"
       },
       {
         "name": "cookie",
@@ -2360,7 +2365,7 @@
       },
       {
         "name": "typed-path",
-        "version": "0.12.4",
+        "version": "0.13.0",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -2830,7 +2835,7 @@
       },
       {
         "name": "zeroize",
-        "version": "1.8.2",
+        "version": "1.9.2",
         "license": "Apache-2.0 OR MIT"
       },
       {
@@ -2845,7 +2850,7 @@
       },
       {
         "name": "zip",
-        "version": "9.0.0",
+        "version": "9.9.0",
         "license": "MIT"
       },
       {
