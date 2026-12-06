@@ -348,6 +348,11 @@
     "customLine": "모델 폴더에서 추가됨. 등급 없음.",
     "legacyLine": "이전 다운로드입니다. 등급 없음."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "28개 언어에서 실시간 미리보기. 정확도는 언어에 따라 크게 다릅니다."
+    }
+  },
   "languagePicker": {
     "search": "언어 검색",
     "addAnother": "추가",

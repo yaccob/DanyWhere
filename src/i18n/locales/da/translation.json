@@ -348,6 +348,11 @@
     "customLine": "Tilføjet fra din modelmappe. Ikke bedømt.",
     "legacyLine": "En ældre download. Ikke bedømt."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Live-forhåndsvisning på 28 sprog. Nøjagtigheden varierer meget fra sprog til sprog."
+    }
+  },
   "languagePicker": {
     "search": "Søg efter sprog",
     "addAnother": "Tilføj et til",

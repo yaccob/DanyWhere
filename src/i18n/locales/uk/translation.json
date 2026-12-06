@@ -348,6 +348,11 @@
     "customLine": "Додано з вашої папки моделей. Без оцінки.",
     "legacyLine": "Старе завантаження. Без оцінки."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Перегляд наживо 28 мовами. Точність дуже залежить від мови."
+    }
+  },
   "languagePicker": {
     "search": "Пошук мов",
     "addAnother": "Додати ще одну",

@@ -348,6 +348,11 @@
     "customLine": "נוסף מתיקיית המודלים שלך. לא מדורג.",
     "legacyLine": "הורדה ישנה יותר. לא מדורג."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "תצוגה חיה ב־28 שפות. הדיוק משתנה מאוד משפה לשפה."
+    }
+  },
   "languagePicker": {
     "search": "חיפוש שפות",
     "addAnother": "הוסף עוד",

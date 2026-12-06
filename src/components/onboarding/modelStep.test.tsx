@@ -39,11 +39,39 @@ const HINT = "Downloads in the background while you go on.";
 const MORE_LATER = "You can add more models later in Settings.";
 const DOWNLOAD_RECOMMENDED = /^Download recommended \(.+\)$/;
 
+// On offer for its live preview; never what the step suggests by itself.
+const NEMOTRON = "nemotron-3.5-asr-streaming-0.6b";
+const nemotron = () =>
+  modelInfo(NEMOTRON, "Nemotron Streaming 3.5", {
+    description: "Fast and accurate transcription in many European languages",
+    source: {
+      HuggingFace: {
+        repo_id: "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+        revision: "main",
+      },
+    },
+    is_downloaded: false,
+    supports_streaming: true,
+  });
+const TURBO = "whisper-large-v3-turbo";
+const turbo = () =>
+  modelInfo(TURBO, "Whisper Large v3 Turbo", {
+    source: {
+      HuggingFace: {
+        repo_id: "handy-computer/whisper-large-v3-turbo-gguf",
+        revision: "main",
+      },
+    },
+    is_downloaded: false,
+  });
+
 interface Setup {
   at: OnboardingStep;
   /** macOS still has to grant the microphone and Accessibility. */
   permissionsNeeded?: boolean;
   models?: ModelInfo[];
+  /** The languages chosen on Welcome. */
+  languages?: string[];
   /** What the onboarding remembers from before a relaunch. */
   saved?: Partial<{ modelId: string; downloadId: string }>;
 }
@@ -52,6 +80,7 @@ const renderFlow = async ({
   at,
   permissionsNeeded = true,
   models = [parakeet()],
+  languages = ["de", "en"],
   saved = {},
 }: Setup) => {
   setOsType("macos");
@@ -59,9 +88,7 @@ const renderFlow = async ({
   mockIpc(CHECK_MICROPHONE, () => !permissionsNeeded);
   mockCommand("getAvailableModels", async () => ok(models));
   useModelStore.setState({ models, initialized: true, loading: false });
-  useOnboardingStore
-    .getState()
-    .set({ step: at, languages: ["de", "en"], ...saved });
+  useOnboardingStore.getState().set({ step: at, languages, ...saved });
   return renderPage(<OnboardingFlow onComplete={() => {}} />, {
     settings: settingsWith({ app: { onboarding_completed: false } }),
   });
@@ -136,6 +163,34 @@ describe("onboarding › the speech model step asks for a download", () => {
     await press(button("Continue")!);
     expect(callsOf("downloadModel")).toEqual([]);
     expect(step()).toBe("permissions");
+  });
+});
+
+describe("onboarding › Nemotron Streaming on offer", () => {
+  // The catalog's own method would pick it for Hindi; DanyWhere holds it back
+  // (sidecar qa 2026-12-06_2005_auftrag-nemotron-ins-angebot).
+  test("the recommended download for Hindi stays Whisper large-v3-turbo", async () => {
+    await renderFlow({
+      at: "model",
+      languages: ["hi"],
+      models: [turbo(), nemotron()],
+    });
+    await press(button(DOWNLOAD_RECOMMENDED)!);
+    expect(callsOf("downloadModel")).toEqual([[TURBO]]);
+  });
+
+  test("chosen from the list, its card says what it is good at in DanyWhere's words", async () => {
+    await renderFlow({
+      at: "model",
+      models: [parakeet(), nemotron()],
+      saved: { modelId: NEMOTRON },
+    });
+    const text = visibleText();
+    expect(text).toContain("Nemotron Streaming 3.5");
+    expect(text).toContain(
+      "Live preview in 28 languages. Accuracy varies widely by language.",
+    );
+    expect(text).not.toContain("Fast and accurate transcription");
   });
 });
 

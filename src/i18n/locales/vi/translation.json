@@ -348,6 +348,11 @@
     "customLine": "Được thêm từ thư mục mô hình của bạn. Không xếp hạng.",
     "legacyLine": "Một bản tải xuống cũ. Không xếp hạng."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Xem trước trực tiếp bằng 28 ngôn ngữ. Độ chính xác thay đổi nhiều tùy theo ngôn ngữ."
+    }
+  },
   "languagePicker": {
     "search": "Tìm kiếm ngôn ngữ",
     "addAnother": "Thêm ngôn ngữ khác",

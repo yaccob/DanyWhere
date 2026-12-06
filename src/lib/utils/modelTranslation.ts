@@ -1,5 +1,12 @@
 import type { TFunction } from "i18next";
+import { catalog } from "@handy-computer/models";
 import type { ModelInfo } from "@/bindings";
+import { ownDescription } from "@/lib/models/ownDescriptions";
+import { repoIdOf } from "@/lib/models/retired";
+
+const CATALOG_ID_BY_REPO = new Map(
+  catalog.models.map((m) => [m.repository, m.id] as const),
+);
 
 /**
  * Get the translated name for a model
@@ -27,6 +34,13 @@ export function getTranslatedModelDescription(
   if (model.is_custom) {
     return t("onboarding.customModelDescription");
   }
+  // DanyWhere: its own description of a catalog model, whichever quant.
+  const repo = repoIdOf(model);
+  const own = ownDescription(
+    repo ? CATALOG_ID_BY_REPO.get(repo) : undefined,
+    t,
+  );
+  if (own) return own;
   const translationKey = `onboarding.models.${model.id}.description`;
   const translated = t(translationKey, { defaultValue: "" });
   return translated !== "" ? translated : model.description;

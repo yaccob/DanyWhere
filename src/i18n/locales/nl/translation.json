@@ -348,6 +348,11 @@
     "customLine": "Toegevoegd vanuit je modellenmap. Niet beoordeeld.",
     "legacyLine": "Een oudere download. Niet beoordeeld."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Live voorvertoning in 28 talen. De nauwkeurigheid verschilt sterk per taal."
+    }
+  },
   "languagePicker": {
     "search": "Talen zoeken",
     "addAnother": "Nog een toevoegen",
