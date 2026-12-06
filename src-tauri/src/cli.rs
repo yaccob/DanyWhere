@@ -2,7 +2,11 @@ use clap::Parser;
 use std::path::PathBuf;
 
 #[derive(Parser, Debug, Clone, Default)]
-#[command(name = "danywhere", about = "DanyWhere - Speech to Text")]
+#[command(
+    name = "danywhere",
+    about = "DanyWhere - Speech to Text",
+    version = crate::build_info::VERSION_WITH_COMMIT.as_str()
+)]
 pub struct CliArgs {
     /// Start with the main window hidden
     #[arg(long)]
@@ -99,6 +103,19 @@ mod tests {
             CliArgs::try_parse_from(["danywhere", "--toggle-post-process-with-context"]).is_err()
         );
         assert!(CliArgs::try_parse_from(["danywhere", "--toggle-post-process"]).is_ok());
+    }
+
+    /// `danywhere --version` names the commit the package was built from;
+    /// the CI's package checks compare it with the commit they built.
+    #[test]
+    fn the_version_flag_names_the_commit() {
+        assert_eq!(
+            CliArgs::command().get_version(),
+            Some(crate::build_info::VERSION_WITH_COMMIT.as_str())
+        );
+        let err = CliArgs::try_parse_from(["danywhere", "--version"]).unwrap_err();
+        assert_eq!(err.kind(), clap::error::ErrorKind::DisplayVersion);
+        assert!(err.to_string().contains(crate::build_info::COMMIT), "{err}");
     }
 }
 
