@@ -5,6 +5,7 @@
 //! (a port of the core can't be implemented for `AppHandle` once the core
 //! is a crate of its own), and builds their hosts.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
@@ -15,12 +16,18 @@ use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::dictation_context::ContextQuery;
 use danywhere_core::events::EventSink;
+use danywhere_core::live_preview::{
+    PreviewChoice, PreviewEngine, LIVE_PREVIEW_ENV, LIVE_PREVIEW_HOST_ENV, LIVE_PREVIEW_MODEL_ENV,
+    PREVIEW_MODEL_ID,
+};
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::surface::Surface;
 use danywhere_core::test_audio::TestAudio;
 use danywhere_storage::history::HistoryManager;
+use danywhere_transcription::model::ModelManager;
+use danywhere_transcription::preview_host::HelperPreview;
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
 
@@ -95,8 +102,55 @@ pub fn transcription_host(app: &AppHandle, paths: &AppPaths) -> TranscriptionHos
                 .is_some_and(|recording| recording.is_recording())
         }),
         // Only a streaming model shows words: the way of every release.
+        // The windowed app adds its preview engine, if any ([`live_preview`]).
         preview: None,
     }
+}
+
+/// The engine that shows a dictation's words beside its model (a trial:
+/// `danywhere_core::live_preview`): the helper process, when this is a test
+/// build (Dev, NoAX) started with `DANYWHERE_LIVE_PREVIEW=sharplight` and
+/// the helper's path in `DANYWHERE_LIVE_PREVIEW_HOST`. `None` otherwise:
+/// only a streaming model shows words.
+pub fn live_preview(app: &AppHandle, models: &Arc<ModelManager>) -> Option<Arc<dyn PreviewEngine>> {
+    use danywhere_core::env_vars::env_var;
+    let choice = PreviewChoice::choose(
+        &app.config().identifier,
+        env_var(LIVE_PREVIEW_ENV).as_deref(),
+    );
+    let executable = live_preview_host(choice, env_var(LIVE_PREVIEW_HOST_ENV))?;
+    // The model: a file named for the trial, else the catalog's, looked up
+    // each time the helper starts (it may be downloaded meanwhile).
+    let named = env_var(LIVE_PREVIEW_MODEL_ENV).map(PathBuf::from);
+    let models = Arc::clone(models);
+    let model: Arc<dyn Fn() -> Option<PathBuf> + Send + Sync> = Arc::new(move || match &named {
+        Some(path) => path.is_file().then(|| path.clone()),
+        None => models.get_model_path(PREVIEW_MODEL_ID).ok(),
+    });
+    log::info!(
+        "Live preview: the helper {} shows a dictation's words beside a model that doesn't stream",
+        executable.display()
+    );
+    Some(Arc::new(HelperPreview::new(executable, model)))
+}
+
+/// The helper's executable for a build with `choice`: the file `host` names
+/// by its absolute path (a relative one would be looked up in `/` by an app
+/// started with `open`).
+fn live_preview_host(choice: PreviewChoice, host: Option<String>) -> Option<PathBuf> {
+    if choice != PreviewChoice::Helper {
+        return None;
+    }
+    let executable = host
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute() && path.is_file());
+    if executable.is_none() {
+        log::warn!(
+            "Live preview: {LIVE_PREVIEW_ENV} names the helper, but {LIVE_PREVIEW_HOST_ENV} \
+             names no file by its absolute path; only a streaming model shows words"
+        );
+    }
+    executable
 }
 
 /// The background jobs' host in the app: its History and transcription,
@@ -173,13 +227,26 @@ mod tests {
     /// (`danywhere_core::live_preview`).
     #[test]
     fn the_release_build_ignores_the_live_preview_switch() {
-        use danywhere_core::live_preview::PreviewChoice;
         let identifier = release_identifier();
+        let choice = PreviewChoice::choose(&identifier, Some("sharplight"));
+        assert_eq!(choice, PreviewChoice::OwnModel, "{identifier}");
+        // Whatever the helper's path says: the release starts none.
+        let host = std::env::current_exe().expect("the test's executable");
         assert_eq!(
-            PreviewChoice::choose(&identifier, Some("sharplight")),
-            PreviewChoice::OwnModel,
-            "{identifier}"
+            live_preview_host(choice, Some(host.to_string_lossy().into_owned())),
+            None
         );
+    }
+
+    #[test]
+    fn a_test_build_takes_the_helper_from_an_absolute_path_to_a_file() {
+        let file = std::env::current_exe().expect("the test's executable");
+        let path = file.to_string_lossy().into_owned();
+        let named = |path: &str| live_preview_host(PreviewChoice::Helper, Some(path.to_string()));
+        assert_eq!(named(path.as_str()), Some(file));
+        assert_eq!(named("danywhere-live-host"), None);
+        assert_eq!(named("/no/such/danywhere-live-host"), None);
+        assert_eq!(live_preview_host(PreviewChoice::Helper, None), None);
     }
 
     #[test]

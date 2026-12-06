@@ -16,6 +16,7 @@
 //! that is in no published version, so no release can ship it.
 
 use crate::settings::OverlayStyle;
+use crate::test_audio::TEST_BUILD_IDENTIFIERS;
 
 /// The switch: [`HELPER_VALUE`] takes the preview from the helper process.
 pub const LIVE_PREVIEW_ENV: &str = "DANYWHERE_LIVE_PREVIEW";
@@ -52,10 +53,16 @@ pub enum PreviewChoice {
 }
 
 impl PreviewChoice {
-    /// What a build with bundle `identifier` makes of the switch's `value`.
+    /// What a build with bundle `identifier` makes of the switch's `value`:
+    /// the helper only in a test build, and only when the switch names it.
     pub fn choose(identifier: &str, value: Option<&str>) -> PreviewChoice {
-        let _ = (identifier, value);
-        PreviewChoice::OwnModel
+        let names_helper =
+            value.is_some_and(|value| value.trim().eq_ignore_ascii_case(HELPER_VALUE));
+        if names_helper && TEST_BUILD_IDENTIFIERS.contains(&identifier) {
+            PreviewChoice::Helper
+        } else {
+            PreviewChoice::OwnModel
+        }
     }
 }
 
@@ -72,18 +79,45 @@ pub enum PreviewSource {
 
 /// Where the preview of a dictation comes from: `model_streams` is what its
 /// model says, `selected_language` the language it is dictated in.
+///
+/// A model that streams always shows its own words: its stream also writes
+/// the inserted text, and the helper beside it would hold a streaming model
+/// a second time (the same one, when the dictation's model is the
+/// preview's). The helper runs only where its words are seen (the live
+/// overlay) and only in a language it was measured in.
 pub fn preview_source(
     choice: PreviewChoice,
     overlay_style: OverlayStyle,
     model_streams: bool,
     selected_language: &str,
 ) -> PreviewSource {
-    let _ = (choice, overlay_style, selected_language);
     if model_streams {
-        PreviewSource::OwnModel
-    } else {
-        PreviewSource::None
+        return PreviewSource::OwnModel;
     }
+    if choice != PreviewChoice::Helper || overlay_style != OverlayStyle::Live {
+        return PreviewSource::None;
+    }
+    match helper_language(selected_language) {
+        Some(language) => PreviewSource::Helper { language },
+        None => PreviewSource::None,
+    }
+}
+
+/// The language the helper is told for a dictation in `selected_language`
+/// (a code such as `de`, `de-DE` or `en_US`); `None` for a language it
+/// shows no preview for, and for `auto`: Sharplight's Nemotron doesn't
+/// find the language by itself.
+fn helper_language(selected_language: &str) -> Option<&'static str> {
+    let primary = selected_language
+        .split(['-', '_'])
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    HELPER_LANGUAGES
+        .iter()
+        .copied()
+        .find(|language| *language == primary.as_str())
 }
 
 /// One change of a preview's text, as the helper's engine reports it.
@@ -105,9 +139,16 @@ pub struct PreviewText {
 }
 
 impl PreviewText {
-    /// Takes `update` into the text.
+    /// Takes `update` into the text: the transcript is every confirmed text
+    /// in a row, followed by the latest tentative one.
     pub fn apply(&mut self, update: PreviewUpdate) {
-        let _ = update;
+        match update {
+            PreviewUpdate::Final(text) => {
+                self.committed.push_str(&text);
+                self.tentative.clear();
+            }
+            PreviewUpdate::Partial(text) => self.tentative = text,
+        }
     }
 }
 

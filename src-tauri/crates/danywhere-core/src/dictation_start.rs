@@ -150,8 +150,16 @@ impl StartPlan {
     /// The plan of a dictation whose words a preview engine of its own
     /// shows beside its model ([`StartModel::previews_beside_model`], a
     /// trial: `live_preview`).
+    /// The worker runs to feed the preview, even when the model has
+    /// nothing to decode while the recording runs, and the overlay is the
+    /// live one (the engine previews only dictations that have it). The
+    /// voice detection stays the model's, whose text is inserted.
     pub fn with_preview_beside_model(self) -> Self {
-        self
+        Self {
+            live_decode: true,
+            overlay: StartOverlay::Streaming,
+            ..self
+        }
     }
 }
 
@@ -203,6 +211,17 @@ pub fn plan_start(
         overlay,
         post_process,
         sends_context: post_process && expected_end.send_context,
+    }
+}
+
+/// DanyWhere: `plan`, with a preview beside the model when a preview engine
+/// of its own shows the words of a dictation with `settings` (a trial:
+/// `live_preview`).
+fn with_preview(plan: StartPlan, model: &dyn StartModel, settings: &AppSettings) -> StartPlan {
+    if model.previews_beside_model(settings) {
+        plan.with_preview_beside_model()
+    } else {
+        plan
     }
 }
 
@@ -408,11 +427,15 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
 
     // DanyWhere: with the values of the dictation's own profile, if any.
     let plan_started = Instant::now();
-    let plan = plan_start(
+    let plan = with_preview(
+        plan_start(
+            settings,
+            &profile.values,
+            binding_id,
+            ports.model.streams(&settings.selected_model),
+        ),
+        ports.model,
         settings,
-        &profile.values,
-        binding_id,
-        ports.model.streams(&settings.selected_model),
     );
     if plan.live_decode {
         ports.model.start_stream(settings);
@@ -538,11 +561,15 @@ pub struct SecretStart {
 /// reveal.
 pub fn start_secretly(binding_id: &str, ports: &StartPorts, open_microphone: bool) -> SecretStart {
     let profile = ports.profile.begin();
-    let plan = plan_start(
+    let plan = with_preview(
+        plan_start(
+            &profile.settings,
+            &profile.values,
+            binding_id,
+            ports.model.streams(&profile.settings.selected_model),
+        ),
+        ports.model,
         &profile.settings,
-        &profile.values,
-        binding_id,
-        ports.model.streams(&profile.settings.selected_model),
     );
     let microphone = if open_microphone {
         ports

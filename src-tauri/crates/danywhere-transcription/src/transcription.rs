@@ -16,7 +16,7 @@ use danywhere_audio::recorder::create_smoothed_detector;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::chinese_script::{chinese_variety_for_text, convert_chinese_script};
-use danywhere_core::decode_policy::{batch_decode, live_decode, BatchDecode};
+use danywhere_core::decode_policy::{batch_decode, BatchDecode};
 use danywhere_core::events::{CoreEvent, EventSink, ModelState, ModelStateKind};
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
 use danywhere_core::live_preview::PreviewEngine;
@@ -26,7 +26,6 @@ use danywhere_core::settings::{
     AppSettings, ChineseScript, ModelUnloadTimeout, SettingsFile, TranscribeAcceleratorSetting,
 };
 use danywhere_core::surface::Surface;
-use live::LiveSession;
 use log::{debug, error, info, warn};
 use serde::Serialize;
 use specta::Type;
@@ -879,6 +878,10 @@ impl TranscriptionManager {
             stream_active: Arc::clone(&self.stream_active),
         };
 
+        // DanyWhere: a preview engine of its own begins before the model's
+        // load is waited for, so its own model loads meanwhile (`preview`).
+        let mut preview = self.begin_preview(&settings);
+
         // Wait for any in-progress model load to finish (start_stream races the
         // background load kicked off when recording starts).
         {
@@ -890,40 +893,14 @@ impl TranscriptionManager {
 
         let model_id = self.get_current_model().unwrap_or_default();
 
-        // The loaded model (not the ModelManager copy) is the source of truth
-        // for run-path capabilities.
-        let Some(info) = self.engine.loaded() else {
-            info!(
-                "Live preview: model '{}' is not a loaded transcribe-cpp model; \
-                 streaming is unavailable, using batch transcription",
-                model_id
-            );
+        let mut session = self.begin_live_decode(&model_id, settings);
+        if session.is_none() && preview.is_none() {
+            // Nothing to decode live and nothing to show: the recording is
+            // transcribed in batch.
             self.router.clear();
             drain_until_finalize(rx);
             return;
-        };
-        let caps = &info.capabilities;
-        info!(
-            "Live preview: model '{}' arch='{}' variant='{}' supports_streaming={} \
-             supports_translate={} languages={:?}",
-            model_id,
-            info.arch,
-            info.variant,
-            caps.supports_streaming,
-            caps.supports_translate,
-            caps.languages,
-        );
-        let mode = live_decode(
-            policy::traits_of(&info),
-            // DanyWhere: the dictation's profile's switch.
-            settings.long_form_chunking,
-        );
-        let Some(mut session) = LiveSession::begin(self, mode, &info, &model_id, settings) else {
-            // Nothing to decode live: the recording is transcribed in batch.
-            self.router.clear();
-            drain_until_finalize(rx);
-            return;
-        };
+        }
         self.touch_activity();
 
         while let Ok(cmd) = rx.recv() {
@@ -934,10 +911,24 @@ impl TranscriptionManager {
                         continue;
                     }
                     self.touch_activity();
-                    session.feed(pcm);
+                    if let Some(preview) = preview.as_mut() {
+                        preview.feed(&pcm);
+                    }
+                    if let Some(session) = session.as_mut() {
+                        session.feed(pcm);
+                    }
                 }
                 StreamCmd::Finalize { reply, samples } => {
-                    let _ = reply.send(session.finish(samples));
+                    // DanyWhere: the preview ends first, so it shows nothing
+                    // more once the recording's text is on its way. Without
+                    // a live decode there is no live result: the dictation's
+                    // model transcribes the recording in batch.
+                    drop(preview.take());
+                    let live = match session {
+                        Some(session) => session.finish(samples),
+                        None => Ok(None),
+                    };
+                    let _ = reply.send(live);
                     return;
                 }
                 // Dropping the session resets the worker's stream.

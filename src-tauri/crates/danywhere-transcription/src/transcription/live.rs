@@ -14,12 +14,53 @@ use super::{
 };
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
 use danywhere_audio::audio_toolkit::OutputLanguageEvidence;
-use danywhere_core::decode_policy::LiveDecode;
+use danywhere_core::decode_policy::{live_decode, LiveDecode};
 use danywhere_core::settings::AppSettings;
 
 /// One recording's live decode.
 pub(super) struct LiveSession<'a> {
     decoder: LiveDecoder<'a>,
+}
+
+impl TranscriptionManager {
+    /// Begins the live decode the model loaded now calls for, with the
+    /// dictation's `settings`; `None` when no model is loaded, the model has
+    /// nothing to decode while the recording runs, or its decode couldn't
+    /// begin. (The stream worker's steps, moved here unchanged when a
+    /// preview engine of its own came to run beside them.)
+    pub(super) fn begin_live_decode(
+        &self,
+        model_id: &str,
+        settings: AppSettings,
+    ) -> Option<LiveSession<'_>> {
+        // The loaded model (not the ModelManager copy) is the source of truth
+        // for run-path capabilities.
+        let Some(info) = self.engine.loaded() else {
+            info!(
+                "Live preview: model '{}' is not a loaded transcribe-cpp model; \
+                 streaming is unavailable, using batch transcription",
+                model_id
+            );
+            return None;
+        };
+        let caps = &info.capabilities;
+        info!(
+            "Live preview: model '{}' arch='{}' variant='{}' supports_streaming={} \
+             supports_translate={} languages={:?}",
+            model_id,
+            info.arch,
+            info.variant,
+            caps.supports_streaming,
+            caps.supports_translate,
+            caps.languages,
+        );
+        let mode = live_decode(
+            super::policy::traits_of(&info),
+            // DanyWhere: the dictation's profile's switch.
+            settings.long_form_chunking,
+        );
+        LiveSession::begin(self, mode, &info, model_id, settings)
+    }
 }
 
 enum LiveDecoder<'a> {

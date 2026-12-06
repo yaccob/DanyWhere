@@ -3,16 +3,77 @@
 //! The stream worker feeds the preview the frames it gets and never takes
 //! text from it: the inserted text is still the model's.
 
-use danywhere_core::settings::AppSettings;
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
-use super::TranscriptionManager;
+use danywhere_core::live_preview::{preview_source, PreviewChoice, PreviewSource, PreviewStream};
+use danywhere_core::settings::AppSettings;
+use log::info;
+
+use super::{emit_stream_text, TranscriptionManager};
 
 impl TranscriptionManager {
+    /// Where the preview of a dictation with `settings` comes from, as far
+    /// as it is known before its model is loaded: what the model registry
+    /// says of the model, as the start's plan does (`dictation_start`), so
+    /// the overlay and the worker agree.
+    fn preview_source(&self, settings: &AppSettings) -> PreviewSource {
+        let choice = if self.host.preview.is_some() {
+            PreviewChoice::Helper
+        } else {
+            PreviewChoice::OwnModel
+        };
+        let model_streams = self
+            .model_manager
+            .get_model_info(&settings.selected_model)
+            .is_some_and(|model| model.supports_streaming);
+        preview_source(
+            choice,
+            settings.overlay_style,
+            model_streams,
+            &settings.selected_language,
+        )
+    }
+
     /// Whether the preview engine shows the words of a dictation with
     /// `settings` beside its model, which then needn't stream itself
     /// (`dictation_start::StartModel::previews_beside_model`).
-    pub fn previews_beside_model(&self, _settings: &AppSettings) -> bool {
-        false
+    pub fn previews_beside_model(&self, settings: &AppSettings) -> bool {
+        matches!(self.preview_source(settings), PreviewSource::Helper { .. })
+    }
+
+    /// Begins the preview of a recording with `settings` in the engine of
+    /// its own, when it shows this dictation's words
+    /// ([`previews_beside_model`](Self::previews_beside_model)); its text
+    /// goes to the overlay as the live text. While it runs the dictation
+    /// counts as streaming, so the overlay keeps its live look until the
+    /// dictation ends (the worker's guard takes that back).
+    pub(super) fn begin_preview(&self, settings: &AppSettings) -> Option<Box<dyn PreviewStream>> {
+        let PreviewSource::Helper { language } = self.preview_source(settings) else {
+            return None;
+        };
+        let engine = self.host.preview.as_ref()?;
+        let events = Arc::clone(&self.events);
+        let stream = engine.begin(
+            language,
+            Box::new(move |committed: &str, tentative: &str| {
+                emit_stream_text(events.as_ref(), committed, tentative);
+            }),
+        );
+        if stream.is_some() {
+            info!(
+                "Live preview: an engine of its own shows this dictation's words \
+                 (language '{}') beside model '{}'",
+                language, settings.selected_model
+            );
+            self.stream_active.store(true, Ordering::Release);
+        } else {
+            info!(
+                "Live preview: the engine beside the model can't run now; \
+                 this dictation shows no words while it records"
+            );
+        }
+        stream
     }
 }
 
@@ -102,8 +163,7 @@ mod tests {
     fn the_worker_feeds_the_preview_and_leaves_the_text_to_the_model() {
         let data = tempfile::tempdir().unwrap();
         let preview = RecordingPreview::default();
-        let (manager, fakes) =
-            manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+        let (manager, fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
 
         manager.start_stream(settings());
         let router = manager.stream_router();
@@ -146,8 +206,7 @@ mod tests {
     fn a_cancelled_recording_ends_its_preview() {
         let data = tempfile::tempdir().unwrap();
         let preview = RecordingPreview::default();
-        let (manager, _fakes) =
-            manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+        let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
 
         manager.start_stream(settings());
         let router = manager.stream_router();
