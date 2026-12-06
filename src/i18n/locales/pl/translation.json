@@ -1559,7 +1559,10 @@
         "onlyName": "Dla tej wersji zachowano tylko nazwę polecenia.",
         "none": "Bez postprocesu",
         "notThisVersion": "Ta wersja nie przeszła postprocesu",
-        "noResult": "Zlecono postproces, bez wyniku"
+        "noResult": "Zlecono postproces, bez wyniku",
+        "endedWith": "Zakończono przez {{keys}}",
+        "endedWithNamed": "Zakończono przez „{{name}}” ({{keys}})",
+        "noResultBecause": "Zlecono postproces, bez wyniku: {{reason}}"
       },
       "sent": {
         "label": "Co opuściło ten komputer",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} wcześniejszych dyktowań",
           "earlierDictations_other": "{{count}} wcześniejszego dyktowania"
         }
+      },
+      "inserted": {
+        "inputMethod": "Wstawiono do {{app}} przez metodę wprowadzania DanyWhere",
+        "pasted": "Wstawiono do {{app}}: {{method}}",
+        "service": "Wstawiono do {{app}} przez usługę macOS",
+        "clipboard": "Pozostawiono w schowku, nie wstawiono",
+        "kept": "Nie wstawiono: czekał w historii",
+        "copied": "Skopiowano do schowka zamiast wstawić",
+        "failed": "Nie wstawiono do {{app}}: wstawianie nie powiodło się",
+        "appInFront": "aplikacja na pierwszym planie",
+        "text": "Tekst w postaci, w jakiej opuścił DanyWhere"
       },
       "contextEntryJump": "Pokaż w historii, aby poprawić",
       "dropTitle": "Upuść, aby transkrybować",

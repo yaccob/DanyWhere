@@ -1559,7 +1559,10 @@
         "onlyName": "Di questa versione è stato conservato solo il nome dell'istruzione.",
         "none": "Non post-elaborata",
         "notThisVersion": "Questa versione non è post-elaborata",
-        "noResult": "Post-elaborazione richiesta, senza risultato"
+        "noResult": "Post-elaborazione richiesta, senza risultato",
+        "endedWith": "Terminato con {{keys}}",
+        "endedWithNamed": "Terminato con «{{name}}» ({{keys}})",
+        "noResultBecause": "Post-elaborazione richiesta, senza risultato: {{reason}}"
       },
       "sent": {
         "label": "Cosa ha lasciato questo computer",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} dettature precedenti",
           "earlierDictations_other": "{{count}} dettature precedenti"
         }
+      },
+      "inserted": {
+        "inputMethod": "Inserito in {{app}} tramite il metodo di input di DanyWhere",
+        "pasted": "Inserito in {{app}}: {{method}}",
+        "service": "Inserito in {{app}} dal servizio di macOS",
+        "clipboard": "Lasciato negli appunti, non inserito",
+        "kept": "Non inserito: ha atteso nella cronologia",
+        "copied": "Copiato negli appunti invece di inserirlo",
+        "failed": "Non inserito in {{app}}: inserimento non riuscito",
+        "appInFront": "l'app in primo piano",
+        "text": "Testo così come ha lasciato DanyWhere"
       },
       "contextEntryJump": "Mostrala nella cronologia per correggerla",
       "dropTitle": "Rilascia per trascrivere",

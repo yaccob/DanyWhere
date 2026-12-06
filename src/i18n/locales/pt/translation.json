@@ -1559,7 +1559,10 @@
         "onlyName": "Desta versão, só o nome do prompt foi salvo.",
         "none": "Não pós-processado",
         "notThisVersion": "Esta versão não foi pós-processada",
-        "noResult": "Pós-processamento solicitado, sem resultado"
+        "noResult": "Pós-processamento solicitado, sem resultado",
+        "endedWith": "Encerrado com {{keys}}",
+        "endedWithNamed": "Encerrado com “{{name}}” ({{keys}})",
+        "noResultBecause": "Pós-processamento solicitado, sem resultado: {{reason}}"
       },
       "sent": {
         "label": "O que saiu deste computador",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} ditados anteriores",
           "earlierDictations_other": "{{count}} ditados anteriores"
         }
+      },
+      "inserted": {
+        "inputMethod": "Inserido em {{app}} pelo método de entrada do DanyWhere",
+        "pasted": "Inserido em {{app}}: {{method}}",
+        "service": "Inserido em {{app}} pelo serviço do macOS",
+        "clipboard": "Deixado na área de transferência, não inserido",
+        "kept": "Não inserido: ficou aguardando no histórico",
+        "copied": "Copiado para a área de transferência em vez de inserido",
+        "failed": "Não inserido em {{app}}: a inserção falhou",
+        "appInFront": "o app em primeiro plano",
+        "text": "Texto como saiu do DanyWhere"
       },
       "contextEntryJump": "Mostrar no histórico para corrigir",
       "dropTitle": "Solte para transcrever",

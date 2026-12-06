@@ -1559,7 +1559,10 @@
         "onlyName": "Van deze versie is alleen de naam van de prompt bewaard.",
         "none": "Niet naverwerkt",
         "notThisVersion": "Deze versie is niet naverwerkt",
-        "noResult": "Naverwerking gevraagd, zonder resultaat"
+        "noResult": "Naverwerking gevraagd, zonder resultaat",
+        "endedWith": "Beëindigd met {{keys}}",
+        "endedWithNamed": "Beëindigd met ‘{{name}}’ ({{keys}})",
+        "noResultBecause": "Naverwerking gevraagd, zonder resultaat: {{reason}}"
       },
       "sent": {
         "label": "Wat deze computer heeft verlaten",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} eerdere dicteringen",
           "earlierDictations_other": "{{count}} eerdere dicteringen"
         }
+      },
+      "inserted": {
+        "inputMethod": "Ingevoegd in {{app}} via de invoermethode van DanyWhere",
+        "pasted": "Ingevoegd in {{app}}: {{method}}",
+        "service": "Ingevoegd in {{app}} door de macOS-dienst",
+        "clipboard": "Op het klembord gelaten, niet ingevoegd",
+        "kept": "Niet ingevoegd: wachtte in de geschiedenis",
+        "copied": "Naar het klembord gekopieerd in plaats van ingevoegd",
+        "failed": "Niet ingevoegd in {{app}}: invoegen mislukt",
+        "appInFront": "de app op de voorgrond",
+        "text": "Tekst zoals die DanyWhere verliet"
       },
       "contextEntryJump": "In de geschiedenis tonen om te corrigeren",
       "dropTitle": "Loslaten om te transcriberen",

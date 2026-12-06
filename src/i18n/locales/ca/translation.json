@@ -1559,7 +1559,10 @@
         "onlyName": "D'aquesta versió només s'ha conservat el nom de la indicació.",
         "none": "Sense postprocessar",
         "notThisVersion": "Aquesta versió no està postprocessada",
-        "noResult": "Postprocessament sol·licitat, sense resultat"
+        "noResult": "Postprocessament sol·licitat, sense resultat",
+        "endedWith": "Acabat amb {{keys}}",
+        "endedWithNamed": "Acabat amb «{{name}}» ({{keys}})",
+        "noResultBecause": "Postprocessament sol·licitat, sense resultat: {{reason}}"
       },
       "sent": {
         "label": "Què ha sortit d'aquest ordinador",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} dictats anteriors",
           "earlierDictations_other": "{{count}} dictats anteriors"
         }
+      },
+      "inserted": {
+        "inputMethod": "Inserit a {{app}} amb el mètode d'entrada de DanyWhere",
+        "pasted": "Inserit a {{app}}: {{method}}",
+        "service": "Inserit a {{app}} pel servei de macOS",
+        "clipboard": "Deixat al porta-retalls, no inserit",
+        "kept": "No inserit: va esperar a l'historial",
+        "copied": "Copiat al porta-retalls en lloc d'inserir-lo",
+        "failed": "No inserit a {{app}}: la inserció ha fallat",
+        "appInFront": "l'aplicació en primer pla",
+        "text": "Text tal com va sortir de DanyWhere"
       },
       "contextEntryJump": "Mostra-ho a l'historial per corregir-ho",
       "dropTitle": "Deixa anar per transcriure",

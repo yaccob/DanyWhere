@@ -137,6 +137,16 @@ export const withPostProcessFailureReason = (
   return reason === null ? base : `${base} ${reason}`;
 };
 
+/** The sentence for the reason `detail` names, or null when it names
+ * none this app knows (History's record of a dictation, V6). */
+export const postProcessFailureReason = (
+  t: Translate,
+  detail?: string | null,
+): string | null => {
+  const failure = parse(detail);
+  return failure === null ? null : reasonSentence(t, failure);
+};
+
 const reworks = (failure: Failure | null) => failure?.rework === true;
 
 /** The explanation of a dictation's failed post-processing, with its

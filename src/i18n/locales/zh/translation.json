@@ -1559,7 +1559,10 @@
         "onlyName": "此版本只保留了提示词的名称。",
         "none": "未后处理",
         "notThisVersion": "此版本未经后处理",
-        "noResult": "已请求后处理，但没有结果"
+        "noResult": "已请求后处理，但没有结果",
+        "endedWith": "以 {{keys}} 结束",
+        "endedWithNamed": "以“{{name}}”({{keys}})结束",
+        "noResultBecause": "已请求后处理，但没有结果：{{reason}}"
       },
       "sent": {
         "label": "离开此电脑的内容",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} 条早前听写",
           "earlierDictations_other": "{{count}} 条早前听写"
         }
+      },
+      "inserted": {
+        "inputMethod": "通过 DanyWhere 输入法插入到 {{app}}",
+        "pasted": "插入到 {{app}}：{{method}}",
+        "service": "由 macOS 服务插入到 {{app}}",
+        "clipboard": "留在剪贴板中，未插入",
+        "kept": "未插入：在历史记录中等待",
+        "copied": "复制到剪贴板，而不是插入",
+        "failed": "未插入到 {{app}}：插入失败",
+        "appInFront": "前台的应用",
+        "text": "离开 DanyWhere 时的文本"
       },
       "contextEntryJump": "在历史记录中显示以便更正",
       "dropTitle": "拖放到此处进行转录",

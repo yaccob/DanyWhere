@@ -1559,7 +1559,10 @@
         "onlyName": "For denne version er kun promptens navn gemt.",
         "none": "Ikke efterbehandlet",
         "notThisVersion": "Denne version er ikke efterbehandlet",
-        "noResult": "Efterbehandling bestilt, uden resultat"
+        "noResult": "Efterbehandling bestilt, uden resultat",
+        "endedWith": "Afsluttet med {{keys}}",
+        "endedWithNamed": "Afsluttet med “{{name}}” ({{keys}})",
+        "noResultBecause": "Efterbehandling bestilt, uden resultat: {{reason}}"
       },
       "sent": {
         "label": "Hvad der forlod denne computer",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} tidligere dikteringer",
           "earlierDictations_other": "{{count}} tidligere dikteringer"
         }
+      },
+      "inserted": {
+        "inputMethod": "Indsat i {{app}} via DanyWheres inputmetode",
+        "pasted": "Indsat i {{app}}: {{method}}",
+        "service": "Indsat i {{app}} af macOS-tjenesten",
+        "clipboard": "Efterladt i udklipsholderen, ikke indsat",
+        "kept": "Ikke indsat: den ventede i historikken",
+        "copied": "Kopieret til udklipsholderen i stedet for indsat",
+        "failed": "Ikke indsat i {{app}}: indsætningen mislykkedes",
+        "appInFront": "appen i forgrunden",
+        "text": "Teksten, som den forlod DanyWhere"
       },
       "contextEntryJump": "Vis i historikken for at rette",
       "dropTitle": "Slip for at transskribere",

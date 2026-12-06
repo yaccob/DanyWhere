@@ -1559,7 +1559,10 @@
         "onlyName": "Only the prompt's name was kept for this version.",
         "none": "Not post-processed",
         "notThisVersion": "This version is not post-processed",
-        "noResult": "Post-processing requested, without a result"
+        "noResult": "Post-processing requested, without a result",
+        "endedWith": "Ended with {{keys}}",
+        "endedWithNamed": "Ended with “{{name}}” ({{keys}})",
+        "noResultBecause": "Post-processing requested, without a result: {{reason}}"
       },
       "sent": {
         "label": "What left this computer",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} earlier dictations",
           "earlierDictations_other": "{{count}} earlier dictations"
         }
+      },
+      "inserted": {
+        "inputMethod": "Inserted into {{app}} through DanyWhere's input method",
+        "pasted": "Inserted into {{app}}: {{method}}",
+        "service": "Inserted into {{app}} by the macOS service",
+        "clipboard": "Left on the clipboard, not inserted",
+        "kept": "Not inserted: it waited in History",
+        "copied": "Copied to the clipboard instead of inserted",
+        "failed": "Not inserted into {{app}}: inserting failed",
+        "appInFront": "the app in front",
+        "text": "Text as it left DanyWhere"
       },
       "contextEntryJump": "Show it in the History to correct it",
       "dropTitle": "Drop to transcribe",

@@ -1559,7 +1559,10 @@
         "onlyName": "De esta versión solo se guardó el nombre de la instrucción.",
         "none": "Sin post procesar",
         "notThisVersion": "Esta versión no está post procesada",
-        "noResult": "Post procesamiento solicitado, sin resultado"
+        "noResult": "Post procesamiento solicitado, sin resultado",
+        "endedWith": "Terminado con {{keys}}",
+        "endedWithNamed": "Terminado con «{{name}}» ({{keys}})",
+        "noResultBecause": "Post procesamiento solicitado, sin resultado: {{reason}}"
       },
       "sent": {
         "label": "Lo que salió de este ordenador",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} dictados anteriores",
           "earlierDictations_other": "{{count}} dictados anteriores"
         }
+      },
+      "inserted": {
+        "inputMethod": "Insertado en {{app}} mediante el método de entrada de DanyWhere",
+        "pasted": "Insertado en {{app}}: {{method}}",
+        "service": "Insertado en {{app}} por el servicio de macOS",
+        "clipboard": "Dejado en el portapapeles, sin insertar",
+        "kept": "Sin insertar: esperó en el historial",
+        "copied": "Copiado al portapapeles en lugar de insertarlo",
+        "failed": "Sin insertar en {{app}}: la inserción falló",
+        "appInFront": "la app en primer plano",
+        "text": "Texto tal como salió de DanyWhere"
       },
       "contextEntryJump": "Mostrarlo en el historial para corregirlo",
       "dropTitle": "Suelta para transcribir",

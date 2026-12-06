@@ -1559,7 +1559,10 @@
         "onlyName": "Pri tej različici se je ohranilo samo ime poziva.",
         "none": "Ni naknadno obdelano",
         "notThisVersion": "Ta različica ni naknadno obdelana",
-        "noResult": "Naknadna obdelava zahtevana, brez rezultata"
+        "noResult": "Naknadna obdelava zahtevana, brez rezultata",
+        "endedWith": "Končano s {{keys}}",
+        "endedWithNamed": "Končano s „{{name}}“ ({{keys}})",
+        "noResultBecause": "Naknadna obdelava zahtevana, brez rezultata: {{reason}}"
       },
       "sent": {
         "label": "Kaj je zapustilo ta računalnik",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} prejšnjih narekov",
           "earlierDictations_other": "{{count}} prejšnjih narekov"
         }
+      },
+      "inserted": {
+        "inputMethod": "Vstavljeno v {{app}} prek vnosne metode DanyWhere",
+        "pasted": "Vstavljeno v {{app}}: {{method}}",
+        "service": "Vstavljeno v {{app}} s storitvijo macOS",
+        "clipboard": "Puščeno v odložišču, ni vstavljeno",
+        "kept": "Ni vstavljeno: čakalo je v zgodovini",
+        "copied": "Kopirano v odložišče namesto vstavljeno",
+        "failed": "Ni vstavljeno v {{app}}: vstavljanje ni uspelo",
+        "appInFront": "aplikacija v ospredju",
+        "text": "Besedilo, kot je zapustilo DanyWhere"
       },
       "contextEntryJump": "Pokaži v zgodovini, da ga popravite",
       "dropTitle": "Spustite za prepis",

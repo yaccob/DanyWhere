@@ -1559,7 +1559,10 @@
         "onlyName": "Ennél a változatnál csak a prompt neve maradt meg.",
         "none": "Nincs utófeldolgozva",
         "notThisVersion": "Ez a változat nincs utófeldolgozva",
-        "noResult": "Utófeldolgozás kérve, eredmény nélkül"
+        "noResult": "Utófeldolgozás kérve, eredmény nélkül",
+        "endedWith": "Befejezve ezzel: {{keys}}",
+        "endedWithNamed": "Befejezve ezzel: „{{name}}” ({{keys}})",
+        "noResultBecause": "Utófeldolgozás kérve, eredmény nélkül: {{reason}}"
       },
       "sent": {
         "label": "Ami elhagyta ezt a számítógépet",
@@ -1600,6 +1603,17 @@
           "earlierDictations_many": "{{count}} korábbi diktálás",
           "earlierDictations_other": "{{count}} korábbi diktálás"
         }
+      },
+      "inserted": {
+        "inputMethod": "Beillesztve ide: {{app}}, a DanyWhere beviteli módszerével",
+        "pasted": "Beillesztve ide: {{app}}: {{method}}",
+        "service": "Beillesztve ide: {{app}}, a macOS-szolgáltatással",
+        "clipboard": "A vágólapon hagyva, nincs beillesztve",
+        "kept": "Nincs beillesztve: az előzményekben várakozott",
+        "copied": "Beillesztés helyett a vágólapra másolva",
+        "failed": "Nincs beillesztve ide: {{app}}: a beillesztés nem sikerült",
+        "appInFront": "az előtérben lévő alkalmazás",
+        "text": "A szöveg, ahogy elhagyta a DanyWhere-t"
       },
       "contextEntryJump": "Megjelenítés az előzményekben a javításhoz",
       "dropTitle": "Engedje el az átíráshoz",
