@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limit czasu postprocessu",
-        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Pełne sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, model na tym komputerze dostaje więcej czasu na dłuższe dyktowania. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
         "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}}: odpowiedź nie zawiera tekstu.",
       "truncated": "Odpowiedź została ucięta na limicie wyjścia modelu.",
       "implausibleReply": "Model nie zwrócił żadnego użytecznego tekstu.",
+      "tooLongForLocalModel": "Dyktowanie jest za długie dla modelu na tym komputerze; dyktuj krótszymi częściami albo do długich dyktowań użyj dostawcy online.",
       "unavailable": "{{provider}}: niedostępny na tym komputerze.",
       "other": "Błąd: {{error}}",
       "freeBusy": "{{provider}}: darmowe modele są teraz przeciążone; spróbuj ponownie za chwilę.",

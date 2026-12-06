@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Giới hạn thời gian xử lý sau",
-        "postProcessDescription": "Thời gian tối đa cho bước xử lý sau, kể cả lần thử thứ hai. Sau đó bản chép lời được dùng mà không qua xử lý sau. Thời gian khởi động mô hình trên máy tính này không được tính. Số giây nguyên từ {{min}} đến {{max}}.",
+        "postProcessDescription": "Thời gian tối đa cho bước xử lý sau, kể cả lần thử thứ hai. Sau đó bản chép lời được dùng mà không qua xử lý sau. Thời gian khởi động mô hình trên máy tính này không được tính. Khi vẫn giữ cài đặt gốc, mô hình trên máy tính này được thêm thời gian cho các lần đọc chính tả dài hơn. Số giây nguyên từ {{min}} đến {{max}}.",
         "modelListTitle": "Giới hạn thời gian danh sách mô hình",
         "modelListDescription": "Thời gian chờ danh sách mô hình của nhà cung cấp trong mục Xử lý sau. Số giây nguyên từ {{min}} đến {{max}}.",
         "unit": "giây",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}} không trả về văn bản nào.",
       "truncated": "Câu trả lời bị cắt ở giới hạn đầu ra của mô hình.",
       "implausibleReply": "Mô hình không trả về văn bản dùng được.",
+      "tooLongForLocalModel": "Lần đọc chính tả quá dài cho mô hình trên máy tính này; hãy đọc thành các phần ngắn hơn, hoặc dùng một nhà cung cấp trực tuyến cho các lần đọc dài.",
       "unavailable": "{{provider}} không khả dụng trên máy tính này.",
       "other": "Lỗi: {{error}}",
       "freeBusy": "Các mô hình miễn phí tại {{provider}} đang quá tải; hãy thử lại sau giây lát.",

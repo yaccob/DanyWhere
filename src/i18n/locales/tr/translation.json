@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Son İşlem Zaman Sınırı",
-        "postProcessDescription": "Son işlemin, ikinci bir deneme dahil, en fazla ne kadar sürebileceği. Sonrasında transkript son işlem olmadan kullanılır. Bu bilgisayardaki bir modelin başlatılması sayılmaz. {{min}} ile {{max}} arasında tam saniye.",
+        "postProcessDescription": "Son işlemin, ikinci bir deneme dahil, en fazla ne kadar sürebileceği. Sonrasında transkript son işlem olmadan kullanılır. Bu bilgisayardaki bir modelin başlatılması sayılmaz. Fabrika ayarı korunduğu sürece, bu bilgisayardaki bir model daha uzun dikteler için daha fazla süre alır. {{min}} ile {{max}} arasında tam saniye.",
         "modelListTitle": "Model Listesi Zaman Sınırı",
         "modelListDescription": "Son İşlem altında bir sağlayıcının model listesi için ne kadar bekleneceği. {{min}} ile {{max}} arasında tam saniye.",
         "unit": "sn",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}}: yanıtta metin yok.",
       "truncated": "Yanıt, modelin çıktı sınırında kesildi.",
       "implausibleReply": "Model kullanılabilir bir metin döndürmedi.",
+      "tooLongForLocalModel": "Dikte bu bilgisayardaki model için çok uzun; daha kısa parçalar halinde dikte edin veya uzun dikteler için çevrimiçi bir sağlayıcı kullanın.",
       "unavailable": "{{provider}}: bu bilgisayarda kullanılamıyor.",
       "other": "Hata: {{error}}",
       "freeBusy": "{{provider}}: ücretsiz modeller şu anda yoğun; birazdan tekrar deneyin.",

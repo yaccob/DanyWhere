@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Límit de temps del postprocessament",
-        "postProcessDescription": "Quant pot durar el postprocessament, inclòs un segon intent. Després es fa servir la transcripció sense postprocessament. L'inici d'un model en aquest ordinador no compta. En segons sencers, de {{min}} a {{max}}.",
+        "postProcessDescription": "Quant pot durar el postprocessament, inclòs un segon intent. Després es fa servir la transcripció sense postprocessament. L'inici d'un model en aquest ordinador no compta. Mentre es mantingui la configuració de fàbrica, un model en aquest ordinador té més temps per als dictats més llargs. En segons sencers, de {{min}} a {{max}}.",
         "modelListTitle": "Límit de temps de la llista de models",
         "modelListDescription": "Quant s'espera la llista de models d'un proveïdor a Postprocessament. En segons sencers, de {{min}} a {{max}}.",
         "unit": "s",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}} no ha retornat cap text.",
       "truncated": "La resposta s'ha tallat al límit de sortida del model.",
       "implausibleReply": "El model no ha retornat cap text útil.",
+      "tooLongForLocalModel": "El dictat és massa llarg per al model d'aquest ordinador; dicteu en parts més curtes o feu servir un proveïdor en línia per als dictats llargs.",
       "unavailable": "{{provider}} no està disponible en aquest ordinador.",
       "other": "Error: {{error}}",
       "freeBusy": "Els models gratuïts de {{provider}} estan ocupats ara mateix; torneu-ho a provar d'aquí a una estona.",

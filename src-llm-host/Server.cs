@@ -93,9 +93,11 @@ internal static class Server
     });
 
     /// <summary>
-    /// The server's defaults plus an answer limit for requests that set none (DanyWhere sets none for its local model): 2048 tokens,
-    /// so that a model that runs away stops. DanyWhere's time limit for the local model grows with the dictation and leaves room for
-    /// an answer this long (<c>llm_timeouts::post_process_timeout_for</c>, whose tests read the number here).
+    /// The server's defaults plus an answer limit for requests that set none: 2048 tokens, so that a model that runs away stops.
+    /// DanyWhere's post-processing sets its own <c>max_tokens</c>, which grows with the dictation from these 2048 up to the context
+    /// (<c>llm_timeouts::local_answer_limit</c>, whose tests read the number here); Sharplight cuts it to what the context leaves
+    /// after the prompt. So there is no <c>MaxTokensLimit</c> here: it would cut a long dictation's answer again, and a test in
+    /// <c>llm_timeouts</c> checks that this file sets none.
     /// </summary>
     private sealed class RequestDefaults : IModelEndpointResolver
     {

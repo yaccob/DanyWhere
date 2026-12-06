@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Časovna omejitev naknadne obdelave",
-        "postProcessDescription": "Kako dolgo sme trajati naknadna obdelava, vključno z drugim poskusom. Potem se prepis uporabi brez naknadne obdelave. Zagon modela v tem računalniku se ne šteje. Cele sekunde od {{min}} do {{max}}.",
+        "postProcessDescription": "Kako dolgo sme trajati naknadna obdelava, vključno z drugim poskusom. Potem se prepis uporabi brez naknadne obdelave. Zagon modela v tem računalniku se ne šteje. Dokler velja tovarniška nastavitev, dobi model v tem računalniku za daljše nareke več časa. Cele sekunde od {{min}} do {{max}}.",
         "modelListTitle": "Časovna omejitev seznama modelov",
         "modelListDescription": "Kako dolgo naj se na strani »Naknadna obdelava« čaka na seznam modelov ponudnika. Cele sekunde od {{min}} do {{max}}.",
         "unit": "s",
@@ -2048,6 +2048,7 @@
       "emptyReply": "Ponudnik {{provider}} ni vrnil nobenega besedila.",
       "truncated": "Odgovor je bil odrezan, ker je dosegel omejitev izhoda modela.",
       "implausibleReply": "Model ni vrnil uporabnega besedila.",
+      "tooLongForLocalModel": "Narek je predolg za model v tem računalniku; narekujte v krajših delih ali za dolge nareke uporabite spletnega ponudnika.",
       "unavailable": "Ponudnik {{provider}} v tem računalniku ni na voljo.",
       "other": "Napaka: {{error}}",
       "freeBusy": "Brezplačni modeli pri ponudniku {{provider}} so trenutno zasedeni; poskusite znova čez trenutek.",

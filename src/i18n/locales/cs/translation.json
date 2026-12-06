@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Časový limit následného zpracování",
-        "postProcessDescription": "Jak dlouho smí následné zpracování trvat, včetně druhého pokusu. Poté se použije přepis bez následného zpracování. Spuštění modelu na tomto počítači se nepočítá. Celé sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak dlouho smí následné zpracování trvat, včetně druhého pokusu. Poté se použije přepis bez následného zpracování. Spuštění modelu na tomto počítači se nepočítá. Dokud platí tovární nastavení, dostane model na tomto počítači u delších diktátů více času. Celé sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Časový limit seznamu modelů",
         "modelListDescription": "Jak dlouho čekat na seznam modelů poskytovatele v části Následné zpracování. Celé sekundy od {{min}} do {{max}}.",
         "unit": "s",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}}: odpověď neobsahuje žádný text.",
       "truncated": "Odpověď byla useknuta na výstupním limitu modelu.",
       "implausibleReply": "Model nevrátil žádný použitelný text.",
+      "tooLongForLocalModel": "Diktát je pro model na tomto počítači příliš dlouhý; diktujte po kratších částech, nebo pro dlouhé diktáty použijte online poskytovatele.",
       "unavailable": "{{provider}}: na tomto počítači není k dispozici.",
       "other": "Chyba: {{error}}",
       "freeBusy": "{{provider}}: bezplatné modely jsou právě vytížené; zkuste to za chvíli znovu.",

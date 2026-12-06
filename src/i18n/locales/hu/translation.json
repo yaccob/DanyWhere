@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Utófeldolgozás időkorlátja",
-        "postProcessDescription": "Mennyi ideig tarthat az utófeldolgozás, egy második próbálkozással együtt. Ezután az átiratot utófeldolgozás nélkül használja. A számítógépen futó modell indítása nem számít bele. Egész másodperc {{min}} és {{max}} között.",
+        "postProcessDescription": "Mennyi ideig tarthat az utófeldolgozás, egy második próbálkozással együtt. Ezután az átiratot utófeldolgozás nélkül használja. A számítógépen futó modell indítása nem számít bele. Amíg a gyári beállítás érvényes, a számítógépen futó modell hosszabb diktálásokhoz több időt kap. Egész másodperc {{min}} és {{max}} között.",
         "modelListTitle": "Modell-lista időkorlátja",
         "modelListDescription": "Mennyi ideig várjon egy szolgáltató modelljeinek listájára az Utófeldolgozás oldalon. Egész másodperc {{min}} és {{max}} között.",
         "unit": "s",
@@ -2048,6 +2048,7 @@
       "emptyReply": "A(z) {{provider}} szolgáltató nem küldött vissza szöveget.",
       "truncated": "A válasz megszakadt a modell kimeneti korlátjánál.",
       "implausibleReply": "A modell nem küldött vissza használható szöveget.",
+      "tooLongForLocalModel": "A diktálás túl hosszú az ezen a számítógépen futó modellnek; diktáljon rövidebb részekben, vagy hosszú diktálásokhoz használjon online szolgáltatót.",
       "unavailable": "A(z) {{provider}} szolgáltató nem érhető el ezen a számítógépen.",
       "other": "Hiba: {{error}}",
       "freeBusy": "A(z) {{provider}} szolgáltató ingyenes modelljei most foglaltak; próbálja újra egy pillanat múlva.",

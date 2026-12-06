@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "后处理时间限制",
-        "postProcessDescription": "后处理（含重试）最多可用的时间。超时后将使用未经后处理的转录文本。在此电脑上启动模型的时间不计入。{{min}} 到 {{max}} 之间的整数秒。",
+        "postProcessDescription": "后处理（含重试）最多可用的时间。超时后将使用未经后处理的转录文本。在此电脑上启动模型的时间不计入。保持出厂设置时，此电脑上的模型会为较长的听写获得更多时间。{{min}} 到 {{max}} 之间的整数秒。",
         "modelListTitle": "模型列表时间限制",
         "modelListDescription": "在后处理中等待提供商模型列表的最长时间。{{min}} 到 {{max}} 之间的整数秒。",
         "unit": "秒",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}} 没有返回任何文本。",
       "truncated": "回复在模型的输出上限处被截断。",
       "implausibleReply": "模型没有返回可用的文本。",
+      "tooLongForLocalModel": "此次听写对此电脑上的模型来说太长；请分成较短的几段听写，或对长听写使用在线提供商。",
       "unavailable": "{{provider}} 在此电脑上不可用。",
       "other": "错误：{{error}}",
       "freeBusy": "{{provider}} 的免费模型目前繁忙，请稍后再试。",

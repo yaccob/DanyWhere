@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tijdslimiet voor naverwerking",
-        "postProcessDescription": "Hoe lang de naverwerking mag duren, een tweede poging inbegrepen. Daarna wordt de transcriptie zonder naverwerking gebruikt. Het starten van een model op deze computer telt niet mee. Hele seconden van {{min}} tot {{max}}.",
+        "postProcessDescription": "Hoe lang de naverwerking mag duren, een tweede poging inbegrepen. Daarna wordt de transcriptie zonder naverwerking gebruikt. Het starten van een model op deze computer telt niet mee. Zolang de fabrieksinstelling geldt, krijgt een model op deze computer meer tijd voor langere dictaten. Hele seconden van {{min}} tot {{max}}.",
         "modelListTitle": "Tijdslimiet voor de modellenlijst",
         "modelListDescription": "Hoe lang er wordt gewacht op de lijst met modellen van een provider onder Naverwerking. Hele seconden van {{min}} tot {{max}}.",
         "unit": "s",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}} heeft geen tekst teruggestuurd.",
       "truncated": "Het antwoord is afgekapt bij de uitvoerlimiet van het model.",
       "implausibleReply": "Het model heeft geen bruikbare tekst teruggestuurd.",
+      "tooLongForLocalModel": "Het dictaat is te lang voor het model op deze computer; dicteer in kortere delen, of gebruik voor lange dictaten een onlineprovider.",
       "unavailable": "{{provider}} is niet beschikbaar op deze computer.",
       "other": "Fout: {{error}}",
       "freeBusy": "De gratis modellen bij {{provider}} zijn nu druk bezet; probeer het zo opnieuw.",

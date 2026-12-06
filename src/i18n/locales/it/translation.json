@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limite di tempo della post-elaborazione",
-        "postProcessDescription": "Quanto può durare la post-elaborazione, compreso un secondo tentativo. Dopo, la trascrizione viene usata senza post-elaborazione. L'avvio di un modello su questo computer non conta. In secondi interi, da {{min}} a {{max}}.",
+        "postProcessDescription": "Quanto può durare la post-elaborazione, compreso un secondo tentativo. Dopo, la trascrizione viene usata senza post-elaborazione. L'avvio di un modello su questo computer non conta. Finché resta l'impostazione di fabbrica, un modello su questo computer ha più tempo per le dettature più lunghe. In secondi interi, da {{min}} a {{max}}.",
         "modelListTitle": "Limite di tempo dell'elenco dei modelli",
         "modelListDescription": "Quanto attendere l'elenco dei modelli di un provider in Post-Elaborazione. In secondi interi, da {{min}} a {{max}}.",
         "unit": "s",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}} non ha restituito alcun testo.",
       "truncated": "La risposta è stata troncata al limite di output del modello.",
       "implausibleReply": "Il modello non ha restituito alcun testo utilizzabile.",
+      "tooLongForLocalModel": "La dettatura è troppo lunga per il modello su questo computer; detta in parti più brevi o usa un provider online per le dettature lunghe.",
       "unavailable": "{{provider}} non è disponibile su questo computer.",
       "other": "Errore: {{error}}",
       "freeBusy": "I modelli gratuiti su {{provider}} sono occupati in questo momento; riprova tra poco.",

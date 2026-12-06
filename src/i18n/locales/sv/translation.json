@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tidsgräns för efterbearbetning",
-        "postProcessDescription": "Hur länge efterbearbetningen får ta, ett andra försök inräknat. Därefter används transkriptionen utan efterbearbetning. Starten av en modell på den här datorn räknas inte. Hela sekunder från {{min}} till {{max}}.",
+        "postProcessDescription": "Hur länge efterbearbetningen får ta, ett andra försök inräknat. Därefter används transkriptionen utan efterbearbetning. Starten av en modell på den här datorn räknas inte. Så länge fabriksinställningen gäller får en modell på den här datorn mer tid för längre dikteringar. Hela sekunder från {{min}} till {{max}}.",
         "modelListTitle": "Tidsgräns för modellistan",
         "modelListDescription": "Hur länge det väntas på en leverantörs lista över modeller under Efterbearbetning. Hela sekunder från {{min}} till {{max}}.",
         "unit": "s",
@@ -2048,6 +2048,7 @@
       "emptyReply": "{{provider}} skickade inte tillbaka någon text.",
       "truncated": "Svaret kapades vid modellens utdatagräns.",
       "implausibleReply": "Modellen skickade inte tillbaka någon användbar text.",
+      "tooLongForLocalModel": "Dikteringen är för lång för modellen på den här datorn; diktera i kortare delar, eller använd en onlineleverantör för långa dikteringar.",
       "unavailable": "{{provider}} är inte tillgänglig på den här datorn.",
       "other": "Fel: {{error}}",
       "freeBusy": "Gratismodellerna hos {{provider}} är upptagna just nu; försök igen om en stund.",

@@ -286,6 +286,27 @@ fn time_limit(
     )
 }
 
+/// DanyWhere: the longest answer this dictation's post-processing asks
+/// for: the model on this computer's grows with the dictation (user,
+/// 2026-12-05 16:32, option a; `llm_timeouts::local_answer_limit`); other
+/// providers name none.
+fn answer_limit(
+    provider_id: &str,
+    transcription: &str,
+    spoken_instruction: Option<&str>,
+    context: Option<&danywhere_core::dictation_context::ContextBlock>,
+) -> Option<u64> {
+    (provider_id == danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID).then(|| {
+        danywhere_core::llm_timeouts::local_answer_limit(
+            danywhere_core::llm_timeouts::RequestSize::of_dictation(
+                transcription,
+                spoken_instruction,
+                context,
+            ),
+        )
+    })
+}
+
 /// DanyWhere: the request a post-processing sends, for History's AI step
 /// (user, 2026-12-06): `system` and `user` as they go to the provider, and
 /// the earlier entries of `context` they carry.
@@ -346,11 +367,13 @@ async fn post_process_transcription(
 
 /// DanyWhere: the reasons of a failed structured request that a second
 /// request without the schema would meet as well (lead, 2026-11-26): a
-/// limit, an ended sign-in, a plan that may not be used.
+/// limit, an ended sign-in, a plan that may not be used, a dictation too
+/// long for the model on this computer (2026-12-06).
 fn ends_without_fallback(reason: &FailureReason) -> bool {
     matches!(
         reason,
-        FailureReason::PlanLimit
+        FailureReason::TooLongForLocalModel
+            | FailureReason::PlanLimit
             | FailureReason::FreeBusy
             | FailureReason::FreeDailyLimit
             | FailureReason::NoCredit
@@ -476,6 +499,7 @@ async fn post_process_outcome(
             settings,
             &provider.id,
         ),
+        answer_limit: answer_limit(&provider.id, transcription, spoken_instruction, context),
     };
     if let Some(effort) = &reasoning.effort {
         log::info!("Post-processing with effort '{effort}'");
@@ -613,7 +637,8 @@ async fn post_process_outcome(
                 // DanyWhere (lead, 2026-11-26): a limit, an ended sign-in
                 // or a plan that may not be used fails the request without
                 // the schema too; only a schema not taken is worth one.
-                let reason = danywhere_core::post_process_failure::classify_llm_error(
+                let reason = danywhere_core::post_process_failure::classify_provider_error(
+                    &provider.id,
                     &e,
                     !api_key.trim().is_empty(),
                 );
@@ -697,7 +722,11 @@ async fn post_process_outcome(
             );
             // DanyWhere: the notice names why (`post_process_failure`), a
             // 429 on OpenRouter's free tier after asking its key info.
-            let reason = danywhere_core::post_process_failure::classify_llm_error(&e, api_key_set);
+            let reason = danywhere_core::post_process_failure::classify_provider_error(
+                &provider.id,
+                &e,
+                api_key_set,
+            );
             let reason = crate::post_process_signin::openrouter_tier::refine_failure(
                 settings, &provider, &e, reason,
             )
@@ -1399,6 +1428,39 @@ mod tests {
             super::time_limit(&settings, "ok", None, None),
             Duration::from_secs(61)
         );
+    }
+
+    // User, 2026-12-05 16:32 (option a): the local model's answer limit
+    // grows with the dictation; other providers name none.
+    #[test]
+    fn the_local_model_is_asked_for_an_answer_that_grows_with_the_dictation() {
+        let local = danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;
+        let ten_minutes = "x".repeat(9200);
+        assert_eq!(
+            super::answer_limit(local, &ten_minutes, None, None),
+            Some(4090)
+        );
+        assert_eq!(
+            super::answer_limit(local, "ok", None, None),
+            Some(2048),
+            "never less than the helper's default"
+        );
+        for provider in ["openai", "openrouter", "custom", "anthropic"] {
+            assert_eq!(
+                super::answer_limit(provider, &ten_minutes, None, None),
+                None,
+                "{provider}"
+            );
+        }
+    }
+
+    // A second request without the schema would meet the same limit, and
+    // take as long again.
+    #[test]
+    fn a_dictation_too_long_for_the_local_model_is_not_asked_again_without_the_schema() {
+        assert!(super::ends_without_fallback(
+            &FailureReason::TooLongForLocalModel
+        ));
     }
 
     fn run_post_process(settings: &AppSettings, transcription: &str) -> PostProcessOutcome {
