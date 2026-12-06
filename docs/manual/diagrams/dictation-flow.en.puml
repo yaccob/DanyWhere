@@ -22,7 +22,7 @@
 !$cancelled = "Cancelled: a low sound,\nnothing is kept. ✕ and\n“Cancel” also stop the\ntranscription and the\npost-processing"
 !$transcribe = "The speech model transcribes"
 !$noteWords = "Word lists: a model that takes them,\nsuch as Whisper, uses them here"
-!$qPost = "With an instruction, or\n“Post Processing” set to “Always”?"
+!$qPost = "With an instruction or an\nend with “Post-process”, or\n“Post Processing” set to “Always”?"
 !$qContext = "“Send Context”\nfor this end?"
 !$context = "Earlier dictations from the same\nwindow go along as context"
 !$noteSelection = "On a Mac with Accessibility, also\nthe text selected at the start.\nOnly an instruction spoken: the\nmodel reworks that text instead"

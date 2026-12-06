@@ -11,7 +11,7 @@ Avec le post-traitement, un modèle de langage nettoie une dictée : ponctuation
 
 ## Quelles dictées sont post-traitées
 
-D'usine, seule une dictée pendant laquelle vous pressez un raccourci d'instruction est post-traitée. Toutes les autres arrivent telles que le modèle vocal les a entendues, même une fois le post-traitement configuré. La configuration connecte un fournisseur, passe **Post-traitement** de **Jamais** à **Avec raccourci d'instruction** s'il était sur **Jamais**, et coche le prompt **Improve Transcriptions** si aucun prompt n'était actif. Elle ne choisit jamais **Toujours**.
+D'usine, une dictée n'est post-traitée que si vous le demandez : vous y pressez un raccourci d'instruction, ou vous la terminez par un raccourci de maintien ou de fin dont **Post-traiter** est coché, ce qui n'est le cas d'aucun d'usine. Toutes les autres arrivent telles que le modèle vocal les a entendues, même une fois le post-traitement configuré. La configuration connecte un fournisseur, passe **Post-traitement** de **Jamais** à **Sur demande** s'il était sur **Jamais**, et coche le prompt **Improve Transcriptions** si aucun prompt n'était actif. Elle ne choisit jamais **Toujours**.
 
 Pour faire nettoyer chaque dictée, cliquez sur **Toujours** sous **Quand**, en haut de **Paramètres de base › Post-traitement**, ou seulement dans un profil, par exemple celui de vos e-mails ([Paramètres de base et profils](../defaults-and-profiles/)).
 

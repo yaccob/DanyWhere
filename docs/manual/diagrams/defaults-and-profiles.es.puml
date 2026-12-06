@@ -24,7 +24,7 @@
 ' installation brings, unnamed, so they show "{{shortcut}} mantenido"
 ' (settings.endKeys.held, keyNames.space); the profile Chat has its own
 ' version of the first, which appends Enter (screenshots/example-data.ts).
-!$on = "Con atajo de" + $br + "instrucción"
+!$on = "A petición"
 !$off = "Nunca"
 !$holdSpace = "⌃ Espacio mantenido"
 !$holdShiftSpace = "⌃⇧ Espacio mantenido"

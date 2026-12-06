@@ -22,7 +22,7 @@
 ' installation brings, unnamed, so they show "{{shortcut}} held"
 ' (settings.endKeys.held); the profile Chat has its own version of the
 ' first, which appends Enter (screenshots/example-data.ts).
-!$on = "With Instruction" + $br + "Shortcut"
+!$on = "On Request"
 !$off = "Never"
 !$holdSpace = "⌃ Space held"
 !$holdShiftSpace = "⌃⇧ Space held"
