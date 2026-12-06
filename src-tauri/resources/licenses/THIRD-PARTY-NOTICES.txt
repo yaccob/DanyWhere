@@ -7,7 +7,7 @@ of Handy and of DanyWhere, comes first. After it come the parts of other
 people's software that DanyWhere includes, with their copyright notices and
 license texts:
 
-  1. Rust crates linked into the program (574)
+  1. Rust crates linked into the program (572)
   2. JavaScript packages in the interface (91)
   3. JavaScript packages in the bundled manual (9)
   4. Other components (18)
@@ -559,9 +559,7 @@ webkit2gtk 2.0.2  (MIT)  [L286]
 webkit2gtk-sys 2.0.2  (MIT)  [L287]
 webpki-root-certs 1.0.12  (CDLA-Permissive-2.0)  [L288]
 webpki-roots 1.0.12  (CDLA-Permissive-2.0)  [L288]
-webview2-com 0.38.2  (MIT)  [L289]
 webview2-com 0.39.1  (MIT)  [L289]
-webview2-com-sys 0.38.2  (MIT)  [L290]
 webview2-com-sys 0.39.1  (MIT)  [L290]
 weezl 0.1.12  (MIT OR Apache-2.0)  [L291]
 whatlang 0.16.4  (MIT)  [L292]
@@ -758,7 +756,7 @@ Silero VAD v6.2 model (GGUF) 6.2, F32  (MIT)  [L264]
     Every platform: resources/models/silero-vad-v6.2-F32.gguf, the voice activity detection. Source: https://github.com/snakers4/silero-vad, converted at https://huggingface.co/handy-computer/silero-vad-v6.2-gguf
 Noto Sans CJK SC (subset) 2.004  (OFL-1.1)  [L353]
     Every platform: the interface's font for Chinese, Japanese and Korean names (cjk-subset.woff2). Source: https://github.com/notofonts/noto-cjk
-Microsoft Edge WebView2 SDK (WebView2 loader) 1.0.3650.58, as in webview2-com-sys 0.38.2  (BSD-3-Clause)  [L354]
+Microsoft Edge WebView2 SDK (WebView2 loader) 1.0.3800.47, as in webview2-com-sys 0.39.1  (BSD-3-Clause)  [L354]
     Windows: linked into the program. Source: https://www.nuget.org/packages/Microsoft.Web.WebView2
 Vulkan headers (Vulkan-Headers, Vulkan-Hpp; in ggml-vulkan) 1.4.309 (Windows x64), 1.3.290 (Linux x64), 1.4.335 (Linux arm64), from the CI's Vulkan SDKs  (Apache-2.0 (vulkan.hpp: Apache-2.0 OR MIT))  [L355, L356, L47]
     Windows x64 and Linux: compiled into ggml-vulkan (ggml-vulkan.dll, libggml-vulkan.so), the speech recognition's GPU backend, which includes vulkan_core.h and vulkan.hpp. Source: https://github.com/KhronosGroup/Vulkan-Headers
@@ -11867,7 +11865,7 @@ insights.
 
 --------------------------------------------------------------------------------
 [L289] MIT License
-Used by: webview2-com 0.38.2, webview2-com 0.39.1
+Used by: webview2-com 0.39.1
 --------------------------------------------------------------------------------
 
 MIT License
@@ -11891,7 +11889,7 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
 [L290] MIT License
-Used by: webview2-com-sys 0.38.2, webview2-com-sys 0.39.1
+Used by: webview2-com-sys 0.39.1
 --------------------------------------------------------------------------------
 
 MIT License
@@ -13889,7 +13887,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 --------------------------------------------------------------------------------
 [L354] BSD-3-Clause
-Used by: Microsoft Edge WebView2 SDK (WebView2 loader) 1.0.3650.58, as in webview2-com-sys 0.38.2
+Used by: Microsoft Edge WebView2 SDK (WebView2 loader) 1.0.3800.47, as in webview2-com-sys 0.39.1
 --------------------------------------------------------------------------------
 
 Copyright (C) Microsoft Corporation. All rights reserved.

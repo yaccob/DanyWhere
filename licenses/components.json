@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "28b3ee8cf245f4f6f4e04816f20c5b93d0510bd8eca0396894e1543e69d68397"
+    "sha256": "bf339ec6a5273e9632dcf7f85ddcba450e8cd08024551acfdb547800b6ace137"
   },
   "cargo": {
     "targets": [
@@ -2520,17 +2520,7 @@
       },
       {
         "name": "webview2-com",
-        "version": "0.38.2",
-        "license": "MIT"
-      },
-      {
-        "name": "webview2-com",
         "version": "0.39.1",
-        "license": "MIT"
-      },
-      {
-        "name": "webview2-com-sys",
-        "version": "0.38.2",
         "license": "MIT"
       },
       {
@@ -3402,7 +3392,7 @@
     },
     {
       "name": "Microsoft Edge WebView2 SDK (WebView2 loader)",
-      "version": "1.0.3650.58, as in webview2-com-sys 0.38.2",
+      "version": "1.0.3800.47, as in webview2-com-sys 0.39.1",
       "license": "BSD-3-Clause"
     },
     {

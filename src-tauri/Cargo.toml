@@ -152,8 +152,8 @@ tauri-plugin-updater = "2.14.1"
 # Used to reach ICoreWebView2Settings3 through the webview's controller
 # (disabling browser accelerator keys in the main window). Must match the
 # version wry links against so the COM types are identical.
-webview2-com = "0.38"
-windows = { version = "0.61.3", features = [
+webview2-com = "0.39"
+windows = { version = "0.62.2", features = [
   "System_UserProfile",
   "Win32_Media_Audio_Endpoints",
   "Win32_Security",
