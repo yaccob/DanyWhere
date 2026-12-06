@@ -3,6 +3,7 @@
 Jeder Eintrag im Verlauf hat jetzt dieselben Angaben an denselben Stellen: seine Fassungen, wie er nachbearbeitet wurde, eine gesprochene Anweisung und was gesendet wurde.
 
 - **Zeigen, was gesendet wurde** zeigt jede Anfrage wörtlich, mit DanyWheres festem Rahmen und allen Tags, die Kontext, Markierung und Diktat kennzeichnen, für jeden neuen Schritt der Nachbearbeitung.
+- **Zu jedem neuen Diktat behält der Verlauf** das Profil, die Tastenkombination, die es beendet hat, warum eine gewünschte Nachbearbeitung gescheitert ist, und den Text genau so, wie er in die App ging; **Zeigen, was gesendet wurde** zeigt diesen Text auch, wenn nichts an einen Anbieter ging.
 - **✨ mit eigener Anweisung** geht auch, wenn kein Prompt aktiv ist: Die Anweisung läuft dann allein, und ihr Ergebnis kommt als neue Fassung dazu.
 - Beim Löschen eines Eintrags, dessen Text als Kontext hinausging, sagt DanyWhere, dass der Text in den späteren Anfragen bleibt, die ihn mitgeschickt haben.
 

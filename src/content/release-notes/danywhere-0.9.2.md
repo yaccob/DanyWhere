@@ -3,6 +3,7 @@
 Every History entry now has the same details in the same places: its versions, how it was post-processed, a spoken instruction and what was sent.
 
 - **Show what was sent** shows each request word for word, with DanyWhere's fixed frame and every tag that marks context, selection and the dictation, for every new post-processing step.
+- **For every new dictation, History keeps** the profile, the shortcut that ended it, why a requested post-processing failed and the text exactly as it went into the app; **Show what was sent** shows that text even when nothing went to a provider.
 - **✨ with an instruction of your own** works even when no prompt is active: the instruction then runs alone, and its result is added as a new version.
 - Deleting an entry whose text went out as context says that the text stays in the later requests that carried it.
 
