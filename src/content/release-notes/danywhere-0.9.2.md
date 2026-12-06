@@ -14,6 +14,7 @@ Post-processing servers in your local network, such as Ollama on another compute
 ## Also new
 
 - **Long dictations with the model on this computer:** its answer may now grow with the recording instead of stopping after about 10 minutes of speech, and a dictation too long for the model gets a notice that says so.
+- **Pasting on a busy computer:** on macOS and Windows, DanyWhere now gives an app that is slow to pick up a pasted dictation a full second before it puts back what you had copied, so a busy computer no longer pastes your old clipboard instead of the dictation. On Windows, a password copied from a password manager also stays out of the clipboard history (Win+V) after a dictation.
 - **Nothing recognised is lost** if DanyWhere quits, crashes or restarts for an update while a dictation is post-processed: the next start puts its text in History.
 - A cancel at the very moment the next recording starts no longer leaves the microphone on or the end shortcuts taken.
 - A shortcut field keeps the keyboard focus after Escape.
