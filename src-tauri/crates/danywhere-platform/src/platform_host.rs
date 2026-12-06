@@ -9,6 +9,7 @@
 
 use std::sync::Arc;
 
+pub use crate::clipboard_restore::PendingRestore;
 use crate::input::EnigoState;
 #[cfg(target_os = "macos")]
 use crate::insert_service::ServiceKind;
@@ -49,14 +50,26 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// DanyWhere can read that or not (a copied file, a format of one app
     /// only). `Err` when the platform can't tell.
     fn clipboard_is_empty(&self) -> Result<bool, String>;
-    /// The marks of nspasteboard.org on what the clipboard holds
-    /// (`clipboard_probe`): a password manager marks a copied password as
-    /// concealed, so that clipboard managers skip it. None where the
-    /// platform has no such marks.
+    /// The marks on what the clipboard holds (`clipboard_probe`): a
+    /// password manager marks a copied password so that clipboard managers
+    /// and the clipboard history skip it (macOS: the types of
+    /// nspasteboard.org; Windows: the formats that keep it out of monitors,
+    /// Win+V and the cloud clipboard). None where DanyWhere reads no such
+    /// marks (Linux).
     fn clipboard_marks(&self) -> Vec<String>;
     /// Puts `text` on the clipboard with `marks` (from `clipboard_marks`);
     /// without marks as `clipboard_write_text` does.
     fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String>;
+    /// A count that moves whenever anything is put on the clipboard, by
+    /// any program (macOS: the pasteboard's `changeCount`, Windows: the
+    /// clipboard's sequence number); a paste reads in it whether the
+    /// dictation is still what the clipboard holds. None where the platform
+    /// has no such count (Linux).
+    fn clipboard_change_count(&self) -> Option<i64>;
+    /// Where a paste keeps the clipboard it puts back once the app in
+    /// front could pick up the dictation (`clipboard_restore`). None where
+    /// the app keeps none: the paste then puts it back right away.
+    fn pending_restore(&self) -> Option<&PendingRestore>;
 
     /// The app's bundle identifier (`tauri.conf.json`), e.g.
     /// `com.yaccob.danywhere`.
@@ -81,9 +94,10 @@ pub type Host = Arc<dyn PlatformHost>;
 /// Fakes of this module's port, for tests here and elsewhere.
 #[cfg(test)]
 pub mod testing {
+    use std::sync::atomic::{AtomicI64, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use super::{ClipboardImage, Host, PlatformHost};
+    use super::{ClipboardImage, Host, PendingRestore, PlatformHost};
     use crate::input::EnigoState;
     #[cfg(target_os = "macos")]
     use crate::insert_service::ServiceKind;
@@ -120,6 +134,14 @@ pub mod testing {
         pub tells_empty: bool,
         /// Every write to the clipboard, in order.
         pub clipboard_writes: Mutex<Vec<Clip>>,
+        /// Whether the platform counts the clipboard's changes (as macOS
+        /// and Windows do, Linux not); without, `clipboard_change_count`
+        /// says none.
+        pub counts_changes: bool,
+        /// The clipboard's change count: one more with every write.
+        pub changes: AtomicI64,
+        /// The clipboard a paste puts back later (`clipboard_restore`).
+        pub pending: PendingRestore,
         /// Every selection handed to the overlay, as `(session, shown)`.
         pub shown: Mutex<Vec<(u64, Option<DictationSelection>)>>,
         /// The answer every service call gets.
@@ -134,6 +156,9 @@ pub mod testing {
                 clipboard: Mutex::new(Clip::Empty),
                 tells_empty: true,
                 clipboard_writes: Mutex::new(Vec::new()),
+                counts_changes: true,
+                changes: AtomicI64::new(0),
+                pending: PendingRestore::default(),
                 shown: Mutex::new(Vec::new()),
                 answer: None,
             }
@@ -155,6 +180,13 @@ pub mod testing {
         fn put(&self, clip: Clip) {
             *self.clipboard.lock().unwrap() = clip.clone();
             self.clipboard_writes.lock().unwrap().push(clip);
+            self.changes.fetch_add(1, Ordering::SeqCst);
+        }
+
+        /// Puts `clip` on the clipboard as another program would, such as
+        /// the user copying something.
+        pub fn copy(&self, clip: Clip) {
+            self.put(clip);
         }
     }
 
@@ -241,6 +273,15 @@ pub mod testing {
                 marks: marks.to_vec(),
             });
             Ok(())
+        }
+
+        fn clipboard_change_count(&self) -> Option<i64> {
+            self.counts_changes
+                .then(|| self.changes.load(Ordering::SeqCst))
+        }
+
+        fn pending_restore(&self) -> Option<&PendingRestore> {
+            Some(&self.pending)
         }
 
         fn app_identifier(&self) -> String {
