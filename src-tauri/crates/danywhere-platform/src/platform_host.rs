@@ -50,10 +50,12 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// DanyWhere can read that or not (a copied file, a format of one app
     /// only). `Err` when the platform can't tell.
     fn clipboard_is_empty(&self) -> Result<bool, String>;
-    /// The marks of nspasteboard.org on what the clipboard holds
-    /// (`clipboard_probe`): a password manager marks a copied password as
-    /// concealed, so that clipboard managers skip it. None where the
-    /// platform has no such marks.
+    /// The marks on what the clipboard holds (`clipboard_probe`): a
+    /// password manager marks a copied password so that clipboard managers
+    /// and the clipboard history skip it (macOS: the types of
+    /// nspasteboard.org; Windows: the formats that keep it out of monitors,
+    /// Win+V and the cloud clipboard). None where DanyWhere reads no such
+    /// marks (Linux).
     fn clipboard_marks(&self) -> Vec<String>;
     /// Puts `text` on the clipboard with `marks` (from `clipboard_marks`);
     /// without marks as `clipboard_write_text` does.
