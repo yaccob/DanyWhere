@@ -285,3 +285,10 @@ export const phraseList = (language: string, items: string[]): string => {
     return items.join(", ");
   }
 };
+
+/** Whether the entry went out as context of later dictations, to any
+ * provider, this computer's too: later dictations loaded took it, or it is
+ * known when it last went. Deleting it then leaves its text in their stored
+ * requests (user, 2026-12-06, option a), which its delete button says. */
+export const wentOutAsContext = (summary: SentSummary): boolean =>
+  summary.asContext.length > 0 || summary.contextFallbackAt !== null;

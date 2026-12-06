@@ -1581,6 +1581,7 @@
         "notRecorded": "Bu isteğin çerçevesi ve etiketleri o zaman henüz kaydedilmiyordu. Bilinenler:",
         "left": "Bu bilgisayardan çıktı",
         "leftTo": "Bu bilgisayardan çıktı: {{providers}}",
+        "deleteKeepsText": "Daha sonraki diktelerin bağlamı olarak gönderildi: metni onların kayıtlı isteklerinde kalır.",
         "item": {
           "dictation": "dikte",
           "spokenInstruction": "sesli talimat",

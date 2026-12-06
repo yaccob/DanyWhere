@@ -1581,6 +1581,7 @@
         "notRecorded": "당시에는 이 요청의 틀과 태그가 아직 기록되지 않았습니다. 알려진 내용:",
         "left": "이 컴퓨터를 떠남",
         "leftTo": "이 컴퓨터를 떠남: {{providers}}에 보냄",
+        "deleteKeepsText": "이후 받아쓰기의 컨텍스트로 전송됨: 이 텍스트는 해당 받아쓰기의 저장된 요청에 남습니다.",
         "item": {
           "dictation": "받아쓰기",
           "spokenInstruction": "음성 지시",

@@ -1581,6 +1581,7 @@
         "notRecorded": "Rámec a značky tohoto požadavku se tehdy ještě nezaznamenávaly. Známo je:",
         "left": "Opustilo tento počítač",
         "leftTo": "Opustilo tento počítač: poskytovateli {{providers}}",
+        "deleteKeepsText": "Odesláno jako kontext pozdějších diktátů: jeho text zůstává v jejich uložených požadavcích.",
         "item": {
           "dictation": "diktát",
           "spokenInstruction": "mluvený pokyn",

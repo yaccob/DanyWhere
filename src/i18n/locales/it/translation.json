@@ -1581,6 +1581,7 @@
         "notRecorded": "La cornice e i tag di questa richiesta allora non venivano ancora registrati. Si sa:",
         "left": "Ha lasciato questo computer",
         "leftTo": "Ha lasciato questo computer: verso {{providers}}",
+        "deleteKeepsText": "Inviata come contesto di dettature successive: il suo testo resta nelle loro richieste salvate.",
         "item": {
           "dictation": "dettatura",
           "spokenInstruction": "istruzione vocale",

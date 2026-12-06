@@ -1581,6 +1581,7 @@
         "notRecorded": "The frame and tags of this request weren't recorded yet. What is known:",
         "left": "Left this computer",
         "leftTo": "Left this computer: to {{providers}}",
+        "deleteKeepsText": "Sent as context of later dictations: its text stays in their stored requests.",
         "item": {
           "dictation": "dictation",
           "spokenInstruction": "spoken instruction",

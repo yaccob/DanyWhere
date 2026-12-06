@@ -1581,6 +1581,7 @@
         "notRecorded": "El marco y las etiquetas de esta solicitud aún no se registraban. Se sabe:",
         "left": "Salió de este ordenador",
         "leftTo": "Salió de este ordenador: a {{providers}}",
+        "deleteKeepsText": "Enviado como contexto de dictados posteriores: su texto se queda en sus solicitudes guardadas.",
         "item": {
           "dictation": "dictado",
           "spokenInstruction": "instrucción hablada",

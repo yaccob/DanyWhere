@@ -832,6 +832,43 @@ describe("the details of an open entry", () => {
   });
 });
 
+// DanyWhere (user, 2026-12-06, option a): deleting an entry that went out
+// as context of later dictations leaves its text in their stored requests;
+// the delete button's tooltip says so, its name for screen readers stays
+// short.
+describe("deleting an entry that went out as context", () => {
+  const NOTE =
+    "Sent as context of later dictations: its text stays in their stored requests.";
+  const deleteIn = (id: number) =>
+    within(entryElement(id)).getByRole("button", { name: "Delete entry" });
+
+  test("says that its text stays with the later dictations", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    expect(deleteIn(8).getAttribute("title")).toBe(`Delete entry\n${NOTE}`);
+  });
+
+  test("also when only the time it went out is known", async () => {
+    await showWithProviders([EARLIER]);
+    expect(deleteIn(8).getAttribute("title")).toBe(`Delete entry\n${NOTE}`);
+  });
+
+  test("any other entry keeps the plain tooltip", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    expect(deleteIn(9).getAttribute("title")).toBe("Delete entry");
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    await showWithProviders([LATER, EARLIER]);
+    const button = within(entryElement(8)).getByRole("button", {
+      name: "Eintrag löschen",
+    });
+    expect(button.getAttribute("title")).toBe(
+      "Eintrag löschen\nAls Kontext späterer Diktate gesendet: Sein Text bleibt in deren gespeicherten Anfragen.",
+    );
+  });
+});
+
 describe("the cloud in a closed row", () => {
   test("marks an entry whose content left this computer, and says where to", async () => {
     await showWithProviders([LATER, EARLIER]);

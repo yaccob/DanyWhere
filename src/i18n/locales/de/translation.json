@@ -1581,6 +1581,7 @@
         "notRecorded": "Rahmen und Tags dieser Anfrage wurden damals noch nicht aufgezeichnet. Bekannt ist:",
         "left": "Hat diesen Computer verlassen",
         "leftTo": "Hat diesen Computer verlassen: an {{providers}}",
+        "deleteKeepsText": "Als Kontext späterer Diktate gesendet: Sein Text bleibt in deren gespeicherten Anfragen.",
         "item": {
           "dictation": "Diktat",
           "spokenInstruction": "gesprochene Anweisung",

@@ -20,6 +20,7 @@ import {
   runsOnThisComputer,
   sentItems,
   sentSummary,
+  wentOutAsContext,
 } from "./sent";
 
 let checks = 0;
@@ -432,6 +433,39 @@ check(
     assert.equal(summary.leftComputer, true);
   },
 );
+
+// DanyWhere (user, 2026-12-06, option a): an entry that went out as context
+// stays in the stored requests of the later dictations when it is deleted;
+// its delete button says so. Whichever provider they went to, local too.
+check("went out as context: later dictations loaded that took it", () => {
+  const summary = sentSummary(entry(1855), [
+    later(
+      1862,
+      [1855],
+      [recorded({ provider: "local", model: "gemma-4-12b" })],
+    ),
+  ]);
+  assert.equal(wentOutAsContext(summary), true);
+});
+
+check("went out as context: only known by when", () => {
+  const summary = sentSummary(
+    entry(1855, {
+      window_context: context({ sent_as_context_at: 1_795_301_860 }),
+    }),
+    [],
+  );
+  assert.equal(wentOutAsContext(summary), true);
+});
+
+check("its own requests alone are no going out as context", () => {
+  const summary = sentSummary(
+    entry(1857, { versions: [transcription, version(recorded())] }),
+    [],
+  );
+  assert.equal(wentOutAsContext(summary), false);
+  assert.equal(wentOutAsContext(sentSummary(entry(1858), [])), false);
+});
 
 // ---- who took an entry as context ------------------------------------------------
 

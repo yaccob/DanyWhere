@@ -1581,6 +1581,7 @@
         "notRecorded": "El marc i les etiquetes d'aquesta sol·licitud encara no es registraven. Se sap:",
         "left": "Ha sortit d'aquest ordinador",
         "leftTo": "Ha sortit d'aquest ordinador: cap a {{providers}}",
+        "deleteKeepsText": "Enviat com a context de dictats posteriors: el seu text es queda a les seves sol·licituds desades.",
         "item": {
           "dictation": "dictat",
           "spokenInstruction": "instrucció parlada",

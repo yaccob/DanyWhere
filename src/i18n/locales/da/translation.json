@@ -1581,6 +1581,7 @@
         "notRecorded": "Rammen og taggene for denne forespørgsel blev endnu ikke gemt dengang. Kendt er:",
         "left": "Forlod denne computer",
         "leftTo": "Forlod denne computer: til {{providers}}",
+        "deleteKeepsText": "Sendt som kontekst til senere dikteringer: teksten bliver i deres gemte forespørgsler.",
         "item": {
           "dictation": "diktering",
           "spokenInstruction": "talt instruktion",

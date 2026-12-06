@@ -1581,6 +1581,7 @@
         "notRecorded": "Ramen och taggarna för den här förfrågan sparades inte än då. Känt är:",
         "left": "Lämnade den här datorn",
         "leftTo": "Lämnade den här datorn: till {{providers}}",
+        "deleteKeepsText": "Skickad som kontext till senare dikteringar: texten finns kvar i deras sparade förfrågningar.",
         "item": {
           "dictation": "diktering",
           "spokenInstruction": "talad instruktion",

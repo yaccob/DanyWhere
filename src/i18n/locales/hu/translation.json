@@ -1581,6 +1581,7 @@
         "notRecorded": "Ennek a kérésnek a keretét és címkéit akkor még nem rögzítettük. Ismert:",
         "left": "Elhagyta ezt a számítógépet",
         "leftTo": "Elhagyta ezt a számítógépet: {{providers}}",
+        "deleteKeepsText": "Későbbi diktálások kontextusaként elküldve: a szövege megmarad azok mentett kéréseiben.",
         "item": {
           "dictation": "diktálás",
           "spokenInstruction": "szóbeli utasítás",

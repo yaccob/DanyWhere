@@ -1581,6 +1581,7 @@
         "notRecorded": "Okvir in oznake te zahteve se takrat še niso beležili. Znano je:",
         "left": "Zapustilo je ta računalnik",
         "leftTo": "Zapustilo je ta računalnik: ponudniku {{providers}}",
+        "deleteKeepsText": "Poslano kot kontekst poznejših narekov: njegovo besedilo ostane v njihovih shranjenih zahtevah.",
         "item": {
           "dictation": "narek",
           "spokenInstruction": "izgovorjeno navodilo",

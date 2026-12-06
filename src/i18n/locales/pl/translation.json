@@ -1581,6 +1581,7 @@
         "notRecorded": "Ramy i tagi tego żądania nie były wtedy jeszcze zapisywane. Wiadomo:",
         "left": "Opuściło ten komputer",
         "leftTo": "Opuściło ten komputer: do {{providers}}",
+        "deleteKeepsText": "Wysłane jako kontekst późniejszych dyktowań: jego tekst zostaje w ich zapisanych żądaniach.",
         "item": {
           "dictation": "dyktowanie",
           "spokenInstruction": "instrukcja głosowa",

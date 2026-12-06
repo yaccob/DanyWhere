@@ -1581,6 +1581,7 @@
         "notRecorded": "當時尚未記錄此請求的框架和標籤。已知內容：",
         "left": "已離開這台電腦",
         "leftTo": "已離開這台電腦：傳送給 {{providers}}",
+        "deleteKeepsText": "已作為之後聽寫的上下文傳送：其文字仍保留在這些聽寫已儲存的請求中。",
         "item": {
           "dictation": "聽寫",
           "spokenInstruction": "語音指令",

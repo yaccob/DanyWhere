@@ -56,7 +56,12 @@ import { SpokenInstructionLine } from "./SpokenInstructionLine";
 import { MadeWithLine } from "./MadeWithLine";
 // DanyWhere (V2, V7): what of the entry left this computer.
 import { SentLine } from "./SentLine";
-import { phraseList, providerLabel, sentSummary } from "./sent";
+import {
+  phraseList,
+  providerLabel,
+  sentSummary,
+  wentOutAsContext,
+} from "./sent";
 import { InstructionField } from "./InstructionField";
 // DanyWhere: the star's tooltip says it keeps the recording.
 import { keepRecordingTooltip } from "./keepRecording";
@@ -730,9 +735,19 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 )}
               </>
             )}
+            {/* DanyWhere (user, 2026-12-06, option a): an entry that went
+                out as context stays in the later dictations' stored
+                requests when it is deleted; the tooltip says so. */}
             <IconButton
               onClick={handleDeleteEntry}
-              title={t("settings.history.delete")}
+              title={
+                wentOutAsContext(sent)
+                  ? `${t("settings.history.delete")}\n${t(
+                      "settings.history.sent.deleteKeepsText",
+                    )}`
+                  : t("settings.history.delete")
+              }
+              label={t("settings.history.delete")}
             >
               <Trash2 width={16} height={16} />
             </IconButton>

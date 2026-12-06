@@ -1581,6 +1581,7 @@
         "notRecorded": "Het kader en de tags van dit verzoek werden toen nog niet vastgelegd. Bekend is:",
         "left": "Heeft deze computer verlaten",
         "leftTo": "Heeft deze computer verlaten: naar {{providers}}",
+        "deleteKeepsText": "Als context van latere dicteringen verstuurd: de tekst blijft in hun opgeslagen verzoeken.",
         "item": {
           "dictation": "dictering",
           "spokenInstruction": "gesproken instructie",

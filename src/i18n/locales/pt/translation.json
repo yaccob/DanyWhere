@@ -1581,6 +1581,7 @@
         "notRecorded": "A estrutura e as tags desta solicitação ainda não eram registradas. O que se sabe:",
         "left": "Saiu deste computador",
         "leftTo": "Saiu deste computador: para {{providers}}",
+        "deleteKeepsText": "Enviado como contexto de ditados posteriores: o texto continua nas solicitações salvas deles.",
         "item": {
           "dictation": "ditado",
           "spokenInstruction": "instrução falada",

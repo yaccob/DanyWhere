@@ -1581,6 +1581,7 @@
         "notRecorded": "Le cadre et les balises de cette requête n'étaient pas encore enregistrés. Ce qui est connu :",
         "left": "A quitté cet ordinateur",
         "leftTo": "A quitté cet ordinateur : vers {{providers}}",
+        "deleteKeepsText": "Envoyée comme contexte de dictées ultérieures : son texte reste dans leurs requêtes enregistrées.",
         "item": {
           "dictation": "dictée",
           "spokenInstruction": "instruction orale",

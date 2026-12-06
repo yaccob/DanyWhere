@@ -1581,6 +1581,7 @@
         "notRecorded": "Kerangka dan tag permintaan ini saat itu belum dicatat. Yang diketahui:",
         "left": "Keluar dari komputer ini",
         "leftTo": "Keluar dari komputer ini: ke {{providers}}",
+        "deleteKeepsText": "Terkirim sebagai konteks dikte berikutnya: teksnya tetap ada di permintaan tersimpan dikte tersebut.",
         "item": {
           "dictation": "dikte",
           "spokenInstruction": "instruksi lisan",

@@ -1581,6 +1581,7 @@
         "notRecorded": "当时尚未记录此请求的框架和标签。已知内容：",
         "left": "已离开此电脑",
         "leftTo": "已离开此电脑：发送给 {{providers}}",
+        "deleteKeepsText": "已作为之后听写的上下文发送：其文本仍保留在这些听写已保存的请求中。",
         "item": {
           "dictation": "听写",
           "spokenInstruction": "语音指令",
