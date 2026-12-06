@@ -1310,3 +1310,106 @@ fn every_layer_takes_the_step_and_a_second_read_writes_nothing() {
     assert_eq!(again.end_keys, s.end_keys);
     assert_eq!(again.profiles, s.profiles);
 }
+
+// ---- Real stores (review finding 22) ---------------------------------------
+
+/// Every end and hold shortcut of every layer of `settings`: the values in
+/// use, the defaults and each profile.
+fn every_end_and_hold(settings: &AppSettings) -> Vec<&EndKey> {
+    let mut all: Vec<&EndKey> = settings
+        .end_keys
+        .iter()
+        .chain(settings.hold_keys.iter())
+        .collect();
+    if let Some(defaults) = &settings.default_values {
+        all.extend(defaults.end_keys.iter().chain(defaults.hold_keys.iter()));
+    }
+    for profile in &settings.profiles {
+        all.extend(
+            profile
+                .values
+                .end_keys
+                .iter()
+                .chain(profile.values.hold_keys.iter()),
+        );
+    }
+    all
+}
+
+/// The entries of end and hold lists anywhere in `value` that hold the old
+/// box `post_process` set.
+fn old_boxes_set(value: &serde_json::Value) -> usize {
+    match value {
+        serde_json::Value::Object(map) => map
+            .iter()
+            .map(|(key, inner)| match (key.as_str(), inner) {
+                ("end_keys" | "hold_keys", serde_json::Value::Array(list)) => list
+                    .iter()
+                    .filter(|entry| entry["post_process"] == serde_json::json!(true))
+                    .count(),
+                _ => old_boxes_set(inner),
+            })
+            .sum(),
+        serde_json::Value::Array(list) => list.iter().map(old_boxes_set).sum(),
+        _ => 0,
+    }
+}
+
+/// Copies of real stores written by earlier versions (review finding 22 of
+/// sidecar reviews/architektur/001_review_2026-12-05_0400): every one loads
+/// and migrates as the app does (`settings::load`), no end or hold shortcut
+/// comes out with the box "Post-process" of 2026-12-06 set, even where the
+/// store held the old box `post_process` set, the written store holds the
+/// old box no more, and a second load writes nothing. The stores hold API
+/// keys, so they stay outside the repository: `DANYWHERE_REAL_STORES` names
+/// a folder of them, each the settings alone (without the store's wrapper
+/// "settings"). Prints only counts. Run by hand:
+///
+/// `DANYWHERE_REAL_STORES=<folder> cargo test --workspace --lib
+/// real_stores -- --ignored --nocapture`
+#[test]
+#[ignore = "needs DANYWHERE_REAL_STORES"]
+fn real_stores_keep_no_box_alive() {
+    let Some(folder) = std::env::var_os("DANYWHERE_REAL_STORES") else {
+        panic!("DANYWHERE_REAL_STORES names no folder");
+    };
+    let mut paths: Vec<_> = std::fs::read_dir(&folder)
+        .expect("the folder")
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .collect();
+    paths.sort();
+    assert!(!paths.is_empty(), "no stores in the folder");
+    let mut with_old_box = 0;
+    for path in &paths {
+        let name = path.file_name().unwrap().to_string_lossy().to_string();
+        let stored: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).expect("JSON");
+        let old = old_boxes_set(&stored);
+        with_old_box += usize::from(old > 0);
+        let file = crate::settings::testing::MemoryFile::holding(stored);
+        let settings = crate::settings::load(&file);
+        let entries = every_end_and_hold(&settings);
+        let set = entries.iter().filter(|end| end.post_processes).count();
+        assert_eq!(set, 0, "{name}: the box came out set");
+        let written = file.stored().expect("a store");
+        assert_eq!(old_boxes_set(&written), 0, "{name}: the old box stayed");
+        let writes = file.writes();
+        let again = crate::settings::load(&file);
+        assert_eq!(file.writes(), writes, "{name}: a second load wrote");
+        assert_eq!(
+            serde_json::to_value(&again).unwrap(),
+            serde_json::to_value(&settings).unwrap(),
+            "{name}: a second load changed it"
+        );
+        println!(
+            "{name}: {} layers, {} end and hold shortcuts, old box set on {old}, writes {writes}",
+            1 + usize::from(settings.default_values.is_some()) + settings.profiles.len(),
+            entries.len(),
+        );
+    }
+    println!(
+        "{} stores, {with_old_box} with the old box set: none comes back",
+        paths.len()
+    );
+}
