@@ -53,7 +53,9 @@ static MIGRATIONS: &[M] = &[
 /// instruction spoken for a dictation's post-processing and the file of its
 /// audio (see [`HistoryEntry::spoken_instruction`]); `selected_text` and
 /// `selected_text_sent` the text selected when it was dictated, when it went
-/// along, and when it left the computer (`selection_history`).
+/// along, and when it left the computer (`selection_history`);
+/// `dictation_profile` to `delivered` what a dictation's entry keeps of its
+/// making and delivery (`dictation_record_history`).
 const ADDED_COLUMNS: &[&str] = &[
     "source_name",
     "language",
@@ -74,6 +76,10 @@ const ADDED_COLUMNS: &[&str] = &[
     "spoken_instruction_file",
     "selected_text",
     "selected_text_sent",
+    "dictation_profile",
+    "dictation_end",
+    "post_process_failure",
+    "delivered",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -82,7 +88,8 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     language_source, recording_removed, transcription_correction, post_processed_correction, \
     post_processed_from_correction, window_app_id, window_app_name, window_title, \
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
-    spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent";
+    spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
+    dictation_profile, dictation_end, post_process_failure, delivered";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -489,6 +496,7 @@ impl HistoryManager {
             spoken_instruction: row.get("spoken_instruction")?,
             spoken_instruction_file: row.get("spoken_instruction_file")?,
             selection: crate::selection_history::selection_from_row(row)?,
+            dictation: crate::dictation_record_history::record_from_row(row)?,
         })
     }
 
@@ -539,6 +547,32 @@ impl HistoryManager {
         post_processed: Option<danywhere_core::history_versions::PostProcessed>,
         made_with: TranscribedWith,
         instruction: Option<SpokenInstruction>,
+    ) -> Result<HistoryEntry> {
+        self.save_entry_with_record(
+            file_name,
+            transcription_text,
+            post_process_requested,
+            post_processed,
+            made_with,
+            instruction,
+            None,
+        )
+    }
+
+    /// DanyWhere: [`Self::save_entry_with_instruction`] with what the entry
+    /// keeps of its dictation's making (`dictation_record`, V6): its
+    /// profile, its end and why its post-processing failed, in the same
+    /// write, so the entry the frontend is told about has them.
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_entry_with_record(
+        &self,
+        file_name: String,
+        transcription_text: String,
+        post_process_requested: bool,
+        post_processed: Option<danywhere_core::history_versions::PostProcessed>,
+        made_with: TranscribedWith,
+        instruction: Option<SpokenInstruction>,
+        record: Option<danywhere_core::dictation_record::DictationRecord>,
     ) -> Result<HistoryEntry> {
         let (spoken_instruction, spoken_instruction_file) = match instruction {
             Some(instruction) => (
@@ -599,6 +633,7 @@ impl HistoryManager {
             spoken_instruction,
             spoken_instruction_file: spoken_instruction_file.clone(),
             selection: None,
+            dictation: record.filter(|record| !record.is_empty()),
         });
         let entry = match inserted {
             Ok(entry) => entry,
@@ -652,6 +687,7 @@ impl HistoryManager {
             spoken_instruction: None,
             spoken_instruction_file: None,
             selection: None,
+            dictation: None,
         })?;
 
         // The file counts toward the storage limit, so older dictations may
@@ -752,7 +788,13 @@ impl HistoryManager {
                 &entry.spoken_instruction_file,
             ],
         )?;
-        Ok(conn.last_insert_rowid())
+        let id = conn.last_insert_rowid();
+        // DanyWhere: what it keeps of its dictation, in the same write as
+        // far as the frontend can tell (`dictation_record_history`).
+        if let Some(record) = &entry.dictation {
+            crate::dictation_record_history::record_entry_made(conn, id, record)?;
+        }
+        Ok(id)
     }
 
     /// Update an existing history entry with new transcription results (used
@@ -1343,7 +1385,11 @@ mod tests {
                 spoken_instruction TEXT,
                 spoken_instruction_file TEXT,
                 selected_text TEXT,
-                selected_text_sent TEXT
+                selected_text_sent TEXT,
+                dictation_profile TEXT,
+                dictation_end TEXT,
+                post_process_failure TEXT,
+                delivered TEXT
             );",
         )
         .expect("create transcription_history table");
@@ -1901,6 +1947,7 @@ mod tests {
             spoken_instruction: None,
             spoken_instruction_file: None,
             selection: None,
+            dictation: None,
         }
     }
 

@@ -3287,3 +3287,7 @@ mod broken_recording_flow;
 // DanyWhere: a dictation whose History entry or recording can't be saved
 // (`flow/history_write_flow.rs`).
 mod history_write_flow;
+
+// DanyWhere: what a dictation's entry keeps of its making and delivery
+// (`flow/record_flow.rs`, V6).
+mod record_flow;
