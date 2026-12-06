@@ -275,6 +275,7 @@ export async function writeLatestJson(
         log(
           `${asset.name} went away while it was read; reading the release again`,
         );
+        await pause(attempt);
         continue attempt;
       }
       signatures.set(asset.id, text);
@@ -297,6 +298,7 @@ export async function writeLatestJson(
         log(
           `${MANIFEST} was replaced while it was read; reading the release again`,
         );
+        await pause(attempt);
         continue;
       }
       if (isListOf(text, version, platforms)) {
@@ -587,4 +589,15 @@ async function main() {
   process.exit(result.ok ? 0 : 1);
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  try {
+    await main();
+  } catch (error) {
+    // GitHub not reachable, no such release, a slip in the arguments: say
+    // it in one line; nothing more was changed than the lines above say.
+    console.error(
+      `latest-json: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    process.exit(1);
+  }
+}
