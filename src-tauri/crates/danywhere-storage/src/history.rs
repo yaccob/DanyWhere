@@ -2555,7 +2555,7 @@ mod tests {
     #[test]
     fn saving_a_post_processed_dictation_keeps_what_made_it() {
         use danywhere_core::history_versions::{
-            AiStepDetails, PostProcessed, StepProfile, StepPrompt,
+            AiStepDetails, PostProcessed, SentRequest, StepProfile, StepPrompt,
         };
         let open = open_history(RecordingStorageLimit::Unlimited);
         open.recording("handy-8.opus", 1_000);
@@ -2572,6 +2572,12 @@ mod tests {
             model: Some("baidu/ernie-5.5-flash:free".into()),
             instruction: Some("auf Englisch".into()),
             selection: None,
+            // DanyWhere (user, 2026-12-06): the request as it went out.
+            request: Some(SentRequest {
+                system: None,
+                user: "Bereinige das Diktat.\n\n<transcript>\nrohe Worte\n</transcript>".into(),
+                context_entry_ids: vec![5],
+            }),
         };
 
         let saved = open
@@ -2602,11 +2608,13 @@ mod tests {
         assert_eq!(step.model, details.model);
         assert_eq!(step.instruction.as_deref(), Some("auf Englisch"));
         assert!(step.spoken_instruction);
+        assert_eq!(step.request, details.request);
         // The transcription keeps its own model, and nothing of the AI's.
         let transcribed = &saved.versions[0].steps[0];
         assert_eq!(transcribed.model.as_deref(), Some("parakeet-tdt-0.6b-v3"));
         assert!(transcribed.prompts.is_empty());
         assert_eq!(transcribed.profile, None);
+        assert_eq!(transcribed.request, None);
         assert_eq!(
             open.entry(saved.id).expect("stored").versions,
             saved.versions

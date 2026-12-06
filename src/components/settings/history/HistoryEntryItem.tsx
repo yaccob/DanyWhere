@@ -5,12 +5,16 @@
 // star, ✨, transcribing again and deleting show on hover or keyboard focus.
 // A click on the line opens the entry in place to its full view, a click on
 // its head closes it again: the window line, the text box to correct it, the
-// versions, what made the version, the spoken instruction, the context and
-// every action. The players show their slider only while they play.
+// versions, what made the version, the spoken instruction, what left this
+// computer, the context and every action; the same lines for every entry,
+// also while a version is edited (V1, V2, V5 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md). The players show their
+// slider only while they play.
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   Check,
   ChevronRight,
+  CloudUpload,
   Copy,
   FileAudio,
   Mic,
@@ -50,6 +54,14 @@ import { Highlighted } from "./HistorySearchBar";
 import { HistoryTextBox } from "./HistoryTextBox";
 import { SpokenInstructionLine } from "./SpokenInstructionLine";
 import { MadeWithLine } from "./MadeWithLine";
+// DanyWhere (V2, V7): what of the entry left this computer.
+import { SentLine } from "./SentLine";
+import {
+  phraseList,
+  providerLabel,
+  sentSummary,
+  wentOutAsContext,
+} from "./sent";
 import { InstructionField } from "./InstructionField";
 // DanyWhere: the star's tooltip says it keeps the recording.
 import { keepRecordingTooltip } from "./keepRecording";
@@ -72,7 +84,13 @@ import {
   versionText,
 } from "./versions";
 // DanyWhere (V5): the compact row and the days.
-import { rowBadges, rowSnippet, rowSource, type RowBadge } from "./historyRow";
+import {
+  earlierContextCount,
+  rowBadges,
+  rowSnippet,
+  rowSource,
+  type RowBadge,
+} from "./historyRow";
 import { timeOfDay } from "./historyDays";
 
 export const IconButton: React.FC<{
@@ -142,13 +160,16 @@ const BADGE_ICON = 13;
 
 /** The badges of a closed entry's row (`rowBadges`), each an icon named by
  * its tooltip. An open entry says all of it in full (what made the version,
- * the spoken instruction, the context, the star button), so it has none. */
+ * the spoken instruction, what was sent, the context, the star button), so
+ * it has none. `sent`: the tooltip of the cloud, when the entry's content
+ * left this computer (V7). */
 const RowBadges: React.FC<{
   entry: HistoryEntry;
   shown: number;
-}> = ({ entry, shown }) => {
+  sent: string | null;
+}> = ({ entry, shown, sent }) => {
   const { t } = useTranslation();
-  const badges = rowBadges(entry, shown);
+  const badges = rowBadges(entry, shown, sent !== null);
   if (badges.length === 0) return null;
 
   const label = (badge: RowBadge): string => {
@@ -162,16 +183,11 @@ const RowBadges: React.FC<{
         }`;
       }
       case "context": {
-        const context = entry.window_context;
+        const earlier = earlierContextCount(entry);
         const app = entry.selection?.app_name?.trim();
         return [
-          context?.context_requested
-            ? t("settings.history.contextUsed", {
-                count: context.context_entry_ids.length,
-              })
-            : null,
-          (context?.sent_as_context_at ?? null) !== null
-            ? t("settings.history.contextSent")
+          earlier > 0
+            ? t("settings.history.contextUsed", { count: earlier })
             : null,
           entry.selection
             ? app
@@ -182,6 +198,8 @@ const RowBadges: React.FC<{
           .filter((line) => line !== null)
           .join("\n");
       }
+      case "sent":
+        return sent ?? "";
       case "saved":
         return t("settings.history.keepRecording.keptLabel");
     }
@@ -195,6 +213,8 @@ const RowBadges: React.FC<{
         return <Mic width={BADGE_ICON} height={BADGE_ICON} />;
       case "context":
         return <Paperclip width={BADGE_ICON} height={BADGE_ICON} />;
+      case "sent":
+        return <CloudUpload width={BADGE_ICON} height={BADGE_ICON} />;
       case "saved":
         return (
           <Star width={BADGE_ICON} height={BADGE_ICON} fill="currentColor" />
@@ -266,8 +286,11 @@ export interface HistoryEntryItemProps {
   // DanyWhere (H6): the wand's menu.
   promptItems: PromptMenuItem[];
   promptMenuUsable: boolean;
-  // DanyWhere: the providers of the settings, for what made a version.
+  // DanyWhere: the providers of the settings, for where a version was sent.
   providers: { id: string; label: string }[];
+  // DanyWhere (V2): the later entries loaded that took this one as context
+  // (`contextUsersOf`).
+  contextUsers?: readonly HistoryEntry[];
   cancelTranscription: (id: number) => Promise<void>;
   // DanyWhere: the entry's versions (`history_versions`).
   saveVersion: (
@@ -289,6 +312,8 @@ export interface HistoryEntryItemProps {
 
 const VERSIONS = "settings.history.versions";
 
+const NO_CONTEXT_USERS: readonly HistoryEntry[] = [];
+
 export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   entry,
   newest,
@@ -308,6 +333,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   promptItems,
   promptMenuUsable,
   providers,
+  contextUsers = NO_CONTEXT_USERS,
   cancelTranscription,
   saveVersion,
   moveVersion,
@@ -367,6 +393,22 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   );
   const source = rowSource(entry);
   const sourceLabel = source?.label ?? null;
+  // DanyWhere (V7): where the entry's content went outside this computer,
+  // for the cloud in its closed row.
+  const sent = useMemo(
+    () => sentSummary(entry, contextUsers),
+    [entry, contextUsers],
+  );
+  const sentBadge = !sent.leftComputer
+    ? null
+    : sent.destinations.length > 0
+      ? t("settings.history.sent.leftTo", {
+          providers: phraseList(
+            i18n.language,
+            sent.destinations.map((id) => providerLabel(providers, id, t)),
+          ),
+        })
+      : t("settings.history.sent.left");
   const sourceHighlights = useMemo(
     () => (sourceLabel ? matchRanges(sourceLabel, windowHighlight) : []),
     [sourceLabel, windowHighlight],
@@ -637,7 +679,9 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 <span className="italic text-ink-3">{missingText}</span>
               ))}
           </span>
-          {!expanded && <RowBadges entry={entry} shown={shown} />}
+          {!expanded && (
+            <RowBadges entry={entry} shown={shown} sent={sentBadge} />
+          )}
         </button>
         <div className="flex shrink-0 items-center">
           <div className={actionsClass}>
@@ -691,9 +735,19 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 )}
               </>
             )}
+            {/* DanyWhere (user, 2026-12-06, option a): an entry that went
+                out as context stays in the later dictations' stored
+                requests when it is deleted; the tooltip says so. */}
             <IconButton
               onClick={handleDeleteEntry}
-              title={t("settings.history.delete")}
+              title={
+                wentOutAsContext(sent)
+                  ? `${t("settings.history.delete")}\n${t(
+                      "settings.history.sent.deleteKeepsText",
+                    )}`
+                  : t("settings.history.delete")
+              }
+              label={t("settings.history.delete")}
             >
               <Trash2 width={16} height={16} />
             </IconButton>
@@ -829,8 +883,12 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 onCancel={closeInstruction}
               />
             )}
-            {/* DanyWhere: the versions, when there is more than one. */}
-            {hasTranscription && !retrying && editing === null && (
+            {/* DanyWhere (V1): the same lines for every entry, in this
+                order; while a version is edited they all stay (V5), and
+                only the track can't be used: showing another version
+                would drop the draft. First the versions: one named as one,
+                more on the track. */}
+            {hasTranscription && !retrying && (
               <VersionTrack
                 entry={entry}
                 shown={shown}
@@ -838,17 +896,17 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 onShow={show}
                 onMove={moveVersionTo}
                 onDelete={deleteVersionAt}
-                disabled={saving}
+                disabled={saving || editing !== null}
               />
             )}
-            {/* DanyWhere: what made the version shown, when post-processing
-                made it (user, 2026-11-29). */}
-            {hasTranscription && !retrying && editing === null && (
-              <MadeWithLine entry={entry} shown={shown} providers={providers} />
+            {/* DanyWhere: the post-processing of the version shown (user,
+                2026-11-29), or that it had none. */}
+            {hasTranscription && !retrying && (
+              <MadeWithLine entry={entry} shown={shown} />
             )}
             {/* DanyWhere: the instruction spoken for its post-processing,
                 with its audio (F6). */}
-            {!retrying && editing === null && (
+            {!retrying && (
               <SpokenInstructionLine
                 instruction={entry.spoken_instruction}
                 audioFile={entry.spoken_instruction_file}
@@ -857,8 +915,17 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 getAudioUrl={getAudioUrl}
               />
             )}
-            {/* DanyWhere: its context, and whether it went out as context. */}
-            {!retrying && editing === null && (
+            {/* DanyWhere (V2): what left this computer, and on request
+                every request word for word. */}
+            {!retrying && (
+              <SentLine
+                entry={entry}
+                contextUsers={contextUsers}
+                providers={providers}
+              />
+            )}
+            {/* DanyWhere: its context and the selected text. */}
+            {!retrying && (
               <EntryContextInfo entry={entry} onShowWindow={onShowWindow} />
             )}
           </div>

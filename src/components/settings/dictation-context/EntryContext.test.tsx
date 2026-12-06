@@ -168,3 +168,72 @@ describe("the selected text under an entry", () => {
     expect(visibleText()).toContain("Noch nicht gesendet");
   });
 });
+
+// DanyWhere (V2 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md): that an entry went
+// out as context of a later dictation is said by the line "Sent"
+// (`SentLine`), with when and to whom; the context lines no longer say it.
+describe("going out as context", () => {
+  const sentAs = (requested: boolean) =>
+    render(
+      <EntryContextInfo
+        entry={
+          {
+            window_context: {
+              ...context("Mail", "Review"),
+              context_requested: requested,
+              sent_as_context_at: SENT_AT,
+            },
+            selection: null,
+          } as HistoryEntry
+        }
+        onShowWindow={() => {}}
+      />,
+    );
+
+  test("is not the context lines' to say", () => {
+    sentAs(true);
+    expect(visibleText()).not.toContain("Sent as context");
+  });
+
+  test("an entry only sent as context has no context lines", () => {
+    sentAs(false);
+    expect(visibleText().trim()).toBe("");
+  });
+});
+
+// DanyWhere (user, 2026-12-06): a context line only where context went
+// along. Context asked for but none sent shows nothing; the count of the
+// earlier dictations that went shows as before.
+describe("earlier dictations as context", () => {
+  const asked = (ids: number[]) =>
+    render(
+      <EntryContextInfo
+        entry={
+          {
+            window_context: {
+              ...context("Mail", "Review"),
+              context_requested: true,
+              context_entry_ids: ids,
+            },
+            selection: null,
+          } as HistoryEntry
+        }
+        onShowWindow={() => {}}
+      />,
+    );
+
+  test("asked for, but none went: no line", () => {
+    asked([]);
+    expect(visibleText().trim()).toBe("");
+  });
+
+  test("some went: how many, to open", () => {
+    asked([1851, 1852]);
+    const button = screen.getByRole("button", {
+      name: "Earlier dictations as context: 2",
+    });
+    // Its chevron spaced like the other lines' icons, so its text aligns.
+    expect(button.className).toContain("gap-1.5");
+  });
+});

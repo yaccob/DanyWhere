@@ -75,6 +75,7 @@ import {
   type HistoryView,
 } from "./historyRow";
 import { HistoryViewSwitch } from "./HistoryViewSwitch";
+import { contextUsersOf } from "./sent";
 
 const PAGE_SIZE = 30;
 
@@ -630,6 +631,13 @@ export const HistorySettings: React.FC = () => {
       instruction ?? null,
     );
 
+  // DanyWhere (V2): for every entry, the later ones loaded that took it as
+  // context, whichever list holds them.
+  const contextUsers = useMemo(
+    () => contextUsersOf([...entries, ...windowEntries, ...searchEntries]),
+    [entries, windowEntries, searchEntries],
+  );
+
   const renderEntry = (entry: HistoryEntry) => {
     const newest = entry === shownEntries[0];
     const expanded = isExpanded(view, newest ? 0 : 1, opened.get(entry.id));
@@ -654,6 +662,7 @@ export const HistorySettings: React.FC = () => {
         promptItems={promptItems}
         promptMenuUsable={promptMenuUsable}
         providers={providers}
+        contextUsers={contextUsers.get(entry.id)}
         cancelTranscription={commands.cancelHistoryEntryTranscription}
         saveVersion={commands.saveHistoryVersion}
         moveVersion={commands.moveHistoryVersion}

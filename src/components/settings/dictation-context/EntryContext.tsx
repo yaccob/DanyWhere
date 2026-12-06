@@ -1,9 +1,11 @@
 // DanyWhere: what History shows about context from earlier dictations
 // (`dictation_context.rs`): the window an entry was dictated in (the
 // criterion context is chosen by, so the user sees what to correct), the
-// entries that went along as its context, and whether it went out as context
-// itself; and the text selected when it was dictated, when that went along
-// (`selected_text`).
+// entries that went along as its context, and the text selected when it was
+// dictated, when that went along (`selected_text`). Whether it went out as
+// context of a later dictation, and to whom, says History's line "Sent"
+// (`SentLine`, V2 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md).
 import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -133,8 +135,7 @@ const EntrySelectionInfo: React.FC<{ selection: EntrySelection }> = ({
 };
 
 /** Under the text: the entries that went along as context (to open and
- * jump to), whether this entry went out as context of a later one, and the
- * text selected when it was dictated. */
+ * jump to), and the text selected when it was dictated. */
 export const EntryContextInfo: React.FC<{
   entry: HistoryEntry;
   onShowWindow: ShowWindow;
@@ -146,10 +147,11 @@ export const EntryContextInfo: React.FC<{
   );
   const context = entry.window_context;
   const ids = context?.context_entry_ids ?? [];
-  const requested = context?.context_requested ?? false;
-  const sentAt = context?.sent_as_context_at ?? null;
+  // DanyWhere (user, 2026-12-06): a line only where context went along;
+  // context asked for but none sent says nothing.
+  const sentEarlier = (context?.context_requested ?? false) && ids.length > 0;
   const selection = entry.selection ?? null;
-  if (!requested && sentAt === null && selection === null) return null;
+  if (!sentEarlier && selection === null) return null;
 
   const toggle = async () => {
     const next = !open;
@@ -169,37 +171,23 @@ export const EntryContextInfo: React.FC<{
 
   return (
     <div className="flex flex-col gap-1 w-full text-xs text-ink-3">
-      {(requested || sentAt !== null) && (
+      {sentEarlier && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {requested &&
-            (ids.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => void toggle()}
-                aria-expanded={open}
-                className="flex items-center gap-1 font-medium hover:text-logo-primary cursor-pointer"
-              >
-                {open ? (
-                  <ChevronDown width={12} height={12} />
-                ) : (
-                  <ChevronRight width={12} height={12} />
-                )}
-                {t("settings.history.contextUsed", { count: ids.length })}
-              </button>
+          {/* The chevron spaced like the icons of History's other lines
+              (12px and 6px), so their texts align. */}
+          <button
+            type="button"
+            onClick={() => void toggle()}
+            aria-expanded={open}
+            className="flex items-center gap-1.5 font-medium hover:text-logo-primary cursor-pointer"
+          >
+            {open ? (
+              <ChevronDown width={12} height={12} />
             ) : (
-              <span>{t("settings.history.contextUsed", { count: 0 })}</span>
-            ))}
-          {sentAt !== null && (
-            <span
-              className="flex items-center gap-1"
-              title={t("settings.history.contextSentTooltip", {
-                date: formatDateTime(String(sentAt), i18n.language),
-              })}
-            >
-              <Send width={12} height={12} />
-              {t("settings.history.contextSent")}
-            </span>
-          )}
+              <ChevronRight width={12} height={12} />
+            )}
+            {t("settings.history.contextUsed", { count: ids.length })}
+          </button>
         </div>
       )}
       {open && (

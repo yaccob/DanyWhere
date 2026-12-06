@@ -15,6 +15,7 @@ import {
 } from "@testing-library/react";
 import React from "react";
 import type {
+  AppSettings,
   EntryWindowContext,
   HistoryEntry,
   HistoryVersion,
@@ -26,6 +27,8 @@ import { formatDateTime } from "@/utils/dateFormat";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
+import { settingsWith } from "@/test/fixtures";
+import { timeOfDay } from "./historyDays";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 
 const VIEW_KEY = "danywhere.history.view";
@@ -301,9 +304,13 @@ describe("a compact row", () => {
       instructed.getByRole("img", { name: "Recording kept permanently" }),
     ).toBeTruthy();
     const terminal = within(toggleOf(5));
+    // Context asked for but none went along: no paperclip (user,
+    // 2026-12-06: context lines only where context went).
     expect(
-      terminal.getByRole("img", { name: "Earlier dictations as context: 0" }),
-    ).toBeTruthy();
+      terminal.queryByRole("img", {
+        name: /Earlier dictations as context/u,
+      }) === null,
+    ).toBe(true);
     expect(terminal.queryByRole("img", { name: "Post-processed" })).toBeNull();
   });
 
@@ -672,5 +679,234 @@ describe("an entry without its recording", () => {
         name: "Recording deleted to stay within the storage limit",
       }),
     ).not.toBeNull();
+  });
+});
+
+// ---- the same details for every entry ---------------------------------------
+// DanyWhere (V1, V2, V5, V7 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md; user, 2026-12-06):
+// every open entry shows, in a fixed order, its versions, its
+// post-processing, its spoken instruction if it had one, and what left this
+// computer; editing a version hides none of them; a closed row marks with a
+// cloud what left this computer.
+
+const ANTHROPIC = {
+  id: "anthropic",
+  label: "Anthropic",
+  base_url: "https://api.anthropic.com/v1",
+};
+
+/** An earlier dictation without post-processing that went out as context
+ * of a later one, sent to Anthropic. */
+const EARLIER = entry(
+  8,
+  localSeconds(0, 0, 30),
+  [transcription("Also es schaut so aus")],
+  {
+    window_context: {
+      ...windowOf("iTerm2", "gex45", "com.googlecode.iterm2"),
+      sent_as_context_at: localSeconds(0, 0, 32),
+    },
+  },
+);
+const LATER = entry(
+  9,
+  localSeconds(0, 0, 32),
+  [
+    transcription("du kannst die mail abschicken"),
+    processed("Du kannst die E-Mail abschicken.", {
+      provider: "anthropic",
+      model: "claude-fable-5-2",
+      prompts: [{ name: "Grammar", text: "Fix the grammar." }],
+      profile: { id: "profile_1795300000001", name: "Arbeit" },
+      request: {
+        system: "You clean up dictations.",
+        user: "<transcript>\ndu kannst die mail abschicken\n</transcript>",
+        context_entry_ids: [8],
+      },
+    }),
+  ],
+  {
+    post_process_requested: true,
+    window_context: {
+      ...windowOf("iTerm2", "gex45", "com.googlecode.iterm2"),
+      context_requested: true,
+      context_entry_ids: [8],
+    },
+  },
+);
+
+const showWithProviders = async (entries: HistoryEntry[]) => {
+  answerHistory(entries);
+  return renderPage(<HistorySettings />, {
+    settings: settingsWith({
+      app: {
+        post_process_providers: [ANTHROPIC],
+      } as unknown as Partial<AppSettings>,
+    }),
+  });
+};
+
+/** Where `text` starts in what entry `id` shows; -1 when it doesn't. */
+const at = (id: number, text: string) =>
+  visibleText(entryElement(id)).indexOf(text);
+
+describe("the details of an open entry", () => {
+  test("a dictation without post-processing has every line", async () => {
+    await showHistory();
+    await press(toggleOf(5));
+    const order = [
+      at(5, "1 version: Transcribed"),
+      at(5, "Not post-processed"),
+      at(5, "Sent: nothing. Everything stayed on this computer."),
+    ];
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect(order[0] < order[1] && order[1] < order[2]).toBe(true);
+    expect(rawTextIn(entryElement(5))).toEqual([]);
+  });
+
+  test("a post-processed one in the same order, the instruction before Sent", async () => {
+    await showHistory();
+    await press(toggleOf(6));
+    const order = [
+      at(6, "2 versions"),
+      at(6, "Post-processed with “Grammar” + spoken instruction"),
+      at(6, "Spoken instruction:"),
+      at(6, "Sent to the post-processing provider:"),
+    ];
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect(
+      order[0] < order[1] && order[1] < order[2] && order[2] < order[3],
+    ).toBe(true);
+  });
+
+  test("names the provider and model where the request went", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    expect(visibleText(entryElement(9))).toContain(
+      "Sent to Anthropic (claude-fable-5-2): dictation, prompt, and 1 earlier dictation",
+    );
+    // The line Post-processed no longer names them.
+    expect(visibleText(entryElement(9))).toContain(
+      "Post-processed with “Grammar” · Profile “Arbeit”",
+    );
+  });
+
+  test("an entry sent as context names the later dictation and its provider", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    await press(toggleOf(8));
+    expect(visibleText(entryElement(8))).toContain(
+      `Sent as context of ${timeOfDay(LATER.timestamp, "en")} to Anthropic`,
+    );
+    expect(visibleText(entryElement(8))).not.toContain("Sent: nothing");
+  });
+
+  test("editing a version hides none of them", async () => {
+    await showHistory();
+    await press(toggleOf(6));
+    await press(editButtonIn(6) as HTMLElement);
+    const open = within(entryElement(6));
+    expect(open.getByRole("button", { name: "Save" })).toBeTruthy();
+    const text = visibleText(entryElement(6));
+    expect(text).toContain("2 versions");
+    expect(text).toContain("Post-processed with “Grammar”");
+    expect(text).toContain("Spoken instruction:");
+    expect(text).toContain("Sent to the post-processing provider:");
+    // The track opens, but no version can be chosen: that would drop the
+    // draft.
+    await press(open.getByRole("button", { name: "2 versions" }));
+    const chips = Array.from(
+      entryElement(6).querySelectorAll<HTMLButtonElement>(
+        "ol button[aria-pressed]",
+      ),
+    );
+    expect(chips.length).toBe(2);
+    expect(chips.every((chip) => chip.disabled)).toBe(true);
+    // Transcribing again waits for the edit, as before.
+    const again = open
+      .getAllByRole("button")
+      .filter((button) =>
+        (button.getAttribute("title") ?? "").startsWith("Re-transcribe"),
+      );
+    expect(again.length).toBe(1);
+    expect((again[0] as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+// DanyWhere (user, 2026-12-06, option a): deleting an entry that went out
+// as context of later dictations leaves its text in their stored requests;
+// the delete button's tooltip says so, its name for screen readers stays
+// short.
+describe("deleting an entry that went out as context", () => {
+  const NOTE =
+    "Sent as context of later dictations: its text stays in their stored requests.";
+  const deleteIn = (id: number) =>
+    within(entryElement(id)).getByRole("button", { name: "Delete entry" });
+
+  test("says that its text stays with the later dictations", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    expect(deleteIn(8).getAttribute("title")).toBe(`Delete entry\n${NOTE}`);
+  });
+
+  test("also when only the time it went out is known", async () => {
+    await showWithProviders([EARLIER]);
+    expect(deleteIn(8).getAttribute("title")).toBe(`Delete entry\n${NOTE}`);
+  });
+
+  test("any other entry keeps the plain tooltip", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    expect(deleteIn(9).getAttribute("title")).toBe("Delete entry");
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    await showWithProviders([LATER, EARLIER]);
+    const button = within(entryElement(8)).getByRole("button", {
+      name: "Eintrag löschen",
+    });
+    expect(button.getAttribute("title")).toBe(
+      "Eintrag löschen\nAls Kontext späterer Diktate gesendet: Sein Text bleibt in deren gespeicherten Anfragen.",
+    );
+  });
+});
+
+describe("the cloud in a closed row", () => {
+  test("marks an entry whose content left this computer, and says where to", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    expect(isOpen(8)).toBe(false);
+    expect(
+      within(toggleOf(8)).getByRole("img", {
+        name: "Left this computer: to Anthropic",
+      }),
+    ).toBeTruthy();
+  });
+
+  test("the paperclip names the earlier dictations that went along", async () => {
+    await showWithProviders([LATER, EARLIER]);
+    await press(toggleOf(9));
+    expect(isOpen(9)).toBe(false);
+    expect(
+      within(toggleOf(9)).getByRole("img", {
+        name: "Earlier dictations as context: 1",
+      }),
+    ).toBeTruthy();
+  });
+
+  test("an entry that sent nothing has none", async () => {
+    await showHistory();
+    expect(
+      within(toggleOf(5)).queryByRole("img", {
+        name: /Left this computer/u,
+      }) === null,
+    ).toBe(true);
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    await showWithProviders([LATER, EARLIER]);
+    expect(
+      within(toggleOf(8)).getByRole("img", {
+        name: "Hat diesen Computer verlassen: an Anthropic",
+      }),
+    ).toBeTruthy();
   });
 });

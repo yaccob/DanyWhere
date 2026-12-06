@@ -1,0 +1,294 @@
+// DanyWhere (V1, V2, V7 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md; user, 2026-12-06): what
+// of a History entry left this computer. Every AI step of any version is one
+// request to its provider, with what went along (the dictation, its prompts,
+// an instruction, the selected text, earlier dictations); a provider on
+// this computer (DanyWhere's own model, Apple Intelligence) keeps it here.
+// Later dictations that took the entry as context sent it too, each to its
+// own provider. A step or a later dictation whose provider isn't known
+// counts as gone out: it is the safer thing to say on a company Mac.
+import type { HistoryEntry, SentRequest, VersionStep } from "@/bindings";
+import { providerName, type Translate } from "@/lib/displayNames";
+import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
+import { instructionOf } from "./madeWith";
+
+/** DanyWhere's own model on this computer, as the settings name it. */
+export const LOCAL_PROVIDER_ID = "local";
+
+/** Whether provider `provider` runs on this computer, so nothing sent to it
+ * left it: DanyWhere's own model and Apple Intelligence. Any other may be a
+ * server elsewhere, and so may a provider not recorded. */
+export const runsOnThisComputer = (
+  provider: string | null | undefined,
+): boolean =>
+  provider === LOCAL_PROVIDER_ID || provider === APPLE_INTELLIGENCE_PROVIDER_ID;
+
+/** One kind of thing a request carried, in the order the line names them. */
+export type SentItem =
+  | { kind: "dictation" }
+  | { kind: "prompts"; count: number }
+  | { kind: "spokenInstruction" }
+  | { kind: "typedInstruction" }
+  | { kind: "selection" }
+  | { kind: "earlierDictations"; count: number };
+
+/** Whether the step was recorded with what it ran with (since 2026-11-29):
+ * its profile, provider or request. A recorded step without prompts ran
+ * with an instruction alone. */
+const recorded = (step: VersionStep): boolean =>
+  (step.profile ?? null) !== null ||
+  (step.provider ?? null) !== null ||
+  (step.request ?? null) !== null;
+
+/** What AI step `step` sent: the dictation (not when an instruction alone
+ * reworked the selected text, `selection_use`), its prompts (one by name
+ * for a step from before they were recorded), the instruction spoken or
+ * typed, the selected text, and the earlier dictations its recorded request
+ * took as context. */
+export const sentItems = (
+  step: VersionStep,
+  entry: Pick<HistoryEntry, "spoken_instruction">,
+): SentItem[] => {
+  const items: SentItem[] = [];
+  if (step.selection !== "rework") items.push({ kind: "dictation" });
+  const prompts = step.prompts?.length ?? 0;
+  if (prompts > 0) items.push({ kind: "prompts", count: prompts });
+  else if (!recorded(step) && step.prompt_name?.trim()) {
+    items.push({ kind: "prompts", count: 1 });
+  }
+  const instruction = instructionOf(step, entry);
+  if (instruction) {
+    items.push({
+      kind: instruction.spoken ? "spokenInstruction" : "typedInstruction",
+    });
+  }
+  if (step.selection) items.push({ kind: "selection" });
+  const earlier = step.request?.context_entry_ids?.length ?? 0;
+  if (earlier > 0) items.push({ kind: "earlierDictations", count: earlier });
+  return items;
+};
+
+/** One request an AI step of the entry sent. */
+export interface SentRequestOfStep {
+  /** The version it made, its index in the stack. */
+  version: number;
+  step: VersionStep;
+  provider: string | null;
+  model: string | null;
+  /** The provider runs on this computer. */
+  local: boolean;
+  items: SentItem[];
+  /** As it went out, word for word; null for a step from before that was
+   * recorded (2026-12-06). */
+  request: SentRequest | null;
+  /** When, in seconds; null where it isn't known. */
+  atSeconds: number | null;
+}
+
+/** The later dictations that took the entry as context and sent it to the
+ * same provider. */
+export interface ContextSend {
+  /** null: not known (no AI step, or one from before providers were
+   * recorded). */
+  provider: string | null;
+  local: boolean;
+  /** When the later dictations were made, in seconds, oldest first. */
+  timestamps: number[];
+}
+
+export interface SentSummary {
+  /** Every AI step of every version, in version order. */
+  requests: SentRequestOfStep[];
+  /** By provider, the group with the oldest dictation first. */
+  asContext: ContextSend[];
+  /** When it last went out as context (seconds), for an entry none of
+   * whose later dictations is loaded; null otherwise. */
+  contextFallbackAt: number | null;
+  /** Anything of the entry left this computer. */
+  leftComputer: boolean;
+  /** The providers outside this computer it went to, each once, first
+   * use first. */
+  destinations: string[];
+}
+
+export type SentEntry = Pick<
+  HistoryEntry,
+  "id" | "versions" | "spoken_instruction" | "window_context"
+>;
+
+/** A later entry that may have taken this one as context. */
+export type ContextUser = Pick<
+  HistoryEntry,
+  "id" | "timestamp" | "versions" | "window_context"
+>;
+
+const filled = (text: string | null | undefined): string | null =>
+  text?.trim() ? text : null;
+
+const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
+  entry.versions.flatMap((version) =>
+    version.steps.filter((step) => step.by === "ai"),
+  );
+
+/** The step of `user` that sent entry `id` as context: the one whose
+ * recorded request names it, else its earliest AI step (its own
+ * post-processing; History may have added more since). */
+const stepThatTook = (user: ContextUser, id: number): VersionStep | null => {
+  const steps = aiSteps(user);
+  const named = steps.find((step) =>
+    step.request?.context_entry_ids?.includes(id),
+  );
+  if (named) return named;
+  let earliest: VersionStep | null = null;
+  for (const step of steps) {
+    if (
+      earliest === null ||
+      (step.at !== null && (earliest.at === null || step.at < earliest.at))
+    ) {
+      earliest = step;
+    }
+  }
+  return earliest;
+};
+
+/** The ids an entry took as context: from its context and from its
+ * recorded requests. */
+const tookAsContext = (user: ContextUser): Set<number> => {
+  const ids = new Set(user.window_context?.context_entry_ids ?? []);
+  for (const step of aiSteps(user)) {
+    for (const id of step.request?.context_entry_ids ?? []) ids.add(id);
+  }
+  ids.delete(user.id);
+  return ids;
+};
+
+/** What of `entry` left this computer, and where to: its own requests, and
+ * as context of `contextUsers`, the later entries loaded that took it. */
+export const sentSummary = (
+  entry: SentEntry,
+  contextUsers: readonly ContextUser[],
+): SentSummary => {
+  const requests: SentRequestOfStep[] = [];
+  entry.versions.forEach((version, index) => {
+    for (const step of version.steps) {
+      if (step.by !== "ai") continue;
+      const provider = filled(step.provider);
+      requests.push({
+        version: index,
+        step,
+        provider,
+        model: filled(step.model),
+        local: runsOnThisComputer(provider),
+        items: sentItems(step, entry),
+        request: step.request ?? null,
+        atSeconds: step.at === null ? null : Math.floor(step.at / 1000),
+      });
+    }
+  });
+
+  const groups = new Map<string | null, ContextSend>();
+  const users = [...contextUsers].sort((a, b) => a.timestamp - b.timestamp);
+  for (const user of users) {
+    const step = stepThatTook(user, entry.id);
+    const provider = filled(step?.provider);
+    const group = groups.get(provider) ?? {
+      provider,
+      local: runsOnThisComputer(provider),
+      timestamps: [],
+    };
+    group.timestamps.push(user.timestamp);
+    groups.set(provider, group);
+  }
+  const asContext = [...groups.values()];
+
+  const sentAt = entry.window_context?.sent_as_context_at ?? null;
+  const contextFallbackAt = asContext.length === 0 ? sentAt : null;
+
+  const destinations: string[] = [];
+  for (const provider of [
+    ...requests.map((r) => (r.local ? null : r.provider)),
+    ...asContext.map((g) => (g.local ? null : g.provider)),
+  ]) {
+    if (provider !== null && !destinations.includes(provider)) {
+      destinations.push(provider);
+    }
+  }
+
+  return {
+    requests,
+    asContext,
+    contextFallbackAt,
+    leftComputer:
+      requests.some((r) => !r.local) ||
+      asContext.some((g) => !g.local) ||
+      contextFallbackAt !== null,
+    destinations,
+  };
+};
+
+/** For every entry id, the entries of `entries` that took it as context,
+ * each once (an entry may be loaded in more than one list). */
+export const contextUsersOf = <E extends ContextUser>(
+  entries: readonly E[],
+): Map<number, E[]> => {
+  const users = new Map<number, E[]>();
+  const seen = new Set<number>();
+  for (const user of entries) {
+    if (seen.has(user.id)) continue;
+    seen.add(user.id);
+    for (const id of tookAsContext(user)) {
+      const list = users.get(id) ?? [];
+      list.push(user);
+      users.set(id, list);
+    }
+  }
+  return users;
+};
+
+/** What the post-processing line says for the version shown: post-processing
+ * made it ("made"); another version is post-processed ("notThisVersion");
+ * post-processing was asked for and no version came of it ("noResult");
+ * or none was asked for ("none"). */
+export type PostProcessState = "made" | "none" | "notThisVersion" | "noResult";
+
+export const postProcessState = (
+  entry: Pick<HistoryEntry, "versions" | "post_process_requested">,
+  shown: number,
+): PostProcessState => {
+  const hasAi = (index: number) =>
+    entry.versions[index]?.steps.some((step) => step.by === "ai") ?? false;
+  if (hasAi(shown)) return "made";
+  if (entry.versions.some((_, index) => hasAi(index))) return "notThisVersion";
+  return entry.post_process_requested ? "noResult" : "none";
+};
+
+/** What provider `id` is called: by the settings' name for it (translated
+ * for the custom provider and the model on this computer), else by its id,
+ * as a provider since removed. */
+export const providerLabel = (
+  providers: readonly { id: string; label: string }[],
+  id: string,
+  t: Translate,
+): string => {
+  const known = providers.find((provider) => provider.id === id);
+  return known ? providerName(known, t) : id;
+};
+
+/** Items as one phrase in `language`: "a, b, and c", „a, b und c“. */
+export const phraseList = (language: string, items: string[]): string => {
+  try {
+    return new Intl.ListFormat(language, {
+      type: "conjunction",
+      style: "long",
+    }).format(items);
+  } catch {
+    return items.join(", ");
+  }
+};
+
+/** Whether the entry went out as context of later dictations, to any
+ * provider, this computer's too: later dictations loaded took it, or it is
+ * known when it last went. Deleting it then leaves its text in their stored
+ * requests (user, 2026-12-06, option a), which its delete button says. */
+export const wentOutAsContext = (summary: SentSummary): boolean =>
+  summary.asContext.length > 0 || summary.contextFallbackAt !== null;

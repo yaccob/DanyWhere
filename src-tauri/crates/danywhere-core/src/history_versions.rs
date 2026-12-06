@@ -113,6 +113,23 @@ pub struct VersionStep {
     /// recorded. Left out of the column when `None`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub selection: Option<crate::prompt_frame::SelectionUse>,
+    /// DanyWhere: for an AI step, the request it sent to the language
+    /// model, word for word (user, 2026-12-06); `None` before it was
+    /// recorded. Left out of the column when `None`.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub request: Option<SentRequest>,
+}
+
+/// DanyWhere: the request an AI step sent, as it went out (user, 2026-12-06).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct SentRequest {
+    /// The system message; `None` when everything went in one message.
+    pub system: Option<String>,
+    /// The user message, or the one message.
+    pub user: String,
+    /// The earlier entries that went along as context; empty without.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub context_entry_ids: Vec<i64>,
 }
 
 /// DanyWhere: a prompt an AI step ran with, as it was then.
@@ -133,7 +150,8 @@ pub struct StepProfile {
 }
 
 /// DanyWhere: what made an AI step, beyond its prompt's name and its time
-/// (see the fields of [`VersionStep`] of the same names).
+/// (see the fields of [`VersionStep`] of the same names), the request it
+/// sent included.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AiStepDetails {
     pub prompts: Vec<StepPrompt>,
@@ -142,6 +160,7 @@ pub struct AiStepDetails {
     pub model: Option<String>,
     pub instruction: Option<String>,
     pub selection: Option<crate::prompt_frame::SelectionUse>,
+    pub request: Option<SentRequest>,
 }
 
 impl AiStepDetails {
@@ -229,6 +248,7 @@ impl VersionStep {
             provider: None,
             instruction: None,
             selection: None,
+            request: None,
         }
     }
 
@@ -249,6 +269,7 @@ impl VersionStep {
         self.model = details.model.clone();
         self.instruction = details.instruction.clone();
         self.selection = details.selection;
+        self.request = details.request.clone();
     }
 }
 
@@ -875,6 +896,7 @@ pub mod tests {
             provider: None,
             instruction: None,
             selection: None,
+            request: None,
         }
     }
 
@@ -1155,6 +1177,7 @@ pub mod tests {
                     provider: None,
                     instruction: None,
                     selection: None,
+                    request: None,
                 },
             ),
         ])
@@ -1593,6 +1616,11 @@ pub mod tests {
             model: Some("claude-sonnet-4-5".into()),
             instruction: Some("translate it into English".into()),
             selection: None,
+            request: Some(SentRequest {
+                system: Some("The frame.\n\nInstructions:\nFix the grammar.".into()),
+                user: "<transcript>\nraw\n</transcript>".into(),
+                context_entry_ids: vec![3, 7],
+            }),
         }
     }
 
@@ -1605,13 +1633,27 @@ pub mod tests {
             HistoryVersion::made_of("Clean.", with.clone()),
         ])
         .unwrap();
-        for key in ["prompts", "profile", "provider", "instruction", "model"] {
+        for key in [
+            "prompts",
+            "profile",
+            "provider",
+            "instruction",
+            "model",
+            "request",
+        ] {
             assert!(json.contains(&format!("\"{key}\":")), "{key} in {json}");
         }
         assert_eq!(stored("raw", &json).versions()[1].steps, vec![with]);
         // Without them the column reads and writes as before.
         let plain = stored_json(&[HistoryVersion::made_of("Clean.", step(Ai, 5))]).unwrap();
-        for key in ["prompts", "profile", "provider", "instruction", "model"] {
+        for key in [
+            "prompts",
+            "profile",
+            "provider",
+            "instruction",
+            "model",
+            "request",
+        ] {
             assert!(!plain.contains(key), "{key} in {plain}");
         }
         let old =
@@ -1652,6 +1694,65 @@ pub mod tests {
         let old =
             r#"{"stack":[{"text":"Clean.","steps":[{"by":"ai","at":5,"prompt_name":"E-Mail"}]}]}"#;
         assert_eq!(stored("raw", old).versions()[0].steps[0].selection, None);
+    }
+
+    // DanyWhere (user, 2026-12-06): an AI step keeps the request it sent,
+    // word for word, for History's "Show what was sent".
+    #[test]
+    fn an_ai_step_keeps_the_request_it_sent_and_older_stacks_read_without() {
+        let mut with = step(Ai, 5);
+        with.describe(&details());
+        assert_eq!(with.request, details().request);
+        let json = stored_json(&[
+            HistoryVersion::transcription("raw"),
+            HistoryVersion::made_of("Clean.", with.clone()),
+        ])
+        .unwrap();
+        assert!(
+            json.contains(
+                r#""request":{"system":"The frame.\n\nInstructions:\nFix the grammar.","user":"<transcript>\nraw\n</transcript>","context_entry_ids":[3,7]}"#
+            ),
+            "{json}"
+        );
+        assert_eq!(stored("raw", &json).versions()[1].steps, vec![with]);
+        // One message without context: no system message, no ids.
+        let mut single = step(Ai, 5);
+        single.describe(&AiStepDetails {
+            request: Some(SentRequest {
+                system: None,
+                user: "all of it".into(),
+                context_entry_ids: Vec::new(),
+            }),
+            ..details()
+        });
+        let json = stored_json(&[HistoryVersion::made_of("Clean.", single.clone())]).unwrap();
+        assert!(
+            json.contains(r#""request":{"system":null,"user":"all of it"}"#),
+            "{json}"
+        );
+        assert_eq!(stored("raw", &json).versions()[0].steps, vec![single]);
+        // Without one the column has no such key; older stacks read as none.
+        let plain = stored_json(&[HistoryVersion::made_of("Clean.", step(Ai, 5))]).unwrap();
+        assert!(!plain.contains("request"), "{plain}");
+        let old =
+            r#"{"stack":[{"text":"Clean.","steps":[{"by":"ai","at":5,"prompt_name":"E-Mail"}]}]}"#;
+        assert_eq!(stored("raw", old).versions()[0].steps[0].request, None);
+    }
+
+    // A post-processing from History or "Transcribe Again" gets its step
+    // through `VersionStep::ai`, a dictation's through `describe_ai_steps`.
+    #[test]
+    fn every_way_to_an_ai_step_keeps_the_request() {
+        let result = PostProcessed {
+            text: "Clean.".into(),
+            details: details(),
+            ..Default::default()
+        };
+        assert_eq!(VersionStep::ai(Some(5), &result).request, details().request);
+        let mut versions = versions_of_new_entry("raw", Some("Clean."), Some(5), None);
+        describe_ai_steps(&mut versions, &details());
+        assert_eq!(versions[1].steps[0].request, details().request);
+        assert_eq!(versions[0].steps[0].request, None, "not the transcription");
     }
 
     #[test]

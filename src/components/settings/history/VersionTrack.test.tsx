@@ -8,7 +8,9 @@ import React from "react";
 import type { HistoryEntry, VersionAuthor, VersionStep } from "@/bindings";
 import { VersionTrack } from "./VersionTrack";
 import { switchTestLanguage } from "@/test/i18n";
-import { rawTextIn } from "@/test/visible";
+import { rawTextIn, visibleText } from "@/test/visible";
+import { formatDateTime } from "@/utils/dateFormat";
+import { timeOfDay } from "./historyDays";
 
 const step = (
   by: VersionAuthor,
@@ -196,5 +198,115 @@ describe("a chip that shows only icons", () => {
       "Nachbearbeitet mit „Dictation (DE/EN)“ + gesprochene Anweisung",
     );
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere (V1 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md): the versions line is
+// always there. An entry with one version names it as one, with how it was
+// made, in the words and times of the chips' tooltips; nothing to open.
+describe("an entry with one version", () => {
+  const AT = Math.floor(new Date(2026, 11, 6, 4, 53).getTime() / 1000);
+  const single = (steps: VersionStep[]) =>
+    render(
+      <VersionTrack
+        entry={{ timestamp: AT, versions: [{ text: "Übergib das", steps }] }}
+        shown={0}
+        matching={[]}
+        onShow={() => {}}
+        onMove={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+
+  test("says one version and how it was made", () => {
+    single([
+      step("transcription", { at: AT * 1000, model: "whisper-large-v3-turbo" }),
+      step("user", { at: (AT + 35) * 1000 }),
+    ]);
+    const time = timeOfDay(AT, "en");
+    const edited = timeOfDay(AT + 35, "en");
+    expect(visibleText().trim()).toBe(
+      `1 version: Transcribed with whisper-large-v3-turbo, ${time} · Edited by you, ${edited}`,
+    );
+    // Nothing to open, show or move.
+    expect(document.querySelectorAll("button").length).toBe(0);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // The lines under it start with a 12px icon and 6px of space; this one
+  // does too, so their texts align (Dev check, 2026-12-06).
+  test("starts with an icon, as the lines under it do", () => {
+    single([step("transcription", { at: AT * 1000 })]);
+    const line = document.querySelector("p");
+    const icons = Array.from(line?.querySelectorAll("svg") ?? []);
+    expect(icons.length).toBe(1);
+    expect(line?.firstElementChild === icons[0]).toBe(true);
+    expect(icons[0].getAttribute("aria-hidden")).toBe("true");
+    expect(icons[0].getAttribute("width")).toBe("12");
+    expect(icons[0].getAttribute("class") ?? "").toContain("me-1.5");
+  });
+
+  test("a step on another day names its date", () => {
+    const nextDay = AT + 24 * 3600;
+    single([
+      step("transcription", { at: AT * 1000 }),
+      step("user", { at: nextDay * 1000 }),
+    ]);
+    expect(visibleText()).toContain(
+      `Edited by you, ${formatDateTime(String(nextDay), "en")}`,
+    );
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    single([
+      step("transcription", { at: AT * 1000, model: "whisper-large-v3-turbo" }),
+    ]);
+    expect(visibleText().trim()).toBe(
+      `1 Fassung: Transkribiert mit whisper-large-v3-turbo, ${timeOfDay(AT, "de")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere (V5): while a version is edited the track stays, but nothing on
+// it can be chosen: showing another version would drop the draft.
+describe("a track while a version is edited", () => {
+  test("its chips can't be chosen", () => {
+    const shown: number[] = [];
+    render(
+      <VersionTrack
+        entry={entry(true)}
+        shown={0}
+        matching={[]}
+        onShow={(index) => shown.push(index)}
+        onMove={() => {}}
+        onDelete={() => {}}
+        disabled
+      />,
+    );
+    const chipButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
+    );
+    expect(chipButtons.length).toBe(2);
+    expect(chipButtons.every((chip) => chip.disabled)).toBe(true);
+    chipButtons[1].click();
+    expect(shown.length).toBe(0);
+  });
+});
+
+// DanyWhere (Dev check, 2026-12-06): the summary "2 versions" keeps its text
+// where the lines under it have theirs: its chevron is 12px wide with 6px
+// after it, like their icons.
+describe("the summary of several versions", () => {
+  test("spaces its chevron like the other lines' icons", () => {
+    track(true);
+    const summary = Array.from(document.querySelectorAll("button, span")).find(
+      (element) => element.textContent === "2 versions",
+    );
+    expect(summary).toBeTruthy();
+    expect((summary as Element).className).toContain("gap-1.5");
+    expect((summary as Element).className).not.toContain("gap-1 ");
   });
 });

@@ -1,4 +1,6 @@
-// DanyWhere: the track under a History entry with more than one version:
+// DanyWhere: the versions line under an open History entry. With one
+// version a static line names it and how it was made (V1 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md). With more, the track:
 // one chip per version, bottom to top (Transcription → ✨ → ✎ …); the last
 // one is the top, the entry's result. A click shows a version as the
 // current one. All versions are alike (user, 2026-11-19, H3): a chip is
@@ -19,28 +21,25 @@ import {
   ChevronDown,
   ChevronRight,
   Ellipsis,
+  Layers,
   MessageSquare,
   Pencil,
   WandSparkles,
 } from "lucide-react";
-import type { HistoryEntry, HistoryVersion, VersionStep } from "@/bindings";
-import { formatDateTime } from "@/utils/dateFormat";
+import type { HistoryVersion } from "@/bindings";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import { menuOffset } from "@/lib/menuPlacement";
 import {
   cancelChipDrag,
-  describeStep,
   distinctLines,
   dropSlot,
   moveChip,
   modelName,
   moveTarget,
   pressChip,
-  ranWithSpokenInstruction,
   releaseChip,
-  stepSeconds,
   topIndex,
   versionActions,
   versionMark,
@@ -48,11 +47,13 @@ import {
   type ChipDrag,
   type VersionAction,
 } from "./versions";
+import { instructionOf, ranWithInstruction } from "./madeWith";
 import {
-  instructionOf,
-  ranWithInstruction,
-  selectionPhraseKey,
-} from "./madeWith";
+  fullTime,
+  stepLine as nameStep,
+  timeOnEntryDay,
+  type StepLineEntry,
+} from "./stepLine";
 
 const KEYS = "settings.history.versions";
 
@@ -67,8 +68,7 @@ const ACTION_LABEL: Record<VersionAction, string> = {
 interface VersionTrackProps {
   /** DanyWhere: `spoken_instruction` names the instruction of a step from
    * before the step kept its text. */
-  entry: Pick<HistoryEntry, "versions" | "timestamp"> &
-    Partial<Pick<HistoryEntry, "spoken_instruction">>;
+  entry: StepLineEntry;
   /** The version the entry shows (`shownVersion`). */
   shown: number;
   /** The versions the search matches (`matchingVersions`). */
@@ -80,7 +80,8 @@ interface VersionTrackProps {
   onMove: (from: number, to: number) => void;
   /** The user deleted version `index`. */
   onDelete: (index: number) => void;
-  /** While a change is saved: the stack can't change. */
+  /** While a change is saved, or a version is edited (V5): the stack can't
+   * change, and no other version can be chosen. */
   disabled?: boolean;
 }
 
@@ -194,8 +195,39 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
     });
   }, [drag]);
 
+  const speechModel = (id: string) =>
+    modelName(id, models, (m) => getTranslatedModelName(m, t));
   const count = entry.versions.length;
-  if (count <= 1) return null;
+  if (count === 0) return null;
+
+  // DanyWhere (V1): one version, named as one, with how it was made; the
+  // day's heading names the date, so a step of that day shows its time.
+  if (count === 1) {
+    const steps = distinctLines(
+      entry.versions[0].steps.map((_, stepIndex) =>
+        nameStep(entry, 0, stepIndex, {
+          t,
+          speechModel,
+          time: timeOnEntryDay(entry, i18n.language),
+        }),
+      ),
+    );
+    return (
+      <p className="w-full text-xs text-ink-3">
+        {/* Like the lines under it, an icon first, so their texts align. */}
+        <Layers
+          width={12}
+          height={12}
+          aria-hidden="true"
+          className="inline-block align-[-2px] me-1.5"
+        />
+        {t(`${KEYS}.oneVersion`, {
+          summary: t(`${KEYS}.summary`, { count }),
+          steps: steps.join(" · "),
+        })}
+      </p>
+    );
+  }
 
   const top = topIndex(entry);
   const belowTop = shown < top;
@@ -205,36 +237,13 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
   const actions = versionActions(entry, shown);
   const rtl = i18n.dir() === "rtl";
 
-  const stepLine = (step: VersionStep, index: number, stepIndex: number) => {
-    const { key, prompt, model } = describeStep(step);
-    const made = t(`${KEYS}.step.${key}`, {
-      prompt,
-      model:
-        model === null
-          ? null
-          : modelName(model, models, (m) => getTranslatedModelName(m, t)),
+  // The chips' tooltips name each step with its full date and time.
+  const stepLine = (index: number, stepIndex: number) =>
+    nameStep(entry, index, stepIndex, {
+      t,
+      speechModel,
+      time: fullTime(i18n.language),
     });
-    // DanyWhere: "… + spoken instruction" (F6), "… + your instruction"
-    // for one typed in History; then the selected text it ran with.
-    const instruction = step.by === "ai" ? instructionOf(step, entry) : null;
-    const instructed = ranWithSpokenInstruction(step)
-      ? t(`${KEYS}.step.withSpokenInstruction`, { step: made })
-      : instruction
-        ? t("settings.history.madeWith.withTypedInstruction", { step: made })
-        : made;
-    const selectionKey =
-      step.by === "ai" ? selectionPhraseKey(step.selection) : null;
-    const name = selectionKey
-      ? t(selectionKey, { step: instructed })
-      : instructed;
-    const seconds = stepSeconds(entry, index, stepIndex);
-    return seconds === null
-      ? name
-      : t(`${KEYS}.step.withTime`, {
-          step: name,
-          time: formatDateTime(String(seconds), i18n.language),
-        });
-  };
 
   // DanyWhere: the instruction's text after the step lines.
   const instructionLines = (version: HistoryVersion) =>
@@ -255,9 +264,7 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
   const chipTitle = (version: HistoryVersion, index: number) =>
     [
       ...distinctLines(
-        version.steps.map((step, stepIndex) =>
-          stepLine(step, index, stepIndex),
-        ),
+        version.steps.map((_, stepIndex) => stepLine(index, stepIndex)),
       ),
       ...instructionLines(version),
       ...(matching.includes(index) ? [t(`${KEYS}.searchMatch`)] : []),
@@ -273,9 +280,7 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
     versionMark(version) === "transcription"
       ? undefined
       : distinctLines(
-          version.steps.map((step, stepIndex) =>
-            stepLine(step, index, stepIndex),
-          ),
+          version.steps.map((_, stepIndex) => stepLine(index, stepIndex)),
         ).join(", ");
 
   const boxes = (): ChipBox[] =>
@@ -354,7 +359,9 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
     <div className="flex flex-col gap-1 w-full text-xs text-ink-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {belowTop ? (
-          <span className="flex items-center gap-1 font-medium">
+          // DanyWhere: the chevron spaced like the icons of the lines
+          // under it (12px and 6px), so their texts align.
+          <span className="flex items-center gap-1.5 font-medium">
             <ChevronDown width={12} height={12} aria-hidden="true" />
             {summary}
           </span>
@@ -363,7 +370,7 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
             type="button"
             onClick={() => setExpanded(!expanded)}
             aria-expanded={open}
-            className="flex items-center gap-1 font-medium hover:text-logo-primary cursor-pointer"
+            className="flex items-center gap-1.5 font-medium hover:text-logo-primary cursor-pointer"
           >
             {open ? (
               <ChevronDown width={12} height={12} aria-hidden="true" />
@@ -405,11 +412,16 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
                     onPointerMove={moveDrag}
                     onPointerUp={endDrag}
                     onPointerCancel={() => setDrag(null)}
+                    disabled={disabled}
                     aria-pressed={isShown}
                     title={chipTitle(version, index)}
                     aria-label={chipName(version, index)}
                     className={`flex items-center rounded-md border px-1.5 py-0.5 touch-none select-none transition-colors ${
-                      drag?.active ? "cursor-grabbing" : "cursor-pointer"
+                      disabled
+                        ? "cursor-not-allowed"
+                        : drag?.active
+                          ? "cursor-grabbing"
+                          : "cursor-pointer"
                     } ${isDragged ? "opacity-50" : ""} ${
                       // The shown chip gets a ring outside, with a gap of
                       // the surface: a petrol edge would vanish on the

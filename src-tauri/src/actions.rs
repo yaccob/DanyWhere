@@ -69,6 +69,9 @@ fn strip_invisible_chars(s: &str) -> String {
 // checks of an answer in the core (`reply_check`).
 use danywhere_core::reply_check::strip_think_block;
 
+// DanyWhere: the request a post-processing sent, for History's AI step.
+use danywhere_core::history_versions::SentRequest;
+
 /// Build a system prompt from the user's prompt template.
 /// Removes `${output}` placeholder since the transcription is sent as the user message.
 fn build_system_prompt(prompt_template: &str) -> String {
@@ -201,7 +204,10 @@ fn non_blank_post_processed_text(text: String) -> Option<String> {
 enum PostProcessOutcome {
     /// There was no speech to process.
     Skipped,
-    Done(String),
+    /// DanyWhere: the text, and the request that produced it, as it went
+    /// out (user, 2026-12-06): the single message when the structured
+    /// request fell back to it.
+    Done { text: String, request: SentRequest },
     /// The user asked for it, but it couldn't run or produced nothing, so the
     /// transcript goes out as it is. DanyWhere: with the reason, for the
     /// notice (`post_process_failure`).
@@ -280,6 +286,23 @@ fn time_limit(
     )
 }
 
+/// DanyWhere: the request a post-processing sends, for History's AI step
+/// (user, 2026-12-06): `system` and `user` as they go to the provider, and
+/// the earlier entries of `context` they carry.
+fn sent_request(
+    system: Option<&str>,
+    user: &str,
+    context: Option<&danywhere_core::dictation_context::ContextBlock>,
+) -> SentRequest {
+    SentRequest {
+        system: system.map(str::to_string),
+        user: user.to_string(),
+        context_entry_ids: context
+            .map(|block| block.entry_ids.clone())
+            .unwrap_or_default(),
+    }
+}
+
 /// DanyWhere: a post-processing with `settings` that failed for `reason`
 /// (`post_process_failure`).
 fn failed(settings: &AppSettings, reason: FailureReason) -> PostProcessOutcome {
@@ -315,7 +338,7 @@ async fn post_process_transcription(
         .cloned()
         .unwrap_or_default();
     PostProcessReport {
-        effort_refused_by: (effort_refused && matches!(outcome, PostProcessOutcome::Done(_)))
+        effort_refused_by: (effort_refused && matches!(outcome, PostProcessOutcome::Done { .. }))
             .then_some(model),
         outcome,
     }
@@ -477,6 +500,8 @@ async fn post_process_outcome(
             transcription,
             framing,
         );
+        // DanyWhere: the request as it goes out, for History.
+        let sent = sent_request(Some(&system_prompt), &user_content, context);
 
         // Handle Apple Intelligence separately since it uses native Swift APIs
         if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
@@ -505,7 +530,10 @@ async fn post_process_outcome(
                                 "Apple Intelligence post-processing succeeded. Output length: {} chars",
                                 result.len()
                             );
-                            PostProcessOutcome::Done(result)
+                            PostProcessOutcome::Done {
+                                text: result,
+                                request: sent,
+                            }
                         }
                     }
                     Err(err) => {
@@ -553,10 +581,16 @@ async fn post_process_outcome(
                                 provider.id,
                                 result.len()
                             );
-                            return PostProcessOutcome::Done(result);
+                            return PostProcessOutcome::Done {
+                                text: result,
+                                request: sent,
+                            };
                         } else {
                             error!("Structured output response missing 'transcription' field");
-                            return PostProcessOutcome::Done(strip_invisible_chars(content));
+                            return PostProcessOutcome::Done {
+                                text: strip_invisible_chars(content),
+                                request: sent,
+                            };
                         }
                     }
                     Err(e) => {
@@ -564,7 +598,10 @@ async fn post_process_outcome(
                             "Failed to parse structured output JSON: {}. Returning raw content.",
                             e
                         );
-                        return PostProcessOutcome::Done(strip_invisible_chars(content));
+                        return PostProcessOutcome::Done {
+                            text: strip_invisible_chars(content),
+                            request: sent,
+                        };
                     }
                 }
             }
@@ -617,6 +654,9 @@ async fn post_process_outcome(
         framing,
     );
     debug!("Processed prompt length: {} chars", processed_prompt.len());
+    // DanyWhere: the one message, for History; not the structured request
+    // that failed before it.
+    let sent = sent_request(None, &processed_prompt, context);
 
     // DanyWhere: tells a missing key from a refused one in the notice.
     let api_key_set = !api_key.trim().is_empty();
@@ -640,7 +680,10 @@ async fn post_process_outcome(
                 provider.id,
                 content.len()
             );
-            PostProcessOutcome::Done(content)
+            PostProcessOutcome::Done {
+                text: content,
+                request: sent,
+            }
         }
         Ok(crate::llm_client::Completion { content: None, .. }) => {
             error!("LLM API response has no content");
@@ -836,10 +879,11 @@ pub(crate) async fn process_transcription_with_settings(
                 .and_then(|block| block.selected_text.as_deref()),
         };
         let outcome = match report.outcome {
-            PostProcessOutcome::Done(text) => match non_blank_post_processed_text(text) {
+            PostProcessOutcome::Done { text, request } => match non_blank_post_processed_text(text)
+            {
                 None => failed(settings, FailureReason::EmptyReply),
                 Some(text) => match danywhere_core::reply_check::check(&text, &material) {
-                    Ok(text) => PostProcessOutcome::Done(text),
+                    Ok(text) => PostProcessOutcome::Done { text, request },
                     Err(why) => {
                         warn!(
                             "Post-processing answered with no text ({why:?}); keeping the transcript."
@@ -850,7 +894,7 @@ pub(crate) async fn process_transcription_with_settings(
             },
             outcome => outcome,
         };
-        if matches!(outcome, PostProcessOutcome::Done(_)) {
+        if matches!(outcome, PostProcessOutcome::Done { .. }) {
             post_process_effort_refused_by = report.effort_refused_by;
         }
         // The request was made, so the context left the computer.
@@ -864,7 +908,10 @@ pub(crate) async fn process_transcription_with_settings(
         match outcome {
             PostProcessOutcome::Skipped => {}
             PostProcessOutcome::Failed(failure) => post_process_failure = Some(failure),
-            PostProcessOutcome::Done(processed_text) => {
+            PostProcessOutcome::Done {
+                text: processed_text,
+                request,
+            } => {
                 post_processed_text = Some(processed_text.clone());
                 final_text = processed_text;
                 // DanyWhere: what the request carried, the spoken
@@ -889,6 +936,9 @@ pub(crate) async fn process_transcription_with_settings(
                         .cloned(),
                     instruction: spoken_instruction.map(str::to_string),
                     selection: selection_sent,
+                    // DanyWhere: and the request word for word (user,
+                    // 2026-12-06).
+                    request: Some(request),
                 };
             }
         }
@@ -1182,8 +1232,7 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 mod tests {
     use super::{
         is_blank_transcription, non_blank_post_processed_text, post_process_transcription,
-        post_process_within_time_limit, strip_invisible_chars, PostProcessOutcome,
-        PostProcessReport,
+        post_process_within_time_limit, strip_invisible_chars, PostProcessOutcome, SentRequest,
     };
     use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
     use danywhere_core::prompt_frame::IMPROVE_TRANSCRIPTIONS;
@@ -1193,6 +1242,18 @@ mod tests {
     use std::net::TcpListener;
     use std::thread;
     use std::time::Duration;
+
+    impl PostProcessOutcome {
+        /// The text of a post-processing that was done; `None` for any
+        /// other outcome.
+        fn text(&self) -> Option<&str> {
+            match self {
+                PostProcessOutcome::Done { text, .. } => Some(text),
+                _ => None,
+            }
+        }
+    }
+
     // DanyWhere: the shortcuts that sent context up to 0.2.5
     // (`send_context`) start no action any more.
     #[test]
@@ -1431,7 +1492,7 @@ mod tests {
             &[],
         ))
         .outcome;
-        assert_eq!(outcome, PostProcessOutcome::Done("polished".to_string()));
+        assert_eq!(outcome.text(), Some("polished"));
         let request = request.recv_timeout(Duration::from_secs(5)).unwrap();
         let body = &request[request.find("\r\n\r\n").unwrap() + 4..];
         let json: serde_json::Value = serde_json::from_str(body).unwrap();
@@ -1463,7 +1524,7 @@ mod tests {
             &[],
         ))
         .outcome;
-        assert_eq!(outcome, PostProcessOutcome::Done("polished".to_string()));
+        assert_eq!(outcome.text(), Some("polished"));
         let request = request.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(request.contains("LEGACY-MARKER"), "{request}");
         assert!(!request.contains("SYSTEM-MARKER"), "{request}");
@@ -1486,7 +1547,7 @@ mod tests {
             &[],
         ))
         .outcome;
-        assert_eq!(outcome, PostProcessOutcome::Done("polished".to_string()));
+        assert_eq!(outcome.text(), Some("polished"));
         let request = request.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(!request.contains("LEGACY-MARKER"), "{request}");
         let body = &request[request.find("\r\n\r\n").unwrap() + 4..];
@@ -1587,13 +1648,8 @@ mod tests {
             None,
             &[],
         ));
-        assert_eq!(
-            report,
-            PostProcessReport {
-                outcome: PostProcessOutcome::Done("polished".to_string()),
-                effort_refused_by: None,
-            }
-        );
+        assert_eq!(report.outcome.text(), Some("polished"));
+        assert_eq!(report.effort_refused_by, None);
         let body = bodies.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(body["reasoning_effort"], "high", "{body}");
     }
@@ -1724,8 +1780,8 @@ mod tests {
         ]);
         let settings = structured_settings(&url);
         assert_eq!(
-            run_post_process(&settings, "hello"),
-            PostProcessOutcome::Done("polished".to_string())
+            run_post_process(&settings, "hello").text(),
+            Some("polished")
         );
         let first = bodies.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(first.get("response_format").is_some(), "{first}");
@@ -1738,8 +1794,8 @@ mod tests {
         let (url, bodies) = serve_in_turn(vec![("200 OK", POLISHED)]);
         let settings = post_process_settings(&url);
         assert_eq!(
-            run_post_process(&settings, "hello"),
-            PostProcessOutcome::Done("polished".to_string())
+            run_post_process(&settings, "hello").text(),
+            Some("polished")
         );
         let body = bodies.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(body.get("reasoning_effort").is_none(), "{body}");
@@ -1762,13 +1818,8 @@ mod tests {
             None,
             &[],
         ));
-        assert_eq!(
-            report,
-            PostProcessReport {
-                outcome: PostProcessOutcome::Done("polished".to_string()),
-                effort_refused_by: Some("model".to_string()),
-            }
-        );
+        assert_eq!(report.outcome.text(), Some("polished"));
+        assert_eq!(report.effort_refused_by.as_deref(), Some("model"));
         let first = bodies.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(first["reasoning_effort"], "xhigh");
         let retry = bodies.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -1825,7 +1876,7 @@ mod tests {
             &[],
         ))
         .outcome;
-        assert_eq!(outcome, PostProcessOutcome::Done("polished".to_string()));
+        assert_eq!(outcome.text(), Some("polished"));
         let request = request.recv_timeout(Duration::from_secs(5)).unwrap();
         let body = &request[request.find("\r\n\r\n").unwrap() + 4..];
         let json: serde_json::Value = serde_json::from_str(body).unwrap();
@@ -1961,7 +2012,7 @@ mod tests {
         request: std::sync::mpsc::Receiver<String>,
     ) -> Vec<(String, String)> {
         let outcome = run_post_process(settings, "hello");
-        assert_eq!(outcome, PostProcessOutcome::Done("polished".to_string()));
+        assert_eq!(outcome.text(), Some("polished"));
         let request = request.recv_timeout(Duration::from_secs(5)).unwrap();
         let body = &request[request.find("\r\n\r\n").unwrap() + 4..];
         let json: serde_json::Value = serde_json::from_str(body).unwrap();
@@ -2124,8 +2175,8 @@ mod tests {
     fn a_post_processing_reply_is_done() {
         let url = serve_once(r#"{"choices":[{"message":{"content":"polished"}}]}"#);
         assert_eq!(
-            run_post_process(&post_process_settings(&url), "hello"),
-            PostProcessOutcome::Done("polished".to_string())
+            run_post_process(&post_process_settings(&url), "hello").text(),
+            Some("polished")
         );
     }
 
@@ -2248,10 +2299,7 @@ mod tests {
         // Set up by hand before the setup existed: it post-processes.
         let mut by_hand = post_process_settings(&serve_once(POLISHED));
         by_hand.post_process_setup.finished = false;
-        assert_eq!(
-            run_post_process(&by_hand, "hello"),
-            PostProcessOutcome::Done("polished".to_string())
-        );
+        assert_eq!(run_post_process(&by_hand, "hello").text(), Some("polished"));
     }
 
     /// Review of 2026-11-27, M2: ChatGPT's plan without its sign-in (signed
@@ -2879,6 +2927,8 @@ mod tests {
             ))
         );
         assert_eq!(processed.selection_sent, Some(SelectionUse::Rework));
+        // No step, so no request for one.
+        assert_eq!(processed.post_process_details.request, None);
         // The reworked text.
         let url = serve_once(
             r#"{"choices":[{"message":{"content":"Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?"}}]}"#,
@@ -2952,7 +3002,7 @@ mod tests {
             &[],
         ))
         .outcome;
-        assert_eq!(outcome, PostProcessOutcome::Done("polished".to_string()));
+        assert_eq!(outcome.text(), Some("polished"));
         messages_in(&request.recv_timeout(Duration::from_secs(5)).unwrap())
     }
 
@@ -3152,8 +3202,8 @@ mod tests {
         let (url, request) = serve_once_capturing(POLISHED);
         let settings = post_process_settings(&url);
         assert_eq!(
-            run_post_process_with(&settings, "  ", Some("schreib eine höfliche Absage")),
-            PostProcessOutcome::Done("polished".to_string())
+            run_post_process_with(&settings, "  ", Some("schreib eine höfliche Absage")).text(),
+            Some("polished")
         );
         let request = request.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(
@@ -3200,8 +3250,8 @@ mod tests {
         });
         let settings = without_an_active_prompt(&url, structured);
         assert_eq!(
-            run_post_process_with(&settings, transcription, Some(SAID)),
-            PostProcessOutcome::Done("polished".to_string())
+            run_post_process_with(&settings, transcription, Some(SAID)).text(),
+            Some("polished")
         );
         messages_in(&request.recv_timeout(Duration::from_secs(5)).unwrap())
     }
@@ -3326,6 +3376,169 @@ mod tests {
         assert_eq!(details.instruction.as_deref(), Some(SAID));
         // The caller adds the profile.
         assert_eq!(details.profile, None);
+    }
+
+    // DanyWhere (user, 2026-12-06): History's ✨ step keeps the request word
+    // for word as it went out, so "Show what was sent" shows all of it: the
+    // frame, the prompts in their tags, the known terms, the context, the
+    // spoken instruction and the transcript in its tags.
+
+    /// The example of [`messages_of_the_example`] at `url`: two active
+    /// prompts and a word list, sent with a system prompt or in one message.
+    fn example_settings(url: &str, structured: bool) -> AppSettings {
+        let mut settings = settings_with_library(url, &LIBRARY, &[("a", true), ("b", true)]);
+        for provider in settings.post_process_providers.iter_mut() {
+            provider.supports_structured_output = structured;
+        }
+        settings.custom_words = vec!["BeThLi".to_string()];
+        settings
+    }
+
+    /// The prompt and framing the request of [`example_settings`] for
+    /// "hallo Marek" with [`SAID`] is built from.
+    fn example_prompt(
+        settings: &AppSettings,
+    ) -> (String, danywhere_core::prompt_frame::InstructionFraming) {
+        let prompt = danywhere_core::prompt_frame::with_known_terms(
+            &danywhere_core::prompt_library::request_instructions(
+                &danywhere_core::prompt_library::requested(settings),
+            ),
+            settings,
+            &[],
+        );
+        let framing = danywhere_core::prompt_frame::instruction_framing(
+            &settings.post_process_provider_id,
+            &prompt,
+            Some(SAID),
+            None,
+            "hallo Marek",
+        );
+        (prompt, framing)
+    }
+
+    #[test]
+    fn history_gets_the_structured_request_word_for_word() {
+        let (url, request) = serve_once_capturing(POLISHED_STRUCTURED);
+        let settings = example_settings(&url, true);
+        let (processed, _) = process_with_instruction(
+            &settings,
+            "hallo Marek",
+            Some(SAID),
+            true,
+            Some(marker_block()),
+        );
+        assert_eq!(processed.final_text, "polished");
+        let sent = processed.post_process_details.request.expect("the request");
+        // As `structured_request` built it, with the earlier entry it carried.
+        let (prompt, framing) = example_prompt(&settings);
+        let (system, user) = super::structured_request(
+            &prompt,
+            Some("SYSTEM-MARKER"),
+            Some(SAID),
+            None,
+            "hallo Marek",
+            framing,
+        );
+        assert_eq!(
+            sent,
+            SentRequest {
+                system: Some(system),
+                user,
+                context_entry_ids: vec![1],
+            }
+        );
+        let system = sent.system.as_deref().unwrap_or_default();
+        assert_in_order(
+            system,
+            &[
+                danywhere_core::prompt_frame::FRAME_TEXT,
+                "<instructions name=\"Diktat\">",
+                "<instructions name=\"Absätze\">",
+                "<known_terms>",
+                "BeThLi",
+                "SYSTEM-MARKER",
+                "<spoken_instruction>",
+                SAID,
+            ],
+        );
+        assert_eq!(sent.user, "<transcript>\nhallo Marek\n</transcript>");
+        // And as it went out.
+        assert_eq!(
+            messages_in(&request.recv_timeout(Duration::from_secs(5)).unwrap()),
+            vec![message("system", system), message("user", &sent.user)]
+        );
+    }
+
+    #[test]
+    fn after_a_refused_schema_history_gets_the_single_message_that_made_the_text() {
+        let (url, bodies) = serve_in_turn(vec![
+            ("400 Bad Request", SCHEMA_REFUSED),
+            ("200 OK", POLISHED),
+        ]);
+        let settings = example_settings(&url, true);
+        let (processed, _) = process_with_instruction(
+            &settings,
+            "hallo Marek",
+            Some(SAID),
+            true,
+            Some(marker_block()),
+        );
+        assert_eq!(processed.final_text, "polished");
+        let sent = processed.post_process_details.request.expect("the request");
+        let (prompt, framing) = example_prompt(&settings);
+        assert_eq!(
+            sent,
+            SentRequest {
+                system: None,
+                user: super::single_message_request(
+                    &prompt,
+                    Some("LEGACY-MARKER"),
+                    Some(SAID),
+                    None,
+                    "hallo Marek",
+                    framing,
+                ),
+                context_entry_ids: vec![1],
+            }
+        );
+        assert_in_order(
+            &sent.user,
+            &[
+                danywhere_core::prompt_frame::FRAME_TEXT,
+                "<instructions name=\"Diktat\">",
+                "<known_terms>",
+                "LEGACY-MARKER",
+                "<spoken_instruction>",
+                "<transcript>\nhallo Marek\n</transcript>",
+            ],
+        );
+        // Not the structured request that failed: the second one went out
+        // as recorded.
+        let first = bodies.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(first.get("response_format").is_some(), "{first}");
+        let second = bodies.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(
+            second["messages"],
+            serde_json::json!([{ "role": "user", "content": sent.user }])
+        );
+    }
+
+    #[test]
+    fn without_context_the_request_names_no_earlier_entry() {
+        let (url, request) = serve_once_capturing(POLISHED);
+        let (processed, _) = process_with(&post_process_settings(&url), "hello", true, None);
+        let sent = processed.post_process_details.request.expect("the request");
+        assert_eq!(sent.system, None);
+        assert!(sent.context_entry_ids.is_empty());
+        assert_eq!(
+            messages_in(&request.recv_timeout(Duration::from_secs(5)).unwrap()),
+            vec![message("user", &sent.user)]
+        );
+        assert!(
+            sent.user.ends_with("<transcript>\nhello\n</transcript>"),
+            "{}",
+            sent.user
+        );
     }
 
     #[test]
@@ -3584,7 +3797,7 @@ mod tests {
                 &[],
             ))
             .outcome;
-            assert_eq!(outcome, PostProcessOutcome::Done("polished".to_string()));
+            assert_eq!(outcome.text(), Some("polished"));
             let request = request.recv_timeout(Duration::from_secs(5)).unwrap();
             let mut body: serde_json::Value =
                 serde_json::from_str(&request[request.find("\r\n\r\n").unwrap() + 4..]).unwrap();
