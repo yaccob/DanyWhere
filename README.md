@@ -129,7 +129,7 @@ Handy is open-source software, but the Handy name, logo, icon and brand assets a
 
 Besides Handy (see [Origin and thanks](#origin-and-thanks)), DanyWhere relies on:
 
-- **Whisper** by OpenAI, **Parakeet** and **Canary** by NVIDIA for the speech recognition models
+- **Whisper** by OpenAI, **Parakeet**, **Canary** and **Nemotron** by NVIDIA for the speech recognition models
 - **ggml** for an amazing cross-platform tensor library
 - **Silero** for great lightweight VAD
 - **Tauri** team for the excellent Rust-based app framework

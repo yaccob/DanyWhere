@@ -7,24 +7,27 @@ sidebar:
 
 Chaque dictée commence par un modèle vocal qui transforme votre voix en texte. C'est lui qui décide combien de mots sortent juste, combien de temps vous attendez et quelles langues DanyWhere comprend. Les listes de mots ajoutent ce qu'aucun modèle ne connaît par lui-même : les noms de vos collègues, de votre produit, de vos outils. Ce chapitre vous aide à choisir un modèle, à configurer vos langues et à tenir vos listes de mots.
 
-## Six modèles vocaux, tous sur votre ordinateur
+## Sept modèles vocaux, tous sur votre ordinateur
 
-La reconnaissance vocale se fait sur votre propre ordinateur. L'enregistrement ne le quitte pas, et la transcription n'a pas besoin de connexion Internet. DanyWhere propose six modèles vocaux, choisis parce qu'ils sont assez rapides pour dicter sur un ordinateur portable :
+La reconnaissance vocale se fait sur votre propre ordinateur. L'enregistrement ne le quitte pas, et la transcription n'a pas besoin de connexion Internet. DanyWhere propose sept modèles vocaux, choisis parce qu'ils sont assez rapides pour dicter sur un ordinateur portable :
 
 | Modèle vocal | Langues | Taille | Bon à savoir |
 | --- | --- | --- | --- |
 | **Parakeet Ultra** | 25 langues européennes, dont le russe et l'ukrainien | 706 MB | Peu d'erreurs, et rapide. Distingue vos langues de lui-même. |
-| **Whisper Large v3 Turbo** | une centaine | 845 MB | Chinois, japonais, arabe et bien d'autres. Utilise vos listes de mots. Le plus lent des six. |
+| **Whisper Large v3 Turbo** | une centaine | 845 MB | Chinois, japonais, arabe et bien d'autres. Utilise vos listes de mots. Le plus lent des sept. |
 | **Canary 1B v2** | les mêmes 25 | 1,1 GB | Peu d'erreurs. Traduit en anglais. |
 | **Parakeet Unified English 0.6B** | anglais | 697 MB | Affiche vos mots pendant que vous parlez. |
+| **Nemotron Streaming 3.5** | 28 langues, dont le hindi, le japonais, le coréen et le chinois | 716 MB | Affiche vos mots pendant que vous parlez. Le nombre de mots justes varie beaucoup d'une langue à l'autre. |
 | **Whisper Small** | une centaine | 257 MB | Un petit téléchargement. Traduit en anglais et utilise vos listes de mots, mais fait plus d'erreurs. |
 | **Canary 180M Flash** | anglais, allemand, espagnol, français | 208 MB | Le plus petit et le plus rapide, même sur un ordinateur ancien. Traduit en anglais. |
 
 Sur la page **Modèles**, des icônes à côté du nom d'un modèle signalent **Aperçu en direct**, **Traduit** et **Listes de mots**. Pour chacune de vos langues, une lettre de A à F indique combien de mots le modèle a faux dans des enregistrements de test, et des barres montrent sa vitesse, mesurée sur un portable de test. **Comment les modèles sont évalués** explique les deux.
 
+Pour voir vos mots apparaître pendant que vous parlez, réglez **Overlay** sur **Live** et utilisez un modèle signalé par **Aperçu en direct** : **Parakeet Unified English 0.6B** pour l'anglais, **Nemotron Streaming 3.5** pour ses 28 langues. Avec tout autre modèle, **Live** affiche le même petit overlay que **Minimal**. La configuration ne propose jamais Nemotron Streaming 3.5 d'elle-même : en allemand et en anglais, par exemple, il se trompe sur environ deux fois plus de mots que Parakeet Ultra. Regardez ses lettres pour vos langues avant de vous y fier.
+
 ## Le premier modèle, choisi pendant la configuration
 
-La configuration vous demande d'abord les langues dans lesquelles vous dictez. Ensuite, **Téléchargez un modèle vocal** vous propose jusqu'à trois modèles pour ces langues, d'après des mesures : **Recommandé**, le meilleur équilibre entre vitesse et précision, déjà sélectionné, et, quand ils existent, **Plus rapide** et **Plus précis**. **Afficher les 6 modèles** ouvre la liste complète. Rien n'est téléchargé avant que vous cliquiez sur le bouton, qui indique ce qu'il va chercher, par exemple **Télécharger le modèle recommandé (706 MB)**.
+La configuration vous demande d'abord les langues dans lesquelles vous dictez. Ensuite, **Téléchargez un modèle vocal** vous propose jusqu'à trois modèles pour ces langues, d'après des mesures : **Recommandé**, le meilleur équilibre entre vitesse et précision, déjà sélectionné, et, quand ils existent, **Plus rapide** et **Plus précis**. **Afficher les 7 modèles** ouvre la liste complète. Rien n'est téléchargé avant que vous cliquiez sur le bouton, qui indique ce qu'il va chercher, par exemple **Télécharger le modèle recommandé (706 MB)**.
 
 Le modèle se télécharge pendant que vous accordez les autorisations. Ensuite, DanyWhere vérifie le fichier avec une somme de contrôle qu'il connaît à l'avance (**Vérification du téléchargement…**) ; un fichier qui ne correspond pas est supprimé et jamais utilisé. Si un téléchargement s'interrompt, **Réessayer le téléchargement** reprend là où il s'est arrêté.
 
@@ -44,9 +47,9 @@ Un profil peut avoir son propre modèle : choisissez par exemple **Parakeet Uni
 
 Les langues choisies pendant la configuration se trouvent dans **Paramètres de base › Général › Langues › Langues préférées** ; **Modifier les langues**, sur la page **Modèles**, vous y mène. Les modèles sont recommandés et évalués d'après elles.
 
-En dessous, un groupe qui porte le nom de votre modèle, par exemple **Paramètres de Parakeet Ultra**, contient **Langue**. Sur **Automatique**, le réglage d'usine, DanyWhere détermine à chaque dictée quelle langue vous parlez. **Parakeet Ultra** et les modèles Whisper distinguent les langues d'eux-mêmes. Les modèles Canary ne le peuvent pas ; pour eux, DanyWhere télécharge avec le modèle un petit détecteur de langue qui choisit parmi vos langues. Si vous parlez toujours la même langue, la choisir au lieu d'**Automatique** peut améliorer la précision. Le menu de la barre système propose le même choix sous **Langue**.
+En dessous, un groupe qui porte le nom de votre modèle, par exemple **Paramètres de Parakeet Ultra**, contient **Langue**. Sur **Automatique**, le réglage d'usine, DanyWhere détermine à chaque dictée quelle langue vous parlez. **Parakeet Ultra**, **Nemotron Streaming 3.5** et les modèles Whisper distinguent les langues d'eux-mêmes. Les modèles Canary ne le peuvent pas ; pour eux, DanyWhere télécharge avec le modèle un petit détecteur de langue qui choisit parmi vos langues. Si vous parlez toujours la même langue, la choisir au lieu d'**Automatique** peut améliorer la précision. Le menu de la barre système propose le même choix sous **Langue**.
 
-Si le modèle sait traduire, le même groupe contient **Traduire en anglais**, désactivé d'usine. Parmi les six, **Canary 1B v2**, **Canary 180M Flash** et **Whisper Small** en sont capables : vous parlez français et obtenez un texte anglais, traduit sur votre ordinateur.
+Si le modèle sait traduire, le même groupe contient **Traduire en anglais**, désactivé d'usine. Parmi les sept, **Canary 1B v2**, **Canary 180M Flash** et **Whisper Small** en sont capables : vous parlez français et obtenez un texte anglais, traduit sur votre ordinateur.
 
 :::tip[Vers d'autres langues]
 Pour toute autre langue, appuyez brièvement sur un raccourci d'instruction et dites « traduis ça en polonais ». [L'instruction orale](../spoken-instruction/) montre comment.
@@ -74,7 +77,7 @@ Seuls les modèles Whisper utilisent les listes de mots pendant la reconnaissanc
 
 Avec n'importe quel modèle, le post-traitement reçoit vos listes de mots comme termes connus : le modèle de langage écrit alors un nom mal compris tel qu'il figure dans la liste. [Configurer le post-traitement](../post-processing/) montre comment en connecter un.
 
-Sans post-traitement, Parakeet et Canary ont une possibilité de plus : **Vérifier les noms avec le LLM, même sans post-traitement**, désactivé d'usine. Quand une dictée contient un mot qui ressemble à une entrée de vos listes, DanyWhere envoie le texte de la dictée et ces mots au fournisseur de votre post-traitement, qui dit si vous pensiez au terme de la liste. Seul ce qu'il confirme est remplacé ; une dictée sans un tel mot n'envoie rien. La vérification demande un fournisseur avec un modèle, autre qu'Apple Intelligence, et ne s'exécute pas tant que **Post-traitement** est réglé sur **Jamais**.
+Sans post-traitement, Parakeet, Nemotron et Canary ont une possibilité de plus : **Vérifier les noms avec le LLM, même sans post-traitement**, désactivé d'usine. Quand une dictée contient un mot qui ressemble à une entrée de vos listes, DanyWhere envoie le texte de la dictée et ces mots au fournisseur de votre post-traitement, qui dit si vous pensiez au terme de la liste. Seul ce qu'il confirme est remplacé ; une dictée sans un tel mot n'envoie rien. La vérification demande un fournisseur avec un modèle, autre qu'Apple Intelligence, et ne s'exécute pas tant que **Post-traitement** est réglé sur **Jamais**.
 
 ## Suite
 
