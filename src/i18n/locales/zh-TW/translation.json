@@ -500,6 +500,12 @@
       "addPressKeys": "按下新開始快捷鍵的按鍵組合",
       "delete": "刪除開始快捷鍵 {{shortcut}}",
       "lastOne": "必須保留一個開始快捷鍵或按住快捷鍵，才能隨時開始錄音。",
+      "notTaken": {
+        "systemShortcuts": "此處未佔用：沒有 Ctrl、Alt 或 ⌘/Win 時，DanyWhere 在此使用的系統快捷鍵會讓這個鍵無法用於輸入。請加入其中一個。",
+        "remedyMac": "或授予 DanyWhere「輔助使用」權限。",
+        "remedyLinux": "或在 應用程式設定 › 輔助使用 的「鍵盤實作」中選擇「直接讀取鍵盤」。",
+        "notYetHere": "在 Windows 和 Linux 上暫不佔用：在那裡確認能把短暫輕按傳給應用程式之前，沒有 Ctrl、Alt 或 Win/Super 的鍵會無法用於輸入。請加入其中一個。"
+      },
       "refName": "開始快捷鍵 {{shortcut}}",
       "errors": {
         "save": "無法儲存開始快捷鍵：{{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "按住此按鍵組合時錄音；放開會以這種方式結束錄音。",
       "alsoStart": "也是開始快捷鍵：短暫輕按會開始錄音，錄音會持續進行。",
       "holdOnly": "僅為按住快捷鍵：短暫輕按不會有任何作用。",
+      "holdOnlyTapThrough": "僅為按住快捷鍵：短暫輕按會像沒有 DanyWhere 一樣傳給前景應用程式；按住達到按住時間後開始錄音。",
       "alsoInstruction": "也是指令快捷鍵：錄音時會切換到指令。",
       "add": "新增按住快捷鍵",
       "addPressKeys": "按下新按住快捷鍵的按鍵組合",

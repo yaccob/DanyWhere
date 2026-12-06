@@ -500,6 +500,12 @@
       "addPressKeys": "Press the combination for the new start shortcut",
       "delete": "Delete start shortcut {{shortcut}}",
       "lastOne": "One start or hold shortcut must stay, so that a recording can always be started.",
+      "notTaken": {
+        "systemShortcuts": "Not taken here: without Ctrl, Alt or ⌘/Win, the system shortcuts DanyWhere listens through would take this key from typing. Add one of them.",
+        "remedyMac": "Or give DanyWhere the “Accessibility” permission.",
+        "remedyLinux": "Or choose “Read the keyboard directly” under “Keyboard Implementation” in App Settings › Accessibility.",
+        "notYetHere": "Not taken on Windows and Linux yet: until passing a short tap on to the app has been checked there, a key without Ctrl, Alt or Win/Super would be lost to typing. Add one of them."
+      },
       "refName": "Start shortcut {{shortcut}}",
       "errors": {
         "save": "Couldn't save the start shortcuts: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Holding this combination records; releasing it ends the recording this way.",
       "alsoStart": "Also a start shortcut: a short tap starts a recording that keeps running.",
       "holdOnly": "Hold shortcut only: a short tap does nothing.",
+      "holdOnlyTapThrough": "Hold shortcut only: a short tap reaches the app in front as if DanyWhere weren't there; held for the hold time, it records.",
       "alsoInstruction": "Also an instruction shortcut: during a recording it switches to the instruction.",
       "add": "Add Hold Shortcut",
       "addPressKeys": "Press the combination for the new hold shortcut",

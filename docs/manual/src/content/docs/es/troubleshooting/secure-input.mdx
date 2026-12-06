@@ -23,6 +23,8 @@ Mientras Secure Input está activado, DanyWhere sigue notando las teclas modific
 
 Que un campo de contraseña tenga el foco un momento es normal, y DanyWhere no hace nada. Cuando Secure Input sigue activado más de tres segundos, DanyWhere escucha sus atajos por otra vía: el sistema de atajos del propio macOS, que Secure Input no bloquea. Los atajos de inicio y de mantener y los demás atajos, como **Pegar la última transcripción**, siguen funcionando y no notas nada. Durante una grabación, <kbd>Esc</kbd> sigue cancelándola.
 
+Un atajo de inicio o de mantener sin ⌃, ⌥ o ⌘, como la <kbd>barra espaciadora</kbd> sola, no se ocupa por esta otra vía: los atajos del propio macOS le quitarían la tecla a la escritura mientras dure Secure Input. Vuelve a funcionar en cuanto Secure Input termina. Normalmente, DanyWhere pasa un toque breve de un atajo de mantener así a la app en primer plano; mientras Secure Input está activado, la tecla simplemente escribe.
+
 Los atajos de fin y de instrucción con combinación propia no pasan por esta vía. Durante una grabación, <kbd>↩</kbd>, <kbd>⌥↩</kbd> o <kbd>⇥</kbd> van entonces a la app en primer plano: la terminal ejecuta la línea o completa una palabra. Termina el dictado con un atajo de inicio o de mantener: vuelve a tocar <kbd>⌃ Espacio</kbd>, o suelta el atajo de mantener. Con los atajos de fábrica no puedes dar una instrucción hablada mientras tanto. Mientras Secure Input está activado, DanyWhere tampoco lee el texto seleccionado, así que el posprocesamiento no lo recibe.
 
 Con los atajos de inicio, de mantener y los demás, DanyWhere te avisa donde su otra vía no basta:

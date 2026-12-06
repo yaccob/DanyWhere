@@ -19,6 +19,7 @@ import {
 } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
+import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 
 const START = startKey("start", "ctrl+space");
@@ -150,6 +151,80 @@ describe("Hold Shortcuts: what a short tap does", () => {
     });
 
     expect(visibleText(await rowOf("⌃ Space held"))).toContain(HOLD_ONLY);
+  });
+});
+
+// DanyWhere: a key without Ctrl, Alt or Cmd as a hold shortcut (user,
+// 2026-12-06; sidecar qa 2026-12-06_0715_auftrag-haltetaste-durchreichen):
+// where its tap reaches the app the hint says so; where it would take the
+// key from typing it isn't taken, and its row says why and what helps.
+describe("Hold Shortcuts: a key without Ctrl, Alt or Cmd", () => {
+  const SPACE = holdKey("hold_space", "space");
+  const TAP_THROUGH =
+    "Hold shortcut only: a short tap reaches the app in front as if DanyWhere weren't there; held for the hold time, it records.";
+  const NOT_TAKEN =
+    "Not taken here: without Ctrl, Alt or ⌘/Win, the system shortcuts DanyWhere listens through would take this key from typing. Add one of them.";
+
+  test("on macOS with Accessibility its tap reaches the app, and nothing is wrong", async () => {
+    await renderGeneral({
+      app: { keyboard_implementation: "handy_keys" },
+      defaults: { start_keys: [START], hold_keys: [DIRECT, SPACE] },
+    });
+
+    expect(visibleText(await rowOf("Space held"))).toContain(TAP_THROUGH);
+    expect(visibleText(holdCard())).not.toContain("Not taken");
+    // A combination that is a start shortcut too still starts on a tap.
+    expect(visibleText(await rowOf("⌃ Space held"))).toContain(ALSO_START);
+  });
+
+  test("on macOS without Accessibility it isn't taken, and Accessibility helps", async () => {
+    await renderGeneral({
+      defaults: { start_keys: [START], hold_keys: [DIRECT, SPACE] },
+    });
+
+    const text = visibleText(holdCard());
+    expect(text).toContain(
+      `${NOT_TAKEN} Or give DanyWhere the “Accessibility” permission.`,
+    );
+    expect(text).not.toContain(TAP_THROUGH);
+  });
+
+  test("on Linux with system shortcuts it isn't taken, and reading the keyboard helps", async () => {
+    setOsType("linux");
+    await renderGeneral({
+      defaults: { start_keys: [START], hold_keys: [DIRECT, SPACE] },
+    });
+
+    expect(visibleText(holdCard())).toContain(
+      `${NOT_TAKEN} Or choose “Read the keyboard directly” under “Keyboard Implementation” in App Settings › Accessibility.`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on Windows with the keyboard read directly it waits for a real check", async () => {
+    setOsType("windows");
+    await renderGeneral({
+      app: { keyboard_implementation: "handy_keys" },
+      defaults: { start_keys: [START], hold_keys: [DIRECT, SPACE] },
+    });
+
+    const text = visibleText(holdCard());
+    expect(text).toContain("Not taken on Windows and Linux yet");
+    expect(text).not.toContain(TAP_THROUGH);
+  });
+
+  test("the row reads in German", async () => {
+    await switchTestLanguage("de");
+    await renderGeneral({
+      app: { keyboard_implementation: "handy_keys" },
+      defaults: { start_keys: [START], hold_keys: [DIRECT, SPACE] },
+    });
+
+    await openRow("Leertaste gehalten", "Haltetasten");
+    expect(visibleText(holdCard("Haltetasten"))).toContain(
+      "Nur Haltetaste: Kurzes Antippen erreicht die App im Vordergrund, als gäbe es DanyWhere nicht",
+    );
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

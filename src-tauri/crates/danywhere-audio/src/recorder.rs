@@ -764,6 +764,18 @@ impl AudioRecordingManager {
         }
     }
 
+    /// DanyWhere: whether the microphone a recording would open now is a
+    /// Bluetooth one (`audio_toolkit::audio::transport`), for a hold
+    /// shortcut's secret start.
+    pub fn wanted_microphone_is_bluetooth(&self) -> bool {
+        let (settings, _) = self.wanted_microphone();
+        let name = match self.desired_microphone(&settings) {
+            DesiredMicrophone::Default => None,
+            DesiredMicrophone::Selected(name) | DesiredMicrophone::Clamshell(name) => Some(name),
+        };
+        crate::audio_toolkit::audio::transport::is_bluetooth_input(name.as_deref())
+    }
+
     pub fn invalidate_device_cache(&self) {
         *self.cached_device.lock().unwrap() = None;
     }

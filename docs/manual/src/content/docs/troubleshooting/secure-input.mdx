@@ -23,6 +23,8 @@ While Secure Input is on, DanyWhere still notices the modifier keys (⌃ Control
 
 A password field that has the focus for a moment is normal, and DanyWhere leaves it alone. When Secure Input stays on for more than three seconds, DanyWhere listens for its shortcuts another way, through macOS's own system for shortcuts, which Secure Input doesn't block. The start and hold shortcuts and the other shortcuts, such as **Paste Last Transcript**, keep working, and you notice nothing. During a recording, <kbd>Esc</kbd> still cancels it.
 
+A start or hold shortcut without ⌃, ⌥ or ⌘, such as <kbd>Space</kbd> alone, isn't taken this other way: macOS's own shortcuts would take the key from typing for as long as Secure Input lasts. It works again as soon as Secure Input ends. Usually, DanyWhere hands a short tap of such a hold shortcut on to the app in front; while Secure Input is on, the key simply types.
+
 End and instruction shortcuts with combinations of their own don't get through this way. During a recording, <kbd>↩</kbd>, <kbd>⌥↩</kbd> or <kbd>⇥</kbd> then go to the app in front: the terminal runs the line, or completes a word. End the dictation with a start or hold shortcut instead: tap <kbd>⌃ Space</kbd> again, or let go of the hold shortcut. With the factory shortcuts, you can't speak an instruction meanwhile. DanyWhere doesn't read the selected text either while Secure Input is on, so post-processing doesn't get it.
 
 For the start, hold and other shortcuts, DanyWhere warns you where its other way isn't enough:

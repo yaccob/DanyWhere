@@ -500,6 +500,12 @@
       "addPressKeys": "Stiskněte kombinaci kláves pro novou spouštěcí zkratku",
       "delete": "Smazat spouštěcí zkratku {{shortcut}}",
       "lastOne": "Jedna spouštěcí zkratka nebo zkratka pro podržení musí zůstat, aby šlo nahrávání vždy spustit.",
+      "notTaken": {
+        "systemShortcuts": "Zde neobsazeno: bez Ctrl, Alt nebo ⌘/Win by systémové zkratky, přes které tu DanyWhere naslouchá, vzaly tuto klávesu psaní. Přidejte jednu z nich.",
+        "remedyMac": "Nebo udělte DanyWhere oprávnění „Zpřístupnění“.",
+        "remedyLinux": "Nebo zvolte „Číst klávesnici přímo“ v „Implementace klávesnice“ v Nastavení aplikace › Zpřístupnění.",
+        "notYetHere": "Ve Windows a Linuxu zatím neobsazeno: dokud tam nebude ověřeno předávání krátkého klepnutí aplikaci, klávesa bez Ctrl, Alt nebo Win/Super by se pro psaní ztratila. Přidejte jednu z nich."
+      },
       "refName": "Spouštěcí zkratka {{shortcut}}",
       "errors": {
         "save": "Spouštěcí zkratky se nepodařilo uložit: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Podržení této kombinace kláves nahrává; její uvolnění ukončí nahrávání tímto způsobem.",
       "alsoStart": "Také spouštěcí zkratka: krátké klepnutí spustí nahrávání, které pokračuje.",
       "holdOnly": "Jen zkratka pro podržení: krátké klepnutí nic neudělá.",
+      "holdOnlyTapThrough": "Jen zkratka pro podržení: krátké klepnutí dojde do aplikace v popředí, jako by DanyWhere nebylo; podržená po dobu podržení nahrává.",
       "alsoInstruction": "Také zkratka pro pokyn: během nahrávání přepne na pokyn.",
       "add": "Přidat zkratku pro podržení",
       "addPressKeys": "Stiskněte kombinaci kláves pro novou zkratku pro podržení",

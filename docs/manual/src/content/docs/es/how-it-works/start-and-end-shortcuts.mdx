@@ -31,14 +31,18 @@ Lo que hace una combinación de teclas se deduce de las listas en las que está.
 | La combinación es … | Sin grabación | Durante una grabación |
 |---|---|---|
 | un atajo de inicio | Un toque inicia una grabación que sigue en marcha. | Termina la grabación como el atajo de fin con la misma combinación, y no hace nada si no hay ninguno. |
-| un atajo de mantener | Mantenerlo graba; al soltarlo, la grabación termina con los valores de esta entrada. Un toque breve no hace nada. | Como un atajo de inicio. |
+| un atajo de mantener | Mantenerlo graba; al soltarlo, la grabación termina con los valores de esta entrada. Un toque breve actúa como sin DanyWhere en un Mac con Accesibilidad y no hace nada en otros sistemas. | Como un atajo de inicio. |
 | un atajo de inicio y de mantener | Un toque breve inicia una grabación que sigue en marcha; mantenerlo graba hasta que lo sueltas. | Como un atajo de inicio. |
 | un atajo de instrucción | Nada: la tecla va a la app. | Cambia a la instrucción, salvo que **Post procesamiento** esté en **Nunca**. |
 | un atajo de fin | Nada: la tecla va a la app. | Termina la grabación con los valores de esta entrada. |
 
 Un atajo de instrucción puede tener la combinación de un atajo de inicio o de mantener: sin grabación, la tecla inicia una; durante una grabación, cambia a la instrucción. No puede tener la de un atajo de fin, porque los dos solo se ocupan durante una grabación.
 
-DanyWhere distingue un toque de mantener por cuánto tiempo pulsas las teclas. Un toque breve en un atajo de mantener que no es también atajo de inicio descarta la grabación, así que una tecla pulsada por error no tiene efecto; el icono de información en la fila de esa entrada lo dice: **Solo atajo de mantener: un toque breve no hace nada.** Los atajos de instrucción también conocen las dos formas. Si tocas uno, un atajo de fin envía el dictado; si lo mantienes mientras dices la instrucción, al soltarlo se envía.
+DanyWhere distingue un toque de mantener por cuánto tiempo pulsas las teclas: menos que el **Umbral de pulsación** es un toque. En un Mac con Accesibilidad, un atajo de mantener que no es también atajo de inicio actúa como si DanyWhere no estuviera hasta que pasa ese umbral. Si lo tocas, la app en primer plano recibe la tecla, tantas veces como se habría repetido; si pulsas otra tecla mientras tanto, ambas llegan en el orden en que las escribiste. Así, incluso la <kbd>barra espaciadora</kbd> sola puede ser un atajo de mantener sin que falte un espacio al escribir. DanyWhere ya escucha desde que pulsas las teclas, sin sonido ni nada en pantalla, para no perder nada de lo que dices; si sueltas antes del umbral, esa grabación se descarta sin dejar rastro. Solo después llegan el sonido de inicio, el overlay y el resto de un inicio. Unos auriculares Bluetooth como micrófono se abren solo entonces, salvo que **Micrófono siempre activo** esté activado, para que no pasen al modo de llamada con cada toque. El icono de información en la fila de esa entrada dice: **Solo atajo de mantener: un toque breve llega a la app en primer plano como si DanyWhere no estuviera; tras el tiempo de mantener, graba.** Durante una grabación, la tecla la termina como antes y no llega a ninguna app.
+
+En otros sistemas, un toque breve en un atajo de mantener así descarta la grabación, así que una tecla pulsada por error no tiene efecto: **Solo atajo de mantener: un toque breve no hace nada.** Un atajo de inicio o de mantener sin ⌃, ⌥ o ⌘ (Ctrl, Alt o Win) no se ocupa donde la tecla se perdería para la escritura: en Linux con **Atajos del sistema**, en un Mac sin Accesibilidad o mientras dura Secure Input, y por ahora en Windows y en Linux con **Leer el teclado directamente**, hasta que allí se haya comprobado cómo pasar un toque a la app. Su entrada se queda, porque los perfiles viajan entre ordenadores, y su fila dice por qué y qué ayuda.
+
+Los atajos de instrucción también conocen las dos formas. Si tocas uno, un atajo de fin envía el dictado; si lo mantienes mientras dices la instrucción, al soltarlo se envía.
 
 <Diagram
   name="how-a-recording-ends"

@@ -125,7 +125,10 @@ libc = "0.2"
 transcribe-cpp = { version = "0.4.2", default-features = false, features = [
   "serde",
 ] }
-handy-keys = "0.3.5"
+# DanyWhere's fork of handy-keys 0.3.5 with tap-through hotkeys (a hold
+# shortcut's short press reaches the app), pinned to the head of its branch
+# feat/hold-tap-through (tag danywhere-pin-d98056ff).
+handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "d98056ff4149cc3afce5f8b12ac689eb43401a67" }
 clap = { version = "4", features = ["derive"] }
 specta = { workspace = true }
 specta-typescript = "0.0.9"

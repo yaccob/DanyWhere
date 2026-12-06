@@ -500,6 +500,12 @@
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt bắt đầu mới",
       "delete": "Xóa phím tắt bắt đầu {{shortcut}}",
       "lastOne": "Phải còn lại một phím tắt bắt đầu hoặc phím tắt giữ để luôn có thể bắt đầu ghi âm.",
+      "notTaken": {
+        "systemShortcuts": "Không được gán ở đây: thiếu Ctrl, Alt hoặc ⌘/Win, các phím tắt hệ thống mà DanyWhere dùng để nghe ở đây sẽ lấy mất phím này khỏi việc gõ. Hãy thêm một trong số chúng.",
+        "remedyMac": "Hoặc cấp cho DanyWhere quyền “Trợ năng”.",
+        "remedyLinux": "Hoặc chọn “Đọc bàn phím trực tiếp” trong “Triển khai bàn phím” ở Cài đặt ứng dụng › Trợ năng.",
+        "notYetHere": "Chưa được gán trên Windows và Linux: cho đến khi việc chuyển một lần nhấn nhanh tới ứng dụng được kiểm tra ở đó, một phím không có Ctrl, Alt hoặc Win/Super sẽ bị mất cho việc gõ. Hãy thêm một trong số chúng."
+      },
       "refName": "Phím tắt bắt đầu {{shortcut}}",
       "errors": {
         "save": "Không thể lưu các phím tắt bắt đầu: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Giữ tổ hợp phím này sẽ ghi âm; thả ra sẽ kết thúc bản ghi theo cách này.",
       "alsoStart": "Cũng là phím tắt bắt đầu: nhấn nhanh sẽ bắt đầu một bản ghi tiếp tục chạy.",
       "holdOnly": "Chỉ là phím tắt giữ: nhấn nhanh không làm gì cả.",
+      "holdOnlyTapThrough": "Chỉ là phím tắt giữ: nhấn nhanh sẽ đến ứng dụng phía trước như thể không có DanyWhere; giữ đủ thời gian giữ thì ghi âm.",
       "alsoInstruction": "Cũng là phím tắt hướng dẫn: trong khi ghi, phím này chuyển sang hướng dẫn.",
       "add": "Thêm phím tắt giữ",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt giữ mới",

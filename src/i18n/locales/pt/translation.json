@@ -500,6 +500,12 @@
       "addPressKeys": "Pressione a combinação para o novo atalho de início",
       "delete": "Excluir o atalho de início {{shortcut}}",
       "lastOne": "Tem de ficar um atalho de início ou de segurar, para que uma gravação possa sempre ser iniciada.",
+      "notTaken": {
+        "systemShortcuts": "Não ocupado aqui: sem Ctrl, Alt ou ⌘/Win, os atalhos do sistema pelos quais o DanyWhere escuta aqui tirariam esta tecla da digitação. Adicione uma delas.",
+        "remedyMac": "Ou dê ao DanyWhere a permissão “Acessibilidade”.",
+        "remedyLinux": "Ou escolha “Ler o teclado diretamente” em “Implementação do Teclado”, em Configurações do aplicativo › Acessibilidade.",
+        "notYetHere": "Ainda não ocupado no Windows e no Linux: até que passar um toque breve ao app tenha sido verificado lá, uma tecla sem Ctrl, Alt ou Win/Super se perderia para a digitação. Adicione uma delas."
+      },
       "refName": "Atalho de início {{shortcut}}",
       "errors": {
         "save": "Não foi possível salvar os atalhos de início: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Segurar esta combinação grava; soltá-la termina a gravação desta forma.",
       "alsoStart": "Também atalho de início: um toque breve inicia uma gravação que continua.",
       "holdOnly": "Só atalho de segurar: um toque breve não faz nada.",
+      "holdOnlyTapThrough": "Só atalho de segurar: um toque breve chega ao app em primeiro plano como se o DanyWhere não existisse; segurado pelo tempo de segurar, ele grava.",
       "alsoInstruction": "Também atalho de instrução: durante uma gravação, muda para a instrução.",
       "add": "Adicionar atalho de segurar",
       "addPressKeys": "Pressione a combinação para o novo atalho de segurar",

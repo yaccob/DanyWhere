@@ -31,14 +31,18 @@ What a key combination does follows from the lists it stands in. The same combin
 | The combination is … | Without a recording | During a recording |
 |---|---|---|
 | a start shortcut | A tap starts a recording that keeps running. | It ends the recording like the end shortcut with the same combination, and does nothing if there is none. |
-| a hold shortcut | Holding records; letting go ends the recording with this entry's values. A short tap does nothing. | As for a start shortcut. |
+| a hold shortcut | Holding records; letting go ends the recording with this entry's values. A short tap does what the key does without DanyWhere on a Mac with Accessibility, and nothing elsewhere. | As for a start shortcut. |
 | a start and a hold shortcut | A short tap starts a recording that keeps running; holding records until you let go. | As for a start shortcut. |
 | an instruction shortcut | Nothing: the key goes to the app. | It switches to the instruction, unless **Post Processing** is set to **Never**. |
 | an end shortcut | Nothing: the key goes to the app. | It ends the recording with this entry's values. |
 
 An instruction shortcut may have a start or hold shortcut's combination: without a recording, the key starts one; during a recording, it switches to the instruction. It can't have an end shortcut's combination, since both are taken only during a recording.
 
-DanyWhere tells a tap from a hold by how long you press the keys. A short tap on a hold shortcut that isn't also a start shortcut discards the recording, so a key pressed by mistake has no effect; the info icon in such an entry's row says so: **Hold shortcut only: a short tap does nothing.** Instruction shortcuts know both ways too. Tap one, and an end shortcut sends the dictation off; hold it while you speak the instruction, and letting go sends it off.
+DanyWhere tells a tap from a hold by how long you press the keys: shorter than the **Hold Threshold** is a tap. On a Mac with Accessibility, a hold shortcut that isn't also a start shortcut works as if DanyWhere weren't there until the hold threshold has passed. Tap it, and the app in front gets the key, as many times as it would have repeated it; press another key meanwhile, and both arrive in the order you typed them. So even <kbd>Space</kbd> alone can be a hold shortcut without losing a space while you type. DanyWhere already listens from the moment you press the keys, without a sound or anything on screen, so nothing you say is lost; let go before the hold threshold, and that recording is dropped without a trace. Only once it has passed do the start sound, the overlay and the rest of a start follow. A Bluetooth headset as the microphone opens only then, unless **Always-On Microphone** is on, so the headset doesn't switch to its call mode at every tap. The info icon in such an entry's row says: **Hold shortcut only: a short tap reaches the app in front as if DanyWhere weren't there; held for the hold time, it records.** While a recording runs, the key ends it as before and reaches no app.
+
+Elsewhere, a short tap on such a hold shortcut discards the recording, so a key pressed by mistake has no effect: **Hold shortcut only: a short tap does nothing.** A start or hold shortcut without ⌃, ⌥ or ⌘ (Ctrl, Alt or Win) isn't taken where the key would be lost to typing: on Linux with **System shortcuts**, on a Mac without Accessibility or while Secure Input lasts, and for now on Windows and on Linux with **Read the keyboard directly**, until passing a tap on to the app has been checked there. Its entry stays, since profiles move between computers, and its row says why and what helps.
+
+Instruction shortcuts know both ways too. Tap one, and an end shortcut sends the dictation off; hold it while you speak the instruction, and letting go sends it off.
 
 <Diagram
   name="how-a-recording-ends"

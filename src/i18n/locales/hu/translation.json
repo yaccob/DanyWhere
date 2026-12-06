@@ -500,6 +500,12 @@
       "addPressKeys": "Nyomja le az új indítóbillentyű kombinációját",
       "delete": "Indítóbillentyű törlése: {{shortcut}}",
       "lastOne": "Legalább egy indítóbillentyűnek vagy nyomva tartott billentyűnek meg kell maradnia, hogy mindig lehessen felvételt indítani.",
+      "notTaken": {
+        "systemShortcuts": "Itt nincs lefoglalva: Ctrl, Alt vagy ⌘/Win nélkül a rendszer-billentyűparancsok, amelyeken át a DanyWhere itt figyel, elvennék ezt a billentyűt a gépeléstől. Adjon hozzá egyet közülük.",
+        "remedyMac": "Vagy adja meg a DanyWhere-nek a(z) „Kisegítő lehetőségek” engedélyt.",
+        "remedyLinux": "Vagy válassza a(z) „A billentyűzet közvetlen olvasása” lehetőséget a(z) „Billentyűzetkezelés” alatt itt: Programbeállítások › Kisegítő lehetőségek.",
+        "notYetHere": "Windowson és Linuxon még nincs lefoglalva: amíg ott nem ellenőrizték a rövid megnyomás továbbadását az alkalmazásnak, a Ctrl, Alt vagy Win/Super nélküli billentyű elveszne a gépelés számára. Adjon hozzá egyet közülük."
+      },
       "refName": "Indítóbillentyű {{shortcut}}",
       "errors": {
         "save": "Nem sikerült menteni az indítóbillentyűket: {{error}}",
@@ -516,6 +522,7 @@
       "shortcutHint": "Amíg nyomva tartja ezt a billentyűkombinációt, rögzít; felengedéskor a felvétel az itt beállított módon ér véget.",
       "alsoStart": "Indítóbillentyű is: rövid megnyomásra olyan felvétel indul, amely tovább fut.",
       "holdOnly": "Csak nyomva tartott billentyű: rövid megnyomásra nem történik semmi.",
+      "holdOnlyTapThrough": "Csak nyomva tartott billentyű: a rövid megnyomás eljut az előtérben lévő alkalmazáshoz, mintha a DanyWhere ott sem lenne; a nyomva tartási ideig tartva rögzít.",
       "alsoInstruction": "Utasításbillentyű is: felvétel közben átvált az utasításra.",
       "add": "Nyomva tartott billentyű hozzáadása",
       "addPressKeys": "Nyomja le az új nyomva tartott billentyű kombinációját",

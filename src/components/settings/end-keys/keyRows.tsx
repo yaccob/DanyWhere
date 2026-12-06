@@ -108,8 +108,9 @@ export const useRowProblems = (kind: KeyKind) => {
     instruction: getSetting("instruction_keys") ?? [],
     end: getSetting("end_keys") ?? [],
   };
+  const implementation = getSetting("keyboard_implementation");
   return (entry: { id: string; shortcut: string }): ShownProblem[] =>
-    describe(keyProblems(kind, entry, lists, os));
+    describe(keyProblems(kind, entry, lists, os, implementation));
 };
 
 /**

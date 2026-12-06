@@ -2,6 +2,8 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type EndKey } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
+import { useOsType } from "@/hooks/useOsType";
+import { keyRegistration } from "@/lib/keyRegistration";
 import { canRemoveStartOrHold, hasCombination } from "@/lib/startKeys";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
@@ -29,6 +31,8 @@ export const HoldKeysSettings: React.FC = () => {
   const startKeys = getSetting("start_keys") ?? [];
   const holdKeys = getSetting("hold_keys") ?? [];
   const instructionKeys = getSetting("instruction_keys") ?? [];
+  const implementation = getSetting("keyboard_implementation");
+  const os = useOsType();
   const problemsOf = useRowProblems("hold");
   const { description, infoButton } = useCardDescription(
     "settings.holdKeys.summary",
@@ -54,7 +58,17 @@ export const HoldKeysSettings: React.FC = () => {
           hintsOf={(hold) => [
             hasCombination(startKeys, hold.shortcut)
               ? t("settings.holdKeys.alsoStart")
-              : t("settings.holdKeys.holdOnly"),
+              : // DanyWhere: where its tap reaches the app (user,
+                // 2026-12-06), the hint says so.
+                keyRegistration(
+                    "hold",
+                    hold.shortcut,
+                    false,
+                    os,
+                    implementation,
+                  ) === "tap_through"
+                ? t("settings.holdKeys.holdOnlyTapThrough")
+                : t("settings.holdKeys.holdOnly"),
             ...(hasCombination(instructionKeys, hold.shortcut)
               ? [t("settings.holdKeys.alsoInstruction")]
               : []),

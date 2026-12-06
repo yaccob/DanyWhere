@@ -50,6 +50,25 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
         return Err(e);
     }
 
+    // DanyWhere: a start or hold shortcut without Ctrl, Alt or ⌘/Win isn't
+    // registered here: a system shortcut takes its key from typing for good
+    // (`key_combo::registration`; Linux out of the box, macOS without
+    // Accessibility, the Secure Input fallback).
+    if let Some(refusal) = danywhere_core::key_combo::registration::key_registration(
+        &binding.id,
+        &binding.current_binding,
+        danywhere_core::append_text::KeyPlatform::current(),
+        KeyboardImplementation::Tauri,
+    )
+    .refusal()
+    {
+        debug!(
+            "Not registering '{}' ({}) as a system shortcut: {refusal}",
+            binding.id, binding.current_binding
+        );
+        return Err(refusal.to_string());
+    }
+
     // Parse shortcut and return error if it fails
     let shortcut = match accelerator(&binding.current_binding).parse::<Shortcut>() {
         Ok(s) => s,
