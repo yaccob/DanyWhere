@@ -1170,15 +1170,22 @@ jobs:
             src-tauri/target/${{ inputs.target != '' && inputs.target != 'x86_64-pc-windows-msvc' && format('{0}/{1}', inputs.target, steps.build-profile.outputs.profile) || steps.build-profile.outputs.profile }}/bundle/nsis/*.exe
           retention-days: 30
 
-      # The last step, so that a package reaches the release, and this
-      # platform's entries reach its latest.json, only after every check above
-      # has passed (review finding 16: "Build with Tauri" used to upload, and
-      # the checks then ran on packages that were already public under the
-      # rule "publish once Apple silicon is in the draft", as with 0.9.0).
-      # tauri-action uploads what the build left in the target directory, by
-      # the same names and with the same latest.json entries as before: its
-      # tauriScript is `node -e 0`, which ignores the `build …` arguments and
-      # builds nothing again.
+      # The last step, so that a package reaches the release only after every
+      # check above has passed (review finding 16: "Build with Tauri" used to
+      # upload, and the checks then ran on packages that were already public
+      # under the rule "publish once Apple silicon is in the draft", as with
+      # 0.9.0). tauri-action uploads what the build left in the target
+      # directory, the packages and their signatures by the same names as
+      # before: its tauriScript is `node -e 0`, which ignores the `build …`
+      # arguments and builds nothing again.
+      #
+      # It does not touch latest.json (`includeUpdaterJson: false`). Every job
+      # used to read that list, add its entries, delete it and upload it, and
+      # two jobs at the same moment lost each other's entries (three with
+      # 0.9.2). scripts/latest-json.ts is its only writer now: the caller runs
+      # it once all platform jobs have ended (release-danywhere.yml, job
+      # `latest-json`), and it builds the list from the signatures uploaded
+      # here. `bun run check:workflows` fails without the switch.
       - name: Upload to the release
         if: inputs.release-id != ''
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
@@ -1186,6 +1193,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tauriScript: node -e 0
+          includeUpdaterJson: false
           tagName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
           releaseName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
           releaseId: ${{ inputs.release-id }}

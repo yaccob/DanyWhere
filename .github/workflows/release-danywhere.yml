@@ -2,9 +2,12 @@ name: "Release (DanyWhere, Windows and Linux)"
 
 # DanyWhere releases for Windows and Linux. macOS builds are made locally
 # (signed with Developer ID and notarized) and uploaded into the same draft
-# release; both add their platforms to the draft's latest.json. Handy's
-# release.yml (all platforms) stays untouched so upstream merges don't
-# conflict; it is disabled in the repository settings.
+# release. Neither side writes the release's latest.json, the list an
+# installed app reads to find an update: scripts/latest-json.ts is its only
+# writer and builds it from the signatures the release holds. This workflow
+# runs it in its last job, the local macOS upload after each architecture.
+# Handy's release.yml (all platforms) is disabled in the repository settings;
+# it has no such job and would leave a release without the list.
 #
 # Tags are `danywhere-v<version>`: the clone also holds Handy's `v*` tags
 # (fetched from upstream), and DanyWhere's own version numbers would collide
@@ -156,3 +159,44 @@ jobs:
       # stale cached native lib can never be linked into a shipped artifact.
       no-cache: true
     secrets: inherit
+
+  # The one writer of the updater's list (scripts/latest-json.ts). It runs
+  # when every platform job has ended and builds the list from the signatures
+  # the release holds then; the jobs above upload packages and signatures
+  # only. It also runs after a job failed, so the platforms that did build
+  # get their entries: the run is red anyway, and re-running the failed job
+  # runs this again. The local macOS upload runs the same script, and two
+  # runs at the same moment can't lose each other's entries (how: the top of
+  # the script).
+  latest-json:
+    needs: [create-release, publish-tauri]
+    if: ${{ !cancelled() && needs.create-release.result == 'success' }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Write the updater's list from the release's signatures
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
+          VERSION: ${{ needs.create-release.outputs.version }}
+          ALL_BUILT: ${{ needs.publish-tauri.result == 'success' }}
+        run: |
+          set -euo pipefail
+          # With every platform job green, each Windows and Linux entry must
+          # be in the list: a missing one means a package got another name
+          # than the script's table knows.
+          require=()
+          if [ "$ALL_BUILT" = true ]; then
+            require=(--require windows- --require linux-)
+          fi
+          bun scripts/latest-json.ts --repo "$GITHUB_REPOSITORY" \
+            --release-id "$RELEASE_ID" --tag "danywhere-v$VERSION" --version "$VERSION" \
+            ${require[@]+"${require[@]}"}
