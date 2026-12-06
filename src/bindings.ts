@@ -3818,8 +3818,9 @@ text: string;
 /**
  * The end's "Append" text that followed it, in its syntax
  * (`append_text`); empty: none. A reworked selection takes none.
+ * Always written, as the frontend's type has it.
  */
-append_text: string; 
+append_text?: string; 
 /**
  * When (Unix seconds).
  */
