@@ -626,6 +626,14 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     }
 }
 
+/// DanyWhere: whether a tap-through press opens the microphone at once
+/// (user, 2026-12-06, B (a)): not a Bluetooth microphone that isn't on
+/// anyway (`always_on_microphone`), which would switch a headset into its
+/// call mode at every tapped key; that one opens at the reveal.
+pub fn secret_start_opens_microphone(always_on: bool, bluetooth: bool) -> bool {
+    always_on || !bluetooth
+}
+
 /// DanyWhere: the secret dictation's key was tapped: its profile ends. The
 /// caller drops the recording without a sound.
 pub fn discard_secret_start(secret: SecretStart, ports: &StartPorts) {
@@ -690,6 +698,14 @@ fn give_cues_when_ready(
 mod tests {
     use super::*;
     use std::cell::Cell;
+
+    #[test]
+    fn a_bluetooth_microphone_opens_at_the_press_only_when_it_is_on_anyway() {
+        assert!(secret_start_opens_microphone(false, false));
+        assert!(!secret_start_opens_microphone(false, true));
+        assert!(secret_start_opens_microphone(true, true));
+        assert!(secret_start_opens_microphone(true, false));
+    }
     /// A new installation's settings with the two built-in ends these tests
     /// are written against (`end_keys::with_builtin_ends`): macOS has other
     /// factory ends since 2026-11-24.

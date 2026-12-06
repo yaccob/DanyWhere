@@ -13,8 +13,9 @@ use danywhere_audio::audio_feedback::play_feedback_sound_blocking;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::app_profiles::{CurrentDictation, OverlayProfile};
 use danywhere_core::dictation_start::{
-    start_dictation, ProfileStart, StartModel, StartNotice, StartOutcome, StartOverlay, StartPorts,
-    StartProfile, StartReport, StartSession,
+    discard_secret_start, reveal_dictation, secret_start_opens_microphone, start_dictation,
+    start_secretly, ProfileStart, SecretStart, StartModel, StartNotice, StartOutcome, StartOverlay,
+    StartPorts, StartProfile, StartReport, StartSession,
 };
 use danywhere_core::insertion::InputMethod;
 use danywhere_core::notices;
@@ -32,6 +33,42 @@ pub(crate) fn start(app: &AppHandle, binding_id: &str) -> StartOutcome {
     danywhere_core::dictation_flow::instruction::discard_pending(
         super::dictation_state(app).instruction(),
     );
+    with_ports(app, |ports| start_dictation(binding_id, ports))
+}
+
+/// DanyWhere: [`start`] secretly, for a hold shortcut's tap-through press
+/// (`dictation_start::start_secretly`): only the microphone runs, and not
+/// even that for a Bluetooth microphone that isn't on anyway.
+pub(crate) fn start_secret(app: &AppHandle, binding_id: &str) -> SecretStart {
+    danywhere_core::dictation_flow::instruction::discard_pending(
+        super::dictation_state(app).instruction(),
+    );
+    let always_on = crate::settings_store::get_settings(app).always_on_microphone;
+    let open = secret_start_opens_microphone(
+        always_on,
+        !always_on
+            && app
+                .state::<Arc<AudioRecordingManager>>()
+                .wanted_microphone_is_bluetooth(),
+    );
+    with_ports(app, |ports| start_secretly(binding_id, ports, open))
+}
+
+/// DanyWhere: the secret start of `binding_id` is a hold: everything else a
+/// start does (`dictation_start::reveal_dictation`).
+pub(crate) fn reveal(app: &AppHandle, binding_id: &str, secret: SecretStart) -> StartOutcome {
+    with_ports(app, |ports| reveal_dictation(binding_id, secret, ports))
+}
+
+/// DanyWhere: the secret start's key was tapped: its profile ends
+/// (`dictation_start::discard_secret_start`); the caller drops the
+/// recording.
+pub(crate) fn discard_secret(app: &AppHandle, secret: SecretStart) {
+    with_ports(app, |ports| discard_secret_start(secret, ports));
+}
+
+/// The ports of a dictation's start in the app, for `run`.
+fn with_ports<R>(app: &AppHandle, run: impl FnOnce(&StartPorts) -> R) -> R {
     let rm = Arc::clone(app.state::<Arc<AudioRecordingManager>>().inner());
     let tm = Arc::clone(app.state::<Arc<TranscriptionManager>>().inner());
     let ports = AppStart {
@@ -43,16 +80,13 @@ pub(crate) fn start(app: &AppHandle, binding_id: &str) -> StartOutcome {
         tm,
         rm: Arc::clone(&rm),
     };
-    start_dictation(
-        binding_id,
-        &StartPorts {
-            profile: &ports,
-            model: &ports,
-            microphone: rm,
-            report: Arc::new(report),
-            session: &ports,
-        },
-    )
+    run(&StartPorts {
+        profile: &ports,
+        model: &ports,
+        microphone: rm,
+        report: Arc::new(report),
+        session: &ports,
+    })
 }
 
 /// The dictation's profile, the speech model and the session in the app.

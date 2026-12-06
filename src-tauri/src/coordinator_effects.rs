@@ -12,6 +12,7 @@ use tauri_specta::Event;
 
 use crate::app_events::RecordingStateEvent;
 use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::dictation_start::{SecretStart, StartOutcome};
 use danywhere_core::end_keys::EndChoice;
 use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
@@ -22,7 +23,7 @@ use danywhere_core::transcription_coordinator::{
 /// associated `TranscriptionCoordinator::new`: once the coordinator lives in
 /// the core crate, the app can't add inherent methods to it (E0116).
 pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
-    TranscriptionCoordinator::with_runner(AppEffects(app))
+    TranscriptionCoordinator::with_runner(AppEffects { app, secret: None })
 }
 
 fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {
@@ -32,32 +33,120 @@ fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {
 }
 
 /// DanyWhere: the app as the coordinator's executor.
-struct AppEffects(AppHandle);
+struct AppEffects {
+    app: AppHandle,
+    /// A hold shortcut's dictation started secretly, until its press is a
+    /// hold (revealed) or a tap (dropped).
+    secret: Option<SecretStart>,
+}
+
+impl AppEffects {
+    /// DanyWhere: drops a secret recording without a trace: no sound, no
+    /// overlay, no History entry, nothing on disk; the recorder discards
+    /// what it collected. A secret start left behind ends its profile.
+    fn drop_secret_silently(&mut self) {
+        if let Some(secret) = self.secret.take() {
+            crate::app_ports::dictation_start::discard_secret(&self.app, secret);
+        }
+        if let Some(recorder) = self.app.try_state::<Arc<AudioRecordingManager>>() {
+            recorder.cancel_recording();
+        }
+    }
+}
 
 impl EffectRunner for AppEffects {
     fn start(&mut self, binding_id: &str, hotkey: &str) -> bool {
-        start(&self.0, binding_id, hotkey)
+        start(&self.app, binding_id, hotkey)
     }
 
     fn stop(&mut self, binding_id: &str, hotkey: &str, end: &EndChoice) {
-        crate::actions::stop_transcription(&self.0, binding_id, hotkey, end);
+        // DanyWhere: a stop from elsewhere (the remote control, a service)
+        // while the recording is still secret: it shows first, so the stop
+        // ends a dictation like any other and its flow tells the coordinator
+        // when it is done.
+        if self.secret.is_some() {
+            debug!("Stop of '{binding_id}' while it was secret: shown first");
+            self.reveal(binding_id);
+        }
+        crate::actions::stop_transcription(&self.app, binding_id, hotkey, end);
     }
 
     fn discard(&mut self, binding_id: &str) {
         debug!("Discarding the recording of '{binding_id}'");
-        crate::app_ports::cancel::discard_current_recording(&self.0);
+        if self.secret.is_some() {
+            self.drop_secret_silently();
+            return;
+        }
+        crate::app_ports::cancel::discard_current_recording(&self.app);
+    }
+
+    /// DanyWhere: a hold shortcut's tap-through press: only the microphone
+    /// (`app_ports::dictation_start::start_secret`). It counts as begun even
+    /// when the microphone failed: the failure is told at the reveal, so a
+    /// tapped key never raises a notice.
+    fn start_secret(&mut self, binding_id: &str, _hotkey: &str) -> bool {
+        if self.secret.is_some() {
+            debug!("A secret start was left behind; dropped");
+            self.drop_secret_silently();
+        }
+        self.secret = Some(crate::app_ports::dictation_start::start_secret(
+            &self.app, binding_id,
+        ));
+        true
+    }
+
+    /// DanyWhere: the press is a hold: everything else a start does. A start
+    /// the model or the microphone refuses drops the recording quietly, its
+    /// notice told.
+    fn reveal(&mut self, binding_id: &str) -> bool {
+        let Some(secret) = self.secret.take() else {
+            warn!("Reveal of '{binding_id}' without a secret start");
+            return false;
+        };
+        let outcome = crate::app_ports::dictation_start::reveal(&self.app, binding_id, secret);
+        let recording = matches!(outcome, StartOutcome::Recording(_))
+            && self
+                .app
+                .try_state::<Arc<AudioRecordingManager>>()
+                .is_some_and(|recorder| recorder.is_recording());
+        if !recording {
+            debug!("Reveal of '{binding_id}' did not go on recording; dropped");
+            if let Some(recorder) = self.app.try_state::<Arc<AudioRecordingManager>>() {
+                recorder.cancel_recording();
+            }
+            drop(
+                crate::app_ports::dictation_state(&self.app)
+                    .recording_hold()
+                    .take(),
+            );
+            danywhere_platform::selected_text::discard();
+        }
+        recording
+    }
+
+    /// DanyWhere: the key was tapped and went to the app: the recording goes
+    /// without a trace.
+    fn discard_secret(&mut self, binding_id: &str) {
+        debug!("Tap of '{binding_id}': its secret recording is dropped");
+        self.drop_secret_silently();
+    }
+
+    /// DanyWhere: while a recording shows, a hold shortcut's press is the
+    /// shortcut's at once (`handy_keys`).
+    fn tap_through_paused(&mut self, paused: bool) {
+        crate::shortcut::handy_keys::set_tap_through_paused(&self.app, paused);
     }
 
     fn phase(&mut self, phase: RecordingPhase) {
-        emit_recording_phase(&self.0, phase);
+        emit_recording_phase(&self.app, phase);
     }
 
     fn recording_locked_changed(&mut self, locked: bool) {
-        crate::app_dictation_keys::recording_locked_changed(&self.0, locked);
+        crate::app_dictation_keys::recording_locked_changed(&self.app, locked);
     }
 
     fn roles(&mut self, binding_id: &str) -> Roles {
-        let settings = crate::settings_store::get_settings(&self.0);
+        let settings = crate::settings_store::get_settings(&self.app);
         let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &settings,
             &danywhere_platform::window_capture::SystemFrontmost,
@@ -67,7 +156,7 @@ impl EffectRunner for AppEffects {
 
     fn recording_cancelled(&mut self) {
         drop(
-            crate::app_ports::dictation_state(&self.0)
+            crate::app_ports::dictation_state(&self.app)
                 .recording_hold()
                 .take(),
         );
@@ -80,9 +169,12 @@ impl EffectRunner for AppEffects {
     /// overlay says the dictation was interrupted; the next shortcut starts
     /// a new one.
     fn panicked(&mut self) {
-        crate::app_ports::cancel::discard_current_recording(&self.0);
+        // A secret start goes with the take; the cancel below ends its
+        // profile.
+        self.secret = None;
+        crate::app_ports::cancel::discard_current_recording(&self.app);
         danywhere_core::notices::raise(
-            &crate::app_ports::AppSide::of(&self.0),
+            &crate::app_ports::AppSide::of(&self.app),
             danywhere_core::notices::Notice::new(
                 danywhere_core::notices::NoticeCode::DictationInterrupted,
                 danywhere_core::notices::NoticeSource::Dictation,
@@ -97,7 +189,7 @@ impl EffectRunner for AppEffects {
     /// registration follows: a press that came through just before a change
     /// cuts nothing.
     fn begin_instruction(&mut self, binding_id: &str, instruction_id: &str) -> bool {
-        let settings = crate::settings_store::get_settings(&self.0);
+        let settings = crate::settings_store::get_settings(&self.app);
         let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &settings,
             &danywhere_platform::window_capture::SystemFrontmost,
@@ -113,11 +205,11 @@ impl EffectRunner for AppEffects {
         // The dictation's settings now: its own profile's values, if any,
         // over the stored ones.
         let dictation = self
-            .0
+            .app
             .state::<danywhere_core::app_profiles::CurrentDictation>()
             .settings(&settings);
         crate::app_ports::dictation_flow::begin_instruction(
-            &self.0,
+            &self.app,
             dictation,
             binding_id,
             instruction_id,

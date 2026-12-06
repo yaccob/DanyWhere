@@ -4,6 +4,7 @@ mod device;
 #[cfg(any(test, feature = "test-support"))]
 pub mod fake_output;
 mod sink;
+pub mod transport;
 mod visualizer;
 
 pub use decode::decode_audio_file;
