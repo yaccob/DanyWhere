@@ -69,19 +69,23 @@ export type RowBadge =
   | "post_processed"
   | "spoken_instruction"
   | "context"
+  | "sent"
   | "saved";
 
 /** The badges of a row, in this order: the version shown was
  * post-processed; the dictation had a spoken instruction (one not
  * understood too); context went along (earlier dictations, the selected
- * text) or the entry went out as context of a later one; its recording is
- * kept. */
+ * text); its content left this computer (`leftComputer`, from `sentSummary`:
+ * a request to a provider elsewhere, or as context of a later dictation;
+ * V7 of the sidecar's qa/2026-12-06_0515_verlauf-angaben-einheitlich.md);
+ * its recording is kept. */
 export const rowBadges = (
   entry: Pick<
     HistoryEntry,
     "versions" | "saved" | "spoken_instruction" | "window_context" | "selection"
   >,
   shown: number,
+  leftComputer = false,
 ): RowBadge[] => {
   const badges: RowBadge[] = [];
   const version = entry.versions[shown];
@@ -96,13 +100,10 @@ export const rowBadges = (
     badges.push("spoken_instruction");
   }
   const context = entry.window_context;
-  if (
-    context?.context_requested ||
-    (context?.sent_as_context_at ?? null) !== null ||
-    (entry.selection ?? null) !== null
-  ) {
+  if (context?.context_requested || (entry.selection ?? null) !== null) {
     badges.push("context");
   }
+  if (leftComputer) badges.push("sent");
   if (entry.saved) badges.push("saved");
   return badges;
 };

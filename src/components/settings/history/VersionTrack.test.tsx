@@ -8,7 +8,9 @@ import React from "react";
 import type { HistoryEntry, VersionAuthor, VersionStep } from "@/bindings";
 import { VersionTrack } from "./VersionTrack";
 import { switchTestLanguage } from "@/test/i18n";
-import { rawTextIn } from "@/test/visible";
+import { rawTextIn, visibleText } from "@/test/visible";
+import { formatDateTime } from "@/utils/dateFormat";
+import { timeOfDay } from "./historyDays";
 
 const step = (
   by: VersionAuthor,
@@ -196,5 +198,87 @@ describe("a chip that shows only icons", () => {
       "Nachbearbeitet mit „Dictation (DE/EN)“ + gesprochene Anweisung",
     );
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere (V1 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md): the versions line is
+// always there. An entry with one version names it as one, with how it was
+// made, in the words and times of the chips' tooltips; nothing to open.
+describe("an entry with one version", () => {
+  const AT = Math.floor(new Date(2026, 11, 6, 4, 53).getTime() / 1000);
+  const single = (steps: VersionStep[]) =>
+    render(
+      <VersionTrack
+        entry={{ timestamp: AT, versions: [{ text: "Übergib das", steps }] }}
+        shown={0}
+        matching={[]}
+        onShow={() => {}}
+        onMove={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+
+  test("says one version and how it was made", () => {
+    single([
+      step("transcription", { at: AT * 1000, model: "whisper-large-v3-turbo" }),
+      step("user", { at: (AT + 35) * 1000 }),
+    ]);
+    const time = timeOfDay(AT, "en");
+    const edited = timeOfDay(AT + 35, "en");
+    expect(visibleText().trim()).toBe(
+      `1 version: Transcribed with whisper-large-v3-turbo, ${time} · Edited by you, ${edited}`,
+    );
+    // Nothing to open, show or move.
+    expect(document.querySelectorAll("button").length).toBe(0);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a step on another day names its date", () => {
+    const nextDay = AT + 24 * 3600;
+    single([
+      step("transcription", { at: AT * 1000 }),
+      step("user", { at: nextDay * 1000 }),
+    ]);
+    expect(visibleText()).toContain(
+      `Edited by you, ${formatDateTime(String(nextDay), "en")}`,
+    );
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    single([
+      step("transcription", { at: AT * 1000, model: "whisper-large-v3-turbo" }),
+    ]);
+    expect(visibleText().trim()).toBe(
+      `1 Fassung: Transkribiert mit whisper-large-v3-turbo, ${timeOfDay(AT, "de")}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere (V5): while a version is edited the track stays, but nothing on
+// it can be chosen: showing another version would drop the draft.
+describe("a track while a version is edited", () => {
+  test("its chips can't be chosen", () => {
+    const shown: number[] = [];
+    render(
+      <VersionTrack
+        entry={entry(true)}
+        shown={0}
+        matching={[]}
+        onShow={(index) => shown.push(index)}
+        onMove={() => {}}
+        onDelete={() => {}}
+        disabled
+      />,
+    );
+    const chipButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
+    );
+    expect(chipButtons.length).toBe(2);
+    expect(chipButtons.every((chip) => chip.disabled)).toBe(true);
+    chipButtons[1].click();
+    expect(shown.length).toBe(0);
   });
 });

@@ -168,3 +168,38 @@ describe("the selected text under an entry", () => {
     expect(visibleText()).toContain("Noch nicht gesendet");
   });
 });
+
+// DanyWhere (V2 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md): that an entry went
+// out as context of a later dictation is said by the line "Sent"
+// (`SentLine`), with when and to whom; the context lines no longer say it.
+describe("going out as context", () => {
+  const sentAs = (requested: boolean) =>
+    render(
+      <EntryContextInfo
+        entry={
+          {
+            window_context: {
+              ...context("Mail", "Review"),
+              context_requested: requested,
+              sent_as_context_at: SENT_AT,
+            },
+            selection: null,
+          } as HistoryEntry
+        }
+        onShowWindow={() => {}}
+      />,
+    );
+
+  test("is not the context lines' to say", () => {
+    sentAs(true);
+    const text = visibleText();
+    expect(text).toContain("Earlier dictations as context: 0");
+    expect(text).not.toContain("Sent as context");
+  });
+
+  test("an entry only sent as context has no context lines", () => {
+    sentAs(false);
+    expect(visibleText().trim()).toBe("");
+  });
+});

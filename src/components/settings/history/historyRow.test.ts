@@ -190,13 +190,11 @@ check("a microphone for a spoken instruction, even one not understood", () => {
   assert.deepEqual(rowBadges(entry({ spoken_instruction: undefined }), 0), []);
 });
 
-check("context when it was requested, sent or a selection went along", () => {
+check("context when it was requested or a selection went along", () => {
   const requested = { ...context("Mail"), context_requested: true };
-  const sent = { ...context("Mail"), sent_as_context_at: 1_764_700_000 };
   assert.deepEqual(rowBadges(entry({ window_context: requested }), 0), [
     "context",
   ]);
-  assert.deepEqual(rowBadges(entry({ window_context: sent }), 0), ["context"]);
   assert.deepEqual(
     rowBadges(
       entry({
@@ -214,6 +212,21 @@ check("context when it was requested, sent or a selection went along", () => {
   );
 });
 
+// DanyWhere (V7 of the sidecar's
+// qa/2026-12-06_0515_verlauf-angaben-einheitlich.md): a cloud when the
+// entry's content left this computer (`sentSummary`), as its own
+// post-processing or as context of a later dictation. Going out as context
+// is the cloud's, no longer the paperclip's.
+check("a cloud when the entry left this computer", () => {
+  assert.deepEqual(rowBadges(entry(), 0, true), ["sent"]);
+  assert.deepEqual(rowBadges(entry(), 0, false), []);
+  assert.deepEqual(rowBadges(entry(), 0), []);
+  const sent = { ...context("Mail"), sent_as_context_at: 1_764_700_000 };
+  assert.deepEqual(rowBadges(entry({ window_context: sent }), 0, true), [
+    "sent",
+  ]);
+});
+
 check("a star when the recording is kept; all in a fixed order", () => {
   assert.deepEqual(rowBadges(entry({ saved: true }), 0), ["saved"]);
   assert.deepEqual(
@@ -224,8 +237,9 @@ check("a star when the recording is kept; all in a fixed order", () => {
         window_context: { ...context("Mail"), context_requested: true },
       }),
       1,
+      true,
     ),
-    ["post_processed", "spoken_instruction", "context", "saved"],
+    ["post_processed", "spoken_instruction", "context", "sent", "saved"],
   );
 });
 
