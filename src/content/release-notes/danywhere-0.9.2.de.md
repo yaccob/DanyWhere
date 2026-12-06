@@ -13,6 +13,7 @@ Server für die Nachbearbeitung im eigenen Netz, etwa Ollama auf einem anderen C
 
 ## Außerdem neu
 
+- **Lange Diktate mit dem Modell auf diesem Computer:** Seine Antwort darf jetzt mit der Aufnahme wachsen, statt nach etwa 10 Minuten Sprache abzubrechen, und ein Diktat, das für das Modell zu lang ist, bekommt einen Hinweis, der das sagt.
 - **Nichts Erkanntes geht verloren**, wenn DanyWhere beendet wird, abstürzt oder für ein Update neu startet, während ein Diktat nachbearbeitet wird: Der nächste Start legt seinen Text in den Verlauf.
 - Ein Abbruch genau in dem Moment, in dem die nächste Aufnahme startet, lässt das Mikrofon nicht mehr an und die Endtasten nicht mehr belegt.
 - Ein Feld für eine Tastenkombination behält nach Escape den Tastaturfokus.
