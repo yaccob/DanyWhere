@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} använder inte själv ordlistor. De fungerar i dikteringar med efterbearbetning, där LLM:en får dem som kända termer.",
         "modelIgnoresNoPostProcess": "{{model}} använder inte själv ordlistor, och utan efterbearbetning har de ingen effekt.",
         "llmCheckTitle": "Kontrollera namn med LLM:en, även utan efterbearbetning",
-        "llmCheckDescription": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Meningen skickas då till {{provider}}.",
+        "llmCheckDescription": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Hela dikteringen skickas då till {{provider}}.",
         "llmCheckNeedsProvider": "Kräver en leverantör för efterbearbetning med en modell.",
         "llmCheckNever": "Inte så länge efterbearbetning är inställd på ”{{mode}}”: då skickas inget till en leverantör.",
         "llmCheckNotWith": "Inte med {{provider}}: kräver en annan leverantör för efterbearbetning med en modell.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tidsgräns för efterbearbetning",
-        "postProcessDescription": "Hur länge efterbearbetningen får ta, ett andra försök inräknat. Därefter används transkriptionen utan efterbearbetning. Starten av en modell på den här datorn räknas inte. Hela sekunder från {{min}} till {{max}}.",
+        "postProcessDescription": "Hur länge efterbearbetningen får ta, ett andra försök inräknat. Därefter används transkriptionen utan efterbearbetning. Starten av en modell på den här datorn räknas inte. Så länge fabriksinställningen gäller får en modell på den här datorn mer tid för längre dikteringar. Hela sekunder från {{min}} till {{max}}.",
         "modelListTitle": "Tidsgräns för modellistan",
         "modelListDescription": "Hur länge det väntas på en leverantörs lista över modeller under Efterbearbetning. Hela sekunder från {{min}} till {{max}}.",
         "unit": "s",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Transkribera igen (med Skift: och efterbearbeta)",
       "postProcessOff": "Efterbearbetning är avstängd i inställningarna",
       "postProcessNotSetUp": "Välj först en leverantör, en modell och en prompt under Efterbearbetning",
+      "postProcessInstructionOnly": "Efterbearbeta med en egen instruktion",
+      "postProcessInstructionOnlyHint": "Ingen prompt är aktiv, så instruktionen körs ensam. Resultatet läggs till som en ny version.",
       "recordingRemoved": "Inspelningen raderades för att hålla lagringsgränsen",
       "recordingNotSaved": "Inspelningen kunde inte sparas",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "För den här versionen sparades bara promptens namn.",
         "none": "Inte efterbearbetad",
         "notThisVersion": "Den här versionen är inte efterbearbetad",
-        "noResult": "Efterbearbetning begärd, utan resultat"
+        "noResult": "Efterbearbetning begärd, utan resultat",
+        "endedWith": "Avslutad med {{keys}}",
+        "endedWithNamed": "Avslutad med ”{{name}}” ({{keys}})",
+        "noResultBecause": "Efterbearbetning begärd, utan resultat: {{reason}}"
       },
       "sent": {
         "label": "Vad som lämnade den här datorn",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "{{count}} tidigare dikteringar"
         }
       },
+      "inserted": {
+        "inputMethod": "Infogad i {{app}} via DanyWheres inmatningsmetod",
+        "pasted": "Infogad i {{app}}: {{method}}",
+        "service": "Infogad i {{app}} av macOS-tjänsten",
+        "clipboard": "Lämnad i urklipp, inte infogad",
+        "kept": "Inte infogad: den väntade i historiken",
+        "copied": "Kopierad till urklipp i stället för infogad",
+        "failed": "Inte infogad i {{app}}: infogningen misslyckades",
+        "appInFront": "appen i förgrunden",
+        "text": "Texten så som den lämnade DanyWhere"
+      },
       "contextEntryJump": "Visa i historiken för att rätta",
       "dropTitle": "Släpp för att transkribera",
       "dropDescription": "Den visas i historiken.",
       "promptMenu": {
-        "button": "Efterbearbeta med en prompt",
+        "button": "Efterbearbeta med en instruktion eller en prompt",
         "title": "Efterbearbeta med",
         "active": "aktiv",
         "withoutSpokenInstruction": "Utan den talade instruktionen",
@@ -2032,6 +2048,7 @@
       "emptyReply": "{{provider}} skickade inte tillbaka någon text.",
       "truncated": "Svaret kapades vid modellens utdatagräns.",
       "implausibleReply": "Modellen skickade inte tillbaka någon användbar text.",
+      "tooLongForLocalModel": "Dikteringen är för lång för modellen på den här datorn; diktera i kortare delar, eller använd en onlineleverantör för långa dikteringar.",
       "unavailable": "{{provider}} är inte tillgänglig på den här datorn.",
       "other": "Fel: {{error}}",
       "freeBusy": "Gratismodellerna hos {{provider}} är upptagna just nu; försök igen om en stund.",

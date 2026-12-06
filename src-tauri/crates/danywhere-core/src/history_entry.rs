@@ -62,6 +62,12 @@ pub struct HistoryEntry {
     /// copied or pasted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selection: Option<EntrySelection>,
+    /// DanyWhere: what it keeps of its dictation's making and delivery
+    /// (`dictation_record`): its profile, its end, why its post-processing
+    /// failed, and how and where its text went; `None` for an entry from
+    /// before, or a file's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dictation: Option<crate::dictation_record::DictationRecord>,
 }
 
 /// A selection as History keeps it with its entry, when it went along.

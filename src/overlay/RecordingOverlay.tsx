@@ -580,9 +580,14 @@ const RecordingOverlay: React.FC = () => {
         )}
       </span>
     );
-  // DanyWhere: the instruction's label, measured for the pill's width.
+  // DanyWhere: the instruction's label, measured for the pill's width in
+  // the label's bold weight.
   const instructionProbe = instruction && (
-    <span ref={instructionProbeRef} className="sprobe" aria-hidden="true">
+    <span
+      ref={instructionProbeRef}
+      className="sprobe sinstr-probe"
+      aria-hidden="true"
+    >
       {instructionLabel}
     </span>
   );

@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} bruger ikke selv ordlister. De virker i dikteringer med efterbehandling, hvor LLM'en får dem som kendte udtryk.",
         "modelIgnoresNoPostProcess": "{{model}} bruger ikke selv ordlister, og uden efterbehandling har de ingen virkning.",
         "llmCheckTitle": "Kontrollér navne med LLM'en, også uden efterbehandling",
-        "llmCheckDescription": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Sætningen sendes så til {{provider}}.",
+        "llmCheckDescription": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til {{provider}}.",
         "llmCheckNeedsProvider": "Kræver en udbyder til efterbehandling med en model.",
         "llmCheckNever": "Ikke så længe efterbehandling er sat til »{{mode}}«: så sendes intet til en udbyder.",
         "llmCheckNotWith": "Ikke med {{provider}}: kræver en anden udbyder til efterbehandling med en model.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Tidsgrænse for efterbehandling",
-        "postProcessDescription": "Hvor længe efterbehandlingen må tage, et ekstra forsøg medregnet. Derefter bruges transskriptionen uden efterbehandling. Opstarten af en model på denne computer tæller ikke med. Hele sekunder fra {{min}} til {{max}}.",
+        "postProcessDescription": "Hvor længe efterbehandlingen må tage, et ekstra forsøg medregnet. Derefter bruges transskriptionen uden efterbehandling. Opstarten af en model på denne computer tæller ikke med. Så længe fabriksindstillingen gælder, får en model på denne computer mere tid til længere dikteringer. Hele sekunder fra {{min}} til {{max}}.",
         "modelListTitle": "Tidsgrænse for modellisten",
         "modelListDescription": "Hvor længe der ventes på en udbyders liste over modeller under Efterbehandling. Hele sekunder fra {{min}} til {{max}}.",
         "unit": "s",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Transskribér igen (med Skift: og efterbehandl)",
       "postProcessOff": "Efterbehandling er slået fra i indstillingerne",
       "postProcessNotSetUp": "Vælg først en udbyder, en model og en prompt under Efterbehandling",
+      "postProcessInstructionOnly": "Efterbehandl med din egen instruktion",
+      "postProcessInstructionOnlyHint": "Ingen prompt er aktiv, så instruktionen kører alene. Resultatet tilføjes som en ny version.",
       "recordingRemoved": "Optagelse slettet for at holde lagergrænsen",
       "recordingNotSaved": "Optagelsen kunne ikke gemmes",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "For denne version er kun promptens navn gemt.",
         "none": "Ikke efterbehandlet",
         "notThisVersion": "Denne version er ikke efterbehandlet",
-        "noResult": "Efterbehandling bestilt, uden resultat"
+        "noResult": "Efterbehandling bestilt, uden resultat",
+        "endedWith": "Afsluttet med {{keys}}",
+        "endedWithNamed": "Afsluttet med “{{name}}” ({{keys}})",
+        "noResultBecause": "Efterbehandling bestilt, uden resultat: {{reason}}"
       },
       "sent": {
         "label": "Hvad der forlod denne computer",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "{{count}} tidligere dikteringer"
         }
       },
+      "inserted": {
+        "inputMethod": "Indsat i {{app}} via DanyWheres inputmetode",
+        "pasted": "Indsat i {{app}}: {{method}}",
+        "service": "Indsat i {{app}} af macOS-tjenesten",
+        "clipboard": "Efterladt i udklipsholderen, ikke indsat",
+        "kept": "Ikke indsat: den ventede i historikken",
+        "copied": "Kopieret til udklipsholderen i stedet for indsat",
+        "failed": "Ikke indsat i {{app}}: indsætningen mislykkedes",
+        "appInFront": "appen i forgrunden",
+        "text": "Teksten, som den forlod DanyWhere"
+      },
       "contextEntryJump": "Vis i historikken for at rette",
       "dropTitle": "Slip for at transskribere",
       "dropDescription": "Den vises i historikken.",
       "promptMenu": {
-        "button": "Efterbehandl med én prompt",
+        "button": "Efterbehandl med en instruktion eller én prompt",
         "title": "Efterbehandl med",
         "active": "aktiv",
         "withoutSpokenInstruction": "Uden den talte instruktion",
@@ -2032,6 +2048,7 @@
       "emptyReply": "{{provider}} sendte ingen tekst tilbage.",
       "truncated": "Svaret blev afkortet ved modellens outputgrænse.",
       "implausibleReply": "Modellen sendte ingen brugbar tekst tilbage.",
+      "tooLongForLocalModel": "Dikteringen er for lang til modellen på denne computer; diktér i kortere dele, eller brug en onlineudbyder til lange dikteringer.",
       "unavailable": "{{provider}} er ikke tilgængelig på denne computer.",
       "other": "Fejl: {{error}}",
       "freeBusy": "De gratis modeller hos {{provider}} er optaget lige nu; prøv igen om lidt.",

@@ -202,6 +202,18 @@ export const useShortcutCapture = (
     const pending = listen<HandyKeysEvent>("handy-keys-event", (event) => {
       if (stopped) return;
       const { hotkey_string, is_key_down, key, modifiers } = event.payload;
+      // DanyWhere: an Escape that ends the capture, reported before the
+      // window's own key down, as it may be: never the combination.
+      if (
+        is_key_down &&
+        key === "escape" &&
+        (escapeCancels === true ||
+          (escapeCancels === "alone" && modifiers.length === 0))
+      ) {
+        stopped = true;
+        finish();
+        return;
+      }
       if (is_key_down && key) down.add(key);
       if (is_key_down && hotkey_string) {
         if (key) keyed = hotkey_string;
@@ -228,7 +240,7 @@ export const useShortcutCapture = (
       stopped = true;
       pending.then((unlisten) => unlisten());
     };
-  }, [capturing, handyKeys, commit]);
+  }, [capturing, handyKeys, commit, escapeCancels, finish]);
 
   // Tauri shortcuts: this window's own key events.
   useEffect(() => {

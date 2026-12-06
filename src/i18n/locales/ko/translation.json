@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}}은(는) 단어 목록을 직접 사용하지 않습니다. 후처리가 있는 받아쓰기에서 효과가 있으며, LLM이 이를 알려진 용어로 받습니다.",
         "modelIgnoresNoPostProcess": "{{model}}은(는) 단어 목록을 직접 사용하지 않으며, 후처리 없이는 효과가 없습니다.",
         "llmCheckTitle": "후처리 없이도 LLM으로 이름 확인",
-        "llmCheckDescription": "단어 목록의 항목과 비슷한 단어가 있는 받아쓰기에서만 작동합니다. 그러면 문장이 {{provider}}(으)로 전송됩니다.",
+        "llmCheckDescription": "단어 목록의 항목과 비슷한 단어가 있는 받아쓰기에서만 작동합니다. 그러면 받아쓰기 전체가 {{provider}}(으)로 전송됩니다.",
         "llmCheckNeedsProvider": "모델이 설정된 후처리 제공자가 필요합니다.",
         "llmCheckNever": "후처리가 ‘{{mode}}’(으)로 설정되어 있는 동안에는 사용할 수 없습니다. 이때는 제공자에게 아무것도 보내지 않습니다.",
         "llmCheckNotWith": "{{provider}}에서는 사용할 수 없습니다. 모델이 설정된 다른 후처리 제공자가 필요합니다.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "후처리 제한 시간",
-        "postProcessDescription": "재시도를 포함해 후처리에 걸릴 수 있는 최대 시간입니다. 이후에는 후처리 없이 전사 텍스트가 사용됩니다. 이 컴퓨터에서 모델을 시작하는 시간은 포함되지 않습니다. {{min}}~{{max}}초의 정수.",
+        "postProcessDescription": "재시도를 포함해 후처리에 걸릴 수 있는 최대 시간입니다. 이후에는 후처리 없이 전사 텍스트가 사용됩니다. 이 컴퓨터에서 모델을 시작하는 시간은 포함되지 않습니다. 공장 설정을 유지하는 동안에는 이 컴퓨터의 모델이 긴 받아쓰기에 더 많은 시간을 받습니다. {{min}}~{{max}}초의 정수.",
         "modelListTitle": "모델 목록 제한 시간",
         "modelListDescription": "후처리에서 제공자의 모델 목록을 기다리는 최대 시간입니다. {{min}}~{{max}}초의 정수.",
         "unit": "초",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "다시 전사 (Shift: 후처리까지)",
       "postProcessOff": "설정에서 후처리가 꺼져 있습니다",
       "postProcessNotSetUp": "먼저 후처리에서 제공자, 모델, 프롬프트를 선택하세요",
+      "postProcessInstructionOnly": "직접 쓴 지시로 후처리",
+      "postProcessInstructionOnlyHint": "활성 프롬프트가 없어 지시만으로 실행합니다. 결과는 새 버전으로 추가됩니다.",
       "recordingRemoved": "저장 공간 한도를 지키기 위해 녹음을 삭제했습니다",
       "recordingNotSaved": "녹음을 저장하지 못했습니다",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "이 버전에는 프롬프트 이름만 남아 있습니다.",
         "none": "후처리 안 됨",
         "notThisVersion": "이 버전은 후처리되지 않았습니다",
-        "noResult": "후처리를 요청했지만 결과가 없습니다"
+        "noResult": "후처리를 요청했지만 결과가 없습니다",
+        "endedWith": "{{keys}}(으)로 종료",
+        "endedWithNamed": "“{{name}}”({{keys}})(으)로 종료",
+        "noResultBecause": "후처리를 요청했지만 결과가 없습니다: {{reason}}"
       },
       "sent": {
         "label": "이 컴퓨터를 떠난 내용",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "이전 받아쓰기 {{count}}개"
         }
       },
+      "inserted": {
+        "inputMethod": "DanyWhere 입력기로 {{app}}에 삽입함",
+        "pasted": "{{app}}에 삽입함: {{method}}",
+        "service": "macOS 서비스가 {{app}}에 삽입함",
+        "clipboard": "클립보드에 남김, 삽입하지 않음",
+        "kept": "삽입하지 않음: 기록에서 대기함",
+        "copied": "삽입하는 대신 클립보드에 복사함",
+        "failed": "{{app}}에 삽입하지 못함: 삽입 실패",
+        "appInFront": "앞에 있는 앱",
+        "text": "DanyWhere를 떠날 때의 텍스트"
+      },
       "contextEntryJump": "수정하려면 히스토리에서 보기",
       "dropTitle": "놓아서 받아쓰기",
       "dropDescription": "기록에 표시됩니다.",
       "promptMenu": {
-        "button": "프롬프트 하나로 후처리",
+        "button": "지시 또는 프롬프트 하나로 후처리",
         "title": "후처리에 사용",
         "active": "활성",
         "withoutSpokenInstruction": "음성 지시 없이",
@@ -2032,6 +2048,7 @@
       "emptyReply": "{{provider}}: 응답에 텍스트가 없습니다.",
       "truncated": "응답이 모델의 출력 한도에서 잘렸습니다.",
       "implausibleReply": "모델이 쓸 수 있는 텍스트를 돌려주지 않았습니다.",
+      "tooLongForLocalModel": "이 받아쓰기는 이 컴퓨터의 모델에는 너무 깁니다. 더 짧게 나누어 받아쓰거나, 긴 받아쓰기에는 온라인 제공자를 사용하세요.",
       "unavailable": "{{provider}}: 이 컴퓨터에서는 사용할 수 없습니다.",
       "other": "오류: {{error}}",
       "freeBusy": "{{provider}}: 무료 모델이 지금 혼잡합니다. 잠시 후 다시 시도하세요.",

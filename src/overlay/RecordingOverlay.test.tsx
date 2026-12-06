@@ -214,3 +214,27 @@ describe("a dictation waiting for the local model", () => {
     expect(visibleText()).toContain("Lokales Modell wird geladen...");
   });
 });
+
+// DanyWhere: the pill of a spoken instruction is as wide as its parts
+// (`instructionPill`), the label "Instruction" measured by a probe. The
+// label is bold, so a probe in the regular weight measured it a few pixels
+// short and the check mark ran into the cancel button (3.4 px in English,
+// sidecar qa/2026-12-06_0720_nachtlauf-0.9.2.md, section F).
+describe("the instruction's label", () => {
+  test("is measured as it is drawn, in the label's own style", async () => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", "recording");
+    await send("overlay-dictation-instruction", {
+      textReady: true,
+      heard: null,
+    });
+    const probe = Array.from(document.querySelectorAll(".sprobe")).find(
+      (element) => element.textContent === "Instruction",
+    );
+    expect(probe).toBeDefined();
+    // `.sprobe.sinstr-probe` shares the label's font in RecordingOverlay.css.
+    expect(probe!.classList.contains("sinstr-probe")).toBe(true);
+    expect(probe!.getAttribute("aria-hidden")).toBe("true");
+  });
+});

@@ -15,6 +15,8 @@ import { describeStep } from "./versions";
 import type { HistoryEntry } from "@/bindings";
 import { madeWithOf, selectionPhraseKey, type MadeWithEntry } from "./madeWith";
 import { postProcessState } from "./sent";
+import { endedWith, noResultLine } from "./dictationRecord";
+import { useOsType } from "@/hooks/useOsType";
 
 const KEYS = "settings.history.madeWith";
 const STEP = "settings.history.versions.step";
@@ -22,7 +24,7 @@ const STEP = "settings.history.versions.step";
 /** What the line reads of an entry: what made its versions, and whether
  * post-processing was asked for. */
 export type MadeWithLineEntry = MadeWithEntry &
-  Pick<HistoryEntry, "post_process_requested">;
+  Pick<HistoryEntry, "post_process_requested" | "dictation">;
 
 export interface MadeWithLineProps {
   entry: MadeWithLineEntry;
@@ -39,20 +41,36 @@ const ICON = {
 
 export const MadeWithLine: React.FC<MadeWithLineProps> = ({ entry, shown }) => {
   const { t } = useTranslation();
+  const osType = useOsType();
   const state = postProcessState(entry, shown);
   const made = state === "made" ? madeWithOf(entry, shown) : null;
+  // DanyWhere (V6): what the dictation's record adds, when it has one.
+  const record = entry.dictation ?? null;
+  const ended = record?.end ? [endedWith(t, record.end, osType)] : [];
 
   if (!made) {
-    const key =
+    const head =
       state === "noResult"
-        ? "noResult"
-        : state === "notThisVersion"
-          ? "notThisVersion"
-          : "none";
+        ? noResultLine(t, record)
+        : t(
+            `${KEYS}.${state === "notThisVersion" ? "notThisVersion" : "none"}`,
+          );
+    // The profile and the end of the dictation, which say why it wasn't
+    // post-processed.
+    const profile = record?.profile
+      ? [
+          t(`${KEYS}.profile`, {
+            profile: profileDisplayName(
+              record.profile,
+              t("tray.defaultSettings"),
+            ),
+          }),
+        ]
+      : [];
     return (
       <p className="w-full text-xs text-ink-3">
         {state === "noResult" ? <CircleAlert {...ICON} /> : <Ban {...ICON} />}
-        {t(`${KEYS}.${key}`)}
+        {[head, ...profile, ...ended].join(" · ")}
       </p>
     );
   }
@@ -81,6 +99,7 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({ entry, shown }) => {
           }),
         ]
       : []),
+    ...ended,
   ];
 
   return (

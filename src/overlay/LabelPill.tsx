@@ -4,9 +4,10 @@ import { labelPill } from "@/lib/overlayProfile";
 /**
  * The compact pill with the dot and one label: where the dictation's text
  * went, or which word list is on. Its width comes from the label's measured
- * width (`labelPill`), like the pills that show a profile.
+ * width (`labelPill`), like the pills that show a profile. The label is
+ * text, or text with keys set apart (`ReadyNotice.tsx`).
  */
-export const LabelPill: React.FC<{ label: string }> = ({ label }) => {
+export const LabelPill: React.FC<{ label: React.ReactNode }> = ({ label }) => {
   const probeRef = useRef<HTMLSpanElement>(null);
   const [labelWidth, setLabelWidth] = useState<number>();
   useLayoutEffect(() => {

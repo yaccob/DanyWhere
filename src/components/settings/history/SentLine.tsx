@@ -11,7 +11,13 @@
 // before.
 import React, { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, CloudUpload, Laptop } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  CloudUpload,
+  Laptop,
+  TextCursorInput,
+} from "lucide-react";
 import type { HistoryEntry } from "@/bindings";
 import { localModelName } from "@/lib/postProcessSetup/localModels";
 import { useLocalModelList } from "@/stores/localModelStore";
@@ -27,12 +33,14 @@ import {
   type SentRequestOfStep,
 } from "./sent";
 import { timeOnEntryDay } from "./stepLine";
+import { deliveryLine } from "./dictationRecord";
+import { useOsType } from "@/hooks/useOsType";
 
 const KEYS = "settings.history.sent";
 const MADE = "settings.history.madeWith";
 
 export type SentLineEntry = MadeWithEntry &
-  Pick<HistoryEntry, "id" | "timestamp" | "window_context">;
+  Pick<HistoryEntry, "id" | "timestamp" | "window_context" | "dictation">;
 
 export interface SentLineProps {
   entry: SentLineEntry;
@@ -81,6 +89,9 @@ export const SentLine: React.FC<SentLineProps> = ({
   const language = i18n.language;
   const [open, setOpen] = useState(false);
   const detailsId = useId();
+  const osType = useOsType();
+  // DanyWhere (V6, question 2 (a)): where the text went, word for word.
+  const delivered = entry.dictation?.delivered ?? null;
   const summary = useMemo(
     () => sentSummary(entry, contextUsers),
     [entry, contextUsers],
@@ -246,7 +257,18 @@ export const SentLine: React.FC<SentLineProps> = ({
           </ul>
         )}
       </div>
-      {summary.requests.length > 0 && (
+      {delivered && (
+        <p className="flex items-start gap-1.5">
+          <TextCursorInput
+            width={12}
+            height={12}
+            aria-hidden="true"
+            className="shrink-0 mt-0.5"
+          />
+          {deliveryLine(t, delivered, osType)}
+        </p>
+      )}
+      {(summary.requests.length > 0 || delivered) && (
         <button
           type="button"
           onClick={() => setOpen(!open)}
@@ -294,6 +316,20 @@ export const SentLine: React.FC<SentLineProps> = ({
               )}
             </section>
           ))}
+          {delivered && (
+            <section className="flex flex-col gap-1.5">
+              <span className="font-medium text-ink-2">
+                {[
+                  deliveryLine(t, delivered, osType),
+                  timeOnEntryDay(entry, language)(delivered.at),
+                ].join(" · ")}
+              </span>
+              <KeptText
+                label={t("settings.history.inserted.text")}
+                text={delivered.text}
+              />
+            </section>
+          )}
         </div>
       )}
     </div>

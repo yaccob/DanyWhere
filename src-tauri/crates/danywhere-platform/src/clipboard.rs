@@ -16,14 +16,15 @@ use crate::utils::{is_gnome_wayland, is_kde_wayland, is_wayland};
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
-/// `leave_on_clipboard` and the copy that reads a selection
-/// (`selected_text`, with a time limit), which never run on the main thread.
+/// `leave_on_clipboard`, the copy that reads a selection (`selected_text`,
+/// with a time limit) and a paste's restore once its window is over
+/// (`clipboard_restore`), which never run on the main thread.
 static PASTE_LOCK: Mutex<()> = Mutex::new(());
 
 /// DanyWhere: the lock pastes hold, for the copy with ⌘C that reads a
 /// selection (`selected_text`): it must not save, change and put back the
-/// clipboard while a paste has the transcript on it.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+/// clipboard while a paste has the transcript on it; and for a paste's
+/// restore in the background (`clipboard_restore`).
 pub fn paste_lock() -> &'static Mutex<()> {
     &PASTE_LOCK
 }
@@ -158,6 +159,12 @@ pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard)
 }
 
 /// Pastes text using the clipboard: saves current content, writes text, sends paste keystroke, restores clipboard.
+///
+/// DanyWhere: where the platform counts the clipboard's changes (macOS,
+/// Windows), the old content comes back in the background once the app in
+/// front could pick up the dictation (`clipboard_restore`), and the paste
+/// returns as soon as the keys are out; elsewhere (Linux) after
+/// `paste_delay_after_ms`, as before.
 fn paste_via_clipboard(
     text: &str,
     host: &Host,
@@ -165,7 +172,57 @@ fn paste_via_clipboard(
     paste_delay_ms: u64,
     paste_delay_after_ms: u64,
 ) -> Result<(), String> {
-    let saved = save_clipboard(&**host);
+    paste_via_clipboard_with(
+        text,
+        host,
+        paste_method,
+        paste_delay_ms,
+        paste_delay_after_ms,
+        crate::clipboard_restore::PICKUP_WINDOW,
+        |method| send_paste_keys(host, method),
+    )
+}
+
+/// Sends the paste key combination: with a Linux-native tool where one
+/// works, else with Enigo.
+fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    let key_combo_sent = try_send_key_combo_linux(paste_method);
+
+    #[cfg(not(target_os = "linux"))]
+    let key_combo_sent = false;
+
+    // Fall back to enigo if no native tool handled it
+    if !key_combo_sent {
+        let paste_method = *paste_method;
+        with_enigo(host, move |enigo| match paste_method {
+            // The legacy path cannot detect a mistimed chord, so it keeps the
+            // conservative 100ms modifier hold.
+            PasteMethod::CtrlV => input::send_paste_ctrl_v(enigo, 100),
+            PasteMethod::CtrlShiftV => input::send_paste_ctrl_shift_v(enigo, 100),
+            PasteMethod::ShiftInsert => input::send_paste_shift_insert(enigo, 100),
+            _ => Err("Invalid paste method for clipboard paste".into()),
+        })?;
+    }
+
+    Ok(())
+}
+
+/// [`paste_via_clipboard`] with the paste keys sent by `send_paste_keys`
+/// and the time the app in front gets to pick up the dictation
+/// (`pickup_window`), so tests need neither keys nor a second's wait.
+fn paste_via_clipboard_with(
+    text: &str,
+    host: &Host,
+    paste_method: &PasteMethod,
+    paste_delay_ms: u64,
+    paste_delay_after_ms: u64,
+    pickup_window: Duration,
+    send_paste_keys: impl FnOnce(&PasteMethod) -> Result<(), String>,
+) -> Result<(), String> {
+    // DanyWhere: while an earlier paste's restore is still pending, the
+    // clipboard holds that dictation; the user's content is the pending one.
+    let saved = crate::clipboard_restore::take_saved(&**host);
 
     // Shift+Insert reads PRIMARY in many terminals and the clipboard in GUI
     // apps, so put the transcript on both. Only for Shift+Insert: Ctrl+V never
@@ -196,34 +253,35 @@ fn paste_via_clipboard(
     }
     #[cfg(not(target_os = "linux"))]
     written?;
+    // DanyWhere: the change count with the dictation on the clipboard; a
+    // different one later means something else was put there since.
+    let change_count = host.clipboard_change_count();
 
     std::thread::sleep(Duration::from_millis(paste_delay_ms));
 
     // Capture key injection errors so the original clipboard is restored before
     // propagating them to the caller.
-    let paste_result = (|| -> Result<(), String> {
-        // Send paste key combo
-        #[cfg(target_os = "linux")]
-        let key_combo_sent = try_send_key_combo_linux(paste_method);
+    let paste_result = send_paste_keys(paste_method);
 
-        #[cfg(not(target_os = "linux"))]
-        let key_combo_sent = false;
-
-        // Fall back to enigo if no native tool handled it
-        if !key_combo_sent {
-            let paste_method = *paste_method;
-            with_enigo(host, move |enigo| match paste_method {
-                // The legacy path cannot detect a mistimed chord, so it keeps the
-                // conservative 100ms modifier hold.
-                PasteMethod::CtrlV => input::send_paste_ctrl_v(enigo, 100),
-                PasteMethod::CtrlShiftV => input::send_paste_ctrl_shift_v(enigo, 100),
-                PasteMethod::ShiftInsert => input::send_paste_shift_insert(enigo, 100),
-                _ => Err("Invalid paste method for clipboard paste".into()),
-            })?;
+    // DanyWhere: the keys are out, and the app in front reads the clipboard
+    // whenever it gets to them; put the old content back once it could
+    // have. Keys that failed are never read: that restore comes at once.
+    #[cfg(target_os = "linux")]
+    let primary_untouched = saved_primary.is_none();
+    #[cfg(not(target_os = "linux"))]
+    let primary_untouched = true;
+    let saved = if paste_result.is_ok() && primary_untouched {
+        let wait = crate::clipboard_restore::wait_after_keys(
+            Duration::from_millis(paste_delay_after_ms),
+            pickup_window,
+        );
+        match crate::clipboard_restore::schedule(host, saved, change_count, wait) {
+            Ok(()) => return Ok(()),
+            Err(saved) => saved,
         }
-
-        Ok(())
-    })();
+    } else {
+        saved
+    };
 
     finish_clipboard_paste(paste_result, paste_delay_after_ms, || {
         // Restore original clipboard content even when key injection failed.
@@ -1116,6 +1174,9 @@ fn paste_as_configured(
             // the legacy path untouched.
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             if settings.reliable_paste {
+                // DanyWhere: it saves the clipboard itself, so an earlier
+                // paste's pending restore comes first.
+                crate::clipboard_restore::settle_now(&*host);
                 // Runs entirely on the main thread, as it requires.
                 let (text, app) = (text.clone(), host.clone());
                 let (append_keys, clipboard_handling) =
@@ -1567,6 +1628,140 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             host.clipboard_write_text("Hallo Welt").unwrap();
             restore_clipboard(&*host, &saved);
             assert_eq!(fake.clip(), concealed_password());
+        }
+
+        // ROADMAP 0.9.2, point 5: the old clipboard comes back once the
+        // app in front could pick up the dictation, not after a fixed delay.
+
+        use super::super::paste_via_clipboard_with;
+        use crate::clipboard_restore::{settle_now, wait_after_keys, PICKUP_WINDOW};
+        use std::time::{Duration, Instant};
+
+        /// The time a test's app in front gets to pick up the dictation.
+        const WINDOW: Duration = Duration::from_millis(800);
+
+        /// Pastes `text` and sends its keys without fail, with `window` for
+        /// the pickup and "Paste Delay (After)" at `delay_after_ms`.
+        fn paste_whose_keys_go_out(host: &Host, text: &str, delay_after_ms: u64, window: Duration) {
+            paste_via_clipboard_with(
+                text,
+                host,
+                &PasteMethod::CtrlV,
+                0,
+                delay_after_ms,
+                window,
+                |_| Ok(()),
+            )
+            .unwrap();
+        }
+
+        /// What the clipboard holds once no restore is pending any more
+        /// (at most 5 s).
+        fn settled(fake: &FakeHost) -> Clip {
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while !fake.pending.is_idle() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert!(fake.pending.is_idle(), "a restore is still pending");
+            fake.clip()
+        }
+
+        // Under load (TextEdit, a load of 70, 2026-12-05) the app in front
+        // got to the paste keys after the old content was back, and pasted
+        // that instead of the dictation.
+        #[test]
+        fn the_old_clipboard_stays_away_until_the_app_in_front_could_pick_up_the_dictation() {
+            let (fake, host) = host_holding(Clip::Text("vorher".into()), true);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 60, WINDOW);
+            // The app in front picks the dictation up late, within the window.
+            std::thread::sleep(WINDOW / 4);
+            assert_eq!(fake.clip(), Clip::Text("Hallo Welt".into()));
+            assert_eq!(settled(&fake), Clip::Text("vorher".into()));
+        }
+
+        // Waiting longer must not hold up the dictation: the keys of the
+        // end shortcut and the next dictation follow at once.
+        #[test]
+        fn the_paste_returns_once_its_keys_are_out() {
+            let (fake, host) = host_holding(Clip::Text("vorher".into()), true);
+            let started = Instant::now();
+            paste_whose_keys_go_out(&host, "Hallo Welt", 1000, WINDOW);
+            let took = started.elapsed();
+            assert!(took < Duration::from_millis(500), "the paste took {took:?}");
+            assert_eq!(settled(&fake), Clip::Text("vorher".into()));
+        }
+
+        #[test]
+        fn what_the_user_copies_meanwhile_stays_on_the_clipboard() {
+            let (fake, host) = host_holding(Clip::Text("vorher".into()), true);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            fake.copy(Clip::Text("neu kopiert".into()));
+            assert_eq!(settled(&fake), Clip::Text("neu kopiert".into()));
+        }
+
+        #[test]
+        fn a_second_dictation_within_the_window_brings_back_the_user_s_clipboard() {
+            let (fake, host) = host_holding(Clip::Text("vorher".into()), true);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            paste_whose_keys_go_out(&host, "Zweites Diktat", 0, WINDOW);
+            assert_eq!(settled(&fake), Clip::Text("vorher".into()));
+        }
+
+        #[test]
+        fn an_empty_clipboard_is_empty_again_once_the_window_is_over() {
+            let (fake, host) = host_holding(Clip::Empty, true);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            assert_eq!(settled(&fake), Clip::Empty);
+        }
+
+        // Linux counts no changes: a later restore couldn't tell whether the
+        // user copied something since, so it stays as it was.
+        #[test]
+        fn without_a_change_count_the_clipboard_is_back_when_the_paste_returns() {
+            let (fake, host) = FakeHost {
+                clipboard: Mutex::new(Clip::Text("vorher".into())),
+                counts_changes: false,
+                ..FakeHost::with_settings(&get_default_settings())
+            }
+            .host();
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            assert_eq!(fake.clip(), Clip::Text("vorher".into()));
+            assert!(fake.pending.is_idle());
+        }
+
+        #[test]
+        fn keys_that_failed_bring_the_clipboard_back_at_once() {
+            let (fake, host) = host_holding(Clip::Text("vorher".into()), true);
+            let result = paste_via_clipboard_with(
+                "Hallo Welt",
+                &host,
+                &PasteMethod::CtrlV,
+                0,
+                0,
+                WINDOW,
+                |_| Err("no keys".into()),
+            );
+            assert_eq!(result, Err("no keys".to_string()));
+            assert_eq!(fake.clip(), Clip::Text("vorher".into()));
+            assert!(fake.pending.is_idle());
+        }
+
+        // Before a copy with ⌘C reads a selection, and when DanyWhere quits.
+        #[test]
+        fn a_pending_restore_can_be_brought_forward() {
+            let (fake, host) = host_holding(Clip::Text("vorher".into()), true);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, Duration::from_secs(30));
+            settle_now(&*host);
+            assert_eq!(fake.clip(), Clip::Text("vorher".into()));
+            assert!(fake.pending.is_idle());
+        }
+
+        #[test]
+        fn the_window_is_never_shorter_than_the_paste_delay_after_and_a_second_at_least() {
+            assert!(PICKUP_WINDOW >= Duration::from_secs(1));
+            let ms = Duration::from_millis;
+            assert_eq!(wait_after_keys(ms(60), PICKUP_WINDOW), PICKUP_WINDOW);
+            assert_eq!(wait_after_keys(ms(2500), PICKUP_WINDOW), ms(2500));
         }
 
         #[test]

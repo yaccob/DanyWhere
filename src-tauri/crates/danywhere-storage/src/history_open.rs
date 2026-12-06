@@ -481,6 +481,50 @@ mod tests {
     }
 
     #[test]
+    fn a_held_history_costs_the_start_one_lock_wait_not_two() {
+        // Found in Dev on 2026-12-05: with `history.db` held, the start
+        // waited 10.5 s, twice the 5 s lock wait, before it registered the
+        // shortcuts.
+        let dir = tempfile::tempdir().unwrap();
+        HistoryManager::open(dir.path(), Arc::new(RecordingSink::default()), limit())
+            .expect("a good History");
+        let holder = Connection::open(dir.path().join("history.db")).unwrap();
+        holder.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        let wait = Duration::from_millis(1000);
+
+        // One lock wait as this machine sleeps it. SQLite waits in many
+        // short sleeps, and GitHub's macOS runner stretches every one of
+        // them: there a wait of 2 s took 4.2 s (2026-12-06), so the start is
+        // measured against this wait, not against the clock.
+        let probe = Connection::open(dir.path().join("history.db")).unwrap();
+        probe.busy_timeout(wait).unwrap();
+        let began = Instant::now();
+        let read: rusqlite::Result<i64> =
+            probe.query_row("SELECT COUNT(*) FROM sqlite_master", [], |row| row.get(0));
+        let one_wait = began.elapsed();
+        assert!(read.is_err(), "the held file makes a read wait");
+        drop(probe);
+
+        let began = Instant::now();
+        let (_history, start, _notices) = recover(
+            dir.path(),
+            Waits {
+                retry_every: Duration::from_secs(3600),
+                busy_timeout: wait,
+            },
+        );
+        let took = began.elapsed();
+
+        assert_eq!(start, HistoryStart::Unavailable);
+        assert!(took >= wait, "it waits for the lock once ({took:?})");
+        // Two waits take about twice one wait.
+        assert!(
+            took < one_wait * 3 / 2,
+            "it waits for the lock only once: {took:?}, one wait here takes {one_wait:?}"
+        );
+    }
+
+    #[test]
     fn an_unavailable_history_is_tried_again_only_after_a_while() {
         let dir = tempfile::tempdir().unwrap();
         HistoryManager::open(dir.path(), Arc::new(RecordingSink::default()), limit())

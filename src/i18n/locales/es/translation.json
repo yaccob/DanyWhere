@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} no usa las listas de palabras por sí mismo. Funcionan en dictados con post proceso, donde el LLM las recibe como términos conocidos.",
         "modelIgnoresNoPostProcess": "{{model}} no usa las listas de palabras por sí mismo, y sin post proceso no tienen efecto.",
         "llmCheckTitle": "Comprobar nombres con el LLM, también sin post proceso",
-        "llmCheckDescription": "Solo en dictados con una palabra que se parece a una entrada de una lista de palabras. La frase se envía entonces a {{provider}}.",
+        "llmCheckDescription": "Solo en dictados con una palabra que se parece a una entrada de una lista de palabras. El dictado completo se envía entonces a {{provider}}.",
         "llmCheckNeedsProvider": "Necesita un proveedor de post proceso con un modelo.",
         "llmCheckNever": "No mientras el posprocesamiento esté en «{{mode}}»: entonces no se envía nada a ningún proveedor.",
         "llmCheckNotWith": "No con {{provider}}: necesita otro proveedor de post proceso con un modelo.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Límite de tiempo del post procesamiento",
-        "postProcessDescription": "Cuánto puede tardar el post procesamiento, incluido un segundo intento. Después se usa la transcripción sin post procesamiento. El arranque de un modelo en este ordenador no cuenta. En segundos enteros, de {{min}} a {{max}}.",
+        "postProcessDescription": "Cuánto puede tardar el post procesamiento, incluido un segundo intento. Después se usa la transcripción sin post procesamiento. El arranque de un modelo en este ordenador no cuenta. Mientras se mantenga la configuración de fábrica, un modelo en este ordenador tiene más tiempo para los dictados más largos. En segundos enteros, de {{min}} a {{max}}.",
         "modelListTitle": "Límite de tiempo de la lista de modelos",
         "modelListDescription": "Cuánto se espera la lista de modelos de un proveedor en Post procesamiento. En segundos enteros, de {{min}} a {{max}}.",
         "unit": "s",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Re-transcribir (con Mayús: y post procesar)",
       "postProcessOff": "El post proceso está desactivado en la configuración",
       "postProcessNotSetUp": "Primero elige un proveedor, un modelo y un prompt en Post proceso",
+      "postProcessInstructionOnly": "Posprocesar con una instrucción propia",
+      "postProcessInstructionOnlyHint": "No hay ningún prompt activo, así que la instrucción se ejecuta sola. Su resultado se añade como versión nueva.",
       "recordingRemoved": "Grabación eliminada para no superar el límite de espacio",
       "recordingNotSaved": "No se pudo guardar la grabación",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "De esta versión solo se guardó el nombre de la instrucción.",
         "none": "Sin post procesar",
         "notThisVersion": "Esta versión no está post procesada",
-        "noResult": "Post procesamiento solicitado, sin resultado"
+        "noResult": "Post procesamiento solicitado, sin resultado",
+        "endedWith": "Terminado con {{keys}}",
+        "endedWithNamed": "Terminado con «{{name}}» ({{keys}})",
+        "noResultBecause": "Post procesamiento solicitado, sin resultado: {{reason}}"
       },
       "sent": {
         "label": "Lo que salió de este ordenador",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "{{count}} dictados anteriores"
         }
       },
+      "inserted": {
+        "inputMethod": "Insertado en {{app}} mediante el método de entrada de DanyWhere",
+        "pasted": "Insertado en {{app}}: {{method}}",
+        "service": "Insertado en {{app}} por el servicio de macOS",
+        "clipboard": "Dejado en el portapapeles, sin insertar",
+        "kept": "Sin insertar: esperó en el historial",
+        "copied": "Copiado al portapapeles en lugar de insertarlo",
+        "failed": "Sin insertar en {{app}}: la inserción falló",
+        "appInFront": "la app en primer plano",
+        "text": "Texto tal como salió de DanyWhere"
+      },
       "contextEntryJump": "Mostrarlo en el historial para corregirlo",
       "dropTitle": "Suelta para transcribir",
       "dropDescription": "Aparecerá en el historial.",
       "promptMenu": {
-        "button": "Posprocesar con una instrucción",
+        "button": "Posprocesar con una instrucción o un prompt",
         "title": "Posprocesar con",
         "active": "activa",
         "withoutSpokenInstruction": "Sin la instrucción hablada",
@@ -2032,6 +2048,7 @@
       "emptyReply": "{{provider}} no devolvió ningún texto.",
       "truncated": "La respuesta se cortó en el límite de salida del modelo.",
       "implausibleReply": "El modelo no devolvió ningún texto útil.",
+      "tooLongForLocalModel": "El dictado es demasiado largo para el modelo de este ordenador; dicta en partes más cortas o usa un proveedor en línea para los dictados largos.",
       "unavailable": "{{provider}} no está disponible en este ordenador.",
       "other": "Error: {{error}}",
       "freeBusy": "Los modelos gratuitos de {{provider}} están saturados ahora mismo; vuelve a intentarlo en un momento.",

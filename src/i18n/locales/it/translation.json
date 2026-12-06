@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} non usa da sé gli elenchi di parole. Funzionano nelle dettature con post-elaborazione, dove l'LLM li riceve come termini noti.",
         "modelIgnoresNoPostProcess": "{{model}} non usa da sé gli elenchi di parole, e senza post-elaborazione non hanno effetto.",
         "llmCheckTitle": "Verifica i nomi con l'LLM, anche senza post-elaborazione",
-        "llmCheckDescription": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. La frase va allora a {{provider}}.",
+        "llmCheckDescription": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. L'intera dettatura va allora a {{provider}}.",
         "llmCheckNeedsProvider": "Richiede un provider di post-elaborazione con un modello.",
         "llmCheckNever": "Non finché la post-elaborazione è impostata su «{{mode}}»: allora nulla va a un provider.",
         "llmCheckNotWith": "Non con {{provider}}: richiede un altro provider di post-elaborazione con un modello.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limite di tempo della post-elaborazione",
-        "postProcessDescription": "Quanto può durare la post-elaborazione, compreso un secondo tentativo. Dopo, la trascrizione viene usata senza post-elaborazione. L'avvio di un modello su questo computer non conta. In secondi interi, da {{min}} a {{max}}.",
+        "postProcessDescription": "Quanto può durare la post-elaborazione, compreso un secondo tentativo. Dopo, la trascrizione viene usata senza post-elaborazione. L'avvio di un modello su questo computer non conta. Finché resta l'impostazione di fabbrica, un modello su questo computer ha più tempo per le dettature più lunghe. In secondi interi, da {{min}} a {{max}}.",
         "modelListTitle": "Limite di tempo dell'elenco dei modelli",
         "modelListDescription": "Quanto attendere l'elenco dei modelli di un provider in Post-Elaborazione. In secondi interi, da {{min}} a {{max}}.",
         "unit": "s",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Ri-trascrivere (con Maiusc: e post-elaborare)",
       "postProcessOff": "La post-elaborazione è disattivata nelle impostazioni",
       "postProcessNotSetUp": "Scegli prima un provider, un modello e un prompt in Post-elaborazione",
+      "postProcessInstructionOnly": "Post-elabora con un'istruzione tua",
+      "postProcessInstructionOnlyHint": "Nessun prompt è attivo, quindi l'istruzione viene eseguita da sola. Il risultato viene aggiunto come nuova versione.",
       "recordingRemoved": "Registrazione eliminata per restare entro il limite di spazio",
       "recordingNotSaved": "Non è stato possibile salvare la registrazione",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "Di questa versione è stato conservato solo il nome dell'istruzione.",
         "none": "Non post-elaborata",
         "notThisVersion": "Questa versione non è post-elaborata",
-        "noResult": "Post-elaborazione richiesta, senza risultato"
+        "noResult": "Post-elaborazione richiesta, senza risultato",
+        "endedWith": "Terminato con {{keys}}",
+        "endedWithNamed": "Terminato con «{{name}}» ({{keys}})",
+        "noResultBecause": "Post-elaborazione richiesta, senza risultato: {{reason}}"
       },
       "sent": {
         "label": "Cosa ha lasciato questo computer",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "{{count}} dettature precedenti"
         }
       },
+      "inserted": {
+        "inputMethod": "Inserito in {{app}} tramite il metodo di input di DanyWhere",
+        "pasted": "Inserito in {{app}}: {{method}}",
+        "service": "Inserito in {{app}} dal servizio di macOS",
+        "clipboard": "Lasciato negli appunti, non inserito",
+        "kept": "Non inserito: ha atteso nella cronologia",
+        "copied": "Copiato negli appunti invece di inserirlo",
+        "failed": "Non inserito in {{app}}: inserimento non riuscito",
+        "appInFront": "l'app in primo piano",
+        "text": "Testo così come ha lasciato DanyWhere"
+      },
       "contextEntryJump": "Mostrala nella cronologia per correggerla",
       "dropTitle": "Rilascia per trascrivere",
       "dropDescription": "Comparirà nella cronologia.",
       "promptMenu": {
-        "button": "Post-elabora con un'istruzione",
+        "button": "Post-elabora con un'istruzione o un prompt",
         "title": "Post-elabora con",
         "active": "attiva",
         "withoutSpokenInstruction": "Senza l'istruzione vocale",
@@ -2032,6 +2048,7 @@
       "emptyReply": "{{provider}} non ha restituito alcun testo.",
       "truncated": "La risposta è stata troncata al limite di output del modello.",
       "implausibleReply": "Il modello non ha restituito alcun testo utilizzabile.",
+      "tooLongForLocalModel": "La dettatura è troppo lunga per il modello su questo computer; detta in parti più brevi o usa un provider online per le dettature lunghe.",
       "unavailable": "{{provider}} non è disponibile su questo computer.",
       "other": "Errore: {{error}}",
       "freeBusy": "I modelli gratuiti su {{provider}} sono occupati in questo momento; riprova tra poco.",

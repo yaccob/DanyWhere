@@ -3247,6 +3247,41 @@ fn escape_on_a_recording_that_held_nothing_ends_no_hold() {
     assert_eq!(input_method_calls(&ports.take_events()), Vec::new());
 }
 
+/// Review finding 12: the transcript is kept next to the recording from
+/// when the dictation is transcribed until its entry is saved, so the app
+/// ending meanwhile (during the word list check or post-processing) leaves
+/// the text for the next start; saved, nothing of it is left.
+#[test]
+fn the_transcript_is_kept_with_the_recording_until_the_entry_is_saved() {
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot_with(pasting_with_keys(Access::With, "")));
+    let events = ports.take_events();
+    let post_processed = events
+        .iter()
+        .position(|event| matches!(event, Event::PostProcess { .. }))
+        .unwrap_or_else(|| panic!("{events:#?}"));
+    let kept = ports.transcripts_kept();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!(kept[0].0, "hello");
+    assert!(kept[0].1 <= post_processed, "{kept:?} {events:#?}");
+    let entries = ports.entries();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(ports.recordings(), vec![entries[0].file_name.clone()]);
+}
+
+/// A cancelled dictation leaves neither its recording nor its transcript.
+#[test]
+fn a_cancel_during_post_processing_leaves_no_transcript() {
+    let ports = FakePorts::new(Script {
+        cancel_at: Some(CancelAt::PostProcessing),
+        ..Script::default()
+    });
+    finish(&ports, snapshot_with(pasting_with_keys(Access::With, "")));
+    assert_eq!(ports.transcripts_kept().len(), 1);
+    assert!(ports.entries().is_empty());
+    assert_eq!(ports.recordings(), Vec::<String>::new());
+}
+
 #[test]
 fn escape_while_transcribing_leaves_restoring_the_source_to_the_dictation() {
     let ports = FakePorts::new(with_input_method(Script::default(), inserted()));
@@ -3287,3 +3322,7 @@ mod broken_recording_flow;
 // DanyWhere: a dictation whose History entry or recording can't be saved
 // (`flow/history_write_flow.rs`).
 mod history_write_flow;
+
+// DanyWhere: what a dictation's entry keeps of its making and delivery
+// (`flow/record_flow.rs`, V6).
+mod record_flow;

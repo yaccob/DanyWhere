@@ -130,6 +130,10 @@ pub struct ReasoningRequest {
     /// provider's sign-in (OpenRouter's free models to fall back on, or its
     /// data policy with credit; `post_process_signin::commands`).
     pub extra_fields: serde_json::Map<String, Value>,
+    /// DanyWhere: the longest answer, sent as `max_tokens`; `None` leaves it
+    /// to the endpoint. Set for the model on this computer, whose answer
+    /// grows with the dictation (`llm_timeouts::local_answer_limit`).
+    pub answer_limit: Option<u64>,
 }
 
 /// DanyWhere: an answer, and whether it came without the chosen effort.
@@ -273,6 +277,9 @@ struct ChatCompletionRequest {
     response_format: Option<ResponseFormat>,
     #[serde(flatten)]
     reasoning: ReasoningParams,
+    /// DanyWhere: [`ReasoningRequest::answer_limit`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_tokens: Option<u64>,
     /// DanyWhere: [`ReasoningRequest::extra_fields`].
     #[serde(flatten)]
     extra: serde_json::Map<String, Value>,
@@ -801,6 +808,7 @@ pub async fn send_chat_completion_with_schema(
     let response_format = json_schema.map(response_format);
 
     let extra = &reasoning.extra_fields;
+    let answer_limit = reasoning.answer_limit;
     let plan =
         reasoning_attempts(provider, model, reasoning).map(|reasoning| ChatCompletionRequest {
             model: model.to_string(),
@@ -808,6 +816,7 @@ pub async fn send_chat_completion_with_schema(
             stream: false,
             response_format: response_format.clone(),
             reasoning,
+            max_tokens: answer_limit,
             extra: extra.clone(),
         });
 
@@ -1346,6 +1355,7 @@ mod tests {
             stream: false,
             response_format: None,
             reasoning,
+            max_tokens: None,
             extra: serde_json::Map::new(),
         };
         serde_json::to_value(&request).unwrap()
@@ -2664,6 +2674,47 @@ mod tests {
             body["models"],
             serde_json::json!(["a/one:free", "b/two:free"])
         );
+    }
+
+    // DanyWhere (user, 2026-12-05 16:32, option a): the local model's
+    // answer limit grows with the dictation; the request says how far.
+    #[tokio::test]
+    async fn the_answer_limit_goes_with_the_request_as_max_tokens() {
+        let (base_url, bodies) = serve_in_turn(vec![("200 OK", CHAT_OK)]).await;
+        let reply = send_chat_completion_with_schema(
+            &provider("custom", &base_url),
+            String::new(),
+            "gemma-4-12b",
+            "content".to_string(),
+            None,
+            None,
+            &ReasoningRequest {
+                answer_limit: Some(5140),
+                ..Default::default()
+            },
+        )
+        .await;
+        assert!(reply.is_ok(), "{reply:?}");
+        let body = bodies.lock().unwrap()[0].clone();
+        assert_eq!(body["max_tokens"], 5140, "{body}");
+    }
+
+    #[tokio::test]
+    async fn without_an_answer_limit_the_request_names_none() {
+        let (base_url, bodies) = serve_in_turn(vec![("200 OK", CHAT_OK)]).await;
+        let reply = send_chat_completion_with_schema(
+            &provider("custom", &base_url),
+            String::new(),
+            "gemma-4-12b",
+            "content".to_string(),
+            None,
+            None,
+            &ReasoningRequest::default(),
+        )
+        .await;
+        assert!(reply.is_ok(), "{reply:?}");
+        let body = bodies.lock().unwrap()[0].clone();
+        assert!(body.get("max_tokens").is_none(), "{body}");
     }
 
     // ---- review of 2026-11-27, M2: a sign-in the plan refuses ------------

@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} maga nem használja a szólistákat. Az utófeldolgozással készülő diktálásokban hatnak, ahol az LLM ismert kifejezésekként kapja meg őket.",
         "modelIgnoresNoPostProcess": "{{model}} maga nem használja a szólistákat, utófeldolgozás nélkül pedig nincs hatásuk.",
         "llmCheckTitle": "Nevek ellenőrzése LLM-mel, utófeldolgozás nélkül is",
-        "llmCheckDescription": "Csak olyan diktálásoknál, amelyekben van egy szólista-bejegyzéshez hasonló szó. A mondat ekkor a(z) {{provider}} szolgáltatóhoz kerül.",
+        "llmCheckDescription": "Csak olyan diktálásoknál, amelyekben van egy szólista-bejegyzéshez hasonló szó. A teljes diktálás ekkor a(z) {{provider}} szolgáltatóhoz kerül.",
         "llmCheckNeedsProvider": "Modellel beállított utófeldolgozási szolgáltató kell hozzá.",
         "llmCheckNever": "Nem érhető el, amíg az utófeldolgozás beállítása „{{mode}}”: ilyenkor semmi sem kerül szolgáltatóhoz.",
         "llmCheckNotWith": "Nem a(z) {{provider}} szolgáltatóval: másik, modellel beállított utófeldolgozási szolgáltató kell hozzá.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Utófeldolgozás időkorlátja",
-        "postProcessDescription": "Mennyi ideig tarthat az utófeldolgozás, egy második próbálkozással együtt. Ezután az átiratot utófeldolgozás nélkül használja. A számítógépen futó modell indítása nem számít bele. Egész másodperc {{min}} és {{max}} között.",
+        "postProcessDescription": "Mennyi ideig tarthat az utófeldolgozás, egy második próbálkozással együtt. Ezután az átiratot utófeldolgozás nélkül használja. A számítógépen futó modell indítása nem számít bele. Amíg a gyári beállítás érvényes, a számítógépen futó modell hosszabb diktálásokhoz több időt kap. Egész másodperc {{min}} és {{max}} között.",
         "modelListTitle": "Modell-lista időkorlátja",
         "modelListDescription": "Mennyi ideig várjon egy szolgáltató modelljeinek listájára az Utófeldolgozás oldalon. Egész másodperc {{min}} és {{max}} között.",
         "unit": "s",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Újraátírás (Shift billentyűvel: utófeldolgozással is)",
       "postProcessOff": "Az utófeldolgozás ki van kapcsolva a beállításokban",
       "postProcessNotSetUp": "Előbb válasszon szolgáltatót, modellt és promptot az Utófeldolgozás oldalon",
+      "postProcessInstructionOnly": "Utófeldolgozás saját utasítással",
+      "postProcessInstructionOnlyHint": "Nincs aktív prompt, ezért az utasítás önmagában fut le. Az eredménye új változatként kerül mellé.",
       "recordingRemoved": "Felvétel törölve a tárhelykorlát miatt",
       "recordingNotSaved": "A felvételt nem sikerült menteni",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "Ennél a változatnál csak a prompt neve maradt meg.",
         "none": "Nincs utófeldolgozva",
         "notThisVersion": "Ez a változat nincs utófeldolgozva",
-        "noResult": "Utófeldolgozás kérve, eredmény nélkül"
+        "noResult": "Utófeldolgozás kérve, eredmény nélkül",
+        "endedWith": "Befejezve ezzel: {{keys}}",
+        "endedWithNamed": "Befejezve ezzel: „{{name}}” ({{keys}})",
+        "noResultBecause": "Utófeldolgozás kérve, eredmény nélkül: {{reason}}"
       },
       "sent": {
         "label": "Ami elhagyta ezt a számítógépet",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "{{count}} korábbi diktálás"
         }
       },
+      "inserted": {
+        "inputMethod": "Beillesztve ide: {{app}}, a DanyWhere beviteli módszerével",
+        "pasted": "Beillesztve ide: {{app}}: {{method}}",
+        "service": "Beillesztve ide: {{app}}, a macOS-szolgáltatással",
+        "clipboard": "A vágólapon hagyva, nincs beillesztve",
+        "kept": "Nincs beillesztve: az előzményekben várakozott",
+        "copied": "Beillesztés helyett a vágólapra másolva",
+        "failed": "Nincs beillesztve ide: {{app}}: a beillesztés nem sikerült",
+        "appInFront": "az előtérben lévő alkalmazás",
+        "text": "A szöveg, ahogy elhagyta a DanyWhere-t"
+      },
       "contextEntryJump": "Megjelenítés az előzményekben a javításhoz",
       "dropTitle": "Engedje el az átíráshoz",
       "dropDescription": "Az előzmények között jelenik meg.",
       "promptMenu": {
-        "button": "Utófeldolgozás egy prompttal",
+        "button": "Utófeldolgozás utasítással vagy egy prompttal",
         "title": "Utófeldolgozás ezzel:",
         "active": "aktív",
         "withoutSpokenInstruction": "A szóbeli utasítás nélkül",
@@ -2032,6 +2048,7 @@
       "emptyReply": "A(z) {{provider}} szolgáltató nem küldött vissza szöveget.",
       "truncated": "A válasz megszakadt a modell kimeneti korlátjánál.",
       "implausibleReply": "A modell nem küldött vissza használható szöveget.",
+      "tooLongForLocalModel": "A diktálás túl hosszú az ezen a számítógépen futó modellnek; diktáljon rövidebb részekben, vagy hosszú diktálásokhoz használjon online szolgáltatót.",
       "unavailable": "A(z) {{provider}} szolgáltató nem érhető el ezen a számítógépen.",
       "other": "Hiba: {{error}}",
       "freeBusy": "A(z) {{provider}} szolgáltató ingyenes modelljei most foglaltak; próbálja újra egy pillanat múlva.",

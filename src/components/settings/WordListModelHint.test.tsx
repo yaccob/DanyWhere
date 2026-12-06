@@ -54,7 +54,7 @@ const LINE_NO_EFFECT =
   "Canary 1B v2 doesn't use word lists itself, and without post-processing they have no effect.";
 const SWITCH = "Check Names with the LLM, Also Without Post-Processing";
 const SWITCH_ABOUT =
-  "Only in dictations with a word that resembles a word list entry. The sentence then goes to OpenAI.";
+  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to OpenAI.";
 const NEEDS_PROVIDER = "Needs a post-processing provider with a model.";
 const NOT_WHILE_NEVER =
   "Not while post-processing is set to “Never”: then nothing goes to a provider.";

@@ -36,6 +36,7 @@ enum Did {
     TitleQueryPrimed,
     SelectionRead { sends: bool },
     CancelShortcutRegistered,
+    CancelShortcutUnregistered,
     WarmUp { post_process: bool },
     Tray(TrayIconState),
     PillProfile,
@@ -72,6 +73,9 @@ struct FakeApp {
     input_method_added: bool,
     /// The holds on its source the start kept for the recording.
     kept: Mutex<Vec<InputSourceHold>>,
+    /// A cancel stops the recording through this manager while the
+    /// microphone opens, as one on another thread can.
+    cancel_while_opening: Option<Arc<AudioRecordingManager>>,
 }
 
 impl FakeApp {
@@ -132,6 +136,11 @@ impl StartSession for FakeApp {
     fn prime_title_query(&self, settings: &AppSettings) {
         note(&self.log, Did::TitleQueryPrimed);
         self.got("title", &settings.selected_model);
+        // Right after the microphone opened and before the start registers
+        // its keys: where a cancel on another thread can come in.
+        if let Some(rm) = &self.cancel_while_opening {
+            rm.cancel_recording();
+        }
     }
     fn read_selection(&self, settings: &AppSettings, sends: bool) {
         note(&self.log, Did::SelectionRead { sends });
@@ -139,6 +148,9 @@ impl StartSession for FakeApp {
     }
     fn register_cancel_shortcut(&self) {
         note(&self.log, Did::CancelShortcutRegistered);
+    }
+    fn unregister_cancel_shortcut(&self) {
+        note(&self.log, Did::CancelShortcutUnregistered);
     }
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
         note(&self.log, Did::WarmUp { post_process });
@@ -242,6 +254,7 @@ impl Bench {
                 streams: false,
                 input_method_added: false,
                 kept: Mutex::default(),
+                cancel_while_opening: None,
             },
             report: Arc::new(FakeReport(Arc::clone(&log), got)),
             log,
@@ -664,6 +677,28 @@ fn a_recording_whose_text_does_not_go_through_the_input_method_leaves_the_source
             "added {added}, {method:?}: no hold to end"
         );
     }
+}
+
+/// Review finding 14: a cancel that runs while the microphone opens
+/// unregisters the recording's keys before this start registers them, and
+/// stops its recording. The start then takes its keys back, or Escape, the
+/// end shortcuts and the instruction key stay registered with nothing
+/// recording.
+#[test]
+fn a_start_whose_recording_a_cancel_stopped_meanwhile_unregisters_its_keys_again() {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.cancel_while_opening = Some(Arc::clone(&bench.rm));
+    let _ = bench.start(START);
+    assert!(!bench.rm.is_recording(), "the cancel stopped it");
+    let log = bench.log();
+    let registered = log
+        .iter()
+        .position(|did| *did == Did::CancelShortcutRegistered);
+    let unregistered = log
+        .iter()
+        .rposition(|did| *did == Did::CancelShortcutUnregistered);
+    assert!(registered.is_some(), "{log:?}");
+    assert!(unregistered > registered, "{log:?}");
 }
 
 #[test]
