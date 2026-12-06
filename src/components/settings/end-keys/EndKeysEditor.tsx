@@ -9,6 +9,7 @@ import { AddKeyButton } from "./AddKeyButton";
 import {
   HintIcon,
   KEY_ROW_COLUMNS,
+  KEY_ROW_DELETE,
   KEY_ROW_FRAME,
   KEY_ROW_SLOT,
   KeyCap,
@@ -19,10 +20,12 @@ import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import { useOsType } from "@/hooks/useOsType";
 import { useAccessibility } from "@/hooks/useAccessibility";
+import { useSettings } from "@/hooks/useSettings";
 import {
   canRemove,
   nameToStore,
   newEndKey,
+  postProcessBox,
   removeEndKey,
   sendContextHintKey,
   updateEndKey,
@@ -36,6 +39,9 @@ import { holdKeyDefaultName } from "@/lib/startKeys";
  * (qa 2026-11-26_1810, "Schnittstelle Phase 2"). */
 export type EndKeysKind = "end" | "hold" | "instruction";
 
+/** What an entry's box "Post-process" does (`postProcessBox`). */
+type PostProcessBox = ReturnType<typeof postProcessBox>;
+
 /** What differs between the three lists: their texts, the ids of new
  * entries and how the backend registers an entry for its capture. */
 const KINDS: Record<
@@ -48,6 +54,9 @@ const KINDS: Record<
     shortcutHint: string;
     idPrefix: string;
     capturePrefix: string;
+    /** Whether its entries have the box "Post-process": end and hold
+     * shortcuts; an instruction shortcut always asks for it. */
+    postProcessBox: boolean;
   }
 > = {
   end: {
@@ -57,6 +66,7 @@ const KINDS: Record<
     shortcutHint: "settings.endKeys.shortcutHint",
     idPrefix: "end",
     capturePrefix: "end_key",
+    postProcessBox: true,
   },
   hold: {
     add: "settings.holdKeys.add",
@@ -65,6 +75,7 @@ const KINDS: Record<
     shortcutHint: "settings.holdKeys.shortcutHint",
     idPrefix: "hold",
     capturePrefix: "hold_key",
+    postProcessBox: true,
   },
   instruction: {
     add: "settings.instructionKeys.add",
@@ -74,6 +85,7 @@ const KINDS: Record<
     shortcutHint: "settings.instructionKeys.shortcutHint",
     idPrefix: "instruction",
     capturePrefix: "instruction_key",
+    postProcessBox: false,
   },
 };
 
@@ -100,8 +112,11 @@ interface EndKeysEditorProps {
  * DanyWhere: the list of end shortcuts (end_keys.rs, qa 2026-11-22_2134),
  * of hold or of instruction shortcuts (qa 2026-11-26_1810), each with its
  * name, its own key combination, its "Append" field, and whether it sends
- * context, which counts only when the dictation is post-processed. No entry
- * says whether it post-processes ("Schnittstelle Phase 2"). Without a name
+ * context, which counts only when the dictation is post-processed. An end
+ * or hold shortcut has the box "Post-process" (sidecar qa 2026-12-06_0545,
+ * question 1 (a)), which counts while the mode of the level being edited
+ * is "On Request"; with "Never" or "Always" it is greyed out and says why.
+ * An instruction shortcut has none: it always asks. Without a name
  * of its own an end or instruction shortcut is called by its combination,
  * a hold shortcut "<keys> held" (an instruction shortcut works tapped too,
  * so "held" misled; user, 2026-11-28). A controlled component: the list
@@ -110,11 +125,13 @@ interface EndKeysEditorProps {
  *
  * Each entry is one compact row (sidecar qa
  * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): its name, its
- * combination, what follows in words and whether it sends context. A click
- * on the row opens its editor below it, one at a time; a second click or
- * Escape closes it. A new entry opens with its name field focused. Hints
- * wait behind the row's info icon; problems show under the row even while
- * it is closed.
+ * combination, what follows in words (", post-processed" where its box
+ * counts) and whether it sends context, and rightmost its delete button,
+ * as in every list (sidecar qa 2026-12-06_0545, question 3). A click on the
+ * row opens its editor below it, one at a time; a second click or Escape
+ * closes it. A new entry opens with its name field focused. Hints wait
+ * behind the row's info icon; problems show under the row even while it
+ * is closed.
  */
 export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
   value,
@@ -128,9 +145,15 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
   const { t } = useTranslation();
   const osType = useOsType();
   const { runsWithoutAccessibility } = useAccessibility();
+  const { getSetting } = useSettings();
   // Where the selected text goes along, which differs by system.
   const contextHint = t(sendContextHintKey(osType, runsWithoutAccessibility));
   const texts = KINDS[kind];
+  // The box "Post-process" by the mode of the level being edited (the
+  // page's scope: the defaults or a profile); none for instruction keys.
+  const box = texts.postProcessBox
+    ? postProcessBox(getSetting("post_process_mode"))
+    : null;
   const format = useCallback<FormatShortcut>(
     (keys) => formatKeyCombination(keys, osType, t),
     [osType, t],
@@ -188,6 +211,7 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
               hints={hintsOf?.(entry) ?? []}
               problems={problemsOf?.(entry) ?? []}
               contextHint={contextHint}
+              box={box}
               open={openId === entry.id}
               focusName={focusNameOf === entry.id}
               onNameFocused={() => setFocusNameOf(null)}
@@ -200,7 +224,7 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
               removable={mayGo}
               onChange={(part) => change(entry.id, part)}
               onDelete={() => {
-                setOpenId(null);
+                if (openId === entry.id) setOpenId(null);
                 return onChange(removeEndKey(value, entry.id));
               }}
               disabled={disabled}
@@ -241,6 +265,9 @@ interface KeyRowProps {
   problems: ShownProblem[];
   /** "Send Context"'s tooltip: what goes along on this system. */
   contextHint: string;
+  /** What its box "Post-process" does under the level's mode; none for an
+   * instruction shortcut. */
+  box: PostProcessBox | null;
   open: boolean;
   /** Its name field takes the focus when it shows (a new entry). */
   focusName: boolean;
@@ -265,6 +292,7 @@ const KeyRow: React.FC<KeyRowProps> = ({
   hints,
   problems,
   contextHint,
+  box,
   open,
   focusName,
   onNameFocused,
@@ -283,7 +311,14 @@ const KeyRow: React.FC<KeyRowProps> = ({
   const contextId = `${ids}-context`;
   const editorId = `${kind}-key-editor-${entry.id}`;
   const shownName = entry.name.trim() !== "" ? entry.name : followed;
-  const words = useAppendWords(entry.append_text);
+  const appended = useAppendWords(entry.append_text);
+  // ", post-processed" where its box is set and counts.
+  const words =
+    appended && box?.counts && entry.post_processes
+      ? t("settings.endKeys.wordsPostProcessed", { words: appended })
+      : appended;
+  const texts = KINDS[kind];
+  const deleteLabel = t("settings.endKeys.delete", { name: shownName });
 
   return (
     <li id={`${kind}-key-row-${entry.id}`}>
@@ -341,6 +376,26 @@ const KeyRow: React.FC<KeyRowProps> = ({
             aria-hidden="true"
           />
         </span>
+        <span className={KEY_ROW_SLOT}>
+          {/* Deletes without opening the row. */}
+          <button
+            type="button"
+            disabled={disabled || !removable}
+            onClick={(event) => {
+              event.stopPropagation();
+              void onDelete();
+            }}
+            aria-label={deleteLabel}
+            title={
+              removable || texts.lastOne === null
+                ? deleteLabel
+                : t(texts.lastOne)
+            }
+            className={KEY_ROW_DELETE}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </span>
       </div>
       <ProblemLines problems={problems} />
       {open && (
@@ -353,12 +408,11 @@ const KeyRow: React.FC<KeyRowProps> = ({
           shownName={shownName}
           hints={hints}
           contextHint={contextHint}
+          box={box}
           focusName={focusName}
           onNameFocused={onNameFocused}
           onCapturingChange={onCapturingChange}
-          removable={removable}
           onChange={onChange}
-          onDelete={onDelete}
           disabled={disabled}
         />
       )}
@@ -379,18 +433,18 @@ interface EndKeyEditorProps {
   hints: string[];
   /** "Send Context"'s tooltip: what goes along on this system. */
   contextHint: string;
+  /** What its box "Post-process" does; none for an instruction shortcut. */
+  box: PostProcessBox | null;
   focusName: boolean;
   onNameFocused: () => void;
   onCapturingChange: (capturing: boolean) => void;
-  /** It isn't the last one, so it may go. */
-  removable: boolean;
   onChange: (part: Partial<EndKey>) => Promise<void> | void;
-  onDelete: () => Promise<void> | void;
   disabled: boolean;
 }
 
-/** The editor of one entry, as it was before the rows (name, combination,
- * delete; "Append"; "Send Context"; the hints), below its open row. */
+/** The editor of one entry, below its open row: name and combination;
+ * "Append"; "Post-process" (end and hold shortcuts) and "Send Context";
+ * the hints. Its delete button is in the row. */
 const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
   id,
   labelledBy,
@@ -400,12 +454,11 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
   shownName,
   hints,
   contextHint,
+  box,
   focusName,
   onNameFocused,
   onCapturingChange,
-  removable,
   onChange,
-  onDelete,
   disabled,
 }) => {
   const { t } = useTranslation();
@@ -464,20 +517,6 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
           onCapturingChange={onCapturingChange}
           disabled={disabled}
         />
-        <button
-          type="button"
-          disabled={disabled || !removable}
-          onClick={() => void onDelete()}
-          aria-label={t("settings.endKeys.delete", { name: shownName })}
-          title={
-            removable || texts.lastOne === null
-              ? t("settings.endKeys.delete", { name: shownName })
-              : t(texts.lastOne)
-          }
-          className="p-1 mb-1 rounded-md text-ink-3 hover:text-text hover:bg-logo-primary/10 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
       </div>
       <div className="flex flex-col gap-1">
         <span
@@ -492,11 +531,30 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
           disabled={disabled}
         />
       </div>
-      {/* DanyWhere: whether a dictation is post-processed no key says any
-          more (qa 2026-11-26_1841, variant b): an instruction shortcut or
-          the profile's mode does. Send Context stays per key (recommendation
-          3 i) and counts only then, which its tooltip says. */}
+      {/* DanyWhere: "Post-process" asks for post-processing where the
+          level's mode is "On Request" (sidecar qa 2026-12-06_0545); Send
+          Context stays per key (recommendation 3 i) and counts only when the
+          dictation is post-processed, which its tooltip says. */}
       <div className="flex flex-wrap items-center gap-4 text-sm">
+        {box && (
+          <label
+            className={`flex items-center gap-2 ${
+              box.counts ? "cursor-pointer" : "cursor-not-allowed text-ink-3"
+            }`}
+            title={t("settings.endKeys.postProcessHint")}
+          >
+            <input
+              type="checkbox"
+              className="accent-logo-primary"
+              checked={entry.post_processes}
+              disabled={disabled || !box.counts}
+              onChange={(event) =>
+                void onChange({ post_processes: event.target.checked })
+              }
+            />
+            {t("settings.endKeys.postProcess")}
+          </label>
+        )}
         <label
           className="flex items-center gap-2 cursor-pointer"
           title={contextHint}
@@ -513,6 +571,7 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
           {t("settings.endKeys.sendContext")}
         </label>
       </div>
+      {box?.hint && <p className="text-xs text-ink-3">{t(box.hint)}</p>}
       {hints.map((hint) => (
         <p key={hint} className="text-xs text-ink-3">
           {hint}

@@ -345,7 +345,7 @@ describe("Switch to Whisper Large v3 Turbo", () => {
 });
 
 describe("Set Up Post-Processing", () => {
-  test("turns Never into With Instruction Shortcut and opens its page of the defaults", async () => {
+  test("turns Never into On Request and opens its page of the defaults", async () => {
     await openAdvanced({
       defaults: {
         selected_model: CANARY.id,

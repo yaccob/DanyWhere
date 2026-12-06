@@ -511,7 +511,7 @@
     },
     "holdKeys": {
       "title": "Atalhos de Segurar",
-      "description": "Segure para gravar. Soltar termina a gravação desta forma: o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto.",
+      "description": "Segure para gravar. Soltar termina a gravação desta forma: o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto. Com “Pós-processar” marcado, um ditado que termina desta forma é pós-processado enquanto o pós-processamento estiver em “Quando solicitado”.",
       "summary": "Segure para gravar; soltar termina a gravação.",
       "shortcutHint": "Segurar esta combinação grava; soltá-la termina a gravação desta forma.",
       "alsoStart": "Também atalho de início: um toque breve inicia uma gravação que continua.",
@@ -549,7 +549,7 @@
     },
     "endKeys": {
       "title": "Atalhos de fim",
-      "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma.",
+      "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores e o texto selecionado são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma. Com “Pós-processar” marcado, um ditado que termina desta forma é pós-processado enquanto o pós-processamento estiver em “Quando solicitado”.",
       "summary": "Como uma gravação termina e o que se segue.",
       "name": "Nome",
       "shortcutHint": "Pressionar esta combinação durante uma gravação termina-a desta forma. Só fica ocupada durante a gravação.",
@@ -560,8 +560,13 @@
       "waitsForInsertLast": "O texto aguarda “{{pasteLast}}”.",
       "append": "Acrescentar",
       "appendDescription": "Acrescentado a um ditado que termina desta forma: o texto e depois a tecla que escolher. No texto, \\s é um espaço, \\n uma nova linha, \\t uma tabulação e \\\\ uma barra invertida; todo o resto é acrescentado como está escrito. A tecla só é enviada quando o texto é colado.",
+      "postProcess": "Pós-processar",
+      "postProcessHint": "Um ditado que termina desta forma é pós-processado, como depois de um atalho de instrução. Vale enquanto o pós-processamento estiver em “Quando solicitado”.",
+      "postProcessNever": "Aqui o pós-processamento está em “Nunca”, então nada é enviado a um provedor.",
+      "postProcessAlways": "Aqui o pós-processamento está em “Sempre”, então cada ditado é pós-processado.",
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
+      "wordsPostProcessed": "{{words}}, pós-processado",
       "sendContextHint": "Os ditados anteriores da mesma janela e o texto selecionado no início são enviados como contexto. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutAccessibility": "Os ditados anteriores da mesma janela são enviados como contexto. Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutSelection": "Os ditados anteriores da mesma janela são enviados como contexto. Só conta quando o ditado é pós-processado.",
@@ -1149,15 +1154,15 @@
       },
       "mode": {
         "title": "Pós-Processamento",
-        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Com atalho de instrução: só um ditado em que foi pressionado um atalho de instrução. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
         "options": {
           "never": "Nunca",
-          "withInstructionKey": "Com atalho de instrução",
+          "withInstructionKey": "Quando solicitado",
           "always": "Sempre"
         },
         "hints": {
           "never": "Nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados.",
-          "withInstructionKey": "Só vai para o provedor um ditado em que você pressionar um atalho de instrução.",
+          "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
           "always": "Cada ditado vai para o provedor; um atalho de instrução acrescenta uma instrução."
         }
       },

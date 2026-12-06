@@ -130,14 +130,33 @@ describe("the last start or hold shortcut", () => {
 
   test("the only hold shortcut, without start shortcuts, can't be deleted either", async () => {
     await renderGeneral({ defaults: { start_keys: [], hold_keys: [DIRECT] } });
-    // Its delete button is in its editor, below its compact row.
-    await press(
-      screen.getByRole("button", { name: "⌃ Space held", expanded: false }),
-    );
-
+    // Its delete button is in its compact row, as a start shortcut's is.
     const remove = screen.getByRole("button", { name: "Delete ⌃ Space held" });
     expect((remove as HTMLButtonElement).disabled).toBe(true);
     expect(remove.getAttribute("title")).toBe(LAST_ONE);
+  });
+
+  // Sidecar qa 2026-12-06_0545, question 3: the delete button stands in
+  // every list's rows, rightmost, in the same column.
+  test("in all four lists the delete button is the rightmost slot of the row", async () => {
+    await renderGeneral();
+    const frames = Array.from(
+      document.querySelectorAll(
+        "li[id^='start-key-row-'], li[id^='hold-key-row-'], li[id^='instruction-key-row-'], li[id^='end-key-row-']",
+      ),
+    ).map((row) => row.firstElementChild as HTMLElement);
+    const kinds = new Set(
+      frames.map((frame) => frame.parentElement?.id.split("-key-row-")[0]),
+    );
+    expect([...kinds].sort()).toEqual(["end", "hold", "instruction", "start"]);
+    const slots = new Set<number>();
+    for (const frame of frames) {
+      const last = frame.lastElementChild as HTMLElement;
+      const remove = last.querySelector("button");
+      expect(remove?.getAttribute("aria-label")).toStartWith("Delete ");
+      slots.add(frame.children.length);
+    }
+    expect([...slots]).toEqual([4]);
   });
 
   test("with a hold shortcut left, the only start shortcut may go", async () => {

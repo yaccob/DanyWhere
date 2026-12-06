@@ -412,7 +412,7 @@ check("an own end shortcut's row names it without a count", () =>
 check("the post-processing mode shows its choice's label", () => {
   assert.equal(
     valueLabel(de, "post_process_mode", "with_instruction_key"),
-    "Mit Anweisungstaste",
+    "Auf Wunsch",
   );
   assert.equal(valueLabel(de, "post_process_mode", "never"), "Nie");
   assert.equal(valueLabel(en, "post_process_mode", "always"), "Always");

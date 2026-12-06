@@ -2537,7 +2537,19 @@ append_text: string;
  * Whether post-processing, when it runs, gets earlier dictations as
  * context. (A stored box "Post-process" of before variant b is ignored.)
  */
-send_context: boolean }
+send_context: boolean; 
+/**
+ * The box "Post-process" (user, 2026-12-06, question 1 (a) of sidecar
+ * qa 2026-12-06_0545): a dictation that ends with this end or hold
+ * shortcut post-processes where its profile's mode is "On Request"
+ * (`settings::PostProcessMode::WithInstructionKey`); "Never" and
+ * "Always" decide alone (`dictation_snapshot::wants_post_processing`).
+ * Off out of the box. An instruction shortcut needs none: it always
+ * asks. Deliberately not `post_process`: stores written before variant
+ * b (2026-11-26) and never rewritten still hold that box, some of it
+ * set, and it must not come back to life.
+ */
+post_processes: boolean }
 /**
  * How the text of a dictation that ends with an end shortcut gets into the
  * app in front on macOS without Accessibility (sidecar note
@@ -3527,8 +3539,10 @@ export type PostProcessMode =
  */
 "never" | 
 /**
- * When an instruction key was pressed during the recording (out of
- * the box).
+ * "On Request" (out of the box): when an instruction key was pressed
+ * during the recording, or it ends with an end or hold shortcut that
+ * has the box "Post-process" (since 2026-12-06; until then "With
+ * Instruction Shortcut", hence the name, which the store keeps).
  */
 "with_instruction_key" | 
 /**

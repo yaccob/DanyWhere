@@ -2,10 +2,11 @@
 // geprüft"): each end's name field and combination, the hint for an end with
 // a start shortcut's combination, the last end that can't go, "Add End
 // Shortcut", and refusals of the backend as sentences. These replace the
-// checks of the page that were left for a GUI run in Dev. Since Phase 2 (qa
-// 2026-11-26_1810, "Schnittstelle Phase 2") an end says nothing of
-// post-processing: no "Post-process", only "Send Context", which counts
-// when the dictation is post-processed.
+// checks of the page that were left for a GUI run in Dev. Since 2026-12-06
+// (sidecar qa 2026-12-06_0545, question 1 (a)) an end has its box
+// "Post-process" again, which counts where the mode is "On Request", and
+// "Send Context", which counts when the dictation is post-processed; its
+// delete button sits in its row (question 3).
 import { describe, expect, test } from "bun:test";
 import {
   act,
@@ -140,9 +141,8 @@ describe("End Shortcuts under the defaults", () => {
     expect(visibleText()).not.toContain("Same combination as");
   });
 
-  test("the last end can't be deleted, and its button says why", async () => {
+  test("the last end can't be deleted, and its button in the row says why", async () => {
     await renderEnds([SEND]);
-    await openRow("Senden");
 
     const remove = screen.getByRole("button", { name: "Delete Senden" });
     expect((remove as HTMLButtonElement).disabled).toBe(true);
@@ -151,18 +151,34 @@ describe("End Shortcuts under the defaults", () => {
     );
   });
 
-  test("deleting an end stores the list without it", async () => {
+  test("deleting an end from its row stores the list without it, and opens nothing", async () => {
     await renderEnds([PLAIN, SEND, UNNAMED]);
-    await openRow("Senden");
 
     const remove = screen.getByRole("button", { name: "Delete Senden" });
     expect((remove as HTMLButtonElement).disabled).toBe(false);
+    expect(remove.closest("li")?.id).toBe("end-key-row-end_1795307754299");
     await press(remove);
 
     expect(storedEnds().map((end) => end.id)).toEqual([
       "plain",
       "end_1795307800000",
     ]);
+    expect(screen.queryAllByLabelText("Name").length).toBe(0);
+  });
+
+  test("an open end's editor has no delete button of its own", async () => {
+    await renderEnds([PLAIN, SEND]);
+    await openRow("Senden");
+
+    expect(
+      screen.getAllByRole("button", { name: "Delete Senden" }).length,
+    ).toBe(1);
+    expect(
+      within(screen.getByRole("group", { name: "Senden" })).queryAllByRole(
+        "button",
+        { name: "Delete Senden" },
+      ).length,
+    ).toBe(0);
   });
 
   test("a typed name is stored when the field loses focus", async () => {
@@ -204,12 +220,24 @@ describe("End Shortcuts under the defaults", () => {
     expect(callsOf("setProfileValue")).toEqual([]);
   });
 
-  test("no Post-process; Send Context is usable on each end and stored", async () => {
+  test("Post-process is usable on each end, off out of the box, and stored", async () => {
     await renderEnds([PLAIN, WITH_CONTEXT]);
+    const post = () =>
+      screen.getByRole("checkbox", {
+        name: "Post-process",
+      }) as HTMLInputElement;
+    await openRow("⌃ Space");
+    expect([post().checked, post().disabled]).toEqual([false, false]);
+    expect(post().closest("label")?.getAttribute("title")).toBe(
+      "A dictation that ends this way is post-processed, as after an instruction shortcut. It counts while Post Processing is set to On Request.",
+    );
 
-    expect(
-      screen.queryAllByRole("checkbox", { name: "Post-process" }).length,
-    ).toBe(0);
+    await press(post());
+    expect(storedEnds()[0]).toEqual({ ...PLAIN, post_processes: true });
+  });
+
+  test("Send Context is usable on each end and stored", async () => {
+    await renderEnds([PLAIN, WITH_CONTEXT]);
     const box = () =>
       screen.getByRole("checkbox", {
         name: "Send Context",
@@ -283,6 +311,7 @@ describe("Add End Shortcut", () => {
       shortcut: "ctrl+e",
       append_text: "",
       send_context: false,
+      post_processes: false,
     });
     expect(callsOf("resumeAllBindings")).toEqual([[]]);
     expect(
@@ -438,23 +467,100 @@ describe("End Shortcuts in a profile", () => {
   });
 });
 
-// The hint "Post-processing is off" belonged to an end's "Post-process"
-// (user, 2026-11-23, option a); with the box gone an end says nothing of
-// the profile's mode, whatever it is.
+// The box "Post-process" counts only while the mode of the level being
+// edited is "On Request" (sidecar qa 2026-12-06_0545, section 3): with
+// "Never" and "Always" it is greyed out and says why.
 describe("End Shortcuts and the post-processing mode", () => {
-  test("no end speaks of post-processing being off, in any mode", async () => {
-    for (const mode of ["never", "with_instruction_key", "always"] as const) {
-      await renderEnds([PLAIN, WITH_CONTEXT], DEFAULTS_SCOPE, {
+  const NEVER =
+    "Post Processing is set to Never here, so nothing goes to a provider.";
+  const ALWAYS =
+    "Post Processing is set to Always here, so every dictation is post-processed.";
+  const post = () =>
+    screen.getByRole("checkbox", { name: "Post-process" }) as HTMLInputElement;
+  const POLISH = endKey("end_1795307822222", "option+return", {
+    post_processes: true,
+  });
+
+  test("with Never or Always the box is greyed out and says why", async () => {
+    for (const [mode, hint] of [
+      ["never", NEVER],
+      ["always", ALWAYS],
+    ] as const) {
+      await renderEnds([PLAIN, POLISH], DEFAULTS_SCOPE, {
         defaults: { post_process_mode: mode },
       });
-      expect(visibleText()).not.toContain("Post-processing is off");
-      expect(visibleText()).not.toContain("Post-process");
+      await openRow("⌥↩");
+      expect([post().checked, post().disabled]).toEqual([true, true]);
+      expect(visibleText()).toContain(hint);
       expect(rawTextIn()).toEqual([]);
       cleanup();
     }
   });
 
-  test("the description says nothing of post-processing", async () => {
+  test("with On Request the box is usable and nothing is said of the mode", async () => {
+    await renderEnds([PLAIN, POLISH], DEFAULTS_SCOPE, {
+      defaults: { post_process_mode: "with_instruction_key" },
+    });
+    await openRow("⌥↩");
+    expect([post().checked, post().disabled]).toEqual([true, false]);
+    expect(visibleText()).not.toContain(NEVER);
+    expect(visibleText()).not.toContain(ALWAYS);
+  });
+
+  test("in a profile its own mode counts, not the defaults'", async () => {
+    await renderEnds(
+      [PLAIN, POLISH],
+      { kind: "profile", id: "profile_1795300000001" },
+      {
+        defaults: { post_process_mode: "with_instruction_key" },
+        profiles: [
+          {
+            id: "profile_1795300000001",
+            name: "Arbeit",
+            values: { post_process_mode: "never" },
+            own: ["post_process_mode"],
+          },
+        ],
+      },
+    );
+    await openRow("⌥↩");
+    expect(post().disabled).toBe(true);
+    expect(visibleText()).toContain(NEVER);
+  });
+
+  test("the compact row says post-processed only where the box counts", async () => {
+    mockCommand("splitAppendText", async (value) => ({
+      text: value as string,
+      keys: [],
+      kept: false,
+    }));
+    mockCommand("composeAppendText", async (text) => ({
+      value: text as string,
+      parts: text === "\\s" ? [{ kind: "space" as const }] : [],
+    }));
+    const SPACE = { ...POLISH, append_text: "\\s" };
+    for (const [mode, shows] of [
+      ["with_instruction_key", true],
+      ["never", false],
+      ["always", false],
+    ] as const) {
+      await renderEnds([PLAIN, SPACE], DEFAULTS_SCOPE, {
+        defaults: { post_process_mode: mode },
+      });
+      await settle();
+      const row = screen
+        .getByRole("button", { name: "⌥↩", expanded: false })
+        .closest("li") as HTMLElement;
+      expect(visibleText(row).includes("Space, post-processed")).toBe(shows);
+      const plain = screen
+        .getByRole("button", { name: "⌃ Space", expanded: false })
+        .closest("li") as HTMLElement;
+      expect(visibleText(plain)).not.toContain("post-processed");
+      cleanup();
+    }
+  });
+
+  test("the description names the box", async () => {
     await renderEnds([PLAIN]);
     // The whole description, behind the info button next to the title.
     await press(
@@ -462,17 +568,23 @@ describe("End Shortcuts and the post-processing mode", () => {
     );
 
     expect(visibleText()).toContain(
-      "says what is appended and whether earlier dictations and the selected text go along as context",
+      "With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
     );
-    expect(visibleText()).not.toContain("whether the text is post-processed");
   });
 
-  test("in German, no Nachbearbeiten either", async () => {
+  test("in German: Nachbearbeiten, and why it is greyed out", async () => {
     await switchTestLanguage("de");
-    await renderEnds([PLAIN, WITH_CONTEXT]);
+    await renderEnds([PLAIN, POLISH], DEFAULTS_SCOPE, {
+      defaults: { post_process_mode: "never" },
+    });
+    await openRow("⌥↩");
 
-    expect(visibleText()).not.toContain("Nachbearbeiten");
-    expect(visibleText()).not.toContain("Die Nachbearbeitung ist aus");
+    expect(
+      screen.getByRole("checkbox", { name: "Nachbearbeiten" }),
+    ).toBeTruthy();
+    expect(visibleText()).toContain(
+      "Die Nachbearbeitung steht hier auf „Nie“: Es geht nichts an einen Anbieter.",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -695,8 +807,12 @@ describe("End Shortcuts as compact rows", () => {
       within(editor).getByRole("checkbox", { name: "Send Context" }),
     ).toBeTruthy();
     expect(
-      within(editor).getByRole("button", { name: "Delete Senden" }),
+      within(editor).getByRole("checkbox", { name: "Post-process" }),
     ).toBeTruthy();
+    // Its delete button stays in the row (sidecar qa 2026-12-06_0545).
+    expect(
+      within(editor).queryAllByRole("button", { name: "Delete Senden" }).length,
+    ).toBe(0);
     expect(toggle("Senden", true).getAttribute("aria-controls")).toBe(
       editor.id,
     );

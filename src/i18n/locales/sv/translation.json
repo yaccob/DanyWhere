@@ -511,7 +511,7 @@
     },
     "holdKeys": {
       "title": "Hållkortkommandon",
-      "description": "Håll nere för att spela in. När du släpper avslutas inspelningen på det här sättet: vad som läggs till och om tidigare dikteringar och den markerade texten skickas med som kontext.",
+      "description": "Håll nere för att spela in. När du släpper avslutas inspelningen på det här sättet: vad som läggs till och om tidigare dikteringar och den markerade texten skickas med som kontext. Med ”Efterbearbeta” markerat efterbearbetas en diktering som slutar på det här sättet, så länge efterbearbetningen står på ”På begäran”.",
       "summary": "Håll nere för att spela in; när du släpper avslutas inspelningen.",
       "shortcutHint": "Så länge du håller den här tangentkombinationen nere spelas det in; när du släpper den avslutas inspelningen på det här sättet.",
       "alsoStart": "Även ett startkortkommando: ett kort tryck startar en inspelning som fortsätter.",
@@ -549,7 +549,7 @@
     },
     "endKeys": {
       "title": "Avslutningskortkommandon",
-      "description": "Hur en inspelning slutar och vad som följer. Varje avslutningskortkommando har en egen tangentkombination, som bara är upptagen under en inspelning, och bestämmer vad som läggs till och om tidigare dikteringar och den markerade texten skickas med som kontext. Ett avslutningskortkommando får ha ett start- eller hållkortkommandos tangentkombination: ett kort tryck på den under en inspelning avslutar då på det här sättet.",
+      "description": "Hur en inspelning slutar och vad som följer. Varje avslutningskortkommando har en egen tangentkombination, som bara är upptagen under en inspelning, och bestämmer vad som läggs till och om tidigare dikteringar och den markerade texten skickas med som kontext. Ett avslutningskortkommando får ha ett start- eller hållkortkommandos tangentkombination: ett kort tryck på den under en inspelning avslutar då på det här sättet. Med ”Efterbearbeta” markerat efterbearbetas en diktering som slutar på det här sättet, så länge efterbearbetningen står på ”På begäran”.",
       "summary": "Hur en inspelning slutar och vad som följer.",
       "name": "Namn",
       "shortcutHint": "Ett tryck på den här tangentkombinationen under en inspelning avslutar den på det här sättet. Den är bara upptagen under en inspelning.",
@@ -560,8 +560,13 @@
       "waitsForInsertLast": "Texten väntar på ”{{pasteLast}}”.",
       "append": "Lägg till",
       "appendDescription": "Läggs till i en diktering som slutar på det här sättet: texten och sedan den tangenttryckning du väljer. I texten är \\s ett mellanslag, \\n en ny rad, \\t en tabb och \\\\ ett omvänt snedstreck; allt annat läggs till som det står. Tangenttryckningen skickas bara när texten klistras in.",
+      "postProcess": "Efterbearbeta",
+      "postProcessHint": "En diktering som slutar på det här sättet efterbearbetas, som efter ett instruktionskortkommando. Det gäller så länge efterbearbetningen står på ”På begäran”.",
+      "postProcessNever": "Efterbearbetningen står här på ”Aldrig”, så inget skickas till en leverantör.",
+      "postProcessAlways": "Efterbearbetningen står här på ”Alltid”, så varje diktering efterbearbetas.",
       "sendContext": "Skicka kontext",
       "contextShort": "Kontext",
+      "wordsPostProcessed": "{{words}}, efterbearbetad",
       "sendContextHint": "Tidigare dikteringar från samma fönster och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutSelection": "Tidigare dikteringar från samma fönster skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
@@ -1149,15 +1154,15 @@
       },
       "mode": {
         "title": "Efterbearbetning",
-        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. Med instruktionskortkommando: bara en diktering där ett instruktionskortkommando trycktes. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
+        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller som avslutas med ett avslutnings- eller hållkortkommando där ”Efterbearbeta” är markerat. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
         "options": {
           "never": "Aldrig",
-          "withInstructionKey": "Med instruktionskortkommando",
+          "withInstructionKey": "På begäran",
           "always": "Alltid"
         },
         "hints": {
           "never": "Inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna.",
-          "withInstructionKey": "Bara en diktering där du trycker på ett instruktionskortkommando går till leverantören.",
+          "withInstructionKey": "En diktering går till leverantören när du trycker på ett instruktionskortkommando i den eller avslutar den med ett kortkommando där ”Efterbearbeta” är markerat.",
           "always": "Varje diktering går till leverantören; ett instruktionskortkommando lägger till en instruktion."
         }
       },

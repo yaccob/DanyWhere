@@ -511,7 +511,7 @@
     },
     "holdKeys": {
       "title": "Atajos de mantener",
-      "description": "Mantén pulsado para grabar. Al soltar, la grabación termina de esta manera: qué se añade y si los dictados anteriores y el texto seleccionado se envían como contexto.",
+      "description": "Mantén pulsado para grabar. Al soltar, la grabación termina de esta manera: qué se añade y si los dictados anteriores y el texto seleccionado se envían como contexto. Con «Posprocesar» marcado, un dictado que termina de esta manera se posprocesa mientras el posprocesamiento esté en «A petición».",
       "summary": "Mantén pulsado para grabar; al soltar, la grabación termina.",
       "shortcutHint": "Mantener pulsada esta combinación graba; soltarla termina la grabación de esta manera.",
       "alsoStart": "También atajo de inicio: un toque breve inicia una grabación que sigue en marcha.",
@@ -549,7 +549,7 @@
     },
     "endKeys": {
       "title": "Atajos de fin",
-      "description": "Cómo termina una grabación y qué sigue. Cada atajo de fin tiene su propia combinación de teclas, que solo se ocupa mientras se graba, e indica qué se añade y si los dictados anteriores y el texto seleccionado se envían como contexto. Un atajo de fin puede tener la combinación de un atajo de inicio o de mantener: tocarla durante una grabación termina entonces de esta manera.",
+      "description": "Cómo termina una grabación y qué sigue. Cada atajo de fin tiene su propia combinación de teclas, que solo se ocupa mientras se graba, e indica qué se añade y si los dictados anteriores y el texto seleccionado se envían como contexto. Un atajo de fin puede tener la combinación de un atajo de inicio o de mantener: tocarla durante una grabación termina entonces de esta manera. Con «Posprocesar» marcado, un dictado que termina de esta manera se posprocesa mientras el posprocesamiento esté en «A petición».",
       "summary": "Cómo termina una grabación y qué sigue.",
       "name": "Nombre",
       "shortcutHint": "Pulsar esta combinación durante una grabación la termina de esta manera. Solo se ocupa mientras se graba.",
@@ -560,8 +560,13 @@
       "waitsForInsertLast": "El texto espera a «{{pasteLast}}».",
       "append": "Añadir al final",
       "appendDescription": "Se añade a un dictado que termina de esta manera: el texto y luego la pulsación de tecla que elijas. En el texto, \\s es un espacio, \\n un salto de línea, \\t una tabulación y \\\\ una barra invertida; todo lo demás se añade tal como está escrito. La pulsación de tecla solo se envía cuando se pega el texto.",
+      "postProcess": "Posprocesar",
+      "postProcessHint": "Un dictado que termina de esta manera se posprocesa, como después de un atajo de instrucción. Cuenta mientras el posprocesamiento esté en «A petición».",
+      "postProcessNever": "Aquí el posprocesamiento está en «Nunca», así que no se envía nada a ningún proveedor.",
+      "postProcessAlways": "Aquí el posprocesamiento está en «Siempre», así que cada dictado se posprocesa.",
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
+      "wordsPostProcessed": "{{words}}, posprocesado",
       "sendContextHint": "Los dictados anteriores de la misma ventana y el texto seleccionado al empezar se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
       "sendContextHintWithoutAccessibility": "Los dictados anteriores de la misma ventana se envían como contexto. Sin Accesibilidad, DanyWhere lee el texto seleccionado de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2. Solo cuenta cuando el dictado se posprocesa.",
       "sendContextHintWithoutSelection": "Los dictados anteriores de la misma ventana se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
@@ -1149,15 +1154,15 @@
       },
       "mode": {
         "title": "Post procesamiento",
-        "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. Con atajo de instrucción: solo un dictado en el que se pulsó un atajo de instrucción. Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
+        "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o que termina con un atajo de fin o de mantener que tiene marcado «Posprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
         "options": {
           "never": "Nunca",
-          "withInstructionKey": "Con atajo de instrucción",
+          "withInstructionKey": "A petición",
           "always": "Siempre"
         },
         "hints": {
           "never": "No se envía nada a ningún proveedor y los atajos de instrucción no se ocupan.",
-          "withInstructionKey": "Solo va al proveedor un dictado en el que pulses un atajo de instrucción.",
+          "withInstructionKey": "Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o lo terminas con un atajo que tiene marcado «Posprocesar».",
           "always": "Cada dictado va al proveedor; un atajo de instrucción añade una instrucción."
         }
       },

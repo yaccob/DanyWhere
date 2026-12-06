@@ -5,9 +5,10 @@
 // has a key combination; without an own name it is called by it. A start
 // shortcut ends a recording only through an end with its combination; a
 // hold shortcut ends it when released (qa 2026-11-26_1810; its own checks:
-// startKeys.test.ts). No key says any more whether a dictation is
-// post-processed: an instruction shortcut or the profile's mode does
-// ("Schnittstelle Phase 2").
+// startKeys.test.ts). The profile's mode decides whether a dictation is
+// post-processed; with "On Request" an instruction shortcut or the box
+// "Post-process" of the end or hold shortcut it ends with asks for it
+// (sidecar qa 2026-12-06_0545).
 import assert from "node:assert/strict";
 import type { EndKey } from "../bindings";
 import {
@@ -16,6 +17,7 @@ import {
   endKeyName,
   nameToStore,
   newEndKey,
+  postProcessBox,
   postProcessingOn,
   removeEndKey,
   sendContextHintKey,
@@ -62,6 +64,7 @@ const end = (id: string, shortcut: string, name = ""): EndKey => ({
   shortcut,
   append_text: "",
   send_context: false,
+  post_processes: false,
 });
 
 /** Out of the box: both ends nameless, with the start shortcuts' keys. */
@@ -132,6 +135,7 @@ const cases: Array<[string, () => void]> = [
         shortcut: "tab",
         append_text: "",
         send_context: false,
+        post_processes: false,
       });
       const first = newEndKey(factory, "ctrl+enter", 1000);
       assert.deepEqual(first, {
@@ -140,6 +144,7 @@ const cases: Array<[string, () => void]> = [
         shortcut: "ctrl+enter",
         append_text: "",
         send_context: false,
+        post_processes: false,
       });
       const second = newEndKey([...factory, first], "ctrl+alt+enter", 1000);
       assert.equal(second.id, "end_1000_2");
@@ -244,9 +249,9 @@ const cases: Array<[string, () => void]> = [
         "settings.endKeys.holdEnds",
         "settings.endKeys.tapEnds",
         "settings.profileView.fields.holdEnds",
-        // No key says whether a dictation is post-processed any more, and
-        // the switch became a choice (qa 2026-11-26_1810, Phase 2).
-        "settings.endKeys.postProcess",
+        // The switch became a choice (qa 2026-11-26_1810, Phase 2); the box
+        // "Post-process" came back on 2026-12-06 (sidecar qa
+        // 2026-12-06_0545), without the hint "Post-processing is off".
         "settings.endKeys.postProcessOff",
         "settings.holdKeys.notTaken",
         "settings.debug.postProcessingToggle",
@@ -277,12 +282,28 @@ cases.push([
   },
 ]);
 cases.push([
-  "the end shortcuts' texts say nothing of post-processing but where context counts",
+  "the end shortcuts' texts name the box Post-process and when context counts",
   () => {
-    for (const tr of [t, tDe]) {
-      const text = tr("settings.endKeys.description");
-      assert.ok(!/post-processed\b|nachbearbeitet wird/.test(text), text);
-    }
+    assert.ok(
+      t("settings.endKeys.description").endsWith(
+        "With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
+      ),
+    );
+    assert.ok(
+      tDe("settings.endKeys.description").endsWith(
+        "Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
+      ),
+    );
+    assert.equal(t("settings.endKeys.postProcess"), "Post-process");
+    assert.equal(tDe("settings.endKeys.postProcess"), "Nachbearbeiten");
+    assert.equal(
+      t("settings.endKeys.wordsPostProcessed", { words: "Space" }),
+      "Space, post-processed",
+    );
+    assert.equal(
+      tDe("settings.endKeys.wordsPostProcessed", { words: "Leerzeichen" }),
+      "Leerzeichen, nachbearbeitet",
+    );
     // The text selected at the start goes along with the same switch
     // (user, 2026-11-29).
     assert.equal(
@@ -403,6 +424,33 @@ cases.push(
     },
   ],
 );
+
+cases.push([
+  "the box Post-process counts only with On Request, and says why otherwise",
+  () => {
+    assert.deepEqual(postProcessBox("with_instruction_key"), {
+      counts: true,
+      hint: null,
+    });
+    assert.deepEqual(postProcessBox("always"), {
+      counts: false,
+      hint: "settings.endKeys.postProcessAlways",
+    });
+    for (const mode of ["never", null, undefined] as const) {
+      assert.deepEqual(postProcessBox(mode), {
+        counts: false,
+        hint: "settings.endKeys.postProcessNever",
+      });
+    }
+    for (const key of [
+      "settings.endKeys.postProcessAlways",
+      "settings.endKeys.postProcessNever",
+    ]) {
+      assert.equal(typeof lookup(en as Tree, key), "string", key);
+      assert.equal(typeof lookup(de as Tree, key), "string", key);
+    }
+  },
+]);
 
 let failed = 0;
 for (const [name, check] of cases) {
