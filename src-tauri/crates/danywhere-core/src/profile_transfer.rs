@@ -874,6 +874,7 @@ mod tests {
             shortcut: "ctrl+enter".to_string(),
             append_text: "{Enter}".to_string(),
             send_context: true,
+            post_processes: false,
         });
         s.bindings
             .get_mut("copy_last_transcript")

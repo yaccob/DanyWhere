@@ -136,9 +136,10 @@ pub struct StartPlan {
     /// (`TranscriptionManager::start_stream`).
     pub live_decode: bool,
     pub overlay: StartOverlay,
-    /// The recording is expected to post-process (its profile always does;
-    /// no instruction key was pressed yet), so a local post-processing model
-    /// warms up (`model_warmup`).
+    /// The recording is expected to post-process (its profile always does,
+    /// or it was started with a hold shortcut that has the box
+    /// "Post-process"; no instruction key was pressed yet), so a local
+    /// post-processing model warms up (`model_warmup`).
     pub post_process: bool,
     /// That end also sends context: the pill shows the speech bubble
     /// (`send_context`).
@@ -181,7 +182,12 @@ pub fn plan_start(
     };
     // The end the recording is expected to take (`end_keys::expected_end`).
     let expected_end = crate::end_keys::expected_end(values, binding_id);
-    let post_process = crate::dictation_snapshot::wants_post_processing(values, false);
+    // A hold shortcut ends with its own values when released, so its box
+    // "Post-process" counts from its press on; a start shortcut leaves it to
+    // the end the recording will take (user, 2026-12-06).
+    let end_box =
+        crate::start_keys::hold_id_of(binding_id).is_some() && expected_end.post_processes;
+    let post_process = crate::dictation_snapshot::wants_post_processing(values, false, end_box);
     StartPlan {
         vad_policy,
         live_decode,
@@ -746,6 +752,7 @@ mod tests {
             shortcut: "f13".to_string(),
             append_text: String::new(),
             send_context,
+            post_processes: false,
         }
     }
 
@@ -760,6 +767,54 @@ mod tests {
         assert!(talking.post_process);
         assert!(talking.sends_context);
         assert!(!plan_start(&settings, &values, "hold_key:quiet", false).sends_context);
+    }
+
+    /// The box "Post-process" (user, 2026-12-06, question 1 (a) of sidecar
+    /// qa 2026-12-06_0545): a hold shortcut that has it ends with it, so
+    /// the speech bubble shows and a model warms up from its press on.
+    #[test]
+    fn a_hold_shortcut_with_the_box_expects_post_processing_from_its_press() {
+        use crate::settings::PostProcessMode::*;
+        let mut settings = settings();
+        settings.post_process_mode = WithInstructionKey;
+        let mut values = ProfileValues::from_settings(&settings);
+        values.hold_keys = vec![
+            crate::end_keys::EndKey {
+                post_processes: true,
+                ..hold_key("polish", true)
+            },
+            hold_key("plain", true),
+        ];
+        values.start_keys.clear();
+        let polish = plan_start(&settings, &values, "hold_key:polish", false);
+        assert!(polish.post_process);
+        assert!(polish.sends_context);
+        let plain = plan_start(&settings, &values, "hold_key:plain", false);
+        assert!(!plain.post_process);
+        assert!(!plain.sends_context);
+        values.post_process_mode = Never;
+        assert!(!plan_start(&settings, &values, "hold_key:polish", false).post_process);
+    }
+
+    /// A start shortcut leaves it to the end it will take: the box of the
+    /// end with its combination doesn't count at the start.
+    #[test]
+    fn a_start_shortcut_leaves_the_box_to_its_end() {
+        let mut settings = settings();
+        settings.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
+        let mut values = ProfileValues::from_settings(&settings);
+        values.start_keys = vec![crate::start_keys::StartKey {
+            id: "s".to_string(),
+            shortcut: "f13".to_string(),
+        }];
+        values.hold_keys.clear();
+        values.end_keys = vec![crate::end_keys::EndKey {
+            post_processes: true,
+            ..hold_key("e", true)
+        }];
+        let plan = plan_start(&settings, &values, "start_key:s", false);
+        assert!(!plan.post_process);
+        assert!(!plan.sends_context);
     }
 
     #[test]

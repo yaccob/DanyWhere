@@ -485,6 +485,7 @@ mod tests {
             shortcut: shortcut.to_string(),
             append_text: "{Enter}".to_string(),
             send_context: false,
+            post_processes: false,
         }
     }
 

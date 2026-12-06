@@ -5,11 +5,12 @@
 //! (`ProfileValues::end_keys`) in which no entry is distinguished. Each has
 //! a key combination of its own, which DanyWhere registers only while a
 //! recording runs, like Escape (`shortcut::profile_sync`), and says what
-//! follows: what is appended (the "Append" syntax of `append_text`) and
-//! whether a post-processing gets earlier dictations as context. Whether the
-//! text is post-processed is no end's business since variant b (user,
-//! 2026-11-26): an instruction shortcut pressed during the recording, or the
-//! profile's mode, says it (`settings::PostProcessMode`). Every entry keeps its
+//! follows: what is appended (the "Append" syntax of `append_text`),
+//! whether a post-processing gets earlier dictations as context, and, with
+//! its box "Post-process", that it asks for post-processing (user,
+//! 2026-12-06; between variant b of 2026-11-26 and then only an instruction
+//! shortcut asked). The profile's mode decides
+//! (`dictation_snapshot::wants_post_processing`). Every entry keeps its
 //! `id`, so the profiles can share entries one by one. Its name is free;
 //! empty means it has none of its own and is shown by its combination.
 //!
@@ -60,6 +61,16 @@ pub struct EndKey {
     /// Whether post-processing, when it runs, gets earlier dictations as
     /// context. (A stored box "Post-process" of before variant b is ignored.)
     pub send_context: bool,
+    /// The box "Post-process" (user, 2026-12-06, question 1 (a) of sidecar
+    /// qa 2026-12-06_0545): a dictation that ends with this end or hold
+    /// shortcut post-processes where its profile's mode is "On Request"
+    /// (`settings::PostProcessMode::WithInstructionKey`); "Never" and
+    /// "Always" decide alone (`dictation_snapshot::wants_post_processing`).
+    /// Off out of the box. An instruction shortcut needs none: it always
+    /// asks. Deliberately not `post_process`: stores written before variant
+    /// b (2026-11-26) and never rewritten still hold that box, some of it
+    /// set, and it must not come back to life.
+    pub post_processes: bool,
 }
 
 /// The two ends Windows and Linux start with, `plain` and `post_process`,
@@ -73,6 +84,7 @@ pub fn builtin_for_keys(keys: (&str, &str), append_text: &str, send_context: boo
             shortcut: shortcut.to_string(),
             append_text: append_text.to_string(),
             send_context,
+            post_processes: false,
         })
         .collect()
 }
@@ -179,6 +191,7 @@ fn factory_end(id: &str, shortcut: &str, append_text: &str, name: &str) -> EndKe
         shortcut: shortcut.to_string(),
         append_text: append_text.to_string(),
         send_context: true,
+        post_processes: false,
     }
 }
 
@@ -1339,6 +1352,7 @@ mod tests {
             shortcut: shortcut.to_string(),
             append_text: append.to_string(),
             send_context: ctx,
+            post_processes: false,
         }
     }
 
@@ -2516,6 +2530,51 @@ mod tests {
         assert_eq!(s.end_keys.len(), 12);
         assert_eq!(s.end_keys[3].append_text, r"\n\n\n");
         assert_eq!(s.end_keys[6].id, "post_space");
+    }
+
+    /// The box of before variant b (`post_process`, set on the ⌥ ends and
+    /// the second hold shortcut) stays dead: the box of 2026-12-06 has a
+    /// name of its own (sidecar qa 2026-12-06_0545, section 3), and a
+    /// rewritten store drops the old one.
+    #[test]
+    fn the_old_box_does_not_come_back_as_the_new_one() {
+        let mut stored = store_before_variant_b();
+        assert_eq!(stored["end_keys"][6]["post_process"], true, "the input");
+        assert_eq!(stored["hold_keys"][1]["post_process"], true, "the input");
+        // Lists of one's own, which keep their ends.
+        stored["end_keys"][3]["append_text"] = serde_json::json!(r"\n\n\n");
+        stored["hold_keys"][1]["append_text"] = serde_json::json!(r"\n");
+        let mut s = read(&stored);
+        migrate_on(&mut s, &stored, KeyPlatform::Macos);
+        assert_eq!(s.end_keys.len(), 12);
+        assert!(s
+            .end_keys
+            .iter()
+            .chain(s.hold_keys.iter())
+            .all(|end| !end.post_processes));
+        let mut written = serde_json::to_value(&s).unwrap();
+        assert!(written["end_keys"][6].get("post_process").is_none());
+        assert!(written["hold_keys"][1].get("post_process").is_none());
+        // The new box is kept.
+        written["end_keys"][6]["post_processes"] = serde_json::json!(true);
+        let again = read(&written);
+        assert!(again.end_keys[6].post_processes);
+    }
+
+    /// Out of the box no end or hold shortcut has the box, on any system
+    /// (the user's decision of 2026-12-06: factory lists unchanged).
+    #[test]
+    fn no_factory_shortcut_has_the_box() {
+        for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+            let ends = factory_end_keys_on(platform, &FactoryEndNames::default());
+            let holds = crate::start_keys::factory_hold_keys_on(platform);
+            assert!(
+                ends.iter()
+                    .chain(holds.iter())
+                    .all(|end| !end.post_processes),
+                "{platform:?}"
+            );
+        }
     }
 
     #[test]
