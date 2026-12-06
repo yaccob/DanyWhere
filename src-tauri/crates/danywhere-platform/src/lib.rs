@@ -22,6 +22,7 @@ pub mod clipboard_restore;
 pub mod input;
 pub mod input_method;
 pub mod insert_service;
+pub mod microphone_permission;
 pub mod paste_tx;
 pub mod platform_host;
 #[cfg(target_os = "linux")]

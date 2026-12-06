@@ -64,10 +64,12 @@ use tauri_plugin_log::{Builder as LogBuilder, RotationStrategy, Target, TargetKi
 use crate::settings_store::get_settings;
 
 fn initialize_core_logic(app_handle: &AppHandle) {
-    // Note: Enigo (keyboard/mouse simulation) is NOT initialized here.
-    // The frontend is responsible for calling the `initialize_enigo` command
-    // after onboarding completes. This avoids triggering permission dialogs
-    // on macOS before the user is ready.
+    // Note: Enigo (keyboard/mouse simulation) is NOT initialized here: that
+    // would trigger permission dialogs on macOS before the user is ready.
+    // DanyWhere: the end of `setup` initializes it with the shortcuts, once
+    // onboarding is complete and the permissions are there
+    // (`shortcut::register_at_start`); until then the frontend calls the
+    // `initialize_enigo` command, from onboarding and its permission screens.
 
     // Initialize the managers. The audio recorder receives the streaming router
     // explicitly, so always-on microphone startup can wire live-preview frames
@@ -179,10 +181,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // tell their window title, so a dictation's capture finds it in a cache.
     danywhere_platform::window_capture::warm_up(&crate::settings_store::get_settings(app_handle));
 
-    // Note: Shortcuts are NOT initialized here.
-    // The frontend is responsible for calling the `initialize_shortcuts` command
-    // after permissions are confirmed (on macOS) or after onboarding completes.
-    // This matches the pattern used for Enigo initialization.
+    // Note: Shortcuts are NOT initialized here, but at the end of `setup`
+    // (`shortcut::register_at_start`), and only once onboarding is complete
+    // and the permissions are there. Otherwise the frontend calls the
+    // `initialize_shortcuts` command after permissions are confirmed (on
+    // macOS) or after onboarding completes.
 
     // Set up signal handlers for toggling transcription. On Linux, SIGUSR1 is
     // deliberately not handled — it belongs to WebKitGTK's garbage collector
@@ -1041,6 +1044,14 @@ pub fn run(cli_args: CliArgs) {
                 danywhere_transcription::transcription::report_compute_devices(&tm);
                 let _ = danywhere_transcription::transcription::get_available_accelerators(&tm);
             });
+
+            // DanyWhere: the shortcuts, registered by the app itself once
+            // onboarding is complete and the permissions are there, so that
+            // dictating no longer depends on the main window's page getting
+            // through its start script (2026-12-06: a hidden page that
+            // didn't left the app without shortcuts). After the Secure
+            // Input monitor, whose state registering needs.
+            shortcut::register_at_start(&app_handle);
 
             // Hide tray icon if --no-tray was passed
             if cli_args.no_tray {

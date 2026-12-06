@@ -14,6 +14,7 @@ pub(crate) mod main_window;
 pub(crate) mod platform;
 pub(crate) mod redo;
 pub(crate) mod secure_input;
+pub(crate) mod shortcut_startup;
 pub(crate) mod sign_in;
 pub(crate) mod system_languages;
 pub(crate) mod word_list_check;

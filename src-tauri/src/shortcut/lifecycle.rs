@@ -7,7 +7,7 @@
 //! "None" does are tested without the app.
 
 use crate::app_events::EventSinkExt;
-use log::{error, info, warn};
+use log::{debug, error, info, warn};
 use tauri::{AppHandle, Manager};
 
 use super::backend::{self, ShortcutBackend};
@@ -47,6 +47,18 @@ pub(crate) trait ShortcutHost {
     fn follow_profile(&self);
     /// Tells the frontend the backend changed (`settings-changed`).
     fn announce(&self, implementation: &str, reset_bindings: &[String]);
+    /// Whether the shortcuts were initialized (the app keeps
+    /// `ShortcutsInitialized`).
+    fn initialized(&self) -> bool;
+    /// Keeps that they were.
+    fn mark_initialized(&self);
+    /// Follows the application in front from here on
+    /// (`profile_sync::start_observer`).
+    fn observe_front_app(&self);
+    /// Sets up the simulated key presses (Enigo), which the main window's
+    /// page asks for together with the shortcuts; nothing when they are set
+    /// up already (`app_ports::shortcut_startup::initialize_enigo`).
+    fn prepare_input(&self) -> Result<(), String>;
 }
 
 /// The app as the [`ShortcutHost`].
@@ -105,6 +117,62 @@ impl ShortcutHost for AppHost<'_> {
         self.0.send(CoreEvent::SettingsChanged {
             setting: "keyboard_implementation",
         });
+    }
+
+    fn initialized(&self) -> bool {
+        self.0.try_state::<super::ShortcutsInitialized>().is_some()
+    }
+
+    fn mark_initialized(&self) {
+        self.0.manage(super::ShortcutsInitialized);
+    }
+
+    fn observe_front_app(&self) {
+        profile_sync::start_observer(self.0);
+    }
+
+    fn prepare_input(&self) -> Result<(), String> {
+        crate::app_ports::shortcut_startup::initialize_enigo(self.0)
+    }
+}
+
+/// Initializes the shortcuts once: starts the stored backend with its start
+/// shortcuts ([`start`]), registers those of the profile that applies now and
+/// follows the application in front from here on (`profile_sync`). Whoever
+/// asks first does it, the app's start ([`AtStart`]) or the main window's
+/// page (the command `initialize_shortcuts`); every later call does nothing.
+/// Returns whether this call did it.
+pub(crate) fn initialize(host: &dyn ShortcutHost) -> bool {
+    if host.initialized() {
+        debug!("Shortcuts already initialized");
+        return false;
+    }
+
+    start(host);
+    host.follow_profile();
+    host.observe_front_app();
+
+    // Mark as initialized before reconciling the macOS Secure Input fallback.
+    host.mark_initialized();
+    host.reconcile_fallback();
+
+    info!("Shortcuts initialized successfully");
+    true
+}
+
+/// What the app's start registers (`danywhere_core::shortcut_startup`), on a
+/// [`ShortcutHost`]: the same two steps the main window's page asks for with
+/// its commands.
+pub(crate) struct AtStart<'a>(pub &'a dyn ShortcutHost);
+
+impl danywhere_core::shortcut_startup::ShortcutStartup for AtStart<'_> {
+    fn prepare_input(&self) -> Result<(), String> {
+        self.0.prepare_input()
+    }
+
+    fn register_shortcuts(&self) -> Result<(), String> {
+        initialize(self.0);
+        Ok(())
     }
 }
 
@@ -363,7 +431,11 @@ mod tests {
     use crate::shortcut::backend::fake::{binding, name, CallLog, RecordingBackend};
     use crate::shortcut::backend::{start_bindings, NoShortcuts};
     use crate::shortcut::profile_sync::Registered;
+    use danywhere_core::append_text::KeyPlatform;
     use danywhere_core::settings::get_default_settings;
+    use danywhere_core::shortcut_startup::{
+        register_at_start, Missing, PermissionProbe, StartDecision,
+    };
 
     const AVAILABLE: bool = danywhere_core::delivery::INSERT_SERVICE_AVAILABLE;
 
@@ -375,6 +447,7 @@ mod tests {
         registered: Mutex<Registered>,
         handy_keys_running: Mutex<bool>,
         handy_keys_fails: Option<String>,
+        initialized: Mutex<bool>,
         refuse: Vec<(KeyboardImplementation, String)>,
         /// Another writer's change of the stored settings, made while the
         /// first shortcut is noted as registered: between the switch's read
@@ -395,6 +468,7 @@ mod tests {
                 registered: Mutex::new(Registered::new()),
                 handy_keys_running: Mutex::new(false),
                 handy_keys_fails: None,
+                initialized: Mutex::new(false),
                 refuse: Vec::new(),
                 while_registering: Mutex::new(None),
             }
@@ -528,6 +602,24 @@ mod tests {
             self.log
                 .push(format!("announce {implementation} {reset_bindings:?}"));
         }
+
+        fn initialized(&self) -> bool {
+            *self.initialized.lock().unwrap()
+        }
+
+        fn mark_initialized(&self) {
+            self.log.push("mark initialized");
+            *self.initialized.lock().unwrap() = true;
+        }
+
+        fn observe_front_app(&self) {
+            self.log.push("observe front app");
+        }
+
+        fn prepare_input(&self) -> Result<(), String> {
+            self.log.push("prepare input");
+            Ok(())
+        }
     }
 
     /// Where `line` is in `lines`; fails the test when it isn't.
@@ -617,6 +709,174 @@ mod tests {
         start(&host);
         assert!(host.lines().is_empty(), "{:#?}", host.lines());
         assert!(host.registered_ids().is_empty());
+    }
+
+    // ---- initializing once ----
+
+    #[test]
+    fn initializing_starts_the_backend_then_follows_the_profile_and_marks_it() {
+        let host = FakeHost::new(KeyboardImplementation::Tauri);
+        assert!(initialize(&host));
+        let lines = host.lines();
+        assert_eq!(
+            starting_with(&lines, "tauri: register").len(),
+            host.start_ids().len(),
+            "{lines:#?}"
+        );
+        let n = lines.len();
+        assert_eq!(
+            lines[n - 4..],
+            [
+                "follow profile".to_string(),
+                "observe front app".to_string(),
+                "mark initialized".to_string(),
+                "reconcile fallback".to_string()
+            ]
+        );
+        assert!(host.initialized());
+    }
+
+    #[test]
+    fn a_second_initialization_does_nothing() {
+        let host = FakeHost::new(KeyboardImplementation::Tauri);
+        assert!(initialize(&host));
+        let after_first = host.lines();
+        assert!(!initialize(&host));
+        assert_eq!(host.lines(), after_first);
+    }
+
+    // ---- the app's start (`danywhere_core::shortcut_startup`) ----
+
+    /// What the system grants, as the app's start reads it.
+    struct Grants {
+        accessibility: bool,
+        microphone: bool,
+    }
+
+    const EVERYTHING: Grants = Grants {
+        accessibility: true,
+        microphone: true,
+    };
+
+    impl PermissionProbe for Grants {
+        fn accessibility_granted(&self) -> bool {
+            self.accessibility
+        }
+
+        fn microphone_granted(&self) -> bool {
+            self.microphone
+        }
+    }
+
+    /// `host` after onboarding.
+    fn set_up(host: FakeHost) -> FakeHost {
+        host.settings.lock().unwrap().onboarding_completed = true;
+        host
+    }
+
+    /// What `lib.rs` runs at the end of the app's setup
+    /// (`shortcut::register_at_start`), on `system`.
+    fn start_the_app(host: &FakeHost, system: KeyPlatform, grants: &Grants) -> StartDecision {
+        register_at_start(&host.stored(), system, grants, &AtStart(host))
+    }
+
+    #[test]
+    fn a_set_up_app_registers_its_shortcuts_at_the_start_without_the_page() {
+        for system in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+            let host = set_up(FakeHost::new(KeyboardImplementation::Tauri));
+            // No command of the frontend runs in this test.
+            start_the_app(&host, system, &EVERYTHING);
+            let lines = host.lines();
+            assert_eq!(
+                lines.first().map(String::as_str),
+                Some("prepare input"),
+                "{system:?}: {lines:#?}"
+            );
+            assert_eq!(
+                starting_with(&lines, "tauri: register").len(),
+                host.start_ids().len(),
+                "{system:?}: {lines:#?}"
+            );
+            assert_eq!(host.registered_ids(), host.start_ids(), "{system:?}");
+            assert!(host.initialized(), "{system:?}");
+        }
+    }
+
+    #[test]
+    fn the_pages_calls_after_the_apps_start_change_nothing_and_report_no_error() {
+        let host = set_up(FakeHost::new(KeyboardImplementation::HandyKeys));
+        start_the_app(&host, KeyPlatform::Macos, &EVERYTHING);
+        let after_start = host.lines();
+        assert_eq!(
+            starting_with(&after_start, "handy_keys: register").len(),
+            host.start_ids().len(),
+            "{after_start:#?}"
+        );
+        // What the commands `initialize_enigo` and `initialize_shortcuts`
+        // run when the page calls them.
+        assert_eq!(host.prepare_input(), Ok(()));
+        assert!(!initialize(&host));
+        // Only the page's question about the key presses reached the app,
+        // which answers it by itself (`initialize_enigo`).
+        assert_eq!(
+            host.lines()[after_start.len()..],
+            ["prepare input".to_string()]
+        );
+    }
+
+    #[test]
+    fn before_onboarding_the_start_registers_nothing_and_the_pages_call_does_as_before() {
+        let host = FakeHost::new(KeyboardImplementation::Tauri);
+        let decision = start_the_app(&host, KeyPlatform::Macos, &EVERYTHING);
+        assert_eq!(decision, StartDecision::LeaveToThePage(Missing::Onboarding));
+        assert!(host.lines().is_empty(), "{:#?}", host.lines());
+        assert!(!host.initialized());
+        // Onboarding's call, once the user got to the permissions.
+        assert!(initialize(&host));
+        assert_eq!(host.registered_ids(), host.start_ids());
+    }
+
+    #[test]
+    fn without_the_microphone_the_start_registers_nothing_and_the_page_still_can() {
+        for system in [KeyPlatform::Macos, KeyPlatform::Windows] {
+            let host = set_up(FakeHost::new(KeyboardImplementation::Tauri));
+            let grants = Grants {
+                accessibility: true,
+                microphone: false,
+            };
+            let decision = start_the_app(&host, system, &grants);
+            assert_eq!(
+                decision,
+                StartDecision::LeaveToThePage(Missing::Microphone),
+                "{system:?}"
+            );
+            assert!(host.lines().is_empty(), "{system:?}: {:#?}", host.lines());
+            assert!(initialize(&host), "{system:?}");
+            assert_eq!(host.registered_ids(), host.start_ids(), "{system:?}");
+        }
+    }
+
+    /// Started without Accessibility, handy-keys fails and the app stores
+    /// Tauri as its backend for good ([`start`]); the app's start must not
+    /// get there by itself.
+    #[test]
+    fn without_accessibility_the_start_leaves_handy_keys_alone() {
+        let mut host = set_up(FakeHost::new(KeyboardImplementation::HandyKeys));
+        host.handy_keys_fails = Some("no event tap".to_string());
+        let grants = Grants {
+            accessibility: false,
+            microphone: true,
+        };
+        let decision = start_the_app(&host, KeyPlatform::Macos, &grants);
+        assert_eq!(
+            decision,
+            StartDecision::LeaveToThePage(Missing::Accessibility)
+        );
+        assert!(host.lines().is_empty(), "{:#?}", host.lines());
+        assert_eq!(
+            host.stored().keyboard_implementation,
+            KeyboardImplementation::HandyKeys
+        );
     }
 
     // ---- switching ----

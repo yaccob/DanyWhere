@@ -460,7 +460,7 @@ impl Drop for HandyKeysState {
 }
 
 /// DanyWhere: a started manager registers through its thread; at the
-/// backend's start before the app keeps the state (`init_shortcuts`).
+/// backend's start before the app keeps the state (`lifecycle::start`).
 impl ShortcutBackend for HandyKeysState {
     fn implementation(&self) -> KeyboardImplementation {
         KeyboardImplementation::HandyKeys

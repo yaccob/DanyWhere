@@ -37,16 +37,30 @@ use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
 // Note: Commands are accessed via shortcut::handy_keys:: in lib.rs
 
-/// Initialize shortcuts using the configured implementation
-pub fn init_shortcuts(app: &AppHandle) {
-    // DanyWhere: with the fallback to Tauri when handy-keys can't start
-    // (`lifecycle::start`).
-    lifecycle::start(&lifecycle::AppHost(app));
+/// Marker state to track if shortcuts have been initialized.
+pub struct ShortcutsInitialized;
 
-    // DanyWhere: the shortcuts of the profile that applies now, from here on
-    // whenever another application comes to the front (`profile_sync`).
-    profile_sync::sync_now(app);
-    profile_sync::start_observer(app);
+/// Initialize shortcuts using the configured implementation, once: whoever
+/// asks first does it, the app's start ([`register_at_start`]) or the main
+/// window's page (the command `initialize_shortcuts`); a later call does
+/// nothing (`lifecycle::initialize`). Returns whether this call did it.
+pub fn initialize(app: &AppHandle) -> bool {
+    lifecycle::initialize(&lifecycle::AppHost(app))
+}
+
+/// DanyWhere: registers the shortcuts at the app's start when the setup is
+/// complete and the permissions are there
+/// (`danywhere_core::shortcut_startup`); otherwise the main window's page
+/// does once they are, as it always did. Until 0.9.4 only the page
+/// registered them, and a page that never got through its start script left
+/// the app without shortcuts and without a notice.
+pub fn register_at_start(app: &AppHandle) {
+    danywhere_core::shortcut_startup::register_at_start(
+        &crate::settings_store::get_settings(app),
+        danywhere_core::append_text::KeyPlatform::current(),
+        &crate::app_ports::AppSide::of(app),
+        &lifecycle::AtStart(&lifecycle::AppHost(app)),
+    );
 }
 
 /// Whether the recording lifecycle currently wants the cancel shortcut.
