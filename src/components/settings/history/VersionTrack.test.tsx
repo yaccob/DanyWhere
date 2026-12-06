@@ -234,6 +234,19 @@ describe("an entry with one version", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // The lines under it start with a 12px icon and 6px of space; this one
+  // does too, so their texts align (Dev check, 2026-12-06).
+  test("starts with an icon, as the lines under it do", () => {
+    single([step("transcription", { at: AT * 1000 })]);
+    const line = document.querySelector("p");
+    const icons = Array.from(line?.querySelectorAll("svg") ?? []);
+    expect(icons.length).toBe(1);
+    expect(line?.firstElementChild === icons[0]).toBe(true);
+    expect(icons[0].getAttribute("aria-hidden")).toBe("true");
+    expect(icons[0].getAttribute("width")).toBe("12");
+    expect(icons[0].getAttribute("class") ?? "").toContain("me-1.5");
+  });
+
   test("a step on another day names its date", () => {
     const nextDay = AT + 24 * 3600;
     single([
@@ -280,5 +293,20 @@ describe("a track while a version is edited", () => {
     expect(chipButtons.every((chip) => chip.disabled)).toBe(true);
     chipButtons[1].click();
     expect(shown.length).toBe(0);
+  });
+});
+
+// DanyWhere (Dev check, 2026-12-06): the summary "2 versions" keeps its text
+// where the lines under it have theirs: its chevron is 12px wide with 6px
+// after it, like their icons.
+describe("the summary of several versions", () => {
+  test("spaces its chevron like the other lines' icons", () => {
+    track(true);
+    const summary = Array.from(document.querySelectorAll("button, span")).find(
+      (element) => element.textContent === "2 versions",
+    );
+    expect(summary).toBeTruthy();
+    expect((summary as Element).className).toContain("gap-1.5");
+    expect((summary as Element).className).not.toContain("gap-1 ");
   });
 });

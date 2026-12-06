@@ -15,7 +15,6 @@ import { ChevronDown, ChevronRight, CloudUpload, Laptop } from "lucide-react";
 import type { HistoryEntry } from "@/bindings";
 import { localModelName } from "@/lib/postProcessSetup/localModels";
 import { useLocalModelList } from "@/stores/localModelStore";
-import { formatDateTime } from "@/utils/dateFormat";
 import { instructionOf, type MadeWithEntry } from "./madeWith";
 import {
   LOCAL_PROVIDER_ID,
@@ -167,7 +166,7 @@ export const SentLine: React.FC<SentLineProps> = ({
       ? []
       : [
           t(`${KEYS}.asContextAt`, {
-            date: formatDateTime(String(summary.contextFallbackAt), language),
+            date: timeOnEntryDay(entry, language)(summary.contextFallbackAt),
           }),
         ]),
   ];
@@ -213,12 +212,13 @@ export const SentLine: React.FC<SentLineProps> = ({
     );
   };
 
+  // Its time on the entry's day, else its date, as the lines above.
   const heading = (request: SentRequestOfStep): string =>
     [
       t(`${KEYS}.version`, { number: request.version + 1 }),
       ...(request.atSeconds === null
         ? []
-        : [formatDateTime(String(request.atSeconds), language)]),
+        : [timeOnEntryDay(entry, language)(request.atSeconds)]),
       ...(request.provider === null ? [] : [providerLabel(request.provider)]),
       ...(modelLabel(request) === null ? [] : [modelLabel(request) as string]),
     ].join(" · ");

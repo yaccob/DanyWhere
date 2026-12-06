@@ -270,8 +270,12 @@ describe("sent as context of later dictations", () => {
 
   test("with the later dictations not loaded, when it last went", () => {
     line(entry(1855, { window_context: context({ sent_as_context_at: AT }) }));
+    // On the entry's day its time, as every other line says it.
     expect(visibleText(document.body)).toContain(
-      `Sent as context, ${formatDateTime(String(AT), "en")}`,
+      `Sent as context, ${timeOfDay(AT, "en")}`,
+    );
+    expect(visibleText(document.body)).not.toContain(
+      formatDateTime(String(AT), "en"),
     );
     expect(visibleText(document.body)).not.toContain("nothing");
   });
@@ -290,7 +294,11 @@ describe("Show what was sent", () => {
     await press(toggle() as HTMLElement);
     expect(toggle()?.getAttribute("aria-expanded")).toBe("true");
     const text = visibleText(document.body);
-    expect(text).toContain("Version 2");
+    // On the entry's day its time, as the lines above say it.
+    expect(text).toContain(
+      `Version 2 · ${timeOfDay(AT, "en")} · Anthropic · claude-fable-5-2`,
+    );
+    expect(text).not.toContain(formatDateTime(String(AT), "en"));
     expect(text).toContain("System message");
     expect(text).toContain("Message");
     const shown = blocks().map((block) => block.textContent);
@@ -299,6 +307,15 @@ describe("Show what was sent", () => {
     expect(shown[1] === MESSAGE).toBe(true);
     await press(toggle() as HTMLElement);
     expect(blocks().length).toBe(0);
+  });
+
+  test("a request made on another day names its date", async () => {
+    const nextDay = AT + 24 * 3600;
+    line(sentEntry({ at: nextDay * 1000 }));
+    await press(toggle() as HTMLElement);
+    expect(visibleText(document.body)).toContain(
+      `Version 2 · ${formatDateTime(String(nextDay), "en")} · Anthropic`,
+    );
   });
 
   test("one message without a system message is the request", async () => {

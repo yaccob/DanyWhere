@@ -21,6 +21,7 @@ import {
   ChevronDown,
   ChevronRight,
   Ellipsis,
+  Layers,
   MessageSquare,
   Pencil,
   WandSparkles,
@@ -213,6 +214,13 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
     );
     return (
       <p className="w-full text-xs text-ink-3">
+        {/* Like the lines under it, an icon first, so their texts align. */}
+        <Layers
+          width={12}
+          height={12}
+          aria-hidden="true"
+          className="inline-block align-[-2px] me-1.5"
+        />
         {t(`${KEYS}.oneVersion`, {
           summary: t(`${KEYS}.summary`, { count }),
           steps: steps.join(" · "),
@@ -351,7 +359,9 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
     <div className="flex flex-col gap-1 w-full text-xs text-ink-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {belowTop ? (
-          <span className="flex items-center gap-1 font-medium">
+          // DanyWhere: the chevron spaced like the icons of the lines
+          // under it (12px and 6px), so their texts align.
+          <span className="flex items-center gap-1.5 font-medium">
             <ChevronDown width={12} height={12} aria-hidden="true" />
             {summary}
           </span>
@@ -360,7 +370,7 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
             type="button"
             onClick={() => setExpanded(!expanded)}
             aria-expanded={open}
-            className="flex items-center gap-1 font-medium hover:text-logo-primary cursor-pointer"
+            className="flex items-center gap-1.5 font-medium hover:text-logo-primary cursor-pointer"
           >
             {open ? (
               <ChevronDown width={12} height={12} aria-hidden="true" />

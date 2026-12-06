@@ -147,9 +147,11 @@ export const EntryContextInfo: React.FC<{
   );
   const context = entry.window_context;
   const ids = context?.context_entry_ids ?? [];
-  const requested = context?.context_requested ?? false;
+  // DanyWhere (user, 2026-12-06): a line only where context went along;
+  // context asked for but none sent says nothing.
+  const sentEarlier = (context?.context_requested ?? false) && ids.length > 0;
   const selection = entry.selection ?? null;
-  if (!requested && selection === null) return null;
+  if (!sentEarlier && selection === null) return null;
 
   const toggle = async () => {
     const next = !open;
@@ -169,25 +171,23 @@ export const EntryContextInfo: React.FC<{
 
   return (
     <div className="flex flex-col gap-1 w-full text-xs text-ink-3">
-      {requested && (
+      {sentEarlier && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {ids.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => void toggle()}
-              aria-expanded={open}
-              className="flex items-center gap-1 font-medium hover:text-logo-primary cursor-pointer"
-            >
-              {open ? (
-                <ChevronDown width={12} height={12} />
-              ) : (
-                <ChevronRight width={12} height={12} />
-              )}
-              {t("settings.history.contextUsed", { count: ids.length })}
-            </button>
-          ) : (
-            <span>{t("settings.history.contextUsed", { count: 0 })}</span>
-          )}
+          {/* The chevron spaced like the icons of History's other lines
+              (12px and 6px), so their texts align. */}
+          <button
+            type="button"
+            onClick={() => void toggle()}
+            aria-expanded={open}
+            className="flex items-center gap-1.5 font-medium hover:text-logo-primary cursor-pointer"
+          >
+            {open ? (
+              <ChevronDown width={12} height={12} />
+            ) : (
+              <ChevronRight width={12} height={12} />
+            )}
+            {t("settings.history.contextUsed", { count: ids.length })}
+          </button>
         </div>
       )}
       {open && (
