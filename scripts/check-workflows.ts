@@ -27,6 +27,14 @@
 //     `main` or `release/*`; a job without it would get empty values.
 //     `GITHUB_TOKEN` is the run's own token, not a secret of the repository.
 //
+// One more rule is about the releases, not about secrets: latest.json, the
+// list an installed app reads to find an update, has one writer,
+// scripts/latest-json.ts. When every platform job wrote it (tauri-action
+// reads it, adds its entries, deletes it and uploads it), two jobs at the
+// same moment lost each other's entries, as with 0.9.2. So a tauri-action
+// step that uploads to a release sets `includeUpdaterJson: false`, and no
+// `run:` or github-script names the file.
+//
 // The check guards `main` against a slip. It is no defence against a pull
 // request that edits the workflows or this file: for pull requests from
 // forks GitHub itself withholds the secrets and gives a read-only token, and
@@ -61,6 +69,10 @@ export const SECRETS_ENVIRONMENT = "release";
 
 /** `owner/repo[/path]@<40 hex digits>` */
 const PINNED_ACTION = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
+
+/** The updater's list of a release, and the script that alone writes it. */
+const UPDATER_LIST = "latest.json";
+const UPDATER_LIST_WRITER = "scripts/latest-json.ts";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonMap = { [key: string]: Json };
@@ -223,11 +235,27 @@ export function findViolations(files: WorkflowFile[]): string[] {
               }
             }
           }
+          // With `releaseId` or `tagName` tauri-action uploads, and unless
+          // told otherwise it then rewrites the release's latest.json.
+          if (
+            /^tauri-apps\/tauri-action@/.test(action) &&
+            ("releaseId" in inputs || "tagName" in inputs) &&
+            String(inputs["includeUpdaterJson"]) !== "false"
+          ) {
+            inStep(
+              `lets tauri-action write ${UPDATER_LIST}; set \`includeUpdaterJson: false\`, ${UPDATER_LIST_WRITER} is its only writer`,
+            );
+          }
         }
 
         const scripts = [step["run"], inputs["script"]].filter(
           (s): s is string => typeof s === "string",
         );
+        if (scripts.some((script) => script.includes(UPDATER_LIST))) {
+          inStep(
+            `names ${UPDATER_LIST} in a script; ${UPDATER_LIST_WRITER} is its only writer`,
+          );
+        }
         for (const expression of scripts.flatMap(expressions)) {
           if (UNTRUSTED_CONTEXTS.some((context) => context.test(expression))) {
             inStep(

@@ -421,6 +421,90 @@ const CHECKOUT = `      - uses: actions/checkout@${SHA}`;
   );
 }
 
+// latest.json has one writer, scripts/latest-json.ts: tauri-action uploads
+// the packages and leaves the list alone, and no script names the file
+{
+  const upload = (...inputs: string[]) =>
+    workflow(
+      "on: workflow_call",
+      "permissions:",
+      "  contents: read",
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Upload to the release",
+      `        uses: tauri-apps/tauri-action@${SHA}`,
+      "        with:",
+      ...inputs,
+    );
+  const writes = [
+    'job `build` step "Upload to the release" lets tauri-action write latest.json; set `includeUpdaterJson: false`, scripts/latest-json.ts is its only writer',
+  ];
+
+  assert.deepEqual(violationsOf(upload("          releaseId: 7")), writes);
+  assert.deepEqual(violationsOf(upload("          tagName: v1")), writes);
+  assert.deepEqual(
+    violationsOf(
+      upload("          releaseId: 7", "          includeUpdaterJson: true"),
+    ),
+    writes,
+  );
+  assert.deepEqual(
+    violationsOf(
+      upload("          releaseId: 7", "          includeUpdaterJson: false"),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    violationsOf(
+      upload("          tagName: v1", '          includeUpdaterJson: "false"'),
+    ),
+    [],
+  );
+  // a build that names no release uploads nothing
+  assert.deepEqual(violationsOf(upload("          args: --bundles deb")), []);
+
+  const script = (...run: string[]) =>
+    workflow(
+      "on: workflow_dispatch",
+      "permissions:",
+      "  contents: read",
+      "jobs:",
+      "  finish:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Finish",
+      ...run,
+    );
+  assert.deepEqual(
+    violationsOf(
+      script("        run: gh release upload v1 latest.json --clobber"),
+    ),
+    [
+      'job `finish` step "Finish" names latest.json in a script; scripts/latest-json.ts is its only writer',
+    ],
+  );
+  assert.deepEqual(
+    violationsOf(
+      script(
+        `        uses: actions/github-script@${SHA}`,
+        "        with:",
+        "          script: await upload('latest.json')",
+      ),
+    ),
+    [
+      'job `finish` step "Finish" names latest.json in a script; scripts/latest-json.ts is its only writer',
+    ],
+  );
+  assert.deepEqual(
+    violationsOf(
+      script('        run: bun scripts/latest-json.ts --tag "$TAG"'),
+    ),
+    [],
+  );
+}
+
 // a file that is no workflow is reported, not skipped
 {
   assert.deepEqual(violationsOf("- just\n- a list\n"), ["is not a workflow"]);
