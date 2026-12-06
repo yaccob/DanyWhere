@@ -108,18 +108,17 @@ impl CoordinatorState {
                             binding_id: input.binding_id,
                         });
                     }
-                    Stage::Processing => {
+                    Stage::Processing
                         if self
                             .pending_press
                             .as_ref()
-                            .is_some_and(|p| p.binding_id == input.binding_id && p.tap_through)
-                        {
-                            debug!(
-                                "Forgetting remembered press for '{}': it was a tap",
-                                input.binding_id
-                            );
-                            self.pending_press = None;
-                        }
+                            .is_some_and(|p| p.binding_id == input.binding_id && p.tap_through) =>
+                    {
+                        debug!(
+                            "Forgetting remembered press for '{}': it was a tap",
+                            input.binding_id
+                        );
+                        self.pending_press = None;
                     }
                     _ => {}
                 }
