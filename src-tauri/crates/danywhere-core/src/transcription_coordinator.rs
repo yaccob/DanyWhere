@@ -941,11 +941,24 @@ impl CoordinatorState {
         }
     }
 
-    fn on_cancel(&mut self, recording_was_active: bool) {
+    /// A cancel ran (on its caller's thread, `app_ports::cancel`), which saw
+    /// a recording running when it began, or not (`recording_was_active`).
+    /// DanyWhere: returns the discard of a recording it didn't see (review
+    /// finding 14): one that began after the cancel looked, such as a press
+    /// remembered while the dictation it cancelled was processing, started
+    /// when that dictation finished first. The cancel stopped nothing of it,
+    /// so it is dropped here, as the cancel meant, instead of the machine
+    /// going idle with the microphone still open.
+    fn on_cancel(&mut self, recording_was_active: bool) -> Option<Effect> {
         self.pending_release = None;
         // An explicit cancel abandons any remembered start too — the user
         // asked for silence, not a deferred recording.
         self.pending_press = None;
+        if !recording_was_active {
+            if let Some(binding_id) = self.recording_binding().map(str::to_string) {
+                return Some(self.discard(binding_id));
+            }
+        }
         // Don't reset during processing — wait for the pipeline to finish.
         if !matches!(self.stage, Stage::Processing)
             && (recording_was_active || self.recording_binding().is_some())
@@ -955,6 +968,7 @@ impl CoordinatorState {
             // DanyWhere: the instruction goes with it.
             self.instruction = None;
         }
+        None
     }
 
     /// DanyWhere: the "Insert Last Dictation" service ends the recording, so
@@ -1354,12 +1368,18 @@ fn handle_step(
             // DanyWhere: a recording dropped before its
             // stop; a stopped one is the dictation's.
             let dropped = state.recording_binding().is_some();
-            state.on_cancel(recording_was_active);
-            if busy {
-                runner.phase(RecordingPhase::Cancelled);
-            }
-            if dropped {
-                runner.recording_cancelled();
+            match state.on_cancel(recording_was_active) {
+                // DanyWhere: a recording the cancel didn't see is dropped
+                // here; the discard reports itself as cancelled.
+                Some(effect) => run_effect(runner, state, effect),
+                None => {
+                    if busy {
+                        runner.phase(RecordingPhase::Cancelled);
+                    }
+                    if dropped {
+                        runner.recording_cancelled();
+                    }
+                }
             }
         }
         Command::ProcessingFinished => {
@@ -3422,6 +3442,54 @@ mod tests {
         assert_eq!(run.next(0), vec![], "remembered while processing");
         run.coordinator.notify_processing_finished();
         assert_eq!(run.next(4), locked_start());
+    }
+
+    /// Review finding 14: a cancel runs on its caller's thread and tells the
+    /// coordinator last. When the dictation it cancels finishes first, the
+    /// press remembered meanwhile starts a recording the cancel never saw
+    /// (`recording_was_active` false). The coordinator drops that recording
+    /// rather than go idle with the microphone still open.
+    #[test]
+    fn a_late_cancel_drops_the_recording_a_remembered_press_started_meanwhile() {
+        let run = running(&[], &[]);
+        run.toggle_press();
+        assert_eq!(run.next(4), locked_start());
+        run.coordinator.finish_with_end_key("send");
+        assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
+        std::thread::sleep(AFTER_DEBOUNCE);
+        run.toggle_press();
+        assert_eq!(run.next(0), vec![], "remembered while processing");
+        run.coordinator.notify_processing_finished();
+        assert_eq!(run.next(4), locked_start());
+        // The cancel looked before that recording began.
+        run.coordinator.notify_cancel(false);
+        assert_eq!(
+            run.next(3),
+            vec![
+                Did::Discard(TRANSCRIBE.into()),
+                Did::Phase(RecordingPhase::Cancelled),
+                Did::LockedChanged(false),
+            ]
+        );
+        // Idle again: the next press starts a recording.
+        std::thread::sleep(AFTER_DEBOUNCE);
+        run.toggle_press();
+        assert_eq!(run.next(4), locked_start());
+    }
+
+    /// A cancel that saw the recording stopped it itself: nothing is
+    /// dropped twice.
+    #[test]
+    fn a_cancel_that_saw_the_recording_drops_nothing_more() {
+        let run = running(&[], &[]);
+        run.toggle_press();
+        assert_eq!(run.next(4), locked_start());
+        run.coordinator.notify_cancel(true);
+        let did = run.next(2);
+        assert!(
+            !did.iter().any(|did| matches!(did, Did::Discard(_))),
+            "{did:?}"
+        );
     }
 
     #[test]
