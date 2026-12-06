@@ -1,0 +1,222 @@
+//! DanyWhere: how a start or hold shortcut's combination is registered on
+//! this computer (user, 2026-12-06; sidecar notes
+//! `2026-12-06_0545_haltetasten-loeschen-und-nachbearbeitung-je-taste`,
+//! sections 5 and 6, and `2026-12-06_0715_auftrag-haltetaste-durchreichen`).
+//!
+//! - A hold shortcut that is no start shortcut, with a keyboard key, is
+//!   registered **tap-through** where that is switched on: its short press
+//!   reaches the app in front as if DanyWhere weren't there (T2). For now
+//!   only on macOS with handy-keys (P1 (b)).
+//! - A start or hold shortcut **without Ctrl, Alt or ⌘/Win** (Shift and Fn
+//!   don't count: with them a key still types) is **not registered** where
+//!   it would take that key from typing for good: on system shortcuts
+//!   (Tauri's plugin: Linux out of the box, macOS without Accessibility, the
+//!   Secure Input fallback), which can't hand a tap back, and on Windows and
+//!   Linux with handy-keys until tap-through has been checked there for
+//!   real. Its entry stays in the list, since profiles move between
+//!   computers; its row says why.
+//! - Everything else registers as it always did.
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use super::{Hotkey, Key, Modifiers};
+use crate::append_text::KeyPlatform;
+use crate::settings::KeyboardImplementation;
+
+/// How a start or hold shortcut's combination is registered here.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum KeyRegistration {
+    /// As a shortcut that takes its key at once.
+    Plain,
+    /// A hold shortcut's: its short press reaches the app in front.
+    TapThrough,
+    /// Not registered: no Ctrl, Alt or ⌘/Win, and the system shortcuts that
+    /// listen here would take the key from typing.
+    NeedsModifierOnSystemShortcuts,
+    /// Not registered: no Ctrl, Alt or Win, and handing a tap back isn't
+    /// switched on for this system yet.
+    NeedsModifierHere,
+}
+
+impl KeyRegistration {
+    /// Whether the combination is registered at all.
+    pub fn registers(self) -> bool {
+        matches!(self, Self::Plain | Self::TapThrough)
+    }
+}
+
+/// How the start or hold shortcut registered as `binding_id`
+/// (`start_keys::bindings_to_register`: `hold_key:` only when no start
+/// shortcut has the combination) with `combination` is registered on
+/// `platform` with `implementation`. Other bindings register as they
+/// always did.
+pub fn key_registration(
+    binding_id: &str,
+    combination: &str,
+    platform: KeyPlatform,
+    implementation: KeyboardImplementation,
+) -> KeyRegistration {
+    let is_start = crate::start_keys::start_id_of(binding_id).is_some();
+    let is_hold = crate::start_keys::hold_id_of(binding_id).is_some();
+    if !is_start && !is_hold {
+        return KeyRegistration::Plain;
+    }
+    let guarded = has_typing_guard(combination);
+    match implementation {
+        KeyboardImplementation::None => KeyRegistration::Plain,
+        KeyboardImplementation::Tauri if !guarded => {
+            KeyRegistration::NeedsModifierOnSystemShortcuts
+        }
+        KeyboardImplementation::Tauri => KeyRegistration::Plain,
+        KeyboardImplementation::HandyKeys => match platform {
+            KeyPlatform::Macos if is_hold && has_keyboard_key(combination) => {
+                KeyRegistration::TapThrough
+            }
+            KeyPlatform::Macos => KeyRegistration::Plain,
+            KeyPlatform::Windows | KeyPlatform::Linux if !guarded => {
+                KeyRegistration::NeedsModifierHere
+            }
+            KeyPlatform::Windows | KeyPlatform::Linux => KeyRegistration::Plain,
+        },
+    }
+}
+
+/// Whether `combination` holds Ctrl, Alt (⌥) or ⌘/Win: with none of them,
+/// its key types. An unreadable combination counts as having one (its
+/// registration fails on its own).
+pub fn has_typing_guard(combination: &str) -> bool {
+    match combination.parse::<Hotkey>() {
+        Ok(hotkey) => hotkey
+            .modifiers
+            .intersects(Modifiers::CTRL | Modifiers::OPT | Modifiers::CMD),
+        Err(_) => true,
+    }
+}
+
+/// Whether `combination` has a keyboard key (not modifiers alone, not a
+/// mouse button): only such a key can be handed back to the app.
+fn has_keyboard_key(combination: &str) -> bool {
+    match combination.parse::<Hotkey>() {
+        Ok(hotkey) => !matches!(
+            hotkey.key,
+            None | Some(
+                Key::MouseLeft | Key::MouseRight | Key::MouseMiddle | Key::MouseX1 | Key::MouseX2
+            )
+        ),
+        Err(_) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use KeyPlatform::{Linux, Macos, Windows};
+    use KeyRegistration::*;
+    use KeyboardImplementation::{HandyKeys, Tauri};
+
+    const HOLD: &str = "hold_key:hold_space";
+    const START: &str = "start_key:start";
+
+    #[test]
+    fn on_macos_with_handy_keys_a_hold_shortcut_alone_is_tap_through() {
+        assert_eq!(
+            key_registration(HOLD, "space", Macos, HandyKeys),
+            TapThrough
+        );
+        assert_eq!(
+            key_registration(HOLD, "ctrl+shift+space", Macos, HandyKeys),
+            TapThrough
+        );
+        assert_eq!(key_registration(HOLD, "f5", Macos, HandyKeys), TapThrough);
+    }
+
+    #[test]
+    fn a_start_shortcut_registers_as_it_always_did() {
+        assert_eq!(
+            key_registration(START, "ctrl+space", Macos, HandyKeys),
+            Plain
+        );
+        assert_eq!(key_registration(START, "space", Macos, HandyKeys), Plain);
+    }
+
+    #[test]
+    fn modifiers_alone_and_mouse_buttons_can_t_be_handed_back() {
+        assert_eq!(
+            key_registration(HOLD, "option_right", Macos, HandyKeys),
+            Plain
+        );
+        assert_eq!(key_registration(HOLD, "fn", Macos, HandyKeys), Plain);
+        assert_eq!(
+            key_registration(HOLD, "ctrl+mousemiddle", Macos, HandyKeys),
+            Plain
+        );
+    }
+
+    #[test]
+    fn system_shortcuts_take_no_key_without_ctrl_alt_or_cmd() {
+        // Before 2026-12-06 Space alone registered here and took every
+        // space from typing (ROADMAP section 3, point 9).
+        for platform in [Linux, Macos, Windows] {
+            assert_eq!(
+                key_registration(HOLD, "space", platform, Tauri),
+                NeedsModifierOnSystemShortcuts
+            );
+            assert_eq!(
+                key_registration(START, "f5", platform, Tauri),
+                NeedsModifierOnSystemShortcuts
+            );
+            assert_eq!(
+                key_registration(START, "shift+space", platform, Tauri),
+                NeedsModifierOnSystemShortcuts,
+                "Shift doesn't keep a key from typing"
+            );
+            assert_eq!(key_registration(HOLD, "ctrl+space", platform, Tauri), Plain);
+            assert_eq!(key_registration(START, "alt+d", platform, Tauri), Plain);
+        }
+    }
+
+    #[test]
+    fn windows_and_linux_with_handy_keys_wait_for_a_real_check() {
+        for platform in [Linux, Windows] {
+            assert_eq!(
+                key_registration(HOLD, "space", platform, HandyKeys),
+                NeedsModifierHere
+            );
+            assert_eq!(
+                key_registration(START, "f13", platform, HandyKeys),
+                NeedsModifierHere
+            );
+            // With a modifier: as always, without tap-through yet.
+            assert_eq!(
+                key_registration(HOLD, "ctrl+shift+space", platform, HandyKeys),
+                Plain
+            );
+        }
+    }
+
+    #[test]
+    fn other_shortcuts_and_no_shortcuts_at_all_are_left_alone() {
+        assert_eq!(key_registration("cancel", "escape", Linux, Tauri), Plain);
+        assert_eq!(
+            key_registration("paste_last", "f9", Windows, HandyKeys),
+            Plain
+        );
+        assert_eq!(
+            key_registration(HOLD, "space", Linux, KeyboardImplementation::None),
+            Plain
+        );
+    }
+
+    #[test]
+    fn ctrl_alt_and_cmd_guard_a_key_from_typing_shift_and_fn_don_t() {
+        assert!(has_typing_guard("ctrl+space"));
+        assert!(has_typing_guard("option+space"));
+        assert!(has_typing_guard("command+k"));
+        assert!(has_typing_guard("super+k"));
+        assert!(!has_typing_guard("space"));
+        assert!(!has_typing_guard("shift+space"));
+        assert!(!has_typing_guard("fn+space"));
+    }
+}
