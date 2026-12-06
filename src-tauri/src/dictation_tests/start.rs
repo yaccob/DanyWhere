@@ -69,6 +69,9 @@ struct FakeApp {
     loaded: Option<String>,
     files: Result<(), String>,
     streams: bool,
+    /// A preview engine of its own shows the dictation's words beside its
+    /// model (a trial: `live_preview`).
+    previews: bool,
     /// The user has added DanyWhere's input source.
     input_method_added: bool,
     /// The holds on its source the start kept for the recording.
@@ -119,6 +122,9 @@ impl StartModel for FakeApp {
     }
     fn streams(&self, _model: &str) -> bool {
         self.streams
+    }
+    fn previews_beside_model(&self, _settings: &AppSettings) -> bool {
+        self.previews
     }
     fn start_stream(&self, settings: &AppSettings) {
         note(&self.log, Did::StreamStarted);
@@ -252,6 +258,7 @@ impl Bench {
                 loaded: Some(MODEL.to_string()),
                 files: Ok(()),
                 streams: false,
+                previews: false,
                 input_method_added: false,
                 kept: Mutex::default(),
                 cancel_while_opening: None,
@@ -814,4 +821,51 @@ fn a_reveal_without_a_model_refuses_with_its_notice() {
             Did::Notice(StartNotice::NoModelSelected),
         ]
     );
+}
+
+// DanyWhere: a preview engine of its own shows the words of a dictation
+// whose model doesn't stream (a trial: `live_preview`).
+
+#[test]
+fn a_preview_beside_the_model_starts_the_worker_and_the_live_overlay() {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.settings.overlay_style = OverlayStyle::Live;
+    bench.app.previews = true;
+    let outcome = bench.start(START);
+    assert!(matches!(outcome, StartOutcome::Recording(_)));
+    assert_eq!(
+        bench.log()[..9],
+        [
+            Did::ProfileBegun,
+            Did::LoadAsked,
+            Did::SessionBegun,
+            Did::Tray(TrayIconState::Recording),
+            // The worker feeds the preview: the model has nothing to decode
+            // while the recording runs.
+            Did::StreamStarted,
+            Did::SelectionRead { sends: false },
+            Did::PillProfile,
+            Did::ContextBubble(false),
+            Did::Overlay(StartOverlay::Streaming),
+        ]
+    );
+    fake_microphone::stop(&bench.rm, &bench.mic, START);
+}
+
+#[test]
+fn a_revealed_dictation_gets_its_preview_beside_the_model_too() {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.settings.overlay_style = OverlayStyle::Live;
+    bench.app.previews = true;
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    assert_eq!(bench.log(), vec![Did::ProfileBegun], "nothing shows yet");
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    assert!(matches!(outcome, StartOutcome::Recording(_)));
+    let log = bench.log();
+    assert!(log.contains(&Did::StreamStarted), "{log:?}");
+    assert!(
+        log.contains(&Did::Overlay(StartOverlay::Streaming)),
+        "{log:?}"
+    );
+    fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE);
 }

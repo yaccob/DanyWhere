@@ -19,6 +19,7 @@ use danywhere_core::chinese_script::{chinese_variety_for_text, convert_chinese_s
 use danywhere_core::decode_policy::{batch_decode, live_decode, BatchDecode};
 use danywhere_core::events::{CoreEvent, EventSink, ModelState, ModelStateKind};
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
+use danywhere_core::live_preview::PreviewEngine;
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::settings::{
@@ -41,6 +42,8 @@ mod emulation;
 mod job;
 mod live;
 pub mod policy;
+// DanyWhere: a preview engine of its own beside the model (a trial).
+mod preview;
 
 use danywhere_core::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
@@ -234,6 +237,10 @@ pub struct TranscriptionHost {
     /// meanwhile. A function, as the microphone is set up after this
     /// manager (and not at all in a headless run).
     pub is_recording: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// A preview engine of its own, which shows a dictation's words beside
+    /// a model that doesn't stream (a trial: `live_preview`); `None` for
+    /// the way of every release, where only a streaming model shows words.
+    pub preview: Option<Arc<dyn PreviewEngine>>,
 }
 
 #[derive(Clone)]
@@ -2917,6 +2924,7 @@ pub(crate) mod testing {
     use crate::model::ModelManager;
     use danywhere_core::app_paths::{AppPaths, SystemDirs};
     use danywhere_core::events::testing::RecordingSink;
+    use danywhere_core::live_preview::PreviewEngine;
     use danywhere_core::notice_board::testing::RecordingNotices;
     use danywhere_core::settings::testing::MemoryFile;
     use danywhere_core::surface::testing::RecordingSurface;
@@ -2928,11 +2936,22 @@ pub(crate) mod testing {
         pub settings: Arc<MemoryFile>,
         pub surface: Arc<RecordingSurface>,
         pub notices: Arc<RecordingNotices>,
+        /// What the manager and its models told the frontend.
+        pub events: Arc<RecordingSink>,
     }
 
     /// A manager over the models in the data folder `data` (none
     /// downloaded) with fresh fakes as its host; no microphone records.
     pub(crate) fn manager(data: &Path) -> (TranscriptionManager, Fakes) {
+        manager_with_preview(data, None)
+    }
+
+    /// [`manager`] with `preview` as the engine that shows a dictation's
+    /// words beside its model.
+    pub(crate) fn manager_with_preview(
+        data: &Path,
+        preview: Option<Arc<dyn PreviewEngine>>,
+    ) -> (TranscriptionManager, Fakes) {
         let paths = AppPaths::new(
             SystemDirs {
                 app_data: Some(data.to_path_buf()),
@@ -2945,21 +2964,22 @@ pub(crate) mod testing {
             settings: Arc::new(MemoryFile::default()),
             surface: Arc::new(RecordingSurface::default()),
             notices: Arc::new(RecordingNotices::default()),
+            events: Arc::new(RecordingSink::default()),
         };
-        let events = Arc::new(RecordingSink::default());
         let models = Arc::new(
-            ModelManager::new(&paths, events.clone(), fakes.settings.clone())
+            ModelManager::new(&paths, fakes.events.clone(), fakes.settings.clone())
                 .expect("models in a folder of their own"),
         );
         let manager = TranscriptionManager::new(
             models,
-            events,
+            fakes.events.clone(),
             TranscriptionHost {
                 settings: fakes.settings.clone(),
                 paths,
                 surface: fakes.surface.clone(),
                 notices: fakes.notices.clone(),
                 is_recording: Arc::new(|| false),
+                preview,
             },
         )
         .expect("a transcription manager without the app");

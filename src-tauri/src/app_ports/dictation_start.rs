@@ -141,6 +141,10 @@ impl StartModel for AppStart {
             .is_some_and(|m| m.supports_streaming)
     }
 
+    fn previews_beside_model(&self, settings: &AppSettings) -> bool {
+        self.tm.previews_beside_model(settings)
+    }
+
     fn start_stream(&self, settings: &AppSettings) {
         self.tm.start_stream(settings.clone());
     }

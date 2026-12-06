@@ -146,6 +146,15 @@ pub struct StartPlan {
     pub sends_context: bool,
 }
 
+impl StartPlan {
+    /// The plan of a dictation whose words a preview engine of its own
+    /// shows beside its model ([`StartModel::previews_beside_model`], a
+    /// trial: `live_preview`).
+    pub fn with_preview_beside_model(self) -> Self {
+        self
+    }
+}
+
 /// How a dictation started with `binding_id` records: `settings` are the
 /// dictation's ([`ProfileStart::settings`]), `values` its profile's
 /// values (its own, or the one in use), and `model_streams` whether its
@@ -253,6 +262,12 @@ pub trait StartModel {
     fn files(&self, model: &str) -> Result<(), String>;
     /// Whether `model` says it streams; unknown counts as not.
     fn streams(&self, model: &str) -> bool;
+    /// Whether a preview engine of its own shows this dictation's words
+    /// beside its model (a trial: `live_preview`); `settings` are the
+    /// dictation's. No such engine unless the app has one.
+    fn previews_beside_model(&self, _settings: &AppSettings) -> bool {
+        false
+    }
     /// Starts the worker that decodes the recording while it runs, with the
     /// dictation's `settings`.
     fn start_stream(&self, settings: &AppSettings);
@@ -843,6 +858,31 @@ mod tests {
         );
         settings.overlay_style = OverlayStyle::None;
         assert_eq!(plan(&settings, START, true).overlay, StartOverlay::Hidden);
+    }
+
+    /// A trial (`live_preview`): a preview engine of its own shows the
+    /// words of a dictation whose model doesn't stream.
+    #[test]
+    fn a_preview_beside_the_model_shows_the_live_overlay_and_starts_the_worker() {
+        let plain = plan(&settings(), START, false);
+        assert_eq!(plain.overlay, StartOverlay::Recording);
+        assert!(!plain.live_decode);
+
+        let previewed = plain.with_preview_beside_model();
+        assert_eq!(previewed.overlay, StartOverlay::Streaming);
+        // The worker feeds the preview, even with nothing to decode live.
+        assert!(previewed.live_decode);
+    }
+
+    #[test]
+    fn a_preview_beside_the_model_leaves_the_rest_of_the_plan_to_the_model() {
+        let plain = plan(&settings(), START, false);
+        let previewed = plain.with_preview_beside_model();
+        // The inserted text is still the model's, so its voice detection
+        // stays.
+        assert_eq!(previewed.vad_policy, VadPolicy::Offline);
+        assert_eq!(previewed.post_process, plain.post_process);
+        assert_eq!(previewed.sends_context, plain.sends_context);
     }
 
     /// Variant b (user, 2026-11-26): at its start no instruction key was

@@ -94,6 +94,8 @@ pub fn transcription_host(app: &AppHandle, paths: &AppPaths) -> TranscriptionHos
                 .try_state::<Arc<AudioRecordingManager>>()
                 .is_some_and(|recording| recording.is_recording())
         }),
+        // Only a streaming model shows words: the way of every release.
+        preview: None,
     }
 }
 
@@ -164,6 +166,19 @@ mod tests {
         assert!(
             test_audio_microphone(&identifier, Some("/tmp/dictation.wav".into())).is_none(),
             "the release records from the system's microphone"
+        );
+    }
+
+    /// The helper of the live preview trial is in no release
+    /// (`danywhere_core::live_preview`).
+    #[test]
+    fn the_release_build_ignores_the_live_preview_switch() {
+        use danywhere_core::live_preview::PreviewChoice;
+        let identifier = release_identifier();
+        assert_eq!(
+            PreviewChoice::choose(&identifier, Some("sharplight")),
+            PreviewChoice::OwnModel,
+            "{identifier}"
         );
     }
 

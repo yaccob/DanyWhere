@@ -54,6 +54,9 @@ pub mod key_sides;
 pub mod language_decision;
 pub mod language_guess;
 pub mod languages;
+// DanyWhere: where a recording's live preview comes from (a trial,
+// 2026-12-06).
+pub mod live_preview;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
