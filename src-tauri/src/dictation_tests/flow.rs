@@ -3,7 +3,7 @@
 //! against a local server. Moved here from `dictation_flow`'s tests in step
 //! 1g of the backend rework, unchanged but for their paths.
 
-use super::fakes::{CancelAt, Event, FakePorts, KeyChange, Script, MODEL, SAMPLES};
+use super::fakes::{CancelAt, Event, FakePorts, Script, MODEL, SAMPLES};
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_core::delivery::{DictationEnd, DictationNotice};
 use danywhere_core::dictation_context::{CapturedApp, CapturedWindow, WordReplacement};
@@ -3245,35 +3245,6 @@ fn escape_on_a_recording_that_held_nothing_ends_no_hold() {
     coordinator.notify_cancel(true);
     std::thread::sleep(Duration::from_millis(150));
     assert_eq!(input_method_calls(&ports.take_events()), Vec::new());
-}
-
-/// Review finding 14: Escape cancels until the dictation is over, not only
-/// while it records. Its end shortcuts go when the recording ends, Escape
-/// once the dictation ends, right before the coordinator may start the next
-/// recording (which registers it again).
-#[test]
-fn escape_stays_registered_until_the_dictation_ends() {
-    let ports = FakePorts::new(Script::default());
-    finish(&ports, snapshot_with(pasting_with_keys(Access::With, "")));
-    let events = ports.take_events();
-    let pasted = events
-        .iter()
-        .position(|event| matches!(event, Event::Paste { .. }))
-        .unwrap_or_else(|| panic!("{events:#?}"));
-    let finished = events
-        .iter()
-        .position(|event| *event == Event::Finished)
-        .unwrap_or_else(|| panic!("{events:#?}"));
-    // With how many events came before each change.
-    assert_eq!(
-        ports.key_changes(),
-        vec![
-            (KeyChange::EndKeysReleased, 0),
-            (KeyChange::CancelKeyReleased, finished),
-        ],
-        "{events:#?}"
-    );
-    assert!(pasted < finished, "{events:#?}");
 }
 
 #[test]

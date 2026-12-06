@@ -370,14 +370,6 @@ pub trait Session {
     /// The dictation is done with the transcription pipeline: its profile
     /// ends, the model may unload, the coordinator may start the next one.
     fn finished(&self);
-    /// DanyWhere: the recording ended: its end shortcuts and instruction
-    /// keys go; Escape stays and still cancels while the dictation is
-    /// transcribed and post-processed (review finding 14).
-    fn end_recording_keys(&self);
-    /// DanyWhere: the dictation is over, and Escape goes too: once, as its
-    /// task ends however it ends, before [`Session::finished`] lets the
-    /// coordinator start the next recording, which registers it again.
-    fn release_cancel_key(&self);
     /// The dictation post-processes now, whatever its start planned (a
     /// spoken instruction): a post-processing model on this computer starts
     /// loading while the instruction is spoken (`model_warmup`).

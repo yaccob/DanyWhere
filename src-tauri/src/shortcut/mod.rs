@@ -79,14 +79,6 @@ pub fn unregister_cancel_shortcut(app: &AppHandle) {
     profile_sync::set_recording(app, false);
 }
 
-/// DanyWhere: the recording ended (`dictation_flow::stopped`): its end
-/// shortcuts and instruction keys go, while the cancel shortcut stays until
-/// the dictation is over (`unregister_cancel_shortcut`), so Escape still
-/// cancels a transcription or post-processing (review finding 14).
-pub fn end_recording_keys(app: &AppHandle) {
-    profile_sync::set_recording(app, false);
-}
-
 /// Apply the requested cancel state off the calling thread. Start and stop run
 /// on the shortcut handler thread, which must not block on registration, so the
 /// work is spawned. Spawned tasks may run in any order (a very short recording
