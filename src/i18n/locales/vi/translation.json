@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} không tự dùng danh sách từ. Chúng có tác dụng trong các lần đọc chính tả có xử lý sau, khi LLM nhận chúng như các thuật ngữ đã biết.",
         "modelIgnoresNoPostProcess": "{{model}} không tự dùng danh sách từ, và nếu không có xử lý sau thì chúng không có tác dụng.",
         "llmCheckTitle": "Kiểm tra tên bằng LLM, cả khi không xử lý sau",
-        "llmCheckDescription": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó câu được gửi đến {{provider}}.",
+        "llmCheckDescription": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến {{provider}}.",
         "llmCheckNeedsProvider": "Cần một nhà cung cấp xử lý sau có mô hình.",
         "llmCheckNever": "Không dùng được khi xử lý sau đang đặt là “{{mode}}”: lúc đó không có gì được gửi đến nhà cung cấp.",
         "llmCheckNotWith": "Không dùng được với {{provider}}: cần một nhà cung cấp xử lý sau khác có mô hình.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Giới hạn thời gian xử lý sau",
-        "postProcessDescription": "Thời gian tối đa cho bước xử lý sau, kể cả lần thử thứ hai. Sau đó bản chép lời được dùng mà không qua xử lý sau. Thời gian khởi động mô hình trên máy tính này không được tính. Số giây nguyên từ {{min}} đến {{max}}.",
+        "postProcessDescription": "Thời gian tối đa cho bước xử lý sau, kể cả lần thử thứ hai. Sau đó bản chép lời được dùng mà không qua xử lý sau. Thời gian khởi động mô hình trên máy tính này không được tính. Khi vẫn giữ cài đặt gốc, mô hình trên máy tính này được thêm thời gian cho các lần đọc chính tả dài hơn. Số giây nguyên từ {{min}} đến {{max}}.",
         "modelListTitle": "Giới hạn thời gian danh sách mô hình",
         "modelListDescription": "Thời gian chờ danh sách mô hình của nhà cung cấp trong mục Xử lý sau. Số giây nguyên từ {{min}} đến {{max}}.",
         "unit": "giây",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Phiên âm lại (giữ Shift: và xử lý sau)",
       "postProcessOff": "Xử lý sau đang tắt trong cài đặt",
       "postProcessNotSetUp": "Hãy chọn nhà cung cấp, mô hình và lời nhắc trong mục Xử lý sau trước",
+      "postProcessInstructionOnly": "Hậu xử lý bằng hướng dẫn của riêng bạn",
+      "postProcessInstructionOnlyHint": "Không có prompt nào đang bật, nên hướng dẫn chạy một mình. Kết quả được thêm vào thành một phiên bản mới.",
       "recordingRemoved": "Đã xóa bản ghi âm để không vượt giới hạn dung lượng",
       "recordingNotSaved": "Không lưu được bản ghi âm",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "Với phiên bản này, chỉ tên của prompt được lưu lại.",
         "none": "Chưa xử lý sau",
         "notThisVersion": "Phiên bản này chưa được xử lý sau",
-        "noResult": "Đã yêu cầu xử lý sau nhưng không có kết quả"
+        "noResult": "Đã yêu cầu xử lý sau nhưng không có kết quả",
+        "endedWith": "Kết thúc bằng {{keys}}",
+        "endedWithNamed": "Kết thúc bằng “{{name}}” ({{keys}})",
+        "noResultBecause": "Đã yêu cầu xử lý sau nhưng không có kết quả: {{reason}}"
       },
       "sent": {
         "label": "Những gì đã rời khỏi máy tính này",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "{{count}} lần đọc chính tả trước"
         }
       },
+      "inserted": {
+        "inputMethod": "Đã chèn vào {{app}} qua phương thức nhập của DanyWhere",
+        "pasted": "Đã chèn vào {{app}}: {{method}}",
+        "service": "Đã chèn vào {{app}} bằng dịch vụ macOS",
+        "clipboard": "Để lại trong bảng nhớ tạm, không chèn",
+        "kept": "Không chèn: đã chờ trong Lịch sử",
+        "copied": "Đã sao chép vào bảng nhớ tạm thay vì chèn",
+        "failed": "Không chèn vào {{app}}: chèn thất bại",
+        "appInFront": "ứng dụng ở phía trước",
+        "text": "Văn bản khi rời DanyWhere"
+      },
       "contextEntryJump": "Hiện trong lịch sử để sửa",
       "dropTitle": "Thả để chép lời",
       "dropDescription": "Nó sẽ xuất hiện trong Lịch sử.",
       "promptMenu": {
-        "button": "Hậu xử lý bằng một prompt",
+        "button": "Hậu xử lý bằng hướng dẫn hoặc một prompt",
         "title": "Hậu xử lý bằng",
         "active": "đang bật",
         "withoutSpokenInstruction": "Không có hướng dẫn bằng giọng nói",
@@ -2032,6 +2048,7 @@
       "emptyReply": "{{provider}} không trả về văn bản nào.",
       "truncated": "Câu trả lời bị cắt ở giới hạn đầu ra của mô hình.",
       "implausibleReply": "Mô hình không trả về văn bản dùng được.",
+      "tooLongForLocalModel": "Lần đọc chính tả quá dài cho mô hình trên máy tính này; hãy đọc thành các phần ngắn hơn, hoặc dùng một nhà cung cấp trực tuyến cho các lần đọc dài.",
       "unavailable": "{{provider}} không khả dụng trên máy tính này.",
       "other": "Lỗi: {{error}}",
       "freeBusy": "Các mô hình miễn phí tại {{provider}} đang quá tải; hãy thử lại sau giây lát.",

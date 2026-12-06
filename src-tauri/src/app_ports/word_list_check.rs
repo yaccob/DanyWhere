@@ -23,6 +23,8 @@ impl AskProvider for LlmProvider {
                 settings,
                 &request.provider.id,
             ),
+            // The answer is a handful of numbers: the endpoint's default.
+            answer_limit: None,
         };
         async move {
             let completion = match request.system {

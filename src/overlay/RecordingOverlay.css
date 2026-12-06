@@ -238,8 +238,7 @@
   flex-direction: column;
   padding-top: 12px;
   padding-bottom: 0px;
-  padding-left: 14px;
-  padding-right: 14px;
+  padding-inline: 14px;
   font-size: 15px;
   font-style: italic;
   line-height: 1.35;
@@ -270,7 +269,7 @@
   width: 2px;
   height: 1.02em;
   translate: 0 3px;
-  margin-left: 1px;
+  margin-inline-start: 1px;
   background: var(--s-accent);
   border-radius: 2px;
   animation: scaret-blink 1.05s steps(1) infinite;
@@ -282,7 +281,12 @@
 }
 
 /* base row — dot (left) | waveform (center) | timer + cancel (right).
-   Same structure for pill & panel; the dot stays anchored left in both. */
+   Same structure for pill & panel; the dot stays anchored left in both.
+   DanyWhere: from right to left (Arabic, Hebrew) the row turns round, and
+   every horizontal space below is logical (margin-inline-start, …), so it
+   turns round with it; a physical one stays on its side and glued the check
+   mark to the waveform and a long profile name to the cancel button there
+   (overlayDirection.test.ts). */
 .sbase {
   height: var(--ov-base-h);
   flex: none; /* the control row never squashes; only the text region gives */
@@ -296,7 +300,7 @@
 }
 .sbase-l {
   display: flex;
-  padding-left: 5px;
+  padding-inline-start: 5px;
   align-items: center;
   justify-self: start;
 }
@@ -354,7 +358,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  padding-right: 8px;
+  padding-inline-end: 8px;
   height: 18px;
   flex: none;
 }
@@ -456,7 +460,7 @@
 .ssep {
   width: 1px;
   height: 18px;
-  margin-right: 7px;
+  margin-inline-end: 7px;
   flex: none;
   background: var(--s-border);
 }
@@ -472,7 +476,7 @@
   justify-content: center;
 }
 .sprofile .sglyph {
-  margin-right: 5px;
+  margin-inline-end: 5px;
 }
 .sglyph.window {
   color: var(--color-moss);
@@ -487,7 +491,7 @@
   font-size: 12px;
   color: var(--s-muted);
   white-space: nowrap;
-  padding-right: 6px;
+  padding-inline-end: 6px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -500,7 +504,7 @@
   display: block;
   width: 14px;
   height: 14px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   flex: none;
   color: var(--color-moss);
 }
@@ -517,7 +521,7 @@
 .ssel {
   display: flex;
   align-items: center;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   flex: none;
   color: var(--color-moss);
 }
@@ -529,7 +533,7 @@
 }
 .ssel-count {
   font-size: 12px;
-  margin-left: 3px;
+  margin-inline-start: 3px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -542,9 +546,11 @@
 /* DanyWhere: the recording takes a spoken instruction
    (dictation_flow/instruction.rs): its glyph and label before the waveform,
    the check mark once the text is transcribed: 14px and 5px, the label and
-   6px, 4px and 14px (INSTRUCTION_GLYPH, INSTRUCTION_LABEL_GAP and TEXT_READY
-   in overlayProfile.ts). Live's text goes grey, the instruction's line
-   follows it. */
+   6px, 4px, 14px and 6px (INSTRUCTION_GLYPH, INSTRUCTION_LABEL_GAP and
+   TEXT_READY in overlayProfile.ts); the 6px after the check mark keep it
+   clear of the cancel button, as a profile's name is. The probe that
+   measures the label draws it in the label's weight. Live's text goes grey,
+   the instruction's line follows it. */
 .sinstr {
   --s-instruction: var(--color-warning);
 }
@@ -552,15 +558,18 @@
   display: block;
   width: 14px;
   height: 14px;
-  margin-right: 5px;
+  margin-inline-end: 5px;
   flex: none;
   color: var(--s-instruction);
 }
-.sinstr-label {
+.sinstr-label,
+.sprobe.sinstr-probe {
   font-size: 12px;
   font-weight: 600;
+}
+.sinstr-label {
   white-space: nowrap;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   flex: none;
   color: var(--s-instruction);
 }
@@ -568,7 +577,8 @@
   display: block;
   width: 14px;
   height: 14px;
-  margin-left: 4px;
+  margin-inline-start: 4px;
+  margin-inline-end: 6px;
   flex: none;
   color: var(--s-accent);
   visibility: hidden;

@@ -163,6 +163,18 @@ const REASONS: [string, Record<string, unknown>, string][] = [
     },
     "The model on this computer isn't downloaded; set it up again under Post Process.",
   ],
+  [
+    // The dictation and its answer don't fit into what the model on this
+    // computer holds at once (user, 2026-12-05 16:32, option a).
+    "a dictation too long for the model on this computer",
+    {
+      reason: "too-long-for-local-model",
+      providerId: "local",
+      provider: "DanyWhere (local)",
+      model: "gemma-4-12b",
+    },
+    "The dictation is too long for the model on this computer; dictate in shorter parts, or use an online provider for long dictations.",
+  ],
 ];
 
 // ---- the sentence per reason -----------------------------------------------
@@ -195,6 +207,21 @@ check("German: a model the custom provider doesn't have", () =>
       detail({ reason: "model-not-found", ...CUSTOM }),
     ),
     "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt. Der Anbieter „Eigener Anbieter“ kennt das Modell „gemma4-12b-qat“ nicht.",
+  ),
+);
+check("German: a dictation too long for the model on this computer", () =>
+  assert.equal(
+    withPostProcessFailureReason(
+      de,
+      "BASE",
+      detail({
+        reason: "too-long-for-local-model",
+        providerId: "local",
+        provider: "DanyWhere (local)",
+        model: "gemma-4-12b",
+      }),
+    ),
+    "BASE Das Diktat ist zu lang für das Modell auf diesem Computer; diktiere in kürzeren Teilen oder nimm für lange Diktate einen Anbieter im Internet.",
   ),
 );
 check("German: the model on this computer is missing", () =>

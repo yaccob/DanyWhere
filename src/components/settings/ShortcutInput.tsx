@@ -21,7 +21,10 @@ interface ShortcutInputProps {
  * too and keeps the combination (review 2026-12-05, finding 31); one with a
  * modifier is recorded, and Cancel's factory Escape comes back with the
  * factory button. The field stays one button while it records, so the focus
- * stays on it.
+ * stays on it. A capture begun from the keyboard gives the focus back to the
+ * field when it ends by keys (a combination or Escape), whatever moved it
+ * meanwhile: in Dev it once stood on "Defaults" after Escape (qa
+ * 2026-12-06_0720, section C).
  */
 export const ShortcutInput: React.FC<ShortcutInputProps> = ({
   descriptionMode = "tooltip",
@@ -32,16 +35,29 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
   const { t } = useTranslation();
   const { getSetting, resetBinding, isUpdating, isLoading } = useSettings();
   const osType = useOsType();
+  const shortcutRef = useRef<HTMLButtonElement | null>(null);
+  // Whether the field had the keyboard focus when its capture began; a
+  // press elsewhere ends the capture without taking it back.
+  const refocus = useRef(false);
   const { capturing, partial, start, cancel } = useShortcutCapture(
     shortcutId,
     osType,
-    { escapeCancels: "alone" },
+    {
+      escapeCancels: "alone",
+      onDone: () => {
+        if (refocus.current)
+          shortcutRef.current?.focus({ preventScroll: true });
+        refocus.current = false;
+      },
+    },
   );
-  const shortcutRef = useRef<HTMLButtonElement | null>(null);
 
   const bindings = getSetting("bindings") || {};
 
-  usePressAway(capturing, shortcutRef, cancel);
+  usePressAway(capturing, shortcutRef, () => {
+    refocus.current = false;
+    cancel();
+  });
 
   // If still loading, show loading state
   if (isLoading) {
@@ -135,7 +151,9 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
               : "px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
           }
           onClick={() => {
-            if (!capturing) void start();
+            if (capturing) return;
+            refocus.current = document.activeElement === shortcutRef.current;
+            void start();
           }}
           // While it records, a key pressed on it is part of the combination:
           // Space or Enter must not click it, Tab must not move on.

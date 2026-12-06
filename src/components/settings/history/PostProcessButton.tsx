@@ -8,6 +8,10 @@
 // entry with a spoken instruction (strand Z1), a click runs with it, as the
 // dictation did, and the menu has an item that runs without it. Its first
 // item opens a field for an instruction of one's own (user, 2026-11-29).
+// With no prompt active such an instruction still runs alone (actions.rs),
+// so then the wand opens that field, and its menu keeps the item, as long
+// as post-processing is on with a provider and a model (ROADMAP section 3,
+// item 6).
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, WandSparkles } from "lucide-react";
@@ -53,9 +57,16 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
 }) => {
   const { t } = useTranslation();
   const ready = availability === "ready";
-  const usable = ready && !disabled;
+  // No prompt active, but an instruction of one's own can run: on, with a
+  // provider and a model, as for a prompt chosen by name (`menuUsable`).
+  const instructionOnly =
+    availability === "not_set_up" &&
+    menuUsable &&
+    onRunWithInstruction !== undefined;
+  const usable = (ready || instructionOnly) && !disabled;
   const withoutInstruction = ready ? onRunWithoutInstruction : undefined;
-  const withInstruction = ready ? onRunWithInstruction : undefined;
+  const withInstruction =
+    ready || instructionOnly ? onRunWithInstruction : undefined;
   // The items before the prompts: with an instruction of one's own, then
   // without the spoken one.
   const leading = [
@@ -123,19 +134,23 @@ export const PostProcessButton: React.FC<PostProcessButtonProps> = ({
   // The tooltip may explain; the name a screen reader reads is one line.
   const label = ready
     ? t(`${KEYS}.postProcessFurther`)
-    : availability === "off"
-      ? t("settings.history.postProcessOff")
-      : t("settings.history.postProcessNotSetUp");
+    : instructionOnly
+      ? t("settings.history.postProcessInstructionOnly")
+      : availability === "off"
+        ? t("settings.history.postProcessOff")
+        : t("settings.history.postProcessNotSetUp");
   const title = ready
     ? `${label}\n${t(`${KEYS}.postProcessFurtherHint`)}`
-    : label;
+    : instructionOnly
+      ? `${label}\n${t("settings.history.postProcessInstructionOnlyHint")}`
+      : label;
   const menuLabel = t("settings.history.promptMenu.button");
 
   return (
     <div ref={wrapRef} className="relative flex items-center">
       <button
         type="button"
-        onClick={usable ? onRun : undefined}
+        onClick={usable ? (ready ? onRun : onRunWithInstruction) : undefined}
         aria-disabled={!usable || undefined}
         title={title}
         aria-label={label}

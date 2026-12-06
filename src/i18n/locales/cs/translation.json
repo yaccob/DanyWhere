@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} seznamy slov sám nepoužívá. Fungují v diktátech s následným zpracováním, kde je LLM dostane jako známé pojmy.",
         "modelIgnoresNoPostProcess": "{{model}} seznamy slov sám nepoužívá a bez následného zpracování nemají žádný účinek.",
         "llmCheckTitle": "Kontrolovat jména pomocí LLM, i bez následného zpracování",
-        "llmCheckDescription": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Věta pak putuje k {{provider}}.",
+        "llmCheckDescription": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje k {{provider}}.",
         "llmCheckNeedsProvider": "Vyžaduje poskytovatele následného zpracování s modelem.",
         "llmCheckNever": "Ne, dokud je následné zpracování nastaveno na „{{mode}}“: pak se nic neposílá žádnému poskytovateli.",
         "llmCheckNotWith": "Ne s {{provider}}: vyžaduje jiného poskytovatele následného zpracování s modelem.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Časový limit následného zpracování",
-        "postProcessDescription": "Jak dlouho smí následné zpracování trvat, včetně druhého pokusu. Poté se použije přepis bez následného zpracování. Spuštění modelu na tomto počítači se nepočítá. Celé sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak dlouho smí následné zpracování trvat, včetně druhého pokusu. Poté se použije přepis bez následného zpracování. Spuštění modelu na tomto počítači se nepočítá. Dokud platí tovární nastavení, dostane model na tomto počítači u delších diktátů více času. Celé sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Časový limit seznamu modelů",
         "modelListDescription": "Jak dlouho čekat na seznam modelů poskytovatele v části Následné zpracování. Celé sekundy od {{min}} do {{max}}.",
         "unit": "s",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Přepsat znovu (s Shiftem: a následně zpracovat)",
       "postProcessOff": "Následné zpracování je v nastavení vypnuté",
       "postProcessNotSetUp": "Nejprve v Následném zpracování vyberte poskytovatele, model a prompt",
+      "postProcessInstructionOnly": "Následně zpracovat vlastním pokynem",
+      "postProcessInstructionOnlyHint": "Žádný pokyn ze seznamu není aktivní, takže se vlastní pokyn použije samostatně. Výsledek se přidá jako nová verze.",
       "recordingRemoved": "Nahrávka smazána kvůli limitu místa",
       "recordingNotSaved": "Nahrávku se nepodařilo uložit",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "U této verze se uchoval jen název pokynu.",
         "none": "Bez následného zpracování",
         "notThisVersion": "Tato verze není následně zpracovaná",
-        "noResult": "Následné zpracování vyžádáno, bez výsledku"
+        "noResult": "Následné zpracování vyžádáno, bez výsledku",
+        "endedWith": "Ukončeno pomocí {{keys}}",
+        "endedWithNamed": "Ukončeno pomocí „{{name}}“ ({{keys}})",
+        "noResultBecause": "Následné zpracování vyžádáno, bez výsledku: {{reason}}"
       },
       "sent": {
         "label": "Co opustilo tento počítač",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "{{count}} dřívějších diktátů"
         }
       },
+      "inserted": {
+        "inputMethod": "Vloženo do {{app}} vstupní metodou DanyWhere",
+        "pasted": "Vloženo do {{app}}: {{method}}",
+        "service": "Vloženo do {{app}} službou macOS",
+        "clipboard": "Ponecháno ve schránce, nevloženo",
+        "kept": "Nevloženo: čekalo v historii",
+        "copied": "Zkopírováno do schránky místo vložení",
+        "failed": "Nevloženo do {{app}}: vložení selhalo",
+        "appInFront": "aplikace v popředí",
+        "text": "Text, jak opustil DanyWhere"
+      },
       "contextEntryJump": "Zobrazit v historii a opravit",
       "dropTitle": "Pusťte pro přepis",
       "dropDescription": "Zobrazí se v historii.",
       "promptMenu": {
-        "button": "Následně zpracovat jedním pokynem",
+        "button": "Následně zpracovat vlastním pokynem nebo jedním z pokynů",
         "title": "Následně zpracovat pomocí",
         "active": "aktivní",
         "withoutSpokenInstruction": "Bez mluveného pokynu",
@@ -2032,6 +2048,7 @@
       "emptyReply": "{{provider}}: odpověď neobsahuje žádný text.",
       "truncated": "Odpověď byla useknuta na výstupním limitu modelu.",
       "implausibleReply": "Model nevrátil žádný použitelný text.",
+      "tooLongForLocalModel": "Diktát je pro model na tomto počítači příliš dlouhý; diktujte po kratších částech, nebo pro dlouhé diktáty použijte online poskytovatele.",
       "unavailable": "{{provider}}: na tomto počítači není k dispozici.",
       "other": "Chyba: {{error}}",
       "freeBusy": "{{provider}}: bezplatné modely jsou právě vytížené; zkuste to za chvíli znovu.",

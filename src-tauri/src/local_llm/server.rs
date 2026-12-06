@@ -24,7 +24,9 @@ use std::time::{Duration, Instant};
 
 /// Context for frame, prompts, context block, dictation and answer: the
 /// user's own prompt is about 1300 tokens, a full context block about 1300.
-pub const CONTEXT_TOKENS: u32 = 8192;
+/// The number lives in the core, which sizes the answer by it
+/// (`llm_timeouts::local_answer_limit`).
+pub const CONTEXT_TOKENS: u32 = danywhere_core::llm_timeouts::LOCAL_CONTEXT_TOKENS;
 
 /// The server unloads the model after this long without a request.
 pub const IDLE_UNLOAD: Duration = Duration::from_secs(30 * 60);

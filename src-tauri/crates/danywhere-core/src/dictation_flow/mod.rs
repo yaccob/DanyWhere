@@ -26,6 +26,7 @@ use specta::Type;
 use crate::cancellation::complete_unless_cancelled;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
 use crate::dictation_context::{CapturedApp, ContextQuery, PromptSelection, WordReplacement};
+use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::history_entry::{EntrySelection, SpokenInstruction, TranscribedWith};
 use crate::insertion::{InputMethod, InsertFailure, PasteOutcome};
@@ -543,6 +544,15 @@ async fn finish_transcribed<P: DictationPorts>(
     } = transcribed;
     let use_streaming_overlay = snapshot.use_streaming_overlay;
 
+    // DanyWhere: the text is kept next to the recording until the entry is
+    // saved, so the app ending during the word list check or
+    // post-processing (a quit, a crash, an update's restart) leaves it for
+    // the next start, which gives the recording an entry with it (review
+    // finding 12). A cancel drops it with the recording.
+    if !transcription.trim().is_empty() {
+        ports.keep_transcript(&file_name, &transcription);
+    }
+
     // DanyWhere: words that resemble a word list's term,
     // after a model that didn't take the lists: checked
     // with the post-processing provider when the user
@@ -569,6 +579,10 @@ async fn finish_transcribed<P: DictationPorts>(
             return;
         };
         let (text, replaced) = apply_word_list_check(&snapshot.settings, transcription, checked);
+        if !replaced.is_empty() && !text.trim().is_empty() {
+            // The text as checked, for the next start too.
+            ports.keep_transcript(&file_name, &text);
+        }
         for replacement in replaced {
             if !word_replacements.contains(&replacement) {
                 word_replacements.push(replacement);
@@ -703,6 +717,14 @@ async fn finish_transcribed<P: DictationPorts>(
                 model: model_id,
             },
             instruction,
+            // DanyWhere (V6): its profile, its end, and why its
+            // post-processing failed, if it did.
+            Some(crate::dictation_record::DictationRecord::of_dictation(
+                &snapshot.settings.profiles,
+                &snapshot.profile_id,
+                &snapshot.end,
+                processed.post_process_failure.as_ref(),
+            )),
         ) {
             // DanyWhere: its window and context, and
             // what it was made with.
@@ -926,6 +948,13 @@ fn fail_transcription<P: DictationPorts>(
             None,
             Default::default(),
             failure.instruction,
+            // DanyWhere (V6): its profile and its end.
+            Some(crate::dictation_record::DictationRecord::of_dictation(
+                &snapshot.settings.profiles,
+                &snapshot.profile_id,
+                &snapshot.end,
+                None,
+            )),
         ) {
             Ok(entry) => {
                 if let Err(reason) = &failure.wav_saved {
@@ -1408,6 +1437,35 @@ fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) -> bool {
     may
 }
 
+/// DanyWhere: how a dictation's text went, for History's record (V6): from
+/// how [`deliver_text`] `delivered` it, how it is inserted where the input
+/// method has no part (`insertion`), and what came after: a waiting service
+/// call that took it, or the clipboard.
+fn delivery_way(
+    copy_requested: bool,
+    delivered: Result<Delivered, ()>,
+    insertion: Insertion,
+    inserted_by_service: bool,
+    put_on_clipboard: bool,
+) -> DeliveryWay {
+    if copy_requested {
+        return DeliveryWay::Copied;
+    }
+    match delivered {
+        Err(()) => DeliveryWay::Failed,
+        Ok(Delivered::ThroughInputMethod) => DeliveryWay::InputMethod,
+        Ok(Delivered::KeptForSelection) => DeliveryWay::SelectionKept,
+        Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => DeliveryWay::Blocked,
+        Ok(Delivered::AsBefore(PasteOutcome::Pasted)) => match insertion {
+            Insertion::Paste => DeliveryWay::Pasted,
+            _ if inserted_by_service => DeliveryWay::Service,
+            _ if put_on_clipboard => DeliveryWay::Clipboard,
+            Insertion::LeaveOnClipboard => DeliveryWay::Clipboard,
+            _ => DeliveryWay::Kept,
+        },
+    }
+}
+
 /// What the paste thread delivers ([`deliver_dictation`]).
 struct Delivery {
     /// The dictation's snapshot: its settings, profile values, end, session
@@ -1576,6 +1634,9 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // DanyWhere: "Copy Last Transcript"
     // during this dictation puts it on the
     // clipboard instead (below).
+    // DanyWhere: what History keeps of where the text went (V6).
+    let record_text = final_text.clone();
+    let record_append = append_text.clone();
     let (pasted, app_to_restart) = if context.copy_requested {
         log::info!("Copy Last Transcript asked for this dictation; not pasting it.");
         (Ok(Delivered::AsBefore(PasteOutcome::Pasted)), None)
@@ -1595,6 +1656,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // DanyWhere: the text is in, the cursor placed: done with the selection.
     ports.discard_selection();
     let inserted_by_input_method = pasted == Ok(Delivered::ThroughInputMethod);
+    let delivered_as: Result<Delivered, ()> =
+        pasted.as_ref().map(|delivered| *delivered).map_err(|_| ());
     let kept_for_selection = pasted == Ok(Delivered::KeptForSelection);
     let (outcome, notice) = match pasted {
         Ok(
@@ -1668,6 +1731,35 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     } else {
         None
     };
+    // DanyWhere (V6): History keeps how and where the text went, word for
+    // word, so the entry shows what went into the application after its
+    // version was changed.
+    if let Some(entry_id) = saved_entry_id {
+        let way = delivery_way(
+            context.copy_requested,
+            delivered_as,
+            crate::delivery::insertion(&settings, context.without_input_method()),
+            inserted_by_service,
+            put_on_clipboard.is_some(),
+        );
+        let reached_app =
+            way.inserted() || matches!(way, DeliveryWay::Blocked | DeliveryWay::Failed);
+        let delivered = crate::dictation_record::RecordedDelivery {
+            way,
+            paste_method: (way == DeliveryWay::Pasted).then_some(settings.paste_method),
+            app_name: if reached_app {
+                ports.app_in_front()
+            } else {
+                None
+            },
+            text: record_text,
+            append_text: record_append,
+            at: chrono::Utc::now().timestamp(),
+        };
+        if let Err(err) = ports.record_entry_delivered(entry_id, &delivered) {
+            warn!("Failed to store where the dictation's text went: {err}");
+        }
+    }
     // DanyWhere: the result of a rework the model
     // saw only the beginning of, kept from
     // replacing the selection, says why it waits

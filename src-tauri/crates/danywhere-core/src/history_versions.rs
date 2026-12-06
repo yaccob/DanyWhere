@@ -861,6 +861,7 @@ pub fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
         spoken_instruction: None,
         spoken_instruction_file: None,
         selection: None,
+        dictation: None,
     }
 }
 

@@ -599,11 +599,10 @@ jobs:
           # linuxdeploy passes this to appimagetool, which writes it as
           # X-AppImage-Version for desktop integration tools such as Gear Lever.
           LINUXDEPLOY_OUTPUT_VERSION: ${{ contains(inputs.platform, 'ubuntu') && steps.get-version.outputs.version || '' }}
+        # Builds and signs only. The packages go into the release in the
+        # job's last step, "Upload to the release", once every check below
+        # has passed (review finding 16).
         with:
-          tagName: ${{ inputs.release-id && format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) || '' }}
-          releaseName: ${{ inputs.release-id && format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) || '' }}
-          releaseId: ${{ inputs.release-id }}
-          assetNamePattern: ${{ steps.patch-release-name.outputs.platform }}
           args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
 
       # Ad hoc signed (signingIdentity "-" in tauri.conf.json), not notarized,
@@ -616,9 +615,9 @@ jobs:
         with:
           args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}
 
-      # tauri-action uploads release assets before returning. All AppImage
-      # filtering therefore happens inside linuxdeploy above; this verifies the
-      # exact artifact Tauri signed and uploaded.
+      # All AppImage filtering happens inside linuxdeploy above, before Tauri
+      # signs the AppImage; this verifies the exact artifact Tauri signed and
+      # the last step uploads.
       - name: Verify AppImage version metadata
         if: contains(inputs.platform, 'ubuntu')
         shell: bash
@@ -681,6 +680,7 @@ jobs:
 
           PROFILE="${{ steps.build-profile.outputs.profile }}"
           BUNDLE_DIR="src-tauri/target/${PROFILE}/bundle"
+          EXPECTED_COMMIT="$(git rev-parse HEAD)"
 
           require_pattern() {
             local listing="$1"
@@ -719,6 +719,16 @@ jobs:
               xvfb-run -a "${root}/usr/bin/${BIN}" --list-devices \
                 >/tmp/danywhere-package-smoke.log 2>&1
             echo "${label} --list-devices smoke passed"
+
+            # Every package names the commit it was built from (build_info.rs).
+            local version_output
+            version_output=$(LD_LIBRARY_PATH="${root}/usr/lib/${LIBDIR}:${root}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
+              xvfb-run -a "${root}/usr/bin/${BIN}" --version 2>&1)
+            if [[ "$version_output" != *"(commit ${EXPECTED_COMMIT})"* ]]; then
+              echo "ERROR: ${label} --version does not name commit ${EXPECTED_COMMIT}: ${version_output}" >&2
+              exit 1
+            fi
+            echo "${label} --version names commit ${EXPECTED_COMMIT}"
           }
 
           # danywhere-llm-host sits at <resources>/danywhere-llm-host/, where
@@ -897,6 +907,8 @@ jobs:
           $profile = "${{ steps.build-profile.outputs.profile }}"
           $target = "${{ inputs.target }}"
           $base = "src-tauri/target"
+          # Every package names the commit it was built from (build_info.rs).
+          $expectedCommit = (git rev-parse HEAD).Trim()
           if ($target -and $target -ne "x86_64-pc-windows-msvc") {
             $bundleBase = Join-Path $base (Join-Path $target (Join-Path $profile "bundle"))
           } else {
@@ -1084,6 +1096,12 @@ jobs:
               throw "$Label Windows ARM64 package did not expose its required CPU compute device"
             }
 
+            $versionOutput = (& $handy.FullName --version | Out-String)
+            if ($LASTEXITCODE -ne 0 -or -not $versionOutput.Contains("(commit $expectedCommit)")) {
+              throw "$Label $exe --version does not name commit ${expectedCommit}: $versionOutput"
+            }
+            Write-Host "$Label $exe --version names commit $expectedCommit"
+
             # danywhere-llm-host sits in danywhere-llm-host\ next to the program
             # (the resource dir), where local_llm::engine looks, and starts.
             if ($env:LLM_HOST -eq "true") {
@@ -1151,3 +1169,25 @@ jobs:
             src-tauri/target/${{ inputs.target != '' && inputs.target != 'x86_64-pc-windows-msvc' && format('{0}/{1}', inputs.target, steps.build-profile.outputs.profile) || steps.build-profile.outputs.profile }}/bundle/msi/*.msi
             src-tauri/target/${{ inputs.target != '' && inputs.target != 'x86_64-pc-windows-msvc' && format('{0}/{1}', inputs.target, steps.build-profile.outputs.profile) || steps.build-profile.outputs.profile }}/bundle/nsis/*.exe
           retention-days: 30
+
+      # The last step, so that a package reaches the release, and this
+      # platform's entries reach its latest.json, only after every check above
+      # has passed (review finding 16: "Build with Tauri" used to upload, and
+      # the checks then ran on packages that were already public under the
+      # rule "publish once Apple silicon is in the draft", as with 0.9.0).
+      # tauri-action uploads what the build left in the target directory, by
+      # the same names and with the same latest.json entries as before: its
+      # tauriScript is `node -e 0`, which ignores the `build …` arguments and
+      # builds nothing again.
+      - name: Upload to the release
+        if: inputs.release-id != ''
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: node -e 0
+          tagName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
+          releaseName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
+          releaseId: ${{ inputs.release-id }}
+          assetNamePattern: ${{ steps.patch-release-name.outputs.platform }}
+          args: ${{ inputs.build-args }} ${{ env.LLM_HOST_TAURI_ARGS }} ${{ env.NO_UPDATER_TAURI_ARGS }}

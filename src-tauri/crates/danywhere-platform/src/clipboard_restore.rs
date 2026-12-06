@@ -1,0 +1,154 @@
+//! DanyWhere: puts the user's clipboard back once the app in front could
+//! pick up a pasted dictation (ROADMAP 0.9.2, point 5).
+//!
+//! A paste through the clipboard only queues the paste keys: the app in
+//! front reads the clipboard whenever it gets to them, and nothing tells
+//! DanyWhere when that was. The old content used to come back after a fixed
+//! delay ("Paste Delay (After)", 60 ms on macOS and Windows), so an app that
+//! was slow under load pasted the old content instead of the dictation
+//! (TextEdit at a load of 70, 2026-12-05). Now the paste returns as soon as
+//! the keys are out, and the old content comes back in the background after
+//! [`PICKUP_WINDOW`], unless something else was put on the clipboard
+//! meanwhile: the user copied, or DanyWhere left the dictation there on
+//! purpose. The clipboard's change count tells (`PlatformHost::
+//! clipboard_change_count`); where the platform has none (Linux), the paste
+//! puts the old content back itself, after its fixed delay, as before.
+//!
+//! Why not the receipt-sequenced paste (`paste_tx`, "Reliable Paste" in
+//! Debug), which hears when the clipboard is read? It came from Handy as a
+//! beta and was never on by default there: on macOS only the first read is
+//! reported, so a clipboard manager reading first ends the wait early, and
+//! the transcript is a promise the app's main thread has to serve, which
+//! every app in front reads its own way. Handy's own fix (branch
+//! `reliable-paste-restore-delay`, 2026-11-15) restores in the background
+//! after a second as well. Making the promise the default would need a check
+//! in real apps first.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::thread;
+use std::time::Duration;
+
+use log::info;
+
+use crate::clipboard::{paste_lock, restore_clipboard, save_clipboard, SavedClipboard};
+use crate::platform_host::{Host, PlatformHost};
+
+/// How long the old clipboard stays away after the paste keys at least: the
+/// time an app in front gets to pick up the dictation. Handy chose a second
+/// for the same fix; at a load of 70, half a second sufficed in 25 of 25
+/// pastes into TextEdit (2026-12-05).
+pub const PICKUP_WINDOW: Duration = Duration::from_secs(1);
+
+/// The clipboard a paste puts back once its window is over. The app keeps
+/// one in its state ([`PlatformHost::pending_restore`]).
+#[derive(Default)]
+pub struct PendingRestore {
+    slot: Mutex<Option<Pending>>,
+    next_id: AtomicU64,
+}
+
+/// One paste's restore.
+struct Pending {
+    /// Tells this paste's restore from a later one's.
+    id: u64,
+    /// What the clipboard held before the paste.
+    saved: SavedClipboard,
+    /// The clipboard's change count with the dictation on it.
+    change_count: i64,
+}
+
+impl PendingRestore {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<Pending>> {
+        self.slot.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether no restore is pending.
+    #[cfg(test)]
+    pub(crate) fn is_idle(&self) -> bool {
+        self.lock().is_none()
+    }
+}
+
+/// The clipboard a new paste is to put back. While an earlier paste's
+/// restore is pending and the clipboard still holds that dictation, it is
+/// the clipboard that restore would bring back; otherwise what the
+/// clipboard holds now. Ends the pending restore either way: the new paste
+/// takes it over.
+pub(crate) fn take_saved(host: &dyn PlatformHost) -> SavedClipboard {
+    let pending = host.pending_restore().and_then(|slot| slot.lock().take());
+    match pending {
+        Some(p) if host.clipboard_change_count() == Some(p.change_count) => p.saved,
+        _ => save_clipboard(host),
+    }
+}
+
+/// After a paste whose keys went out: puts `saved` back `wait` from now, in
+/// the background, if the clipboard's change count is still `change_count`
+/// then. Gives `saved` back when the host can't do that (no change count or
+/// no place for it), and the caller puts it back itself.
+pub(crate) fn schedule(
+    host: &Host,
+    saved: SavedClipboard,
+    change_count: Option<i64>,
+    wait: Duration,
+) -> Result<(), SavedClipboard> {
+    let (Some(change_count), Some(pending)) = (change_count, host.pending_restore()) else {
+        return Err(saved);
+    };
+    let id = pending.next_id.fetch_add(1, Ordering::Relaxed);
+    *pending.lock() = Some(Pending {
+        id,
+        saved,
+        change_count,
+    });
+    info!("Putting the previous clipboard back in {wait:?}, once the app in front could pick up the dictation");
+
+    let host = host.clone();
+    thread::spawn(move || {
+        thread::sleep(wait);
+        // The paste lock first, as pastes take it before this slot: a paste
+        // or a copy under way finishes before the restore, and takes it over.
+        let _paste = paste_lock().lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(pending) = host.pending_restore() else {
+            return;
+        };
+        let mut slot = pending.lock();
+        let Some(p) = slot.take_if(|p| p.id == id) else {
+            return;
+        };
+        put_back(&*host, p);
+    });
+    Ok(())
+}
+
+/// Puts a pending restore's clipboard back at once: before a copy with ⌘C
+/// reads a selection (it saves and restores the clipboard itself), and
+/// when DanyWhere quits. Call with the paste lock held where one is.
+pub fn settle_now(host: &dyn PlatformHost) {
+    let Some(pending) = host.pending_restore() else {
+        return;
+    };
+    let mut slot = pending.lock();
+    if let Some(p) = slot.take() {
+        put_back(host, p);
+    }
+}
+
+/// Puts `p`'s clipboard back, unless something else was put on the
+/// clipboard since its paste.
+fn put_back(host: &dyn PlatformHost, p: Pending) {
+    if host.clipboard_change_count() == Some(p.change_count) {
+        restore_clipboard(host, &p.saved);
+        info!("Put the previous clipboard back");
+    } else {
+        info!("The clipboard changed since the paste; leaving it as it is");
+    }
+}
+
+/// How long after the paste keys the old clipboard comes back in the
+/// background: "Paste Delay (After)", but never before the app in front
+/// could pick up the dictation.
+pub(crate) fn wait_after_keys(paste_delay_after: Duration, pickup_window: Duration) -> Duration {
+    paste_delay_after.max(pickup_window)
+}

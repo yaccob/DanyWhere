@@ -60,8 +60,8 @@ const unescape = (html: string) =>
     .replace(/&#x27;/g, "'")
     .replace(/&amp;/g, "&");
 
-/** The text the pill shows for a state, as React renders it. */
-const pill = (
+/** The pill's label for a state, as React renders it (markup and all). */
+const labelHtml = (
   state: ReadyNoticeState,
   pasteKeys: string,
   insertKeys: string | null,
@@ -71,8 +71,17 @@ const pill = (
     React.createElement(ReadyNotice, { state, pasteKeys, insertKeys, t }),
   );
   const match = html.match(/<span class="swork-label">([\s\S]*?)<\/span>/);
-  return match ? unescape(match[1]) : `(no label in ${html})`;
+  return match ? match[1] : `(no label in ${html})`;
 };
+
+/** The text the pill shows for a state. */
+const pill = (
+  state: ReadyNoticeState,
+  pasteKeys: string,
+  insertKeys: string | null,
+  t: Translate,
+) =>
+  unescape(labelHtml(state, pasteKeys, insertKeys, t).replace(/<[^>]*>/g, ""));
 
 const shows = (actual: string, expected: string) =>
   assert.equal(actual, expected, `shows "${actual}", not "${expected}"`);
@@ -167,6 +176,29 @@ for (const locale of locales) {
       assert.ok(!expected.startsWith("overlay."), "a translated text");
       if (name !== "clipboard") assert.notEqual(expected, clipboard);
       shows(shown(), expected);
+    });
+  }
+}
+
+// Every locale: the keys read left to right, as in English, also inside an
+// Arabic or Hebrew sentence. Without their own direction the bidi algorithm
+// gives ⌘, ⌃ and ⇧ (neutral characters) the sentence's direction and draws
+// ⌘V as "V⌘" and ⌃⇧V as "V⇧⌃" (seen in the beginners' video in Arabic and
+// Hebrew, 2026-11-28). Microsoft's style guides, Apple's system texts, GTK
+// and Chromium keep shortcuts in Arabic and Hebrew left to right (sources in
+// the sidecar's qa/2026-12-06_0720_nachtlauf-0.9.2.md, section F).
+for (const locale of locales) {
+  const t = translate(locale);
+  for (const [state, keys] of [
+    ["clipboard", "⌘V"],
+    ["ready", "⌃⇧V"],
+  ] as const) {
+    check(`${locale} ${state}: the keys keep their own direction`, () => {
+      const html = labelHtml(state, "⌘V", "⌃⇧V", t);
+      assert.ok(
+        html.includes(`<bdi dir="ltr">${keys}</bdi>`),
+        `keys left to right in ${html}`,
+      );
     });
   }
 }

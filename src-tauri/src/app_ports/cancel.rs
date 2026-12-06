@@ -31,9 +31,6 @@ pub fn discard_current_recording(app: &AppHandle) {
 fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
     info!("Initiating operation cancellation...");
 
-    // Unregister the cancel shortcut asynchronously
-    shortcut::unregister_cancel_shortcut(app);
-
     // Cancel any ongoing recording
     let audio_manager = app.state::<Arc<AudioRecordingManager>>();
     let recording_was_active = audio_manager.is_recording();
@@ -41,6 +38,15 @@ fn cancel_operation(app: &AppHandle, notify_coordinator: bool) {
     // every start, finish and cancel), for the cancel sound below.
     let dictation_was_running = recording_was_active || app.dictation_in_progress();
     audio_manager.cancel_recording();
+
+    // Unregister the cancel shortcut asynchronously. DanyWhere: only after
+    // the recording is stopped (review finding 14). A start whose
+    // microphone opened before that and registers its keys only after this
+    // finds nothing recording and unregisters them itself
+    // (`dictation_start`); one whose microphone opens after it records, and
+    // the coordinator drops it, since this cancel didn't see it
+    // (`transcription_coordinator`).
+    shortcut::unregister_cancel_shortcut(app);
     // DanyWhere: a spoken instruction the recording went on to goes with it
     // (`dictation_flow::instruction`), its text's transcription too.
     danywhere_core::dictation_flow::instruction::discard_pending(

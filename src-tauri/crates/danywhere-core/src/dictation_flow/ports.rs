@@ -159,9 +159,16 @@ pub trait History {
     /// [`save_recording`](Self::save_recording) saved, if it is there: its
     /// dictation was cancelled, and no entry names it.
     fn discard_recording(&self, file_name: &str);
+    /// DanyWhere: keeps the dictation's transcript `text` next to its
+    /// recording `file_name` until its entry is saved, so the app ending
+    /// before that leaves the text with the recording for the next start
+    /// (`HistoryManager::keep_transcript`, review finding 12).
+    fn keep_transcript(&self, file_name: &str, text: &str);
     /// Saves the dictation as a new entry, with the spoken `instruction`'s
-    /// text and audio, if any
-    /// (`HistoryManager::save_entry_with_instruction`).
+    /// text and audio, if any, and what it keeps of the dictation's making
+    /// (`record`: its profile, its end, why its post-processing failed;
+    /// `HistoryManager::save_entry_with_record`).
+    #[allow(clippy::too_many_arguments)]
     fn save_entry(
         &self,
         file_name: String,
@@ -170,7 +177,15 @@ pub trait History {
         post_processed: Option<PostProcessed>,
         made_with: TranscribedWith,
         instruction: Option<SpokenInstruction>,
+        record: Option<crate::dictation_record::DictationRecord>,
     ) -> anyhow::Result<HistoryEntry>;
+    /// DanyWhere: stores how and where the text of entry `entry_id` went
+    /// (`HistoryManager::record_entry_delivered`, V6).
+    fn record_entry_delivered(
+        &self,
+        entry_id: i64,
+        delivered: &crate::dictation_record::RecordedDelivery,
+    ) -> anyhow::Result<()>;
     /// Stores the entry's window, word replacements and the entries sent
     /// along as context (`None`: none were asked for), and marks those as
     /// sent (`HistoryManager::record_entry_context`).
@@ -211,6 +226,10 @@ pub trait Deliver {
     /// (`delivery::INSERT_SERVICE_AVAILABLE`), so a dictation without
     /// Accessibility can wait for it.
     fn insert_service_available(&self) -> bool;
+    /// DanyWhere: the name of the application in front, for History's
+    /// record of where a dictation's text went; `None` when the system
+    /// doesn't say (Linux).
+    fn app_in_front(&self) -> Option<String>;
     /// "Copy Last Transcript" was pressed during dictation `session`: its
     /// text goes on the clipboard instead of being pasted.
     fn copies_instead_of_pasting(&self, session: u64) -> bool;

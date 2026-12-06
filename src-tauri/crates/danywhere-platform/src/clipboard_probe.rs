@@ -1,6 +1,7 @@
 //! DanyWhere: what the app's side of `PlatformHost` asks the system clipboard
 //! itself, because the clipboard plugin can't: whether it holds anything at
-//! all, in any format, and the marks of nspasteboard.org on what it holds.
+//! all, in any format, the marks on what it holds (macOS: nspasteboard.org's
+//! types; Windows: the history and monitoring formats), and its change count.
 //! The plugin reads only text and images and reports "nothing there" for an
 //! empty clipboard and for one holding something else alike (a file copied
 //! in the Finder or Explorer, an app's own format); a paste through the
@@ -65,6 +66,35 @@ pub fn is_empty() -> Result<bool, String> {
     Err("this platform can't tell an empty clipboard".into())
 }
 
+/// The general pasteboard's `changeCount`: it moves whenever any program
+/// puts something on it.
+#[cfg(target_os = "macos")]
+pub fn change_count() -> Option<i64> {
+    Some(change_count_on(&NSPasteboard::generalPasteboard()))
+}
+
+#[cfg(target_os = "macos")]
+fn change_count_on(board: &NSPasteboard) -> i64 {
+    board.changeCount() as i64
+}
+
+/// The clipboard's sequence number: it moves whenever any program puts
+/// something on it. 0 means the window station can't read it.
+#[cfg(windows)]
+pub fn change_count() -> Option<i64> {
+    use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
+
+    // SAFETY: a plain Win32 call without arguments.
+    let number = unsafe { GetClipboardSequenceNumber() };
+    (number != 0).then_some(i64::from(number))
+}
+
+/// X11 and Wayland count no changes that DanyWhere could ask for.
+#[cfg(not(any(target_os = "macos", windows)))]
+pub fn change_count() -> Option<i64> {
+    None
+}
+
 /// The marks of nspasteboard.org on what the general pasteboard holds.
 #[cfg(target_os = "macos")]
 pub fn marks() -> Vec<String> {
@@ -84,11 +114,50 @@ fn marks_on(board: &NSPasteboard) -> Vec<String> {
         .collect()
 }
 
-/// Windows and Linux have marks of their own (Windows: the formats
-/// `ExcludeClipboardContentFromMonitorProcessing`,
-/// `CanIncludeInClipboardHistory`; KDE: `x-kde-passwordManagerHint`), which
-/// DanyWhere doesn't read yet: none.
-#[cfg(not(target_os = "macos"))]
+/// Windows: the formats that keep what the clipboard holds out of
+/// clipboard monitors, out of the history (Win+V) and out of the cloud
+/// clipboard, each with the value that does it (Microsoft, "Cloud Clipboard
+/// and Clipboard History Formats"). A password manager puts them on a copied
+/// password; a paste puts back the ones it found ([`write_marked_text`]).
+#[cfg(windows)]
+const WINDOWS_MARKS: [(&str, u32); 3] = [
+    // Any data counts; Chrome and DanyWhere's reliable paste write 1.
+    ("ExcludeClipboardContentFromMonitorProcessing", 1),
+    ("CanIncludeInClipboardHistory", 0),
+    ("CanUploadToCloudClipboard", 0),
+];
+
+/// The formats of [`WINDOWS_MARKS`] on the clipboard that keep its content
+/// out: the first whatever its value, the other two when they say 0 (a 1
+/// lets it in, as without the format). A value that can't be read counts as
+/// keeping it out. None when the clipboard can't be opened.
+#[cfg(windows)]
+pub fn marks() -> Vec<String> {
+    let Ok(open) = win::Open::new() else {
+        return Vec::new();
+    };
+    WINDOWS_MARKS
+        .iter()
+        .filter(|(name, excluding)| {
+            let Some(data) = open.data(win::format(name)) else {
+                return false;
+            };
+            if *name == WINDOWS_MARKS[0].0 {
+                return true;
+            }
+            match data.get(..4) {
+                Some(value) => {
+                    u32::from_le_bytes([value[0], value[1], value[2], value[3]]) == *excluding
+                }
+                None => true,
+            }
+        })
+        .map(|(name, _)| name.to_string())
+        .collect()
+}
+
+/// KDE's mark (`x-kde-passwordManagerHint`) isn't read yet: none.
+#[cfg(not(any(target_os = "macos", windows)))]
 pub fn marks() -> Vec<String> {
     Vec::new()
 }
@@ -129,8 +198,146 @@ fn write_marked_text_on(board: &NSPasteboard, text: &str, marks: &[String]) -> R
     }
 }
 
+/// Windows: the clipboard opened by DanyWhere, its formats and their data,
+/// for the marks a password manager puts on a copied password.
+#[cfg(windows)]
+mod win {
+    use std::time::Duration;
+
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, GetClipboardData, OpenClipboard, RegisterClipboardFormatW,
+        SetClipboardData,
+    };
+    use windows::Win32::System::Memory::{
+        GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
+    };
+    use windows::Win32::System::Ole::CF_UNICODETEXT;
+
+    /// The clipboard, open until dropped. Another program may hold it open
+    /// for a moment, so opening tries for about half a second.
+    pub(super) struct Open(());
+
+    impl Open {
+        pub(super) fn new() -> Result<Self, String> {
+            let mut last = String::new();
+            for _ in 0..50 {
+                // SAFETY: no owner window; closed again in `drop`.
+                match unsafe { OpenClipboard(None) } {
+                    Ok(()) => return Ok(Self(())),
+                    Err(e) => last = e.to_string(),
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(format!("Could not open the clipboard: {last}"))
+        }
+
+        /// Empties the clipboard and makes DanyWhere its owner.
+        pub(super) fn empty(&self) -> Result<(), String> {
+            // SAFETY: the clipboard is open (`self`).
+            unsafe { EmptyClipboard() }.map_err(|e| format!("EmptyClipboard failed: {e}"))
+        }
+
+        /// Puts `bytes` on the clipboard as `format`.
+        pub(super) fn put(&self, format: u32, bytes: &[u8]) -> Result<(), String> {
+            // SAFETY: the clipboard is open (`self`); the memory is
+            // allocated, filled and unlocked here, and the clipboard owns it
+            // once SetClipboardData succeeded, else it is freed again.
+            unsafe {
+                let memory = GlobalAlloc(GMEM_MOVEABLE, bytes.len().max(1))
+                    .map_err(|e| format!("GlobalAlloc failed: {e}"))?;
+                let target = GlobalLock(memory) as *mut u8;
+                if target.is_null() {
+                    let _ = GlobalFree(Some(memory));
+                    return Err("GlobalLock failed".into());
+                }
+                std::ptr::copy_nonoverlapping(bytes.as_ptr(), target, bytes.len());
+                let _ = GlobalUnlock(memory);
+                if let Err(e) = SetClipboardData(format, Some(HANDLE(memory.0))) {
+                    let _ = GlobalFree(Some(memory));
+                    return Err(format!("SetClipboardData failed: {e}"));
+                }
+            }
+            Ok(())
+        }
+
+        /// Puts `text` on the clipboard as Unicode text.
+        pub(super) fn put_text(&self, text: &str) -> Result<(), String> {
+            let bytes: Vec<u8> = text
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .flat_map(u16::to_le_bytes)
+                .collect();
+            self.put(u32::from(CF_UNICODETEXT.0), &bytes)
+        }
+
+        /// The data of `format` on the clipboard; none when it isn't there.
+        pub(super) fn data(&self, format: u32) -> Option<Vec<u8>> {
+            // SAFETY: the clipboard is open (`self`); the handle stays the
+            // clipboard's, and is only locked for the copy.
+            unsafe {
+                let handle = GetClipboardData(format).ok()?;
+                let memory = HGLOBAL(handle.0);
+                let size = GlobalSize(memory);
+                let source = GlobalLock(memory) as *const u8;
+                if source.is_null() {
+                    return Some(Vec::new());
+                }
+                let data = std::slice::from_raw_parts(source, size).to_vec();
+                let _ = GlobalUnlock(memory);
+                Some(data)
+            }
+        }
+
+        /// The Unicode text on the clipboard.
+        #[cfg(test)]
+        pub(super) fn text(&self) -> Option<String> {
+            let data = self.data(u32::from(CF_UNICODETEXT.0))?;
+            let (pairs, _) = data.as_chunks::<2>();
+            let units: Vec<u16> = pairs
+                .iter()
+                .map(|pair| u16::from_le_bytes(*pair))
+                .take_while(|&unit| unit != 0)
+                .collect();
+            Some(String::from_utf16_lossy(&units))
+        }
+    }
+
+    impl Drop for Open {
+        fn drop(&mut self) {
+            // SAFETY: opened in `new`.
+            let _ = unsafe { CloseClipboard() };
+        }
+    }
+
+    /// The number of the clipboard format named `name`.
+    pub(super) fn format(name: &str) -> u32 {
+        let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+        // SAFETY: `wide` is a NUL-terminated UTF-16 string that outlives the call.
+        unsafe { RegisterClipboardFormatW(PCWSTR(wide.as_ptr())) }
+    }
+}
+
+/// Windows: puts `text` on the clipboard with the formats of
+/// [`WINDOWS_MARKS`] named in `marks` (from [`marks`]), each with the value
+/// that keeps the text out. A failure leaves it to the caller, which then
+/// empties the clipboard rather than leave the text there unmarked.
+#[cfg(windows)]
+pub fn write_marked_text(text: &str, marks: &[String]) -> Result<(), String> {
+    let open = win::Open::new()?;
+    open.empty()?;
+    open.put_text(text)?;
+    for (name, value) in WINDOWS_MARKS {
+        if marks.iter().any(|mark| mark == name) {
+            open.put(win::format(name), &value.to_le_bytes())?;
+        }
+    }
+    Ok(())
+}
+
 /// No marks to write where [`marks`] finds none.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 pub fn write_marked_text(_text: &str, _marks: &[String]) -> Result<(), String> {
     Err("this platform has no clipboard marks".into())
 }
@@ -179,6 +386,19 @@ mod tests {
         assert!(!is_empty_on(&board.0));
     }
 
+    // A paste's restore later reads in it whether the dictation is still
+    // what the clipboard holds (`clipboard_restore`).
+    #[test]
+    fn the_change_count_moves_with_every_write() {
+        let board = Scratch::new();
+        let before = change_count_on(&board.0);
+        write_marked_text_on(&board.0, "Hallo", &[]).unwrap();
+        let after = change_count_on(&board.0);
+        assert!(after > before, "{before} → {after}");
+        board.0.clearContents();
+        assert!(change_count_on(&board.0) > after);
+    }
+
     #[test]
     fn a_text_without_marks_has_none_and_an_emptied_pasteboard_is_empty() {
         let board = Scratch::new();
@@ -192,5 +412,111 @@ mod tests {
             });
         assert_eq!(marks_on(&board.0), Vec::<String>::new());
         assert!(!is_empty_on(&board.0));
+    }
+}
+
+// On Windows the tests need the system clipboard: they run on a CI runner
+// only (`CI` set), never on someone's own Windows. One at a time.
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::win::{format, Open};
+    use super::*;
+    use std::sync::Mutex;
+
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+    fn on_a_ci_runner() -> bool {
+        let ci = std::env::var_os("CI").is_some();
+        if !ci {
+            eprintln!("skipped: uses the system clipboard, so it runs on CI only");
+        }
+        ci
+    }
+
+    /// The three formats as a password manager puts them on a copied
+    /// password (Microsoft, "Cloud Clipboard and Clipboard History Formats").
+    const PASSWORD: [(&str, u32); 3] = [
+        ("ExcludeClipboardContentFromMonitorProcessing", 1),
+        ("CanIncludeInClipboardHistory", 0),
+        ("CanUploadToCloudClipboard", 0),
+    ];
+
+    /// Puts `text` with `formats` (name, value) on the clipboard, as
+    /// another program would.
+    fn copy(text: &str, formats: &[(&str, u32)]) {
+        let open = Open::new().unwrap();
+        open.empty().unwrap();
+        open.put_text(text).unwrap();
+        for (name, value) in formats {
+            open.put(format(name), &value.to_le_bytes()).unwrap();
+        }
+    }
+
+    fn names(formats: &[(&str, u32)]) -> Vec<String> {
+        formats.iter().map(|(name, _)| name.to_string()).collect()
+    }
+
+    // ROADMAP 0.9.2, point 12: a password came back from a dictation
+    // without its formats, so Win+V and the cloud clipboard kept it.
+    #[test]
+    fn a_password_s_formats_are_read_and_written_back_with_its_text() {
+        if !on_a_ci_runner() {
+            return;
+        }
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        copy("geheim", &PASSWORD);
+        let found = marks();
+        assert_eq!(found, names(&PASSWORD));
+        copy("Hallo Welt", &[]);
+        assert_eq!(marks(), Vec::<String>::new());
+        write_marked_text("geheim", &found).unwrap();
+        assert_eq!(Open::new().unwrap().text().as_deref(), Some("geheim"));
+        assert_eq!(marks(), names(&PASSWORD));
+        let open = Open::new().unwrap();
+        for (name, value) in PASSWORD {
+            assert_eq!(
+                open.data(format(name)).map(|data| data[..4].to_vec()),
+                Some(value.to_le_bytes().to_vec()),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_text_that_may_go_into_the_history_has_no_mark() {
+        if !on_a_ci_runner() {
+            return;
+        }
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        copy(
+            "Hallo",
+            &[
+                ("CanIncludeInClipboardHistory", 1),
+                ("CanUploadToCloudClipboard", 1),
+            ],
+        );
+        assert_eq!(marks(), Vec::<String>::new());
+        copy(
+            "Hallo",
+            &[("ExcludeClipboardContentFromMonitorProcessing", 0)],
+        );
+        assert_eq!(
+            marks(),
+            vec!["ExcludeClipboardContentFromMonitorProcessing".to_string()]
+        );
+    }
+
+    // A paste's restore later reads in it whether the dictation is still
+    // what the clipboard holds (`clipboard_restore`).
+    #[test]
+    fn the_change_count_moves_with_every_write() {
+        if !on_a_ci_runner() {
+            return;
+        }
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        let before = change_count().expect("the runner's clipboard has a sequence number");
+        copy("Hallo", &[]);
+        let after = change_count().unwrap();
+        assert!(after > before, "{before} → {after}");
     }
 }

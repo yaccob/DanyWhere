@@ -37,6 +37,8 @@ pub mod events;
 pub mod factory_prompts;
 #[cfg(test)]
 pub mod fake_app;
+// DanyWhere: what a dictation's History entry keeps of its making and delivery (V6).
+pub mod dictation_record;
 pub mod field_dictation;
 // DanyWhere: the height of History's text boxes.
 pub mod history_box;
@@ -86,6 +88,7 @@ pub mod profile_transfer;
 pub mod profiles;
 pub mod prompt_frame;
 pub mod prompt_library;
+pub mod proxy_bypass;
 pub mod redaction;
 pub mod reply_check;
 pub mod runtime;

@@ -922,7 +922,7 @@
         "modelIgnores": "{{model}} kelime listelerini kendisi kullanmaz. Son işlem uygulanan diktelerde etkilidirler; LLM onları orada bilinen terimler olarak alır.",
         "modelIgnoresNoPostProcess": "{{model}} kelime listelerini kendisi kullanmaz ve son işlem olmadan hiçbir etkileri olmaz.",
         "llmCheckTitle": "Adları LLM ile denetle, son işlem olmadan da",
-        "llmCheckDescription": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Cümle o zaman {{provider}} sağlayıcısına gider.",
+        "llmCheckDescription": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{provider}} sağlayıcısına gider.",
         "llmCheckNeedsProvider": "Modeli seçilmiş bir son işlem sağlayıcısı gerekir.",
         "llmCheckNever": "Son işlem “{{mode}}” olarak ayarlı olduğu sürece olmaz: o zaman hiçbir sağlayıcıya bir şey gönderilmez.",
         "llmCheckNotWith": "{{provider}} ile olmaz: modeli seçilmiş başka bir son işlem sağlayıcısı gerekir.",
@@ -986,7 +986,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Son İşlem Zaman Sınırı",
-        "postProcessDescription": "Son işlemin, ikinci bir deneme dahil, en fazla ne kadar sürebileceği. Sonrasında transkript son işlem olmadan kullanılır. Bu bilgisayardaki bir modelin başlatılması sayılmaz. {{min}} ile {{max}} arasında tam saniye.",
+        "postProcessDescription": "Son işlemin, ikinci bir deneme dahil, en fazla ne kadar sürebileceği. Sonrasında transkript son işlem olmadan kullanılır. Bu bilgisayardaki bir modelin başlatılması sayılmaz. Fabrika ayarı korunduğu sürece, bu bilgisayardaki bir model daha uzun dikteler için daha fazla süre alır. {{min}} ile {{max}} arasında tam saniye.",
         "modelListTitle": "Model Listesi Zaman Sınırı",
         "modelListDescription": "Son İşlem altında bir sağlayıcının model listesi için ne kadar bekleneceği. {{min}} ile {{max}} arasında tam saniye.",
         "unit": "sn",
@@ -1451,6 +1451,8 @@
       "retranscribeShift": "Yeniden transkribe et (Shift ile: son işlem de uygula)",
       "postProcessOff": "Son işlem ayarlarda kapalı",
       "postProcessNotSetUp": "Önce Son İşlem altında bir sağlayıcı, model ve istem seçin",
+      "postProcessInstructionOnly": "Kendi talimatınızla son işlem yap",
+      "postProcessInstructionOnlyHint": "Etkin bir istem yok, bu yüzden talimat tek başına çalışır. Sonucu yeni bir sürüm olarak eklenir.",
       "recordingRemoved": "Depolama sınırında kalmak için kayıt silindi",
       "recordingNotSaved": "Ses kaydı saklanamadı",
       "spokenInstruction": {
@@ -1559,7 +1561,10 @@
         "onlyName": "Bu sürüm için yalnızca istemin adı saklandı.",
         "none": "Son işlem uygulanmadı",
         "notThisVersion": "Bu sürüme son işlem uygulanmadı",
-        "noResult": "Son işlem istendi, sonuç yok"
+        "noResult": "Son işlem istendi, sonuç yok",
+        "endedWith": "{{keys}} ile bitirildi",
+        "endedWithNamed": "“{{name}}” ({{keys}}) ile bitirildi",
+        "noResultBecause": "Son işlem istendi, sonuç yok: {{reason}}"
       },
       "sent": {
         "label": "Bu bilgisayardan çıkanlar",
@@ -1601,11 +1606,22 @@
           "earlierDictations_other": "{{count}} önceki dikte"
         }
       },
+      "inserted": {
+        "inputMethod": "DanyWhere giriş yöntemiyle {{app}} uygulamasına eklendi",
+        "pasted": "{{app}} uygulamasına eklendi: {{method}}",
+        "service": "macOS hizmetiyle {{app}} uygulamasına eklendi",
+        "clipboard": "Panoda bırakıldı, eklenmedi",
+        "kept": "Eklenmedi: geçmişte bekledi",
+        "copied": "Eklemek yerine panoya kopyalandı",
+        "failed": "{{app}} uygulamasına eklenmedi: ekleme başarısız oldu",
+        "appInFront": "öndeki uygulama",
+        "text": "DanyWhere'den çıktığı hâliyle metin"
+      },
       "contextEntryJump": "Düzeltmek için geçmişte göster",
       "dropTitle": "Yazıya dökmek için bırakın",
       "dropDescription": "Geçmiş'te görünecek.",
       "promptMenu": {
-        "button": "Tek bir istemle son işlem yap",
+        "button": "Talimatla veya tek bir istemle son işlem yap",
         "title": "Şununla son işlem",
         "active": "etkin",
         "withoutSpokenInstruction": "Sesli talimat olmadan",
@@ -2032,6 +2048,7 @@
       "emptyReply": "{{provider}}: yanıtta metin yok.",
       "truncated": "Yanıt, modelin çıktı sınırında kesildi.",
       "implausibleReply": "Model kullanılabilir bir metin döndürmedi.",
+      "tooLongForLocalModel": "Dikte bu bilgisayardaki model için çok uzun; daha kısa parçalar halinde dikte edin veya uzun dikteler için çevrimiçi bir sağlayıcı kullanın.",
       "unavailable": "{{provider}}: bu bilgisayarda kullanılamıyor.",
       "other": "Hata: {{error}}",
       "freeBusy": "{{provider}}: ücretsiz modeller şu anda yoğun; birazdan tekrar deneyin.",

@@ -25,10 +25,10 @@ Windows doesn't let an app send keys to an app that runs as administrator. DanyW
 
 ## The previous clipboard content is pasted instead of the transcript
 
-If History has the right text but the app received what you had copied before, the app read the clipboard only after DanyWhere had put your old content back. Press <kbd>⌘⇧D</kbd> on a Mac or <kbd>Ctrl+Shift+D</kbd> on Windows and Linux in the settings window to show **App Settings → Debug**, then:
+If History has the right text but the app received what you had copied before, the app read the clipboard only after DanyWhere had put your old content back. On macOS and Windows DanyWhere puts it back a second after the paste keys at the earliest, in the background, so the next dictation doesn't wait for it; on Linux after **Paste Delay (After)**. If it still happens, press <kbd>⌘⇧D</kbd> on a Mac or <kbd>Ctrl+Shift+D</kbd> on Windows and Linux in the settings window to show **App Settings → Debug**, then:
 
 1. On macOS and Windows, try **Reliable Paste (Beta)**: DanyWhere then waits until the app has read the transcript before it restores the clipboard.
-2. Otherwise raise **Paste Delay (After)**, the wait before DanyWhere restores your previous clipboard. **Paste Delay (Before)** is the wait before it presses the paste keys and helps when nothing is pasted at all.
+2. Otherwise raise **Paste Delay (After)**, the wait before DanyWhere restores your previous clipboard (on macOS and Windows a second at least, whatever it says). **Paste Delay (Before)** is the wait before it presses the paste keys and helps when nothing is pasted at all.
 
 ## Models of your own
 
