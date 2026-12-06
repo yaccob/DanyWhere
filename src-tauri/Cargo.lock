@@ -2830,8 +2830,7 @@ dependencies = [
 [[package]]
 name = "handy-keys"
 version = "0.3.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a38835faa2713931599234a357985a051474c556bc19b8ce124ecb00bee89154"
+source = "git+https://github.com/yaccob/handy-keys?rev=904e38af97f411089def47df3e2fb3769822d9b2#904e38af97f411089def47df3e2fb3769822d9b2"
 dependencies = [
  "bitflags 2.11.0",
  "block2",
