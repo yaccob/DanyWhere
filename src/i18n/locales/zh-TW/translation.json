@@ -348,6 +348,11 @@
     "customLine": "從您的模型資料夾新增。未評分。",
     "legacyLine": "較舊的下載項目。未評分。"
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "支援 28 種語言的即時預覽。準確度因語言而異，差別很大。"
+    }
+  },
   "languagePicker": {
     "search": "搜尋語言",
     "addAnother": "新增其他語言",

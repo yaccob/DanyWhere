@@ -92,6 +92,7 @@ pub mod proxy_bypass;
 pub mod redaction;
 pub mod reply_check;
 pub mod runtime;
+pub mod selected_model;
 pub mod send_context;
 pub mod setting_choices;
 pub mod setting_classes;

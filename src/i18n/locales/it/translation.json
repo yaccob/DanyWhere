@@ -348,6 +348,11 @@
     "customLine": "Aggiunto dalla tua cartella dei modelli. Non valutato.",
     "legacyLine": "Un download precedente. Non valutato."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Anteprima in tempo reale in 28 lingue. L'accuratezza varia molto a seconda della lingua."
+    }
+  },
   "languagePicker": {
     "search": "Cerca lingue",
     "addAnother": "Aggiungine un'altra",

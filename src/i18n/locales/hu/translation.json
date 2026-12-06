@@ -348,6 +348,11 @@
     "customLine": "A modellmappájából hozzáadva. Nincs értékelve.",
     "legacyLine": "Egy régebbi letöltés. Nincs értékelve."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Élő előnézet 28 nyelven. A pontosság nyelvenként erősen eltér."
+    }
+  },
   "languagePicker": {
     "search": "Nyelvek keresése",
     "addAnother": "Másik hozzáadása",

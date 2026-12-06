@@ -348,6 +348,11 @@
     "customLine": "أُضيف من مجلد نماذجك. غير مُقيَّم.",
     "legacyLine": "تنزيل أقدم. غير مُقيَّم."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "معاينة مباشرة بـ 28 لغة. تختلف الدقة كثيرًا من لغة إلى أخرى."
+    }
+  },
   "languagePicker": {
     "search": "البحث عن اللغات",
     "addAnother": "إضافة أخرى",

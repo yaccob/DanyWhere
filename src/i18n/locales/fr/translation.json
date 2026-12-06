@@ -348,6 +348,11 @@
     "customLine": "Ajouté depuis votre dossier de modèles. Non évalué.",
     "legacyLine": "Un ancien téléchargement. Non évalué."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Aperçu en direct dans 28 langues. La précision varie beaucoup selon la langue."
+    }
+  },
   "languagePicker": {
     "search": "Rechercher des langues",
     "addAnother": "Ajouter une autre",

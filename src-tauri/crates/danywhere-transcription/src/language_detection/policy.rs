@@ -400,6 +400,55 @@ mod tests {
         assert_eq!(plan_on(&streaming, "auto", "en", Always), Plan::Native);
     }
 
+    // Nemotron Streaming as the catalog describes it: 32 variants with a
+    // region, its own detection, a live preview.
+    #[test]
+    fn nemotron_streaming_takes_a_chosen_language_and_detects_the_rest_itself() {
+        let nemotron = danywhere_core::catalog::CATALOG
+            .iter()
+            .find(|d| {
+                d.id.starts_with("handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/")
+            })
+            .expect("Nemotron Streaming is on offer");
+        let languages = nemotron.caps.languages.clone().expect("it lists languages");
+        let streaming = model(
+            &languages,
+            nemotron.caps.supports_language_detect == Some(true),
+            nemotron.caps.supports_streaming == Some(true),
+        );
+        let labels = codes(LABELS);
+
+        // A chosen language it hears runs as its own variant.
+        assert_eq!(
+            plan_on(&streaming, "de", "de en", WhenNeeded),
+            fixed("de-DE", Selected)
+        );
+        assert_eq!(
+            plan_on(&streaming, "en", "de en", Always),
+            fixed("en-US", Selected)
+        );
+        // Auto is its own detection, also with "Always": DanyWhere's detector
+        // needs the whole recording, which a live preview doesn't have.
+        for mode in [WhenNeeded, Always] {
+            assert_eq!(plan_on(&streaming, "auto", "de en", mode), Plan::Native);
+            assert_eq!(plan_on(&streaming, "auto", "de", mode), Plan::Native);
+        }
+        // A language it doesn't hear (Slovenian) is not refused: its own
+        // detection picks among the languages it has, and the picker says Auto.
+        assert_eq!(plan_on(&streaming, "sl", "sl", WhenNeeded), Plan::Native);
+        assert_eq!(plan_on(&streaming, "auto", "sl", WhenNeeded), Plan::Native);
+        assert_eq!(
+            status("sl", &codes("sl"), &streaming, WhenNeeded, &labels, true),
+            LanguageStatus::Auto
+        );
+        assert_eq!(
+            status("de", &codes("de en"), &streaming, WhenNeeded, &labels, true),
+            LanguageStatus::Selected {
+                language: "de-DE".into()
+            }
+        );
+    }
+
     #[test]
     fn status_shows_what_transcription_does() {
         let languages = codes("en de fr yue");

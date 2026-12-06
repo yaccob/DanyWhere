@@ -348,6 +348,11 @@
     "customLine": "Ditambahkan dari folder model Anda. Tidak dinilai.",
     "legacyLine": "Unduhan lama. Tidak dinilai."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Pratinjau langsung dalam 28 bahasa. Akurasinya sangat bervariasi menurut bahasa."
+    }
+  },
   "languagePicker": {
     "search": "Cari bahasa",
     "addAnother": "Tambah lagi",

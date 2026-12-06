@@ -348,6 +348,11 @@
     "customLine": "モデルフォルダから追加されました。評価対象外です。",
     "legacyLine": "以前のダウンロードです。評価対象外です。"
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "28言語でライブプレビュー。精度は言語によって大きく異なります。"
+    }
+  },
   "languagePicker": {
     "search": "言語を検索",
     "addAnother": "ほかを追加",

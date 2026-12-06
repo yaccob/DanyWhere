@@ -31,6 +31,13 @@ recommended = false # translates to English, 25 European languages
 id = "parakeet-unified-en-0.6b"
 recommended = false # English only, live preview
 
+# Offered for its live preview beyond English. On FLEURS it makes about twice
+# Parakeet Ultra's errors in German and English, so the frontend never suggests
+# it by itself (NEVER_SUGGESTED in src/lib/models/offerPicks.ts).
+[[offered]]
+id = "nemotron-3.5-asr-streaming-0.6b"
+recommended = false # live preview in 28 languages
+
 [[offered]]
 id = "whisper-small"
 recommended = false # lighter Whisper, translates to English from 99 languages

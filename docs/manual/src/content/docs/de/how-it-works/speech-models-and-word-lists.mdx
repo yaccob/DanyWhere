@@ -7,24 +7,27 @@ sidebar:
 
 Jedes Diktat beginnt damit, dass ein Sprachmodell deine Stimme in Text verwandelt. Es entscheidet, wie viele Wörter richtig herauskommen, wie lange du wartest und welche Sprachen DanyWhere versteht. Wortlisten ergänzen, was kein Modell von sich aus kennt: die Namen deiner Kolleginnen und Kollegen, deines Produkts, deiner Werkzeuge. Dieses Kapitel hilft dir, ein Modell zu wählen, deine Sprachen einzurichten und Wortlisten zu führen.
 
-## Sechs Sprachmodelle, alle auf deinem Computer
+## Sieben Sprachmodelle, alle auf deinem Computer
 
-Die Spracherkennung läuft auf deinem eigenen Computer. Die Aufnahme verlässt ihn nicht, und zum Transkribieren brauchst du keine Internetverbindung. DanyWhere bietet sechs Sprachmodelle an, ausgewählt, weil sie zum Diktieren auf einem Laptop schnell genug sind:
+Die Spracherkennung läuft auf deinem eigenen Computer. Die Aufnahme verlässt ihn nicht, und zum Transkribieren brauchst du keine Internetverbindung. DanyWhere bietet sieben Sprachmodelle an, ausgewählt, weil sie zum Diktieren auf einem Laptop schnell genug sind:
 
 | Sprachmodell | Sprachen | Größe | Gut zu wissen |
 | --- | --- | --- | --- |
 | **Parakeet Ultra** | 25 europäische, darunter Russisch und Ukrainisch | 706 MB | Wenige Fehler, und schnell. Unterscheidet deine Sprachen selbst. |
-| **Whisper Large v3 Turbo** | rund 100 | 845 MB | Chinesisch, Japanisch, Arabisch und viele mehr. Nutzt deine Wortlisten. Das langsamste der sechs. |
+| **Whisper Large v3 Turbo** | rund 100 | 845 MB | Chinesisch, Japanisch, Arabisch und viele mehr. Nutzt deine Wortlisten. Das langsamste der sieben. |
 | **Canary 1B v2** | dieselben 25 | 1,1 GB | Wenige Fehler. Übersetzt ins Englische. |
 | **Parakeet Unified English 0.6B** | Englisch | 697 MB | Zeigt deine Worte, während du sprichst. |
+| **Nemotron Streaming 3.5** | 28, darunter Hindi, Japanisch, Koreanisch und Chinesisch | 716 MB | Zeigt deine Worte, während du sprichst. Wie viele es richtig schreibt, schwankt stark von Sprache zu Sprache. |
 | **Whisper Small** | rund 100 | 257 MB | Ein kleiner Download. Übersetzt ins Englische und nutzt deine Wortlisten, macht aber mehr Fehler. |
 | **Canary 180M Flash** | Englisch, Deutsch, Spanisch, Französisch | 208 MB | Das kleinste und schnellste, auch auf älteren Computern. Übersetzt ins Englische. |
 
 Auf der Seite **Modelle** markieren Symbole neben dem Namen eines Modells **Live-Vorschau**, **Übersetzt** und **Wortlisten**. Für jede deiner Sprachen sagt ein Buchstabe von A bis F, wie viele Wörter das Modell in Testaufnahmen falsch hatte, und Balken zeigen sein Tempo, gemessen auf einem Test-Laptop. **So werden Modelle bewertet** erklärt beides.
 
+Willst du deine Worte schon beim Sprechen sehen, stell **Overlay** auf **Live** und nimm ein Modell mit **Live-Vorschau**: **Parakeet Unified English 0.6B** für Englisch, **Nemotron Streaming 3.5** für seine 28 Sprachen. Mit jedem anderen Modell zeigt **Live** dasselbe kleine Overlay wie **Minimal**. Die Einrichtung schlägt Nemotron Streaming 3.5 nie von sich aus vor: In Deutsch und Englisch zum Beispiel hat es etwa doppelt so viele Wörter falsch wie Parakeet Ultra. Sieh dir seine Buchstaben für deine Sprachen an, bevor du dich darauf verlässt.
+
 ## Das erste Modell, gewählt bei der Einrichtung
 
-Die Einrichtung fragt zuerst nach den Sprachen, in denen du diktierst. Danach schlägt **Sprachmodell herunterladen** bis zu drei Modelle für sie vor, gestützt auf Messungen: **Empfohlen**, die beste Balance aus Tempo und Genauigkeit, schon ausgewählt, und, wo es sie gibt, **Schneller** und **Genauer**. **Alle 6 Modelle anzeigen** öffnet die ganze Liste. Heruntergeladen wird erst, wenn du auf den Knopf klickst; er nennt, was er holt, zum Beispiel **Empfohlenes herunterladen (706 MB)**.
+Die Einrichtung fragt zuerst nach den Sprachen, in denen du diktierst. Danach schlägt **Sprachmodell herunterladen** bis zu drei Modelle für sie vor, gestützt auf Messungen: **Empfohlen**, die beste Balance aus Tempo und Genauigkeit, schon ausgewählt, und, wo es sie gibt, **Schneller** und **Genauer**. **Alle 7 Modelle anzeigen** öffnet die ganze Liste. Heruntergeladen wird erst, wenn du auf den Knopf klickst; er nennt, was er holt, zum Beispiel **Empfohlenes herunterladen (706 MB)**.
 
 Der Download läuft, während du die Berechtigungen erteilst. Dann prüft DanyWhere die Datei gegen eine Prüfsumme, die es vorher kennt (**Download wird geprüft…**); eine Datei, die nicht passt, wird gelöscht und nie verwendet. Bricht ein Download ab, macht **Download wiederholen** dort weiter, wo er aufgehört hat.
 
@@ -44,9 +47,9 @@ Ein Profil kann sein eigenes Modell haben: Wähl zum Beispiel **Parakeet Unified
 
 Die Sprachen, die du bei der Einrichtung gewählt hast, stehen unter **Grundeinstellungen › Allgemein › Sprachen › Bevorzugte Sprachen**; **Sprachen ändern** auf der Seite **Modelle** bringt dich dorthin. Nach ihnen werden Modelle empfohlen und bewertet.
 
-Darunter steht eine Gruppe, die nach deinem Modell heißt, etwa **Parakeet Ultra-Einstellungen**, mit **Sprache**. Auf **Automatisch**, der Werkseinstellung, findet DanyWhere bei jedem Diktat heraus, welche Sprache du sprichst. **Parakeet Ultra** und die Whisper-Modelle unterscheiden Sprachen selbst. Die Canary-Modelle können das nicht; für sie lädt DanyWhere einen kleinen Spracherkenner mit herunter, der zwischen deinen Sprachen wählt. Sprichst du immer dieselbe Sprache, kann es die Genauigkeit verbessern, sie statt **Automatisch** zu wählen. Dieselbe Wahl bietet das Tray-Menü unter **Sprache**.
+Darunter steht eine Gruppe, die nach deinem Modell heißt, etwa **Parakeet Ultra-Einstellungen**, mit **Sprache**. Auf **Automatisch**, der Werkseinstellung, findet DanyWhere bei jedem Diktat heraus, welche Sprache du sprichst. **Parakeet Ultra**, **Nemotron Streaming 3.5** und die Whisper-Modelle unterscheiden Sprachen selbst. Die Canary-Modelle können das nicht; für sie lädt DanyWhere einen kleinen Spracherkenner mit herunter, der zwischen deinen Sprachen wählt. Sprichst du immer dieselbe Sprache, kann es die Genauigkeit verbessern, sie statt **Automatisch** zu wählen. Dieselbe Wahl bietet das Tray-Menü unter **Sprache**.
 
-Kann das Modell übersetzen, hat dieselbe Gruppe **Ins Englische übersetzen**, ab Werk aus. Von den sechs können das **Canary 1B v2**, **Canary 180M Flash** und **Whisper Small**: Du sprichst Deutsch und bekommst englischen Text, übersetzt auf deinem Computer.
+Kann das Modell übersetzen, hat dieselbe Gruppe **Ins Englische übersetzen**, ab Werk aus. Von den sieben können das **Canary 1B v2**, **Canary 180M Flash** und **Whisper Small**: Du sprichst Deutsch und bekommst englischen Text, übersetzt auf deinem Computer.
 
 :::tip[In andere Sprachen]
 Für jede andere Sprache tippst du eine Anweisungstaste an und sagst „übersetze das ins Polnische“. Wie das geht, zeigt [Die gesprochene Anweisung](../spoken-instruction/).
@@ -74,7 +77,7 @@ Nur die Whisper-Modelle nutzen die Wortlisten schon beim Erkennen der Sprache. E
 
 Bei jedem Modell bekommt die Nachbearbeitung deine Wortlisten als bekannte Begriffe, und das KI-Modell schreibt einen falsch erkannten Namen so, wie er auf der Liste steht. Wie du eines anbindest, zeigt [Nachbearbeitung einrichten](../post-processing/).
 
-Ohne Nachbearbeitung haben Parakeet und Canary noch einen Weg: **Namen mit dem LLM prüfen, auch ohne Nachbearbeitung**, ab Werk aus. Enthält ein Diktat ein Wort, das einem Eintrag deiner Listen ähnelt, schickt DanyWhere den Text des Diktats und diese Wörter an den Anbieter deiner Nachbearbeitung, und der sagt, ob du den Begriff von der Liste gemeint hast. Ersetzt wird nur, was er bestätigt; ein Diktat ohne so ein Wort schickt nichts. Die Prüfung braucht einen Anbieter mit einem Modell, nicht Apple Intelligence, und läuft nicht, solange **Nachbearbeitung** auf **Nie** steht.
+Ohne Nachbearbeitung haben Parakeet, Nemotron und Canary noch einen Weg: **Namen mit dem LLM prüfen, auch ohne Nachbearbeitung**, ab Werk aus. Enthält ein Diktat ein Wort, das einem Eintrag deiner Listen ähnelt, schickt DanyWhere den Text des Diktats und diese Wörter an den Anbieter deiner Nachbearbeitung, und der sagt, ob du den Begriff von der Liste gemeint hast. Ersetzt wird nur, was er bestätigt; ein Diktat ohne so ein Wort schickt nichts. Die Prüfung braucht einen Anbieter mit einem Modell, nicht Apple Intelligence, und läuft nicht, solange **Nachbearbeitung** auf **Nie** steht.
 
 ## Weiter
 

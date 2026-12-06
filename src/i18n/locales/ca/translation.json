@@ -348,6 +348,11 @@
     "customLine": "Afegit des de la carpeta de models. Sense puntuar.",
     "legacyLine": "Una baixada antiga. Sense puntuar."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Vista prèvia en directe en 28 llengües. La precisió varia molt segons la llengua."
+    }
+  },
   "languagePicker": {
     "search": "Cerca llengües",
     "addAnother": "Afegeix-ne una altra",

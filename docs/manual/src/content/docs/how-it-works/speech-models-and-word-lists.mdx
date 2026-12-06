@@ -7,24 +7,27 @@ sidebar:
 
 Every dictation starts with a speech model turning your voice into text. It decides how many words come out right, how long you wait, and which languages DanyWhere understands. Word lists add what no model knows by itself: the names of your colleagues, your product, your tools. This chapter helps you choose a model, set up your languages and keep word lists.
 
-## Six speech models, all on your computer
+## Seven speech models, all on your computer
 
-Speech recognition runs on your own computer. The recording doesn't leave it, and transcribing needs no internet connection. DanyWhere offers six speech models, chosen to be fast enough for dictation on a laptop:
+Speech recognition runs on your own computer. The recording doesn't leave it, and transcribing needs no internet connection. DanyWhere offers seven speech models, chosen to be fast enough for dictation on a laptop:
 
 | Speech model | Languages | Size | Good to know |
 | --- | --- | --- | --- |
 | **Parakeet Ultra** | 25 European, Russian and Ukrainian among them | 706 MB | Few mistakes, and fast. Tells your languages apart by itself. |
-| **Whisper Large v3 Turbo** | about 100 | 845 MB | Chinese, Japanese, Arabic and many more. Uses your word lists. The slowest of the six. |
+| **Whisper Large v3 Turbo** | about 100 | 845 MB | Chinese, Japanese, Arabic and many more. Uses your word lists. The slowest of the seven. |
 | **Canary 1B v2** | the same 25 | 1.1 GB | Few mistakes. Translates into English. |
 | **Parakeet Unified English 0.6B** | English | 697 MB | Shows your words while you talk. |
+| **Nemotron Streaming 3.5** | 28, Hindi, Japanese, Korean and Chinese among them | 716 MB | Shows your words while you talk. How many it gets right varies a lot from language to language. |
 | **Whisper Small** | about 100 | 257 MB | A small download. Translates into English and uses your word lists, but makes more mistakes. |
 | **Canary 180M Flash** | English, German, Spanish, French | 208 MB | The smallest and fastest, also on older computers. Translates into English. |
 
 On the page **Models**, icons next to a model's name mark **Live preview**, **Translates** and **Word lists**. For each of your languages, a letter from A to F says how many words the model got wrong in test recordings, and bars show its speed, measured on a test laptop. **How models are graded** explains both.
 
+To watch your words appear while you talk, set **Overlay** to **Live** and use a model marked **Live preview**: **Parakeet Unified English 0.6B** for English, **Nemotron Streaming 3.5** for its 28 languages. With any other model, **Live** shows the same small overlay as **Minimal**. The setup never suggests Nemotron Streaming 3.5 by itself: in German and English, for example, it gets about twice as many words wrong as Parakeet Ultra. Look at its letters for your languages before you rely on it.
+
 ## The first model, chosen during setup
 
-The setup asks for the languages you dictate in first. Then **Download a speech model** suggests up to three models for them, based on measurements: **Recommended**, the best balance of speed and accuracy, already selected, and where they exist, **Faster** and **More accurate**. **Show all 6 models** opens the full list. Nothing downloads until you click the button, which names what it fetches, for example **Download recommended (706 MB)**.
+The setup asks for the languages you dictate in first. Then **Download a speech model** suggests up to three models for them, based on measurements: **Recommended**, the best balance of speed and accuracy, already selected, and where they exist, **Faster** and **More accurate**. **Show all 7 models** opens the full list. Nothing downloads until you click the button, which names what it fetches, for example **Download recommended (706 MB)**.
 
 It downloads while you grant the permissions. Then DanyWhere checks the file against a checksum it knows in advance (**Checking the download…**); a file that doesn't match is deleted, never used. If a download breaks off, **Retry download** picks up where it stopped.
 
@@ -44,9 +47,9 @@ A profile can have its own model: choose **Parakeet Unified English 0.6B** under
 
 The languages you picked during setup are under **Defaults › General › Languages › Preferred Languages**, which **Change languages** on the page **Models** opens. Models are recommended and graded by them.
 
-Below them, a group named after your model, such as **Parakeet Ultra Settings**, holds **Language**. On **Auto**, the factory setting, DanyWhere finds out which language you speak in each dictation. **Parakeet Ultra** and the Whisper models tell languages apart by themselves. The Canary models can't, so DanyWhere downloads a small language detector along with them, which chooses among your languages. If you always speak the same language, choosing it instead of Auto can improve accuracy. The tray menu offers the same choice under **Language**.
+Below them, a group named after your model, such as **Parakeet Ultra Settings**, holds **Language**. On **Auto**, the factory setting, DanyWhere finds out which language you speak in each dictation. **Parakeet Ultra**, **Nemotron Streaming 3.5** and the Whisper models tell languages apart by themselves. The Canary models can't, so DanyWhere downloads a small language detector along with them, which chooses among your languages. If you always speak the same language, choosing it instead of Auto can improve accuracy. The tray menu offers the same choice under **Language**.
 
-If the model can translate, the same group has **Translate to English**, off out of the box. Of the six, **Canary 1B v2**, **Canary 180M Flash** and **Whisper Small** can: you speak German and get English text, translated on your computer.
+If the model can translate, the same group has **Translate to English**, off out of the box. Of the seven, **Canary 1B v2**, **Canary 180M Flash** and **Whisper Small** can: you speak German and get English text, translated on your computer.
 
 :::tip[Into other languages]
 For any other language, tap an instruction shortcut and say “translate this into Polish”. [The spoken instruction](../spoken-instruction/) shows how.
@@ -74,7 +77,7 @@ Only the Whisper models use the word lists while they recognize speech. A line u
 
 With every model, post-processing gets your word lists as known terms, so the language model writes a misheard name the way it's listed. [Setting up post-processing](../post-processing/) shows how to connect one.
 
-Without post-processing, Parakeet and Canary have one more way: **Check Names with the LLM, Also Without Post-Processing**, off out of the box. When a dictation has a word that resembles an entry on your lists, DanyWhere sends the dictation's text and those words to your post-processing provider, which says whether you meant the listed term. Only what it confirms is replaced; a dictation without such a word sends nothing. The check needs a provider with a model, other than Apple Intelligence, and doesn't run while **Post Processing** is set to **Never**.
+Without post-processing, Parakeet, Nemotron and Canary have one more way: **Check Names with the LLM, Also Without Post-Processing**, off out of the box. When a dictation has a word that resembles an entry on your lists, DanyWhere sends the dictation's text and those words to your post-processing provider, which says whether you meant the listed term. Only what it confirms is replaced; a dictation without such a word sends nothing. The check needs a provider with a model, other than Apple Intelligence, and doesn't run while **Post Processing** is set to **Never**.
 
 ## Next
 

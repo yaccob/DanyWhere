@@ -348,6 +348,11 @@
     "customLine": "Přidáno z vaší složky modelů. Nehodnoceno.",
     "legacyLine": "Starší stažená verze. Nehodnoceno."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Živý náhled ve 28 jazycích. Přesnost se podle jazyka výrazně liší."
+    }
+  },
   "languagePicker": {
     "search": "Hledat jazyky",
     "addAnother": "Přidat další",

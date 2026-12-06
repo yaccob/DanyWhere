@@ -4,11 +4,10 @@ import { useModelStore } from "@/stores/modelStore";
 import {
   CURATED_ASR,
   groupModels,
-  picksFor,
   type CatalogModel,
 } from "@/lib/models/catalog";
 import { makeGrading } from "@/lib/models/grading";
-import { withFallbackPick } from "@/lib/models/fallbackPick";
+import { picksForOffer } from "@/lib/models/offerPicks";
 import { repoIdOf } from "@/lib/models/retired";
 import { useMachineTier } from "./useMachineTier";
 
@@ -44,16 +43,11 @@ export const useModelCatalog = (languages: string[]) => {
     [langsKey],
   );
 
-  // DanyWhere: its smaller offer may hold none of the package's picks.
+  // DanyWhere: its smaller offer may hold none of the package's picks, and
+  // some offered models are never suggested.
   const picks = useMemo(
-    () =>
-      withFallbackPick(
-        picksFor(langs, (m) => infoByRepo.has(m.repository)),
-        langs,
-        tier,
-        offered,
-      ),
-    [langs, infoByRepo, tier, offered],
+    () => picksForOffer(langs, tier, offered),
+    [langs, tier, offered],
   );
 
   const groups = useMemo(

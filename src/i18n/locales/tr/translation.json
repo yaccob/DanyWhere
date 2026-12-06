@@ -348,6 +348,11 @@
     "customLine": "Modeller klasörünüzden eklendi. Derecelendirilmedi.",
     "legacyLine": "Eski bir indirme. Derecelendirilmedi."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "28 dilde canlı önizleme. Doğruluk dile göre büyük ölçüde değişir."
+    }
+  },
   "languagePicker": {
     "search": "Dil ara",
     "addAnother": "Başka ekle",

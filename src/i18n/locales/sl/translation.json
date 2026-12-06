@@ -348,6 +348,11 @@
     "customLine": "Dodano iz vaše mape z modeli. Brez ocene.",
     "legacyLine": "Starejši prenos. Brez ocene."
   },
+  "speechModels": {
+    "nemotronStreaming": {
+      "description": "Predogled v živo v 28 jezikih. Natančnost se med jeziki močno razlikuje."
+    }
+  },
   "languagePicker": {
     "search": "Iskanje jezikov",
     "addAnother": "Dodaj še enega",

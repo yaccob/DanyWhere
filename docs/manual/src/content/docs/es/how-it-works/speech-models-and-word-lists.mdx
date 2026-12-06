@@ -7,24 +7,27 @@ sidebar:
 
 Cada dictado empieza con un modelo de voz que convierte tu voz en texto. De él depende cuántas palabras salen bien, cuánto esperas y qué idiomas entiende DanyWhere. Las listas de palabras añaden lo que ningún modelo sabe por sí solo: los nombres de tus compañeros, de tu producto, de tus herramientas. Este capítulo te ayuda a elegir un modelo, configurar tus idiomas y llevar tus listas de palabras.
 
-## Seis modelos de voz, todos en tu ordenador
+## Siete modelos de voz, todos en tu ordenador
 
-El reconocimiento de voz se hace en tu propio ordenador. La grabación no sale de él, y para transcribir no necesitas conexión a internet. DanyWhere ofrece seis modelos de voz, elegidos porque son lo bastante rápidos para dictar en un portátil:
+El reconocimiento de voz se hace en tu propio ordenador. La grabación no sale de él, y para transcribir no necesitas conexión a internet. DanyWhere ofrece siete modelos de voz, elegidos porque son lo bastante rápidos para dictar en un portátil:
 
 | Modelo de voz | Idiomas | Tamaño | Conviene saber |
 | --- | --- | --- | --- |
 | **Parakeet Ultra** | 25 europeos, entre ellos ruso y ucraniano | 706 MB | Pocos errores, y rápido. Distingue tus idiomas por sí solo. |
-| **Whisper Large v3 Turbo** | unos 100 | 845 MB | Chino, japonés, árabe y muchos más. Usa tus listas de palabras. El más lento de los seis. |
+| **Whisper Large v3 Turbo** | unos 100 | 845 MB | Chino, japonés, árabe y muchos más. Usa tus listas de palabras. El más lento de los siete. |
 | **Canary 1B v2** | los mismos 25 | 1,1 GB | Pocos errores. Traduce al inglés. |
 | **Parakeet Unified English 0.6B** | inglés | 697 MB | Muestra tus palabras mientras hablas. |
+| **Nemotron Streaming 3.5** | 28, entre ellos hindi, japonés, coreano y chino | 716 MB | Muestra tus palabras mientras hablas. Cuántas acierta varía mucho de un idioma a otro. |
 | **Whisper Small** | unos 100 | 257 MB | Una descarga pequeña. Traduce al inglés y usa tus listas de palabras, pero comete más errores. |
 | **Canary 180M Flash** | inglés, alemán, español, francés | 208 MB | El más pequeño y el más rápido, también en ordenadores antiguos. Traduce al inglés. |
 
 En la página **Modelos**, unos iconos junto al nombre de cada modelo marcan **Vista previa en vivo**, **Traduce** y **Listas de palabras**. Para cada uno de tus idiomas, una letra de la A a la F indica cuántas palabras erró el modelo en grabaciones de prueba, y unas barras muestran su velocidad, medida en un portátil de prueba. **Cómo se califican los modelos** explica ambas cosas.
 
+Para ver aparecer tus palabras mientras hablas, pon **Superposición** en **En vivo** y usa un modelo marcado con **Vista previa en vivo**: **Parakeet Unified English 0.6B** para inglés, **Nemotron Streaming 3.5** para sus 28 idiomas. Con cualquier otro modelo, **En vivo** muestra la misma superposición pequeña que **Minimalista**. La configuración inicial nunca propone Nemotron Streaming 3.5 por sí sola: en alemán e inglés, por ejemplo, falla más o menos el doble de palabras que Parakeet Ultra. Mira sus letras para tus idiomas antes de fiarte de él.
+
 ## El primer modelo, elegido durante la configuración inicial
 
-La configuración inicial te pregunta primero en qué idiomas dictas. Después, **Descarga un modelo de voz** te propone hasta tres modelos para ellos, a partir de mediciones: **Recomendado**, el mejor equilibrio entre velocidad y precisión, ya seleccionado, y, donde los hay, **Más rápido** y **Más preciso**. **Mostrar los 6 modelos** abre la lista completa. No se descarga nada hasta que haces clic en el botón, que dice lo que va a descargar, por ejemplo **Descargar el recomendado (706 MB)**.
+La configuración inicial te pregunta primero en qué idiomas dictas. Después, **Descarga un modelo de voz** te propone hasta tres modelos para ellos, a partir de mediciones: **Recomendado**, el mejor equilibrio entre velocidad y precisión, ya seleccionado, y, donde los hay, **Más rápido** y **Más preciso**. **Mostrar los 7 modelos** abre la lista completa. No se descarga nada hasta que haces clic en el botón, que dice lo que va a descargar, por ejemplo **Descargar el recomendado (706 MB)**.
 
 El modelo se descarga mientras concedes los permisos. Luego DanyWhere comprueba el archivo con una suma de verificación que conoce de antemano (**Comprobando la descarga…**); un archivo que no coincide se borra y nunca se usa. Si una descarga se interrumpe, **Reintentar descarga** continúa donde se detuvo.
 
@@ -44,9 +47,9 @@ Un perfil puede tener su propio modelo: elige, por ejemplo, **Parakeet Unified E
 
 Los idiomas que elegiste en la configuración inicial están en **Configuración básica › General › Idiomas › Idiomas preferidos**; **Cambiar idiomas**, en la página **Modelos**, te lleva allí. Según ellos se recomiendan y califican los modelos.
 
-Debajo hay un grupo con el nombre de tu modelo, por ejemplo **Configuración de Parakeet Ultra**, con **Idioma**. En **Automático**, la configuración de fábrica, DanyWhere averigua en cada dictado qué idioma hablas. **Parakeet Ultra** y los modelos Whisper distinguen los idiomas por sí solos. Los modelos Canary no pueden; para ellos, DanyWhere descarga junto con el modelo un pequeño detector de idioma que elige entre tus idiomas. Si siempre hablas el mismo idioma, elegirlo en lugar de **Automático** puede mejorar la precisión. El menú de la bandeja ofrece la misma elección en **Idioma**.
+Debajo hay un grupo con el nombre de tu modelo, por ejemplo **Configuración de Parakeet Ultra**, con **Idioma**. En **Automático**, la configuración de fábrica, DanyWhere averigua en cada dictado qué idioma hablas. **Parakeet Ultra**, **Nemotron Streaming 3.5** y los modelos Whisper distinguen los idiomas por sí solos. Los modelos Canary no pueden; para ellos, DanyWhere descarga junto con el modelo un pequeño detector de idioma que elige entre tus idiomas. Si siempre hablas el mismo idioma, elegirlo en lugar de **Automático** puede mejorar la precisión. El menú de la bandeja ofrece la misma elección en **Idioma**.
 
-Si el modelo puede traducir, el mismo grupo tiene **Traducir al inglés**, desactivado de fábrica. De los seis, pueden hacerlo **Canary 1B v2**, **Canary 180M Flash** y **Whisper Small**: hablas en español y recibes texto en inglés, traducido en tu ordenador.
+Si el modelo puede traducir, el mismo grupo tiene **Traducir al inglés**, desactivado de fábrica. De los siete, pueden hacerlo **Canary 1B v2**, **Canary 180M Flash** y **Whisper Small**: hablas en español y recibes texto en inglés, traducido en tu ordenador.
 
 :::tip[A otros idiomas]
 Para cualquier otro idioma, toca un atajo de instrucción y di «tradúcelo al polaco». [La instrucción hablada](../spoken-instruction/) muestra cómo.
@@ -74,7 +77,7 @@ Solo los modelos Whisper usan las listas de palabras mientras reconocen el habla
 
 Con cualquier modelo, el posprocesamiento recibe tus listas de palabras como términos conocidos, así que el modelo de lenguaje escribe un nombre mal entendido tal como está en la lista. [Configurar el posprocesamiento](../post-processing/) muestra cómo conectar uno.
 
-Sin posprocesamiento, Parakeet y Canary tienen una vía más: **Comprobar nombres con el LLM, también sin post proceso**, desactivado de fábrica. Si un dictado contiene una palabra que se parece a una entrada de tus listas, DanyWhere envía el texto del dictado y esas palabras al proveedor de tu posprocesamiento, que dice si te referías al término de la lista. Solo se sustituye lo que confirma; un dictado sin una palabra así no envía nada. La comprobación necesita un proveedor con un modelo, que no sea Apple Intelligence, y no se ejecuta mientras **Post procesamiento** esté en **Nunca**.
+Sin posprocesamiento, Parakeet, Nemotron y Canary tienen una vía más: **Comprobar nombres con el LLM, también sin post proceso**, desactivado de fábrica. Si un dictado contiene una palabra que se parece a una entrada de tus listas, DanyWhere envía el texto del dictado y esas palabras al proveedor de tu posprocesamiento, que dice si te referías al término de la lista. Solo se sustituye lo que confirma; un dictado sin una palabra así no envía nada. La comprobación necesita un proveedor con un modelo, que no sea Apple Intelligence, y no se ejecuta mientras **Post procesamiento** esté en **Nunca**.
 
 ## Siguiente
 
