@@ -1,8 +1,10 @@
 // DanyWhere: the switch "Post Processing" became a choice per profile
 // (sidecar qa 2026-11-26_1841, decision: variant b; 2026-11-26_1810,
 // "Schnittstelle Phase 2"): Never (nothing goes to a provider, instruction
-// shortcuts aren't taken), With Instruction Shortcut (out of the box: only
-// a dictation in which one was pressed) and Always (every dictation; an
+// shortcuts aren't taken), On Request (out of the box: a dictation in
+// which one was pressed, or that ends with a shortcut whose box
+// "Post-process" is set; named With Instruction Shortcut until 2026-12-06)
+// and Always (every dictation; an
 // instruction shortcut adds an instruction). Since sidecar qa
 // 2026-12-02_2350 (V4) it is the section "When" at the top of the Post
 // Process page, three buttons with a sentence on the chosen one, and the
@@ -28,7 +30,7 @@ const WORK = "profile_1795300000001";
 const HINT_NEVER =
   "Nothing goes to a provider, and instruction shortcuts aren't taken.";
 const HINT_WITH_KEY =
-  "Only a dictation in which you press an instruction shortcut goes to the provider.";
+  "A dictation goes to the provider when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.";
 const HINT_ALWAYS =
   "Every dictation goes to the provider; an instruction shortcut adds an instruction.";
 
@@ -54,15 +56,15 @@ const modeButton = (name: string) => screen.getAllByRole("button", { name })[0];
 const pressed = (name: string) => modeButton(name).getAttribute("aria-pressed");
 
 describe("When: three buttons at the top of Post Process", () => {
-  test("out of the box: With Instruction Shortcut, with its sentence", async () => {
+  test("out of the box: On Request, with its sentence", async () => {
     await renderPostProcess();
 
     const group = screen.getByRole("group", { name: "Post Processing" });
     const names = within(group)
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(names).toEqual(["Never", "With Instruction Shortcut", "Always"]);
-    expect(pressed("With Instruction Shortcut")).toBe("true");
+    expect(names).toEqual(["Never", "On Request", "Always"]);
+    expect(pressed("On Request")).toBe("true");
     expect(pressed("Never")).toBe("false");
     expect(pressed("Always")).toBe("false");
     const text = visibleText();
@@ -136,7 +138,7 @@ describe("When: three buttons at the top of Post Process", () => {
     );
 
     expect(pressed("Never")).toBe("true");
-    expect(visibleText()).toContain("Default: With Instruction Shortcut");
+    expect(visibleText()).toContain("Default: On Request");
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -239,12 +241,12 @@ describe("Advanced without them", () => {
       screen.queryByRole("heading", { level: 3, name: "Post Processing" }),
     ).toBeNull();
     expect(visibleText()).not.toContain("Post-Processing Time Limit");
-    expect(visibleText()).not.toContain("With Instruction Shortcut");
+    expect(visibleText()).not.toContain("On Request");
   });
 });
 
 describe("When in German", () => {
-  test("Wann with Nie, Mit Anweisungstaste and Immer", async () => {
+  test("Wann with Nie, Auf Wunsch and Immer", async () => {
     await switchTestLanguage("de");
     await renderPostProcess();
 
@@ -259,9 +261,9 @@ describe("When in German", () => {
       within(group)
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(["Nie", "Mit Anweisungstaste", "Immer"]);
+    ).toEqual(["Nie", "Auf Wunsch", "Immer"]);
     expect(visibleText()).toContain(
-      "Nur ein Diktat, in dem du eine Anweisungstaste drückst, geht an den Anbieter.",
+      "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
     );
     expect(rawTextIn()).toEqual([]);
   });

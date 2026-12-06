@@ -39,6 +39,7 @@ export const endKey = (
   shortcut,
   append_text: "",
   send_context: false,
+  post_processes: false,
   ...extra,
 });
 

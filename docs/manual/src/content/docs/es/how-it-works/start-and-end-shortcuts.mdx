@@ -20,7 +20,7 @@ En **Configuración básica › General** hay cuatro listas, una tras otra:
 - Los **Atajos de instrucción** cambian una grabación en curso del texto a una instrucción: lo que dices después le dice al posprocesamiento qué hacer con el texto, por ejemplo «tradúcelo al polaco». [La instrucción hablada](../spoken-instruction/) los explica.
 - Los **Atajos de fin** terminan una grabación en curso como dice la entrada.
 
-Un atajo de inicio es solo una combinación de teclas. Los atajos de mantener, de instrucción y de fin tienen las mismas partes, descritas más abajo: un nombre, una combinación de teclas, **Añadir al final** y **Enviar contexto**. Cada tarjeta dice en una frase qué hace su lista; el botón de información junto a su título muestra la descripción completa.
+Un atajo de inicio es solo una combinación de teclas. Los atajos de mantener, de instrucción y de fin tienen las mismas partes, descritas más abajo: un nombre, una combinación de teclas, **Añadir al final** y **Enviar contexto**; los atajos de mantener y de fin tienen además **Posprocesar**. Cada tarjeta dice en una frase qué hace su lista; el botón de información junto a su título muestra la descripción completa.
 
 DanyWhere ocupa los atajos de inicio y de mantener todo el tiempo. Los de instrucción y de fin solo los ocupa mientras se graba, igual que <kbd>Esc</kbd>, y los de instrucción solo mientras **Post procesamiento** no esté en **Nunca**. Por eso <kbd>↩</kbd> puede terminar un dictado y <kbd>⇥</kbd> cambiar a la instrucción sin estorbarte: el resto del tiempo, las teclas hacen lo de siempre.
 
@@ -47,21 +47,22 @@ Los atajos de instrucción también conocen las dos formas. Si tocas uno, un ata
 <Diagram
   name="how-a-recording-ends"
   caption="Cómo termina una grabación"
-  alt="Las formas en que termina una grabación. Mientras está en curso, hablas. Tocas un atajo de fin: la grabación termina con sus propios valores. Tocas un atajo de inicio o de mantener: termina como con el atajo de fin de la misma combinación, si existe. Sueltas un atajo de mantener: termina con los valores de ese atajo. Pulsas un atajo de instrucción, salvo que Post procesamiento esté en Nunca, y dices la instrucción: si lo tocaste, tocas luego un atajo de fin, que termina la grabación; si lo mantienes, lo sueltas, y la grabación termina con los valores del atajo de instrucción. Pulsas el Atajo de cancelar (Esc), o haces clic en la ✕ del overlay o en Cancelar en la bandeja: la grabación se cancela. Después, el texto se posprocesa si se pulsó un atajo de instrucción o Post procesamiento está en Siempre, con los dictados anteriores y, en un Mac con Accesibilidad, el texto seleccionado como contexto si el final lo pide, y sigue lo que diga Añadir al final. En Linux no se ocupa la combinación propia de un atajo de fin, un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener, y Esc no cancela."
+  alt="Las formas en que termina una grabación. Mientras está en curso, hablas. Tocas un atajo de fin: la grabación termina con sus propios valores. Tocas un atajo de inicio o de mantener: termina como con el atajo de fin de la misma combinación, si existe. Sueltas un atajo de mantener: termina con los valores de ese atajo. Pulsas un atajo de instrucción, salvo que Post procesamiento esté en Nunca, y dices la instrucción: si lo tocaste, tocas luego un atajo de fin, que termina la grabación; si lo mantienes, lo sueltas, y la grabación termina con los valores del atajo de instrucción. Pulsas el Atajo de cancelar (Esc), o haces clic en la ✕ del overlay o en Cancelar en la bandeja: la grabación se cancela. Después, el texto se posprocesa si se pulsó un atajo de instrucción o el final tiene marcado Posprocesar, o si Post procesamiento está en Siempre, con los dictados anteriores y, en un Mac con Accesibilidad, el texto seleccionado como contexto si el final lo pide, y sigue lo que diga Añadir al final. En Linux no se ocupa la combinación propia de un atajo de fin, un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener, y Esc no cancela."
 />
 
 ## De qué se componen los atajos de mantener, de instrucción y de fin
 
-En su lista, cada entrada es una fila: su nombre, debajo con palabras lo que va detrás del texto, luego su combinación de teclas, **Contexto** con una marca si envía contexto, y un icono de información donde hay una indicación. Un clic en la fila abre la entrada debajo; un segundo clic o <kbd>Esc</kbd> la cierra, y solo hay una entrada abierta a la vez. Un problema, como una entrada sin combinación o una combinación usada dos veces, aparece en rojo bajo la fila, aunque esté cerrada.
+En su lista, cada entrada es una fila: su nombre, debajo con palabras lo que va detrás del texto (seguido de «posprocesado» donde **Posprocesar** está marcado y cuenta), luego su combinación de teclas, **Contexto** con una marca si envía contexto, un icono de información donde hay una indicación y, a la derecha del todo, un icono de papelera que elimina la entrada. Un clic en la fila abre la entrada debajo; un segundo clic o <kbd>Esc</kbd> la cierra, y solo hay una entrada abierta a la vez. Un problema, como una entrada sin combinación o una combinación usada dos veces, aparece en rojo bajo la fila, aunque esté cerrada.
 
 Abierta, una entrada tiene estas partes:
 
 - **Nombre:** cómo la muestra la lista. Un atajo de fin o de instrucción sin nombre propio muestra su combinación de teclas, por ejemplo **⇥**. Un atajo de mantener muestra su combinación con «mantenido», por ejemplo **⌃ Espacio mantenido**, porque sus valores dicen qué pasa al soltarlo.
 - **La combinación de teclas.** Cada entrada necesita una.
 - **Añadir al final:** lo que va detrás del texto. En el campo de texto, `\s` es un espacio, `\n` un salto de línea y `\t` una tabulación; todo lo demás se añade tal como está escrito. Al lado puedes elegir una pulsación de tecla, como Intro, que se envía cuando el texto ya está dentro. Una línea debajo dice con palabras qué se añadirá.
+- **Posprocesar** (atajos de mantener y de fin): un dictado que termina con esta entrada se posprocesa, como después de un atajo de instrucción, sin que digas ninguna instrucción. Cuenta mientras **Post procesamiento** esté en **A petición**; con **Nunca** o **Siempre** la casilla aparece desactivada y una línea debajo dice por qué. De fábrica, ninguna entrada la tiene marcada.
 - **Enviar contexto:** los dictados anteriores de la misma ventana se envían también, para que el modelo sepa de qué estás hablando, y en un Mac con Accesibilidad el texto que tenías seleccionado al empezar la grabación. Solo cuenta cuando el dictado se posprocesa. Una selección que se envía nunca se sustituye: el texto va detrás o espera en el portapapeles. Solo un dictado que no es más que una instrucción reelabora la selección y la sustituye.
 
-Si un dictado se posprocesa no lo decide la entrada. Lo decide **Post procesamiento**, en **Cuándo**, arriba de **Configuración básica › Post proceso**, de fábrica en **Con atajo de instrucción**: entonces un dictado se posprocesa cuando pulsas un atajo de instrucción durante la grabación. [La instrucción hablada](../spoken-instruction/) muestra las tres opciones.
+Si un dictado se posprocesa lo decide **Post procesamiento**, en **Cuándo**, arriba de **Configuración básica › Post proceso**, de fábrica en **A petición**: entonces un dictado se posprocesa cuando pulsas un atajo de instrucción durante la grabación o cuando termina con un atajo de mantener o de fin que tiene marcado **Posprocesar**. **Nunca** y **Siempre** deciden por sí solos. [La instrucción hablada](../spoken-instruction/) muestra las tres opciones.
 
 ## Los atajos de una instalación nueva
 
@@ -120,11 +121,11 @@ Encontrarás las cuatro listas en **Configuración básica › General**.
 
 <Screenshot
   name="end-shortcuts"
-  alt="El grupo Atajos de fin en Configuración básica › General, con la frase Cómo termina una grabación y qué sigue. y un botón de información junto a su título. Cada atajo de fin es una fila cerrada: su nombre con lo que va detrás del texto debajo, su combinación de teclas, Contexto con una marca, un icono de información donde hay una indicación y una flecha para abrirla. Primero vienen Espacio, seguido de Espacio, con la combinación del atajo de inicio ⌃ Espacio; Sin espacio, No se añade nada, con la de un atajo de mantener, ⌃⇧ Espacio; y Párrafo, Salto de línea, luego salto de línea, con ⌥↩."
+  alt="El grupo Atajos de fin en Configuración básica › General, con la frase Cómo termina una grabación y qué sigue. y un botón de información junto a su título. Cada atajo de fin es una fila cerrada: su nombre con lo que va detrás del texto debajo, su combinación de teclas, Contexto con una marca, un icono de información donde hay una indicación, una flecha para abrirla y un icono de papelera para eliminarla. Primero vienen Espacio, seguido de Espacio, con la combinación del atajo de inicio ⌃ Espacio; Sin espacio, No se añade nada, con la de un atajo de mantener, ⌃⇧ Espacio; y Párrafo, Salto de línea, luego salto de línea, con ⌥↩."
   caption="Los atajos de fin en Configuración básica › General."
 />
 
-Cada lista tiene su botón: **Añadir atajo de inicio**, **Añadir atajo de mantener**, **Añadir atajo de instrucción** y **Añadir atajo de fin**. Haz clic en él y pulsa la combinación que quieras: la entrada nueva se abre, con el cursor en su campo de nombre, y configuras lo que hace. Para cambiar una entrada, haz clic en su fila. En la entrada abierta, haz clic en la combinación y pulsa la nueva; el icono de la papelera, al lado, elimina la entrada. Siempre queda un atajo de inicio o de mantener, para que una grabación siempre se pueda iniciar, y un atajo de fin, para que siempre se pueda terminar. Los atajos de instrucción pueden faltar del todo.
+Cada lista tiene su botón: **Añadir atajo de inicio**, **Añadir atajo de mantener**, **Añadir atajo de instrucción** y **Añadir atajo de fin**. Haz clic en él y pulsa la combinación que quieras: la entrada nueva se abre, con el cursor en su campo de nombre, y configuras lo que hace. Para cambiar una entrada, haz clic en su fila. En la entrada abierta, haz clic en la combinación y pulsa la nueva. El icono de la papelera, a la derecha del todo en cada fila, elimina la entrada sin abrirla. Siempre queda un atajo de inicio o de mantener, para que una grabación siempre se pueda iniciar, y un atajo de fin, para que siempre se pueda terminar. Los atajos de instrucción pueden faltar del todo.
 
 La última fila de **Atajos de fin** es el **Atajo de cancelar**, de fábrica <kbd>Esc</kbd>: durante una grabación la cancela, y no se inserta ni se guarda nada. Linux no tiene ninguno.
 
@@ -150,6 +151,24 @@ En un chat, normalmente quieres decir tu mensaje y que se envíe, sin echar mano
 
 </Steps>
 
+## Receta: posprocesar con la tecla que termina
+
+Si a menudo quieres que tus prompts pulan un dictado sin decir nada al respecto, dale a eso su propio atajo de fin, o de mantener, con **Posprocesar** marcado.
+
+<Steps>
+
+1. En **Atajos de fin** (o **Atajos de mantener**), haz clic en **Añadir atajo de fin** (o **Añadir atajo de mantener**) y pulsa una combinación que esté libre, por ejemplo <kbd>⌘⌥↩</kbd> en un Mac.
+
+2. Ponle un nombre, como `Pulir`, y elige en **Añadir al final** lo que va detrás del texto.
+
+3. Marca **Posprocesar**, y **Enviar contexto** si debe ver lo que escribiste antes.
+
+4. Pruébalo: dicta y termina con la nueva combinación, o mantén el nuevo atajo de mantener mientras hablas y suéltalo. El texto se posprocesa con los prompts del perfil, como después de un atajo de instrucción, pero sin instrucción.
+
+</Steps>
+
+Un atajo de mantener con **Posprocesar** lo indica desde que lo pulsas: la píldora muestra el bocadillo y un modelo local de posprocesamiento empieza a prepararse. Un atajo de inicio lo deja al final que elijas.
+
 :::tip
 En un Mac, una instalación nueva ya lo trae: <kbd>↩</kbd> envía el mensaje. Si antes tocas <kbd>⇥</kbd>, el mensaje se pule primero.
 :::
@@ -157,7 +176,7 @@ En un Mac, una instalación nueva ya lo trae: <kbd>↩</kbd> envía el mensaje. 
 ## Límites
 
 :::caution[Linux]
-En Linux, DanyWhere no puede ocupar una combinación solo mientras se graba. Por eso no ocupa la combinación propia de ningún atajo de fin, y un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener. Allí una grabación termina al soltar un atajo de mantener o al volver a tocar un atajo de inicio cuya combinación tiene un atajo de fin; la configuración no te deja quitar el último atajo de fin así. Para la receta de arriba, da la pulsación de Intro a un atajo de fin con la combinación de un atajo de inicio, o a un atajo de mantener.
+En Linux, DanyWhere no puede ocupar una combinación solo mientras se graba. Por eso no ocupa la combinación propia de ningún atajo de fin, y un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener. Allí una grabación termina al soltar un atajo de mantener o al volver a tocar un atajo de inicio cuya combinación tiene un atajo de fin; la configuración no te deja quitar el último atajo de fin así. Para la receta de arriba, da la pulsación de Intro a un atajo de fin con la combinación de un atajo de inicio, o a un atajo de mantener. Para un dictado posprocesado con un solo gesto, marca **Posprocesar** en un atajo de mantener: mantenlo mientras hablas y suéltalo.
 :::
 
 **En un Mac sin Accesibilidad**, DanyWhere no puede pulsar teclas, así que no se envía la pulsación de tecla elegida en **Añadir al final**. Si continúas sin el permiso mientras tus atajos de fin siguen siendo los de fábrica, desaparecen los dos que envían Intro o Mayús+Intro, así que allí <kbd>↩</kbd> no termina nada; <kbd>⌥↩</kbd> y <kbd>⌥⇧↩</kbd> siguen terminando con un párrafo o una línea.

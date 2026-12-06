@@ -517,7 +517,7 @@
     },
     "holdKeys": {
       "title": "Bližnjice za držanje",
-      "description": "Pridržite za snemanje. Ko spustite, se snemanje konča takole: kaj se pripne in ali se prejšnji nareki in označeno besedilo pošljejo zraven kot kontekst.",
+      "description": "Pridržite za snemanje. Ko spustite, se snemanje konča takole: kaj se pripne in ali se prejšnji nareki in označeno besedilo pošljejo zraven kot kontekst. Če je označeno »Naknadno obdelaj«, se narek, ki se konča na ta način, naknadno obdela, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
       "summary": "Pridržite za snemanje; ko spustite, se snemanje konča.",
       "shortcutHint": "Med držanjem te kombinacije poteka snemanje; ko jo spustite, se snemanje konča takole.",
       "alsoStart": "Tudi bližnjica za začetek: kratek pritisk začne snemanje, ki se nadaljuje.",
@@ -556,7 +556,7 @@
     },
     "endKeys": {
       "title": "Bližnjice za konec",
-      "description": "Kako se snemanje konča in kaj sledi. Vsaka bližnjica za konec ima svojo kombinacijo tipk, ki je zasedena samo med snemanjem, in določa, kaj se doda na konec in ali se prejšnji nareki in označeno besedilo pošljejo zraven kot kontekst. Bližnjica za konec ima lahko kombinacijo bližnjice za začetek ali za držanje: če jo med snemanjem na kratko pritisnete, se snemanje tedaj konča na ta način.",
+      "description": "Kako se snemanje konča in kaj sledi. Vsaka bližnjica za konec ima svojo kombinacijo tipk, ki je zasedena samo med snemanjem, in določa, kaj se doda na konec in ali se prejšnji nareki in označeno besedilo pošljejo zraven kot kontekst. Bližnjica za konec ima lahko kombinacijo bližnjice za začetek ali za držanje: če jo med snemanjem na kratko pritisnete, se snemanje tedaj konča na ta način. Če je označeno »Naknadno obdelaj«, se narek, ki se konča na ta način, naknadno obdela, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
       "summary": "Kako se snemanje konča in kaj sledi.",
       "name": "Ime",
       "shortcutHint": "Če to kombinacijo tipk pritisnete med snemanjem, se snemanje konča na ta način. Zasedena je samo med snemanjem.",
@@ -567,8 +567,13 @@
       "waitsForInsertLast": "Besedilo čaka na »{{pasteLast}}«.",
       "append": "Dodaj na konec",
       "appendDescription": "Doda se na konec nareka, ki se konča na ta način: besedilo, nato pritisk tipke, ki ga izberete. V besedilu je \\s presledek, \\n nova vrstica, \\t tabulator in \\\\ leva poševnica; vse drugo se doda tako, kot je zapisano. Pritisk tipke se pošlje samo, kadar se besedilo prilepi.",
+      "postProcess": "Naknadno obdelaj",
+      "postProcessHint": "Narek, ki se konča na ta način, se naknadno obdela, kot po bližnjici za navodilo. To velja, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
+      "postProcessNever": "Naknadna obdelava je tukaj nastavljena na »Nikoli«, zato nič ne gre k ponudniku.",
+      "postProcessAlways": "Naknadna obdelava je tukaj nastavljena na »Vedno«, zato se vsak narek naknadno obdela.",
       "sendContext": "Pošlji kontekst",
       "contextShort": "Kontekst",
+      "wordsPostProcessed": "{{words}}, naknadno obdelano",
       "sendContextHint": "Prejšnji nareki iz istega okna in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
@@ -1156,15 +1161,15 @@
       },
       "mode": {
         "title": "Naknadna obdelava",
-        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Z bližnjico za navodilo: samo narek, med katerim je bila pritisnjena bližnjica za navodilo. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
-          "withInstructionKey": "Z bližnjico za navodilo",
+          "withInstructionKey": "Na zahtevo",
           "always": "Vedno"
         },
         "hints": {
           "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
-          "withInstructionKey": "K ponudniku gre samo narek, med katerim pritisnete bližnjico za navodilo.",
+          "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
           "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
         }
       },

@@ -138,7 +138,7 @@ check(
     );
     assert.equal(
       lookup("settings.postProcessing.mode.options.withInstructionKey"),
-      "With Instruction Shortcut",
+      "On Request",
     );
     assert.equal(fieldInfo("post_process_enabled"), null);
   },

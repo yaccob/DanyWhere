@@ -16,6 +16,7 @@ const key = (id: string, shortcut: string): EndKey => ({
   shortcut,
   append_text: "",
   send_context: false,
+  post_processes: false,
 });
 const start = (id: string, shortcut: string): StartKey => ({ id, shortcut });
 

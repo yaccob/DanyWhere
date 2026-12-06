@@ -517,7 +517,7 @@
     },
     "holdKeys": {
       "title": "Holdegenveje",
-      "description": "Hold nede for at optage. Når du slipper, afsluttes optagelsen på denne måde: hvad der tilføjes, og om tidligere dikteringer og den markerede tekst sendes med som kontekst.",
+      "description": "Hold nede for at optage. Når du slipper, afsluttes optagelsen på denne måde: hvad der tilføjes, og om tidligere dikteringer og den markerede tekst sendes med som kontekst. Med »Efterbehandl« markeret efterbehandles en diktering, der slutter på denne måde, så længe efterbehandling står på »På anmodning«.",
       "summary": "Hold nede for at optage; når du slipper, afsluttes optagelsen.",
       "shortcutHint": "Når du holder denne tastekombination nede, optages der; når du slipper den, afsluttes optagelsen på denne måde.",
       "alsoStart": "Også en startgenvej: et kort tryk starter en optagelse, der kører videre.",
@@ -556,7 +556,7 @@
     },
     "endKeys": {
       "title": "Afslutningsgenveje",
-      "description": "Hvordan en optagelse slutter, og hvad der følger. Hver afslutningsgenvej har sin egen tastekombination, som kun er optaget under en optagelse, og bestemmer, hvad der tilføjes, og om tidligere dikteringer og den markerede tekst sendes med som kontekst. En afslutningsgenvej må have en start- eller holdegenvejs tastekombination: et kort tryk på den under en optagelse afslutter så på denne måde.",
+      "description": "Hvordan en optagelse slutter, og hvad der følger. Hver afslutningsgenvej har sin egen tastekombination, som kun er optaget under en optagelse, og bestemmer, hvad der tilføjes, og om tidligere dikteringer og den markerede tekst sendes med som kontekst. En afslutningsgenvej må have en start- eller holdegenvejs tastekombination: et kort tryk på den under en optagelse afslutter så på denne måde. Med »Efterbehandl« markeret efterbehandles en diktering, der slutter på denne måde, så længe efterbehandling står på »På anmodning«.",
       "summary": "Hvordan en optagelse slutter, og hvad der følger.",
       "name": "Navn",
       "shortcutHint": "Et tryk på denne tastekombination under en optagelse afslutter den på denne måde. Den er kun optaget under en optagelse.",
@@ -567,8 +567,13 @@
       "waitsForInsertLast": "Teksten venter på »{{pasteLast}}«.",
       "append": "Tilføj",
       "appendDescription": "Tilføjes til en diktering, der slutter på denne måde: teksten og derefter det tastetryk, du vælger. I teksten er \\s et mellemrum, \\n en ny linje, \\t en tabulator og \\\\ en omvendt skråstreg; alt andet tilføjes, som det står. Tastetrykket sendes kun, når teksten indsættes.",
+      "postProcess": "Efterbehandl",
+      "postProcessHint": "En diktering, der slutter på denne måde, efterbehandles som efter en instruktionsgenvej. Det gælder, så længe efterbehandling står på »På anmodning«.",
+      "postProcessNever": "Efterbehandling står her på »Aldrig«, så intet sendes til en udbyder.",
+      "postProcessAlways": "Efterbehandling står her på »Altid«, så hver diktering efterbehandles.",
       "sendContext": "Send kontekst",
       "contextShort": "Kontekst",
+      "wordsPostProcessed": "{{words}}, efterbehandlet",
       "sendContextHint": "Tidligere dikteringer fra samme vindue og den tekst, der er markeret ved start, sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
       "sendContextHintWithoutAccessibility": "Tidligere dikteringer fra samme vindue sendes med som kontekst. Uden Tilgængelighed læser DanyWhere markeret tekst fra felter, du kan skrive i (med indtastningsenheden DanyWhere tilføjet), og fra iTerm2. Det gælder kun, når dikteringen efterbehandles.",
       "sendContextHintWithoutSelection": "Tidligere dikteringer fra samme vindue sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
@@ -1156,15 +1161,15 @@
       },
       "mode": {
         "title": "Efterbehandling",
-        "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. Med instruktionsgenvej: kun en diktering, hvor der blev trykket på en instruktionsgenvej. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
+        "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller som afsluttes med en afslutnings- eller holdegenvej, hvor »Efterbehandl« er markeret. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
         "options": {
           "never": "Aldrig",
-          "withInstructionKey": "Med instruktionsgenvej",
+          "withInstructionKey": "På anmodning",
           "always": "Altid"
         },
         "hints": {
           "never": "Intet sendes til en udbyder, og instruktionsgenveje er ikke optaget.",
-          "withInstructionKey": "Kun en diktering, hvor du trykker på en instruktionsgenvej, sendes til udbyderen.",
+          "withInstructionKey": "En diktering sendes til udbyderen, når du trykker på en instruktionsgenvej i den eller afslutter den med en genvej, hvor »Efterbehandl« er markeret.",
           "always": "Hver diktering sendes til udbyderen; en instruktionsgenvej tilføjer en instruktion."
         }
       },

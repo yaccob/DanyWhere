@@ -7,10 +7,11 @@ import type { EndKey, EndKeyInsertion, PostProcessMode } from "../bindings";
  * context, which counts only when the dictation is post-processed. Hold and
  * instruction shortcuts have the same shape (qa 2026-11-26_1810; the start,
  * hold and instruction shortcuts' own helpers: `startKeys.ts`). Whether a
- * dictation is post-processed no key says: an instruction shortcut or the
- * profile's mode does ("Schnittstelle Phase 2"). These helpers keep the
- * editor a controlled component: it gets a list and gives back a changed
- * one.
+ * dictation is post-processed the profile's mode decides; with "On Request"
+ * an instruction shortcut or the box "Post-process" of the end or hold
+ * shortcut it ends with asks for it (sidecar qa 2026-12-06_0545, question
+ * 1 (a)). These helpers keep the editor a controlled component: it gets a
+ * list and gives back a changed one.
  */
 
 /** Writes a stored combination as the shortcut controls do
@@ -49,6 +50,7 @@ export const newEndKey = (
     shortcut,
     append_text: "",
     send_context: false,
+    post_processes: false,
   };
 };
 
@@ -107,6 +109,20 @@ export interface PostProcessSwitch {
 export const postProcessingOn = (values: PostProcessSwitch): boolean =>
   values.post_process_mode === "with_instruction_key" ||
   values.post_process_mode === "always";
+
+/** What the box "Post-process" of an end or hold shortcut does under a
+ * level's `mode` (sidecar qa 2026-12-06_0545, section 3): it counts only
+ * with "On Request" (`with_instruction_key`); with "Never" (and a mode not
+ * known, which counts as "Never") and "Always" the mode decides alone, so
+ * the box is greyed out and `hint` says why. */
+export const postProcessBox = (
+  mode: PostProcessMode | null | undefined,
+): { counts: boolean; hint: string | null } => {
+  if (mode === "with_instruction_key") return { counts: true, hint: null };
+  if (mode === "always")
+    return { counts: false, hint: "settings.endKeys.postProcessAlways" };
+  return { counts: false, hint: "settings.endKeys.postProcessNever" };
+};
 
 /** DanyWhere: the translation key of the hint next to "Send Context" on
  * `os`, which says where the selected text goes along (sidecar qa

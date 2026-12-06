@@ -517,7 +517,7 @@
     },
     "holdKeys": {
       "title": "Vasthoudsneltoetsen",
-      "description": "Houd ingedrukt om op te nemen. Loslaten beëindigt de opname op deze manier: wat er wordt toegevoegd en of eerdere dictaten en de geselecteerde tekst als context worden meegestuurd.",
+      "description": "Houd ingedrukt om op te nemen. Loslaten beëindigt de opname op deze manier: wat er wordt toegevoegd en of eerdere dictaten en de geselecteerde tekst als context worden meegestuurd. Met ‘Naverwerken’ aangevinkt wordt een dictaat dat zo eindigt naverwerkt, zolang naverwerking op ‘Op verzoek’ staat.",
       "summary": "Houd ingedrukt om op te nemen; loslaten beëindigt de opname.",
       "shortcutHint": "Deze toetsencombinatie vasthouden neemt op; loslaten beëindigt de opname op deze manier.",
       "alsoStart": "Ook startsneltoets: kort tikken start een opname die blijft doorlopen.",
@@ -556,7 +556,7 @@
     },
     "endKeys": {
       "title": "Eindsneltoetsen",
-      "description": "Hoe een opname eindigt en wat er volgt. Elke eindsneltoets heeft een eigen toetsencombinatie, die alleen tijdens een opname bezet is, en bepaalt wat er wordt toegevoegd en of eerdere dictaten en de geselecteerde tekst als context worden meegestuurd. Een eindsneltoets mag de toetsencombinatie van een start- of vasthoudsneltoets hebben: tikken op die toetsencombinatie tijdens een opname beëindigt de opname dan op deze manier.",
+      "description": "Hoe een opname eindigt en wat er volgt. Elke eindsneltoets heeft een eigen toetsencombinatie, die alleen tijdens een opname bezet is, en bepaalt wat er wordt toegevoegd en of eerdere dictaten en de geselecteerde tekst als context worden meegestuurd. Een eindsneltoets mag de toetsencombinatie van een start- of vasthoudsneltoets hebben: tikken op die toetsencombinatie tijdens een opname beëindigt de opname dan op deze manier. Met ‘Naverwerken’ aangevinkt wordt een dictaat dat zo eindigt naverwerkt, zolang naverwerking op ‘Op verzoek’ staat.",
       "summary": "Hoe een opname eindigt en wat er volgt.",
       "name": "Naam",
       "shortcutHint": "Op deze toetsencombinatie drukken tijdens een opname beëindigt die op deze manier. Ze is alleen bezet tijdens een opname.",
@@ -567,8 +567,13 @@
       "waitsForInsertLast": "De tekst wacht op „{{pasteLast}}”.",
       "append": "Toevoegen",
       "appendDescription": "Wordt toegevoegd aan een dictaat dat zo eindigt: de tekst en daarna de toetsaanslag die je kiest. In de tekst is \\s een spatie, \\n een nieuwe regel, \\t een tab en \\\\ een backslash; al het andere wordt toegevoegd zoals het er staat. De toetsaanslag wordt alleen verstuurd als de tekst wordt geplakt.",
+      "postProcess": "Naverwerken",
+      "postProcessHint": "Een dictaat dat zo eindigt, wordt naverwerkt, zoals na een instructiesneltoets. Dit telt zolang naverwerking op ‘Op verzoek’ staat.",
+      "postProcessNever": "Naverwerking staat hier op ‘Nooit’, dus er gaat niets naar een aanbieder.",
+      "postProcessAlways": "Naverwerking staat hier op ‘Altijd’, dus elk dictaat wordt naverwerkt.",
       "sendContext": "Context meesturen",
       "contextShort": "Context",
+      "wordsPostProcessed": "{{words}}, naverwerkt",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster en de tekst die bij de start geselecteerd is, worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutAccessibility": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutSelection": "Eerdere dictaten uit hetzelfde venster worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
@@ -1156,15 +1161,15 @@
       },
       "mode": {
         "title": "Naverwerking",
-        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Met instructiesneltoets: alleen een dictaat waarin een instructiesneltoets is ingedrukt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
-          "withInstructionKey": "Met instructiesneltoets",
+          "withInstructionKey": "Op verzoek",
           "always": "Altijd"
         },
         "hints": {
           "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
-          "withInstructionKey": "Alleen een dictaat waarin je een instructiesneltoets indrukt, gaat naar de aanbieder.",
+          "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
           "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
         }
       },

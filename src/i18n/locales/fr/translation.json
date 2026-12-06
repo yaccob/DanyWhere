@@ -517,7 +517,7 @@
     },
     "holdKeys": {
       "title": "Raccourcis de maintien",
-      "description": "Maintenez pour enregistrer. Le relâchement termine l'enregistrement de cette façon : ce qui est ajouté et si les dictées précédentes et le texte sélectionné sont envoyés comme contexte.",
+      "description": "Maintenez pour enregistrer. Le relâchement termine l'enregistrement de cette façon : ce qui est ajouté et si les dictées précédentes et le texte sélectionné sont envoyés comme contexte. Avec « Post-traiter » coché, une dictée qui se termine de cette façon est post-traitée tant que le post-traitement est réglé sur « Sur demande ».",
       "summary": "Maintenez pour enregistrer ; le relâchement termine l'enregistrement.",
       "shortcutHint": "Maintenir cette combinaison enregistre ; la relâcher termine l'enregistrement de cette façon.",
       "alsoStart": "Aussi raccourci de début : un appui bref démarre un enregistrement qui continue.",
@@ -556,7 +556,7 @@
     },
     "endKeys": {
       "title": "Raccourcis de fin",
-      "description": "Comment un enregistrement se termine et ce qui suit. Chaque raccourci de fin a sa propre combinaison de touches, prise uniquement pendant l'enregistrement, et indique ce qui est ajouté et si les dictées précédentes et le texte sélectionné sont envoyés comme contexte. Un raccourci de fin peut avoir la combinaison d'un raccourci de début ou de maintien : un appui bref sur celle-ci pendant un enregistrement termine alors de cette façon.",
+      "description": "Comment un enregistrement se termine et ce qui suit. Chaque raccourci de fin a sa propre combinaison de touches, prise uniquement pendant l'enregistrement, et indique ce qui est ajouté et si les dictées précédentes et le texte sélectionné sont envoyés comme contexte. Un raccourci de fin peut avoir la combinaison d'un raccourci de début ou de maintien : un appui bref sur celle-ci pendant un enregistrement termine alors de cette façon. Avec « Post-traiter » coché, une dictée qui se termine de cette façon est post-traitée tant que le post-traitement est réglé sur « Sur demande ».",
       "summary": "Comment un enregistrement se termine et ce qui suit.",
       "name": "Nom",
       "shortcutHint": "Appuyer sur cette combinaison pendant un enregistrement le termine de cette façon. Elle n'est prise que pendant l'enregistrement.",
@@ -567,8 +567,13 @@
       "waitsForInsertLast": "Le texte attend « {{pasteLast}} ».",
       "append": "Ajouter à la fin",
       "appendDescription": "Ajouté à une dictée qui se termine de cette façon: le texte, puis la touche que vous choisissez. Dans le texte, \\s est une espace, \\n un saut de ligne, \\t une tabulation et \\\\ une barre oblique inverse ; tout le reste est ajouté tel qu'écrit. La touche n'est envoyée que lorsque le texte est collé.",
+      "postProcess": "Post-traiter",
+      "postProcessHint": "Une dictée qui se termine de cette façon est post-traitée, comme après un raccourci d'instruction. Cela compte tant que le post-traitement est réglé sur « Sur demande ».",
+      "postProcessNever": "Le post-traitement est réglé ici sur « Jamais » : rien n'est envoyé à un fournisseur.",
+      "postProcessAlways": "Le post-traitement est réglé ici sur « Toujours » : chaque dictée est post-traitée.",
       "sendContext": "Envoyer le contexte",
       "contextShort": "Contexte",
+      "wordsPostProcessed": "{{words}}, post-traitée",
       "sendContextHint": "Les dictées précédentes de la même fenêtre et le texte sélectionné au démarrage sont envoyés comme contexte. Cela ne compte que si la dictée est post-traitée.",
       "sendContextHintWithoutAccessibility": "Les dictées précédentes de la même fenêtre sont envoyées comme contexte. Sans l'autorisation Accessibilité, DanyWhere lit le texte sélectionné dans les champs où vous pouvez écrire (une fois la méthode de saisie DanyWhere ajoutée) et dans iTerm2. Cela ne compte que si la dictée est post-traitée.",
       "sendContextHintWithoutSelection": "Les dictées précédentes de la même fenêtre sont envoyées comme contexte. Cela ne compte que si la dictée est post-traitée.",
@@ -1156,15 +1161,15 @@
       },
       "mode": {
         "title": "Post-traitement",
-        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Avec raccourci d'instruction : seulement une dictée pendant laquelle un raccourci d'instruction a été pressé. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
-          "withInstructionKey": "Avec raccourci d'instruction",
+          "withInstructionKey": "Sur demande",
           "always": "Toujours"
         },
         "hints": {
           "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
-          "withInstructionKey": "Seule une dictée pendant laquelle vous pressez un raccourci d'instruction part chez le fournisseur.",
+          "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
           "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
         }
       },

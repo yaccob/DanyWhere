@@ -28,7 +28,7 @@
 !$instrHeld = "Se termine\navec ses propres\nvaleurs"
 !$cancel = "« Raccourci\nd'Annulation »\n(Esc), la\ncroix ✕ sur\nl'overlay ou\n« Annuler »\ndans la barre\nsystème"
 !$cancelled = "Annulé :\nrien n'est\ntranscrit\nni gardé"
-!$qPost = "Avec instruction, ou\n« Post-traitement »\nsur « Toujours » ?"
+!$qPost = "Avec instruction ou un\nraccourci « Post-traiter », ou\n« Post-traitement »\nsur « Toujours » ?"
 !$post = "Post-traité avec les prompts\nactifs du profil et l'instruction\norale, s'il y en a une"
 !$qContext = "« Envoyer le contexte »\npour cette fin ?"
 !$context = "Les dictées précédentes de la\nmême fenêtre vont comme contexte\net, sur un Mac avec Accessibilité,\nle texte sélectionné au début"

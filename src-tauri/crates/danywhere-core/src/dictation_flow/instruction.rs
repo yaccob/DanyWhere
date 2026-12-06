@@ -479,7 +479,7 @@ where
 /// the end is its (`end_keys::EndChoice::Instruction`), and an instruction
 /// post-processes unless the profile never does.
 pub fn sends_context_at_the_cut(values: &ProfileValues, key_id: &str) -> bool {
-    crate::dictation_snapshot::wants_post_processing(values, true)
+    crate::dictation_snapshot::wants_post_processing(values, true, false)
         && crate::instruction_keys::instruction_end(values, key_id)
             .is_some_and(|end| end.send_context)
 }

@@ -144,8 +144,10 @@ pub enum OverlayStyle {
 pub enum PostProcessMode {
     /// Never: no instruction key is taken and nothing goes to a provider.
     Never,
-    /// When an instruction key was pressed during the recording (out of
-    /// the box).
+    /// "On Request" (out of the box): when an instruction key was pressed
+    /// during the recording, or it ends with an end or hold shortcut that
+    /// has the box "Post-process" (since 2026-12-06; until then "With
+    /// Instruction Shortcut", hence the name, which the store keeps).
     #[default]
     WithInstructionKey,
     /// Every dictation; an instruction key adds its instruction.
@@ -161,12 +163,14 @@ impl PostProcessMode {
         self != Self::Never
     }
 
-    /// Whether a dictation post-processes: after an instruction key
-    /// (`instruction_key`) unless `Never`, and always with `Always`.
-    pub fn post_processes(self, instruction_key: bool) -> bool {
+    /// Whether a dictation post-processes: when it asks (`asked`: an
+    /// instruction key was pressed, or it ends with a shortcut that has the
+    /// box "Post-process", `dictation_snapshot::wants_post_processing`)
+    /// unless `Never`, and always with `Always`.
+    pub fn post_processes(self, asked: bool) -> bool {
         match self {
             Self::Never => false,
-            Self::WithInstructionKey => instruction_key,
+            Self::WithInstructionKey => asked,
             Self::Always => true,
         }
     }

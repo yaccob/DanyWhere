@@ -216,9 +216,10 @@ transcribe-cpp = { version = "0.4.2", default-features = false, features = ["met
 transcribe-cpp = { version = "0.4.2", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-# DanyWhere's fork of ahkohd/tauri-nspanel, pinned to the commit the branch v2.1
-# had (tag danywhere-pin-da9c9a8d).
-tauri-nspanel = { git = "https://github.com/yaccob/tauri-nspanel", rev = "da9c9a8d4eb7f0524a2508988df1a7d9585b4904" }
+# From crates.io since 2.1.1. Until then DanyWhere took it from its fork
+# yaccob/tauri-nspanel at da9c9a8d (tag danywhere-pin-da9c9a8d), the commit
+# the branch v2.1 had before tauri-nspanel was released on crates.io.
+tauri-nspanel = "2.1.1"
 # The app's own calls into AppKit; the platform adapters' are
 # danywhere-platform's. Versions track what Tauri already pulls in.
 objc2 = "0.6"

@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "d0f7658d92a139875d04581878337c352ffeb83c732388930d91aa8b8f59e0ee"
+    "sha256": "04171bbd6b32342b8020921272d03f5bcd16f2a0b2e6a88056948708631d553a"
   },
   "cargo": {
     "targets": [
@@ -1604,6 +1604,11 @@
         "license": "MIT"
       },
       {
+        "name": "phf",
+        "version": "0.14.0",
+        "license": "MIT"
+      },
+      {
         "name": "phf_shared",
         "version": "0.11.3",
         "license": "MIT"
@@ -1611,6 +1616,11 @@
       {
         "name": "phf_shared",
         "version": "0.13.1",
+        "license": "MIT"
+      },
+      {
+        "name": "phf_shared",
+        "version": "0.14.0",
         "license": "MIT"
       },
       {
@@ -2140,7 +2150,7 @@
       },
       {
         "name": "tauri-nspanel",
-        "version": "2.1.0",
+        "version": "2.1.1",
         "license": "MIT OR Apache-2.0"
       },
       {
@@ -2289,8 +2299,18 @@
         "license": "MIT OR Apache-2.0"
       },
       {
+        "name": "toml",
+        "version": "1.2.3+spec-1.1.0",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
         "name": "toml_datetime",
         "version": "0.7.5+spec-1.1.0",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "name": "toml_datetime",
+        "version": "1.1.3+spec-1.1.0",
         "license": "MIT OR Apache-2.0"
       },
       {

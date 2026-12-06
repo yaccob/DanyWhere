@@ -76,6 +76,7 @@ const hold = (
   shortcut,
   append_text: "",
   send_context: false,
+  post_processes: false,
   ...extra,
 });
 
@@ -407,8 +408,8 @@ const TEXTS: Array<[string, string, string]> = [
   ["settings.holdKeys.title", "Hold Shortcuts", "Haltetasten"],
   [
     "settings.holdKeys.description",
-    "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations and the selected text go along as context.",
-    "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen.",
+    "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations and the selected text go along as context. With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
+    "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate und der markierte Text als Kontext mitgehen. Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
   ],
   ["settings.holdKeys.add", "Add Hold Shortcut", "Haltetaste hinzufügen"],
   [

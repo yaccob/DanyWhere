@@ -517,7 +517,7 @@
     },
     "holdKeys": {
       "title": "Scorciatoie da tenere premute",
-      "description": "Tieni premuto per registrare. Il rilascio termina la registrazione in questo modo: cosa viene aggiunto e se le dettature precedenti e il testo selezionato vengono inviati come contesto.",
+      "description": "Tieni premuto per registrare. Il rilascio termina la registrazione in questo modo: cosa viene aggiunto e se le dettature precedenti e il testo selezionato vengono inviati come contesto. Con «Post-elabora» spuntato, una dettatura che termina in questo modo viene post-elaborata finché la post-elaborazione è impostata su «Su richiesta».",
       "summary": "Tieni premuto per registrare; il rilascio termina la registrazione.",
       "shortcutHint": "Tenere premuta questa combinazione registra; rilasciarla termina la registrazione in questo modo.",
       "alsoStart": "Anche scorciatoia di avvio: un tocco breve avvia una registrazione che continua.",
@@ -556,7 +556,7 @@
     },
     "endKeys": {
       "title": "Scorciatoie di fine",
-      "description": "Come termina una registrazione e cosa segue. Ogni scorciatoia di fine ha una propria combinazione di tasti, occupata solo durante la registrazione, e stabilisce cosa viene aggiunto e se le dettature precedenti e il testo selezionato vengono inviati come contesto. Una scorciatoia di fine può avere la combinazione di una scorciatoia di avvio o da tenere premuta: toccarla durante una registrazione termina allora in questo modo.",
+      "description": "Come termina una registrazione e cosa segue. Ogni scorciatoia di fine ha una propria combinazione di tasti, occupata solo durante la registrazione, e stabilisce cosa viene aggiunto e se le dettature precedenti e il testo selezionato vengono inviati come contesto. Una scorciatoia di fine può avere la combinazione di una scorciatoia di avvio o da tenere premuta: toccarla durante una registrazione termina allora in questo modo. Con «Post-elabora» spuntato, una dettatura che termina in questo modo viene post-elaborata finché la post-elaborazione è impostata su «Su richiesta».",
       "summary": "Come termina una registrazione e cosa segue.",
       "name": "Nome",
       "shortcutHint": "Premere questa combinazione durante una registrazione la termina in questo modo. È occupata solo durante la registrazione.",
@@ -567,8 +567,13 @@
       "waitsForInsertLast": "Il testo attende «{{pasteLast}}».",
       "append": "Aggiungi alla fine",
       "appendDescription": "Aggiunto a una dettatura che termina in questo modo: il testo, poi il tasto che scegli. Nel testo \\s è uno spazio, \\n un a capo, \\t una tabulazione e \\\\ una barra rovesciata; tutto il resto viene aggiunto così com'è scritto. Il tasto viene inviato solo quando il testo viene incollato.",
+      "postProcess": "Post-elabora",
+      "postProcessHint": "Una dettatura che termina in questo modo viene post-elaborata, come dopo una scorciatoia di istruzione. Vale finché la post-elaborazione è impostata su «Su richiesta».",
+      "postProcessNever": "Qui la post-elaborazione è impostata su «Mai», quindi nulla va a un provider.",
+      "postProcessAlways": "Qui la post-elaborazione è impostata su «Sempre», quindi ogni dettatura viene post-elaborata.",
       "sendContext": "Invia contesto",
       "contextShort": "Contesto",
+      "wordsPostProcessed": "{{words}}, post-elaborata",
       "sendContextHint": "Le dettature precedenti della stessa finestra e il testo selezionato all'avvio vengono inviati come contesto. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutAccessibility": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutSelection": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
@@ -1156,15 +1161,15 @@
       },
       "mode": {
         "title": "Post-Elaborazione",
-        "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Con scorciatoia di istruzione: solo una dettatura in cui è stata premuta una scorciatoia di istruzione. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
         "options": {
           "never": "Mai",
-          "withInstructionKey": "Con scorciatoia di istruzione",
+          "withInstructionKey": "Su richiesta",
           "always": "Sempre"
         },
         "hints": {
           "never": "Nulla va a un provider e le scorciatoie di istruzione non sono occupate.",
-          "withInstructionKey": "Va al provider solo una dettatura in cui premi una scorciatoia di istruzione.",
+          "withInstructionKey": "Una dettatura va al provider quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
           "always": "Ogni dettatura va al provider; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },

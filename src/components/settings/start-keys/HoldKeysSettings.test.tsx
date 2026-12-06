@@ -2,10 +2,9 @@
 // "Konzeptvorschlag" and question 4 a; 2026-11-26_1810): the editor of the
 // end shortcuts, with a name that follows the keys ("⌃ Space held") until
 // one is typed, and under each entry whether a short tap starts a recording
-// too. Since Phase 2 (qa 2026-11-26_1810, "Schnittstelle Phase 2") no hold
-// shortcut says whether it post-processes: an instruction shortcut or the
-// profile's mode does, so there is no "Post-process" and no hint that one
-// isn't taken.
+// too. Since 2026-12-06 (sidecar qa 2026-12-06_0545, question 1 (a)) a hold
+// shortcut has the box "Post-process" again, as an end shortcut does, and
+// its delete button sits in its row (question 3).
 import { describe, expect, test } from "bun:test";
 import { fireEvent, screen, within } from "@testing-library/react";
 import type { EndKey } from "@/bindings";
@@ -230,13 +229,34 @@ describe("Hold Shortcuts: a key without Ctrl, Alt or Cmd", () => {
 });
 
 describe("Hold Shortcuts: values", () => {
-  test("no Post-process; Send Context is usable on each and stored with the list", async () => {
+  test("Post-process is usable on each, off out of the box, and stored with the list", async () => {
     await renderGeneral();
+    const post = () =>
+      within(holdCard()).getByRole("checkbox", {
+        name: "Post-process",
+      }) as HTMLInputElement;
+    await openRow("⌃⇧ Space held");
+    expect([post().checked, post().disabled]).toEqual([false, false]);
 
-    expect(
-      within(holdCard()).queryAllByRole("checkbox", { name: "Post-process" })
-        .length,
-    ).toBe(0);
+    await press(post());
+    expect(storedHolds()[1]).toEqual({ ...POST, post_processes: true });
+  });
+
+  test("with Never the box is greyed out and says why", async () => {
+    await renderGeneral({ defaults: { post_process_mode: "never" } });
+    await openRow("⌃⇧ Space held");
+
+    const post = within(holdCard()).getByRole("checkbox", {
+      name: "Post-process",
+    }) as HTMLInputElement;
+    expect(post.disabled).toBe(true);
+    expect(visibleText(holdCard())).toContain(
+      "Post Processing is set to Never here, so nothing goes to a provider.",
+    );
+  });
+
+  test("Send Context is usable on each and stored with the list", async () => {
+    await renderGeneral();
     const box = () =>
       within(holdCard()).getByRole("checkbox", {
         name: "Send Context",
@@ -254,11 +274,14 @@ describe("Hold Shortcuts: values", () => {
     expect(storedHolds()[0]).toEqual({ ...DIRECT, send_context: true });
   });
 
-  test("deleting a hold shortcut stores the list without it", async () => {
+  test("deleting a hold shortcut from its row stores the list without it", async () => {
     await renderGeneral();
-    await openRow("⌃⇧ Space held");
 
-    await press(screen.getByRole("button", { name: "Delete ⌃⇧ Space held" }));
+    const remove = within(holdCard()).getByRole("button", {
+      name: "Delete ⌃⇧ Space held",
+    });
+    expect(remove.closest("li")?.id).toBe("hold-key-row-hold_post");
+    await press(remove);
     expect(storedHolds()).toEqual([DIRECT]);
   });
 });
@@ -285,6 +308,7 @@ describe("Add Hold Shortcut", () => {
       shortcut: "ctrl+e",
       append_text: "",
       send_context: false,
+      post_processes: false,
     });
     expect(callsOf("resumeAllBindings")).toEqual([[]]);
   });
@@ -396,7 +420,15 @@ describe("Hold Shortcuts in German", () => {
       "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so",
     );
     expect(text).not.toContain("Nur belegt, solange die Nachbearbeitung");
-    expect(text).not.toContain("Nachbearbeiten");
+    // The box "Post-process" (sidecar qa 2026-12-06_0545), in German.
+    expect(text).toContain(
+      "Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet",
+    );
+    expect(
+      within(holdCard("Haltetasten")).getByRole("checkbox", {
+        name: "Nachbearbeiten",
+      }),
+    ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Haltetaste hinzufügen" }),
     ).toBeTruthy();

@@ -27,7 +27,7 @@
 !$instrHeld = "Termina con\nsus propios\nvalores"
 !$cancel = "«Atajo de\ncancelar»\n(Esc), la ✕\ndel overlay o\n«Cancelar» en\nla bandeja"
 !$cancelled = "Cancelada:\nno se transcribe\nni se guarda nada"
-!$qPost = "¿Con instrucción, o\n«Post procesamiento»\nen «Siempre»?"
+!$qPost = "¿Con instrucción o un\natajo con «Posprocesar», o\n«Post procesamiento»\nen «Siempre»?"
 !$post = "Posprocesado con los prompts\nactivos del perfil y la\ninstrucción hablada, si la hay"
 !$qContext = "¿«Enviar contexto»\nen este final?"
 !$context = "Los dictados anteriores de la\nmisma ventana van como contexto\ny, en un Mac con Accesibilidad,\nel texto seleccionado al empezar"

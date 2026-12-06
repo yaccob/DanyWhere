@@ -66,6 +66,7 @@ pub fn factory_instruction_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
                 shortcut: second.to_string(),
                 append_text: String::new(),
                 send_context: false,
+                post_processes: false,
             }];
         }
         KeyPlatform::Macos => " ",
@@ -77,6 +78,7 @@ pub fn factory_instruction_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
         shortcut: "tab".to_string(),
         append_text: append_text.to_string(),
         send_context: true,
+        post_processes: false,
     }]
 }
 
@@ -421,6 +423,7 @@ mod tests {
             shortcut: shortcut.to_string(),
             append_text: append.to_string(),
             send_context: ctx,
+            post_processes: false,
         }
     }
 

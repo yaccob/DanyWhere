@@ -517,7 +517,7 @@
     },
     "holdKeys": {
       "title": "Zkratky pro podržení",
-      "description": "Podržením nahráváte. Uvolnění ukončí nahrávání tímto způsobem: co se připojí a zda se předchozí diktáty a označený text pošlou jako kontext.",
+      "description": "Podržením nahráváte. Uvolnění ukončí nahrávání tímto způsobem: co se připojí a zda se předchozí diktáty a označený text pošlou jako kontext. Se zaškrtnutým „Dodatečně zpracovat“ se diktát, který skončí tímto způsobem, následně zpracuje, dokud je následné zpracování nastaveno na „Na požádání“.",
       "summary": "Podržením nahráváte, uvolnění nahrávání ukončí.",
       "shortcutHint": "Podržení této kombinace kláves nahrává; její uvolnění ukončí nahrávání tímto způsobem.",
       "alsoStart": "Také spouštěcí zkratka: krátké klepnutí spustí nahrávání, které pokračuje.",
@@ -556,7 +556,7 @@
     },
     "endKeys": {
       "title": "Ukončovací zkratky",
-      "description": "Jak nahrávání skončí a co následuje. Každá ukončovací zkratka má vlastní kombinaci kláves, obsazenou jen během nahrávání, a určuje, co se připojí a zda se předchozí diktáty a označený text pošlou jako kontext. Ukončovací zkratka smí mít kombinaci kláves spouštěcí zkratky nebo zkratky pro podržení: klepnutí na ni během nahrávání ho pak ukončí tímto způsobem.",
+      "description": "Jak nahrávání skončí a co následuje. Každá ukončovací zkratka má vlastní kombinaci kláves, obsazenou jen během nahrávání, a určuje, co se připojí a zda se předchozí diktáty a označený text pošlou jako kontext. Ukončovací zkratka smí mít kombinaci kláves spouštěcí zkratky nebo zkratky pro podržení: klepnutí na ni během nahrávání ho pak ukončí tímto způsobem. Se zaškrtnutým „Dodatečně zpracovat“ se diktát, který skončí tímto způsobem, následně zpracuje, dokud je následné zpracování nastaveno na „Na požádání“.",
       "summary": "Jak nahrávání skončí a co následuje.",
       "name": "Název",
       "shortcutHint": "Stisknutí této kombinace kláves během nahrávání ho ukončí tímto způsobem. Je obsazena jen během nahrávání.",
@@ -567,8 +567,13 @@
       "waitsForInsertLast": "Text čeká na „{{pasteLast}}“.",
       "append": "Připojit",
       "appendDescription": "Připojí se k diktátu, který skončí tímto způsobem: text a potom zvolený stisk klávesy. V textu je \\s mezera, \\n nový řádek, \\t tabulátor a \\\\ zpětné lomítko; vše ostatní se připojí tak, jak je napsáno. Stisk klávesy se odešle, jen když se text vkládá.",
+      "postProcess": "Dodatečně zpracovat",
+      "postProcessHint": "Diktát, který skončí tímto způsobem, se následně zpracuje, jako po zkratce pro pokyn. Platí, dokud je následné zpracování nastaveno na „Na požádání“.",
+      "postProcessNever": "Následné zpracování je zde nastaveno na „Nikdy“, takže se nic neposílá žádnému poskytovateli.",
+      "postProcessAlways": "Následné zpracování je zde nastaveno na „Vždy“, takže se každý diktát následně zpracuje.",
       "sendContext": "Posílat kontext",
       "contextShort": "Kontext",
+      "wordsPostProcessed": "{{words}}, následně zpracováno",
       "sendContextHint": "Předchozí diktáty ze stejného okna a text označený při spuštění se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
       "sendContextHintWithoutAccessibility": "Předchozí diktáty ze stejného okna se pošlou jako kontext. Bez zpřístupnění čte DanyWhere označený text z polí, do kterých můžete psát (s přidaným vstupním zdrojem DanyWhere), a z iTerm2. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
       "sendContextHintWithoutSelection": "Předchozí diktáty ze stejného okna se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
@@ -1156,15 +1161,15 @@
       },
       "mode": {
         "title": "Následné zpracování",
-        "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Se zkratkou pro pokyn: jen diktát, ve kterém byla stisknuta zkratka pro pokyn. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
+        "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
         "options": {
           "never": "Nikdy",
-          "withInstructionKey": "Se zkratkou pro pokyn",
+          "withInstructionKey": "Na požádání",
           "always": "Vždy"
         },
         "hints": {
           "never": "Nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené.",
-          "withInstructionKey": "K poskytovateli jde jen diktát, ve kterém stisknete zkratku pro pokyn.",
+          "withInstructionKey": "Diktát jde k poskytovateli, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
           "always": "Každý diktát jde k poskytovateli; zkratka pro pokyn přidá pokyn."
         }
       },

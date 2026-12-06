@@ -23,7 +23,7 @@
 !$cancelled = "Annulé : un son grave,\nrien n'est gardé. La croix ✕\net « Annuler » arrêtent aussi\nla transcription et le\npost-traitement"
 !$transcribe = "Le modèle vocal transcrit"
 !$noteWords = "Listes de mots : un modèle qui\nles prend, comme Whisper, les\nutilise ici"
-!$qPost = "Avec instruction, ou\n« Post-traitement »\nsur « Toujours » ?"
+!$qPost = "Avec instruction ou un\nraccourci « Post-traiter », ou\n« Post-traitement »\nsur « Toujours » ?"
 !$qContext = "« Envoyer le contexte »\npour cette fin ?"
 !$context = "Les dictées précédentes de la\nmême fenêtre sont envoyées\ncomme contexte"
 !$noteSelection = "Sur un Mac avec Accessibilité,\naussi le texte sélectionné au\ndébut. Seule une instruction dite :\nle modèle retravaille plutôt\nce texte"

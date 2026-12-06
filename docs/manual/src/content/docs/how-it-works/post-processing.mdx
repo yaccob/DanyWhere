@@ -11,7 +11,7 @@ Post-processing lets a language model tidy up a dictation: punctuation, filler w
 
 ## Which dictations are post-processed
 
-Out of the box, only a dictation in which you press an instruction shortcut is post-processed. Every other one arrives as the speech model heard it, even once post-processing is set up. The setup connects a provider, turns **Post Processing** from **Never** to **With Instruction Shortcut** if it was at **Never**, and ticks the prompt **Improve Transcriptions** if no prompt was active. It never chooses **Always**.
+Out of the box, a dictation is post-processed only when you ask for it: you press an instruction shortcut in it, or end it with a hold or end shortcut that has **Post-process** ticked, which none has out of the box. Every other one arrives as the speech model heard it, even once post-processing is set up. The setup connects a provider, turns **Post Processing** from **Never** to **On Request** if it was at **Never**, and ticks the prompt **Improve Transcriptions** if no prompt was active. It never chooses **Always**.
 
 To have every dictation tidied up, click **Always** under **When**, at the top of **Defaults › Post Process**, or only in a profile, such as the one for your email ([Defaults and profiles](../defaults-and-profiles/)).
 
