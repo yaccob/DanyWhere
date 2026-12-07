@@ -44,10 +44,10 @@ const PREPARING =
 const NOT_HERE = "Not possible on this computer.";
 const OTHER_LANGUAGE =
   "Not yet for the language chosen here: German and English only so far.";
-const DOWNLOAD = "Download (751 MB)";
+const DOWNLOAD = "Download (716 MB)";
 const STOP = "Stop downloading Nemotron Streaming 3.5";
 /** What every progress line of the model's download ends with. */
-const PROGRESS = "% of 751 MB";
+const PROGRESS = "% of 716 MB";
 
 // A made-up id: which model the preview runs is the backend's to say
 // (`get_live_preview_model_id`), not the row's.
@@ -86,7 +86,7 @@ const writes = () =>
 const speechModels = (preview: Partial<ModelInfo> = {}): ModelInfo[] => [
   modelInfo(OWN_MODEL, "Parakeet Ultra"),
   modelInfo(PREVIEW_MODEL, "Nemotron Streaming 3.5", {
-    size_mb: 751,
+    size_mb: 716,
     is_downloaded: false,
     supports_streaming: true,
     ...preview,
@@ -131,11 +131,11 @@ const withoutPreviewModel = async (
   };
 };
 
-/** The download as far as `percentage` of the model's 751 MB. */
+/** The download as far as `percentage` of the model's 716 MB. */
 const progressAt = (percentage: number) => ({
   model_id: PREVIEW_MODEL,
-  downloaded: Math.round(7.51 * percentage * BYTES_PER_MB),
-  total: 751 * BYTES_PER_MB,
+  downloaded: Math.round(7.16 * percentage * BYTES_PER_MB),
+  total: 716 * BYTES_PER_MB,
   percentage,
   bytes_per_sec: null,
 });
@@ -351,7 +351,7 @@ describe("the download of the preview's model, in the row", () => {
     await renderAdvanced();
     await press(downloadButton()!);
     await backendSends("model-download-progress", progressAt(42));
-    expect(visibleText()).toContain("Downloading 42% of 751 MB");
+    expect(visibleText()).toContain("Downloading 42% of 716 MB");
     expect(downloadButton()).toBeNull();
     expect(rawTextIn()).toEqual([]);
 
@@ -382,7 +382,7 @@ describe("the download of the preview's model, in the row", () => {
       downloadProgress: { [PREVIEW_MODEL]: progressAt(10) },
     });
     await renderAdvanced();
-    expect(visibleText()).toContain("Downloading 10% of 751 MB");
+    expect(visibleText()).toContain("Downloading 10% of 716 MB");
     expect(downloadButton()).toBeNull();
     expect(shownButton(STOP)).not.toBeNull();
     expect(downloads()).toEqual([]);
@@ -469,7 +469,7 @@ describe("the download of the preview's model, in the row", () => {
     expect(visibleText()).toContain(
       "Braucht das Sprachmodell Nemotron Streaming 3.5. Das Herunterladen hier ändert dein Sprachmodell nicht.",
     );
-    expect(shownButton("Herunterladen (751 MB)")).not.toBeNull();
+    expect(shownButton("Herunterladen (716 MB)")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
 });
