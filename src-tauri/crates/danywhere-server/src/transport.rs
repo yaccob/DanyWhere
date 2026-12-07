@@ -41,6 +41,10 @@ use crate::session::{Outbox, Session, SessionConfig, Verdict};
 /// How often a session is told what time it is.
 const TICK: Duration = Duration::from_secs(1);
 
+/// How long a connection may take to ask for its session: the request is a
+/// few hundred bytes, so this is generous for any network.
+const REQUEST_LIMIT: Duration = Duration::from_secs(10);
+
 /// The time, as the runtime tells it (a test may pause its clock).
 fn now() -> Instant {
     tokio::time::Instant::now().into_std()
@@ -99,8 +103,16 @@ impl Server {
         let mut admission: Option<Admission> = None;
         let admit =
             |request: &Request, response: Response| self.admit(request, response, &mut admission);
-        let accepted =
-            accept_hdr_async_with_config(stream, admit, Some(self.socket_config())).await;
+        let accepting = accept_hdr_async_with_config(stream, admit, Some(self.socket_config()));
+        // Whoever connects and asks for nothing is let go, or it would
+        // hold its connection for good.
+        let Ok(accepted) = tokio::time::timeout(REQUEST_LIMIT, accepting).await else {
+            info!(
+                "A connection asked for no session within {} s",
+                REQUEST_LIMIT.as_secs()
+            );
+            return;
+        };
         let (Ok(mut socket), Some(admission)) = (accepted, admission) else {
             return;
         };
@@ -665,5 +677,71 @@ mod tests {
             matches!(closed, None | Some(Ok(Message::Close(_))) | Some(Err(_))),
             "{closed:?}"
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_that_died_in_a_stream_gives_its_place_back() {
+        let place = RecordingEngine::default();
+        let runs = RecordingRuns::default();
+        let brief = Limits {
+            idle_seconds: 2,
+            ..limits()
+        };
+        let server = server_with(&place, &runs, brief);
+        let mut socket = session(&server).await;
+        say(
+            &mut socket,
+            ClientMessage::StreamBegin {
+                id: 1,
+                preview_model: Some(LIVE.to_string()),
+                text_model: None,
+                language: None,
+            },
+        )
+        .await;
+        assert_eq!(
+            next(&mut socket).await,
+            ServerMessage::StreamBegun {
+                id: 1,
+                preview: true
+            }
+        );
+        // From here the app says nothing and never closes, as behind a
+        // network that dropped. The server ends the session by itself …
+        until("the stream's end", || place.ended() == 1).await;
+        // … and the place is another session's.
+        let mut again = session(&server).await;
+        say(
+            &mut again,
+            ClientMessage::StreamBegin {
+                id: 1,
+                preview_model: Some(LIVE.to_string()),
+                text_model: None,
+                language: None,
+            },
+        )
+        .await;
+        assert_eq!(
+            next(&mut again).await,
+            ServerMessage::StreamBegun {
+                id: 1,
+                preview: true
+            }
+        );
+        drop(socket);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_that_never_asks_for_a_session_is_let_go() {
+        let (server, _place, _runs) = server();
+        let (ours, theirs) = tokio::io::duplex(1 << 16);
+        let serving = tokio::spawn(async move { server.serve(theirs).await });
+        // Whoever connected sends nothing and keeps the connection open.
+        let ended = timeout(Duration::from_secs(120), serving).await;
+        assert!(
+            ended.is_ok(),
+            "the server still waits for a request after two minutes"
+        );
+        drop(ours);
     }
 }

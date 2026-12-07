@@ -102,7 +102,8 @@ pub enum ErrorCode {
     TooManyOperations,
     /// More sessions at once than the access key may have.
     TooManySessions,
-    /// The session had no operation for longer than the server's limit.
+    /// The session sent no message for longer than the server's limit, not
+    /// even a sign of life.
     Idle,
     /// The model's engine failed, ended or took too long.
     EngineFailed,
@@ -156,7 +157,8 @@ pub struct Limits {
     /// The longest piece or whole recording, in seconds of audio.
     #[serde(default)]
     pub piece_seconds: u32,
-    /// How long a session may be without an operation, in seconds.
+    /// How long a session may send no message, in seconds: the app sends a
+    /// sign of life more often.
     #[serde(default)]
     pub idle_seconds: u32,
     /// How many sessions one access key may have at once.

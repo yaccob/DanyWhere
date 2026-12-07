@@ -439,18 +439,18 @@ impl Session {
         }
     }
 
-    /// Says what time it is. A session without an operation that got no
-    /// message for longer than the limit, not even a sign of life, ends.
+    /// Says what time it is. A session that got no message for longer than
+    /// the limit, not even a sign of life, ends: without an operation it is
+    /// idle, and with one its connection is dead though it never closed (a
+    /// network that dropped). The operations it leaves would hold a place
+    /// for a live stream and one of its key's sessions for good otherwise.
     pub fn on_tick(&mut self, now: Instant) -> Verdict {
         if self.closed {
             return Verdict::Close;
         }
         self.sweep();
         let idle = Duration::from_secs(u64::from(self.config.limits.idle_seconds));
-        if !idle.is_zero()
-            && self.operations.is_empty()
-            && now.saturating_duration_since(self.last_message) >= idle
-        {
+        if !idle.is_zero() && now.saturating_duration_since(self.last_message) >= idle {
             self.out.send(ServerMessage::Error {
                 code: ErrorCode::Idle,
                 id: None,
@@ -1638,15 +1638,18 @@ mod tests {
     }
 
     #[test]
-    fn a_session_without_a_message_and_an_operation_ends_as_idle() {
+    fn a_session_without_a_message_ends_as_idle() {
         let mut rig = Rig::new();
         assert_eq!(rig.later(59), Verdict::Open);
         // A sign of life keeps it.
         rig.say(App::Ping { id: 1 });
         assert_eq!(rig.later(59), Verdict::Open);
-        // So does an operation, however long nothing comes.
+        // So does an operation's audio, however long the operation runs.
         rig.say(begin(2, false, true));
-        assert_eq!(rig.later(600), Verdict::Open);
+        for _ in 0..10 {
+            assert_eq!(rig.later(59), Verdict::Open);
+            rig.audio(AudioKind::Stream, 2, SECOND);
+        }
         rig.say(App::Cancel { id: 2 });
         assert_eq!(rig.got(), vec![Server::Pong { id: 1 }, begun(2, false)]);
         assert_eq!(rig.later(59), Verdict::Open);
@@ -1662,6 +1665,49 @@ mod tests {
         assert_eq!(rig.later(1), Verdict::Close);
         rig.say(App::Ping { id: 2 });
         assert_eq!(rig.got(), nothing());
+    }
+
+    #[test]
+    fn a_session_that_went_silent_with_a_stream_open_ends_and_frees_its_place() {
+        // A connection that died without closing (a network that dropped):
+        // its stream is open, and nothing comes any more.
+        let engines = TestEngines::with_places(1);
+        let mut rig = Rig::on(engines.clone(), limits(), "silent");
+        rig.got();
+        rig.say(begin(1, true, true));
+        rig.audio(AudioKind::Stream, 1, SECOND);
+        assert_eq!(rig.got(), vec![begun(1, true)]);
+        assert_eq!(rig.later(59), Verdict::Open);
+        assert_eq!(rig.later(1), Verdict::Close);
+        assert_eq!(
+            rig.got(),
+            vec![Server::Error {
+                code: ErrorCode::Idle,
+                id: None
+            }]
+        );
+        assert_eq!(engines.streams_ended(), 1);
+        // Its place is free for another session.
+        let mut next = Rig::on(engines.clone(), limits(), "next");
+        next.got();
+        next.say(begin(1, true, false));
+        assert_eq!(next.got(), vec![begun(1, true)]);
+    }
+
+    #[test]
+    fn a_session_that_went_silent_with_a_run_open_ends_too() {
+        let mut rig = Rig::new();
+        // A run that waits for its audio, which never comes.
+        rig.say(run(1));
+        assert_eq!(rig.later(59), Verdict::Open);
+        assert_eq!(rig.later(1), Verdict::Close);
+        assert_eq!(
+            rig.got(),
+            vec![Server::Error {
+                code: ErrorCode::Idle,
+                id: None
+            }]
+        );
     }
 
     #[test]
