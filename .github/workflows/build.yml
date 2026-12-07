@@ -274,14 +274,55 @@ jobs:
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "danywhere-llm-host: ${rid:-none for $TARGET}${rid:+ ($publish)}"
 
+      # danywhere-live-host, the Sharplight helper of the live preview beside
+      # the model (src-live-host/; a checkout without it builds as before).
+      # Native AOT, so each platform builds its own, as above. Windows and
+      # Linux only: the macOS packages get theirs from the local release
+      # build, not here yet. It is built against the Sharplight state
+      # src-live-host/sharplight.lock pins, which no version on nuget.org has:
+      # the commit the helper must name in its --info, and the version of the
+      # packages scripts/ci/sharplight-feed.sh fetches.
+      - name: Determine the danywhere-live-host build
+        id: live-host
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          rid=""
+          version=""
+          commit=""
+          if [ -f src-live-host/DanyWhere.LiveHost.csproj ] && [ -f src-live-host/sharplight.lock ]; then
+            case "$TARGET" in
+              x86_64-pc-windows-msvc) rid=win-x64 ;;
+              aarch64-pc-windows-msvc) rid=win-arm64 ;;
+              x86_64-unknown-linux-gnu) rid=linux-x64 ;;
+              aarch64-unknown-linux-gnu) rid=linux-arm64 ;;
+            esac
+            version=$(awk '$1 == "version" { print $2 }' src-live-host/sharplight.lock)
+            commit=$(awk '$1 == "commit" { print substr($2, 1, 10) }' src-live-host/sharplight.lock)
+            if [ -n "$rid" ] && { [ -z "$version" ] || [ "${#commit}" -ne 10 ]; }; then
+              echo "src-live-host/sharplight.lock names no version or no commit" >&2
+              exit 1
+            fi
+          fi
+          {
+            echo "rid=$rid"
+            echo "sharplight=$version"
+            echo "commit=$commit"
+          } >> "$GITHUB_OUTPUT"
+          echo "danywhere-live-host: ${rid:-none for $TARGET}${rid:+ (Sharplight $version, commit $commit)}"
+
       - name: Set up .NET for danywhere-llm-host
         if: steps.llm-host.outputs.rid != ''
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: src-llm-host/global.json
 
+      # For danywhere-llm-host as a Native AOT build, and for
+      # danywhere-live-host, which is always one.
       - name: Install the Native AOT toolchain (Linux)
-        if: steps.llm-host.outputs.rid != '' && steps.llm-host.outputs.publish == 'aot' && runner.os == 'Linux'
+        if: runner.os == 'Linux' && ((steps.llm-host.outputs.rid != '' && steps.llm-host.outputs.publish == 'aot') || steps.live-host.outputs.rid != '')
         run: |
           sudo apt-get update
           sudo apt-get install -y clang zlib1g-dev
@@ -297,6 +338,44 @@ jobs:
           RID: ${{ steps.llm-host.outputs.rid }}
           DANYWHERE_LLM_HOST_PUBLISH: ${{ steps.llm-host.outputs.publish }}
         run: bash src-llm-host/build.sh --rid "$RID" --out src-tauri/llm-host
+
+      # Its own step, although both helpers ask for the same SDK today: each
+      # names its SDK in its own global.json.
+      - name: Set up .NET for danywhere-live-host
+        if: steps.live-host.outputs.rid != ''
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: src-live-host/global.json
+
+      # Sharplight's own prerelease packages of the pinned commit, an artifact
+      # of its workflow run, each file checked against the checksums in
+      # src-live-host/sharplight.lock. GitHub hands out another repository's
+      # artifact only to a signed-in caller: the run's own token is that
+      # sign-in, no secret of the repository. It is in this step's
+      # environment only, and the script sends it to api.github.com alone.
+      - name: Fetch the Sharplight packages for danywhere-live-host
+        if: steps.live-host.outputs.rid != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/sharplight-feed.sh prebuilt "$RUNNER_TEMP/sharplight-feed"
+
+      # Windows and Linux: into src-tauri/live-host/, which
+      # tauri.windows.conf.json and tauri.linux.conf.json bundle as
+      # <resources>/danywhere-live-host/, a folder of its own beside
+      # danywhere-llm-host's: the two helpers carry different Sharplight
+      # versions, each with a shader compiler library of the same name. Before
+      # the Linux pre-build below, so that cargo sees the staged folder. The
+      # script starts the helper once with --info.
+      - name: Build danywhere-live-host (Windows, Linux)
+        if: steps.live-host.outputs.rid != ''
+        shell: bash
+        env:
+          RID: ${{ steps.live-host.outputs.rid }}
+          SHARPLIGHT_VERSION: ${{ steps.live-host.outputs.sharplight }}
+          DOTNET_NOLOGO: "1"
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: bash scripts/ci/build-live-host.sh "$RID" "$RUNNER_TEMP/sharplight-feed" "$SHARPLIGHT_VERSION" "$GITHUB_WORKSPACE/src-tauri/live-host"
 
       - name: import Apple Developer Certificate
         if: contains(inputs.platform, 'macos') && inputs.sign-binaries
@@ -666,6 +745,7 @@ jobs:
           BIN: ${{ inputs.binary-name }}
           LIBDIR: ${{ inputs.linux-lib-dir }}
           LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
+          LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
         run: |
           set -euo pipefail
 
@@ -750,9 +830,26 @@ jobs:
             bash "${GITHUB_WORKSPACE}/scripts/ci/llm-host-recommend-smoke.sh" "${dir}/danywhere-llm-host" "$label"
           }
 
+          # danywhere-live-host sits at <resources>/danywhere-live-host/, where
+          # app_managers::live_host_locations looks (resources:
+          # /usr/lib/<LIBDIR>), in a folder of its own beside
+          # danywhere-llm-host's, with its own shader compiler library. --info
+          # starts it, names the Sharplight build it was compiled with (the
+          # commit src-live-host/sharplight.lock pins) and lists the devices;
+          # it loads and downloads nothing.
+          live_host_smoke() {
+            bash "${GITHUB_WORKSPACE}/scripts/ci/live-host-info-smoke.sh" "$1" "$2"
+          }
+
+          # What each package weighs, for comparing builds.
+          package_size() {
+            echo "package size: $(basename "$1") $(stat -c %s "$1") bytes"
+          }
+
           if compgen -G "${BUNDLE_DIR}/deb/*.deb" > /dev/null; then
             for deb in "${BUNDLE_DIR}"/deb/*.deb; do
               echo "Auditing deb package: ${deb}"
+              package_size "$deb"
               depends="$(dpkg-deb -f "$deb" Depends)"
               if ! printf '%s\n' "$depends" | grep -Eq '(^|,)[[:space:]]*libssl3t64[[:space:]]*\|[[:space:]]*libssl3[[:space:]]*(,|$)'; then
                 echo "ERROR: ${deb} must declare 'libssl3t64 | libssl3' in bundle.linux.deb.depends for OpenSSL 3 runtime libraries. Depends: ${depends}" >&2
@@ -778,6 +875,10 @@ jobs:
                 require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-llm-host/danywhere-llm-host\$" "danywhere-llm-host"
                 llm_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-llm-host" "deb"
               fi
+              if [ "$LIVE_HOST" = true ]; then
+                require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-live-host/danywhere-live-host\$" "danywhere-live-host"
+                live_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-live-host" "deb"
+              fi
               rm -rf "$root" "$listing"
             done
           fi
@@ -789,6 +890,7 @@ jobs:
             fi
             for rpm_pkg in "${BUNDLE_DIR}"/rpm/*.rpm; do
               echo "Auditing rpm package: ${rpm_pkg}"
+              package_size "$rpm_pkg"
               listing="$(mktemp)"
               rpm -qpl "$rpm_pkg" > "$listing"
               require_pattern "$listing" "/usr/bin/${BIN}\$" "${BIN} binary"
@@ -800,17 +902,23 @@ jobs:
                 grep -E 'usr/lib/[^/]+\.so' "$listing" >&2
                 exit 1
               fi
-              if [ "$LLM_HOST" = true ]; then
-                require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-llm-host/danywhere-llm-host\$" "danywhere-llm-host"
+              if [ "$LLM_HOST" = true ] || [ "$LIVE_HOST" = true ]; then
                 root="$(mktemp -d)"
                 # rpm2cpio of rpm 4.18 (Ubuntu 24.04) writes the whole archive
                 # and then exits 1 without a message, which pipefail turned into
-                # a silent failure (2026-12-04). cpio's status and the smoke test
+                # a silent failure (2026-12-04). cpio's status and the smoke tests
                 # below decide.
-                rpm2cpio "$rpm_pkg" > "$root.cpio" || echo "rpm2cpio exited $? (ignored; cpio and the smoke test decide)"
+                rpm2cpio "$rpm_pkg" > "$root.cpio" || echo "rpm2cpio exited $? (ignored; cpio and the smoke tests decide)"
                 (cd "$root" && cpio -idm --quiet < "$root.cpio")
                 rm -f "$root.cpio"
-                llm_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-llm-host" "rpm"
+                if [ "$LLM_HOST" = true ]; then
+                  require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-llm-host/danywhere-llm-host\$" "danywhere-llm-host"
+                  llm_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-llm-host" "rpm"
+                fi
+                if [ "$LIVE_HOST" = true ]; then
+                  require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-live-host/danywhere-live-host\$" "danywhere-live-host"
+                  live_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-live-host" "rpm"
+                fi
                 rm -rf "$root"
               fi
               rm -f "$listing"
@@ -820,6 +928,7 @@ jobs:
           if compgen -G "${BUNDLE_DIR}/appimage/*.AppImage" > /dev/null; then
             for appimage in "${BUNDLE_DIR}"/appimage/*.AppImage; do
               echo "Auditing AppImage package: ${appimage}"
+              package_size "$appimage"
               workdir="$(mktemp -d)"
               cp "$appimage" "${workdir}/Handy.AppImage"
               chmod +x "${workdir}/Handy.AppImage"
@@ -880,6 +989,9 @@ jobs:
                 if [ "$LLM_HOST" = true ]; then
                   llm_host_smoke "squashfs-root/usr/lib/${LIBDIR}/danywhere-llm-host" "AppImage"
                 fi
+                if [ "$LIVE_HOST" = true ]; then
+                  live_host_smoke "$(pwd)/squashfs-root/usr/lib/${LIBDIR}/danywhere-live-host" "AppImage"
+                fi
               )
               rm -rf "$workdir"
             done
@@ -903,6 +1015,8 @@ jobs:
         env:
           BIN: ${{ inputs.binary-name }}
           LLM_HOST: ${{ steps.llm-host.outputs.rid != '' }}
+          LIVE_HOST: ${{ steps.live-host.outputs.rid != '' }}
+          LIVE_HOST_COMMIT: ${{ steps.live-host.outputs.commit }}
         run: |
           $profile = "${{ steps.build-profile.outputs.profile }}"
           $target = "${{ inputs.target }}"
@@ -938,10 +1052,11 @@ jobs:
             }
           }
 
-          # Runs danywhere-llm-host with its own storage and a time limit; the
-          # arguments go through ProcessStartInfo.ArgumentList, quoted as the
-          # app's std::process::Command quotes them.
-          function Invoke-LlmHost {
+          # Runs a Sharplight helper (danywhere-llm-host, danywhere-live-host)
+          # with its own storage and a time limit; the arguments go through
+          # ProcessStartInfo.ArgumentList, quoted as the app's
+          # std::process::Command quotes them.
+          function Invoke-Helper {
             param([string]$Exe, [string[]]$Arguments, [string]$StorageDir)
             $psi = [System.Diagnostics.ProcessStartInfo]::new($Exe)
             foreach ($argument in $Arguments) { $psi.ArgumentList.Add($argument) }
@@ -955,7 +1070,7 @@ jobs:
             $stderr = $process.StandardError.ReadToEndAsync()
             if (-not $process.WaitForExit(120000)) {
               $process.Kill($true)
-              throw "danywhere-llm-host $($Arguments -join ' ') gave no answer within 120 s"
+              throw "$([System.IO.Path]::GetFileNameWithoutExtension($Exe)) $($Arguments -join ' ') gave no answer within 120 s"
             }
             $process.WaitForExit()
             [pscustomobject]@{
@@ -979,7 +1094,7 @@ jobs:
             $models = [System.IO.Path]::GetFullPath((Join-Path $work "models\llm"))
             $candidates = '[{"id":"smoke-tiny","family":"smoke","download_bytes":1048576,"memory_bytes":1048576},{"id":"smoke-too-much-memory","family":"smoke","download_bytes":2000000000,"memory_bytes":100000000000000,"memory_includes_context":true},{"id":"smoke-too-large-for-disk","family":"smoke","download_bytes":1000000000000000,"memory_bytes":1048576,"memory_includes_context":true}]'
 
-            $run = Invoke-LlmHost -Exe $Exe -Arguments @("--recommend", "--models-dir", $models, "--candidates", $candidates) -StorageDir $storage
+            $run = Invoke-Helper -Exe $Exe -Arguments @("--recommend", "--models-dir", $models, "--candidates", $candidates) -StorageDir $storage
             Write-Host "$Label danywhere-llm-host --recommend: exit $($run.Code) in $($run.Seconds) s"
             Write-Host "--- stderr of the helper (first 20 lines)"
             ($run.Err -split "`r?`n" | Select-Object -First 20) -join "`n" | Write-Host
@@ -1060,13 +1175,70 @@ jobs:
               @("--recommend", "--candidates", $candidates)
             )
             foreach ($arguments in $invalid) {
-              $bad = Invoke-LlmHost -Exe $Exe -Arguments $arguments -StorageDir $storage
+              $bad = Invoke-Helper -Exe $Exe -Arguments $arguments -StorageDir $storage
               if ($bad.Code -ne 2 -or $bad.Out.Trim()) {
                 throw "$Label danywhere-llm-host $($arguments -join ' '): exit $($bad.Code), expected 2 and no stdout; stdout: $($bad.Out) stderr: $($bad.Err)"
               }
             }
             Remove-Item -Recurse -Force $work
             Write-Host "$Label danywhere-llm-host --recommend smoke passed"
+          }
+
+          # danywhere-live-host --info from the installed package: the helper
+          # of the live preview starts from its folder, names the Sharplight
+          # build of the commit src-live-host/sharplight.lock pins and lists at
+          # least one CPU device (Vulkan may have none: a CI runner has no
+          # graphics card). It loads and downloads nothing. The same checks as
+          # scripts/ci/live-host-info-smoke.sh on Linux.
+          function Test-LiveHostInfo {
+            param([string]$Exe, [string]$Label)
+            $dir = Split-Path -Parent $Exe
+            # Its own shader compiler library, apart from danywhere-llm-host's
+            # of the same name, which belongs to another Sharplight.
+            if (-not (Test-Path (Join-Path $dir "slang-compiler.dll"))) {
+              throw "$Label danywhere-live-host: no slang-compiler.dll beside the helper"
+            }
+            $total = 0
+            foreach ($file in Get-ChildItem $dir -File -Recurse | Sort-Object FullName) {
+              $total += $file.Length
+              Write-Host "$Label danywhere-live-host: $($file.Name) $($file.Length) bytes"
+            }
+            Write-Host "$Label danywhere-live-host: $total bytes in all"
+
+            $storage = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
+            New-Item -ItemType Directory -Path $storage | Out-Null
+            $run = Invoke-Helper -Exe $Exe -Arguments @("--info") -StorageDir $storage
+            Write-Host "$Label danywhere-live-host --info: exit $($run.Code) in $($run.Seconds) s"
+            Write-Host $run.Out
+            if ($run.Code -ne 0) {
+              throw "$Label danywhere-live-host --info exited $($run.Code): $($run.Err)"
+            }
+            $lines = @($run.Out -split "`r?`n" | Where-Object { $_.Trim() })
+            if ($lines.Count -ne 1) {
+              throw "$Label danywhere-live-host --info: expected exactly one line on stdout, got $($lines.Count)"
+            }
+            $answer = $lines[0] | ConvertFrom-Json
+            $problems = [System.Collections.Generic.List[string]]::new()
+            if ($answer.event -ne "info") { $problems.Add("event '$($answer.event)', expected 'info'") }
+            if ($answer.protocol -isnot [int] -and $answer.protocol -isnot [long]) {
+              $problems.Add("protocol is no whole number: '$($answer.protocol)'")
+            }
+            $commit = $env:LIVE_HOST_COMMIT
+            if (-not $commit -or "$($answer.sharplight)" -notlike "*+$commit") {
+              $problems.Add("sharplight '$($answer.sharplight)' is not a build of commit '$commit', which src-live-host/sharplight.lock pins")
+            }
+            $cpu = @($answer.providers.cpu | Where-Object { $_ -is [string] -and $_ })
+            if ($cpu.Count -lt 1) { $problems.Add("providers.cpu names no device") }
+            $providerNames = @()
+            if ($null -ne $answer.providers) { $providerNames = @($answer.providers.PSObject.Properties.Name) }
+            if ("vulkan" -notin $providerNames -and "vulkan_error" -notin $providerNames) {
+              $problems.Add("providers says nothing about Vulkan, the GPU provider on Windows")
+            }
+            if ($problems.Count -gt 0) {
+              throw "$Label danywhere-live-host --info's answer is not what the app expects:`n  - $($problems -join "`n  - ")"
+            }
+            Remove-Item -Recurse -Force $storage
+            Write-Host "$Label danywhere-live-host --info smoke passed"
           }
 
           # Both installer types must contain every staged DLL and launch.
@@ -1119,6 +1291,21 @@ jobs:
               }
               Test-LlmHostRecommend -Exe $llmHost.FullName -Label $Label
             }
+
+            # danywhere-live-host sits in danywhere-live-host\ next to the
+            # program (the resource dir), where
+            # app_managers::live_host_locations looks, a folder of its own
+            # beside danywhere-llm-host\, and starts.
+            if ($env:LIVE_HOST -eq "true") {
+              $liveHost = Get-ChildItem $Root -Filter "danywhere-live-host.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if (-not $liveHost) {
+                throw "$Label package is missing danywhere-live-host.exe"
+              }
+              if ($liveHost.Directory.Name -ne "danywhere-live-host" -or $liveHost.Directory.Parent.FullName -ne $handy.Directory.FullName) {
+                throw "$Label package has $($liveHost.FullName), not danywhere-live-host\danywhere-live-host.exe next to $exe"
+              }
+              Test-LiveHostInfo -Exe $liveHost.FullName -Label $Label
+            }
           }
 
           $nsisPackages = Get-ChildItem (Join-Path $bundleBase "nsis") -Filter "*.exe" -ErrorAction SilentlyContinue
@@ -1128,6 +1315,7 @@ jobs:
 
           foreach ($pkg in $nsisPackages) {
             Write-Host "Auditing NSIS package: $($pkg.FullName)"
+            Write-Host "package size: $($pkg.Name) $($pkg.Length) bytes"
             $installDir = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
             New-Item -ItemType Directory -Path $installDir | Out-Null
             $proc = Start-Process -FilePath $pkg.FullName -ArgumentList @("/S", "/PORTABLE", "/D=$installDir") -Wait -PassThru
@@ -1146,6 +1334,7 @@ jobs:
 
           foreach ($pkg in $msiPackages) {
             Write-Host "Auditing MSI package: $($pkg.FullName)"
+            Write-Host "package size: $($pkg.Name) $($pkg.Length) bytes"
             $installDir = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
             New-Item -ItemType Directory -Path $installDir | Out-Null
             $logFile = Join-Path $installDir "msi-admin-install.log"

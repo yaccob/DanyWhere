@@ -36,7 +36,7 @@ fn main() {
     // Must run after transcribe staging because that helper recreates transcribe-libs/.
     stage_vc_runtime_dlls();
 
-    ensure_llm_host_staging();
+    ensure_helper_staging();
 
     embed_build_commit();
 
@@ -134,17 +134,24 @@ fn windows_test_manifest() -> bool {
 /// before building; without that it stays empty, which Tauri skips, so a plain
 /// `cargo build` or `cargo test` still works and the app reports that it has
 /// no helper. macOS bundles the helper through `bundle.macOS.files` instead.
-fn ensure_llm_host_staging() {
+///
+/// The same for `live-host/`, bundled as `<resources>/danywhere-live-host/`
+/// (`app_managers::live_host_locations`): the live preview's helper, which
+/// the CI builds into it (`scripts/ci/build-live-host.sh`).
+fn ensure_helper_staging() {
     if !matches!(
         std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
         Ok("windows" | "linux")
     ) {
         return;
     }
-    let dir =
-        std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("llm-host");
-    std::fs::create_dir_all(&dir).expect("create the llm-host staging dir");
-    println!("cargo:rerun-if-changed={}", dir.display());
+    let manifest_dir = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    for staged in ["llm-host", "live-host"] {
+        let dir = manifest_dir.join(staged);
+        std::fs::create_dir_all(&dir)
+            .unwrap_or_else(|error| panic!("create the {staged} staging dir: {error}"));
+        println!("cargo:rerun-if-changed={}", dir.display());
+    }
 }
 
 /// Link clang's compiler runtime, which provides `__isPlatformVersionAtLeast`.

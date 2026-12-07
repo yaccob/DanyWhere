@@ -2,7 +2,8 @@
   "bundle": {
     "resources": {
       "resources": "resources",
-      "llm-host": "danywhere-llm-host"
+      "llm-host": "danywhere-llm-host",
+      "live-host": "danywhere-live-host"
     }
   }
 }
