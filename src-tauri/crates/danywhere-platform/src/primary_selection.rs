@@ -13,6 +13,7 @@ use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::tool_lookup::is_installed;
 use crate::utils::is_wayland;
 use arboard::{ClearExtLinux, Clipboard, GetExtLinux, LinuxClipboardKind, SetExtLinux};
 
@@ -34,15 +35,7 @@ fn with_arboard<T>(
 }
 
 fn use_wl_clipboard() -> bool {
-    is_wayland() && which("wl-copy") && which("wl-paste")
-}
-
-fn which(tool: &str) -> bool {
-    Command::new("which")
-        .arg(tool)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+    is_wayland() && is_installed("wl-copy") && is_installed("wl-paste")
 }
 
 /// The current PRIMARY text, or `None` when it is empty, not text, or unreadable.
