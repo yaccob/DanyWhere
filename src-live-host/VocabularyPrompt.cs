@@ -10,11 +10,38 @@ internal static class VocabularyPrompt
     public const int WhisperBudget = 223;
 
     /// <summary>
-    /// The prompt for <paramref name="terms"/>, or <see langword="null"/> when there is none.
+    /// The prompt for <paramref name="terms"/>: the terms joined with ", ", as many from the front of the list as fit
+    /// <paramref name="budget"/>; <see langword="null"/> when there is no term or not even the first fits.
+    /// <para>
+    /// A list that is too long loses its last terms, as in transcribe.cpp (whisper_generic_prompt_ids), which DanyWhere's word
+    /// lists are ordered for: the list switched on for the topic at hand comes first. The first term that doesn't fit ends the
+    /// list; no later, shorter one takes its place.
+    /// </para>
     /// </summary>
-    /// <param name="terms">The terms, the most important first.</param>
+    /// <param name="terms">The terms, the most important first; empty ones are left out, blanks around one are dropped.</param>
     /// <param name="budget">The most tokens the prompt may have.</param>
-    /// <param name="tokens">How many tokens the recognizer makes of a text.</param>
+    /// <param name="tokens">How many tokens the recognizer makes of a text. It is asked about the prompt with the space before
+    /// it that the recognizer encodes it with.</param>
     public static string? Fit(IReadOnlyList<string> terms, int budget, Func<string, int> tokens)
-        => null;
+    {
+        string? prompt = null;
+        foreach (string term in terms)
+        {
+            string trimmed = term.Trim();
+            if (trimmed.Length == 0)
+            {
+                continue;
+            }
+
+            string longer = prompt is null ? trimmed : prompt + ", " + trimmed;
+            if (tokens(" " + longer) > budget)
+            {
+                break;
+            }
+
+            prompt = longer;
+        }
+
+        return prompt;
+    }
 }
