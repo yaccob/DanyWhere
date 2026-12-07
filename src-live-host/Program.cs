@@ -13,6 +13,7 @@
 // byte tag, a 32-bit length, the payload.
 //   'L'  Load: a JSON object {"model": <path>, "provider": "auto"|"metal"|"vulkan"|"cpu"}; a model loaded before is dropped.
 //        "auto" takes this system's GPU provider (Metal on macOS, Vulkan elsewhere) and the CPU when that has no device or fails.
+//        A software renderer (llvmpipe) is no device for "auto": such a system goes to the CPU provider (DeviceChoice).
 //   'B'  StreamBegin: a JSON object {"language": <code>}; without a language the model's default (it detects, where it can)
 //   'A'  Feed: 32-bit float samples, 16 kHz mono
 //   'E'  Finalize: the audio ended; the rest is confirmed, then the stream ends
@@ -208,7 +209,8 @@ internal static class Program
     }
 
     /// <summary>Loads <paramref name="path"/> on <paramref name="wanted"/> and warms it up, its live path included. "auto" tries
-    /// this system's GPU provider and then the CPU: Sharplight never falls back by itself.</summary>
+    /// this system's GPU provider and then the CPU: Sharplight never falls back by itself. Which of a provider's devices it
+    /// tries is <see cref="DeviceChoice.Candidates"/>'s: "auto" passes over a software renderer.</summary>
     private static async Task<Loaded> LoadAsync(ServiceProvider services, string path, string wanted, LiveTranscriptionOptions live)
     {
         var catalog = services.GetRequiredService<ExecutionProviderCatalog>();
