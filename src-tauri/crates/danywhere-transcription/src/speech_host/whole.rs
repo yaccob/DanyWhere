@@ -1,42 +1,298 @@
 //! DanyWhere: the helper process `danywhere-live-host` as the port for whole
 //! recordings (`danywhere_core::recognition::RunEngine`), beside the port
 //! for streams in the module above, which holds the process and its
-//! protocol. Not built yet: a load and a run answer that they can't.
+//! protocol.
+//!
+//! A load and a run wait for the helper's answer (`loaded`, `transcript`) on
+//! their process's `Answers` alone, holding none of the engine's locks, so
+//! that a cancel never waits for them: until the answer is there, the engine
+//! ends the process (a cancel, the model let go), the process ends by itself
+//! or the limit passes. A process that failed, hung or ended by itself is
+//! ended and counts as one failure, whoever notices it first; a cancel is no
+//! failure, and the next run starts the process again.
 
-use std::time::Duration;
+use std::sync::{Arc, PoisonError};
+use std::time::{Duration, Instant};
 
 use danywhere_core::recognition::{LoadRequest, Loaded, RunError, RunRequest, RunText};
+use log::{debug, info, warn};
 
-use super::{lock, HostEngine, FAILURES_BEFORE_GIVING_UP};
+use super::{
+    encode_frame, lock, run_payload, Answers, Heard, Host, HostEngine, Running,
+    FAILURES_BEFORE_GIVING_UP, SAMPLE_RATE, TAG_RUN,
+};
 
 /// How much longer a run may take that first has to start the helper and
 /// load the model again (a cancel ended the process, or it ended by
 /// itself): what a load is given.
 pub const RELOAD_LIMIT: Duration = Duration::from_secs(180);
 
-/// What a load and a run answer until the port is built.
-const NOT_BUILT: &str = "the helper runs no whole recordings yet";
+impl Heard {
+    /// What ended the process, if anything did. What the engine did itself
+    /// comes first: the process's end only follows from it.
+    fn stopped(&self) -> Option<Stopped> {
+        if self.cancelled {
+            Some(Stopped::Cancelled)
+        } else if self.let_go {
+            Some(Stopped::LetGo)
+        } else if self.ended {
+            Some(Stopped::Ended)
+        } else {
+            None
+        }
+    }
+}
+
+/// How a wait for a helper's answer ended without one.
+enum Stopped {
+    /// A cancel ended the process.
+    Cancelled,
+    /// The engine let the model go.
+    LetGo,
+    /// The process ended by itself.
+    Ended,
+    /// The limit passed.
+    TimedOut,
+    /// The helper answered that it can't: its message.
+    Refused(String),
+}
+
+impl Stopped {
+    /// Why the helper didn't do `task` ("load the model"), as a sentence
+    /// for the caller and the log.
+    fn reason(&self, task: &str) -> String {
+        match self {
+            Self::Cancelled => format!("a cancel ended the helper before it could {task}"),
+            Self::LetGo => format!("the model was let go before the helper could {task}"),
+            Self::Ended => format!("the helper process ended before it could {task}"),
+            Self::TimedOut => format!("the helper took too long to {task}"),
+            Self::Refused(message) => format!("the helper couldn't {task}: {message}"),
+        }
+    }
+}
+
+/// What a load waits for, as [`Stopped::reason`] puts it into its sentence.
+const TO_LOAD: &str = "load the model";
+/// What a run waits for.
+const TO_RUN: &str = "transcribe the recording";
+
+impl Answers {
+    /// Waits until `find` takes its answer from what the process answered,
+    /// something ended the process or `deadline` passes. An answer that is
+    /// there counts, whatever ended the process after it.
+    fn wait<T>(
+        &self,
+        deadline: Instant,
+        mut find: impl FnMut(&mut Heard) -> Option<Result<T, String>>,
+    ) -> Result<T, Stopped> {
+        let mut heard = lock(&self.heard);
+        loop {
+            if let Some(answer) = find(&mut heard) {
+                return answer.map_err(Stopped::Refused);
+            }
+            if let Some(stopped) = heard.stopped() {
+                return Err(stopped);
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Err(Stopped::TimedOut);
+            }
+            heard = self
+                .changed
+                .wait_timeout(heard, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+    }
+}
+
+impl HostEngine {
+    /// The process that holds `request`'s model for whole recordings, and
+    /// whether it was started for this. One that ended, failed or holds
+    /// something else is replaced, as [`SpeechEngine::load`] does it. `Err`
+    /// when the process couldn't be started, which counts as a failure.
+    fn hold<'a>(
+        &self,
+        host: &'a mut Host,
+        request: &LoadRequest,
+    ) -> Result<(&'a mut Running, bool), String> {
+        if let Some(running) = host.running.as_mut() {
+            let ended = !matches!(running.child.try_wait(), Ok(None));
+            let broken = lock(&self.health).broken == running.process;
+            if ended || broken {
+                warn!("Speech host: the helper process ended or failed; starting it again");
+                lock(&self.current).sink = None;
+                host.running = None;
+            } else if running.request.as_ref() != Some(request) {
+                // One model per process, loaded the way it is asked for.
+                self.dismiss(host);
+            }
+        }
+        let fresh = host.running.is_none();
+        if fresh {
+            host.started += 1;
+            let process = host.started;
+            match self.start(process, &request.model, Some(request)) {
+                Some(running) => host.running = Some(running),
+                None => {
+                    lock(&self.health).failures += 1;
+                    return Err("the helper process couldn't be started".to_string());
+                }
+            }
+        }
+        host.running
+            .as_mut()
+            .map(|running| (running, fresh))
+            .ok_or_else(|| "no helper process runs".to_string())
+    }
+
+    /// What follows a load or a run that got no answer from `process`. A
+    /// process that failed, hung or ended by itself is ended, so that none
+    /// goes on running, and counts as one failure; `reason` goes to the log
+    /// unless the helper's own error said it there. A process the engine
+    /// ended itself (a cancel, the model let go) is no failure.
+    fn settle(&self, process: u64, answers: &Answers, stopped: &Stopped, reason: &str) {
+        match stopped {
+            Stopped::Cancelled | Stopped::LetGo => return,
+            // Logged where the helper's error was read.
+            Stopped::Refused(_) => {}
+            Stopped::Ended | Stopped::TimedOut => {
+                warn!("Speech host: {reason}; ending process {process}");
+            }
+        }
+        let mut host = lock(&self.host);
+        if host.running.as_ref().map(|running| running.process) == Some(process) {
+            lock(&self.current).sink = None;
+            host.running = None;
+        }
+        lock(&self.health).count(&answers.counted);
+    }
+}
 
 // The port for whole recordings. `load`, `unload` and `failing` are also
 // `SpeechEngine`'s names, so this trait is named by its path and imported
 // nowhere in this module: with both in scope `engine.load(…)` is ambiguous.
 impl danywhere_core::recognition::RunEngine for HostEngine {
-    fn load(&self, _request: &LoadRequest, _limit: Duration) -> Result<Loaded, String> {
-        Err(NOT_BUILT.to_string())
+    fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String> {
+        let deadline = Instant::now() + limit;
+        let (process, answers) = {
+            let mut host = lock(&self.host);
+            // Remembered for a run that finds its process gone, until the
+            // model is let go; not when this load fails.
+            host.remembered = None;
+            let (running, _) = self.hold(&mut host, request)?;
+            let held = (running.process, Arc::clone(&running.answers));
+            host.remembered = Some(request.clone());
+            held
+        };
+        // At once for a process that has loaded the model already.
+        answers
+            .wait(deadline, |heard| heard.loaded.clone())
+            .map_err(|stopped| {
+                let reason = stopped.reason(TO_LOAD);
+                self.settle(process, &answers, &stopped, &reason);
+                lock(&self.host).remembered = None;
+                reason
+            })
     }
 
-    fn run(
-        &self,
-        _pcm: &[f32],
-        _request: &RunRequest,
-        _limit: Duration,
-    ) -> Result<RunText, RunError> {
-        Err(RunError::Failed(NOT_BUILT.to_string()))
+    fn run(&self, pcm: &[f32], request: &RunRequest, limit: Duration) -> Result<RunText, RunError> {
+        let began = Instant::now();
+        let mut deadline = began + limit;
+        let (process, answers, frames, run) = {
+            let mut host = lock(&self.host);
+            let Some(load) = host.remembered.clone() else {
+                return Err(RunError::Failed("no model is loaded".to_string()));
+            };
+            // A process that is gone (a cancel ended it, or it ended by
+            // itself) is started again here and loads the model again: the
+            // caller only sees a run that takes longer.
+            let (running, fresh) = self.hold(&mut host, &load).map_err(RunError::Failed)?;
+            running.runs += 1;
+            let asked = (
+                running.process,
+                Arc::clone(&running.answers),
+                running.frames.clone(),
+                running.runs,
+            );
+            if fresh {
+                deadline += RELOAD_LIMIT;
+            }
+            // From here to the run's return a cancel has something to end.
+            host.run_waits_for = Some(asked.0);
+            asked
+        };
+        let outcome = answers
+            .wait(deadline, |heard| heard.loaded.clone())
+            .map_err(|stopped| (stopped, TO_LOAD))
+            .and_then(|_| {
+                let frame = encode_frame(TAG_RUN, &run_payload(run, request, pcm));
+                if frames.send(frame).is_err() {
+                    // The writer is gone: the helper's input closed under
+                    // it. What the engine did to the process says so
+                    // itself; else the process is as good as ended.
+                    let stopped = lock(&answers.heard).stopped();
+                    return Err((stopped.unwrap_or(Stopped::Ended), TO_RUN));
+                }
+                answers
+                    .wait(deadline, |heard| match heard.run.take() {
+                        Some(answer) if answer.run.is_none() || answer.run == Some(run) => {
+                            Some(answer.result)
+                        }
+                        // An answer to another run: none waits for it.
+                        _ => None,
+                    })
+                    .map_err(|stopped| (stopped, TO_RUN))
+            });
+        lock(&self.host).run_waits_for = None;
+        match outcome {
+            Ok(text) => {
+                lock(&self.health).failures = 0;
+                debug!(
+                    "speech host: run {run} of process {process}: {:.2} s of audio in {:.0} ms",
+                    pcm.len() as f64 / SAMPLE_RATE,
+                    began.elapsed().as_secs_f64() * 1000.0
+                );
+                Ok(text)
+            }
+            // No failure: the process was ended on purpose, and the next
+            // run starts it again.
+            Err((Stopped::Cancelled, _)) => Err(RunError::Cancelled),
+            Err((stopped, task)) => {
+                let reason = stopped.reason(task);
+                self.settle(process, &answers, &stopped, &reason);
+                Err(RunError::Failed(reason))
+            }
+        }
     }
 
-    fn cancel(&self) {}
+    fn cancel(&self) {
+        let mut host = lock(&self.host);
+        let waited_for = host.run_waits_for;
+        if waited_for.is_none()
+            || host.running.as_ref().map(|running| running.process) != waited_for
+        {
+            // No run waits, or its process is gone already.
+            return;
+        }
+        if let Some(running) = host.running.take() {
+            info!("Speech host: a cancel ends process {}", running.process);
+            // Its end is no failure, and the run it stops isn't one either.
+            lock(&self.health).dismissed = running.process;
+            lock(&self.current).sink = None;
+            running.answers.note(|heard| heard.cancelled = true);
+        }
+    }
 
-    fn unload(&self) {}
+    fn unload(&self) {
+        let mut host = lock(&self.host);
+        if host.running.is_some() {
+            info!("Speech host: letting the model go");
+        }
+        // Nothing to start again: a run after this has no model.
+        host.remembered = None;
+        self.dismiss(&mut host);
+    }
 
     fn failing(&self) -> bool {
         lock(&self.health).failures >= FAILURES_BEFORE_GIVING_UP

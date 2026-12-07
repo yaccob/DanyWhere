@@ -106,8 +106,14 @@ pub fn load_payload(model: &Path) -> Vec<u8> {
 /// device the helper picks, without the live path, which only a stream
 /// needs.
 pub fn run_load_payload(request: &LoadRequest) -> Vec<u8> {
-    // Not built yet: the load of a stream.
-    load_payload(&request.model)
+    let provider = if request.cpu_only { "cpu" } else { "auto" };
+    serde_json::json!({
+        "model": request.model.to_string_lossy(),
+        "provider": provider,
+        "live": false,
+    })
+    .to_string()
+    .into_bytes()
 }
 
 /// A begin frame's payload: the stream's language, when it has one.
@@ -125,9 +131,18 @@ pub fn begin_payload(request: &StreamRequest) -> Vec<u8> {
 /// the recording's language, when it has one), then `pcm` like an audio
 /// frame's.
 pub fn run_payload(run: u64, request: &RunRequest, pcm: &[f32]) -> Vec<u8> {
-    // Not built yet: the samples alone.
-    let _ = (run, request);
-    audio_payload(pcm)
+    let head = match &request.language {
+        Some(language) => serde_json::json!({ "run": run, "language": language }),
+        None => serde_json::json!({ "run": run }),
+    }
+    .to_string()
+    .into_bytes();
+    let mut payload = Vec::with_capacity(4 + head.len() + pcm.len() * 4);
+    // The helper reads the length as an `i32`; the object is a few bytes.
+    payload.extend_from_slice(&(head.len() as i32).to_le_bytes());
+    payload.extend_from_slice(&head);
+    payload.extend(pcm.iter().flat_map(|sample| sample.to_le_bytes()));
+    payload
 }
 
 /// One line of the helper's standard output, as far as the app reads it.
@@ -176,6 +191,7 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
     let text = |key: &str| value.get(key).and_then(|v| v.as_str()).map(str::to_string);
     let number = |key: &str| value.get(key).and_then(|v| v.as_f64()).unwrap_or_default();
     let stream = value.get("stream").and_then(|v| v.as_u64());
+    let run = value.get("run").and_then(|v| v.as_u64());
     Some(match value.get("event")?.as_str()? {
         "hello" => HostEvent::Hello {
             protocol: value.get("protocol").and_then(|v| v.as_u64())?,
@@ -201,11 +217,16 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
                 update,
             }
         }
+        "transcript" => HostEvent::Transcript {
+            run: run?,
+            // Passed on as it is, its whitespace included.
+            text: text("text")?,
+            language: text("language").filter(|language| !language.is_empty()),
+        },
         "error" => HostEvent::Error {
             stream,
             request: text("request"),
-            // Not read yet.
-            run: None,
+            run,
             message: text("message").unwrap_or_default(),
         },
         _ => HostEvent::Other,
