@@ -54,7 +54,8 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
       tooltipPosition={tooltipPosition}
     >
       {before ? (
-        <div className="flex items-center gap-3">
+        // The margin keeps the row's text off what stands before the switch.
+        <div className="ms-3 flex items-center gap-3">
           {before}
           {/* The spinner covers the switch, not what stands before it. */}
           <div className="relative">{control}</div>
