@@ -742,7 +742,12 @@ impl SpeechEngine for HostEngine {
     fn load(&self, model: &Path) -> bool {
         let mut host = lock(&self.host);
         if let Some(running) = host.running.as_mut() {
-            let ended = !matches!(running.child.try_wait(), Ok(None));
+            // A helper that ends closes its output a moment before the
+            // system has the end of its process. Nothing is read from it
+            // after that, so it has ended for the engine from then on,
+            // whatever the system says of its process yet.
+            let ended =
+                !matches!(running.child.try_wait(), Ok(None)) || lock(&running.answers.heard).ended;
             let broken = lock(&self.health).broken == running.process;
             if ended || broken {
                 // A helper that ended (a crash, a kill) or couldn't load is
@@ -1504,17 +1509,9 @@ mod tests {
                 "its end before loading is one failure"
             );
             assert!(!engine.failing());
-            // The next dictation starts it again; it ends again. A dictation
-            // comes long after the helper ended; right after its output
-            // closed, the system may not have the process's end yet, and
-            // `load` takes a process without it as still running.
-            let has_ended = || {
-                lock(&engine.host)
-                    .running
-                    .as_mut()
-                    .is_some_and(|running| !matches!(running.child.try_wait(), Ok(None)))
-            };
-            assert!(wait_until(has_ended), "the process ends");
+            // The next dictation starts it again; it ends again. Right after
+            // its output closed, the system may not have the process's end
+            // yet; `load` replaces it all the same.
             assert!(engine.load(model));
             let started = lock(&engine.host).started;
             assert!(
@@ -1525,6 +1522,32 @@ mod tests {
                     .running
                     .as_mut()
                     .map(|running| matches!(running.child.try_wait(), Ok(None)))
+            );
+        }
+
+        #[test]
+        fn a_helper_whose_output_closed_is_replaced_before_its_process_has_ended() {
+            let folder = tempfile::tempdir().unwrap();
+            // It closes its output and stays: what a helper that ends looks
+            // like in the moment between the end of its output and the
+            // system having the end of its process.
+            let engine = HostEngine::new(
+                helper(folder.path(), &format!("{HELLO}\nexec >&-\nread rest")),
+                None,
+            );
+            let model = Path::new(MODEL);
+            assert!(engine.load(model), "the process starts");
+            assert!(
+                wait_until(|| lock(&engine.health).failures == 1),
+                "the end of its output before loading is one failure"
+            );
+            // Nothing is read from it any more, so the next dictation gets a
+            // new process, whether the old one has ended yet or not.
+            assert!(engine.load(model));
+            assert_eq!(
+                lock(&engine.host).started,
+                2,
+                "the next load starts the helper again"
             );
         }
 

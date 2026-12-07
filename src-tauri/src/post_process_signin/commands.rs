@@ -756,11 +756,7 @@ pub async fn openrouter_state(
         }
         Err(error) => {
             log::warn!("OpenRouter's model list is unavailable ({error}); trying the preferred free models");
-            openrouter::FREE_MODEL_PREFERENCE
-                .iter()
-                .take(openrouter::MAX_FALLBACK_MODELS)
-                .map(|model| model.to_string())
-                .collect()
+            openrouter::free_models_without_the_list()
         }
     };
     let model = openrouter_model(intent, info.free_tier, &free_models);
@@ -942,6 +938,44 @@ pub fn apply_openrouter_refresh(
     Ok(connection)
 }
 
+/// Takes the free models DanyWhere no longer asks
+/// ([`openrouter::RETIRED_FREE_MODELS`]) out of the connection a sign-in
+/// stored before: its models to try lose them, and the defaults' OpenRouter
+/// model follows as after asking OpenRouter again
+/// ([`apply_openrouter_refresh`]: the first free model that is left, unless
+/// the user chose another one). It asks no one, and `checked_at` stays.
+/// Returns whether the connection held one.
+pub fn drop_retired_free_models(settings: &mut AppSettings) -> Result<bool, String> {
+    let Some(connection) = settings.openrouter_connection.clone() else {
+        return Ok(false);
+    };
+    let free_models: Vec<String> = connection
+        .free_models
+        .iter()
+        .filter(|model| !openrouter::RETIRED_FREE_MODELS.contains(&model.as_str()))
+        .cloned()
+        .collect();
+    if free_models.len() == connection.free_models.len() {
+        return Ok(false);
+    }
+    let intent = connection_intent(&connection);
+    let state = OpenRouterState {
+        info: KeyInfo {
+            free_tier: connection.free_tier,
+            limit_usd: connection.limit_usd,
+            usage_usd: 0.0,
+            label: None,
+            limit_remaining_usd: None,
+            free_requests_remaining: None,
+        },
+        model: openrouter_model(intent, connection.free_tier, &free_models),
+        free_models,
+        intent,
+    };
+    apply_openrouter_refresh(settings, &state, connection.checked_at)?;
+    Ok(true)
+}
+
 /// Forgets OpenRouter's sign-in: the defaults' key and the connection.
 pub fn end_openrouter_sign_in(settings: &mut AppSettings) -> Result<(), String> {
     let mut next = settings.clone();
@@ -1118,6 +1152,29 @@ pub fn change_app_settings(
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(), String> {
     TauriHost { app: app.clone() }.change_settings(change)
+}
+
+/// At the app's start: a stored OpenRouter connection loses the free models
+/// DanyWhere no longer asks ([`drop_retired_free_models`]), before anything
+/// reads it. Nothing is written when it holds none; a failure is only
+/// logged. Without the effects of a changed setting (`profile_effects`):
+/// nothing is registered yet, and none of them follows this model.
+pub fn drop_retired_free_models_at_start(app: &AppHandle) {
+    let ports = app_ports(app);
+    let mut stored = ports.settings();
+    if !matches!(drop_retired_free_models(&mut stored), Ok(true)) {
+        return;
+    }
+    match update_settings(&*ports, |settings| {
+        drop_retired_free_models(settings).map(|_| ())
+    }) {
+        Ok(_) => log::info!(
+            "OpenRouter: the free models that are no longer asked left the stored connection"
+        ),
+        Err(error) => log::warn!(
+            "Cannot take the free models that are no longer asked out of OpenRouter's connection: {error}"
+        ),
+    }
 }
 
 /// Starts signing in through the browser; the work of the command `start_post_process_sign_in`
@@ -1767,13 +1824,14 @@ mod tests {
         let state = openrouter_state(&client, &base, NEW_KEY, None)
             .await
             .expect("the key info is enough");
-        let preferred: Vec<String> = openrouter::FREE_MODEL_PREFERENCE
-            .iter()
-            .take(openrouter::MAX_FALLBACK_MODELS)
-            .map(|model| model.to_string())
-            .collect();
-        assert_eq!(state.free_models, preferred);
-        assert_eq!(state.model, preferred[0]);
+        // Those of the preferred ones that take a schema; ERNIE 5.5 Flash
+        // is no longer among them (2026-12-07).
+        assert_eq!(state.free_models, vec![PARTICLE, NEMOTRON]);
+        assert_eq!(
+            state.free_models,
+            openrouter::free_models_without_the_list()
+        );
+        assert_eq!(state.model, PARTICLE);
     }
 
     #[tokio::test]
@@ -2807,6 +2865,222 @@ mod tests {
             defaults_entry(&settings, "models", "openrouter").as_deref(),
             Some("nvidia/nemotron-3.5-super-vl:free")
         );
+    }
+
+    // --- ERNIE 5.5 Flash is no longer asked (the user, 2026-12-07) -------------
+    //
+    // OpenRouter stopped offering it for free: a request for it alone is
+    // answered 404 "This model is unavailable for free", and with it first
+    // in the list every request waits for the next model. Sidecar note
+    // `qa/2026-12-07_1915_auftrag-ernie-aus-der-gratis-liste.md`.
+
+    const ERNIE: &str = "baidu/ernie-5.5-flash-preview:free";
+    const PARTICLE: &str = "particle-ai/particle-1:free";
+    const NEMOTRON: &str = "nvidia/nemotron-3.5-super-vl:free";
+    /// When the sign-in before ERNIE left asked OpenRouter.
+    const SIGNED_IN_AT: i64 = 1_795_300_000;
+
+    /// An installation that signed in to OpenRouter for `intent` while
+    /// ERNIE 5.5 Flash was the first free model (0.6.0 to 0.9.4): ERNIE
+    /// chosen on the free way, and ERNIE, Particle and Nemotron to try.
+    fn signed_in_before_ernie_left(intent: Option<SignInIntent>, free_tier: bool) -> AppSettings {
+        let free_models: Vec<String> = [ERNIE, PARTICLE, NEMOTRON]
+            .iter()
+            .map(|model| model.to_string())
+            .collect();
+        let signed_in = OpenRouterSignedIn {
+            key: NEW_KEY.to_string(),
+            state: OpenRouterState {
+                info: KeyInfo {
+                    free_tier,
+                    limit_usd: Some(10.0),
+                    usage_usd: 0.0,
+                    label: None,
+                    limit_remaining_usd: Some(10.0),
+                    free_requests_remaining: Some(50),
+                },
+                model: openrouter_model(intent, free_tier, &free_models),
+                free_models,
+                intent,
+            },
+        };
+        let mut settings = new_install();
+        apply_openrouter_sign_in(&mut settings, &signed_in, SIGNED_IN_AT).unwrap();
+        settings
+    }
+
+    fn as_stored(settings: &AppSettings) -> Value {
+        serde_json::to_value(settings).unwrap()
+    }
+
+    #[test]
+    fn a_connection_stored_with_ernie_loses_it_and_the_next_free_model_is_asked() {
+        // Signed in before the setup asked what for, and for the free models.
+        for intent in [None, Some(SignInIntent::Free)] {
+            let mut settings = signed_in_before_ernie_left(intent, true);
+            assert_eq!(
+                defaults_entry(&settings, "models", "openrouter").as_deref(),
+                Some(ERNIE),
+                "the stored state this is about ({intent:?})"
+            );
+            let before = settings.openrouter_connection.clone().expect("connected");
+
+            assert_eq!(
+                drop_retired_free_models(&mut settings),
+                Ok(true),
+                "{intent:?}"
+            );
+
+            let connection = settings.openrouter_connection.clone().expect("connected");
+            assert_eq!(connection.free_models, vec![PARTICLE, NEMOTRON]);
+            // Nobody was asked: the rest of the connection is as it was.
+            assert_eq!(
+                connection,
+                OpenRouterConnection {
+                    free_models: connection.free_models.clone(),
+                    ..before
+                }
+            );
+            assert_eq!(connection.checked_at, SIGNED_IN_AT);
+            // The defaults, the values in use and the profile that follows.
+            assert_eq!(
+                defaults_entry(&settings, "models", "openrouter").as_deref(),
+                Some(PARTICLE)
+            );
+            assert_eq!(
+                settings
+                    .post_process_models
+                    .get("openrouter")
+                    .map(String::as_str),
+                Some(PARTICLE)
+            );
+            assert_eq!(
+                settings.profiles[0]
+                    .values
+                    .post_process_models
+                    .get("openrouter")
+                    .map(String::as_str),
+                Some(PARTICLE)
+            );
+            assert_eq!(
+                Value::Object(openrouter_request_fields(&settings, "openrouter")),
+                json!({"models": [PARTICLE, NEMOTRON]})
+            );
+            assert!(
+                !as_stored(&settings).to_string().contains("ernie-5.5"),
+                "ERNIE is still stored ({intent:?})"
+            );
+            assert_eq!(
+                post_process_ready(&with_defaults(&settings)),
+                Readiness::Ready
+            );
+            // Once is enough.
+            let cleaned = as_stored(&settings);
+            assert_eq!(drop_retired_free_models(&mut settings), Ok(false));
+            assert_eq!(as_stored(&settings), cleaned);
+        }
+    }
+
+    #[test]
+    fn a_model_chosen_by_hand_stays_when_ernie_leaves_the_connection() {
+        let mut settings = signed_in_before_ernie_left(Some(SignInIntent::Free), true);
+        profile_layers::set_entry(
+            &mut settings,
+            &Scope::Defaults,
+            "post_process_models",
+            "openrouter",
+            serde_json::json!("mistralai/some-model"),
+        )
+        .unwrap();
+        assert_eq!(drop_retired_free_models(&mut settings), Ok(true));
+        assert_eq!(
+            defaults_entry(&settings, "models", "openrouter").as_deref(),
+            Some("mistralai/some-model")
+        );
+        let connection = settings.openrouter_connection.clone().expect("connected");
+        assert_eq!(connection.free_models, vec![PARTICLE, NEMOTRON]);
+    }
+
+    // Signed in before the setup asked what for, topped up since: the paid
+    // model is asked, and the free models only wait in the connection.
+    #[test]
+    fn after_topping_up_only_the_connection_loses_ernie() {
+        let mut settings = signed_in_before_ernie_left(None, false);
+        assert_eq!(
+            defaults_entry(&settings, "models", "openrouter").as_deref(),
+            Some(openrouter::PAID_MODEL)
+        );
+        assert_eq!(drop_retired_free_models(&mut settings), Ok(true));
+        assert_eq!(
+            defaults_entry(&settings, "models", "openrouter").as_deref(),
+            Some(openrouter::PAID_MODEL)
+        );
+        let connection = settings.openrouter_connection.clone().expect("connected");
+        assert_eq!(connection.free_models, vec![PARTICLE, NEMOTRON]);
+        assert!(!connection.free_tier);
+        assert_eq!(
+            Value::Object(openrouter_request_fields(&settings, "openrouter")),
+            json!({"provider": {"data_collection": "deny"}})
+        );
+    }
+
+    #[test]
+    fn settings_without_ernie_in_a_connection_stay_as_they_are() {
+        let untouched = [
+            // Never signed in.
+            new_install(),
+            // Signed in for credit: no free model is stored.
+            signed_in_before_ernie_left(Some(SignInIntent::Credit), true),
+            // Signed in when other free models were found.
+            {
+                let mut settings = new_install();
+                apply_openrouter_sign_in(&mut settings, &signed_in_openrouter(true), 1).unwrap();
+                settings
+            },
+            // A key pasted in by hand, with ERNIE typed in as the model: no
+            // connection, so nothing says which model to ask instead.
+            {
+                let mut settings = new_install();
+                danywhere_core::post_process_setup::apply_setup_choice(
+                    &mut settings,
+                    &SetupChoice {
+                        provider_id: OPENROUTER_PROVIDER_ID.to_string(),
+                        model: Some(ERNIE.to_string()),
+                        api_key: Some(NEW_KEY.to_string()),
+                        effort: None,
+                    },
+                )
+                .unwrap();
+                settings
+            },
+        ];
+        for mut settings in untouched {
+            let before = as_stored(&settings);
+            assert_eq!(drop_retired_free_models(&mut settings), Ok(false));
+            assert_eq!(as_stored(&settings), before);
+        }
+    }
+
+    // The fake OpenRouter's model list (2026-11-26) still has ERNIE 5.5
+    // Flash as a free model that takes a schema.
+    #[tokio::test]
+    async fn a_new_sign_in_for_the_free_models_never_gets_ernie() {
+        let signed_in = sign_in_for(SignInIntent::Free, true).await;
+        assert_eq!(signed_in.state.model, PARTICLE);
+        assert_eq!(signed_in.state.free_models[..2], [PARTICLE, NEMOTRON]);
+        assert!(
+            !signed_in.state.free_models.iter().any(|id| id == ERNIE),
+            "{:?}",
+            signed_in.state.free_models
+        );
+        let mut settings = new_install();
+        apply_openrouter_sign_in(&mut settings, &signed_in, 1).unwrap();
+        assert_eq!(
+            defaults_entry(&settings, "models", "openrouter").as_deref(),
+            Some(PARTICLE)
+        );
+        // Nothing for the start to take out.
+        assert_eq!(drop_retired_free_models(&mut settings), Ok(false));
     }
 
     // --- signing out of ChatGPT ------------------------------------------------

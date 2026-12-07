@@ -563,8 +563,18 @@ impl TranscriptionJobManager {
                 return;
             }
             self.sync_job_active(&jobs);
+            // Told under the lock: the job thread takes the job only with
+            // this lock, so it tells the job at work after this, never
+            // before. Two things keep a send under the lock from standing
+            // still for good, and neither may change without this moving:
+            // - nothing in the Rust part listens for this event. Tauri calls
+            //   such a listener on the sending thread, and one that called
+            //   into the job manager would wait for this lock;
+            // - Tauri's feature `tracing` is off. With it a send from
+            //   another thread waits for the main thread, which may itself
+            //   wait for this lock in a command (retry, reprocess, cancel).
+            self.emit(entry_id, TranscriptionJobStatus::Queued);
         }
-        self.emit(entry_id, TranscriptionJobStatus::Queued);
         self.host.surface.refresh_tray();
         self.wake.notify_one();
     }
@@ -1764,6 +1774,101 @@ mod without_the_app_tests {
         }
     }
 
+    /// Opens once, for every thread that waits for it or comes later.
+    #[derive(Default)]
+    struct Latch(Mutex<bool>, Condvar);
+
+    impl Latch {
+        fn open(&self) {
+            *self.0.lock().unwrap() = true;
+            self.1.notify_all();
+        }
+
+        /// Waits until it is open, at most `patience`; whether it is.
+        fn wait(&self, patience: Duration) -> bool {
+            let open = self.0.lock().unwrap();
+            let (open, _) = self
+                .1
+                .wait_timeout_while(open, patience, |open| !*open)
+                .unwrap();
+            *open
+        }
+    }
+
+    /// A post-processing that says when it began and answers, as `answers`
+    /// does, only once `go` is open.
+    struct WaitingPostProcessing {
+        answers: Arc<FakePostProcessing>,
+        began: Latch,
+        go: Arc<Latch>,
+    }
+
+    impl JobPostProcessing for WaitingPostProcessing {
+        fn post_process(
+            &self,
+            settings: &AppSettings,
+            transcription: &str,
+            post_process: bool,
+            context: &ContextQuery,
+            prompt_ids: Option<&[String]>,
+            spoken_instruction: Option<&str>,
+        ) -> ProcessedTranscription {
+            self.began.open();
+            self.go.wait(Duration::from_secs(10));
+            self.answers.post_process(
+                settings,
+                transcription,
+                post_process,
+                context,
+                prompt_ids,
+                spoken_instruction,
+            )
+        }
+    }
+
+    /// How long a thread held back before it tells `Queued` gives the job
+    /// thread to take the job first.
+    const HELD_BACK: Duration = Duration::from_secs(1);
+
+    /// A sink that holds back the thread about to tell that `entry`'s job is
+    /// queued, as the system may take any thread off its processor there. It
+    /// opens `go`, which lets the job at work end, and passes `Queued` on
+    /// only once the job thread told `entry`'s job at work, or after
+    /// [`HELD_BACK`].
+    struct HoldsQueuedBack {
+        events: Arc<RecordingSink>,
+        entry: Mutex<Option<i64>>,
+        go: Arc<Latch>,
+        /// Open once the job thread told a state of `entry`'s job.
+        at_work: Latch,
+        /// Open once `Queued` went on to `events`.
+        told: Latch,
+    }
+
+    impl EventSink for HoldsQueuedBack {
+        fn send(&self, event: CoreEvent) {
+            let held = *self.entry.lock().unwrap();
+            let ours = matches!(
+                &event,
+                CoreEvent::TranscriptionJob { entry_id, .. } if Some(*entry_id) == held
+            );
+            if !ours {
+                self.events.send(event);
+            } else if matches!(&event, CoreEvent::TranscriptionJob { status: Queued, .. }) {
+                self.go.open();
+                self.at_work.wait(HELD_BACK);
+                self.events.send(event);
+                self.told.open();
+            } else {
+                self.events.send(event);
+                self.at_work.open();
+                // The job goes on only once `Queued` is told, so the states
+                // come in the same order every time.
+                self.told.wait(HELD_BACK);
+            }
+        }
+    }
+
     /// What [`jobs_without_the_app`] built.
     struct Jobs {
         jobs: Arc<TranscriptionJobManager>,
@@ -1776,6 +1881,18 @@ mod without_the_app_tests {
     /// A job manager without the app over a History in `dir` that holds one
     /// dictation, "hello world".
     fn jobs_without_the_app(dir: &Path, post_processing: Arc<FakePostProcessing>) -> Jobs {
+        let events = Arc::new(RecordingSink::default());
+        jobs_telling(dir, post_processing, events.clone(), events)
+    }
+
+    /// [`jobs_without_the_app`] whose job manager tells its states to `sink`,
+    /// which passes them on to `events`.
+    fn jobs_telling(
+        dir: &Path,
+        post_processing: Arc<dyn JobPostProcessing>,
+        sink: Arc<dyn EventSink>,
+        events: Arc<RecordingSink>,
+    ) -> Jobs {
         let history = Arc::new(
             HistoryManager::open(
                 &dir.join("history"),
@@ -1794,12 +1911,11 @@ mod without_the_app_tests {
             )
             .expect("save");
         let (transcription, fakes) = manager(&dir.join("app"));
-        let events = Arc::new(RecordingSink::default());
         let jobs = TranscriptionJobManager::new(JobHost {
             history: Arc::clone(&history),
             transcription: Arc::new(transcription),
             settings: fakes.settings.clone(),
-            events: events.clone(),
+            events: sink,
             surface: fakes.surface.clone(),
             notices: fakes.notices.clone(),
             post_processing,
@@ -1897,6 +2013,60 @@ mod without_the_app_tests {
                 NoticeCall::Clear(NoticeSource::File, None),
                 NoticeCall::Raise(raised)
             ]
+        );
+    }
+
+    #[test]
+    fn a_job_queued_as_another_ends_is_told_queued_before_it_is_at_work() {
+        let dir = tempfile::tempdir().unwrap();
+        let go = Arc::new(Latch::default());
+        let post = Arc::new(WaitingPostProcessing {
+            answers: FakePostProcessing::answering(Some("Hello, world.")),
+            began: Latch::default(),
+            go: go.clone(),
+        });
+        let events = Arc::new(RecordingSink::default());
+        let sink = Arc::new(HoldsQueuedBack {
+            events: events.clone(),
+            entry: Mutex::default(),
+            go,
+            at_work: Latch::default(),
+            told: Latch::default(),
+        });
+        let built = jobs_telling(dir.path(), post.clone(), sink.clone(), events);
+        let second = built
+            .history
+            .save_entry(
+                "b.opus".to_string(),
+                "good morning".to_string(),
+                false,
+                None,
+                Default::default(),
+            )
+            .expect("save")
+            .id;
+
+        // The job thread is at work on the first job, so it isn't waiting to
+        // be woken for the next one.
+        built
+            .jobs
+            .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+        assert!(
+            post.began.wait(Duration::from_secs(10)),
+            "the first job is at work"
+        );
+
+        // The second job comes as the first one ends: the thread that put it
+        // into the queue is held back where it tells so, long enough for the
+        // job thread to take the job first if `queue` lets it.
+        *sink.entry.lock().unwrap() = Some(second);
+        built
+            .jobs
+            .reprocess(second, ReprocessMode::PostProcess, None);
+
+        assert_eq!(
+            states_until_done(&built.events, second),
+            vec![Queued, PostProcessing, Finished]
         );
     }
 }

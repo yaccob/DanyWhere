@@ -26,21 +26,31 @@ pub const PAID_MODEL: &str = "anthropic/claude-haiku-5.5";
 /// items or fewer." (HTTP 400, tried 2026-11-26).
 pub const MAX_FALLBACK_MODELS: usize = 3;
 /// Free models to try first, in this order, where the model list still has
-/// them; without the list the first [`MAX_FALLBACK_MODELS`] are sent as they
-/// are, so those must take a schema and turn their reasoning off. Ordered by
-/// how often each followed a spoken instruction, measured 2026-11-28 with
-/// DanyWhere's own requests (translate, shorten, make a list, more formal):
-/// ERNIE 5.5 Flash 36 of 39 (busy once in 40), Particle 1 27 of 35 (busy 5
-/// times in 40, twice an empty reply), Nemotron 3.5 Super 20 of 60 (never a
-/// list, never shorter; no variant of the frame helped). The Gemma models
+/// them. Ordered by how often each followed a spoken instruction, measured
+/// 2026-11-28 with DanyWhere's own requests (translate, shorten, make a
+/// list, more formal): Particle 1 27 of 35 (busy 5 times in 40, twice an
+/// empty reply), Nemotron 3.5 Super 20 of 60 (never a list, never shorter;
+/// no variant of the frame helped). ERNIE 5.5 Flash was first until
+/// 2026-12-07, with 36 of 39 ([`RETIRED_FREE_MODELS`]). The Gemma models
 /// take no schema; Ling 3.2 Flash of 2026-11-26 is gone.
 pub const FREE_MODEL_PREFERENCE: &[&str] = &[
-    "baidu/ernie-5.5-flash-preview:free",
     "particle-ai/particle-1:free",
     "nvidia/nemotron-3.5-super-vl:free",
     "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
 ];
+/// How many of [`FREE_MODEL_PREFERENCE`], from its start, take a schema and
+/// turn their reasoning off: what a sign-in sends as it is when it can't
+/// read the model list ([`free_models_without_the_list`]).
+pub const PREFERRED_WITH_SCHEMA: usize = 2;
+/// Free models DanyWhere no longer asks: never chosen from the model list
+/// ([`choose_free_models`]), also when it has them as free models again, and
+/// taken out of a connection stored before
+/// (`commands::drop_retired_free_models`). ERNIE 5.5 Flash: OpenRouter
+/// stopped offering it for free (found 2026-12-07: not in the model list,
+/// and a request for it alone answered 404 "This model is unavailable for
+/// free"), and the user took it out of the free way that day.
+pub const RETIRED_FREE_MODELS: &[&str] = &["baidu/ernie-5.5-flash-preview:free"];
 /// The smallest context a free model needs to take a long dictation with
 /// its prompt.
 pub const MIN_FREE_CONTEXT: u64 = 32_000;
@@ -248,11 +258,23 @@ pub async fn list_models(client: &reqwest::Client, base: &str) -> Result<Value, 
     json_answer(response).await
 }
 
+/// The free models to try when OpenRouter's model list can't be read: the
+/// first [`PREFERRED_WITH_SCHEMA`] of [`FREE_MODEL_PREFERENCE`], as they
+/// are (no more than [`MAX_FALLBACK_MODELS`]; a test holds them to it).
+pub fn free_models_without_the_list() -> Vec<String> {
+    FREE_MODEL_PREFERENCE
+        .iter()
+        .take(PREFERRED_WITH_SCHEMA)
+        .map(|model| model.to_string())
+        .collect()
+}
+
 /// Free models to try in order, from `GET /api/v1/models`: the preference
 /// list first, then the other `:free` models with a context of at least
 /// [`MIN_FREE_CONTEXT`], models with an expiry date last; only text models
 /// that cost nothing and can turn their reasoning off, and only models that
-/// take structured outputs when `need_schema`. At most `max` (send at most
+/// take structured outputs when `need_schema`; never one of
+/// [`RETIRED_FREE_MODELS`]. At most `max` (send at most
 /// [`MAX_FALLBACK_MODELS`]).
 pub fn choose_free_models(models_json: &Value, need_schema: bool, max: usize) -> Vec<String> {
     let listed = match models_json {
@@ -336,6 +358,7 @@ fn is_usable_free_model(model: &Value, need_schema: bool) -> bool {
             .is_some_and(|params| params.iter().any(|p| p == "structured_outputs"))
     };
     id.ends_with(":free")
+        && !RETIRED_FREE_MODELS.contains(&id)
         && costs_nothing
         && handles_text("input_modalities")
         && handles_text("output_modalities")
@@ -397,6 +420,9 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     const STORED_MODELS: &str = include_str!("testdata/openrouter_models.json");
+    const ERNIE: &str = "baidu/ernie-5.5-flash-preview:free";
+    const PARTICLE: &str = "particle-ai/particle-1:free";
+    const NEMOTRON: &str = "nvidia/nemotron-3.5-super-vl:free";
 
     /// One request as the fake server saw it.
     #[derive(Debug, Clone)]
@@ -702,26 +728,23 @@ mod tests {
 
     // The stored list: GET /api/v1/models of 2026-11-26, cut down to the
     // free models, Claude Haiku 5.5, GPT-4o mini and openrouter/free.
+    // ERNIE 5.5 Flash is in that list as a free model and is no longer
+    // asked; Ling 3.2 Flash is the list's first other one with a schema.
     #[test]
     fn with_a_schema_the_stored_list_gives_preferred_models_that_take_structured_outputs() {
         assert_eq!(
             choose_free_models(&stored_models(), true, MAX_FALLBACK_MODELS),
-            vec![
-                "baidu/ernie-5.5-flash-preview:free",
-                "particle-ai/particle-1:free",
-                "nvidia/nemotron-3.5-super-vl:free",
-            ]
+            vec![PARTICLE, NEMOTRON, "inclusionai/ling-3.2-flash:free"]
         );
     }
 
     #[test]
     fn without_a_schema_the_whole_preference_list_comes_first() {
         assert_eq!(
-            choose_free_models(&stored_models(), false, 5),
+            choose_free_models(&stored_models(), false, 4),
             vec![
-                "baidu/ernie-5.5-flash-preview:free",
-                "particle-ai/particle-1:free",
-                "nvidia/nemotron-3.5-super-vl:free",
+                PARTICLE,
+                NEMOTRON,
                 "google/gemma-4-31b-it:free",
                 "google/gemma-4-26b-a4b-it:free",
             ]
@@ -840,42 +863,77 @@ mod tests {
                 );
             }
         }
-        assert_eq!(
-            choose_free_models(&list, true, MAX_FALLBACK_MODELS).len(),
-            MAX_FALLBACK_MODELS
-        );
     }
 
     // The order of 2026-11-28 (sidecar note
     // `qa/2026-11-28_1010_auftrag-gratismodelle-anweisung.md`, the user's
-    // choice): by how often each followed a spoken instruction, ERNIE 5.5
-    // Flash 36 of 39, Particle 1 27 of 35, Nemotron 3.5 Super 20 of 60.
+    // choice): by how often each followed a spoken instruction, Particle 1
+    // 27 of 35, Nemotron 3.5 Super 20 of 60. ERNIE 5.5 Flash, first then
+    // with 36 of 39 and in that list as a free model, is no longer asked
+    // (the user, 2026-12-07; sidecar note
+    // `qa/2026-12-07_1915_auftrag-ernie-aus-der-gratis-liste.md`), and
+    // nothing else in the list takes a schema and turns its reasoning off.
     #[test]
-    fn the_list_of_2026_11_28_gives_ernie_particle_and_nemotron_in_that_order() {
+    fn the_list_of_2026_11_28_gives_particle_and_nemotron_in_that_order() {
         let list: Value = serde_json::from_str(MODELS_2026_11_28).expect("list parses");
         assert_eq!(
             choose_free_models(&list, true, MAX_FALLBACK_MODELS),
-            vec![
-                "baidu/ernie-5.5-flash-preview:free",
-                "particle-ai/particle-1:free",
-                "nvidia/nemotron-3.5-super-vl:free",
-            ]
+            vec![PARTICLE, NEMOTRON]
         );
     }
 
-    // Without OpenRouter's model list the sign-in sends the first preferred
-    // models unchecked (`commands::openrouter_state`), always with a schema:
-    // each of them has to take one and turn its reasoning off.
+    // OpenRouter stopped offering ERNIE 5.5 Flash for free (2026-12-07: not
+    // in the model list, and a request for it alone answered 404 "This model
+    // is unavailable for free"). It is never chosen, also where a list still
+    // has it as a free model, with or without a schema, and it is not among
+    // the preferred ones.
     #[test]
-    fn the_first_preferred_models_are_usable_with_a_schema_in_the_list_of_2026_11_28() {
+    fn ernie_is_never_chosen_and_never_preferred() {
+        assert!(RETIRED_FREE_MODELS.contains(&ERNIE));
+        assert!(!FREE_MODEL_PREFERENCE.contains(&ERNIE));
+        for retired in RETIRED_FREE_MODELS {
+            assert!(!FREE_MODEL_PREFERENCE.contains(retired), "{retired}");
+        }
+        let lists = [
+            stored_models(),
+            serde_json::from_str(MODELS_2026_11_28).expect("list parses"),
+            json!({"data": [
+                free_model(ERNIE, 1_024_000, &["structured_outputs"]),
+                free_model("a/b:free", 100_000, &["structured_outputs"]),
+            ]}),
+        ];
+        for list in &lists {
+            for need_schema in [true, false] {
+                let chosen = choose_free_models(list, need_schema, usize::MAX);
+                assert!(!chosen.is_empty());
+                assert!(
+                    !chosen.iter().any(|id| id == ERNIE),
+                    "ERNIE chosen (need_schema {need_schema}): {chosen:?}"
+                );
+            }
+        }
+    }
+
+    // Without OpenRouter's model list the sign-in sends preferred models
+    // unchecked (`commands::openrouter_state`), always with a schema: each
+    // of them has to take one and turn its reasoning off. Gemma, the next in
+    // the preference, takes none.
+    #[test]
+    fn without_the_list_particle_and_nemotron_are_tried_and_both_take_a_schema() {
+        let unchecked = free_models_without_the_list();
+        assert_eq!(unchecked, vec![PARTICLE, NEMOTRON]);
+        assert!(unchecked.len() <= MAX_FALLBACK_MODELS);
         let list: Value = serde_json::from_str(MODELS_2026_11_28).expect("list parses");
         let usable = choose_free_models(&list, true, usize::MAX);
-        for preferred in FREE_MODEL_PREFERENCE.iter().take(MAX_FALLBACK_MODELS) {
+        for model in &unchecked {
             assert!(
-                usable.iter().any(|id| id == preferred),
-                "{preferred} is not usable with a schema: {usable:?}"
+                usable.contains(model),
+                "{model} is not usable with a schema: {usable:?}"
             );
         }
+        // The count is right: the next preferred model takes no schema.
+        let next = FREE_MODEL_PREFERENCE[PREFERRED_WITH_SCHEMA];
+        assert!(!usable.iter().any(|id| id == next), "{next}");
     }
 
     #[test]
