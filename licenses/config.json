@@ -333,7 +333,7 @@
       "name": ".NET runtime (Microsoft.NETCore.App)",
       "version": "11.0.0, from the .NET SDK 11.0.100",
       "license": "MIT",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview (which also carries Microsoft.Extensions.DependencyInjection 11.0.0, from the same repository under the same license): the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program)",
       "source": "https://github.com/dotnet/runtime (tag v11.0.0), https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.osx-arm64",
       "files": ["dotnet/LICENSE.TXT", "dotnet/THIRD-PARTY-NOTICES.TXT"],
       "pinnedBy": [
