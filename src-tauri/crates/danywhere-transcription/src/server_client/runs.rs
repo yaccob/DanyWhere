@@ -200,13 +200,18 @@ impl ServerRuns {
         }
     }
 
-    /// Runs `task` on the app's runtime and waits for it here: the engine's
-    /// callers are threads of their own, outside any runtime.
+    /// Runs `task` where the client's tasks run and waits for it here. The
+    /// engine's callers are threads that wait: the stream worker's, and for
+    /// a recording that isn't cut into pieces the thread that transcribes
+    /// it, which is one of the app's runtime. The task must not wait for
+    /// such a thread in turn, so it runs on the client's own
+    /// (`ServerClient::start`).
     fn wait_for<T: Send + 'static>(
+        &self,
         task: impl std::future::Future<Output = T> + Send + 'static,
     ) -> Option<T> {
         let (done, answer) = std::sync::mpsc::channel();
-        danywhere_core::runtime::spawn(async move {
+        self.0.client.0.tasks.spawn(async move {
             let _ = done.send(task.await);
         });
         answer.recv().ok()
@@ -231,7 +236,7 @@ impl RunEngine for ServerRuns {
         if open_session(&client).is_none() && client.state() != LinkState::Off {
             let waiting = client.clone();
             let _ =
-                Self::wait_for(async move { session_by(&waiting, Instant::now() + RECOVER).await });
+                self.wait_for(async move { session_by(&waiting, Instant::now() + RECOVER).await });
         }
         let LinkState::Connected(hello) = client.state() else {
             return Err("no session with a DanyWhere server is open".to_string());
@@ -262,7 +267,7 @@ impl RunEngine for ServerRuns {
         let runs = self.clone();
         let pcm = pcm.to_vec();
         let language = request.language.clone();
-        Self::wait_for(async move {
+        self.wait_for(async move {
             runs.run_with(&model, &pcm, language.as_deref(), limit, cancels)
                 .await
         })
@@ -284,13 +289,16 @@ impl RunEngine for ServerRuns {
 
 #[cfg(test)]
 mod tests {
-    use super::super::fake::{client, connected, offer, target, until, Guest, Said, TEXT};
+    use super::super::fake::{
+        client, connected, offer, target, until, Guest, MemoryDial, Said, PREVIEW, TEXT,
+    };
     use super::*;
     use std::path::PathBuf;
 
     use danywhere_core::server_protocol::{
         AudioHead, AudioKind, ClientMessage, ErrorCode, OpId, ServerMessage,
     };
+    use danywhere_core::speech_engine::{SpeechEngine, StreamRequest};
     use tokio::task::JoinHandle;
     use tokio::time::Instant;
 
@@ -621,5 +629,92 @@ mod tests {
         // Let go, the engine runs nothing.
         runs.unload();
         assert!(failed(&runs.run(&[0.25; 16], &request, LIMIT)));
+    }
+
+    /// A client as the app starts it, with a session open to a server that
+    /// offers [`offer`] and the engine holding [`TEXT`].
+    async fn started() -> (ServerClient, ServerRuns, Guest) {
+        let (dial, mut arrivals) = MemoryDial::new();
+        let client = ServerClient::start(dial);
+        client.set_target(target("ws://server.test:8443"));
+        let guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        let runs = client.runs();
+        runs.load(&load_request(FILE), LIMIT).expect("offered");
+        (client, runs, guest)
+    }
+
+    // Found in DanyWhere Dev on 2026-12-07: a dictation whose words the
+    // server had shown got its text after 105 s, from this computer. The app
+    // transcribes a recording in a task of its runtime and keeps that task's
+    // thread until the text is there. Ending the preview there woke the
+    // link for exactly that thread, where it then waited behind the wait
+    // for its own answer, until the run gave up. On the real clock and the
+    // app's runtime, as the app does it.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_recording_that_ends_on_a_thread_of_the_apps_runtime_gets_its_text() {
+        let (client, runs, mut guest) = started().await;
+        let stream = client
+            .streams(PREVIEW)
+            .begin_stream(
+                &StreamRequest {
+                    language: Some("de".to_string()),
+                },
+                Box::new(|_| {}),
+            )
+            .expect("a stream");
+        let Said::Text(ClientMessage::StreamBegin { id: shown, .. }) = guest.next().await else {
+            panic!("the stream begins first");
+        };
+
+        // The recording's end: the preview goes, then the task waits on its
+        // thread for the text, which the stream worker's thread asks the
+        // engine for.
+        let limit = Duration::from_secs(5);
+        let ended = danywhere_core::runtime::spawn(async move {
+            drop(stream);
+            let request = RunRequest {
+                language: Some("de".to_string()),
+            };
+            std::thread::spawn(move || runs.run(&vec![0.25; SAMPLES], &request, limit))
+                .join()
+                .expect("no panic")
+        });
+        let reached = tokio::time::timeout(Duration::from_secs(3), async {
+            assert_eq!(
+                guest.next().await,
+                Said::Text(ClientMessage::Cancel { id: shown })
+            );
+            asked(&mut guest).await
+        })
+        .await;
+        if let Ok(id) = reached {
+            guest.say(done(id, "Heute ist Montag."));
+        }
+        assert_eq!(ended.await.unwrap(), text("Heute ist Montag."));
+    }
+
+    // A recording that isn't cut into pieces is run by the thread that
+    // transcribes it, a thread of the app's runtime: the run's own task
+    // must not wait for that thread, which waits for the run.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_run_asked_for_on_a_thread_of_the_apps_runtime_gets_its_text() {
+        let (_client, runs, mut guest) = started().await;
+        let limit = Duration::from_secs(5);
+        let run = danywhere_core::runtime::spawn(async move {
+            let request = RunRequest {
+                language: Some("de".to_string()),
+            };
+            runs.run(&vec![0.25; SAMPLES], &request, limit)
+        });
+        let reached = tokio::time::timeout(Duration::from_secs(3), asked(&mut guest)).await;
+        let Ok(id) = reached else {
+            panic!("the server got no run within three seconds");
+        };
+        guest.say(done(id, "Heute ist Montag."));
+        assert_eq!(run.await.unwrap(), text("Heute ist Montag."));
     }
 }

@@ -12,6 +12,12 @@
 //! (`tauri::async_runtime::set` in `run`): Tauri and the core share one
 //! runtime, as before.
 //!
+//! One thing runs beside it, on a thread and a small runtime of its own: the
+//! app's session with a DanyWhere server
+//! (`danywhere_transcription::server_client`). A task of this runtime keeps
+//! its thread while it transcribes a recording, and what that thread wakes
+//! or starts waits for it; the session must not.
+//!
 //! The functions mirror Tauri's: [`spawn`], [`spawn_blocking`] and
 //! [`block_on`] work from any thread outside the runtime and return tokio's
 //! [`JoinHandle`], whose error is tokio's `JoinError` (Tauri's error showed

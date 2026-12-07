@@ -19,6 +19,15 @@
 //!
 //! Without a server set nothing here dials, and every engine says that it
 //! has nothing: the app is what it was.
+//!
+//! **A thread and a runtime of the client's own** ([`ServerClient::start`]).
+//! The session's task and the tasks that wait for it on a run's behalf run
+//! there, not on the app's runtime. The app transcribes a recording in a
+//! task of its runtime and keeps that task's thread until the text is there;
+//! a task woken or started from such a thread is kept for that thread by
+//! tokio (its LIFO slot, which no other thread takes from), and would wait
+//! behind the very wait that needs it. On a thread of its own the session
+//! goes on whatever the app's threads wait for.
 
 #[cfg(test)]
 mod fake;
@@ -38,8 +47,10 @@ use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink,
 };
 use danywhere_core::speech_server::{offers_live, ServerLink};
+use log::error;
 use serde::Serialize;
 use specta::Type;
+use tokio::runtime::Handle;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
 use tokio::sync::watch;
 
@@ -167,6 +178,9 @@ struct Shared {
     status: watch::Receiver<Status>,
     /// The number of the next operation; a number is used once.
     next_id: AtomicU32,
+    /// Where the tasks run that wait for the link on behalf of a thread
+    /// (`runs`): the client's own runtime, where it has one.
+    tasks: Handle,
 }
 
 /// The app's link to a DanyWhere server. Cheap to clone; every clone is the
@@ -176,8 +190,18 @@ pub struct ServerClient(Arc<Shared>);
 
 impl ServerClient {
     /// The client and its link's task, which runs until every clone of the
-    /// client is dropped. It reaches servers over `dial`.
+    /// client is dropped, for whoever runs the task themselves (the tests,
+    /// on their own clock). It reaches servers over `dial`; what waits for
+    /// the link on a thread's behalf runs on the app's runtime.
     pub fn new(dial: Arc<dyn Dial>) -> (Self, impl Future<Output = ()> + Send + 'static) {
+        Self::with_tasks(dial, danywhere_core::runtime::handle())
+    }
+
+    /// [`new`](Self::new), with the tasks that wait for the link on `tasks`.
+    fn with_tasks(
+        dial: Arc<dyn Dial>,
+        tasks: Handle,
+    ) -> (Self, impl Future<Output = ()> + Send + 'static) {
         let (commands, taken) = unbounded_channel();
         let (told, status) = watch::channel(Status {
             state: LinkState::Off,
@@ -188,14 +212,40 @@ impl ServerClient {
             commands,
             status,
             next_id: AtomicU32::new(1),
+            tasks,
         }));
         (client, link::run(dial, taken, told))
     }
 
-    /// The client with its link running on the app's runtime.
+    /// The client as the app runs it: its link, and the tasks that wait for
+    /// the link, on a thread and a runtime of the client's own (see the
+    /// module's head for why), for as long as a clone of the client lives.
+    /// Where the system gives no thread or runtime, they run on the app's
+    /// runtime, as well as that goes.
     pub fn start(dial: Arc<dyn Dial>) -> Self {
-        let (client, link) = Self::new(dial);
-        danywhere_core::runtime::spawn(link);
+        let own = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build();
+        let runtime = match own {
+            Ok(runtime) => runtime,
+            Err(error) => {
+                error!("The DanyWhere server's link gets no runtime of its own ({error})");
+                let (client, link) = Self::new(dial);
+                danywhere_core::runtime::spawn(link);
+                return client;
+            }
+        };
+        let (client, link) = Self::with_tasks(dial, runtime.handle().clone());
+        // The thread ends with the link, once every clone of the client is
+        // dropped; the runtime and what still waits on it go with it.
+        let thread = std::thread::Builder::new()
+            .name("danywhere-server-link".to_string())
+            .spawn(move || runtime.block_on(link));
+        if let Err(error) = thread {
+            // Nothing runs the link: no session will open, and the app goes
+            // on as without a server.
+            error!("The DanyWhere server's link gets no thread of its own ({error})");
+        }
         client
     }
 
