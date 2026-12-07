@@ -578,7 +578,6 @@
       "postProcessAlways": "Son işlem burada \"Her zaman\" olarak ayarlı, bu yüzden her dikte son işlemden geçer.",
       "sendContext": "Bağlam Gönder",
       "contextShort": "Bağlam",
-      "wordsPostProcessed": "{{words}}, son işlemli",
       "sendContextHint": "Aynı penceredeki önceki dikteler ve başlangıçta seçili olan metin bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutAccessibility": "Aynı penceredeki önceki dikteler bağlam olarak gönderilir. Erişilebilirlik olmadan DanyWhere seçili metni yazabildiğiniz alanlardan (DanyWhere giriş kaynağı eklendiyse) ve iTerm2'den okur. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutSelection": "Aynı penceredeki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",

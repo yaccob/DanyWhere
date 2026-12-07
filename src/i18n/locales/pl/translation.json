@@ -578,7 +578,6 @@
       "postProcessAlways": "Postprocess jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
       "sendContext": "Wysyłaj kontekst",
       "contextShort": "Kontekst",
-      "wordsPostProcessed": "{{words}}, po postprocesie",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna i tekst zaznaczony na starcie są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
       "sendContextHintWithoutAccessibility": "Wcześniejsze dyktowania z tego samego okna są wysyłane jako kontekst. Bez dostępności DanyWhere czyta zaznaczony tekst z pól, w których możesz pisać (po dodaniu źródła wprowadzania DanyWhere), oraz z iTerm2. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
       "sendContextHintWithoutSelection": "Wcześniejsze dyktowania z tego samego okna są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",

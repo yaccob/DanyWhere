@@ -578,7 +578,6 @@
       "postProcessAlways": "此處後處理設為「一律」，因此每次聽寫都會進行後處理。",
       "sendContext": "傳送上下文",
       "contextShort": "上下文",
-      "wordsPostProcessed": "{{words}}，後處理",
       "sendContextHint": "同一視窗中先前的聽寫和開始時選取的文字會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
       "sendContextHintWithoutAccessibility": "同一視窗中先前的聽寫會作為上下文一併傳送。沒有輔助使用權限時，DanyWhere 會從你可以輸入的文字欄位（需已加入輸入方式「DanyWhere」）和 iTerm2 讀取選取的文字。僅在聽寫進行後處理時才有作用。",
       "sendContextHintWithoutSelection": "同一視窗中先前的聽寫會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",

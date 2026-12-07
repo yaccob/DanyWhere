@@ -180,6 +180,26 @@ describe("Instruction Shortcuts: where and what", () => {
     expect(storedInstructions()).toEqual([{ ...TAB, send_context: true }]);
   });
 
+  // An instruction shortcut always asks for post-processing, so its row
+  // doesn't repeat it (user, 2026-12-06: "bei den Anweisungstasten ist ja
+  // die Nachbearbeitung impliziert"); Context shows as in the other lists.
+  test("its row marks Context but never Post-process, whatever the mode", async () => {
+    for (const mode of ["with_instruction_key", "always"] as const) {
+      await renderGeneral({
+        defaults: {
+          ...READY,
+          post_process_mode: mode,
+          instruction_keys: [{ ...TAB, send_context: true }],
+        },
+      });
+      const marks = Array.from(card().querySelectorAll("li [data-mark]")).map(
+        (mark) => mark.textContent,
+      );
+      expect(marks).toEqual(["Context"]);
+      cleanup();
+    }
+  });
+
   test("a typed name is stored when the field loses focus", async () => {
     await renderGeneral({ defaults: READY });
     await openRow("⇥");

@@ -578,7 +578,6 @@
       "postProcessAlways": "Qui la post-elaborazione è impostata su «Sempre», quindi ogni dettatura viene post-elaborata.",
       "sendContext": "Invia contesto",
       "contextShort": "Contesto",
-      "wordsPostProcessed": "{{words}}, post-elaborata",
       "sendContextHint": "Le dettature precedenti della stessa finestra e il testo selezionato all'avvio vengono inviati come contesto. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutAccessibility": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutSelection": "Le dettature precedenti della stessa finestra vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",

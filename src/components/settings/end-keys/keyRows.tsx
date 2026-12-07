@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { Check, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import { useOsType } from "@/hooks/useOsType";
 import { keyProblems, type KeyLists } from "@/lib/keyProblems";
@@ -15,17 +15,47 @@ import {
  * DanyWhere: the pieces of the compact rows of the start, hold, instruction
  * and end shortcuts on General (sidecar qa
  * 2026-12-02_2350_einstellungen-struktur-vorschlaege, V2): one row per
- * shortcut with its name, combination, what follows and whether it sends
- * context, in columns that line up across the four cards; its hints behind
- * an info icon, its problems right under it.
+ * shortcut with its name, combination, what follows, and its marks: whether
+ * a dictation that ends with it is post-processed and whether it sends
+ * context (user, 2026-12-06), in columns that line up across the four
+ * cards; its hints behind an info icon, its problems right under it.
  */
 
 /** The columns of a row's summary: the name with what follows under it,
- * the combination, context. Fixed where the cards must line up. In the
- * window's default width (720 px) four columns left a name about 80 px and
- * cut most names, so what follows went under the name. */
+ * the combination, the marks ("Post-process" above "Context"). Fixed where
+ * the cards must line up. In the window's default width (720 px) four
+ * columns left a name about 80 px and cut most names, so what follows went
+ * under the name; the two marks share a column for the same reason, just
+ * wide enough for "Nachbearbeiten" (a longer word is cut). */
 export const KEY_ROW_COLUMNS =
-  "grid grid-cols-[minmax(0,1fr)_6.5rem_4.75rem] items-center gap-x-3";
+  "grid grid-cols-[minmax(0,1fr)_6.5rem_7.25rem] items-center gap-x-3";
+
+/** A mark in a row's last column: a check and one or two words, such as
+ * "Post-process" or "Context"; `title` says what it means. One that
+ * doesn't count under the level's mode (`counts` false) is greyed. A long
+ * word is cut; the title of the whole mark still explains it. */
+export const RowMark: React.FC<{
+  /** What it marks, for tests and styles. */
+  name: string;
+  label: string;
+  title: string;
+  counts?: boolean;
+}> = ({ name, label, title, counts = true }) => (
+  <span
+    data-mark={name}
+    data-counts={counts}
+    className={`flex min-w-0 items-center gap-1 ${counts ? "" : "text-ink-3"}`}
+    title={title}
+  >
+    <Check
+      className={`size-3.5 shrink-0 ${
+        counts ? "text-logo-primary" : "text-ink-3"
+      }`}
+      aria-hidden="true"
+    />
+    <span className="truncate">{label}</span>
+  </span>
+);
 
 /** The row's frame: the summary, then the slots for the info icon, the
  * chevron and, rightmost in every card, the delete button (sidecar qa

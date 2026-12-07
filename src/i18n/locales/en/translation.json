@@ -578,7 +578,6 @@
       "postProcessAlways": "Post Processing is set to Always here, so every dictation is post-processed.",
       "sendContext": "Send Context",
       "contextShort": "Context",
-      "wordsPostProcessed": "{{words}}, post-processed",
       "sendContextHint": "Earlier dictations from the same window and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutAccessibility": "Earlier dictations from the same window go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutSelection": "Earlier dictations from the same window go along as context. It counts only when the dictation is post-processed.",

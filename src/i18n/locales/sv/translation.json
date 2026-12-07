@@ -578,7 +578,6 @@
       "postProcessAlways": "Efterbearbetningen står här på ”Alltid”, så varje diktering efterbearbetas.",
       "sendContext": "Skicka kontext",
       "contextShort": "Kontext",
-      "wordsPostProcessed": "{{words}}, efterbearbetad",
       "sendContextHint": "Tidigare dikteringar från samma fönster och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutSelection": "Tidigare dikteringar från samma fönster skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
