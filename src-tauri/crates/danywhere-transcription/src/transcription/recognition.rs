@@ -422,8 +422,10 @@ impl TranscriptionManager {
 /// the helper's run takes a language and nothing else.
 fn sharplight_info(catalog_id: Option<&str>, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
     LoadedInfo {
-        // As the worker reports them for a model of the catalog: its
-        // architecture, and its catalog id as the variant.
+        // From the catalog: its family as the architecture, as the worker
+        // reports it, and its id as the variant. The worker reads the
+        // variant from the file and may name it otherwise (Parakeet Ultra:
+        // `tdt-0.6b-ultra`); only a log line shows the two.
         arch: catalog_id
             .and_then(danywhere_core::catalog::architecture)
             .unwrap_or_default()
