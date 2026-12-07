@@ -12,6 +12,8 @@
 //! - [`session`]: one session as logic without a network: messages in, calls
 //!   to the engines, messages out.
 //! - [`engines`]: the speech engines as a session sees them.
+//! - [`pool`]: the engines the server holds: a place per live stream and a
+//!   queue per model that writes text.
 //! - [`access`]: who may open a session, and how many at once.
 //!
 //! This crate may depend on the core and on the transcription adapter (the
@@ -19,4 +21,5 @@
 
 pub mod access;
 pub mod engines;
+pub mod pool;
 pub mod session;
