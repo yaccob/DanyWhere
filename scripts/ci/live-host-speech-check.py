@@ -8,7 +8,7 @@ arguments, asks it to load the model on a provider, begins a stream with a langu
 of arrival. Nothing is played or recorded; the model and the recording are files.
 
   live-host-speech-check.py --helper <exe> --model <gguf> --wav <16 kHz mono 16 bit>
-                            [--providers auto,cpu] [--may-fail vulkan] [--language en]
+                            [--providers auto,cpu] [--may-fail vulkan] [--must-keep-up] [--language en]
                             [--expect "<the words spoken>"] [--label <text>] [--work <dir>] [--report <json>]
                             [--load-timeout 900] [--stream-timeout 300]
 
@@ -21,9 +21,9 @@ a new system compiles):
 
 Exit code 0 when every paced stream of every provider gave the expected words (at most a quarter of them wrong);
 1 otherwise; 2 on bad input. A provider named in --may-fail is reported and doesn't decide: asked for by name, a GPU
-provider without a device fails, and its message says why "auto" went past it. Whether the helper kept up is reported,
-not judged by the exit code. The report is a few kilobytes of JSON; each update of the first stream goes to standard
-output only.
+provider without a device fails, and its message says why "auto" went past it. Whether the helper kept up (a paced
+stream ended within a second of its last frame) is reported; with --must-keep-up it decides the exit code too. The
+report is a few kilobytes of JSON; each update of the first stream goes to standard output only.
 """
 import argparse
 import hashlib
@@ -505,6 +505,7 @@ def main():
     parser.add_argument("--wav", required=True)
     parser.add_argument("--providers", default="auto")
     parser.add_argument("--may-fail", default="")
+    parser.add_argument("--must-keep-up", action="store_true")
     parser.add_argument("--language", default="en")
     parser.add_argument("--expect", default="")
     parser.add_argument("--label", default="danywhere-live-host")
@@ -569,7 +570,17 @@ def main():
             f"exit {run.get('exit')}"
             + (f", {'FAILED, which it may' if provider in may_fail else 'ERROR'}: {run['error']}" if "error" in run else "")
         )
-    report["ok"] = bool(report["runs"]) and all(run["recognized"] for run in report["runs"] if not run.get("may_fail"))
+    decisive = [run for run in report["runs"] if not run.get("may_fail")]
+    report["ok"] = bool(report["runs"]) and all(run["recognized"] for run in decisive)
+    if args.must_keep_up:
+        slow = [
+            run["asked"]
+            for run in decisive
+            if not all(run["streams"].get(name, {}).get("kept_up") for name in ("first", "second"))
+        ]
+        if slow:
+            report["ok"] = False
+            say(f"did not keep up with the audio: {', '.join(slow)}")
 
     if args.report:
         Path(args.report).parent.mkdir(parents=True, exist_ok=True)

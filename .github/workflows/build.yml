@@ -869,15 +869,16 @@ jobs:
           # the app asks for; "cpu" beside it shows what the CPU alone does
           # where "auto" takes something else (Mesa's software renderer, on a
           # runner), and "vulkan" by name may fail and then says why "auto"
-          # went past it. A failure is noted and fails the step at its end, so
-          # that every package is still checked.
+          # went past it. What "auto" and "cpu" take must give the words and
+          # keep up with the audio. A failure is noted and fails the step at
+          # its end, so that every package is still checked.
           live_host_speech() {
             local speech="${RUNNER_TEMP}/live-host-speech"
             python3 "${GITHUB_WORKSPACE}/scripts/ci/live-host-speech-check.py" \
               --helper "$1/danywhere-live-host" \
               --model "${speech}/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf" \
               --wav "${speech}/jfk.wav" \
-              --providers auto,cpu,vulkan --may-fail vulkan --language en --expect "$SPEECH_EXPECT" \
+              --providers auto,cpu,vulkan --may-fail vulkan --must-keep-up --language en --expect "$SPEECH_EXPECT" \
               --label "${SPEECH_PLATFORM}, out of the $2" \
               --work "${speech}/work-$2" \
               --report "${GITHUB_WORKSPACE}/live-host-speech-report/${SPEECH_PLATFORM}-$2.json" ||
@@ -1313,7 +1314,7 @@ jobs:
             param([string]$Exe, [string]$Label)
             $speech = Join-Path $env:RUNNER_TEMP "live-host-speech"
             $name = ($Label -replace '[^A-Za-z0-9]+', '-').Trim('-')
-            python scripts/ci/live-host-speech-check.py --helper $Exe --model (Join-Path $speech "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf") --wav (Join-Path $speech "jfk.wav") --providers 'auto,cpu' --language en --expect $env:SPEECH_EXPECT --label "$($env:SPEECH_PLATFORM), out of the $Label package" --work (Join-Path $speech "work-$name") --report (Join-Path $env:GITHUB_WORKSPACE "live-host-speech-report\$($env:SPEECH_PLATFORM)-$name.json")
+            python scripts/ci/live-host-speech-check.py --helper $Exe --model (Join-Path $speech "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf") --wav (Join-Path $speech "jfk.wav") --providers 'auto,cpu' --must-keep-up --language en --expect $env:SPEECH_EXPECT --label "$($env:SPEECH_PLATFORM), out of the $Label package" --work (Join-Path $speech "work-$name") --report (Join-Path $env:GITHUB_WORKSPACE "live-host-speech-report\$($env:SPEECH_PLATFORM)-$name.json")
             if ($LASTEXITCODE -ne 0) {
               Write-Host "ERROR: $Label danywhere-live-host's speech check ended with $LASTEXITCODE"
               $script:speechFailed = $true

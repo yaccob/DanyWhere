@@ -19,6 +19,8 @@ on:
       - ".github/workflows/live-host-speech-check.yml"
       - "scripts/ci/live-host-speech-check.py"
       - "scripts/ci/live-host-speech-fetch.sh"
+      - "src-live-host/**"
+      - "src-live-host-tests/**"
 
 # The token only reads.
 permissions:
@@ -29,6 +31,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The helper's own tests (src-live-host-tests), as the job live-host-tests of test.yml runs them: that workflow
+  # starts on main and by hand only.
+  helper-tests:
+    name: helper tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: src-live-host-tests/global.json
+
+      - name: Run the helper's tests
+        working-directory: src-live-host-tests
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          DOTNET_NOLOGO: "1"
+        run: dotnet test
+
   speech:
     name: ${{ matrix.rid }} on ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
@@ -99,7 +123,7 @@ jobs:
       # "auto" is what the app asks for: this system's GPU provider (Vulkan), and the CPU when that has no device
       # or fails. "cpu" beside it shows what the CPU alone does where "auto" takes something else. On Linux, where
       # Mesa's software renderer is a Vulkan device, "vulkan" by name as well: it may fail, and then says why "auto"
-      # went past it.
+      # went past it. What "auto" and "cpu" take must keep up with the audio.
       - name: Speech check
         shell: bash
         env:
@@ -118,7 +142,7 @@ jobs:
             --helper "$helper" \
             --model "$RUNNER_TEMP/live-host-speech/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf" \
             --wav "$RUNNER_TEMP/live-host-speech/jfk.wav" \
-            --providers "$PROVIDERS" --may-fail vulkan --language en --expect "$EXPECT" \
+            --providers "$PROVIDERS" --may-fail vulkan --must-keep-up --language en --expect "$EXPECT" \
             --label "$LABEL" --work "$RUNNER_TEMP/live-host-speech/work" --report "$REPORT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
