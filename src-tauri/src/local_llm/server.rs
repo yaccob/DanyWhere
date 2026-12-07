@@ -372,6 +372,7 @@ async fn start(
         model: model.to_path_buf(),
         warmed: Warmed::default(),
         last_used: Instant::now(),
+        prompt_read: None,
     })
 }
 
@@ -385,6 +386,9 @@ struct Running {
     /// When a request last asked for it (`ensure`): it unloads the model
     /// [`IDLE_UNLOAD`] after.
     last_used: Instant,
+    /// When it last finished reading a fixed prompt
+    /// ([`LocalServer::note_warmed`]); `None` since it loaded the model.
+    prompt_read: Option<Instant>,
 }
 
 /// The preparation that runs now (`super::prepare`), as a request that
@@ -495,7 +499,13 @@ pub struct LocalServer {
     /// The model files being deleted and the file the server's place is
     /// for ([`deleting`]).
     deletions: std::sync::Mutex<deleting::Deletions>,
+    /// Whom to tell that the model has just been loaded
+    /// ([`Self::when_loaded`]).
+    loaded_hook: std::sync::Mutex<Option<LoadedHook>>,
 }
+
+/// What [`LocalServer::when_loaded`] is given.
+type LoadedHook = std::sync::Arc<dyn Fn() + Send + Sync>;
 
 impl LocalServer {
     pub fn new(launcher: Box<dyn Launcher>, health_timeout: Duration) -> Self {
@@ -508,7 +518,18 @@ impl LocalServer {
             read_ahead: None,
             activity: std::sync::Arc::new(tokio::sync::watch::channel(State::default()).0),
             deletions: std::sync::Mutex::new(deleting::Deletions::default()),
+            loaded_hook: std::sync::Mutex::new(None),
         }
+    }
+
+    /// Has `hook` called each time the model has just been loaded and read
+    /// through: when a server reads its first prompt after loading the
+    /// model ([`Self::note_warmed`]). The load takes about 7 GB at once, so
+    /// whoever holds memory beside it may have lost it by then (the live
+    /// preview's model, `danywhere_core::live_preview`). `hook` runs on the
+    /// task that noted the prompt and must return at once.
+    pub fn when_loaded(&self, hook: impl Fn() + Send + Sync + 'static) {
+        *lock(&self.loaded_hook) = Some(std::sync::Arc::new(hook));
     }
 
     /// Follows what the model is doing ([`super::activity::follow`]).
@@ -667,11 +688,35 @@ impl LocalServer {
     /// Notes that the server running `model` has read the fixed prompt
     /// `key` (a warm-up, `super::prewarm::prompt_key`).
     pub async fn note_warmed(&self, model: &Path, key: u64) {
-        let mut running = self.running.lock().await;
-        if let Some(running) = running.as_mut().filter(|running| running.model == model) {
+        self.note_warmed_at(model, key, Instant::now()).await;
+    }
+
+    /// [`Self::note_warmed`] at `now`. A server that has read no prompt
+    /// since it loaded its model (it is new, or it read its last one so long
+    /// ago that the helper has unloaded the model since,
+    /// `super::prewarm::still_loaded`) has just loaded it and read it
+    /// through for this one: whoever asked to hear of that is told
+    /// ([`Self::when_loaded`]).
+    pub async fn note_warmed_at(&self, model: &Path, key: u64, now: Instant) {
+        let loaded = {
+            let mut running = self.running.lock().await;
+            let Some(running) = running.as_mut().filter(|running| running.model == model) else {
+                return;
+            };
+            let loaded = !running
+                .prompt_read
+                .is_some_and(|read| super::prewarm::still_loaded(read, now));
+            running.prompt_read = Some(now);
             running.warmed.note(key);
             running.last_used = Instant::now();
             apply(&self.activity, Change::Used);
+            loaded
+        };
+        if loaded {
+            let hook = lock(&self.loaded_hook).clone();
+            if let Some(hook) = hook {
+                hook();
+            }
         }
     }
 
@@ -1505,6 +1550,101 @@ mod tests {
             .unwrap()
             .store(false, Ordering::SeqCst);
         assert!(!server.warmed_recently(model, 3), "the server ended");
+    }
+
+    // The model's load takes about 7 GB at once, and on a Mac with 16 GB the
+    // live preview's model is paged out by it. Whoever asked hears when a
+    // server has read its first prompt after loading the model
+    // (`LocalServer::when_loaded`), and not at the warm-ups after that.
+
+    /// A server whose `when_loaded` counts into the returned number.
+    fn server_that_tells() -> (LocalServer, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        let server = server(
+            FakeLauncher::new(Behaviour::LoadsAfter(0)),
+            Duration::from_secs(10),
+        );
+        let told = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        server.when_loaded({
+            let told = told.clone();
+            move || {
+                told.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+        (server, told)
+    }
+
+    #[tokio::test]
+    async fn the_first_prompt_a_server_reads_tells_that_its_model_is_loaded() {
+        let (server, told) = server_that_tells();
+        let model = Path::new("/m/a.gguf");
+        server.note_warmed(model, 1).await;
+        assert_eq!(told.load(Ordering::SeqCst), 0, "no server holds the model");
+        server
+            .ensure(Path::new(HOST), model, Asker::Request)
+            .await
+            .unwrap();
+        assert_eq!(
+            told.load(Ordering::SeqCst),
+            0,
+            "started, but its first prompt is still to be read"
+        );
+        server.note_warmed(model, 1).await;
+        assert_eq!(told.load(Ordering::SeqCst), 1);
+        // The warm-ups after it load nothing.
+        server.note_warmed(model, 1).await;
+        server.note_warmed(model, 2).await;
+        assert_eq!(told.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_server_started_again_tells_again() {
+        let (server, told) = server_that_tells();
+        let model = Path::new("/m/a.gguf");
+        server
+            .ensure(Path::new(HOST), model, Asker::Request)
+            .await
+            .unwrap();
+        server.note_warmed(model, 1).await;
+        assert_eq!(told.load(Ordering::SeqCst), 1);
+        // Another model takes its place, then this one again: a new server.
+        server
+            .ensure(Path::new(HOST), Path::new("/m/b.gguf"), Asker::Request)
+            .await
+            .unwrap();
+        server
+            .ensure(Path::new(HOST), model, Asker::Request)
+            .await
+            .unwrap();
+        assert_eq!(told.load(Ordering::SeqCst), 1);
+        server.note_warmed(model, 1).await;
+        assert_eq!(told.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_server_whose_helper_unloaded_the_model_tells_when_it_holds_it_again() {
+        let (server, told) = server_that_tells();
+        let model = Path::new("/m/a.gguf");
+        server
+            .ensure(Path::new(HOST), model, Asker::Request)
+            .await
+            .unwrap();
+        let now = Instant::now();
+        server.note_warmed_at(model, 1, now).await;
+        assert_eq!(told.load(Ordering::SeqCst), 1);
+        // A minute later the model is still held.
+        server
+            .note_warmed_at(model, 1, now + Duration::from_secs(60))
+            .await;
+        assert_eq!(told.load(Ordering::SeqCst), 1);
+        // The helper unloads it `IDLE_UNLOAD` after its last request; the
+        // next prompt has it loaded again.
+        let later = now + Duration::from_secs(60) + IDLE_UNLOAD;
+        server.note_warmed_at(model, 1, later).await;
+        assert_eq!(told.load(Ordering::SeqCst), 2);
+        server
+            .note_warmed_at(model, 1, later + Duration::from_secs(60))
+            .await;
+        assert_eq!(told.load(Ordering::SeqCst), 2);
     }
 
     #[tokio::test]
