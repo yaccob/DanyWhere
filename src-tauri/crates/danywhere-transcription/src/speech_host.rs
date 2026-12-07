@@ -889,6 +889,15 @@ mod tests {
             assert!(!engine.failing());
         }
 
+        /// Whether the system has the end of the engine's helper process,
+        /// which is what `load` asks before it starts another one.
+        fn has_ended(engine: &HostEngine) -> bool {
+            lock(&engine.host)
+                .running
+                .as_mut()
+                .is_some_and(|running| !matches!(running.child.try_wait(), Ok(None)))
+        }
+
         #[test]
         fn a_helper_that_ends_before_it_loaded_counts_as_a_failed_start() {
             let folder = tempfile::tempdir().unwrap();
@@ -900,9 +909,22 @@ mod tests {
                 "its end before loading is one failure"
             );
             assert!(!engine.failing());
-            // The next dictation starts it again; it ends again.
+            // The next dictation starts it again; it ends again. A dictation
+            // comes long after the helper ended; right after its output
+            // closed, the system may not have the process's end yet, and
+            // `load` takes a process without it as still running.
+            assert!(wait_until(|| has_ended(&engine)), "the process ends");
             assert!(engine.load(model));
-            assert!(wait_until(|| engine.failing()));
+            let started = lock(&engine.host).started;
+            assert!(
+                wait_until(|| engine.failing()),
+                "processes started: {started}, failures: {}, the process counts as running now: {:?}",
+                lock(&engine.health).failures,
+                lock(&engine.host)
+                    .running
+                    .as_mut()
+                    .map(|running| matches!(running.child.try_wait(), Ok(None)))
+            );
         }
 
         #[test]
