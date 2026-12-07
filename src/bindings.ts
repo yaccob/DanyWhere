@@ -993,6 +993,15 @@ async changeLongFormChunkingSetting(enabled: boolean) : Promise<Result<null, str
 async getLivePreviewUnavailable(selectedLanguage: string, spokenLanguages: string[]) : Promise<PreviewUnavailable | null> {
     return await TAURI_INVOKE("get_live_preview_unavailable", { selectedLanguage, spokenLanguages });
 },
+/**
+ * DanyWhere: the id of the speech model that shows the words of the
+ * preview beside another model (`live_preview::PREVIEW_MODEL_ID`), so the
+ * row of the setting can offer its download without the frontend naming
+ * the model a second time.
+ */
+async getLivePreviewModelId() : Promise<string> {
+    return await TAURI_INVOKE("get_live_preview_model_id");
+},
 async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_vad_backend_setting", { backend }) };
