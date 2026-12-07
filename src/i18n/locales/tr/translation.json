@@ -836,12 +836,20 @@
       "overlay": {
         "style": {
           "title": "Ekran Katmanı",
-          "description": "Kayıt sırasında gösterilecek ekran katmanını seçin: 'Yok' katmanı gizler, 'Sade' küçük bir gösterge gösterir, 'Canlı' siz konuşurken transkripsiyonu gerçek zamanlı gösterir (yalnızca akış destekli modeller — model seçicide 'Akış' rozetini arayın). Linux'ta 'Yok' önerilir.",
+          "description": "Kayıt sırasında gösterilecek ekran katmanını seçin: 'Yok' katmanı gizler, 'Sade' küçük bir gösterge gösterir, 'Canlı' siz konuşurken transkripsiyonu gerçek zamanlı gösterir ('Canlı önizleme' işaretli bir modelle veya 'Her modelle canlı önizleme' açıkken herhangi bir modelle). Linux'ta 'Yok' önerilir.",
           "options": {
             "none": "Yok",
             "minimal": "Sade",
             "live": "Canlı"
           }
+        },
+        "livePreview": {
+          "title": "Her modelle canlı önizleme",
+          "description": "Hangi modeli seçmiş olursanız olun, siz konuşurken sözlerinizi 'Canlı' katmanda gösterir. İkinci bir model, Nemotron Streaming 3.5, yalnızca önizleme için dinler; eklenen metin yine sizin modelinizden gelir. Almanca ve İngilizce dikte için. Dikte sırasında yaklaşık 1 GB bellek kullanır.",
+          "needsModel": "Nemotron Streaming 3.5 modeli gerekir: 'Modeller' bölümünden indirin.",
+          "preparing": "DanyWhere önizlemeyi bu bilgisayar için hazırlıyor. O zamana kadar katman sözcük göstermez.",
+          "unavailable": "Bu bilgisayarda mümkün değil.",
+          "otherLanguage": "Burada seçilen dil için henüz yok: şimdilik yalnızca Almanca ve İngilizce."
         },
         "position": {
           "title": "Ekran Katmanı Konumu",

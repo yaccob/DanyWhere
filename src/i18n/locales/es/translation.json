@@ -836,12 +836,20 @@
       "overlay": {
         "style": {
           "title": "Superposición",
-          "description": "Elige la superposición de grabación: Ninguna la oculta, Minimalista muestra una píldora compacta, En vivo muestra la transcripción en tiempo real mientras hablas (solo modelos compatibles con streaming — busca la insignia Streaming en el selector de modelos). En Linux se recomienda 'Ninguna'.",
+          "description": "Elige la superposición de grabación: Ninguna la oculta, Minimalista muestra una píldora compacta, En vivo muestra la transcripción en tiempo real mientras hablas (con un modelo marcado con Vista previa en vivo, o con cualquier modelo si «Vista previa en vivo con cualquier modelo» está activada). En Linux se recomienda 'Ninguna'.",
           "options": {
             "none": "Ninguna",
             "minimal": "Minimalista",
             "live": "En vivo"
           }
+        },
+        "livePreview": {
+          "title": "Vista previa en vivo con cualquier modelo",
+          "description": "Muestra tus palabras en la superposición En vivo mientras hablas, sea cual sea el modelo que hayas elegido. Un segundo modelo, Nemotron Streaming 3.5, escucha solo para la vista previa; el texto insertado sigue viniendo de tu modelo. Para dictados en alemán e inglés. Usa alrededor de 1 GB de memoria mientras dictas.",
+          "needsModel": "Necesita el modelo Nemotron Streaming 3.5: descárgalo en Modelos.",
+          "preparing": "DanyWhere está preparando la vista previa para este equipo. Hasta entonces, la superposición no muestra palabras.",
+          "unavailable": "No es posible en este equipo.",
+          "otherLanguage": "Todavía no para el idioma elegido aquí: por ahora solo alemán e inglés."
         },
         "position": {
           "title": "Posición de superposición",

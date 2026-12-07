@@ -836,12 +836,20 @@
       "overlay": {
         "style": {
           "title": "Nakładka",
-          "description": "Wybierz nakładkę nagrywania: „Brak“ ją ukrywa, „Minimalna“ pokazuje kompaktowy wskaźnik, „Na żywo“ wyświetla transkrypcję w czasie rzeczywistym podczas mówienia (tylko modele obsługujące streaming — poszukaj etykiety „Streaming“ w selektorze modeli). W systemie Linux zalecana jest opcja „Brak“.",
+          "description": "Wybierz nakładkę nagrywania: „Brak“ ją ukrywa, „Minimalna“ pokazuje kompaktowy wskaźnik, „Na żywo“ wyświetla transkrypcję w czasie rzeczywistym podczas mówienia (z modelem oznaczonym „Podgląd na żywo“ albo z dowolnym modelem, gdy włączono „Podgląd na żywo z dowolnym modelem“). W systemie Linux zalecana jest opcja „Brak“.",
           "options": {
             "none": "Brak",
             "minimal": "Minimalna",
             "live": "Na żywo"
           }
+        },
+        "livePreview": {
+          "title": "Podgląd na żywo z dowolnym modelem",
+          "description": "Pokazuje Twoje słowa w nakładce „Na żywo“ już podczas mówienia, niezależnie od wybranego modelu. Drugi model, Nemotron Streaming 3.5, słucha tylko na potrzeby podglądu; wstawiany tekst nadal pochodzi z Twojego modelu. Do dyktowania po niemiecku i angielsku. Podczas dyktowania używa około 1 GB pamięci.",
+          "needsModel": "Wymaga modelu Nemotron Streaming 3.5: pobierz go w sekcji „Modele“.",
+          "preparing": "DanyWhere przygotowuje podgląd dla tego komputera. Do tego czasu nakładka nie pokazuje słów.",
+          "unavailable": "Niemożliwe na tym komputerze.",
+          "otherLanguage": "Jeszcze nie dla wybranego tutaj języka: na razie tylko niemiecki i angielski."
         },
         "position": {
           "title": "Pozycja nakładki",

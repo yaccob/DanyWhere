@@ -238,3 +238,69 @@ describe("the instruction's label", () => {
     expect(probe!.getAttribute("aria-hidden")).toBe("true");
   });
 });
+
+// DanyWhere: the Live overlay's text (sidecar
+// qa/2026-12-07_0015_auftrag-live-vorschau-ueber-sharplight-einbauen.md). The
+// preview's model confirms a word as soon as the next begins; the overlay
+// shows that by drawing the tentative part paler. A model that confirms only
+// at the end sends everything as tentative: paler, its whole text would be,
+// so it stays as it was.
+describe("the Live overlay's text", () => {
+  const live = async (payload: {
+    committed: string;
+    tentative: string;
+    confirms_while_recording: boolean;
+  }) => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", "streaming");
+    await act(async () => {
+      emitEvent("streamTextEvent", payload);
+    });
+    await settle();
+  };
+
+  const paragraph = () => document.querySelector<HTMLElement>(".stext-cap p");
+
+  test("marks tentative text of a source that confirms while it records", async () => {
+    await live({
+      committed: "Heute prüfen",
+      tentative: " wir",
+      confirms_while_recording: true,
+    });
+    expect(visibleText()).toContain("Heute prüfen wir");
+    expect(paragraph()!.classList.contains("confirming")).toBe(true);
+    expect(paragraph()!.querySelector(".committed")!.textContent).toBe(
+      "Heute prüfen ",
+    );
+    expect(paragraph()!.querySelector(".tentative")!.textContent).toBe(" wir");
+  });
+
+  test("leaves the text of a model that confirms at the end as it was", async () => {
+    await live({
+      committed: "",
+      tentative: "Heute prüfen wir",
+      confirms_while_recording: false,
+    });
+    expect(visibleText()).toContain("Heute prüfen wir");
+    expect(paragraph()!.classList.contains("confirming")).toBe(false);
+  });
+
+  test("forgets the mark with the next recording", async () => {
+    await live({
+      committed: "Heute",
+      tentative: " prüfen",
+      confirms_while_recording: true,
+    });
+    await send("show-overlay", "streaming");
+    await act(async () => {
+      emitEvent("streamTextEvent", {
+        committed: "",
+        tentative: "Morgen",
+        confirms_while_recording: false,
+      });
+    });
+    await settle();
+    expect(paragraph()!.classList.contains("confirming")).toBe(false);
+  });
+});

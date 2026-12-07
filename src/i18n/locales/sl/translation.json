@@ -836,12 +836,20 @@
       "overlay": {
         "style": {
           "title": "Prekrivni prikaz",
-          "description": "Izberite prekrivni prikaz med snemanjem: »Brez« ga skrije, »Minimalno« pokaže kompaktno ploščico, »V živo« pa sproti prikazuje prepis, medtem ko govorite (samo modeli s pretakanjem – v izbirniku modelov poiščite oznako za pretakanje). V Linuxu priporočamo »Brez«.",
+          "description": "Izberite prekrivni prikaz med snemanjem: »Brez« ga skrije, »Minimalno« pokaže kompaktno ploščico, »V živo« pa sproti prikazuje prepis, medtem ko govorite (z modelom z oznako »Predogled v živo« ali s katerim koli modelom, ko je vklopljen »Predogled v živo s katerim koli modelom«). V Linuxu priporočamo »Brez«.",
           "options": {
             "none": "Brez",
             "minimal": "Minimalno",
             "live": "V živo"
           }
+        },
+        "livePreview": {
+          "title": "Predogled v živo s katerim koli modelom",
+          "description": "Prikazuje vaše besede v prekrivnem prikazu »V živo«, medtem ko govorite, ne glede na izbrani model. Drugi model, Nemotron Streaming 3.5, posluša samo za predogled; vstavljeno besedilo še naprej prihaja iz vašega modela. Za narekovanje v nemščini in angleščini. Med narekovanjem porabi približno 1 GB pomnilnika.",
+          "needsModel": "Potreben je model Nemotron Streaming 3.5: prenesite ga v razdelku »Modeli«.",
+          "preparing": "DanyWhere pripravlja predogled za ta računalnik. Do takrat prekrivni prikaz ne kaže besed.",
+          "unavailable": "Na tem računalniku ni mogoče.",
+          "otherLanguage": "Za tukaj izbrani jezik še ne: zaenkrat samo nemščina in angleščina."
         },
         "position": {
           "title": "Položaj prekrivnega prikaza",

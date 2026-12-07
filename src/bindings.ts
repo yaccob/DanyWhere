@@ -983,6 +983,16 @@ async changeLongFormChunkingSetting(enabled: boolean) : Promise<Result<null, str
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: why a dictation in `selected_language`, by a profile that
+ * names `spoken_languages`, gets no words from the preview's model beside
+ * its own (`live_preview`), for the row of the setting to say; `None` when
+ * it does. The languages are the ones of the page the row is on (the
+ * defaults or a profile), which need not be the ones in use.
+ */
+async getLivePreviewUnavailable(selectedLanguage: string, spokenLanguages: string[]) : Promise<PreviewUnavailable | null> {
+    return await TAURI_INVOKE("get_live_preview_unavailable", { selectedLanguage, spokenLanguages });
+},
 async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_vad_backend_setting", { backend }) };
@@ -2244,6 +2254,13 @@ language_detection_window_secs?: number;
  * `overlay_position` (position `none` → style `None`).
  */
 overlay_style?: OverlayStyle; 
+/**
+ * DanyWhere: with the live overlay, a streaming model of its own shows
+ * a dictation's words beside a model that doesn't stream
+ * (`live_preview`). Off, as it comes: only a model that streams shows
+ * words.
+ */
+live_preview_beside_model?: boolean; 
 /**
  * DanyWhere: the profiles (`profiles`). The flat fields above hold the
  * active profile's values.
@@ -3642,6 +3659,39 @@ free_tier: boolean | null }
  * The provider and model an imported profile would post-process with.
  */
 export type PreviewPostProcess = { provider_id: string; model: string }
+/**
+ * Why the preview's model can't show a dictation's words now. The settings
+ * say so under the switch.
+ */
+export type PreviewUnavailable = 
+/**
+ * This computer doesn't run the helper: an Intel Mac, or a processor
+ * without the instructions the helper is built for.
+ */
+"not_this_computer" | 
+/**
+ * This build has no helper.
+ */
+"no_helper" | 
+/**
+ * The dictation's language is none the preview's model shows words
+ * for ([`PREVIEW_LANGUAGES`]).
+ */
+"other_language" | 
+/**
+ * The preview's model isn't downloaded.
+ */
+"no_model" | 
+/**
+ * The helper hasn't run with this model on this system yet: its first
+ * start compiles for half a minute, which no dictation should wait
+ * for. A preparation in the background does it.
+ */
+"not_prepared" | 
+/**
+ * The helper keeps failing to start or to load the model.
+ */
+"failing"
 export type Profile = { id: string; 
 /**
  * Empty only in a store from before the defaults, where it was the
@@ -3778,7 +3828,12 @@ instruction_keys?: EndKey[];
  * Check the words that resemble a word list's term with the
  * post-processing provider (`word_list_check`).
  */
-word_list_llm_check: boolean }
+word_list_llm_check: boolean; 
+/**
+ * With the live overlay, the preview's model shows the words beside a
+ * model that doesn't stream (`live_preview`).
+ */
+live_preview_beside_model: boolean }
 /**
  * One prompt of the library in a profile's list.
  */
@@ -4217,7 +4272,13 @@ kind?: StreamWorkKind | null }
  * `committed` is the append-only, flicker-free prefix; `tentative` is the
  * volatile suffix the model may still rewrite.
  */
-export type StreamTextEvent = { committed: string; tentative: string }
+export type StreamTextEvent = { committed: string; tentative: string; 
+/**
+ * DanyWhere: the text's source confirms while the recording runs (the
+ * preview's model), so the overlay draws `tentative` paler than
+ * `committed`. `false` for a model that confirms only at the end.
+ */
+confirms_while_recording: boolean }
 /**
  * Semantic kind of "working" phase, used to localize the spinner label.
  */

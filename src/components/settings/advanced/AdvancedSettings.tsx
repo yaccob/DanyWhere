@@ -11,6 +11,7 @@ import { ClipboardHandlingSetting } from "../ClipboardHandling";
 import { ClipboardNoticeSetting } from "../ClipboardNotice";
 import { VoiceActivityDetection } from "../VoiceActivityDetection";
 import { LongFormChunking } from "../LongFormChunking";
+import { LivePreviewBesideModel } from "../LivePreviewBesideModel";
 import { FillerWordRemoval } from "../FillerWordRemoval";
 // DanyWhere: settings of a dictation that were on Debug (experimental).
 import { useSettings } from "../../../hooks/useSettings";
@@ -41,6 +42,10 @@ export const AdvancedSettings: React.FC = () => {
         </ScopedSetting>
         <ScopedSetting field="overlay_position">
           <OverlayPositionSetting descriptionMode="tooltip" grouped={true} />
+        </ScopedSetting>
+        {/* DanyWhere: the preview's model beside any speech model. */}
+        <ScopedSetting field="live_preview_beside_model">
+          <LivePreviewBesideModel descriptionMode="tooltip" grouped={true} />
         </ScopedSetting>
         <ScopedSetting field={["paste_method", "external_script_path"]}>
           <PasteMethodSetting descriptionMode="tooltip" grouped={true} />

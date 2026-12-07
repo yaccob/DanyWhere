@@ -836,12 +836,20 @@
       "overlay": {
         "style": {
           "title": "Finestra superposada",
-          "description": "Tria la finestra superposada d'enregistrament: Cap l'amaga, Mínima mostra un indicador compacte i En directe mostra la transcripció en temps real mentre parleu (només amb models compatibles; cerqueu el distintiu En temps real al selector de models). Al Linux es recomana Cap.",
+          "description": "Tria la finestra superposada d'enregistrament: Cap l'amaga, Mínima mostra un indicador compacte i En directe mostra la transcripció en temps real mentre parleu (amb un model marcat amb Vista prèvia en directe, o amb qualsevol model quan «Vista prèvia en directe amb qualsevol model» està activat). Al Linux es recomana Cap.",
           "options": {
             "none": "Cap",
             "minimal": "Mínima",
             "live": "En directe"
           }
+        },
+        "livePreview": {
+          "title": "Vista prèvia en directe amb qualsevol model",
+          "description": "Mostra les vostres paraules a la finestra superposada En directe mentre parleu, sigui quin sigui el model que hàgiu triat. Un segon model, Nemotron Streaming 3.5, escolta només per a la vista prèvia; el text inserit continua venint del vostre model. Per a dictats en alemany i anglès. Fa servir aproximadament 1 GB de memòria mentre dicteu.",
+          "needsModel": "Cal el model Nemotron Streaming 3.5: baixeu-lo a Models.",
+          "preparing": "El DanyWhere està preparant la vista prèvia per a aquest ordinador. Fins que acabi, la finestra superposada no mostra paraules.",
+          "unavailable": "No és possible en aquest ordinador.",
+          "otherLanguage": "Encara no per a la llengua triada aquí: de moment només alemany i anglès."
         },
         "position": {
           "title": "Posició de la finestra superposada",
