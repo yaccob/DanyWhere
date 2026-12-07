@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight 已加载模型 {{model}}，并用它进行转录。",
         "next": "下次需要时，Sharplight 会加载模型 {{model}}。",
         "inWorker": "transcribe.cpp 已加载模型 {{model}}。下次加载该模型时，将由 Sharplight 接管。",
+        "inServer": "一台 DanyWhere 服务器正在用模型 {{model}} 转录。这台电脑没有加载任何模型。",
         "preparing": "DanyWhere 正在这台电脑上为模型 {{model}} 准备 Sharplight。完成之前，仍由 transcribe.cpp 照常转录。",
         "otherModel": "暂不支持模型 {{model}}：仍由 transcribe.cpp 照常用它转录。",
         "notThisComputer": "这台电脑无法使用。",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere 无法将这次听写保存到历史记录，因此“粘贴最近的转录”仍会插入上一次的内容。详情：{{reason}}",
     "recordingNotSavedTitle": "录音未保存",
     "recordingNotSaved": "DanyWhere 无法保存这次听写的录音，因此它在历史记录中的条目没有录音，无法播放或重新转录。详情：{{reason}}",
+    "serverDidNotTranscribeTitle": "服务器未转录",
+    "serverDidNotTranscribe": "DanyWhere 服务器没有响应或无法处理，因此改由此电脑转录。",
     "postProcessFailure": {
       "noProvider": "未选择后处理提供商。",
       "noModel": "未为 {{provider}} 选择模型。",

@@ -19,7 +19,8 @@ use tokio_tungstenite::tungstenite::http::{HeaderValue, StatusCode};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{accept_hdr_async, WebSocketStream};
 
-use super::wire::{BoxedWire, Dial, Dialing};
+use super::wire::{BoxedWire, Dial, Dialing, Target};
+use super::{LinkState, ServerClient};
 
 /// How long a test waits, on its own clock, before it gives up.
 pub const WAIT: Duration = Duration::from_secs(60);
@@ -364,6 +365,55 @@ impl Guest {
     pub fn pings(&self) -> usize {
         self.pings.load(Ordering::SeqCst)
     }
+}
+
+/// The model the test server shows words with.
+pub const PREVIEW: &str = "nemotron-3.5-asr-streaming-0.6b";
+/// The model the test server writes text with.
+pub const TEXT: &str = "parakeet-ultra";
+
+/// What the test server offers.
+pub fn offer() -> Vec<OfferedModel> {
+    vec![
+        OfferedModel {
+            id: PREVIEW.to_string(),
+            live: true,
+            whole: false,
+        },
+        OfferedModel {
+            id: TEXT.to_string(),
+            live: false,
+            whole: true,
+        },
+    ]
+}
+
+/// A server at `address`, with a key.
+pub fn target(address: &str) -> Option<Target> {
+    Some(Target {
+        address: address.to_string(),
+        key: "annas-key".to_string(),
+    })
+}
+
+/// A client whose link runs on the test's runtime, with no server set.
+pub fn client() -> (ServerClient, Arc<MemoryDial>, Arrivals) {
+    let (dial, arrivals) = MemoryDial::new();
+    let (client, link) = ServerClient::new(dial.clone());
+    tokio::spawn(link);
+    (client, dial, arrivals)
+}
+
+/// A client with a session open to a server that offers [`offer`].
+pub async fn connected() -> (ServerClient, Arc<MemoryDial>, Arrivals, Guest) {
+    let (client, dial, mut arrivals) = client();
+    client.set_target(target("ws://server.test:8443"));
+    let guest = arrivals.accept(offer()).await;
+    until("the session", || {
+        matches!(client.state(), LinkState::Connected(_))
+    })
+    .await;
+    (client, dial, arrivals, guest)
 }
 
 /// Waits, on the test's clock, until `holds` does.

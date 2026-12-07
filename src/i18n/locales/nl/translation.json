@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight heeft het model {{model}} geladen en transcribeert ermee.",
         "next": "Sharplight laadt het model {{model}} zodra het nodig is.",
         "inWorker": "transcribe.cpp heeft het model {{model}} geladen. Sharplight neemt het over wanneer het de volgende keer wordt geladen.",
+        "inServer": "Een DanyWhere-server transcribeert met het model {{model}}. Deze computer heeft er geen geladen.",
         "preparing": "DanyWhere bereidt Sharplight op deze computer voor op het model {{model}}. Tot die tijd transcribeert transcribe.cpp zoals voorheen.",
         "otherModel": "Nog niet voor het model {{model}}: transcribe.cpp transcribeert ermee zoals voorheen.",
         "notThisComputer": "Niet mogelijk op deze computer.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere kon dit dictaat niet in de geschiedenis bewaren, dus Laatste transcriptie plakken voegt nog het vorige in. Details: {{reason}}",
     "recordingNotSavedTitle": "Opname niet bewaard",
     "recordingNotSaved": "DanyWhere kon de opname van dit dictaat niet bewaren, dus het item in de geschiedenis heeft er geen en kan niet worden afgespeeld of opnieuw getranscribeerd. Details: {{reason}}",
+    "serverDidNotTranscribeTitle": "Server transcribeerde niet",
+    "serverDidNotTranscribe": "De DanyWhere-server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",
       "noModel": "Er is geen model gekozen voor {{provider}}.",

@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight načetl model {{model}} a přepisuje s ním.",
         "next": "Sharplight načte model {{model}}, až bude příště potřeba.",
         "inWorker": "transcribe.cpp načetl model {{model}}. Sharplight ho převezme při příštím načtení.",
+        "inServer": "Server DanyWhere přepisuje s modelem {{model}}. Tento počítač žádný nenačetl.",
         "preparing": "DanyWhere připravuje Sharplight pro model {{model}} na tomto počítači. Do té doby přepisuje transcribe.cpp jako dosud.",
         "otherModel": "Pro model {{model}} zatím ne: transcribe.cpp s ním přepisuje jako dosud.",
         "notThisComputer": "Na tomto počítači to není možné.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere nemohl uložit tento diktát do historie, proto „Vložit poslední přepis“ stále vloží ten předchozí. Podrobnosti: {{reason}}",
     "recordingNotSavedTitle": "Nahrávka neuložena",
     "recordingNotSaved": "DanyWhere nemohl uložit nahrávku tohoto diktátu, proto jeho záznam v historii žádnou nemá a nelze ho přehrát ani znovu přepsat. Podrobnosti: {{reason}}",
+    "serverDidNotTranscribeTitle": "Server nahrávku nepřepsal",
+    "serverDidNotTranscribe": "Server DanyWhere neodpověděl nebo to nezvládl, proto nahrávku přepsal tento počítač.",
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
       "noModel": "{{provider}}: není vybrán žádný model.",

@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight wczytał model {{model}} i transkrybuje za jego pomocą.",
         "next": "Sharplight wczyta model {{model}}, gdy następnym razem będzie potrzebny.",
         "inWorker": "transcribe.cpp wczytał model {{model}}. Sharplight przejmie go przy następnym wczytaniu.",
+        "inServer": "Serwer DanyWhere transkrybuje za pomocą modelu {{model}}. Ten komputer nie wczytał żadnego.",
         "preparing": "DanyWhere przygotowuje Sharplight dla modelu {{model}} na tym komputerze. Do tego czasu transkrybuje transcribe.cpp jak dotąd.",
         "otherModel": "Jeszcze nie dla modelu {{model}}: transcribe.cpp transkrybuje z nim jak dotąd.",
         "notThisComputer": "Niemożliwe na tym komputerze.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere nie mógł zapisać tego dyktowania w historii, więc „Wklej ostatnią transkrypcję” nadal wstawia poprzednie. Szczegóły: {{reason}}",
     "recordingNotSavedTitle": "Nie zapisano nagrania",
     "recordingNotSaved": "DanyWhere nie mógł zapisać nagrania tego dyktowania, więc jego wpis w historii go nie ma i nie da się go odtworzyć ani ponownie transkrybować. Szczegóły: {{reason}}",
+    "serverDidNotTranscribeTitle": "Serwer nie wykonał transkrypcji",
+    "serverDidNotTranscribe": "Serwer DanyWhere nie odpowiedział albo nie dał rady, więc transkrypcję wykonał ten komputer.",
     "postProcessFailure": {
       "noProvider": "Nie wybrano dostawcy dla postprocesu.",
       "noModel": "{{provider}}: nie wybrano modelu.",

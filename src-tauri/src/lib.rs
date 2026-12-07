@@ -111,9 +111,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let mut transcription_host =
         app_managers::transcription_host(app_handle, &paths, &speech_helper);
     // DanyWhere: the link to a DanyWhere server, which shows a dictation's
-    // words where it offers the preview's model; without a server set it
-    // dials nothing and the preview is this computer's.
+    // words where it offers the preview's model and holds the dictation's
+    // model where it offers that; without a server set it dials nothing and
+    // everything is this computer's.
     let server = app_managers::server_client();
+    transcription_host.server = Some(app_managers::server_recognition(&server));
     let (preview, preview_preparation) =
         app_managers::live_preview(&speech_helper, &model_manager, &server);
     // DanyWhere: loading the local post-processing model pages the idle
@@ -135,6 +137,12 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         )
         .expect("Failed to initialize transcription manager"),
     );
+    // DanyWhere: a model this computer took because the server didn't
+    // answer goes back to the server once it has a session again.
+    {
+        let transcription = transcription_manager.clone();
+        server.when_session_opens(move || transcription.server_session_opened());
+    }
     let recording_manager = Arc::new(
         danywhere_audio::recorder::AudioRecordingManager::new(
             &paths,

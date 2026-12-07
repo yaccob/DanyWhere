@@ -827,6 +827,7 @@
         "inSharplight": "A Sharplight betöltötte a(z) {{model}} modellt, és azzal ír át.",
         "next": "A Sharplight betölti a(z) {{model}} modellt, amikor legközelebb szükség lesz rá.",
         "inWorker": "A transcribe.cpp betöltötte a(z) {{model}} modellt. A Sharplight a következő betöltéskor veszi át.",
+        "inServer": "Egy DanyWhere szerver ír át a(z) {{model}} modellel. Ez a számítógép egyet sem töltött be.",
         "preparing": "A DanyWhere előkészíti a Sharplight motort a(z) {{model}} modellhez ezen a számítógépen. Addig továbbra is a transcribe.cpp ír át.",
         "otherModel": "A(z) {{model}} modellhez még nem: azzal továbbra is a transcribe.cpp ír át.",
         "notThisComputer": "Ezen a számítógépen nem lehetséges.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "A DanyWhere nem tudta menteni ezt a diktálást az előzményekbe, ezért az „Utolsó átirat beillesztése” még az előzőt szúrja be. Részletek: {{reason}}",
     "recordingNotSavedTitle": "A felvétel nem lett mentve",
     "recordingNotSaved": "A DanyWhere nem tudta menteni ennek a diktálásnak a felvételét, ezért az előzményekben lévő bejegyzéséhez nem tartozik felvétel, és nem játszható le, sem nem írható át újra. Részletek: {{reason}}",
+    "serverDidNotTranscribeTitle": "A szerver nem írt át",
+    "serverDidNotTranscribe": "A DanyWhere szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
       "noModel": "Nincs kiválasztott modell a(z) {{provider}} szolgáltatónál.",

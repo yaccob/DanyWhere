@@ -827,6 +827,7 @@
         "inSharplight": "O Sharplight carregou o modelo {{model}} e transcreve com ele.",
         "next": "O Sharplight vai carregar o modelo {{model}} na próxima vez que ele for necessário.",
         "inWorker": "O transcribe.cpp carregou o modelo {{model}}. O Sharplight assume na próxima vez que ele for carregado.",
+        "inServer": "Um servidor DanyWhere transcreve com o modelo {{model}}. Este computador não carregou nenhum.",
         "preparing": "O DanyWhere está preparando o Sharplight para o modelo {{model}} neste computador. Até lá, o transcribe.cpp transcreve como antes.",
         "otherModel": "Ainda não para o modelo {{model}}: o transcribe.cpp continua transcrevendo com ele como antes.",
         "notThisComputer": "Não é possível neste computador.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "O DanyWhere não conseguiu salvar este ditado no histórico, então “Colar a última transcrição” ainda insere o anterior. Detalhes: {{reason}}",
     "recordingNotSavedTitle": "Gravação não salva",
     "recordingNotSaved": "O DanyWhere não conseguiu salvar a gravação deste ditado, então a entrada dele no histórico não tem gravação e não pode ser reproduzida nem transcrita de novo. Detalhes: {{reason}}",
+    "serverDidNotTranscribeTitle": "O servidor não transcreveu",
+    "serverDidNotTranscribe": "O servidor DanyWhere não respondeu ou não conseguiu, então este computador transcreveu.",
     "postProcessFailure": {
       "noProvider": "Nenhum provedor está selecionado para o pós-processamento.",
       "noModel": "Nenhum modelo está selecionado para {{provider}}.",

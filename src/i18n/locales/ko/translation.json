@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight가 {{model}} 모델을 불러와 음성 인식에 사용하고 있습니다.",
         "next": "{{model}} 모델은 다음에 필요할 때 Sharplight가 불러옵니다.",
         "inWorker": "{{model}} 모델은 transcribe.cpp가 불러온 상태입니다. 다음에 모델을 불러올 때 Sharplight가 넘겨받습니다.",
+        "inServer": "DanyWhere 서버가 {{model}} 모델로 음성 인식을 수행합니다. 이 컴퓨터는 모델을 불러오지 않았습니다.",
         "preparing": "DanyWhere가 이 컴퓨터에서 {{model}} 모델에 맞게 Sharplight를 준비하고 있습니다. 완료될 때까지는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
         "otherModel": "{{model}} 모델은 아직 지원하지 않습니다. 이 모델로는 이전처럼 transcribe.cpp가 음성 인식을 수행합니다.",
         "notThisComputer": "이 컴퓨터에서는 사용할 수 없습니다.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere가 이 받아쓰기를 히스토리에 저장하지 못했습니다. 그래서 '마지막 받아쓰기 붙여넣기'는 여전히 이전 것을 삽입합니다. 자세한 내용: {{reason}}",
     "recordingNotSavedTitle": "녹음이 저장되지 않음",
     "recordingNotSaved": "DanyWhere가 이 받아쓰기의 녹음을 저장하지 못했습니다. 그래서 히스토리 항목에 녹음이 없으며 재생하거나 다시 받아쓸 수 없습니다. 자세한 내용: {{reason}}",
+    "serverDidNotTranscribeTitle": "서버가 음성 인식하지 못함",
+    "serverDidNotTranscribe": "DanyWhere 서버가 응답하지 않았거나 처리하지 못해 이 컴퓨터가 대신 음성 인식을 수행했습니다.",
     "postProcessFailure": {
       "noProvider": "후처리 제공자가 선택되지 않았습니다.",
       "noModel": "{{provider}}: 선택된 모델이 없습니다.",

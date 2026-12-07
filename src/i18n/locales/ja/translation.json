@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight がモデル {{model}} を読み込み、文字起こしに使用しています。",
         "next": "モデル {{model}} は、次に必要になったときに Sharplight が読み込みます。",
         "inWorker": "モデル {{model}} は transcribe.cpp が読み込んでいます。次に読み込まれるときに Sharplight が引き継ぎます。",
+        "inServer": "DanyWhere サーバーがモデル {{model}} で文字起こしを行っています。このコンピューターはモデルを読み込んでいません。",
         "preparing": "DanyWhere がこのコンピューターでモデル {{model}} 用に Sharplight を準備しています。完了するまでは、これまでどおり transcribe.cpp が文字起こしを行います。",
         "otherModel": "モデル {{model}} にはまだ対応していません。これまでどおり transcribe.cpp が文字起こしを行います。",
         "notThisComputer": "このコンピューターでは利用できません。",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere はこの音声入力を履歴に保存できませんでした。そのため「最後の文字起こしを貼り付け」は、まだ一つ前のものを挿入します。詳細: {{reason}}",
     "recordingNotSavedTitle": "録音が保存されませんでした",
     "recordingNotSaved": "DanyWhere はこの音声入力の録音を保存できませんでした。そのため履歴の項目には録音がなく、再生も文字起こしのやり直しもできません。詳細: {{reason}}",
+    "serverDidNotTranscribeTitle": "サーバーが文字起こししませんでした",
+    "serverDidNotTranscribe": "DanyWhere サーバーが応答しなかったか処理できなかったため、代わりにこのコンピュータが文字起こしを行いました。",
     "postProcessFailure": {
       "noProvider": "後処理のプロバイダーが選択されていません。",
       "noModel": "{{provider}} のモデルが選択されていません。",

@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight je naložil model {{model}} in prepisuje z njim.",
         "next": "Sharplight bo naložil model {{model}}, ko bo naslednjič potreben.",
         "inWorker": "transcribe.cpp je naložil model {{model}}. Sharplight ga bo prevzel ob naslednjem nalaganju.",
+        "inServer": "Strežnik DanyWhere prepisuje z modelom {{model}}. Ta računalnik ni naložil nobenega.",
         "preparing": "DanyWhere pripravlja Sharplight za model {{model}} na tem računalniku. Do takrat kot doslej prepisuje transcribe.cpp.",
         "otherModel": "Za model {{model}} še ne: z njim kot doslej prepisuje transcribe.cpp.",
         "notThisComputer": "Na tem računalniku ni mogoče.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere tega nareka ni mogel shraniti v zgodovino, zato »Prilepi zadnji prepis« še vedno vstavi prejšnjega. Podrobnosti: {{reason}}",
     "recordingNotSavedTitle": "Posnetek ni shranjen",
     "recordingNotSaved": "DanyWhere ni mogel shraniti posnetka tega nareka, zato njegov vnos v zgodovini nima posnetka in ga ni mogoče predvajati ali znova prepisati. Podrobnosti: {{reason}}",
+    "serverDidNotTranscribeTitle": "Strežnik ni prepisal",
+    "serverDidNotTranscribe": "Strežnik DanyWhere ni odgovoril ali tega ni zmogel, zato je prepisal ta računalnik.",
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",
       "noModel": "Za ponudnika {{provider}} ni izbran noben model.",

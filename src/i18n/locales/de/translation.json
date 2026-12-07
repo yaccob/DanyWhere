@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight hat das Sprachmodell {{model}} geladen und transkribiert damit.",
         "next": "Sharplight lädt das Sprachmodell {{model}}, sobald es gebraucht wird.",
         "inWorker": "transcribe.cpp hat das Sprachmodell {{model}} geladen. Sharplight übernimmt es, wenn es das nächste Mal geladen wird.",
+        "inServer": "Ein DanyWhere Server transkribiert mit dem Sprachmodell {{model}}. Dieser Computer hat keines geladen.",
         "preparing": "DanyWhere bereitet Sharplight auf diesem Computer für das Sprachmodell {{model}} vor. Bis dahin transkribiert transcribe.cpp wie bisher.",
         "otherModel": "Für das Sprachmodell {{model}} noch nicht: Damit transkribiert transcribe.cpp wie bisher.",
         "notThisComputer": "Auf diesem Computer nicht möglich.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere konnte dieses Diktat nicht im Verlauf speichern, darum fügt „Letzte Transkription einfügen“ noch das vorige ein. Details: {{reason}}",
     "recordingNotSavedTitle": "Aufnahme nicht gespeichert",
     "recordingNotSaved": "DanyWhere konnte die Aufnahme dieses Diktats nicht speichern, darum hat sein Eintrag im Verlauf keine und lässt sich weder abspielen noch neu transkribieren. Details: {{reason}}",
+    "serverDidNotTranscribeTitle": "Server hat nicht transkribiert",
+    "serverDidNotTranscribe": "Der DanyWhere Server hat nicht geantwortet oder konnte es nicht, darum hat dieser Computer transkribiert.",
     "postProcessFailure": {
       "noProvider": "Für die Nachbearbeitung ist kein Anbieter ausgewählt.",
       "noModel": "Beim Anbieter „{{provider}}“ ist kein Modell ausgewählt.",

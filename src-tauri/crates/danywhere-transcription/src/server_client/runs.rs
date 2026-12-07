@@ -1,0 +1,625 @@
+//! DanyWhere: a DanyWhere server's runs of whole recordings, as the core's
+//! `RunEngine` (`danywhere_core::recognition`).
+//!
+//! The server holds its models itself, so loading one here is asking
+//! whether it offers the model; nothing is loaded on this computer. A run
+//! sends the audio once and waits for its text.
+//!
+//! **When the connection goes.** A run whose session ends before its answer
+//! is sent again, once the link has a new session, and so is a run that
+//! finds no session at its start. From the moment the connection is found
+//! gone, the new session and the answer have three seconds ([`RECOVER`]);
+//! after that the run fails, and whoever asked runs the same audio on this
+//! computer. A run the server itself fails is not sent again.
+//!
+//! **A cancel** ends the wait at once and tells the server, which drops the
+//! run's text; it stops no engine there.
+
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use danywhere_core::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
+use danywhere_core::server_protocol::{audio_message, AudioHead, AudioKind};
+use tokio::sync::{oneshot, watch};
+use tokio::time::Instant;
+
+use super::link::{Command, RunReply};
+use super::{LinkState, ServerClient};
+
+/// How long a new session and the answer may take, from the moment a run
+/// finds its connection gone.
+pub const RECOVER: Duration = Duration::from_secs(3);
+
+/// How often a run that waits for a session asks the link to dial now: the
+/// link's own attempts grow further apart than a run can wait.
+const HURRY: Duration = Duration::from_millis(250);
+
+fn failed(reason: impl Into<String>) -> RunError {
+    RunError::Failed(reason.into())
+}
+
+/// The number of the session that is open; `None` while none is.
+fn open_session(client: &ServerClient) -> Option<u64> {
+    let status = client.0.status.borrow();
+    matches!(status.state, LinkState::Connected(_)).then_some(status.sessions)
+}
+
+/// Waits until a session is open, `by` at the latest, and has the link dial
+/// meanwhile; the session's number. `None` at once while no server is set:
+/// none will come.
+async fn session_by(client: &ServerClient, by: Instant) -> Option<u64> {
+    let mut status = client.0.status.clone();
+    // At a steady pace, whatever the link says meanwhile: each attempt that
+    // fails is news of the link's, and asking again on each would dial
+    // without a pause.
+    let mut hurry = tokio::time::interval(HURRY);
+    loop {
+        tokio::select! {
+            settled = status.wait_for(|now| {
+                matches!(now.state, LinkState::Connected(_) | LinkState::Off)
+            }) => {
+                return settled.ok().and_then(|now| {
+                    matches!(now.state, LinkState::Connected(_)).then_some(now.sessions)
+                });
+            }
+            _ = hurry.tick() => {
+                let _ = client.0.commands.send(Command::Hurry);
+            }
+            () = tokio::time::sleep_until(by) => return None,
+        }
+    }
+}
+
+/// Waits until the link says that the session `session` is over, `by` at
+/// the latest: a run whose reply was dropped knows it a moment before the
+/// link's state does.
+async fn session_over(client: &ServerClient, session: u64, by: Instant) {
+    let mut status = client.0.status.clone();
+    let over = status
+        .wait_for(|now| !(matches!(now.state, LinkState::Connected(_)) && now.sessions == session));
+    let _ = tokio::time::timeout_at(by, over).await;
+}
+
+struct Inner {
+    client: ServerClient,
+    /// The model the server holds for this engine, by its id in the
+    /// catalog; `None` until one is loaded, and after it is let go.
+    held: Mutex<Option<String>>,
+    /// Counts the cancels: a run stops when it changes.
+    cancels: watch::Sender<u64>,
+}
+
+/// A server's runs of whole recordings.
+#[derive(Clone)]
+pub struct ServerRuns(Arc<Inner>);
+
+impl ServerClient {
+    /// The server's runs of whole recordings, as the core's `RunEngine`.
+    pub fn runs(&self) -> ServerRuns {
+        ServerRuns(Arc::new(Inner {
+            client: self.clone(),
+            held: Mutex::new(None),
+            cancels: watch::channel(0).0,
+        }))
+    }
+}
+
+impl ServerRuns {
+    fn held(&self) -> Option<String> {
+        self.0
+            .held
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Where a run sees a cancel that comes from now on; one that came
+    /// before is none of its.
+    pub(crate) fn cancels(&self) -> watch::Receiver<u64> {
+        let mut cancels = self.0.cancels.subscribe();
+        cancels.borrow_and_update();
+        cancels
+    }
+
+    /// Runs `pcm` with the server's model `model` and waits for its text,
+    /// `limit` at most; `cancels` is [`cancels`](Self::cancels), taken when
+    /// the run was asked for.
+    pub(crate) async fn run_with(
+        &self,
+        model: &str,
+        pcm: &[f32],
+        language: Option<&str>,
+        limit: Duration,
+        mut cancels: watch::Receiver<u64>,
+    ) -> Result<RunText, RunError> {
+        let client = &self.0.client;
+        let give_up = Instant::now() + limit;
+        // Set when the connection is found gone: the new session and the
+        // answer must be there by then.
+        let mut recover_by: Option<Instant> = None;
+        loop {
+            let session = match open_session(client) {
+                Some(session) => session,
+                None => {
+                    let by = *recover_by.get_or_insert_with(|| Instant::now() + RECOVER);
+                    tokio::select! {
+                        session = session_by(client, by.min(give_up)) => match session {
+                            Some(session) => session,
+                            None => {
+                                return Err(failed(
+                                    "no session with the server within three seconds",
+                                ));
+                            }
+                        },
+                        _ = cancels.changed() => return Err(RunError::Cancelled),
+                    }
+                }
+            };
+            let id = client.next_id();
+            let head = AudioHead {
+                kind: AudioKind::Run,
+                id,
+            };
+            let (reply, answer) = oneshot::channel();
+            let _ = client.0.commands.send(Command::Run {
+                id,
+                model: model.to_string(),
+                language: language.map(str::to_string),
+                audio: audio_message(head, pcm),
+                reply,
+            });
+            let by = recover_by.map_or(give_up, |by| by.min(give_up));
+            tokio::select! {
+                answer = answer => match answer {
+                    Ok(RunReply::Done { text, language }) => {
+                        return Ok(RunText { text, language });
+                    }
+                    Ok(RunReply::Failed(code)) => {
+                        return Err(failed(format!("the server ran nothing ({code:?})")));
+                    }
+                    // The session ended with the run unanswered: once more
+                    // in a new one, if it comes in time.
+                    Err(_) => {
+                        let by = *recover_by.get_or_insert_with(|| Instant::now() + RECOVER);
+                        session_over(client, session, by.min(give_up)).await;
+                    }
+                },
+                _ = cancels.changed() => {
+                    let _ = client.0.commands.send(Command::Cancel { id });
+                    return Err(RunError::Cancelled);
+                }
+                () = tokio::time::sleep_until(by) => {
+                    let _ = client.0.commands.send(Command::Cancel { id });
+                    return Err(failed(if recover_by.is_some() {
+                        "no answer within three seconds after the connection to the server was lost"
+                    } else {
+                        "the server took longer than the run may"
+                    }));
+                }
+            }
+        }
+    }
+
+    /// Runs `task` on the app's runtime and waits for it here: the engine's
+    /// callers are threads of their own, outside any runtime.
+    fn wait_for<T: Send + 'static>(
+        task: impl std::future::Future<Output = T> + Send + 'static,
+    ) -> Option<T> {
+        let (done, answer) = std::sync::mpsc::channel();
+        danywhere_core::runtime::spawn(async move {
+            let _ = done.send(task.await);
+        });
+        answer.recv().ok()
+    }
+}
+
+impl RunEngine for ServerRuns {
+    /// Asks whether the server offers the model of the file `request`
+    /// names, for whole recordings; nothing is loaded anywhere. While a
+    /// server is set and no session is open (the app just started, or the
+    /// connection went), it waits for one, [`RECOVER`] at most.
+    fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, String> {
+        let file = request
+            .model
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default();
+        let Some(model) = danywhere_core::catalog::catalog_id_of_file(file) else {
+            return Err(format!("no model of the catalog has the file '{file}'"));
+        };
+        let client = self.0.client.clone();
+        if open_session(&client).is_none() && client.state() != LinkState::Off {
+            let waiting = client.clone();
+            let _ =
+                Self::wait_for(async move { session_by(&waiting, Instant::now() + RECOVER).await });
+        }
+        let LinkState::Connected(hello) = client.state() else {
+            return Err("no session with a DanyWhere server is open".to_string());
+        };
+        if !hello
+            .models
+            .iter()
+            .any(|offered| offered.id == model && offered.whole)
+        {
+            return Err(format!(
+                "the server '{}' doesn't offer the model {model} for whole recordings",
+                hello.server
+            ));
+        }
+        *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = Some(model.to_string());
+        Ok(Loaded {
+            provider: "server".to_string(),
+            device: hello.server,
+        })
+    }
+
+    fn run(&self, pcm: &[f32], request: &RunRequest, limit: Duration) -> Result<RunText, RunError> {
+        let Some(model) = self.held() else {
+            return Err(failed("the server holds no model for this engine"));
+        };
+        // Before the task starts: a cancel from here on is this run's.
+        let cancels = self.cancels();
+        let runs = self.clone();
+        let pcm = pcm.to_vec();
+        let language = request.language.clone();
+        Self::wait_for(async move {
+            runs.run_with(&model, &pcm, language.as_deref(), limit, cancels)
+                .await
+        })
+        .unwrap_or_else(|| Err(failed("the run's task ended without an answer")))
+    }
+
+    fn cancel(&self) {
+        self.0.cancels.send_modify(|count| *count += 1);
+    }
+
+    fn unload(&self) {
+        *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    fn failing(&self) -> bool {
+        self.0.client.failing()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::fake::{client, connected, offer, target, until, Guest, Said, TEXT};
+    use super::*;
+    use std::path::PathBuf;
+
+    use danywhere_core::server_protocol::{
+        AudioHead, AudioKind, ClientMessage, ErrorCode, OpId, ServerMessage,
+    };
+    use tokio::task::JoinHandle;
+    use tokio::time::Instant;
+
+    /// The catalog's file of [`TEXT`], somewhere on this computer.
+    const FILE: &str = "/models/parakeet-ultra-Q8_0.gguf";
+    /// A second of audio.
+    const SAMPLES: usize = 16_000;
+    const LIMIT: Duration = Duration::from_secs(30);
+
+    type Running = JoinHandle<Result<RunText, RunError>>;
+
+    /// A run of a second of German audio, under way in a task.
+    fn start(runs: &ServerRuns, limit: Duration) -> Running {
+        let runs = runs.clone();
+        let cancels = runs.cancels();
+        tokio::spawn(async move {
+            runs.run_with(TEXT, &vec![0.25; SAMPLES], Some("de"), limit, cancels)
+                .await
+        })
+    }
+
+    /// The run's request as `guest` gets it: its number.
+    async fn asked(guest: &mut Guest) -> OpId {
+        let Said::Text(ClientMessage::Run {
+            id,
+            model,
+            language,
+        }) = guest.next().await
+        else {
+            panic!("a run is asked for first");
+        };
+        assert_eq!(model, TEXT);
+        assert_eq!(language.as_deref(), Some("de"));
+        let head = AudioHead {
+            kind: AudioKind::Run,
+            id,
+        };
+        assert_eq!(guest.next().await, Said::Audio(head, SAMPLES));
+        id
+    }
+
+    fn done(id: OpId, text: &str) -> ServerMessage {
+        ServerMessage::RunDone {
+            id,
+            text: text.to_string(),
+            language: Some("de".to_string()),
+            ms: 120,
+            engine: "sharplight".to_string(),
+        }
+    }
+
+    fn text(text: &str) -> Result<RunText, RunError> {
+        Ok(RunText {
+            text: text.to_string(),
+            language: Some("de".to_string()),
+        })
+    }
+
+    fn failed(result: &Result<RunText, RunError>) -> bool {
+        matches!(result, Err(RunError::Failed(_)))
+    }
+
+    fn load_request(file: &str) -> LoadRequest {
+        LoadRequest {
+            model: PathBuf::from(file),
+            cpu_only: false,
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_sends_the_recording_once_and_gets_its_text() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        let id = asked(&mut guest).await;
+        guest.say(done(id, "Heute ist Montag."));
+        assert_eq!(run.await.unwrap(), text("Heute ist Montag."));
+        // Nothing more was sent: no second copy, no cancel.
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(guest.so_far(), Vec::new());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_the_server_fails_is_failed_and_not_sent_again() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        let id = asked(&mut guest).await;
+        guest.say(ServerMessage::RunFailed {
+            id,
+            code: ErrorCode::EngineFailed,
+        });
+        assert!(failed(&run.await.unwrap()));
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        assert_eq!(guest.so_far(), Vec::new());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_the_server_refuses_fails_too() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        let id = asked(&mut guest).await;
+        guest.say(ServerMessage::Error {
+            code: ErrorCode::TooManyOperations,
+            id: Some(id),
+        });
+        assert!(failed(&run.await.unwrap()));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_whose_connection_is_lost_is_sent_again_in_the_new_session() {
+        let (client, _dial, mut arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        asked(&mut guest).await;
+        // The server ends before it answers, and is back at once.
+        guest.close();
+        let mut again = arrivals.accept(offer()).await;
+        let id = asked(&mut again).await;
+        again.say(done(id, "Heute ist Montag."));
+        assert_eq!(run.await.unwrap(), text("Heute ist Montag."));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_whose_connection_does_not_come_back_fails_three_seconds_after_it_went() {
+        let (client, dial, _arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        asked(&mut guest).await;
+        dial.line().unreachable(true);
+        guest.close();
+        let lost = Instant::now();
+        assert!(failed(&run.await.unwrap()));
+        let took = lost.elapsed();
+        assert!(
+            took >= Duration::from_secs(3) && took <= Duration::from_millis(3500),
+            "{took:?}"
+        );
+        // It asked the link to dial all that time, not only once.
+        assert!(dial.dials() >= 5, "{} dials", dial.dials());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_whose_new_session_answers_too_late_fails_three_seconds_after_the_loss() {
+        let (client, _dial, mut arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        asked(&mut guest).await;
+        guest.close();
+        let lost = Instant::now();
+        // The server is back and takes the run, but its answer doesn't come.
+        let mut again = arrivals.accept(offer()).await;
+        let id = asked(&mut again).await;
+        assert!(failed(&run.await.unwrap()));
+        let took = lost.elapsed();
+        assert!(
+            took >= Duration::from_secs(3) && took <= Duration::from_millis(3500),
+            "{took:?}"
+        );
+        // The server is told that nobody waits any more.
+        assert_eq!(again.next().await, Said::Text(ClientMessage::Cancel { id }));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn without_a_session_a_run_waits_three_seconds_for_one_and_no_longer() {
+        let (client, dial, _arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        until("the first attempt", || dial.dials() >= 1).await;
+        let runs = client.runs();
+        let begun = Instant::now();
+        let result = start(&runs, LIMIT).await.unwrap();
+        assert!(failed(&result));
+        let took = begun.elapsed();
+        assert!(
+            took >= Duration::from_secs(3) && took <= Duration::from_millis(3500),
+            "{took:?}"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_session_that_opens_within_the_three_seconds_gets_the_run() {
+        let (client, dial, mut arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        // Long enough that the link dials only every ten seconds by itself.
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        dial.new_line();
+        let mut guest = arrivals.accept(offer()).await;
+        let id = asked(&mut guest).await;
+        guest.say(done(id, "Heute ist Montag."));
+        assert_eq!(run.await.unwrap(), text("Heute ist Montag."));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn without_a_server_set_a_run_fails_at_once() {
+        let (client, dial, _arrivals) = client();
+        let runs = client.runs();
+        let begun = Instant::now();
+        assert!(failed(&start(&runs, LIMIT).await.unwrap()));
+        assert!(begun.elapsed() < Duration::from_millis(100));
+        assert_eq!(dial.dials(), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_cancel_ends_the_run_at_once_and_tells_the_server() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        let id = asked(&mut guest).await;
+        let cancelled = Instant::now();
+        runs.cancel();
+        assert_eq!(run.await.unwrap(), Err(RunError::Cancelled));
+        assert!(cancelled.elapsed() < Duration::from_millis(100));
+        assert_eq!(guest.next().await, Said::Text(ClientMessage::Cancel { id }));
+        // The session stays, and the next run is none of that cancel's.
+        let run = start(&runs, LIMIT);
+        let id = asked(&mut guest).await;
+        guest.say(done(id, "Und weiter."));
+        assert_eq!(run.await.unwrap(), text("Und weiter."));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_cancel_while_a_run_waits_for_a_session_ends_it_too() {
+        let (client, dial, _arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        until("the first attempt", || dial.dials() >= 1).await;
+        let runs = client.runs();
+        let run = start(&runs, LIMIT);
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        runs.cancel();
+        assert_eq!(run.await.unwrap(), Err(RunError::Cancelled));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_run_that_takes_longer_than_it_may_fails_and_is_dropped_on_the_server() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let begun = Instant::now();
+        let run = start(&runs, Duration::from_secs(5));
+        let id = asked(&mut guest).await;
+        // The server is there (it answers the signs of life) and says
+        // nothing of the run.
+        assert!(failed(&run.await.unwrap()));
+        let took = begun.elapsed();
+        assert!(
+            took >= Duration::from_secs(5) && took <= Duration::from_millis(5500),
+            "{took:?}"
+        );
+        assert_eq!(guest.next().await, Said::Text(ClientMessage::Cancel { id }));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn loading_asks_whether_the_server_offers_the_model_of_the_file() {
+        let (client, _dial, _arrivals, _guest) = connected().await;
+        let runs = client.runs();
+        assert_eq!(
+            runs.load(&load_request(FILE), LIMIT),
+            Ok(Loaded {
+                provider: "server".to_string(),
+                device: "testserver".to_string(),
+            })
+        );
+        // The preview's model is offered, but not for whole recordings; a
+        // file of the user's is no model the server knows.
+        let preview = "/models/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
+        assert!(runs.load(&load_request(preview), LIMIT).is_err());
+        assert!(runs
+            .load(&load_request("/models/my-own-model.gguf"), LIMIT)
+            .is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn nothing_loads_without_a_session() {
+        let (client, dial, _arrivals) = client();
+        let runs = client.runs();
+        assert!(runs.load(&load_request(FILE), LIMIT).is_err());
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        until("the first attempt", || dial.dials() >= 1).await;
+        assert!(runs.load(&load_request(FILE), LIMIT).is_err());
+    }
+
+    // The engine as the transcription calls it: from a thread of its own,
+    // which waits. On the real clock, as that thread has no other.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_engine_runs_the_loaded_model_for_a_thread_that_waits() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let runs = client.runs();
+        let request = RunRequest {
+            language: Some("de".to_string()),
+        };
+        // Nothing is held yet.
+        assert!(failed(&runs.run(&[0.25; 16], &request, LIMIT)));
+        runs.load(&load_request(FILE), LIMIT).expect("offered");
+
+        let waiting = {
+            let runs = runs.clone();
+            let request = request.clone();
+            std::thread::spawn(move || runs.run(&vec![0.25; SAMPLES], &request, LIMIT))
+        };
+        let id = asked(&mut guest).await;
+        guest.say(done(id, "Heute ist Montag."));
+        let result = tokio::task::spawn_blocking(move || waiting.join().expect("no panic"))
+            .await
+            .unwrap();
+        assert_eq!(result, text("Heute ist Montag."));
+
+        // A cancel from another thread ends the wait.
+        let waiting = {
+            let runs = runs.clone();
+            let request = request.clone();
+            std::thread::spawn(move || runs.run(&vec![0.25; SAMPLES], &request, LIMIT))
+        };
+        let id = asked(&mut guest).await;
+        runs.cancel();
+        let result = tokio::task::spawn_blocking(move || waiting.join().expect("no panic"))
+            .await
+            .unwrap();
+        assert_eq!(result, Err(RunError::Cancelled));
+        assert_eq!(guest.next().await, Said::Text(ClientMessage::Cancel { id }));
+
+        // Let go, the engine runs nothing.
+        runs.unload();
+        assert!(failed(&runs.run(&[0.25; 16], &request, LIMIT)));
+    }
+}

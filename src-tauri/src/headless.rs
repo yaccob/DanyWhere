@@ -254,6 +254,9 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
             match engine {
                 Some(danywhere_core::recognition::Engine::Worker) => "worker",
                 Some(danywhere_core::recognition::Engine::Sharplight) => "sharplight",
+                // A run without a window has no link to a server; the name
+                // is the settings' and the windowed app's.
+                Some(danywhere_core::recognition::Engine::Server) => "server",
                 None => "?",
             },
             audio_secs,

@@ -19,11 +19,15 @@ use std::sync::{Arc, Mutex, PoisonError};
 use crate::live_preview::{
     PreviewEngine, PreviewSink, PreviewStream, PreviewText, PreviewUnavailable, PREVIEW_MODEL_ID,
 };
+use crate::recognition::RunEngine;
 use crate::server_protocol::OfferedModel;
 use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest};
 
 /// What the app knows of the server it holds a session with.
 pub trait ServerLink: Send + Sync {
+    /// Whether the settings name a server at all, reached or not.
+    fn wanted(&self) -> bool;
+
     /// The models the server offers, while a session with it is open;
     /// `None` while none is: no server is set, it isn't reached yet, it
     /// refused the app, or the connection is gone. Cheap: every dictation's
@@ -54,6 +58,48 @@ pub fn offers_whole(link: &dyn ServerLink, model: &str) -> bool {
             .iter()
             .any(|offered| offered.id == model && offered.whole)
     })
+}
+
+/// A server's recognition of whole recordings: its engine, and what says
+/// whether it takes a model. The server holds its models itself, so a model
+/// it takes is loaded nowhere on this computer until the server fails it:
+/// then this computer loads the model and runs the same audio
+/// (`danywhere_transcription::transcription`), and a notice says so.
+pub struct ServerRecognition {
+    engine: Arc<dyn RunEngine>,
+    link: Arc<dyn ServerLink>,
+}
+
+impl ServerRecognition {
+    /// The recognition that runs its recordings in `engine`, on the server
+    /// behind `link`.
+    pub fn new(engine: Arc<dyn RunEngine>, link: Arc<dyn ServerLink>) -> Self {
+        Self { engine, link }
+    }
+
+    /// The engine itself, for the transcription to load and run with.
+    pub fn engine(&self) -> &dyn RunEngine {
+        self.engine.as_ref()
+    }
+
+    /// Whether the settings name a server at all. Without one nothing here
+    /// is asked, and nothing changes.
+    pub fn wanted(&self) -> bool {
+        self.link.wanted()
+    }
+
+    /// Whether a session with the server is open now.
+    pub fn reachable(&self) -> bool {
+        self.link.offer().is_some()
+    }
+
+    /// Whether the server takes the catalog's model `catalog_id` now: a
+    /// session is open and it offers the model for whole recordings. A model
+    /// that isn't the catalog's (`None`) is no server's. Cheap, and it
+    /// starts nothing.
+    pub fn takes(&self, catalog_id: Option<&str>) -> bool {
+        catalog_id.is_some_and(|model| offers_whole(self.link.as_ref(), model))
+    }
 }
 
 /// A recording's preview from a server where it offers the preview's model,
@@ -160,27 +206,49 @@ pub mod testing {
     use crate::server_protocol::OfferedModel;
     use std::sync::{Arc, Mutex, PoisonError};
 
-    /// A link to a server that a test opens, changes and loses.
+    #[derive(Default)]
+    struct Known {
+        /// The settings name a server.
+        wanted: bool,
+        /// The offer of the session that is open.
+        offer: Option<Vec<OfferedModel>>,
+    }
+
+    /// A link to a server that a test sets, opens, changes and loses. As it
+    /// comes, no server is set.
     #[derive(Clone, Default)]
-    pub struct FakeLink(Arc<Mutex<Option<Vec<OfferedModel>>>>);
+    pub struct FakeLink(Arc<Mutex<Known>>);
 
     impl FakeLink {
-        /// A session is open with a server that offers `models`.
-        pub fn connected(&self, models: Vec<OfferedModel>) {
-            *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(models);
+        /// A server is set, and no session with it is open (yet).
+        pub fn set(&self) {
+            self.0.lock().unwrap_or_else(PoisonError::into_inner).wanted = true;
         }
 
-        /// No session is open (any more).
+        /// A server is set, and a session is open with it; it offers
+        /// `models`.
+        pub fn connected(&self, models: Vec<OfferedModel>) {
+            let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            known.wanted = true;
+            known.offer = Some(models);
+        }
+
+        /// No session is open (any more); the server stays set.
         pub fn gone(&self) {
-            *self.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
+            self.0.lock().unwrap_or_else(PoisonError::into_inner).offer = None;
         }
     }
 
     impl ServerLink for FakeLink {
+        fn wanted(&self) -> bool {
+            self.0.lock().unwrap_or_else(PoisonError::into_inner).wanted
+        }
+
         fn offer(&self) -> Option<Vec<OfferedModel>> {
             self.0
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
+                .offer
                 .clone()
         }
     }
@@ -266,6 +334,37 @@ mod tests {
         assert!(!offers_live(&link, "another-model"));
         link.gone();
         assert!(!offers_live(&link, PREVIEW), "the connection is gone");
+    }
+
+    #[test]
+    fn a_server_takes_a_catalog_model_it_offers_for_whole_recordings() {
+        let link = FakeLink::default();
+        let runs = crate::recognition::testing::RecordingRuns::default();
+        let recognition = ServerRecognition::new(Arc::new(runs.clone()), Arc::new(link.clone()));
+        assert!(!recognition.wanted(), "no server is set");
+        assert!(!recognition.reachable());
+        assert!(!recognition.takes(Some(TEXT)));
+        link.set();
+        assert!(recognition.wanted());
+        assert!(!recognition.reachable(), "no session is open");
+        assert!(!recognition.takes(Some(TEXT)));
+        link.connected(vec![
+            offered(PREVIEW, true, false),
+            offered(TEXT, false, true),
+        ]);
+        assert!(recognition.wanted());
+        assert!(recognition.reachable());
+        assert!(recognition.takes(Some(TEXT)));
+        assert!(!recognition.takes(Some(PREVIEW)), "it only shows words");
+        assert!(!recognition.takes(Some("another-model")));
+        assert!(!recognition.takes(None), "a file of the user's");
+        link.gone();
+        assert!(recognition.wanted(), "the server is still set");
+        assert!(!recognition.reachable());
+        assert!(!recognition.takes(Some(TEXT)), "the connection is gone");
+        // Asking loads and runs nothing.
+        assert!(runs.loads().is_empty());
+        assert!(runs.runs().is_empty());
     }
 
     #[test]

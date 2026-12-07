@@ -827,6 +827,7 @@
         "inSharplight": "El Sharplight ha carregat el model {{model}} i transcriu amb aquest.",
         "next": "El Sharplight carregarà el model {{model}} la pròxima vegada que calgui.",
         "inWorker": "El transcribe.cpp ha carregat el model {{model}}. El Sharplight se'n farà càrrec la pròxima vegada que es carregui.",
+        "inServer": "Un servidor DanyWhere transcriu amb el model {{model}}. Aquest ordinador no n'ha carregat cap.",
         "preparing": "El DanyWhere està preparant el Sharplight per al model {{model}} en aquest ordinador. Fins que acabi, el transcribe.cpp transcriu com fins ara.",
         "otherModel": "Encara no per al model {{model}}: el transcribe.cpp continua transcrivint amb aquest com fins ara.",
         "notThisComputer": "No és possible en aquest ordinador.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere no ha pogut desar aquest dictat a l'historial, així que «Enganxa l'última transcripció» encara insereix l'anterior. Detalls: {{reason}}",
     "recordingNotSavedTitle": "Enregistrament no desat",
     "recordingNotSaved": "DanyWhere no ha pogut desar l'enregistrament d'aquest dictat, així que la seva entrada a l'historial no en té i no es pot reproduir ni tornar a transcriure. Detalls: {{reason}}",
+    "serverDidNotTranscribeTitle": "El servidor no ha transcrit",
+    "serverDidNotTranscribe": "El servidor DanyWhere no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",
       "noModel": "No hi ha cap model seleccionat per a {{provider}}.",

@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight har läst in modellen {{model}} och transkriberar med den.",
         "next": "Sharplight läser in modellen {{model}} nästa gång den behövs.",
         "inWorker": "transcribe.cpp har läst in modellen {{model}}. Sharplight tar över den nästa gång den läses in.",
+        "inServer": "En DanyWhere-server transkriberar med modellen {{model}}. Den här datorn har inte läst in någon.",
         "preparing": "DanyWhere förbereder Sharplight för modellen {{model}} på den här datorn. Tills dess transkriberar transcribe.cpp som tidigare.",
         "otherModel": "Ännu inte för modellen {{model}}: transcribe.cpp transkriberar med den som tidigare.",
         "notThisComputer": "Inte möjligt på den här datorn.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere kunde inte spara den här dikteringen i historiken, så Klistra in senaste transkriptionen infogar fortfarande den förra. Detaljer: {{reason}}",
     "recordingNotSavedTitle": "Inspelningen sparades inte",
     "recordingNotSaved": "DanyWhere kunde inte spara inspelningen av den här dikteringen, så dess post i historiken saknar inspelning och kan inte spelas upp eller transkriberas igen. Detaljer: {{reason}}",
+    "serverDidNotTranscribeTitle": "Servern transkriberade inte",
+    "serverDidNotTranscribe": "DanyWhere-servern svarade inte eller kunde inte, så den här datorn transkriberade i stället.",
     "postProcessFailure": {
       "noProvider": "Ingen leverantör är vald för efterbearbetningen.",
       "noModel": "Ingen modell är vald för {{provider}}.",

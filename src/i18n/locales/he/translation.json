@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight טען את המודל {{model}} ומתמלל באמצעותו.",
         "next": "Sharplight יטען את המודל {{model}} בפעם הבאה שיהיה בו צורך.",
         "inWorker": "transcribe.cpp טען את המודל {{model}}. Sharplight ייקח אותו בטעינה הבאה.",
+        "inServer": "שרת DanyWhere מתמלל באמצעות המודל {{model}}. המחשב הזה לא טען אף מודל.",
         "preparing": "DanyWhere מכין את Sharplight למודל {{model}} במחשב הזה. עד אז transcribe.cpp מתמלל כמו עד כה.",
         "otherModel": "עדיין לא למודל {{model}}: transcribe.cpp מתמלל באמצעותו כמו עד כה.",
         "notThisComputer": "לא אפשרי במחשב הזה.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere לא הצליח לשמור את ההכתבה הזו בהיסטוריה, ולכן „הדבק את התמלול האחרון” עדיין מכניס את הקודמת. פרטים: {{reason}}",
     "recordingNotSavedTitle": "ההקלטה לא נשמרה",
     "recordingNotSaved": "DanyWhere לא הצליח לשמור את ההקלטה של ההכתבה הזו, ולכן לרשומה שלה בהיסטוריה אין הקלטה ואי אפשר להשמיע אותה או לתמלל אותה מחדש. פרטים: {{reason}}",
+    "serverDidNotTranscribeTitle": "השרת לא תמלל",
+    "serverDidNotTranscribe": "שרת DanyWhere לא ענה או לא הצליח בכך, ולכן המחשב הזה תמלל במקומו.",
     "postProcessFailure": {
       "noProvider": "לא נבחר ספק לעיבוד המשלים.",
       "noModel": "{{provider}}: לא נבחר מודל.",

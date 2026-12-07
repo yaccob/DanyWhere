@@ -12,20 +12,25 @@
 //! means the connection is dead, though nothing closed it: a network that
 //! dropped closes nothing.
 //!
+//! **Runs** of whole recordings wait for their answer in whoever asked
+//! (`runs`); a session that ends first drops their replies, and the one who
+//! waits sees that.
+//!
 //! **After a session is lost** the task dials again at once, then further and
 //! further apart, for as long as the server is set. An address that is none
 //! is never dialled.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use danywhere_core::server_protocol::{port_update, ClientMessage, OpId, ServerMessage};
+use danywhere_core::server_protocol::{port_update, ClientMessage, ErrorCode, OpId, ServerMessage};
 use danywhere_core::speech_engine::StreamSink;
 use futures_util::{SinkExt, StreamExt};
 use log::{info, warn};
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
-use tokio::sync::watch;
+use tokio::sync::{oneshot, watch};
 use tokio::time::{Instant, MissedTickBehavior};
 use tokio_tungstenite::tungstenite::Message;
 
@@ -38,7 +43,7 @@ pub(super) const CONNECT_LIMIT: Duration = Duration::from_secs(3);
 /// How old a sign of life may get without any sign of the server.
 pub(super) const DEAD_AFTER: Duration = Duration::from_secs(2);
 
-/// How often a sign of life goes while a stream runs: often enough to see a
+/// How often a sign of life goes while a stream or a run is open: often enough to see a
 /// dead connection two seconds after it died.
 const PING_ACTIVE: Duration = Duration::from_millis(500);
 
@@ -75,6 +80,31 @@ pub(super) enum Command {
     Audio { id: OpId, message: Vec<u8> },
     /// The stream `id` is over: the server drops it.
     End { id: OpId },
+    /// Runs a whole recording with the server's model `model`: `audio` is
+    /// its binary message. `reply` gets the answer, or is dropped when the
+    /// session ends first or none is open.
+    Run {
+        id: OpId,
+        model: String,
+        language: Option<String>,
+        audio: Vec<u8>,
+        reply: oneshot::Sender<RunReply>,
+    },
+    /// Whoever asked for the run `id` waits no longer: the server drops it.
+    Cancel { id: OpId },
+    /// Someone waits for a session: dial now, whatever the wait.
+    Hurry,
+}
+
+/// How the server answered a run.
+#[derive(Debug, PartialEq)]
+pub(super) enum RunReply {
+    Done {
+        text: String,
+        language: Option<String>,
+    },
+    /// The server ran nothing, or its engine failed.
+    Failed(ErrorCode),
 }
 
 /// How a session ended.
@@ -93,8 +123,15 @@ pub(super) async fn run(
     mut commands: UnboundedReceiver<Command>,
     status: watch::Sender<Status>,
 ) {
+    // The sessions opened so far: a run that lost its session tells the next
+    // one from it.
+    let sessions = AtomicU64::new(0);
     let publish = |state: LinkState, failures: u32| {
-        status.send_replace(Status { state, failures });
+        status.send_replace(Status {
+            state,
+            failures,
+            sessions: sessions.load(Ordering::Relaxed),
+        });
     };
     let mut target: Option<Target> = None;
     // The attempts in a row that opened no session.
@@ -154,6 +191,7 @@ pub(super) async fn run(
                     current.address,
                     hello.models.len()
                 );
+                sessions.fetch_add(1, Ordering::Relaxed);
                 publish(LinkState::Connected(hello), 0);
                 match session(socket, activity, &mut commands, &current).await {
                     Ended::Closed => return,
@@ -205,6 +243,8 @@ pub(super) async fn run(
                                     break;
                                 }
                             }
+                            // A run waits for a session.
+                            Some(Command::Hurry) => break,
                             Some(_) => {}
                         },
                     }
@@ -278,6 +318,8 @@ async fn session(
     };
     // The streams that run, and where their updates go.
     let mut streams: HashMap<OpId, StreamSink> = HashMap::new();
+    // The runs under way, and who waits for each.
+    let mut runs: HashMap<OpId, oneshot::Sender<RunReply>> = HashMap::new();
     let mut clock = tokio::time::interval(CHECK);
     clock.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut last_ping = Instant::now();
@@ -288,7 +330,9 @@ async fn session(
     let ended = loop {
         tokio::select! {
             message = incoming.next() => match message {
-                Some(Ok(Message::Text(text))) => on_message(text.as_str(), &mut streams),
+                Some(Ok(Message::Text(text))) => {
+                    on_message(text.as_str(), &mut streams, &mut runs);
+                }
                 Some(Ok(Message::Close(_)) | Err(_)) | None => break Ended::Lost(Down::Unreachable),
                 // The library answers a ping itself; nothing else is ours.
                 Some(Ok(_)) => {}
@@ -321,13 +365,26 @@ async fn session(
                         say(ClientMessage::Cancel { id });
                     }
                 }
+                Some(Command::Run { id, model, language, audio, reply }) => {
+                    say(ClientMessage::Run { id, model, language });
+                    let _ = out.send(Message::binary(audio));
+                    runs.insert(id, reply);
+                }
+                Some(Command::Cancel { id }) => {
+                    if runs.remove(&id).is_some() {
+                        say(ClientMessage::Cancel { id });
+                    }
+                }
+                // A session is open.
+                Some(Command::Hurry) => {}
             },
             _ = clock.tick() => {
                 let now = Instant::now();
                 if unanswered.is_some_and(|since| activity.last_sign() >= since) {
                     unanswered = None;
                 }
-                let every = if streams.is_empty() { PING_IDLE } else { PING_ACTIVE };
+                let idle = streams.is_empty() && runs.is_empty();
+                let every = if idle { PING_IDLE } else { PING_ACTIVE };
                 if now.duration_since(last_ping) >= every {
                     pings = pings.wrapping_add(1);
                     say(ClientMessage::Ping { id: pings });
@@ -340,8 +397,10 @@ async fn session(
             }
         }
     };
-    // The streams' sinks go with the session: nothing more shows.
+    // The streams' sinks go with the session: nothing more shows. So do the
+    // runs' replies: whoever waits sees that the session is gone.
     drop(streams);
+    drop(runs);
     drop(out);
     match ended {
         // A connection that is gone takes no goodbye.
@@ -359,7 +418,11 @@ async fn session(
 }
 
 /// Takes one message of the server.
-fn on_message(text: &str, streams: &mut HashMap<OpId, StreamSink>) {
+fn on_message(
+    text: &str,
+    streams: &mut HashMap<OpId, StreamSink>,
+    runs: &mut HashMap<OpId, oneshot::Sender<RunReply>>,
+) {
     match ServerMessage::parse(text) {
         Ok(ServerMessage::StreamUpdate { id, kind, text, .. }) => {
             if let Some(updates) = streams.get(&id) {
@@ -374,9 +437,24 @@ fn on_message(text: &str, streams: &mut HashMap<OpId, StreamSink>) {
         Ok(ServerMessage::StreamEnded { id }) => {
             streams.remove(&id);
         }
+        Ok(ServerMessage::RunDone {
+            id, text, language, ..
+        }) => {
+            if let Some(reply) = runs.remove(&id) {
+                let _ = reply.send(RunReply::Done { text, language });
+            }
+        }
+        Ok(ServerMessage::RunFailed { id, code }) => {
+            if let Some(reply) = runs.remove(&id) {
+                let _ = reply.send(RunReply::Failed(code));
+            }
+        }
         Ok(ServerMessage::Error { code, id: Some(id) }) => {
             if streams.remove(&id).is_some() {
                 info!("The DanyWhere server ended a recording's stream ({code:?})");
+            }
+            if let Some(reply) = runs.remove(&id) {
+                let _ = reply.send(RunReply::Failed(code));
             }
         }
         Ok(ServerMessage::Error { code, id: None }) => {

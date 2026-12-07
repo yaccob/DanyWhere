@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight зареди модела {{model}} и транскрибира с него.",
         "next": "Sharplight ще зареди модела {{model}}, когато следващия път потрябва.",
         "inWorker": "transcribe.cpp зареди модела {{model}}. Sharplight ще го поеме при следващото зареждане.",
+        "inServer": "Сървър DanyWhere транскрибира с модела {{model}}. Този компютър не е заредил модел.",
         "preparing": "DanyWhere подготвя Sharplight за модела {{model}} на този компютър. Дотогава transcribe.cpp транскрибира както досега.",
         "otherModel": "Все още не за модела {{model}}: transcribe.cpp транскрибира с него както досега.",
         "notThisComputer": "Не е възможно на този компютър.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere не можа да запази тази диктовка в историята, затова „Постави последната транскрипция“ все още вмъква предишната. Подробности: {{reason}}",
     "recordingNotSavedTitle": "Записът не е запазен",
     "recordingNotSaved": "DanyWhere не можа да запази записа на тази диктовка, затова записът ѝ в историята е без аудио и не може да се пусне или транскрибира отново. Подробности: {{reason}}",
+    "serverDidNotTranscribeTitle": "Сървърът не транскрибира",
+    "serverDidNotTranscribe": "Сървърът DanyWhere не отговори или не успя, затова транскрибира този компютър.",
     "postProcessFailure": {
       "noProvider": "Не е избран доставчик за постобработката.",
       "noModel": "{{provider}}: не е избран модел.",

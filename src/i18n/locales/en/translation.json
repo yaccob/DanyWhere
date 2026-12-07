@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight has loaded the speech model {{model}} and transcribes with it.",
         "next": "Sharplight loads the speech model {{model}} the next time it is needed.",
         "inWorker": "transcribe.cpp has loaded the speech model {{model}}. Sharplight takes it over the next time it is loaded.",
+        "inServer": "A DanyWhere server transcribes with the speech model {{model}}. This computer has loaded none.",
         "preparing": "DanyWhere is preparing Sharplight for the speech model {{model}} on this computer. Until it is done, transcribe.cpp transcribes as before.",
         "otherModel": "Not yet for the speech model {{model}}: transcribe.cpp transcribes with it as before.",
         "notThisComputer": "Not possible on this computer.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere couldn't save this dictation in History, so Paste Last Transcript still gives the one before. Details: {{reason}}",
     "recordingNotSavedTitle": "Recording Not Saved",
     "recordingNotSaved": "DanyWhere couldn't save this dictation's recording, so its History entry has none and can't be played or transcribed again. Details: {{reason}}",
+    "serverDidNotTranscribeTitle": "Server Didn't Transcribe",
+    "serverDidNotTranscribe": "The DanyWhere server didn't answer or couldn't do it, so this computer transcribed instead.",
     "postProcessFailure": {
       "noProvider": "No provider is selected for post-processing.",
       "noModel": "No model is selected for {{provider}}.",

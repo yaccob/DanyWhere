@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight har indlæst modellen {{model}} og transskriberer med den.",
         "next": "Sharplight indlæser modellen {{model}}, næste gang der er brug for den.",
         "inWorker": "transcribe.cpp har indlæst modellen {{model}}. Sharplight overtager den, næste gang den indlæses.",
+        "inServer": "En DanyWhere-server transskriberer med modellen {{model}}. Denne computer har ikke indlæst nogen.",
         "preparing": "DanyWhere gør Sharplight klar til modellen {{model}} på denne computer. Indtil da transskriberer transcribe.cpp som hidtil.",
         "otherModel": "Endnu ikke for modellen {{model}}: transcribe.cpp transskriberer med den som hidtil.",
         "notThisComputer": "Ikke muligt på denne computer.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere kunne ikke gemme denne diktering i historikken, så Indsæt seneste transskription indsætter stadig den forrige. Detaljer: {{reason}}",
     "recordingNotSavedTitle": "Optagelse ikke gemt",
     "recordingNotSaved": "DanyWhere kunne ikke gemme optagelsen af denne diktering, så dens post i historikken har ingen og kan ikke afspilles eller transskriberes igen. Detaljer: {{reason}}",
+    "serverDidNotTranscribeTitle": "Serveren transskriberede ikke",
+    "serverDidNotTranscribe": "DanyWhere-serveren svarede ikke eller kunne ikke, så denne computer transskriberede i stedet.",
     "postProcessFailure": {
       "noProvider": "Der er ikke valgt nogen udbyder til efterbehandlingen.",
       "noModel": "Der er ikke valgt nogen model til {{provider}}.",

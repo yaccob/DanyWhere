@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight đã tải mô hình {{model}} và đang dùng nó để chuyển đổi giọng nói.",
         "next": "Sharplight sẽ tải mô hình {{model}} vào lần tới khi cần đến.",
         "inWorker": "transcribe.cpp đã tải mô hình {{model}}. Sharplight sẽ tiếp nhận vào lần tải tiếp theo.",
+        "inServer": "Một máy chủ DanyWhere đang chuyển đổi giọng nói bằng mô hình {{model}}. Máy tính này chưa tải mô hình nào.",
         "preparing": "DanyWhere đang chuẩn bị Sharplight cho mô hình {{model}} trên máy tính này. Cho đến khi xong, transcribe.cpp vẫn chuyển đổi giọng nói như trước.",
         "otherModel": "Chưa hỗ trợ mô hình {{model}}: transcribe.cpp vẫn chuyển đổi giọng nói bằng mô hình này như trước.",
         "notThisComputer": "Không thể thực hiện trên máy tính này.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere không lưu được lần đọc chính tả này vào lịch sử, nên Dán bản chép gần nhất vẫn chèn lần trước. Chi tiết: {{reason}}",
     "recordingNotSavedTitle": "Chưa lưu bản ghi âm",
     "recordingNotSaved": "DanyWhere không lưu được bản ghi âm của lần đọc chính tả này, nên mục của nó trong lịch sử không có bản ghi âm và không thể phát hay phiên âm lại. Chi tiết: {{reason}}",
+    "serverDidNotTranscribeTitle": "Máy chủ không phiên âm",
+    "serverDidNotTranscribe": "Máy chủ DanyWhere không trả lời hoặc không làm được, nên máy tính này đã phiên âm thay.",
     "postProcessFailure": {
       "noProvider": "Chưa chọn nhà cung cấp cho xử lý sau.",
       "noModel": "Chưa chọn mô hình cho {{provider}}.",

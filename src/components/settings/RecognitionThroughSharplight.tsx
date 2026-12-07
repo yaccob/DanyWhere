@@ -33,15 +33,18 @@ const NAMES_MODEL = new Set([
   `${TEXTS}.inSharplight`,
   `${TEXTS}.next`,
   `${TEXTS}.inWorker`,
+  `${TEXTS}.inServer`,
   `${TEXTS}.otherModel`,
   `${TEXTS}.preparing`,
 ]);
 
 /**
  * The line under the switch for what the backend says: which engine has the
- * model or will take it, or why Sharplight doesn't. A model Sharplight
- * already holds counts, whatever it would say of the next load. Switched
- * off, only what no switch changes is said.
+ * model or will take it, or why Sharplight doesn't. A DanyWhere server that
+ * holds the model comes before all of that: this computer then loads
+ * nothing, whatever Sharplight could do here. A model Sharplight already
+ * holds counts, whatever it would say of the next load. Switched off, only
+ * what no switch changes is said.
  */
 const lineFor = (state: RecognitionState, enabled: boolean): string | null => {
   const { unavailable, holding } = state;
@@ -50,6 +53,7 @@ const lineFor = (state: RecognitionState, enabled: boolean): string | null => {
       ? REASON_TEXT[unavailable]
       : null;
   }
+  if (holding === "server") return `${TEXTS}.inServer`;
   if (holding === "sharplight") return `${TEXTS}.inSharplight`;
   if (unavailable !== null) return REASON_TEXT[unavailable];
   // After a run Sharplight failed, or loaded before the switch went on:

@@ -1,4 +1,4 @@
-//! DanyWhere: the dictation's model in one of two engines. Every model runs
+//! DanyWhere: the dictation's model in one of three engines. Every model runs
 //! in the transcription worker (transcribe.cpp). With the setting
 //! `recognition_through_sharplight` the helper `danywhere-live-host` on
 //! Sharplight holds a model the core's rule names instead and runs its
@@ -15,6 +15,14 @@
 //!   lost.
 //! - **A cancel is no failure.** It ends the helper's process as it ends the
 //!   worker, the run reports that it was cancelled, and nothing runs it again.
+//! - **A server set in the settings comes first.** A DanyWhere server that
+//!   offers the model holds it (`danywhere_core::speech_server`), and this
+//!   computer loads nothing. A server that doesn't answer when the model is
+//!   loaded, or fails a run, hands the model to this computer, which loads it
+//!   as it did before there were servers and runs the same audio; a notice
+//!   says so, because the text came from another place than the one set up.
+//!   Once the server has a session again, the model goes back to it at its
+//!   next use.
 //! - **One at a time, in the order they came.** A load, a run and an unload
 //!   of the helper never cut into each other, as the worker's queue sees to
 //!   for the worker: an unload asked for during a run waits for it instead of
@@ -27,10 +35,12 @@ use std::time::Duration;
 
 use danywhere_core::decode_policy::{piece_limits, PieceLimits};
 use danywhere_core::model_spec::ModelInfo;
+use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{
     Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Unavailable, Wish,
 };
-use log::warn;
+use danywhere_core::speech_server::ServerRecognition;
+use log::{info, warn};
 use serde::Serialize;
 use specta::Type;
 use transcribe_cpp::{Backend, Capabilities, RunOptions, Transcript};
@@ -104,12 +114,35 @@ struct Held {
     spec: LoadSpec,
 }
 
-/// What Sharplight holds for the manager, and whose turn it is to ask it.
+/// A model a DanyWhere server holds: what it reads as meanwhile, and what
+/// this computer loads when the server hands it back.
+#[derive(Clone)]
+struct ServerHeld {
+    info: LoadedInfo,
+    spec: LoadSpec,
+    model_id: String,
+    model: ModelInfo,
+}
+
+/// How a run that began with the model in a server ended.
+enum ServerRun {
+    /// With its text, a cancel or an error of this computer's own.
+    Done(Result<Decoded, EngineError>),
+    /// The server didn't run it and holds the model no more: this computer
+    /// has loaded it and runs the same audio.
+    BackHere,
+}
+
+/// What Sharplight and a server hold for the manager, and whose turn it is
+/// to ask them.
 #[derive(Default)]
 pub(super) struct SharplightSide {
     /// The model the helper holds; `None` while the worker holds the model,
-    /// or nobody.
+    /// a server, or nobody.
     held: Mutex<Option<Held>>,
+    /// The model a DanyWhere server holds; `None` while this computer holds
+    /// it, or nobody.
+    server: Mutex<Option<ServerHeld>>,
     /// The engine one run without a window names for its loads (`--engine`).
     forced: Mutex<Option<Engine>>,
     /// Held for each load, run and unload of the helper: they come one at a
@@ -172,6 +205,9 @@ impl TranscriptionManager {
 
     /// The loaded model, whichever engine holds it. A snapshot; never waits.
     pub(super) fn loaded_info(&self) -> Option<LoadedInfo> {
+        if let Some(held) = lock(&self.sharplight.server).as_ref() {
+            return Some(held.info.clone());
+        }
         if let Some(held) = lock(&self.sharplight.held).as_ref() {
             return Some(held.info.clone());
         }
@@ -189,6 +225,9 @@ impl TranscriptionManager {
     /// The engine that holds the model now; `None` while no model is loaded.
     /// After a run Sharplight failed it is the worker.
     pub fn holding_engine(&self) -> Option<Engine> {
+        if lock(&self.sharplight.server).is_some() {
+            return Some(Engine::Server);
+        }
         if lock(&self.sharplight.held).is_some() {
             return Some(Engine::Sharplight);
         }
@@ -215,17 +254,19 @@ impl TranscriptionManager {
     /// How long the pieces of a long recording are for the engine that holds
     /// the model.
     pub(super) fn piece_limits(&self) -> PieceLimits {
-        piece_limits(if lock(&self.sharplight.held).is_some() {
+        piece_limits(if lock(&self.sharplight.server).is_some() {
+            Engine::Server
+        } else if lock(&self.sharplight.held).is_some() {
             Engine::Sharplight
         } else {
             Engine::Worker
         })
     }
 
-    /// Loads `spec`, the file of the model `model_id`, in Sharplight where
-    /// the rule says so and the helper does it, else in the worker; says
-    /// which. `pinned`: the load names its compute device, which only the
-    /// worker knows.
+    /// Loads `spec`, the file of the model `model_id`: in a DanyWhere server
+    /// that is set and offers it, else in Sharplight where the rule says so
+    /// and the helper does it, else in the worker; says which. `pinned`: the
+    /// load names its compute device, which only the worker knows.
     pub(super) fn load_in_either(
         &self,
         model_id: &str,
@@ -236,6 +277,16 @@ impl TranscriptionManager {
         {
             let _turn = lock(&self.sharplight.turn);
             self.sharplight.loads.fetch_add(1, Ordering::SeqCst);
+            if let Some(info) = self.load_in_server(model_id, model, &spec, pinned) {
+                return Ok((info, Engine::Server));
+            }
+            // This computer loads: a server that still holds a model, an
+            // older one, lets it go first.
+            if lock(&self.sharplight.server).take().is_some() {
+                if let Some(server) = &self.host.server {
+                    server.engine().unload();
+                }
+            }
             if let Some(info) = self.load_in_sharplight(model_id, model, &spec, pinned) {
                 return Ok((info, Engine::Sharplight));
             }
@@ -248,6 +299,175 @@ impl TranscriptionManager {
             }
         }
         self.worker.load(spec).map(|info| (info, Engine::Worker))
+    }
+
+    /// The server's part of a load, in its turn: `None` when no server is
+    /// set, the load is this computer's by its own words (a device, an
+    /// engine named for measuring), the model is none of the catalog's, or
+    /// the server didn't take it. A server that is set and has no session
+    /// to take the model in leaves a notice.
+    fn load_in_server(
+        &self,
+        model_id: &str,
+        model: &ModelInfo,
+        spec: &LoadSpec,
+        pinned: bool,
+    ) -> Option<LoadedInfo> {
+        let server = self.host.server.as_ref()?;
+        if !server.wanted() || pinned {
+            return None;
+        }
+        // A run that names an engine of this computer measures that one.
+        if matches!(
+            *lock(&self.sharplight.forced),
+            Some(Engine::Worker | Engine::Sharplight)
+        ) {
+            return None;
+        }
+        // A file of the user's is no model a server knows.
+        let catalog_id = danywhere_core::catalog::catalog_id(model_id)?;
+        let request = LoadRequest {
+            model: spec.path.clone(),
+            cpu_only: false,
+        };
+        match server.engine().load(&request, LOAD_LIMIT) {
+            Ok(loaded) => {
+                // Only one engine holds a model: this computer's let go.
+                self.worker.unload().wait();
+                if lock(&self.sharplight.held).take().is_some() {
+                    if let Some(recognition) = &self.host.recognition {
+                        recognition.engine().unload();
+                    }
+                }
+                let info = server_info(catalog_id, model, &loaded);
+                *lock(&self.sharplight.server) = Some(ServerHeld {
+                    info: info.clone(),
+                    spec: spec.clone(),
+                    model_id: model_id.to_string(),
+                    model: model.clone(),
+                });
+                // The server transcribes again: what was said of it ends.
+                self.host.notices.clear_matching(
+                    NoticeSource::Model,
+                    Some(NoticeCode::ServerDidNotTranscribe),
+                );
+                Some(info)
+            }
+            Err(reason) if server.reachable() => {
+                // It is there and doesn't offer this model: nothing failed.
+                info!(
+                    "The DanyWhere server doesn't take the model '{model_id}' ({reason}); \
+                     this computer loads it"
+                );
+                None
+            }
+            Err(reason) => {
+                warn!(
+                    "The DanyWhere server didn't take the model '{model_id}' ({reason}); \
+                     this computer loads it"
+                );
+                self.raise_server_did_not_transcribe();
+                None
+            }
+        }
+    }
+
+    /// The server has a session (again): a model this computer holds only
+    /// because the server didn't take it goes back to the server at its next
+    /// use. The app calls it whenever a session opens.
+    pub fn server_session_opened(&self) {
+        let Some(server) = &self.host.server else {
+            return;
+        };
+        if !matches!(
+            self.holding_engine(),
+            Some(Engine::Worker | Engine::Sharplight)
+        ) {
+            return;
+        }
+        let current = self.get_current_model();
+        let catalog_id = current
+            .as_deref()
+            .and_then(danywhere_core::catalog::catalog_id);
+        if server.takes(catalog_id) {
+            info!("The DanyWhere server is there again: it takes the model at its next use");
+            self.reload_model_on_next_use();
+        }
+    }
+
+    /// Says that the server didn't transcribe and this computer did. Not on
+    /// the overlay: the dictation it is about goes on there.
+    fn raise_server_did_not_transcribe(&self) {
+        self.host.notices.raise_without_overlay(Notice::new(
+            NoticeCode::ServerDidNotTranscribe,
+            NoticeSource::Model,
+        ));
+    }
+
+    /// A run of a transcription that began at `mark`, while a server holds
+    /// the model, in its turn.
+    fn run_in_server(
+        &self,
+        server: &ServerRecognition,
+        mark: CancelMark,
+        pcm: &[f32],
+        run: &RunOptions,
+    ) -> ServerRun {
+        let _turn = lock(&self.sharplight.turn);
+        // Let go of, or handed back, while this run waited.
+        let Some(held) = lock(&self.sharplight.server).clone() else {
+            return ServerRun::BackHere;
+        };
+        if self.engine.cancelled_since(mark) {
+            return ServerRun::Done(Err(EngineError::Cancelled));
+        }
+        let seconds = pcm.len() as f64 / 16_000.0;
+        let request = RunRequest {
+            language: run.language.clone(),
+        };
+        // The deadline of a run on a GPU; a connection that is gone ends
+        // the run far sooner.
+        let limit = run_deadline(true, pcm.len());
+        let reason = match server.engine().run(pcm, &request, limit) {
+            Ok(text) => {
+                // A cancel that came too late to stop the run still drops
+                // its text.
+                if self.engine.cancelled_since(mark) {
+                    return ServerRun::Done(Err(EngineError::Cancelled));
+                }
+                return ServerRun::Done(Ok(Decoded {
+                    transcript: Transcript {
+                        text: text.text,
+                        language: text.language,
+                        ..Default::default()
+                    },
+                    cut_short: None,
+                }));
+            }
+            Err(RunError::Cancelled) => return ServerRun::Done(Err(EngineError::Cancelled)),
+            Err(RunError::Failed(reason)) => reason,
+        };
+        if self.engine.cancelled_since(mark) {
+            return ServerRun::Done(Err(EngineError::Cancelled));
+        }
+        warn!(
+            "The DanyWhere server didn't run {seconds:.1} s of audio ({reason}); \
+             this computer loads the model and runs the same audio"
+        );
+        *lock(&self.sharplight.server) = None;
+        server.engine().unload();
+        self.raise_server_did_not_transcribe();
+        // This computer's engines, by the rule they had before there were
+        // servers.
+        if self
+            .load_in_sharplight(&held.model_id, &held.model, &held.spec, false)
+            .is_none()
+        {
+            if let Err(error) = self.worker.load(held.spec) {
+                return ServerRun::Done(Err(error));
+            }
+        }
+        ServerRun::BackHere
     }
 
     /// The helper's part of a load, in its turn: `None` when the rule leaves
@@ -303,6 +523,14 @@ impl TranscriptionManager {
         pcm: Vec<f32>,
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
+        if let Some(server) = &self.host.server {
+            if lock(&self.sharplight.server).is_some() {
+                if let ServerRun::Done(result) = self.run_in_server(server, mark, &pcm, run) {
+                    return result;
+                }
+                // This computer holds the model now, and runs the same audio.
+            }
+        }
         let Some(recognition) = &self.host.recognition else {
             return self.worker.transcribe_since(mark, pcm, run.clone());
         };
@@ -361,6 +589,12 @@ impl TranscriptionManager {
     /// The engines' part of an unload: the model reads as unloaded at once,
     /// in whichever engine it was. Never waits.
     pub(super) fn let_go(&self) -> LettingGo {
+        // A server holds its models itself: there is nothing to wait for.
+        if lock(&self.sharplight.server).take().is_some() {
+            if let Some(server) = &self.host.server {
+                server.engine().unload();
+            }
+        }
         let worker = self.worker.unload();
         let held = lock(&self.sharplight.held).take().is_some();
         let helper = self
@@ -411,6 +645,21 @@ impl TranscriptionManager {
         if let Some(recognition) = &self.host.recognition {
             recognition.engine().cancel();
         }
+        // A server's run ends its wait and is dropped there; no engine of
+        // the server's stops for it.
+        if let Some(server) = &self.host.server {
+            server.engine().cancel();
+        }
+    }
+}
+
+/// What a model reads as while a DanyWhere server holds it: as while
+/// Sharplight holds it ([`sharplight_info`]), which runs it there, with the
+/// server's name as its device.
+fn server_info(catalog_id: &str, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
+    LoadedInfo {
+        backend: "server".to_string(),
+        ..sharplight_info(Some(catalog_id), model, loaded)
     }
 }
 
@@ -460,16 +709,20 @@ mod tests {
 
     use danywhere_core::catalog::CATALOG;
     use danywhere_core::decode_policy::PieceLimits;
+    use danywhere_core::notice_board::testing::{NoticeCall, RecordingNotices};
+    use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
     use danywhere_core::recognition::testing::{FakeHost, RecordingRuns};
     use danywhere_core::recognition::{
         Engine, LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText,
         SharplightRecognition, Unavailable,
     };
     use danywhere_core::settings::{AppSettings, VadBackend};
+    use danywhere_core::speech_server::testing::{offered, FakeLink};
+    use danywhere_core::speech_server::ServerRecognition;
     use tempfile::TempDir;
     use transcribe_cpp::{Capabilities, RunOptions, Transcript};
 
-    use super::super::testing::{manager, manager_with_recognition};
+    use super::super::testing::{manager, manager_with_recognition, manager_with_server, Fakes};
     use super::super::TranscriptionManager;
     use super::{lock, RecognitionState, WorkerEngine, MAX_RUN_SAMPLES};
     use crate::engine_supervisor::{
@@ -702,13 +955,23 @@ mod tests {
     /// Three models on disk, a computer and an app with everything
     /// Sharplight's recognition needs, and `settings` stored.
     fn setup_with(settings: AppSettings) -> Setup {
+        setup_on(settings, None, Journal::default()).0
+    }
+
+    /// [`setup_with`], with `server` as a DanyWhere server's recognition if
+    /// there is one and `journal` as what the engines of this computer write
+    /// their calls to; also what the manager was given, to look at.
+    fn setup_on(
+        settings: AppSettings,
+        server: Option<Arc<ServerRecognition>>,
+        journal: Journal,
+    ) -> (Setup, Fakes) {
         let data = tempfile::tempdir().unwrap();
         let models = data.path().join("models");
         std::fs::create_dir_all(&models).unwrap();
         for prefix in [ULTRA, CANARY, UNIFIED] {
             std::fs::write(models.join(filename(prefix)), b"a model file").unwrap();
         }
-        let journal = Journal::default();
         let runs = RecordingRuns::default();
         let helper = Arc::new(Helper {
             runs: runs.clone(),
@@ -720,13 +983,16 @@ mod tests {
             helper.clone(),
             Arc::new(host.clone()),
         ));
-        let (mut manager, _fakes) = manager_with_recognition(data.path(), &settings, recognition);
+        let (mut manager, fakes) = match server {
+            Some(server) => manager_with_server(data.path(), &settings, recognition, server),
+            None => manager_with_recognition(data.path(), &settings, recognition),
+        };
         let worker = FakeWorker {
             seen: Arc::default(),
             journal: journal.clone(),
         };
         manager.worker = Arc::new(worker.clone());
-        Setup {
+        let setup = Setup {
             manager,
             runs,
             helper,
@@ -735,6 +1001,120 @@ mod tests {
             journal,
             settings,
             data,
+        };
+        (setup, fakes)
+    }
+
+    /// The core's recording engine as a DanyWhere server, with a note of
+    /// every call in the journal the engines of this computer write too, and
+    /// something that happens in the middle of a run.
+    struct Remote {
+        runs: RecordingRuns,
+        journal: Journal,
+        during_run: Mutex<Option<Box<dyn FnMut() + Send>>>,
+    }
+
+    impl RunEngine for Remote {
+        fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, String> {
+            lock(&self.journal).push("the server is asked");
+            self.runs.load(request, limit)
+        }
+
+        fn run(
+            &self,
+            pcm: &[f32],
+            request: &RunRequest,
+            limit: Duration,
+        ) -> Result<RunText, RunError> {
+            lock(&self.journal).push("the server runs");
+            if let Some(happens) = lock(&self.during_run).as_mut() {
+                happens();
+            }
+            self.runs.run(pcm, request, limit)
+        }
+
+        fn cancel(&self) {
+            self.runs.cancel();
+        }
+
+        fn unload(&self) {
+            lock(&self.journal).push("the server lets go");
+            self.runs.unload();
+        }
+
+        fn failing(&self) -> bool {
+            self.runs.failing()
+        }
+    }
+
+    /// A [`Setup`] whose manager also has a DanyWhere server.
+    struct WithServer {
+        test: Setup,
+        /// What the server was asked, and what it answers.
+        remote: RecordingRuns,
+        engine: Arc<Remote>,
+        /// What the app knows of the server: none is set until a test says
+        /// so.
+        link: FakeLink,
+        notices: Arc<RecordingNotices>,
+    }
+
+    impl WithServer {
+        /// The notices about the server raised since the last look.
+        fn server_notices(&self) -> Vec<NoticeCall> {
+            self.notices
+                .take()
+                .into_iter()
+                .filter(|call| match call {
+                    NoticeCall::Raise(notice) | NoticeCall::RaiseWithoutOverlay(notice) => {
+                        notice.code == NoticeCode::ServerDidNotTranscribe
+                    }
+                    NoticeCall::Clear(_, code) => *code == Some(NoticeCode::ServerDidNotTranscribe),
+                })
+                .collect()
+        }
+
+        /// A session is open with a server that writes text with Parakeet
+        /// Ultra.
+        fn server_is_there(&self) {
+            self.link
+                .connected(vec![offered("parakeet-ultra", false, true)]);
+        }
+    }
+
+    /// The notice that the server didn't transcribe, as the manager raises
+    /// it: beside the overlay, which shows the dictation it is about.
+    fn said_so() -> NoticeCall {
+        NoticeCall::RaiseWithoutOverlay(Notice::new(
+            NoticeCode::ServerDidNotTranscribe,
+            NoticeSource::Model,
+        ))
+    }
+
+    /// [`setup`] with a DanyWhere server's recognition; no server is set
+    /// yet.
+    fn with_server(switch: bool) -> WithServer {
+        let journal = Journal::default();
+        let remote = RecordingRuns::default();
+        let engine = Arc::new(Remote {
+            runs: remote.clone(),
+            journal: journal.clone(),
+            during_run: Mutex::new(None),
+        });
+        let link = FakeLink::default();
+        let server = Arc::new(ServerRecognition::new(
+            engine.clone(),
+            Arc::new(link.clone()),
+        ));
+        // One journal for all three engines: the server's calls go where
+        // this computer's do.
+        let (test, fakes) = setup_on(settings(switch), Some(server), journal);
+        WithServer {
+            test,
+            remote,
+            engine,
+            link,
+            notices: fakes.notices,
         }
     }
 
@@ -1249,6 +1629,361 @@ mod tests {
                 "unavailable": null,
                 "holding": "sharplight",
             })
+        );
+    }
+
+    // A DanyWhere server as the model's third holder.
+
+    #[test]
+    fn a_server_that_offers_the_model_holds_it_and_this_computer_loads_nothing() {
+        // Whatever the setting for Sharplight says: the server comes first.
+        let with = with_server(true);
+        with.server_is_there();
+
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+
+        assert_eq!(
+            with.remote.loads(),
+            vec![LoadRequest {
+                model: with.test.file(ULTRA),
+                cpu_only: false
+            }]
+        );
+        let test = &with.test;
+        assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
+        assert!(test.runs.loads().is_empty(), "{:?}", test.runs.loads());
+        assert!(test.manager.is_model_loaded());
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Server));
+        assert_eq!(test.manager.current_backend().as_deref(), Some("server"));
+        // The server runs its pieces with Sharplight.
+        assert_eq!(test.manager.piece_limits(), PieceLimits::SHARPLIGHT);
+
+        assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+        assert_eq!(
+            with.remote.runs(),
+            vec![(
+                2 * SECOND,
+                RunRequest {
+                    language: Some("de".to_string())
+                }
+            )]
+        );
+        assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
+        assert!(test.runs.runs().is_empty(), "{:?}", test.runs.runs());
+        assert_eq!(
+            test.journal(),
+            vec![
+                "the server is asked",
+                "the worker lets go",
+                "the server runs"
+            ]
+        );
+        // Nothing failed: the only word about the server is that an older
+        // notice of it, if there was one, has ended.
+        assert_eq!(
+            with.server_notices(),
+            vec![NoticeCall::Clear(
+                NoticeSource::Model,
+                Some(NoticeCode::ServerDidNotTranscribe)
+            )]
+        );
+    }
+
+    #[test]
+    fn without_a_server_set_the_server_is_asked_nothing() {
+        let with = with_server(false);
+
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(with.test.dictate(2).unwrap(), WORKER_TEXT);
+
+        assert!(with.remote.loads().is_empty(), "{:?}", with.remote.loads());
+        assert!(with.remote.runs().is_empty(), "{:?}", with.remote.runs());
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
+        assert_eq!(
+            with.test.journal(),
+            vec!["the worker loads", "the worker runs"]
+        );
+        assert_eq!(with.server_notices(), Vec::new());
+    }
+
+    #[test]
+    fn a_server_that_is_there_and_does_not_take_the_model_leaves_it_here_without_a_word() {
+        let with = with_server(false);
+        with.link
+            .connected(vec![offered("another-model", false, true)]);
+        with.remote
+            .answer_load(Err("the server doesn't offer the model".to_string()));
+
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+
+        assert_eq!(with.remote.loads().len(), 1);
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
+        assert_eq!(with.test.dictate(2).unwrap(), WORKER_TEXT);
+        assert!(with.remote.runs().is_empty(), "{:?}", with.remote.runs());
+        // Nothing failed, so nothing is said.
+        assert_eq!(with.server_notices(), Vec::new());
+    }
+
+    #[test]
+    fn a_server_without_a_session_when_the_model_loads_leaves_it_here_and_a_notice_says_so() {
+        let with = with_server(false);
+        with.link.set();
+        with.remote
+            .answer_load(Err("no session with the server".to_string()));
+
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
+        assert_eq!(with.test.dictate(2).unwrap(), WORKER_TEXT);
+        assert_eq!(with.server_notices(), vec![said_so()]);
+    }
+
+    #[test]
+    fn a_run_the_server_fails_is_run_here_with_the_same_audio_and_a_notice_says_so() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        with.server_notices();
+        with.remote.answer_run(Err(RunError::Failed(
+            "the connection to the server was lost".to_string(),
+        )));
+
+        // The dictation gets its text all the same, from this computer.
+        assert_eq!(with.test.dictate(3).unwrap(), WORKER_TEXT);
+
+        let test = &with.test;
+        assert_eq!(with.remote.runs().len(), 1);
+        assert_eq!(with.remote.unloads(), 1);
+        assert_eq!(test.worker.loads(), vec![test.file(ULTRA)]);
+        assert_eq!(
+            test.worker.runs(),
+            vec![(3 * SECOND, Some("de".to_string()))]
+        );
+        assert_eq!(
+            test.journal(),
+            vec![
+                "the server is asked",
+                "the worker lets go",
+                "the server runs",
+                "the server lets go",
+                "the worker loads",
+                "the worker runs"
+            ]
+        );
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Worker));
+        assert!(test.manager.is_model_loaded());
+        assert_eq!(with.server_notices(), vec![said_so()]);
+
+        // Until the model is loaded again, the server is not asked, and
+        // nothing more is said.
+        assert_eq!(test.dictate(1).unwrap(), WORKER_TEXT);
+        assert_eq!(with.remote.runs().len(), 1);
+        assert_eq!(with.server_notices(), Vec::new());
+    }
+
+    #[test]
+    fn with_the_setting_a_run_the_server_fails_is_sharplights() {
+        let with = with_server(true);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        with.remote
+            .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
+
+        assert_eq!(with.test.dictate(3).unwrap(), RecordingRuns::TEXT);
+
+        // This computer takes the model by the rule it had before there
+        // were servers.
+        assert_eq!(
+            with.test.journal(),
+            vec![
+                "the server is asked",
+                "the worker lets go",
+                "the server runs",
+                "the server lets go",
+                "the worker lets go",
+                "Sharplight loads",
+                "Sharplight runs"
+            ]
+        );
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Sharplight));
+        assert_eq!(with.test.runs.runs().len(), 1);
+    }
+
+    #[test]
+    fn a_cancelled_run_stays_cancelled_and_the_model_stays_the_servers() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        with.server_notices();
+        with.remote.answer_run(Err(RunError::Cancelled));
+
+        let result = with.test.dictate(2);
+
+        assert!(cancelled(&result), "{result:?}");
+        let test = &with.test;
+        assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
+        assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Server));
+        assert_eq!(with.server_notices(), Vec::new());
+        assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+    }
+
+    #[test]
+    fn a_cancel_reaches_the_servers_run() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+
+        with.test.manager.cancel_transcription();
+
+        assert_eq!(with.remote.cancels(), 1);
+    }
+
+    #[test]
+    fn a_failure_after_a_cancel_is_a_cancel_and_this_computer_is_not_asked() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        with.server_notices();
+        let manager = with.test.manager.clone();
+        *lock(&with.engine.during_run) = Some(Box::new(move || manager.cancel_transcription()));
+        with.remote
+            .answer_run(Err(RunError::Failed("the wait was ended".to_string())));
+
+        let result = with.test.dictate(2);
+
+        assert!(cancelled(&result), "{result:?}");
+        let test = &with.test;
+        assert!(test.worker.loads().is_empty(), "{:?}", test.worker.loads());
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Server));
+        assert_eq!(with.server_notices(), Vec::new());
+    }
+
+    #[test]
+    fn unloading_lets_the_server_go_of_the_model() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+
+        with.test.manager.unload_model().unwrap();
+
+        assert_eq!(with.remote.unloads(), 1);
+        assert!(!with.test.manager.is_model_loaded());
+        assert_eq!(with.test.manager.holding_engine(), None);
+        assert_eq!(with.test.manager.piece_limits(), PieceLimits::WORKER);
+    }
+
+    #[test]
+    fn a_load_this_computer_takes_ends_what_the_server_held() {
+        let with = with_server(false);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+
+        // Canary is none of the server's models.
+        with.remote
+            .answer_load(Err("the server doesn't offer the model".to_string()));
+        with.test.manager.load_model(&id(CANARY)).unwrap();
+
+        assert_eq!(with.remote.unloads(), 1);
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Worker));
+        assert_eq!(with.test.worker.loads(), vec![with.test.file(CANARY)]);
+    }
+
+    #[test]
+    fn a_load_that_names_its_device_or_an_engine_of_this_computer_is_none_of_the_servers() {
+        let with = with_server(true);
+        with.server_is_there();
+        let manager = &with.test.manager;
+
+        manager.load_model_with_device(&id(ULTRA), Some(0)).unwrap();
+        assert_eq!(manager.holding_engine(), Some(Engine::Worker));
+
+        manager.force_engine(Some(Engine::Worker));
+        manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(manager.holding_engine(), Some(Engine::Worker));
+
+        manager.force_engine(Some(Engine::Sharplight));
+        manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(manager.holding_engine(), Some(Engine::Sharplight));
+        assert!(with.remote.loads().is_empty(), "{:?}", with.remote.loads());
+
+        // An engine named as the server gets the model like one named by
+        // nobody.
+        manager.force_engine(Some(Engine::Server));
+        manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(manager.holding_engine(), Some(Engine::Server));
+    }
+
+    #[test]
+    fn once_the_server_has_a_session_again_the_model_goes_back_to_it_at_its_next_use() {
+        let with = with_server(false);
+        with.link.set();
+        with.remote
+            .answer_load(Err("no session with the server".to_string()));
+        let manager = &with.test.manager;
+        manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(manager.holding_engine(), Some(Engine::Worker));
+        assert_eq!(with.server_notices(), vec![said_so()]);
+        // Nothing is due while the server is away.
+        assert!(!manager.initiate_model_load(&id(ULTRA), true));
+
+        // The link has its session, and the app says so.
+        with.server_is_there();
+        manager.server_session_opened();
+
+        // The next dictation's start loads the model again, in the server.
+        assert!(manager.initiate_model_load(&id(ULTRA), true));
+        assert!(wait_until(
+            || manager.holding_engine() == Some(Engine::Server)
+        ));
+        assert!(with.test.worker.loaded().is_none());
+        assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
+        // The notice has ended.
+        assert_eq!(
+            with.server_notices(),
+            vec![NoticeCall::Clear(
+                NoticeSource::Model,
+                Some(NoticeCode::ServerDidNotTranscribe)
+            )]
+        );
+    }
+
+    #[test]
+    fn a_session_that_opens_changes_nothing_for_a_model_the_server_does_not_take() {
+        let with = with_server(false);
+        let manager = &with.test.manager;
+        // No server is set.
+        manager.load_model(&id(ULTRA)).unwrap();
+        manager.server_session_opened();
+        assert!(!manager.initiate_model_load(&id(ULTRA), true));
+
+        // A server is there, with other models.
+        with.link
+            .connected(vec![offered("another-model", false, true)]);
+        manager.server_session_opened();
+        assert!(!manager.initiate_model_load(&id(ULTRA), true));
+
+        // And one that holds the model already has nothing to take back.
+        with.server_is_there();
+        manager.server_session_opened();
+        assert!(manager.initiate_model_load(&id(ULTRA), true));
+        assert!(wait_until(
+            || manager.holding_engine() == Some(Engine::Server)
+        ));
+        manager.server_session_opened();
+        assert!(!manager.initiate_model_load(&id(ULTRA), true));
+    }
+
+    #[test]
+    fn the_settings_line_names_the_server_as_the_engine_that_holds_the_model() {
+        let with = with_server(true);
+        with.server_is_there();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(
+            serde_json::to_value(with.test.manager.recognition_state(&id(ULTRA))).unwrap()
+                ["holding"],
+            "server"
         );
     }
 }

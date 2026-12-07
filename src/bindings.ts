@@ -2715,7 +2715,8 @@ export type EndKeyInsertionOf = {
 id: string; insertion: EndKeyInsertion }
 /**
  * The engine that holds a dictation's model and runs its recordings. The
- * settings and a run without a window name it (`worker`, `sharplight`).
+ * settings and a run without a window name it (`worker`, `sharplight`,
+ * `server`).
  */
 export type Engine = 
 /**
@@ -2725,7 +2726,12 @@ export type Engine =
 /**
  * The helper `danywhere-live-host` on Sharplight.
  */
-"sharplight"
+"sharplight" | 
+/**
+ * A DanyWhere server the app holds a session with
+ * ([`crate::speech_server`]); this computer loads nothing meanwhile.
+ */
+"server"
 /**
  * A selection as History keeps it with its entry, when it went along.
  */
@@ -3458,7 +3464,14 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * DanyWhere: the dictation's recording couldn't be saved and checked,
  * so its History entry was saved without it. Detail: why.
  */
-"RecordingNotSaved"
+"RecordingNotSaved" | 
+/**
+ * DanyWhere: the DanyWhere server set in the settings didn't answer or
+ * couldn't run a recording, so this computer loaded the model and
+ * transcribed (`speech_server`). It ends when the server next takes a
+ * model.
+ */
+"ServerDidNotTranscribe"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

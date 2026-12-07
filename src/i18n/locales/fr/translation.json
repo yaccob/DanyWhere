@@ -827,6 +827,7 @@
         "inSharplight": "Sharplight a chargé le modèle vocal {{model}} et transcrit avec lui.",
         "next": "Sharplight chargera le modèle vocal {{model}} dès qu'il sera nécessaire.",
         "inWorker": "transcribe.cpp a chargé le modèle vocal {{model}}. Sharplight le reprendra à son prochain chargement.",
+        "inServer": "Un serveur DanyWhere transcrit avec le modèle vocal {{model}}. Cet ordinateur n'en a chargé aucun.",
         "preparing": "DanyWhere prépare Sharplight pour le modèle vocal {{model}} sur cet ordinateur. D'ici là, transcribe.cpp transcrit comme avant.",
         "otherModel": "Pas encore pour le modèle vocal {{model}} : transcribe.cpp transcrit avec lui comme avant.",
         "notThisComputer": "Impossible sur cet ordinateur.",
@@ -2072,6 +2073,8 @@
     "historyNotSaved": "DanyWhere n'a pas pu enregistrer cette dictée dans l'historique, donc « Coller la dernière transcription » insère encore la précédente. Détails : {{reason}}",
     "recordingNotSavedTitle": "Enregistrement audio non sauvegardé",
     "recordingNotSaved": "DanyWhere n'a pas pu sauvegarder l'enregistrement de cette dictée : son entrée dans l'historique n'en a pas et ne peut être ni écoutée ni retranscrite. Détails : {{reason}}",
+    "serverDidNotTranscribeTitle": "Le serveur n'a pas transcrit",
+    "serverDidNotTranscribe": "Le serveur DanyWhere n'a pas répondu ou n'a pas pu le faire, c'est donc cet ordinateur qui a transcrit.",
     "postProcessFailure": {
       "noProvider": "Aucun fournisseur n'est sélectionné pour le post-traitement.",
       "noModel": "Aucun modèle n'est sélectionné pour {{provider}}.",

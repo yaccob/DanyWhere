@@ -12,6 +12,10 @@
 //! - [`ServerStreams`] is the core's `SpeechEngine`: a recording's audio goes
 //!   to the server as it comes, and the words the server's model hears come
 //!   back for the live preview. Nothing in it waits for the server.
+//! - [`ServerRuns`] is the core's `RunEngine`: a whole recording or a piece
+//!   of a long one goes to the server and its text comes back. A run whose
+//!   connection is lost is sent again once in a new session, and gives up
+//!   three seconds after the loss: then this computer runs the same audio.
 //!
 //! Without a server set nothing here dials, and every engine says that it
 //! has nothing: the app is what it was.
@@ -19,6 +23,7 @@
 #[cfg(test)]
 mod fake;
 mod link;
+mod runs;
 pub mod wire;
 
 use std::future::Future;
@@ -37,6 +42,7 @@ use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
 use tokio::sync::watch;
 
 use link::Command;
+pub use runs::ServerRuns;
 pub use wire::{Dial, Down, Target, TcpDial};
 
 /// So many attempts to open a session in a row must fail before the link
@@ -73,6 +79,8 @@ pub(crate) struct Status {
     pub state: LinkState,
     /// The attempts to open a session that failed in a row.
     pub failures: u32,
+    /// The sessions opened so far: the number of the one that is open.
+    pub sessions: u64,
 }
 
 struct Shared {
@@ -95,6 +103,7 @@ impl ServerClient {
         let (told, status) = watch::channel(Status {
             state: LinkState::Off,
             failures: 0,
+            sessions: 0,
         });
         let client = Self(Arc::new(Shared {
             commands,
@@ -122,6 +131,12 @@ impl ServerClient {
         self.0.status.borrow().state.clone()
     }
 
+    /// Calls `told` each time a session opens from now on, on the app's
+    /// runtime, for as long as the link runs.
+    pub fn when_session_opens(&self, told: impl Fn() + Send + 'static) {
+        danywhere_core::runtime::spawn(each_session(self.0.status.clone(), told));
+    }
+
     /// Whether the link keeps failing to open a session.
     pub fn failing(&self) -> bool {
         self.0.status.borrow().failures >= FAILING_AFTER
@@ -141,7 +156,24 @@ impl ServerClient {
     }
 }
 
+/// Calls `told` each time `status` says that a session opened, until the
+/// link's task ends.
+async fn each_session(mut status: watch::Receiver<Status>, told: impl Fn()) {
+    let mut seen = status.borrow_and_update().sessions;
+    while status.changed().await.is_ok() {
+        let now = status.borrow_and_update().sessions;
+        if now != seen {
+            seen = now;
+            told();
+        }
+    }
+}
+
 impl ServerLink for ServerClient {
+    fn wanted(&self) -> bool {
+        self.state() != LinkState::Off
+    }
+
     fn offer(&self) -> Option<Vec<OfferedModel>> {
         match &self.0.status.borrow().state {
             LinkState::Connected(hello) => Some(hello.models.clone()),
@@ -226,7 +258,7 @@ impl Drop for ServerStream {
 
 #[cfg(test)]
 mod tests {
-    use super::fake::{until, Arrivals, Guest, MemoryDial, Said};
+    use super::fake::{client, connected, offer, target, until, Said, PREVIEW, TEXT};
     use super::*;
     use std::sync::Mutex;
     use std::time::Duration;
@@ -234,51 +266,6 @@ mod tests {
     use danywhere_core::server_protocol::{ClientMessage, Refused, ServerMessage, UpdateKind};
     use danywhere_core::speech_engine::StreamUpdate;
     use tokio::time::Instant;
-
-    const PREVIEW: &str = "nemotron-3.5-asr-streaming-0.6b";
-    const TEXT: &str = "parakeet-ultra";
-
-    fn offer() -> Vec<OfferedModel> {
-        vec![
-            OfferedModel {
-                id: PREVIEW.to_string(),
-                live: true,
-                whole: false,
-            },
-            OfferedModel {
-                id: TEXT.to_string(),
-                live: false,
-                whole: true,
-            },
-        ]
-    }
-
-    fn target(address: &str) -> Option<Target> {
-        Some(Target {
-            address: address.to_string(),
-            key: "annas-key".to_string(),
-        })
-    }
-
-    /// A client whose link runs on the test's clock, with no server set.
-    fn client() -> (ServerClient, Arc<MemoryDial>, Arrivals) {
-        let (dial, arrivals) = MemoryDial::new();
-        let (client, link) = ServerClient::new(dial.clone());
-        tokio::spawn(link);
-        (client, dial, arrivals)
-    }
-
-    /// A client with a session open to a server that offers [`offer`].
-    async fn connected() -> (ServerClient, Arc<MemoryDial>, Arrivals, Guest) {
-        let (client, dial, mut arrivals) = client();
-        client.set_target(target("ws://server.test:8443"));
-        let guest = arrivals.accept(offer()).await;
-        until("the session", || {
-            matches!(client.state(), LinkState::Connected(_))
-        })
-        .await;
-        (client, dial, arrivals, guest)
-    }
 
     /// A sink that keeps the updates it gets.
     fn kept() -> (StreamSink, Arc<Mutex<Vec<StreamUpdate>>>) {
@@ -689,6 +676,33 @@ mod tests {
             took >= Duration::from_millis(1800) && took <= Duration::from_secs(3),
             "{took:?}"
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn whoever_asked_is_told_each_time_a_session_opens() {
+        let (client, _dial, mut arrivals) = client();
+        let opened = Arc::new(Mutex::new(0));
+        let told = {
+            let opened = Arc::clone(&opened);
+            move || *opened.lock().unwrap() += 1
+        };
+        tokio::spawn(each_session(client.0.status.clone(), told));
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(*opened.lock().unwrap(), 0, "no server is set");
+
+        client.set_target(target("ws://server.test:8443"));
+        let mut guest = arrivals.accept(offer()).await;
+        until("the first session", || *opened.lock().unwrap() == 1).await;
+        // Signs of life and a lost session are no session that opens.
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        guest.close();
+        until("the loss", || {
+            !matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        assert_eq!(*opened.lock().unwrap(), 1);
+        let _again = arrivals.accept(offer()).await;
+        until("the second session", || *opened.lock().unwrap() == 2).await;
     }
 
     #[tokio::test(start_paused = true)]

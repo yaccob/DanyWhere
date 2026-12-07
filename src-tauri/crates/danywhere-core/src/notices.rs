@@ -143,6 +143,11 @@ pub enum NoticeCode {
     /// DanyWhere: the dictation's recording couldn't be saved and checked,
     /// so its History entry was saved without it. Detail: why.
     RecordingNotSaved,
+    /// DanyWhere: the DanyWhere server set in the settings didn't answer or
+    /// couldn't run a recording, so this computer loaded the model and
+    /// transcribed (`speech_server`). It ends when the server next takes a
+    /// model.
+    ServerDidNotTranscribe,
 }
 
 impl NoticeCode {
@@ -181,7 +186,9 @@ impl NoticeCode {
             | Self::TranscriptCutShort
             | Self::RecordingCutShort
             | Self::HistoryNotSaved
-            | Self::RecordingNotSaved => NoticeLevel::Warning,
+            | Self::RecordingNotSaved
+            // The text came, from this computer instead of the server.
+            | Self::ServerDidNotTranscribe => NoticeLevel::Warning,
         }
     }
 
@@ -220,6 +227,7 @@ impl NoticeCode {
             Self::RecordingCutShort => &strings.recording_cut_short_title,
             Self::HistoryNotSaved => &strings.history_not_saved_title,
             Self::RecordingNotSaved => &strings.recording_not_saved_title,
+            Self::ServerDidNotTranscribe => &strings.server_did_not_transcribe_title,
         }
     }
 }
