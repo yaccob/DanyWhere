@@ -40,8 +40,8 @@ impl SignInAppPorts for AppSide {
 #[cfg(test)]
 mod tests {
     use crate::post_process_signin::commands::{
-        apply_openrouter_sign_in, openrouter_model, OpenRouterSignedIn, OpenRouterState,
-        SignInIntent,
+        apply_openrouter_sign_in, drop_retired_free_models, openrouter_model, OpenRouterSignedIn,
+        OpenRouterState, SignInIntent,
     };
     use crate::post_process_signin::openrouter::{self, KeyInfo};
     use danywhere_core::post_process_setup::with_defaults;
@@ -63,6 +63,11 @@ mod tests {
     /// after an OpenRouter sign-in for `intent`, on an account on the free
     /// tier or with credit.
     fn signed_in(intent: SignInIntent, free_tier: bool) -> AppSettings {
+        signed_in_with(intent, free_tier, &FREE)
+    }
+
+    /// [`signed_in`] where the sign-in found `free`.
+    fn signed_in_with(intent: SignInIntent, free_tier: bool, free: &[&str]) -> AppSettings {
         let mut settings = get_default_settings();
         danywhere_core::profiles::ensure_profiles(&mut settings);
         profile_layers::set_value(
@@ -72,7 +77,7 @@ mod tests {
             serde_json::to_value(PostProcessMode::Never).unwrap(),
         )
         .unwrap();
-        let free_models: Vec<String> = FREE.iter().map(|model| model.to_string()).collect();
+        let free_models: Vec<String> = free.iter().map(|model| model.to_string()).collect();
         let signed_in = OpenRouterSignedIn {
             key: "sk-or-v1-key-for-the-test".to_string(),
             state: OpenRouterState {
@@ -185,6 +190,25 @@ mod tests {
         let body = dictation_body(&signed_in(SignInIntent::Free, false));
         assert_eq!(body["model"], FREE[0]);
         assert_eq!(body["models"], json!(FREE));
+        assert!(body.get("provider").is_none(), "{body}");
+    }
+
+    // ERNIE 5.5 Flash is no longer free at OpenRouter and no longer asked
+    // (the user, 2026-12-07). An installation that signed in while it was
+    // the first free model (0.6.0 to 0.9.4) stored it as the model and at
+    // the head of the models to try; the app's start takes it out
+    // (`drop_retired_free_models`), and the dictation asks the next ones.
+    #[test]
+    fn a_dictation_after_a_sign_in_from_before_ernie_left_no_longer_asks_ernie() {
+        const ERNIE: &str = "baidu/ernie-5.5-flash-preview:free";
+        const PARTICLE: &str = "particle-ai/particle-1:free";
+        const NEMOTRON: &str = "nvidia/nemotron-3.5-super-vl:free";
+        let mut settings = signed_in_with(SignInIntent::Free, true, &[ERNIE, PARTICLE, NEMOTRON]);
+        drop_retired_free_models(&mut settings).expect("the stored connection is cleaned");
+        let body = dictation_body(&settings);
+        assert_eq!(body["model"], PARTICLE);
+        assert_eq!(body["models"], json!([PARTICLE, NEMOTRON]));
+        assert!(!body.to_string().contains("ernie-5.5"), "{body}");
         assert!(body.get("provider").is_none(), "{body}");
     }
 }
