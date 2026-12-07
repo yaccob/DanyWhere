@@ -1080,6 +1080,9 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: OpenRouter's tier asked again by itself, in a thread
             // of its own, first shortly after the start.
             post_process_signin::openrouter_tier::start(app_handle.clone());
+            // DanyWhere: a connection stored by an earlier version loses the
+            // free models that are no longer asked.
+            post_process_signin::commands::drop_retired_free_models_at_start(&app_handle);
 
             initialize_core_logic(&app_handle);
 
