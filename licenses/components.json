@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "fe8744ae8d324dbe51d9169372bc8bf9697b082f312a7ec69e8ec60f140af9e1"
+    "sha256": "d4845dbc17584cae9ddfe51d0f30248cddfb023a4b34a1e9d8b9d54fb17145ab"
   },
   "cargo": {
     "targets": [
@@ -1905,7 +1905,7 @@
       },
       {
         "name": "serde_json",
-        "version": "1.0.149",
+        "version": "1.0.157",
         "license": "MIT OR Apache-2.0"
       },
       {
