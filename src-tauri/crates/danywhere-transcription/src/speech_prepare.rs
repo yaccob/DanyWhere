@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -92,13 +93,25 @@ pub fn marker_path(home: &Path, key: &str) -> PathBuf {
 
 /// Whether a preparation is due: the marker is missing, can't be read or
 /// names another helper, model or system than `current`.
-pub fn is_due(_marker: &Path, _current: &Prepared) -> bool {
-    false
+pub fn is_due(marker: &Path, current: &Prepared) -> bool {
+    let Ok(text) = std::fs::read_to_string(marker) else {
+        return true;
+    };
+    match serde_json::from_str::<Prepared>(&text) {
+        Ok(noted) => noted != *current,
+        Err(_) => true,
+    }
 }
 
 /// Notes `prepared` in the marker, replacing it as a whole.
-pub fn write_marker(_marker: &Path, _prepared: &Prepared) -> io::Result<()> {
-    Ok(())
+pub fn write_marker(marker: &Path, prepared: &Prepared) -> io::Result<()> {
+    if let Some(folder) = marker.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    // Beside it first, then a rename: the marker is never half-written.
+    let temp = marker.with_extension("json.tmp");
+    std::fs::write(&temp, serde_json::to_vec_pretty(prepared)?)?;
+    std::fs::rename(&temp, marker)
 }
 
 /// How a preparation run ended.
@@ -112,20 +125,91 @@ pub enum RunEnd {
 
 /// What a helper that ended by itself says: `success` is its exit code 0,
 /// `stdout` everything it printed.
-pub fn outcome(_success: bool, _stdout: &str) -> RunEnd {
-    RunEnd::Failed("not built".to_string())
+pub fn outcome(success: bool, stdout: &str) -> RunEnd {
+    let event = stdout
+        .lines()
+        .rev()
+        .find(|line| !line.trim().is_empty())
+        .and_then(|line| serde_json::from_str::<serde_json::Value>(line).ok());
+    let name = event.as_ref().and_then(|event| event["event"].as_str());
+    match (name, success) {
+        (Some("prepared"), true) => RunEnd::Prepared,
+        (Some("error"), _) => RunEnd::Failed(
+            event
+                .as_ref()
+                .and_then(|event| event["message"].as_str())
+                .unwrap_or("the helper reported an error without a message")
+                .to_string(),
+        ),
+        (_, true) => RunEnd::Failed("the helper ended without saying that it prepared".into()),
+        (_, false) => RunEnd::Failed("the helper ended with an error".into()),
+    }
 }
 
 /// Runs the helper's preparation for `model` and waits for it. `interrupted`
 /// is asked every [`POLL`]; when it says so, the helper is ended at once.
 /// `home` becomes the helper's `SHARPLIGHT_HOME`.
 pub fn run(
-    _helper: &Path,
-    _model: &Path,
-    _home: Option<&Path>,
-    _interrupted: &dyn Fn() -> bool,
+    helper: &Path,
+    model: &Path,
+    home: Option<&Path>,
+    interrupted: &dyn Fn() -> bool,
 ) -> RunEnd {
-    RunEnd::Failed("not built".to_string())
+    let mut command = Command::new(helper);
+    command
+        .arg("--prepare")
+        .arg("--model")
+        .arg(model)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    if let Some(home) = home {
+        command.env("SHARPLIGHT_HOME", home);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // No console window beside the app (CREATE_NO_WINDOW).
+        command.creation_flags(0x0800_0000);
+    }
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            return RunEnd::Failed(format!("couldn't start {}: {error}", helper.display()))
+        }
+    };
+    // Read beside the wait, so a helper that prints much never stalls on a
+    // full pipe.
+    let mut stdout = child.stdout.take();
+    let reader = thread::spawn(move || {
+        let mut text = String::new();
+        if let Some(stdout) = stdout.as_mut() {
+            let _ = stdout.read_to_string(&mut text);
+        }
+        text
+    });
+    let end_it = |child: &mut std::process::Child| {
+        let _ = child.kill();
+        let _ = child.wait();
+    };
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {}
+            Err(error) => {
+                end_it(&mut child);
+                let _ = reader.join();
+                return RunEnd::Failed(format!("lost the helper: {error}"));
+            }
+        }
+        if interrupted() {
+            end_it(&mut child);
+            let _ = reader.join();
+            return RunEnd::Interrupted;
+        }
+        thread::sleep(POLL);
+    };
+    outcome(status.success(), &reader.join().unwrap_or_default())
 }
 
 /// What the background worker acts through.
@@ -151,8 +235,9 @@ pub struct Place {
 impl Place {
     /// Whether the preparation of `model` under `key` is due; `None` when
     /// the helper's or the model's file isn't there.
-    pub fn due(&self, _key: &str, _model: &Path) -> Option<bool> {
-        None
+    pub fn due(&self, key: &str, model: &Path) -> Option<bool> {
+        let current = Prepared::now(&self.helper, model, &self.system).ok()?;
+        Some(is_due(&marker_path(&self.home, key), &current))
     }
 }
 
@@ -176,17 +261,47 @@ pub struct HelperJob {
     pub items: Vec<Item>,
 }
 
+impl HelperJob {
+    /// The first item to prepare, with its model's file.
+    fn next(&self) -> Option<(&Item, PathBuf)> {
+        self.items.iter().find_map(|item| {
+            if !(item.wanted)() {
+                return None;
+            }
+            let model = (item.model)()?;
+            self.place.due(item.key, &model)?.then_some((item, model))
+        })
+    }
+}
+
 impl Job for HelperJob {
     fn due(&self) -> bool {
-        false
+        self.next().is_some()
     }
 
     fn busy(&self) -> bool {
         (self.busy)()
     }
 
-    fn prepare(&self, _interrupted: &dyn Fn() -> bool) -> RunEnd {
-        RunEnd::Failed("not built".to_string())
+    fn prepare(&self, interrupted: &dyn Fn() -> bool) -> RunEnd {
+        let Some((item, model)) = self.next() else {
+            return RunEnd::Prepared;
+        };
+        let place = &self.place;
+        // What it is prepared for is taken before the run: a file that
+        // changes meanwhile is due again.
+        let current = match Prepared::now(&place.helper, &model, &place.system) {
+            Ok(current) => current,
+            Err(error) => return RunEnd::Failed(format!("a file is gone: {error}")),
+        };
+        info!("Live preview: preparing {} ({})", item.key, model.display());
+        let end = run(&place.helper, &model, Some(&place.home), interrupted);
+        if end == RunEnd::Prepared {
+            if let Err(error) = write_marker(&marker_path(&place.home, item.key), &current) {
+                return RunEnd::Failed(format!("couldn't note the preparation: {error}"));
+            }
+        }
+        end
     }
 }
 
@@ -211,18 +326,79 @@ impl Timing {
 /// after the other; dropping it ends the worker after what it is doing.
 pub struct Background {
     nudges: mpsc::Sender<()>,
+    gave_up: Arc<AtomicBool>,
 }
 
 impl Background {
-    pub fn start(_job: Arc<dyn Job>, _timing: Timing) -> Self {
-        let (nudges, _inbox) = mpsc::channel();
-        Self { nudges }
+    pub fn start(job: Arc<dyn Job>, timing: Timing) -> Self {
+        let (nudges, inbox) = mpsc::channel();
+        let gave_up = Arc::new(AtomicBool::new(false));
+        let noted = Arc::clone(&gave_up);
+        let worker = thread::Builder::new()
+            .name("live-preview-prepare".to_string())
+            .spawn(move || work(job.as_ref(), timing, &inbox, &noted));
+        if let Err(error) = worker {
+            warn!("Live preview: couldn't start the preparation's worker: {error}");
+        }
+        Self { nudges, gave_up }
+    }
+
+    /// Whether the worker has given up after failed runs. What it could not
+    /// prepare should then not be held back any longer: the helper prepares
+    /// at its first load instead, or shows that it can't.
+    pub fn gave_up(&self) -> bool {
+        self.gave_up.load(Ordering::Relaxed)
     }
 
     /// Says that the preview is wanted and may not be prepared. Costs
     /// nothing when it is.
     pub fn nudge(&self) {
         let _ = self.nudges.send(());
+    }
+}
+
+/// The worker: after a nudge it prepares what is due, one run after the
+/// other, and leaves it alone after [`FAILURES_BEFORE_GIVING_UP`] failures.
+fn work(job: &dyn Job, timing: Timing, inbox: &mpsc::Receiver<()>, gave_up: &AtomicBool) {
+    let started = Instant::now();
+    let mut failures = 0;
+    while inbox.recv().is_ok() {
+        // Not before the app has settled after its start.
+        if let Some(rest) = timing.start_delay.checked_sub(started.elapsed()) {
+            thread::sleep(rest);
+        }
+        loop {
+            // One run answers every nudge so far.
+            while inbox.try_recv().is_ok() {}
+            if failures >= FAILURES_BEFORE_GIVING_UP || !job.due() {
+                break;
+            }
+            if job.busy() {
+                thread::sleep(timing.busy_retry);
+                continue;
+            }
+            info!("Live preview: preparing a model of the helper for this computer");
+            let began = Instant::now();
+            match job.prepare(&|| job.busy()) {
+                // On to whatever else is due.
+                RunEnd::Prepared => info!(
+                    "Live preview: a model is prepared after {:.1} s",
+                    began.elapsed().as_secs_f64()
+                ),
+                RunEnd::Interrupted => {
+                    info!("Live preview: a recording began; the preparation runs again afterwards");
+                    thread::sleep(timing.busy_retry);
+                }
+                RunEnd::Failed(why) => {
+                    failures += 1;
+                    if failures >= FAILURES_BEFORE_GIVING_UP {
+                        gave_up.store(true, Ordering::Relaxed);
+                    }
+                    warn!("Live preview: the preparation failed ({why}), {failures} time(s) now");
+                    thread::sleep(timing.busy_retry);
+                }
+            }
+        }
     }
 }
 
@@ -506,8 +682,13 @@ mod tests {
             }
         }
         let background = Background::start(job.clone(), QUICK);
+        assert!(!background.gave_up());
         background.nudge();
         assert!(wait_until(|| job.runs() == 2), "it tries again once");
+        assert!(
+            wait_until(|| background.gave_up()),
+            "and says that it gave up"
+        );
         background.nudge();
         settle();
         assert_eq!(job.runs(), 2, "then leaves it until the app starts again");

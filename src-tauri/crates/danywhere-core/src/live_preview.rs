@@ -318,8 +318,13 @@ impl PreviewStream for ModelStream {
 /// Whether the preview beside the model is switched on anywhere: in the
 /// values in use, the defaults or a profile. Nothing is prepared for it
 /// while it is off everywhere (`danywhere_transcription::speech_prepare`).
-pub fn wanted_anywhere(_settings: &crate::settings::AppSettings) -> bool {
-    false
+pub fn wanted_anywhere(settings: &crate::settings::AppSettings) -> bool {
+    settings.live_preview_beside_model
+        || crate::profiles::default_values(settings).live_preview_beside_model
+        || settings
+            .profiles
+            .iter()
+            .any(|profile| profile.values.live_preview_beside_model)
 }
 
 #[cfg(any(test, feature = "test-support"))]

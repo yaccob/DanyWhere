@@ -8,12 +8,14 @@ dist
 target
 *.bundle.*
 
-# The .NET helper's build outputs, and those of its tests
+# The .NET helpers' build outputs, and those of the local model helper's tests
 src-llm-host/bin
 src-llm-host/obj
 src-llm-host-tests/bin
 src-llm-host-tests/obj
 src-llm-host-tests/TestResults
+src-live-host/bin
+src-live-host/obj
 
 # Licence texts stay word for word as their authors wrote them
 licenses/native

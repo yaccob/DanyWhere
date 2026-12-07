@@ -7,6 +7,8 @@ import { useSettings } from "../../hooks/useSettings";
 interface LivePreviewBesideModelProps {
   descriptionMode?: "inline" | "tooltip";
   grouped?: boolean;
+  /** How often the row asks again while the preview is being prepared. */
+  recheckMs?: number;
 }
 
 /** Why the preview can't run, as the text key of its reason. A computer
@@ -35,50 +37,67 @@ const NOT_HERE: PreviewUnavailable[] = [
  * when it can't: the model missing, the page's language not one it has
  * words for, the computer. */
 export const LivePreviewBesideModel: React.FC<LivePreviewBesideModelProps> =
-  React.memo(({ descriptionMode = "tooltip", grouped = false }) => {
-    const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating } = useSettings();
-    const live = (getSetting("overlay_style") || "live") === "live";
-    const language = getSetting("selected_language") ?? "auto";
-    // As one string: the list is a new array on every render.
-    const spoken = (getSetting("spoken_languages") ?? []).join(",");
-    const [reason, setReason] = useState<PreviewUnavailable | null>(null);
+  React.memo(
+    ({ descriptionMode = "tooltip", grouped = false, recheckMs = 2000 }) => {
+      const { t } = useTranslation();
+      const { getSetting, updateSetting, isUpdating } = useSettings();
+      const live = (getSetting("overlay_style") || "live") === "live";
+      const language = getSetting("selected_language") ?? "auto";
+      // As one string: the list is a new array on every render.
+      const spoken = (getSetting("spoken_languages") ?? []).join(",");
+      const enabled = getSetting("live_preview_beside_model") ?? false;
+      const [answer, setAnswer] = useState<PreviewUnavailable | null>(null);
+      const [asked, setAsked] = useState(0);
 
-    useEffect(() => {
-      if (!live) return;
-      let current = true;
-      commands
-        .getLivePreviewUnavailable(language, spoken ? spoken.split(",") : [])
-        .then((answer) => {
-          if (current) setReason(answer);
-        })
-        .catch(() => {
-          // Without an answer the row shows its description.
-        });
-      return () => {
-        current = false;
-      };
-    }, [live, language, spoken]);
+      useEffect(() => {
+        if (!live) return;
+        let current = true;
+        let again: ReturnType<typeof setTimeout> | undefined;
+        commands
+          .getLivePreviewUnavailable(language, spoken ? spoken.split(",") : [])
+          .then((now) => {
+            if (!current) return;
+            setAnswer(now);
+            // The preparation runs in the background once the switch is on:
+            // ask until it is done.
+            if (now === "not_prepared" && enabled) {
+              again = setTimeout(
+                () => setAsked((count) => count + 1),
+                recheckMs,
+              );
+            }
+          })
+          .catch(() => {
+            // Without an answer the row shows its description.
+          });
+        return () => {
+          current = false;
+          clearTimeout(again);
+        };
+      }, [live, language, spoken, enabled, asked, recheckMs]);
 
-    if (!live) return null;
-    const enabled = getSetting("live_preview_beside_model") ?? false;
+      if (!live) return null;
+      // Nothing is prepared for a preview that is off: the row then says what
+      // the switch does, not that it waits.
+      const reason = answer === "not_prepared" && !enabled ? null : answer;
 
-    return (
-      <ToggleSwitch
-        checked={enabled}
-        onChange={(next) => updateSetting("live_preview_beside_model", next)}
-        isUpdating={isUpdating("live_preview_beside_model")}
-        // A switch that is on can always be turned off.
-        disabled={reason !== null && NOT_HERE.includes(reason) && !enabled}
-        label={t("settings.advanced.overlay.livePreview.title")}
-        description={t(
-          reason
-            ? REASON_TEXT[reason]
-            : "settings.advanced.overlay.livePreview.description",
-        )}
-        // A reason is said in the row: a tooltip would hide it.
-        descriptionMode={reason ? "inline" : descriptionMode}
-        grouped={grouped}
-      />
-    );
-  });
+      return (
+        <ToggleSwitch
+          checked={enabled}
+          onChange={(next) => updateSetting("live_preview_beside_model", next)}
+          isUpdating={isUpdating("live_preview_beside_model")}
+          // A switch that is on can always be turned off.
+          disabled={reason !== null && NOT_HERE.includes(reason) && !enabled}
+          label={t("settings.advanced.overlay.livePreview.title")}
+          description={t(
+            reason
+              ? REASON_TEXT[reason]
+              : "settings.advanced.overlay.livePreview.description",
+          )}
+          // A reason is said in the row: a tooltip would hide it.
+          descriptionMode={reason ? "inline" : descriptionMode}
+          grouped={grouped}
+        />
+      );
+    },
+  );

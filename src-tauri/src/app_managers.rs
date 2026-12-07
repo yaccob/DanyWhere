@@ -6,7 +6,7 @@
 //! is a crate of its own), and builds their hosts.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use tauri::{AppHandle, Manager};
 
@@ -27,6 +27,7 @@ use danywhere_core::test_audio::TestAudio;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::speech_host::HostEngine;
+use danywhere_transcription::speech_prepare::{Background, HelperJob, Item, Place, Timing};
 use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 use danywhere_transcription::transcription_jobs::{JobHost, JobPostProcessing};
 
@@ -131,6 +132,19 @@ pub fn live_host_locations(os: &str, env: Option<PathBuf>, bundled: Option<&Path
     places
 }
 
+/// The marker's name of the preview's model among the helper's
+/// preparations (`speech_prepare::marker_path`).
+const PREVIEW_PREPARED: &str = "live-preview";
+
+/// The preview's model on disk, looked up each time: it may be downloaded
+/// or deleted meanwhile.
+fn preview_model(models: &ModelManager) -> Option<PathBuf> {
+    models
+        .get_model_path(PREVIEW_MODEL_ID)
+        .ok()
+        .filter(|path| path.is_file())
+}
+
 /// What the preview's model needs of this computer and this app
 /// (`danywhere_core::live_preview::PreviewHost`).
 struct AppPreviewHost {
@@ -141,6 +155,10 @@ struct AppPreviewHost {
     /// The helper found at startup, if this build has one.
     helper: Option<PathBuf>,
     models: Arc<ModelManager>,
+    /// Where the helper prepares: `None` in a build without the helper.
+    place: Option<Place>,
+    /// The background preparation, once the app has started it.
+    background: Arc<OnceLock<Background>>,
 }
 
 impl PreviewHost for AppPreviewHost {
@@ -153,18 +171,71 @@ impl PreviewHost for AppPreviewHost {
     }
 
     fn model(&self) -> Option<PathBuf> {
-        // Looked up each time: it may be downloaded or deleted meanwhile.
-        self.models
-            .get_model_path(PREVIEW_MODEL_ID)
-            .ok()
-            .filter(|path| path.is_file())
+        preview_model(&self.models)
     }
 
-    fn prepared(&self, _model: &Path) -> bool {
-        // The preparation in the background is not built yet: the helper's
-        // first start with a new Sharplight or system then falls on a
-        // dictation, whose words show late that once.
-        true
+    fn prepared(&self, model: &Path) -> bool {
+        // What can't be told is not held back: the helper then prepares at
+        // its first load, and that dictation's words show late.
+        let due = self
+            .place
+            .as_ref()
+            .and_then(|place| place.due(PREVIEW_PREPARED, model))
+            .unwrap_or(false);
+        if due {
+            if let Some(background) = self.background.get() {
+                // A preparation that keeps failing holds nothing back: the
+                // helper then gets its chance at a dictation, and shows
+                // there whether it can run.
+                if background.gave_up() {
+                    return true;
+                }
+                // Whoever asks while it is due sets the preparation going;
+                // the worker runs it only while a setting has the preview
+                // on.
+                background.nudge();
+            }
+        }
+        !due
+    }
+}
+
+/// The background preparation of the preview's helper
+/// (`danywhere_transcription::speech_prepare`), to be started once the app
+/// can say whether a recording runs.
+pub struct LivePreviewPreparation {
+    place: Option<Place>,
+    models: Arc<ModelManager>,
+    background: Arc<OnceLock<Background>>,
+}
+
+impl LivePreviewPreparation {
+    /// Starts it. Nothing is prepared while `busy` says a recording runs,
+    /// nor while `wanted` says no setting has the preview on. A build
+    /// without the helper has nothing to prepare.
+    pub fn start(
+        self,
+        busy: impl Fn() -> bool + Send + Sync + 'static,
+        wanted: impl Fn() -> bool + Send + Sync + 'static,
+    ) {
+        let Some(place) = self.place else {
+            return;
+        };
+        let models = self.models;
+        let job = HelperJob {
+            place,
+            busy: Box::new(busy),
+            // One entry per model the helper is used for.
+            items: vec![Item {
+                key: PREVIEW_PREPARED,
+                model: Box::new(move || preview_model(&models)),
+                wanted: Box::new(wanted),
+            }],
+        };
+        let background = Background::start(Arc::new(job), Timing::APP);
+        // For a setting that is on when the app starts.
+        background.nudge();
+        let _ = self.background.set(background);
     }
 }
 
@@ -172,8 +243,12 @@ impl PreviewHost for AppPreviewHost {
 /// (`danywhere_core::live_preview`): the catalog's streaming model in the
 /// helper `danywhere-live-host`. Always there, so that it can say why it
 /// can't run (no helper in this build, the model not downloaded, …);
-/// nothing starts before a dictation with the setting on.
-pub fn live_preview(paths: &AppPaths, models: &Arc<ModelManager>) -> Arc<dyn PreviewEngine> {
+/// nothing starts before a dictation with the setting on. With it comes the
+/// helper's background preparation, which the app starts later.
+pub fn live_preview(
+    paths: &AppPaths,
+    models: &Arc<ModelManager>,
+) -> (Arc<dyn PreviewEngine>, LivePreviewPreparation) {
     use danywhere_core::env_vars::env_var_os;
     let bundled = paths.resource(LIVE_HOST).ok();
     let places = live_host_locations(
@@ -195,15 +270,34 @@ pub fn live_preview(paths: &AppPaths, models: &Arc<ModelManager>) -> Arc<dyn Pre
         .data_dir()
         .ok()
         .map(|data| data.join("sharplight-speech"));
+    let runs_here = crate::local_llm::engine::runs_here();
+    let place = helper
+        .clone()
+        .zip(home.clone())
+        .filter(|_| runs_here)
+        .map(|(helper, home)| Place {
+            helper,
+            home,
+            system: crate::local_llm::prepare::os_build(),
+        });
+    let background = Arc::new(OnceLock::new());
     let engine = Arc::new(HostEngine::new(helper.clone().unwrap_or_default(), home));
-    Arc::new(ModelPreview::new(
+    let preview = Arc::new(ModelPreview::new(
         engine,
         Arc::new(AppPreviewHost {
-            runs_here: crate::local_llm::engine::runs_here(),
+            runs_here,
             helper,
             models: Arc::clone(models),
+            place: place.clone(),
+            background: Arc::clone(&background),
         }),
-    ))
+    ));
+    let preparation = LivePreviewPreparation {
+        place,
+        models: Arc::clone(models),
+        background,
+    };
+    (preview, preparation)
 }
 
 /// The background jobs' host in the app: its History and transcription,
