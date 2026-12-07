@@ -556,6 +556,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_vad_enabled_setting,
             commands::transcription_settings::change_long_form_chunking_setting,
             commands::transcription_settings::get_live_preview_unavailable,
+            commands::transcription_settings::get_live_preview_model_id,
             commands::transcription_settings::change_vad_backend_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,

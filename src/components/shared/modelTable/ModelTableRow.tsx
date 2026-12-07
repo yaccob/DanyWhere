@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { ProgressRing } from "@/components/shared/ProgressRing";
+import { DownloadRing } from "@/components/shared/DownloadRing";
 import { Tag } from "@/components/shared/Tag";
 import { formatModelSize } from "@/lib/utils/format";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -93,14 +93,11 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
   };
 
   const shownMark = download ? (
-    <span
-      className={download.state === "checking" ? "grid animate-pulse" : "grid"}
-    >
-      <ProgressRing
-        size={18}
-        value={download.state === "checking" ? 1 : download.percent / 100}
-      />
-    </span>
+    <DownloadRing
+      checking={download.state === "checking"}
+      percent={download.percent}
+      size={18}
+    />
   ) : (
     mark
   );

@@ -846,7 +846,8 @@
         "livePreview": {
           "title": "Live voorvertoning met elk model",
           "description": "Toont je woorden in de overlay 'Live' terwijl je spreekt, welk model je ook hebt gekozen. Een tweede model, Nemotron Streaming 3.5, luistert alleen mee voor de voorvertoning; de ingevoegde tekst komt nog steeds van je eigen model. Voor dictaten in het Duits en Engels. Gebruikt ongeveer 1 GB geheugen terwijl je dicteert.",
-          "needsModel": "Vereist het model Nemotron Streaming 3.5: download het onder Modellen.",
+          "needsModel": "Vereist het model Nemotron Streaming 3.5. Als je het hier downloadt, verandert je eigen model niet.",
+          "download": "Downloaden ({{size}})",
           "preparing": "DanyWhere bereidt de voorvertoning voor op deze computer. Tot die tijd toont de overlay geen woorden.",
           "unavailable": "Niet mogelijk op deze computer.",
           "otherLanguage": "Nog niet voor de taal die hier is gekozen: voorlopig alleen Duits en Engels."

@@ -216,7 +216,7 @@ dotnet publish DanyWhere.LiveHost.csproj -c Release -r osx-arm64 --no-restore -o
 1. the executable named by the environment variable `DANYWHERE_LIVE_HOST`, the way to try a helper you built: `DANYWHERE_LIVE_HOST=/path/to/helper/danywhere-live-host bun run tauri dev`
 2. `<resources>/danywhere-live-host/` inside the installed app, a folder of its own beside the other helper's: the two carry different Sharplight versions
 
-The log's line "Live preview: its helper is …" names the one it found. Then download Nemotron Streaming 3.5 on the Models page, set the overlay to Live, switch the setting on under Advanced and dictate in German or English: for now the app asks the helper for these two languages only (`PREVIEW_LANGUAGES`). The app starts the helper with the first such dictation and gives it a Sharplight folder of its own, `sharplight-speech` in the app's data folder (`SHARPLIGHT_HOME`).
+The log's line "Live preview: its helper is …" names the one it found. Then set the overlay to Live, download Nemotron Streaming 3.5 with the button in the setting's row under Advanced (the Models page downloads it too, but then switches to it), switch the setting on and dictate in German or English: for now the app asks the helper for these two languages only (`PREVIEW_LANGUAGES`). The app starts the helper with the first such dictation and gives it a Sharplight folder of its own, `sharplight-speech` in the app's data folder (`SHARPLIGHT_HOME`).
 
 ## Linux Install (from source)
 

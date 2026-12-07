@@ -142,6 +142,16 @@ pub fn get_live_preview_unavailable(
         .preview_unavailable(&selected_language, &spoken_languages)
 }
 
+/// DanyWhere: the id of the speech model that shows the words of the
+/// preview beside another model (`live_preview::PREVIEW_MODEL_ID`), so the
+/// row of the setting can offer its download without the frontend naming
+/// the model a second time.
+#[tauri::command]
+#[specta::specta]
+pub fn get_live_preview_model_id() -> String {
+    danywhere_core::live_preview::PREVIEW_MODEL_ID.to_string()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {

@@ -846,7 +846,8 @@
         "livePreview": {
           "title": "Pratinjau langsung dengan model apa pun",
           "description": "Menampilkan kata-kata Anda di overlay Waktu Nyata saat Anda berbicara, apa pun model yang Anda pilih. Model kedua, Nemotron Streaming 3.5, ikut mendengarkan hanya untuk pratinjau; teks yang disisipkan tetap berasal dari model Anda. Untuk dikte dalam bahasa Jerman dan Inggris. Memakai sekitar 1 GB memori selama Anda mendikte.",
-          "needsModel": "Memerlukan model Nemotron Streaming 3.5: unduh di Model.",
+          "needsModel": "Memerlukan model Nemotron Streaming 3.5. Mengunduhnya di sini tidak mengubah model Anda.",
+          "download": "Unduh ({{size}})",
           "preparing": "DanyWhere sedang menyiapkan pratinjau untuk komputer ini. Sampai selesai, overlay tidak menampilkan kata-kata.",
           "unavailable": "Tidak dapat dilakukan di komputer ini.",
           "otherLanguage": "Belum untuk bahasa yang dipilih di sini: sejauh ini hanya bahasa Jerman dan Inggris."
