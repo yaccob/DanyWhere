@@ -104,6 +104,8 @@ pub fn transcription_host(app: &AppHandle, paths: &AppPaths) -> TranscriptionHos
         // Only a streaming model shows words. The windowed app adds the
         // preview's model ([`live_preview`]); a headless run has no overlay.
         preview: None,
+        // Sharplight's recognition of whole recordings is not wired yet.
+        recognition: None,
     }
 }
 

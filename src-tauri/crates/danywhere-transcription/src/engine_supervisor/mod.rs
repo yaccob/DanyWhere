@@ -29,6 +29,7 @@ mod supervisor;
 mod worker;
 
 pub use protocol::{DeviceInfo, DeviceSelector, LoadedInfo};
+pub(crate) use supervisor::run_deadline;
 pub use supervisor::{
     CancelMark, Decoded, EngineError, EngineSupervisor, Finalized, LoadSpec, StreamHandle,
     StreamProgress, Unloading,

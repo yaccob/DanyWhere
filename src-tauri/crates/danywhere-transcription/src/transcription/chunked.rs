@@ -70,7 +70,12 @@ impl<'a> ChunkedDecode<'a> {
             mark,
             setup,
             model_id: model_id.to_string(),
-            chunker: Chunker::new(Box::new(move || create_detector(backend, &paths))),
+            // DanyWhere: pieces as long as the engine that holds the model
+            // takes whole (`recognition`).
+            chunker: Chunker::with_limits(
+                Box::new(move || create_detector(backend, &paths)),
+                tm.piece_limits(),
+            ),
             transcripts: Vec::new(),
             failure: None,
         }

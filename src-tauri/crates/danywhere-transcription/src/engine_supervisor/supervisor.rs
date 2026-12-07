@@ -102,6 +102,13 @@ impl Deadlines {
     }
 }
 
+/// DanyWhere: how long a batch run on `samples` of 16 kHz audio may take on
+/// a GPU or on the CPU: the worker's deadline, which Sharplight's runs keep
+/// too (`transcription::recognition`).
+pub(crate) fn run_deadline(on_gpu: bool, samples: usize) -> Duration {
+    Deadlines::for_device(on_gpu).run(samples)
+}
+
 fn ms_to_samples(ms: i64) -> usize {
     (ms.max(0) as usize) * (SAMPLE_RATE as usize / 1000)
 }
@@ -427,6 +434,15 @@ impl EngineSupervisor {
         CancelMark(self.shared.epoch())
     }
 
+    /// DanyWhere: whether a [`cancel`](Self::cancel) came since `mark` was
+    /// taken: what stops a run of the transcription `mark` belongs to that
+    /// another engine does (`transcription::recognition`).
+    pub fn cancelled_since(&self, mark: CancelMark) -> bool {
+        // Not built yet.
+        let _ = mark;
+        false
+    }
+
     /// [`transcribe`](Self::transcribe), cancelled by any cancel since `mark`.
     pub fn transcribe_since(
         &self,
@@ -514,6 +530,13 @@ impl EngineSupervisor {
 pub struct Unloading(Option<mpsc::Receiver<()>>);
 
 impl Unloading {
+    /// DanyWhere: an unload with nothing left to wait for, as a fake worker
+    /// answers it.
+    #[cfg(test)]
+    pub(crate) fn finished() -> Self {
+        Self(None)
+    }
+
     /// Wait until the worker has exited (e.g. before deleting the model file).
     pub fn wait(self) {
         if let Some(exited) = self.0 {

@@ -35,7 +35,7 @@ impl TranscriptionManager {
     ) -> Option<LiveSession<'_>> {
         // The loaded model (not the ModelManager copy) is the source of truth
         // for run-path capabilities.
-        let Some(info) = self.engine.loaded() else {
+        let Some(info) = self.loaded_info() else {
             info!(
                 "Live preview: model '{}' is not a loaded transcribe-cpp model; \
                  streaming is unavailable, using batch transcription",
