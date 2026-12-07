@@ -26,7 +26,11 @@ log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true, features = ["derive"] }
-tokio = { workspace = true, features = ["sync", "time", "rt", "macros"] }
+tokio = { workspace = true, features = ["sync", "time", "rt", "macros", "net", "io-util"] }
+# The session with a DanyWhere server (`server_client`): a WebSocket over any
+# stream of bytes. For `wss://` it encrypts with the system's TLS, which
+# reqwest brings already; nothing new to link on any system.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake", "native-tls"] }
 # The History's timestamps of the background jobs.
 chrono = "0.4"
 # Downloads: Hugging Face (cancellable, DanyWhere's pinned fork, the same
@@ -35,7 +39,7 @@ hf-hub = { git = "https://github.com/yaccob/hf-hub", rev = "fc273554a88ce5f5372c
   "tokio",
 ] }
 reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
-futures-util = "0.3"
+futures-util = { version = "0.3", features = ["sink"] }
 sha2 = "0.10"
 transcribe-cpp = { version = "0.4.2", default-features = false, features = [
   "serde",
@@ -57,5 +61,6 @@ windows = { version = "0.61.3", features = [
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
 danywhere-storage = { path = "../danywhere-storage", features = ["test-support"] }
 tempfile = { workspace = true }
-# Local socket servers for the resumable HTTP downloader's tests.
-tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread"] }
+# Local socket servers for the resumable HTTP downloader's tests, and a paused
+# clock for the server client's.
+tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread", "test-util"] }

@@ -110,7 +110,12 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let speech_helper = app_managers::speech_helper(&paths);
     let mut transcription_host =
         app_managers::transcription_host(app_handle, &paths, &speech_helper);
-    let (preview, preview_preparation) = app_managers::live_preview(&speech_helper, &model_manager);
+    // DanyWhere: the link to a DanyWhere server, which shows a dictation's
+    // words where it offers the preview's model; without a server set it
+    // dials nothing and the preview is this computer's.
+    let server = app_managers::server_client();
+    let (preview, preview_preparation) =
+        app_managers::live_preview(&speech_helper, &model_manager, &server);
     // DanyWhere: loading the local post-processing model pages the idle
     // preview's model out on a computer short of memory. Once it is loaded,
     // the preview has its model run once (`PreviewEngine::rewarm`), so the
@@ -190,6 +195,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(model_manager.clone());
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(speech_helper);
+    app_handle.manage(server);
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(

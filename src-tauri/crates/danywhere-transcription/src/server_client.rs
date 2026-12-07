@@ -1,0 +1,725 @@
+//! DanyWhere: the app's side of a DanyWhere server
+//! (`danywhere_core::server_protocol`, `danywhere_core::speech_server`).
+//!
+//! With a server set ([`ServerClient::set_target`]) the app holds one
+//! session with it, open before any dictation, so that making the connection
+//! costs no dictation its first words. The session's task ([`link`]) keeps
+//! it open with signs of life, takes a connection that says nothing for two
+//! seconds as dead although it never closed, and dials again.
+//!
+//! On that session:
+//!
+//! - [`ServerStreams`] is the core's `SpeechEngine`: a recording's audio goes
+//!   to the server as it comes, and the words the server's model hears come
+//!   back for the live preview. Nothing in it waits for the server.
+//!
+//! Without a server set nothing here dials, and every engine says that it
+//! has nothing: the app is what it was.
+
+#[cfg(test)]
+mod fake;
+mod link;
+pub mod wire;
+
+use std::future::Future;
+use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
+
+use danywhere_core::server_protocol::{
+    audio_message, AudioHead, AudioKind, Limits, OfferedModel, OpId,
+};
+use danywhere_core::speech_engine::{
+    Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink,
+};
+use danywhere_core::speech_server::{offers_live, ServerLink};
+use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+use tokio::sync::watch;
+
+use link::Command;
+pub use wire::{Dial, Down, Target, TcpDial};
+
+/// So many attempts to open a session in a row must fail before the link
+/// says that it keeps failing.
+const FAILING_AFTER: u32 = 3;
+
+/// What a server said of itself when the session opened.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hello {
+    /// The server's name, as its operator set it.
+    pub server: String,
+    /// The server's build.
+    pub version: String,
+    pub models: Vec<OfferedModel>,
+    pub limits: Limits,
+}
+
+/// Where the link to the server stands.
+#[derive(Debug, Clone, PartialEq)]
+pub enum LinkState {
+    /// No server is set.
+    Off,
+    /// The first connection to the server set is being made.
+    Connecting,
+    /// A session is open.
+    Connected(Hello),
+    /// No session is open, and the link tries again.
+    Down(Down),
+}
+
+/// The link's state and how its attempts went.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Status {
+    pub state: LinkState,
+    /// The attempts to open a session that failed in a row.
+    pub failures: u32,
+}
+
+struct Shared {
+    commands: UnboundedSender<Command>,
+    status: watch::Receiver<Status>,
+    /// The number of the next operation; a number is used once.
+    next_id: AtomicU32,
+}
+
+/// The app's link to a DanyWhere server. Cheap to clone; every clone is the
+/// same link.
+#[derive(Clone)]
+pub struct ServerClient(Arc<Shared>);
+
+impl ServerClient {
+    /// The client and its link's task, which runs until every clone of the
+    /// client is dropped. It reaches servers over `dial`.
+    pub fn new(dial: Arc<dyn Dial>) -> (Self, impl Future<Output = ()> + Send + 'static) {
+        let (commands, taken) = unbounded_channel();
+        let (told, status) = watch::channel(Status {
+            state: LinkState::Off,
+            failures: 0,
+        });
+        let client = Self(Arc::new(Shared {
+            commands,
+            status,
+            next_id: AtomicU32::new(1),
+        }));
+        (client, link::run(dial, taken, told))
+    }
+
+    /// The client with its link running on the app's runtime.
+    pub fn start(dial: Arc<dyn Dial>) -> Self {
+        let (client, link) = Self::new(dial);
+        danywhere_core::runtime::spawn(link);
+        client
+    }
+
+    /// Names the server to hold a session with, or with `None` that there is
+    /// none: a session that is open ends.
+    pub fn set_target(&self, target: Option<Target>) {
+        let _ = self.0.commands.send(Command::Target(target));
+    }
+
+    /// Where the link stands now.
+    pub fn state(&self) -> LinkState {
+        self.0.status.borrow().state.clone()
+    }
+
+    /// Whether the link keeps failing to open a session.
+    pub fn failing(&self) -> bool {
+        self.0.status.borrow().failures >= FAILING_AFTER
+    }
+
+    /// The server's streams with its model `model` (its id in the catalog),
+    /// as the core's `SpeechEngine`.
+    pub fn streams(&self, model: &str) -> ServerStreams {
+        ServerStreams {
+            client: self.clone(),
+            model: model.to_string(),
+        }
+    }
+
+    fn next_id(&self) -> OpId {
+        self.0.next_id.fetch_add(1, Ordering::Relaxed)
+    }
+}
+
+impl ServerLink for ServerClient {
+    fn offer(&self) -> Option<Vec<OfferedModel>> {
+        match &self.0.status.borrow().state {
+            LinkState::Connected(hello) => Some(hello.models.clone()),
+            _ => None,
+        }
+    }
+}
+
+/// A server's streams with one of its models: a recording's words while it
+/// runs.
+pub struct ServerStreams {
+    client: ServerClient,
+    /// The model's id in the catalog, as the server offers it.
+    model: String,
+}
+
+impl SpeechEngine for ServerStreams {
+    /// The server holds its models itself: there is nothing to load, only a
+    /// server to be set.
+    fn load(&self, _model: &Path) -> bool {
+        self.client.state() != LinkState::Off
+    }
+
+    fn begin_stream(
+        &self,
+        request: &StreamRequest,
+        updates: StreamSink,
+    ) -> Option<Box<dyn SpeechStream>> {
+        if !offers_live(&self.client, &self.model) {
+            return None;
+        }
+        let id = self.client.next_id();
+        let commands = self.client.0.commands.clone();
+        commands
+            .send(Command::Begin {
+                id,
+                model: self.model.clone(),
+                language: request.language.clone(),
+                updates,
+            })
+            .ok()?;
+        Some(Box::new(ServerStream { id, commands }))
+    }
+
+    /// The server keeps its models in memory itself.
+    fn rewarm(&self) -> Rewarm {
+        Rewarm::NotLoaded
+    }
+
+    fn unload(&self) {}
+
+    fn failing(&self) -> bool {
+        self.client.failing()
+    }
+}
+
+/// One stream on the server. Dropping it drops the stream there.
+struct ServerStream {
+    id: OpId,
+    commands: UnboundedSender<Command>,
+}
+
+impl SpeechStream for ServerStream {
+    fn feed(&mut self, pcm: &[f32]) {
+        let head = AudioHead {
+            kind: AudioKind::Stream,
+            id: self.id,
+        };
+        // Into the link's queue: never waits for the connection.
+        let _ = self.commands.send(Command::Audio {
+            id: self.id,
+            message: audio_message(head, pcm),
+        });
+    }
+}
+
+impl Drop for ServerStream {
+    fn drop(&mut self) {
+        let _ = self.commands.send(Command::End { id: self.id });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fake::{until, Arrivals, Guest, MemoryDial, Said};
+    use super::*;
+    use std::sync::Mutex;
+    use std::time::Duration;
+
+    use danywhere_core::server_protocol::{ClientMessage, Refused, ServerMessage, UpdateKind};
+    use danywhere_core::speech_engine::StreamUpdate;
+    use tokio::time::Instant;
+
+    const PREVIEW: &str = "nemotron-3.5-asr-streaming-0.6b";
+    const TEXT: &str = "parakeet-ultra";
+
+    fn offer() -> Vec<OfferedModel> {
+        vec![
+            OfferedModel {
+                id: PREVIEW.to_string(),
+                live: true,
+                whole: false,
+            },
+            OfferedModel {
+                id: TEXT.to_string(),
+                live: false,
+                whole: true,
+            },
+        ]
+    }
+
+    fn target(address: &str) -> Option<Target> {
+        Some(Target {
+            address: address.to_string(),
+            key: "annas-key".to_string(),
+        })
+    }
+
+    /// A client whose link runs on the test's clock, with no server set.
+    fn client() -> (ServerClient, Arc<MemoryDial>, Arrivals) {
+        let (dial, arrivals) = MemoryDial::new();
+        let (client, link) = ServerClient::new(dial.clone());
+        tokio::spawn(link);
+        (client, dial, arrivals)
+    }
+
+    /// A client with a session open to a server that offers [`offer`].
+    async fn connected() -> (ServerClient, Arc<MemoryDial>, Arrivals, Guest) {
+        let (client, dial, mut arrivals) = client();
+        client.set_target(target("ws://server.test:8443"));
+        let guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        (client, dial, arrivals, guest)
+    }
+
+    /// A sink that keeps the updates it gets.
+    fn kept() -> (StreamSink, Arc<Mutex<Vec<StreamUpdate>>>) {
+        let got = Arc::new(Mutex::new(Vec::new()));
+        let sink = {
+            let got = Arc::clone(&got);
+            Box::new(move |update: StreamUpdate| got.lock().unwrap().push(update))
+        };
+        (sink, got)
+    }
+
+    fn german() -> StreamRequest {
+        StreamRequest {
+            language: Some("de".to_string()),
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn without_a_server_set_nothing_is_dialled_and_nothing_is_offered() {
+        let (client, dial, _arrivals) = client();
+        tokio::time::sleep(Duration::from_secs(120)).await;
+        assert_eq!(dial.dials(), 0);
+        assert_eq!(client.state(), LinkState::Off);
+        assert_eq!(client.offer(), None);
+        assert!(!client.failing());
+        let streams = client.streams(PREVIEW);
+        assert!(!streams.load(Path::new("/models/preview.gguf")));
+        let (sink, _) = kept();
+        assert!(streams.begin_stream(&german(), sink).is_none());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_server_set_gets_a_session_with_the_key_and_the_version_and_tells_its_offer() {
+        let (client, dial, mut arrivals) = client();
+        client.set_target(target("ws://server.test:8443"));
+        let guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        assert_eq!(dial.asked(), vec![("server.test".to_string(), 8443)]);
+        assert_eq!(guest.key.as_deref(), Some("Bearer annas-key"));
+        assert_eq!(guest.versions.as_deref(), Some("danywhere.v1"));
+        assert_eq!(client.offer(), Some(offer()));
+        let LinkState::Connected(hello) = client.state() else {
+            panic!("a session is open");
+        };
+        assert_eq!(hello.server, "testserver");
+        assert_eq!(hello.version, "0.0.0");
+        assert!(!client.failing());
+        assert!(client
+            .streams(PREVIEW)
+            .load(Path::new("/models/preview.gguf")));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_stream_names_the_previews_model_sends_the_audio_once_and_gets_its_words() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let streams = client.streams(PREVIEW);
+        let (sink, got) = kept();
+        let mut stream = streams.begin_stream(&german(), sink).expect("a stream");
+        stream.feed(&[0.25; 512]);
+        stream.feed(&[0.25; 256]);
+
+        let Said::Text(ClientMessage::StreamBegin {
+            id,
+            preview_model,
+            text_model,
+            language,
+        }) = guest.next().await
+        else {
+            panic!("the stream begins first");
+        };
+        assert_eq!(preview_model.as_deref(), Some(PREVIEW));
+        assert_eq!(text_model, None, "the app writes the text with runs");
+        assert_eq!(language.as_deref(), Some("de"));
+        let head = AudioHead {
+            kind: AudioKind::Stream,
+            id,
+        };
+        assert_eq!(guest.next().await, Said::Audio(head, 512));
+        assert_eq!(guest.next().await, Said::Audio(head, 256));
+
+        guest.say(ServerMessage::StreamBegun { id, preview: true });
+        for (kind, text) in [
+            (UpdateKind::Partial, "Heu"),
+            (UpdateKind::Final, "Heute"),
+            (UpdateKind::Partial, " ist"),
+        ] {
+            guest.say(ServerMessage::StreamUpdate {
+                id,
+                kind,
+                text: text.to_string(),
+                received_s: 0.05,
+            });
+        }
+        until("the words", || got.lock().unwrap().len() == 3).await;
+        assert_eq!(
+            *got.lock().unwrap(),
+            vec![
+                StreamUpdate::Partial("Heu".to_string()),
+                StreamUpdate::Final("Heute".to_string()),
+                StreamUpdate::Partial(" ist".to_string()),
+            ]
+        );
+
+        // The recording's end drops the stream on the server, and what the
+        // server still says of it reaches nobody.
+        drop(stream);
+        assert_eq!(guest.next().await, Said::Text(ClientMessage::Cancel { id }));
+        guest.say(ServerMessage::StreamUpdate {
+            id,
+            kind: UpdateKind::Final,
+            text: " zu spät".to_string(),
+            received_s: 0.1,
+        });
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(got.lock().unwrap().len(), 3);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn each_stream_has_a_number_of_its_own() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let streams = client.streams(PREVIEW);
+        let (first, _) = kept();
+        let (second, _) = kept();
+        let one = streams.begin_stream(&german(), first).expect("a stream");
+        let two = streams
+            .begin_stream(&StreamRequest::default(), second)
+            .expect("a stream");
+        let Said::Text(ClientMessage::StreamBegin { id: one_id, .. }) = guest.next().await else {
+            panic!("a stream begins");
+        };
+        let Said::Text(ClientMessage::StreamBegin {
+            id: two_id,
+            language,
+            ..
+        }) = guest.next().await
+        else {
+            panic!("a stream begins");
+        };
+        assert_ne!(one_id, two_id);
+        assert_eq!(language, None, "left to the model");
+        drop((one, two));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn no_stream_begins_with_a_model_the_server_does_not_show_words_with() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        let (sink, _) = kept();
+        assert!(client.streams(TEXT).begin_stream(&german(), sink).is_none());
+        let (sink, _) = kept();
+        assert!(client
+            .streams("another-model")
+            .begin_stream(&german(), sink)
+            .is_none());
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(guest.so_far(), Vec::new());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_refused_request_says_why_and_is_asked_again_later() {
+        let (client, dial, mut arrivals) = client();
+        client.set_target(target("ws://server.test:8443"));
+        arrivals.refuse(Refused::Unauthorized).await;
+        until("the refusal", || {
+            client.state() == LinkState::Down(Down::Refused(Refused::Unauthorized))
+        })
+        .await;
+        assert_eq!(client.offer(), None);
+        // It asks again by itself: the key may be the server's by then.
+        arrivals.refuse(Refused::TooManySessions).await;
+        until("the second refusal", || {
+            client.state() == LinkState::Down(Down::Refused(Refused::TooManySessions))
+        })
+        .await;
+        let _guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        assert_eq!(dial.dials(), 3);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_link_keeps_failing_after_three_attempts_in_a_row_until_a_session_opens() {
+        let (client, dial, mut arrivals) = client();
+        dial.line().unreachable(true);
+        client.set_target(target("ws://server.test:8443"));
+        until("three attempts", || dial.dials() >= 3).await;
+        until("the link fails", || client.failing()).await;
+        assert_eq!(client.state(), LinkState::Down(Down::Unreachable));
+        assert!(client.streams(PREVIEW).failing());
+        // The attempts go on, further and further apart, and never stop.
+        let before = dial.dials();
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        let later = dial.dials();
+        assert!(later > before, "it still tries");
+        assert!(
+            later - before <= 12,
+            "{} attempts in a minute",
+            later - before
+        );
+        // The server back, the link has its session and fails no more.
+        dial.new_line();
+        let _guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        assert!(!client.failing());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_address_that_is_none_is_said_so_and_never_dialled() {
+        let (client, dial, _arrivals) = client();
+        client.set_target(target("http://server.test"));
+        until("the answer", || {
+            client.state() == LinkState::Down(Down::Invalid)
+        })
+        .await;
+        tokio::time::sleep(Duration::from_secs(120)).await;
+        assert_eq!(dial.dials(), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn something_that_answers_no_request_is_given_up_after_three_seconds() {
+        let (client, _dial, mut arrivals) = client();
+        client.set_target(target("ws://server.test:8443"));
+        let begun = Instant::now();
+        // The connection is made, and nothing comes over it.
+        let _held = arrivals.raw().await;
+        until("the link gives up", || {
+            client.state() == LinkState::Down(Down::Unreachable)
+        })
+        .await;
+        let took = begun.elapsed();
+        assert!(
+            took >= Duration::from_secs(3) && took < Duration::from_secs(4),
+            "{took:?}"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn something_that_says_no_hello_is_no_danywhere_server() {
+        let (client, _dial, mut arrivals) = client();
+        client.set_target(target("ws://server.test:8443"));
+        let mut guest = arrivals.accept_silent().await;
+        guest.say(ServerMessage::Pong { id: 1 });
+        until("the answer", || {
+            client.state() == LinkState::Down(Down::NotAServer)
+        })
+        .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn signs_of_life_go_every_five_seconds_and_twice_a_second_while_a_stream_runs() {
+        let (client, dial, _arrivals, guest) = connected().await;
+        let before = guest.pings();
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        let idle = guest.pings() - before;
+        assert!((11..=13).contains(&idle), "{idle} in a minute");
+
+        let (sink, _) = kept();
+        let stream = client
+            .streams(PREVIEW)
+            .begin_stream(&german(), sink)
+            .expect("a stream");
+        let before = guest.pings();
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        let streaming = guest.pings() - before;
+        assert!((18..=22).contains(&streaming), "{streaming} in ten seconds");
+        drop(stream);
+        // All that time the session was the same one.
+        assert!(matches!(client.state(), LinkState::Connected(_)));
+        assert_eq!(dial.dials(), 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_that_says_nothing_for_two_seconds_is_dead_though_it_never_closed() {
+        let (client, dial, mut arrivals, _guest) = connected().await;
+        let (sink, got) = kept();
+        let mut stream = client
+            .streams(PREVIEW)
+            .begin_stream(&german(), sink)
+            .expect("a stream");
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        // The network drops: nothing passes, nothing closes.
+        dial.line().stall();
+        let dropped = Instant::now();
+        until("the link notices", || {
+            !matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        let took = dropped.elapsed();
+        assert!(
+            took >= Duration::from_secs(2) && took <= Duration::from_secs(3),
+            "{took:?}"
+        );
+        assert_eq!(client.offer(), None);
+        // Feeding the stream of the dead connection never waits, and no
+        // stream begins while there is no session.
+        stream.feed(&[0.25; 512]);
+        let (sink, _) = kept();
+        assert!(client
+            .streams(PREVIEW)
+            .begin_stream(&german(), sink)
+            .is_none());
+
+        // The network back, the link has a new session by itself; the old
+        // stream is not carried over to it.
+        dial.new_line();
+        let mut again = arrivals.accept(offer()).await;
+        until("the new session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        stream.feed(&[0.25; 512]);
+        drop(stream);
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(again.so_far(), Vec::new());
+        assert!(got.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_server_that_hangs_is_dead_after_two_seconds_too() {
+        let (client, _dial, _arrivals, mut guest) = connected().await;
+        // It takes what comes and answers nothing.
+        guest.mute();
+        let hung = Instant::now();
+        until("the link notices", || {
+            !matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        // Idle, the next sign of life goes within five seconds; two seconds
+        // without its answer are the end.
+        let took = hung.elapsed();
+        assert!(took <= Duration::from_secs(8), "{took:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_the_server_closes_is_dialled_again_at_once() {
+        let (client, dial, mut arrivals, mut guest) = connected().await;
+        guest.close();
+        let closed = Instant::now();
+        let _again = arrivals.accept(offer()).await;
+        until("the new session", || {
+            matches!(client.state(), LinkState::Connected(_)) && dial.dials() == 2
+        })
+        .await;
+        assert!(closed.elapsed() < Duration::from_secs(1));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_slow_line_that_carries_a_large_message_is_not_a_dead_one() {
+        let (client, dial, _arrivals, mut guest) = connected().await;
+        // 20 kB a second: the message below takes more than six seconds,
+        // and the signs of life wait behind it with their answers.
+        dial.line().slow(2000, Duration::from_millis(100));
+        let (sink, _) = kept();
+        let mut stream = client
+            .streams(PREVIEW)
+            .begin_stream(&german(), sink)
+            .expect("a stream");
+        stream.feed(&vec![0.25; 64_000]);
+        let begun = Instant::now();
+        let Said::Text(ClientMessage::StreamBegin { id, .. }) = guest.next().await else {
+            panic!("the stream begins first");
+        };
+        let head = AudioHead {
+            kind: AudioKind::Stream,
+            id,
+        };
+        assert_eq!(guest.next().await, Said::Audio(head, 64_000));
+        assert!(
+            begun.elapsed() > Duration::from_secs(6),
+            "{:?}",
+            begun.elapsed()
+        );
+        assert!(matches!(client.state(), LinkState::Connected(_)));
+        assert_eq!(dial.dials(), 1, "the session was never given up");
+        drop(stream);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_slow_line_that_stops_carrying_is_dead_two_seconds_later() {
+        let (client, dial, _arrivals, _guest) = connected().await;
+        dial.line().slow(2000, Duration::from_millis(100));
+        let (sink, _) = kept();
+        let mut stream = client
+            .streams(PREVIEW)
+            .begin_stream(&german(), sink)
+            .expect("a stream");
+        stream.feed(&vec![0.25; 64_000]);
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        assert!(matches!(client.state(), LinkState::Connected(_)));
+        dial.line().stall();
+        let dropped = Instant::now();
+        until("the link notices", || {
+            !matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+        // Two seconds after the last sign of life that the line still
+        // answered by carrying something, which was a moment before it
+        // stopped.
+        let took = dropped.elapsed();
+        assert!(
+            took >= Duration::from_millis(1800) && took <= Duration::from_secs(3),
+            "{took:?}"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn another_server_set_ends_the_session_and_opens_one_there() {
+        let (client, dial, mut arrivals, mut guest) = connected().await;
+        client.set_target(target("ws://other.test:9000"));
+        assert_eq!(guest.next().await, Said::Closed);
+        let other = arrivals.accept(vec![]).await;
+        until("the other session", || client.offer() == Some(Vec::new())).await;
+        assert_eq!(
+            dial.asked(),
+            vec![
+                ("server.test".to_string(), 8443),
+                ("other.test".to_string(), 9000)
+            ]
+        );
+        assert_eq!(other.key.as_deref(), Some("Bearer annas-key"));
+        // The same server set again changes nothing.
+        client.set_target(target("ws://other.test:9000"));
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        assert_eq!(dial.dials(), 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn no_server_set_any_more_ends_the_session_and_dials_nothing() {
+        let (client, dial, _arrivals, mut guest) = connected().await;
+        client.set_target(None);
+        assert_eq!(guest.next().await, Said::Closed);
+        until("the link is off", || client.state() == LinkState::Off).await;
+        tokio::time::sleep(Duration::from_secs(120)).await;
+        assert_eq!(dial.dials(), 1);
+        assert_eq!(client.offer(), None);
+    }
+}

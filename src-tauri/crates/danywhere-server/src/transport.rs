@@ -253,7 +253,10 @@ mod tests {
         ServerMessage, UpdateKind, PROTOCOL, REFUSED_HEADER,
     };
     use danywhere_core::speech_engine::testing::RecordingEngine;
-    use danywhere_core::speech_engine::{SpeechEngine, StreamUpdate};
+    use danywhere_core::speech_engine::{SpeechEngine, StreamRequest, StreamUpdate};
+    use danywhere_core::speech_server::ServerLink;
+    use danywhere_transcription::server_client::wire::{BoxedWire, Dialing};
+    use danywhere_transcription::server_client::{Dial, Down, LinkState, ServerClient, Target};
     use futures_util::{SinkExt, StreamExt};
     use tokio::io::DuplexStream;
     use tokio::time::timeout;
@@ -729,6 +732,93 @@ mod tests {
             }
         );
         drop(socket);
+    }
+
+    /// Dials `server` over two pipes in memory, as the app's link dials a
+    /// socket.
+    struct InMemory(Arc<Server>);
+
+    impl Dial for InMemory {
+        fn dial(&self, _host: &str, _port: u16) -> Dialing {
+            let (ours, theirs) = tokio::io::duplex(1 << 16);
+            let serving = Arc::clone(&self.0);
+            tokio::spawn(async move { serving.serve(theirs).await });
+            Box::pin(async move { Ok(Box::new(ours) as BoxedWire) })
+        }
+    }
+
+    /// The app's client (`danywhere_transcription::server_client`) with
+    /// `server` set, under `key`.
+    fn app(server: &Arc<Server>, key: &str) -> ServerClient {
+        let (client, link) = ServerClient::new(Arc::new(InMemory(Arc::clone(server))));
+        tokio::spawn(link);
+        client.set_target(Some(Target {
+            address: "ws://server.test:8443".to_string(),
+            key: key.to_string(),
+        }));
+        client
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_apps_client_gets_a_recordings_words_from_this_server() {
+        let (server, place, _runs) = server();
+        let client = app(&server, ANNAS_KEY);
+        until("the session", || client.offer().is_some()).await;
+        let offer = client.offer().expect("a session");
+        assert!(offer.contains(&OfferedModel {
+            id: LIVE.to_string(),
+            live: true,
+            whole: false
+        }));
+        assert!(offer.contains(&OfferedModel {
+            id: TEXT.to_string(),
+            live: false,
+            whole: true
+        }));
+
+        let got = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = {
+            let got = Arc::clone(&got);
+            Box::new(move |update: StreamUpdate| got.lock().unwrap().push(update))
+        };
+        let german = StreamRequest {
+            language: Some("de".to_string()),
+        };
+        let mut stream = client
+            .streams(LIVE)
+            .begin_stream(&german, sink)
+            .expect("a stream");
+        stream.feed(&[0.25; 512]);
+        stream.feed(&[0.25; 256]);
+        until("the audio", || place.samples() == 768).await;
+        assert_eq!(place.requests(), vec![german]);
+        assert!(place.report(StreamUpdate::Partial("Heu".to_string())));
+        assert!(place.report(StreamUpdate::Final("Heute".to_string())));
+        until("the words", || got.lock().unwrap().len() == 2).await;
+        assert_eq!(
+            *got.lock().unwrap(),
+            vec![
+                StreamUpdate::Partial("Heu".to_string()),
+                StreamUpdate::Final("Heute".to_string())
+            ]
+        );
+        // The recording's end frees the place, and the session stays for
+        // the next one for as long as the app sends its signs of life.
+        drop(stream);
+        until("the stream's end", || place.ended() == 1).await;
+        tokio::time::sleep(Duration::from_secs(300)).await;
+        assert!(matches!(client.state(), LinkState::Connected(_)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_apps_client_is_told_that_its_key_is_none_of_the_servers() {
+        let (server, _place, _runs) = server();
+        let client = app(&server, "nobodys-key");
+        until("the answer", || {
+            client.state() == LinkState::Down(Down::Refused(Refused::Unauthorized))
+        })
+        .await;
+        assert_eq!(client.offer(), None);
     }
 
     #[tokio::test(start_paused = true)]
