@@ -793,8 +793,36 @@ mod tests {
 
         const MODEL: &str = "/models/preview.gguf";
 
+        /// Prints the engine's warnings, so that a test that fails shows
+        /// them. Why a helper didn't start is told nowhere else: the engine
+        /// logs the system's error (`Speech host: couldn't start …`) and
+        /// answers only that nothing loaded.
+        struct PrintedWarnings;
+
+        impl log::Log for PrintedWarnings {
+            fn enabled(&self, _: &log::Metadata) -> bool {
+                true
+            }
+
+            fn log(&self, record: &log::Record) {
+                println!("{}: {}", record.level(), record.args());
+            }
+
+            fn flush(&self) {}
+        }
+
+        /// Has the warnings printed from now on, in every test of this
+        /// program: a program has one logger.
+        fn print_the_warnings() {
+            static PRINTED: PrintedWarnings = PrintedWarnings;
+            if log::set_logger(&PRINTED).is_ok() {
+                log::set_max_level(log::LevelFilter::Warn);
+            }
+        }
+
         /// A helper that runs `script` after its shebang.
         fn helper(folder: &Path, script: &str) -> PathBuf {
+            print_the_warnings();
             let path = folder.join("danywhere-live-host");
             std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
