@@ -97,7 +97,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 
 - `main.rs` - the process entry: environment fixes per platform, the transcription worker's own entry, then the CLI and `run`; `lib.rs` - Tauri setup, plugins, the managers in Tauri state, every command registered in `collect_commands!`
 - `commands/` - the Tauri commands, one file per domain; `app_ports/` - the app side of the core's ports (`AppSide`); `coordinator_effects.rs` - what the coordinator's decisions do to recordings and windows
-- `app_managers.rs` - builds the managers' hosts (their side of the core's ports) and the live preview: `live_host_locations` says where the helper `danywhere-live-host` is looked for (the environment variable `DANYWHERE_LIVE_HOST`, then `<resources>/danywhere-live-host/`)
+- `app_managers.rs` - builds the managers' hosts (their side of the core's ports), the live preview and Sharplight's recognition of whole recordings: `live_host_locations` says where the helper `danywhere-live-host` is looked for (the environment variable `DANYWHERE_LIVE_HOST`, then `<resources>/danywhere-live-host/`); `speech_helper` finds it once for both uses (`SpeechHelper`: the program, its Sharplight folder and its preparation in the background), `live_preview` and `sharplight_recognition` each give it a process of its own
 - `shortcut/` - registering the shortcuts through one of two backends behind `backend.rs`, chosen by the setting `keyboard_implementation` (`handy_keys.rs`: the handy-keys library; `tauri_impl.rs`: Tauri's global-shortcut plugin); `overlay.rs`, `tray.rs` - the recording overlay and the tray; `settings_store.rs` - opens the settings file (`danywhere-storage`'s `settings_disk`) and reports what it found
 - `cli.rs`, `headless.rs`, `signal_handle.rs` - the command line, the windowless `--transcribe-file`, `--list-devices` and `--list-models`, and remote control (see [CLI Parameters](#cli-parameters))
 - `build_info.rs` - the commit the binary was built from, which `src-tauri/build.rs` takes from git (or from `DANYWHERE_BUILD_COMMIT` in a build without `.git`); `--version` and the log's first line name it, and the CI's package checks compare it with the commit they built
@@ -109,6 +109,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 - `start_keys.rs`, `end_keys.rs`, `instruction_keys.rs` - the shortcuts that start, end and instruct a dictation; `prompt_library.rs`, `factory_prompts.rs`, `post_processing.rs` - prompts and post-processing; `word_lists.rs`
 - `dictation_start.rs`, `dictation_flow/`, `transcription_coordinator.rs`, `delivery.rs` - a dictation from the shortcut to the inserted text: the coordinator's state machine decides, the flow transcribes, post-processes, stores and delivers
 - `live_preview.rs` - where a recording's live preview comes from: the dictation's own streaming model, or, with the profile's setting `live_preview_beside_model`, the preview's model beside it (which languages, and why not: `PreviewUnavailable`); `speech_engine.rs` - the port `SpeechEngine` for a speech engine in a process of its own, which that model runs behind
+- `recognition.rs` - which engine recognizes a recording once it has ended: the transcription worker (transcribe.cpp), or, with the application's setting `recognition_through_sharplight` (Debug page, off out of the box), the same helper on Sharplight for the models and computers the table `SHARPLIGHT_RECOGNIZES` names (only what was measured to be at least as good there); why Sharplight doesn't take a model now (`Unavailable`, which the switch's row says) and the port `RunEngine` for whole recordings, beside `SpeechEngine` for streams; `decode_policy.rs` - how a model's long recordings are decoded, and how long their pieces are for each engine (`PieceLimits`: Sharplight gets pieces of 30 s at most, which it takes whole)
 - `notices.rs` - errors and warnings for the user (see [Error notices](#error-notices)); `history_versions.rs`, `history_search.rs` - History's versions and search
 - `catalog/`, `model_selection.toml` - the speech models on offer and which one is recommended; `local_models/` - the local post-processing models on offer; the ports (`events.rs`, `surface.rs`, `machinery.rs`, …) and `fake_app.rs`, the fake app for tests
 
@@ -128,8 +129,9 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 #### Transcription adapter (`src-tauri/crates/danywhere-transcription/src/`)
 
 - `model.rs`, `model/download.rs` - the speech models on disk and their downloads (Hugging Face, then the mirror)
-- `transcription.rs`, `transcription/` - the transcription manager: loads a model, transcribes a dictation, a file or the live preview; `transcription/preview.rs` feeds a recording to the preview's model beside the dictation's model
-- `speech_host.rs` - the helper process `danywhere-live-host` (`src-live-host/`) as the core's `SpeechEngine`: starts it and speaks its protocol over standard input and output
+- `transcription.rs`, `transcription/` - the transcription manager: loads a model, transcribes a dictation, a file or the live preview; `transcription/preview.rs` feeds a recording to the preview's model beside the dictation's model; `transcription/recognition.rs` holds the dictation's model in the worker or in Sharplight, one engine at a time, and goes back to the worker in silence (a model the helper doesn't load, a run it fails: the worker runs the same audio and every run after it until the model is loaded again; a cancel is no failure)
+- `speech_host.rs` - the helper process `danywhere-live-host` (`src-live-host/`) as the core's `SpeechEngine`: starts it and speaks its protocol over standard input and output; `speech_host/whole.rs` - the same process as the core's `RunEngine` for whole recordings (load, run, cancel, let go)
+- `speech_prepare.rs` - prepares the helper for its models in the background (`danywhere-live-host --prepare`, with `--no-live` for a model that only transcribes whole recordings): its first start with a new Sharplight, model or system compiles for a quarter of a minute, which no dictation should wait for; a marker per model says it is done, and until then the worker transcribes
 - `engine_supervisor/` - runs transcribe.cpp in a worker process (the same executable started again, see `src-tauri/src/main.rs`), so a driver fault, an abort or a hang ends the worker, not the app
 - `transcription_jobs.rs` - background jobs that transcribe and post-process History entries again; `language_detection/` - spoken language detection
 
@@ -165,7 +167,7 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 
 **Command-Event Architecture:** Frontend → Backend via Tauri commands; Backend → Frontend via typed events.
 
-**Pipeline Processing:** Audio → voice activity detection → transcribe.cpp (Whisper, Parakeet, …) in its worker process → optional post-processing (a provider's API or the local model) → History → paste or another way of delivery. While the recording runs, a streaming model shows its words in the Live overlay; with the setting `live_preview_beside_model`, a second model in the helper `danywhere-live-host` shows them beside any other model and never writes the inserted text (`src-tauri/crates/danywhere-core/src/live_preview.rs`)
+**Pipeline Processing:** Audio → voice activity detection → transcribe.cpp (Whisper, Parakeet, …) in its worker process → optional post-processing (a provider's API or the local model) → History → paste or another way of delivery. While the recording runs, a streaming model shows its words in the Live overlay; with the setting `live_preview_beside_model`, a second model in the helper `danywhere-live-host` shows them beside any other model and never writes the inserted text (`src-tauri/crates/danywhere-core/src/live_preview.rs`). With the setting `recognition_through_sharplight`, a second process of that helper recognizes the recording instead of transcribe.cpp where the core's table says so, and transcribe.cpp takes over in silence whenever it can't (`src-tauri/crates/danywhere-core/src/recognition.rs`)
 
 **State Flow:** Zustand store → Tauri command → `update_settings` in the core, under its lock → `settings_store.json` through `danywhere-storage`'s `settings_disk`
 
@@ -180,14 +182,14 @@ Where to look first in each crate. The doc comment at the top of each crate's li
 - `rodio` - Audio playback for feedback sounds
 - `rusqlite` - The History database
 - Sharplight (.NET, in the helper `src-llm-host/`) - Runs the local post-processing model; the app talks to the helper over HTTP on `127.0.0.1`
-- Sharplight (.NET, a newer state in the helper `src-live-host/`, pinned by `src-live-host/sharplight.lock`) - Runs the streaming speech model of the live preview beside any speech model; the app talks to the helper over its standard input and output
+- Sharplight (.NET, a newer state in the helper `src-live-host/`, pinned by `src-live-host/sharplight.lock`) - Runs the streaming speech model of the live preview beside any speech model and, in a second process, the dictation's own model where `recognition_through_sharplight` hands it over; the app talks to the helper over its standard input and output
 
 ### Application Flow
 
 1. **Initialization:** the app loads and migrates the settings, starts the managers and registers the shortcuts; the main window stays hidden with `start_hidden` or `--start-hidden`.
 2. **First run:** onboarding asks for the spoken languages, then for a speech model (`src/components/onboarding/onboardingStore.ts` has the steps). Nothing downloads by itself: the model is downloaded when the user clicks for it, here or later under Models. Downloads come from Hugging Face, or from the mirror in `src-tauri/crates/danywhere-core/src/model_selection.toml` when that fails, into the `models` folder of the app's data. The list of models is `src-tauri/crates/danywhere-core/src/catalog/catalog.json`, a copy that `bun run sync:catalog` takes from the `@handy-computer/models` package.
 3. **Recording:** a start shortcut (toggle or hold) starts the recorder; voice activity detection leaves out the silence. With the Live overlay, a streaming model shows the words while the recording runs; with the profile's setting `live_preview_beside_model`, the preview's model in the helper `danywhere-live-host` shows them beside any other model.
-4. **Transcription:** the transcription manager runs the selected model in the engine's worker process.
+4. **Transcription:** the transcription manager runs the selected model in the engine's worker process, or, with the setting `recognition_through_sharplight` and a model of the core's table, in the helper `danywhere-live-host`; the worker runs whatever the helper can't.
 5. **Post-processing (optional, per profile):** an LLM provider, or the local model through the helper `danywhere-llm-host`, reworks the text with the profile's prompts, a spoken instruction or the selected text as context.
 6. **Output:** the shortcut that ended the dictation decides what follows the text (such as Enter). With Accessibility the text is pasted into the application in front; without it, on macOS, it waits for the input method or the "Insert Last Dictation" service (`src-tauri/crates/danywhere-core/src/delivery.rs`). Every dictation goes to History.
 
@@ -312,10 +314,13 @@ DanyWhere supports command-line parameters on all platforms for integration with
 | `-f`, `--transcribe-file <WAV>` | Transcribe a 16 kHz mono WAV through the app's batch path and exit (no microphone, no download: the model must be installed) |
 | `--model <ID>`                  | The model for `--transcribe-file` (default: the selected one)                                                                |
 | `--device-index <N>`            | The compute device for `--transcribe-file`, by its index from `--list-devices` (transcribe.cpp models only)                  |
+| `--engine <ENGINE>`             | Who recognizes `--transcribe-file`: `worker` (transcribe.cpp) or `sharplight`, whatever the setting and the table say        |
 | `--repeat <N>`                  | Transcribe N times; `best_ms` reports the fastest run                                                                        |
 | `--json`                        | Print the results of `--transcribe-file` and `--list-models` as JSON                                                         |
 | `--list-devices`                | List transcribe.cpp's compute devices with their indices and exit                                                            |
 | `--list-models`                 | List the available models with their ids and exit                                                                            |
+
+`--engine` is for measuring one engine against the other. The result of `--transcribe-file` names the engine that held the model in the end (`engine` in the JSON, `engine=` in the text line): `worker` although `sharplight` was asked for means the helper wasn't there or failed, and the log says why. The JSON also gives the language the runs were set up with (`language`, `null` when the model detects it itself, and `language_source`) and `cut_short` (`repetition` or `limit` when the model stopped before the end of the audio).
 
 **Signals (macOS and Linux):** `SIGUSR2` toggles recording like `--toggle-transcription`. On macOS `SIGUSR1` toggles recording with post-processing; on Linux it is left to WebKitGTK's garbage collector, so use `--toggle-post-process` there.
 
