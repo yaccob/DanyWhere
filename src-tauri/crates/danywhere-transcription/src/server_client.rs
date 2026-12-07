@@ -628,6 +628,36 @@ mod tests {
         assert_eq!(dial.dials(), 1);
     }
 
+    /// Found in DanyWhere Dev on 2026-12-07: a server on the same computer
+    /// answers a sign of life within the millisecond it was sent in, and the
+    /// link took the answer for older than the sign: two seconds later the
+    /// session counted as dead, with the server there all the time.
+    #[tokio::test(start_paused = true)]
+    async fn an_answer_within_the_millisecond_of_its_sign_of_life_counts() {
+        let (client, dial, mut arrivals) = client();
+        client.set_target(target("ws://server.test:8443"));
+        until("the connection", || dial.dials() == 1).await;
+        // On a real line the session opens some fraction of a millisecond
+        // after the connection was made, and no sign of life falls on a
+        // whole millisecond of the connection's own clock. The test's clock
+        // moves in whole milliseconds unless it is told.
+        tokio::time::advance(Duration::from_micros(300)).await;
+        let guest = arrivals.accept(offer()).await;
+        until("the session", || {
+            matches!(client.state(), LinkState::Connected(_))
+        })
+        .await;
+
+        // A minute without a dictation: the server answers every sign of
+        // life at once.
+        let before = guest.pings();
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        let idle = guest.pings() - before;
+        assert!((11..=13).contains(&idle), "{idle} in a minute");
+        assert!(matches!(client.state(), LinkState::Connected(_)));
+        assert_eq!(dial.dials(), 1, "the session is still the first one");
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_connection_that_says_nothing_for_two_seconds_is_dead_though_it_never_closed() {
         let (client, dial, mut arrivals, _guest) = connected().await;

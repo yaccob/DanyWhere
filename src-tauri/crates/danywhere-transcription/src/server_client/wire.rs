@@ -107,15 +107,18 @@ pub enum Down {
     NotAServer,
 }
 
-/// When the server last showed that it is there.
+/// When the server last showed that it is there. Kept as exactly as the
+/// clock tells it: a server on the same computer answers a sign of life
+/// within the millisecond it was sent in, and an answer rounded down to its
+/// millisecond would look older than the sign it answers.
 #[derive(Debug)]
 pub struct Activity {
     /// What the times below count from.
     base: Instant,
-    /// When bytes of the server last arrived, in ms after `base`.
-    read_ms: AtomicU64,
+    /// When bytes of the server last arrived, in ns after `base`.
+    read_ns: AtomicU64,
     /// When the server last made room for bytes that had to wait for it.
-    pushed_ms: AtomicU64,
+    pushed_ns: AtomicU64,
     /// A write waits for room.
     waiting: AtomicBool,
 }
@@ -124,24 +127,25 @@ impl Activity {
     fn new() -> Arc<Self> {
         Arc::new(Self {
             base: Instant::now(),
-            read_ms: AtomicU64::new(0),
-            pushed_ms: AtomicU64::new(0),
+            read_ns: AtomicU64::new(0),
+            pushed_ns: AtomicU64::new(0),
             waiting: AtomicBool::new(false),
         })
     }
 
-    fn now_ms(&self) -> u64 {
-        u64::try_from(Instant::now().duration_since(self.base).as_millis()).unwrap_or(u64::MAX)
+    /// Now, in ns after `base`; a connection lasts no 584 years.
+    fn now_ns(&self) -> u64 {
+        u64::try_from(Instant::now().duration_since(self.base).as_nanos()).unwrap_or(u64::MAX)
     }
 
     /// The server's last sign that it is there: bytes of its own, or room
     /// it made for bytes of the app that waited.
     pub fn last_sign(&self) -> Instant {
-        let ms = self
-            .read_ms
+        let ns = self
+            .read_ns
             .load(Ordering::Relaxed)
-            .max(self.pushed_ms.load(Ordering::Relaxed));
-        self.base + std::time::Duration::from_millis(ms)
+            .max(self.pushed_ns.load(Ordering::Relaxed));
+        self.base + std::time::Duration::from_nanos(ns)
     }
 }
 
@@ -160,8 +164,8 @@ impl<S: AsyncRead + Unpin> AsyncRead for Counted<S> {
         let before = buf.filled().len();
         let poll = Pin::new(&mut self.inner).poll_read(cx, buf);
         if matches!(poll, Poll::Ready(Ok(()))) && buf.filled().len() > before {
-            let now = self.activity.now_ms();
-            self.activity.read_ms.store(now, Ordering::Relaxed);
+            let now = self.activity.now_ns();
+            self.activity.read_ns.store(now, Ordering::Relaxed);
         }
         poll
     }
@@ -182,8 +186,8 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for Counted<S> {
                 // Bytes that had to wait went out: the other side took what
                 // was in their way.
                 if self.activity.waiting.swap(false, Ordering::Relaxed) && written > 0 {
-                    let now = self.activity.now_ms();
-                    self.activity.pushed_ms.store(now, Ordering::Relaxed);
+                    let now = self.activity.now_ns();
+                    self.activity.pushed_ns.store(now, Ordering::Relaxed);
                 }
                 Poll::Ready(Ok(written))
             }
