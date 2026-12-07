@@ -34,6 +34,8 @@ pub mod system_memory;
 pub mod system_proxy;
 #[cfg(target_os = "macos")]
 pub mod title_query;
+#[cfg(target_os = "linux")]
+mod tool_lookup;
 pub mod utils;
 pub mod webkit_renderer;
 pub mod window_capture;
