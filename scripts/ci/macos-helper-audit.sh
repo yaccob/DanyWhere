@@ -68,7 +68,7 @@ audit_helper() {
     else
       echo "$details" | grep '^Signature=adhoc$' > /dev/null || fail "$file is not signed ad hoc, as a build without an identity signs"
     fi
-    echo "$name: ${file#"$dir"/} $(echo "$details" | grep -E '^(Identifier|CodeDirectory)=' | tr '\n' ' ')"
+    echo "$name: ${file#"$dir"/} $(echo "$details" | sed -n -e 's/^Identifier=//p' -e 's/^CodeDirectory .*\(flags=[^ ]*\).*/\1/p' | tr '\n' ' ')"
     count=$((count + 1))
   done < <(find "$dir" -type f | LC_ALL=C sort)
 

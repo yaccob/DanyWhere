@@ -77,8 +77,8 @@ done < <(find "$dir" -type f | LC_ALL=C sort)
 echo "${label} danywhere-live-host: $total bytes in all"
 
 # The other helper's shader compiler library has the same name. The log says whether it is the same file too: if it
-# is, a package could carry it once. (On macOS each helper's copy carries its own signature, so the two differ there
-# even when they came from the same package.)
+# is, a package could carry it once. (On macOS a build that signs gives each copy a signature with its own timestamp,
+# so the two differ there although they came from the same package; signed ad hoc they stay the same file.)
 # shellcheck disable=SC2086
 for library in "$dir"/$slang; do
   other="$dir/../danywhere-llm-host/$(basename "$library")"
