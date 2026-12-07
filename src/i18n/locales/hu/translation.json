@@ -833,6 +833,15 @@
         "noHelper": "A DanyWhere ezen változata nem tartalmazza a Sharplight segédprogramját az átíráshoz.",
         "failing": "A Sharplight itt ismételten hibázik. A DanyWhere újraindításáig a transcribe.cpp ír át."
       },
+      "speechWorker": {
+        "title": "Rust nyelvű program a modellekhez",
+        "description": "Kísérlet: a Sharplight által futtatott modelleket a Sharplight szokásos segédprogramja helyett egy Rust nyelven írt program tartja betöltve. A DanyWhere következő indításától érvényes.",
+        "worker": "A Rust nyelvű program tartja betöltve a Sharplight modelljeit.",
+        "workerAtNextStart": "A DanyWhere következő indításakor a Rust nyelvű program veszi át őket.",
+        "helperAtNextStart": "A Rust nyelvű program még fut. A DanyWhere következő indításakor ismét a Sharplight szokásos segédprogramja veszi át őket.",
+        "notThisComputer": "Ezen a számítógépen nem lehetséges.",
+        "notInThisBuild": "A DanyWhere ezen változata nem tartalmaz Rust nyelvű programot."
+      },
       "danywhereServer": {
         "title": "DanyWhere szerver",
         "description": "Egy DanyWhere szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat. Ha nem szeretne szervert használni, hagyja üresen a címet.",

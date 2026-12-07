@@ -833,6 +833,15 @@
         "noHelper": "Toto sestavení DanyWhere neobsahuje pomocný program Sharplight pro přepis.",
         "failing": "Sharplight zde opakovaně selhává. Do restartu DanyWhere přepisuje transcribe.cpp."
       },
+      "speechWorker": {
+        "title": "Program v Rustu pro modely",
+        "description": "Zkouška: program napsaný v Rustu drží načtené modely, které spouští Sharplight, místo obvyklého pomocného programu Sharplight. Platí od příštího spuštění DanyWhere.",
+        "worker": "Program v Rustu drží načtené modely Sharplight.",
+        "workerAtNextStart": "Program v Rustu je převezme při příštím spuštění DanyWhere.",
+        "helperAtNextStart": "Program v Rustu stále běží. Při příštím spuštění DanyWhere je opět převezme obvyklý pomocný program Sharplight.",
+        "notThisComputer": "Na tomto počítači to není možné.",
+        "notInThisBuild": "Toto sestavení DanyWhere neobsahuje program v Rustu."
+      },
       "danywhereServer": {
         "title": "Server DanyWhere",
         "description": "Server DanyWhere přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní. Chcete-li žádný server nepoužívat, nechte adresu prázdnou.",

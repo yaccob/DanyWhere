@@ -833,6 +833,15 @@
         "noHelper": "Ta kompilacja DanyWhere nie zawiera programu pomocniczego Sharplight do transkrypcji.",
         "failing": "Sharplight wciąż tu zawodzi. Do ponownego uruchomienia DanyWhere transkrybuje transcribe.cpp."
       },
+      "speechWorker": {
+        "title": "Program w języku Rust dla modeli",
+        "description": "Próba: program napisany w języku Rust utrzymuje wczytane modele, które uruchamia Sharplight, zamiast zwykłego programu pomocniczego Sharplight. Obowiązuje od następnego uruchomienia DanyWhere.",
+        "worker": "Program w języku Rust utrzymuje wczytane modele Sharplight.",
+        "workerAtNextStart": "Program w języku Rust przejmie je przy następnym uruchomieniu DanyWhere.",
+        "helperAtNextStart": "Program w języku Rust nadal działa. Przy następnym uruchomieniu DanyWhere ponownie przejmie je zwykły program pomocniczy Sharplight.",
+        "notThisComputer": "Niemożliwe na tym komputerze.",
+        "notInThisBuild": "Ta kompilacja DanyWhere nie zawiera programu w języku Rust."
+      },
       "danywhereServer": {
         "title": "Serwer DanyWhere",
         "description": "Serwer DanyWhere transkrybuje zamiast tego komputera i pokazuje słowa już podczas dyktowania, za pomocą modeli mowy, które oferuje. Gdy nie odpowiada, robi to ten komputer jak dotąd, a powiadomienie o tym informuje. Zostaw adres pusty, aby nie używać serwera.",
