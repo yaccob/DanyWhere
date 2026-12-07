@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use danywhere_core::live_preview::{
-    preview_source, PreviewSource, PreviewStream, PreviewUnavailable,
+    preview_source, why_no_preview, PreviewSource, PreviewStream, PreviewUnavailable,
 };
 use danywhere_core::settings::AppSettings;
 use log::{debug, info};
@@ -74,9 +74,11 @@ impl TranscriptionManager {
         selected_language: &str,
         spoken_languages: &[String],
     ) -> Option<PreviewUnavailable> {
-        // Stub.
-        let _ = (selected_language, spoken_languages);
-        None
+        let ready = match &self.host.preview {
+            Some(preview) => preview.ready(),
+            None => Err(PreviewUnavailable::NoHelper),
+        };
+        why_no_preview(selected_language, spoken_languages, ready)
     }
 
     /// Begins the preview of a recording with `settings` in the preview's

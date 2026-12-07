@@ -105,9 +105,11 @@ pub fn preview_language(
     spoken_languages: &[String],
 ) -> Option<Option<&'static str>> {
     if selected_language.trim().eq_ignore_ascii_case(AUTOMATIC) {
-        // Stub.
-        let _ = spoken_languages;
-        return None;
+        let all_shown = !spoken_languages.is_empty()
+            && spoken_languages
+                .iter()
+                .all(|language| shown_language(language).is_some());
+        return all_shown.then_some(None);
     }
     shown_language(selected_language).map(Some)
 }
@@ -130,6 +132,7 @@ fn shown_language(code: &str) -> Option<&'static str> {
 /// Why the preview's model can't show a dictation's words now. The settings
 /// say so under the switch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
 pub enum PreviewUnavailable {
     /// This computer doesn't run the helper: an Intel Mac, or a processor
     /// without the instructions the helper is built for.
@@ -162,9 +165,14 @@ pub fn why_no_preview(
     spoken_languages: &[String],
     ready: Result<(), PreviewUnavailable>,
 ) -> Option<PreviewUnavailable> {
-    // Stub.
-    let _ = (selected_language, spoken_languages);
-    ready.err()
+    let other_language = preview_language(selected_language, spoken_languages).is_none();
+    match ready {
+        Err(reason @ (PreviewUnavailable::NotThisComputer | PreviewUnavailable::NoHelper)) => {
+            Some(reason)
+        }
+        _ if other_language => Some(PreviewUnavailable::OtherLanguage),
+        ready => ready.err(),
+    }
 }
 
 /// A preview's text as the overlay shows it: what is confirmed and, after
