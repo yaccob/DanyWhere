@@ -18,6 +18,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
 use crate::settings::OverlayStyle;
 use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamUpdate};
 
@@ -36,9 +39,11 @@ pub const PREVIEW_MODEL_ID: &str =
 /// The languages the preview's model shows words for beside another model:
 /// the two it was measured in (sidecar note
 /// `qa/2026-12-07_0015_auftrag-live-vorschau-ueber-sharplight-einbauen.md`).
-/// A dictation in another language, or without a fixed one, shows what it
-/// showed before the setting.
+/// A dictation in another language shows what it showed before the setting.
 pub const PREVIEW_LANGUAGES: [&str; 2] = ["de", "en"];
+
+/// The setting for a dictation whose language DanyWhere detects.
+const AUTOMATIC: &str = "auto";
 
 /// Where one recording's preview comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,14 +52,16 @@ pub enum PreviewSource {
     None,
     /// The dictation's model streams and shows its own words.
     OwnModel,
-    /// The preview's model shows them, told the dictation's `language`.
-    BesideModel { language: &'static str },
+    /// The preview's model shows them, told the dictation's `language`;
+    /// `None` leaves the language to the preview's model, which detects it.
+    BesideModel { language: Option<&'static str> },
 }
 
 /// Where the preview of a dictation comes from: `beside_model` is its
 /// profile's setting, `model_streams` what its model says,
-/// `selected_language` the language it is dictated in and `ready` whether
-/// the preview's model can show words now ([`PreviewEngine::ready`]).
+/// `selected_language` the language it is dictated in, `spoken_languages`
+/// the languages its profile names, and `ready` whether the preview's model
+/// can show words now ([`PreviewEngine::ready`]).
 ///
 /// A model that streams always shows its own words: its stream also writes
 /// the inserted text, and the preview's model beside it would hold a
@@ -67,6 +74,7 @@ pub fn preview_source(
     overlay_style: OverlayStyle,
     model_streams: bool,
     selected_language: &str,
+    spoken_languages: &[String],
     ready: bool,
 ) -> PreviewSource {
     if model_streams {
@@ -75,17 +83,39 @@ pub fn preview_source(
     if !beside_model || overlay_style != OverlayStyle::Live || !ready {
         return PreviewSource::None;
     }
-    match preview_language(selected_language) {
+    match preview_language(selected_language, spoken_languages) {
         Some(language) => PreviewSource::BesideModel { language },
         None => PreviewSource::None,
     }
 }
 
-/// The language the preview's model is told for a dictation in
-/// `selected_language` (a code such as `de`, `de-DE` or `en_US`); `None`
-/// for a language it shows no words for, and for `auto`.
-pub fn preview_language(selected_language: &str) -> Option<&'static str> {
-    let primary = selected_language
+/// What the preview's model is told for a dictation in `selected_language`
+/// (a code such as `de`, `de-DE` or `en_US`, or `auto`) by a profile that
+/// names `spoken_languages`: `Some(Some(language))` for a language it shows
+/// words for, `Some(None)` when it finds the language itself, `None` when
+/// the dictation gets no preview from it.
+///
+/// With `auto` the preview's model detects the language, which it does as
+/// well as with the language named (measured for German and English). It
+/// would detect any of its languages, though, so it runs only when every
+/// language the profile names is one it shows words for; a profile that
+/// names none has not said what it dictates in.
+pub fn preview_language(
+    selected_language: &str,
+    spoken_languages: &[String],
+) -> Option<Option<&'static str>> {
+    if selected_language.trim().eq_ignore_ascii_case(AUTOMATIC) {
+        // Stub.
+        let _ = spoken_languages;
+        return None;
+    }
+    shown_language(selected_language).map(Some)
+}
+
+/// The language of [`PREVIEW_LANGUAGES`] that `code` names (`de`, `de-DE`,
+/// `en_US`); only the primary language as a whole counts.
+fn shown_language(code: &str) -> Option<&'static str> {
+    let primary = code
         .split(['-', '_'])
         .next()
         .unwrap_or_default()
@@ -97,14 +127,18 @@ pub fn preview_language(selected_language: &str) -> Option<&'static str> {
         .find(|language| *language == primary.as_str())
 }
 
-/// Why the preview's model can't show a dictation's words now.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Why the preview's model can't show a dictation's words now. The settings
+/// say so under the switch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub enum PreviewUnavailable {
     /// This computer doesn't run the helper: an Intel Mac, or a processor
     /// without the instructions the helper is built for.
     NotThisComputer,
     /// This build has no helper.
     NoHelper,
+    /// The dictation's language is none the preview's model shows words
+    /// for ([`PREVIEW_LANGUAGES`]).
+    OtherLanguage,
     /// The preview's model isn't downloaded.
     NoModel,
     /// The helper hasn't run with this model on this system yet: its first
@@ -113,6 +147,24 @@ pub enum PreviewUnavailable {
     NotPrepared,
     /// The helper keeps failing to start or to load the model.
     Failing,
+}
+
+/// Why a dictation in `selected_language`, by a profile that names
+/// `spoken_languages`, gets no words from the preview's model, for the
+/// settings to say under the switch; `None` when it does. `ready` is the
+/// preview's own answer ([`PreviewEngine::ready`]).
+///
+/// What a user can do nothing about comes first (the computer, the build),
+/// then the language, then what a download or a little waiting changes: no
+/// one should download the model for a language it shows no words for.
+pub fn why_no_preview(
+    selected_language: &str,
+    spoken_languages: &[String],
+    ready: Result<(), PreviewUnavailable>,
+) -> Option<PreviewUnavailable> {
+    // Stub.
+    let _ = (selected_language, spoken_languages);
+    ready.err()
 }
 
 /// A preview's text as the overlay shows it: what is confirmed and, after
@@ -147,11 +199,12 @@ pub trait PreviewEngine: Send + Sync {
     /// starts nothing: every dictation's start asks.
     fn ready(&self) -> Result<(), PreviewUnavailable>;
 
-    /// Begins the preview of one recording spoken in `language`; `text`
-    /// gets every change. Returns at once: a model that still loads shows
-    /// the words a little later, none are lost. `None` when no preview can
-    /// run now: the recording goes on without one.
-    fn begin(&self, language: &str, text: PreviewSink) -> Option<Box<dyn PreviewStream>>;
+    /// Begins the preview of one recording spoken in `language` (`None`:
+    /// the preview's model finds it); `text` gets every change. Returns at
+    /// once: a model that still loads shows the words a little later, none
+    /// are lost. `None` when no preview can run now: the recording goes on
+    /// without one.
+    fn begin(&self, language: Option<&str>, text: PreviewSink) -> Option<Box<dyn PreviewStream>>;
 
     /// Lets the preview's model go, as the dictation's model is let go
     /// after its time without use.
@@ -221,7 +274,7 @@ impl PreviewEngine for ModelPreview {
         self.usable_model().map(|_| ())
     }
 
-    fn begin(&self, language: &str, text: PreviewSink) -> Option<Box<dyn PreviewStream>> {
+    fn begin(&self, language: Option<&str>, text: PreviewSink) -> Option<Box<dyn PreviewStream>> {
         let model = self.usable_model().ok()?;
         if !self.engine.load(&model) {
             return None;
@@ -229,7 +282,7 @@ impl PreviewEngine for ModelPreview {
         let shown = Mutex::new(PreviewText::default());
         let stream = self.engine.begin_stream(
             &StreamRequest {
-                language: Some(language.to_string()),
+                language: language.map(str::to_string),
             },
             Box::new(move |update| {
                 let mut shown = shown.lock().unwrap_or_else(PoisonError::into_inner);
@@ -263,7 +316,7 @@ pub mod testing {
     #[derive(Default)]
     struct Seen {
         unavailable: Option<PreviewUnavailable>,
-        languages: Vec<String>,
+        languages: Vec<Option<String>>,
         samples: usize,
         ended: usize,
         unloads: usize,
@@ -285,8 +338,9 @@ pub mod testing {
             self.seen().unavailable = Some(reason);
         }
 
-        /// The language of every stream begun, in order.
-        pub fn languages(&self) -> Vec<String> {
+        /// The language of every stream begun, in order; `None` for one
+        /// left to the preview's model.
+        pub fn languages(&self) -> Vec<Option<String>> {
             self.seen().languages.clone()
         }
 
@@ -326,12 +380,16 @@ pub mod testing {
             }
         }
 
-        fn begin(&self, language: &str, text: PreviewSink) -> Option<Box<dyn PreviewStream>> {
+        fn begin(
+            &self,
+            language: Option<&str>,
+            text: PreviewSink,
+        ) -> Option<Box<dyn PreviewStream>> {
             let mut seen = self.seen();
             if seen.unavailable.is_some() {
                 return None;
             }
-            seen.languages.push(language.to_string());
+            seen.languages.push(language.map(str::to_string));
             seen.sink = Some(text);
             Some(Box::new(RecordingStream(Arc::clone(&self.0))))
         }
@@ -440,7 +498,14 @@ mod tests {
     /// A dictation with the setting on, the live overlay and a model that
     /// doesn't stream, while the preview's model can show words.
     fn beside_model(language: &str) -> PreviewSource {
-        preview_source(true, OverlayStyle::Live, false, language, true)
+        preview_source(true, OverlayStyle::Live, false, language, &[], true)
+    }
+
+    fn spoken(languages: &[&str]) -> Vec<String> {
+        languages
+            .iter()
+            .map(|language| language.to_string())
+            .collect()
     }
 
     #[test]
@@ -449,14 +514,18 @@ mod tests {
         for language in ["de", "de-DE", "DE_at"] {
             assert_eq!(
                 beside_model(language),
-                PreviewSource::BesideModel { language: "de" },
+                PreviewSource::BesideModel {
+                    language: Some("de")
+                },
                 "{language}"
             );
         }
         for language in ["en", "en-US", "en-GB"] {
             assert_eq!(
                 beside_model(language),
-                PreviewSource::BesideModel { language: "en" },
+                PreviewSource::BesideModel {
+                    language: Some("en")
+                },
                 "{language}"
             );
         }
@@ -466,15 +535,73 @@ mod tests {
     fn another_language_or_none_shows_what_it_showed_before() {
         // "den" and "eng" are no German or English codes: only the primary
         // language as a whole counts.
-        for language in ["auto", "", "fr", "fr-FR", "zh-Hans", "den", "eng"] {
+        for language in ["", "fr", "fr-FR", "zh-Hans", "den", "eng"] {
             assert_eq!(beside_model(language), PreviewSource::None, "{language:?}");
         }
     }
 
     #[test]
+    fn an_automatic_dictation_is_previewed_when_its_profile_speaks_only_languages_it_shows() {
+        // The preview's model finds the language itself: it is told none.
+        for languages in [&["de"][..], &["en-US"], &["de", "en"], &["en", "de-AT"]] {
+            for automatic in ["auto", "Auto", " auto "] {
+                assert_eq!(
+                    preview_source(
+                        true,
+                        OverlayStyle::Live,
+                        false,
+                        automatic,
+                        &spoken(languages),
+                        true
+                    ),
+                    PreviewSource::BesideModel { language: None },
+                    "{automatic:?} {languages:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_automatic_dictation_in_other_languages_or_unknown_ones_shows_what_it_showed_before() {
+        // The preview's model would show French words too, which no one
+        // measured; a profile without languages has not said what it speaks.
+        for languages in [&[][..], &["fr"], &["de", "fr"], &["de", "en", "pl"]] {
+            assert_eq!(
+                preview_source(
+                    true,
+                    OverlayStyle::Live,
+                    false,
+                    "auto",
+                    &spoken(languages),
+                    true
+                ),
+                PreviewSource::None,
+                "{languages:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_fixed_language_counts_whatever_the_profile_speaks() {
+        assert_eq!(
+            preview_source(
+                true,
+                OverlayStyle::Live,
+                false,
+                "de",
+                &spoken(&["fr", "pl"]),
+                true
+            ),
+            PreviewSource::BesideModel {
+                language: Some("de")
+            }
+        );
+    }
+
+    #[test]
     fn without_the_setting_a_model_that_does_not_stream_has_no_preview() {
         assert_eq!(
-            preview_source(false, OverlayStyle::Live, false, "de", true),
+            preview_source(false, OverlayStyle::Live, false, "de", &[], true),
             PreviewSource::None
         );
     }
@@ -484,8 +611,10 @@ mod tests {
         // The trial took its switch from the environment, and only in the
         // test builds: now the profile's setting decides, and nothing else.
         assert_eq!(
-            preview_source(true, OverlayStyle::Live, false, "de", true),
-            PreviewSource::BesideModel { language: "de" }
+            preview_source(true, OverlayStyle::Live, false, "de", &[], true),
+            PreviewSource::BesideModel {
+                language: Some("de")
+            }
         );
     }
 
@@ -493,7 +622,7 @@ mod tests {
     fn a_preview_that_cannot_run_leaves_the_dictation_as_it_was() {
         // Decided before anything shows: no live overlay without words.
         assert_eq!(
-            preview_source(true, OverlayStyle::Live, false, "de", false),
+            preview_source(true, OverlayStyle::Live, false, "de", &[], false),
             PreviewSource::None
         );
     }
@@ -510,7 +639,7 @@ mod tests {
                     OverlayStyle::None,
                 ] {
                     assert_eq!(
-                        preview_source(beside, style, true, "de-DE", ready),
+                        preview_source(beside, style, true, "de-DE", &[], ready),
                         PreviewSource::OwnModel,
                         "{beside} {style:?} {ready}"
                     );
@@ -524,7 +653,7 @@ mod tests {
         // No one would see its words: it doesn't start.
         for style in [OverlayStyle::Minimal, OverlayStyle::None] {
             assert_eq!(
-                preview_source(true, style, false, "de", true),
+                preview_source(true, style, false, "de", &[], true),
                 PreviewSource::None,
                 "{style:?}"
             );
@@ -611,7 +740,10 @@ mod tests {
                 3 => host.not_prepared(),
                 _ => engine.fail(),
             }
-            assert!(preview.begin("de", no_text()).is_none(), "case {missing}");
+            assert!(
+                preview.begin(Some("de"), no_text()).is_none(),
+                "case {missing}"
+            );
             assert!(engine.loads().is_empty(), "case {missing}");
             assert!(engine.requests().is_empty(), "case {missing}");
         }
@@ -629,7 +761,9 @@ mod tests {
     #[test]
     fn a_preview_loads_its_model_and_begins_a_stream_in_the_dictations_language() {
         let (preview, engine, _host) = preview();
-        let mut stream = preview.begin("en", no_text()).expect("a preview begins");
+        let mut stream = preview
+            .begin(Some("en"), no_text())
+            .expect("a preview begins");
         assert_eq!(
             engine.loads(),
             vec![std::path::PathBuf::from("/models/preview.gguf")]
@@ -660,7 +794,7 @@ mod tests {
                     .push((committed.to_string(), tentative.to_string()));
             })
         };
-        let _stream = preview.begin("de", sink).expect("a preview begins");
+        let _stream = preview.begin(Some("de"), sink).expect("a preview begins");
         assert!(engine.report(StreamUpdate::Partial("Heute".to_string())));
         assert!(engine.report(StreamUpdate::Final("Heute".to_string())));
         assert!(engine.report(StreamUpdate::Partial(" prüfen".to_string())));
@@ -685,7 +819,7 @@ mod tests {
                     shown.lock().unwrap().push(committed.to_string());
                 })
             };
-            let _stream = preview.begin("de", sink).expect("a preview begins");
+            let _stream = preview.begin(Some("de"), sink).expect("a preview begins");
             assert!(engine.report(StreamUpdate::Final(word.to_string())));
         }
         assert_eq!(
@@ -698,7 +832,14 @@ mod tests {
     fn an_engine_that_does_not_start_gives_no_preview() {
         let (preview, engine, _host) = preview();
         engine.refuse_to_start();
-        assert!(preview.begin("de", no_text()).is_none());
+        assert!(preview.begin(Some("de"), no_text()).is_none());
+    }
+
+    #[test]
+    fn a_preview_without_a_language_leaves_it_to_the_model() {
+        let (preview, engine, _host) = preview();
+        let _stream = preview.begin(None, no_text()).expect("a preview begins");
+        assert_eq!(engine.requests(), vec![StreamRequest { language: None }]);
     }
 
     #[test]
@@ -706,6 +847,75 @@ mod tests {
         let (preview, engine, _host) = preview();
         preview.unload();
         assert_eq!(engine.unloads(), 1);
+    }
+
+    // why_no_preview
+
+    #[test]
+    fn a_language_the_preview_shows_no_words_for_is_said_so() {
+        // Else someone who dictates in Spanish switches it on and nothing
+        // happens, without a word.
+        for (selected, languages) in [
+            ("es", &[][..]),
+            ("fr-FR", &["de"]),
+            ("auto", &["de", "es"]),
+            ("auto", &[]),
+        ] {
+            assert_eq!(
+                why_no_preview(selected, &spoken(languages), Ok(())),
+                Some(PreviewUnavailable::OtherLanguage),
+                "{selected} {languages:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_dictation_that_gets_its_preview_has_nothing_to_say() {
+        assert_eq!(why_no_preview("de", &[], Ok(())), None);
+        assert_eq!(why_no_preview("auto", &spoken(&["de", "en"]), Ok(())), None);
+    }
+
+    #[test]
+    fn the_computer_and_the_build_come_before_the_language_and_the_language_before_the_rest() {
+        let spanish = |ready| why_no_preview("es", &[], ready);
+        for first in [
+            PreviewUnavailable::NotThisComputer,
+            PreviewUnavailable::NoHelper,
+        ] {
+            assert_eq!(spanish(Err(first)), Some(first));
+        }
+        // No one should download the model, or wait for its preparation,
+        // for a language it shows no words for.
+        for later in [
+            PreviewUnavailable::NoModel,
+            PreviewUnavailable::NotPrepared,
+            PreviewUnavailable::Failing,
+        ] {
+            assert_eq!(
+                spanish(Err(later)),
+                Some(PreviewUnavailable::OtherLanguage),
+                "{later:?}"
+            );
+            // In a language it shows, that reason is the one to say.
+            assert_eq!(why_no_preview("en", &[], Err(later)), Some(later));
+        }
+    }
+
+    #[test]
+    fn the_reason_goes_to_the_frontend_in_snake_case() {
+        for (reason, name) in [
+            (PreviewUnavailable::NotThisComputer, "not_this_computer"),
+            (PreviewUnavailable::NoHelper, "no_helper"),
+            (PreviewUnavailable::OtherLanguage, "other_language"),
+            (PreviewUnavailable::NoModel, "no_model"),
+            (PreviewUnavailable::NotPrepared, "not_prepared"),
+            (PreviewUnavailable::Failing, "failing"),
+        ] {
+            assert_eq!(
+                serde_json::to_value(reason).unwrap(),
+                serde_json::json!(name)
+            );
+        }
     }
 
     // The model and the fake
@@ -734,14 +944,14 @@ mod tests {
         };
         assert!(!preview.show("too", "early"), "no stream runs yet");
 
-        let mut stream = preview.begin("de", sink).expect("the fake begins");
+        let mut stream = preview.begin(Some("de"), sink).expect("the fake begins");
         stream.feed(&[0.0; 512]);
         stream.feed(&[0.0; 256]);
         assert!(preview.show("Heute", " prüfen"));
         drop(stream);
         assert!(!preview.show("too", "late"), "the stream has ended");
 
-        assert_eq!(preview.languages(), vec!["de".to_string()]);
+        assert_eq!(preview.languages(), vec![Some("de".to_string())]);
         assert_eq!(preview.samples(), 768);
         assert_eq!(preview.ended(), 1);
         assert_eq!(
@@ -755,7 +965,7 @@ mod tests {
         let preview = RecordingPreview::default();
         preview.make_unavailable(PreviewUnavailable::NoModel);
         assert_eq!(preview.ready(), Err(PreviewUnavailable::NoModel));
-        assert!(preview.begin("de", no_text()).is_none());
+        assert!(preview.begin(Some("de"), no_text()).is_none());
         assert!(preview.languages().is_empty());
     }
 }

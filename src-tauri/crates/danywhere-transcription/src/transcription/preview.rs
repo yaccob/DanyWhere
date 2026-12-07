@@ -7,7 +7,9 @@
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-use danywhere_core::live_preview::{preview_source, PreviewSource, PreviewStream};
+use danywhere_core::live_preview::{
+    preview_source, PreviewSource, PreviewStream, PreviewUnavailable,
+};
 use danywhere_core::settings::AppSettings;
 use log::{debug, info};
 
@@ -46,6 +48,7 @@ impl TranscriptionManager {
             settings.overlay_style,
             model_streams,
             &settings.selected_language,
+            &settings.spoken_languages,
             ready,
         )
     }
@@ -60,6 +63,20 @@ impl TranscriptionManager {
             self.preview_source(settings),
             PreviewSource::BesideModel { .. }
         )
+    }
+
+    /// Why a dictation in `selected_language`, by a profile that names
+    /// `spoken_languages`, gets no words from the preview's model now, for
+    /// the settings to say under its switch; `None` when it does. Without
+    /// a preview (a headless run) there is no helper.
+    pub fn preview_unavailable(
+        &self,
+        selected_language: &str,
+        spoken_languages: &[String],
+    ) -> Option<PreviewUnavailable> {
+        // Stub.
+        let _ = (selected_language, spoken_languages);
+        None
     }
 
     /// Begins the preview of a recording with `settings` in the preview's
@@ -85,7 +102,8 @@ impl TranscriptionManager {
             info!(
                 "Live preview: the preview's model shows this dictation's words \
                  (language '{}') beside model '{}'",
-                language, settings.selected_model
+                language.unwrap_or("left to it"),
+                settings.selected_model
             );
             self.stream_active.store(true, Ordering::Release);
         } else {
@@ -170,12 +188,32 @@ mod tests {
         let mut french = settings();
         french.selected_language = "fr".to_string();
         assert!(!manager.previews_beside_model(&french));
+        // Detected, by a profile that has not said what it speaks.
         let mut detected = settings();
         detected.selected_language = "auto".to_string();
         assert!(!manager.previews_beside_model(&detected));
         let mut pill = settings();
         pill.overlay_style = OverlayStyle::Minimal;
         assert!(!manager.previews_beside_model(&pill));
+    }
+
+    #[test]
+    fn a_dictation_whose_language_is_detected_leaves_it_to_the_previews_model() {
+        let data = tempfile::tempdir().unwrap();
+        let preview = RecordingPreview::default();
+        let (manager, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+        let mut detected = settings();
+        detected.selected_language = "auto".to_string();
+        detected.spoken_languages = vec!["de".to_string(), "en".to_string()];
+        assert!(manager.previews_beside_model(&detected));
+
+        manager.start_stream(detected);
+        assert!(
+            wait_until(|| preview.languages() == vec![None]),
+            "the preview is told no language: {:?}",
+            preview.languages()
+        );
+        manager.cancel_stream();
     }
 
     #[test]
@@ -216,6 +254,30 @@ mod tests {
     }
 
     #[test]
+    fn the_settings_can_ask_why_the_preview_cannot_run() {
+        let data = tempfile::tempdir().unwrap();
+        let (without, _fakes) = manager(data.path());
+        assert_eq!(
+            without.preview_unavailable("de", &[]),
+            Some(PreviewUnavailable::NoHelper)
+        );
+
+        let preview = RecordingPreview::default();
+        let (with, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+        assert_eq!(with.preview_unavailable("de", &[]), None);
+        // The scope's language counts: the one the row's page shows.
+        assert_eq!(
+            with.preview_unavailable("es", &[]),
+            Some(PreviewUnavailable::OtherLanguage)
+        );
+        preview.make_unavailable(PreviewUnavailable::NoModel);
+        assert_eq!(
+            with.preview_unavailable("de", &[]),
+            Some(PreviewUnavailable::NoModel)
+        );
+    }
+
+    #[test]
     fn without_a_preview_engine_no_dictation_is_previewed_beside_its_model() {
         let data = tempfile::tempdir().unwrap();
         let (manager, _fakes) = manager(data.path());
@@ -230,7 +292,7 @@ mod tests {
 
         manager.start_stream(settings());
         assert!(
-            wait_until(|| preview.languages() == vec!["de".to_string()]),
+            wait_until(|| preview.languages() == vec![Some("de".to_string())]),
             "the preview begins with the recording, in its language: {:?}",
             preview.languages()
         );
