@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "04171bbd6b32342b8020921272d03f5bcd16f2a0b2e6a88056948708631d553a"
+    "sha256": "fe8744ae8d324dbe51d9169372bc8bf9697b082f312a7ec69e8ec60f140af9e1"
   },
   "cargo": {
     "targets": [
@@ -3438,6 +3438,11 @@
     {
       "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore)",
       "version": "0.6.0-alpha.639",
+      "license": "MIT"
+    },
+    {
+      "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders)",
+      "version": "0.6.0-alpha.1283",
       "license": "MIT"
     },
     {

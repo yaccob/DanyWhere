@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Audit of the Sharplight helpers inside a macOS app bundle, as the Linux and Windows package audits in
+# .github/workflows/build.yml check theirs: danywhere-llm-host (the local post-processing model) and
+# danywhere-live-host (the live preview beside any speech model). The workflow's macOS jobs run it on the app the
+# build made.
+#
+#   macos-helper-audit.sh <app bundle> <app id> [<signing identity>]
+#
+#   LLM_HOST=true|false    whether the build put danywhere-llm-host into the app
+#   LIVE_HOST=true|false   the same for danywhere-live-host
+#
+# Both helpers get into the app as folders through bundle.macOS.files, each from a --config of its own, and Tauri
+# does not sign what comes in that way. So for each helper the build put in:
+#   - its folder is Contents/Resources/<name>/, where the app looks, with the executable inside and no debug symbols;
+#   - every Mach-O file in it has a valid signature of its own. With a signing identity (a build that signs): from
+#     that identity, with the hardened runtime and a secure timestamp, which notarization asks of every executable.
+#     Without one: ad hoc;
+#   - the executable's identifier is <app id>.llm-host or <app id>.live-host, and a Native AOT build has no
+#     entitlements;
+#   - it starts from the bundle: danywhere-llm-host --version, danywhere-live-host --info through
+#     live-host-info-smoke.sh, which also compares the Sharplight build with src-live-host/sharplight.lock.
+# A helper the build did not put in (an Intel Mac gets none) must not be in the app either. Last, the app's own
+# signature must hold with the helpers inside.
+set -euo pipefail
+
+if [ $# -lt 2 ] || [ $# -gt 3 ]; then
+  echo "usage: $0 <app bundle> <app id> [<signing identity>]" >&2
+  exit 2
+fi
+app=$1
+app_id=$2
+identity=${3:-}
+here="$(cd "$(dirname "$0")" && pwd)"
+resources="$app/Contents/Resources"
+
+fail() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
+
+[ -d "$resources" ] || fail "$app is no app bundle: no Contents/Resources"
+
+# audit_helper <name> <identifier suffix> <true|false: the build put it in>
+audit_helper() {
+  local name=$1 suffix=$2 built=$3
+  local dir="$resources/$name"
+  local exe="$dir/$name"
+  if [ "$built" != true ]; then
+    [ ! -e "$dir" ] || fail "$name is in the app, but this build made none: $dir"
+    echo "$name: not in this build, and not in the app"
+    return 0
+  fi
+  [ -d "$dir" ] || fail "$name is missing in the app: no $dir"
+  [ -x "$exe" ] || fail "$exe is missing or not executable"
+  local symbols
+  symbols=$(find "$dir" \( -name '*.dSYM' -o -name '*.dbg' -o -name '*.pdb' \) -print -quit)
+  [ -z "$symbols" ] || fail "$name carries debug symbols: $symbols"
+
+  local count=0 file details
+  while IFS= read -r file; do
+    file -b "$file" | grep '^Mach-O' > /dev/null || continue
+    codesign --verify --strict "$file" || fail "$file: invalid signature"
+    details=$(codesign -dvv "$file" 2>&1)
+    if [ -n "$identity" ]; then
+      echo "$details" | grep -F "Authority=$identity" > /dev/null || fail "$file is not signed with $identity"
+      echo "$details" | grep 'flags=.*runtime' > /dev/null || fail "$file lacks the hardened runtime"
+      echo "$details" | grep '^Timestamp=' > /dev/null || fail "$file has no secure timestamp"
+    else
+      echo "$details" | grep '^Signature=adhoc$' > /dev/null || fail "$file is not signed ad hoc, as a build without an identity signs"
+    fi
+    echo "$name: ${file#"$dir"/} $(echo "$details" | sed -n -e 's/^Identifier=//p' -e 's/^CodeDirectory .*\(flags=[^ ]*\).*/\1/p' | tr '\n' ' ')"
+    count=$((count + 1))
+  done < <(find "$dir" -type f | LC_ALL=C sort)
+
+  codesign -dv "$exe" 2>&1 | grep "^Identifier=$app_id.$suffix\$" > /dev/null ||
+    fail "$exe: its identifier is not $app_id.$suffix"
+  # A JIT build of danywhere-llm-host (the .NET runtime inside) gets the entitlement allow-jit with the hardened
+  # runtime; a Native AOT build has none.
+  if [ ! -e "$dir/libcoreclr.dylib" ]; then
+    if codesign -d --entitlements - --xml "$exe" 2> /dev/null | grep '<key>' > /dev/null; then
+      fail "$exe (Native AOT) has entitlements it does not need"
+    fi
+  fi
+  local how="ad hoc"
+  [ -z "$identity" ] || how="by $identity, hardened, with a timestamp"
+  echo "$name: Contents/Resources/$name/, $count Mach-O files, each signed $how"
+}
+
+audit_helper danywhere-llm-host llm-host "${LLM_HOST:-false}"
+audit_helper danywhere-live-host live-host "${LIVE_HOST:-false}"
+
+# The helpers are sealed into the app's signature as resources: it must hold with them inside.
+codesign --verify --deep --strict "$app" || fail "$app: its signature does not hold"
+echo "the app's signature holds with what is inside"
+
+if [ "${LLM_HOST:-false}" = true ]; then
+  "$resources/danywhere-llm-host/danywhere-llm-host" --version
+  echo "danywhere-llm-host --version from the app passed"
+fi
+if [ "${LIVE_HOST:-false}" = true ]; then
+  bash "$here/live-host-info-smoke.sh" "$resources/danywhere-live-host" "app"
+fi

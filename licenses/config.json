@@ -148,132 +148,204 @@
       }
     },
     {
+      "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders)",
+      "version": "0.6.0-alpha.1283",
+      "license": "MIT",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-live-host, the helper of the live preview, which shows a dictation's words while the recording runs (a Native AOT build: compiled into the program; on macOS also libsharplight_cpu.dylib)",
+      "source": "https://github.com/infernitytech/sharplight (commit e0e522e3a3; Sharplight's own prerelease packages 0.6.0-alpha.1283 of that commit, which src-live-host/sharplight.lock pins with their checksums)",
+      "files": ["sharplight/LICENSE"],
+      "pinnedBy": {
+        "file": "src-live-host/sharplight.lock",
+        "contains": "version 0.6.0-alpha.1283"
+      }
+    },
+    {
       "name": "SlangShaderSharp",
       "version": "2026.22.0, as Sharplight 0.6.0-alpha.639 pins it",
       "license": "Apache-2.0 WITH LLVM-exception",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (SlangShaderSharp.dll; in a Native AOT build compiled into the program)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version (SlangShaderSharp.dll; in a Native AOT build compiled into the program)",
       "source": "https://github.com/DominicMaas/SlangShaderSharp, https://www.nuget.org/packages/SlangShaderSharp",
       "files": [
         "slangshadersharp/LICENSE.md",
         "slang/Apache-2.0.txt",
         "slang/LLVM-exception.txt"
       ],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": "Slang shader compiler",
       "version": "2026.22 (in SlangShaderSharp 2026.22.0, as Sharplight 0.6.0-alpha.639 pins it)",
       "license": "Apache-2.0 WITH LLVM-exception",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: libslang-compiler (.dylib, .so, .dll), which compiles the model's GPU kernels",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version: libslang-compiler (.dylib, .so, .dll), which compiles the model's GPU kernels",
       "source": "https://github.com/shader-slang/slang (tag v2026.22)",
       "files": [
         "slang/LICENSE",
         "slang/Apache-2.0.txt",
         "slang/LLVM-exception.txt"
       ],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": "SPIRV-Headers (in Slang)",
       "version": "the commit Slang 2026.22 pins (86f980c731e6)",
       "license": "MIT-Khronos-old",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler",
       "source": "https://github.com/KhronosGroup/SPIRV-Headers",
       "files": ["slang/SPIRV-Headers-LICENSE"],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": "LZ4 library (in Slang)",
       "version": "the commit Slang 2026.22 pins (7f71be01f2c6)",
       "license": "BSD-2-Clause",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler",
       "source": "https://github.com/lz4/lz4",
       "files": ["slang/lz4-LICENSE"],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": "miniz (in Slang)",
       "version": "the commit Slang 2026.22 pins (6ef6c68f4fcb)",
       "license": "MIT",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler",
       "source": "https://github.com/richgel999/miniz",
       "files": ["slang/miniz-LICENSE"],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": "swift-cmark (in Slang)",
       "version": "the commit Slang 2026.22 pins (924936d0427c)",
       "license": "BSD-2-Clause AND MIT (see the text)",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler",
       "source": "https://github.com/swiftlang/swift-cmark",
       "files": ["slang/cmark-COPYING"],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": "unordered_dense (in Slang)",
       "version": "the commit Slang 2026.22 pins (73f3cbb237e8)",
       "license": "MIT",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler",
       "source": "https://github.com/martinus/unordered_dense",
       "files": ["slang/unordered_dense-LICENSE"],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": "fast_float (in Slang)",
       "version": "the commit Slang 2026.22 pins (e0b53eaf63c6)",
       "license": "MIT OR Apache-2.0 OR BSL-1.0 (used under MIT)",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: compiled into libslang-compiler",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview: compiled into libslang-compiler",
       "source": "https://github.com/fastfloat/fast_float",
       "files": ["slang/fast_float-LICENSE-MIT"],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": "Vortice.Vulkan",
       "version": "3.3.0, as Sharplight 0.6.0-alpha.639 pins it",
       "license": "MIT",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview, whose Sharplight 0.6.0-alpha.1283 pins the same version (Vortice.Vulkan.dll, the Vulkan bindings; in a Native AOT build compiled into the program)",
       "source": "https://github.com/amerkoleci/Vortice.Vulkan, https://www.nuget.org/packages/Vortice.Vulkan",
       "files": ["vortice-vulkan/LICENSE"],
-      "pinnedBy": {
-        "file": "src-llm-host/DanyWhere.LlmHost.csproj",
-        "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/DanyWhere.LlmHost.csproj",
+          "contains": "Include=\"Sharplight.Core\" Version=\"[0.6.0-alpha.639]\""
+        },
+        {
+          "file": "src-live-host/sharplight.lock",
+          "contains": "version 0.6.0-alpha.1283"
+        }
+      ]
     },
     {
       "name": ".NET runtime (Microsoft.NETCore.App)",
       "version": "11.0.0, from the .NET SDK 11.0.100",
       "license": "MIT",
-      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model: the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program)",
+      "where": "Every platform with a local model (Macs with Apple silicon, Windows, Linux): danywhere-llm-host, the helper that runs the local post-processing model, and danywhere-live-host, the helper of the live preview (which also carries Microsoft.Extensions.DependencyInjection 11.0.0, from the same repository under the same license): the .NET runtime and base libraries (self-contained JIT build: libcoreclr, System.*.dll and the native System.* libraries, on Windows also msquic.dll; Native AOT build: compiled into the program)",
       "source": "https://github.com/dotnet/runtime (tag v11.0.0), https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.osx-arm64",
       "files": ["dotnet/LICENSE.TXT", "dotnet/THIRD-PARTY-NOTICES.TXT"],
-      "pinnedBy": {
-        "file": "src-llm-host/global.json",
-        "contains": "\"version\": \"11.0.100\""
-      }
+      "pinnedBy": [
+        {
+          "file": "src-llm-host/global.json",
+          "contains": "\"version\": \"11.0.100\""
+        },
+        {
+          "file": "src-live-host/global.json",
+          "contains": "\"version\": \"11.0.100\""
+        }
+      ]
     },
     {
       "name": "ASP.NET Core runtime (Microsoft.AspNetCore.App)",

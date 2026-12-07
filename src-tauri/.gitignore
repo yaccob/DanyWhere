@@ -17,3 +17,7 @@
 # tauri.windows.conf.json / tauri.linux.conf.json bundle it as
 # <resources>/danywhere-llm-host/.
 /llm-host/
+
+# The same for the live preview's helper (scripts/ci/build-live-host.sh in the
+# CI), bundled as <resources>/danywhere-live-host/.
+/live-host/
