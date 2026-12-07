@@ -1522,6 +1522,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "danywhere-server"
+version = "0.9.4"
+dependencies = [
+ "danywhere-core",
+ "log",
+ "sha2 0.10.9",
+ "tokio",
+]
+
+[[package]]
 name = "danywhere-storage"
 version = "0.9.4"
 dependencies = [

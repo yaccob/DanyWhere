@@ -1,0 +1,26 @@
+[package]
+name = "danywhere-server"
+version = "0.9.4"
+description = "DanyWhere Server: speech recognition for the app over one session per dictation, without a window"
+authors = ["yaccob"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# The server beside the app: core < adapters < app, and this crate where the
+# app is, without Tauri. It depends on the core (the protocol's types, the
+# ports of the speech engines) and never on tauri or on the platform adapter.
+#
+# It keeps nothing: no audio, no text and no key reaches a file or the log.
+
+[dependencies]
+danywhere-core = { path = "../danywhere-core" }
+log = { workspace = true }
+# The access keys' checksums.
+sha2 = "0.10"
+# A session's messages leave through a channel that threads of the engines
+# write to and the connection's task waits on ("sync").
+tokio = { workspace = true, features = ["sync"] }
+
+[dev-dependencies]
+danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
