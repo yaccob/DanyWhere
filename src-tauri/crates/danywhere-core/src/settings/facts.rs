@@ -31,6 +31,11 @@ pub struct SystemFacts {
     /// The app's version, which a new installation has seen the "What's New"
     /// of; `None`: this crate's version.
     pub app_version: Option<String>,
+    /// Linux: whether the recording overlay shows through the compositor's
+    /// layer shell, as the app found at its start. There the overlay leaves
+    /// the keyboard focus where it is; without it the overlay is an ordinary
+    /// window. Unset: not found. The other systems don't read it.
+    pub overlay_layer_shell: bool,
 }
 
 impl SystemFacts {
@@ -64,6 +69,7 @@ pub(super) fn system_facts() -> &'static SystemFacts {
         apple_intelligence: false,
         local_model: None,
         app_version: None,
+        overlay_layer_shell: false,
     };
     SYSTEM_FACTS.get().unwrap_or(&UNSET)
 }

@@ -149,16 +149,41 @@ fn configure_layer_shell_surface(
     gtk_window.resize(1, 1);
 }
 
+/// DanyWhere: whether the overlay shows through the compositor's layer
+/// shell: not when the user switched it off (`DANYWHERE_NO_GTK_LAYER_SHELL`),
+/// else as `supported` says, which is asked only then. The one place that
+/// decides it, for the overlay's window ([`init_gtk_layer_shell`]) and for
+/// the settings' factory overlay ([`layer_shell_found`]). `supported` is
+/// GTK's answer in the app and a stand-in in tests.
+#[cfg(any(target_os = "linux", test))]
+fn layer_shell_usable(switched_off: bool, supported: impl FnOnce() -> bool) -> bool {
+    !switched_off && supported()
+}
+
+/// The user's switch that keeps the overlay off the layer shell.
+#[cfg(target_os = "linux")]
+fn layer_shell_switched_off() -> bool {
+    danywhere_core::env_vars::env_flag_enabled("DANYWHERE_NO_GTK_LAYER_SHELL")
+}
+
+/// DanyWhere: whether the overlay will show through the layer shell, for the
+/// facts the settings' defaults take from this system
+/// (`settings_store::system_facts_here`). Asks GTK, so only once GTK runs
+/// and on its main thread: from `setup`.
+#[cfg(target_os = "linux")]
+pub fn layer_shell_found() -> bool {
+    layer_shell_usable(layer_shell_switched_off(), gtk_layer_shell::is_supported)
+}
+
 /// Initializes GTK layer shell for Linux overlay window
 /// Returns true if layer shell was successfully initialized, false otherwise
 #[cfg(target_os = "linux")]
 fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool {
-    if danywhere_core::env_vars::env_flag_enabled("DANYWHERE_NO_GTK_LAYER_SHELL") {
+    let switched_off = layer_shell_switched_off();
+    if switched_off {
         debug!("Skipping GTK layer shell init (DANYWHERE_NO_GTK_LAYER_SHELL is enabled)");
-        return false;
     }
-
-    if !gtk_layer_shell::is_supported() {
+    if !layer_shell_usable(switched_off, gtk_layer_shell::is_supported) {
         return false;
     }
 
@@ -176,6 +201,12 @@ fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool 
         configure_layer_shell_surface(&gtk_window, overlay_position, OVERLAY_WIDTH, OVERLAY_HEIGHT);
 
         let initialized = gtk_window.is_layer_window();
+        if !initialized {
+            // DanyWhere: `layer_shell_found` told the settings otherwise.
+            log::warn!(
+                "The overlay's window is no layer surface although the layer shell was found; it shows as an ordinary window"
+            );
+        }
         LAYER_SHELL_ACTIVE.store(initialized, Ordering::SeqCst);
         return initialized;
     }
@@ -1159,6 +1190,29 @@ mod tests {
             );
             assert_eq!(is_live_state(session), live);
         }
+    }
+
+    /// DanyWhere: the layer shell is used where GTK finds it, unless the
+    /// user switched it off.
+    #[test]
+    fn the_layer_shell_is_used_where_gtk_finds_it_unless_switched_off() {
+        assert!(layer_shell_usable(false, || true));
+        assert!(!layer_shell_usable(false, || false));
+        assert!(!layer_shell_usable(true, || true));
+        assert!(!layer_shell_usable(true, || false));
+    }
+
+    /// A broken copy of the library is a reason to switch the layer shell
+    /// off (docs/troubleshooting): GTK must not be asked then.
+    #[test]
+    fn a_switched_off_layer_shell_is_not_asked_of_gtk() {
+        let asked = std::cell::Cell::new(false);
+        let usable = layer_shell_usable(true, || {
+            asked.set(true);
+            true
+        });
+        assert!(!usable);
+        assert!(!asked.get());
     }
 
     /// DanyWhere: the notice after turning "Send Context" over is as wide
