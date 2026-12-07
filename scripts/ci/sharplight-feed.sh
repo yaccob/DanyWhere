@@ -10,13 +10,17 @@
 #       Packs the six projects from a checkout of the pinned commit (full history: Sharplight's versioning counts commits).
 #       No workflow calls it; it is the way left once the artifact has expired. Packed on Linux, the assemblies are the
 #       same files as in Sharplight's own packages.
+#   scripts/ci/sharplight-feed.sh check <feed dir>
+#       Downloads nothing and changes nothing: says whether the folder already holds Sharplight's own prerelease
+#       packages, each with the lock file's checksum (exit 1 if not). For a machine that builds more than once, such
+#       as the Mac a macOS release is built on: it keeps the feed `prebuilt` filled and needs no sign-in again.
 #
 # Prints the version the feed holds as its last line. With REPORT set, appends what it did to that file: seconds,
 # checksums and sizes of the packages, and the checksum of each package's assembly, which is what stays comparable
 # between systems (a .nupkg is a zip with timestamps).
 set -euo pipefail
 
-way=${1:?prebuilt or pack}
+way=${1:?prebuilt, pack or check}
 feed=${2:?feed directory}
 src=${3:-}
 lock="$(cd "$(dirname "$0")/../.." && pwd)/src-live-host/sharplight.lock"
@@ -32,6 +36,27 @@ size() { wc -c < "$1" | tr -d ' '; }
 
 commit=$(field commit)
 packages=$(awk '$1 == "package" { print $3 }' "$lock")
+
+if [ "$way" = check ]; then
+  version=$(field version)
+  for id in $packages; do
+    file="$feed/$id.$version.nupkg"
+    if [ ! -f "$file" ]; then
+      echo "check: $file is missing" >&2
+      exit 1
+    fi
+    got=$(sha256 "$file")
+    want=$(awk -v id="$id" '$1 == "package" && $3 == id { print $2 }' "$lock")
+    if [ "$got" != "$want" ]; then
+      echo "check: $file has the checksum $got, the lock file says $want" >&2
+      exit 1
+    fi
+  done
+  echo "check: $feed holds the packages of $commit as $version, each with the pinned checksum" | tee -a "$report"
+  echo "$version"
+  exit 0
+fi
+
 mkdir -p "$feed"
 rm -f "$feed"/*.nupkg "$feed"/*.snupkg
 started=$SECONDS
