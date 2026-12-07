@@ -14,6 +14,9 @@
 
 use std::path::{Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
 /// The worker's program, and the name of its folder among the app's
 /// resources (as `live_preview::LIVE_HOST` is the helper's).
 pub const SPEECH_WORKER: &str = "danywhere-speech-worker";
@@ -84,6 +87,45 @@ pub fn choose(
             home: data.map(|data| data.join(HELPER_HOME)),
             worker_unavailable: wanted.then_some(WorkerUnavailable::NotInThisBuild),
         },
+    }
+}
+
+/// What the row of the setting `speech_worker_in_rust` says. The setting
+/// applies from the app's next start, so the row tells what is set from what
+/// runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkerRow {
+    /// Nothing beyond its description: the helper holds the speech models,
+    /// the setting is off, and a worker is there to switch to.
+    Nothing,
+    /// This computer runs neither program. The switch can't go on.
+    NotThisComputer,
+    /// This build has no worker. The switch can't go on.
+    NotInThisBuild,
+    /// The worker holds the speech models.
+    Worker,
+    /// The setting is on and the helper still holds them: the worker does
+    /// from the app's next start.
+    WorkerAtNextStart,
+    /// The setting is off and the worker still holds them: the helper does
+    /// from the app's next start.
+    HelperAtNextStart,
+}
+
+/// What the setting's row says: `wanted` is the setting now, `holding` the
+/// program chosen when the app started, `worker_here` whether this build has
+/// a worker and `runs_here` whether this computer runs the programs at all.
+pub fn row(wanted: bool, holding: SpeechProgram, worker_here: bool, runs_here: bool) -> WorkerRow {
+    if !runs_here {
+        return WorkerRow::NotThisComputer;
+    }
+    match (holding, wanted) {
+        (SpeechProgram::Worker, true) => WorkerRow::Worker,
+        (SpeechProgram::Worker, false) => WorkerRow::HelperAtNextStart,
+        (SpeechProgram::Helper, _) if !worker_here => WorkerRow::NotInThisBuild,
+        (SpeechProgram::Helper, true) => WorkerRow::WorkerAtNextStart,
+        (SpeechProgram::Helper, false) => WorkerRow::Nothing,
     }
 }
 
@@ -183,5 +225,91 @@ mod tests {
         let chosen = choose(true, helper(), worker(), None);
         assert_eq!(chosen.kind, SpeechProgram::Worker);
         assert_eq!(chosen.home, None);
+    }
+
+    // The setting's row.
+
+    #[test]
+    fn off_with_the_helper_and_a_worker_to_switch_to_the_row_says_nothing() {
+        assert_eq!(
+            row(false, SpeechProgram::Helper, true, true),
+            WorkerRow::Nothing
+        );
+    }
+
+    #[test]
+    fn a_computer_that_runs_neither_program_says_so_whatever_else_holds() {
+        for wanted in [false, true] {
+            for holding in [SpeechProgram::Helper, SpeechProgram::Worker] {
+                for worker_here in [false, true] {
+                    assert_eq!(
+                        row(wanted, holding, worker_here, false),
+                        WorkerRow::NotThisComputer,
+                        "wanted {wanted}, holding {holding:?}, worker here {worker_here}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_build_without_a_worker_says_so_with_the_setting_on_or_off() {
+        for wanted in [false, true] {
+            assert_eq!(
+                row(wanted, SpeechProgram::Helper, false, true),
+                WorkerRow::NotInThisBuild,
+                "wanted {wanted}"
+            );
+        }
+    }
+
+    #[test]
+    fn on_since_the_app_started_the_row_says_the_worker_holds_the_models() {
+        assert_eq!(
+            row(true, SpeechProgram::Worker, true, true),
+            WorkerRow::Worker
+        );
+    }
+
+    #[test]
+    fn switched_on_while_the_helper_holds_them_the_worker_comes_at_the_next_start() {
+        assert_eq!(
+            row(true, SpeechProgram::Helper, true, true),
+            WorkerRow::WorkerAtNextStart
+        );
+    }
+
+    #[test]
+    fn switched_off_while_the_worker_holds_them_the_helper_comes_at_the_next_start() {
+        assert_eq!(
+            row(false, SpeechProgram::Worker, true, true),
+            WorkerRow::HelperAtNextStart
+        );
+    }
+
+    #[test]
+    fn the_frontend_gets_the_rows_by_their_names_in_snake_case() {
+        let names: Vec<serde_json::Value> = [
+            WorkerRow::Nothing,
+            WorkerRow::NotThisComputer,
+            WorkerRow::NotInThisBuild,
+            WorkerRow::Worker,
+            WorkerRow::WorkerAtNextStart,
+            WorkerRow::HelperAtNextStart,
+        ]
+        .iter()
+        .map(|row| serde_json::to_value(row).unwrap())
+        .collect();
+        assert_eq!(
+            names,
+            [
+                "nothing",
+                "not_this_computer",
+                "not_in_this_build",
+                "worker",
+                "worker_at_next_start",
+                "helper_at_next_start",
+            ]
+        );
     }
 }

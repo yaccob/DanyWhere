@@ -24,7 +24,7 @@ use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{Computer, RecognitionHost, SharplightRecognition};
 use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::speech_program::{
-    self, SpeechProgram, WorkerUnavailable, SPEECH_WORKER, SPEECH_WORKER_ENV,
+    self, SpeechProgram, WorkerRow, WorkerUnavailable, SPEECH_WORKER, SPEECH_WORKER_ENV,
 };
 use danywhere_core::speech_server::{PreviewThroughServer, ServerRecognition};
 use danywhere_core::surface::Surface;
@@ -192,6 +192,8 @@ pub struct SpeechHelper {
     /// Why the helper is the program although the setting
     /// `speech_worker_in_rust` asks for the worker.
     worker_unavailable: Option<WorkerUnavailable>,
+    /// This build has a worker, whichever program was chosen.
+    worker_here: bool,
     /// The program found at startup, if this build has one of that kind.
     helper: Option<PathBuf>,
     /// Its Sharplight's folder, apart from the local model's helper: the two
@@ -224,6 +226,12 @@ impl SpeechHelper {
     pub fn worker_unavailable(&self) -> Option<WorkerUnavailable> {
         self.worker_unavailable
     }
+
+    /// What the row of the setting `speech_worker_in_rust` says while the
+    /// setting is `wanted` (`danywhere_core::speech_program::row`).
+    pub fn row(&self, wanted: bool) -> WorkerRow {
+        speech_program::row(wanted, self.kind, self.worker_here, self.runs_here)
+    }
 }
 
 /// What [`speech_helper`] found on this computer and was told by the
@@ -247,6 +255,7 @@ struct Found {
 /// (`danywhere_core::speech_program::choose`), its Sharplight folder, and
 /// where it prepares on a computer that runs it.
 fn speech_helper_from(found: Found) -> SpeechHelper {
+    let worker_here = found.worker.is_some();
     let chosen = speech_program::choose(
         found.worker_wanted,
         found.helper,
@@ -267,6 +276,7 @@ fn speech_helper_from(found: Found) -> SpeechHelper {
         runs_here: found.runs_here,
         kind: chosen.kind,
         worker_unavailable: chosen.worker_unavailable,
+        worker_here,
         helper: chosen.program,
         home: chosen.home,
         place,
@@ -824,6 +834,29 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_settings_row_is_asked_with_what_was_found_and_chosen_at_startup() {
+        let folder = Path::new("/data/danywhere");
+        // No worker in the build: the row says so, on or off.
+        let without = speech_helper_from(found_in(folder, false, false));
+        assert_eq!(without.row(false), WorkerRow::NotInThisBuild);
+        assert_eq!(without.row(true), WorkerRow::NotInThisBuild);
+        // Started with the helper in a build with a worker.
+        let helper = speech_helper_from(found_in(folder, true, false));
+        assert_eq!(helper.row(false), WorkerRow::Nothing);
+        assert_eq!(helper.row(true), WorkerRow::WorkerAtNextStart);
+        // Started with the worker.
+        let worker = speech_helper_from(found_in(folder, true, true));
+        assert_eq!(worker.row(true), WorkerRow::Worker);
+        assert_eq!(worker.row(false), WorkerRow::HelperAtNextStart);
+        // A computer that runs neither.
+        let nowhere = speech_helper_from(Found {
+            runs_here: false,
+            ..found_in(folder, true, true)
+        });
+        assert_eq!(nowhere.row(true), WorkerRow::NotThisComputer);
+    }
+
     // Sharplight's recognition of whole recordings
     // (`danywhere_core::recognition`).
 
@@ -838,6 +871,7 @@ mod tests {
             runs_here: true,
             kind: SpeechProgram::Helper,
             worker_unavailable: None,
+            worker_here: false,
             helper: Some(helper.clone()),
             home: Some(home.clone()),
             place: Some(Place {

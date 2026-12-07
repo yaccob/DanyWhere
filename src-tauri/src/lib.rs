@@ -612,6 +612,8 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_live_preview_unavailable,
             commands::transcription_settings::get_live_preview_model_id,
             commands::transcription_settings::change_recognition_through_sharplight_setting,
+            commands::transcription_settings::change_speech_worker_in_rust_setting,
+            commands::transcription_settings::get_speech_worker_row,
             commands::transcription_settings::get_recognition_state,
             commands::transcription_settings::change_server_address_setting,
             commands::transcription_settings::change_server_access_key_setting,
