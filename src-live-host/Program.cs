@@ -27,19 +27,32 @@
 //        run, which the answer gives back; without a language the model's default, as for a stream. A recording without samples is
 //        answered with an empty text. No further frame is read until the run is done: what cancels a run is the end of the process.
 //        Refused while a stream runs, which goes on (DanyWhere keeps one process for streams and one for whole recordings).
+//        The object may ask for more, each field left out when it isn't asked for (RunHead):
+//          "vocabulary": [<term>, …]  the word lists' terms, the most important first, for a model that takes them as its prompt
+//                                     (Whisper). The helper joins them with ", " and drops the last terms of a list that doesn't
+//                                     fit the prompt (VocabularyPrompt); Sharplight alone would cut the first ones.
+//          "translate": true          translate into English instead of transcribing; a model that can't fails the run
+//          "retry": true              decode again, at rising temperatures, a window whose text looks failed (repetitive or
+//                                     unlikely), as whisper.cpp does out of the box and Sharplight doesn't
+//        A field of the wrong kind fails the run with an error.
 // The end of standard input ends the process, so it never outlives the app that started it; a run in progress is finished first.
 //
 // Standard output, one JSON object per line:
 //   {"event":"hello", …}                         the process runs (sent at once, before any request)
 //   {"event":"loaded", …}                        the model is loaded and warm, its live path included unless the load said
-//                                                "live": false ("live_ms" is 0 then)
+//                                                "live": false ("live_ms" is 0 then). "vocabulary": true says that this helper
+//                                                passes a run's "vocabulary" on as the recognizer's prompt (whether the model
+//                                                takes a prompt is the app's to know); "translate" says whether the model
+//                                                translates into English. A helper from before these says neither, and the
+//                                                app then asks for neither.
 //   {"event":"begun","stream":n}
 //   {"event":"update","stream":n,"kind":"partial"|"final","text":…,"end_s":…,"received_s":…}
 //       final: confirmed text, to append; partial: the whole text after the last final one, which may still change
 //   {"event":"end","stream":n,…} | {"event":"cancelled","stream":n,…}
-//   {"event":"transcript","run":n,"text":…[,"language":…],"ms":…,"footprint_mb":…}
+//   {"event":"transcript","run":n,"text":…[,"language":…],"ms":…,"footprint_mb":…[,"prompt_tokens":…,"prompt_cut":…]}
 //       the text of a whole recording ('R'); "language" only when the request named none and the result names one (the one the
-//       model found, or the only one it has); "ms" is what the recognition took
+//       model found, or the only one it has); "ms" is what the recognition took; for a run with a "vocabulary", how many tokens
+//       its prompt had and whether terms were dropped to make it fit
 //   {"event":"error","message":…[,"stream":n][,"request":tag][,"run":n]}
 //       "run" with every error of an 'R' whose number could be read
 //   {"event":"prepared", …}                      --prepare only
@@ -53,10 +66,12 @@ using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Sharplight.Audio;
+using Sharplight.Llm;
 using Sharplight.Models;
 using Sharplight.Runtime;
 using Sharplight.Speech;
 using Sharplight.Tasks;
+using Sharplight.Tokenizers;
 
 namespace DanyWhere.LiveHost;
 
@@ -186,9 +201,16 @@ internal static class Program
     }
 
     /// <summary>A loaded model: what holds it, in the order it is let go, and what the "loaded" event tells of it.</summary>
-    private sealed class Loaded(IDisposable device, IDisposable model, ISpeechRecognizer recognizer) : IDisposable
+    private sealed class Loaded(IDisposable device, TaskModel model, ISpeechRecognizer recognizer) : IDisposable
     {
+        /// <summary>The model's tokenizer, built at the first run with a word list: the one the recognizer encodes a prompt with.</summary>
+        private ITokenizer? _tokenizer;
+
         public ISpeechRecognizer Recognizer { get; } = recognizer;
+
+        /// <summary>How many tokens the recognizer makes of <paramref name="text"/> as a prompt.</summary>
+        public int Tokens(string text)
+            => (_tokenizer ??= model.CreateTokenizer(ModelComponentRoles.Tokenizer)).Encode(text, addSpecial: false, parseSpecial: false).Length;
 
         public required string Path { get; init; }
 
@@ -213,6 +235,10 @@ internal static class Program
             w.WriteNumber("prepare_ms", PrepareMs);
             w.WriteNumber("live_ms", LiveMs);
             w.WriteNumber("footprint_mb", FootprintMb());
+
+            // What a run of a whole recording may ask of this helper and this model ('R').
+            w.WriteBoolean("vocabulary", true);
+            w.WriteBoolean("translate", Recognizer.CanTranslate);
         }
 
         public void Dispose()
@@ -496,16 +522,17 @@ internal static class Program
             }
 
             ulong number;
-            string? language = null;
+            RunHead asked;
             using (var request = JsonDocument.Parse(new ReadOnlyMemory<byte>(payload, sizeof(int), head)))
             {
                 number = request.RootElement.GetProperty("run").GetUInt64();
                 run = number;
-                if (request.RootElement.TryGetProperty("language", out var named))
-                {
-                    language = named.GetString();
-                }
+
+                // After the number: a field of the wrong kind fails the run under its number.
+                asked = RunHead.Read(request.RootElement);
             }
+
+            string? language = asked.Language;
 
             if (loaded is null)
             {
@@ -528,14 +555,36 @@ internal static class Program
             string text = string.Empty;
             string? heard = null;
             double ms = 0;
+            string? prompt = null;
+            int promptTokens = 0;
+            bool promptCut = false;
             if (bytes > 0)
             {
                 // The samples begin where the header ends, at any offset: copied as bytes, they need no alignment there.
                 float[] samples = new float[bytes / sizeof(float)];
                 payload.AsSpan(sizeof(int) + head, bytes).CopyTo(MemoryMarshal.AsBytes(samples.AsSpan()));
+                if (asked.Vocabulary.Count > 0)
+                {
+                    // The word lists as the recognizer's prompt, cut from their end to what the decoder keeps of one.
+                    prompt = VocabularyPrompt.Fit(asked.Vocabulary, VocabularyPrompt.WhisperBudget, loaded.Tokens);
+                    promptTokens = prompt is null ? 0 : loaded.Tokens(" " + prompt);
+                    promptCut = prompt != VocabularyPrompt.Fit(asked.Vocabulary, int.MaxValue, _ => 0);
+                    if (promptCut)
+                    {
+                        Console.Error.WriteLine($"run {number}: the word lists don't fit the prompt; their last terms are left out ({promptTokens} tokens)");
+                    }
+                }
+
                 var options = new SpeechRecognitionOptions
                 {
                     Language = string.IsNullOrEmpty(language) ? null : language,
+                    Translate = asked.Translate,
+                    Prompt = prompt,
+
+                    // The second tries sample; a seed makes the same recording give the same text again. A run that asks for
+                    // none decodes as it always did.
+                    Sampling = asked.Retry ? SamplingOptions.Greedy with { Seed = 0 } : SamplingOptions.Greedy,
+                    TemperatureFallback = asked.Retry ? TemperatureFallbackOptions.Whisper : null,
                     Timestamps = TimestampGranularity.None,
                 };
 
@@ -561,6 +610,11 @@ internal static class Program
 
                 w.WriteNumber("ms", ms);
                 w.WriteNumber("footprint_mb", FootprintMb());
+                if (asked.Vocabulary.Count > 0)
+                {
+                    w.WriteNumber("prompt_tokens", promptTokens);
+                    w.WriteBoolean("prompt_cut", promptCut);
+                }
             });
         }
         catch (Exception e)
