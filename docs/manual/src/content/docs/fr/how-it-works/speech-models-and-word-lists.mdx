@@ -23,7 +23,17 @@ La reconnaissance vocale se fait sur votre propre ordinateur. L'enregistrement n
 
 Sur la page **Modèles**, des icônes à côté du nom d'un modèle signalent **Aperçu en direct**, **Traduit** et **Listes de mots**. Pour chacune de vos langues, une lettre de A à F indique combien de mots le modèle a faux dans des enregistrements de test, et des barres montrent sa vitesse, mesurée sur un portable de test. **Comment les modèles sont évalués** explique les deux.
 
-Pour voir vos mots apparaître pendant que vous parlez, réglez **Overlay** sur **Live** et utilisez un modèle signalé par **Aperçu en direct** : **Parakeet Unified English 0.6B** pour l'anglais, **Nemotron Streaming 3.5** pour ses 28 langues. Avec tout autre modèle, **Live** affiche le même petit overlay que **Minimal**. La configuration ne propose jamais Nemotron Streaming 3.5 d'elle-même : en allemand et en anglais, par exemple, il se trompe sur environ deux fois plus de mots que Parakeet Ultra. Regardez ses lettres pour vos langues avant de vous y fier.
+Pour voir vos mots apparaître pendant que vous parlez, réglez **Overlay** sur **Live** et utilisez un modèle signalé par **Aperçu en direct** : **Parakeet Unified English 0.6B** pour l'anglais, **Nemotron Streaming 3.5** pour ses 28 langues. Avec tout autre modèle, **Live** affiche le même petit overlay que **Minimal**, sauf si vous activez l'aperçu en direct décrit plus bas. La configuration ne propose jamais Nemotron Streaming 3.5 d'elle-même : en allemand et en anglais, par exemple, il se trompe sur environ deux fois plus de mots que Parakeet Ultra. Regardez ses lettres pour vos langues avant de vous y fier.
+
+### Un aperçu en direct avec n'importe quel modèle vocal
+
+Vous pouvez garder le modèle vocal auquel vous faites confiance et voir quand même vos mots apparaître. Quand **Aperçu en direct avec n'importe quel modèle** est activé, Nemotron Streaming 3.5 écoute comme second modèle et remplit l'overlay **Live** pendant que vous parlez. Le texte inséré vient toujours du modèle vocal que vous avez choisi : un mot de l'aperçu peut donc différer de celui qui arrive. Les mots qui peuvent encore changer sont plus pâles que ceux déjà confirmés.
+
+L'interrupteur est désactivé d'usine. Vous le trouvez dans **Paramètres de base › Avancé › Sortie**, sous **Position de la fenêtre d'enregistrement**, tant que **Overlay** est réglé sur **Live** ; un profil peut avoir sa propre valeur. Il lui faut **Nemotron Streaming 3.5** sur votre ordinateur, et la ligne le dit tant qu'il manque : cliquez sur le modèle sur la page **Modèles** pour le télécharger, puis de nouveau sur le vôtre, car un modèle téléchargé prend le relais. Pendant que vous dictez, le second modèle utilise environ 1 Go de mémoire. La première fois, et après certaines mises à jour, DanyWhere doit préparer l'aperçu pour votre ordinateur ; d'ici là, les mots arrivent en retard ou pas du tout.
+
+:::caution[Allemand et anglais, sur un Mac avec Apple silicon]
+Pour l'instant, l'aperçu ne fonctionne que pour les dictées en allemand et en anglais. Avec **Langue** sur **Automatique**, **Langues préférées** ne doit contenir que l'allemand et l'anglais. Pour toute autre langue, la ligne indique **Pas encore pour la langue choisie ici : uniquement l'allemand et l'anglais pour l'instant.**, et l'overlay n'affiche aucun mot ; la dictée elle-même se déroule comme toujours. De plus, l'aperçu ne fonctionne pour l'instant que sur un Mac avec Apple silicon : ailleurs, la ligne indique **Impossible sur cet ordinateur.**, et l'interrupteur ne peut pas être activé.
+:::
 
 ## Le premier modèle, choisi pendant la configuration
 
