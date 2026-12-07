@@ -1,27 +1,46 @@
-//! Whether the command line tools DanyWhere inserts with on Linux (`wtype`,
-//! `wl-copy`, `ydotool`, …) are installed.
+//! Finds the command line tools DanyWhere inserts with on Linux (`wtype`,
+//! `wl-copy`, `ydotool`, …) by reading `PATH` itself, without the help of
+//! another program.
+//!
+//! Asking the program `which` for them fails where it isn't installed (a
+//! minimal Fedora, Fedora's container image): every tool then counts as
+//! missing, and on Wayland the paste keys go out through X11, where no
+//! Wayland window gets them.
 
-use std::ffi::OsStr;
-use std::process::Command;
+use std::ffi::{CString, OsStr};
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
 
 /// Whether `tool` is installed: this process can start it by its name.
 pub(crate) fn is_installed(tool: &str) -> bool {
     is_on_path(tool, std::env::var_os("PATH").as_deref())
 }
 
-/// Whether `tool` is found in the folders of `path`, the value of `PATH`.
-/// Asks the program `which`, as each caller did by itself until now.
+/// Whether one of the folders of `path`, the value of `PATH`, holds a file
+/// named `tool` that this process may execute.
+///
+/// The folders are read as the system reads them when it starts a program by
+/// its name: an empty or a relative one counts from the current folder.
+/// Without a `PATH` nothing is found.
 fn is_on_path(tool: &str, path: Option<&OsStr>) -> bool {
-    let mut which = Command::new("which");
-    which.arg(tool);
-    match path {
-        Some(path) => which.env("PATH", path),
-        None => which.env_remove("PATH"),
+    let Some(path) = path else {
+        return false;
     };
-    which
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+    std::env::split_paths(path).any(|folder| is_executable_file(&folder.join(tool)))
+}
+
+/// A file, or a link to one, that this process may execute.
+fn is_executable_file(file: &Path) -> bool {
+    // A folder passes the permission check too (there it means "may be
+    // entered"), so it is ruled out first.
+    if !std::fs::metadata(file).is_ok_and(|metadata| metadata.is_file()) {
+        return false;
+    }
+    let Ok(file) = CString::new(file.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: `file` is a NUL-terminated string that lives until `access` returns.
+    unsafe { libc::access(file.as_ptr(), libc::X_OK) == 0 }
 }
 
 #[cfg(test)]
