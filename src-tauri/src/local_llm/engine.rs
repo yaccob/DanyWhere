@@ -230,4 +230,32 @@ mod tests {
             );
         }
     }
+
+    /// The live preview's helper is staged the same way, in a folder of its
+    /// own: `build.rs` creates `src-tauri/live-host/`, and the CI builds the
+    /// helper into it (`scripts/ci/build-live-host.sh`).
+    const STAGED_LIVE_HELPER: &str = "live-host";
+
+    #[test]
+    fn windows_and_linux_bundle_the_live_previews_helper_in_a_folder_of_its_own() {
+        use danywhere_core::live_preview::LIVE_HOST;
+        for file in ["tauri.windows.conf.json", "tauri.linux.conf.json"] {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+            let text =
+                std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{file}: {error}"));
+            let config: serde_json::Value = serde_json::from_str(&text).expect(file);
+            let resources = &config["bundle"]["resources"];
+            assert_eq!(
+                resources[STAGED_LIVE_HELPER], LIVE_HOST,
+                "{file} must put the staged helper at <resources>/{LIVE_HOST}, where \
+                 app_managers::live_host_locations looks: {resources}"
+            );
+            // Each helper carries its own Sharplight, with a shader compiler
+            // library of the same name: one folder would mix them.
+            assert_ne!(
+                resources[STAGED_LIVE_HELPER], resources[STAGED_HELPER],
+                "{file} must keep the two helpers in separate folders: {resources}"
+            );
+        }
+    }
 }
