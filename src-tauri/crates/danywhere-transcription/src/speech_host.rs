@@ -167,6 +167,12 @@ pub enum HostEvent {
         prepare_ms: f64,
         live_ms: f64,
         footprint_mb: f64,
+        /// The helper passes a run's word lists on to the model as its
+        /// prompt. An older helper says nothing of it, which reads as no.
+        vocabulary: bool,
+        /// The model translates into English, and the helper passes a
+        /// run's wish for it on; an older helper says nothing of it.
+        translate: bool,
     },
     /// Text of the stream numbered `stream` (the helper counts its streams
     /// from 1).
@@ -216,6 +222,8 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
             prepare_ms: number("prepare_ms"),
             live_ms: number("live_ms"),
             footprint_mb: number("footprint_mb"),
+            vocabulary: false,
+            translate: false,
         },
         "update" => {
             let shown = text("text")?;
@@ -480,6 +488,8 @@ fn read_events(
                 prepare_ms,
                 live_ms,
                 footprint_mb,
+                vocabulary,
+                translate,
             }) => {
                 loaded = true;
                 if !answers.whole {
@@ -490,7 +500,12 @@ fn read_events(
                      loaded in {load_ms:.0} ms, warmed up in {prepare_ms:.0} ms, its live path \
                      in {live_ms:.0} ms, footprint {footprint_mb:.0} MB"
                 );
-                answers.loaded(Ok(Loaded { provider, device }));
+                answers.loaded(Ok(Loaded {
+                    provider,
+                    device,
+                    takes_vocabulary: vocabulary,
+                    translates: translate,
+                }));
             }
             Some(HostEvent::Update { stream, update }) => {
                 pass_on(current, process, stream, update);
@@ -1007,7 +1022,44 @@ mod tests {
                 prepare_ms: 1021.0,
                 live_ms: 240.5,
                 footprint_mb: 1180.5,
+                // An older helper: it says nothing of word lists or
+                // translating, and gets neither.
+                vocabulary: false,
+                translate: false,
             })
+        );
+    }
+
+    #[test]
+    fn a_loaded_line_says_whether_the_helper_passes_word_lists_and_translating_on() {
+        let loaded = |more: &str| {
+            let line = format!(
+                r#"{{"event":"loaded","provider":"metal","device":"Apple M1 Pro","recognizer":"EncoderDecoderSpeechRecognizer","load_ms":1,"prepare_ms":1,"live_ms":0,"footprint_mb":1{more}}}"#
+            );
+            match parse_event(&line) {
+                Some(HostEvent::Loaded {
+                    vocabulary,
+                    translate,
+                    ..
+                }) => (vocabulary, translate),
+                other => panic!("{line}: {other:?}"),
+            }
+        };
+        // Whisper small: the helper passes both on.
+        assert_eq!(
+            loaded(r#","vocabulary":true,"translate":true"#),
+            (true, true)
+        );
+        // Whisper large-v3-turbo doesn't translate.
+        assert_eq!(
+            loaded(r#","vocabulary":true,"translate":false"#),
+            (true, false)
+        );
+        assert_eq!(loaded(""), (false, false));
+        // Anything but `true` is no promise.
+        assert_eq!(
+            loaded(r#","vocabulary":"yes","translate":1"#),
+            (false, false)
         );
     }
 
@@ -1126,6 +1178,7 @@ mod tests {
 
         let german = RunRequest {
             language: Some("de".to_string()),
+            ..Default::default()
         };
         let payload = run_payload(12, &german, &[0.25; 512]);
         let length = i32::from_le_bytes([payload[0], payload[1], payload[2], payload[3]]) as usize;
@@ -1140,6 +1193,70 @@ mod tests {
         assert_eq!(frame[0], b'R');
         assert_eq!(frame[1..5], (payload.len() as i32).to_le_bytes());
         assert_eq!(frame.len(), 5 + payload.len());
+    }
+
+    /// The JSON object at the head of a run's payload.
+    fn run_head(payload: &[u8]) -> serde_json::Value {
+        let length = i32::from_le_bytes([payload[0], payload[1], payload[2], payload[3]]) as usize;
+        json(&payload[4..4 + length])
+    }
+
+    #[test]
+    fn a_run_carries_its_word_lists_and_what_else_it_asks_for() {
+        let terms = || vec!["Okonkwo".to_string(), "Brehmer, Aylin".to_string()];
+        let everything = RunRequest {
+            language: Some("de".to_string()),
+            vocabulary: terms(),
+            translate: true,
+            retry_failed: true,
+        };
+        let payload = run_payload(3, &everything, &[0.25; 64]);
+        assert_eq!(
+            run_head(&payload),
+            serde_json::json!({
+                "run": 3,
+                "language": "de",
+                // A list, in its order: the helper makes the prompt of it
+                // and drops the last terms of a list that is too long.
+                "vocabulary": ["Okonkwo", "Brehmer, Aylin"],
+                "translate": true,
+                "retry": true,
+            })
+        );
+        // The samples follow the request, wherever it ends.
+        let length = i32::from_le_bytes([payload[0], payload[1], payload[2], payload[3]]) as usize;
+        assert_eq!(payload[4 + length..], audio_payload(&[0.25; 64])[..]);
+    }
+
+    #[test]
+    fn a_run_names_only_what_it_asks_for() {
+        // What a run doesn't ask for is left out, so that a helper from
+        // before these wishes reads the request it always read.
+        let words_only = RunRequest {
+            vocabulary: vec!["Okonkwo".to_string()],
+            ..Default::default()
+        };
+        assert_eq!(
+            run_head(&run_payload(4, &words_only, &[0.0; 8])),
+            serde_json::json!({ "run": 4, "vocabulary": ["Okonkwo"] })
+        );
+        let translating = RunRequest {
+            translate: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            run_head(&run_payload(5, &translating, &[0.0; 8])),
+            serde_json::json!({ "run": 5, "translate": true })
+        );
+        let trying_again = RunRequest {
+            language: Some("en".to_string()),
+            retry_failed: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            run_head(&run_payload(6, &trying_again, &[0.0; 8])),
+            serde_json::json!({ "run": 6, "language": "en", "retry": true })
+        );
     }
 
     #[test]

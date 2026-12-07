@@ -511,6 +511,7 @@ mod tests {
             let on_what = Loaded {
                 provider: "cpu".to_string(),
                 device: "fake".to_string(),
+                ..Default::default()
             };
             assert_eq!(engine.load(&request(), LIMIT), Ok(on_what.clone()));
             // Asked again for the same model, it keeps its process and

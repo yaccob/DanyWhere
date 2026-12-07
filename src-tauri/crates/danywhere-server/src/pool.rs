@@ -681,6 +681,7 @@ mod tests {
         let results = Results::new();
         let german = RunRequest {
             language: Some("de".to_string()),
+            ..Default::default()
         };
         assert_eq!(
             pool.run(TEXT, vec![0.0; 320], german.clone(), results.done(1)),

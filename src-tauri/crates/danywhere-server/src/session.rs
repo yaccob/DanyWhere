@@ -340,7 +340,12 @@ fn run_piece(
     shared.piece_begins();
     let answer = Arc::clone(shared);
     let done: RunDone = Box::new(move |result| answer.piece_done(piece, seconds, result));
-    if let Err(refused) = engines.run(model, pcm, RunRequest { language }, done) {
+    // The protocol gives a piece its language and nothing else.
+    let request = RunRequest {
+        language,
+        ..Default::default()
+    };
+    if let Err(refused) = engines.run(model, pcm, request, done) {
         // The offer changed under the stream.
         shared.piece_answered(ServerMessage::PieceFailed {
             id: shared.id,
@@ -764,6 +769,7 @@ impl Session {
         let done: RunDone = Box::new(move |result| answer.done(seconds, result));
         let request = RunRequest {
             language: run.language.clone(),
+            ..Default::default()
         };
         if let Err(refused) = self.engines.run(&run.model, pcm, request, done) {
             // The offer changed under the run.
@@ -1279,6 +1285,7 @@ mod tests {
         assert_eq!(rig.got(), vec![piece_done(1, 0), piece_done(1, 1)]);
         let german = RunRequest {
             language: Some("de".to_string()),
+            ..Default::default()
         };
         assert_eq!(
             rig.engines.runs.runs(),

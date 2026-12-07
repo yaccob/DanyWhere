@@ -37,7 +37,8 @@ use danywhere_core::decode_policy::{piece_limits, PieceLimits};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{
-    Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Unavailable, Wish,
+    Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Switches,
+    Unavailable, Wish,
 };
 use danywhere_core::speech_server::ServerRecognition;
 use log::{info, warn};
@@ -422,8 +423,11 @@ impl TranscriptionManager {
             return ServerRun::Done(Err(EngineError::Cancelled));
         }
         let seconds = pcm.len() as f64 / 16_000.0;
+        // The protocol with a server gives a run its language and nothing
+        // else: no word lists, no translating.
         let request = RunRequest {
             language: run.language.clone(),
+            ..Default::default()
         };
         // The deadline of a run on a GPU; a connection that is gone ends
         // the run far sooner.
@@ -482,7 +486,10 @@ impl TranscriptionManager {
         let recognition = self.host.recognition.as_ref()?;
         let wish = match *lock(&self.sharplight.forced) {
             Some(engine) => Wish::Forced(engine),
-            None => Wish::Setting(self.stored_settings().recognition_through_sharplight),
+            None => Wish::Settings(Switches {
+                measured: self.stored_settings().recognition_through_sharplight,
+                whisper: false,
+            }),
         };
         let catalog_id = danywhere_core::catalog::catalog_id(model_id);
         if recognition.engine_for(wish, catalog_id, &spec.path, pinned) != Engine::Sharplight {
@@ -551,6 +558,7 @@ impl TranscriptionManager {
         } else {
             let request = RunRequest {
                 language: run.language.clone(),
+                ..Default::default()
             };
             let limit = run_deadline(held.info.on_gpu, pcm.len());
             match recognition.engine().run(&pcm, &request, limit) {
@@ -735,6 +743,10 @@ mod tests {
     const CANARY: &str = "handy-computer/canary-1b-v2-gguf/";
     /// A model that streams.
     const UNIFIED: &str = "handy-computer/parakeet-unified-en-0.6b-gguf/";
+    /// Whisper, which takes the word lists when it decodes.
+    const TURBO: &str = "handy-computer/whisper-large-v3-turbo-gguf/";
+    /// The smaller Whisper, which also translates into English.
+    const SMALL: &str = "handy-computer/whisper-small-gguf/";
     /// What the fake worker answers every run with.
     const WORKER_TEXT: &str = "from the worker";
     /// One second of audio.
@@ -969,7 +981,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let models = data.path().join("models");
         std::fs::create_dir_all(&models).unwrap();
-        for prefix in [ULTRA, CANARY, UNIFIED] {
+        for prefix in [ULTRA, CANARY, UNIFIED, TURBO, SMALL] {
             std::fs::write(models.join(filename(prefix)), b"a model file").unwrap();
         }
         let runs = RecordingRuns::default();
@@ -1094,6 +1106,12 @@ mod tests {
     /// [`setup`] with a DanyWhere server's recognition; no server is set
     /// yet.
     fn with_server(switch: bool) -> WithServer {
+        with_server_and(settings(switch))
+    }
+
+    /// [`setup_with`] `settings` and a DanyWhere server's recognition; no
+    /// server is set yet.
+    fn with_server_and(settings: AppSettings) -> WithServer {
         let journal = Journal::default();
         let remote = RecordingRuns::default();
         let engine = Arc::new(Remote {
@@ -1108,7 +1126,7 @@ mod tests {
         ));
         // One journal for all three engines: the server's calls go where
         // this computer's do.
-        let (test, fakes) = setup_on(settings(switch), Some(server), journal);
+        let (test, fakes) = setup_on(settings, Some(server), journal);
         WithServer {
             test,
             remote,
@@ -1168,7 +1186,8 @@ mod tests {
             vec![(
                 2 * SECOND,
                 RunRequest {
-                    language: Some("de".to_string())
+                    language: Some("de".to_string()),
+                    ..Default::default()
                 }
             )]
         );
@@ -1569,6 +1588,194 @@ mod tests {
         assert!(streams(&test.manager));
     }
 
+    /// The words of the user's word list.
+    fn words() -> Vec<String> {
+        vec!["Okonkwo".to_string(), "Brehmer".to_string()]
+    }
+
+    /// German dictations with the model whose id begins with `prefix`, the
+    /// user's word list and no setting on.
+    fn settings_with_words(prefix: &str) -> AppSettings {
+        let mut settings = settings(false);
+        settings.selected_model = id(prefix);
+        settings.custom_words = words();
+        settings
+    }
+
+    /// What today's helper answers a load with: it passes a run's word
+    /// lists on, and says whether the model translates.
+    fn loaded_by_todays_helper(translates: bool) -> Loaded {
+        Loaded {
+            provider: "fake".to_string(),
+            device: "a test".to_string(),
+            takes_vocabulary: true,
+            translates,
+        }
+    }
+
+    #[test]
+    fn a_whisper_model_sharplight_holds_takes_the_word_lists_and_its_runs_carry_them() {
+        let test = setup_with(settings_with_words(TURBO));
+        test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
+        test.manager.force_engine(Some(Engine::Sharplight));
+        test.manager.load_model(&id(TURBO)).unwrap();
+
+        let info = test.manager.loaded_info().unwrap();
+        assert_eq!(
+            (info.arch.as_str(), info.variant.as_str()),
+            ("whisper", "whisper-large-v3-turbo")
+        );
+        assert!(info.supports_vocabulary, "the word lists go along");
+        assert!(!info.capabilities.supports_translate);
+
+        assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT);
+        assert_eq!(
+            test.runs.runs(),
+            vec![(
+                2 * SECOND,
+                RunRequest {
+                    language: Some("de".to_string()),
+                    vocabulary: words(),
+                    translate: false,
+                    // As whisper.cpp does out of the box: what looks
+                    // failed is decoded again.
+                    retry_failed: true,
+                }
+            )]
+        );
+        assert!(test.worker.runs().is_empty(), "{:?}", test.worker.runs());
+    }
+
+    #[test]
+    fn whisper_translates_through_sharplight_where_the_helper_says_the_model_does() {
+        // Whisper small translates, and the user asked for English.
+        let mut settings = settings_with_words(SMALL);
+        settings.translate_to_english = true;
+        let test = setup_with(settings.clone());
+        test.runs.answer_load(Ok(loaded_by_todays_helper(true)));
+        test.manager.force_engine(Some(Engine::Sharplight));
+        test.manager.load_model(&id(SMALL)).unwrap();
+        assert!(
+            test.manager
+                .loaded_info()
+                .unwrap()
+                .capabilities
+                .supports_translate
+        );
+        test.dictate(2).unwrap();
+        let runs = test.runs.runs();
+        assert_eq!(runs.len(), 1);
+        assert!(runs[0].1.translate, "{:?}", runs[0].1);
+        assert_eq!(runs[0].1.language.as_deref(), Some("de"));
+
+        // Whisper large-v3-turbo doesn't: the wish stays here, as with the
+        // worker.
+        settings.selected_model = id(TURBO);
+        let test = setup_with(settings);
+        test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
+        test.manager.force_engine(Some(Engine::Sharplight));
+        test.manager.load_model(&id(TURBO)).unwrap();
+        test.dictate(2).unwrap();
+        let runs = test.runs.runs();
+        assert_eq!(runs.len(), 1);
+        assert!(!runs[0].1.translate, "{:?}", runs[0].1);
+    }
+
+    #[test]
+    fn the_tables_model_gets_no_word_lists_whatever_the_helper_says() {
+        // Parakeet takes no prompt: its runs stay what they were.
+        let mut settings = settings_with_words(ULTRA);
+        settings.recognition_through_sharplight = true;
+        let test = setup_with(settings);
+        test.runs.answer_load(Ok(loaded_by_todays_helper(true)));
+        test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+
+        let info = test.manager.loaded_info().unwrap();
+        assert!(!info.supports_vocabulary);
+        assert!(!info.capabilities.supports_translate);
+        test.dictate(2).unwrap();
+        assert_eq!(
+            test.runs.runs(),
+            vec![(
+                2 * SECOND,
+                RunRequest {
+                    language: Some("de".to_string()),
+                    ..Default::default()
+                }
+            )]
+        );
+    }
+
+    #[test]
+    fn a_helper_that_says_nothing_of_word_lists_gets_none() {
+        // An older helper, or another program behind the same protocol: it
+        // would drop the words without a word, so they stay here, where the
+        // correction after decoding still uses them.
+        let test = setup_with(settings_with_words(TURBO));
+        test.manager.force_engine(Some(Engine::Sharplight));
+        test.manager.load_model(&id(TURBO)).unwrap();
+
+        let info = test.manager.loaded_info().unwrap();
+        assert!(!info.supports_vocabulary);
+        assert!(!info.capabilities.supports_translate);
+        test.dictate(2).unwrap();
+        let runs = test.runs.runs();
+        assert_eq!(runs.len(), 1);
+        assert!(runs[0].1.vocabulary.is_empty(), "{:?}", runs[0].1);
+        assert!(!runs[0].1.translate);
+    }
+
+    #[test]
+    fn word_lists_sharplight_reads_back_instead_of_speech_are_dropped() {
+        // Whisper answers audio without speech with its prompt now and
+        // then, through either engine.
+        let test = setup_with(settings_with_words(TURBO));
+        test.runs.answer_load(Ok(loaded_by_todays_helper(false)));
+        test.manager.force_engine(Some(Engine::Sharplight));
+        test.manager.load_model(&id(TURBO)).unwrap();
+        test.runs.answer_run(Ok(RunText {
+            text: " Okonkwo, Brehmer".to_string(),
+            language: None,
+        }));
+        assert_eq!(test.dictate(2).unwrap(), "");
+        // Speech with one of the words in it stays.
+        test.runs.answer_run(Ok(RunText {
+            text: "Herr Okonkwo kommt morgen.".to_string(),
+            language: None,
+        }));
+        assert_eq!(test.dictate(2).unwrap(), "Herr Okonkwo kommt morgen.");
+    }
+
+    #[test]
+    fn a_server_gets_no_word_lists_whatever_it_says() {
+        // The protocol with a server gives a run its language and nothing
+        // else.
+        let mut settings = settings_with_words(SMALL);
+        settings.translate_to_english = true;
+        let with = with_server_and(settings);
+        with.link
+            .connected(vec![offered("whisper-small", false, true)]);
+        with.remote.answer_load(Ok(loaded_by_todays_helper(true)));
+        with.test.manager.load_model(&id(SMALL)).unwrap();
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+
+        let info = with.test.manager.loaded_info().unwrap();
+        assert!(!info.supports_vocabulary);
+        assert!(!info.capabilities.supports_translate);
+        with.test.dictate(2).unwrap();
+        assert_eq!(
+            with.remote.runs(),
+            vec![(
+                2 * SECOND,
+                RunRequest {
+                    language: Some("de".to_string()),
+                    ..Default::default()
+                }
+            )]
+        );
+    }
+
     #[test]
     fn the_settings_line_is_told_why_sharplight_would_not_take_a_model() {
         let test = setup(true);
@@ -1664,7 +1871,8 @@ mod tests {
             vec![(
                 2 * SECOND,
                 RunRequest {
-                    language: Some("de".to_string())
+                    language: Some("de".to_string()),
+                    ..Default::default()
                 }
             )]
         );

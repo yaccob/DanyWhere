@@ -252,9 +252,12 @@ impl RunEngine for ServerRuns {
             ));
         }
         *self.0.held.lock().unwrap_or_else(PoisonError::into_inner) = Some(model.to_string());
+        // A server's run gets its language and nothing else
+        // (`danywhere_core::server_protocol`): no word lists, no translating.
         Ok(Loaded {
             provider: "server".to_string(),
             device: hello.server,
+            ..Default::default()
         })
     }
 
@@ -565,6 +568,7 @@ mod tests {
             Ok(Loaded {
                 provider: "server".to_string(),
                 device: "testserver".to_string(),
+                ..Default::default()
             })
         );
         // The preview's model is offered, but not for whole recordings; a
@@ -595,6 +599,7 @@ mod tests {
         let runs = client.runs();
         let request = RunRequest {
             language: Some("de".to_string()),
+            ..Default::default()
         };
         // Nothing is held yet.
         assert!(failed(&runs.run(&[0.25; 16], &request, LIMIT)));
@@ -678,6 +683,7 @@ mod tests {
             drop(stream);
             let request = RunRequest {
                 language: Some("de".to_string()),
+                ..Default::default()
             };
             std::thread::spawn(move || runs.run(&vec![0.25; SAMPLES], &request, limit))
                 .join()
@@ -707,6 +713,7 @@ mod tests {
         let run = danywhere_core::runtime::spawn(async move {
             let request = RunRequest {
                 language: Some("de".to_string()),
+                ..Default::default()
             };
             runs.run(&vec![0.25; SAMPLES], &request, limit)
         });

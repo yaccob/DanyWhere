@@ -95,6 +95,72 @@ pub fn has_row(catalog_id: Option<&str>, computer: Computer) -> bool {
     })
 }
 
+/// The setting that hands a model to Sharplight.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Switch {
+    /// `recognition_through_sharplight`: the rows of
+    /// [`SHARPLIGHT_RECOGNIZES`], measured to be at least as good there.
+    Measured,
+    /// `whisper_through_sharplight`: [`WHISPER_MODELS`], which Sharplight
+    /// runs with the same texts and, on Apple's M1 to M4, more slowly.
+    Whisper,
+}
+
+/// Which of the two settings are on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Switches {
+    /// `recognition_through_sharplight`.
+    pub measured: bool,
+    /// `whisper_through_sharplight`.
+    pub whisper: bool,
+}
+
+impl Switches {
+    /// `switch` alone.
+    pub fn only(switch: Switch) -> Self {
+        Self {
+            measured: switch == Switch::Measured,
+            whisper: switch == Switch::Whisper,
+        }
+    }
+
+    /// Whether `switch` is on.
+    pub fn has(self, switch: Switch) -> bool {
+        match switch {
+            Switch::Measured => self.measured,
+            Switch::Whisper => self.whisper,
+        }
+    }
+}
+
+/// The Whisper models Sharplight recognizes a recording with on a switch of
+/// their own, `whisper_through_sharplight` (sidecar note
+/// `qa/2026-12-07_2016_auftrag-whisper-ueber-sharplight.md`): the catalog's
+/// two, each by its catalog id.
+///
+/// Not rows of [`SHARPLIGHT_RECOGNIZES`]: on the GPU of Apple's M1 to M4
+/// Sharplight takes 14 to 22 % longer for them than the worker, and that
+/// table holds only what is at least as good. Who turns this switch on takes
+/// that, to be rid of transcribe.cpp for Whisper too.
+pub const WHISPER_MODELS: [&str; 2] = ["whisper-large-v3-turbo", "whisper-small"];
+
+/// The one kind of computer [`WHISPER_MODELS`] go to Sharplight on, or
+/// `None`: every computer the helper runs on.
+///
+/// Whisper through Sharplight was run on Apple silicon only; on Windows and
+/// Linux nobody has tried it yet, and the switch's row says so.
+/// `Some(Computer { os: "macos", arch: "aarch64" })` takes the switch back to
+/// where it was run.
+pub const WHISPER_ONLY_ON: Option<Computer> = None;
+
+/// The switch that hands the catalog's model `catalog_id` to Sharplight on
+/// `computer`: [`Switch::Measured`] for a row of [`SHARPLIGHT_RECOGNIZES`],
+/// [`Switch::Whisper`] for one of [`WHISPER_MODELS`]. `None`: no switch
+/// does, as for every file that isn't the catalog's.
+pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch> {
+    has_row(catalog_id, computer).then_some(Switch::Measured)
+}
+
 /// A model the helper is prepared for ahead of any dictation: a row's, on
 /// the computer it is for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -127,11 +193,21 @@ pub fn models_to_prepare(computer: Computer) -> Vec<PreparedModel> {
         .collect()
 }
 
+/// [`WHISPER_MODELS`] on `computer`, for the helper's preparation in the
+/// background while the setting `whisper_through_sharplight` is on; apart
+/// from [`models_to_prepare`], which waits for the other setting.
+pub fn whisper_to_prepare(computer: Computer) -> Vec<PreparedModel> {
+    let _ = computer;
+    Vec::new()
+}
+
 /// What decides the engine of one load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wish {
-    /// The setting `recognition_through_sharplight`.
-    Setting(bool),
+    /// The settings `recognition_through_sharplight` and
+    /// `whisper_through_sharplight`: each hands over the models that wait
+    /// for it ([`switch_of`]).
+    Settings(Switches),
     /// One run without a window names its engine (`--engine`), for
     /// measuring: neither the setting nor the table counts, nor whether
     /// Sharplight is prepared for the model.
@@ -181,13 +257,21 @@ pub struct LoadRequest {
     pub cpu_only: bool,
 }
 
-/// What an engine loaded a model on (the worker's `Loaded`).
+/// What an engine loaded a model on (the worker's `Loaded`), and what it
+/// says it does with a run's wishes.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Loaded {
     /// The compute backend, as the engine names it (`metal`, `cpu`).
     pub provider: String,
     /// The device's label.
     pub device: String,
+    /// The engine passes a run's word lists on to the model
+    /// ([`RunRequest::vocabulary`]). An engine that doesn't say so gets
+    /// none: an older helper would drop them without a word.
+    pub takes_vocabulary: bool,
+    /// The model translates into English ([`RunRequest::translate`]), and
+    /// the engine passes that wish on.
+    pub translates: bool,
 }
 
 /// What a whole recording is run with (the worker's `Run`).
@@ -196,6 +280,18 @@ pub struct RunRequest {
     /// The language spoken, as the model names it; `None` leaves it to the
     /// model.
     pub language: Option<String>,
+    /// The word lists' terms, the most important first, for a model that
+    /// takes them when it decodes (Whisper, as its prompt); empty for every
+    /// other, and for an engine that doesn't take them
+    /// ([`Loaded::takes_vocabulary`]).
+    pub vocabulary: Vec<String>,
+    /// Translate the speech into English instead of transcribing it; only
+    /// for a model that does ([`Loaded::translates`]).
+    pub translate: bool,
+    /// Decode again what looks failed (repetitive or unlikely text), as
+    /// whisper.cpp does out of the box: for Whisper, which answers audio
+    /// without speech with a loop of one word otherwise.
+    pub retry_failed: bool,
 }
 
 /// A whole recording's text (the worker's `Transcript`).
@@ -296,6 +392,20 @@ impl SharplightRecognition {
         Ok(())
     }
 
+    /// Whether Sharplight takes the model at `model`, the catalog's
+    /// `catalog_id`, now, were the setting `switch` on and no other; else
+    /// why not, in [`Self::ready`]'s order. For the row of that setting: a
+    /// model that waits for the other switch is another model here.
+    pub fn ready_on(
+        &self,
+        switch: Switch,
+        catalog_id: Option<&str>,
+        model: &Path,
+    ) -> Result<(), Unavailable> {
+        let _ = switch;
+        self.ready(catalog_id, model, false)
+    }
+
     /// The engine that loads the model at `model`, the catalog's
     /// `catalog_id`. `pinned_device`: the load names its compute device
     /// (`--device-index`), which only the worker knows.
@@ -312,10 +422,11 @@ impl SharplightRecognition {
         let forced = match wish {
             // A run that names the server and doesn't get it is the
             // worker's: it measures the server, not Sharplight.
-            Wish::Setting(false) | Wish::Forced(Engine::Worker | Engine::Server) => {
-                return Engine::Worker
-            }
-            Wish::Setting(true) => false,
+            Wish::Settings(Switches {
+                measured: false, ..
+            })
+            | Wish::Forced(Engine::Worker | Engine::Server) => return Engine::Worker,
+            Wish::Settings(_) => false,
             Wish::Forced(Engine::Sharplight) => true,
         };
         if pinned_device {
@@ -406,9 +517,12 @@ pub mod testing {
             let mut seen = self.seen();
             seen.loads.push(request.clone());
             seen.load_answers.pop_front().unwrap_or_else(|| {
+                // As an older helper answers: it says nothing of word lists
+                // or translating.
                 Ok(Loaded {
                     provider: "fake".to_string(),
                     device: "a test".to_string(),
+                    ..Default::default()
                 })
             })
         }
@@ -525,6 +639,36 @@ mod tests {
 
     const ULTRA: Option<&str> = Some("parakeet-ultra");
     const MODEL: &str = "/models/parakeet-ultra-Q8_0.gguf";
+    const TURBO: Option<&str> = Some("whisper-large-v3-turbo");
+    const SMALL: Option<&str> = Some("whisper-small");
+
+    /// The settings, by the switches that are on.
+    const NEITHER: Wish = Wish::Settings(Switches {
+        measured: false,
+        whisper: false,
+    });
+    const MEASURED: Wish = Wish::Settings(Switches {
+        measured: true,
+        whisper: false,
+    });
+    const WHISPER: Wish = Wish::Settings(Switches {
+        measured: false,
+        whisper: true,
+    });
+    const BOTH: Wish = Wish::Settings(Switches {
+        measured: true,
+        whisper: true,
+    });
+
+    /// Every kind of computer DanyWhere is built for.
+    const COMPUTERS: [(&str, &str); 6] = [
+        ("macos", "aarch64"),
+        ("macos", "x86_64"),
+        ("windows", "x86_64"),
+        ("windows", "aarch64"),
+        ("linux", "x86_64"),
+        ("linux", "aarch64"),
+    ];
 
     fn recognition() -> (SharplightRecognition, RecordingRuns, FakeHost) {
         let engine = RecordingRuns::default();
@@ -558,7 +702,7 @@ mod tests {
     fn with_the_setting_sharplight_takes_a_model_of_the_table_on_its_computer() {
         let (recognition, engine, _host) = recognition();
         assert_eq!(
-            engine_for(&recognition, Wish::Setting(true), ULTRA),
+            engine_for(&recognition, MEASURED, ULTRA),
             Engine::Sharplight
         );
         assert_eq!(recognition.ready(ULTRA, Path::new(MODEL), false), Ok(()));
@@ -569,10 +713,7 @@ mod tests {
     #[test]
     fn without_the_setting_every_model_stays_with_the_worker() {
         let (recognition, engine, _host) = recognition();
-        assert_eq!(
-            engine_for(&recognition, Wish::Setting(false), ULTRA),
-            Engine::Worker
-        );
+        assert_eq!(engine_for(&recognition, NEITHER, ULTRA), Engine::Worker);
         assert!(engine.loads().is_empty());
     }
 
@@ -590,7 +731,7 @@ mod tests {
             None,
         ] {
             assert_eq!(
-                engine_for(&recognition, Wish::Setting(true), model),
+                engine_for(&recognition, MEASURED, model),
                 Engine::Worker,
                 "{model:?}"
             );
@@ -614,7 +755,7 @@ mod tests {
             let (recognition, _engine, host) = recognition();
             host.on(os, arch);
             assert_eq!(
-                engine_for(&recognition, Wish::Setting(true), ULTRA),
+                engine_for(&recognition, MEASURED, ULTRA),
                 Engine::Worker,
                 "{os} {arch}"
             );
@@ -636,23 +777,17 @@ mod tests {
         host.on_another_computer();
         assert_eq!(ready(ULTRA), Err(Unavailable::NotThisComputer));
         // Whatever is missing, the model is loaded as without the setting.
-        assert_eq!(
-            engine_for(&recognition, Wish::Setting(true), ULTRA),
-            Engine::Worker
-        );
+        assert_eq!(engine_for(&recognition, MEASURED, ULTRA), Engine::Worker);
     }
 
     #[test]
     fn once_prepared_sharplight_takes_the_model() {
         let (recognition, _engine, host) = recognition();
         host.not_prepared();
-        assert_eq!(
-            engine_for(&recognition, Wish::Setting(true), ULTRA),
-            Engine::Worker
-        );
+        assert_eq!(engine_for(&recognition, MEASURED, ULTRA), Engine::Worker);
         host.prepared_now();
         assert_eq!(
-            engine_for(&recognition, Wish::Setting(true), ULTRA),
+            engine_for(&recognition, MEASURED, ULTRA),
             Engine::Sharplight
         );
     }
@@ -661,7 +796,7 @@ mod tests {
     fn a_load_that_names_its_device_stays_with_the_worker() {
         let (recognition, _engine, _host) = recognition();
         assert_eq!(
-            recognition.engine_for(Wish::Setting(true), ULTRA, Path::new(MODEL), true),
+            recognition.engine_for(MEASURED, ULTRA, Path::new(MODEL), true),
             Engine::Worker
         );
         assert_eq!(
@@ -725,6 +860,179 @@ mod tests {
     }
 
     #[test]
+    fn whisper_goes_to_sharplight_on_a_switch_of_its_own() {
+        let (recognition, engine, _host) = recognition();
+        let ready_on = |switch, model| recognition.ready_on(switch, model, Path::new(MODEL));
+        for whisper in [TURBO, SMALL] {
+            assert_eq!(
+                engine_for(&recognition, WHISPER, whisper),
+                Engine::Sharplight,
+                "{whisper:?}"
+            );
+            assert_eq!(ready_on(Switch::Whisper, whisper), Ok(()), "{whisper:?}");
+            // The other switch alone leaves Whisper where it was.
+            assert_eq!(
+                engine_for(&recognition, MEASURED, whisper),
+                Engine::Worker,
+                "{whisper:?}"
+            );
+            assert_eq!(
+                ready_on(Switch::Measured, whisper),
+                Err(Unavailable::OtherModel),
+                "{whisper:?}"
+            );
+        }
+        // Whisper's switch alone leaves the table's model where it was.
+        assert_eq!(engine_for(&recognition, WHISPER, ULTRA), Engine::Worker);
+        assert_eq!(
+            ready_on(Switch::Whisper, ULTRA),
+            Err(Unavailable::OtherModel)
+        );
+        assert_eq!(ready_on(Switch::Measured, ULTRA), Ok(()));
+        // With both on each model goes by its own.
+        for model in [ULTRA, TURBO, SMALL] {
+            assert_eq!(
+                engine_for(&recognition, BOTH, model),
+                Engine::Sharplight,
+                "{model:?}"
+            );
+        }
+        // Asking starts nothing.
+        assert!(engine.loads().is_empty());
+    }
+
+    #[test]
+    fn only_the_catalogs_two_whisper_models_wait_for_whispers_switch() {
+        assert_eq!(WHISPER_MODELS, ["whisper-large-v3-turbo", "whisper-small"]);
+        let (recognition, _engine, _host) = recognition();
+        for model in [
+            Some("parakeet-unified-en-0.6b"),
+            Some("canary-1b-v2"),
+            Some("canary-180m-flash"),
+            Some("nemotron-3.5-asr-streaming-0.6b"),
+            // A Whisper file of the user's own, or an old one from before
+            // the catalog: no model of the catalog's.
+            None,
+        ] {
+            assert_eq!(
+                engine_for(&recognition, BOTH, model),
+                Engine::Worker,
+                "{model:?}"
+            );
+            assert_eq!(
+                recognition.ready_on(Switch::Whisper, model, Path::new(MODEL)),
+                Err(Unavailable::OtherModel),
+                "{model:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn whisper_goes_to_sharplight_wherever_the_helper_runs() {
+        // Run on Apple silicon only; on Windows and Linux nobody has tried
+        // it. Naming a computer here takes the switch back to where it was
+        // run, and this test is the place that asks why.
+        assert_eq!(WHISPER_ONLY_ON, None);
+        for (os, arch) in COMPUTERS {
+            let (recognition, _engine, host) = recognition();
+            host.on(os, arch);
+            assert_eq!(
+                engine_for(&recognition, WHISPER, TURBO),
+                Engine::Sharplight,
+                "{os} {arch}"
+            );
+            assert_eq!(
+                switch_of(SMALL, Computer { os, arch }),
+                Some(Switch::Whisper),
+                "{os} {arch}"
+            );
+            // The table's model stays where the table says.
+            assert_eq!(
+                switch_of(ULTRA, Computer { os, arch }),
+                (os == "macos" && arch == "aarch64").then_some(Switch::Measured),
+                "{os} {arch}"
+            );
+        }
+        // Not on a computer that doesn't run the helper (an Intel Mac).
+        let (recognition, _engine, host) = recognition();
+        host.on("macos", "x86_64");
+        host.on_another_computer();
+        assert_eq!(engine_for(&recognition, WHISPER, TURBO), Engine::Worker);
+    }
+
+    #[test]
+    fn what_whisper_is_missing_is_said_in_the_same_order() {
+        let (recognition, engine, host) = recognition();
+        let ready = || recognition.ready_on(Switch::Whisper, TURBO, Path::new(MODEL));
+
+        engine.fail();
+        assert_eq!(ready(), Err(Unavailable::Failing));
+        host.not_prepared();
+        assert_eq!(ready(), Err(Unavailable::NotPrepared));
+        host.without_helper();
+        assert_eq!(ready(), Err(Unavailable::NoHelper));
+        host.on_another_computer();
+        assert_eq!(ready(), Err(Unavailable::NotThisComputer));
+        // Whatever is missing, the model is loaded as without the setting.
+        assert_eq!(engine_for(&recognition, WHISPER, TURBO), Engine::Worker);
+    }
+
+    #[test]
+    fn whisper_waits_for_its_preparation_and_a_named_device_keeps_it_with_the_worker() {
+        let (recognition, _engine, host) = recognition();
+        host.not_prepared();
+        assert_eq!(engine_for(&recognition, WHISPER, TURBO), Engine::Worker);
+        host.prepared_now();
+        assert_eq!(engine_for(&recognition, WHISPER, TURBO), Engine::Sharplight);
+        assert_eq!(
+            recognition.engine_for(WHISPER, TURBO, Path::new(MODEL), true),
+            Engine::Worker
+        );
+    }
+
+    #[test]
+    fn whispers_models_are_prepared_wherever_the_helper_runs_apart_from_the_tables() {
+        let whisper = vec![
+            PreparedModel {
+                key: "recognition-whisper-large-v3-turbo".to_string(),
+                model_id:
+                    "handy-computer/whisper-large-v3-turbo-gguf/whisper-large-v3-turbo-Q8_0.gguf",
+            },
+            PreparedModel {
+                key: "recognition-whisper-small".to_string(),
+                model_id: "handy-computer/whisper-small-gguf/whisper-small-Q8_0.gguf",
+            },
+        ];
+        for (os, arch) in COMPUTERS {
+            assert_eq!(
+                whisper_to_prepare(Computer { os, arch }),
+                whisper,
+                "{os} {arch}"
+            );
+        }
+        // The table's models wait for the other setting, and stay apart.
+        let apple = Computer {
+            os: "macos",
+            arch: "aarch64",
+        };
+        assert!(models_to_prepare(apple)
+            .iter()
+            .all(|model| !whisper.contains(model)));
+    }
+
+    #[test]
+    fn a_switch_is_on_alone_or_among_the_two() {
+        let whisper = Switches::only(Switch::Whisper);
+        assert!(whisper.has(Switch::Whisper));
+        assert!(!whisper.has(Switch::Measured));
+        let measured = Switches::only(Switch::Measured);
+        assert!(measured.has(Switch::Measured));
+        assert!(!measured.has(Switch::Whisper));
+        let neither = Switches::default();
+        assert!(!neither.has(Switch::Measured) && !neither.has(Switch::Whisper));
+    }
+
+    #[test]
     fn the_engine_is_named_in_snake_case() {
         let named = |engine: Engine| serde_json::to_value(engine).unwrap();
         assert_eq!(named(Engine::Worker), "worker");
@@ -784,6 +1092,9 @@ mod tests {
 
         let german = RunRequest {
             language: Some("de".to_string()),
+            vocabulary: vec!["Okonkwo".to_string(), "Brehmer".to_string()],
+            translate: true,
+            retry_failed: true,
         };
         engine.answer_run(Err(RunError::Failed("it ended".to_string())));
         assert_eq!(
