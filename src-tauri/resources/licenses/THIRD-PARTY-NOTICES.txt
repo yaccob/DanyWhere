@@ -436,7 +436,7 @@ serde 1.0.228  (MIT OR Apache-2.0)  [L1]
 serde-saphyr 2.1.1  (MIT OR Apache-2.0)  [L1]
 serde-untagged 0.1.9  (MIT OR Apache-2.0)  [L1]
 serde_core 1.0.228  (MIT OR Apache-2.0)  [L1]
-serde_json 1.0.149  (MIT OR Apache-2.0)  [L1]
+serde_json 1.0.157  (MIT OR Apache-2.0)  [L1]
 serde_spanned 1.1.3  (MIT OR Apache-2.0)  [L9]
 serde_urlencoded 0.7.1  (MIT OR Apache-2.0)  [L226]
 serde_with 3.16.1  (MIT OR Apache-2.0)  [L47]
@@ -1594,7 +1594,7 @@ linuxdeploy and linuxdeploy-plugin-gtk as the CI downloads them (continuous, mas
 
 --------------------------------------------------------------------------------
 [L1] MIT License
-Used by: adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.102, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-signal 0.2.13, async-task 4.7.1, atomic-waker 1.1.2, blocking 1.6.2, concurrent-queue 2.5.0, endi 1.1.1, erased-serde 0.4.9, evdev 0.13.2, event-listener 5.4.1, event-listener-strategy 0.5.4, fastrand 2.3.0, futures-lite 2.6.1, itoa 1.0.17, linux-raw-sys 0.11.0, once_cell 1.21.3, ordered-stream 0.2.0, parking 2.2.1, pathdiff 0.2.3, pin-project-lite 0.2.16, piper 0.2.4, polling 3.11.0, portable-atomic 1.13.1, proc-macro2 1.0.106, quote 1.0.44, rtrb 0.4.0, rustix 1.1.3, semver 1.0.28, serde 1.0.228, serde-saphyr 2.1.1, serde-untagged 0.1.9, serde_core 1.0.228, serde_json 1.0.149, syn 2.0.117, thiserror 1.0.69, thiserror 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.24, utf-8 0.7.6, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.21, zvariant_utils 3.3.0
+Used by: adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.102, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-signal 0.2.13, async-task 4.7.1, atomic-waker 1.1.2, blocking 1.6.2, concurrent-queue 2.5.0, endi 1.1.1, erased-serde 0.4.9, evdev 0.13.2, event-listener 5.4.1, event-listener-strategy 0.5.4, fastrand 2.3.0, futures-lite 2.6.1, itoa 1.0.17, linux-raw-sys 0.11.0, once_cell 1.21.3, ordered-stream 0.2.0, parking 2.2.1, pathdiff 0.2.3, pin-project-lite 0.2.16, piper 0.2.4, polling 3.11.0, portable-atomic 1.13.1, proc-macro2 1.0.106, quote 1.0.44, rtrb 0.4.0, rustix 1.1.3, semver 1.0.28, serde 1.0.228, serde-saphyr 2.1.1, serde-untagged 0.1.9, serde_core 1.0.228, serde_json 1.0.157, syn 2.0.117, thiserror 1.0.69, thiserror 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.24, utf-8 0.7.6, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.21, zvariant_utils 3.3.0
 --------------------------------------------------------------------------------
 
 Permission is hereby granted, free of charge, to any
