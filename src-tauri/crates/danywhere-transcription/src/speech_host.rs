@@ -742,7 +742,12 @@ impl SpeechEngine for HostEngine {
     fn load(&self, model: &Path) -> bool {
         let mut host = lock(&self.host);
         if let Some(running) = host.running.as_mut() {
-            let ended = !matches!(running.child.try_wait(), Ok(None));
+            // A helper that ends closes its output a moment before the
+            // system has the end of its process. Nothing is read from it
+            // after that, so it has ended for the engine from then on,
+            // whatever the system says of its process yet.
+            let ended =
+                !matches!(running.child.try_wait(), Ok(None)) || lock(&running.answers.heard).ended;
             let broken = lock(&self.health).broken == running.process;
             if ended || broken {
                 // A helper that ended (a crash, a kill) or couldn't load is
@@ -1504,17 +1509,9 @@ mod tests {
                 "its end before loading is one failure"
             );
             assert!(!engine.failing());
-            // The next dictation starts it again; it ends again. A dictation
-            // comes long after the helper ended; right after its output
-            // closed, the system may not have the process's end yet, and
-            // `load` takes a process without it as still running.
-            let has_ended = || {
-                lock(&engine.host)
-                    .running
-                    .as_mut()
-                    .is_some_and(|running| !matches!(running.child.try_wait(), Ok(None)))
-            };
-            assert!(wait_until(has_ended), "the process ends");
+            // The next dictation starts it again; it ends again. Right after
+            // its output closed, the system may not have the process's end
+            // yet; `load` replaces it all the same.
             assert!(engine.load(model));
             let started = lock(&engine.host).started;
             assert!(
