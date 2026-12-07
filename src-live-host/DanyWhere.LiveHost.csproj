@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    danywhere-live-host (a trial, not shipped): holds one streaming speech model with Sharplight and turns the audio DanyWhere sends
-    while a recording runs into the overlay's live preview (see Program.cs). A process of its own, apart from danywhere-llm-host: the
-    preview must not wait behind a post-processing request, and it needs a newer Sharplight than the one that helper is pinned to.
+    danywhere-live-host: holds a streaming speech model with Sharplight and turns the audio DanyWhere sends while a recording runs
+    into the overlay's live preview (see Program.cs). A process of its own, apart from danywhere-llm-host: the preview must not wait
+    behind a post-processing request, and it needs a newer Sharplight than the one that helper is pinned to.
 
     The Sharplight version has no default: the live recognition of the streaming model (Nemotron from its Q8_0 GGUF) is in no
-    version on nuget.org yet, so the build names the version of a feed it packed itself (-p:SharplightVersion=…).
+    version on nuget.org yet, so the build names the version of the packages it is given (-p:SharplightVersion=…). sharplight.lock
+    names the version this helper is built against, its commit and the packages' checksums.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

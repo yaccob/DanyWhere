@@ -1,24 +1,34 @@
-// danywhere-live-host (a trial): the live preview's speech model in a process of its own.
+// danywhere-live-host: a speech model in a process of its own, on Sharplight. DanyWhere starts it for the overlay's live preview:
+// a streaming model listens along while a recording runs, whatever model writes the text that is inserted.
 //
-//   danywhere-live-host --model <gguf> [--provider metal|vulkan|cpu] [--update-ms 320]
-//   danywhere-live-host --info        the Sharplight build and each provider's devices, as one JSON line, without a model
+//   danywhere-live-host [--update-ms 32]                       serves requests from standard input until it closes
+//   danywhere-live-host --prepare --model <gguf> [--provider auto|metal|vulkan|cpu]
+//                                                              loads the model, warms it up and exits: what the first start with a
+//                                                              new Sharplight or a new system takes long for (it compiles its kernels
+//                                                              and keeps them), done ahead of any dictation
+//   danywhere-live-host --info                                 the Sharplight build and each provider's devices as one JSON line
 //
-// Loads the streaming speech model once (Sharplight warms it up at load), then serves one live transcription at a time.
-//
-// Standard input, binary frames, little-endian: one byte tag, a 32-bit length, the payload.
-//   'B'  begin a stream; payload: the language as UTF-8 ("de", "en"; empty: the model's default)
-//   'A'  audio of the stream; payload: 32-bit float samples, 16 kHz mono
-//   'E'  the audio ended: the rest is confirmed, then the stream ends
-//   'X'  drop the stream without confirming the rest
+// The requests follow the contract of DanyWhere's transcription worker (Hello, Load, Run, StreamBegin, Feed, Finalize, StreamReset),
+// so that the recognition after a recording fits behind the same process later. Standard input, binary frames, little-endian: one
+// byte tag, a 32-bit length, the payload.
+//   'L'  Load: a JSON object {"model": <path>, "provider": "auto"|"metal"|"vulkan"|"cpu"}; a model loaded before is dropped.
+//        "auto" takes this system's GPU provider (Metal on macOS, Vulkan elsewhere) and the CPU when that has no device or fails.
+//   'B'  StreamBegin: a JSON object {"language": <code>}; without a language the model's default (it detects, where it can)
+//   'A'  Feed: 32-bit float samples, 16 kHz mono
+//   'E'  Finalize: the audio ended; the rest is confirmed, then the stream ends
+//   'X'  StreamReset: drop the stream without confirming the rest
+//   'R'  Run (a whole recording): reserved, answered with an error for now
 // The end of standard input ends the process, so it never outlives the app that started it.
 //
 // Standard output, one JSON object per line:
-//   {"event":"ready", …}                         the model is loaded and warm
+//   {"event":"hello", …}                         the process runs (sent at once, before any request)
+//   {"event":"loaded", …}                        the model is loaded and warm, its live path included
 //   {"event":"begun","stream":n}
 //   {"event":"update","stream":n,"kind":"partial"|"final","text":…,"end_s":…,"received_s":…}
 //       final: confirmed text, to append; partial: the whole text after the last final one, which may still change
-//   {"event":"end","stream":n,…} | {"event":"cancelled","stream":n}
-//   {"event":"error","message":…}
+//   {"event":"end","stream":n,…} | {"event":"cancelled","stream":n,…}
+//   {"event":"error","message":…[,"stream":n][,"request":tag]}
+//   {"event":"prepared", …}                      --prepare only
 // Logs go to standard error.
 using System.Buffers.Binary;
 using System.Diagnostics;
@@ -38,11 +48,19 @@ namespace DanyWhere.LiveHost;
 
 internal static class Program
 {
+    /// <summary>The version of the requests and events above; the app refuses a helper that speaks another.</summary>
+    private const int Protocol = 1;
+
     /// <summary>The rate of the audio frames ('A'): what DanyWhere's recorder hands out.</summary>
     private const int SampleRate = 16000;
 
     /// <summary>The longest payload taken: ten minutes of audio in one frame is never sent, so more is a broken stream.</summary>
     private const int MaxPayload = SampleRate * sizeof(float) * 600;
+
+    /// <summary>How much new audio makes Sharplight look for a chunk it can decode. One frame of the recorder: a step without a whole
+    /// chunk decodes nothing, and a chunk that is whole never waits for a later step (with Sharplight's 320 ms it waited up to that
+    /// long, which showed as late first words when the audio began with a burst).</summary>
+    private const string DefaultUpdateMs = "32";
 
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly Stream Out = Console.OpenStandardOutput();
@@ -66,6 +84,49 @@ internal static class Program
         return services.AddCpuProvider().BuildServiceProvider();
     }
 
+    private static async Task<int> Main(string[] args)
+    {
+        if (args.Length == 1 && args[0] == "--info")
+        {
+            return Info();
+        }
+
+        var opts = Parse(args);
+        double updateMs = double.Parse(opts.GetValueOrDefault("--update-ms", DefaultUpdateMs), CultureInfo.InvariantCulture);
+        var live = new LiveTranscriptionOptions { UpdateInterval = TimeSpan.FromMilliseconds(updateMs) };
+        try
+        {
+            using var services = BuildServices();
+            if (opts.ContainsKey("--prepare"))
+            {
+                if (!opts.TryGetValue("--model", out string? model))
+                {
+                    Console.Error.WriteLine("usage: danywhere-live-host --prepare --model <gguf> [--provider auto|metal|vulkan|cpu]");
+                    return 2;
+                }
+
+                using var prepared = await LoadAsync(services, model, opts.GetValueOrDefault("--provider", "auto"), live);
+                Emit("prepared", w => prepared.Describe(w));
+                return 0;
+            }
+
+            Emit("hello", w =>
+            {
+                w.WriteNumber("protocol", Protocol);
+                w.WriteString("sharplight", SharplightVersion());
+                w.WriteString("os", RuntimeInformation.RuntimeIdentifier);
+                w.WriteNumber("update_ms", updateMs);
+            });
+            await ServeAsync(services, live);
+            return 0;
+        }
+        catch (Exception e)
+        {
+            Emit("error", w => w.WriteString("message", e.ToString()));
+            return 1;
+        }
+    }
+
     /// <summary>--info: the Sharplight build and each provider's devices as one JSON line, without a model. What a package
     /// check starts to see that the helper runs on the system it was built for.</summary>
     private static int Info()
@@ -74,6 +135,7 @@ internal static class Program
         var catalog = services.GetRequiredService<ExecutionProviderCatalog>();
         Emit("info", w =>
         {
+            w.WriteNumber("protocol", Protocol);
             w.WriteString("sharplight", SharplightVersion());
             w.WriteString("os", RuntimeInformation.RuntimeIdentifier);
             w.WriteStartObject("providers");
@@ -107,133 +169,271 @@ internal static class Program
         return 0;
     }
 
-    private static async Task<int> Main(string[] args)
+    /// <summary>A loaded model: what holds it, in the order it is let go, and what the "loaded" event tells of it.</summary>
+    private sealed class Loaded(IDisposable device, IDisposable model, ISpeechRecognizer recognizer) : IDisposable
     {
-        if (args.Length == 1 && args[0] == "--info")
+        public ISpeechRecognizer Recognizer { get; } = recognizer;
+
+        public required string Path { get; init; }
+
+        public required string Provider { get; init; }
+
+        public required string Device { get; init; }
+
+        public required double LoadMs { get; init; }
+
+        public required double PrepareMs { get; init; }
+
+        public required double LiveMs { get; init; }
+
+        public void Describe(Utf8JsonWriter w)
         {
-            return Info();
+            w.WriteString("sharplight", SharplightVersion());
+            w.WriteString("model", Path);
+            w.WriteString("provider", Provider);
+            w.WriteString("device", Device);
+            w.WriteString("recognizer", Recognizer.GetType().Name);
+            w.WriteNumber("load_ms", LoadMs);
+            w.WriteNumber("prepare_ms", PrepareMs);
+            w.WriteNumber("live_ms", LiveMs);
+            w.WriteNumber("footprint_mb", FootprintMb());
         }
 
-        var opts = Parse(args);
-        if (!opts.TryGetValue("--model", out string? model))
+        public void Dispose()
         {
-            Console.Error.WriteLine("usage: danywhere-live-host --model <gguf> [--provider metal|vulkan|cpu] [--update-ms 320] | --info");
-            return 2;
+            Recognizer.Dispose();
+            model.Dispose();
+            device.Dispose();
         }
+    }
 
-        string providerName = opts.GetValueOrDefault("--provider", GpuProvider);
-        double updateMs = double.Parse(opts.GetValueOrDefault("--update-ms", "320"), CultureInfo.InvariantCulture);
-        var live = new LiveTranscriptionOptions { UpdateInterval = TimeSpan.FromMilliseconds(updateMs) };
-
-        try
+    /// <summary>Loads <paramref name="path"/> on <paramref name="wanted"/> and warms it up, its live path included. "auto" tries
+    /// this system's GPU provider and then the CPU: Sharplight never falls back by itself.</summary>
+    private static async Task<Loaded> LoadAsync(ServiceProvider services, string path, string wanted, LiveTranscriptionOptions live)
+    {
+        var catalog = services.GetRequiredService<ExecutionProviderCatalog>();
+        string[] names = wanted == "auto" ? [GpuProvider, "cpu"] : [wanted];
+        var problems = new List<string>();
+        foreach (string name in names)
         {
-            var started = Clock.Elapsed;
-            using var services = BuildServices();
-            if (!services.GetRequiredService<ExecutionProviderCatalog>().TryFind(providerName, out var provider))
+            if (!catalog.TryFind(name, out var provider))
             {
-                throw new InvalidOperationException($"provider {providerName} is not available");
+                problems.Add(name + ": not available");
+                continue;
             }
 
-            var deviceInfo = DevicePreference.Order(provider.GetDevices())[0];
-            using var device = provider.OpenDevice(deviceInfo);
-            using var taskModel = await TaskModel.LoadAsync(services.GetRequiredService<ModelLoader>(), new TaskLoadOptions
+            try
             {
-                ModelPath = model,
-                Devices = [new DeviceSlot { Device = device }],
-            });
-            var loaded = Clock.Elapsed;
+                foreach (var info in DevicePreference.Order(provider.GetDevices()))
+                {
+                    var started = Clock.Elapsed;
+                    var device = provider.OpenDevice(info);
+                    try
+                    {
+                        var model = await TaskModel.LoadAsync(services.GetRequiredService<ModelLoader>(), new TaskLoadOptions
+                        {
+                            ModelPath = path,
+                            Devices = [new DeviceSlot { Device = device }],
+                        });
+                        try
+                        {
+                            var loaded = Clock.Elapsed;
 
-            // CreateAsync warms the recognizer up (one second of silence), so the first stream compiles nothing.
-            using var recognizer = await services.GetRequiredService<TaskClientProvider>().CreateAsync<ISpeechRecognizer>(taskModel);
-            var ready = Clock.Elapsed;
-            Emit("ready", w =>
+                            // CreateAsync warms up the path for whole recordings (one second of silence) …
+                            var recognizer = await services.GetRequiredService<TaskClientProvider>().CreateAsync<ISpeechRecognizer>(model);
+                            try
+                            {
+                                var prepared = Clock.Elapsed;
+
+                                // … and the live path builds its own graph at its first use: one silent stream now, so that the
+                                // first dictation compiles nothing.
+                                await WarmLiveAsync(recognizer, live);
+                                return new Loaded(device, model, recognizer)
+                                {
+                                    Path = path,
+                                    Provider = name,
+                                    Device = info.ToString() ?? name,
+                                    LoadMs = Math.Round((loaded - started).TotalMilliseconds, 1),
+                                    PrepareMs = Math.Round((prepared - loaded).TotalMilliseconds, 1),
+                                    LiveMs = Math.Round((Clock.Elapsed - prepared).TotalMilliseconds, 1),
+                                };
+                            }
+                            catch
+                            {
+                                recognizer.Dispose();
+                                throw;
+                            }
+                        }
+                        catch
+                        {
+                            model.Dispose();
+                            throw;
+                        }
+                    }
+                    catch
+                    {
+                        device.Dispose();
+                        throw;
+                    }
+                }
+
+                problems.Add(name + ": no device");
+            }
+            catch (Exception e)
             {
-                w.WriteString("sharplight", SharplightVersion());
-                w.WriteString("model", model);
-                w.WriteString("device", deviceInfo.ToString());
-                w.WriteString("recognizer", recognizer.GetType().Name);
-                w.WriteNumber("load_ms", Math.Round((loaded - started).TotalMilliseconds, 1));
-                w.WriteNumber("prepare_ms", Math.Round((ready - loaded).TotalMilliseconds, 1));
-                w.WriteNumber("update_ms", updateMs);
-                w.WriteNumber("footprint_mb", FootprintMb());
-            });
-
-            await ServeAsync(recognizer, live);
-            return 0;
+                problems.Add(name + ": " + e.GetType().Name + ": " + e.Message);
+            }
         }
-        catch (Exception e)
+
+        throw new InvalidOperationException("no provider loads the model (" + string.Join("; ", problems) + ")");
+    }
+
+    /// <summary>One second of silence through the live path: it decodes to nothing and leaves the path compiled.</summary>
+    private static async Task WarmLiveAsync(ISpeechRecognizer recognizer, LiveTranscriptionOptions live)
+    {
+        var channel = Channel.CreateUnbounded<AudioBuffer>();
+        channel.Writer.TryWrite(new AudioBuffer(new float[SampleRate], SampleRate));
+        channel.Writer.TryComplete();
+        var options = new SpeechRecognitionOptions { Live = live, Timestamps = TimestampGranularity.None };
+        await foreach (var _ in recognizer.TranscribeLiveAsync(channel.Reader.ReadAllAsync(CancellationToken.None), options, CancellationToken.None))
         {
-            Emit("error", w => w.WriteString("message", e.ToString()));
-            return 1;
         }
     }
 
     /// <summary>One stream in progress: where its audio goes, and the task that turns it into updates.</summary>
     private sealed record Running(int Id, ChannelWriter<AudioBuffer> Audio, CancellationTokenSource Stop, Task Pump);
 
-    /// <summary>Reads frames until standard input ends; a stream still running then is dropped.</summary>
-    private static async Task ServeAsync(ISpeechRecognizer recognizer, LiveTranscriptionOptions live)
+    /// <summary>Reads frames until standard input ends; a stream still running then is dropped. A request that fails is answered
+    /// with an error and the next one is read: only a frame that can't be read at all ends the process.</summary>
+    private static async Task ServeAsync(ServiceProvider services, LiveTranscriptionOptions live)
     {
         using var input = Console.OpenStandardInput();
         byte[] header = new byte[5];
+        Loaded? loaded = null;
         Running? running = null;
         int streams = 0;
-        while (await ReadExactlyAsync(input, header))
+        try
         {
-            char tag = (char)header[0];
-            int length = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(1));
-            if (length < 0 || length > MaxPayload)
+            while (await ReadExactlyAsync(input, header))
             {
-                throw new InvalidDataException($"frame '{tag}' with length {length}");
-            }
+                char tag = (char)header[0];
+                int length = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(1));
+                if (length < 0 || length > MaxPayload)
+                {
+                    throw new InvalidDataException($"frame '{tag}' with length {length}");
+                }
 
-            byte[] payload = new byte[length];
-            if (!await ReadExactlyAsync(input, payload))
-            {
-                break;
-            }
+                byte[] payload = new byte[length];
+                if (!await ReadExactlyAsync(input, payload))
+                {
+                    break;
+                }
 
-            switch (tag)
-            {
-                case 'B':
-                    await StopAsync(running, cancel: true);
-                    string language = Encoding.UTF8.GetString(payload);
-                    var options = new SpeechRecognitionOptions
-                    {
-                        Language = language.Length == 0 ? null : language,
-                        Live = live,
-                        Timestamps = TimestampGranularity.None,
-                    };
-                    var channel = Channel.CreateUnbounded<AudioBuffer>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
-                    var stop = new CancellationTokenSource();
-                    int id = ++streams;
-                    running = new Running(id, channel.Writer, stop, PumpAsync(id, recognizer, channel.Reader, options, stop.Token));
-                    Emit("begun", w => w.WriteNumber("stream", id));
-                    break;
-                case 'A':
-                    if (running is not null && length >= sizeof(float))
-                    {
-                        float[] samples = new float[length / sizeof(float)];
-                        MemoryMarshal.Cast<byte, float>(payload.AsSpan(0, samples.Length * sizeof(float))).CopyTo(samples);
-                        running.Audio.TryWrite(new AudioBuffer(samples, SampleRate));
-                    }
+                switch (tag)
+                {
+                    case 'L':
+                        await StopAsync(running, cancel: true);
+                        running = null;
+                        loaded?.Dispose();
+                        loaded = null;
+                        try
+                        {
+                            using var request = JsonDocument.Parse(payload);
+                            string model = request.RootElement.GetProperty("model").GetString()
+                                ?? throw new InvalidDataException("load without a model");
+                            string provider = request.RootElement.TryGetProperty("provider", out var named)
+                                ? named.GetString() ?? "auto"
+                                : "auto";
+                            loaded = await LoadAsync(services, model, provider, live);
+                            var now = loaded;
+                            Emit("loaded", w => now.Describe(w));
+                        }
+                        catch (Exception e)
+                        {
+                            Failed(tag, e);
+                        }
 
-                    break;
-                case 'E':
-                    await StopAsync(running, cancel: false);
-                    running = null;
-                    break;
-                case 'X':
-                    await StopAsync(running, cancel: true);
-                    running = null;
-                    break;
-                default:
-                    throw new InvalidDataException($"unknown frame '{tag}'");
+                        break;
+                    case 'B':
+                        await StopAsync(running, cancel: true);
+                        running = null;
+                        if (loaded is null)
+                        {
+                            Failed(tag, new InvalidOperationException("no model is loaded"));
+                            break;
+                        }
+
+                        try
+                        {
+                            string? language = null;
+                            if (payload.Length > 0)
+                            {
+                                using var request = JsonDocument.Parse(payload);
+                                if (request.RootElement.TryGetProperty("language", out var named))
+                                {
+                                    language = named.GetString();
+                                }
+                            }
+
+                            var options = new SpeechRecognitionOptions
+                            {
+                                Language = string.IsNullOrEmpty(language) ? null : language,
+                                Live = live,
+                                Timestamps = TimestampGranularity.None,
+                            };
+                            var channel = Channel.CreateUnbounded<AudioBuffer>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+                            var stop = new CancellationTokenSource();
+                            int id = ++streams;
+                            running = new Running(id, channel.Writer, stop, PumpAsync(id, loaded.Recognizer, channel.Reader, options, stop.Token));
+                            Emit("begun", w => w.WriteNumber("stream", id));
+                        }
+                        catch (Exception e)
+                        {
+                            Failed(tag, e);
+                        }
+
+                        break;
+                    case 'A':
+                        if (running is not null && length >= sizeof(float))
+                        {
+                            float[] samples = new float[length / sizeof(float)];
+                            MemoryMarshal.Cast<byte, float>(payload.AsSpan(0, samples.Length * sizeof(float))).CopyTo(samples);
+                            running.Audio.TryWrite(new AudioBuffer(samples, SampleRate));
+                        }
+
+                        break;
+                    case 'E':
+                        await StopAsync(running, cancel: false);
+                        running = null;
+                        break;
+                    case 'X':
+                        await StopAsync(running, cancel: true);
+                        running = null;
+                        break;
+                    case 'R':
+                        Failed(tag, new NotSupportedException("this helper transcribes no whole recording yet"));
+                        break;
+                    default:
+                        // A later app may send what this helper doesn't know: said, and passed over.
+                        Failed(tag, new NotSupportedException($"unknown request '{tag}'"));
+                        break;
+                }
             }
         }
-
-        await StopAsync(running, cancel: true);
+        finally
+        {
+            await StopAsync(running, cancel: true);
+            loaded?.Dispose();
+        }
     }
+
+    /// <summary>Tells that the request <paramref name="tag"/> failed; the process goes on.</summary>
+    private static void Failed(char tag, Exception e)
+        => Emit("error", w =>
+        {
+            w.WriteString("request", tag.ToString());
+            w.WriteString("message", e.GetType().Name + ": " + e.Message);
+        });
 
     /// <summary>Ends <paramref name="running"/>'s audio and waits for its updates; <paramref name="cancel"/> drops what is not decoded yet.</summary>
     private static async Task StopAsync(Running? running, bool cancel)
@@ -323,12 +523,21 @@ internal static class Program
         => typeof(TaskModel).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "?";
 
+    /// <summary>The arguments by name: "--prepare" stands alone, every other one is followed by its value.</summary>
     private static Dictionary<string, string> Parse(string[] args)
     {
         var parsed = new Dictionary<string, string>(StringComparer.Ordinal);
-        for (int i = 0; i + 1 < args.Length; i += 2)
+        for (int i = 0; i < args.Length; i++)
         {
-            parsed[args[i]] = args[i + 1];
+            if (args[i] == "--prepare")
+            {
+                parsed[args[i]] = string.Empty;
+            }
+            else if (i + 1 < args.Length)
+            {
+                parsed[args[i]] = args[i + 1];
+                i++;
+            }
         }
 
         return parsed;
